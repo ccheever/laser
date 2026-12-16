@@ -19,6 +19,7 @@ targets = {
     "core/retire": "release_cases",
     "core/grapheme": "replay",
     "core/linebreak": "lines",
+    "core/windows": "windows",
     "core/scan": "scan_edges",
     "core/owner": ("parts", "TePartsOwner", "oracle/owner.rs"),
     "core/scan_owner": ("scan", "TeScanOwner", "oracle/scan.rs"),
@@ -113,7 +114,7 @@ def campaign(key, limit):
         command = 'source "$LANE_ROOT/lane-env.sh" && '+command
     env = dict(os.environ, TE_KEY=key, TE_DRIVER=str(Path(__file__).resolve()), TE_BASE=str(baseline))
     args = ["kmutate", folder / path.name, "--root", folder, "--jobs", "1", "--seed", "1",
-            "--timeout", "45", "--max", limit, "--out", baseline / "results.tsv", "--run", command]
+            "--timeout", "420", "--max", limit, "--out", baseline / "results.tsv", "--run", command]
     print(key, flush=True)
     proc = subprocess.run(args, env=env)
     if proc.returncode != 0:

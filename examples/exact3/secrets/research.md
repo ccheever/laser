@@ -40,7 +40,7 @@ quoted strings and SHA-256. Each matched its original at Laser
 dependencies, parse offsets on refusals and visibility. The port keeps
 its original grants revision. It uses the incremental hash interface. The earlier directory and line_hash examples
 served as patterns. No missing Exact3 crate was reimplemented locally.
-Base 006 radix and ignore are copied unchanged. The check compares them
+Base 007 radix and ignore are copied unchanged. The check compares them
 against the newest published snapshot. Fields, slot and journal are
 local schema code. The Android verifier is also local.
 
@@ -113,15 +113,18 @@ suite is run under all three K execution modes and Wasm.
 the corrupt journal reason still differs from serde. The malformed
 journal test compares refusal, not the detailed public text. SecretScope
 and FallbackJournalEvent retain public serde traits. See BLOCKERS.md for
-the file-by-file boundaries. Workspace slices use u32 lengths. Encoding
-reserves six times the input plus 128 bytes and another tape of u32
-indexes. Large allocations and exact capacity behavior are unverified.
+the file-by-file boundaries. The slot ABI uses u32 lengths. K reserves the input length once,
+plus up to six bytes per new key or value byte and 128 bytes of framing.
+Two K arenas hold decoded bytes and three u32 offsets per possible pair
+plus an insertion. See BLOCKERS.md for the bounds and untested sizes.
 The host may parse the selected slot twice. No concurrency proof or
 resource erasure guarantee follows from Lean or the tests.
 
 [observed] The runner logs each adapter binding call in the scratch test
 build. It reruns a test using the binding with the actual call replaced
-by an early error. A skipped binding needs an observed failing test.
+by an early error. It then runs a separate trial that changes an
+actual successful response. Both require markers and a failing test.
+The static inventory remains required if an adapter call disappears.
 Unmodified differential tests also run unchanged in the mutation builds.
 The mutation harness clones only the affected functions and callers
 and requires a failure name for every fault. This avoids compiling
@@ -185,16 +188,22 @@ Run kmutate from this directory after sourcing the environment. Use
 file and group. The files group covers file, directory, oauth and host.
 The slot group covers slot, journal and fields. Other group names are
 the file stems. Use `python3 oracle/mutate_owner.py` for owner.lsrk.
+Those earlier runs used 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039.
 Raw results are in oracle/kmutate-lib.tsv and oracle/kmutate-sample.tsv.
+The current compiler reran the default 40 trials on android, desktop,
+memory and slot with the commands above, allowing 3,800 seconds per
+trial. Their results in oracle/kmutate-audit.tsv replace the earlier
+two-fault samples for those four files. The audit response accounts
+for every survivor and the growth loop that failed to terminate.
 
 ## Paired run on the current compiler
 
 Eight alternating release samples of 80,000 names each returned
 checksum 130000 in both implementations. The check.sh bench samples
-ranged from 9.949 to 19.143 ms in Rust and 1.472 to 10.544 ms in K.
-The paired executable reported 23,636 KiB peak RSS when launched from
+ranged from 5.150 to 5.314 ms in Rust and 1.733 to 1.790 ms in K.
+The paired executable reported 23,832 KiB peak RSS when launched from
 the Python runner. Running that same executable directly from the shell
-reported 2,348 KiB and the same checksums. The observed high-water
+reported 2,352 KiB and the same checksums. The observed high-water
 mark depends on the launcher. Neither number measures an isolated K
 allocation. The raw samples are oracle/final-bench.txt and
 oracle/direct-bench.txt. The original measurements are retained in
@@ -239,27 +248,51 @@ or reading an ordinary file. A Rust fixture checks missing, symlink
 and directory entries, including the refused target's path and unchanged
 contents. The mode and descriptor operations still belong to the host.
 
+## Update 7 and independent audit
+
+The new runner checks status, file identity, completion, case count and
+entry errors in the version-two test report. Only the intended negative
+batch may fail. This caught a malformed mutation with an incorrect named
+argument (`[LSR0109] named argument cursand`). I fixed the replacement
+to edit the Boolean operator only. A desktop mutation initially survived
+because step 11 returned 12 under both programs. The added step 10
+distinguishes them. The first scratch file fixture failed with E0599
+until the appended module imported CredentialLease. The upstream source
+stays intact. The current runner requires Rust to regenerate this group
+on both Unix hosts.
+
+[observed] The original duplicate-empty-pair regression reported
+`FAIL test_sec_duplicate_empty_pair: pilot=Ok(0)` with both native
+arms also returning zero. The corrected run passed 1/1 on all three.
+An empty key and value consumed no decoded bytes, so the sort could
+lose input order. A reserved byte now separates consecutive pairs.
+A dedicated negative test removes the increment. The seeded generator
+also inserts an obsolete empty pair before the same key. See
+AUDIT-RESPONSE.md for the audit inputs and macOS caveat.
+
 ## Final observations
 
-The final check on 335a4d45 passed all seven groups. The checks used
+The final check on 3214567e passed all seven groups. The checks used
 toolchain 1.100.1 and seed 193545481182957. The release comparison
-completed 1,000,000 iterations. Lean approved 606 sites on both targets,
-leaving 321 residual checks on each. The native owner added 19 approved
-and 50 residual. Neither build assumes that a residual check succeeds.
+completed 1,000,000 iterations. Lean approved 612 sites on both targets,
+leaving 326 residual checks on each. The native owner added 20 approved
+and 49 residual. Neither build assumes that a residual check succeeds.
 
 | Group | Rust vectors | Private cases | Rejected faults |
 |---|---:|---:|---:|
 | Errors | 9 | 1 | 5 |
-| Slot and journal | 21 | 1 | 7 |
-| Files | 7 | 9 | 35 |
-| Android | 19 | 1 | 4 |
-| Desktop | 21 | 2 | 10 |
+| Slot and journal | 25 | 6 | 17 |
+| Files | 7 | 9 | 37 |
+| Android | 24 | 3 | 13 |
+| Desktop | 21 | 3 | 13 |
 | Names | 71 | 0 | 2 |
-| Memory | 2 | 5 | 9 |
-| Total | 150 | 19 | 72 |
+| Memory | 2 | 6 | 11 |
+| Total | 159 | 28 | 98 |
 
-All 169 cases passed in each of native optimized, native sanitized,
-Pilot and Node Wasm runs. All 52 skipped bindings were detected.
+All 187 cases passed in each of native optimized, native sanitized,
+Pilot and Node Wasm runs. Tests rejected all 53 skipped bindings and
+all 53 altered successful replies. The control that discarded a K result
+detected the early error but missed the changed reply, as expected.
 The original and adapted inventories had identical names. The 83
 unit cases plus three seeded cases passed in both trees. Of these,
 85 emitted a direct trace in the adapted log. The remaining test

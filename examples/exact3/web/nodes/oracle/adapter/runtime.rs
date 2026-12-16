@@ -7,12 +7,18 @@ pub(crate) fn runtime(
 ) -> Result<usize, String> {
     use crate::webnodes_k::ffi;
     use exact_plan::{BindingKind, Opcode};
+    let plan_view=crate::plan_view::view(plan);
     let mut nodes=Vec::new();
     for (site,n) in plan.view_nodes() {
         let subtype=match NodeType::from_wire(n.node_type) {
             Some(NodeType::Control)=>u32::from(plan_element(plan,&n).is_ok_and(|(tag,_)|tag=="input")),
-            Some(NodeType::TextInput)=>match super::props::literal(plan,site,PropId::Type).as_deref(){
-                None=>0,Some("text"|"search"|"url"|"tel"|"password")=>2,Some(_)=>3,
+            Some(NodeType::TextInput)=>{
+                let kind=ffi::web_nodes_type_at(&plan_view.nodes,&plan_view.bindings,&plan_view.strs,
+                    &plan.code,&plan_view.text,site.try_into().unwrap()).unwrap();
+                if kind==4 {
+                    let value=super::props::literal(plan,site,PropId::Type);
+                    ffi::web_nodes_subtype(value.is_some(),value.as_deref().unwrap_or("").as_bytes()).unwrap()
+                } else {kind}
             },
             _=>0,
         };
@@ -21,7 +27,7 @@ pub(crate) fn runtime(
     let mut view=Vec::new();
     let mut all=Vec::new();
     let constant=|expr| crate::expr::lower(plan,expr,&Default::default())
-        .is_ok_and(|v|serde_json::from_str::<String>(&v).is_ok());
+        .is_ok_and(|v|ffi::web_nodes_literal(v.as_bytes(),&mut vec![0;v.len()]).unwrap()>=0);
     for b in plan.view_bindings() {
         if b.kind!=BindingKind::Prop {continue}
         let boolean=exact_plan::bytecode::instructions(plan.code(b.expr))

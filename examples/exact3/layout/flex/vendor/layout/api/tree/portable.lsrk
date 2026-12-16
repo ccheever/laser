@@ -1,0 +1,73 @@
+// The aggregate API still reads one concatenated body without sibling
+// services. These are the old local slot operations for that build only.
+// The group library links session.lsrk at this interface instead.
+fn la_tree_claim(edit m: Slice[u64], edit row: Slice[u64]) -> LaOptionalNode:
+	facets fuel
+	var i=as_u32(m[1])
+	var generation: u64=0
+	if m[2]==0:
+		if i>=(m.len-LA_TREE_HEADER)/LA_TREE_ROW: return la_tree_none()
+		m[1]=m[1]+1
+	else:
+		i=as_u32(m[2])-1
+		generation=m[la_tree_row(i)]
+		m[2]=m[la_tree_row(i)+2]
+	let r=la_tree_row(i)
+	for j in 0..<LA_TREE_ROW:
+		m[r+j]=row[j]
+	m[r]=generation
+	m[r+1]=1
+	m[r+3]=m[0]
+	m[r+4]=m[0]
+	return LaOptionalNode(present: true, node: la_tree_key(m:, i:))
+
+fn la_tree_transfer(edit m: Slice[u64], key: LaNodeKey, undo, grew: bool, edit row: Slice[u64]) -> bool:
+	facets fuel
+	let r=la_tree_row(key.index)
+	for j in 0..<LA_TREE_ROW:
+		row[j]=m[r+j]
+	m[r+1]=0
+	if undo and grew: m[1]=m[1]-1
+	else:
+		if not undo: m[r]=m[r]+1
+		m[r+2]=m[2]
+		m[2]=as_u64(key.index+1)
+	return true
+
+fn la_tree_recover(edit m: Slice[u64], key: LaNodeKey, edit row: Slice[u64]) -> bool:
+	facets fuel
+	let r=la_tree_row(key.index)
+	m[2]=m[r+2]
+	for i in 0..<LA_TREE_ROW:
+		m[r+i]=row[i]
+	return true
+
+fn la_tree_capture_fields(m: Slice[u64], edit h: Slice[u64], key: LaNodeKey) -> LaNodeFieldsSnapshot:
+	let r=la_tree_row(key.index)
+	let style=as_u32(m[r+5])
+	let text_style=as_u32(m[r+6])
+	let text=as_u32(m[r+7])
+	let _=la_tree_hold(edit h:, id: style)
+	let _=la_tree_hold(edit h:, id: text_style)
+	let _=la_tree_hold(edit h:, id: text)
+	return LaNodeFieldsSnapshot(key:, live: true, style:, text_style:, text:, length: as_u32(m[r+8]), version: m[r+9], class: as_u32(m[r+10]), limit: as_u32(m[r+11]), epoch: m[r+3], style_epoch: m[r+4], leaf: la_layout_tree_leaf_source(m:, node: key))
+
+fn la_tree_release_fields(edit h: Slice[u64], edit snap: LaNodeFieldsSnapshot) -> bool:
+	if not snap.live: return false
+	let _=la_tree_drop(edit h:, id: snap.style)
+	let _=la_tree_drop(edit h:, id: snap.text_style)
+	let _=la_tree_drop(edit h:, id: snap.text)
+	snap.live=false
+	return true
+
+fn la_tree_exchange_fields(edit m: Slice[u64], edit h: Slice[u64], snap: LaNodeFieldsSnapshot) -> bool:
+	facets fuel
+	let r=la_tree_row(snap.key.index)
+	let _=la_tree_drop_fields(edit h:, m:, r:)
+	m[r+5]=as_u64(snap.style)
+	m[r+6]=as_u64(snap.text_style)
+	m[r+7]=as_u64(snap.text)
+	m[r+8]=as_u64(snap.length)
+	m[r+9]=snap.version
+	m[r+10]=as_u64(snap.class)
+	return true

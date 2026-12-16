@@ -2311,3 +2311,69 @@ The repository check passed 22 tests and validated 2,288 references in
 See the group coverage files and the lane BLOCKERS.md for the work
 remaining in the 27 partial production files. The four Windows-only
 test or support paths remain at rung 0. Nothing is promoted to rung 3.
+
+## Handoff and payload traversal on 3214567e
+
+GROUPS.tsv now leaves payload with the lead and rotation complete.
+Storage, transport, signing, archive, client, catalog, origin and
+publish each have a directory, an independent check and an existing
+ledger. They are ready for a new owner. The lead runs those checks
+in scratch. When a scratch result differs from the owner's report,
+the linked evidence identifies the copy under oracle/rechecks.
+Case reports from the joined run also go there. A missing scratch
+report cannot fall back to the previous run. Testing the selection
+with equal, differing and absent reports covered all ten assignments.
+
+### Interfaces
+
+All 77 ranked entries have definitions. Of these, 27 have at least one
+production caller and 50 await adoption. Fourteen new sibling modules
+cover the remaining 46 previously open entries. They include storage
+for signed file times, archive and directory cursors, transport
+callbacks, catalog verification, exchange recovery, trust state and
+qualification tuples. Each is listed in [EXPORTS.md](EXPORTS.md)
+and assigned to a caller in [LEAD-NOTES.md](LEAD-NOTES.md).
+A key request identifies a generation, ticket and message loan.
+The test never loads or signs with a private key. A gzip writer row
+controls write and finish progress. Compression itself remains open.
+The [external requirements](NEEDS.md) still apply.
+
+The 45 shared suites passed 66 tests on native, sanitizer and Pilot
+and their Wasm probes rejected 282 malformed calls. The first sweep of
+the directory stack missed an empty name that ends exactly at the end
+of the loan. A four-byte zero length prefix now tests that boundary.
+The ordered file table tests the difference between 4,095 and 4,096
+entries. The surviving tar cursor edit is equivalent because a header
+needs 512 bytes even when the cursor equals the end. The updated sweep
+has 859 refusals and 11 explained equivalences in 870 samples across
+145 K sources. Of these, 108 unchanged files retain their 335a4d45
+results and 37 were measured on 3214567e.
+
+### Payload
+
+The shared directory stack binary-searches the current frame in
+descending order. The walk pops the least sibling first, including
+after a recursive call. The comparator mutation now edits the imported
+module and is restored after each replay. The original directory
+replay caught the reversed ordering on Wasm at directory 2.
+The first isolated verify rejected an unused base_compare import after
+the move. Removing it restored the standalone build. Both edited
+payload files refused all six independently sampled changes each.
+
+The new native order probe passed with both the standalone and linked
+libraries. It checked 1,048,576 stat requests and 1,032,192 reads in
+16,384 synthetic trees against Rust PathBuf sorting. Another 256
+runs stopped at a symlink or reparse point. The Rust driver keeps a
+Windows name's original UTF-16 units beside the encoded sort key.
+K normalizes the archive spelling after stat. The test uses synthetic
+Windows attributes on macOS. This machine has no Windows Rust target
+or NT host. A job still needs one u32-addressable byte loan. Neither
+native Windows nor larger inputs receive completion credit.
+
+The standalone payload check passed 538 fixed cases, six live pairs,
+11 million generated comparisons, 1,112,064 Unicode scalar checks and
+32 targeted mutations. Lean approved 1,943 sites with 917 residual.
+The separate build without RUST_TREE approved 6,510 sites with 3,120
+residual. The stock exact-cli fixture test still exits 101 at
+cli/tests/fixtures.rs:237 on fa6a2bcc. The pinned message differs by
+the word “persisted-state”. No reference code or expectation changed.

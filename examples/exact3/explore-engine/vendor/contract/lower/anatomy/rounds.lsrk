@@ -1,0 +1,32 @@
+// Each inject is (component, name, destination register). Run the
+// component facts to saturation, then let each newly reached inject
+// contribute a seed for the next round. Appending only after a false
+// to true transition bounds extra storage by the number of injects.
+@export_abi
+pub fn cl_anatomy_injections(packages,uses,provisions,injects,facts: Slice[u32],edit graph: Slice[u32],edit held: Slice[u8],edit seen: Slice[u8],edit reads: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if injects.len%3!=0 or facts.len>graph.len or facts.len%4!=0: return CL_NONE
+  if injects.len/3>(graph.len-facts.len)/4: return CL_NONE
+  for i in 0..<facts.len: graph[i]=facts[i]
+  var end=facts.len
+  var count=cl_anatomy_platform_check(facts: graph.take(end),edit held:,edit reads:)
+  if count==CL_NONE: return count
+  var changed=true
+  while changed:
+    changed=false
+    for i in 0..<injects.len/3:
+      let register=injects[3*i+2]
+      if register>=held.len: return CL_NONE
+      let result=cl_anatomy_provided(packages:,uses:,provisions:,component: injects[3*i],name: injects[3*i+1],held:,edit seen:)
+      if result==5: return CL_NONE
+      if result==0 or held[register]!=0: continue
+      graph[end]=0
+      graph[end+1]=register
+      graph[end+2]=0
+      graph[end+3]=0
+      end+=4
+      changed=true
+    if changed:
+      count=cl_anatomy_platform_check(facts: graph.take(end),edit held:,edit reads:)
+      if count==CL_NONE: return count
+  return count

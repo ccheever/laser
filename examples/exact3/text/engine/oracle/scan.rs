@@ -5,6 +5,47 @@ mod api {
 }
 use api::host::Session;
 
+#[cfg(windows_test)]
+#[path = "adapter/scan.rs"]
+mod windows;
+
+#[cfg(windows_test)]
+fn replay_windows(
+    text: &[u8],
+    mode: u32,
+    seed: &[u32],
+    steps: u32,
+    credit: u32,
+    trace: &[u32],
+    expected: &[u32],
+) {
+    let mut s = windows::Scan::begin(
+        std::str::from_utf8(text).unwrap(),
+        if mode == 5 { 1 } else { mode },
+        seed,
+        mode >= 4,
+        steps as u8,
+    );
+    let mut rows = Vec::new();
+    let mut reply = false;
+    for &event in trace {
+        let status = s.poll(reply, &mut rows, |r| r.to_vec());
+        if event == u32::MAX {
+            assert_eq!(status, 1);
+        } else {
+            assert_eq!(status, 2);
+            assert_eq!(s.request(), event as usize);
+            reply = event % 2 == 0;
+        }
+    }
+    assert_eq!(s.poll(reply, &mut rows, |r| r.to_vec()), 0);
+    assert_eq!(s.steps(), credit as u8);
+    assert!(rows
+        .into_iter()
+        .flatten()
+        .eq(expected.iter().copied().map(u64::from)));
+}
+
 fn new_session() -> Session {
     let mut s = Session::new(1).unwrap();
     s.create(0).unwrap();
@@ -83,11 +124,15 @@ fn cases(path: &str, mode: u32) -> usize {
                 std::str::from_utf8(text).unwrap().chars().count(),
             );
         }
+        #[cfg(windows_test)]
+        replay_windows(text, mode, &seed, steps, credit, &trace, &expected);
         if mode < 4 {
             run(text, mode, &seed, &expected);
             if seed == [u32::MAX, u32::MAX, 63] {
                 let offsets: Vec<_> = expected.iter().step_by(8).copied().collect();
                 run(text, 2, &[], &offsets);
+                #[cfg(windows_test)]
+                replay_windows(text, 2, &[], 0, 0, &[], &offsets);
             }
         } else {
             let mut s = new_session();
@@ -153,10 +198,40 @@ fn main() {
             s.destroy(0).unwrap();
             s.create(0).unwrap();
             assert_eq!(s.published(0).unwrap(), -1);
+            #[cfg(windows_test)]
+            {
+                // Retain a counted value for every emitted row. Cancelling
+                // while a checkpoint is pending must release all of them.
+                let live = std::rc::Rc::new(());
+                {
+                    let mut scan = windows::Scan::begin(
+                        std::str::from_utf8(&bytes).unwrap(),
+                        mode,
+                        &[],
+                        true,
+                        0,
+                    );
+                    let mut private = Vec::new();
+                    for _ in 0..polls {
+                        assert_eq!(scan.poll(false, &mut private, |_| live.clone()), 1);
+                    }
+                    assert_eq!(std::rc::Rc::strong_count(&live), 1 + private.len());
+                    if polls > 1 {
+                        assert!(!private.is_empty());
+                    }
+                }
+                assert_eq!(std::rc::Rc::strong_count(&live), 1);
+                assert_eq!(
+                    windows::Scan::synchronous("x", 1, &[], |row| row[0]),
+                    [0, 1]
+                );
+            }
             cancellations += 1;
         }
     }
     let mut out = vec![format!("\"cancellations\":{cancellations}")];
+    #[cfg(windows_test)]
+    out.push(format!("\"window_cancellations\":{cancellations}"));
     for (path, mode) in [
         ("grapheme", 1),
         ("corpus", 1),

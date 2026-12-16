@@ -1,0 +1,13 @@
+round	side	test	exit	seconds	panics
+1	U	seeded_early_lease_drop_allows_a_second_callback_to_commit	101	161.614649526	panicked at auth/oauth/tests/session/regressions.rs:382:52: panicked at auth/oauth/tests/session/regressions.rs:543:25: test result: FAILED 
+1	K	seeded_early_lease_drop_allows_a_second_callback_to_commit	124	240.010587419	
+1	U	seeded_expiry_during_staging_preserves_the_committed_records	124	240.014940408	
+1	K	seeded_expiry_during_staging_preserves_the_committed_records	124	240.024339185	
+2	U	seeded_early_lease_drop_allows_a_second_callback_to_commit	101	211.113446105	panicked at auth/oauth/tests/session/regressions.rs:382:52: panicked at auth/oauth/tests/session/regressions.rs:543:25: test result: FAILED 
+2	K	seeded_early_lease_drop_allows_a_second_callback_to_commit	101	119.236322176	panicked at auth/oauth/tests/session/regressions.rs:382:52: panicked at auth/oauth/tests/session/regressions.rs:543:25: test result: FAILED 
+2	U	seeded_expiry_during_staging_preserves_the_committed_records	124	240.024844734	
+2	K	seeded_expiry_during_staging_preserves_the_committed_records	124	240.010583476	
+3	U	seeded_early_lease_drop_allows_a_second_callback_to_commit	101	92.640079909	panicked at auth/oauth/tests/session.rs:99:14: test result: FAILED 
+3	K	seeded_early_lease_drop_allows_a_second_callback_to_commit	124	240.047890906	
+3	U	seeded_expiry_during_staging_preserves_the_committed_records	101	190.716220160	panicked at auth/oauth/tests/session/regressions.rs:832:48: test result: FAILED 
+3	K	seeded_expiry_during_staging_preserves_the_committed_records	124	240.025713368	

@@ -1,0 +1,73 @@
+pub fn test_gc_saves_directories() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u8, 84]=fixed_new()
+	// Empty held players, one queued argument, zero presses and contacts.
+	src[4]=1
+	src[8]=42
+	src[16]=7
+	src[17]=4
+	src[21]=3
+	src[25]=65
+	src[26]=66
+	src[27]=67
+	// Separate held pointer with a Move phase and a nonzero view.
+	src[36]=1
+	src[40]=49
+	src[48]=3
+	src[49]=3
+	src[69]=9
+	src[73]=1
+	var scratch: FixedArray[u8, 84]=fixed_new()
+	var dst: FixedArray[u8, 84]=fixed_new()
+	let raw=src.as_slice().take(78)
+	if gc_saves_events(src: raw, version: 5, slots: false, saving: true, edit scratch: scratch.as_mut_slice().take_mut(78), edit dst: dst.as_mut_slice())!=78: return false
+	if not dst.as_slice().eq_at(0,raw): return false
+	if gc_saves_events(src: raw, version: 5, slots: false, saving: false, edit scratch: scratch.as_mut_slice().take_mut(78), edit dst: dst.as_mut_slice())!=78: return false
+	if not dst.as_slice().eq_at(0,raw): return false
+	if gc_saves_events(src: raw, version: 5, slots: false, saving: true, edit scratch: scratch.as_mut_slice().take_mut(78), edit dst: dst.as_mut_slice().take_mut(77))!=4294967295: return false
+	if gc_saves_events(src: raw, version: 5, slots: false, saving: false, edit scratch: scratch.as_mut_slice().take_mut(77), edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gc_saves_events(src: raw.take(77), version: 5, slots: false, saving: false, edit scratch: scratch.as_mut_slice().take_mut(77), edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gc_saves_events(src: raw.take(28), version: 3, slots: false, saving: true, edit scratch: scratch.as_mut_slice().take_mut(28), edit dst: dst.as_mut_slice())!=36: return false
+	if gc_saves_events(src: raw.take(28), version: 3, slots: false, saving: false, edit scratch: scratch.as_mut_slice().take_mut(28), edit dst: dst.as_mut_slice())!=28: return false
+	return dst.as_slice().eq_at(0,raw.take(28))
+
+pub fn test_gc_saves_directory_errors() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u8, 46]=fixed_new()
+	src[0]=1
+	src[4]=51
+	src[12]=13
+	src[13]=7
+	src[17]=1
+	src[37]=5
+	src[41]=1
+	var dst: FixedArray[u8, 46]=fixed_new()
+	if not gc_saves_directory(src: src.as_slice(), slots: true, limit: 1, edit dst: dst.as_mut_slice()): return false
+	if not dst.as_slice().eq_at(0,src.as_slice()): return false
+	if gc_saves_directory(src: src.as_slice(), slots: false, limit: 1, edit dst: dst.as_mut_slice()): return false
+	dst[0]=17
+	if gc_saves_directory(src: src.as_slice(), slots: true, limit: 0, edit dst: dst.as_mut_slice()) or dst[0]!=17: return false
+	if gc_saves_directory(src: src.as_slice(), slots: true, limit: 1, edit dst: dst.as_mut_slice().take_mut(45)) or dst[0]!=17: return false
+	if gc_saves_directory(src: src.as_slice().take(0), slots: true, limit: 1, edit dst: dst.as_mut_slice().take_mut(0)): return false
+	src[0]=1
+	if gc_saves_directory(src: src.as_slice().take(4), slots: true, limit: 1, edit dst: dst.as_mut_slice().take_mut(4)): return false
+	src[0]=0
+	if gc_saves_directory(src: src.as_slice(), slots: true, limit: 1, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==17
+
+pub fn test_gc_saves_extensions() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u8, 54]=fixed_new()
+	// One press and one primary anchor with no held move.
+	src[8]=1
+	src[12]=7
+	src[17]=9
+	src[33]=1
+	src[37]=5
+	src[38]=12
+	var dst: FixedArray[u8, 54]=fixed_new()
+	var scratch: FixedArray[u8, 54]=fixed_new()
+	let raw=src.as_slice().take(50)
+	if gc_saves_events(src: raw, version: 5, slots: false, saving: true, edit scratch: scratch.as_mut_slice().take_mut(50), edit dst: dst.as_mut_slice())!=50: return false
+	if not dst.as_slice().eq_at(0,raw): return false
+	return gc_saves_events(src: src.as_slice(), version: 5, slots: false, saving: true, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())==4294967295

@@ -1,0 +1,111 @@
+from "types.lsrk" import CeHostCommand, CeSpan
+from "../shared/commands.lsrk" import CeCommandQueue, CeCommandFlight, ce_commands_new, ce_command_add, ce_commands_bind, ce_commands_resolve, ce_commands_take
+
+fn ce_input_packet_fits(live,width,limit:u32) -> bool:
+	return live<limit and width<=limit-live
+
+// Each queue has a packed payload pool. A returned span stays readable
+// until the next operation on that queue. Reclaim its bytes on append.
+fn ce_input_enqueue(edit q:CeCommandQueue,edit rows:Arena[CeHostCommand],edit pool:Arena[u8],live,limit:u32,resolved:bool,tag,target:u32,data:Slice[u8]) -> bool:
+	if tag>11 or live>pool.len: return false
+	if not ce_input_packet_fits(live:,width:data.len,limit:): return false
+	for i in live..<pool.len: pool.pop()
+	for i in 0..<data.len:
+		if not pool.push(data[i]): return false
+	let item=CeHostCommand(tag:as_u8(tag),target:,payload:live+1)
+	return ce_command_add(edit queue:q,edit rows:,item:,resolved:)
+
+fn ce_input_packet(rows:Arena[CeHostCommand],pool:Arena[u8],batch:CeSpan,index:u32,edit dst:Slice[u8]) -> u64:
+	if index>=batch.count: return 0
+	let pos=batch.first+index
+	let row=rows.at(pos)
+	let start=row.payload-1
+	var end=pool.len
+	if index+1<batch.count: end=rows.at(pos+1).payload-1
+	if dst.len!=end-start: return 0
+	for i in 0..<dst.len: dst[i]=pool.at(start+i)
+	return (as_u64(row.target)<<32)|(as_u64(row.tag)+1)
+
+fn ce_input_width(rows:Arena[CeHostCommand],pool:Arena[u8],batch:CeSpan,index:u32) -> u32:
+	if index>=batch.count: return 0
+	let pos=batch.first+index
+	let start=rows.at(pos).payload-1
+	if index+1==batch.count: return pool.len-start
+	return rows.at(pos+1).payload-1-start
+
+owner CeInputCommands:
+	queues:Arena[CeCommandQueue]=arena_new(0)
+	batches:Arena[CeSpan]=arena_new(0)
+	pending:Arena[CeHostCommand]=arena_new(0)
+	resolved:Arena[CeHostCommand]=arena_new(0)
+	names:Arena[u8]=arena_new(0)
+	payloads:Arena[u8]=arena_new(0)
+	live:u32=0
+	used:u32=0
+	fn init() -> bool:
+		if queues.len!=0: return false
+		let empty=CeSpan(first:0,count:0)
+		return queues.push(ce_commands_new()) and batches.push(empty) and batches.push(empty)
+
+	fn add(ready:bool,tag,target:u32,data:Slice[u8]) -> bool:
+		var q=queues.at(0)
+		if ready:
+			if not ce_input_enqueue(edit q:,edit rows:resolved,edit pool:payloads,live:used,limit:4294967295,resolved:true,tag:,target:,data:): return false
+			used=payloads.len
+			batches[1]=CeSpan(first:0,count:0)
+		else:
+			if not ce_input_enqueue(edit q:,edit rows:pending,edit pool:names,live:,limit:4294967295,resolved:false,tag:,target:,data:): return false
+			live=names.len
+			batches[0]=CeSpan(first:0,count:0)
+		queues[0]=q
+		return true
+
+	fn resolve() -> u32:
+		var q=queues.at(0)
+		let pre=ce_commands_resolve(edit queue:q)
+		queues[0]=q
+		batches[0]=pre
+		live=0
+		return pre.count
+
+	fn bind(session:u64,generation:u32,revision:u64) -> bool:
+		var q=queues.at(0)
+		let bound=ce_commands_bind(edit queue:q,session:,generation:,revision:)
+		queues[0]=q
+		return bound
+
+	fn drain(ordinary,refused:bool,session:u64,generation:u32,revision:u64) -> u32:
+		var q=queues.at(0)
+		// The preceding loan expires here even if no add intervened.
+		// A mismatched receipt may have drained only the tail.
+		for i in used..<payloads.len: payloads.pop()
+		let prior=q.flight
+		var stamp=generation
+		// A command-only drain never consumes an unclaimed flight.
+		if ordinary: stamp=prior.generation^1
+		let post=ce_commands_take(edit queue:q,edit rows:resolved,session:,generation:stamp,revision:,refused:)
+		if refused and q.flight.count!=prior.count:
+			var cut=used
+			if q.resolved!=0: cut=resolved.at(0).payload-1
+			for i in 0..<q.resolved:
+				var item=resolved.at(i)
+				item.payload-=cut
+				resolved[i]=item
+			used-=cut
+			for i in 0..<used: payloads[i]=payloads.at(i+cut)
+			for i in used..<payloads.len: payloads.pop()
+		if post.count!=0: used=resolved.at(post.first).payload-1
+		batches[1]=post
+		queues[0]=q
+		return post.count
+
+	fn width(ready:bool,index:u32) -> u32:
+		if ready: return ce_input_width(rows:resolved,pool:payloads,batch:batches.at(1),index:)
+		return ce_input_width(rows:pending,pool:names,batch:batches.at(0),index:)
+
+	fn packet(ready:bool,index:u32,edit dst:Slice[u8]) -> u64:
+		if ready: return ce_input_packet(rows:resolved,pool:payloads,batch:batches.at(1),index:,edit dst:)
+		return ce_input_packet(rows:pending,pool:names,batch:batches.at(0),index:,edit dst:)
+
+	fn retained_bytes() -> u32:
+		return used

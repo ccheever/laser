@@ -26,8 +26,39 @@ fn k(root: u32, s: &str) -> Option<String> {
     let n = ffi::style_codec(root, s.as_bytes(), &mut buf, &mut t, &mut dst).unwrap();
     assert_ne!(n, u32::MAX);
     dst.truncate(n as usize);
+    let cap = 8 * s.len() + 128;
+    let empty = ffi::StyleCell {
+        tag: 0,
+        count: 0,
+        start: 0,
+        size: 0,
+        value: 0,
+    };
+    let mut rows = vec![empty; s.len() + 2];
+    let mut text = vec![0; cap];
+    let mut bytes = vec![0; cap];
+    let len = ffi::style_unpack(
+        root,
+        s.as_bytes(),
+        &mut vec![0; cap],
+        &mut vec![0; 4 * cap + 4],
+        &mut bytes,
+        &mut rows,
+        &mut text,
+    )
+    .unwrap();
+    assert_eq!(len != 0, n != 0, "{s}");
+    if len != 0 {
+        let got =
+            ffi::style_pack(&rows, len, &text, &mut vec![0; 2 * cap], &mut bytes).unwrap() as usize;
+        assert_eq!(&bytes[..got], dst, "{s}");
+    }
     (n > 0).then(|| String::from_utf8(dst).unwrap())
 }
+include!(concat!(
+    env!("EXACT3_DIR"),
+    "/engine/style/api/oracle/generated.rs"
+));
 fn main() {
     let s = reference::data(3);
     if measure(|laser| {
@@ -46,6 +77,7 @@ fn main() {
     }) {
         return;
     }
+    generated();
     let mut count = 0;
     let mut compare = |root, s: String| {
         assert_eq!(k(root, &s), reference::expected(root, &s), "{s}");

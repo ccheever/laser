@@ -34,6 +34,10 @@ def live(work,tree,group):
     adapted=group=='adapter'
     entry=tree/'contract/cli/src/lib.rs'
     src=entry.read_text()
+    symbols=entry.parent/'symbols.rs'
+    owner=entry.parent/'symbols/types.rs'
+    symbols_src=symbols.read_text()
+    owner_src=owner.read_text()
     root=work/'live'
     root.mkdir(exist_ok=True)
     for f in ('app.forma','app.contract'):
@@ -49,6 +53,8 @@ def live(work,tree,group):
             'live.rs','-L','native=.','-lstatic=emit','-o','libcli_k.rlib'],cwd=work,check=True)
     body=Path('oracle/live.rs').read_text().replace('// AUDIT',ADAPTER if adapted else STOCK)
     if adapted:
+        body=body.replace('use crate::typescript::{Node, Noted, Table,', 'use crate::typescript::{Noted,')
+        body=Path('oracle/synthetic.rs').read_text()+body.replace('impl Table for ', 'impl Synthetic for ')
         body=body.replace('// DRIVE', 'std::fs::write(&path, "not a contract").unwrap();').replace('// OVERLAY', """
         let from_overlay=|| crate::typescript::design(Some(&path),None,Some(source));
         let from_contract=|| crate::rust::driver::compile_with_input(&path,Some(src));
@@ -61,17 +67,23 @@ def live(work,tree,group):
     command=['cargo','test','--offline','--locked',*config,'-p','contract','--lib','--','emit_runtime_calls','--nocapture']
     path=work/(group+'-live.log')
     try:
+        symbols.write_text(symbols_src+'\n#[cfg(test)] pub(crate) use types::{emit_checked_cases, emit_checked_sample};\n')
+        owner.write_text(owner_src+'\n#[cfg(test)]\n'+Path('oracle/checked_live.rs').read_text())
         entry.write_text(src+'\n#[cfg(test)] mod emit_live {\n'+body+'\n}\n')
         with path.open('w') as log:
             rc=subprocess.call(command,cwd=tree,stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'EMIT_LIVE':str(root)})
     finally:
         entry.write_text(src)
+        symbols.write_text(symbols_src)
+        owner.write_text(owner_src)
     lines=path.read_text()
     result=re.search('emit calls ([0-9]+)',lines)
     row=dict(command=' '.join(command),exit=rc,answers=int(result[1]) if result else 0)
     generated=re.search('generated clients ([0-9]+)',lines)
     row['generated_per_client']=int(generated[1]) if generated else 0
-    if rc or not result or not generated: row['failure']=lines[-2000:]
+    checked=re.search('checked owner cases ([0-9]+)',lines)
+    row['checked_owner_cases']=int(checked[1]) if checked else 0
+    if rc or not result or not generated or not checked: row['failure']=lines[-2000:]
     if adapted: row['bypasses_refused']=row['replacements_refused']=row['answers']
     print(group,'runtime',row)
     return row

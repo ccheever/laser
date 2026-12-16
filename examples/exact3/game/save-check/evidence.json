@@ -1,25 +1,26 @@
 {
   "package": "exact-game-save-check",
-  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 145,
-        "residual": 79
+        "approved": 146,
+        "residual": 78
       },
       "wasm32": {
-        "approved": 145,
-        "residual": 79
+        "approved": 146,
+        "residual": 78
       }
     },
     "2": {
       "vectors": {
         "gsc_prefix": 35,
-        "gsc_trace": 18
+        "gsc_trace": 18,
+        "gsc_registration": 92
       },
-      "three_arm": 2,
-      "wasm": 2,
+      "three_arm": 3,
+      "wasm": 3,
       "rejected": [
         "missing",
         "report",
@@ -38,9 +39,14 @@
         "detail-capacity",
         "detail-text",
         "unknown-code",
-        "accept-version-three"
+        "accept-version-three",
+        "registration_tag",
+        "registration_count",
+        "registration_code",
+        "registration_identity",
+        "registration_list"
       ],
-      "sha256": "0f0b573e807db26bfc17f01ec8b0b2396c22d0b5f40b4fc11a471f7d838ad518"
+      "sha256": "ef70d178bbf4db4e12c508751789fccc9f821a9fceccef59349ce0976dd9e78c"
     },
     "3": {
       "exact-game-save-check": {
@@ -52,7 +58,7 @@
         "passed": 5,
         "failed": 1,
         "ignored": 0,
-        "error": "3128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n\nthread 'kept_second_bell_reaches_the_pinned_summit' (108085) panicked at fixtures/belfry/tests/save_migration.rs:96:5:\nassertion `left == right` failed\n  left: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n right: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    kept_second_bell_reaches_the_pinned_summit\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p exact-game-belfry --test save_migration`\n     Running tests/smoke.rs ($CARGO_TARGET_DIR/debug/build/exact-game-belfry/47f2ea3a35537b4d/out/smoke-47f2ea3a35537b4d)\n\nrunning 3 tests\ntest physical_wasd_axes_move_the_climber_in_their_named_directions ... ok\ntest first_tick_and_picture ... ok\ntest jump_through_one_way_platform_and_land ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n   Doc-tests exact_game_belfry\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-belfry --test save_migration`\n"
+        "error": "128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n\nthread 'kept_second_bell_reaches_the_pinned_summit' (3668597) panicked at fixtures/belfry/tests/save_migration.rs:96:5:\nassertion `left == right` failed\n  left: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n right: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    kept_second_bell_reaches_the_pinned_summit\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p exact-game-belfry --test save_migration`\n     Running tests/smoke.rs ($CARGO_TARGET_DIR/debug/build/exact-game-belfry/b5506f1476f39110/out/smoke-b5506f1476f39110)\n\nrunning 3 tests\ntest jump_through_one_way_platform_and_land ... ok\ntest first_tick_and_picture ... ok\ntest physical_wasd_axes_move_the_climber_in_their_named_directions ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n   Doc-tests exact_game_belfry\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-belfry --test save_migration`\n"
       }
     }
   },
@@ -106,6 +112,66 @@
       "code": 0
     },
     {
+      "command": "laser build port.lsrk --release --lean --emit-abi abi --static-lib libregistration.a",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/d3bb236c3dc068fb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/8c80f8555d43f898/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/9562f670c7a19f2f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/ad1a1c53f2221203/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/ec5cecc325fa50f3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ce6a695304463de3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/7942b6fb4008c360/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/96a7c73066689595/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/e61e71f27155eada/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/1f556a046c37a163/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/cec36ab5f9f8dbc5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/a87265b5078f5dd7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/c0ac62279483d120/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/a066f6ad54f39b4b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/03f14fdd51376d49/out --extern exact_game_save_check=$CARGO_TARGET_DIR/debug/libexact_game_save_check.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib $OUT/registration/driver.rs -O -C debug-assertions=yes -C overflow-checks=yes -C link-arg=$OUT/registration/libregistration.a -o $OUT/registration/observe",
+      "code": 0
+    },
+    {
+      "command": "$OUT/registration/observe duplicate_continuation_is_a_refusal",
+      "code": 0
+    },
+    {
+      "command": "$OUT/registration/observe duplicate_continuation_is_a_refusal",
+      "code": 101
+    },
+    {
+      "command": "$OUT/registration/observe self_continuation_is_a_refusal",
+      "code": 0
+    },
+    {
+      "command": "$OUT/registration/observe self_continuation_is_a_refusal",
+      "code": 101
+    },
+    {
+      "command": "$OUT/registration/observe inconsistent_destinations_are_a_refusal",
+      "code": 0
+    },
+    {
+      "command": "$OUT/registration/observe inconsistent_destinations_are_a_refusal",
+      "code": 101
+    },
+    {
+      "command": "$OUT/registration/observe chained_lists_are_refused_in_either_order",
+      "code": 0
+    },
+    {
+      "command": "$OUT/registration/observe chained_lists_are_refused_in_either_order",
+      "code": 101
+    },
+    {
+      "command": "$OUT/registration/observe seeded_registration_panic_is_refused",
+      "code": 0
+    },
+    {
+      "command": "$OUT/registration/observe seeded_registration_panic_is_refused",
+      "code": 101
+    },
+    {
+      "command": "$OUT/registration/observe examples",
+      "code": 0
+    },
+    {
+      "command": "$OUT/registration/observe examples",
+      "code": 101
+    },
+    {
+      "command": "$OUT/registration/observe generated",
+      "code": 0
+    },
+    {
       "command": "rustc --edition=2021 -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/d3bb236c3dc068fb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/8c80f8555d43f898/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/9562f670c7a19f2f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/ad1a1c53f2221203/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/ec5cecc325fa50f3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ce6a695304463de3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/7942b6fb4008c360/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/96a7c73066689595/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/e61e71f27155eada/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/1f556a046c37a163/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/cec36ab5f9f8dbc5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/a87265b5078f5dd7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/c0ac62279483d120/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/a066f6ad54f39b4b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/03f14fdd51376d49/out --extern exact_game_save_check=$CARGO_TARGET_DIR/debug/libexact_game_save_check.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib $HERE/oracle/vectors.rs -o $OUT/record",
       "code": 0
     },
@@ -122,8 +188,28 @@
       "code": 0
     },
     {
-      "command": "node $HERE/oracle/wasm.mjs laser_test_gsc_prefix laser_test_gsc_trace",
+      "command": "node $HERE/oracle/wasm.mjs laser_test_gsc_prefix laser_test_gsc_trace laser_test_gsc_registration",
       "code": 0
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
+    },
+    {
+      "command": "laser test mutant.lsrk",
+      "code": 1
     },
     {
       "command": "laser test mutant.lsrk",
@@ -214,15 +300,15 @@
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ed2ab4b86e49a747/out/harness-ed2ab4b86e49a747 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/bbe672344439bee9/out/harness-bbe672344439bee9 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ed2ab4b86e49a747/out/harness-ed2ab4b86e49a747 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/bbe672344439bee9/out/harness-bbe672344439bee9 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ed2ab4b86e49a747/out/harness-ed2ab4b86e49a747 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/bbe672344439bee9/out/harness-bbe672344439bee9 --test-threads=1",
       "code": 101
     },
     {
@@ -246,423 +332,423 @@
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/2b44b99f173625b9/out/report_fields-2b44b99f173625b9 --list --format terse",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/e1f1f371eeba4a87/out/delivery_layouts-e1f1f371eeba4a87 --list --format terse",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/2b44b99f173625b9/out/report_fields-2b44b99f173625b9 --include-ignored --exact a_step_supplies_a_field_without_a_default --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/e1f1f371eeba4a87/out/delivery_layouts-e1f1f371eeba4a87 --include-ignored --exact a_native_description_checks_the_layouts_of_its_configuration --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/2b44b99f173625b9/out/report_fields-2b44b99f173625b9 --include-ignored --exact a_step_supplies_a_field_without_a_default --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/e1f1f371eeba4a87/out/delivery_layouts-e1f1f371eeba4a87 --include-ignored --exact a_native_description_checks_the_layouts_of_its_configuration --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/2b44b99f173625b9/out/report_fields-2b44b99f173625b9 --include-ignored --exact seeded_arguments_reported_twice_are_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ff3a18d9670f7cad/out/malformed-ff3a18d9670f7cad --list --format terse",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/2b44b99f173625b9/out/report_fields-2b44b99f173625b9 --include-ignored --exact seeded_arguments_reported_twice_are_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ff3a18d9670f7cad/out/malformed-ff3a18d9670f7cad --include-ignored --exact a_malformed_save_reaches_the_bounded_argument_decoder --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ff3a18d9670f7cad/out/malformed-ff3a18d9670f7cad --include-ignored --exact a_malformed_save_reaches_the_bounded_argument_decoder --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/2b44b99f173625b9/out/report_fields-2b44b99f173625b9 --include-ignored --exact seeded_supplied_field_reported_as_default_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ae25b06b7a79781a/out/harness-ae25b06b7a79781a --list --format terse",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/2b44b99f173625b9/out/report_fields-2b44b99f173625b9 --include-ignored --exact seeded_supplied_field_reported_as_default_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ae25b06b7a79781a/out/harness-ae25b06b7a79781a --include-ignored --exact ordinary_and_reported_loads_agree --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ae25b06b7a79781a/out/harness-ae25b06b7a79781a --include-ignored --exact ordinary_and_reported_loads_agree --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/dd1919ecd1d8a059/out/argument_routes-dd1919ecd1d8a059 --list --format terse",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ae25b06b7a79781a/out/harness-ae25b06b7a79781a --include-ignored --exact seeded_identity_retained_without_steps_is_refused --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/dd1919ecd1d8a059/out/argument_routes-dd1919ecd1d8a059 --include-ignored --exact sealed_and_queued_arguments_agree_across_layouts_and_steps --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/dd1919ecd1d8a059/out/argument_routes-dd1919ecd1d8a059 --include-ignored --exact sealed_and_queued_arguments_agree_across_layouts_and_steps --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ae25b06b7a79781a/out/harness-ae25b06b7a79781a --include-ignored --exact seeded_identity_retained_without_steps_is_refused --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/dd1919ecd1d8a059/out/argument_routes-dd1919ecd1d8a059 --include-ignored --exact seeded_shape_only_step_output_is_refused_by_the_loaders --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ae25b06b7a79781a/out/harness-ae25b06b7a79781a --include-ignored --exact seeded_ordinary_only_fault_is_refused --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/dd1919ecd1d8a059/out/argument_routes-dd1919ecd1d8a059 --include-ignored --exact seeded_shape_only_step_output_is_refused_by_the_loaders --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/ae25b06b7a79781a/out/harness-ae25b06b7a79781a --include-ignored --exact seeded_ordinary_only_fault_is_refused --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/b9b701f0e45bd59a/out/delivery_layouts-b9b701f0e45bd59a --list --format terse",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/239e69a564eb0cff/out/arguments-239e69a564eb0cff --list --format terse",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/b9b701f0e45bd59a/out/delivery_layouts-b9b701f0e45bd59a --include-ignored --exact a_native_description_checks_the_layouts_of_its_configuration --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/239e69a564eb0cff/out/arguments-239e69a564eb0cff --include-ignored --exact a_held_move_survives_a_migrated_load --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/b9b701f0e45bd59a/out/delivery_layouts-b9b701f0e45bd59a --include-ignored --exact a_native_description_checks_the_layouts_of_its_configuration --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/239e69a564eb0cff/out/arguments-239e69a564eb0cff --include-ignored --exact a_held_move_survives_a_migrated_load --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/00872124c34d4d11/out/content_headers-00872124c34d4d11 --list --format terse",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/239e69a564eb0cff/out/arguments-239e69a564eb0cff --include-ignored --exact arguments_sealed_and_queued_migrate_before_rows_and_content --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/00872124c34d4d11/out/content_headers-00872124c34d4d11 --include-ignored --exact dropped_content_loads_through_both_paths --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/00872124c34d4d11/out/content_headers-00872124c34d4d11 --include-ignored --exact dropped_content_loads_through_both_paths --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/239e69a564eb0cff/out/arguments-239e69a564eb0cff --include-ignored --exact arguments_sealed_and_queued_migrate_before_rows_and_content --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/00872124c34d4d11/out/content_headers-00872124c34d4d11 --include-ignored --exact renamed_content_loads_through_both_paths --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/239e69a564eb0cff/out/arguments-239e69a564eb0cff --include-ignored --exact seeded_queued_arguments_are_refused --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/00872124c34d4d11/out/content_headers-00872124c34d4d11 --include-ignored --exact renamed_content_loads_through_both_paths --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/239e69a564eb0cff/out/arguments-239e69a564eb0cff --include-ignored --exact seeded_queued_arguments_are_refused --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/00872124c34d4d11/out/content_headers-00872124c34d4d11 --include-ignored --exact seeded_content_header_bypass_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/239e69a564eb0cff/out/arguments-239e69a564eb0cff --include-ignored --exact seeded_sealed_arguments_are_refused --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/00872124c34d4d11/out/content_headers-00872124c34d4d11 --include-ignored --exact seeded_content_header_bypass_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/239e69a564eb0cff/out/arguments-239e69a564eb0cff --include-ignored --exact seeded_sealed_arguments_are_refused --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/00872124c34d4d11/out/content_headers-00872124c34d4d11 --include-ignored --exact supplied::drop_reaches_queued_content --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/c726b59473973e12/out/default_codec-c726b59473973e12 --list --format terse",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/00872124c34d4d11/out/content_headers-00872124c34d4d11 --include-ignored --exact supplied::drop_reaches_queued_content --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/c726b59473973e12/out/default_codec-c726b59473973e12 --include-ignored --exact a_synthesized_field_default_passes_its_codec --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/c726b59473973e12/out/default_codec-c726b59473973e12 --include-ignored --exact a_synthesized_field_default_passes_its_codec --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/00872124c34d4d11/out/content_headers-00872124c34d4d11 --include-ignored --exact supplied::rename_reaches_queued_content --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/c726b59473973e12/out/default_codec-c726b59473973e12 --include-ignored --exact seeded_raw_default_is_refused --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/00872124c34d4d11/out/content_headers-00872124c34d4d11 --include-ignored --exact supplied::rename_reaches_queued_content --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/c726b59473973e12/out/default_codec-c726b59473973e12 --include-ignored --exact seeded_raw_default_is_refused --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/d202ab012b08d7ef/out/malformed-d202ab012b08d7ef --list --format terse",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/c726b59473973e12/out/default_codec-c726b59473973e12 --include-ignored --exact synthesized_defaults_agree_on_load_queue_and_resave --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/d202ab012b08d7ef/out/malformed-d202ab012b08d7ef --include-ignored --exact a_malformed_save_reaches_the_bounded_argument_decoder --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/d202ab012b08d7ef/out/malformed-d202ab012b08d7ef --include-ignored --exact a_malformed_save_reaches_the_bounded_argument_decoder --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/c726b59473973e12/out/default_codec-c726b59473973e12 --include-ignored --exact synthesized_defaults_agree_on_load_queue_and_resave --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/78b5dccc2ce42bc2/out/harness-78b5dccc2ce42bc2 --list --format terse",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --list --format terse",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/78b5dccc2ce42bc2/out/harness-78b5dccc2ce42bc2 --include-ignored --exact ordinary_and_reported_loads_agree --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact counts_are_only_the_changed_column --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/78b5dccc2ce42bc2/out/harness-78b5dccc2ce42bc2 --include-ignored --exact ordinary_and_reported_loads_agree --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact counts_are_only_the_changed_column --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/78b5dccc2ce42bc2/out/harness-78b5dccc2ce42bc2 --include-ignored --exact seeded_identity_retained_without_steps_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact defaulted_fields_are_reported_without_a_step --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/78b5dccc2ce42bc2/out/harness-78b5dccc2ce42bc2 --include-ignored --exact seeded_identity_retained_without_steps_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact defaulted_fields_are_reported_without_a_step --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/78b5dccc2ce42bc2/out/harness-78b5dccc2ce42bc2 --include-ignored --exact seeded_ordinary_only_fault_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact identity_selects_a_step_even_when_the_shape_evolves --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/78b5dccc2ce42bc2/out/harness-78b5dccc2ce42bc2 --include-ignored --exact seeded_ordinary_only_fault_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact identity_selects_a_step_even_when_the_shape_evolves --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/1876b4918a8fe837/out/arguments-1876b4918a8fe837 --list --format terse",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact kept_save_check_refuses_missing_fixture_report_and_hash --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/1876b4918a8fe837/out/arguments-1876b4918a8fe837 --include-ignored --exact a_held_move_survives_a_migrated_load --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/1876b4918a8fe837/out/arguments-1876b4918a8fe837 --include-ignored --exact a_held_move_survives_a_migrated_load --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact kept_save_check_refuses_missing_fixture_report_and_hash --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/1876b4918a8fe837/out/arguments-1876b4918a8fe837 --include-ignored --exact arguments_sealed_and_queued_migrate_before_rows_and_content --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact removed_rows_rewrite_runs --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/1876b4918a8fe837/out/arguments-1876b4918a8fe837 --include-ignored --exact arguments_sealed_and_queued_migrate_before_rows_and_content --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact removed_rows_rewrite_runs --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/1876b4918a8fe837/out/arguments-1876b4918a8fe837 --include-ignored --exact seeded_queued_arguments_are_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact renamed::declared_drop_and_rename_keep_the_other_rows --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/1876b4918a8fe837/out/arguments-1876b4918a8fe837 --include-ignored --exact seeded_queued_arguments_are_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact renamed::declared_drop_and_rename_keep_the_other_rows --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/1876b4918a8fe837/out/arguments-1876b4918a8fe837 --include-ignored --exact seeded_sealed_arguments_are_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact renamed::header_only_steps_visit_no_rows_at_two_sizes --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/1876b4918a8fe837/out/arguments-1876b4918a8fe837 --include-ignored --exact seeded_sealed_arguments_are_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact renamed::header_only_steps_visit_no_rows_at_two_sizes --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0c7f9eb85057d761/out/default_codec-0c7f9eb85057d761 --list --format terse",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact renamed::seeded_drop_is_refused --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0c7f9eb85057d761/out/default_codec-0c7f9eb85057d761 --include-ignored --exact a_synthesized_field_default_passes_its_codec --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0c7f9eb85057d761/out/default_codec-0c7f9eb85057d761 --include-ignored --exact a_synthesized_field_default_passes_its_codec --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact renamed::seeded_drop_is_refused --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0c7f9eb85057d761/out/default_codec-0c7f9eb85057d761 --include-ignored --exact seeded_raw_default_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact renamed::seeded_rename_is_refused --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0c7f9eb85057d761/out/default_codec-0c7f9eb85057d761 --include-ignored --exact seeded_raw_default_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact renamed::seeded_rename_is_refused --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0c7f9eb85057d761/out/default_codec-0c7f9eb85057d761 --include-ignored --exact synthesized_defaults_agree_on_load_queue_and_resave --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact retyping_precedes_the_build_decoder --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0c7f9eb85057d761/out/default_codec-0c7f9eb85057d761 --include-ignored --exact synthesized_defaults_agree_on_load_queue_and_resave --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact retyping_precedes_the_build_decoder --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --list --format terse",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact same_bytes::changed_shape_counts_even_when_bytes_match --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact counts_are_only_the_changed_column --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact counts_are_only_the_changed_column --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact same_bytes::changed_shape_counts_even_when_bytes_match --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact defaulted_fields_are_reported_without_a_step --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact seeded_decode_before_step_is_refused --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact defaulted_fields_are_reported_without_a_step --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact seeded_decode_before_step_is_refused --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact identity_selects_a_step_even_when_the_shape_evolves --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact seeded_removed_row_keeps_run_is_refused --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact identity_selects_a_step_even_when_the_shape_evolves --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact seeded_removed_row_keeps_run_is_refused --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact kept_save_check_refuses_missing_fixture_report_and_hash --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact seeded_skip_evolved_is_refused --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact kept_save_check_refuses_missing_fixture_report_and_hash --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact seeded_skip_evolved_is_refused --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact removed_rows_rewrite_runs --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact unlisted_identity_still_refuses_a_retyped_shape --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact removed_rows_rewrite_runs --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/8b5c2c8802e6f218/out/migrations-8b5c2c8802e6f218 --include-ignored --exact unlisted_identity_still_refuses_a_retyped_shape --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact renamed::declared_drop_and_rename_keep_the_other_rows --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/62b4f1dd19166501/out/guide-62b4f1dd19166501 --list --format terse",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact renamed::declared_drop_and_rename_keep_the_other_rows --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/62b4f1dd19166501/out/guide-62b4f1dd19166501 --include-ignored --exact kept_guide_save_keeps_its_bytes_and_continuation --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/62b4f1dd19166501/out/guide-62b4f1dd19166501 --include-ignored --exact kept_guide_save_keeps_its_bytes_and_continuation --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact renamed::header_only_steps_visit_no_rows_at_two_sizes --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/62b4f1dd19166501/out/guide-62b4f1dd19166501 --include-ignored --exact load_timing --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact renamed::header_only_steps_visit_no_rows_at_two_sizes --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/62b4f1dd19166501/out/guide-62b4f1dd19166501 --include-ignored --exact load_timing --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact renamed::seeded_drop_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/c75e2eb2183070a8/out/layouts-c75e2eb2183070a8 --list --format terse",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact renamed::seeded_drop_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/c75e2eb2183070a8/out/layouts-c75e2eb2183070a8 --include-ignored --exact conflicting_nested_record_layouts_are_refused_before_setup --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/c75e2eb2183070a8/out/layouts-c75e2eb2183070a8 --include-ignored --exact conflicting_nested_record_layouts_are_refused_before_setup --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact renamed::seeded_rename_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/c75e2eb2183070a8/out/layouts-c75e2eb2183070a8 --include-ignored --exact equal_names_and_layouts_are_one_wire_record --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact renamed::seeded_rename_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/c75e2eb2183070a8/out/layouts-c75e2eb2183070a8 --include-ignored --exact equal_names_and_layouts_are_one_wire_record --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact retyping_precedes_the_build_decoder --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/72112e8657afedbd/out/registration-72112e8657afedbd --list --format terse",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact retyping_precedes_the_build_decoder --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/72112e8657afedbd/out/registration-72112e8657afedbd --include-ignored --exact chained_lists_are_refused_in_either_order --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/72112e8657afedbd/out/registration-72112e8657afedbd --include-ignored --exact chained_lists_are_refused_in_either_order --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact same_bytes::changed_shape_counts_even_when_bytes_match --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/72112e8657afedbd/out/registration-72112e8657afedbd --include-ignored --exact duplicate_continuation_is_a_refusal --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact same_bytes::changed_shape_counts_even_when_bytes_match --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/72112e8657afedbd/out/registration-72112e8657afedbd --include-ignored --exact duplicate_continuation_is_a_refusal --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact seeded_decode_before_step_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/72112e8657afedbd/out/registration-72112e8657afedbd --include-ignored --exact inconsistent_destinations_are_a_refusal --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact seeded_decode_before_step_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/72112e8657afedbd/out/registration-72112e8657afedbd --include-ignored --exact inconsistent_destinations_are_a_refusal --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact seeded_removed_row_keeps_run_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/72112e8657afedbd/out/registration-72112e8657afedbd --include-ignored --exact seeded_registration_panic_is_refused --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact seeded_removed_row_keeps_run_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/72112e8657afedbd/out/registration-72112e8657afedbd --include-ignored --exact self_continuation_is_a_refusal --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/72112e8657afedbd/out/registration-72112e8657afedbd --include-ignored --exact self_continuation_is_a_refusal --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact seeded_skip_evolved_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/72112e8657afedbd/out/registration-72112e8657afedbd --include-ignored --exact two_releases_have_complete_direct_routes_even_when_shapes_match --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact seeded_skip_evolved_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/72112e8657afedbd/out/registration-72112e8657afedbd --include-ignored --exact two_releases_have_complete_direct_routes_even_when_shapes_match --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact unlisted_identity_still_refuses_a_retyped_shape --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/aeea96cb3ac9ddd1/out/argument_routes-aeea96cb3ac9ddd1 --list --format terse",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/4c8fb3959ab3ba06/out/migrations-4c8fb3959ab3ba06 --include-ignored --exact unlisted_identity_still_refuses_a_retyped_shape --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/aeea96cb3ac9ddd1/out/argument_routes-aeea96cb3ac9ddd1 --include-ignored --exact sealed_and_queued_arguments_agree_across_layouts_and_steps --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/aeea96cb3ac9ddd1/out/argument_routes-aeea96cb3ac9ddd1 --include-ignored --exact sealed_and_queued_arguments_agree_across_layouts_and_steps --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/89db0de312626b84/out/guide-89db0de312626b84 --list --format terse",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/aeea96cb3ac9ddd1/out/argument_routes-aeea96cb3ac9ddd1 --include-ignored --exact seeded_shape_only_step_output_is_refused_by_the_loaders --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/89db0de312626b84/out/guide-89db0de312626b84 --include-ignored --exact kept_guide_save_keeps_its_bytes_and_continuation --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/89db0de312626b84/out/guide-89db0de312626b84 --include-ignored --exact kept_guide_save_keeps_its_bytes_and_continuation --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/aeea96cb3ac9ddd1/out/argument_routes-aeea96cb3ac9ddd1 --include-ignored --exact seeded_shape_only_step_output_is_refused_by_the_loaders --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/89db0de312626b84/out/guide-89db0de312626b84 --include-ignored --exact load_timing --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0728c835663cfc20/out/content_headers-0728c835663cfc20 --list --format terse",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/89db0de312626b84/out/guide-89db0de312626b84 --include-ignored --exact load_timing --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0728c835663cfc20/out/content_headers-0728c835663cfc20 --include-ignored --exact dropped_content_loads_through_both_paths --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0728c835663cfc20/out/content_headers-0728c835663cfc20 --include-ignored --exact dropped_content_loads_through_both_paths --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/a7c2a49781d1137b/out/registration-a7c2a49781d1137b --list --format terse",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0728c835663cfc20/out/content_headers-0728c835663cfc20 --include-ignored --exact renamed_content_loads_through_both_paths --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/a7c2a49781d1137b/out/registration-a7c2a49781d1137b --include-ignored --exact chained_lists_are_refused_in_either_order --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/a7c2a49781d1137b/out/registration-a7c2a49781d1137b --include-ignored --exact chained_lists_are_refused_in_either_order --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0728c835663cfc20/out/content_headers-0728c835663cfc20 --include-ignored --exact renamed_content_loads_through_both_paths --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/a7c2a49781d1137b/out/registration-a7c2a49781d1137b --include-ignored --exact duplicate_continuation_is_a_refusal --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0728c835663cfc20/out/content_headers-0728c835663cfc20 --include-ignored --exact seeded_content_header_bypass_is_refused --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/a7c2a49781d1137b/out/registration-a7c2a49781d1137b --include-ignored --exact duplicate_continuation_is_a_refusal --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0728c835663cfc20/out/content_headers-0728c835663cfc20 --include-ignored --exact seeded_content_header_bypass_is_refused --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/a7c2a49781d1137b/out/registration-a7c2a49781d1137b --include-ignored --exact inconsistent_destinations_are_a_refusal --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0728c835663cfc20/out/content_headers-0728c835663cfc20 --include-ignored --exact supplied::drop_reaches_queued_content --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/a7c2a49781d1137b/out/registration-a7c2a49781d1137b --include-ignored --exact inconsistent_destinations_are_a_refusal --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0728c835663cfc20/out/content_headers-0728c835663cfc20 --include-ignored --exact supplied::drop_reaches_queued_content --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/a7c2a49781d1137b/out/registration-a7c2a49781d1137b --include-ignored --exact seeded_registration_panic_is_refused --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0728c835663cfc20/out/content_headers-0728c835663cfc20 --include-ignored --exact supplied::rename_reaches_queued_content --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/a7c2a49781d1137b/out/registration-a7c2a49781d1137b --include-ignored --exact self_continuation_is_a_refusal --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/a7c2a49781d1137b/out/registration-a7c2a49781d1137b --include-ignored --exact self_continuation_is_a_refusal --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/0728c835663cfc20/out/content_headers-0728c835663cfc20 --include-ignored --exact supplied::rename_reaches_queued_content --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/a7c2a49781d1137b/out/registration-a7c2a49781d1137b --include-ignored --exact two_releases_have_complete_direct_routes_even_when_shapes_match --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/eacb607a4ffbb4c4/out/report_fields-eacb607a4ffbb4c4 --list --format terse",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/a7c2a49781d1137b/out/registration-a7c2a49781d1137b --include-ignored --exact two_releases_have_complete_direct_routes_even_when_shapes_match --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/eacb607a4ffbb4c4/out/report_fields-eacb607a4ffbb4c4 --include-ignored --exact a_step_supplies_a_field_without_a_default --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/eacb607a4ffbb4c4/out/report_fields-eacb607a4ffbb4c4 --include-ignored --exact a_step_supplies_a_field_without_a_default --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/301ceabb033721bb/out/layouts-301ceabb033721bb --list --format terse",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/eacb607a4ffbb4c4/out/report_fields-eacb607a4ffbb4c4 --include-ignored --exact seeded_arguments_reported_twice_are_refused --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/301ceabb033721bb/out/layouts-301ceabb033721bb --include-ignored --exact conflicting_nested_record_layouts_are_refused_before_setup --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/301ceabb033721bb/out/layouts-301ceabb033721bb --include-ignored --exact conflicting_nested_record_layouts_are_refused_before_setup --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/eacb607a4ffbb4c4/out/report_fields-eacb607a4ffbb4c4 --include-ignored --exact seeded_arguments_reported_twice_are_refused --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/301ceabb033721bb/out/layouts-301ceabb033721bb --include-ignored --exact equal_names_and_layouts_are_one_wire_record --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/eacb607a4ffbb4c4/out/report_fields-eacb607a4ffbb4c4 --include-ignored --exact seeded_supplied_field_reported_as_default_is_refused --test-threads=1",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/301ceabb033721bb/out/layouts-301ceabb033721bb --include-ignored --exact equal_names_and_layouts_are_one_wire_record --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-save-check/eacb607a4ffbb4c4/out/report_fields-eacb607a4ffbb4c4 --include-ignored --exact seeded_supplied_field_reported_as_default_is_refused --test-threads=1",
       "code": 101
     },
     {
@@ -670,19 +756,39 @@
       "code": 0
     }
   ],
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "providers": {
-    "vendor/base/006/text.lsrk": [
+    "vendor/base/007/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
   "source_sha256": "2dd0c6aca8eae7fb820f25fe3e1cc7715574e8e6a84335c4211de1a2ed7722e8",
   "generated": {
     "identity_of": 1000000,
-    "check": 1000000
+    "check": 1000000,
+    "gsc_registration": 1000000
+  },
+  "registration": {
+    "inputs": [
+      "duplicate_continuation_is_a_refusal",
+      "self_continuation_is_a_refusal",
+      "inconsistent_destinations_are_a_refusal",
+      "chained_lists_are_refused_in_either_order",
+      "seeded_registration_panic_is_refused"
+    ],
+    "rows": 92,
+    "refused": {
+      "duplicate_continuation_is_a_refusal": 101,
+      "self_continuation_is_a_refusal": 101,
+      "inconsistent_destinations_are_a_refusal": 101,
+      "chained_lists_are_refused_in_either_order": 101,
+      "seeded_registration_panic_is_refused": 101,
+      "examples": 101
+    }
   },
   "stock": {
     "passed": 46,
@@ -693,7 +799,7 @@
     "passed": 5,
     "failed": 1,
     "ignored": 0,
-    "error": "128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n\nthread 'kept_second_bell_reaches_the_pinned_summit' (4102504) panicked at fixtures/belfry/tests/save_migration.rs:96:5:\nassertion `left == right` failed\n  left: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n right: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    kept_second_bell_reaches_the_pinned_summit\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p exact-game-belfry --test save_migration`\n     Running tests/smoke.rs ($CARGO_TARGET_DIR/debug/build/exact-game-belfry/527499decc42a9c8/out/smoke-527499decc42a9c8)\n\nrunning 3 tests\ntest first_tick_and_picture ... ok\ntest jump_through_one_way_platform_and_land ... ok\ntest physical_wasd_axes_move_the_climber_in_their_named_directions ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n   Doc-tests exact_game_belfry\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-belfry --test save_migration`\n"
+    "error": "128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n\nthread 'kept_second_bell_reaches_the_pinned_summit' (3444319) panicked at fixtures/belfry/tests/save_migration.rs:96:5:\nassertion `left == right` failed\n  left: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }, FieldChange { id: 7553442256161566905, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\n right: LoadReport { records: [RecordChange { id: 13112964166727901946, migrated: 0, visited: 2, changed: 0, defaulted: 0, removed: 0 }, RecordChange { id: 10823156656830294269, migrated: 1, visited: 1, changed: 1, defaulted: 0, removed: 0 }, RecordChange { id: 18033128195564371500, migrated: 3, visited: 3, changed: 2, defaulted: 0, removed: 0 }], fields: [FieldChange { id: 10823156656830294269, tag: 5, changed: 1, defaulted: 0, removed: 0 }, FieldChange { id: 18033128195564371500, tag: 0, changed: 2, defaulted: 0, removed: 0 }] }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    kept_second_bell_reaches_the_pinned_summit\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p exact-game-belfry --test save_migration`\n     Running tests/smoke.rs ($CARGO_TARGET_DIR/debug/build/exact-game-belfry/527499decc42a9c8/out/smoke-527499decc42a9c8)\n\nrunning 3 tests\ntest physical_wasd_axes_move_the_climber_in_their_named_directions ... ok\ntest jump_through_one_way_platform_and_land ... ok\ntest first_tick_and_picture ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests exact_game_belfry\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-game-belfry --test save_migration`\n"
   },
   "integration_calls": [
     "gc_saves_head",
@@ -715,256 +821,11 @@
     }
   },
   "core_cases": {
-    "join_sha256": "1d87de785bc9887d4e6d20820cbf91914d589da3a879a791a44b1f29761bca22",
+    "join_sha256": "f90c4655467dec288bc7acfd758e66beb49e7a08e6ba3a74b8855894939528f1",
     "calls": {
-      "report_fields.rs": {
-        "a_step_supplies_a_field_without_a_default": [
-          "gc_saves_change",
-          "gc_saves_classes",
-          "gc_saves_defaulted",
-          "gc_saves_direct",
-          "gc_saves_field",
-          "gc_saves_fits",
-          "gc_saves_head",
-          "gc_saves_input",
-          "gc_saves_inspect",
-          "gc_saves_parse",
-          "gc_saves_plan",
-          "gc_saves_prepare",
-          "gc_saves_rate",
-          "gc_saves_restore",
-          "gc_saves_rewrite",
-          "gc_saves_slot",
-          "gc_saves_target",
-          "gc_saves_write",
-          "gc_schema_check_layouts",
-          "gd_added",
-          "gd_change",
-          "gd_cursor_end",
-          "gd_cursor_read",
-          "gd_field_change"
-        ],
-        "seeded_arguments_reported_twice_are_refused": [
-          "gc_saves_change",
-          "gc_saves_classes",
-          "gc_saves_defaulted",
-          "gc_saves_direct",
-          "gc_saves_field",
-          "gc_saves_fits",
-          "gc_saves_head",
-          "gc_saves_input",
-          "gc_saves_inspect",
-          "gc_saves_parse",
-          "gc_saves_plan",
-          "gc_saves_prepare",
-          "gc_saves_rate",
-          "gc_saves_restore",
-          "gc_saves_rewrite",
-          "gc_saves_slot",
-          "gc_saves_target",
-          "gc_saves_write",
-          "gc_schema_check_layouts",
-          "gd_added",
-          "gd_change",
-          "gd_cursor_end",
-          "gd_cursor_read",
-          "gd_field_change"
-        ],
-        "seeded_supplied_field_reported_as_default_is_refused": [
-          "gc_saves_change",
-          "gc_saves_classes",
-          "gc_saves_defaulted",
-          "gc_saves_direct",
-          "gc_saves_field",
-          "gc_saves_fits",
-          "gc_saves_head",
-          "gc_saves_input",
-          "gc_saves_inspect",
-          "gc_saves_parse",
-          "gc_saves_plan",
-          "gc_saves_prepare",
-          "gc_saves_rate",
-          "gc_saves_restore",
-          "gc_saves_rewrite",
-          "gc_saves_slot",
-          "gc_saves_target",
-          "gc_saves_write",
-          "gc_schema_check_layouts",
-          "gd_added",
-          "gd_change",
-          "gd_cursor_end",
-          "gd_cursor_read",
-          "gd_field_change"
-        ]
-      },
-      "argument_routes.rs": {
-        "sealed_and_queued_arguments_agree_across_layouts_and_steps": [
-          "gc_events_hash_moves",
-          "gc_events_pending",
-          "gc_saves_change",
-          "gc_saves_check_digest",
-          "gc_saves_classes",
-          "gc_saves_defaulted",
-          "gc_saves_digest",
-          "gc_saves_direct",
-          "gc_saves_field",
-          "gc_saves_fits",
-          "gc_saves_head",
-          "gc_saves_input",
-          "gc_saves_parse",
-          "gc_saves_plan",
-          "gc_saves_prepare",
-          "gc_saves_rate",
-          "gc_saves_restore",
-          "gc_saves_rewrite",
-          "gc_saves_slot",
-          "gc_saves_target",
-          "gc_saves_write",
-          "gc_schema_check_layouts",
-          "gd_added",
-          "gd_change",
-          "gd_cursor_end",
-          "gd_cursor_read",
-          "gd_field_change",
-          "gd_slot_next"
-        ],
-        "seeded_shape_only_step_output_is_refused_by_the_loaders": [
-          "gc_saves_change",
-          "gc_saves_check_digest",
-          "gc_saves_classes",
-          "gc_saves_defaulted",
-          "gc_saves_direct",
-          "gc_saves_field",
-          "gc_saves_fits",
-          "gc_saves_head",
-          "gc_saves_input",
-          "gc_saves_parse",
-          "gc_saves_plan",
-          "gc_saves_prepare",
-          "gc_saves_rate",
-          "gc_saves_restore",
-          "gc_saves_rewrite",
-          "gc_saves_slot",
-          "gc_saves_target",
-          "gc_saves_write",
-          "gc_schema_check_layouts",
-          "gd_added",
-          "gd_change",
-          "gd_cursor_end",
-          "gd_cursor_read",
-          "gd_field_change",
-          "gd_slot_next"
-        ]
-      },
       "delivery_layouts.rs": {
         "a_native_description_checks_the_layouts_of_its_configuration": [
           "gc_schema_check_layouts"
-        ]
-      },
-      "content_headers.rs": {
-        "dropped_content_loads_through_both_paths": [
-          "gc_saves_change",
-          "gc_saves_classes",
-          "gc_saves_direct",
-          "gc_saves_fits",
-          "gc_saves_head",
-          "gc_saves_input",
-          "gc_saves_parse",
-          "gc_saves_plan",
-          "gc_saves_prepare",
-          "gc_saves_rate",
-          "gc_saves_restore",
-          "gc_saves_slot",
-          "gc_saves_target",
-          "gc_saves_write",
-          "gc_schema_check_layouts",
-          "gd_change",
-          "gd_cursor_end",
-          "gd_cursor_read"
-        ],
-        "renamed_content_loads_through_both_paths": [
-          "gc_saves_change",
-          "gc_saves_check_digest",
-          "gc_saves_classes",
-          "gc_saves_direct",
-          "gc_saves_fits",
-          "gc_saves_head",
-          "gc_saves_input",
-          "gc_saves_parse",
-          "gc_saves_plan",
-          "gc_saves_prepare",
-          "gc_saves_rate",
-          "gc_saves_restore",
-          "gc_saves_slot",
-          "gc_saves_target",
-          "gc_saves_write",
-          "gc_schema_check_layouts",
-          "gd_change",
-          "gd_cursor_end",
-          "gd_cursor_read"
-        ],
-        "seeded_content_header_bypass_is_refused": [
-          "gc_saves_classes",
-          "gc_saves_direct",
-          "gc_saves_fits",
-          "gc_saves_head",
-          "gc_saves_message",
-          "gc_saves_parse",
-          "gc_saves_plan",
-          "gc_saves_prepare",
-          "gc_saves_target",
-          "gc_saves_write",
-          "gc_schema_check_layouts",
-          "gd_change",
-          "gd_cursor_end",
-          "gd_cursor_read"
-        ],
-        "supplied::drop_reaches_queued_content": [
-          "gc_events_hash_moves",
-          "gc_events_pending",
-          "gc_saves_change",
-          "gc_saves_classes",
-          "gc_saves_digest",
-          "gc_saves_direct",
-          "gc_saves_fits",
-          "gc_saves_head",
-          "gc_saves_input",
-          "gc_saves_parse",
-          "gc_saves_plan",
-          "gc_saves_prepare",
-          "gc_saves_rate",
-          "gc_saves_restore",
-          "gc_saves_slot",
-          "gc_saves_target",
-          "gc_saves_write",
-          "gc_schema_check_layouts",
-          "gd_change",
-          "gd_cursor_end",
-          "gd_cursor_read"
-        ],
-        "supplied::rename_reaches_queued_content": [
-          "gc_events_hash_moves",
-          "gc_events_pending",
-          "gc_saves_change",
-          "gc_saves_check_digest",
-          "gc_saves_classes",
-          "gc_saves_digest",
-          "gc_saves_direct",
-          "gc_saves_fits",
-          "gc_saves_head",
-          "gc_saves_input",
-          "gc_saves_parse",
-          "gc_saves_plan",
-          "gc_saves_prepare",
-          "gc_saves_rate",
-          "gc_saves_restore",
-          "gc_saves_slot",
-          "gc_saves_target",
-          "gc_saves_write",
-          "gc_schema_check_layouts",
-          "gd_change",
-          "gd_cursor_end",
-          "gd_cursor_read"
         ]
       },
       "malformed.rs": {
@@ -984,6 +845,7 @@
         "ordinary_and_reported_loads_agree": [
           "gc_events_hash_moves",
           "gc_events_pending",
+          "gc_saves_arrange",
           "gc_saves_change",
           "gc_saves_classes",
           "gc_saves_digest",
@@ -1009,6 +871,7 @@
         "seeded_identity_retained_without_steps_is_refused": [
           "gc_events_hash_moves",
           "gc_events_pending",
+          "gc_saves_arrange",
           "gc_saves_change",
           "gc_saves_classes",
           "gc_saves_digest",
@@ -1034,6 +897,7 @@
         "seeded_ordinary_only_fault_is_refused": [
           "gc_events_hash_moves",
           "gc_events_pending",
+          "gc_saves_arrange",
           "gc_saves_change",
           "gc_saves_classes",
           "gc_saves_digest",
@@ -1062,8 +926,9 @@
         "a_held_move_survives_a_migrated_load": [
           "gc_events_hash_moves",
           "gc_events_pending",
-          "gc_saves_check_digest",
+          "gc_saves_arrange",
           "gc_saves_classes",
+          "gc_saves_content_digest",
           "gc_saves_digest",
           "gc_saves_direct",
           "gc_saves_fits",
@@ -1086,9 +951,10 @@
         "arguments_sealed_and_queued_migrate_before_rows_and_content": [
           "gc_events_hash_moves",
           "gc_events_pending",
+          "gc_saves_arrange",
           "gc_saves_change",
-          "gc_saves_check_digest",
           "gc_saves_classes",
+          "gc_saves_content_digest",
           "gc_saves_defaulted",
           "gc_saves_digest",
           "gc_saves_direct",
@@ -1114,9 +980,10 @@
           "gd_field_change"
         ],
         "seeded_queued_arguments_are_refused": [
+          "gc_saves_arrange",
           "gc_saves_change",
-          "gc_saves_check_digest",
           "gc_saves_classes",
+          "gc_saves_content_digest",
           "gc_saves_defaulted",
           "gc_saves_direct",
           "gc_saves_field",
@@ -1141,6 +1008,7 @@
           "gd_field_change"
         ],
         "seeded_sealed_arguments_are_refused": [
+          "gc_saves_arrange",
           "gc_saves_change",
           "gc_saves_classes",
           "gc_saves_defaulted",
@@ -1177,6 +1045,7 @@
         "synthesized_defaults_agree_on_load_queue_and_resave": [
           "gc_events_hash_moves",
           "gc_events_pending",
+          "gc_saves_arrange",
           "gc_saves_change",
           "gc_saves_classes",
           "gc_saves_defaulted",
@@ -1204,6 +1073,7 @@
       "migrations.rs": {
         "counts_are_only_the_changed_column": [
           "gc_lz_decompress",
+          "gc_saves_arrange",
           "gc_saves_change",
           "gc_saves_classes",
           "gc_saves_defaulted",
@@ -1230,6 +1100,7 @@
           "gd_field_change"
         ],
         "defaulted_fields_are_reported_without_a_step": [
+          "gc_saves_arrange",
           "gc_saves_change",
           "gc_saves_classes",
           "gc_saves_defaulted",
@@ -1252,6 +1123,7 @@
           "gd_field_change"
         ],
         "identity_selects_a_step_even_when_the_shape_evolves": [
+          "gc_saves_arrange",
           "gc_saves_classes",
           "gc_saves_direct",
           "gc_saves_fits",
@@ -1274,6 +1146,7 @@
         "kept_save_check_refuses_missing_fixture_report_and_hash": [
           "gc_events_hash_moves",
           "gc_events_pending",
+          "gc_saves_arrange",
           "gc_saves_change",
           "gc_saves_classes",
           "gc_saves_defaulted",
@@ -1302,6 +1175,7 @@
           "gsc_message"
         ],
         "removed_rows_rewrite_runs": [
+          "gc_saves_arrange",
           "gc_saves_change",
           "gc_saves_classes",
           "gc_saves_defaulted",
@@ -1328,6 +1202,7 @@
           "gd_field_change"
         ],
         "renamed::declared_drop_and_rename_keep_the_other_rows": [
+          "gc_saves_arrange",
           "gc_saves_change",
           "gc_saves_classes",
           "gc_saves_defaulted",
@@ -1355,6 +1230,7 @@
         ],
         "renamed::header_only_steps_visit_no_rows_at_two_sizes": [
           "gc_lz_decompress",
+          "gc_saves_arrange",
           "gc_saves_classes",
           "gc_saves_direct",
           "gc_saves_fits",
@@ -1376,6 +1252,7 @@
           "gd_cursor_read"
         ],
         "renamed::seeded_drop_is_refused": [
+          "gc_saves_arrange",
           "gc_saves_change",
           "gc_saves_classes",
           "gc_saves_defaulted",
@@ -1416,6 +1293,7 @@
           "gd_cursor_read"
         ],
         "retyping_precedes_the_build_decoder": [
+          "gc_saves_arrange",
           "gc_saves_change",
           "gc_saves_classes",
           "gc_saves_defaulted",
@@ -1441,6 +1319,7 @@
           "gd_field_change"
         ],
         "same_bytes::changed_shape_counts_even_when_bytes_match": [
+          "gc_saves_arrange",
           "gc_saves_change",
           "gc_saves_classes",
           "gc_saves_direct",
@@ -1477,6 +1356,7 @@
           "gd_cursor_read"
         ],
         "seeded_removed_row_keeps_run_is_refused": [
+          "gc_saves_arrange",
           "gc_saves_change",
           "gc_saves_classes",
           "gc_saves_defaulted",
@@ -1504,6 +1384,7 @@
           "gd_field_change"
         ],
         "seeded_skip_evolved_is_refused": [
+          "gc_saves_arrange",
           "gc_saves_classes",
           "gc_saves_direct",
           "gc_saves_fits",
@@ -1544,8 +1425,8 @@
         "kept_guide_save_keeps_its_bytes_and_continuation": [
           "gc_events_hash_moves",
           "gc_events_pending",
-          "gc_saves_check_digest",
           "gc_saves_classes",
+          "gc_saves_content_digest",
           "gc_saves_digest",
           "gc_saves_fits",
           "gc_saves_input",
@@ -1559,7 +1440,24 @@
           "gd_cursor_read"
         ],
         "load_timing": [
-          "gc_saves_check_digest",
+          "gc_saves_classes",
+          "gc_saves_content_digest",
+          "gc_saves_fits",
+          "gc_saves_input",
+          "gc_saves_parse",
+          "gc_saves_rate",
+          "gc_saves_restore",
+          "gc_saves_slot",
+          "gc_schema_check_layouts",
+          "gd_cursor_end",
+          "gd_cursor_read"
+        ]
+      },
+      "layouts.rs": {
+        "conflicting_nested_record_layouts_are_refused_before_setup": [
+          "gc_schema_check_layouts"
+        ],
+        "equal_names_and_layouts_are_one_wire_record": [
           "gc_saves_classes",
           "gc_saves_fits",
           "gc_saves_input",
@@ -1567,6 +1465,7 @@
           "gc_saves_rate",
           "gc_saves_restore",
           "gc_saves_slot",
+          "gc_saves_write",
           "gc_schema_check_layouts",
           "gd_cursor_end",
           "gd_cursor_read"
@@ -1591,6 +1490,7 @@
           "gc_saves_direct"
         ],
         "two_releases_have_complete_direct_routes_even_when_shapes_match": [
+          "gc_saves_arrange",
           "gc_saves_classes",
           "gc_saves_direct",
           "gc_saves_fits",
@@ -1612,68 +1512,265 @@
           "gd_cursor_read"
         ]
       },
-      "layouts.rs": {
-        "conflicting_nested_record_layouts_are_refused_before_setup": [
-          "gc_schema_check_layouts"
-        ],
-        "equal_names_and_layouts_are_one_wire_record": [
+      "argument_routes.rs": {
+        "sealed_and_queued_arguments_agree_across_layouts_and_steps": [
+          "gc_events_hash_moves",
+          "gc_events_pending",
+          "gc_saves_arrange",
+          "gc_saves_change",
           "gc_saves_classes",
+          "gc_saves_content_digest",
+          "gc_saves_defaulted",
+          "gc_saves_digest",
+          "gc_saves_direct",
+          "gc_saves_field",
           "gc_saves_fits",
+          "gc_saves_head",
           "gc_saves_input",
           "gc_saves_parse",
+          "gc_saves_plan",
+          "gc_saves_prepare",
+          "gc_saves_rate",
+          "gc_saves_restore",
+          "gc_saves_rewrite",
+          "gc_saves_slot",
+          "gc_saves_target",
+          "gc_saves_write",
+          "gc_schema_check_layouts",
+          "gd_added",
+          "gd_change",
+          "gd_cursor_end",
+          "gd_cursor_read",
+          "gd_field_change",
+          "gd_slot_next"
+        ],
+        "seeded_shape_only_step_output_is_refused_by_the_loaders": [
+          "gc_saves_arrange",
+          "gc_saves_change",
+          "gc_saves_classes",
+          "gc_saves_content_digest",
+          "gc_saves_defaulted",
+          "gc_saves_direct",
+          "gc_saves_field",
+          "gc_saves_fits",
+          "gc_saves_head",
+          "gc_saves_input",
+          "gc_saves_parse",
+          "gc_saves_plan",
+          "gc_saves_prepare",
+          "gc_saves_rate",
+          "gc_saves_restore",
+          "gc_saves_rewrite",
+          "gc_saves_slot",
+          "gc_saves_target",
+          "gc_saves_write",
+          "gc_schema_check_layouts",
+          "gd_added",
+          "gd_change",
+          "gd_cursor_end",
+          "gd_cursor_read",
+          "gd_field_change",
+          "gd_slot_next"
+        ]
+      },
+      "content_headers.rs": {
+        "dropped_content_loads_through_both_paths": [
+          "gc_saves_arrange",
+          "gc_saves_change",
+          "gc_saves_classes",
+          "gc_saves_direct",
+          "gc_saves_fits",
+          "gc_saves_head",
+          "gc_saves_input",
+          "gc_saves_parse",
+          "gc_saves_plan",
+          "gc_saves_prepare",
           "gc_saves_rate",
           "gc_saves_restore",
           "gc_saves_slot",
+          "gc_saves_target",
           "gc_saves_write",
           "gc_schema_check_layouts",
+          "gd_change",
           "gd_cursor_end",
           "gd_cursor_read"
+        ],
+        "renamed_content_loads_through_both_paths": [
+          "gc_saves_arrange",
+          "gc_saves_change",
+          "gc_saves_classes",
+          "gc_saves_content_digest",
+          "gc_saves_direct",
+          "gc_saves_fits",
+          "gc_saves_head",
+          "gc_saves_input",
+          "gc_saves_parse",
+          "gc_saves_plan",
+          "gc_saves_prepare",
+          "gc_saves_rate",
+          "gc_saves_restore",
+          "gc_saves_slot",
+          "gc_saves_target",
+          "gc_saves_write",
+          "gc_schema_check_layouts",
+          "gd_change",
+          "gd_cursor_end",
+          "gd_cursor_read"
+        ],
+        "seeded_content_header_bypass_is_refused": [
+          "gc_saves_arrange",
+          "gc_saves_classes",
+          "gc_saves_direct",
+          "gc_saves_fits",
+          "gc_saves_head",
+          "gc_saves_message",
+          "gc_saves_parse",
+          "gc_saves_plan",
+          "gc_saves_prepare",
+          "gc_saves_target",
+          "gc_saves_write",
+          "gc_schema_check_layouts",
+          "gd_change",
+          "gd_cursor_end",
+          "gd_cursor_read"
+        ],
+        "supplied::drop_reaches_queued_content": [
+          "gc_events_hash_moves",
+          "gc_events_pending",
+          "gc_saves_arrange",
+          "gc_saves_change",
+          "gc_saves_classes",
+          "gc_saves_digest",
+          "gc_saves_direct",
+          "gc_saves_fits",
+          "gc_saves_head",
+          "gc_saves_input",
+          "gc_saves_parse",
+          "gc_saves_plan",
+          "gc_saves_prepare",
+          "gc_saves_rate",
+          "gc_saves_restore",
+          "gc_saves_slot",
+          "gc_saves_target",
+          "gc_saves_write",
+          "gc_schema_check_layouts",
+          "gd_change",
+          "gd_cursor_end",
+          "gd_cursor_read"
+        ],
+        "supplied::rename_reaches_queued_content": [
+          "gc_events_hash_moves",
+          "gc_events_pending",
+          "gc_saves_arrange",
+          "gc_saves_change",
+          "gc_saves_classes",
+          "gc_saves_content_digest",
+          "gc_saves_digest",
+          "gc_saves_direct",
+          "gc_saves_fits",
+          "gc_saves_head",
+          "gc_saves_input",
+          "gc_saves_parse",
+          "gc_saves_plan",
+          "gc_saves_prepare",
+          "gc_saves_rate",
+          "gc_saves_restore",
+          "gc_saves_slot",
+          "gc_saves_target",
+          "gc_saves_write",
+          "gc_schema_check_layouts",
+          "gd_change",
+          "gd_cursor_end",
+          "gd_cursor_read"
+        ]
+      },
+      "report_fields.rs": {
+        "a_step_supplies_a_field_without_a_default": [
+          "gc_saves_arrange",
+          "gc_saves_change",
+          "gc_saves_classes",
+          "gc_saves_defaulted",
+          "gc_saves_direct",
+          "gc_saves_field",
+          "gc_saves_fits",
+          "gc_saves_head",
+          "gc_saves_input",
+          "gc_saves_inspect",
+          "gc_saves_parse",
+          "gc_saves_plan",
+          "gc_saves_prepare",
+          "gc_saves_rate",
+          "gc_saves_restore",
+          "gc_saves_rewrite",
+          "gc_saves_slot",
+          "gc_saves_target",
+          "gc_saves_write",
+          "gc_schema_check_layouts",
+          "gd_added",
+          "gd_change",
+          "gd_cursor_end",
+          "gd_cursor_read",
+          "gd_field_change"
+        ],
+        "seeded_arguments_reported_twice_are_refused": [
+          "gc_saves_arrange",
+          "gc_saves_change",
+          "gc_saves_classes",
+          "gc_saves_defaulted",
+          "gc_saves_direct",
+          "gc_saves_field",
+          "gc_saves_fits",
+          "gc_saves_head",
+          "gc_saves_input",
+          "gc_saves_inspect",
+          "gc_saves_parse",
+          "gc_saves_plan",
+          "gc_saves_prepare",
+          "gc_saves_rate",
+          "gc_saves_restore",
+          "gc_saves_rewrite",
+          "gc_saves_slot",
+          "gc_saves_target",
+          "gc_saves_write",
+          "gc_schema_check_layouts",
+          "gd_added",
+          "gd_change",
+          "gd_cursor_end",
+          "gd_cursor_read",
+          "gd_field_change"
+        ],
+        "seeded_supplied_field_reported_as_default_is_refused": [
+          "gc_saves_arrange",
+          "gc_saves_change",
+          "gc_saves_classes",
+          "gc_saves_defaulted",
+          "gc_saves_direct",
+          "gc_saves_field",
+          "gc_saves_fits",
+          "gc_saves_head",
+          "gc_saves_input",
+          "gc_saves_inspect",
+          "gc_saves_parse",
+          "gc_saves_plan",
+          "gc_saves_prepare",
+          "gc_saves_rate",
+          "gc_saves_restore",
+          "gc_saves_rewrite",
+          "gc_saves_slot",
+          "gc_saves_target",
+          "gc_saves_write",
+          "gc_schema_check_layouts",
+          "gd_added",
+          "gd_change",
+          "gd_cursor_end",
+          "gd_cursor_read",
+          "gd_field_change"
         ]
       }
     },
     "refused": {
-      "report_fields.rs/a_step_supplies_a_field_without_a_default": {
-        "entry": "gc_saves_change",
-        "exit": 101
-      },
-      "report_fields.rs/seeded_arguments_reported_twice_are_refused": {
-        "entry": "gc_saves_change",
-        "exit": 101
-      },
-      "report_fields.rs/seeded_supplied_field_reported_as_default_is_refused": {
-        "entry": "gc_saves_change",
-        "exit": 101
-      },
-      "argument_routes.rs/sealed_and_queued_arguments_agree_across_layouts_and_steps": {
-        "entry": "gc_saves_direct",
-        "exit": 101
-      },
-      "argument_routes.rs/seeded_shape_only_step_output_is_refused_by_the_loaders": {
-        "entry": "gc_saves_direct",
-        "exit": 101
-      },
       "delivery_layouts.rs/a_native_description_checks_the_layouts_of_its_configuration": {
         "entry": "gc_schema_check_layouts",
-        "exit": 101
-      },
-      "content_headers.rs/dropped_content_loads_through_both_paths": {
-        "entry": "gc_saves_parse",
-        "exit": 101
-      },
-      "content_headers.rs/renamed_content_loads_through_both_paths": {
-        "entry": "gc_saves_parse",
-        "exit": 101
-      },
-      "content_headers.rs/seeded_content_header_bypass_is_refused": {
-        "entry": "gc_saves_parse",
-        "exit": 101
-      },
-      "content_headers.rs/supplied::drop_reaches_queued_content": {
-        "entry": "gc_saves_parse",
-        "exit": 101
-      },
-      "content_headers.rs/supplied::rename_reaches_queued_content": {
-        "entry": "gc_saves_parse",
         "exit": 101
       },
       "malformed.rs/a_malformed_save_reaches_the_bounded_argument_decoder": {
@@ -1788,6 +1885,14 @@
         "entry": "gc_saves_parse",
         "exit": 101
       },
+      "layouts.rs/conflicting_nested_record_layouts_are_refused_before_setup": {
+        "entry": "gc_schema_check_layouts",
+        "exit": 101
+      },
+      "layouts.rs/equal_names_and_layouts_are_one_wire_record": {
+        "entry": "gc_schema_check_layouts",
+        "exit": 101
+      },
       "registration.rs/chained_lists_are_refused_in_either_order": {
         "entry": "gc_saves_direct",
         "exit": 101
@@ -1808,12 +1913,44 @@
         "entry": "gc_saves_direct",
         "exit": 101
       },
-      "layouts.rs/conflicting_nested_record_layouts_are_refused_before_setup": {
-        "entry": "gc_schema_check_layouts",
+      "argument_routes.rs/sealed_and_queued_arguments_agree_across_layouts_and_steps": {
+        "entry": "gc_saves_direct",
         "exit": 101
       },
-      "layouts.rs/equal_names_and_layouts_are_one_wire_record": {
-        "entry": "gc_schema_check_layouts",
+      "argument_routes.rs/seeded_shape_only_step_output_is_refused_by_the_loaders": {
+        "entry": "gc_saves_direct",
+        "exit": 101
+      },
+      "content_headers.rs/dropped_content_loads_through_both_paths": {
+        "entry": "gc_saves_parse",
+        "exit": 101
+      },
+      "content_headers.rs/renamed_content_loads_through_both_paths": {
+        "entry": "gc_saves_parse",
+        "exit": 101
+      },
+      "content_headers.rs/seeded_content_header_bypass_is_refused": {
+        "entry": "gc_saves_parse",
+        "exit": 101
+      },
+      "content_headers.rs/supplied::drop_reaches_queued_content": {
+        "entry": "gc_saves_parse",
+        "exit": 101
+      },
+      "content_headers.rs/supplied::rename_reaches_queued_content": {
+        "entry": "gc_saves_parse",
+        "exit": 101
+      },
+      "report_fields.rs/a_step_supplies_a_field_without_a_default": {
+        "entry": "gc_saves_change",
+        "exit": 101
+      },
+      "report_fields.rs/seeded_arguments_reported_twice_are_refused": {
+        "entry": "gc_saves_change",
+        "exit": 101
+      },
+      "report_fields.rs/seeded_supplied_field_reported_as_default_is_refused": {
+        "entry": "gc_saves_change",
         "exit": 101
       }
     }
