@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+reads.lsrk	29	1	!=	==	refused	2	if (store==CLI_FP_NONE and x.compared) or (store!=CLI_FP_NONE and x.store==store):
+reads.lsrk	34	1	>=	>	refused	2	return op<=4 or (op>=6 and op<=11) or (op>=43 and op<=45) or op==50 or op>=56
+reads.lsrk	34	1	or	and	refused	2	return op<=4 or (op>=6 and op<=11) or (op>=43 and op<=45) or op==50 or op>=56
+reads.lsrk	34	1	>=	>	refused	2	return op<=4 or (op>=6 and op<=11) or (op>=43 and op<=45) or op==50 or op>=56
+reads.lsrk	34	1	or	and	refused	2	return op<=4 or (op>=6 and op<=11) or (op>=43 and op<=45) or op==50 or op>=56
+reads.lsrk	34	1	>=	>	refused	2	return op<=4 or (op>=6 and op<=11) or (op>=43 and op<=45) or op==50 or op>=56
+reads.lsrk	34	1	<=	<	refused	2	return op<=4 or (op>=6 and op<=11) or (op>=43 and op<=45) or op==50 or op>=56
+reads.lsrk	49	1	>	>=	refused	2	if width>code.len-pos: return 0
+reads.lsrk	49	1	width>code.len-pos	false	refused	2	if width>code.len-pos: return 0
+reads.lsrk	57	1	not stack.push(top)	true	refused	2	if not stack.push(top): return -1
+reads.lsrk	57	1	not	(removed)	refused	2	if not stack.push(top): return -1
+reads.lsrk	60	1	op==2 and row.value>=strings	true	refused	2	if op==2 and row.value>=strings: row.op=3
+reads.lsrk	61	1	==	!=	refused	2	if row.op==2 or op==6 or op==7: top=i
+reads.lsrk	61	1	row.op==2 or op==6 or op==7	false	refused	2	if row.op==2 or op==6 or op==7: top=i
+reads.lsrk	61	1	==	!=	refused	2	if row.op==2 or op==6 or op==7: top=i
+reads.lsrk	61	1	==	!=	refused	2	if row.op==2 or op==6 or op==7: top=i
+reads.lsrk	61	1	or	and	refused	2	if row.op==2 or op==6 or op==7: top=i
+reads.lsrk	63	1	==	!=	refused	2	else if op==20 or op==5 or op==32 or op==12 or op==47:
+reads.lsrk	63	1	or	and	refused	2	else if op==20 or op==5 or op==32 or op==12 or op==47:
+reads.lsrk	63	1	==	!=	refused	2	else if op==20 or op==5 or op==32 or op==12 or op==47:
+reads.lsrk	65	1	==	!=	refused	2	else if op==27:
+reads.lsrk	67	1	not	(removed)	refused	2	if not stack.push(CLI_FP_NONE): return -1
+reads.lsrk	68	1	==	!=	refused	2	else if (op>=15 and op<=19) or op==28:
+reads.lsrk	71	1	not stack.push(i)	false	refused	2	if not stack.push(i): return -1
+reads.lsrk	71	1	not	(removed)	refused	2	if not stack.push(i): return -1
+reads.lsrk	72	1	<=	<	refused	2	else if op>=21 and op<=26:
+reads.lsrk	76	1	==	!=	refused	2	else if op==34:
+reads.lsrk	76	1	op==34	true	refused	2	else if op==34:
+reads.lsrk	80	1	op==37	false	refused	2	else if op==37:
+reads.lsrk	81	1	not locals.push(cli_fp_pop(edit stack:))	true	refused	2	if not locals.push(cli_fp_pop(edit stack:)): return -1
+reads.lsrk	92	1	op==35 or op==40 or op==41	false	refused	2	if op==35 or op==40 or op==41: start=i+1
+reads.lsrk	92	1	op==35 or op==40 or op==41	true	refused	2	if op==35 or op==40 or op==41: start=i+1
+reads.lsrk	93	1	not ops.push(row)	false	refused	2	if not ops.push(row): return -1
+reads.lsrk	98	1	false	true	refused	2	if dst.len-n<2: return false
+reads.lsrk	102	1	true	false	refused	2	return true
+reads.lsrk	105	1	==	!=	refused	2	return not row.compared and (row.op==2 or row.op==6 or row.op==7)
+reads.lsrk	114	1	decoded==0	true	refused	2	if decoded==0: return 0
+reads.lsrk	118	1	<	<=	refused	0	for i in 0..<count:
+reads.lsrk	123	1	row.op!=34	false	refused	2	if row.op!=34: continue
+reads.lsrk	124	1	not	(removed)	refused	2	if not cli_fp_emit_read(edit dst:,edit n:,row:): return -1

@@ -24,4 +24,40 @@ def tests(oracle,literal):
         body+=f'\n@export_abi\npub fn test_cli_fp_extra_{i}() -> bool:\n'
         for x in cases[i:i+8]:body+=f'\tif not ({x}): return false\n'
         body+='\treturn true\n'
-    return body
+    return body+selection(literal)
+
+# Private selection tests. Model the loader's admitted string and list loans.
+class Packet:
+    def __init__(self,n):
+        self.buf=bytearray(4*n)
+    def row(self,*fields):
+        import struct
+        i=len(self.buf)
+        self.buf.extend(struct.pack('<'+'I'*len(fields),*fields))
+        return i
+    def ids(self,items):
+        return self.row(len(items),*items)
+    def string(self,s):
+        b=s.encode()
+        i=self.row(len(b))
+        self.buf.extend(b)
+        return i
+    def strings(self,ss):
+        return self.ids([self.string(s) for s in ss])
+    def finish(self,*fields):
+        import struct
+        struct.pack_into('<'+'I'*len(fields),self.buf,0,*fields)
+        return self.buf
+
+def selection(literal):
+    body='\n@export_abi\npub fn test_cli_fp_select() -> bool:\n'
+    for names,y in [([], -2),(['x','ab'], -2),(['a','t'],-1),(['t','b'],-1),(['x','b','a'],1),(['a','b'],0),(['a'],0)]:
+        p=Packet(3)
+        b=p.finish(p.string('t'),p.strings(['a','b']),p.strings(names))
+        body+=f'\tif cli_motion_sites({literal(b)})!={y}: return false\n'
+    for names,y in [([], -1),(['icon'],1),(['icon','brand'],0),(['symbol:param.x'],3),(['symbol:t'],3),(['symbol:r'],2),(['param.x','t','symbol','symbol:','symbol.x','symbol:wrong','symbol:param.'], -1),(['symbol:param.x','icon'],1)]:
+        p=Packet(4)
+        pp=[p.row(p.string(i),p.string(n),p.string(t)) for i,n,t in [('i','y','r'),('i','x','t'),('j','x','wrong')]]
+        b=p.finish(p.string('i'),p.strings(['brand','icon']),p.ids(pp),p.strings(names))
+        body+=f'\tif cli_icon_sites({literal(b)})!={y}: return false\n'
+    return body+'\treturn true\n'

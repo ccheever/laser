@@ -1,8 +1,4 @@
-mod packet {
-    use super::Designs;
-    include!("fp_packet.rs");
-}
-use packet::Packet;
+use crate::fp::Packet;
 
 impl<'a> Designs<'a> {
     /// Read source and package designs.

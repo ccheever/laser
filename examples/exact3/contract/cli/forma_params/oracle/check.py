@@ -14,7 +14,7 @@ if mode == 'replay':
     temp = tempfile.TemporaryDirectory(dir=work)
     work = Path(temp.name)
 env['TMPDIR'] = str(work)
-modules = ['words','index','levels','answers','queries','params','uses','reads']
+modules = ['words','index','levels','answers','queries','params','uses','reads','sites']
 info = dict(host=platform.platform(), rungs={'1':[], '2':[], '3':[]})
 
 def run(cmd, cwd=work, rung=2, data=None):
@@ -99,8 +99,8 @@ def stage():
     assert 'approved' in info['rungs']['1'][-1]
 
 def replay():
-    import extra,bytecode
-    s=(work/'forma.lsrk').read_text()+'\n'+cases()+'\n'+extra.tests(oracle,literal)+"\n"+bytecode.tests(oracle,literal)
+    import extra,bytecode,sites
+    s=(work/'forma.lsrk').read_text()+'\n'+cases()+'\n'+extra.tests(oracle,literal)+"\n"+bytecode.tests(oracle,literal)+sites.tests(oracle,literal)
     (work/'cases.lsrk').write_text(s)
     expected=re.findall(r'^pub fn (test_\w+)\(',s,re.M)
     p=json.loads(run([laser,'test','cases.lsrk','--pilot-fuel','200000000','--json']))

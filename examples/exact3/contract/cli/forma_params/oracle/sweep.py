@@ -3,16 +3,35 @@ from pathlib import Path
 import check as c
 
 base=['words','index','levels','answers','queries']
+all_modules=c.modules
 def sweep(name,update):
     with tempfile.TemporaryDirectory(dir=c.work) as d:
         root=Path(d)
-        subset=base[:1] if name=='words' else base
-        tests=c.cases()
-        if name=='words': tests=tests.split('fn cli_fp_case(')[0]
-        else: tests='fn cli_fp_case('+tests.split('fn cli_fp_case(',1)[1]
-        for f in (c.here/'vendor/base').glob('*.lsrk'): shutil.copy(f,root)
-        if name!='words': shutil.copy(c.here.parent/'shared.lsrk',root)
-        for f in subset: shutil.copy(f+'.lsrk',root)
+        if name=='reads':
+            import bytecode
+            subset=['width','reads']
+            (root/'width.lsrk').write_text(Path('vendor/core-eval/wire.lsrk').read_text().splitlines()[0]+'\n'+next(l for l in Path('index.lsrk').read_text().splitlines() if l.startswith('const CLI_FP_NONE'))+'\n')
+            tests=bytecode.tests(c.oracle,c.literal)
+        elif name=='sites':
+            import sites
+            subset=['words','index','sites']
+            tests=sites.tests(c.oracle,c.literal)
+        elif name in ['params','uses']:
+            import providers,extra
+            subset=base+['params','uses']
+            providers.stage(root)
+            tests=extra.tests(c.oracle,c.literal)
+        else:
+            subset=base[:1] if name=='words' else base
+            tests=c.cases()
+            if name=='words': tests=tests.split('fn cli_fp_case(')[0]
+            else: tests='fn cli_fp_case('+tests.split('fn cli_fp_case(',1)[1]
+        for f in (c.here/'vendor/base').glob('*.lsrk'):
+            if name=='reads' or (f.stem=='fields' and name in base): continue
+            shutil.copy(f,root)
+        if name not in ['words','reads']: shutil.copy(c.here.parent/'shared.lsrk',root)
+        for f in subset:
+            if f!='width': shutil.copy(f+'.lsrk',root)
         for f in ('fault.py','wasm.js'): shutil.copy(c.oracle/f,root)
         (root/'vectors').write_text(tests)
         (root/'order').write_text(''.join(m+'.lsrk\n' for m in subset)+'vectors\n')
@@ -26,6 +45,8 @@ def sweep(name,update):
         evidence=dict(compiler=pin,files=hashes,command=cmd)
         if not record.exists() or any(json.loads(record.read_text()).get(k)!=v for k,v in evidence.items()):
             assert update, 'stale sweep '+name
+            subprocess.run(["python3","fault.py","fast"],cwd=root,check=True)
+            log.unlink(missing_ok=True)
             assert subprocess.run(cmd[:-1]+[str(log)],cwd=root).returncode in (0,1)
         rows=list(csv.DictReader(log.open(),delimiter='\t'))
         assert rows
@@ -34,4 +55,4 @@ def sweep(name,update):
         assert evidence==json.loads(record.read_text())
         return evidence
 if __name__=='__main__':
-    for m in sys.argv[1:] or base: sweep(m,True)
+    for m in sys.argv[1:] or all_modules: sweep(m,True)

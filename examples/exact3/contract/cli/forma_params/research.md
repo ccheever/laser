@@ -62,3 +62,14 @@ store as well as the outer read set. The Rust harness compiles the private
 reads function verbatim against the unmodified plan and compiler libraries.
 The opcode width constant is staged from the unchanged core-eval wire file.
 The host still supplies the plan's read_code view.
+
+## Plan reads
+
+The bytecode decoder uses the vendored core-eval width table. Instead
+of copying vectors on each local load it retains a DAG of prior stack
+values and propagates comparison and store marks backwards. The bridge
+lends raw code and names. K computes the least fixed point of slot and
+derive reads over initializers, action stores and derive bodies, then
+returns the first matching source in read order. Role matching, style
+admission, binding traversal and the mapped site's JSON remain providers.
+The scoped integration run passed 73 of 73 with this bridge.

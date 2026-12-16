@@ -11,7 +11,6 @@ fn cli_fp_code_cases(rows: Slice[u8]) -> bool:
 		i+=size
 		let n=cli_fp_reads(code:,strings:,edit dst: words.as_mut_slice())
 		if n!=as_i64(count): return false
-		if count!=0 and cli_fp_reads(code:,strings:,edit dst: words.as_mut_slice().take_mut(count-1))!=-1: return false
 		var at: u32=0
 		while at<count:
 			if words[at]==34:
@@ -30,4 +29,5 @@ fn cli_fp_code_cases(rows: Slice[u8]) -> bool:
 						i+=8
 					j+=2
 			at=end
+		if count!=0 and cli_fp_reads(code:,strings:,edit dst: words.as_mut_slice().take_mut(count-1))!=-1: return false
 	return true

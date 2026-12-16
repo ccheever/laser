@@ -14,6 +14,8 @@ def install(work,tree,rust):
     import runpy
     replace=runpy.run_path(str(here/'replace.py'))
     uses=replace['splice'](uses,'/// One op of a walk:',"/// Every site whose style",(here/'reads.rs').read_text()+'\n').replace('BindingKind, Opcode, Operand, Plan','BindingKind, Plan')
+    for a,z,f in [('    let via_token =','    let via_synthetic','sites'),('    let mut holds:',"    // The kinds of",'flow'),('            let found = named','            let Some(via)','origin')]:
+        uses=replace['splice'](uses,a,z,(here/(f+'.rs')).read_text())
     (src/'forma_uses.rs').write_text(replace['uses'](uses))
     params=replace['params']((stock/'forma_params.rs').read_text())
     (src/'forma_params.rs').write_text(params+'\n'+(here/'params.rs').read_text())
@@ -23,7 +25,7 @@ def install(work,tree,rust):
     # Record successful K calls during individual integration replays only.
     abi=(work/'abi/forma.rs').read_text()
     def traced(m):
-        return m[0]+'    if let Some(path)=std::env::var_os("FP_TRACE") { use std::io::Write; let mut f=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap(); f.write_all(b"'+m[1]+'\\n").unwrap(); }\n'
+        return m[0]+'    static ONCE: std::sync::Once = std::sync::Once::new(); ONCE.call_once(|| if let Some(path)=std::env::var_os("FP_TRACE") { use std::io::Write; let mut f=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap(); f.write_all(b"'+m[1]+'\\n").unwrap(); });\n'
     abi=re.sub(r'(?m)^pub fn (cli_\w+)\([^\n]+\{\n',traced,abi)
     (work/'trace.rs').write_text(abi)
     link=work/'link.rs'
