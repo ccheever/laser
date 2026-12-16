@@ -1,4 +1,101 @@
 // Trusted test records. The verifier still guards every vector read.
+// Wide trap rows: the u64 chain the facade passes to ce_chain.
+fn ce_replay_wide(err: Slice[u32], a, b, c: Slice[u8], request: bool, edit dst: Slice[u8]) -> u32:
+	// Wide rows carry the high halves of detail and argument. Build the
+	// u64 chain the facade passes to ce_chain.
+	var e: FixedArray[u64, 12]=fixed_new()
+	for i in 0..<4: e[i]=as_u64(err[i])
+	e[3]=e[3]|(as_u64(a.read_u32_le(32))<<32)
+	if err[0]==21: e[1]=e[1]|(e[2]<<32)
+	var m: u32=4
+	if err[4]!=0:
+		e[4]=as_u64(err[4])
+		e[5]=as_u64(err[5])
+		e[7]=as_u64(b.len)
+		m=8
+	if err[6]!=0:
+		e[m]=4+as_u64(err[6])
+		e[m+1]=as_u64(err[7])|(as_u64(a.read_u32_le(36))<<32)
+		m+=4
+	let chain=e.as_slice()
+	return ce_chain(e: chain.take(m), names: b, text: c, request:, edit dst:)
+
+fn ce_replay_marks(a, b, c, want: Slice[u8], edit dst: Slice[u8]) -> bool:
+	var n: u32=0
+	// Marker rows: full step PCs, code, markers, then (index, binds)
+	// per observed step, as Rust's run_marked reports them.
+	if a.len!=32 or c.len>32: return false
+	var steps: FixedArray[u64, 8]=fixed_new()
+	var positions: FixedArray[u64, 4]=fixed_new()
+	var markers: FixedArray[u32, 8]=fixed_new()
+	for i in 0..<4: positions[i]=a.read_u64_le(i*8)
+	let k=c.len/4
+	for i in 0..<k: markers[i]=c.read_u32_le(i*4)
+	let marks=markers.as_slice()
+	if ce_mark_host(edit steps: steps.as_mut_slice(), positions: positions.as_slice(), wire: b, markers: marks.take(k))!=0: return false
+	for i in 0..<4:
+		let bits=as_u32(steps[i*2]>>16)&0x7fff
+		if bits!=0:
+			let index=bits-1
+			dst[n]=as_u8(index&255)
+			dst[n+1]=as_u8((index>>8)&255)
+			dst[n+2]=0
+			dst[n+3]=0
+			dst[n+4]=as_u8(steps[i*2]>>31)&1
+			n+=5
+	if n!=want.len: return false
+	for i in 0..<n:
+		if dst[i]!=want[i]: return false
+	return true
+
+fn ce_replay_debug(op: u32, x, y, z: u64, a, b: Slice[u8], edit dst: Slice[u8]) -> u32:
+	// Derived Debug: x 0 compact, 1 alternate. Op 25 is a trap chain
+	// of u64 words with its leaf text, op 26 a site tag y with id z.
+	var tmp: FixedArray[u8, 1024]=fixed_new()
+	var m: u32=0
+	if op==25:
+		if a.len%8!=0 or a.len>256: return CE_BAD
+		var e: FixedArray[u64, 32]=fixed_new()
+		let k=a.len/8
+		for i in 0..<k: e[i]=a.read_u64_le(i*8)
+		let chain=e.as_slice()
+		m=ce_debug(e: chain.take(k), text: b, edit dst: tmp.as_mut_slice())
+	else:
+		m=ce_debug_site(site: y, id: z, edit dst: tmp.as_mut_slice())
+	if m>1024: return CE_BAD
+	if x==0:
+		if m>dst.len: return CE_BAD
+		for i in 0..<m: dst[i]=tmp[i]
+		return m
+	let text=tmp.as_slice()
+	return ce_debug_pretty(s: text.take(m), edit dst:)
+
+fn ce_replay_same(x: u64, a, b, c, want: Slice[u8]) -> bool:
+	// PartialEq: two chains (or sites) of u64 words, the two leaf texts
+	// joined with the first one's length in x.
+	if a.len%8!=0 or b.len%8!=0 or a.len>256 or b.len>256 or x>as_u64(c.len): return false
+	var ea: FixedArray[u64, 32]=fixed_new()
+	var eb: FixedArray[u64, 32]=fixed_new()
+	let ka=a.len/8
+	let kb=b.len/8
+	for i in 0..<ka: ea[i]=a.read_u64_le(i*8)
+	for i in 0..<kb: eb[i]=b.read_u64_le(i*8)
+	let split=as_u32(x)
+	let sa=ea.as_slice()
+	let sb=eb.as_slice()
+	let same=ce_same_trap(a: sa.take(ka), b: sb.take(kb), at: c.take(split), bt: c.tail(split))
+	if same: return want.len==1 and want[0]==1
+	return want.len==1 and want[0]==0
+
+// Trap rows: the eight-word tuple through ce_message, or a wide row
+// through the u64 chain.
+fn ce_replay_trap(a, b, c: Slice[u8], request: bool, edit dst: Slice[u8]) -> u32:
+	var err: FixedArray[u32, 8]=fixed_new()
+	for i in 0..<8:
+		err[i]=a.read_u32_le(i*4)
+	if a.len==40: return ce_replay_wide(err: err.as_slice(), a:, b:, c:, request:, edit dst:)
+	return ce_message(err: err.as_slice(), name: b, text: c, request:, edit dst:)
+
 fn ce_row(op: u32, x, y, z: u64, a, b, c, want, data: Slice[u8], fields: FixedArray[u32, 39], edit dst: Slice[u8]) -> bool:
 	if op==0: return as_u8(ce_order(a:, b:))==want[0]
 	if op==1: return as_u64(ce_index_of(s: a, t: b))==want.read_u64_le(0)
@@ -18,6 +115,9 @@ fn ce_row(op: u32, x, y, z: u64, a, b, c, want, data: Slice[u8], fields: FixedAr
 		return pos==want.len
 	if op==3: return ce_pieces(s: a, t: b)==want.read_u32_le(0)
 	if op==7: return ce_rem(a: x, b: y)==ce_held_bits(want.read_u64_le(0))
+	// The shared group is replayed through the vendored modules instead
+	// (oracle/shared_replay.lsrk).
+	if op==28 or op==29: return true
 	var n: u32=0
 	if op==4: n=ce_slice(s: a, start: f64_from_bits(x), end: f64_from_bits(y), edit dst:)
 	if op==5: n=ce_replace_all(s: a, t: b, repl: c, limit: x, edit dst:)
@@ -62,11 +162,11 @@ fn ce_row(op: u32, x, y, z: u64, a, b, c, want, data: Slice[u8], fields: FixedAr
 		let code=ce_extent(s: a, edit remaining: rem.as_mut_slice())
 		return code==as_u32(z) and (code!=0 or (rem[0]==x and rem[1]==y))
 	if op==23:
-		var err: FixedArray[u32, 8]=fixed_new()
-		for i in 0..<8:
-			err[i]=a.read_u32_le(i*4)
-		if ce_refused(err[0])!=(z!=0): return false
-		n=ce_message(err: err.as_slice(), name: b, text: c, request: x!=0, edit dst:)
+		if ce_refused(as_u32(a.read_u32_le(0)))!=(z!=0): return false
+		n=ce_replay_trap(a:, b:, c:, request: x!=0, edit dst:)
+	if op==24: return ce_replay_marks(a:, b:, c:, want:, edit dst:)
+	if op==25 or op==26: n=ce_replay_debug(op:, x:, y:, z:, a:, b:, edit dst:)
+	if op==27: return ce_replay_same(x:, a:, b:, c:, want:)
 	if op==16: n=ce_numeric(raw: x, mode: as_u32(y), places: as_u32(z), edit dst:)
 	if n!=want.len: return false
 	for i in 0..<n:
