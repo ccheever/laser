@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/state.rs,1492,src,untouched,0,,Interface only
+session/src/state_tests.rs,1436,test,untouched,0,,Rust oracle
+session/src/state_tests/audit_regressions.rs,250,test,untouched,0,,Rust oracle
+session/tests/fixtures.rs,446,test,untouched,0,,Rust CLI and carrier
+session/tests/notes_slice.rs,74,test,untouched,0,,Rust socket harness
