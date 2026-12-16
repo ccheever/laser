@@ -3,6 +3,7 @@ include!(env!("ST_PRIVATE"));
 mod lexical;
 use exact_game_scene_text as reference;
 use std::{env, hint::black_box, time::Instant};
+mod lex_limits;
 mod cycles;
 mod colors;
 mod keyed;
@@ -129,6 +130,9 @@ fn paths() -> Vec<String> {
 
 fn main() {
     let mode = env::args().nth(1).unwrap();
+    if mode == "lex-limits" {
+        return lex_limits::run(&env::args().nth(2).unwrap(), 0);
+    }
     if mode == "exact" || mode == "genexact" {
         return exact::run(mode == "exact");
     }

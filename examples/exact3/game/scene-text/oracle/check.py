@@ -48,9 +48,18 @@ def literal(blob):
 def test(source, reject=False, *, suite=None, directory=out):
     path = directory/'replay.lsrk'
     path.write_text(source+(tests if suite is None else suite))
-    answer = json.loads(run(laser,'test',path,'--pilot-fuel','100000000','--json',reject=reject,cwd=directory))
+    answer = json.loads(run(laser,'test',path,'--pilot-fuel','100000000','--native-timeout-ms','3600000','--json',reject=reject,cwd=directory))
+    assert answer['test_report_version']==2 and not answer['entry_errors'],answer.get('entry_errors')
+    assert len(answer['entries'])==1 and Path(answer['entries'][0]['path']).resolve()==path.resolve()
+    entry=answer['entries'][0]
+    assert entry['status']=='complete' and not entry['error'],entry
+    expected=re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(',path.read_text())
+    assert expected and sorted(t['name'] for t in entry['tests'])==sorted(expected)
+    assert all(t['status'] in ('passed','failed') for t in entry['tests'])
+    assert answer['passed']+answer['failed']==len(expected) and not answer['fuel_exhausted']
+    assert set(answer['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     if reject:
-        assert answer['failed']>0 and not answer['ok']
+        assert answer['failed']>0 and not answer['ok'] and answer['failures']
     else:
         assert answer['ok'] and len(answer['arms'])==3 and answer['passed']>0
     return answer['failed' if reject else 'passed']
@@ -62,7 +71,17 @@ if mode!='replay':
     for dep in Path('vendor/game').rglob('*'):
         if not dep.is_file(): continue
         assert dep.read_bytes()==(here/'..'/dep.relative_to('vendor/game')).read_bytes(), dep
-    run('python3', here/'../../base/refresh.py',here/'vendor/base')
+    refreshed=run('python3', here/'../../base/refresh.py',here/'vendor/base')
+    latest=sorted((here/'../../base/snapshot').glob('[0-9][0-9][0-9]'))[-1]
+    copies={}
+    for dep in sorted(Path('vendor/base').rglob('*.lsrk')):
+        data=dep.read_bytes()
+        assert data==(latest/dep.relative_to('vendor/base')).read_bytes(),dep
+        copies[str(dep)]=sha(data)
+    assert copies
+    print(refreshed.splitlines()[-1].replace(str(here),'$HERE'),file=sys.stderr,flush=True)
+    vendors=dict(snapshot=latest.name,base=copies,game={str(p):sha(p.read_bytes())
+        for p in sorted(Path('vendor/game').rglob('*')) if p.is_file()})
     native=json.loads(run(laser,'build',k,'--lean','--release','--emit-abi','abi','--static-lib','libst.a','--json'))
     assert native['ok'] and native['verification_mode']=='lean4'
     if mode!='bench':
@@ -181,6 +200,10 @@ if mode!='replay':
             assert len(check)==1
         print('\n'.join(rows))
         sys.exit(0)
+    limits=run('./probe','lex-limits','rust')
+    assert limits==run('./probe','lex-limits','adapter')
+    large_lex=limits.splitlines()
+    assert large_lex==Path('oracle/lex_limits.tsv').read_text().splitlines()[1:] and large_lex
     lex=run('./probe','lex')
     if mode=='record': (vectors_dir/'lex.hex').write_text(lex)
     assert lex==(vectors_dir/'lex.hex').read_text()
@@ -340,8 +363,8 @@ integrated=integrate(here,out,root,run,env)
 from audit import inventory
 integrated['inventory']=inventory(root,out/'tree',integrated)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
-    host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
+    host=platform.platform(),source_sha256=sha(source.encode()),vendors=vendors,commands=commands,
     rungs={3:integrated,1:dict(wasm_paths=wasm_paths,wasm_artifact=wasm_artifact,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
-           2:dict(generated_keys=keyed,colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+           2:dict(lexer_limits=dict(count=len(large_lex),runs=large_lex),generated_keys=keyed,colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
 (out/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])

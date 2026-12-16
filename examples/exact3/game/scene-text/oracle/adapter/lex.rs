@@ -25,21 +25,46 @@ impl<'a> Rows<'a> {
     }
 }
 
-pub fn lex(text: &str, faults: &mut Vec<(Pos, Fault)>, seeds: Seeds) -> Vec<Token> {
-    let mut buf = vec![0; 128 + text.len() * 8];
-    let mut data = loop {
+const WINDOW: usize = u32::MAX as usize;
+
+fn initial(bytes: usize) -> usize {
+    bytes.saturating_mul(8).saturating_add(128).min(WINDOW)
+}
+
+fn larger(len: usize) -> Option<usize> {
+    (len < WINDOW).then(|| len.saturating_mul(2).min(WINDOW))
+}
+
+fn tape(text: &str, seeds: Seeds) -> Option<Vec<u8>> {
+    let mut size = initial(text.len());
+    loop {
+        // A short write has no usable prefix. A fresh zeroed allocation
+        // avoids copying or touching an entire discarded multi-GiB window.
+        let mut buf = vec![0; size];
         let n = st_k::st_lex(
             text.as_bytes(),
             seeds.has(Seed::NulIgnored),
             seeds.has(Seed::WordsUnbounded),
             &mut buf,
-        )
-        .unwrap();
-        if n != -1 {
-            break Rows(&buf[..usize::try_from(n).unwrap()]);
+        ).ok()?;
+        if n == -1 {
+            size = larger(size)?;
+            continue;
         }
-        buf.resize(buf.len() * 2, 0);
+        let used = usize::try_from(n).ok()?;
+        if used > size { return None; }
+        buf.truncate(used);
+        return Some(buf);
+    }
+}
+
+pub fn lex(text: &str, faults: &mut Vec<(Pos, Fault)>, seeds: Seeds) -> Vec<Token> {
+    let Some(buf) = tape(text, seeds) else {
+        let at = Pos { line: 1, col: 1 };
+        faults.push((at, Fault::syntax("an unavailable lexer result", "check the input size and available memory")));
+        return vec![Token { at, tok: Tok::End, span: (0,0) }];
     };
+    let mut data = Rows(&buf);
     let mut tokens = vec![];
     loop {
         let tag = data.take(1)[0];
