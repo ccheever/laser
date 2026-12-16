@@ -1,6 +1,75 @@
 # Local server audit response
 
-## Follow-up on the two source rows
+## Independent audit of a7e197cf44
+
+The Linux reviewer confirmed ffi.rs and wake.rs at rung 3, the five
+test replays at rung 3 and the other three source rows at rung 2.
+The reviewer reported zero differences on 174 edge comparisons and
+refused all ten independent K mutants and A1 through A7. No production
+answer was refuted. Two additional adapter substitutions escaped.
+
+### G1. Run generated cases through the integrated exports
+
+The old generator linked the unmodified package to K and composed
+the JNI answers itself. It never ran the Rust adapter. Now
+[one input stream](oracle/ffi_inputs.rs) drives that comparison and
+[two builds of the same ABI exercise](oracle/ffi_batch.rs). Both
+`./check.sh` and `./check.sh integrate` do this.
+
+1. [The runner](oracle/ffi_batch.py) restores the original package and
+   removes the overlay build script before building the Rust example.
+   It records fresh answers to 1,000,009 rows in the output directory.
+   The first nine rows include live host 7, port 7 and both neighbors
+   of 2^40. The original million follow with the same seed.
+2. A supplemental test in the integrated unit test binary calls all
+   nine public exports per row. It checks JNI bind, port and close,
+   C bind, close and the cleared destroy slot, unchanged refusal records
+   and handle lifetimes. Bind cases use refusals. The original suite
+   still checks successful live binds. The generated binding records
+   each completed K decision. The test drains and compares the exact
+   path immediately after each call, including on null and negative
+   IDs. The count of 9,000,081 paths and reference digest appear in
+   `rung3.generated_abi` in [evidence.json](evidence.json).
+3. A separate test binary injects a correct first-row Rust shortcut at
+   each discovered export in turn. Each process must identify its
+   bypass and fail the corresponding trace check. JNI delegates create
+   and destroy to C, so C injections target the standalone C calls.
+   A8 returns the right -4 for a large ID but skips K. Its trace is
+   empty. A9 returns -3 for host 7, port 7. The real export gave -2.
+   The answer check rejects it. None of the 11 controls may pass or
+   fail for an unrelated reason. Finite cases do not establish behavior
+   on every possible tuple.
+
+### G2. Dependent Swift test
+
+No change requested. On macOS the test must pass separately. Other
+platforms print and record the skip and reason. The prior Linux audit
+could not exercise this Swift test or Windows socket effects.
+
+### G3. Recompute the six changed mutation programs
+
+The old selection logic reconstructed the tree from before projection.
+[Reuse](oracle/reuse.py) now selects from the current program for every
+file. I reran address, authority, effects, http, query and response
+with the update 7 compiler. Their 30 edits were all refused. Unchanged
+selections retain their original pins. The archive includes hashes of
+all vendor files, scan inputs and results, plus per-file program hashes
+and compiler identities. The normal check verifies this archive.
+Explicit sampling uses at most two workers and tries the affected Wasm
+cases first. It runs the full Wasm probe for any remaining candidate.
+
+### Subsequent work on the partial files
+
+After the clean audit rerun I added bounded query and formatting
+windows and profile-sensitive overflow handling. See the
+[study](research.md) for the source changes and profile checks.
+The final archive verifies 147 samples across 16 files. Address and
+effects were sampled again because their reachable tests changed.
+Server, session, spelling and stream also received fresh samples.
+All six use the update 7 compiler. Neither interrupted mutation
+experiment contributed results.
+
+## Earlier follow-up on the two source rows
 
 The current [evidence](evidence.json) adds generated JNI and readiness
 comparisons and a replay of each decision in the FFI and wake matrices.
