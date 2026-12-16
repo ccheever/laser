@@ -32,4 +32,4 @@ def replay():
 def private():
     import runpy
     f=runpy.run_path("oracle/flow.py")
-    return f["flow"]()+f["undo"]()+Path("oracle/private.lsrk").read_text()
+    return f["flow"]()+f["undo"]()+runpy.run_path("oracle/messages.py")["messages"]()+Path("oracle/private.lsrk").read_text()

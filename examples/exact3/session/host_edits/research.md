@@ -51,3 +51,14 @@ reload refusal may still advance the journal. Selection shifts follow
 actual journal growth. The private tests include stale completions and
 unpublished buffers. These observations alone do not test the real
 carrier or establish equivalence of the response envelope.
+
+## Text inputs
+
+The generated Rust driver calls the pinned host splice_range body and
+checks the first host component and optional expected ID against the
+corresponding Rust operations. A fixed seed combines ASCII, CRLF, zero
+bytes and multibyte code points, including unequal UTF-8 sequences
+sharing a prefix or suffix. The first 1,000,000 inputs agreed for each
+operation. Of an additional 1,000,000 byte strings, 499,716 failed
+Rust UTF-8 validation. Both the host gate and the design splice refused
+each one. The fixed-width ABI cannot carry a single 4 GiB slice.

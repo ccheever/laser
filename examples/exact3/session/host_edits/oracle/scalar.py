@@ -31,3 +31,22 @@ fn main() { original::probe(); }
 """)
     run("rustc", "--edition=2021", "-O", *flags, path, "-o", dest/"lookup")
     return run(dest/"lookup")
+
+
+def generated(dest,run):
+    for path in (Path(os.environ["RUST_TREE"])/"session/host/src").rglob("*.rs"):
+        src=path.read_text()
+        if "pub fn splice_range(" in src:
+            i=src.index("pub fn splice_range(")
+            break
+    else:
+        raise RuntimeError("missing Rust splice_range")
+    driver=dest/"generated.rs"
+    driver.write_text(src[i:src.index("\n}",i)+2]+"\n"+Path("oracle/generated.rs").read_text())
+    run("rustc","--crate-type=rlib","--crate-name=ses_bindings","--edition=2021","-O",
+        dest/"session.rs","-o",dest/"libses_bindings.rlib")
+    run("rustc","--edition=2021","-O","--extern",f"ses_bindings={dest}/libses_bindings.rlib",
+        "-L",dest,"-lstatic=session",driver,"-o",dest/"generated")
+    cases,bad=map(int,run(dest/"generated").split())
+    assert cases>=1000000 and bad>0
+    return {"each_of_design_undo_expect":cases,"invalid_utf8":bad}
