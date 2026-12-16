@@ -11,3 +11,4 @@ record.lsrk
 image.lsrk
 scopes.lsrk
 frame.lsrk
+lease.lsrk

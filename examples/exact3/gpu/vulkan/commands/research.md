@@ -122,3 +122,13 @@ compared pass and upload helpers return consumed lengths at this boundary.
 The access sink retains no resource state and cannot expose a missing
 driver dependency. The error replay accepts an operation, token and
 command number. A returned prefix must never be resubmitted.
+
+## Encoder retirement
+
+The K retirement call borrows a cache and a GvEncoderLease, checks
+generation and completion, and chooses recycle, destroy pool or free
+buffer exactly once. The Rust oracle drops a real OwnedEncoder against
+a recording driver with zero through four other cached items, then
+compares each remaining pair. The queue must keep the original loan.
+An extra status check on the internal pool call is defensive. Its only
+refusals have already been excluded by the retirement preconditions.

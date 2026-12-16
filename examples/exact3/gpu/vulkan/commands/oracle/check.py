@@ -50,4 +50,10 @@ else:
         import integrate
         data["integration"]=integrate.integrated()
         data["commands"]=g.commands
+        data["totals"]={key:sum(data[unit][key] for unit in ["replay","extended_replay"]) for key in ["vectors","tests","wasm"]}
+        all_sweeps=[data["mutations"],*data["extended_mutations"].values()]
+        for key in ("seeded","refused"):
+            data["totals"][key]=sum(report[key] for report in all_sweeps)
+        data["totals"]["bypasses_refused"]=sum(len(data[k]["bypasses_refused"]) for k in ("native","extended"))
+        print("Observed",data["totals"],"rung 3",data["integration"]["rung3"],flush=True)
         Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")

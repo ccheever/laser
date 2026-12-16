@@ -2,7 +2,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "files": {
     "prefix": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-    "tests": "1ff9509d8e79482a854607a07e40a9230e21548290f811bfb23f708d616c9610",
+    "tests": "d2bc263515ada58fb0d0a61c7e0e7744909f75074cbe0575aaaec381d31bc8d0",
     "upload.lsrk": "64610b74e5738d547ca8ac098ac7e68a928b9fefb1c23902d63c34b832043c97",
     "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
   },
@@ -26,7 +26,7 @@
     "--out",
     "../mutants.tsv"
   ],
-  "inputs_sha256": "25d71090fccbd7037d5c6d575ed23238b55fa3cc5d880f349b6bee331f661143",
+  "inputs_sha256": "d3b133be44cf7c97a8f48a759d3a32c705993f289a57d492079f5f4b24ef16ed",
   "seeded": 40,
   "refused": 38,
   "fast_refused": 38,

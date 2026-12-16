@@ -43,6 +43,8 @@ def extra(data,mode):
     prefix='from "shared.lsrk" import GvSlot\n'+Path("../core/slots.lsrk").read_text()+"\n"
     shutil.copyfile("../shared/view_lease.lsrk",work/"view_lease.lsrk")
     prefix='from "view_lease.lsrk" import GvViewLease, gv_view_lease_release\n'+prefix
+    shutil.copyfile("../shared/encoder.lsrk",work/"encoder.lsrk")
+    prefix='from "encoder.lsrk" import GvEncoderLease, gv_encoder_release\n'+prefix
     source=prefix+Path("commands.lsrk").read_text()+"\n"+join(files)
     providers=["../vendor/device/types.lsrk","../core/convert.lsrk"]
     providers+=["../admission/"+p for p in Path("../admission/join.txt").read_text().splitlines()[:5]]
@@ -80,6 +82,9 @@ def sweep(file):
         prefix='from "shared.lsrk" import GvSlot\n'+Path("../core/slots.lsrk").read_text()
     if name=="image":prefix=join(["../vendor/device/types.lsrk","commands.lsrk"])
     if name=="frame":prefix=Path("../vendor/device/types.lsrk").read_text()
+    if name=="lease":
+        files["encoder.lsrk"]=Path("../shared/encoder.lsrk").read_bytes()
+        prefix='from "encoder.lsrk" import GvEncoderLease, gv_encoder_release\n'+Path("pool.lsrk").read_text()
     if name=="record":
         files["view_lease.lsrk"]=Path("../shared/view_lease.lsrk").read_bytes()
         prefix='from "view_lease.lsrk" import GvViewLease, gv_view_lease_release\n'
