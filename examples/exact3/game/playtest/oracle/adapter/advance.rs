@@ -45,11 +45,7 @@ fn advance(&mut self, stop: Option<&StopOn>, limit: u64) -> Result<AdvanceOutcom
         .unwrap()
         {
             0 => {
-                events.clear();
-                for name in self.step_one_tick() {
-                    clock::field(&mut events, name.as_bytes());
-                    clock::field(&mut events, &[]);
-                }
+                events = self.step_one_tick(&nodes);
                 if needs {
                     let mut now = OrderedMap::new();
                     self.adapter.observe_facts(&self.sim.world(), &mut now);
@@ -94,7 +90,7 @@ fn advance(&mut self, stop: Option<&StopOn>, limit: u64) -> Result<AdvanceOutcom
     })
 }
 
-fn step_one_tick(&mut self) -> Vec<String> {
+fn step_one_tick(&mut self, nodes: &[u8]) -> Vec<u8> {
     self.sim.step(1);
     pt::pt_session(&mut self.clock, 1, 0).unwrap();
     self.looks_dirty = true;
@@ -106,22 +102,34 @@ fn step_one_tick(&mut self) -> Vec<String> {
     let mut events = Vec::new();
     self.adapter
         .tick_events(&self.sim.world(), tick, &outbound, &mut events);
-    for name in &events {
+    let mut hits = vec![0; nodes.len()];
+    let mut matched = 0;
+    for name in events {
         let used = self.events_ring.len();
-        self.events_ring.resize(used + name.len() + 16, 0);
-        let n = pt::pt_enqueue(
+        // K stores at most 64 KiB inline and selects the handle slot.
+        self.events_ring
+            .resize(used + name.len().min(65536) + 16, 0);
+        let prefix = &name.as_bytes()[..name.len().min(nodes.len().max(65536))];
+        let stored = pt::pt_enqueue(
             tick.0,
-            name.as_bytes(),
-            u32::try_from(used).unwrap(),
+            name.len() as u64,
+            prefix,
+            nodes,
+            used as u32,
+            matched,
             &mut self.clock,
             &mut self.events_ring,
+            &mut hits,
         )
         .unwrap();
-        let n = usize::try_from(n).unwrap();
+        let n = usize::try_from(stored.used).unwrap();
         assert!(n <= self.events_ring.len());
         self.events_ring.truncate(n);
+        self.event_handles[stored.slot as usize] = (stored.external != 0).then_some(name);
+        matched = stored.matched;
     }
-    events
+    hits.truncate(matched as usize);
+    hits
 }
 
 pub(crate) fn admit_events(&mut self, events: Vec<InputEvent>) -> Result<(), PlaytestError> {

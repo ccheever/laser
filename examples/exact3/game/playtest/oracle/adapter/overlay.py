@@ -70,13 +70,13 @@ def overlay(src):
     code=splice(session.read_text(),'    pub fn step(', '    fn admit_event(', (here/'advance.rs').read_text())
     code=code.replace('use observe::{eval_level_stop, eval_post_tick_stop};','')
     code=code.replace('pub(crate) total_ticks_run: u64,','clock:[u64;4],')
-    code=code.replace('events_ring: Vec<(Tick, String)>,','events_ring: Vec<u8>,')
+    code=code.replace('events_ring: Vec<(Tick, String)>,','events_ring: Vec<u8>,event_handles:Vec<Option<String>>,')
     code=code.replace('    dropped_events: u64,','').replace('MAX_CHECKPOINTS, MAX_EVENTS_RETAINED,','MAX_CHECKPOINTS,')
     code=splice(code,'            total_ticks_run: 0,','            last_observed_facts:', '''            clock:[0;4],
-            events_ring:Vec::new(),''')
+            events_ring:Vec::new(),event_handles:vec![None;crate::MAX_EVENTS_RETAINED],''')
     code=code.replace('total_ticks_run: self.total_ticks_run','total_ticks_run: self.clock[0]')
     code=code.replace('self.total_ticks_run = slot.total_ticks_run;', 'pt::pt_session(&mut self.clock,0,info[1]).unwrap();')
-    code=code.replace('self.dropped_events = 0;','')
+    code=code.replace('self.dropped_events = 0;','self.event_handles.fill(None);')
     code=code.replace('if limit == 0 {','if !pt::pt_limit(limit as u64).unwrap() {')
     code=splice(code,'        if self.sim.is_paused() {','\n    }\n}',(here/'export.rs').read_text())
     code=code.replace('RecordedDrive, RecordedInput, RecordedPin,','RecordedInput,')
@@ -97,8 +97,12 @@ def overlay(src):
             let mut rows=vec![pt::PtEvent::default();crate::MAX_EVENTS_RETAINED];
             let n=pt::pt_drain(&self.events_ring,&mut self.clock,&mut rows).unwrap();
             let result=rows[..n as usize].iter().map(|r|{
-                let name=&self.events_ring[r.start as usize..r.end as usize];
-                (Tick(r.tick),String::from_utf8(name.to_vec()).unwrap())
+                let name=if r.external!=0 {
+                    self.event_handles[r.external as usize-1].take().unwrap()
+                }else{
+                    String::from_utf8(self.events_ring[r.start as usize..r.end as usize].to_vec()).unwrap()
+                };
+                (Tick(r.tick),name)
             }).collect();
             self.events_ring.clear();
             Some(result)
