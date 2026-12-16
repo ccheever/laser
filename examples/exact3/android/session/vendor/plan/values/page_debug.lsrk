@@ -1,0 +1,50 @@
+// Debug exposes the struct's unmasked navigation and GPU bytes. The wire
+// format masks them and therefore cannot serve as the debug input.
+fn plan_values_field_label(edit dst: Arena[u8], i: u32) -> bool:
+	facets no_gc, fuel
+	if i==0: return plan_values_put(edit dst:, s: b"hidden: ")
+	if i==1: return plan_values_put(edit dst:, s: b"background: ")
+	if i==2: return plan_values_put(edit dst:, s: b"on_line: ")
+	if i==3: return plan_values_put(edit dst:, s: b"can_share: ")
+	if i==4: return plan_values_put(edit dst:, s: b"can_share_files: ")
+	if i==5: return plan_values_put(edit dst:, s: b"can_share_pictures: ")
+	if i==6: return plan_values_put(edit dst:, s: b"can_open_files: ")
+	if i==7: return plan_values_put(edit dst:, s: b"iframe_partition: ")
+	if i==8: return plan_values_put(edit dst:, s: b"has_focus: ")
+	if i==9: return plan_values_put(edit dst:, s: b"navigation: ")
+	if i==10: return plan_values_put(edit dst:, s: b"frozen: ")
+	if i==11: return plan_values_put(edit dst:, s: b"persisted: ")
+	if i==12: return plan_values_put(edit dst:, s: b"restores: ")
+	return plan_values_put(edit dst:, s: b"gpu_tier: ")
+
+fn plan_values_page_member(edit dst: Arena[u8], i, x: u32, pretty: bool) -> bool:
+	facets no_gc, fuel
+	if not plan_values_field_label(edit dst:, i:): return false
+	if i==9 or i>=12: return plan_values_decimal(edit dst:, n: x)
+	if i!=1: return plan_values_boolean(edit dst:, b: x!=0)
+	if x==0: return plan_values_put(edit dst:, s: b"None")
+	if not plan_values_put(edit dst:, s: b"Some("): return false
+	if pretty and not plan_values_indent(edit dst:, depth: 2): return false
+	if not plan_values_boolean(edit dst:, b: x==2): return false
+	return plan_values_close_tuple(edit dst:, pretty:, depth: 1)
+
+@export_abi
+pub fn plan_page_debug(fields: Slice[u32], pretty: bool, edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if fields.len!=14: return PLAN_NONE
+	var dst: Arena[u8]=arena_new(0)
+	if not plan_values_put(edit dst:, s: b"Page {"): return PLAN_NONE
+	for i in 0..<14:
+		if i!=0 and not dst.push(44): return PLAN_NONE
+		if pretty:
+			if not plan_values_indent(edit dst:, depth: 1): return PLAN_NONE
+		else:
+			if not dst.push(32): return PLAN_NONE
+		if not plan_values_page_member(edit dst:, i:, x: fields[i], pretty:): return PLAN_NONE
+	if pretty:
+		if not plan_values_put(edit dst:, s: b",\n}"): return PLAN_NONE
+	else:
+		if not plan_values_put(edit dst:, s: b" }"): return PLAN_NONE
+	let n=dst.len
+	if not plan_writer_into_vec(edit dst:, edit result: output): return PLAN_NONE
+	return n
