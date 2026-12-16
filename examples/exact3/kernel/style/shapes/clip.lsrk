@@ -138,6 +138,7 @@ fn ks_clip_command(verb: u32) -> KsClipCommand:
 @export_abi
 fn ks_clip_capacity(words: u32) -> u32:
 	if words<144: return 144
+	if words==0xffffffff: return 0
 	if words>=0x80000000: return 0xffffffff
 	return words*2
 

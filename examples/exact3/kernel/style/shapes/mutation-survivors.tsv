@@ -1,7 +1,7 @@
 file	line	change	reason
 shape.lsrk	46	token check becomes false	If y is missing the empty string fails num_parse_f32. If another token follows then whitespace inside y fails num_parse_f32. Neither case publishes a vertex.
 shape.lsrk	173	kind==4 becomes true	The view validator already rejects kind outside 0 through 4 and all earlier kinds have returned or selected their arm.
-outline.lsrk	18	d>a becomes d>=a	Equal positive values need the same number of steps. Both signs of zero take the minimum step count. NaN comparisons are unchanged.
-outline.lsrk	68	exponent<1 becomes exponent<=1	At exponent 1 the inverse is exactly 1 which is already the value of q.
+outline.lsrk	21	d>a becomes d>=a	Equal positive values need the same number of steps. Both signs of zero take the minimum step count. NaN comparisons are unchanged.
+outline.lsrk	77	exponent<one becomes exponent<=one	At exponent 1 the inverse is exactly 1 which is already the value of q.
 clip.lsrk	17	t.len>=5 becomes t.len>5	The shortest URL with a nonempty fragment has seven bytes. At length five the URL branch refuses and the basic shape branch also refuses.
 clip.lsrk	33	short shape check becomes false	ks_css_shape_parse rejects the same short table before modifying it. Both calls return clip tag 4 with the same empty header.

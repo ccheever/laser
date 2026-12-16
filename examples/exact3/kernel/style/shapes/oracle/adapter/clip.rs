@@ -36,6 +36,7 @@ impl ClipPath {
         crate::style::effects::parse(css, |e| e.clip_path)
     }
     pub(crate) fn grammar(css: &str) -> Option<Self> {
+        u32::try_from(css.len()).ok()?;
         let mut shape = [0; 130];
         let mut rows = Vec::new();
         let mut commands = Vec::new();
@@ -54,7 +55,9 @@ impl ClipPath {
                 4 => return None,
                 5 => {
                     let n = k::ks_clip_capacity(rows.len().try_into().unwrap()).unwrap() as usize;
-                    assert!(n > rows.len(), "SVG provider exhausted u32 workspace");
+                    if n == 0 {
+                        return None;
+                    }
                     rows.resize(n, 0);
                     commands.resize(n, 0);
                 }
@@ -103,7 +106,7 @@ impl ClipPath {
                     let spec = k::ks_clip_command(r[0]).unwrap();
                     let args = &r[spec.first as usize..][..spec.count as usize];
                     (
-                        spec.letter as u8 as char,
+                        char::from_u32(spec.letter).unwrap(),
                         args.iter().copied().map(f32::from_bits).collect(),
                     )
                 })

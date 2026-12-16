@@ -7,6 +7,7 @@ impl CornerShape {
         })
     }
     pub fn check(css: &str) -> Result<Self, &'static str> {
+        u32::try_from(css.len()).map_err(|_| "CSS exceeds the K slice limit")?;
         static MESSAGES: [std::sync::OnceLock<String>; 4] =
             [const { std::sync::OnceLock::new() }; 4];
         let mut words = [0; 4];
@@ -25,6 +26,7 @@ impl CornerShape {
         }))
     }
     pub fn parse(css: &str) -> Option<Self> {
+        u32::try_from(css.len()).ok()?;
         #[cfg(target_arch = "wasm32")]
         let linked = LINKED.get().copied().unwrap_or_default();
         #[cfg(not(target_arch = "wasm32"))]

@@ -3,7 +3,8 @@ pub(crate) fn text(f: impl Fn(&mut [u8]) -> i64) -> String {
     let mut bytes = vec![0; 128];
     let mut n = f(&mut bytes);
     if n < -1 {
-        bytes.resize((-2 - n) as usize, 0);
+        let needed = u32::try_from(-2 - n).expect("CSS exceeds the K slice limit");
+        bytes.resize(needed as usize, 0);
         n = f(&mut bytes);
     }
     bytes.truncate(n.try_into().unwrap());
@@ -77,6 +78,7 @@ impl std::fmt::Debug for ShapeOutside {
 }
 impl ShapeOutside {
     pub fn parse(s: &str) -> Option<Self> {
+        u32::try_from(s.len()).ok()?;
         let mut a = [0; 130];
         let n = k::ks_shape_outside_parse(s.as_bytes(), &mut a).unwrap();
         (n != 0).then(|| Self {

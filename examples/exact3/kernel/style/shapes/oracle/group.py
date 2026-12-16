@@ -1,7 +1,7 @@
 """Focused build using the lead's providers, workspace and report validation."""
 from pathlib import Path
-import hashlib, json, os, shutil, sys
-import run, maths, integration, benchmark
+import csv, hashlib, json, os, shutil, sys
+import run, maths, integration, benchmark, compiler
 import check as c
 from snapshot import validate
 
@@ -40,7 +40,8 @@ def example(folder, env=None):
 
 def check():
     work.mkdir(parents=True,exist_ok=True)
-    report["compiler_pin"] = c.run("git","rev-parse","--verify",os.environ["K_PIN"]+"^{commit}").strip()
+    report["compiler_version"] = c.run(c.laser,"--version").strip()
+    report["compiler_pin"] = compiler.revision(report["compiler_version"])
     c.stage["base"] = validate()
     src = work/"shapes.lsrk"
     body = run.code()
@@ -58,6 +59,8 @@ def check():
     wasm = work/"shapes.wasm"
     c.run(c.laser,"build",src,"--release","--lean","--target=wasm32","-o",wasm,"--json")
     report["wasm32"]["module_bytes"] = wasm.stat().st_size
+    for artifact in (wasm,abi/"libshapes.a"):
+        c.stage.setdefault("artifacts",{})[artifact.name] = hashlib.sha256(artifact.read_bytes()).hexdigest()
     if c.standalone:
         return
     c.stage = report["setup"]
@@ -72,10 +75,23 @@ def check():
         str(path):hashlib.sha256((c.rust/path).read_bytes()).hexdigest()
         for path in (Path("kernel/style/src")/rel for rel in ("corner.rs","corner/tests.rs","shape.rs","clip.rs"))
     }
+    with (group/"coverage.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    assert sorted(row["rust_path"] for row in rows) == sorted(c.stage["rust_inputs"])
+    for row in rows:
+        path = row["rust_path"]
+        assert (c.rust/path).read_bytes().count(b"\n") == int(row["rust_lines"]), path
+        assert (row["kind"]=="test") == (row["status"]=="replayed"), path
     stock = prepare("stock")
     if c.bench:
         benchmark.measure(sys.modules[__name__],env)
         return
+    probe = work/"zero"
+    c.run("rustc","-O","--edition=2021",here/"zero.rs","--extern",
+          "laser_style="+str(abi/"liblaser_style.rlib"),"-Lnative="+str(abi),"-o",probe)
+    pairs = [list(map(int, row.split())) for row in c.run(probe).splitlines()]
+    assert {(x,y) for x,y,lo,hi in pairs} == {(x,y) for x in (0,1<<31) for y in (0,1<<31)}
+    c.stage["signed_zero_width_height_min_max"] = pairs
     with maths.reference(stock):
         example("stock")
         maths.generated(c.cargo,stock/"kernel/style/examples",c.stage,env)
@@ -84,13 +100,14 @@ def check():
     replay.write_text(body+"\n"+run.tests())
     result = json.loads(c.run(c.laser,"test",replay,"--json"))
     assert result["ok"] and result["arms"]==c.arms and result["passed"]>0
-    c.stage.update(passed=result["passed"],arms=result["arms"])
+    tests = [t["name"] for entry in result["entries"] for t in entry["tests"]]
+    c.stage.update(passed=result["passed"],arms=result["arms"],tests=tests)
     print(result["passed"],result["arms"],flush=True)
     c.stage = report["wasm32"]
     wasm = work/"replay.wasm"
     c.run(c.laser,"build",replay,"--release","--lean","--target=wasm32","-o",wasm,"--json")
     c.stage["tests"] = json.loads(c.run("node","oracle/wasm.mjs",wasm))
-    assert len(c.stage["tests"])==result["passed"]
+    assert sorted(c.stage["tests"])==sorted("laser_"+name for name in tests)
     c.stage = report["rung1"]
     # Check symbol resolution and type compatibility with all landed modules.
     joined = c.production(c.prepare(work,{},False))
@@ -114,6 +131,6 @@ if __name__=="__main__":
         report["failures"].append(repr(exc))
         raise
     finally:
-        if not c.standalone:
-            path = group/("baseline.json" if c.bench else "evidence.json")
-            path.write_text(json.dumps(report,indent=2)+"\n")
+        path = work/("build.json" if c.standalone else "baseline.json" if c.bench else "evidence.json")
+        path.write_text(json.dumps(report,indent=2)+"\n")
+        print("Report",path,flush=True)

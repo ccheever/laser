@@ -1,6 +1,10 @@
 # Corners, shapes and clips
 
 Run `./check.sh` with the environment in [PORTING.md](../../../PORTING.md).
+Set `RUST_TREE` to the pinned Rust checkout for comparison. When it
+is absent, the check accepts the shared `EXACT3_BASE` environment setting.
+The runner reads the commit from `laser --version` and compares it with
+`K_PIN` or `LASER_PIN`. A source archive needs no Git metadata.
 Use `./check.sh build` for K alone and `./check.sh bench` for paired
 timing and peak RSS. The parent joins [SOURCES.txt](SOURCES.txt) in order.
 [NOTES.md](NOTES.md) specifies the table layouts and failure codes.
@@ -31,19 +35,34 @@ Temporary buffers die on return. A failed parse publishes no value.
 The reference example redirects the platform math methods in the original
 corner and SVG path bodies to libm 0.2.16 and logs platform calls separately.
 The original sources and manifests are restored before the Cargo tests.
-The example, generator and math probe contain 753 Rust lines and the
-benchmark 53. The [adapter](oracle/adapter) has 360 Rust lines.
-The group uses 495 Python lines for the overlay and check drivers.
+The example, generator, math and zero probes contain 803 Rust lines and
+the benchmark 53. The [adapter](oracle/adapter) has 367 Rust lines.
+The group uses 529 Python lines for the overlay and check drivers.
 These counts exclude the lead's shared harness and generated bindings.
 None contributes to coverage.
 
+The runner writes `evidence.json` or `build.json` in
+`$CARGO_TARGET_DIR/ks-shapes`. It prints the output path on exit.
+Benchmarks write `shapes-bench/ks-shapes/baseline.json` under the same
+target directory. Verification leaves tracked files untouched. Use
+an absolute scratch directory outside the exported source tree.
+
 Run `./check.sh sweep` to recreate the recorded mutation checks when the
-K, vectors, provider files or compiler change. Each invocation of
-`./check.sh` verifies the input and result hashes. See
+shared K replay or its inputs change. The quick stage checks the
+recorded vectors before running the full three-arm replay on survivors.
+Review the results in `$CARGO_TARGET_DIR/ks-shapes/mutation` and copy
+`sweep.json` and `sweeps.tsv` into `oracle/` when refreshing the record.
+Each invocation of `./check.sh` verifies the input and result hashes. See
 [the raw results](oracle/sweeps.tsv) and [equivalences](mutation-survivors.tsv).
 The isolated check builds all landed groups together for name and type
 checking. It runs the original suites against only the shapes overlay.
 The parent check also consumes the group through its joined runner.
+
+The replay compares computed NaNs by class. Every other floating-point
+result is compared bit for bit, including both signs of zero.
+The optimized [zero probe](oracle/zero.rs) compares min and max on
+all four zero pairs with the target-specific K behavior. The generated
+differential also checks the original Rust radius limit on those pairs.
 
 The integrated Rust types expose their original signatures. The retained
 representations are K rows. Only callers borrowing Rust enums or command
@@ -54,7 +73,11 @@ a clip. A Wasm caller supplies the session's current link bit to K.
 The Rust adapter uses OnceLock for the session switch and the lifetime
 of static errors. Storage crossing the ABI must fit u32 slice extents.
 The path provider needs nine scratch words per authored command and seven
-per emitted segment. No multi-gigabyte paths were allocated in the checks.
+per emitted segment. Capacity doubles up to the u32 maximum. A further
+growth request returns zero and the adapter refuses the path. Lengths
+are checked before allocating CSS output or entering K. Inputs beyond
+the shared slice contract require a paged interface. No multi-gigabyte
+paths were allocated in the checks.
 
 The benchmark workload is ordered corner, shape and clip parsing,
 canonical serialization and release with both valid and invalid inputs.

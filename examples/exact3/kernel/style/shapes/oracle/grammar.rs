@@ -41,11 +41,11 @@ fn css(f: impl Fn(&mut [u8]) -> i64) -> String {
     let mut b = [0; 256];
     let n = f(&mut b);
     if n < -1 {
-        let mut v = vec![0; (-n - 2) as usize];
-        assert_eq!(f(&mut v), v.len() as i64);
+        let mut v = vec![0; usize::try_from(-2 - n).unwrap()];
+        assert_eq!(f(&mut v), i64::try_from(v.len()).unwrap());
         String::from_utf8(v).unwrap()
     } else {
-        String::from_utf8(b[..n as usize].to_vec()).unwrap()
+        String::from_utf8(b[..usize::try_from(n).unwrap()].to_vec()).unwrap()
     }
 }
 fn main() {

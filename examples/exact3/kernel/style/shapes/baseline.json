@@ -3,7 +3,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "setup": {
     "commands": [
-      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+      "$LASER --version",
       "rustc --version",
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-shapes/abi/shapes.rs -Lnative=$CARGO_TARGET_DIR/ks-shapes/abi -lstatic=shapes --out-dir $CARGO_TARGET_DIR/ks-shapes/abi",
       "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-shapes/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example shapes_bench",
@@ -56,7 +56,7 @@
     }
   },
   "rung1": {
-    "sha256": "1969ac51b970b93ca844b0e436c8b9081defeff34bbe345322548b79ecea128d",
+    "sha256": "a703957989123a97ba910adfd8856ca26852d35069c8b8f68ffde23d2472c4b6",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-shapes/shapes.lsrk --lean --target=native64 --json",
@@ -75,15 +75,20 @@
       "residual": 412,
       "functions": 160,
       "verified": 91
+    },
+    "artifacts": {
+      "shapes.wasm": "bd7f9c338cf291f4db41933faf6177aea87be61f1ef01572c159dfc07526967a",
+      "libshapes.a": "a1dad235156b995709551b93dbe259f272f3c0c66b8dd51684084bc55df76746"
     }
   },
   "rung2": {},
   "rung3": {},
   "wasm32": {
-    "module_bytes": 125844
+    "module_bytes": 125872
   },
   "crate_rung3": false,
   "failures": [],
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "workload": "ordered corners, shapes and clips, parse, write CSS and drop",
@@ -105,130 +110,130 @@
   "samples": [
     {
       "stock": {
-        "ns": 74261362,
+        "ns": 81678387,
         "peak_rss_bytes": 2359296
       },
       "integrated": {
-        "ns": 136985168,
+        "ns": 89582031,
         "peak_rss_bytes": 1572864
       },
       "control": {
-        "ns": 111425118,
+        "ns": 61010983,
         "peak_rss_bytes": 2359296
       }
     },
     {
       "stock": {
-        "ns": 102868957,
+        "ns": 71388821,
         "peak_rss_bytes": 2359296
       },
       "control": {
-        "ns": 82969912,
+        "ns": 50159253,
         "peak_rss_bytes": 2359296
       },
       "integrated": {
-        "ns": 125335784,
+        "ns": 108469514,
         "peak_rss_bytes": 1572864
       }
     },
     {
       "control": {
-        "ns": 92377781,
+        "ns": 66239562,
         "peak_rss_bytes": 2359296
       },
       "stock": {
-        "ns": 79358552,
+        "ns": 73334612,
         "peak_rss_bytes": 2359296
       },
       "integrated": {
-        "ns": 128282868,
+        "ns": 121822507,
         "peak_rss_bytes": 1572864
       }
     },
     {
       "control": {
-        "ns": 81854307,
+        "ns": 59725844,
         "peak_rss_bytes": 2359296
       },
       "integrated": {
-        "ns": 117094717,
+        "ns": 103142056,
         "peak_rss_bytes": 1572864
       },
       "stock": {
-        "ns": 88844759,
+        "ns": 77078412,
         "peak_rss_bytes": 2359296
       }
     },
     {
       "integrated": {
-        "ns": 113798280,
+        "ns": 127364536,
         "peak_rss_bytes": 1572864
       },
       "control": {
-        "ns": 75080140,
+        "ns": 71370995,
         "peak_rss_bytes": 2359296
       },
       "stock": {
-        "ns": 91575687,
+        "ns": 73747683,
         "peak_rss_bytes": 2359296
       }
     },
     {
       "integrated": {
-        "ns": 131521338,
+        "ns": 100132369,
         "peak_rss_bytes": 1572864
       },
       "stock": {
-        "ns": 102498291,
+        "ns": 77966345,
         "peak_rss_bytes": 2359296
       },
       "control": {
-        "ns": 77822927,
+        "ns": 77903230,
         "peak_rss_bytes": 2359296
       }
     },
     {
       "stock": {
-        "ns": 80898724,
+        "ns": 79475581,
         "peak_rss_bytes": 2359296
       },
       "integrated": {
-        "ns": 115274745,
+        "ns": 115372485,
         "peak_rss_bytes": 1572864
       },
       "control": {
-        "ns": 79200295,
+        "ns": 73082043,
         "peak_rss_bytes": 2359296
       }
     },
     {
       "stock": {
-        "ns": 75098288,
+        "ns": 75604840,
         "peak_rss_bytes": 2359296
       },
       "control": {
-        "ns": 98126229,
+        "ns": 73684718,
         "peak_rss_bytes": 2359296
       },
       "integrated": {
-        "ns": 114519151,
+        "ns": 121200834,
         "peak_rss_bytes": 1572864
       }
     },
     {
       "control": {
-        "ns": 74979350,
+        "ns": 77252724,
         "peak_rss_bytes": 2359296
       },
       "stock": {
-        "ns": 76307243,
+        "ns": 80441600,
         "peak_rss_bytes": 2359296
       },
       "integrated": {
-        "ns": 112953692,
+        "ns": 127657396,
         "peak_rss_bytes": 1572864
       }
     }
   ],
-  "paired_change_pct": 42.49266156534186
+  "paired_change_pct": 51.94187616573749
 }

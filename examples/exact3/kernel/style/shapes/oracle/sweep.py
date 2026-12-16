@@ -1,12 +1,10 @@
 """Reproduce the native mutation sweep and bind each result to the tested join."""
 import csv, hashlib, json, os, shutil, subprocess
 from pathlib import Path
-import fast, run
+import fast, run, compiler
 
 root = Path("shapes")
 here = root/"oracle"
-cache = here/"sweep.json"
-results = here/"sweeps.tsv"
 files = (root/"SOURCES.txt").read_text().splitlines()
 
 
@@ -17,7 +15,7 @@ def digest(b):
 def inputs(pin,body,tests):
     paths = [root/p for p in files+["SOURCES.txt"]]
     paths.extend(here/p for p in ["run.py","fast.py","provider.py","replay.lsrk","vectors.txt",
-                                  "mutations.tsv","sweep.py"])
+                                  "mutations.tsv","sweep.py","compiler.py"])
     paths.extend([Path("oracle/focus.py"),Path("types.lsrk"),Path("shared/records.lsrk"),Path("words.lsrk"),Path("ratio.lsrk")])
     paths.extend(p for p in Path("vendor").rglob("*.lsrk"))
     paths.extend(Path(".").glob("*/oracle/inputs.py"))
@@ -26,17 +24,20 @@ def inputs(pin,body,tests):
                 files=digest(json.dumps(hashes,sort_keys=True).encode()))
 
 
-def generate(pin):
+def generate(pin, output):
+    results = output/"sweeps.tsv"
+    cache = output/"sweep.json"
     body,tests = run.code(),run.tests()
     stamp = inputs(pin,body,tests)
-    cmd = "python3 -B shapes/oracle/fast.py"
+    quick = "python3 -B shapes/oracle/fast.py"
+    cmd = "python3 -B shapes/oracle/run.py"
     work = Path(os.environ["TMPDIR"])/"sweeps"
     work.mkdir(parents=True,exist_ok=True)
     records = []
     commands = []
     for name in files:
         out = work/(name+".tsv")
-        args = ["kmutate",str(root/name),"--root",".","--jobs","2","--max","40","--seed","1","--run",cmd]
+        args = ["kmutate",str(root/name),"--root",".","--jobs","2","--max","40","--seed","1","--fast",quick,"--run",cmd]
         commands.append(args)
         result = subprocess.run(args+["--out",out])
         assert result.returncode in (0,1)
@@ -64,7 +65,9 @@ def generate(pin):
                                      sweep_sha256=digest(results.read_bytes())),indent=2)+"\n")
 
 
-def validate(pin):
+def validate(pin, output=here):
+    results = output/"sweeps.tsv"
+    cache = output/"sweep.json"
     info=json.loads(cache.read_text())
     assert info["inputs"]==inputs(pin,run.code(),run.tests()), "refresh with ./check.sh sweep"
     assert info["sweep_sha256"]==digest(results.read_bytes())
@@ -85,6 +88,9 @@ def validate(pin):
 
 
 if __name__=="__main__":
-    pin=subprocess.check_output(["git","rev-parse","--verify",os.environ["K_PIN"]+"^{commit}"],text=True).strip()
-    generate(pin)
-    print(validate(pin))
+    pin=compiler.revision(subprocess.check_output([os.environ["LASER"],"--version"],text=True))
+    output=Path(os.environ["CARGO_TARGET_DIR"])/"ks-shapes"/"mutation"
+    output.mkdir(parents=True,exist_ok=True)
+    print("Mutation evidence",output,flush=True)
+    generate(pin,output)
+    print(validate(pin,output))
