@@ -515,3 +515,9 @@ compute the public line and column. Unknown files and zero coordinates
 have no range. The 1,042-answer comparison adds 30 restored spelling
 cases and 48 diagnostic locations. All 1,116 K tests passed under the
 three native arms and wasm32.
+
+The archived 692-vector publication sample rejected 20 out of 20
+changes. Eleven of 20 static ID changes survived that sample. The
+39 candidate tests on the 1,042-vector build rejected ten of the
+eleven after adding malformed view, short buffer and empty spelling
+cases. The remaining equivalent bound is in mutation-survivors.tsv.

@@ -363,6 +363,11 @@
       ],
       "total": 20
     },
+    "publication": {
+      "sha256": "059b76e7545aa94cd05845588e2e1ddb6e74f56104d4606cdbefaae4a465d666",
+      "survivors": [],
+      "total": 20
+    },
     "spelling": {
       "sha256": "3e53dce5921ef8c576610432065653ffcdb90f981b08ab81107ad4d93fb70ae9",
       "survivors": [
@@ -394,6 +399,67 @@
           "19",
           "1",
           "n==4294967295",
+          "false"
+        ]
+      ],
+      "total": 20
+    },
+    "static_id": {
+      "sha256": "27f952ae6781ff1de065f953e1381a14d88c6f6bbc35908f0ce0e9c35e133315",
+      "survivors": [
+        [
+          "10",
+          "size== -1",
+          "false"
+        ],
+        [
+          "11",
+          "size<=0",
+          "false"
+        ],
+        [
+          "13",
+          "code==0 or code==18446744073709551615",
+          "false"
+        ],
+        [
+          "13",
+          "or",
+          "and"
+        ],
+        [
+          "16",
+          "<",
+          "<="
+        ],
+        [
+          "16",
+          "or",
+          "and"
+        ],
+        [
+          "16",
+          ">",
+          ">="
+        ],
+        [
+          "16",
+          "or",
+          "and"
+        ],
+        [
+          "16",
+          ">",
+          ">="
+        ],
+        [
+          "16",
+          "n<5 or start>heap.len or n>heap.len-start",
+          "false"
+        ],
+        [
+          "17",
+          "heap.read_u32_le(start+1)!=n-5",
           "false"
         ]
       ],
