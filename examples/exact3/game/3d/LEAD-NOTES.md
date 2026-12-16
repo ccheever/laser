@@ -201,3 +201,17 @@ updates to its content and frame modules and two additional render-core
 files. The render-core callback type covers deadlines and arrivals in
 that crate. The 3D work and playback records do not own those hooks.
 The delivery and filesystem changes require no 3D adapter change.
+
+## Staffing handoff at 17:05
+
+Commit 07eb7e02b5 opens every group except animation and sets every
+ready field to yes. Each already has a directory and a port. No group
+is waiting for a missing shared record. [The import table](EXPORTS.md#imports-by-group)
+covers every group. The relative link in shared/ exposes the frozen
+schema without copying it. The three additional modules are ordered
+by the line totals in SEAMS.tsv. No group needs a local type substitute.
+
+Animation retains the pending integrated checks for model_animated.rs,
+animate_upload.rs and animate.rs. There is no directory-free group to
+claim from the bottom of the list. Rows with a completed implementation
+can return to done after their evidence and ownership checks.

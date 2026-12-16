@@ -2,8 +2,10 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns all 142 Rust paths, 37,373 physical
 lines. [inventory.csv](inventory.csv) gives counts and kinds. One writer
-per directory. The lead owns the root, vendor and integration. The lead
-also claimed all 13 groups in separate reservations on this branch.
+per directory. The lead owns the root, vendor and integration. The current
+assignment is the state in GROUPS.tsv. All 13 implementation directories
+exist. Earlier lead reservations are historical. See the
+[import table](EXPORTS.md#imports-by-group) before staging a caller.
 Each other writer puts sources, sources.order, oracle, check.sh,
 coverage.csv, evidence.json, README.md and research.md under its group.
 Use a group NOTES.md for requests to the lead. Only the owning group
