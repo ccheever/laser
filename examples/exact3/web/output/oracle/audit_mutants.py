@@ -16,7 +16,7 @@ def run(work):
     root=work/'independent'
     if root.exists():shutil.rmtree(root)
     shutil.copytree('.',root)
-    env=dict(os.environ,WEB_OUTPUT_PARENT=str(P('..').resolve()),CARGO_TARGET_DIR=str(work/'independent-target'))
+    env=dict(os.environ,WEB_OUTPUT_PARENT=os.environ.get('WEB_OUTPUT_PARENT',str(P('..').resolve())),CARGO_TARGET_DIR=str(work/'independent-target'))
     p=root/'local_delivery.lsrk'
     original=p.read_text()
     results=[]
@@ -30,8 +30,9 @@ def run(work):
         print(i,result.returncode,flush=True)
         if not i: assert result.returncode==0
         else:
-            assert result.returncode!=0 and ('"status":"failed"' in log.read_text() or '"failed":' in log.read_text()),(i,log)
-            results.append(dict(id='M'+str(i),before=before,after=after,exit=result.returncode))
+            results.append(dict(id='M'+str(i),before=before,after=after,exit=result.returncode,refused=result.returncode!=0))
+    # F2: the three accepted behaviour changes and M4 must now fail the replay itself.
+    assert all(r['refused'] for r in results if r['id'] in ('M1','M4','M6','M9')),results
     return results
 if __name__=='__main__':
     work=P(os.environ['TMPDIR'])

@@ -12,7 +12,12 @@ sha=lambda b:hashlib.sha256(b).hexdigest()
 def replay_cases(work):
     text=(work/'replay.lsrk').read_text()
     replay=text[text.index('pub fn test_web_output_0()'):]
-    return {sha(t.strip().encode()) for t in re.split('(?m)(?=^pub fn test_web_)',replay) if t.strip()}
+    tests=[t.strip() for t in re.split('(?m)(?=^pub fn test_web_)',replay) if t.strip()]
+    # A local vector now first runs the same script through web_local_delivery_part.
+    # Without those lines it is the earlier test, which still runs in full.
+    def earlier(t):
+        return '\n'.join(l for l in t.splitlines() if 'web_output_replay_parts' not in l and not l.startswith('\tvar small:'))
+    return {sha(t.encode()) for t in tests}|{sha(earlier(t).encode()) for t in tests}
 
 def vendored():
     return {p.name:sha(p.read_bytes()) for p in sorted(Path('vendor/base').glob('*.lsrk'))}
@@ -55,7 +60,7 @@ def run(work,files):
     result['swept']=[n for n in files if n not in cache]
     return result
 
-def record(work,files,archive=ARCHIVES[0]):
+def record(work,files,archive=ARCHIVES[0],limit=MAX):
     """Archive fresh sweep results for the files named, under the current compiler."""
     archive.mkdir(exist_ok=True)
     dest=work/'sweep'
@@ -64,21 +69,24 @@ def record(work,files,archive=ARCHIVES[0]):
     header=None
     sources={}
     keep=[]
+    limits={}
     if old and old['compiler']==os.environ['K_PIN']:
         prior=(archive/'mutations.tsv').read_text().splitlines()
         header=prior[0]
         keep=[n for n in old['sources'] if n not in files]
         rows=[x for x in prior[1:] if x.split('\t')[0][:-5] in keep]
         sources={n:old['sources'][n] for n in keep}
+        limits={n:old['max'][n] for n in keep}
     for name in files:
         data=(dest/(name+'.tsv')).read_text().splitlines()
         header=data[0]
         rows+=data[1:]
         sources[name]=sha(Path(name+'.lsrk').read_bytes())
+        limits[name]=limit
     (archive/'mutations.tsv').write_text('\n'.join([header,*rows])+'\n')
     replay=replay_cases(work)
     if old and keep: replay&=set(old['replay'])
-    (archive/'retained.json').write_text(json.dumps(dict(compiler=os.environ['K_PIN'],max=MAX,sources=sources,
+    (archive/'retained.json').write_text(json.dumps(dict(compiler=os.environ['K_PIN'],max=limits,sources=sources,
         vendor=vendored(),replay=sorted(replay),tsv=sha((archive/'mutations.tsv').read_bytes())),indent=1)+'\n')
 
 def collect(dest,files):
