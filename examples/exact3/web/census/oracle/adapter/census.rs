@@ -126,7 +126,7 @@ impl Census {
             if mark == 1 { self.record(key,"build"); }
         }
         census_error(n, &dst).map_err(|msg| {
-            refusal(STATIC,msg,"Emit or settle every named item, or refuse its unsupported feature before publication").into()
+            crate::census_issue::decode(&crate::census_issue::issue(1,&msg,"")).into()
         })
     }
 }
