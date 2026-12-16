@@ -2,7 +2,7 @@
 
 ## Results
 
-All 87 differential vectors and 39 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The version 2 test report must include exactly the expected suite and cases with their individual statuses. The harness rejected 46 manually seeded mutations. The per-file kmutate runs rejected 497 of 516 changes (194 on `3214567e`, 322 on `9d7587d8`). See `oracle/kmutate.tsv` for the compiler on each row and `mutation-survivors.tsv` for the 19 survivors, including any contract changes outside valid caller inputs.
+All 87 differential vectors and 39 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The version 2 test report must include exactly the expected suite and cases with their individual statuses. The harness rejected 46 manually seeded mutations. The per-file kmutate runs rejected 501 of 520 changes (198 on `3214567e`, 322 on `9d7587d8`). See `oracle/kmutate.tsv` for the compiler on each row and `mutation-survivors.tsv` for the 19 survivors, including any contract changes outside valid caller inputs.
 
 Lean approved 1045/1533 sites on each of native64 and wasm32. The remaining 488 retain runtime checks. Both production targets built with RUST_TREE and KPORT unset.
 

@@ -515,3 +515,7 @@ lib.lsrk	82	1	counter==4	true	refused	2	if counter==4: r.published+=delta	321456
 lib.lsrk	82	1	counter==4	false	refused	1	if counter==4: r.published+=delta	3214567e49a7c269f30b969994aa3e2fde1541a2
 lib.lsrk	97	1	dst.len<24	true	refused	2	if dst.len<24: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
 lib.lsrk	98	1	<	<=	refused	1	for i in 0..<4:	3214567e49a7c269f30b969994aa3e2fde1541a2
+bench_constants.lsrk	3	3	64	65	refused	0	const kin_grid_coarse: u32=64	3214567e49a7c269f30b969994aa3e2fde1541a2
+bench_constants.lsrk	3	3	64	63	refused	0	const kin_grid_coarse: u32=64	3214567e49a7c269f30b969994aa3e2fde1541a2
+bench_constants.lsrk	4	3	64	63	refused	0	const kin_grid_pairs: u32=64	3214567e49a7c269f30b969994aa3e2fde1541a2
+bench_constants.lsrk	4	3	64	65	refused	0	const kin_grid_pairs: u32=64	3214567e49a7c269f30b969994aa3e2fde1541a2
