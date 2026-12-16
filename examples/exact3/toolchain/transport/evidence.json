@@ -2,24 +2,32 @@
   "modules": {
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "trust_origin.lsrk": "90497340e17a01668e8488a6faa813b132cda0b688056342e8e2750af590e5ac",
+    "paths.lsrk": "ccfa2dcabaa85168dcf8fbe11eb0d072e6ddadd7d7efdd55facc11285a3c3c71",
     "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
     "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
     "policy.lsrk": "98787ba2849960d178fc1844aaafdf29d38194662f52a18117c8a4d401234f86",
     "trust_verify.lsrk": "73ed684b694c4b1870ff266c88074c02839cdc346a4b35a7009c685a668fa068",
+    "xtc_parts.lsrk": "db4d5d34ab718032b11e376e0c058fcf15d52178731517e49f7762a7dc8489d2",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
     "xtc_archive.lsrk": "4f9179561f3f8d7a2bf2adf74d6b8510b872f5ac82c9f0a33c7ff0e203b4e29c",
     "xtc_commit.lsrk": "53a9e7eb070cfd6d94e52ff13d577f4018ff45647e5d63741e9b4187e765bc0b",
     "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "lease.lsrk": "ef25f59e8997810aa0e45a1342ad4d920e83fa311f414b7a71ec5c84b1adc456",
     "xtc_deadline.lsrk": "0bf4c2fc3a53106d036e86b1265b5c7077003b9a22a9b40f0d5bc863f8aeb5e6",
     "xtc_origin.lsrk": "65070563d27f7c12f51c9eb7241844d492bc0d2623bf9aa7bf3f65b954774cf1"
   },
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "da2d7e22a5b7144ecab94282911555fabba762f436ff67731a705e0ae5100eef",
+  "source_sha256": "3db61dbced0b034a6946b7b10f09607440a73d76c1626d9074b82ed729022352",
   "rungs": {
     "1": {
       "commands": [
+        {
+          "command": "$LASER --version",
+          "exit": 0
+        },
         {
           "command": "$LASER verify xtc.lsrk --lean",
           "exit": 0
@@ -981,27 +989,92 @@
           "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
           "exit": 0,
           "seed": 189
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 190
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 191
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 192
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 193
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 194
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 195
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 196
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 197
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 198
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 199
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 200
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 201
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 202
         }
       ],
-      "approved": 2546,
-      "residual": 1290
+      "approved": 2632,
+      "residual": 1334
     },
     "2": {
       "commands": [
         {
-          "command": "$CRATE/shared/commit/check.sh",
+          "command": "./shared/commit/check.sh",
           "exit": 0
         },
         {
-          "command": "$CRATE/shared/deadline/check.sh",
+          "command": "./shared/deadline/check.sh",
           "exit": 0
         },
         {
-          "command": "$CRATE/shared/origin/check.sh",
+          "command": "./shared/origin/check.sh",
           "exit": 0
         },
         {
-          "command": "$CRATE/shared/archive/check.sh",
+          "command": "./shared/archive/check.sh",
           "exit": 0
         },
         {
@@ -1021,7 +1094,7 @@
           "exit": 0
         },
         {
-          "command": "$LASER test cases.lsrk",
+          "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
           "exit": 0
         },
         {
@@ -1031,112 +1104,112 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 713",
+          "expected": "transport assertion 732",
           "witness": "3f5c1b8bda8c294178e589f4b5dbcb698874fec9abd1709ba0040cba936ff939",
           "seed": 0
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 699",
+          "expected": "transport assertion 718",
           "witness": "0d503b8989031eabdfbe38646dd9307fca7310c87d842121f4bcc8d2699a8e97",
           "seed": 1
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 552",
+          "expected": "transport assertion 571",
           "witness": "8631ce8803307db198f9515f5f3878d00c926ae2178b55231afb7a819b12fe1b",
           "seed": 2
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 584",
+          "expected": "transport assertion 603",
           "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630",
           "seed": 3
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 529",
+          "expected": "transport assertion 548",
           "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5",
           "seed": 4
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 748",
+          "expected": "transport assertion 767",
           "witness": "d91e5be06ebaffd24371d1cc4d0ead2f2dc47ed82c51876bec23d0f467b11450",
           "seed": 5
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 584",
+          "expected": "transport assertion 603",
           "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630",
           "seed": 6
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 726",
+          "expected": "transport assertion 745",
           "witness": "639236d4eb398396ac6c93ebd4d2bf1781788fdf0620aa5f02e0977463211235",
           "seed": 7
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 744",
+          "expected": "transport assertion 763",
           "witness": "f3e58839b58d26c494c2e6956e2a2448ec5921e1126ea708c2d8d56e92434520",
           "seed": 8
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 743",
+          "expected": "transport assertion 762",
           "witness": "4b85c37b0eb9a682b0ab27c95db1576554e6e7ddbb391f76a20be4156c80ba7b",
           "seed": 9
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 742",
+          "expected": "transport assertion 761",
           "witness": "8d03e2423a05c8069a226c904edbf6cd2d9239bd4e601f79001e235bd5009d44",
           "seed": 10
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 763",
+          "expected": "transport assertion 782",
           "witness": "4cd692f3530f0fc0b3495e8941ae926859b62a2f38966f985306f5aeb7080c4e",
           "seed": 11
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 719",
+          "expected": "transport assertion 738",
           "witness": "2bd585eba0cfec5ed02842095f976390f13bad9bb3ac518ea4221bcffd589826",
           "seed": 12
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 717",
+          "expected": "transport assertion 736",
           "witness": "64990d7d9131fe2508021599d64688ca4b8cbcbb920571ded4cdbd5fa356d492",
           "seed": 13
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 787",
+          "expected": "transport assertion 806",
           "witness": "45ec2f369e259c04c6b4835435ee3dff73ee56306618bcc0035e5ba223402fcc",
           "seed": 14
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 783",
+          "expected": "transport assertion 802",
           "witness": "61f297e21a6418e33283182fce366960d876e6df8214705435a1c4a4a317182f",
           "seed": 15
         },
@@ -1150,42 +1223,42 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 792",
+          "expected": "transport assertion 811",
           "witness": "96e20e55ce0e175c62d43c74996001ba775eb3cb94a925f0dc924996a813f8b7",
           "seed": 17
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 822",
+          "expected": "transport assertion 841",
           "witness": "07b852c84a04af5517618ba0f5fc9e19010a114f82c14593ac2ea647174e6abf",
           "seed": 18
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 834",
+          "expected": "transport assertion 853",
           "witness": "eed8f22a4d5a6133a90b7f5a660cd1bc61fe16b3207d2b9d19aaa0828d24ebf2",
           "seed": 19
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 804",
+          "expected": "transport assertion 823",
           "witness": "78ec371b0957e06a2d57858cb30ae0933b93422af393918468d6411bc0280b02",
           "seed": 20
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 780",
+          "expected": "transport assertion 799",
           "witness": "4eacf4dbdbe4d0cd8f3ee97c7f7f99ab9e839a3aaa65c3d09da6ef78e2d96630",
           "seed": 21
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 798",
+          "expected": "transport assertion 817",
           "witness": "1152a9359a5354ae7660c7a1ebd2df254604b1af65e77a1f21ca60a194e20abf",
           "seed": 22
         },
@@ -1206,21 +1279,21 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 800",
+          "expected": "transport assertion 819",
           "witness": "9c95525593b6f3110d2d753ac1aec633a0b67f31c990b744b8ab56a7a3f0fd84",
           "seed": 25
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 628",
+          "expected": "transport assertion 647",
           "witness": "315aec6b456f9c5a1b3b3aab74b045b8f6d9299491d0839d1fc96aa84b3995bc",
           "seed": 26
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 630",
+          "expected": "transport assertion 649",
           "witness": "f62a90967515743f4585848dccb81553d0395d53e701d43ab54ba4444385f2f6",
           "seed": 27
         },
@@ -1234,7 +1307,7 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 631",
+          "expected": "transport assertion 650",
           "witness": "e748ff42d306e9c01705f10a84b99dcd69783a27729272796a3b029d9a9b8114",
           "seed": 29
         },
@@ -1248,7 +1321,7 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 658",
+          "expected": "transport assertion 677",
           "witness": "637263cf58523f742b391be990fbd6ba6d345d704eaeab2ae90881c3f6df59ad",
           "seed": 31
         },
@@ -1276,203 +1349,203 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 584",
+          "expected": "transport assertion 603",
           "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630",
           "seed": 35
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 584",
+          "expected": "transport assertion 603",
           "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630",
           "seed": 36
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 584",
+          "expected": "transport assertion 603",
           "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630",
           "seed": 37
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 596",
+          "expected": "transport assertion 615",
           "witness": "ceb91f3e2e6277378587156f86b3cce69a15c820a7ad90028a1c446163758fa3",
           "seed": 38
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 584",
+          "expected": "transport assertion 603",
           "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630",
           "seed": 39
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 584",
+          "expected": "transport assertion 603",
           "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630",
           "seed": 40
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 584",
+          "expected": "transport assertion 603",
           "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630",
           "seed": 41
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 584",
+          "expected": "transport assertion 603",
           "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630",
           "seed": 42
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 584",
+          "expected": "transport assertion 603",
           "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630",
           "seed": 43
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 584",
+          "expected": "transport assertion 603",
           "witness": "ccddc52c93b40a7153aaa24a9cb8839bf450dd8021f4d0ab9f55c8bb2a429630",
           "seed": 44
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 593",
+          "expected": "transport assertion 612",
           "witness": "d2609c276414041e75f240dd2c9346578c39cdfa3eaa040bc5d9426e22850a46",
           "seed": 45
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 529",
+          "expected": "transport assertion 548",
           "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5",
           "seed": 46
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 529",
+          "expected": "transport assertion 548",
           "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5",
           "seed": 47
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 529",
+          "expected": "transport assertion 548",
           "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5",
           "seed": 48
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 561",
+          "expected": "transport assertion 580",
           "witness": "5ba9f8b5da5b51900beecbf7abe83bd14c5b190036af558d5c2ccb9641b12057",
           "seed": 49
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 527",
+          "expected": "transport assertion 546",
           "witness": "ebbab5f5e7f1759ce2d35f2599b3d347c041e763cb638be82048b4ca76f9136b",
           "seed": 50
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 529",
+          "expected": "transport assertion 548",
           "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5",
           "seed": 51
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 568",
+          "expected": "transport assertion 587",
           "witness": "7298893383d8be6dfd255e8bfded57aac68136001fc44320c1fbbd553299d2f1",
           "seed": 52
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 529",
+          "expected": "transport assertion 548",
           "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5",
           "seed": 53
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 518",
+          "expected": "transport assertion 537",
           "witness": "565a4d806a2437a215da6e18cd1a2399fc80232cfaa1cf19aeb908acec04780b",
           "seed": 54
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 529",
+          "expected": "transport assertion 548",
           "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5",
           "seed": 55
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 550",
+          "expected": "transport assertion 569",
           "witness": "b63554582d224238da2c7de155800f2cf7e167c0111f0f0bed9ffb41a1b75b61",
           "seed": 56
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 529",
+          "expected": "transport assertion 548",
           "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5",
           "seed": 57
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 553",
+          "expected": "transport assertion 572",
           "witness": "00e4504d84c979d60ba4169c9179a91574380fb90e20a918019899e3c455cd2d",
           "seed": 58
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 529",
+          "expected": "transport assertion 548",
           "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5",
           "seed": 59
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 542",
+          "expected": "transport assertion 561",
           "witness": "24fa7cde9d9243625776a355f60fa4bde2663737674deff629815ffbdeddbf49",
           "seed": 60
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 529",
+          "expected": "transport assertion 548",
           "witness": "19543de9edc2d2604b7b300055b71576799cdb25f696347f77521789e19f6bf5",
           "seed": 61
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 490",
+          "expected": "transport assertion 508",
           "witness": "bdd2db64e6cae0c202ccddc79c9510420dbeca50d86e7bcd3e28d2ed43dc651e",
           "seed": 62
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 474",
+          "expected": "transport assertion 492",
           "witness": "a1cc6aa5bbe97790d92fd83577a0d2f0dce5b076b8d906f41d0af08c70e85df4",
           "seed": 63
         },
@@ -1486,21 +1559,21 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 488",
+          "expected": "transport assertion 506",
           "witness": "a9e843d39ef5fbf914ddb3fdb790e5814049cffe3648f1f86bacfab3058673c2",
           "seed": 65
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 495",
+          "expected": "transport assertion 513",
           "witness": "afe184d915cdc316ebac7e7b86b28f3d16f3a48885233f6e55b9aad1e7e8b1c9",
           "seed": 66
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 490",
+          "expected": "transport assertion 508",
           "witness": "bdd2db64e6cae0c202ccddc79c9510420dbeca50d86e7bcd3e28d2ed43dc651e",
           "seed": 67
         },
@@ -1563,203 +1636,203 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 461",
+          "expected": "transport assertion 479",
           "witness": "74270b7bfba57237708f9c3c01bda507ac1cbc07126e6a5641d06b0a49f3edec",
           "seed": 76
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 468",
+          "expected": "transport assertion 486",
           "witness": "f725736b275141964852fb8d5cd6cf13bd9f1a831bf660a7ca0aec8dacf7c2dc",
           "seed": 77
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 469",
+          "expected": "transport assertion 487",
           "witness": "5ee094a245cf1a20af290c287ef7b1909f2a31a4131670b75ba93553dbdc0d58",
           "seed": 78
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 436",
+          "expected": "transport assertion 454",
           "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f",
           "seed": 79
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 436",
+          "expected": "transport assertion 454",
           "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f",
           "seed": 80
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 436",
+          "expected": "transport assertion 454",
           "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f",
           "seed": 81
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 436",
+          "expected": "transport assertion 454",
           "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f",
           "seed": 82
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 436",
+          "expected": "transport assertion 454",
           "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f",
           "seed": 83
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 436",
+          "expected": "transport assertion 454",
           "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f",
           "seed": 84
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 450",
+          "expected": "transport assertion 468",
           "witness": "5f245305b8e936dbb2a7f9969ddba0a9603131a4bb43c0ee4449088bd3502b44",
           "seed": 85
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 436",
+          "expected": "transport assertion 454",
           "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f",
           "seed": 86
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 436",
+          "expected": "transport assertion 454",
           "witness": "e8f41ba7dbf4e8a6fbe8cc25c0a48340e8a640d96127c33d0e19e979f32e1b7f",
           "seed": 87
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 445",
+          "expected": "transport assertion 463",
           "witness": "befa34a9926391ffda7b2f8513018f01bde0044b4fa0217a531c3545b1b079db",
           "seed": 88
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 447",
+          "expected": "transport assertion 465",
           "witness": "7ff591cba83c55f5e6405528611a57bbe33a12d382357d6cc304d182f111e865",
           "seed": 89
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 439",
+          "expected": "transport assertion 457",
           "witness": "44a87b37bb527f390c2a4b05e9bb838dcc5bc70e0edd9482ea43fbaa115a0564",
           "seed": 90
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 440",
+          "expected": "transport assertion 458",
           "witness": "4bcc4e5243348c49f608e4ca368c16ab8929ef2588c21c0e5140ebe85969e9b2",
           "seed": 91
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 441",
+          "expected": "transport assertion 459",
           "witness": "e8137166c502f9da1292eb7012262446797cc92cff773219d275593c713bfbc7",
           "seed": 92
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 442",
+          "expected": "transport assertion 460",
           "witness": "9c99233494dfce3d16ff3f2f6deb8a1d2220bee3cff0366f60cfe0fc035846de",
           "seed": 93
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 443",
+          "expected": "transport assertion 461",
           "witness": "0288d36846c3c2c20bcd53a1b6628309e62aec1a490eb8d15988ae1fc811823b",
           "seed": 94
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 388",
+          "expected": "transport assertion 406",
           "witness": "e2d67c66277781aef3917f5c6a1a261dc6b9daf182a8ae1887b275ff2112c329",
           "seed": 95
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 416",
+          "expected": "transport assertion 434",
           "witness": "d26c048d731f3ee5ab254f4cdce2d0470963f66f2bba8ccd517910654d7ad075",
           "seed": 96
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 414",
+          "expected": "transport assertion 432",
           "witness": "2091e8ba36c7a6032d8406f63c9619b1e5d550e8bd2e913809dba70bfcb934a3",
           "seed": 97
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 390",
+          "expected": "transport assertion 408",
           "witness": "9637e14d02ac1cab1874cfbcb9c52c64ceaccbea8396927c93d33bb4c2fe87ef",
           "seed": 98
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 406",
+          "expected": "transport assertion 424",
           "witness": "36f8c64d06d2f82a1d5a1799ae496fed3b79b4cd500339d5c214f60337626a7e",
           "seed": 99
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 418",
+          "expected": "transport assertion 436",
           "witness": "84a671a944a48e12ae08954f5959b286a10377adfeab4a571db4e6878f5fc056",
           "seed": 100
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 406",
+          "expected": "transport assertion 424",
           "witness": "36f8c64d06d2f82a1d5a1799ae496fed3b79b4cd500339d5c214f60337626a7e",
           "seed": 101
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 418",
+          "expected": "transport assertion 436",
           "witness": "84a671a944a48e12ae08954f5959b286a10377adfeab4a571db4e6878f5fc056",
           "seed": 102
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 424",
+          "expected": "transport assertion 442",
           "witness": "78c4c4cc5277070c8e067f889bdf5a61c808c9df2a28536f433b4ea161827773",
           "seed": 103
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 430",
+          "expected": "transport assertion 448",
           "witness": "361f064585024c2595dd0fabc1c379051849154ac446c2d8f34d2c87188336ed",
           "seed": 104
         },
@@ -1780,210 +1853,210 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 333",
+          "expected": "transport assertion 351",
           "witness": "b597eee8e1510ab496a179338077de9b1ebaa280e22460f828b5f667f5bcfe2b",
           "seed": 107
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 337",
+          "expected": "transport assertion 355",
           "witness": "3b0379cd4e81134984a8d045a009c6b2e69275f2e981d58d88a64944e15fd0a5",
           "seed": 108
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 339",
+          "expected": "transport assertion 357",
           "witness": "adfb106fe759a8a21a8ebde93a848c57f771a2c4153e5d5735392959f8ecd331",
           "seed": 109
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 331",
+          "expected": "transport assertion 349",
           "witness": "d2dc6aa2aa35ba0f20aa616f37712567e4f1011ea8ebdc962d033101c41ef21e",
           "seed": 110
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 342",
+          "expected": "transport assertion 360",
           "witness": "097e0616df83a9fbb37d4862e98a3e03f83e85c4df67ffe20cda4b592b0bf353",
           "seed": 111
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 347",
+          "expected": "transport assertion 365",
           "witness": "ae65184239a5a8d73851c8c8e344d42fae4b5fd4e13d24762e408d2e209d0d21",
           "seed": 112
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 345",
+          "expected": "transport assertion 363",
           "witness": "e0c5f5452bd74820f3c819778d962654ccccf4e654bfbde0db5309792478a963",
           "seed": 113
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 344",
+          "expected": "transport assertion 362",
           "witness": "4f8e46563757297f6d45d3d898e560d997ab8cf4c90f2993f48b8b3af26d8f4e",
           "seed": 114
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 347",
+          "expected": "transport assertion 365",
           "witness": "ae65184239a5a8d73851c8c8e344d42fae4b5fd4e13d24762e408d2e209d0d21",
           "seed": 115
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 13",
+          "expected": "transport assertion 31",
           "witness": "be39b3ebe2aa8b1a126778445817f5938a27f37e36dbfde6ca598f465458bcfc",
           "seed": 116
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 13",
+          "expected": "transport assertion 31",
           "witness": "be39b3ebe2aa8b1a126778445817f5938a27f37e36dbfde6ca598f465458bcfc",
           "seed": 117
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 13",
+          "expected": "transport assertion 31",
           "witness": "be39b3ebe2aa8b1a126778445817f5938a27f37e36dbfde6ca598f465458bcfc",
           "seed": 118
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 24",
+          "expected": "transport assertion 42",
           "witness": "a703e28c909861c99c524ab8fbeabeb74cd3a5bd75150fd8104efb6c4604f050",
           "seed": 119
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 21",
+          "expected": "transport assertion 39",
           "witness": "1848fe427667a828272cd849b08543ffbd10c45f600600df39fd470bb08d6093",
           "seed": 120
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 4",
+          "expected": "transport assertion 22",
           "witness": "6d8f87be50de653232e34421fe40c3ea37fc8735d60d983b62c5dad8cff9ce10",
           "seed": 121
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 6",
+          "expected": "transport assertion 24",
           "witness": "71cfd8292f546923b28d7d202660e094d8cab5a2572f6bf17dd3bf9311124834",
           "seed": 122
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 14",
+          "expected": "transport assertion 32",
           "witness": "811917f2898b7eb4a825d3d633a97379c47b9872c94946bc5a10b8d49af35dfe",
           "seed": 123
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 47",
+          "expected": "transport assertion 65",
           "witness": "7dbe4fad6d1413e5872a0fce497d9dbe9087b0fd71a54539b1cdcb52ebfa2356",
           "seed": 124
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 2",
+          "expected": "transport assertion 20",
           "witness": "478b1d2b72cd3ee6c14d8fdac67fce1f22e3d31f950bf33f3f8710953b7ee62a",
           "seed": 125
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 61",
+          "expected": "transport assertion 79",
           "witness": "a7282c87ed0af6018f5da257de912df3e8b217fc6455aa17e29d8127b7121feb",
           "seed": 126
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 35",
+          "expected": "transport assertion 53",
           "witness": "3920eaf680239f8ac33f23134289bfde8857abde96f7313551a72a5a4ac610ea",
           "seed": 127
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 58",
+          "expected": "transport assertion 76",
           "witness": "4897f2f0d04382b946cae17b201228c98b5d41fcb8cfd7b6a30fb649b8e825a4",
           "seed": 128
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 53",
+          "expected": "transport assertion 71",
           "witness": "e45ea241d355e23c014e725ab4cb344d7934e1c6f357a305b0be61fd3e076f57",
           "seed": 129
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 51",
+          "expected": "transport assertion 69",
           "witness": "c936b22f1739425f5eb98e1bffcd7e131c9d8ad510fbbe85487238eced3b6a32",
           "seed": 130
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 22",
+          "expected": "transport assertion 40",
           "witness": "b4737d209a7db868e5ee9525cdbdb3c200a62bf5a48f95df1d47cb06c6026e22",
           "seed": 131
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 296",
+          "expected": "transport assertion 314",
           "witness": "fc5b819fbb5d2590c961492bbce72f0f89d4f98fe64dbf5eb953b2d32729997a",
           "seed": 132
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 295",
+          "expected": "transport assertion 313",
           "witness": "d52ec41ad88f7e9f4540feaba4b02fe0cfda7ec313990e8ea95cbc998dfe1982",
           "seed": 133
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 286",
+          "expected": "transport assertion 304",
           "witness": "7775c50379c19a33662c377b70541089120df6aa654a4b71cf33503a07cf8bb4",
           "seed": 134
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 299",
+          "expected": "transport assertion 317",
           "witness": "f7ac78abc53e85d5f053f0bbe2e3e3086d67b23e2cceb6b08b68289c5cdd42cd",
           "seed": 135
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 302",
+          "expected": "transport assertion 320",
           "witness": "bea7d83515bbe93e803b5e6d795c707341ec328fb30a2453a56c437a41104540",
           "seed": 136
         },
@@ -1997,28 +2070,28 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 305",
+          "expected": "transport assertion 323",
           "witness": "73de834d51ceb2513a4c8689deea306cbebe895e782734893d59ae3f4f6a147d",
           "seed": 138
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 320",
+          "expected": "transport assertion 338",
           "witness": "0781d8329680dd1a517c91ac98051d11ba3960a2f5d2726accff888ea782dfc4",
           "seed": 139
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 308",
+          "expected": "transport assertion 326",
           "witness": "ab5703ff8ceeeb5ef3bffc5785f2a188a009f023ad620db0d0bdc906d53c3ef0",
           "seed": 140
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 286",
+          "expected": "transport assertion 304",
           "witness": "7775c50379c19a33662c377b70541089120df6aa654a4b71cf33503a07cf8bb4",
           "seed": 141
         },
@@ -2032,21 +2105,21 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 285",
+          "expected": "transport assertion 303",
           "witness": "cf33520812c6af77a63d0374b3f1db5478bab9083f436854b4e928bcd3860c76",
           "seed": 143
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 299",
+          "expected": "transport assertion 317",
           "witness": "f7ac78abc53e85d5f053f0bbe2e3e3086d67b23e2cceb6b08b68289c5cdd42cd",
           "seed": 144
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 298",
+          "expected": "transport assertion 316",
           "witness": "af5841b93b446b76ebc95cab6fb5f3881661104fcce743d5bc5741e7fc5b3101",
           "seed": 145
         },
@@ -2060,7 +2133,7 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 72",
+          "expected": "transport assertion 90",
           "witness": "604337cd504248750cf74e76b54d334d2c4ea53fd1a6adfcae849c9b8557bd41",
           "seed": 147
         },
@@ -2088,55 +2161,55 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 97",
+          "expected": "transport assertion 115",
           "witness": "b05c1c59fa281e1968aa20969f2e4adead812a7c47246fa8983fc021e8f92d85",
           "seed": 151
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 98",
+          "expected": "transport assertion 116",
           "witness": "ad94a95aba53271911b1fb49db91414201d405545cdacc7a5ee9df1d6ba615c6",
           "seed": 152
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 84",
+          "expected": "transport assertion 102",
           "witness": "a5a2f59b9e09a49298f5621dcbcf75dedec4c86061e1fc23d39048fb44423fa9",
           "seed": 153
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 84",
+          "expected": "transport assertion 102",
           "witness": "a5a2f59b9e09a49298f5621dcbcf75dedec4c86061e1fc23d39048fb44423fa9",
           "seed": 154
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 97",
+          "expected": "transport assertion 115",
           "witness": "b05c1c59fa281e1968aa20969f2e4adead812a7c47246fa8983fc021e8f92d85",
           "seed": 155
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 84",
+          "expected": "transport assertion 102",
           "witness": "a5a2f59b9e09a49298f5621dcbcf75dedec4c86061e1fc23d39048fb44423fa9",
           "seed": 156
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 173",
+          "expected": "transport assertion 191",
           "seed": 157
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 197",
+          "expected": "transport assertion 215",
           "seed": 158
         },
         {
@@ -2148,13 +2221,13 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 179",
+          "expected": "transport assertion 197",
           "seed": 160
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 173",
+          "expected": "transport assertion 191",
           "seed": 161
         },
         {
@@ -2166,43 +2239,43 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 274",
+          "expected": "transport assertion 292",
           "seed": 163
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 264",
+          "expected": "transport assertion 282",
           "seed": 164
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 274",
+          "expected": "transport assertion 292",
           "seed": 165
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 209",
+          "expected": "transport assertion 227",
           "seed": 166
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 253",
+          "expected": "transport assertion 271",
           "seed": 167
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 257",
+          "expected": "transport assertion 275",
           "seed": 168
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 258",
+          "expected": "transport assertion 276",
           "seed": 169
         },
         {
@@ -2220,64 +2293,64 @@
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 144",
+          "expected": "transport assertion 162",
           "seed": 172
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 150",
+          "expected": "transport assertion 168",
           "seed": 173
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 143",
+          "expected": "transport assertion 161",
           "seed": 174
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 143",
+          "expected": "transport assertion 161",
           "seed": 175
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 143",
+          "expected": "transport assertion 161",
           "seed": 176
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 145",
+          "expected": "transport assertion 163",
           "seed": 177
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 670",
+          "expected": "transport assertion 689",
           "witness": "9cb812fb668342c8d828b6b2af7c852f46ff446d3bb634346702a2146911b6ac",
           "seed": 178
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 671",
+          "expected": "transport assertion 690",
           "witness": "e633b839da3c022c1e3049732fa105cbffb779c544ca5de871f6c627d2bab850",
           "seed": 179
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 672",
+          "expected": "transport assertion 691",
           "witness": "55a6356e363d6f7d57c86874f7d05af7a77bd4373e726336026a16d1569aa11e",
           "seed": 180
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 685",
+          "expected": "transport assertion 704",
           "witness": "27710d540fc1d0db913d152333d855acdddeb46d112657a23a8655cc098391c9",
           "seed": 181
         },
@@ -2336,6 +2409,97 @@
           "expected": "transport assertion 1",
           "witness": "private",
           "seed": 189
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 525",
+          "witness": "6f5eaccd34c860e71d6f8ef1c69fb3c0edae6df093d2322a5dac5fe0b7128543",
+          "seed": 190
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 525",
+          "witness": "6f5eaccd34c860e71d6f8ef1c69fb3c0edae6df093d2322a5dac5fe0b7128543",
+          "seed": 191
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 525",
+          "witness": "6f5eaccd34c860e71d6f8ef1c69fb3c0edae6df093d2322a5dac5fe0b7128543",
+          "seed": 192
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "witness": "private",
+          "seed": 193
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "witness": "private",
+          "seed": 194
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "witness": "private",
+          "seed": 195
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "witness": "private",
+          "seed": 196
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 9",
+          "witness": "b9e805b106646fa601efc9f60cec49dc2b80abb628e3e47d2214dcf91a2f846d",
+          "seed": 197
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 7",
+          "witness": "8e948e9bc3cc927723ec3c77fd068f8a44477c0371011c31bcc740d21d0148dc",
+          "seed": 198
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 6",
+          "witness": "9bf7431127eb401457ab044e322e7d588c904f0c81b8e8831d39df75c0fa2ac7",
+          "seed": 199
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 17",
+          "witness": "556186e29d447c708b74c1eb8c17e7e19d02194b00032a8a3ec0ada6be2d89b7",
+          "seed": 200
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 19",
+          "witness": "f892125030636ee428406305ff27492cc17b114f6688e466469a2da551ae5f8a",
+          "seed": 201
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "transport assertion 1",
+          "witness": "private",
+          "seed": 202
         }
       ],
       "generated": [
@@ -2404,27 +2568,119 @@
           "ok": 583893,
           "refused": 416107,
           "seed": 8390876182755700594
+        },
+        {
+          "kind": "root_path",
+          "ok": 293598,
+          "refused": 706402,
+          "seed": 8390876182755700594
         }
       ],
-      "vectors": 850,
+      "vectors": 869,
       "private_tests": 1,
-      "sha256": "ac600c52d2a5b04e2be6998a085d8bf487e90a910ad660896bf06d2fb0c498db",
-      "three_arm": 850,
-      "wasm32": 850,
-      "refused": 190,
-      "seeds_sha256": "90ae5c4f9c102b905c83372aabd35be4726a3a27c426f1b2f868594841895640",
-      "witnesses_sha256": "020b51ed751bea4b6ce8184cbf4baa24b5f88bef4c80d98de62d79c309695f68",
-      "targeted_assertions": 169
+      "sha256": "da009311e513191fd54efc70ef051413710031d3b26326dd5402f9edde41c1a0",
+      "three_arm": 869,
+      "wasm32": 869,
+      "refused": 203,
+      "seeds_sha256": "035a3e714680d708972c0b146bb6c24e5b64aeb23855bc36ec5e5126d8ea5de6",
+      "witnesses_sha256": "bb00bb55f90601fd5f593e1af2b559ea485a4c2a805ce7e6a8fb6c5ab1a0eca0",
+      "targeted_assertions": 182,
+      "passed": true
     },
     "3": {
-      "commands": [],
-      "status": "see the combined overlay"
+      "commands": [
+        {
+          "command": "cd $CRATE && ./check.sh integration",
+          "exit": 1,
+          "output": "./check.sh integration\nLean 6561 3144 residual\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3792 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 241, in <module>\n    print(rungs['2']['native_adapter'],'native adapter comparisons and',rungs['2']['host_pairs'],'live host pairs',flush=True)\n  File \"$CRATE/oracle/check.py\", line 156, in check\n    rows=[json.loads(x) for x in (oracle/'vectors.jsonl').read_text().splitlines()]\n  File \"$CRATE/oracle/check.py\", line 129, in integration\n    def integration(which):\nRuntimeError: integration failed, see $CARGO_TARGET_DIR/xtc\n"
+        }
+      ],
+      "status": "failed",
+      "source_sha256": "19b010d304229a8e52855b70a1f0d8930047e64fbe749146233e69d3501321c4",
+      "exact-toolchain": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-toolchain",
+        "passed": 96,
+        "failed": 0,
+        "ignored": 0,
+        "artifacts": [
+          "86f6583ec785eba2f28c3258a07d6c48ee9a8f4f18eaf21b9f40212d59eb502f"
+        ],
+        "transport_calls": {
+          "xtc_bundle_reason": 1,
+          "xtc_bundle_step": 79,
+          "xtc_http_attempt": 487,
+          "xtc_http_error": 1,
+          "xtc_http_reason": 24,
+          "xtc_http_step": 313,
+          "xtc_http_validate_origin_url": 146,
+          "xtc_pem_certificates": 1,
+          "xtc_pem_error": 1,
+          "xtc_release_archives_step": 17,
+          "xtc_release_is_valid_semver_label": 882,
+          "xtc_release_observe": 400,
+          "xtc_release_parse_record": 215,
+          "xtc_release_pin": 6,
+          "xtc_release_read_step": 613,
+          "xtc_release_signature_hex": 1686,
+          "xtc_release_signed_message": 215,
+          "xtc_release_stage": 3885,
+          "xtc_release_time": 12,
+          "xtc_release_verify_head": 3,
+          "xtc_roots_step": 69,
+          "xtc_transport_ca": 176,
+          "xtc_transport_name": 193,
+          "xtc_transport_policy": 131,
+          "xtc_transport_remaining": 499,
+          "xtc_transport_route": 234,
+          "xtc_transport_step": 1060,
+          "xtc_transport_timeout": 80,
+          "xtc_transport_url": 62
+        },
+        "unreached": [
+          "xtc_release_decode",
+          "xtc_release_read_reason",
+          "xtc_roots_text"
+        ]
+      },
+      "fetch_test": {
+        "xtc_http_attempt": 35,
+        "xtc_http_step": 25,
+        "xtc_http_validate_origin_url": 6,
+        "xtc_release_observe": 10,
+        "xtc_roots_step": 5,
+        "xtc_transport_ca": 5,
+        "xtc_transport_name": 6,
+        "xtc_transport_remaining": 15,
+        "xtc_transport_route": 10,
+        "xtc_transport_step": 35,
+        "xtc_transport_url": 5
+      },
+      "exact-cli": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+        "passed": 166,
+        "failed": 1,
+        "ignored": 0,
+        "artifacts": [
+          "86f6583ec785eba2f28c3258a07d6c48ee9a8f4f18eaf21b9f40212d59eb502f"
+        ],
+        "transport_calls": {
+          "xtc_release_time": 1
+        },
+        "failures": [
+          "test every_cli_id_is_produced_by_its_fixture ... FAILED"
+        ],
+        "output": [
+          "\nthread 'every_cli_id_is_produced_by_its_fixture' (31271555) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
+        ]
+      }
     }
   },
-  "commit_sha256": "9edfe33aef464433c29e6a0b1f4ebda162187d2b23070e8686719fd0e2de4043",
-  "deadline_sha256": "b042c4616040822e878381276c343e5f31bdb06e8726d96a51b23824e7a54631",
-  "origin_sha256": "703da7f5a719b2d71cee2c4e9d519f75be516d088c4a588920224f565072f7bf",
-  "archive_sha256": "2cc09328035cf7f4e420f1a8c1ee6e26e4507794fe91cf4c01f9257056af90db",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "commit_sha256": "0f58f0e6cf9f6caf8925a490cbb1c63dad050bdb5dc9c30b47942fb860737929",
+  "deadline_sha256": "bbcef17dafd45496bba00e91bf8265cc7fb5d94a26fc951a29a6184828e6a73b",
+  "origin_sha256": "3cae8a23adef57ff89399a86ecc6f8c95bbd04a1f8adb2f8e823af3ad8395b97",
+  "archive_sha256": "55e85659b69b71a5653a0f6e634d1cf2e1c3882c6eff6c84ce7970386f4d8d18",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "passed": true
+  "passed": false,
+  "error": "joined check failed, see rung 3 for the Cargo outcomes"
 }
