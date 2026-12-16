@@ -174,3 +174,32 @@ the host callbacks, native observations and getters returning opaque
 references need fuller coverage from the integrated providers. These
 counts measure the observed behavior and do not establish complete
 replacement of the Rust methods.
+
+## Second pass with updates 6 and 7
+
+Before edits the full check on 3214567e49a7 reproduced the committed
+evidence byte for byte, including the E0063 in both copies. The compiler
+was already at that revision for the previous evidence. The larger
+origin_hooks.rs row came first.
+
+The Rust reader exposes node_at in slot rank order. That lets K use a
+binary search on the low word and a generation check on the whole key.
+K now builds the traversal stack and visited set in two local arenas.
+The selected image and scroll predicates are private named operations.
+The public API receives only the completed host-number prefix. A separate
+test with unsorted, stale and cyclic edges checks the failure paths
+that a valid reader should never expose. The queue scan now borrows
+at most QUEUE_BOUND event rows and one target resolution from the engine.
+
+The first traversal check gave LSR0107 on as_mut_slice of Arena[u64].
+An intermediate edit also selected the wrong stack push and reported
+LSR0102 on visited. Direct pushes and pops removed the word-slice loan.
+The new queue test initially used take on a record slice and got LSR0107.
+An unmatched target now exercises a full miss. The Rust probe also
+checks an empty queue before posting a text event.
+
+The first mounted sweep stalled on a comparison change from `lo<hi`
+to `lo<=hi` while searching for a stale edge. I stopped my stalled Node
+process and discarded the sweep. The first lookup in the new test now
+also checks the position beyond the last key. The same mutation then
+reads past the end immediately. Only the independent rerun counts.

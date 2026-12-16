@@ -33,3 +33,15 @@ Apply this after the shell rewrite so the new terminal carry path updates
 the same CeEngine and the accessors use self.shell. The standalone
 adapter reconstructs only the three shell fields it consumes. The lead
 driver needs to opt into this transform for combined Rust runs.
+
+### Reader and queue loans
+
+The new CeOriginMount rows are an origin-only view of the existing
+ReaderProjection. The group builds rows in node_at rank order with
+slot keys, child spans, host numbers and declaration types. Please
+expose this loan in shared/ when the engine can lend one reader epoch
+without going through Rust. The queue loan needs tag, node, generation,
+observation kind and a single resolution of the live target. CeOriginEvent
+is local until that provider exists. For retained hooks the host needs
+a registration with an explicit lifetime and a typed completion on
+invocation. A private named operation covers only the closed visitors.

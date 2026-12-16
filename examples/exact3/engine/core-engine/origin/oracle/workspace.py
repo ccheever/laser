@@ -6,6 +6,7 @@ work=P(os.environ["TMPDIR"])
 tree=work/"tree"
 rust=P(os.environ["RUST_TREE"])
 capture=work/"capture.tsv"
+boundary=work/"boundary.txt"
 
 def write(path, data):
     if not path.exists() or path.read_text()!=data:
@@ -34,11 +35,13 @@ def fixtures():
         helper+=f"const {key}: &str = {source};\n"
     tests=tree/pkg/"tests"
     write(tests/"fixtures.in",helper)
-    write(tests/"origin_capture.rs",P("oracle/harvest.rs").read_text())
+    write(tests/"origin_capture.rs",P("oracle/harvest.rs").read_text()+"\n"+P("oracle/boundary.rs").read_text())
+    os.environ["ORIGIN_BOUNDARY"]=str(boundary)
 
 def harvest(run):
     restore()
     fixtures()
+    boundary.unlink(missing_ok=True)
     capture.unlink(missing_ok=True)
     os.environ["ORIGIN_CAPTURE"]=str(capture)
     run("cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--test","origin_capture",cwd=tree)
@@ -55,12 +58,16 @@ def bench(run):
 
 def integrated(run,stage,abi):
     from adapter.install import install
+    stock=boundary.read_bytes()
+    boundary.unlink()
     install(tree,abi)
     command=["cargo","test","--offline","--locked","-p","exact-core-engine","--features","development"]
     os.environ["ORIGIN_CAPTURE"]=str(capture)
     capture.unlink(missing_ok=True)
     run(*command,"--test","origin_capture",cwd=tree)
     assert capture.read_text()==P("oracle/capture.tsv").read_text()
+    assert stock==boundary.read_bytes()==P("oracle/boundary.txt").read_bytes()
+    stage["boundary_lines"]=len(stock.splitlines())
     stage["adapter_vectors"]=len(capture.read_text().splitlines())
     assert (tree/pkg/"src/origin_hooks_tests.rs").read_bytes()==(rust/pkg/"src/origin_hooks_tests.rs").read_bytes()
     skipped(run,stage,abi)
@@ -108,11 +115,17 @@ def skipped(run,stage,abi):
                 assert m,name
                 s=s[:m.end()]+f'\n        if std::env::var("ORIGIN_SKIP").as_deref()==Ok("{name}") {{return {value};}}'+s[m.end():]
             write(path,s)
+        from adapter import proof
+        names=proof.guard(sources,tree,pkg,rust,cases)
         cmd=["cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--test","origin_capture"]
         baseline=P("oracle/capture.tsv").read_text()
         capture.unlink(missing_ok=True)
         run(*cmd,cwd=tree)
         assert capture.read_text()==baseline
+        native=run("env",proof.native,*cmd,"native_observation",cwd=tree)
+        assert "test native_observation ... ok" in native
+        stage["native_observation"]=True
+        proof.original(run,stage,tree,cmd,names)
         for methods in cases.values():
             for name in methods:
                 capture.unlink(missing_ok=True)
@@ -136,3 +149,12 @@ def strings(run,stage):
     n,bad=map(int,run(work/"strings",cwd=work).split())
     assert n>=1000000 and bad>0
     stage["generated"]=dict(per_entry=n,invalid_utf8=bad,entries=["ce_origin_url","ce_origin_keyword","ce_own_app_sources","ce_has_app_sources","ce_act_by_name"])
+
+def numbers(run,stage):
+    shutil.copy("oracle/numbers.rs",work)
+    plan=(rust/"engine/core-plan/src/state.rs").read_text()
+    write(work/"maximum.in",re.search(r"^pub const MAX_CLOCK: .*;",plan,re.M)[0]+"\n")
+    run("rustc","--edition=2021","-O","numbers.rs","-L","abi","-lstatic=origin",cwd=work)
+    n,x,y=map(int,run(work/"numbers",cwd=work).split())
+    assert n>=1000000 and x>=7 and y>=7
+    stage["floating_point"]=dict(cases=n,edge64=x,edge32=y)
