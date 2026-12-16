@@ -24,15 +24,41 @@
   "rung1": {
     "native": {
       "command": "laser build replay.lsrk --release --lean --json --emit-abi abi --static-lib libreplay.a",
-      "approved": 1384,
-      "residual": 995
+      "approved": 1508,
+      "residual": 1114
     },
     "wasm": {
       "command": "laser build replay.lsrk --release --lean --json --target=wasm32 -o replay.wasm",
-      "approved": 1384,
-      "residual": 995
+      "approved": 1508,
+      "residual": 1114
     }
   },
+  "profiles": [
+    {
+      "debug": "yes",
+      "overflow": "yes",
+      "float_pairs": 49,
+      "panic_trace": true
+    },
+    {
+      "debug": "yes",
+      "overflow": "no",
+      "float_pairs": 49,
+      "panic_trace": true
+    },
+    {
+      "debug": "no",
+      "overflow": "yes",
+      "float_pairs": 49,
+      "panic_trace": true
+    },
+    {
+      "debug": "no",
+      "overflow": "no",
+      "float_pairs": 49,
+      "panic_trace": true
+    }
+  ],
   "joined_subset": {
     "records": 89,
     "fields": 503,
@@ -82,8 +108,8 @@
         175,
         97
       ],
-      "sampled": 95,
-      "refused_initially": 79,
+      "sampled": 50,
+      "refused_initially": 38,
       "refused_after_probe": [
         [
           "timings.lsrk",
@@ -96,24 +122,6 @@
           "75",
           "kinds[i]!=0",
           "false"
-        ],
-        [
-          "projection.lsrk",
-          "27",
-          "not early and not lo_replay_product(flags) and (flags&128)==0 and lo_replay_artifact(flags)",
-          "false"
-        ],
-        [
-          "projection.lsrk",
-          "51",
-          "false",
-          "true"
-        ],
-        [
-          "projection.lsrk",
-          "68",
-          "limit>=0x8000000000000000 or peak<=i64_to_f64(as_i64(limit))",
-          "true"
         ],
         [
           "decode.lsrk",
@@ -172,24 +180,69 @@
       ],
       "equivalent": [
         [
-          "simulate.lsrk",
-          "123",
-          ">=",
-          ">"
-        ],
-        [
           "audit.lsrk",
           "76",
           "<",
           "<="
         ]
       ]
+    },
+    "additional": {
+      "readings.lsrk": {
+        "sampled": 8,
+        "refused": 8,
+        "equivalent": []
+      },
+      "selection.lsrk": {
+        "sampled": 8,
+        "refused": 8,
+        "equivalent": []
+      },
+      "views.lsrk": {
+        "sampled": 8,
+        "refused": 8,
+        "equivalent": []
+      },
+      "simulate.lsrk": {
+        "sampled": 30,
+        "refused": 28,
+        "equivalent": [
+          [
+            "simulate.lsrk",
+            "124",
+            ">=",
+            ">"
+          ]
+        ],
+        "refused_after_probe": [
+          [
+            "simulate.lsrk",
+            "13",
+            "or",
+            "and"
+          ]
+        ]
+      },
+      "projection.lsrk": {
+        "sampled": 8,
+        "refused": 7,
+        "equivalent": [],
+        "refused_after_probe": [
+          [
+            "projection.lsrk",
+            "70",
+            "peak<1.0",
+            "false"
+          ]
+        ]
+      }
     }
   },
   "capture": {
     "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::schedule::checks::replay:: checks::tests::hourly_timings:: oracle_presence oracle_schedules --test-threads=2",
     "exit": 0,
     "vectors": 175,
+    "failures": [],
     "passed": 41,
     "examples": 97
   },
@@ -202,7 +255,14 @@
       "paths",
       "conflicts",
       "prefix",
-      "provisional"
+      "provisional",
+      "compact",
+      "assign",
+      "members",
+      "directories",
+      "compilation",
+      "views",
+      "durations"
     ],
     "totals": {
       "decoded": 649434,
@@ -235,11 +295,11 @@
       "paths": "a_linux_assignment_needs_its_own_timing",
       "identity": "changed_hourly_commands_need_readings",
       "prefix": "a_candidate_cannot_edit_a_measured_line",
-      "layout": "a_model_only_edit_replays_with_the_changed_worker_cap",
+      "layout": "replay_holds_early_rows_to_the_target_pool",
       "priority": "lo_replay_boundary_contract",
       "targets": "lo_replay_boundary_contract",
       "jobs": "a_model_only_edit_replays_with_the_changed_worker_cap",
-      "project_rows": "a_model_only_edit_replays_with_the_changed_worker_cap",
+      "project_rows": "lo_replay_boundary_contract",
       "durations": "replay_holds_early_rows_to_the_target_pool",
       "overrun": "lo_replay_boundary_contract",
       "decode": "lo_replay_boundary_contract",
@@ -254,18 +314,61 @@
       "host": "a_model_only_edit_replays_with_the_changed_worker_cap",
       "audit": "a_model_only_edit_replays_with_the_changed_worker_cap",
       "first": "a_model_only_edit_replays_with_the_changed_worker_cap",
-      "provisional": "changed_hourly_commands_need_readings"
+      "provisional": "changed_hourly_commands_need_readings",
+      "compact": "replay_timing_index_bounds_work",
+      "assign": "a_model_only_edit_replays_with_the_changed_worker_cap",
+      "writer_error": "replay_counts_only_real_shared_writers",
+      "diagnostic": "a_candidate_cannot_edit_a_measured_line",
+      "members": "a_model_only_edit_replays_with_the_changed_worker_cap",
+      "compilation": "a_model_only_edit_replays_with_the_changed_worker_cap",
+      "directories": "replay_holds_early_rows_to_the_target_pool",
+      "views": "a_model_only_edit_replays_with_the_changed_worker_cap"
     },
+    "poisoned": [
+      "assign",
+      "audit",
+      "ceiling",
+      "compact",
+      "compilation",
+      "conflicts",
+      "decode",
+      "diagnostic",
+      "directories",
+      "directory",
+      "durations",
+      "early_target",
+      "first",
+      "host",
+      "identity",
+      "jobs",
+      "layout",
+      "lookup",
+      "members",
+      "overrun",
+      "parse",
+      "paths",
+      "prefix",
+      "priority",
+      "project_rows",
+      "provisional",
+      "report",
+      "resolve",
+      "simulate",
+      "step",
+      "targets",
+      "views",
+      "writer_error"
+    ],
     "witness": {
       "hourly::schedule::checks::replay::": {
-        "passed": 11,
+        "executed": 11,
         "reached": 10,
         "missed": [
           "hourly::schedule::checks::replay::a_prepared_hourly_harness_applies_the_blocking_tier"
         ]
       },
       "checks::tests::hourly_timings::": {
-        "passed": 28,
+        "executed": 28,
         "reached": 28,
         "missed": []
       }

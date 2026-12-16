@@ -13,19 +13,19 @@ is a table of words, not a reference to a Rust object.
 | Pinned Rust item | K entry or representation | Ownership and remaining boundary |
 |---|---|---|
 | layout::row_directory, early_target | directory, early_target | K frames each field for the shared digest and returns the hex name. |
-| jobs_for, jobs_with_timings | jobs, priority | K validates catalog memberships, selects the representative, assembles job rows and calls schedule for publisher edges. Rust lends catalog and artifact observations. |
+| jobs_for, jobs_with_timings | members, jobs, priority | K computes catalog memberships, selects the representative, assembles job rows and calls schedule for publisher edges. Rust lends catalog and artifact observations. |
 | product_phase, artifact_key, early_row, early_rows | layout, product, artifact, early | K filters the supplied key and decides pool use. Rust obtains Plan keys and materializes names. |
-| compilation_job | layout bit 4 | K selects contributors. Rust concatenates their resource lists. |
-| Dispatch, new, with_timings | layout decisions and job tables | Rust holds limits, recorded index, target strings, duplicate check and label until dispatch releases them. |
+| compilation_job | compilation | K emits ordered resource IDs including the build directory. Rust converts IDs to owned strings. |
+| Dispatch, new, with_timings | layout, directories, jobs | K finds the first duplicate private directory. Rust calls the artifact and limits providers and keeps the output strings. |
 | early_targets, first_target, live_targets | targets, early_target | K publishes retained indices in order and the first pool size. Rust projects resource membership and returns strings. |
 | replay::Run, WORKERS | LoRun, WORKERS | The caller lends three words per start. The execution default is 18. |
-| simulate, estimate | simulate, project_rows, durations | K owns fallback seconds, readiness, accounting, admission and completion. The host publishes the recorded prefix to the Rust callback on return. |
-| Projection, from_record, durations, shared_writers, overrun | project_rows, durations, ceiling, overrun, report | K splits measured and full times, selects writer rows and the winning temperature, computes growth and formats the replay reason. Rust materializes both job lists. |
+| simulate, estimate | simulate, views, durations | K owns fallback seconds, readiness, accounting, admission and completion. The host publishes the recorded prefix to the Rust callback on return. |
+| Projection, from_record, durations, shared_writers, overrun | views, project_rows, durations, ceiling, overrun, report | K publishes both LoProjection views, ranks, real writer IDs and the winning temperature, computes growth and formats the replay reason. Rust materializes both job lists. |
 | timings::FILE, RECORD_PATHS, AUDIT_SOURCE, MAX_PHASE_SECONDS, DATA, HOSTS | FILE, paths, AUDIT, PHASE, data, host | K recognizes path families and orders hosts. Rust retains public constants. |
-| Locations, read, in_revision, checkout | step, resolve | K sequences file probes, builds both git requests and decides errors. Host owns the OS calls and returned string. |
-| Evidence, Timing, Timings, load, checkout, parse, parse_at, get, values | decode, parse, lookup, ordered slots | K validates UTF-8, decodes JSON, charges lines, checks totals and retains the last of each kind. Rust lends storage and projects borrowed Timing references. |
+| Locations, read, in_revision, checkout | step, resolve, diagnostic | K sequences file probes, builds both git requests and decides errors. Host owns the OS calls and returned string. |
+| Evidence, Timing, Timings, load, checkout, parse, parse_at, get, values | decode, parse, compact, lookup, diagnostic | K validates UTF-8, decodes JSON, charges lines, checks totals and compacts the effective readings through an arena of LoTiming. Rust owns the projected Strings for borrowed Timing references. |
 | identity, collisions, unit_file, is_data | identity, first, paths | K chooses preparation and the first repeated identity. Rust renders declarations. |
-| Refusal, refusals | audit, host, first, provisional, ceiling, report | K decides whether to audit, orders identities and writes provisional JSON. Rust invokes command selection, groups refusals, formats host prefixes and decides writer overrun. The policy comparison uses lo_policy_bounds. |
+| Refusal, refusals | audit, host, assign, provisional, ceiling, writer_error, report | K matches both host lists, orders missing identities, writes provisional JSON and checks writer growth. Rust invokes command selection, groups refusals and formats some errors. The policy comparison uses lo_policy_bounds. |
 | appended, concurrent_conflicts | prefix, conflicts | K compares LF-terminated lines and branch evidence sets. The adapter formats line and command diagnostics. |
 | replay_tests::acceptance and both test modules | unmodified reference files | The two modules stay Rust. The acceptance helper is called from other crate code. |
 
@@ -49,7 +49,7 @@ come from UTF-8 Rust strings. Raw JSON entries check UTF-8 in K.
 * Timing rows store command span, optional preparation, run and build
   bits and evidence. Each sorted slot stores effective, last measured
   and last apportioned row. Keep the table, rows and bytes together.
-  Lookup expects the unmodified output of a successful parse. Parsing
+  Compact stages all effective rows before reusing storage. The resulting index retains only the chosen reading per key. Lookup accepts either consistent table. Parsing
   reports lines charged, key count, bytes written and error column.
 * Operation 1 of step starts with a 32-byte header followed by path
   bytes. The words are flags (revision and required), old path, new
@@ -60,6 +60,18 @@ come from UTF-8 Rust strings. Raw JSON entries check UTF-8 in K.
   generation and listing length. No handle remains live at a callback
   boundary. Terminal cancellation discards pending output. The caller
   must preserve the input and state across resumptions.
+
+* The views entry takes six words per real job. It reads layout flags,
+  early admission, priority, timing seconds, build seconds and evidence.
+  Two local LoProjection records describe contiguous duration and rank
+  arrays. Duration arrays include an extra compilation value. Writer IDs
+  index real jobs only. The Rust loan also supplies exclusive names and
+  the optional fallback times for estimate.
+* An overflow response publishes the trace prefix before Rust executes
+  an overflowing addition. The actual overflow-checks setting determines
+  whether the caller unwinds. If the sum wraps, K reruns unchecked and
+  the overlay skips the already published prefix. Only complete scans
+  contribute to the externally visible work counter.
 
 ## Reproduction
 
@@ -74,9 +86,9 @@ reference copies have a local git index because tests ask git for
 tracked paths. Neither test file is rewritten. `bash check.sh bench`
 prints paired raw nanoseconds and requested heap bytes.
 
-The Rust harness in oracle/*.rs has 433 lines including the 107-line
+The Rust harness in oracle/*.rs has 602 lines including the 107-line
 benchmark and 53-line shared packet encoder. The adapter in
-oracle/adapter has 537 lines. It also reuses the 125-line units report
+oracle/adapter has 631 lines. It also reuses the 125-line units report
 encoder and extracts the policy loan and bounds adapters for the
 separate policy comparison. Python stages the overlays, including
 short inline replacements in expand.py. JS feeds the Wasm ABI.
@@ -87,6 +99,9 @@ A separate three-group check stages schedule, policy and replay with
 the lead's join helpers and shared declarations. It checks record
 transport only. The full crate join is still blocked by the parent
 ledger. The generated comparison checks one million inputs for each
-of six interfaces. The check uses saved mutation results only when
-the input digests match. To regenerate them from scratch, remove the
-saved mutation stamps and JSON results in a disposable checkout.
+of thirteen interfaces. Separate replay fixtures cover both temperatures. The check uses saved mutation results only when
+the input digests match. The initial order and two prior source snapshots under oracle/history
+reconstruct the graph on which the earlier samples ran. Their counts
+exclude the two edited files. oracle/arith.py checks the replacements,
+and oracle/guards.py checks previously missed conditions. The linked
+library must pass every unmutated vector regardless of cache hits.
