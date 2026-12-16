@@ -7,7 +7,7 @@ def survivors(work,code,original,results):
     data=Path('oracle/more.tsv').read_text()
     for row in Path('oracle/vectors.tsv').read_text().splitlines(True):
         if row.startswith("6\t1060\t"): data+=row
-    tests=Path('oracle/regressions.lsrk').read_text()+'\n'+replay(data)
+    tests=Path('oracle/regressions.lsrk').read_text()+'\n'+Path('oracle/provider_edges.lsrk').read_text()+'\n'+replay(data)
     count=len(re.findall(r'^pub fn test_at_',tests,re.M))
     rows=[]
     for unit,stats in results['sweeps'].items():
@@ -44,6 +44,9 @@ def survivors(work,code,original,results):
             mutated=code.replace(region,change,1)
             assert mutated!=code
             if trial(mutated):
+                if str(unit)=='providers.lsrk' and i==17 and row['was']=='pc==CE_BAD' and row['became']=='false':
+                    equivalent.append('providers.lsrk:18 CE_BAD, see mutation-survivors.tsv')
+                    continue
                 if str(unit)=='fields.lsrk' and i==60 and 'f.canvas==0' in fault:
                     equivalent.append('fields.lsrk:61 canvas, see mutation-survivors.tsv')
                     continue
@@ -53,5 +56,5 @@ def survivors(work,code,original,results):
                 raise ValueError('survived extra replay '+str(row))
             missed.append(f"{unit}:{i+1}:{match.start()} {row['was']} -> {row['became']}")
     assert rows
-    return dict(graph=results['sha256'],seeded=len(rows),refused=len(rows)-len(equivalent),equivalent=equivalent,initial_survivors=missed,
+    return dict(graph=results['sha256'],sweep='oracle/mutations.json',seeded=len(rows),refused=len(rows)-len(equivalent),equivalent=equivalent,additional_refusals=missed,
                 extra_tests=count,recheck='laser build boundary.lsrk --release --lean --target=wasm32, node wasm.js')

@@ -56,3 +56,14 @@ CpClipboardSite alongside CpInstruction in the core_plan/types.lsrk
 projection when admitting the complete clipboard dependency. At the
 same time drop capture/vendor/site.lsrk from the capture order. That
 file is the verbatim three-line declaration from the lead vendor.
+
+## Clipboard code generation
+
+A separate provider builds alongside the combined graph. Link both
+libcapture.a and libclipboard_swift.a for the complete clipboard
+adapter. On step 1, pass the two strings from the K recipe to
+`at_capture_swift` with disjoint frame and output windows. Retry
+-1 with larger windows. Treat -2 as malformed input and lower values
+as an error message of length -3 minus status. A nonnegative count
+publishes only that many Swift bytes. The provider keeps its copy of
+base private to avoid duplicate symbols in the Apple archive.

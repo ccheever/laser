@@ -38,14 +38,14 @@ def integration():
         for field in ['command','passed','failed','ignored','filtered']:
             if entry[field]!=adapted[field]:
                 raise RuntimeError(f"{name} changed {field}: {entry[field]} -> {adapted[field]}")
-        if name in ['capture','worker','dependent'] and (adapted['failed'] or not adapted['passed']):
+        if name!='library' and (adapted['failed'] or (name!='clipboard' and not adapted['passed'])):
             raise RuntimeError('primary suite did not pass '+name)
     return record
 
 def replay_native(code,data):
     from vectors import replay
     import native_report
-    tests=replay(data)+'\n'+Path('oracle/regressions.lsrk').read_text()
+    tests=replay(data)+'\n'+Path('oracle/regressions.lsrk').read_text()+'\n'+Path('oracle/provider_edges.lsrk').read_text()
     n=len(re.findall(r'^pub fn test_at_',tests,re.M))
     (work/'replay.lsrk').write_text(code+tests)
     passed=native_report.run(work,os.environ,'replay.lsrk',n)
@@ -67,5 +67,6 @@ def worker(label):
 def summary():
     joined=read('joined')
     joined['sources']=len(joined.pop('order'))
-    return dict(joined=joined,adapter_bypasses=read('bypass'),suites=integration(),
+    return dict(joined=joined,adapter_bypasses=read('bypass'),clipboard_arguments=read('arguments'),
+                manifest_comparisons=read('grants'),suites=integration(),
                 exclusions=['No PID 1 signal','No simulator creation or device installation','No independent review'])

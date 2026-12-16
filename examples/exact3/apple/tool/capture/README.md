@@ -21,7 +21,7 @@ production paths in `order` after controls and selection in the lead join.
 | sharing::Commands {field_drain, share, reveal, scheme, open_url}, emit, emit_drain | AtCommands, at_sharing_emit, at_capture_drain | K suppresses duplicate drains and selects source and Swift fragments. |
 | clipboard::clipboard_writer (re-export), select | at_capture_writer, at_capture_grant, at_clipboard_select | K owns action reachability, alias lookup, grants, arity and standalone selection. The adapter lends typed JSON property names and direct array strings. |
 | clipboard::register, link | at_clipboard_register | K owns declarations, aliases and relative path. The build supplies root and prefix. |
-| clipboard::attach | at_clipboard_attach | K orders generation, file write, optional cache and SDK work, compiler requests and final argument publication. Providers own schema, filesystem and Swift subprocesses. |
+| clipboard::attach | at_clipboard_attach | K orders generation, file write, optional cache and SDK work, compiler requests and final argument publication. The K schema provider generates Swift. The host owns filesystem and compiler operations. |
 
 Shared records stay in the lead's frozen types.lsrk. The adapter lends byte
 windows and consumes only successful results. A short window yields the
@@ -55,14 +55,22 @@ table projection. It resolves aliases before scanning code. K reports
 the exact length and chooses both the byte stream and the failure point.
 The Rust bridge reserves caller storage, decodes status into the existing
 Rust return or panic, appends paths and supplies the requested arguments.
-It still formats host path errors and queries external schema, SDK and
-cache providers. Schema generation for the clipboard package remains a
-Rust dependency. There is no simulator or native report implementation in
-this group.
+It still formats host path errors, interpolates path arguments and
+queries SDK and cache providers. The separate Swift library uses the
+clipboard package declaration and module-schema generator in K. The
+simulator and native report implementations are outside this group.
 
-The nine local production K files have 713 lines. The additional 99
-lines in vendor are the unchanged core-plan clipboard module and its
+The nine local production K files have 713 lines. The 99 lines in
+vendor/clipboard.lsrk and vendor/site.lsrk are the unchanged core-plan clipboard module and its
 record declaration. The lead provides the remaining dependencies in
 selection order. The adapter uses the unmodified core-plan Tables encoder
 and selection's view encoder. All harness, bridge and generated ABI code
 is excluded from port coverage.
+
+The Swift provider has a 21-line entry and a one-line constant schema
+loan. `provider/order` lists 25 unchanged module-schema sources. The
+build takes only reachable declarations, keeping shared base helpers
+private to that archive. `oracle/schema.py` checks the loan against the
+unchanged K clipboard package declaration in vendor/package.lsrk. The
+Swift body is generated per request. The check compares its length and
+contents with Rust before the adapter is accepted.

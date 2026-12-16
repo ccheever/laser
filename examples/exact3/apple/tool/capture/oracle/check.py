@@ -5,7 +5,7 @@ root = Path.cwd()
 work = Path(os.environ['CAP'])
 laser = os.environ['LASER']
 sys.path.append(str(root.parent/'oracle'))
-import compiler_guard, project, results, generate, trace, more, mutate, controls
+import compiler_guard, project, results, generate, trace, more, mutate, controls, schema_check
 
 def run(args, cwd=work):
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -61,21 +61,24 @@ def check_reference():
     if more.more()!=Path('oracle/more.tsv').read_text(): raise ValueError('link reference changed')
 
 def link_checks():
-    from suites import suites,extended
+    from suites import suites,extended,grants
     from adapter.install import install
     from adapter.bypass import probe
+    results.save('arguments',trace.linked())
     results.join()
     for label in ('stock','adapted'):
         if label=='adapted': install()
         results.save(label,suites(label))
         results.worker(label)
         extended(label)
+    results.save('grants',grants())
     results.save('bypass',probe())
     return results.summary()
 
 def fixed(code):
     data=''.join(Path('oracle/'+name+'.tsv').read_text() for name in ['vectors','attach','more'])
     result=results.replay_native(code,data)
+    result['clipboard_provider']=schema_check.check()
     print(result,flush=True)
     return result
 
@@ -86,6 +89,7 @@ def main():
     pin=compiler_guard.identity()
     code=source()
     native=compile_k(code,['--static-lib','libcapture.a','--emit-abi','abi'])
+    native['clipboard_provider']=schema_check.compile_provider()
     print(native,flush=True)
     if mode==['build']: return
     if mode==['bench']: return benchmark()
@@ -94,6 +98,7 @@ def main():
     parity=fixed(code)
     generated=generate.generated()
     faults=controls.survivors(work,code,root,mutate.sweep())
+    faults['clipboard_provider']=schema_check.verified_sweep()
     integration=link_checks()
     compiler_guard.verify(pin)
     report(pin,native,parity,generated,faults,integration)
@@ -109,12 +114,18 @@ def report(pin,native,parity,generated,faults,integration):
         for k in row['k_paths'].split(): assert Path(k).is_file()
     snapshot=max(p for p in Path('../../../base/snapshot').iterdir() if p.is_dir() and p.name.isdigit())
     assert (snapshot/'text.lsrk').read_bytes()==Path('../vendor/base/text.lsrk').read_bytes()
+    assert Path('vendor/site.lsrk').read_text() in Path('../vendor/engine/core_plan/types.lsrk').read_text()
     print('Lead text provider matches base',snapshot.name)
     result=dict(**pin,exact3_pin=os.environ['EXACT3_PIN'],rustc=run(['rustc','--version']).strip(),
                 host=platform.platform(),base=snapshot.name,
                 rung1=native,rung2=dict(reference='cargo test --offline --locked -p exact-apple-tool --lib capture_reference::capture_reference',
                 replay=parity,generated=generated,mutations=faults),integration=integration,
                 coverage=inventory)
+    import collections
+    result['rungs']=dict(collections.Counter(r['rung'] for r in inventory))
+    result['rung2']['reference_rows']={name:len(Path('oracle/'+name+'.tsv').read_text().splitlines()) for name in ['vectors','attach','more']}
+    result['integration']['complete']=False
+    result['source_sha256']=hashlib.sha256((source()+schema_check.schema.source()).encode()).hexdigest()
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
 
 if __name__=='__main__': main()

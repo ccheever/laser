@@ -46,12 +46,7 @@ pub fn attach(
             match step {
                 1 => {
                     let mut parts = request.lines();
-                    content = exact_module_schema::codegen::generate_swift6(
-                        &exact_pkg_clipboard::schema(),
-                        parts.next().unwrap(),
-                        parts.next().unwrap(),
-                    )?
-                    .content;
+                    content = k::swift::content(parts.next().unwrap(), parts.next().unwrap())?;
                 }
                 2 => {
                     let file = out.join(&request);

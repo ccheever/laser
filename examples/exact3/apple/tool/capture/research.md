@@ -91,3 +91,31 @@ the projection and lifetime on both sides. The current scratch seen
 and action buffers are bounded by the action count. K refuses short
 storage before writing. The adapter owns the allocation. The current
 experiment cannot establish an end-to-end speedup.
+
+## Clipboard Swift provider
+
+[observed] The last Rust code-generation call in the adapter was
+replaced with the module-schema K generator. The package is constant.
+The K package declaration and the 25 reachable source files are
+unchanged in vendor. The committed binary loan in provider/package.lsrk
+is the package data in the module-schema typed representation.
+oracle/schema.py checks the field order and byte encoding. Its
+projection makes shared base helpers private in scratch. On every
+attach K supplies the slice and alias, assembles the request and
+generates the content. The Swift runtime and cache remain host calls.
+
+[observed] The 1,539-byte result matched Rust. The first integration
+attempt decoded the generator's length fields as binary integers.
+They are eight ASCII hexadecimal digits. The provider now uses the
+schema library's own ms_field_len and ms_publish. The first two-archive
+linker warning named a duplicate _laser_base_scalar. Making the
+provider helpers private eliminated that warning. A distinct edit
+qualifier is needed on each mutable slice of the provider. Using
+`edit frame, dst: Slice[u8]` yielded LSR0105, expected MutSlice[u8],
+found Slice[u8]. Explicit qualifiers are clearer at this boundary.
+
+[observed] The first broad run also exposed an Exact3 canvas path
+collision between the original workspace and the scratch copy. Separate
+Cargo outputs avoid cross-tree reuse. The first stock comparison had
+the same collision. The other failure is a Swift source ceiling outside
+the seven assigned paths. Both are retained in the integration record.

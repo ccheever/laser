@@ -1,0 +1,21 @@
+// One immutable schema loan. Take the slice and alias from the recipe
+// and run the shared Swift generator for each request.
+@export_abi
+pub fn at_capture_swift(slice, alias: Slice[u8], edit frame: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not ms_open(tag: 7, edit dst: frame, edit n:): return -1
+	if not ms_put(edit dst: frame, edit n:, v: AT_CAPTURE_PACKAGE): return -1
+	let list=n
+	if not ms_open(tag: 6, edit dst: frame, edit n:): return -1
+	if not ms_str(v: slice, edit dst: frame, edit n:): return -1
+	ms_close(edit dst: frame, start: list, n:)
+	if not ms_str(v: alias, edit dst: frame, edit n:): return -1
+	ms_close(edit dst: frame, start: 0, n:)
+	let written=ms_generate_swift6(s: frame.take(n), edit dst:)
+	if written<0: return written
+	let name=ms_field_len(s: dst, p: 0)
+	let size=ms_field_len(s: dst, p: name+8)
+	let start=16+name
+	if start+size!=as_u32(written): return -2
+	return ms_publish(edit dst:, start:, n: as_u32(written), error: false)

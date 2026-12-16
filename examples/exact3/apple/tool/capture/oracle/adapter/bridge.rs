@@ -3,6 +3,7 @@ mod bindings {
 }
 pub(crate) use bindings::*;
 pub(crate) mod views;
+pub(crate) mod swift;
 use std::path::PathBuf;
 
 pub(crate) fn bits(flags: &[bool]) -> u32 {

@@ -12,12 +12,15 @@ fn main() {
     let work=std::env::var("CAP").unwrap();
     println!("cargo:rustc-link-search=native={work}");
     println!("cargo:rustc-link-lib=static=capture");
+    println!("cargo:rustc-link-lib=static=clipboard_swift");
+    println!("cargo:rerun-if-changed={work}/libclipboard_swift.a");
     println!("cargo:rerun-if-changed={work}/libcapture.a");
 }
 ''')
     shutil.copyfile(base/'bridge.rs',src/'capture_bridge.rs')
     (src/'capture_bridge').mkdir(exist_ok=True)
     shutil.copyfile(base/'tables.rs',src/'capture_bridge/tables.rs')
+    shutil.copyfile(base/'swift.rs',src/'capture_bridge/swift.rs')
     views=(base.parents[2]/'selection/oracle/adapter/views.rs').read_text()
     (src/'capture_bridge/views.rs').write_text(views[:views.index('// cp_ancestor_nodes')])
     (src/'lib.rs').write_bytes((orig/'lib.rs').read_bytes()+b'\nmod capture_bridge;\n')

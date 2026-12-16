@@ -15,9 +15,12 @@ def build():
     imports=re.findall('^from .*$',code,re.M)
     code='\n'.join(imports)+'\n'+(work/'dependencies.txt').read_text()+re.sub('^from .*$', '',code,flags=re.M)
     data=Path('oracle/vectors.tsv').read_text()+Path('oracle/attach.tsv').read_text()
-    Path('fault.lsrk').write_text(code+replay(data))
+    data+=Path('oracle/more.tsv').read_text()
+    tests=replay(data)+'\n'+Path('oracle/regressions.lsrk').read_text()
+    count=len(re.findall(r'^pub fn test_at_',tests,re.M))
+    Path('fault.lsrk').write_text(code+tests)
     subprocess.run([os.environ['LASER'],'build','fault.lsrk','--target=wasm32','--release','--lean','-o','fault.wasm'],check=True)
-    subprocess.run(['node',lead/'oracle/wasm.js','fault.wasm',str(len(data.splitlines())+1)],check=True)
+    subprocess.run(['node',lead/'oracle/wasm.js','fault.wasm',str(count)],check=True)
 
 def sweep():
     lead=Path('..').resolve()
@@ -27,14 +30,15 @@ def sweep():
     (work/'dependencies.txt').write_text(deps)
     sha=hashlib.sha256((pin+code+deps).encode())
     for p in [lead/'types.lsrk',lead/'oracle/wasm.js',Path('order'),Path('oracle/vectors.tsv'),Path('oracle/replay.lsrk'),Path('oracle/attach.tsv'),
-              Path('oracle/vectors.py'),Path('oracle/project.py'),Path('oracle/mutate.py')]:
+              Path('oracle/regressions.lsrk'),Path('oracle/more.tsv'),Path('oracle/vectors.py'),Path('oracle/project.py'),Path('oracle/mutate.py')]:
         sha.update(p.read_bytes())
     cache=Path('oracle/mutations.json')
     result={'sha256':sha.hexdigest(),'sweeps':{}}
     if cache.exists():
         old=json.loads(cache.read_text())
         if old['sha256']==result['sha256']: result=old
-    for unit in units:
+    for unit in reversed(units):
+        if unit.startswith('vendor/'): continue
         if unit in result['sweeps']: continue
         report=work/(unit+'.tsv')
         if report.exists(): report.unlink()

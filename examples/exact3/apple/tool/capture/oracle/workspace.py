@@ -16,7 +16,11 @@ def prepare():
     def ignore(folder,names):
         if Path(folder)!=original: return set()
         return {'.git','target'} | {p for p in names if (original/p) in work.parents}
-    shutil.copytree(original,tree,symlinks=True,ignore=ignore)
+    import sys
+    if sys.platform=='darwin' and not ignore(original,[]).intersection(p.name for p in original.iterdir()) and original not in work.parents:
+        subprocess.run(['cp','-cR',original,tree],check=True)
+    else:
+        shutil.copytree(original,tree,symlinks=True,ignore=ignore)
     subprocess.run(['git','init','-q'],cwd=tree,check=True)
 
 if __name__=='__main__': prepare()

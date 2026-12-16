@@ -54,3 +54,19 @@ def extended(label):
         import json
         (work/(label+'-extended.json')).write_text(json.dumps(result))
     return result
+
+def grants():
+    from workspace import tool
+    build=tool/'src/build.rs'
+    orig=build.read_bytes()
+    path=tool/'src/build/capture_grants.rs'
+    assert not path.exists()
+    try:
+        path.write_bytes(Path('oracle/grants.rs').read_bytes())
+        build.write_bytes(orig+b'\n#[cfg(test)]\nmod capture_grants;\n')
+        stats=suite('adapted','grants',['exact-apple-tool','--lib','capture_grants::capture_grants'])
+        assert stats['passed']==1 and not stats['failed']
+        return dict(**stats,comparisons=128)
+    finally:
+        build.write_bytes(orig)
+        path.unlink()
