@@ -1,0 +1,30 @@
+// The caller starts each line with three zero words. Only a complete
+// line publishes its bytes. A short loan consumes nothing, so retrying
+// after growth never drops bytes from the next request.
+@export_abi
+pub fn cli_forma_serve_run(chunk: Slice[u8], limit: u32, edit state: Slice[u32], edit line: Slice[u8]) -> u32:
+	if state.len<3: return 5
+	let used=state[0]
+	if used>line.len or used>limit or state[1]>1: return 5
+	if chunk.len==0:
+		state[2]=0
+		if state[1]==1: return 2
+		if used==0: return 3
+		return 1
+	var n: u32=0
+	while n<chunk.len and chunk[n]!=10:
+		n+=1
+	if state[1]==1 or n>limit-used:
+		state[1]=1
+		state[0]=0
+	else:
+		if n>line.len-used: return 4
+		for i in 0..<n:
+			line[used+i]=chunk[i]
+		state[0]=used+n
+	if n==chunk.len:
+		state[2]=n
+		return 0
+	state[2]=n+1
+	if state[1]==1: return 2
+	return 1

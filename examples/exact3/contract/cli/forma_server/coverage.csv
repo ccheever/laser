@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/forma.rs,513,src,untouched,0,,forma_server
-contract/cli/src/forma_serve.rs,1436,src,untouched,0,,forma_server
+contract/cli/src/forma_serve.rs,1436,src,partial,1,framing.lsrk,Streaming line reader only
 contract/cli/tests/it/forma_cli.rs,314,test,untouched,0,,forma_server
 contract/cli/tests/it/forma_serve.rs,1123,test,untouched,0,,forma_server
 contract/cli/tests/it/forma_serve_base.rs,521,test,untouched,0,,forma_server
