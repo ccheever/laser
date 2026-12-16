@@ -3,18 +3,28 @@
 ## Current snapshot at 03cc742837 on 3214567e
 
 The partial port assigns 116 files to twenty fixed groups. Sixteen
-production groups supply the combined build. The lead also owns the
-geometry replay. The authoritative aggregate is the output of
+production groups supply the combined build. Geometry is done. The lead took
+traces after opening paint and engine for new writers. The authoritative aggregate is the output of
 `python3 -B oracle/inventory.py`. Counts use the original census.
 
 | Highest rung | Files | Census lines | Status |
 | --- | ---: | ---: | --- |
-| 0 | 36 | 16,775 | Untouched |
+| 0 | 35 | 15,911 | Untouched |
 | 1 | 0 | 0 | No rows held here |
-| 2 | 80 | 44,625 | 23 complete, 25 partial and 32 replayed |
+| 2 | 81 | 45,489 | 23 complete, 25 partial and 33 replayed |
 | 3 | 0 | 0 | Stock fixture fails to compile |
 | 4 | 0 | 0 | Coordinator review |
 | Total | 116 | 61,400 | Each path counted once |
+
+### Geometry
+
+[The six files](geometry/coverage.csv) account for all 72 assigned
+tests. The original and adapted targets passed 79 portable and 83
+native cases including 11 sibling cases. All 430 portable and 445
+native observations matched. The 66 K tests passed on all three
+arms and Wasm, including eight grouped class cases. Six negative
+controls failed as expected. The local providers refused 93 of 95
+seeded changes, with two equivalents documented.
 
 ### Web request
 

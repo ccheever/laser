@@ -2,8 +2,10 @@
 
 This is an experimental interface for the engine at Exact3 fa6a2bcc.
 [Plan](PLAN.md) defines lifetimes and [groups](GROUPS.tsv) assigns writers.
-The lead owns [paint](coverage.csv), [engine](engine/coverage.csv)
-and [geometry](geometry/coverage.csv). Each other writer owns its own coverage.csv. The table covers the union of product, development, native, web, SSR,
+The lead maintains the [geometry](geometry/coverage.csv) and
+[traces](traces/coverage.csv) checks. The [paint](coverage.csv) and
+[engine](engine/coverage.csv) handoffs are open for separate writers.
+Each group has one ledger. The table covers the union of product, development, native, web, SSR,
 drawing, JS and no-std configurations. The pin's Rust implementation is
 the reference for all unported behavior.
 
