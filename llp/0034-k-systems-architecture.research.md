@@ -20,6 +20,19 @@ at the center of K's performance strategy. Keep fast builds and good
 default output. Make inspecting, changing, measuring and verifying the
 expensive part of a program unusually easy.
 
+[confirmed] On 2026-12-16 Charlie Cheever made
+[maximum control on request](0000.000-fire-goals.principles.md#what-an-exact-request-means)
+a design goal across K.
+
+[inferred] Keep three decisions independent. A caller can supply
+storage without choosing registers. An implementation can demand
+a particular instruction while leaving its operands to the allocator.
+An expert can require the exact sequence and register assignment for
+a region. In each case the compiler should show which choices remain
+free. When an exact choice conflicts with a live loan, an ABI rule or a
+target restriction, diagnose the conflict at the request. Preserve the
+ability to test portable K on a development machine.
+
 [inferred] When a profile shows a gap, ask who else pays the same cost.
 
 - **Many ordinary programs.** If unrelated loops repeatedly pay for the

@@ -18,6 +18,23 @@ in production. Reuse the compiler and lessons from the framework port.
 Archive the working-set link for [the grapheme study](0036-exact3-graphemes.research.md)
 to make room. Keep all its evidence.
 
+## Applying the control goal to Ibex
+
+[inferred] Use the decoder as a test of [how far a K author can tune
+one routine](0000.000-fire-goals.principles.md#what-an-exact-request-means).
+First decide which result the caller consumes. A boundary walk can
+store program counters while disassembly needs whole instructions.
+Choose scratch ownership, layout and batching for each consumer.
+Then inspect the linked loop. An author should be able to choose
+a field extraction or a register sequence inside that loop without
+adding a call per bytecode or changing how the caller lends input.
+
+[inferred] Keep the typed Rust decoder and its real callers as
+independent references. Test truncation and invalid opcodes as well
+as successful decoding. A smaller output or a correct instruction
+sequence establishes one useful property. Adoption still requires
+correctness, ownership and performance evidence for the full workload.
+
 ## Instruction contract
 
 [observed] Ibex3 `59ad00ab323fce7464acc78cd5fcb7b1ae459902`,

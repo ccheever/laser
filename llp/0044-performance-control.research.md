@@ -102,6 +102,25 @@ interface from the queue results alone.
    C and Clang path. No new general backend or claim of arbitrary
    instruction verification.
 
+## Evidence for a chosen implementation
+
+[inferred] For the [control K aims to give authors](0000.000-fire-goals.principles.md#what-an-exact-request-means),
+answer four questions independently. Different checks can disagree.
+
+| Question | Evidence | Example that would disprove the claim |
+| --- | --- | --- |
+| Can it run here? | Target features, initialized inputs, owned or borrowed ranges and stack or scratch requirements | An aligned load on a displaced view |
+| Does it behave the same? | Compare results, errors, first failure and visible writes against portable K and an independent implementation. Record the exact domain of any proof. | The right status with an output modified on failure |
+| Did the requested code run? | Check the linked bytes, call site and executed path separately. Include any adapter, copies, spills or calls outside the chosen region in the cost. | Correct bytes in a function the application never calls |
+| Is it worth using? | Measure the whole caller, including preparation and cleanup, against the best ordinary alternative. Include author, compilation, proof and disk costs. | A faster loop offset by moving data into a new layout |
+
+[inferred] Keep any unchecked assumptions visible with the result.
+A source query describes a request. A linked match establishes bytes.
+A mathematical proof establishes its stated proposition under its
+model. Report which links between these results still rely on trust.
+The [direct-control trials](0046-direct-control.research.md#decision-rule)
+exercise these distinctions.
+
 ## Decision standard
 
 [inferred] Each experiment needs a workload, an independent check

@@ -22,6 +22,37 @@ A stable interface should let the rest of an application stay ordinary K.
 The compiler can still optimize other functions. A programmer who chooses
 an instruction needs a way to detect its removal or replacement.
 
+[confirmed] On 2026-12-16 Charlie Cheever asked to carry this goal
+through the language design, including physical registers, with
+verification, correctness, compilation speed and disk use preserved.
+
+### What to let an author decide
+
+[inferred] A function can keep its K interface as its implementation
+changes. Start with the portable body. Let the author choose any of
+the following independently where the target permits it.
+
+- Place the data. Choose caller storage, scratch lifetime, alignment,
+  capacity, layout and whether growth can relocate live elements.
+- Choose the operation. Use a portable vector or an intrinsic when
+  the result matters more than the instruction sequence.
+- Fix a region. Specify the registers, flags, instructions and, where
+  necessary, exact encodings. Name the boundary so compiler-generated
+  work on either side is visible.
+- Check the result. Keep the portable reference executable. Verify
+  access rights, failure behavior and arithmetic separately. Bind
+  evidence about machine code to the actual linked target.
+
+[inferred] A required choice must survive lowering or produce a
+diagnostic. If the target lacks a requested instruction, an author
+can explicitly choose a portable build. Silent substitution in an
+exact build would break the contract. For operations unique to a
+device, specify the allowed effects and ordering directly. See
+[the systems strategy](0034-k-systems-architecture.research.md#where-to-spend-performance-work)
+and [the evidence questions](0044-performance-control.research.md#evidence-for-a-chosen-implementation).
+This is a development direction. The current implementation covers
+only the cases measured below.
+
 ## What the existing work teaches
 
 [observed] [The performance objectives](0000.000-fire-goals.principles.md)
@@ -110,6 +141,14 @@ path including a consumer before replacing Rust. A microkernel can
 demonstrate control even when it loses. Record the loss, try a second
 implementation and identify the next concrete obstacle. Withdraw an
 unsound shortcut. Preserve the goal and the failing example.
+
+[inferred] Apply the decision to the author as well as the workload.
+Can a maintainer debug ordinary K, switch off one tuned routine and
+reproduce the failing input? Measure the cost of an unrelated edit,
+an edit to the chosen implementation and a public layout change.
+Reclaim temporary outputs and account for retained artifacts. A
+faster routine that requires every user to run the target assembler
+or retain a second build tree needs a different integration.
 
 [inferred] After the decoder, examine Ibex value tags, object fields,
 inline caches, allocation and strings at a measured bottleneck. For

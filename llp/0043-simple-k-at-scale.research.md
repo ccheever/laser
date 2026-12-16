@@ -22,6 +22,15 @@ change on a real port and its callers. Preserve explicit mutation,
 lexical loans, bounded storage and visible failure. A change that moves
 complexity into a fragile or slow compiler can still lose.
 
+[inferred] Test [expert control](0000.000-fire-goals.principles.md#what-an-exact-request-means)
+from the caller's side. Can someone read a call and tell which
+argument may change, how long a loan lasts and how failure is
+reported without reading the machine body? Can they change the record
+layout or disable a target variant locally? If adding an optimized
+function makes unrelated code spell out lifetimes, register names or
+target tests, revise the design. If a target needs a new precondition,
+make it explicit and check it before entering the routine.
+
 [observed] The [earlier authoring study](0037-writing-k.research.md),
 [verification study](0039-verifying-k.research.md) and
 [pre-port repairs](0041-before-parallel-ports.research.md) cover

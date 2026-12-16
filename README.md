@@ -10,6 +10,13 @@ The [Exact3 framework](examples/exact3/README.md) and
 [game](examples/game/README.md) examples are experimental overlays.
 Rust remains in production.
 
+[The design goal](llp/0000.000-fire-goals.principles.md#what-an-exact-request-means)
+is to keep ordinary K readable while giving experts control over
+storage, registers and the exact instructions in a hot routine.
+[Try the experiments](examples/direct/README.md) for layout checks,
+aligned scratch and Arm64 instructions. [LLP 0046](llp/0046-direct-control.research.md)
+explains the guarantees and the open work.
+
 Use fixed widths for portable data. A standalone module can opt into
 `usize` when the computation depends on pointer width. Pass
 `--target=native64` on a 64-bit host or `--target=wasm32` for WebAssembly.
