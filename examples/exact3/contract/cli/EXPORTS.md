@@ -652,3 +652,13 @@ returns 1 for standalone, 2 for an app build and 0 on refusal. Only
 the build installs a nonempty overlay. `cli_css_finish` consumes the
 outstanding reply.
 Operation 5 rejects a missing text or SVG handle before any filesystem request.
+
+## Publication artifacts
+
+[artifacts.lsrk](shared/artifacts.lsrk) uses `CliArtifact` (u32 path,
+bool had_file and replace, u32 optional slot). `cli_artifact_add`
+checks canonical identity and the publishing owner's slot spelling
+before append. Intern paths by byte equality. `cli_artifact_find`
+selects the first path. `cli_artifact_metadata` changes the prior-file
+bit at a valid index. `cli_artifact_flags` supplies journal and
+recovery bits 1, 2 and 4 in field order.

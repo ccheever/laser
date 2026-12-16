@@ -141,6 +141,15 @@ and query data are still required.
 
 ## publish
 
+For src/publication.rs stage the unchanged publish functions using
+shared/oracle/stage_publish.py and import `shared/artifacts.lsrk`.
+Convert cli_publish_decode output directly through `cli_artifact_add`
+with absolute_file's canonical result and the slot spelling. Use
+`cli_artifact_metadata` on operation 26, `cli_artifact_find` for
+a path lookup and `cli_artifact_flags` wherever the Rust flags
+helper feeds cli_publish_journal or cli_publish_restore. This
+replaces Vec<Artifact>. Preserve the separate sorted lock table.
+
 For src/surface.rs import `shared/declarations.lsrk` and replace the
 declaration conversion with `cli_declarations_get` on a completed
 turn. Read replay and widget_sources from the committed
@@ -924,4 +933,7 @@ The `kept_rows.lsrk` join on 3214567e passed 100 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `css_admission.lsrk` join on 3214567e passed 103 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `artifacts.lsrk` join on 3214567e passed 105 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
