@@ -305,6 +305,15 @@ and nine keys. One also ran nine scope projections. The other ran 68
 cold lengths. This clears the prior images and expressions join
 failures. The lexical and publication calls in NOTES remain missing.
 
+On Update 7 the [linked run](integration.json) passed 1,038 web and
+85 routes tests. It failed 46 web and six routes cases. The restored
+[control](stock.json) matched every failing name and panic location,
+and the 11 sets of printed assertion values also matched. The full
+mechanism matrix passed 10/10. The [repeated pair](matrix-repeats.json)
+passed 100/100 on each arm. That run did not reproduce the earlier
+intermittent BadColor. No cause has been established. The control
+covers the failures only and the integration gate remains red.
+
 ## Compiler audit
 
 The nested-loop reproducer verifies with four residual checks. No
