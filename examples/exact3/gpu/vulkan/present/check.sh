@@ -19,5 +19,6 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         done
     fi
 fi
+if [[ ${1:-} == manifest ]]; then exec python3 oracle/manifest.py; fi
 if [[ ${1:-} == bench ]]; then exec python3 oracle/bench.py; fi
 exec python3 oracle/verify.py "$@"

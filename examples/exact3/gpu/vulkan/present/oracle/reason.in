@@ -1,0 +1,33 @@
+fn reason_check(op:u64,stage:u64,view:u32,r:R,reason:&str) {
+    let mut q=[0u64;261];
+    q[..4].copy_from_slice(&[op,stage,view as u64,wire(r)]);
+    let mut expected=q;
+    expected[4]=reason.len() as u64;
+    for (i,byte) in reason.bytes().enumerate() {expected[5+i]=byte as u64;}
+    compare!(gv_present_reason,q,expected,0);
+}
+
+#[test]
+fn diagnostics() {
+    for r in [R::ERROR_DEVICE_LOST,R::TIMEOUT,R::ERROR_SURFACE_LOST_KHR,R::ERROR_NATIVE_WINDOW_IN_USE_KHR,
+        R::ERROR_OUT_OF_DEVICE_MEMORY,R::ERROR_UNKNOWN,TIMING_QUEUE_FULL,R::from_raw(i32::MIN)] {
+        for (j,stage) in ["present","acquire","rebuild","read","present fence"].into_iter().enumerate() {
+            reason_check(0,j as u64,u32::MAX,r,&fault(stage,u32::MAX,r.into()));
+        }
+        for (j,call) in [Call::Attach,Call::Resize,Call::Detach].into_iter().enumerate() {
+            let mut d=VulkanDevice::new();
+            reason_check(2,j as u64,0,r,&d.surface_error(call,r.into()));
+        }
+        if queued(Err(r))==Queued::Unknown {
+            let mut d=VulkanDevice::new();
+            on(&mut d,0);
+            let frame=Frame{commands:vec![request(0,1)],bytes:vec![]};
+            let mut b=d.acquire_surfaces(&frame).unwrap();
+            d.cx.ledger.borrow_mut().armed=Some((ffi::Point::Present,r));
+            d.present(&mut b);
+            reason_check(1,0,0,r,&b.faults[0].1);
+            d.answer_presents(SubmissionId(2),b);
+            reason_check(3,0,0,r,d.loss.as_ref().unwrap());
+        }
+    }
+}

@@ -1,0 +1,47 @@
+// The workers formatter owns ash's raw result spelling. These reasons
+// are bounded by the longest fixed prefixes, u32 ids and one VkResult.
+fn gv_present_message(edit dst: Slice[u8], op, stage, view: u64, code: i32) -> u32:
+	facets fuel
+	if op==2:
+		if stage==0 and code==-1000000000:
+			return gv_workers_append(edit dst:, at: 0, s: b"Vulkan native surface lost before it was attached (ERROR_SURFACE_LOST_KHR); fix: retry the call")
+		if stage==1 and code==-1000000001:
+			return gv_workers_append(edit dst:, at: 0, s: b"Vulkan window is held by a swapchain this surface retired (ERROR_NATIVE_WINDOW_IN_USE_KHR); fix: retry the call")
+		if code==-4 or code==2 or code==-1000000000 or code==-1000000001:
+			let e=GvError(kind: 2, native: code, width: 0, height: 0, transform: 0, text: 0)
+			return gv_error_text(e:, detail: b"", edit dst:)
+		let first=gv_workers_append(edit dst:, at: 0, s: b"Vulkan surface call failed: ")
+		let after=gv_workers_driver(edit dst:, at: first, code:)
+		return gv_workers_append(edit dst:, at: after, s: b"; fix: retry the call")
+	if op==3:
+		let first=gv_workers_append(edit dst:, at: 0, s: b"Vulkan device generation lost (")
+		let after=gv_workers_driver(edit dst:, at: first, code:)
+		return gv_workers_append(edit dst:, at: after, s: b"); fix: recover and rebuild")
+	var at=gv_workers_append(edit dst:, at: 0, s: b"Vulkan ")
+	if stage==0: at=gv_workers_append(edit dst:, at:, s: b"present")
+	else if stage==1: at=gv_workers_append(edit dst:, at:, s: b"acquire")
+	else if stage==2: at=gv_workers_append(edit dst:, at:, s: b"rebuild")
+	else if stage==3: at=gv_workers_append(edit dst:, at:, s: b"read")
+	else: at=gv_workers_append(edit dst:, at:, s: b"present fence")
+	at=gv_workers_append(edit dst:, at:, s: b" on surface ")
+	at=gv_workers_number(edit dst:, at:, value: view)
+	at=gv_workers_append(edit dst:, at:, s: b": ")
+	at=gv_workers_driver(edit dst:, at:, code:)
+	if code==-4: return gv_workers_append(edit dst:, at:, s: b"; fix: recover and rebuild")
+	if op==1: return gv_workers_append(edit dst:, at:, s: b", which says nothing of what was queued, so the device is taken as lost; fix: recover and rebuild")
+	if code==-1000000000: return gv_workers_append(edit dst:, at:, s: b"; fix: detach the surface and attach it again")
+	return gv_workers_append(edit dst:, at:, s: b"; fix: present again")
+
+// Operation, stage/call, view, raw result, length and UTF-8 output.
+// 0 fault, 1 uncertain presentation, 2 surface call, 3 generation loss.
+@export_abi
+pub fn gv_present_reason(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<261: return 3
+	if q[0]>3 or q[1]>4 or (q[0]==2 and q[1]>2) or q[2]>4294967295: return 4
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=gv_present_message(edit dst: dst.as_mut_slice(), op: q[0], stage: q[1], view: q[2], code: as_i32(as_u32(q[3])))
+	q[4]=as_u64(n)
+	for i in 0..<n:
+		q[5+i]=as_u64(dst[i])
+	return 0

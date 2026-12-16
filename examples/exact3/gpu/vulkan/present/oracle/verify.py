@@ -22,7 +22,16 @@ def exports(src):
     return re.findall(r"@export_abi\npub fn (gv_\w+)", src)
 
 
+def formatters():
+    radix = Path("../vendor/base/006/radix.lsrk").read_bytes()
+    worker = Path("../workers/messages.lsrk").read_bytes().split(b"// A caller lends")[0]
+    native = Path("../adapter/reason.lsrk").read_bytes().split(b"fn gv_point_text")[0]
+    return b"\n".join((radix,worker,native))
+
+
 def providers(filename):
+    if filename=="reason.lsrk":
+        return b'from "shared.lsrk" import GvError\n'+formatters()
     if filename=="faults.lsrk":
         return b'from "device_fault.lsrk" import GvQueuedFault, gv_device_fault_publish\n'
     if filename=="timing.lsrk":
@@ -40,8 +49,8 @@ def build():
     src = "\n".join(Path(n).read_text() for n in ["present.lsrk", *modules])
     shutil.copyfile("../shared.lsrk",extra/"shared.lsrk")
     shutil.copyfile("../shared/device_fault.lsrk",extra/"device_fault.lsrk")
-    src=providers("faults.lsrk").decode()+('from "shared.lsrk" import GvRequest, GvCompletion, GvAcquireSlot, GvTiming\n'
-         +Path("../core/timing.lsrk").read_text()+"\n"+src)
+    src=providers("faults.lsrk").decode()+('from "shared.lsrk" import GvRequest, GvCompletion, GvAcquireSlot, GvTiming, GvError\n'
+         +formatters().decode()+Path("../core/timing.lsrk").read_text()+"\n"+src)
     (extra / "unit.lsrk").write_text(src)
     result = g.run([g.laser, "build", extra/"unit.lsrk", "--release", "--lean",
                     "--emit-abi", extra/"abi", "--static-lib", extra/"libpolicy.a"], "policy")

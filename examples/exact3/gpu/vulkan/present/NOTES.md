@@ -13,3 +13,7 @@ The root `./check.sh build` stopped before present with this diagnostic.
 workers/NOTES.md places those files in a separate owner. Please exempt
 the standalone owner manifest from the production source scan in
 oracle/combined.py. No change to the workers or root files in this lane.
+
+The same scan would next reach admission's five extra files listed
+in its owner.txt. The independent manifest build links all 53 declared
+sources on both targets. It leaves both sets of extra owner files out.

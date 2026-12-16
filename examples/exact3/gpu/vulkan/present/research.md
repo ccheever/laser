@@ -119,3 +119,20 @@ queue drains. The differential uses real ReplyBody values and matches
 reason identities. Generation-specific rewriting of earlier text remains
 in the generation owner. The 30 distinct loans include no pending debt,
 partial completion and both known and unknown loss.
+
+## Raw Vulkan diagnostics
+
+A fixed 256-byte temporary uses the existing worker formatter for
+ash result spellings and the adapter formatter for stopped surface
+calls. K owns the host-specific fix, decimal surface id and generation
+loss text. The second binary compares 74 complete byte strings from
+the pin, including the most negative i32. Arbitrary refused strings
+and transform detail still cross the native error boundary.
+
+## Production manifests
+
+The stock root checker stopped at the workers source inventory. The
+independent `./check.sh manifest` stages exactly the declared production
+sources and invokes that same builder in scratch. With 53 sources and
+30 shared modules it approved 3,053 of 4,641 sites on both native64 and
+wasm32. This tests symbol compatibility of the listed files only.
