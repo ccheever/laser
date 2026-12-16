@@ -16,7 +16,7 @@
         "files": 4
       },
       "tree": {
-        "files": 22
+        "files": 23
       },
       "graph": {
         "files": 7
@@ -101,6 +101,7 @@
       "tree/undo.lsrk",
       "tree/state.lsrk",
       "tree/session.lsrk",
+      "tree/windows.lsrk",
       "tree/provider.lsrk",
       "tree/journal.lsrk",
       "tree/pages.lsrk",
@@ -208,14 +209,14 @@
     ],
     "targets": {
       "native64": {
-        "approved": 9463,
-        "total": 16271,
-        "residual": 6808
+        "approved": 9492,
+        "total": 16301,
+        "residual": 6809
       },
       "wasm32": {
-        "approved": 9463,
-        "total": 16271,
-        "residual": 6808
+        "approved": 9492,
+        "total": 16301,
+        "residual": 6809
       }
     },
     "base": {
@@ -565,7 +566,7 @@
       }
     },
     "failed_groups": [],
-    "symbols": 3146,
+    "symbols": 3149,
     "siblings": {
       "memos.lsrk": "20e0a7da7b06688344b295d87025dbc767137da57fd4158c9137748a97d62a31",
       "patches.lsrk": "50ed9633d1865142f8a53bd236712d3dc5700119c6b3a48cc7e39d5ee9a33ebe",
@@ -584,7 +585,7 @@
       "leaves.lsrk": "3acac0542d3aa83793bf7ce474a2f9c10bb9d9800af24b9dca6e7870a6890073",
       "postings.lsrk": "e5658138462eb18a6480b8de052ecab7d5fa4183920be6d85f02232bc0ffcf64"
     },
-    "sha256": "5c43b60746991ea9d9bd203f504f12b2b3be73a0993db8799dc325a3245d0fb8",
+    "sha256": "317268a2124af25201ebf2a7903a8d9ce01d1273f7e6939ae7e965247b3afe98",
     "record_module": {
       "path": "exchange.lsrk",
       "records": 130,
@@ -602,13 +603,13 @@
     ],
     "unit_product": "core/product.lsrk",
     "wasm": {
-      "bytes": 603352,
+      "bytes": 603850,
       "clang_flags": [
         "-mbulk-memory"
       ],
       "products": 66112,
       "imports": 0,
-      "exports": 451
+      "exports": 454
     },
     "accepted_roots": {
       "calls": 29,
@@ -972,6 +973,7 @@
       "forward": 480,
       "batches": 24,
       "tree_journal_tests": 6,
+      "tree_window_tests": 3,
       "private_session_tests": 41,
       "projection_pairs": 205,
       "projection_batches": 13,
@@ -983,7 +985,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "0ce9207be1127b53a1886193539df69f97b3aee2",
+  "source_revision": "2c3257def8a5f62207a25ba5dabbdbf8e0df2aa6",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",

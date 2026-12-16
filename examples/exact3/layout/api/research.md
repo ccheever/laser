@@ -2811,3 +2811,55 @@ Each of the three peer arms passed 84 tests. The generated peer entry and
 The runner reused all 39 rejections. Every other reported count
 matched the previous replay. The recorded result still excludes
 the independent group suites.
+
+### Integration at 2eb275736a and wide child frames
+
+On 16 December the coordinator picked up the lead through 119e8ea984
+and the tree update. A clean checkout of origin/port/exact3 at
+2eb275736a passed ./check.sh build in 117 seconds from an empty
+compiler cache. There was no Rust tree. PATH guards excluded cargo,
+rustc and node. Both targets approved 9,487 of 16,288 sites and
+retained 6,801 checks. I found one definition for each of the 25
+previously missing names, the two removed-node operations and three
+new tree operations. This is the first passing unmodified integration
+checkout after the failure on 9103dc16d5.
+
+A second clean clone with the remaining lead changes at 1848a0aebc
+passed the same command in 121 seconds on another empty cache. It
+adds the independent line reader. Lean approved 9,492 of 16,301
+sites and kept 6,809 checks on both targets. Both builds combined
+165 sources, imported 130 shared records and staged 16 siblings.
+The 701,734-byte native archives and 603,850-byte Wasm modules
+matched byte for byte. Wasm had zero imports and 454 exports.
+
+The tree entry now lends a single frame to a wide cursor. A raw
+text scan uses u64::MAX before the first edge. The nested position
+0xffffffff remains usable even though that value ends an inline
+measured walk. On a push, the cursor must supply both replacement
+frames. On one replacement it must leave the spare words intact.
+The new peer tests exercise these cases and the projection of
+anonymous fields for all ten combinations of mode and direction.
+
+I generated a Rust binding for the complete integration entry. Its
+archive matched libcombined.a. I linked the original libcombined.a
+against the tree group's frames.rs, the group's children adapter and
+stock style/children.rs from the pin. All 19 traces and 95 steps
+agreed. This uses synthetic starting positions in a small tree. It
+does not measure an allocation of billions of siblings. Rust warned
+about the unused ffi::* re-export in the binding.
+
+The separate tree build still fails at verification of owner.lsrk.
+The unresolved style constructor and the two-argument save are
+documented in LEAD-NOTES.md. With just the four generated substitutions
+in a scratch copy, the standalone entry passed verify and release
+builds on both targets. Each approved 3,530 of 5,634 sites. The
+group's own checkout and coverage are unchanged.
+
+The clean archive at 1848a0aebc passed ./check.sh joined in 363
+seconds. After adding the three tree cases, the archive at
+2c3257def8 passed in 379 seconds. Native O3, ASan/UBSan and Pilot
+each passed 87 peer tests, up from 84. The other results matched,
+including 131 shared tests, 822 page operations, 66,112 wide products,
+1,914 storage rows and 308 scene cases. The 39 shared rejections
+were reused after checking all 37 inputs. The ledger still accounts
+for 61 paths and 26,366 lines with no coverage change.
