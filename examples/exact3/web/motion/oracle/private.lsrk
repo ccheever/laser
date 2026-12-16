@@ -12,7 +12,7 @@ pub fn test_wm_capacity() -> u32:
 	a[1]=7
 	a[4]=f64_to_bits(52.0)
 	let short=wm_call(edit s: s.as_mut_slice().take_mut(128),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
-	if short!=0 or b[0]!=2144 or b[1]!=256 or s[0]!=0: return 2
+	if short!=0 or b[0]!=864 or b[1]!=256 or s[0]!=0: return 2
 	let retry=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
 	if retry!=1 or s[0]!=1 or s[1]!=1: return 3
 	s[1]=WM_INVALID
@@ -37,6 +37,28 @@ pub fn test_wm_capacity() -> u32:
 	s[WM_FIRST]=1
 	let missing=wm_call(edit s: s.as_mut_slice(),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
 	if missing!=1 or b[0]!=0: return 8
+	// Retry sizes include both optional pages and only the missing row.
+	a[0]=1
+	let new_row=wm_call(edit s: s.as_mut_slice().take_mut(864),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if new_row!=0 or b[0]!=3072 or b[1]!=256 or s[0]!=1: return 9
+	a[1]=7
+	let existing=wm_call(edit s: s.as_mut_slice().take_mut(864),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if existing!=0 or b[0]!=2336 or b[1]!=256: return 10
+	// An empty timer batch must not shrink the minimum output loan.
+	a[0]=34
+	let empty=wm_call(edit s: s.as_mut_slice().take_mut(864),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if empty!=0 or b[0]!=864+as_u64(MOTION_ARENA_BASE) or b[1]!=256: return 11
+	// A prefix through the last node includes all the information
+	// needed for both retry sizes, even when the arena is absent.
+	s[58]=1
+	s[59]=1
+	s[77]=as_u64(MOTION_ARENA_BASE)+96
+	a[0]=33
+	a[3]=1
+	let prefix=wm_call(edit s: s.as_mut_slice().take_mut(864),a: a.as_slice(),text: b"",edit b: b.as_mut_slice(),edit edges: edges.as_mut_slice())
+	if prefix!=0 or b[0]!=1152+s[77] or b[1]!=721: return 12
+	if wm_relation_overflow(858993458) or wm_relation_overflow(858993459): return 13
+	if not wm_relation_overflow(858993460): return 14
 	return 0
 
 // A newer manual hold can invalidate either half of a transform pair.
@@ -254,4 +276,15 @@ pub fn test_wm_audit_state() -> u32:
 	a[0]=21
 	let _=wm_pan(edit s: s.as_mut_slice(),a: a.as_slice(),edit b: b.as_mut_slice())
 	if b[1]!=0 or b[2]!=0: return 13
+	// Starting a fallback must leave work for the next seek. A sample
+	// at the origin keeps it running. A completed sample retires it.
+	s[3]=0
+	s[q+5]=0
+	let started=wm_start(edit s: s.as_mut_slice(),q:,fallback: true)
+	if not started or s[q+11]!=1 or s[81]!=1: return 14
+	let time=f64_from_bits(s[2])
+	let early=wm_tick(edit s: s.as_mut_slice(),q:,now: time)
+	if early or s[q+11]!=1: return 15
+	let done=wm_tick(edit s: s.as_mut_slice(),q:,now: 1000.0)
+	if not done or s[q+11]!=0 or s[q+5]!=s[q+1]: return 16
 	return 0

@@ -1,6 +1,6 @@
 # Core engine ownership and parallel work
 
-The lead maintains this directory's shared files and the paint and engine groups.
+The lead maintains this directory's shared files and the paint, engine and geometry groups.
 [GROUPS.tsv](GROUPS.tsv) gives each Rust path exactly one writer at
 fa6a2bcc. The 20 groups cover 116 files and 61,400 lines using the brief's
 counting convention. A group writes inside its own named directory, including
@@ -29,15 +29,18 @@ The standard dependency names and IDs come from unchanged vendor snapshots.
   test_ce_ for tests. Group-private helpers include the group name.
   Methods live with the Rust file that implements them. For example
   ce_inset_rgba(rgba, shadowed) returns a u32. Use the README names.
-* With 335a4d45 import records directly for native64 and wasm32. In
+* With 3214567e import records directly for native64 and wasm32. In
   scratch place one unchanged types.lsrk beside the consumers. Use
   `from "types.lsrk" import CeStackInput` in each file that needs that
   name and import the provider's public functions by name. Keep the
   declarations and field order unchanged. The two independent consumers
-  in oracle/records.py pass and return all 68 records and check all 323
+  in oracle/records.py pass and return all 70 records and check all 335
   fields. The defining module also serves callers that keep a local
   Arena[Row] and pass it to a sibling taking edit rows: Arena[Row].
-  Each of the 68 records passes that test. Use this for internal
+  Each of the 70 records also passes an edit through an imported
+  two-element FixedArray. Lend its as_mut_slice() as a direct argument.
+  Keep total padded record arrays within 4096 bytes per function.
+  Use these borrowed rows for internal
   transfers during one invocation. Keep opaque session payloads and
   loans that outlive the invocation in the session owner.
   Use `laser test app.lsrk` and `laser build app.lsrk --lean

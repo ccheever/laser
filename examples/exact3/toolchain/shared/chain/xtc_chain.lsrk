@@ -1,0 +1,32 @@
+// An authenticated root chain borrows the trust owner's metadata. The
+// keys below are slots in that loan, never copies of RootMetadata.
+pub record XtcRootChain:
+	active: u32
+	previous: u32
+	count: u32
+	root_exists: bool
+
+pub fn xtc_chain_new() -> XtcRootChain:
+	return XtcRootChain(active: 0,previous: 0,count: 0,root_exists: false)
+
+pub fn xtc_chain_bind(edit row: XtcRootChain, active, previous: u32, exists: bool, digests: Slice[u8]) -> bool:
+	requires active>0
+	facets no_gc, fuel
+	if digests.len==0 or digests.len%32!=0: return false
+	let count=digests.len/32
+	if (count==1)!=(previous==0) or previous==active: return false
+	row.active=active
+	row.previous=previous
+	row.count=count
+	row.root_exists=exists
+	return true
+
+pub fn xtc_chain_digest(row: XtcRootChain, digests: Slice[u8], version: u64, edit dst: Slice[u8]) -> bool:
+	requires dst.len==32
+	facets no_gc, fuel
+	if version==0 or version>as_u64(row.count): return false
+	if digests.len%32!=0 or digests.len/32!=row.count: return false
+	let offset=(as_u32(version)-1)*32
+	for i in 0..<32:
+		dst[i]=digests[offset+i]
+	return true

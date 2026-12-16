@@ -2,11 +2,11 @@
 
 Use lexical order in split with arms, census, documents, initializer,
 library, publication, runtime and selector. No change to types.lsrk
-requested. Stage one types.lsrk and base snapshot 006. The tested join
-uses embed, chunks, sanitize, facts, data, routing, surfaces, regions
+requested. Stage one types.lsrk and base snapshot 007. The tested join
+uses embed, chunks, sanitize, facts, data, routing, pages, surfaces, regions
 and split in GROUPS.tsv order. Resolve web_regions_chunk and web_regions_map
 from regions and web_plan_uses_sdui and web_rewrite_dynamic_styles_to_cssom
-from surfaces. The standalone bridge in oracle/siblings.py stages these
+from surfaces. Resolve web_pages_static from pages. The standalone bridge in oracle/siblings.py stages these
 providers and their dependencies locally.
 
 The activation reader needs the JavaScript scope graph also needed by
@@ -21,7 +21,7 @@ K decides inertness. Reparse each edited module before publication.
 Projection can pass the resolved tab expression to web_split_tab and
 the instruction and selector rows described in oracle/adapter/selector.rs
 to web_split_route_test. Publication needs the owning plan to provide
-matched routes and parents, static page flags, notfound facts from the
+matched routes and parents, render policy, raw pages strings, notfound facts from the
 source map, activation ranges by file, data_eligible from regions, header
 pairs and semantic tag literals. Supply staged document bytes and accept
 the updated bytes, import map ranges and digests, ordered paths and census

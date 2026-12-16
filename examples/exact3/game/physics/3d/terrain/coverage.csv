@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/physics/3d/src/part_walk.rs,58,src,complete,2,../shared/geometry.lsrk ../shared/part_walk.lsrk ordinary.lsrk walk.lsrk,"K owns the ordinary walk plan, placed part counts, active product, resumable cursor, cold and rediscovery answers. 837 vectors and 17 adapter challenges. Indexed walks belong to mesh_windows.rs."
 game/physics/3d/src/mesh_windows.rs,229,src,partial,1,window.lsrk walk.lsrk discover.lsrk,"K merges paths, filters clusters, orders ordinals, resumes a cold walk and stores newly discovered sweep keys. Rust retains the index callback, registration, digest and step transaction."
-game/physics/3d/src/source_geometry.rs,131,src,partial,1,names.lsrk contact.lsrk source_patch.lsrk,K builds source topology and feature names and selects source or ordinary contact. World access and proxy publication remain in Rust.
+game/physics/3d/src/source_geometry.rs,131,src,partial,1,names.lsrk contact.lsrk source_patch.lsrk owned.lsrk ../shared/scratch.lsrk,"K builds source topology and feature names and selects source or ordinary contact. World access and proxy publication remain in Rust. K owns contact workspace allocation, growth, retry and work counters."
 game/physics/3d/src/geometry/mesh_window.rs,40,src,partial,1,window.lsrk,Binary64 inverse projection. The client supplies Index::read.
 game/physics/3d/src/geometry/source_mesh.rs,157,src,partial,1,source_patch.lsrk direction.lsrk round.lsrk poly.lsrk,"K builds visible and ghost triangles, finds constrained directions and feeds the source contact specialization. The terrain projection passed all 52 selected crate tests."
 game/physics/3d/tests/common/field.rs,77,test,untouched,0,,Rust

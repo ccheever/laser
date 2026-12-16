@@ -1,0 +1,3 @@
+@export_abi
+pub fn ce_input_measure_probe(id:u32,offset:f64,measure:fn(u32,f64) -> f64) -> f64:
+	return measure(id,offset)

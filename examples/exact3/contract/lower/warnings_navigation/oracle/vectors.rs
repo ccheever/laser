@@ -10,17 +10,17 @@ fn record(op: u32, a: &Tree, expected: &[LowerError]) {
     let mut d = Vec::new();
     let mut r = Vec::new();
     for e in expected {
-        let start = d.len() as u32;
+        let start = u32::try_from(d.len()).unwrap();
         d.extend(e.id.as_bytes());
-        let mid = d.len() as u32;
+        let mid = u32::try_from(d.len()).unwrap();
         d.extend(e.message.as_bytes());
         let s = e.span;
-        let index = a.spans.iter().position(|x| *x == s).unwrap() as u32;
+        let index = u32::try_from(a.spans.iter().position(|x| *x == s).unwrap()).unwrap();
         r.extend([
             start,
             mid,
             mid,
-            d.len() as u32,
+            u32::try_from(d.len()).unwrap(),
             s.source_id,
             s.line,
             s.col,
@@ -51,7 +51,7 @@ fn element(line: u32, tag: &str, attrs: &[(&str, &str)], children: Vec<Node>) ->
                 } else {
                     Expr::Str(v.into(), span)
                 },
-                span: Span::at(line, 8 + j as u32, 9 + j as u32, 9),
+                span: Span::at(line, 8 + u32::try_from(j).unwrap(), 9 + u32::try_from(j).unwrap(), 9),
                 written: true,
             })
             .collect(),
@@ -280,6 +280,22 @@ pub(super) fn run() {
         }
         let app = &mut checked.expanded.root;
         if !pending && !app.resources.is_empty() {
+            // Rust slices identity before examining the first argument.
+            // The adapter must turn K's refusal into the same panic outcome.
+            let r = &mut app.resources[0];
+            let original = r.identity;
+            r.transient = false;
+            r.identity = Some(r.args.len() + 1);
+            let hook = std::panic::take_hook();
+            std::panic::set_hook(Box::new(|_| {}));
+            let rejected = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                launch::launch_identity(app, &[], &mut vec![])
+            }));
+            std::panic::set_hook(hook);
+            assert!(rejected.is_err(), "invalid identity was accepted");
+            app.resources[0].transient = true;
+            launch::launch_identity(app, &[], &mut vec![]);
+            app.resources[0].identity = original;
             app.resources[0].keep = true;
             app.resources[0].transient = false;
             let s = Span::point(123, 9);
@@ -322,6 +338,7 @@ pub(super) fn run() {
             window = true;
         }
     }
+    assert!(pending && window);
 }
 fn check_case(c: &Checked<'_>, op: u32) {
     let mut a = Tree::new();

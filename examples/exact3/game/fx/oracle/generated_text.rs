@@ -5,6 +5,12 @@ mod ct;
 #[path = "overlay/game/fx/src/constant_text.rs"]
 mod declared;
 mod reference;
+extern crate self as exact_game_fx;
+pub mod text_abi {
+    pub use crate::ffi::{fx_compact, fx_text};
+}
+#[path = "overlay/game/fx/src/minify.rs"]
+mod runtime;
 use std::panic::catch_unwind;
 
 fn next(seed: &mut u64) -> usize {
@@ -97,6 +103,10 @@ fn main() {
             expected,
             "const compact {i}"
         );
+        if runtime::compact::<256>(&input, shorten) != expected {
+            std::panic::set_hook(hook);
+            panic!("runtime compact mismatch at {i}, shorten={shorten}, input={input:?}");
+        }
         let mut bytes = [0xa5; 256];
         let result = ffi::fx_compact(input.as_bytes(), shorten, &mut bytes);
         if result != Ok(expected.1 as u64) || bytes != expected.0 {
@@ -111,6 +121,11 @@ fn main() {
                 trial.as_ref().ok().copied(),
                 "const compact limit {i}"
             );
+            let actual = catch_unwind(|| runtime::compact::<7>(&input, shorten));
+            if actual.ok() != trial.as_ref().ok().copied() {
+                std::panic::set_hook(hook);
+                panic!("runtime compact limit mismatch at {i}, shorten={shorten}, input={input:?}");
+            }
             let mut small = [0; 7];
             let got = ffi::fx_compact(input.as_bytes(), shorten, &mut small);
             let ok = match trial {
@@ -140,6 +155,11 @@ fn main() {
             answer.as_ref().ok().copied(),
             "const text {i}"
         );
+        let actual = catch_unwind(|| runtime::text(&prefix));
+        if actual.ok() != answer.as_ref().ok().copied() {
+            std::panic::set_hook(hook);
+            panic!("runtime prefix mismatch at {i}, packed={prefix:?}");
+        }
         let valid = ffi::fx_text(&prefix.0, prefix.1 as u32);
         if valid != Ok(answer.is_ok())
             || answer.is_ok_and(|s| s.as_bytes() != &prefix.0[..prefix.1])

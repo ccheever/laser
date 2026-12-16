@@ -1,0 +1,67 @@
+// Fixed-width lowercase hex with the two-character prefix.
+fn gc_content_digest_text(edit dst: Slice[u8], pos: u32, digest: u64) -> u32:
+	if pos>dst.len or dst.len-pos<18: return GC_CONTENT_NONE
+	dst[pos]=48
+	dst[pos+1]=120
+	for i in 0..<16:
+		let shift: u32=(15-i)*4
+		let nibble=as_u32((digest>>shift)&15)
+		if nibble<10: dst[pos+2+i]=as_u8(48+nibble)
+		else: dst[pos+2+i]=as_u8(87+nibble)
+	return pos+18
+
+// Resource names are borrowed UTF-8. a is the digest or the expected
+// digest. b carries the actual digest for a canonicalization failure.
+@export_abi
+pub fn gc_content_refusal(code: u32, resource: Slice[u8], a, b: u64, edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	if code==121: return gc_content_print(edit dst:, pos: p, text: b"offset 0 does not hold at most 256 MiB of distinct active and pending content bytes; split content or reduce pending edits")
+	if code==490:
+		p=gc_content_print(edit dst:, pos: p, text: b"content resource `")
+		p=gc_content_print(edit dst:, pos: p, text: resource)
+		return gc_content_print(edit dst:, pos: p, text: b"` needs a source; use `Sim::new_with` or `Sim::load_with`")
+	if code==491:
+		p=gc_content_print(edit dst:, pos: p, text: b"content resource `")
+		p=gc_content_print(edit dst:, pos: p, text: resource)
+		return gc_content_print(edit dst:, pos: p, text: b"` has no starting digest; supply its id and digest to `Sim::new_with`")
+	if code==492:
+		p=gc_content_print(edit dst:, pos: p, text: b"content resource `")
+		p=gc_content_print(edit dst:, pos: p, text: resource)
+		p=gc_content_print(edit dst:, pos: p, text: b"` is missing digest ")
+		p=gc_content_digest_text(edit dst:, pos: p, digest: a)
+		return gc_content_print(edit dst:, pos: p, text: b"; supply the content that wrote this")
+	if code==493:
+		p=gc_content_print(edit dst:, pos: p, text: b"content resource `")
+		p=gc_content_print(edit dst:, pos: p, text: resource)
+		p=gc_content_print(edit dst:, pos: p, text: b"` at ")
+		p=gc_content_digest_text(edit dst:, pos: p, digest: a)
+		return gc_content_print(edit dst:, pos: p, text: b" does not decode; supply the canonical bytes its registered type encodes")
+	if code==494:
+		p=gc_content_print(edit dst:, pos: p, text: b"content resource `")
+		p=gc_content_print(edit dst:, pos: p, text: resource)
+		p=gc_content_print(edit dst:, pos: p, text: b"` has canonical digest ")
+		p=gc_content_digest_text(edit dst:, pos: p, digest: b)
+		p=gc_content_print(edit dst:, pos: p, text: b", not ")
+		p=gc_content_digest_text(edit dst:, pos: p, digest: a)
+		return gc_content_print(edit dst:, pos: p, text: b"; supply canonical content bytes and preserve them in the resolver")
+	if code==495:
+		p=gc_content_print(edit dst:, pos: p, text: b"content resource `")
+		p=gc_content_print(edit dst:, pos: p, text: resource)
+		return gc_content_print(edit dst:, pos: p, text: b"` is computed from the arguments; change the arguments, or register it `supplied`")
+	if code==496:
+		p=gc_content_print(edit dst:, pos: p, text: b"resource `")
+		p=gc_content_print(edit dst:, pos: p, text: resource)
+		return gc_content_print(edit dst:, pos: p, text: b"` is not content; write it in a tick")
+	if code==497:
+		p=gc_content_print(edit dst:, pos: p, text: b"content resource `")
+		p=gc_content_print(edit dst:, pos: p, text: resource)
+		return gc_content_print(edit dst:, pos: p, text: b"` has a maker for another argument type; use the game's `Args` in `computed`")
+	if code==498:
+		p=gc_content_print(edit dst:, pos: p, text: b"the content resource `")
+		p=gc_content_print(edit dst:, pos: p, text: resource)
+		return gc_content_print(edit dst:, pos: p, text: b"` is initialised by `computed` or `supplied`; remove its `insert_resource`")
+	if code==499:
+		p=gc_content_print(edit dst:, pos: p, text: b"content digest ")
+		p=gc_content_digest_text(edit dst:, pos: p, digest: a)
+		return gc_content_print(edit dst:, pos: p, text: b" already names other bytes; supply distinct canonical content")
+	return GC_CONTENT_NONE

@@ -48,6 +48,10 @@ def harvest():
     lib=(src/'lib.rs').read_text()
     floor=(src/'trust_publish_floor.rs').read_text()
     origin=(src/'trust_publish_origin.rs').read_text()
+    start=origin.index('    pub(super) fn root_digest(')
+    end=origin.index('\n    }',start)+6
+    (work/'reference_chain.rs').write_text(
+        'struct Chain { root_digests: Vec<[u8;32]> }\nimpl Chain {\n'+origin[start:end]+'\n}\n')
     (work/'reference.rs').write_text(body(lib,'refuse')+body(lib,'io')+''.join(
         body(floor,n) for n in ['merge_targets_floor','merge_timestamp_floor','check_signer_root_header','enforce_signer_floor','enforce_timestamp_within_checkpoint'])+''.join(
         body(origin,n) for n in ['active_marker_name','prev_targets_name','ts_targets_name']))
@@ -80,7 +84,7 @@ def harvest():
     run(2,['cargo','rustc','--jobs','1','--offline','--locked','--release','--','-L',work,'-l','static=origin'])
     exe=target/'release/xtc-origin-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['targets','timestamp','clock','marker','stage','scan','signer','bound','finish','preserve']
+    assert [r['kind'] for r in results]==['targets','timestamp','clock','marker','stage','scan','signer','bound','finish','preserve','chain']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated origin comparisons',flush=True)
@@ -129,6 +133,12 @@ def check():
         report['prepared_sha256']=sha((root/'shared/prepared/evidence.json').read_bytes())
         run(2,[root/'shared/sync/check.sh'])
         report['sync_sha256']=sha((root/'shared/sync/evidence.json').read_bytes())
+        run(2,[root/'shared/floor/check.sh'])
+        report['floor_sha256']=sha((root/'shared/floor/evidence.json').read_bytes())
+        run(2,[root/'shared/chain/check.sh'])
+        report['chain_sha256']=sha((root/'shared/chain/evidence.json').read_bytes())
+        run(2,[root/'shared/authenticated/check.sh'])
+        report['authenticated_sha256']=sha((root/'shared/authenticated/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)

@@ -31,7 +31,10 @@ No shared record requires a source join. Keep the published layouts.
 Update 6 also accepts single boolean fields and nested public records.
 Import each referenced inner type directly from its defining file.
 For record slices all fields must still be numeric, including nested
-ones. The existing integer flags remain unchanged.
+ones. The existing integer flags remain unchanged. As of update 7,
+a consumer can create an imported numeric row locally with fixed_new
+and lend the array directly with as_mut_slice(). The large path index
+still uses a caller loan. A K arena serves the growing capture.
 
 ## Joined build
 

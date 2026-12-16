@@ -11,3 +11,6 @@ print.lsrk	13	1	<	<=	base_display writes at least one byte for every bit pattern
 style.lsrk	29	1	<	<=	At EOF base_unit returns zero before any byte read. Returning false on that step is identical to falling out of the loop and returning false.
 versions.lsrk	13	1	<	<=	Equality has already returned the source-id comparison on line 12. The remaining result is strictly negative or positive.
 versions.lsrk	49	1	>	>=	The extra iteration at n equal to one swaps heap[0] with itself and sifts an empty range. Neither the heap nor its emitted ids change.
+exclusions.lsrk	16	1	<	<=	Equality returns true before this branch. The search only changes its interval on unequal keys.
+exclusions.lsrk	78	1	<	<=	A successful quoted name includes two delimiters even for an empty string. Its length cannot be zero.
+parts.lsrk	15	1	<	<=	The quoted link color contains at least the opening and closing quotes on success. Failure returns a negative length.

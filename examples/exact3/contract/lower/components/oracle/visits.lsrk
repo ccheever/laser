@@ -1,0 +1,71 @@
+
+pub fn test_cl_components_visit_tree() -> bool:
+  facets fuel
+  var e: FixedArray[u32,24]=fixed_new()
+  var b: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u32,15]=fixed_new()
+  b[0]=6
+  b[1]=9
+  // Root binds 6. Its first operand binds 9, then reads both names.
+  // A sibling reads 9 free. The second root calls 9 and reads 6 free.
+  e[3]=1
+  e[4]=1
+  e[5]=1
+  e[6]=9
+  e[7]=2
+  e[8]=2
+  e[9]=1
+  e[10]=6
+  e[11]=2
+  e[12]=1
+  e[13]=1
+  e[14]=9
+  e[15]=2
+  e[17]=2
+  e[18]=9
+  e[19]=2
+  e[20]=1
+  e[21]=1
+  e[22]=6
+  e[23]=2
+  if cl_components_visits(generation: 3,events: e.as_slice(),binds: b.as_slice(),derives: false,edit refs: dst.as_mut_slice().take_mut(6))!=2: return false
+  if dst[0]!=9 or dst[1]!=0 or dst[3]!=6 or dst[4]!=0: return false
+  if cl_components_visits(generation: 4,events: e.as_slice(),binds: b.as_slice(),derives: true,edit refs: dst.as_mut_slice())!=5: return false
+  if dst[0]!=9 or dst[1]!=CL_NONE or dst[3]!=6 or dst[4]!=CL_NONE or dst[6]!=9 or dst[7]!=0 or dst[9]!=9 or dst[10]!=CL_NONE or dst[12]!=6 or dst[13]!=0: return false
+  if cl_components_visits(generation: 4,events: e.as_slice(),binds: b.as_slice(),derives: true,edit refs: dst.as_mut_slice().take_mut(14))!=CL_NONE: return false
+  if cl_components_visits(generation: 4,events: e.as_slice().take(23),binds: b.as_slice(),derives: true,edit refs: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_components_visits(generation: 4,events: e.as_slice().take(4),binds: b.as_slice(),derives: true,edit refs: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_components_visits(generation: 4,events: e.as_slice(),binds: b.as_slice().take(1),derives: true,edit refs: dst.as_mut_slice())!=CL_NONE: return false
+  e[23]=1
+  if cl_components_visits(generation: 4,events: e.as_slice(),binds: b.as_slice(),derives: true,edit refs: dst.as_mut_slice())!=CL_NONE: return false
+  e[23]=2
+  e[22]=CL_NONE
+  if cl_components_visits(generation: 4,events: e.as_slice(),binds: b.as_slice(),derives: true,edit refs: dst.as_mut_slice())!=CL_NONE: return false
+  e[22]=0
+  e[21]=3
+  if cl_components_visits(generation: 4,events: e.as_slice(),binds: b.as_slice(),derives: true,edit refs: dst.as_mut_slice())!=CL_NONE: return false
+  e[21]=1
+  e[20]=2
+  return cl_components_visits(generation: 4,events: e.as_slice(),binds: b.as_slice(),derives: false,edit refs: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_components_place_rows() -> bool:
+  facets fuel
+  var input: FixedArray[u32,9]=fixed_new()
+  var dst: FixedArray[u32,9]=fixed_new()
+  var slots: FixedArray[u64,4]=fixed_new()
+  input[0]=9
+  input[1]=1
+  input[3]=4
+  input[4]=CL_NONE
+  input[6]=9
+  input[7]=3
+  input[8]=1
+  slots[0]=9
+  if cl_components_places(generation: 0,target: 2,input: input.as_slice(),edit slots: slots.as_mut_slice(),edit sites: dst.as_mut_slice())!=0: return false
+  if dst[0]!=0 or dst[1]!=1 or dst[2]!=0 or dst[3]!=1 or dst[4]!=CL_NONE or dst[5]!=0 or dst[6]!=0 or dst[7]!=3 or dst[8]!=1: return false
+  if cl_components_places(generation: 1,target: 2,input: input.as_slice(),edit slots: slots.as_mut_slice().take_mut(2),edit sites: dst.as_mut_slice())!=2: return false
+  if cl_components_places(generation: 1,target: 2,input: input.as_slice(),edit slots: slots.as_mut_slice(),edit sites: dst.as_mut_slice().take_mut(8))!=2: return false
+  if cl_components_places(generation: 1,target: 2,input: input.as_slice().take(8),edit slots: slots.as_mut_slice(),edit sites: dst.as_mut_slice())!=5: return false
+  if cl_components_places(generation: 1,target: CL_NONE,input: input.as_slice(),edit slots: slots.as_mut_slice(),edit sites: dst.as_mut_slice())!=5: return false
+  input[0]=CL_NONE
+  return cl_components_places(generation: 1,target: 2,input: input.as_slice(),edit slots: slots.as_mut_slice(),edit sites: dst.as_mut_slice())==5

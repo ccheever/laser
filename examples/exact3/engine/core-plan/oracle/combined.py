@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 from pins import pins
+import parity_report
 from schema import imported_owner, loan_files, schema_files
 from trace import join
 
@@ -307,6 +308,9 @@ def execute(log, label, command, cwd, **details):
         env["CARGO_TARGET_DIR"] = str(target)
         proof.unlink(missing_ok=True)
         print("Running", label, flush=True)
+    parity = command[:2] == [LASER, "test"]
+    if parity:
+        command = parity_report.command(LASER, command[2])
     with logfile.open("wb") as stream:
         proc = subprocess.run(command, cwd=cwd, env=env, stdout=stream, stderr=subprocess.STDOUT)
     output = logfile.read_text(errors="replace")
@@ -361,7 +365,10 @@ def execute(log, label, command, cwd, **details):
         good, total = [int(x) for x in match.groups() if x]
         item.update(lean_approved=good, lean_residual=total-good)
     result = re.search(r"(\d+)/(\d+) passed", output)
-    if result:
+    if parity:
+        passed, total = parity_report.counts(output, proc.returncode, cwd, command[2])
+        item.update(passed=passed, tests=total, test_report_version=2)
+    elif result:
         item.update(passed=int(result[1]), tests=int(result[2]))
     if proc.returncode:
         print(output[:1900], output[-1000:] if len(output) > 1900 else "", flush=True)

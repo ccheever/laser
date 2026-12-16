@@ -51,10 +51,10 @@ impl Publisher {
         let mut guard=self.shown.borrow_mut();
         let (snapshot,behind)=&mut *guard;
         let whole=incoming.as_ref().is_some_and(|r|r.header.whole!=0);
-        match k::ce_publish_drain(behind.parts.len() as u32,whole,incoming.is_none(),self.fold).unwrap(){
-            0=>{behind.parts.push(incoming.unwrap());return Ok(())},
-            1=>behind.each(snapshot)?,
-            2=>behind.folded(snapshot)?,
+        match k::ce_publish_drain(behind.queue.pending(0).unwrap(),whole,incoming.is_none(),self.fold).unwrap(){
+            0=>return behind.retain(incoming.as_ref().unwrap()),
+            1=>{let result=behind.each(snapshot);behind.queue.discard(0).unwrap();result?},
+            2=>{let result=behind.folded(snapshot);behind.queue.discard(0).unwrap();result?},
             3=>{},
             _=>unreachable!(),
         }
@@ -79,7 +79,7 @@ impl Publisher {
         Ok(revision)
     }
     pub fn make(&mut self,held:Option<&Tables>,tables:&Tables)->Result<Option<Revision>,String>{
-        let same=held.is_some_and(|old|self.based() && old==tables);
+        let same=held.is_some_and(|old|self.based() && same_tables(old,tables));
         let mode=k::ce_publish_make(&self.state.get(),held.is_some(),same).unwrap();
         let change=match mode{
             0=>return Ok(None),
