@@ -9,7 +9,9 @@ abi=work/'abi'
 abi.mkdir(exist_ok=True)
 commands=[]
 def run(*args,cwd=None,negative=False):
-    command=' '.join(map(str,args)).replace(laser,'laser').replace(str(work),'$TMPDIR').replace(str(rust),'$RUST_TREE')
+    command=' '.join(map(str,args)).replace(laser,'laser').replace(str(work),'$TMPDIR')
+    if rust!=P('.'):
+        command=command.replace(str(rust),'$RUST_TREE')
     print(command,flush=True)
     commands.append(command)
     env=dict(os.environ)

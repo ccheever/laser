@@ -150,3 +150,9 @@ The compiler and all group inputs were unchanged. The complete
 program hashes before and after are in ordered-replays.json and
 merged-inputs.json. Treat this as a mixed-provider sample. The
 earlier final-publisher.tsv is the single-join queue sample.
+
+With the merged providers we replayed the six controller edits and
+four queue edits from the two tables above. All eight non-equivalent
+edits again failed their designated tests. The two equivalent edits
+passed the 236-case driver. The unchanged driver passed from an
+archive with no Rust tree configured.
