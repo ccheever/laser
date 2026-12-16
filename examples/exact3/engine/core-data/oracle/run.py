@@ -94,6 +94,7 @@ def coverage(calls):
     # internal K projections. Root, poll and owner probes run separately.
     required={
       "members.rs":"index_member_count index_member_size index_copy_member index_visit_member index_put_member index_sweep_members index_issue_order",
+      "kept.rs":"cd_kept_begin cd_kept_append cd_decode_for_account cd_extract_validators cd_valid_validator",
       "book.rs":"cd_due_choice cd_state index_number_ticket index_numbering_len index_ticket_pairs",
       "lib.rs":"index_bind_plan index_signature index_fetch_row index_assignments index_reserve_live index_put_live index_get_live index_take_live index_live_len index_live_ids index_live_at",
       "mutations/due.rs":"owner_open owner_set owner_first_at owner_first_kind",

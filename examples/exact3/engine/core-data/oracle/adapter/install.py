@@ -196,6 +196,11 @@ def install(src):
         replace("book.rs",book_arg+".rows.binary_search(&index).is_ok()",book_arg+".rows.contains(index)")
     replace("book.rs","|view| &view.rows)","|view| &view.rows.published)")
     replace("book.rs","|h| &h.rows)","|h| &h.rows.published)")
+    with (src/"kept.rs").open("a") as f:
+        f.write(Path("oracle/adapter/kept.rs").read_text())
+    body("kept.rs","encode","cd_encode_image(self)")
+    body("kept.rs","decode_for_account","cd_decode_image(plan,bytes,expected_account)")
+    body("kept.rs","extract_validators","cd_validators(headers)")
     body("kept.rs","request_key_scoped","cd_request(plan,i,args,account_key)")
     with (src/"kept.rs").open("a") as f:
         f.write(Path("oracle/adapter/request.rs").read_text())

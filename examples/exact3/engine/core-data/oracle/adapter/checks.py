@@ -111,6 +111,11 @@ def forbid_skips(run,names,command,killed):
 # Change a successful K answer, keeping the wrapper status successful.
 # Probe the real Rust callers independently of the direct ABI controls.
 ALTER = {
+    'cd_kept_begin': 'dst[0] ^= 1;',
+    'cd_kept_append': 'dst[0] ^= 1;',
+    'cd_decode_for_account': 'out_ret = u32::MAX;',
+    'cd_extract_validators': 'offsets[0] = 0;',
+    'cd_valid_validator': 'out_ret = 0;',
     'cd_schema_names': 'out_ret = u32::MAX;',
     **{name: 'out_ret = !out_ret;' for name in (
         'cd_account_cache','cd_conclude','cd_fetch_uses_secret','cd_finite','cd_within_steps')},
@@ -157,12 +162,12 @@ OWNER_ALTER = {
 }
 
 def paths(run,work,src):
-    for file,probe in [('lib.rs','path_book'),('lib.rs','path_sample'),('members.rs','path_members'),('lib.rs','path_directory'),('lib.rs','path_terminal'),('mutations.rs','path_mutations'),
+    for file,probe in [('lib.rs','path_book'),('lib.rs','path_kept'),('lib.rs','path_sample'),('members.rs','path_members'),('lib.rs','path_directory'),('lib.rs','path_terminal'),('mutations.rs','path_mutations'),
                        ('pages/projection.rs','path_projection')]:
         append(src,file,probe)
     log=run('cargo','test','--offline','--locked','-p','exact-core-data','--lib',
             'cd_path_','--','--nocapture','--test-threads=1',cwd=work)
-    for name in ("book", "sample", "members", "projection", "mutations", "terminal", "directory"):
+    for name in ("book", "kept", "sample", "members", "projection", "mutations", "terminal", "directory"):
         assert "cd_path_"+name in log,log[-500:]
     return sorted(set(re.findall(r'CD_ENTER (\w+)',log)))
 
