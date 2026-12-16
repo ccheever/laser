@@ -62,6 +62,7 @@ def exercise(tmp,rust,report):
         return out
     def vectors(label):
         log=cargo(label,['--test','ce_data','harvest_','--','--nocapture','--test-threads=1'])
+        assert 'test harvest_callback_before_open ... ok' in log,log[-1000:]
         got=re.findall(r'(?:FACT|SAMPLE) .*',log)
         assert got==Path('oracle/live.tsv').read_text().splitlines(),got
     n=live.generate(package)
@@ -109,6 +110,12 @@ def exercise(tmp,rust,report):
     cargo('adapter-oracle',['--test','oracle','--','--test-threads=1'])
     assert sorted(record['runs']['stock-oracle']['panic'])==sorted(record['runs']['adapter-oracle']['panic'])
     for symbol,target,case in [
+        ('ce_data_dispatch',None,'kept_conditional_304'),
+        ('ce_data_turn_append',None,'type_from_host_and_clock'),
+        ('ce_cancelled_work',None,'kept_conditional_304'),
+        ('ce_data_host_request','surface_messages','chronobounce_post_message'),
+        ('ce_data_host_updated','surface_messages','chronobounce_post_message'),
+        ('ce_data_host_commit','surface_messages','chronobounce_post_message'),
         ('ce_data_visit_step',None,'type_from_host_and_clock'),
         ('ce_data_headers',None,'kept_conditional_304'),
         ('ce_data_surface_drain','surface_messages','chronobounce_post_message'),

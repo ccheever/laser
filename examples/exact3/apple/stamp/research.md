@@ -27,7 +27,7 @@ The first catalogue loop failed a Lean cutpoint check. Binding cast loop ends to
 ## Evidence
 
 
-The replay contains 1,211 comparisons and 78 private tests. Predicates are grouped into tests of at most twelve. The resulting 186 tests ran under optimized native, forced-check ASan/UBSan, Pilot and Wasm. Both library targets were verified with Lean. Lean approved 1,958 sites per target, leaving 1,317 runtime checks on each. These are safety checks under entry assumptions. Residual sites retain runtime checks.
+The replay contains 1,219 comparisons and 80 private tests. Predicates are grouped into tests of at most twelve. The resulting 188 tests ran under optimized native, forced-check ASan/UBSan, Pilot and Wasm. Both library targets were verified with Lean. Lean approved 1,966 sites per target, leaving 1,316 runtime checks on each. These are safety checks under entry assumptions. Residual sites retain runtime checks.
 
 The 164 normalized records include all 21 original cases, 89 classifications, 20 stamp attempts, four catalogue queries and additional observations for impact, clipboard, filesystem, SVG and branch probes. The comparison preserves callback order, status and receipts. It normalizes temporary roots and elapsed time and does not attempt power-loss recovery. A successful predicate on a supplied reason count alone cannot establish the reason strings. The adapter trace and the generated private reader comparison also exercise actual manifest reasons.
 
@@ -39,7 +39,7 @@ An earlier concurrent Apple Tool library trial was stopped after it launched nes
 
 ## Mutations
 
-The default gate seeds one isolated fault in each of 13 K implementation files plus M9 from the audit. The [independent sweep](oracle/mutations.tsv) records 40 sampled changes per implementation file. The other two top-level K files contain record declarations and generated Unicode data. Each unchanged copy passed first. Each non-equivalent survivor prompted a probe followed by a replay of the source substitution, including every occurrence where a line held the same operator more than once. Of 520 sampled changes, 497 were refused on the first run, 16 more on replay and seven had no effect on the result. No sample timed out. The [equivalence notes](mutation-survivors.tsv) also retain earlier equivalent examples.
+The default gate seeds one isolated fault in each of 13 K implementation files plus M9, the first-row skip M6 and checked addition in the directory total. The [independent sweep](oracle/mutations.tsv) records 40 sampled changes per implementation file. The other two top-level K files contain record declarations and generated Unicode data. Each unchanged copy passed first. Each non-equivalent survivor prompted a probe followed by a replay of the source substitution, including every occurrence where a line held the same operator more than once. Of 520 sampled changes, 497 were refused on the first run, 16 more on replay and seven had no effect on the result. No sample timed out. The compiler column records the original pin 91ed8193 for the unchanged eleven modules. The new filesystem and gesture sweeps on 3214567e rejected all 80 sampled mutations. The [equivalence notes](mutation-survivors.tsv) also retain earlier equivalent examples.
 
 To repeat the sweep from the crate directory with the same tools, run these commands. Every mutation uses the committed vector groups and private probes of the changed implementation.
 

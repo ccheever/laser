@@ -1,0 +1,168 @@
+from "unit_owner.lsrk" import lo_owner_build, lo_owner_find
+
+// Host entries for the Wasm replay.
+@export_abi
+pub fn lo_owner_build_abi(pairs: Slice[u64], text: Slice[u8], edit slots: Slice[u32]) -> u64:
+	return lo_owner_build(pairs:, text:, edit slots:)
+
+@export_abi
+pub fn lo_owner_find_abi(path: Slice[u8], pairs: Slice[u64], text: Slice[u8], slots: Slice[u32]) -> u64:
+	return lo_owner_find(path:, pairs:, text:, slots:)
+
+fn lo_owner_t_span(start, count: u32) -> u64:
+	return as_u64(start)<<32|as_u64(count)
+
+fn lo_owner_t_answer(checks, entry: u64) -> u64:
+	return checks<<32|entry
+
+// Three packages in name order over the text "apps/appcoreroot":
+//   app  directory apps/app (0, 8), name (5, 3)
+//   core directory core (8, 4), name (8, 4)
+//   root directory "" (12, 0), name root (12, 4)
+// With root false the third package is left out.
+fn lo_owner_t_pairs(edit pairs: Slice[u64], root: bool) -> u32:
+	requires pairs.len>=6
+	pairs[0]=lo_owner_t_span(start: 0, count: 8)
+	pairs[1]=lo_owner_t_span(start: 5, count: 3)
+	pairs[2]=lo_owner_t_span(start: 8, count: 4)
+	pairs[3]=lo_owner_t_span(start: 8, count: 4)
+	pairs[4]=lo_owner_t_span(start: 12, count: 0)
+	pairs[5]=lo_owner_t_span(start: 12, count: 4)
+	if root: return 6
+	return 4
+
+// The closest directory wins and every tested directory is counted,
+// including the path itself and the final root.
+pub fn test_lo_owner_closest() -> bool:
+	var pairs: FixedArray[u64,6]=fixed_new()
+	var slots: FixedArray[u32,7]=fixed_new()
+	let n=lo_owner_t_pairs(edit pairs: pairs.as_mut_slice(), root: true)
+	let p=pairs.as_slice().take(n)
+	if lo_owner_build(pairs: p, text: b"apps/appcoreroot", edit slots: slots.as_mut_slice())!=7: return false
+	let s=slots.as_slice()
+	if lo_owner_find(path: b"apps/app/src/main.rs", pairs: p, text: b"apps/appcoreroot", slots: s)!=lo_owner_t_answer(checks: 3, entry: 1): return false
+	if lo_owner_find(path: b"apps/app", pairs: p, text: b"apps/appcoreroot", slots: s)!=lo_owner_t_answer(checks: 1, entry: 1): return false
+	if lo_owner_find(path: b"core", pairs: p, text: b"apps/appcoreroot", slots: s)!=lo_owner_t_answer(checks: 1, entry: 2): return false
+	if lo_owner_find(path: b"core/a/b/c", pairs: p, text: b"apps/appcoreroot", slots: s)!=lo_owner_t_answer(checks: 4, entry: 2): return false
+	if lo_owner_find(path: b"apps/application", pairs: p, text: b"apps/appcoreroot", slots: s)!=lo_owner_t_answer(checks: 3, entry: 3): return false
+	if lo_owner_find(path: b"docs/x", pairs: p, text: b"apps/appcoreroot", slots: s)!=lo_owner_t_answer(checks: 3, entry: 3): return false
+	return lo_owner_find(path: b"", pairs: p, text: b"apps/appcoreroot", slots: s)==lo_owner_t_answer(checks: 1, entry: 3)
+
+// Without a package at the root a path has no owner after the root is
+// tested. A leading slash tests the root twice, as Rust does.
+pub fn test_lo_owner_none() -> bool:
+	var pairs: FixedArray[u64,6]=fixed_new()
+	var slots: FixedArray[u32,5]=fixed_new()
+	let n=lo_owner_t_pairs(edit pairs: pairs.as_mut_slice(), root: false)
+	let p=pairs.as_slice().take(n)
+	if lo_owner_build(pairs: p, text: b"apps/appcoreroot", edit slots: slots.as_mut_slice())!=5: return false
+	let s=slots.as_slice()
+	if lo_owner_find(path: b"docs/x", pairs: p, text: b"apps/appcoreroot", slots: s)!=lo_owner_t_answer(checks: 3, entry: 0): return false
+	if lo_owner_find(path: b"/core", pairs: p, text: b"apps/appcoreroot", slots: s)!=lo_owner_t_answer(checks: 3, entry: 0): return false
+	if lo_owner_find(path: b"core/", pairs: p, text: b"apps/appcoreroot", slots: s)!=lo_owner_t_answer(checks: 2, entry: 2): return false
+	if lo_owner_find(path: b"apps", pairs: p, text: b"apps/appcoreroot", slots: s)!=lo_owner_t_answer(checks: 2, entry: 0): return false
+	return lo_owner_find(path: b"", pairs: p, text: b"apps/appcoreroot", slots: s)==lo_owner_t_answer(checks: 2, entry: 0)
+
+// Packages a, b and c share the directory x, b and c through another
+// span of the same bytes: the last in name order owns it.
+pub fn test_lo_owner_shared() -> bool:
+	var pairs: FixedArray[u64,6]=fixed_new()
+	var slots: FixedArray[u32,7]=fixed_new()
+	pairs[0]=lo_owner_t_span(start: 0, count: 1)
+	pairs[1]=lo_owner_t_span(start: 1, count: 1)
+	pairs[2]=lo_owner_t_span(start: 3, count: 1)
+	pairs[3]=lo_owner_t_span(start: 2, count: 1)
+	pairs[4]=lo_owner_t_span(start: 3, count: 1)
+	pairs[5]=lo_owner_t_span(start: 4, count: 1)
+	if lo_owner_build(pairs: pairs.as_slice(), text: b"xabxc", edit slots: slots.as_mut_slice())!=7: return false
+	var used: u32=0
+	for i in 0..<slots.len:
+		if slots[i]!=0: used+=1
+	if used!=1: return false
+	if lo_owner_find(path: b"x/y", pairs: pairs.as_slice(), text: b"xabxc", slots: slots.as_slice())!=lo_owner_t_answer(checks: 2, entry: 3): return false
+	return lo_owner_find(path: b"a", pairs: pairs.as_slice(), text: b"xabxc", slots: slots.as_slice())==lo_owner_t_answer(checks: 2, entry: 0)
+
+// A short table asks for its size and stays untouched; a longer one works.
+pub fn test_lo_owner_sizes() -> bool:
+	var pairs: FixedArray[u64,6]=fixed_new()
+	var short: FixedArray[u32,6]=fixed_new()
+	var wide: FixedArray[u32,64]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	let n=lo_owner_t_pairs(edit pairs: pairs.as_mut_slice(), root: true)
+	let p=pairs.as_slice().take(n)
+	for i in 0..<short.len:
+		short[i]=9
+	if lo_owner_build(pairs: p, text: b"apps/appcoreroot", edit slots: short.as_mut_slice())!=7: return false
+	for i in 0..<short.len:
+		if short[i]!=9: return false
+	for i in 0..<wide.len:
+		wide[i]=9
+	if lo_owner_build(pairs: p, text: b"apps/appcoreroot", edit slots: wide.as_mut_slice())!=7: return false
+	var used: u32=0
+	for i in 0..<wide.len:
+		if wide[i]!=0: used+=1
+	if used!=3: return false
+	if lo_owner_find(path: b"apps/app/x", pairs: p, text: b"apps/appcoreroot", slots: wide.as_slice())!=lo_owner_t_answer(checks: 2, entry: 1): return false
+	if lo_owner_find(path: b"a/b", pairs: p, text: b"apps/appcoreroot", slots: wide.as_slice())!=lo_owner_t_answer(checks: 3, entry: 3): return false
+	// No packages: one empty slot and no owner.
+	if lo_owner_build(pairs: p.take(0), text: b"", edit slots: empty.as_mut_slice())!=1: return false
+	return lo_owner_find(path: b"a", pairs: p.take(0), text: b"", slots: empty.as_slice())==lo_owner_t_answer(checks: 2, entry: 0)
+
+// Refused projections write nothing; a table build did not write is
+// answered with all ones.
+pub fn test_lo_owner_refusals() -> bool:
+	var pairs: FixedArray[u64,6]=fixed_new()
+	var slots: FixedArray[u32,7]=fixed_new()
+	let n=lo_owner_t_pairs(edit pairs: pairs.as_mut_slice(), root: true)
+	for i in 0..<slots.len:
+		slots[i]=9
+	if lo_owner_build(pairs: pairs.as_slice().take(5), text: b"apps/appcoreroot", edit slots: slots.as_mut_slice())!=0x8000000000000000: return false
+	pairs[3]=lo_owner_t_span(start: 13, count: 4)
+	if lo_owner_build(pairs: pairs.as_slice().take(n), text: b"apps/appcoreroot", edit slots: slots.as_mut_slice())!=0x8000000000000004: return false
+	pairs[3]=lo_owner_t_span(start: 17, count: 0)
+	if lo_owner_build(pairs: pairs.as_slice().take(n), text: b"apps/appcoreroot", edit slots: slots.as_mut_slice())!=0x8000000000000004: return false
+	if slots[0]!=9 or slots[6]!=9: return false
+	pairs[3]=lo_owner_t_span(start: 8, count: 4)
+	// An entry past the packages, a span outside the text and no slots.
+	for i in 0..<slots.len:
+		slots[i]=4
+	if lo_owner_find(path: b"core", pairs: pairs.as_slice().take(n), text: b"apps/appcoreroot", slots: slots.as_slice())!=0xffffffffffffffff: return false
+	if lo_owner_build(pairs: pairs.as_slice().take(n), text: b"apps/appcoreroot", edit slots: slots.as_mut_slice())!=7: return false
+	if lo_owner_find(path: b"core", pairs: pairs.as_slice().take(n), text: b"apps/app", slots: slots.as_slice())!=0xffffffffffffffff: return false
+	return lo_owner_find(path: b"core", pairs: pairs.as_slice().take(n), text: b"apps/appcoreroot", slots: slots.as_slice().take(0))==0xffffffffffffffff
+
+// A table whose every slot holds another directory has no owner for a
+// path outside it, and lookup ends.
+pub fn test_lo_owner_full() -> bool:
+	var pairs: FixedArray[u64,2]=fixed_new()
+	var slots: FixedArray[u32,1]=fixed_new()
+	pairs[0]=lo_owner_t_span(start: 0, count: 1)
+	pairs[1]=lo_owner_t_span(start: 0, count: 1)
+	slots[0]=1
+	if lo_owner_find(path: b"a/b", pairs: pairs.as_slice(), text: b"a", slots: slots.as_slice())!=lo_owner_t_answer(checks: 2, entry: 1): return false
+	return lo_owner_find(path: b"b/c", pairs: pairs.as_slice(), text: b"a", slots: slots.as_slice())==lo_owner_t_answer(checks: 3, entry: 0)
+
+// Spans that end the text, including the root directory as an empty span
+// that starts there.
+pub fn test_lo_owner_ends() -> bool:
+	var pairs: FixedArray[u64,4]=fixed_new()
+	var slots: FixedArray[u32,5]=fixed_new()
+	pairs[0]=lo_owner_t_span(start: 3, count: 0)
+	pairs[1]=lo_owner_t_span(start: 0, count: 3)
+	pairs[2]=lo_owner_t_span(start: 0, count: 3)
+	pairs[3]=lo_owner_t_span(start: 0, count: 3)
+	if lo_owner_build(pairs: pairs.as_slice(), text: b"app", edit slots: slots.as_mut_slice())!=5: return false
+	if lo_owner_find(path: b"x", pairs: pairs.as_slice(), text: b"app", slots: slots.as_slice())!=lo_owner_t_answer(checks: 2, entry: 1): return false
+	return lo_owner_find(path: b"app/x", pairs: pairs.as_slice(), text: b"app", slots: slots.as_slice())==lo_owner_t_answer(checks: 2, entry: 2)
+
+// The Wasm replay calls every test through this entry: zero or the failed test.
+@export_abi
+pub fn lo_owner_selftest() -> u32:
+	if not test_lo_owner_closest(): return 1
+	if not test_lo_owner_none(): return 2
+	if not test_lo_owner_shared(): return 3
+	if not test_lo_owner_sizes(): return 4
+	if not test_lo_owner_refusals(): return 5
+	if not test_lo_owner_full(): return 6
+	if not test_lo_owner_ends(): return 7
+	return 0

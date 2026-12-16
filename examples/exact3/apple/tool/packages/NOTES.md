@@ -60,3 +60,52 @@ The joined Wasm smoke test saw 571 exports and passed five calls.
 See joined-latest-failure.json and joined-workaround.json. No lead
 files edited. See also the calls row for the Operation handoff and
 oracle/adapter/provider.rs for the unchanged typed schema loan.
+
+### Live resolver requested by packages
+
+On 3214567e K owns AtPackagesProvider rows in provider order, including
+sources, duplicate target checks and the per-provider compile requests.
+No shared declaration is needed for those private rows. For the next
+step, please lend the ordered extension IDs and view/module bindings
+from the plan owner with each selected Target, the provider schema and
+grant rows, and the release receipt. AtPackages.receipt needs its
+AtSpan table and byte store, as in repro/resolve.lsrk. Please name the
+live selection and release calls in LEAD-NOTES.md when available. The
+current NEEDS.md lists the plan and provider operations. No shared type
+or owner changed here.
+
+### Resident tree operation
+
+The native framework and SDK resource jobs both call
+build::resident::copy_dir(source, destination, false). Please expose
+a job for the two OS path handles with skip_exact false, retaining
+resolve_path, canonical containment refusal and copy_entries error
+order. The shared AtGraph carries the source stores. repro/tree.lsrk
+selects the two handles without duplicating the resident owner.
+
+### SDK graph and resource jobs
+
+AtPackagesSdk indexes the three ordered inputs in a single K-owned
+encoding. The Rust Graph carries opaque bytes. Frameworks receives
+a loan over the selected framework paths, without a Rust map. The
+same resident operation requested above blocks the last SDK copy.
+Graph::link removes a preexisting directory before requesting the
+copy. Framework::stage rejects any existing destination.
+
+### Resolved join on 03cc742837
+
+The unmodified lead build with the current packages/order passed on
+3214567e across 389 sources in 12 groups. Both native and Wasm had
+14,299 approvals and 8,075 residual checks. Five Wasm calls passed
+with 656 exports. See joined-steer.json. The six-group subset built
+274 sources. The previous workaround is obsolete. The packages runner
+also refreshes its view after each Wasm call, including test_at_91.
+
+### Simulator tests
+
+The nine outstanding UI cases require an isolated CoreSimulator set
+that can create and own a device inside the lane. The current
+Simulator::fresh_named launcher selects the default set. Please
+provide the set-aware simulator owner and its AtSimulator loan when
+available. The plan comparisons use all nine inputs without launching
+the service. See repro/simulator.lsrk and repro/proof.json.

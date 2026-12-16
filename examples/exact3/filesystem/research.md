@@ -526,7 +526,7 @@ first completion sweep rejected all 14 edits. The NT implementation
 and its test suite still require a Windows host. PORTING.md leaves
 these platform files untouched.
 
-### Current check on cd28128f64
+### Check on cd28128f64
 
 Compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 with rustc 1.100.1 (20ddd0171 2026-11-25)
 and Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. All eight base files match snapshot 007.
@@ -581,3 +581,57 @@ sparse file matched in both count and digest. K took 43.3735 s
 and Rust took 5.4616 s. These are individual samples on a shared
 host. The streaming window bounds payload storage for inventory.
 Unbounded single loans and aggregate outputs remain unresolved.
+
+## Ordered directory completions for contract/cli
+
+[observed] At 03cc742837 the consumer exposes a nine-word surface
+scan. Its host retains the current path, selected path and iterators.
+The [new module](shared/fs_pins.lsrk) owns the ordered history, path
+joins, request bytes, read results and the open and selected row ids.
+It returns the nine words for the existing scan. The caller still
+chooses operations, supplies timestamps, performs I/O and holds live
+OS objects. Both interfaces are listed in [EXPORTS.md](EXPORTS.md).
+The bounded Directory layout is unchanged. No consumer file changed.
+
+An entry costs a row and one copy of the complete path including its
+leaf. Later probes can reuse that span. A read or write retains its
+body once, including a partial read on error. The caller must grow
+the history with the pending row intact and retain the prefix until
+the generation ends. This trades retained storage for stable byte
+ranges and retries without repeated writes. File sizes are u64. The
+individual loans still have u32 lengths. No coverage row advanced.
+
+[observed] The first nested example failed on all three engines. A
+close kept the just-closed row active. The parent of the open row
+restores the correct iterator and the child path remains available.
+Review also found that cancellation on the final close ticket could
+strand an open frame. The final ticket now stays pending until the
+close is performed. A cancelled close with space left records the
+cancellation and leaves room for cleanup.
+
+[observed] Update 7 accepts a local fixed array of imported rows
+containing a second record. Passing its mutable slice directly works.
+Chaining take_mut on the temporary record loan produced LSR0107.
+The test for growth now copies the pending prefix into a second,
+shorter array and lends it directly. The driver validates the v2
+test report, path, completion status and actual passes for the new
+import and the joined replay. Existing invocations used one path each.
+
+[observed] The [live differential](oracle/pins.rs) checks 514 ordered
+completions across 96 files, two directories and a missing path.
+It overwrites the original write and read buffers, then checks all
+retained spans after removing the tree. A separate local experiment
+connected the unmodified scan and its path and timestamp predicates
+from contract/cli to the new module. Eight operations selected
+`logic/a.rs` and drained the directory on all three engines. This
+scratch experiment is outside the automated gate. Adoption and full
+Forma and surface comparisons belong to the consumer.
+
+[observed] After the cancellation change the first sample let through
+three edits. One accepted a close without space for the pending row.
+Another rejected a valid last row in an exact-sized loan. Both now
+fail focused tests. The third writes a slash at the first byte of a
+nonempty name and overwrites it immediately. See the equivalence in
+[mutation-survivors.tsv](mutation-survivors.tsv). Unchanged source
+files retain the earlier sweep, including the three additions at
+da104568c7. The earlier hashes and compiler pin remain in the evidence.

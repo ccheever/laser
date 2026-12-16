@@ -17,7 +17,7 @@ pub(crate) fn capture(file:&File){
     let _guard=LOCK.lock().unwrap();
     let mut f=std::fs::OpenOptions::new().create(true).append(true)
         .open(std::env::var("NORM_CAPTURE").unwrap()).unwrap();
-    f.write_all(&(b.len() as u32).to_le_bytes()).unwrap();
+    f.write_all(&u32::try_from(b.len()).unwrap().to_le_bytes()).unwrap();
     f.write_all(&b).unwrap();
 }''')
     with (src/'lib.rs').open('a') as f:f.write('\nmod norm_log;\n')

@@ -12,7 +12,7 @@ checking failed Lean cutpoint checks in coverage and its callers. Moving
 the searches and whitespace boundaries into functions and counting cell
 indices explicitly succeeded. The freestanding linker reported undefined
 symbol __multi3 on a checked variable u64 product. The display writer
-guards multiplication by division first. See the lane BLOCKERS.md.
+guards multiplication by division first. That earlier issue no longer blocks a row.
 
 For the timing smoke run, compare the complete public law call on a fixed
 mixed-direction paragraph with tabs, CRLF and a directional mark. Include
@@ -41,8 +41,8 @@ at 1,024 callbacks. This does not establish termination when no segment
 ever fits. The additional 512 paragraph trials compared 141 refusals,
 1,849 first-line or rewound results, 575 exclusion calls and 734 law
 results including edits to glyphs. The fixtures include 357 law calls.
-K passed all twelve tests on three arms and Wasm. On each target Lean
-approved 263 of 573 production sites. The remaining 310 keep runtime
+The current 15 crate tests and two base regressions pass on three arms
+and Wasm. Lean approves 271 of 577 sites per target. The remaining 306 keep runtime
 checks. Packed indices and variable arithmetic account for many of them.
 
 The audit found quadratic time on reversed runs. Both sorts now use
@@ -98,3 +98,63 @@ first open band. Both sessions returned to one shaper reference after
 two cancellations. The first evidence writer expected one result per
 Cargo command and refused a combined two-suite run despite both passing.
 The integration script now runs the two dependent suites separately.
+
+## Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
+
+The unedited check passed 12 tests and 80 runtime mutations. Its Lean
+count was 269 of 573 on each target. The revised check runs 85 runtime
+mutations. Both runs reproduce the same Rust archives.
+
+The public records now cross a real module boundary. The adapter lost
+its second object bank and handle array. One K cursor now controls both
+foreign writes and the K buffer writer, whose private precondition
+requires a writable slot. Default indent uses the actual offer flags
+and f32 bits. A signed zero percentage still resolves against the width.
+A signed zero px with neither flag leaves the supplied offset alone.
+
+One million distinct generated texts went through stock and adapter
+lines, paragraph, next_line, rewind, rest and law. The first five letters
+come from the low 20 bits of a full-period generator. There were 400,964
+altered glyph advances. The separate 400 offer comparisons include both
+signed zeros, both infinities, a NaN and signed subnormals. A live trace
+checked 18 binding calls. Returning stock lines instead passed value
+comparison and failed the trace as required.
+
+An exported operation parameter still fails with LSR0105 on native64
+and wasm32. Open ParagraphLines implementations and borrowed shapers
+cannot be enumerated by a private named operation. The Rust service
+loop retains the context while K selects each request. Rust still owns
+the public session wrapper, the borrowed objects and the output vector.
+The direct callback reproducer accompanies the lane blocker report.
+
+### Mutation samples
+
+The unchanged flow and printable files retain their samples of 40 and
+zero from 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe. One flow comparison
+is equivalent. On the new pin the default samples for law, diagnostic,
+paragraph, types and vendor/base/text were respectively 40, 40, 40,
+zero and 40. The two paragraph survivors are equivalent. Six surviving
+decoder or encoder edits failed after adding the codec test. The final
+vendor sample rejected 15. All other 25 change code outside the two
+functions linked into this crate. The extracted functions were identical
+on each edit. See mutation-survivors.tsv for the full current list.
+The two vendor regressions run separately from the production probe.
+
+### Release smoke run on this pin
+
+The same workload gave these microseconds in Rust, K, Rust control order.
+The shared host was noisy. The medians were 8227, 18995, 8311 respectively.
+
+```
+5849 15163 5559
+10112 18995 9253
+8227 30862 4915
+4711 23010 10246
+8151 18253 18086
+24636 22736 4472
+8481 17458 8311
+```
+
+Peak requested live bytes were 384 for Rust and 4,024 for K.
+The unmetered 60,000-glyph Hebrew law call took 1,182 microseconds
+in Rust and 9,799 in K, including projection.

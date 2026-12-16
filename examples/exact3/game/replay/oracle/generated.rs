@@ -261,6 +261,16 @@ fn compare_token(which: &str, input: &str, bypass: bool) {
     assert_eq!(expected, got, "token {which} {input:?}");
 }
 
+fn compare_frame(input: &[u8]) {
+    let mut frame = 77u64.to_le_bytes().to_vec();
+    frame.extend_from_slice(input);
+    assert_eq!(
+        reference::audit_frame(&frame),
+        overlay::audit_frame(&frame),
+        "frame {frame:02x?}"
+    );
+}
+
 fn pending_case(input: &[u8]) {
     use exact_game_core::{development::reserved, InputEvent};
     let events = exact_game_data::decode::<Vec<InputEvent>>(input);
@@ -304,6 +314,24 @@ fn direct_readers() {
         if tag == 5 {
             event.extend([2, 0, 0, 0, 1, 2]);
         }
+        samples.push(event);
+    }
+    let empty = grbindings::ffi::gr_payload(&[0; 17], 12, 1, false, true, &mut []).unwrap();
+    assert_eq!(
+        (empty.at, empty.written, empty.left, empty.code),
+        (12, 0, 1, 0)
+    );
+    let mut long = 65u32.to_le_bytes().to_vec();
+    for i in 0..65 {
+        long.extend_from_slice(&samples[i % samples.len()]);
+    }
+    compare_frame(&long);
+    long.pop();
+    compare_frame(&long);
+    for (kind, size) in [(2u32, 12), (3, 25), (6, 16)] {
+        let mut event = vec![0; 9];
+        event.extend(kind.to_le_bytes());
+        event.extend(vec![0; size]);
         samples.push(event);
     }
     let tokens = [
@@ -377,9 +405,10 @@ fn direct_readers() {
             _ => {}
         }
         pending_case(&input);
+        compare_frame(&input);
         n += 1;
     }
-    println!("seed {seed:x} {n} unhex, {n} unname, {n} pending in both delivery modes");
+    println!("seed {seed:x} {n} unhex, {n} unname, {n} pending in both delivery modes, {n} frames");
 }
 
 fn pending_parts(good: &[u8]) {

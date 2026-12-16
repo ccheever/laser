@@ -656,3 +656,101 @@ families, recorders, supplemental tests and solver negative controls
 all matched. Each tier passed seven release allocation cases. This
 run took 2.08 s for Rust and 26.74 s for the adapter in 2D, and 9.67 s
 and 153.63 s respectively in 3D. The adapter is slower on this workload.
+
+## Current verification on 3214567e
+
+The integration tree at e8e8008207 supplied 325 game sources and the
+four base inputs from snapshot 007. The snapshot change affected the
+marker alone in this crate. I reproduced the original failure, refreshed
+the lock and tested the published comparison and the detached digest
+check. A deliberate edit to the detached order module failed as expected.
+
+### Two kinds of zero
+
+The previous join read the machine running Python. On an ARM Mac this
+made Wasm use the native ARM rule for equal operands. A comparison with
+Rust built for wasm32 exposed 12 differences on 24 inputs. The sign
+of zero changes the raw bytes even where equality holds. The two joins
+now select their rules independently. On this machine the native source
+digest begins a3e17c58 and the wasm32 source digest begins 17d8d28b.
+The [target comparison](oracle/target.mjs) runs both Wasm libraries and
+checks every result word against the committed Rust vectors. There were
+no differences. I did not run Linux x86-64 on this machine.
+
+For quaternion canonicalization the sign of the first nonzero coordinate
+decides whether to negate the whole row. The previous test corpus did
+not distinguish y and z. The new corpus covers opposite signs and z
+alone, including paths entering via pose validation. The native library
+also matched 28,561 Rust quaternions. Both sign substitutions now fail
+the math and pose replays. The [audit response](AUDIT-RESPONSE.md)
+describes the other distinguishing inputs and equivalent edits.
+
+### Owed records and retained data
+
+A direct Owed and a versioned capability blob share two counted runs.
+Only the blob permits no bytes or a version mark. The K reader performs
+a preflight. It can skip a record without allocating IDs, or ask for the
+exact combined count before publishing either run. K now copies both
+slices for a typed checkpoint and rejects a wrong output length before
+writing. The public test also reads a saved field order of 2, 0, 1. K
+selects that path and game/data runs its evolution cursor. Private
+tier invalidation, typed metadata and backing storage stay in Rust.
+The local nested arrays in Update 7 do not provide a persistent Vec.
+
+### Ordinary check and storage measurements
+
+The default check ran on an archive of 3b704c5960. It requires a complete
+Laser v2 result for each named test file, including negative tests.
+A separate archive of e6c6785849 ran the extended check. The only changes
+between these two archives were documentation and the strict v2 report
+checks. The source, tests, vectors and compiler were identical. K alone
+built with both Rust roots unset. Both targets verified 1,091 of 1,714
+sites with 623 runtime checks. The ordinary check passed the following
+comparisons.
+
+* All 2,623 vectors, 25 private tests and three full inventory tests
+  passed on the three native arms and Wasm.
+* 36 million decoder outcomes, 2,224,128 case mappings and a million
+  requests agreed. The 20,000 batch sequences included 14,510 paired
+  panic and refusal outcomes.
+* The 107 seeded regressions and 19 audit edits were refused. Of 951
+  sampled edits, 935 failed and 16 were equivalent. Five changed
+  modules were swept on 3214567e. The remaining 21 retain the earlier
+  pin in [the receipts](oracle/audit.json).
+* The ordinary adapter ran 37 core, two source, 143 selected 2D and
+  222 selected 3D tests and two profile and terminal probes. The
+  hash comparison matched all 1,200 steps. The instrumented run
+  separately passed 154 selected tests in each dimension, rejected
+  290 bypasses and detected six corruptions of successful K results.
+  The 12 public probes also ran against stock.
+
+The [microbenchmark](oracle/bench.txt) matched checksums in all eight
+rounds. Excluding warm-up, 500,000 charges took a median 851,916 ns
+in Rust and 1,185,041 ns in K. Peak child RSS was 1,998,848 bytes.
+Two rounds exceeded six milliseconds for one arm on the shared host.
+This measurement does not estimate whole-solver throughput.
+
+### Extended comparison on 3214567e
+
+Extended mode returned 101. Both sides produced the same six assertion
+failures as the previous run. The [full 2D suite](oracle/extended.json)
+had 305 passes, one earlier-save failure and 119 ignored tests. The 3D
+suite had 459 passes, two save failures and 165 ignored. Including ignored
+[kept scenes](oracle/drawn.json) gave 24 passes and two failures in 2D,
+25 passes and one failure in 3D. The failing cases concern the chain end
+in 2D and warm-start speed in both dimensions.
+
+Each dimension also matched on 12 query tests, one layout, 22 supplemental
+cases, two prescribed sweeps, a scene, a profile control and seven release
+allocation tests. The allocation tests took 2.67 seconds for stock and
+27.73 seconds for the adapter in 2D. In 3D they took 12.20 and 175.42
+seconds respectively. The added conversions remain expensive.
+
+All 60,675 entries in each git archive kept their original hashes, symlink
+targets and modes. The two runs agreed on the K inputs, Rust vectors,
+decoder outcomes, step hashes, mutation results and bypass failures.
+The [evidence](evidence.json) contains the extended results. No ignored
+test is counted as a pass. The ledger credits 36 test files and leaves 29
+uncredited. The blockers include the four portable buffer limits, two
+constant or metadata projections, two typed map and change interfaces,
+and six private solver or tier operations.

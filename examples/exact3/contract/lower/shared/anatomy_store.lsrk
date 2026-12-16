@@ -1,0 +1,77 @@
+from "types.lsrk" import ClControlPart, ClSlotChain
+from "anatomy_ops.lsrk" import cl_anatomy_check, cl_button_part, cl_anatomy_slot_slot_chains_from_ir
+
+// The two diagnostics are independent. Emit pending first, then use
+// the retained declaration to format the diagnostic at the part mark.
+// conflict 1 is control drawn bare, 2 is non-control drawn native.
+pub record ClButtonDecision:
+  pending: u32
+  part: u32
+  conflict: u32
+  remaining: u32
+
+// One private arena per job. marks are the group's part, node, own
+// triples. groups lists the bits for each group on the declaration,
+// so the empty list satisfies Rust's all predicate. flagged comes
+// from the component's already-issued refusals, before instance use.
+pub fn cl_parts_register(edit parts: Arena[ClControlPart], declared, marks, groups: Slice[u32], component, ordinal, mark: u32, button, flagged: bool) -> bool:
+  facets fuel
+  requires component<4294967295 and mark<4294967295
+  if marks.len%3!=0 or ordinal>=marks.len/3: return false
+  let at=ordinal*3
+  let node=marks[at+1]
+  let part=marks[at]
+  if node==4294967295 or part==4294967295 or marks[at+2]>1: return false
+  if not button or flagged: return true
+  let status=cl_anatomy_check(parts: declared, marks:, index: ordinal)
+  if as_u32(status)!=0: return true
+  var control: u8=1
+  for i in 0..<groups.len:
+    if groups[i]!=16: control=0
+  return parts.push(ClControlPart(node:, mark:, part:, component:, control:))
+
+// Lend exactly the active node/error pairs. The anatomy group performs
+// the same swap removal as library_buttons.swap_remove. The next loan
+// contains only the returned remaining prefix (measured in pairs).
+pub fn cl_parts_decide(parts: Arena[ClControlPart], edit pending: Slice[u32], node: u32, native: bool) -> ClButtonDecision:
+  facets fuel
+  requires node<4294967295
+  let none: u32=4294967295
+  var decision=ClButtonDecision(pending: none, part: none, conflict: 0, remaining: none)
+  if pending.len%2!=0: return decision
+  let count=pending.len/2
+  for i in 0..<count:
+    if pending[2*i]==none or pending[2*i+1]==none: return decision
+  decision.remaining=count
+  let error=cl_button_part(edit pending:, node:, native:)
+  if error!=none:
+    decision.pending=error
+    decision.remaining=count-1
+  for i in 0..<parts.len:
+    let p=parts.at(i)
+    if p.node!=node: continue
+    decision.part=i
+    if p.control!=0 and not native: decision.conflict=1
+    if p.control==0 and native: decision.conflict=2
+    break
+  return decision
+
+// Candidate pairs are component and ordered node range ID for each
+// IR entry (including non-library entries). The group selects ordinals
+// and indexes token IDs once per chain. Output is the packed count of
+// typed chains and index pairs. Discard both scratch slices on failure.
+pub fn cl_chains_project(edit chains: Arena[ClSlotChain], entries, keys, candidates: Slice[u32], edit ordinals, edit index: Slice[u32]) -> u64:
+  facets fuel
+  let bad: u64=0xffffffffffffffff
+  if chains.len!=0 or candidates.len%2!=0 or candidates.len/2!=entries.len/3: return bad
+  let result=cl_anatomy_slot_slot_chains_from_ir(entries:, keys:, edit chains: ordinals, edit index:)
+  if result==bad: return bad
+  let count=as_u32(result>>32)
+  for i in 0..<count:
+    let at=2*ordinals[i]
+    let component=candidates[at]
+    let nodes=candidates[at+1]
+    if component==4294967295 or nodes==4294967295 or not chains.push(ClSlotChain(component:, nodes:)):
+      while chains.len!=0: chains.pop()
+      return bad
+  return result

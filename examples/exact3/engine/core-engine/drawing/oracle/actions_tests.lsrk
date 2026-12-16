@@ -16,3 +16,11 @@ pub fn test_ce_drawing_posted() -> bool:
 	if ce_drawing_posted(owner:,drawing:,prior:3,verdict:0)!=3: return false
 	if ce_drawing_commit(delivery:false,verdict:1) or not ce_drawing_commit(delivery:false,verdict:0): return false
 	return ce_drawing_commit(delivery:true,verdict:4)
+
+pub fn test_ce_drawing_data() -> bool:
+	if ce_drawing_data(data:2,select:0,op:0,same:true)!=0: return false
+	if ce_drawing_data(data:1,select:0,op:12,same:true)!=0: return false
+	for i in 0..<12:
+		if ce_drawing_data(data:1,select:0,op:i,same:false)!=1: return false
+		if i>=8 and ce_drawing_data(data:0,select:1,op:i,same:true)!=6: return false
+	return ce_drawing_data(data:0,select:0,op:2,same:false)==3 and ce_drawing_data(data:0,select:0,op:2,same:true)==2 and ce_drawing_data(data:0,select:262144,op:4,same:true)==1 and ce_drawing_data(data:0,select:0,op:4,same:true)==5

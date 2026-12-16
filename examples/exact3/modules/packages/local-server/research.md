@@ -3,8 +3,8 @@
 The first decision tested is HTTP Host matching. The corpus starts with
 the accepted and rejected lists from callback_tests.rs, then adds port
 extremes, empty and malformed suffixes and 24 deterministic pairs.
-A port equality inversion changes 43 of the 83 answers. The pinned base
-005 ascii and radix files supply case folding. The standalone Rust timing
+A port equality inversion changes 43 of the 83 answers. The current base
+007 ascii and radix files supply case folding. The standalone Rust timing
 driver compiles the unchanged host_is_loopback body with rustc -O and
 compares the generated native binding on identical inputs. Each pair
 alternates order. Peak RSS from wait4 includes process launch. Neither
@@ -16,7 +16,7 @@ Address parsing and wire data use byte offsets. K performs UTF-8 validation,
 lossy recovery, Unicode trimming, SHA-1 and base64, last-wins header insertion,
 duplicate query refusal, constant-work comparison for equal-length nonces
 and response assembly. The SHA-256 constructor in Rust discards its value.
-The K handshake computes only the digest that contributes bytes. Base 006
+The K handshake computes only the digest that contributes bytes. Base 007
 supplies scalar validation, whitespace, comparison, radix and base64.
 The first version shifted sorted rows for each insertion. The revised
 version heapsorts offset rows, then walks equal-key runs. Query parsing
@@ -105,9 +105,9 @@ in the repeated five-fault sample. That first scan used up to five faults per fi
 See baseline.json for raw samples.
 
 Eight alternating pairs of 800,000 Host checks accepted 500,000 inputs
-in every arm. Median times per call were 322.27 ns for Rust and 191.53 ns
+in every arm. Median times per call were 307.76 ns for Rust and 165.27 ns
 for K including its binding. Peak RSS in KiB across runs was
-1,872 for Rust and 1,872–1,888 for K. K was faster in 7 of 8 pairs.
+1,872 for Rust and 1,872 for K. K was faster in 6 of 8 pairs.
 Process startup contributes to RSS. These samples on a loaded machine do not measure server throughput,
 stack usage of workers or listener setup.
 
@@ -239,7 +239,7 @@ copy must first pass. Split collection checks a digest of that selected
 program, the compiler pin and sample size, as well as each changed line.
 The first HTTP scan was repeated because the additional header vector
 changed the selected program. The sample uses 40 faults on each of the
-two completed controllers and up to five on each other implementation.
+FFI and wake controllers and up to five on each other implementation.
 
 ## Clean checkout and limits
 
@@ -329,10 +329,32 @@ calls and include live Rust objects. K already mutates the lent table,
 packet and workspace storage. Typed serde, schema, JSON and door
 boundaries still keep three files partial.
 
+## Third audit
+
+The Linux reviewer observed no differences in 2,000,214 additional
+comparisons. The reviewer also found that correct Rust replies could
+replace K on bind refusals, TCP transitions and poll errors. The new
+adapter controls exercise those paths. The [audit response](AUDIT-RESPONSE.md)
+describes the injected completions. Because these checks cover selected
+branches, ffi.rs and wake.rs remain partial at rung 2. The other three
+source files still have the typed interface limits above.
+
+Update 7 allows nested numeric rows in local fixed arrays. The new
+arrays are limited to 4,096 bytes per function. They cannot hold the
+caller's leases or captured callbacks across calls. Large variable
+payloads remain in lent slices. The exported callback probe still fails
+with LSR0105. The other three probes still fail with LSR0101.
+
 ## Current evidence
 
-The split scan and clean archive collection used the compiler recorded
-in evidence.json. The archive had the same 127 file hashes after the run.
+The update 7 run used `./check.sh reuse`. The update 6 scan inputs and
+results are archived in oracle/scan.json and oracle/mutations.tsv.
+The collector checked the current program, replay tests and per-file
+selections against that archive. It kept the original compiler pin
+and binary digest under rung2. The update 7 replay requires a complete
+report with exactly the expected test names for each invocation.
+An invalidated test cannot satisfy a negative control.
+
 The earlier archive had a stale entry in mutation-survivors.tsv. The
 new query guard changed the seed's selection. The check rejected the
 unused exception after all 132 sampled faults failed. The current table
@@ -343,7 +365,7 @@ archive. Both completed separately with the same integrated executable.
 The final run serialized the test cases while keeping the original
 four-second deadlines, descriptor limits, worker threads and assertions.
 
-The native build approved 446 Lean sites with 390 residual checks.
+The native build approved 448 Lean sites with 388 residual checks.
 All 291 Rust vectors and 23 private checks passed on each of native
 O3, ASan/UBSan, Pilot and Wasm. The generator completed
 1,000,000 iterations, comparing host and address handling,
@@ -354,10 +376,10 @@ authority with the exact port an implementation accepting a colon as
 ten would compute. That adds 142,858 comparisons. A separate 20,000-pair
 reverse-order query matched Rust.
 
-The 13 file scans refused 132/132 sampled mutations including 40/40
+The 13 archived file scans refused 132/132 sampled mutations including 40/40
 each for FFI and wake. A separate port inversion broke 51/314 cases.
 Allowing a colon as a digit broke three cases. The control binary
-refused 26 individual result changes across 15 bindings.
+refused 47 individual result changes across 15 bindings.
 Bypassing one K call per source module caused five named tests to fail
 as required.
 
@@ -366,5 +388,5 @@ exhaustion cases. 35 recorded K calls including the two resource-limited
 children. Those calls reached 62 of 65 bindings. Five tests are original
 Rust-only negative controls. Auth-session passed 8 enabled cases with 3
 calling K. Its ignored Swift test passed separately using the same
-integrated binary. Only macOS arm64 ran here. Linux x86-64 remains to be
-checked on a second machine.
+integrated binary. This run used macOS arm64. The Linux audit covered
+the earlier revision, before the added controls. Windows remains untested.

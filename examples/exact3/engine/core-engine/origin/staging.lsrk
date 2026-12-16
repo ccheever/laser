@@ -1,0 +1,69 @@
+from "terminal_reload.lsrk" import ce_reload_terminal_plan, ce_origin_url
+
+// Only the target owns the publication right. Slot zero is the first
+// candidate and slot one is the retry. Keep the failed slot until the
+// retry is built from its plan and the new session has been projected.
+pub record CeOriginReload:
+	next_id:u64
+	phase:u32
+	url:u32
+	target:u32
+	open_current:u8
+	opened:u8
+	reset:u8
+	published:u8
+
+@export_abi
+pub fn ce_origin_stage(next_id:u64, opened:bool, current:Slice[u8]) -> CeOriginReload:
+	var live:u8=0
+	if opened: live=1
+	return CeOriginReload(next_id:,phase:0,url:ce_origin_url(current),target:0,open_current:0,opened:live,reset:0,published:0)
+
+// 1 and 2 obtain the live or empty carry, 3 creates the sibling, 4
+// opens it, 5 transfers the candidate and 6 propagates the provider
+// error. Zero refuses further use of a completed or invalid transaction.
+@export_abi
+pub fn ce_origin_resume(edit stage:CeOriginReload, success:bool, current,canonical:Slice[u8]) -> u32:
+	requires stage.target<=1
+	if stage.url==0 or stage.published!=0: return 0
+	var same=false
+	if stage.phase==4 and success:
+		same=current.len==canonical.len and current.eq_at(0,canonical)
+	let op=ce_reload_terminal_plan(prior:stage.phase,opened:stage.opened!=0,url:stage.url,success:,same:)
+	if op==0: return 0
+	stage.phase=op
+	if op==1 or op==2: return op
+	if op==3 or op==6:
+		if op==6: stage.target=1
+		return 3
+	if op==4 or op==5 or op==7:
+		stage.open_current=0
+		if op==4: stage.open_current=1
+		return 4
+	if op==8 or op==9:
+		if op==9: stage.reset=1
+		stage.published=1
+		return 5
+	return 6
+
+// Supply the provider's error body or URL. Compose the public message
+// only after checking capacity for the entire write.
+fn ce_origin_message(prefix,detail,suffix:Slice[u8], edit dst:Slice[u8]) -> u64:
+	if prefix.len>dst.len or detail.len>dst.len-prefix.len: return 4294967296
+	let end=prefix.len+detail.len
+	if suffix.len>dst.len-end: return 4294967296
+	for i in 0..<prefix.len:
+		dst[i]=prefix[i]
+	for i in 0..<detail.len:
+		dst[prefix.len+i]=detail[i]
+	for i in 0..<suffix.len:
+		dst[end+i]=suffix[i]
+	return as_u64(end+suffix.len)
+
+@export_abi
+pub fn ce_origin_reason(tag:u32, detail:Slice[u8], edit dst:Slice[u8]) -> u64:
+	if base_validate(detail)!=as_u64(detail.len): return 8589934592
+	if tag==1: return ce_origin_message(prefix:b"open / for a plan without routes (got ",detail:,suffix:b")",edit dst:)
+	if tag==2: return ce_origin_message(prefix:b"",detail:,suffix:b" launches at a location the table refuses",edit dst:)
+	if tag==3: return ce_origin_message(prefix:b"terminal source refresh failed: ",detail:,suffix:b"",edit dst:)
+	return 8589934592
