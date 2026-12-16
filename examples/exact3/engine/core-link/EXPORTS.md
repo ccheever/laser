@@ -44,3 +44,44 @@ baked preparation and painted binding. Source fields use core-plan's
 source descriptor conventions. Preview alone can upgrade data to
 slot 2 (accounts) and theme to slot 2 (FULL_THEME). The provider owns
 actual callable implementations and session storage.
+
+## Difftest boot and provider diagnostics
+
+Add [shared/cl_boot.lsrk](shared/cl_boot.lsrk),
+[shared/vendor/admission_types.lsrk](shared/vendor/admission_types.lsrk)
+and [shared/vendor/admission.lsrk](shared/vendor/admission.lsrk) to the
+product files. Both admission files come from core-plan/shared. See
+[the importing client](shared/tests/boot_tests.lsrk).
+
+* `cl_observe_boot(plan, root, facts, now_bits)` returns a fresh
+  `ClBoot` for session 1, zero constraints and Web. Lend the root
+  string "/" and the complete launch facts, even when default.
+* `cl_boot_at_with_facts(plan, session_id, width, height, location,
+  now_bits, column, facts)` also accepts arbitrary session inputs.
+  Sizes are signed 1/64 points. The clock is raw binary64 milliseconds.
+  Plan and location handles must be nonzero. Zero facts means None.
+  Session IDs and clock bits are u64. Use the returned text column for
+  SessionInputs. Material and Terminal use Web text metrics. The parser
+  keeps its own column. The product property mask includes CONTROLS.
+* Hold each operation's loans in its own table. Keep the returned
+  product at links slot 1. Process only the current `request`, then
+  call `cl_boot_answer(edit boot, reply, result, diagnostic)`. Reply
+  repeats that request. Supply one nonzero success handle or one
+  nonzero diagnostic handle. Keep the provider's original diagnostic
+  text, including any authored slot, derive or type name.
+
+| Request | Provider action | Successful result |
+|---|---|---|
+| 1 | Transfer or retain the plan | Transferred plan handle |
+| 2 | admit_linked with DATA and all SELECT bits | Admission and counts handle |
+| 3 | require_supported with all SELECT bits | Same handle as step 2 |
+| 4 | boot_with_facts with that admission, session, constraints, location, clock and `cl_boot_facts(boot)` | New session handle |
+
+Read the result on the same cursor. Request 6 publishes `session`.
+Request 5 publishes `diagnostic` and `failed_at`, without a session.
+Request 7 refuses an invalid column before any provider call. Use
+`cl_boot_column_error` for its UTF-8 text (UINT32_MAX on a short loan).
+Return 8 rejects a completion without changing the cursor. Once a
+terminal result has been consumed, release temporary handles. The
+session provider retains its own loans. The observer still owns
+mapping the provider error and hydrating persisted slots.
