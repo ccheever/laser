@@ -55,7 +55,9 @@ impl Belt {
         self.receive(&q);
     }
     pub fn finish(&mut self, mut t: Transfers) -> Vec<ReplyBody> {
-        let mut reads = t.reads.0[8..].to_vec();
+        // The serialized slot table stays with this flight through the copy.
+        let end = 15 + 8 * t.reads.0[14] as usize;
+        let mut reads = t.reads.0[14..end].to_vec();
         assert_eq!(laser::gv_transfer_replies(&mut reads).unwrap(), 0);
         let replies = reads[1..]
             .chunks_exact(8)
@@ -198,15 +200,16 @@ impl Transfers {
     }
 }
 
-pub(super) struct Reads(Vec<u64>);
+// Position of the count changes when the recording becomes a flight.
+pub(super) struct Reads(Vec<u64>, usize);
 impl Default for Reads {
     fn default() -> Self {
-        Self(vec![0; 9])
+        Self(vec![0; 9], 8)
     }
 }
 impl Reads {
     pub fn len(&self) -> usize {
-        self.0[8] as usize
+        self.0[self.1] as usize
     }
     pub fn push(&mut self, r: Read) {
         let s = r.slice();
@@ -230,6 +233,26 @@ impl Reads {
     }
 }
 impl Transfers {
+    pub(super) fn bind_flight(
+        mut self, serial: u64, [cmd, pool, dedicated]: [u64; 3], accepted: bool,
+    ) -> Self {
+        let n = self.reads.len();
+        let mut q = vec![serial, 0, pool, dedicated, accepted as u64, 0, 0, 0,
+                         0, 0, 0, 0, n as u64, cmd];
+        q.extend_from_slice(&self.reads.0[8..]);
+        q.resize(q.len() + 2 * n, 0);
+        assert_eq!(laser::gv_transfer_bind(&mut q).unwrap(), 0);
+        self.reads = Reads(q, 14);
+        self
+    }
+    pub(super) fn complete_flight(&mut self, serial: u64, [cmd, pool, dedicated]: [u64; 3]) -> bool {
+        let q = &mut self.reads.0;
+        q[8..12].copy_from_slice(&[serial, cmd, pool, dedicated]);
+        laser::gv_transfer_publish(q).unwrap() == 0
+    }
+    pub(super) fn flight_header(&self) -> &[u64] {
+        &self.reads.0[..15]
+    }
     pub(super) fn access_chunks(&self) -> u64 {
         (self.chunks.len() / 5) as u64
     }

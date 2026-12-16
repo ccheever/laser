@@ -1,0 +1,19 @@
+// The same flight lends its transfer header before and after retirement.
+pub(crate) struct Ticket([u64; 34]);
+impl Ticket {
+    fn lend(&mut self, header: &[u64], query: [u64; 5]) {
+        self.0[..15].copy_from_slice(header);
+        self.0[15..20].copy_from_slice(&query);
+    }
+    fn bind(&mut self, header: &[u64], query: [u64; 5]) {
+        self.lend(header, query);
+        assert_eq!(laser::gv_timestamp_bind(&mut self.0).unwrap(), 0);
+    }
+    fn claim(&mut self, header: &[u64], query: [u64; 5]) -> bool {
+        self.lend(header, query);
+        laser::gv_timestamp_claim(&mut self.0).unwrap() == 0
+    }
+    fn count(&self) -> u32 {
+        self.0[33] as u32
+    }
+}

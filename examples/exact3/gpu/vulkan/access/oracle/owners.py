@@ -2,8 +2,7 @@
 from pathlib import Path
 import hashlib,json,re,shutil,csv
 def names():
-    return [f.removeprefix("owner/") for f in Path("join.txt").read_text().splitlines()
-            if f.startswith("owner/")]
+    return Path("owner/order.txt").read_text().splitlines()
 
 def join(folder,program,additional=""):
     from collections import defaultdict
@@ -64,7 +63,7 @@ def trials(S,run,commands,program,force=False):
         if name=="dispatch.lsrk":
             prefix=dispatch_prefix(Path("hazards.lsrk").read_text())
             suffix=""
-        if name in ("retire.lsrk","pools.lsrk"):
+        if name in ("retire.lsrk","pools.lsrk","loans.lsrk","timed.lsrk"):
             prefix="\n".join(l for l in body.splitlines() if l.startswith("from "))+"\n"
             suffix=""
         if name=="barriers.lsrk":

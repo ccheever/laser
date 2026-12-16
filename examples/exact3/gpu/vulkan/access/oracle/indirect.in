@@ -4,7 +4,7 @@
 #[path="../src/access_pairs.rs"] mod pairs;
 
 macro_rules! memory_host {
-    ($transfer:literal, $buffer:literal) => {
+    ($transfer:literal, $buffer:literal, $finish:ident) => {
         use super::*;
         mod ffi {
             use super::*;
@@ -65,7 +65,7 @@ macro_rules! memory_host {
             t.write(span).copy_from_slice(bytes);
             t.reads.push(Read::Texture{slice:span,id,size,format});
             belt.accepted(&t);
-            let result=belt.finish(t);
+            let result=$finish!(belt,t);
             let charged=cx.trace.borrow().readback_bytes;
             (result,charged,c.0)
         }
@@ -79,8 +79,26 @@ macro_rules! memory_host {
         }
     };
 }
-mod original_memory {memory_host!("../src/stock_transfer.rs","../src/ffi/buffer.rs");}
-mod access_memory {memory_host!("../src/access_transfer.rs","../src/access_buffer.rs");}
+macro_rules! stock_finish { ($b:ident,$t:ident) => { $b.finish($t) }; }
+macro_rules! access_finish { ($b:ident,$t:ident) => {{
+    let held = [71, 0x1_0000_0007, 1];
+    let mut flight = $t.bind_flight(10,held,true);
+    assert_eq!(flight.reads.len(),1);
+    let mut rejected = Transfers::default().bind_flight(10,held,false);
+    let mut timer=crate::timed::bind(flight.flight_header());
+    let mut lost=crate::timed::bind(rejected.flight_header());
+    assert!(!rejected.complete_flight(10,held));
+    lost.refused(rejected.flight_header());
+    assert!(!flight.complete_flight(9,held));
+    timer.refused(flight.flight_header());
+    assert!(flight.complete_flight(10,held));
+    lost.refused(flight.flight_header());
+    timer.finish(flight.flight_header());
+    assert!(!flight.complete_flight(10,held));
+    $b.finish(flight)
+}}; }
+mod original_memory {memory_host!("../src/stock_transfer.rs","../src/ffi/buffer.rs",stock_finish);}
+mod access_memory {memory_host!("../src/access_transfer.rs","../src/access_buffer.rs",access_finish);}
 
 #[test]
 fn indirect_windows() {

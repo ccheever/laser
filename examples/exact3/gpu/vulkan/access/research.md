@@ -551,3 +551,76 @@ idle 0 VmHWM:	    2204 kB
 rust 4664883232730283245 VmHWM:	    2268 kB
 k 4664883232730283245 VmHWM:	    2264 kB
 ~~~
+
+## Transfer retirement with shared flight loans
+
+At 2eb275736a the command pool may be shared or owned by the submitted
+encoder. Reading only the command buffer loses that distinction.
+The scratch adapter obtains both native identities from the retained
+owner and supplies them at submission and completion. A queue-local
+position would change when a previous flight was popped. A flight-local
+encoder index stays stable. K selects the index from the held command
+buffer and checks the pool and dedicated bit with gv_loan_retire.
+
+The transfer owner retains slot pairs until reply materialization.
+The new comparisons include full-width IDs with matching low bits,
+nonzero slot bases, adjacent serials and invalid last slots. A refusal
+leaves earlier descriptors unchanged. The shim also exercises uncertain
+submission, stale completion and duplicate delivery. The 40 mutations
+targeted owner/loans.lsrk only. Replacing >= by > on the local index
+leaves the equality case to the published gv_loan_slot bounds check.
+
+The first adapted suite failed to compile presentation.rs with E0277.
+That test includes generation.rs directly and supplies a unit-returning
+complete_front mock. The scratch device includes a separate copy of the
+module to propagate the fallible completion without changing that test.
+
+With the two parent path aliases described in BLOCKERS.md, 105 sources
+from 15 manifests built with 32 shared modules. Lean approved 5,045 of
+7,807 sites. The joined trial ran 27 native cases, 1,458 rows and 171
+wasm32 tests. This was a diagnostic build. The parent still fails its
+unmodified inventory check.
+
+The latest ten alternating 500,000-pair conversion samples took
+7.87–8.29 ms for Rust and 6.93–7.45 ms for K. All checksums were
+4664883232730283245. Peak RSS was 2,184 kB idle, 2,244 kB for Rust
+and 2,264 kB for K. The 24,576-row ordered revisit took 1,451,810 ns.
+These samples do not measure native GPU completion.
+
+## Timestamp retirement on the same flight
+
+The transfer and timestamp payloads share one completion. Calling
+gv_loan_retire twice would make the second claimant lose every valid
+receipt. The transfer owner performs the one retirement. The query
+owner receives the same header before submission ownership moves and
+again after retirement. Its retained busy state covers the original
+serial, encoder, command buffer and pool, dedicated bit, acceptance,
+readback range and query lease. An unaccepted flight cannot be made
+eligible by changing the completion copy. Failure keeps both payloads
+on the queue. The host can pop the front only after both checks pass.
+
+The paired query count comes from the successful K claim. The Rust
+comparison gets its reference count from the read recorded during the
+pinned Timestamps::finish, including a failed query read. Each run
+also compares the actual reply order with overflow and the free pool
+state. The tests exercise zero measured passes, 2,048 measured passes,
+the maximum u32 slot fields, oversized fields, wrong pool and command
+identities, unretired loans, uncertain submission and duplicate claims.
+The fixture test drives the same ticket adapter over real transfer
+headers and injects both timestamp bypasses.
+
+The first sweep allowed a change from > to >= at the u32 limit in
+owner/timed.lsrk. Testing both slot fields at exactly 4,294,967,295
+closed that gap. The second sweep refused all 40 changes. Fixed vectors
+caught 27 and the full comparison caught the other 13. Neither sweep
+reran unchanged files. The check compares all 36 exported statuses,
+edits and answer provenance. The two new operations consume typed
+numeric fields, with no text or byte grammar. The generated float
+campaign still checks one million period and counter inputs per path.
+
+The second joined trial used the same two path aliases at 600692d865.
+All 106 sources from 15 manifests built with 32 shared modules on
+native64 and wasm32. Lean approved 5,122 of 7,888 sites. All 27 native
+cases passed and reproduced 1,610 captured rows byte for byte. All 188
+wasm32 tests passed. The unmodified parent check still stops at the
+workers inventory.

@@ -1,0 +1,45 @@
+from "flight_loans.lsrk" import GvFlightLoan
+from "query_pool.lsrk" import GvQueryPoolLease
+
+// Words 0..14 are the transfer loan header. The host also lends the
+// native query pool, capacity, measured and overflow lengths and ID count.
+// K retains busy, flight identity, held buffer, query lease and read count
+// in words 20..33. A rejected submission keeps its busy pool until teardown.
+@export_abi
+pub fn gv_timestamp_bind(edit q:Slice[u64]) -> u32:
+	if q.len<34: return 3
+	if q[20]!=0 or q[0]==0 or q[1]!=0 or q[3]>1 or q[4]>1 or q[5]!=0: return 4
+	if q[6]>4294967295 or q[7]>4294967295: return 4
+	if q[16]>4096 or q[17]>q[16]/2 or q[18]>4294967295: return 4
+	if q[17]+q[18]!=q[19]: return 4
+	let loan=GvFlightLoan(serial:q[0],encoder:as_u32(q[1]),pool:q[2],dedicated:as_u32(q[3]),readbacks:as_u32(q[6]),readback_count:as_u32(q[7]),accepted:as_u32(q[4]),retired:as_u32(q[5]))
+	let lease=GvQueryPoolLease(pool:q[15],capacity:as_u32(q[16]),passes:as_u32(q[17]),overflow:as_u32(q[18]),busy:1)
+	q[20]=as_u64(lease.busy)
+	q[21]=loan.serial
+	q[22]=as_u64(loan.encoder)
+	q[23]=loan.pool
+	q[24]=as_u64(loan.dedicated)
+	q[25]=as_u64(loan.accepted)
+	q[26]=as_u64(loan.readbacks)
+	q[27]=as_u64(loan.readback_count)
+	q[28]=q[13]
+	q[29]=lease.pool
+	q[30]=as_u64(lease.capacity)
+	q[31]=as_u64(lease.passes)
+	q[32]=as_u64(lease.overflow)
+	q[33]=0
+	return 0
+
+// Consume the receipt issued by gv_transfer_publish. A second call to
+// gv_loan_retire would reject this same flight as already retired.
+@export_abi
+pub fn gv_timestamp_claim(edit q:Slice[u64]) -> u32:
+	if q.len<34: return 3
+	if q[20]!=1 or q[4]!=1 or q[5]!=1: return 4
+	if q[0]!=q[21] or q[1]!=q[22] or q[2]!=q[23] or q[3]!=q[24] or q[4]!=q[25]: return 4
+	if q[6]!=q[26] or q[7]!=q[27] or q[13]!=q[28]: return 4
+	if q[15]!=q[29] or q[16]!=q[30] or q[17]!=q[31] or q[18]!=q[32]: return 4
+	if q[17]>2048 or q[18]>4294967295 or q[19]!=q[17]+q[18]: return 4
+	q[33]=2*q[17]
+	q[20]=0
+	return 0

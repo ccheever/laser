@@ -53,6 +53,8 @@ def support(S, rust, run, samples):
         (root / "adapter/transfer.in").read_text())
     for name in ("effect", "buffer"):
         shutil.copyfile(root / "adapter" / (name + ".in"), src / ("access_" + name + ".rs"))
+    harness += "mod timed { use bridge as laser;\n" + (root / "adapter/ticket.in").read_text()
+    harness += (root / "timed.in").read_text() + "}\n"
     harness += (root / "indirect.in").read_text()
     (tests / "access_support.rs").write_text(harness)
     summary = {"fixture": dependency["name"], "fixture_target": dependency["target"]}
@@ -82,6 +84,10 @@ def support(S, rust, run, samples):
     assert summary["indirect"]["windows"] >= 2 * summary["indirect"]["pairs"]
     for entry, test in [("gv_access_legacy", "recorded_barriers"),
                         ("gv_transfer_push", "indirect_windows"),
+                        ("gv_transfer_bind", "indirect_windows"),
+                        ("gv_transfer_publish", "indirect_windows"),
+                        ("gv_timestamp_bind", "indirect_windows"),
+                        ("gv_timestamp_claim", "indirect_windows"),
                         ("gv_transfer_replies", "indirect_windows"),
                         ("gv_access_window", "indirect_windows")]:
         failure = run([binary, "--exact", test], "support-skip-" + entry, (101,),

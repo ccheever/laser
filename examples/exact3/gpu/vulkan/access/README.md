@@ -16,14 +16,14 @@ recording, and only queue acceptance publishes changes or quota.
 | buffer_barrier, host_reads, flush | gv_access_flush, gv_access_dispatch, GvBarrier | Pending barriers live until dispatch on the borrowed encoder |
 | ffi/legacy_barriers Encoder::legacy_barriers | gv_access_lower, gv_access_batches, gv_access_legacy | K groups by lowered stage pair, host encodes each group |
 | transfer Belt, quota, accepted, finish, abort | gv_transfer_accepted, gv_transfer_collect, gv_transfer_finish, gv_transfer_abort | Queue holds idle buffers and accepted per-size quotas. Completion releases the flight after ordered replies |
-| Transfers, reads, Span, Read::Texture, Read::Buffer | gv_transfer_push, gv_transfer_reads, gv_transfer_replies, GvStagingChunk, GvRead | Recording hands chunks and ordered read descriptions to flight |
+| Transfers, reads, Span, Read::Texture, Read::Buffer | gv_transfer_push, gv_transfer_bind, gv_transfer_publish, gv_transfer_reads, gv_transfer_replies, GvStagingChunk, GvRead | Recording hands chunks and ordered read descriptions to flight |
 | reserve, prepare, read_chunks, buffer, write | gv_access_reserve, gv_transfer_reserve, gv_transfer_prepare, gv_transfer_reads, gv_access_window | K selects and prepares chunks. Host lends mapped bytes |
 | ffi/buffer Buffer, size, raw, read, write | gv_access_window plus native buffer | K checks mapping, window and trace charge. The host lends the native byte range and retains its allocation |
 | timestamps MAX_TIMESTAMP_PASSES, Timestamps, begin, finish, clear | gv_timestamp_begin, gv_timestamp_loan, gv_timestamp_finish, gv_timestamp_clear | Queue keeps up to three free pools. Each loan stays with one submission |
-| Submission, begin_pass, end_pass, convert_ticks | gv_timestamp_pass, gv_timestamp_edge, gv_access_ticks | Submission owns ordered pass and overflow lists |
+| Submission, begin_pass, end_pass, convert_ticks | gv_timestamp_pass, gv_timestamp_edge, gv_timestamp_bind, gv_timestamp_claim, gv_access_ticks | Submission owns ordered pass and overflow lists |
 | ffi/timestamps QueryPool, capacity, Context::query_pool, read_timestamps, Encoder::reset_query_pool, write_timestamp, Drop | gv_timestamp_query, gv_access_effect | K supplies query parameters. Host dispatches Vulkan and holds the device reference |
 | Context::buffer allocation result, refusal and release | gv_transfer_reserve, gv_transfer_error, gv_access_effect | K selects size and checks the completion. The native allocator belongs to the objects group |
-| Queue completion and loss inputs to transfer and timestamps | gv_access_retire, gv_access_observe | K determines the releasable prefix, loss transition and idle retention. Queue supplies completion events and native objects |
+| Queue completion and loss inputs to transfer and timestamps | gv_access_retire, gv_access_observe, GvFlightLoan, GvReadbackSlot | K determines the releasable prefix, loss transition and idle retention. Queue supplies completion events and native objects |
 | tests/support/hazard_tests | oracle/enter.in | Pinned Rust tests drive K state |
 | tests/support/trace Seed, Delay, Late, Threads, Trace, injected and methods | Rust test instrumentation | Faults, observations, thread scheduling and recorded effects stay in tests |
 | tests/support/indirect_readback draws_indirect, inline, draw and comparison | Rust fixtures | Needs both native and wgpu executors on the same adapter |
@@ -43,7 +43,7 @@ integration target and keeps `integration.passed` false.
 
 - `./check.sh test` rebuilds and checks the expanded vectors and lease tests.
 - `./check.sh record` refreshes the expanded capture from Rust.
-- `./check.sh sweep` forces the 480 mutation trials. The default checks the saved input hashes and reuses
+- `./check.sh sweep` forces all mutation trials. The default checks the saved input hashes and reuses
   each unchanged campaign.
 - `./check.sh bench` measures ten alternating convert_ticks pairs, then
   table operations and sorted read lists at three sizes. Linux also
@@ -77,18 +77,18 @@ needs actual rendered pixels from both executors. Use `python3 oracle/support.py
 reduced run. The group check also runs the small K inputs in repro/
 with the shared-record tests.
 
-The lead's linked and targeted checks use the original four exports and
-494 vectors. The expanded set includes those cases. Its 1,292 rows cover 32
+The targeted check uses four exports and 494 vectors. The expanded
+linked comparison includes those cases. Its 1,610 rows cover 36
 exports, including the private overlay, staging and query operations.
 The group library imports the published modules. Separate lease tests also check them together.
 All test and adapter sources are scaffolding. Excluding generated output
-and the lead's shared runner, the harness has 1,325 Rust lines including the
-benchmark, 655 Python lines, and 658 K guard and import test lines. The
-adapter has 1,056 Rust lines and 135 Python lines including qualification.
+and the lead's shared runner, the harness has 1,464 Rust lines including the
+benchmark, 659 Python lines, and 784 K guard and import test lines. The
+adapter has 1,128 Rust lines and 162 Python lines including qualification.
 
 ## Calling convention
 
-The twelve production files appear in join.txt in dependency order.
+Read join.txt and then owner/order.txt in dependency order.
 The standalone build hoists sibling imports with oracle/owners.py. The
 parent build imports the same declarations from its shared modules. Each
 export edits one caller-owned u64 slice. Layouts and function-specific
@@ -126,3 +126,32 @@ For surface trace reads, gv_access_window returns a wrapped charge in word
 build's overflow policy before publishing that charge.
 The cancellation protocol is tested separately. The live queue has yet
 to adopt it. See [NOTES.md](NOTES.md) for the join constraints.
+
+
+## Flight loans
+
+At submission gv_transfer_bind replaces each descriptor ID with a
+flight-local slot and writes its serial and full u64 ID to the lent
+table. The first eight words carry the GvFlightLoan fields in the
+order documented in owner/loans.lsrk. The next six carry the completion
+identity, slot table length and held buffer. The read count and descriptors
+follow, then the pairs of serial and ID. The standalone adapter lends
+one array per flight, with one encoder lease and a slot base of zero.
+
+gv_transfer_publish accepts only the confirmed front. It resolves the
+buffer to its encoder index, checks retirement through gv_loan_retire,
+and validates all descriptor slots through gv_loan_slot before changing
+any output. Status 3 means insufficient storage. Status 4 rejects the
+loan or event and leaves all slots and owners intact. The queue can pop
+a flight only after successful validation. Native teardown remains with
+the commands owner.
+
+A timestamp submission lends the same 15-word header to gv_timestamp_bind
+and gv_timestamp_claim. Words 15 through 19 give the query pool handle,
+query capacity, measured count, overflow count and length of the pass
+ID list. K stores the matching flight and busy lease in words 20 through
+32. The claim checks the retired header against that binding and returns
+the native query count in word 33. It consumes the busy state once.
+An unaccepted flight or a mismatch cannot authorize a query read or
+return the pool to the free list. The host checks both results before
+popping the front or materializing either kind of reply.
