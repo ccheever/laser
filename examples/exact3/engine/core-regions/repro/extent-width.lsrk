@@ -1,0 +1,4 @@
+// The generated entry narrows data.len to u32 before K runs.
+@export_abi
+pub fn cr_width(data: Slice[u8]) -> u64:
+	return as_u64(data.len)

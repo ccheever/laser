@@ -101,22 +101,28 @@ reaudit=list(rows("mutation-reaudit.tsv"))
 third=list(rows("mutation-update3.tsv"))
 current=list(rows("mutation-update4.tsv"))
 added=list(rows("mutation-update6.tsv"))
+# Update 7 resweeps the new pages module and two modules with new tests.
+seventh=list(rows("mutation-update7.tsv"))
 reasons=list(rows("mutation-survivors.tsv"))
 assert all(r["reason"].strip() for r in reasons)
 equivalent={key(r) for r in reasons}
-survivors=[r for r in samples+reaudit+third+current+added if r["result"]=="SURVIVED"]
+survivors=[r for r in samples+reaudit+third+current+added+seventh if r["result"]=="SURVIVED"]
 assert equivalent <= {key(r) for r in survivors}
 old_files={r["file"] for r in current}
 new_files={r["file"] for r in added}
 assert not old_files & new_files
-assert old_files | new_files == set(Path("order").read_text().split())
-for campaign in (samples, reaudit, third, current, added):
+resweep={r["file"] for r in seventh}
+assert resweep - old_files - new_files == {"pages.lsrk"}
+assert old_files | new_files | resweep == set(Path("order").read_text().split())
+for campaign in (samples, reaudit, third, current, added, seventh):
     if campaign is added:
         # The sampler exhausted all 28 possible faults in gate_state.
         assert Counter(r["file"] for r in campaign)=={"initializers.lsrk":40,"memo.lsrk":40,"gate_state.lsrk":28}
+    elif campaign is seventh:
+        assert Counter(r["file"] for r in campaign)=={"pages.lsrk":40,"forest.lsrk":40,"mounted.lsrk":40}
     else:
         assert Counter(r["file"] for r in campaign)=={f:40 for f in old_files}
-    if campaign is current or campaign is added:
+    if campaign is current or campaign is added or campaign is seventh:
         for r in campaign:
             assert Path(r["file"]).read_text().splitlines()[int(r["line"])-1].strip()==r["source"]
 cases={}
@@ -145,12 +151,14 @@ print(json.dumps(dict(
     third=Counter(r["result"] for r in third),
     update6_sha256=hashlib.sha256(Path("mutation-update6.tsv").read_bytes()).hexdigest(),
     update6=Counter(r["result"] for r in added),
+    update7_sha256=hashlib.sha256(Path("mutation-update7.tsv").read_bytes()).hexdigest(),
+    update7=Counter(r["result"] for r in seventh),
     sweep_pins=json.loads(Path("mutation-pins.json").read_text()),
     contract_probe_sha256=hashlib.sha256(Path("oracle/short-stack.lsrk").read_bytes()).hexdigest(),
     current_sha256=hashlib.sha256(Path("mutation-update4.tsv").read_bytes()).hexdigest(),
     current=Counter(r["result"] for r in current),
     equivalent_per_run=[sum(r["result"]=="SURVIVED" and key(r) in equivalent for r in run)
-                        for run in (samples, reaudit, third, current, added)],
+                        for run in (samples, reaudit, third, current, added, seventh)],
     original=Counter(r["result"] for r in samples),
-    files=len(old_files | new_files),
+    files=len(old_files | new_files | resweep),
     equivalent=len(equivalent), newly_rejected=changed, token_replays=len(cases))))
