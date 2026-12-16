@@ -54,7 +54,7 @@ The previous exporter collapsed equal provider records and stored marker ranks a
 
 At runtime K filters the directory, hashes each selected typed record and compares all bytes on a hash hit. It assigns an ID on the first selected occurrence. K emits marker hashes in byte order and heap-sorts selected rows by locale and attribute IDs from the lexicographic string pools. It encodes the fields, lengths, checksums and catalogue framing. The test directory includes distinct equal records. The collision test forces a probe to wrap from the last slot to the first.
 
-The row remains **partial**. The offline Rust exporter still traverses baked ICU types using a custom serde serializer. Python lays out the immutable provider records, string pools and fallback lookup view. `./check.sh` now repeats that export under the build directory and requires byte equality with both committed K files. `./check.sh build` uses only the committed files. No provider iteration or serde implementation runs in the adapter.
+The row remains **partial**. The offline Rust exporter still traverses baked ICU types using a custom serde serializer. At this earlier audit Python laid out the immutable provider records, string pools and fallback lookup view. The Darwin follow-up above moved this step into K. `./check.sh` now repeats that export under the build directory and requires byte equality with both committed K files. `./check.sh build` uses only the committed files. No provider iteration or serde implementation runs in the adapter.
 
 ### F6. Storage
 
