@@ -39,6 +39,18 @@
     {
       "command": "$LASER --version",
       "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-physics-3d -p exact-game-math -p exact-game-physics-core",
+      "exit": 0
+    },
+    {
+      "command": "env CARGO_PKG_NAME=exact-game-physics-3d rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/50add1efcc91e382/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/978d5d3554d74f14/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/60a2026295fa40a0/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/c90c114e0b26175c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/275dc48f988aec49/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/f569191566b0e72a/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/838cbb946d558ec8/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/bad6b1cff2b85233/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/40b18166c45f65f2/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/c90c114e0b26175c/out/libexact_game_physics_sources-c90c114e0b26175c.rlib -Ldependency=. --extern group_bridge=libgroup_bridge.rlib $BUILD/query-floats/3d/src/lib.rs -o query-runs",
+      "exit": 0
+    },
+    {
+      "command": "./query-runs",
+      "exit": 0
     }
   ],
   "retained": {
@@ -55,6 +67,12 @@
       "total": 99
     },
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+  },
+  "query_frames": {
+    "frames": 1000000,
+    "delivered": 849934,
+    "bounds": 150066,
+    "nan_bit_differences": 921483
   },
   "results": {
     "corpus": {
@@ -470,14 +488,15 @@
     "game/physics/3d/tests/unit/corpus/scenes.rs": "e7690a422c80cebd436d357b8d4729670a700f99012e6b6566d31ba972b414d4",
     "game/physics/hulls/tests/world_sources.rs": "0e61e2e6868575ee65140ad1e36435baf86c2ec26d09d946248cde70f533c074"
   },
-  "source": "4bbc5ee7f564c2c9e184304d19a3fe0b95c68ba959e346c0ba80e543d9269c88",
-  "bindings": "d0ed288f6018dfda22b7eaaaf0d6ac5bc6e844d8d4d49033ab47f19151ae28df",
-  "object": "284d69bff87b0928650f47b44fa07b5829b3f82a1cd12484713d1bb5f066e143",
+  "source": "8f244bbe42adc459d44a490512fdf2f7c25fc9e0135e2f02ff144cc3697b4d4b",
+  "bindings": "3eae909c7f0dfc9433ab76c4082a7ba88cd552802ed9e7a411871ba9fe467605",
+  "object": "b9f4d0f5a293e86e8de281ba0bb1299bef1fec57daeb9c94a71b592d51bf4813",
   "adapter": {
-    "geometry/oracle/adapter/convex.rs": "267aea9828793ecb97411249b32ae99784eaabbf0fb4d1e5ee51c6bcc017e49a",
+    "geometry/oracle/adapter/convex.rs": "509bdcc32c9347766873660dca546ebde4eb9685e0c094136fed32f928ed4468",
     "geometry/oracle/adapter/frame.rs": "9d2fc2e80d2750d49d6c907a1ff636e487e517d85c6c605aa02a268fa363435f",
     "geometry/oracle/adapter/mass.rs": "21ab08db2009005beb161bd029eee6580fe6b479b95a654a6b34d766a9060792",
     "geometry/oracle/adapter/mesh_contact.rs": "62f4a5da8a4d80e98cf608e1837bea355faeaffa35659adcad032ce779afeea9",
+    "geometry/oracle/adapter/packet.rs": "d2145537f4b04d7b35800acb735cba20acdcab3837e4645c2c325b601c804823",
     "geometry/oracle/adapter/parts.rs": "5d3333a2217fdc5e29b66db979f8760307b7d5de33e9a0c5989f6fd0d188d3f8",
     "geometry/oracle/adapter/query.rs": "b57c8ff61f33b55b07ebe2d7c229b5f9cf7e2b0324fb7e4114d51a0cba822d17",
     "geometry/oracle/adapter/read.rs": "c27900b9f6363dc727c327b6eafc33e7e209368a8bc4f66d4be1b16602d6f76a",

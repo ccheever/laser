@@ -10,6 +10,21 @@ def write(name,data):
 def digest(name):
     return hashlib.sha256((group/name).read_bytes()).hexdigest()
 
+def integration_proof(expected):
+    sys.path.insert(0,"oracle")
+    from check import build,run,laser,evidence
+    source=hashlib.sha256((build/"geometry.lsrk").read_bytes()).hexdigest()
+    assert source==expected
+    proof=dict(sha256=source)
+    for arch in ("native64","wasm32"):
+        result=json.loads(run(laser,"verify","geometry.lsrk","--target="+arch,"--lean","--json"))
+        assert result["ok"] and result["lean_certify_ok"]
+        count=result["lean_approved_sites"]
+        proof[arch]=dict(approved=count,residual=result["lean_total_sites"]-count)
+        print("Integrated verification",arch,proof[arch],flush=True)
+    proof["commands"]=evidence["commands"]
+    return proof
+
 def publish(integrated):
     report=read("evidence.json")
     verification={k:report[k] for k in ("exact3","compiler","rustc","host","vectors","sha256",
@@ -18,12 +33,13 @@ def publish(integrated):
     end=next(i for i,c in enumerate(commands) if c["command"].startswith("$LASER verify geometry.lsrk --target=wasm32"))
     verification.update(mode="verify",commands=commands[:end+1])
     write("verification.json",verification)
-    for key in ["exchange"]+(["integration","query-controls"] if integrated else []):
+    for key in ["exchange","packet"]+(["integration","query-controls"] if integrated else []):
         path=key+".json"
         data=read(path)
         assert all(data[k]==report[k] for k in ("exact3","compiler","rustc","host"))
         if key=="integration":
             assert data["matches_stock"]
+            report["integrated_verification"]=integration_proof(data["source"])
             report["laser_version"]=data["laser_version"]
             for section in ("results","stock"):
                 for target in data[section].values():

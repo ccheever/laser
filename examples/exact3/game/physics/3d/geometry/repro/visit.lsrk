@@ -1,0 +1,3 @@
+@export_abi
+fn p3_visit(part: u32, accept: fn(u32) -> bool) -> bool:
+	return accept(part)

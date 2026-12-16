@@ -42,7 +42,7 @@ def audit():
     results={}
     for p in sorted(folder.glob("*.rs")):
         for label,call,a,b in inventory(p.stem,p.read_text()):
-            if p.stem in ("read","visit"): continue  # original queries target
+            if p.stem in ("read","visit","packet"): continue  # original queries target
             proc=subprocess.run(["./record"],cwd=build,env=dict(os.environ,P3_EDGE=label),
                                 capture_output=True,timeout=120)
             changed=proc.stdout!=expected or proc.returncode!=0

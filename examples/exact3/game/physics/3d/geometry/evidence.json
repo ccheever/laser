@@ -853,6 +853,63 @@
     "wasm_vectors": 1696,
     "file_sha256": "d76809e29a75760aad7fe8855d9b77b6b934e4f63066f1a6ba1d3db357c1d1d9"
   },
+  "packet": {
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "commands": [
+      {
+        "command": "$LASER --version",
+        "exit": 0
+      },
+      {
+        "command": "rustc -vV",
+        "exit": 0
+      },
+      {
+        "command": "rustc --print sysroot",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build delivery.lsrk --lean --target=wasm32 --release -o delivery.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node $CRATE/oracle/group.mjs delivery.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test deliveries.lsrk --native-timeout-ms 3600000 --json",
+        "exit": 0
+      }
+    ],
+    "wasm_vectors": 1696,
+    "three_arm_tests": 654,
+    "sweep_sha256": "db8252367740105c8a704d683e9924b86799d901c04c8a85293aff48783266a4",
+    "file_sha256": "905243aa460959e6c2d574b597039ba6d436836adb17e4fce680fdf2373c902b"
+  },
+  "integrated_verification": {
+    "sha256": "8f244bbe42adc459d44a490512fdf2f7c25fc9e0135e2f02ff144cc3697b4d4b",
+    "native64": {
+      "approved": 3701,
+      "residual": 1617
+    },
+    "wasm32": {
+      "approved": 3701,
+      "residual": 1617
+    },
+    "commands": [
+      {
+        "command": "$LASER verify geometry.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify geometry.lsrk --target=wasm32 --lean --json",
+        "exit": 0
+      }
+    ]
+  },
   "integration": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -894,6 +951,18 @@
       {
         "command": "$LASER --version",
         "exit": 0
+      },
+      {
+        "command": "cargo build --offline --locked --release --message-format=json -p exact-game-physics-3d -p exact-game-math -p exact-game-physics-core",
+        "exit": 0
+      },
+      {
+        "command": "env CARGO_PKG_NAME=exact-game-physics-3d rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/50add1efcc91e382/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/978d5d3554d74f14/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/60a2026295fa40a0/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/c90c114e0b26175c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/275dc48f988aec49/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/f569191566b0e72a/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/838cbb946d558ec8/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/bad6b1cff2b85233/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/40b18166c45f65f2/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/c90c114e0b26175c/out/libexact_game_physics_sources-c90c114e0b26175c.rlib -Ldependency=. --extern group_bridge=libgroup_bridge.rlib $BUILD/query-floats/3d/src/lib.rs -o query-runs",
+        "exit": 0
+      },
+      {
+        "command": "./query-runs",
+        "exit": 0
       }
     ],
     "retained": {
@@ -910,6 +979,12 @@
         "total": 99
       },
       "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+    },
+    "query_frames": {
+      "frames": 1000000,
+      "delivered": 849934,
+      "bounds": 150066,
+      "nan_bit_differences": 921483
     },
     "results": {
       "corpus": {
@@ -1115,9 +1190,9 @@
         ]
       }
     },
-    "source": "4bbc5ee7f564c2c9e184304d19a3fe0b95c68ba959e346c0ba80e543d9269c88",
-    "bindings": "d0ed288f6018dfda22b7eaaaf0d6ac5bc6e844d8d4d49033ab47f19151ae28df",
-    "object": "284d69bff87b0928650f47b44fa07b5829b3f82a1cd12484713d1bb5f066e143",
+    "source": "8f244bbe42adc459d44a490512fdf2f7c25fc9e0135e2f02ff144cc3697b4d4b",
+    "bindings": "3eae909c7f0dfc9433ab76c4082a7ba88cd552802ed9e7a411871ba9fe467605",
+    "object": "b9f4d0f5a293e86e8de281ba0bb1299bef1fec57daeb9c94a71b592d51bf4813",
     "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "stock": {
       "3d": {
@@ -1157,7 +1232,7 @@
     },
     "matches_stock": true,
     "rung3_passed": false,
-    "file_sha256": "03ae218946b0579a4279f8dbc69ac1c06d528575189aac9ee82d4dd62f9925fe"
+    "file_sha256": "cd4ce1c2bcdf1ad0698fbb7c26cc1d68c9575546786ec43b974d800d588b839f"
   },
   "query-controls": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -1203,6 +1278,34 @@
       },
       {
         "command": "env P3_BYPASS=query_parts ./query-control --include-ignored --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "env P3_DELIVERY=clean $CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/59f60dec8c6a744e/out/queries-59f60dec8c6a744e --include-ignored --test-threads=1",
+        "exit": 0
+      },
+      {
+        "command": "env P3_DELIVERY=read $CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/59f60dec8c6a744e/out/queries-59f60dec8c6a744e --include-ignored --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "env P3_DELIVERY=cast_shape $CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/59f60dec8c6a744e/out/queries-59f60dec8c6a744e --include-ignored --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "env P3_DELIVERY=query_leaves $CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/59f60dec8c6a744e/out/queries-59f60dec8c6a744e --include-ignored --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "env P3_DELIVERY=next_packet $CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/59f60dec8c6a744e/out/queries-59f60dec8c6a744e --include-ignored --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "env P3_DELIVERY=query_checked $CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/59f60dec8c6a744e/out/queries-59f60dec8c6a744e --include-ignored --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "env P3_DELIVERY=query_parts $CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/59f60dec8c6a744e/out/queries-59f60dec8c6a744e --include-ignored --test-threads=1",
         "exit": 101
       }
     ],
@@ -1258,7 +1361,80 @@
         ]
       }
     },
-    "file_sha256": "4ae1a572f0aa512cc219b97bd1f131d6b63e2f791af40837c53e8a6af60604b2"
+    "delivery": {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-game-physics-3d",
+        "--test",
+        "queries",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "entries": [
+        "read",
+        "cast_shape",
+        "query_leaves",
+        "next_packet",
+        "query_checked",
+        "query_parts"
+      ],
+      "tests": {
+        "clean": {
+          "passed": 4,
+          "failed": []
+        },
+        "read": {
+          "passed": 1,
+          "failed": [
+            "queries::every_shape_pair_reaches_the_known_axis_contact",
+            "queries::grazing_inside_parallel_zero_length_and_result_order",
+            "queries::queries_see_edits_and_match_live_fork_restore_and_load_mid_cursor"
+          ]
+        },
+        "cast_shape": {
+          "passed": 2,
+          "failed": [
+            "queries::every_shape_pair_reaches_the_known_axis_contact",
+            "queries::grazing_inside_parallel_zero_length_and_result_order"
+          ]
+        },
+        "query_leaves": {
+          "passed": 2,
+          "failed": [
+            "queries::every_shape_pair_reaches_the_known_axis_contact",
+            "queries::queries_see_edits_and_match_live_fork_restore_and_load_mid_cursor"
+          ]
+        },
+        "next_packet": {
+          "passed": 1,
+          "failed": [
+            "queries::every_shape_pair_reaches_the_known_axis_contact",
+            "queries::grazing_inside_parallel_zero_length_and_result_order",
+            "queries::queries_see_edits_and_match_live_fork_restore_and_load_mid_cursor"
+          ]
+        },
+        "query_checked": {
+          "passed": 2,
+          "failed": [
+            "queries::every_shape_pair_reaches_the_known_axis_contact",
+            "queries::grazing_inside_parallel_zero_length_and_result_order"
+          ]
+        },
+        "query_parts": {
+          "passed": 1,
+          "failed": [
+            "queries::every_shape_pair_reaches_the_known_axis_contact",
+            "queries::grazing_inside_parallel_zero_length_and_result_order",
+            "queries::queries_see_edits_and_match_live_fork_restore_and_load_mid_cursor"
+          ]
+        }
+      }
+    },
+    "file_sha256": "8179667b0e9117e0d5f65206d1d8342620b4f5124065ee89faa0bdbf4a2570af"
   },
   "bank_tests": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",

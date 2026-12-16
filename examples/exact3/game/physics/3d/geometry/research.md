@@ -224,3 +224,76 @@ three arms, with 40 approved sites and one residual on each target.
 The native owner reported 29 approved of 99. The 111-file partition
 passed. The 14-group source still hashes to
 eeabd3934dc6c04f60d3b52ff98386e98eb8a22f9d59325a2570647b327286e7.
+
+## Update 7 follow-up on query_shapes.rs
+
+The extended check copies only the pinned workspace under scratch.
+The query projection keeps the typed physics-core recipient. It now
+asks K for one complete packed result. This removes the Rust xyz and
+index vectors, polygon gather loop, edge gather loop, sheet constructor
+and the round trip through a second constructor from this path.
+The independent observer still links the stock core with no access
+to private Convex fields. Its staging loans and bypass controls remain
+as an additional check.
+
+Numeric Arena.as_slice gave LSR0107. Passing an Arena to a Slice
+parameter gave LSR0105. The integrated join specializes the existing
+pc_convex body mechanically, changing the two read-only inputs to
+Arena and their indexing to at(). It removes the no_gc claim in the
+specialization. The independent constructor still consumes slices
+built from the original Rust case data. The packed words must agree
+including outward normals, indices, reversed winding and radius.
+The packet cursor remains stationary on a short buffer. The controls
+also exercise completion, an oversize slot count, oversize vertices,
+invalid cast coordinates, refused allocation and an invalid edge.
+
+The first packet sweep refused seven of ten. Two changes returned
+success after a failed topology push. One ignored the constructor's
+zero result. Added six-word and seven-word arena tests and an edge
+pointing beyond a one-vertex store. The changed source and replay
+were swept again. All ten sampled edits were refused by the fast
+stage. The sample positions change with the source. The second
+run is pinned separately from the owner and four-group results.
+
+The first 4,096-frame experiment found a reach difference at input
+25. The mesh absolute value helper compares with zero, leaving the
+sign on negative zero and negative NaN. The integrated extent entry
+now masks the sign. Input 33 then yielded different NaN signs from
+an infinite sum. The emitted laser_rt.h returns 0x7ff8000000000000
+for every NaN in laser_f64_to_bits. Following the R4 NaN exception
+the observer counts each differing word and requires both sides
+to be NaNs. The reduced run delivered 3,466 packets and refused 630
+nonfinite casts. It found 3,802 different NaN encodings. All other
+words matched. No signed zero exception is used. The narrow provider
+entry p3_query_reach is still subject to the pc_abs64 limitation
+recorded in NOTES.md. This is additional reason to keep the row partial.
+
+The full query-frame generator uses a fixed xorshift seed. It injects
+both signs of zero, both infinities, both signs of the smallest
+subnormal and a quiet NaN into each scalar field and cycles the
+primitive kind and cast flag. It directly compares the original
+Frame origin, axes, place, reach, radius, vertex sequence and the
+finite cast decision. The million cases produced 849,934 deliveries
+and 150,066 bounds errors. Every non-NaN word matched. The raw
+comparison reported 921,483 unequal words with NaN on both sides.
+These are word counts, not a count of distinct inputs. The packet
+replay passed 1,696 Wasm rows and 654 three-arm cases selected from
+query, mesh_contact, shadow and sweep.
+
+The integrated delivery run also passed the full stock comparison.
+The selected library, query and dependent passes were 15, 4 and 5.
+Cargo's full 3D result remained 459 passes, two failures and 165
+ignored. The original Rust control had four passes, two failures
+and six ignored. The normalized assertions for durable_save and
+observe matched exactly. The clean delivery control passed all four
+queries. The read, cast_shape, query_leaves, next_packet, query_checked
+and query_parts faults caused 3, 2, 2, 3, 2 and 3 failures, respectively.
+The six independent stock-core controls also remained effective.
+The exact source from the integrated library was verified by digest
+and checked on native64 and wasm32, both with 3,701 Lean approvals
+and 1,617 residual sites. The owner has its own native build report.
+
+The repository command timed out on reference validation at 60.04
+seconds. The four components passed separately, including 22 budget
+tests and 2,371 references without errors or unchecked entries.
+The raw output is in repository-checks.txt.

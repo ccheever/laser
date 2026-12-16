@@ -14,7 +14,10 @@ def native():
     import re
     dependencies=set(re.findall(r"\b(pc_\w+)\(",constructors))-set(re.findall(r"fn (pc_\w+)\(",constructors))
     extra=" ".join(name+"(" for name in sorted(dependencies))
-    (build/"geometry.lsrk").write_text(library(groups=names,extra=extra)+"\n"+constructors)
+    from specialize import specialize
+    packet=Path("geometry/retained/packet.lsrk").read_text()
+    code="\n".join((library(groups=names,extra=extra),constructors,specialize(constructors),packet))
+    (build/"geometry.lsrk").write_text(code)
     run(laser,"build","geometry.lsrk","--release","--lean","--emit-abi","abi")
     run("clang","-std=c11","-O3","-ffp-contract=off","-c","abi/geometry.c","-o","group.o")
     run("ar","rcs","libgroup.a","group.o")

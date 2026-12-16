@@ -19,6 +19,7 @@ case "${1:-integrated}" in
         python3 -B geometry/oracle/exchange.py
         python3 -B geometry/oracle/bank.py
         python3 -B geometry/oracle/retained_sweep.py verify
+        python3 -B geometry/oracle/packet.py verify
         if [[ "${1:-integrated}" == integrated ]]; then
             export P3_BUILD="$P3_BUILD/native"
             mkdir -p "$P3_BUILD"
@@ -32,6 +33,7 @@ case "${1:-integrated}" in
     bench) exec python3 -B geometry/oracle/bench.py ;;
     mutate)
         python3 -B geometry/oracle/mutate.py
-        exec python3 -B geometry/oracle/retained_sweep.py run ;;
+        python3 -B geometry/oracle/retained_sweep.py run
+        exec python3 -B geometry/oracle/packet.py mutate ;;
     *) exec python3 -B oracle/group.py "$name" "$@" ;;
 esac

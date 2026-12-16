@@ -33,14 +33,25 @@ stock comparison. Its stored rung3_passed value is false.
   The extra 402 special-value comparisons passed on this x86-64 host.
   No file was promoted. The owner replaces both retained Rust lists
   in mod.rs. The coverage table names the remaining Rust work.
+* The additional query replay passed 1,696 Wasm cases and 654 cases
+  on the three test builds. All ten sampled changes to the delivery
+  path were refused. Across 1,000,000 generated query frames, K
+  delivered 849,934 results and rejected 150,066 nonfinite casts.
+  There were 921,483 unequal binary64 words where both values were
+  NaNs. The check counts those under the R4 NaN exception. Every
+  other word agreed, including the signs of zero. The six additional
+  delivery controls each failed at least two original query tests.
+  Lean approved 3,701 sites and left 1,617 residual on each target
+  for the exact integrated source linked into Cargo.
 * With ignored cases included, the 15 library cases, four query cases
   and five physics-hulls dependent cases passed. The library cases
   include the 4,536 generated pairs. These counts overlap the general
   suite. The full 3D run passed 459, failed two and ignored 165.
-* The 14-group build-joined gate passed on native and Wasm. The lead's
+* The earlier 14-group build-joined gate passed on native and Wasm.
+  The combined source digest matched again in this run. The lead's
   shared checks passed 71 tests in 23 modules, five import tests and
   104 contact limit calls. The partition check covered 111 crate files.
-* Mixed primitive mass medians over 11 runs of 200,000 calls were
+* Baseline mixed primitive mass medians over 11 runs of 200,000 calls were
   3.46 ms Rust, 5.18 ms through K and 3.51 ms for the repeated Rust
   control. The shared process peaked at 12,492,800 bytes.
 
@@ -61,10 +72,16 @@ The 755-line mod.rs now retains the sealed tables in a K session.
 It still borrows World components, typed projected objects and the
 versioned game/data Cursor. Snapshot clones share an opaque handle.
 The ABI still accepts one u32-length span per input or result.
-The Rust Debug projection reports counts, not the original nested dump. The 109-line
-query_shapes.rs still requires authored World lookups, the typed
-query consumer and capturing Rust visitors. LSR0105 rejects an exported
-function parameter. K selects parts and returns the next position.
+The Rust Debug projection shows counts and omits the nested shape dump.
+The sweep caller still supplies the ranking and witness closures.
+
+The 109-line query_shapes.rs now builds complete packed convex results
+in K in the Cargo projection. It still requires authored World lookups, access
+to the private physics-core Convex fields and capturing Rust visitors.
+The separate stock-core observer still uses intermediate loans and
+the original mesh absolute value helper. The integrated projection
+clears the sign of negative zero in the query extent calculation.
+LSR0105 rejects an exported function parameter. K selects parts and returns the next position.
 The standard geometry join omits the retained placement and directory
 providers listed in NOTES.md. A separate K consumer tested them.
 Full scenes ran through the native projection. The three-arm vectors
@@ -77,8 +94,9 @@ timings and interrupted or failed experiments.
 
 ## Repository gate
 
-The 60-second npm run check gate timed out on all three attempts
-(65.72, 60.63 and 60.14 seconds). Each component passed separately
+The npm run check gate exceeded the 60-second budget on the latest
+run (60.04 seconds) and three earlier attempts (65.72, 60.63 and
+60.14 seconds). Each component passed separately
 without altering the gate. All seven budget categories were within
 limits, all 22 budget tests passed, issue format passed and ref-check
 reported 337 LLP docs, 2,371 references, zero errors and zero unchecked.

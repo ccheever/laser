@@ -14,6 +14,16 @@ def install(src):
     tests=text[text.index('#[cfg(test)]\n#[path = "../tests/unit/overlaps.rs"]'):]
     tree.write_text(Path("broad/oracle/adapter/tree.rs").read_text()+"\n"+tests)
     d=src/"geometry"
+    # Only the projected physics-core exposes a packed hull constructor.
+    # Save the regular client for the separate stock-core fault controls.
+    query=d/"query_shapes.rs"
+    normal=query.read_text()
+    (build/"stock-client.rs").write_text(normal)
+    frame=normal[normal.index("pub(crate) struct Frame("):normal.index("impl Geometry {")]
+    frame=frame.replace("kg::p3_query_reach(","kg::p3_geo_query_extent(")
+    packet=Path("geometry/oracle/adapter/packet.rs").read_text()
+    query.write_text(normal[:normal.index("pub(crate) fn query_parts(")]+frame+packet+
+                     normal[normal.index("#[cfg(all(test, debug_assertions))]"):])
     p=d/"source_mesh.rs"
     text=p.read_text()
     p.write_text(Path("terrain/oracle/adapter/source.rs").read_text()+text[text.index("#[cfg(test)]"):])
@@ -51,6 +61,8 @@ def suites():
     copy_workspace(game,work)
     install_query_provider(work)
     install(work/"game/physics/3d/src")
+    from frames import compare
+    evidence["query_frames"]=compare()
     tests={}
     for pkg in ("3d","hulls"):
         for p in (work/"game/physics"/pkg/"tests").rglob("*"):

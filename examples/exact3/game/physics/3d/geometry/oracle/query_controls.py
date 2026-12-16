@@ -9,6 +9,7 @@ def query_controls():
     if work.exists(): shutil.rmtree(work)
     src=work/"3d/src"
     shutil.copytree(build/"integrated/game/physics/3d/src",src)
+    shutil.copyfile(build/"stock-client.rs",src/"geometry/query_shapes.rs")
     for dep in ("core","sources","hulls"):
         (work/dep).symlink_to(crate.parent/dep,target_is_directory=True)
     # One independent early return per adapter entry. Do not install
@@ -42,6 +43,8 @@ def query_controls():
         counts[name]=dict(passed=len(passed),failed=failed)
         print(name,counts[name],flush=True)
     evidence["bypasses"]=counts
+    from delivery_controls import controls
+    evidence["delivery"]=controls()
     Path("geometry/query-controls.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__":

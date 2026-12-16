@@ -60,7 +60,9 @@ One million table streams include short reads, extra bytes, invalid
 counts, invalid topology and nonzero start offsets. Every success is
 encoded again. The grouped check reuses the 215 seeded rejections only
 for matching code, compiler, vectors and replay. The separate sweep
-has its own input hashes in sweep.json.
+has its own input hashes in sweep.json. The two owner sources and
+the query delivery source have independent checks in retained-sweep.json
+and packet-sweep.json. The parent join and its vectors did not change.
 
 The native check verifies the test files against the pin. It runs the
 assigned cases and the dependent with ignored tests enabled, then runs
@@ -74,16 +76,38 @@ the next convex part or triangle. The extended native build uses the
 vendored physics-core query constructor and the broad, terrain and body
 providers. The regular four-group build takes typed Rust clients at
 those boundaries. Rust still owns the World, authored shape retrieval,
-evolving field reader, visitor closures and
-downstream query work. The shared-record tests borrow the lead's actual
+evolving field reader, visitor closures and downstream query work. The shared-record tests borrow the lead's actual
 records in a separate join. See NOTES.md for the remaining dependencies.
+
+### Query delivery
+
+The Cargo projection calls p3_geo_packet with a frame, pose, area
+and exclusive cursor. K places vertices in a u64 arena and emits
+edge pairs and length-prefixed faces into a u32 arena. The constructor
+is the vendored physics-core pc_convex body specialized to those
+two arena types. The generated version changes the input types,
+uses Arena.at for indexing and drops the no_gc declaration. A capacity reply preserves the cursor. K checks cast
+bounds before handing a convex to its caller. Rust owns the final
+output loan, projects the private fields and calls the visitor.
+The stock physics-core observer has no packed constructor. It retains
+the earlier fill interface for the independent differential and
+six query bypasses.
+
+The supplemental frame comparison checks every binary64 word against
+the original private Rust methods. It counts unequal NaN encodings
+separately under WORKAROUNDS R4. A difference is accepted only if
+both words are NaNs. K f64_to_bits canonicalizes them. Signed zero,
+infinities, subnormals and all other results must match bit for bit.
+The integrated extent calculation clears the sign bit even for -0.0.
+The legacy four-group helper still uses the mesh provider's comparison
+with zero. Its ordinary finite vectors do not exercise that distinction.
 
 ### Line counts
 
-The 18 production sources in join have 1,501 lines. The native owner
-and its directory add 102 K lines. The local oracle has 512 lines of
-Rust adapters, 847 lines of other Rust including the benchmark,
-800 lines of K probes and 797 lines of Python. These counts exclude generated bindings, lead scripts and
+The 18 production sources in join have 1,501 lines. The retained
+owner, directory and query delivery add 207 K lines. The local oracle
+has 552 lines of Rust adapters, 930 lines of other Rust including
+the benchmark, 901 lines of K probes and 1,025 lines of Python. These counts exclude generated bindings, lead scripts and
 other groups' providers. No scaffolding contributes to coverage.
 
 ## Swept regions
@@ -153,6 +177,6 @@ that implementation. The coverage table records the tested subset.
 | source_offset, source_patch, mesh_window | frame centre, terrain source and window providers | Source owns visible and ghost facets |
 | VolumeMoment, volume_moment | p3_volume_moment, p3_geo_mass | Optional result owns volume, centre and six inertia components |
 | PLANAR_QUERY, cast_shape | p3_query_planar, p3_cast_shape, p3_query_finite | Query caller retains validated pose and owns output loans |
-| Frame new, place, reach, Geometry query_core | P3MeshFrame, p3_query_frame, p3_query_place, p3_query_reach, p3_query_core, p3_query_fill, physics-core pc_convex | Binary64 values, topology and coordinates loaned for conversion to Convex |
+| Frame new, place, reach, Geometry query_core | P3MeshFrame, p3_query_frame, p3_query_place, p3_geo_query_extent, p3_query_core, p3_query_fill, p3_geo_packet, physics-core pc_convex | Binary64 values, topology and coordinates loaned for conversion to Convex |
 | query_parts | p3_query_parts, p3_query_node, p3_query_corner | Caller owns resumable cursor and visit closure |
 | query_leaves, query_node_visits | broad p3_tree_begin, p3_tree_query, P3TreeWalk.visits | Derived owns tree, visitor consumes ordered ids |

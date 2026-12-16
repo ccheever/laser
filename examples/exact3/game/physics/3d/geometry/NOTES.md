@@ -34,3 +34,12 @@ For mod.rs please provide a borrowed World column provider for
 ShapeRef and RigidBody3D.motion_kind plus game/data's field cursor
 plan with the per-slot defaults, skip operations and reader position.
 A plain current-version byte slice cannot represent an evolving read.
+
+The extended geometry projection consumes the existing query constructor
+with Arena arguments. The common query caller needs a borrowed visitor
+context for leaves and parts, or K operations for all of the caller's
+captured search state. Please expose that state and the authored
+ShapeSource lookup from the World owner. The shared mesh reach helper
+uses pc_abs64, which preserves -0.0. The integrated geometry extent
+entry clears the sign bit as the Rust array map does. Please provide
+that behavior in shared wide geometry for the common join.
