@@ -51,14 +51,13 @@ def main():
     env['T262_BINDINGS']=str(work/'t262.rs')
     d=overlay('oracle')
     (d/'examples').mkdir(exist_ok=True)
-    for f in ['harvest.rs','differential.rs']:
-        shutil.copyfile('oracle/'+f,d/'examples'/f)
-    shutil.copytree('oracle/adapter',d/'examples/adapter',dirs_exist_ok=True)
-    (d/'examples/aux').mkdir(exist_ok=True)
-    (d/'examples/differential.rs').rename(d/'examples/aux/differential.rs')
+    aux=d/'examples/aux'
+    aux.mkdir()
+    for f in Path('oracle').glob('*.rs'):
+        if f.name!='harvest.rs': shutil.copyfile(f, aux/f.name)
     f=d/'examples/harvest.rs'
-    f.write_text(f.read_text().replace('"differential.rs"','"aux/differential.rs"'))
-    shutil.copytree('oracle/adapter',d/'examples/aux/adapter',dirs_exist_ok=True)
+    f.write_text(Path('oracle/harvest.rs').read_text().replace('"differential.rs"','"aux/differential.rs"'))
+    shutil.copytree('oracle/adapter',aux/'adapter')
     run('cargo','rustc','--offline','--locked','--release','--example','harvest','--','-L',work,'-lstatic=t262',cwd=d)
     exe=base.parent/'release/examples/harvest'
     if mode==['bench']:

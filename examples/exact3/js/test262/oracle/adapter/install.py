@@ -32,3 +32,8 @@ fn main() {
     replace('meta','pub fn parse',None,adapter('meta'))
     replace('meta','self.flags.iter()', '\n    }',
             'self.flags.iter().any(|f| crate::ffi::t262_flag(f.as_bytes(),name.as_bytes()).unwrap())')
+    replace('run','pub fn judge(',None,adapter('judge'))
+    replace('run','pub fn verdict(', '/// Every run the suite',adapter('verdict'))
+    replace('run','    let other = if profile.can_block', '    if let Some(name) = refused_call',adapter('plan'))
+    replace('run','matches!(self, State::Passed | State::PassedStrict)','\n    }',
+            'crate::ffi::t262_passed(self.index() as u32).unwrap()')

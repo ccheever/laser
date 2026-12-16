@@ -35,3 +35,16 @@ Medians are 4.81 ms Rust and 52.16 ms K with one ABI crossing per path.
 Repeat Rust ranges from 1.77 to 63.75 ms. Peak combined process RSS was
 2,670,592 bytes. Heavy scheduling noise and combined RSS prevent an
 isolated memory or speed conclusion. Keep Rust in production.
+
+## Judging a run
+
+K now carries the run mask, early error ownership boundary, harness
+marker and async failure priority, builtin call cutoff, exact failure
+text and first nonpassing state. The real sample includes a refused
+builtin during harness loading. Keeping both the log and byte offset
+lets the judge distinguish this from the same call in a test. A matrix
+of 528 observations compares the complete State with Rust. The replay
+selects 249 of these across three builds. The Rust overlay retains
+engine calls, profile scans, assembled program storage and file reads.
+The first attempt to build the matrix omitted judgments.rs from the
+scratch example. Adding the helper to the copy fixed the build.
