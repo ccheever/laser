@@ -1,5 +1,8 @@
 # Independent audit response
 
+This response records the audit at ab6475a5d3. See research.md and
+oracle/sweeps for the subsequent ownership changes and current results.
+
 The audit found no differing answer in the unmodified build. It identified
 three surviving mutations, two gaps in the checks and a macOS linker
 failure. The current scope remains partial Linux integration. All test

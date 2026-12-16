@@ -113,10 +113,11 @@ suite is run under all three K execution modes and Wasm.
 the corrupt journal reason still differs from serde. The malformed
 journal test compares refusal, not the detailed public text. SecretScope
 and FallbackJournalEvent retain public serde traits. See BLOCKERS.md for
-the file-by-file boundaries. The slot ABI uses u32 lengths. K reserves the input length once,
-plus up to six bytes per new key or value byte and 128 bytes of framing.
-Two K arenas hold decoded bytes and three u32 offsets per possible pair
-plus an insertion. See BLOCKERS.md for the bounds and untested sizes.
+the file-by-file boundaries. The slot ABI uses u32 lengths.
+K counts exact escaped key and value bytes, adds the input length and
+128 bytes of framing, then caps the buffer size at the ABI maximum.
+Two K arenas hold decoded bytes and three u32 offsets per observed
+pair. An insertion can add a triple. See BLOCKERS.md for untested sizes.
 The host may parse the selected slot twice. No concurrency proof or
 resource erasure guarantee follows from Lean or the tests.
 
@@ -199,15 +200,13 @@ for every survivor and the growth loop that failed to terminate.
 ## Paired run on the current compiler
 
 Eight alternating release samples of 80,000 names each returned
-checksum 130000 in both implementations. The check.sh bench samples
-ranged from 5.150 to 5.314 ms in Rust and 1.733 to 1.790 ms in K.
-The paired executable reported 23,832 KiB peak RSS when launched from
-the Python runner. Running that same executable directly from the shell
-reported 2,352 KiB and the same checksums. The observed high-water
-mark depends on the launcher. Neither number measures an isolated K
-allocation. The raw samples are oracle/final-bench.txt and
-oracle/direct-bench.txt. The original measurements are retained in
-oracle/baseline.txt.
+checksum 130000 in both implementations. Through check.sh bench the
+median was 4.999 ms in Rust and 1.624 ms in K. The paired executable reported
+24,444 KiB peak RSS. A direct launch of that executable reported 4.946 ms
+and 1.614 ms respectively and 2,356 KiB peak RSS. The high-water mark
+depends on the launcher. Neither number measures an isolated K
+allocation. See oracle/final-bench.txt and oracle/direct-bench.txt.
+The original measurements are retained in oracle/baseline.txt.
 
 ## Update 6
 
@@ -406,3 +405,31 @@ exercise a smaller supplied capacity and the same maximum used by
 the owner. The final sample refused 40 of 40. The 2,500-iteration
 comparison and all seven fixed cases passed. The fault batch rejected
 five changes.
+
+## Integrated ownership results
+
+The final run used 3214567e49a7c269f30b969994aa3e2fde1541a2. It compared 1,000,000
+iterations per generator with seed 193545481182957. The entries were
+name, app_name, named, target, prune, backup, next, slot, stamp, marker,
+populated, aside, line, slot_text, traversal and held_marker.
+All 238 cases (196 Rust vectors)
+passed on Pilot, optimized and sanitized native, and Node Wasm.
+The fixed mutation batches rejected 120 faults. Both trees passed
+the same 86 secrets and 3 local-auth tests. The adapted build also
+passed 3 probes. All 66 required bindings had a failing skip and a
+failing successful-value change in those suites. The separate compiled
+control callers rejected 66 omitted calls and 66 ignored results.
+
+| Final group | Rust vectors | Private cases | Fixed faults rejected |
+|---|---:|---:|---:|
+| errors | 9 | 1 | 5 |
+| slot | 25 | 9 | 21 |
+| files | 7 | 9 | 37 |
+| lease_state | 4 | 3 | 5 |
+| trail | 13 | 4 | 6 |
+| inspection | 20 | 2 | 6 |
+| android | 24 | 5 | 14 |
+| desktop | 21 | 3 | 13 |
+| names | 71 | 0 | 2 |
+| memory | 2 | 6 | 11 |
+| Total | 196 | 42 | 120 |
