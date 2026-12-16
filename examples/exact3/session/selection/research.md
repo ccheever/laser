@@ -140,3 +140,9 @@ on each side. The failures have the same names. Filtered child output
 accounts for a further pass and failure, excluded from package totals.
 There is no integrated pass. The broad comparison can miss a behavioral
 difference inside a failing test or logic still supplied by Rust.
+
+The final single-command run of `./check.sh` regenerated evidence.json
+and exited 1. The complete rung 1 and 2 records matched the earlier
+phase runs exactly. All 15 call sets, the failing case names and the
+package counts matched as well. The lead inventory reader accepted
+seven rows totaling 3,196 Rust lines.
