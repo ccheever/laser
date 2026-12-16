@@ -1,0 +1,207 @@
+fn ks_tt_color(s: Slice[u8]) -> KsPackedColor:
+	return ks_color_pack(tag: s.read_u32_le(0),a: s.read_u32_le(4),b: s.read_u32_le(8),c: s.read_u32_le(12),d: s.read_u32_le(16))
+
+fn ks_tt_retained(s: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[KsTreeRow,3]=fixed_new()
+	var nodes: FixedArray[u64,6]=fixed_new()
+	var tags: FixedArray[u32,3]=fixed_new()
+	var bits: FixedArray[u64,3]=fixed_new()
+	var table=ks_color_table()
+	let step=s.read_u32_le(0)
+	let input=ks_tt_color(s.tail(4))
+	let header=b"header"
+	var length: u32=0
+	if step==2 or step==3: length=6
+	nodes[3]=1
+	nodes[5]=2
+	var kind: u32=5
+	if step==4:
+		nodes[5]=0
+		kind=1
+	for i in 0..<3:
+		var mask: FixedArray[u64,4]=fixed_new()
+		var color=KsPackedColor(tag: 2,bits: 1)
+		var k: u32=0
+		var n: u32=0
+		if i==0:
+			mask[1]=2048
+			color=input
+		if i==2:
+			k=kind
+			n=length
+		if not ks_tree_project(at: i,kind: k,appearance: 0,control: 0xffffffff,semantic: header.take(n),role: b"",navigation: step==3 and i==1,controls: false,shorthand: false,text: 0xffffffff,styles: 11,mask: mask.as_slice(),written: mask.as_slice(),color:,edit rows: rows.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice(),edit payloads: bits.as_mut_slice()): return false
+	var column: u32=3
+	if step==0: column=0
+	for mode in 0..<4:
+		let source=ks_tree_resolve(origin: 2,id: 75,mode:,column:,inherited: true,document: false,rows: rows.as_slice(),nodes: nodes.as_slice(),index: bits.as_slice(),edges: tags.as_slice())
+		if mode==0:
+			var id: u32=99
+			if (source>>32)==1: id=as_u32(source)
+			if id!=s.read_u32_le(24): return false
+		if mode==1:
+			let actual=ks_tree_ink(source:,table:,tags: tags.as_slice(),payloads: bits.as_slice())
+			let expected=ks_tt_color(s.tail(36))
+			if actual.tag!=expected.tag or actual.bits!=expected.bits: return false
+		if mode==2 and ks_tt_answer(source)!=s.read_u32_le(32): return false
+		if mode==3 and ks_tt_answer(source)!=s.read_u32_le(28): return false
+	return table.count==3
+
+fn ks_tt_retained_cases(data: Slice[u8]) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<data.len:
+		let v=data.tail(pos)
+		if v.read_u32_le(0)!=20 or v.read_u32_le(4)!=56 or not ks_tt_retained(v.tail(8)): return false
+		pos+=64
+	return true
+
+fn ks_tt_answer(v: u64) -> u32:
+	if (v>>32)==5: return 1
+	return 0
+
+// Exercise every word of both masks independently, including bit 255.
+@export_abi
+fn test_ks_tree_retained_masks() -> bool:
+	facets fuel
+	var rows: FixedArray[KsTreeRow,1]=fixed_new()
+	var nodes: FixedArray[u64,2]=fixed_new()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	var table=ks_color_table()
+	let color=KsPackedColor(tag: 0,bits: 0)
+	var mask: FixedArray[u64,4]=fixed_new()
+	var written: FixedArray[u64,4]=fixed_new()
+	for i in 0..<256:
+		let word=i>>6
+		let shift=i&63
+		let bit=as_u64(1)<<shift
+		mask[word]=bit
+		written[3-word]=bit
+		if not ks_tree_project(at: 0,kind: 0,appearance: 0,control: 0,semantic: b"",role: b"",navigation: false,controls: false,shorthand: false,text: 0xffffffff,styles: 11,mask: mask.as_slice(),written: written.as_slice(),color:,edit rows: rows.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice(),edit payloads: bits.as_mut_slice()): return false
+		for j in 0..<4:
+			if ks_tree_mask_word(row: rows[0],word: j,written: false)!=mask[j]: return false
+			if ks_tree_mask_word(row: rows[0],word: j,written: true)!=written[j]: return false
+		if ks_tree_resolve(origin: 0,id: i,mode: 0,column: 0,inherited: false,document: false,rows: rows.as_slice(),nodes: nodes.as_slice(),index: bits.as_slice(),edges: tags.as_slice())!=4294967296: return false
+		mask[word]=0
+		written[3-word]=0
+	return true
+
+fn ks_tt_publish(at: u32,semantic,role: Slice[u8],control,text: u32,short,controls: bool,mask: Slice[u64],edit rows: Slice[KsTreeRow],edit table: KsColorTable,edit tags: Slice[u32],edit bits: Slice[u64]) -> bool:
+	var words: FixedArray[u64,4]=fixed_new()
+	return ks_tree_project(at:,kind: 0,appearance: 0,control:,semantic:,role:,navigation: false,controls:,shorthand: short,text:,styles: 11,mask:,written: words.as_slice(),color: KsPackedColor(tag: 0,bits: 17),edit rows:,edit table:,edit tags:,edit payloads: bits)
+
+@export_abi
+fn test_ks_tree_project_bounds() -> bool:
+	facets fuel
+	var rows: FixedArray[KsTreeRow,2]=fixed_new()
+	var tags: FixedArray[u32,2]=fixed_new()
+	var bits: FixedArray[u64,2]=fixed_new()
+	var table=ks_color_table()
+	var mask: FixedArray[u64,5]=fixed_new()
+	mask[1]=1
+	let bad=b"\xc0\x80"
+	for i in 0..<12:
+		var len: u32=4
+		var words: u32=4
+		var n: u32=2
+		var m: u32=2
+		var at: u32=0
+		var a: u32=0
+		var b: u32=0
+		var tag: u32=0
+		if i==0: len=3
+		if i==1: len=5
+		if i==2: words=3
+		if i==3: words=5
+		if i==4: n=1
+		if i==5: m=1
+		if i==6: at=1
+		if i==7: at=2
+		if i==8: a=2
+		if i==9: b=2
+		if i==10: tag=7
+		if i==11: table.count=3
+		let old=table.count
+		if ks_tree_project(at:,kind: 0,appearance: 0,control: 0,semantic: bad.take(a),role: bad.take(b),navigation: true,controls: false,shorthand: false,text: 0,styles: 1,mask: mask.as_slice().take(len),written: mask.as_slice().take(words),color: KsPackedColor(tag:,bits: 17),edit rows: rows.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice().take_mut(n),edit payloads: bits.as_mut_slice().take_mut(m)): return false
+		if table.count!=old or bits[0]!=0 or rows[0].navigation!=0: return false
+	return true
+
+@export_abi
+fn test_ks_tree_live_platform() -> bool:
+	facets fuel
+	var rows: FixedArray[KsTreeRow,3]=fixed_new()
+	var nodes: FixedArray[u64,6]=fixed_new()
+	var tags: FixedArray[u32,3]=fixed_new()
+	var bits: FixedArray[u64,3]=fixed_new()
+	var table=ks_color_table()
+	var mask: FixedArray[u64,4]=fixed_new()
+	var index: FixedArray[u64,5]=fixed_new()
+	var edges: FixedArray[u32,3]=fixed_new()
+	nodes[1]=4294967296
+	edges[0]=2
+	edges[1]=1
+	edges[2]=2
+	if not ks_tree_put(edit index: index.as_mut_slice(),id: 1,slot: 2): return false
+	let group=b"radiogrouptablist"
+	for step in 0..<8:
+		var off: u32=0
+		var end: u32=10
+		if step>=4:
+			off=10
+			end=17
+		if not ks_tt_publish(at: 0,semantic: b"",role: group.take(end).tail(off),control: 0,text: 99,short: false,controls: false,mask: mask.as_slice(),edit rows: rows.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice()): return false
+		for j in 1..<3:
+			var control: u32=2
+			if step==2 and j==2: control=0
+			if step==3 and j==1: control=0
+			let active=step==4 or (step==5 and j==1) or (step==6 and j==2)
+			if not ks_tt_publish(at: j,semantic: b"",role: b"tab",control:,text: 99,short: false,controls: active,mask: mask.as_slice(),edit rows: rows.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice()): return false
+		if step==1 and not ks_tree_put(edit index: index.as_mut_slice(),id: 2,slot: 3): return false
+		let state=ks_tree_platform(at: 0,parent: 0,column: 3,rows: rows.as_slice(),nodes: nodes.as_slice(),index: index.as_slice(),edges: edges.as_slice())
+		if ((state&16)!=0)!=(step==1): return false
+		if ((state&8)!=0)!=(step>=4 and step<7): return false
+	return true
+
+@export_abi
+fn test_ks_tree_resolve_bounds() -> bool:
+	facets fuel
+	var rows: FixedArray[KsTreeRow,2]=fixed_new()
+	var nodes: FixedArray[u64,4]=fixed_new()
+	var tags: FixedArray[u32,2]=fixed_new()
+	var bits: FixedArray[u64,2]=fixed_new()
+	var table=ks_color_table()
+	var mask: FixedArray[u64,4]=fixed_new()
+	let invalid=as_u64(6)<<32
+	for i in 0..<12:
+		var at: u32=1
+		var id: u32=65
+		var mode: u32=1
+		var n: u32=4
+		var name: u32=10
+		mask[1]=1
+		nodes[3]=1
+		if i==0: at=2
+		if i==1: id=256
+		if i==2: mode=4
+		if i==3: n=3
+		if i==4: nodes[3]=3
+		if i==5: nodes[3]=2
+		if i==8: name=11
+		if i==9: mask[1]=0
+		if i==10: id=64
+		if i==11: id=255
+		if not ks_tt_publish(at: 0,semantic: b"",role: b"",control: 0,text: name,short: i==6,controls: false,mask: mask.as_slice(),edit rows: rows.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice()): return false
+		let reply=ks_tree_resolve(origin: at,id:,mode:,column: 0,inherited: true,document: i==9,rows: rows.as_slice(),nodes: nodes.as_slice().take(n),index: bits.as_slice(),edges: tags.as_slice())
+		if i<6 and reply!=invalid: return false
+		if (i==6 or i==7) and reply!=12884901898: return false
+		if (i==8 or i==11) and reply!=4294967297: return false
+		if i==9 and reply!=17179869184: return false
+		if i==10 and reply!=4294967296: return false
+		if rows[0].shorthand!=0 and i!=6: return false
+		if (rows[0].bare==0)!=(i==6 or i==8 or i==9): return false
+	if ks_tree_ink(source: 4294967296,table:,tags: tags.as_slice().take(0),payloads: bits.as_slice().take(0)).tag!=7: return false
+	if ks_tree_ink(source: 4294967296,table:,tags: tags.as_slice(),payloads: bits.as_slice().take(1)).tag!=7: return false
+	if ks_tree_ink(source: 4294967297,table:,tags: tags.as_slice(),payloads: bits.as_slice()).tag!=7: return false
+	if ks_tree_ink(source: 8589934594,table:,tags: tags.as_slice(),payloads: bits.as_slice()).tag!=7: return false
+	return ks_tree_ink(source: 0,table:,tags: tags.as_slice(),payloads: bits.as_slice()).tag==7

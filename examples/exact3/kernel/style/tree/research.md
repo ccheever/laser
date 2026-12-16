@@ -246,3 +246,43 @@ cache cells, calls into the relative-unit provider and lends a live
 Rust row to a capturing reader. The tests check emitted values and
 failure order. They do not demonstrate K ownership of those payloads,
 a wider native backing or identical private Debug formatting.
+
+## Retained row trial
+
+[observed] The stock Rust example reproduced the earlier 741 vectors.
+The joined waiting ledger failed with `KeyError: ('StyleValue',
+'kernel/style/src/style/cells.rs')` before compilation. Calling the
+production join and workspace helpers directly reached Rust E0061 at
+env.rs:659 and cells.rs:70. The environment overlay passed two arguments
+to the new single-argument calc projection. The local adapter drops the
+obsolete argument only in the temporary overlay. Both calls expect the
+input tree in preorder. No dependency source in the checkout changed.
+
+[observed] The tree previously made a cross-language round trip for
+each ancestor and then re-read properties for each candidate. The
+new numeric row stores the masks, web and neutral candidates, typed
+font selectors and three child or parent predicates. The graph links
+stay live so reparenting, missing children and resets do not invalidate
+a cached decision. The color table uses the existing shared provider.
+A node mutation republishes its projection immediately. A subsequent
+unknown ID cannot hide earlier successful operations. Registry holds
+remain with the typed style carrier.
+
+[observed] The 42 new color examples compare a grandparent at wire
+ID zero, column changes, a late navigation key, reset and clone
+restoration. All 783 stock records matched the integrated release
+example. The private checks also exercise all mask bits, late child
+creation, malformed storage and the second pass for bare styles.
+The focused native library built with Lean. The first K test draft
+had a stray colon after a renamed edit argument and failed with
+“unexpected : in expression”. All five retained tests passed after
+removing that colon.
+
+[observed] The benchmark compares nine rounds of the shared CSS
+fallback workload and a 32-node chain. The latter builds, clones,
+walks and releases 1,000 trees per sample after 50 warmups. Each
+visit reads the inherited text color, source and author flag.
+[Raw timings and RSS](baseline.json) show a paired median of −32.95%
+for the chain and −15.19% for fallback. Median chain RSS was 3 MiB
+for both processes. This includes the typed adapters. Scheduling
+noise and the narrow tree shape preclude a general performance claim.

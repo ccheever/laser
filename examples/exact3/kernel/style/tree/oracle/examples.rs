@@ -551,6 +551,7 @@ fn main() {
     query_examples();
     document_examples();
     page_examples();
+    retained_examples();
 }
 
 fn starts() {
@@ -1119,4 +1120,64 @@ fn page_examples() {
         assert_eq!(frozen.env().segments[0].x.to_bits(), 0);
     }
     emit(19, v);
+}
+
+fn retained_examples() {
+    use style::metrics::{set_column, Column};
+    use ColorValue::*;
+    fn fields(v: ColorValue) -> [u32; 5] {
+        match v {
+            Fixed(Color(x)) => [0, x, 0, 0, 0],
+            LightDark(Color(x), Color(y)) => [1, x, y, 0, 0],
+            Role(n) => [2, n.into(), 0, 0, 0],
+            Platform(n) => [3, n.into(), 0, 0, 0],
+            Wide(n) => [4, n.into(), 0, 0, 0],
+            Moving([x, y, z], a) => [5, x as u16 as u32, y as u16 as u32, z as u16 as u32, a.into()],
+            Profiled(n) => [6, n.into(), 0, 0, 0],
+        }
+    }
+    let id = StyleId::TextColor;
+    for color in [
+        Fixed(Color(0x112233ff)),
+        LightDark(Color(0), Color(0xffffffff)),
+        Role(17),
+        Platform(65535),
+        Wide(0),
+        Moving([i16::MIN, -1, i16::MAX], 241),
+        Profiled(1),
+    ] {
+        let mut t = StyleTree::new();
+        let mut s = StyleProps::default();
+        s.text_color = color;
+        s.mask.set(id);
+        s.written.set(id);
+        t.apply(&[
+            operation(0, 0, 0, &[]),
+            operation(0, 1, 0, &[]),
+            operation(0, 2, 5, &[]),
+            operation(3, 0, 0, &[1]),
+            operation(3, 1, 0, &[2]),
+            operation(4, 0, 0, &[]),
+            patch(0, s),
+        ]).unwrap();
+        let saved = t.clone();
+        for step in 0..6 {
+            set_column(if step == 0 { Column::Web } else { Column::Neutral });
+            match step {
+                2 => t.apply(&[prop(2, PropId::SemanticTag, "header")]).unwrap(),
+                3 => t.apply(&[prop(1, PropId::NavigationKey, "")]).unwrap(),
+                4 => t.apply(&[operation(0, 2, 1, &[])]).unwrap(),
+                5 => t = saved.clone(),
+                _ => {}
+            }
+            let n = t.node(2).unwrap();
+            let mut v = vec![];
+            words(&mut v, &[step]);
+            words(&mut v, &fields(color));
+            words(&mut v, &[n.source_of(id).unwrap_or(99), n.starts(id) as u32, n.says(id) as u32]);
+            words(&mut v, &fields(n.text_color()));
+            emit(20,v);
+        }
+    }
+    set_column(Column::Web);
 }

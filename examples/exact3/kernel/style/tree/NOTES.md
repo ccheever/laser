@@ -139,3 +139,15 @@ The tree needs a private numeric row for retained cascade state. It is
 local to this group. If sharing it, move the declaration of KsTreeRow
 from tree/projection.lsrk to shared/records.lsrk unchanged and import
 it in the consumers. No existing shared fields need changing.
+
+The shared check at 31a620780c stops in shared.waiting with
+`KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
+Please regenerate SEAMS.tsv from the group ledgers, dropping completed
+paths and using 1,051 for the pinned style_tree.rs. The group runner
+uses production(), the workspace and the overlays directly.
+
+The joined overlay at 31a620780c also fails with E0061 in the
+environment adapters. calc/oracle/bridge.rs now declares
+`flattened(n: &Node)`. Drop the second argument at both calls
+in env.rs and cells.rs. The group runner adapts these signatures
+in its disposable Cargo overlay only.

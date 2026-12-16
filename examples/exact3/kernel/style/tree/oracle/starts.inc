@@ -2,60 +2,6 @@ impl StyleTree {
     fn control_tag(&self, idx: usize) -> u32 {
         control_kind(self.kind(idx), &self.nodes[idx].props).map_or(u32::MAX, |c| c as u32)
     }
-    fn start_state(&self, idx: usize) -> u32 {
-        let n = &self.nodes[idx];
-        let get = |id| n.props.str(id).unwrap_or("").as_bytes();
-        let navigation = self
-            .parent_idx(idx)
-            .and_then(|p| self.nodes[p].props.get(PropId::NavigationKey));
-        let mut state = k::ks_tree_start(
-            metrics::column() as u32,
-            self.kind(idx) as u32,
-            n.style.appearance as u32,
-            self.control_tag(idx),
-            get(PropId::SemanticTag),
-            get(PropId::AccessibilityRole),
-            navigation.is_some(),
-        )
-        .unwrap();
-        for &id in self.graph.children(idx) {
-            if state & 6 == 0 {
-                break;
-            }
-            let child = self.graph.slot(id);
-            let props = child.map(|i| &self.nodes[i].props);
-            state = k::ks_tree_scan(
-                state,
-                child.map_or(u32::MAX, |i| self.control_tag(i)),
-                props
-                    .and_then(|p| p.str(PropId::AccessibilityRole))
-                    .unwrap_or("")
-                    .as_bytes(),
-                props
-                    .and_then(|p| p.get(PropId::AccessibilityControls))
-                    .is_some(),
-            )
-            .unwrap();
-        }
-        state
-    }
-    fn text_style_start(&self, idx: usize, shorthand: bool) -> Option<&StyleProps> {
-        let n = &self.nodes[idx];
-        let own = &n.style;
-        let text = match own.relative.get(StyleId::FontSize) {
-            Some((Unit::TextStyle(id), _)) => u32::from(id),
-            _ => u32::MAX,
-        };
-        let id = k::ks_tree_named(
-            own.mask.has(StyleId::FontSize),
-            text,
-            n.props.bool(PropId::FontShorthand).unwrap_or(false),
-            shorthand,
-        )
-        .unwrap()
-        .checked_sub(1)?;
-        self.text_style_rows(id as u8, metrics::column())
-    }
     fn text_style_rows(&self, id: u8, column: Column) -> Option<&StyleProps> {
         let count = TEXT_STYLES.len() as u32;
         let slot = k::ks_tree_font_slot(id as u32, column as u32, count).unwrap();
@@ -86,15 +32,6 @@ impl StyleTree {
             };
             initial(4, spec.weights[col], leading)
         }))
-    }
-    fn start_row(&self, idx: usize, id: StyleId, bare: bool) -> Option<&StyleProps> {
-        let state = self.start_state(idx);
-        let named = self.text_style_start(idx, !bare);
-        match k::ks_tree_start_row(state, named.is_some(), bare, id.bit()).unwrap() {
-            0 => None,
-            4 => named,
-            slot => Some(platform(slot)),
-        }
     }
     pub fn select_choices(&self, view: u32) -> Vec<Choice> {
         let Some(idx) = self.graph.slot(view) else {

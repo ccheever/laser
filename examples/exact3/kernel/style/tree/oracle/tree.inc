@@ -21,9 +21,10 @@ impl StyleTree {
                 (4, StyleOp::SetStyle { patch, .. }) => {
                     self.nodes[at].style.apply_patch(patch);
                 }
-                (5, _) => {}
+                (5, _) => continue,
                 _ => unreachable!(),
             }
+            self.project(at);
         }
         self.resolve_relative();
         Ok(())
@@ -117,7 +118,8 @@ impl StyleTree {
                 .unwrap();
                 next.set_resolved(*id, unit.px(*n, root, f32::from_bits(bits), device, &env));
             }
-            self.nodes[idx].style = next
+            self.nodes[idx].style = next;
+            self.project(idx);
         }
     }
 }
