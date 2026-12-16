@@ -1,0 +1,46 @@
+// The input stays pinned for the lifetime of every offset. Only publish
+// descriptors and the content lookup after the entire frame is admitted.
+@export_abi
+pub fn gc_saves_catalog(src: Slice[u8], scan, inspect, capsule, delivery, slots: bool, edit triples: Slice[u32], edit nodes: Slice[u64], edit scratch: Slice[u8], edit directory: Slice[GcParsedEntry], wanted: Slice[u64], edit found: Slice[u32]) -> GcSavesParsed:
+	var entries: Arena[GcParsedEntry]=arena_new(0)
+	var p=gc_parsed_read(src:, scan:, edit triples:, edit nodes:, edit entries:)
+	if p.code!=0: return p
+	if entries.len>directory.len or found.len<wanted.len:
+		p.code=14
+		p.detail=as_u64(entries.len)
+		return p
+	if inspect:
+		let pending=src.tail(p.input+4).take(src.read_u32_le(p.input))
+		let status=gc_saves_input(src: pending, tick: p.tick, version: p.version, capsule:, delivery:, slots:, edit scratch:)
+		if status!=0: return gc_saves_input_error(p:, src: pending, status:, slots:)
+	for i in 0..<wanted.len:
+		let index=gc_parsed_find(p:, edit entries:, resource: true, id: wanted[i])
+		found[i]=4294967295
+		if index!=4294967295: found[i]=index-p.columns
+	for i in 0..<entries.len: directory[i]=entries.at(i)
+	return p
+
+@export_abi
+pub fn gc_saves_materialize(row: GcParsedEntry, raw: Slice[u8], edit dst: Slice[u8]) -> GcBlockResult:
+	return gc_parsed_section(row:, raw:, edit dst:)
+
+// Encoded lists cross the private Input boundary. Events checks the
+// keys, phases and widths before the shared owner publishes either list.
+@export_abi
+pub fn gc_saves_anchors(src: Slice[u8], slots: bool, edit dst: Slice[u8]) -> u32:
+	var r=gc_events_start()
+	let a=gc_events_read_anchors(src:, edit r:, slots:)
+	if r.error!=0 or r.pos!=src.len: return 4294967295
+	var primary: Arena[GcEventsAnchorRow]=arena_new(0)
+	var held: Arena[GcEventsHeldRow]=arena_new(0)
+	for i in 0..<a.primary:
+		let at=4+13*i
+		let row=GcEventsAnchorRow(player: src[at], view: src.read_u32_le(at+1), x: gc_events_i32(src:, at: at+5), y: gc_events_i32(src:, at: at+9))
+		if not primary.push(row): return 4294967295
+	var pos=a.first
+	for i in 0..<a.slots:
+		let item=gc_events_held_row(src:, p: pos)
+		if not held.push(item): return 4294967295
+		pos+=14+gc_events_pointer_size(src:, p: pos+5)
+	let state=GcAnchorStore(primary: primary.len, held: held.len, slots:)
+	return gc_anchors_write(state:, edit primary:, edit held:, edit dst:)

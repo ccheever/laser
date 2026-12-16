@@ -11,8 +11,7 @@ def admission(edit):
 DECISIONS = {
     'gc_saves_classes': admission('out_ret.code=1; out_ret.index=0;'),
     'gc_saves_digest': 'if out_ret.code==0 { out_ret.value^=1; }',
-    'gc_saves_inspect': 'if out_ret.code==0 { out_ret.logic^=1; }',
-    'gc_saves_parse': 'if out_ret.code==0 { out_ret.tick^=1; }',
+    'gc_saves_catalog': 'if !inspect && out_ret.code==0 { out_ret.tick^=1; }',
     'gc_saves_restore': 'if resources==2 && out_ret.action==5 && out_ret.index==0 { out_ret.index=1; }',
     'gc_saves_write': 'if out_ret.status==0 { dst[12]^=1; }',
     'gc_saves_rate': 'out_ret=false;',
@@ -27,8 +26,11 @@ CLASS_VARIANTS = {
 # These transcripts are compared byte for byte with stock Rust before each
 # substitution. The changed answer must be visible to an ordinary caller.
 TRANSCRIPTS = {
+    'gc_saves_anchors': ('published', 'if out_ret==17 { dst[9]^=1; }'),
+    'gc_saves_resource': ('published', 'if !saving && body==3 && out_ret.code==0 { dst[1]^=1; }'),
+    'gc_saves_root': ('published', 'if out_ret.code==0 { out_ret.digest^=1; }'),
     'gc_events_pending': ('probe', 'dst[0]^=1;'),
-    'gc_lz_decompress': ('pages', 'if !dst.is_empty() { let n=dst.len(); dst[n-1]^=1; }'),
+    'gc_saves_materialize': ('pages', 'if !dst.is_empty() { let n=dst.len(); dst[n-1]^=1; }'),
     'gc_saves_accepts': ('probe', 'out_ret=!out_ret;'),
     'gc_saves_change': ('probe', 'out_ret=!out_ret;'),
     'gc_saves_defaulted': ('routes', 'rows[at as usize*6+4]+=1;'),
@@ -80,7 +82,7 @@ def decision(out,name):
     expected=original.copy()
     if name=='gc_saves_digest':
         expected[2]=f'hash {int(digest.split()[1])^1}'
-    elif name in ('gc_saves_inspect','gc_saves_write'):
+    elif name in ('catalog_inspect','gc_saves_write'):
         expected[3]='inspect 6 2'
     else:
         expected[4]={
@@ -88,7 +90,7 @@ def decision(out,name):
             'classes_index':f'unknown {b}',
             'classes_name':f'class {a} {x} false',
             'classes_slot':f'class {a} {y} false',
-            'gc_saves_parse':'load 3 13 42',
+            'gc_saves_catalog':'load 3 13 42',
             'gc_saves_restore':'load 2 0 42' if x=='Left' else 'load 2 13 0',
             'gc_saves_rate':'error Mismatch { what: "tick rate", saved: 60, current: 60 }',
             'gc_saves_input':'error Decode(End { at: 0 })',
@@ -98,5 +100,5 @@ def decision(out,name):
 
 
 def decisions(out):
-    replies={name:decision(out,name) for name in [*DECISIONS,*CLASS_VARIANTS]}
+    replies={name:decision(out,name) for name in [*DECISIONS,*CLASS_VARIANTS,'catalog_inspect']}
     (out/'decision-results.json').write_text(json.dumps(replies,sort_keys=True,indent=2)+'\n')

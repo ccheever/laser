@@ -88,8 +88,11 @@ def instrument(out):
     Ok(out_ret)''')
     abi=abi[:start]+head+abi[end:]
     edits={name:edit for name,(_,edit) in RESULT_FAULTS.items()}
+    edits['catalog_inspect']='if inspect && out_ret.code==0 { out_ret.logic^=1; }'
     for key,edit in {**edits,**results.CLASS_VARIANTS}.items():
         name='gc_saves_classes' if key in results.CLASS_VARIANTS else key
+        if key=='catalog_inspect':
+            name='gc_saves_catalog'
         start=abi.index('pub fn '+name+'(')
         pos=abi.index('    Ok(out_ret)',start)
         assert pos<abi.index('\n}',start)
@@ -166,6 +169,7 @@ def check(out):
     bins = {name:Path(path) for name,path in re.findall(r'Running (?:unittests |tests/)(\S+) \((.+)\)',log)}
     tests = [
         (out/'pages_integrated',None),
+        (out/'published_integrated',None),
         (out/'providers_integrated',None),
         (out/'closed_integrated',None),
         (out/'messages_integrated',None),
@@ -276,7 +280,7 @@ def check(out):
             command+=['--test-threads=1','--nocapture',*filters]
         positive=subprocess.run(command,env=dict(os.environ,GC_SAVES_FAULT='trace'),capture_output=True,check=True)
         if filters is None:
-            reference={'pages_integrated':'pages_stock.tsv','providers_integrated':'providers_stock.tsv','closed_integrated':'closed_stock.tsv','messages_integrated':'messages.tsv',
+            reference={'published_integrated':'published_stock.tsv','pages_integrated':'pages_stock.tsv','providers_integrated':'providers_stock.tsv','closed_integrated':'closed_stock.tsv','messages_integrated':'messages.tsv',
                        'probe_integrated':'probe_stock.tsv','saves_adoption':'routes.tsv'}[binary.name]
             assert positive.stdout==(out/reference).read_bytes()
         for name,case in re.findall(r'SAVE_ENTRY (\w+) (\S+)',positive.stderr.decode()):

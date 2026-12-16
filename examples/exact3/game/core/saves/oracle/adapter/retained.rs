@@ -49,9 +49,13 @@
         let mut input=Writer::new();
         self.pending().encode(&mut input);
         self.input.moves.encode(&mut input);
-        self.input.anchors.primary.encode(&mut input);
+        let mut anchors=Writer::new();
+        self.input.anchors.primary.encode(&mut anchors);
         #[cfg(exact_game_two_contacts)]
-        self.input.anchors.slots.encode(&mut input);
+        self.input.anchors.slots.encode(&mut anchors);
+        let mut extension=Scratch::<u8,128>::new(anchors.as_bytes().len());
+        let size=k::gc_saves_anchors(anchors.as_bytes(),cfg!(exact_game_two_contacts),&mut extension).unwrap();
+        input.raw(&extension[..size as usize]);
         let mut scratch=Scratch::<u8,256>::new(input.as_bytes().len());
         let mut pending=Scratch::<u8,256>::new(input.as_bytes().len());
         let size=k::gc_saves_events(input.as_bytes(),5,cfg!(exact_game_two_contacts),true,&mut scratch,&mut pending).unwrap();

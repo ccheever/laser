@@ -50,12 +50,15 @@
                         let ty=(resource.shape)();
                         saved_wire(entry.shape(),&ty,entry.id,&mut wire)?;
                         let raw=&p.resource_values[i];
+                        let body=if wire.is_empty() && raw.first()==Some(&1) {resource_body(resource,&ty)} else {0};
                         let sequence=byte_sequence(&ty);
                         let stage=wire.is_empty() && (sequence || saved_width(&ty).is_some());
-                        let mut dst=Scratch::<u8,64>::new(if stage {raw.len()} else {0});
-                        let code=if stage {k::gc_saves_unpack(entry.id,sequence,raw,&mut dst).unwrap()} else {5};
+                        let mut dst=Scratch::<u8,64>::new(if stage || body!=0 {raw.len()} else {0});
+                        let code=if body!=0 {6} else if stage {k::gc_saves_unpack(entry.id,sequence,raw,&mut dst).unwrap()} else {5};
                         let mut buffer=[0;65];
-                        let input=if code==1 && !sequence && dst.len()<=65 {
+                        let input=if code==6 {
+                            read_resource_bytes(body,entry.id,raw,&mut dst)?
+                        } else if code==1 && !sequence && dst.len()<=65 {
                             buffer[0]=1;
                             let mut value=[0;64];
                             buffer[1..dst.len()].copy_from_slice(typed_bytes(&ty,&dst[1..],&mut value));
@@ -63,7 +66,7 @@
                         } else if code==5 {&raw[..]} else {&dst[..]};
                         let r=&mut Reader::evolving(input,&wire);
                         let present=match code {
-                            0|1=>{r.take(1)?;code==1},
+                            0|1|6=>{r.take(1)?;code!=0},
                             2=>return Err(DecodeError::End{at:0}.into()),
                             3=>return Err(DecodeError::Invalid{at:0,what:"a bool"}.into()),
                             4=>return Err(DecodeError::Invalid{at:1,what:"the end of the value"}.into()),

@@ -530,7 +530,8 @@ fn main() {
     }
     let mut rng = Rng(SEED);
     let mut done = 0;
-    let mut good = [0u32; 6];
+    let mut good = [0u32; 7];
+    let mut directory=[k::GcParsedEntry::default();100];
     let mut payloads = Rng(SEED + 1);
     let mut rows = [0; 300];
     let mut nodes = [0; 2048];
@@ -566,6 +567,24 @@ fn main() {
             };
             assert_eq!(id, Sim::identity_of(&b));
             let p = k::gc_saves_parse(&b, false, &mut rows, &mut nodes).unwrap();
+            let catalog=k::gc_saves_catalog(&b,false,false,false,true,false,
+                &mut rows,&mut nodes,&mut scratch,&mut directory,&[],&mut []).unwrap();
+            assert_eq!(p,catalog);
+            if catalog.code==0 {
+                good[6]+=1;
+                for (i,d) in directory.iter().take((p.columns+p.resources+p.caps) as usize).enumerate() {
+                    let head=rows[i*3] as usize;
+                    let prefix=rows[i*3+2];
+                    assert_eq!((d.body,d.size),(prefix+4,blob(&b,prefix).len() as u32));
+                    if i<(p.columns+p.resources) as usize {
+                        assert_eq!((d.id,d.storage,d.header),(word(&b[head..]),b[head+8] as u32,head as u32+9));
+                        if d.storage==1 {assert_eq!(d.digest,word(&b[head+9..]));}
+                        else {assert_eq!(d.header+d.width,rows[i*3+1]);}
+                    } else {
+                        assert_eq!((d.storage,d.header,d.width),(3,head as u32+4,blob(&b,head as u32).len() as u32));
+                    }
+                }
+            }
             match compact_save(&b) {
                 Ok(bytes) => {
                     rewrite(&b, &p, &rows, &bytes);
@@ -632,6 +651,7 @@ fn main() {
         "inspect_capsule",
         "input",
         "digest",
+        "catalog",
     ]
     .into_iter()
     .zip(good)
