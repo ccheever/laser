@@ -1,0 +1,15 @@
+// The first byte of a domain refusal is '!'. Return a negative
+// length for a storage refusal or malformed wire input.
+@export_abi
+pub fn cli_manifest_query(op: u32, s: Slice[u8], edit b: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var t: Arena[CliMfNode]=arena_new(0)
+	let parsed=cli_mf_parse(s:, edit t:, edit b:, edit d:)
+	if parsed!=0: return parsed
+	var n: u32=0
+	if op==1: n=cli_manifest_widgets(t:, b:, emit: true, edit d:)
+	if op==2: n=cli_manifest_live_activities(t:, b:, emit: true, edit d:)
+	if op==3: n=cli_manifest_watch(t:, b:, edit d:)
+	if n==CLI_MF_FULL: return -1
+	if n==0: return -2
+	return as_i64(n)

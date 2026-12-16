@@ -40,8 +40,8 @@ def grant_text(cases):
     yield r'''pub fn test_cli_bad_utf8() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,13]=fixed_new()
-	if cli_mf_grant_size(4294967283)!=4294967295: return false
-	if cli_mf_grant_size(4294967284)!=-3: return false
+	if cli_mf_grant_size(size: 4294967283, capacity: 4294967295)!=4294967295: return false
+	if cli_mf_grant_size(size: 4294967284, capacity: 4294967295)!=-3: return false
 	if cli_auth_manifest_secret_grant(name: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
 	return cli_compile_error_auth_required_construct(id: b"app-auth-required", message: b"\xff for ")==-2'''
 
@@ -54,7 +54,7 @@ def replay(module, generate, deps=()):
     if not path.exists() and os.getenv('RECORD_MANIFEST')=='1':
         path.write_text(data)
     assert data and path.read_text()==data, 'changed oracle '+module
-    cases = data.splitlines()
+    cases = data.rstrip('\n').split('\n')
     evidence['rungs']['2'][-1].update(cases=len(cases))
     test = module+'_test.lsrk'
     (work/test).write_text('\n'.join(generate(cases))+'\n')
@@ -71,6 +71,45 @@ def build(module):
     run(1, 'verify_'+module,[laser,'verify',src,'--lean'])
     run(1, 'build_'+module,[laser,'build',src,'--release','--lean','--symbol-prefix','cli_mf_',
                            '--emit-abi','abi','--static-lib','lib'+module+'.a'])
+
+
+
+def entries(cases):
+    yield 'from "entries.lsrk" import cli_manifest_query'
+    yield '''fn cli_mf_replay(op: u32, s, wanted: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,8192]=fixed_new()
+	var d: FixedArray[u8,8192]=fixed_new()
+	let n=cli_manifest_query(op:, s:, edit b: b.as_mut_slice(), edit d: d.as_mut_slice())
+	return n==as_i64(wanted.len) and d.as_slice().eq_at(0,wanted)
+'''
+    for i, line in enumerate(cases):
+        op, encoded, result = line.split('\t')
+        answer = json.loads(result)
+        assert max(len(encoded.encode()),len(answer.encode()))<=8192
+        yield f'pub fn test_cli_entry_{i}() -> bool:'
+        yield '\tfacets no_gc, fuel'
+        yield f'\treturn cli_mf_replay(op: {op}, s: {lit(encoded)}, wanted: {lit(answer)})'
+    yield '''pub fn test_cli_entry_capacity() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,2]=fixed_new()
+	var d: FixedArray[u8,2]=fixed_new()
+	if cli_manifest_query(op: 1, s: b"{}", edit b: b.as_mut_slice().take_mut(1), edit d: d.as_mut_slice())!=-1: return false
+	if cli_manifest_query(op: 1, s: b"{}", edit b: b.as_mut_slice(), edit d: d.as_mut_slice().take_mut(1))!=-1: return false
+	return cli_manifest_query(op: 1, s: b"{}", edit b: b.as_mut_slice(), edit d: d.as_mut_slice())==2'''
+
+
+def stage():
+    for path in (repo.parent/'paths/exports.lsrk',repo.parent/'paths/workspace_policy.lsrk',
+                 repo.parent/'vendor/plan/entry.lsrk'):
+        shutil.copyfile(path,work/path.name)
+    modules = (repo/'order').read_text().split()
+    imports, body = [], []
+    for module in modules:
+        for line in (repo/(module+'.lsrk')).read_text().splitlines():
+            (imports if line.startswith('from ') else body).append(line)
+        body.append('')
+    (work/'entries.lsrk').write_text('\n'.join(imports+body))
 
 
 def main():
@@ -93,6 +132,18 @@ def main():
         return
     replay('grant_text',grant_text)
     audit('grant_text')
+    stage()
+    from native import frames
+    from subprocess import run as invoke
+    for path in (oracle/"compare.rs",oracle/"native.py",repo/"order"):
+        shutil.copyfile(path, work/path.name)
+    here=Path.cwd()
+    os.chdir(work)
+    frames(oracle/"entries.tsv")
+    os.chdir(here)
+    run(2,"native_cases",["python3","native.py"])
+    build('entries')
+    replay('entries',entries,('serde_json',))
 
 
 if sys.argv[1:]==["bench"]:

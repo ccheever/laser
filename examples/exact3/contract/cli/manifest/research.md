@@ -30,3 +30,20 @@ The initial mutation check reported
 decrement to zero stopped progress. All three survivors changed the
 grant length overflow check. Test that check directly at the two
 adjacent u32 lengths to avoid allocating 4 GiB.
+
+## Entries
+
+The index uses an arena of numeric nodes and one decoded byte loan.
+Objects keep sorted links and the last equal key. Insertion into an
+unsorted object can be quadratic. A missing row is distinct from null.
+The iterative JSON writer runs only on reachable subtrees. Error paths
+come from parent links with array positions recorded on insertion.
+The statement forms in directory.lsrk and layout_graph.lsrk informed
+the local ownership model. Neither example was changed.
+
+The entry run matched 239 Rust results including the Caltrain entries,
+the watch cases and configuration boundaries. All 240 tests including
+the refusal probe passed on the three native arms and Wasm. The
+native comparison also ran with a destination one byte too small.
+The grant sample now refused 39 of 40 with no timeout. The remaining
+comparison has an unreachable equality case, recorded in the ledger.

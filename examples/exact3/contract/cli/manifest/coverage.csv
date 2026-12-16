@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/manifest.rs,929,src,untouched,0,,manifest
-contract/cli/src/manifest/activities.rs,69,src,untouched,0,,manifest
-contract/cli/src/manifest/auth.rs,386,src,partial,1,grant_text.lsrk,Grant formatting and auth-required suffix. Initial mutation audit found three overflow survivors.
+contract/cli/src/manifest/activities.rs,69,src,partial,1,tree.lsrk activities.lsrk query.lsrk,Validation and output replayed. Integration and mutations pending.
+contract/cli/src/manifest/auth.rs,386,src,partial,1,grant_text.lsrk,Grant formatting and auth-required suffix. See mutation ledger.
 contract/cli/src/manifest/schema.rs,643,src,untouched,0,,manifest
-contract/cli/src/manifest/watch.rs,127,src,untouched,0,,manifest
-contract/cli/src/manifest/widgets.rs,343,src,untouched,0,,manifest
+contract/cli/src/manifest/watch.rs,127,src,partial,1,tree.lsrk watch.lsrk query.lsrk,Validation and output replayed. Integration and mutations pending.
+contract/cli/src/manifest/widgets.rs,343,src,partial,1,tree.lsrk widgets.lsrk query.lsrk,Validation and output replayed. Integration and mutations pending.
 contract/cli/src/strings.rs,235,src,untouched,0,,manifest
 contract/cli/tests/it/declared_source.rs,118,test,untouched,0,,manifest
