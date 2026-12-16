@@ -19,6 +19,8 @@ def shared(*stores):
     code=take(root/'types.lsrk',*records).replace('  ','\t')
     for store in stores:
         body=join([root/'shared'/(store+'.lsrk')])
+        if store=='shown':
+            body=body[body.index('pub record CeCoverStore:'):]
         code+=re.sub(r'^pub fn (?=.*Arena\[)', 'fn ',body,flags=re.M)
     return code
 

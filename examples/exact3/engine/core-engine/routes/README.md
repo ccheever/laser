@@ -25,7 +25,7 @@ dialog transfer. Clearing an open session drops both pending and flight data.
 | back_top_visit, back_popped_visits | ce_back_top_visit, ce_back_popped_visits | active route and inspector pair |
 | post_back_fenced, last_dispatch_verdict | ce_post_back_fenced, ce_last_dispatch_verdict | route sequence and dispatch result |
 | fence_last_queued_for_dialog | ce_routes_fences | queue fence loan |
-| Covered, clear, forget, is_held | ce_routes_cover, ce_routes_mounts, ce_routes_clear, ce_routes_forget, ce_routes_is_held | selected range and sorted slot cache |
+| Covered, clear, forget, is_held | ce_routes_cover, ce_routes_mounts, ce_routes_invalidate, ce_routes_is_held | selected range and sorted slot cache |
 | DialogState, clear_open, discard_replay | CeRoutesFlight, ce_routes_release_dialog | per-view command queues and presented stack |
 | select_dialog_commands | ce_routes_select_dialog | selection, session validation and guard request |
 | take_companion_dialog_commands | ce_routes_deliver | transfer of resolved commands |
@@ -46,7 +46,7 @@ lead's types.lsrk remain the outer engine descriptors.
 
 | File | K operations and storage | External services and loans |
 |---|---|---|
-| covered.rs | ce_routes_interval publishes selected orders. ce_routes_mounts sorts and deduplicates generation-qualified slots. ce_routes_cover tests the change, requests a projection on a miss, writes the cache and checks the ancestor path. ce_routes_scan requests one entry at a time. | The Cell lends a contiguous word buffer across calls on a shared engine reference. Session and scene supply rows, parents, number resolution and projection. The adapter sizes loans and forwards requests. |
+| covered.rs | ce_routes_interval publishes selected orders. ce_routes_mounts sorts and deduplicates generation-qualified slots. CeCoverStore tracks the live prefix. ce_routes_cover tests the change, requests a projection on a miss, writes the cache and checks the ancestor path. ce_routes_scan requests one entry at a time. | The Cell lends a contiguous word buffer across calls on a shared engine reference. Session and scene supply rows, parents, number resolution and projection. The adapter sizes loans and forwards requests. |
 | dialogs.rs | CeRoutesFlight holds selection, occupied counts and the bound revision. ce_routes_dispatch joins identifier lookup and ordered filtering. ce_routes_deliver binds or drains. ce_routes_receive releases exactly one matching flight. CeRoutesSlot indexes the reader. K also owns names, canonical key matching, guard traversal and precedence. | Session drains matching commands, provides a reader and delivers the selected press. The adapter lends buffers and mirrors the presented node slice for submit.rs. The engine acknowledges a revision before K consumes it. |
 | routing.rs | ce_routes_apply edits the provider graph from typed words and UTF-8. ce_routes_index owns sorted visit rows and pushed metadata. ce_routes_inspector validates the live pair and edits placement. ce_routes_fences edits the shared queue's triples. ce_routes_render composes URL fragments and location errors. | The scene consumes Rows<Entry> converted directly at publication. The shared visit index supplies pushed status, text spans and inspector placement. The bridge calls session, journal and window services and transports the development diagnostic via thread-local storage. |
 

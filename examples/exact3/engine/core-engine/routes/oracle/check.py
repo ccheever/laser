@@ -22,7 +22,7 @@ def run(*cmd,cwd=work):
     return p.stdout
 
 def source():
-    return providers.deps().replace('  ','\t')+providers.shared('visit_store')+providers.join(P('join.list').read_text().splitlines())
+    return providers.deps().replace('  ','\t')+providers.shared('visit_store','shown')+providers.join(P('join.list').read_text().splitlines())
 
 def build():
     global stage
