@@ -67,7 +67,31 @@ fn pixel_raster(passes:&[ScheduledPass],n:usize,view_matrix:&[f32;16])->bool{
 }
 
 ''')
-    return s.replace('integer_scale && self.allow_integer_scale','k::rc_pixel_option(integer_scale,self.allow_integer_scale).unwrap()').replace('snapping && self.allow_snapping','k::rc_pixel_option(snapping,self.allow_snapping).unwrap()')
+    s=splice(s,'#[derive(Eq)]\nstruct PixelKey', 'impl Renderer {',Path(__file__).with_name('adapter_pixel.rs').read_text())
+    s=splice(s,'use std::collections::HashMap;', '#[cfg(debug_assertions)]','')
+    s=s.replace('HashMap<PixelKey, PixelView>','Grids').replace('HashMap::new()', 'Grids::default()')
+    s=splice(s,'        if virtual_size.contains(&0)', '\n    }', '''        self.views.change(view, k::RcPixelView {
+            width:virtual_size[0], height:virtual_size[1],
+            integer_scale:k::rc_pixel_option(integer_scale,self.allow_integer_scale).unwrap() as u8,
+            snapping:k::rc_pixel_option(snapping,self.allow_snapping).unwrap() as u8,
+            bars:u32::from_le_bytes(bars),
+        }, false, extent.unwrap_or_default())''')
+    s=splice(s,'        let key = PixelKey {','\n    }','''        let hit=k::rc_pixel_lookup(&self.views.keys,view.0).unwrap();
+        #[cfg(debug_assertions)]
+        self.comparisons.set(self.comparisons.get()+(hit>>32) as usize);
+        let at=hit as u32 as usize;
+        assert_eq!(self.views.keys.get(at),Some(&(1u64<<32|u64::from(view.0))),"a pixel view has a grid");
+        let row=self.views.rows[at];
+        PixelView{virtual_size:[row.width,row.height],integer_scale:row.integer_scale!=0,bars:row.bars.to_le_bytes(),snapping:row.snapping!=0}''')
+    s=s.replace('self.views.remove(&PixelKey::new(view));','self.views.change(view, Default::default(), true, [0,0]);')
+    s=splice(s,'        for (at, value) in colour.into_iter()', '        w.write(uniform', '''        assert!(k::rc_pixel_clear(&colour.map(f32::to_bits),&mut bytes).unwrap());
+''')
+    s=splice(s,'        if !pixel_scene(pass) || pass.role', '\n    }', '''        let earlier=passes[..n].iter().any(|p| p.target==pass.target && p.role==Role::Color && p.clear_color.is_some() && pixel_scene(p));
+        let mut bars=[0;4];
+        match k::rc_pixel_bars(pixel_scene(pass),pass.role==Role::Color,pass.clear_color.is_some(),earlier,u32::from_le_bytes(pixel.bars),&mut bars).unwrap(){
+            0=>(),1=>*clear=None,2=>*clear=Some(bars.map(f32::from_bits)),_=>unreachable!()
+        }''')
+    return s
 
 def post(s):
     s=s.replace('    mut id: u32,','    id: u32,')

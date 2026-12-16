@@ -63,4 +63,21 @@ pub struct Pass<'a>(&'a ());
 mod counted { pub fn draw(_: &mut super::Pass<'_>,_:super::Batch) {unreachable!()} }
 '''
     original+=cut('batch','#[derive(Clone, Debug)]','pub(crate) type TargetFilter')
+    original+='''
+mod pixel_trials {
+use super::{ViewId,Fragment};
+#[derive(Clone,Copy,PartialEq,Eq)]
+pub struct PixelView{pub virtual_size:[u32;2],pub integer_scale:bool,pub bars:[u8;4],pub snapping:bool}
+mod refusal{
+ pub fn pixel_fit(_:u32,_:u32,_:u32,_:u32)->super::Fragment{crate::lit_wide(64)}
+ pub fn pixel_virtual(_:u32,_:u32)->!{panic!("virtual")}
+ pub fn raise_pixel_fit(_:super::Fragment)->!{panic!("fit")}
+}
+struct PixelKey;
+impl PixelKey {fn new(id:ViewId)->u32{id.0}}
+#[derive(Default)]
+pub struct Runtime { pub views:std::collections::HashMap<u32,PixelView>,pub allow_integer_scale:bool,pub allow_snapping:bool }
+'''
+    original+=cut('pixel','impl PixelView {','#[derive(Clone, Copy)]\npub(crate) struct PixelConfig').replace('crate::refusal','refusal')
+    original+='impl Runtime {\n    pub '+cut('pixel','impl PixelHook for PixelRuntime {','    fn raster(').split('{',1)[1].lstrip().replace('crate::refusal','refusal')+'}\n}\n'
     (work/'original.rs').write_text(original)

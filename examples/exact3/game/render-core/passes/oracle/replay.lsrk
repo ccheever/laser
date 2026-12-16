@@ -238,3 +238,68 @@ pub fn test_rc_batch_publication() -> bool:
 	if plan.count!=1 or rows[0].pipeline!=0 or rows[1].base_vertex!=-1 or rows[1].pipeline!=10: return false
 	if rc_pass_draw(edit plan:,edit rows: rows.as_mut_slice(),producer: 7,value:,spans: 5,clips: 8): return false
 	return plan.count==1
+
+fn rc_case_grids(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64,8]=fixed_new()
+	var grids: FixedArray[RcPixelView,8]=fixed_new()
+	var used: u32=0
+	for j in 0..<14:
+		let p=j*56
+		let view=v.read_u32_le(p)
+		let grid=RcPixelView(width: v.read_u32_le(p+4),height: v.read_u32_le(p+8),integer_scale: v[p+12],bars: v.read_u32_le(p+16),snapping: v[p+20])
+		let action=rc_pixel_prepare(edit keys: keys.as_mut_slice(),edit grids: grids.as_mut_slice(),used:,view:,grid:,remove: v[p+24]!=0,width: 8,height: 8)
+		let code=as_u32(action&0xffffffff)
+		if code!=v.read_u32_le(p+28): return false
+		if code==2 or code==3: used=as_u32(action>>32)
+		if used!=v.read_u32_le(p+32): return false
+		let hit=rc_pixel_lookup(keys: keys.as_slice(),view:)
+		let at=as_u32(hit&0xffffffff)
+		let row=grids[at]
+		if row.width!=v.read_u32_le(p+36) or row.height!=v.read_u32_le(p+40): return false
+		if row.integer_scale!=v[p+44] or row.bars!=v.read_u32_le(p+48) or row.snapping!=v[p+52]: return false
+		if row.width!=0 and keys[at]!=(0x100000000|as_u64(view)): return false
+	return true
+
+fn rc_case_bars(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	let rgba=v.read_u32_le(4)
+	var dst: FixedArray[u32,4]=fixed_new()
+	var bytes: FixedArray[u8,16]=fixed_new()
+	if rc_pixel_bars(scene: true,colour: true,clear: true,earlier: false,rgba:,edit dst: dst.as_mut_slice())!=2: return false
+	if not rc_pixel_clear(colour: dst.as_slice(),edit bytes: bytes.as_mut_slice()): return false
+	for j in 0..<16:
+		if bytes[j]!=v[8+j]: return false
+	let action=rc_pixel_bars(scene: (i&1)!=0,colour: (i&2)!=0,clear: (i&4)!=0,earlier: (i&8)!=0,rgba:,edit dst: dst.as_mut_slice())
+	if (i&3)!=3: return action==0
+	if (i&15)==7: return action==2
+	return action==1
+
+pub fn test_rc_pixel_rehash() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64,4]=fixed_new()
+	var rows: FixedArray[RcPixelView,4]=fixed_new()
+	var ids: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[RcPixelView,8]=fixed_new()
+	var grid=RcPixelView(width: 8,height: 9,integer_scale: 1,bars: 8,snapping: 1)
+	for i in 0..<3:
+		let answer=rc_pixel_prepare(edit keys: keys.as_mut_slice(),edit grids: rows.as_mut_slice(),used: i,view: 3+i*4,grid:,remove: false,width: 0,height: 2)
+		if i<2 and answer!=((as_u64(i+1)<<32)|2): return false
+		if i==2 and answer!=0x800000004: return false
+	if rc_pixel_lookup(keys: keys.as_slice(),view: 7)!=0x200000000: return false
+	if rc_pixel_lookup(keys: keys.as_slice(),view: 11)!=0x200000001: return false
+	if rc_pixel_resize(keys: keys.as_slice(),grids: rows.as_slice(),used: 3,edit ids: ids.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	if not rc_pixel_resize(keys: keys.as_slice(),grids: rows.as_slice(),used: 2,edit ids: ids.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	if dst[3].width!=8 or dst[7].width!=8 or dst[0].width!=0: return false
+	if ids[3]!=0x100000003 or ids[7]!=0x100000007: return false
+	if rc_pixel_prepare(edit keys: ids.as_mut_slice(),edit grids: dst.as_mut_slice(),used: 2,view: 11,grid:,remove: false,width: 8,height: 9)!=0x300000002: return false
+	for i in 0..<3:
+		grid.integer_scale=1
+		if i==0: grid.integer_scale=2
+		if i==1: grid.snapping=2
+		if i==2: grid.snapping=1
+		var used=2
+		if i==2: used=5
+		if rc_pixel_prepare(edit keys: keys.as_mut_slice(),edit grids: rows.as_mut_slice(),used:,view: 7,grid:,remove: false,width: 8,height: 9)!=5: return false
+	return true

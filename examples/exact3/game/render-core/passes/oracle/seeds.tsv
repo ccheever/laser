@@ -27,3 +27,7 @@ batch_keys	row.keys_end=b	row.keys_end=a
 batch_equal	a.count!=b.count	a.count==b.count
 read_names	declared.eq_at(0,requested)	true
 plan_issuer	producer!=plan.producer	producer==plan.producer
+pixel_remove	keys[at]=0x200000000	keys[at]=0
+pixel_grow	used>=cap/2	used>cap/2
+pixel_clear	j*8))	j*7))
+pixel_bars	if not clear or earlier	if not clear and earlier

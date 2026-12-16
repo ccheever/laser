@@ -54,6 +54,45 @@ fn main() {
             }
         }
     }
+    std::panic::set_hook(Box::new(|_| {}));
+    for i in 0..48u32 {
+        let mut r = pixel_trials::Runtime{allow_integer_scale:true, allow_snapping:true, ..Default::default()};
+        let ids = [u32::MAX,7,15,23];
+        let mut v=vec![];
+        for j in 0..14 {
+            let id = ids[([0,1,2,3,1,0,1,1,2,2,3,0,0,1][j]+(i as usize%4))%4];
+            let width=if j==7 {0} else if j==8 {9} else {4};
+            let height=if j==9 {9} else if j==10 {0} else {4};
+            let remove=matches!(j,5|11);
+            let rgba=if j==4 {i} else {i.wrapping_mul(0x91234567)};
+            let snap=(i&1!=0)^(j==6);
+            let integer=i&2==0;
+            let old=r.views.contains_key(&id);
+            let code=if remove {
+                if r.views.remove(&id).is_some(){3}else{0}
+            } else {
+                let result=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||
+                    r.attach(ViewId(id),([width,height],integer,rgba.to_le_bytes(),snap),Some([8,8]))));
+                match result {
+                    Ok(false)=>0,Ok(true) if old=>1,Ok(true)=>2,
+                    Err(e) if e.downcast_ref::<&str>()==Some(&"virtual")=>6,Err(_)=>272,
+                }
+            };
+            v.extend([id,width,height,integer as u32,rgba,snap as u32,remove as u32,code,r.views.len() as u32]);
+            match r.views.get(&id) {
+                Some(p)=>v.extend([p.virtual_size[0],p.virtual_size[1],p.integer_scale as u32,u32::from_le_bytes(p.bars),p.snapping as u32]),
+                None=>v.extend([0;5]),
+            }
+        }
+        row("grids",v);
+    }
+    let _=std::panic::take_hook();
+    for i in 0..256u32 {
+        let rgba=i.wrapping_mul(0x51234567);
+        let mut v=vec![i,rgba];
+        v.extend(rgba.to_le_bytes().map(|x|(f32::from(x)/255.0).to_bits()));
+        row("bars",v);
+    }
     for mask in 0..16 {
         let mut b = Batch::new(PipelineId(47), GeometryId(12, 13, 14));
         if mask & 1 != 0 { b = b.counted(PipelineId(99), 11).counted(PipelineId(0),u32::MAX); }

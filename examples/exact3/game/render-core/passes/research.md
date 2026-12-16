@@ -67,3 +67,17 @@ before increasing the draw count. The adapter retains the typed
 identifiers and the backing vectors for the lifetime of the frame.
 The tracer uses a private local named mode, so the phase selector is
 called choice to keep its u32 argument intact.
+
+## Pixel configuration
+
+K now owns the probe sequence, tombstones, growth requests, rehash,
+publication and removal. Each live lookup charges actual comparisons.
+The Rust shell lends 8 bytes of tagged key and 20 bytes of configuration
+per bucket. It allocates exactly the length requested by K when the
+table reaches half load. The old storage stays available until a
+successful resize. The table has no release work beyond dropping both
+buffers. Test traces cover 48 sequences of 14 operations. IDs with the
+same low bits exercise a wrapped chain, removal, and lookup past a hole.
+The oracle executes the original attach body on a Rust HashMap. The
+256 bar colours check channel order and the exact little-endian upload.
+The GPU still owns the clear pipeline, groups and buffers.
