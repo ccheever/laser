@@ -1,5 +1,15 @@
 ## For the lead
 
+Please publish typed reader and writer entry points for the consumers
+of lib.rs. Gate needs Qualification and Receipt, checks needs CheckReport
+(including file_cache::read_loose) and the declared-input map from
+String to Vec<(String, usize, String)>. Lease needs Holder. Process has
+a Holder reader. Dispatch needs hourly Record and queue needs the
+landing object from queue.rs. Operation 6 can dispatch each supplied
+visitor today. For Work callers please expose counter updates as slot
+and amount and provide the Counts JSON projection for owning reports.
+No change to the frozen declarations is requested.
+
 Remove the ten inventory rows in the top-level ledger when merging
 inventory/coverage.csv. No shared type change requested.
 
@@ -29,7 +39,7 @@ completion. The result at s[9] is a chain of little-endian u32 rows
 (next byte offset or zero, four start/count spans for lock, reason, check
 and fix). A nonempty check marks failure. Counts 33..35 give failures,
 locks and attempts. Keep the whole byte loan until release. On error
-word 15 is 1 for message, 2 for invalid UTF-8 (base_validate in 36),
+word 15 is 1 for message, 2 for invalid UTF-8 (see below),
 3 for storage, 4 for bad operation or zero repetitions, 5 for cancelled.
 
 Please stage inventory/vendor/base/digest.lsrk as digest.lsrk in the
@@ -51,7 +61,7 @@ six words. lo_process_read_holder supplies the error cursor in word 3.
 The process visitor currently formats the recovery suffix itself. It
 needs a call before appending that suffix to use the projection directly.
 
-For operation 6 input starts with two LE u64s (0 read or 1 write,
+For operation 6 input starts with two LE u64s (0 raw read, 1 raw write, 2 typed write or 3 typed read,
 path byte count), then path and any serialized payload. Read (3)
 returns raw bytes, with completion error 2 reserved for not found.
 Open (2) creates a temporary beside the final path, returning the slot
@@ -143,3 +153,34 @@ and a UTF-8 relative name in the reply. Callback 20 requests cleaning
 at stage 73 or materialization at 78, with value rank in word 26 (all
 ones in the low word for absent) and existing kind in 27. K drains the
 open slots in reverse order after failure or cancellation.
+
+## Additional operation details on 3214567e
+
+- For lock graphs, project returns -3 for a package key with no first
+  word. The stock code unwraps None here. Invalid loans still return
+  -1 or -2. An ambiguous dependency still rejects the entire graph.
+- Operation 4 displays invalid listing UTF-8 directly in its returned
+  message. A zero repetition count only fails when there is a lock with
+  a neighboring manifest. On success call lo_inventory_report with the
+  retained job, bytes, debug flag, five zeroed cursor words and twelve
+  key bytes. Read the key length from cursor word 4. Tags 1 and 2 open
+  objects and arrays, 3 gives text at offset and length in words 2 and
+  3, 4 and 5 give an unsigned number and boolean in word 2, and 6 closes
+  a container. Stop after closing the root object. Tag 0 denotes end and tag 7 reports an invalid loan.
+- Operation 5 expects raw native entry names. Keep the same bytes for
+  read_dir and read. K orders path components before inserting U+FFFD
+  for malformed sequences in the hash input.
+- For typed reads use operation 6 mode 3. At stage 67 callback 20 takes
+  raw input at words 7 and 8. Retain the visitor value on success. On
+  failure supply the error bytes and a nonzero completion error. Word
+  25 distinguishes success (0), missing (1), IO (2) and visitor failure
+  (3). Use tags 2 and 3 with lo_inventory_format_error.
+- The independent lo_inventory_selection entry takes a fresh 24-word job,
+  a field in LoSelectionCounts order and a u64 delta. Field 6 requests
+  a snapshot. Op 35 loads the slot in word 2. Op 36
+  compares against word 5 and exchanges for word 6. Use relaxed ordering.
+  Return the loaded value in completion word 1. On a compare failure
+  return the observed value there and set error word 2 to 1. Echo
+  sequence, slot and generation on every response. Snapshot values
+  occupy words 18 to 23 in read order. Never share job words between
+  threads. Only the six platform cells are shared.

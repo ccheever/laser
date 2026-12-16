@@ -137,7 +137,7 @@ digest staging. Reproducing the joined base_Decimal conflict without
 inventory isolates a second integration issue. See NOTES.md. Cargo
 metadata found no dependent of exact-loop in the pinned workspace.
 
-## Last full run
+## Before the follow-up
 
 On compiler 3214567e the 179 Rust vectors and 31 additional tests
 passed under native O3, sanitizers and Pilot. The Wasm driver compared
@@ -259,3 +259,43 @@ Both stock and adapted runs passed 17 selected tests. The check rejected
 108 named mutations and 27 controls each for skipped and corrupted calls.
 Paths, locks, listings and the four tree comparisons ran at one million each.
 The typed cache comparison matched on 130 reads. The build fixture used 7 filenames.
+
+## Verification after the seven checkpoints
+
+The second negative control changes the return after a real K call.
+The test-only stock module then substitutes the original implementation
+of every public case using that entry. Stock runs must still give the
+original answers with the same fault enabled. A missed or ignored call
+in the adapted implementation fails this distinction. Substitution is
+by the Rust API case, so one inventory case keeps its Work, Inputs and
+snapshot together. The test trace in evidence.json identifies the exact
+cases reached by each label. The extra tracked predicate is an inline
+test of the Rust prefix condition. It has no separate Rust public API.
+The build script substitution uses the compiled original program.
+
+The stock copy changes visibility of the private lib helpers and resolves
+the Work type relative to the stock tree. It only exists in a disposable
+test overlay. An early version of the control re-entered the adapted
+capture method through gate::tree_id. For the just-committed fixture we
+now obtain the same Git tree directly on the stock branch.
+
+The first 148 kmutate samples are the historical discovery series.
+The following 80 are eight isolated trials per new or edited K module
+on 3214567e. The source, replay, selection scripts and dependencies at
+sampling time are fingerprinted in oracle/sweeps.json. These measurements
+do not provide a cached pass after a script or dependency changes.
+The named regression tests always execute on the current joined source.
+During iteration, the listing guard, invalid report stage, inactive
+step, bad projection offsets, malformed directory, short grow reply and
+selection state errors all needed additional tests. Each final sample
+rejected all eight faults. The exact counts for each full check are
+in its commit's evidence.json.
+
+All six source or build rows still marked partial have a specific owner
+or capacity limit. The current build hash aggregates all paths and input
+frames, the TOML reader uses a contiguous event array and the lock job
+retains a single byte store. These are size limits even on native hosts.
+The public Input byte slice still borrows from Rust storage. Callers
+supply Work updates and the generic JSON schema code. The only promoted
+row is the 32-line test helper. The platform atomics are the host seam
+and the original Rust implementation is still the differential oracle.
