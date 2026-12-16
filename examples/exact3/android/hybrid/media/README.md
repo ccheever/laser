@@ -1,6 +1,39 @@
 # Android media
 
-See the [public interface](../README.md) for all names. The three
+## Interface and ownership
+
+The [group contract](../PLAN.md) fixes the public layouts in
+[types.lsrk](../types.lsrk). At the scalar ABI a tail and its rows
+are projected onto words in the order below. A reader returns a used
+length. Only the caller of a successful read publishes that prefix.
+
+| Rust module and item | K counterpart | Owner |
+|---|---|---|
+| video::VIDEO_TAIL_MAGIC | `AH_VIDEO_TAIL_MAGIC` | Immutable EXVD tag |
+| video::VideoTailRow | `AhVideoTailRow` (node, flags, fit, start, length) | Frame owns borrowed UTF-8 bytes |
+| video::VideoTail | `AhTail` and video rows | Reader lends whole flag, counts, removal IDs and rows |
+| video::decode_video_tail | `ah_video_decode_video_tail` | K checks exact consumption and UTF-8 |
+| video::encode_video_tail | `ah_video_encode_video_tail` | K writes a draft and selects live video IDs |
+| vectors::VECTOR_TAIL_MAGIC | `AH_VECTOR_TAIL_MAGIC` | Immutable EXVC tag |
+| vectors::VectorPartOverride | `AhVectorPartOverride` (site, flags, fill, stroke, current) | Root owns sorted relative paint sites |
+| vectors::VectorTailRow | `AhVectorTailRow` (node, site, flags, current, count, inline parts) | K traverses children and resolves scopes |
+| vectors::VectorTail | `AhTail` and vector rows | Reader lends counts, removal IDs, rows and parts |
+| vectors::decode_vector_tail | `ah_vectors_decode_vector_tail` | K accepts a following tail |
+| vectors::encode_vector_tail | `ah_vectors_encode_vector_tail` | K writes a draft and selects live SVG IDs |
+| symbols::VECTOR_PREFIX | `AH_VECTOR_PREFIX` | Immutable UTF-8 prefix |
+| symbols::encode_symbol | `ah_symbols_encode_symbol` | K owns schema lookup, SVG parsing, rounding and command bytes |
+| transforms::TRANSFORM_TAIL_MAGIC | `AH_TRANSFORM_TAIL_MAGIC` | Immutable EXTF tag |
+| transforms::TransformTail | `AhTail` and `AhTransformRow` | Six words store tx, ty, tx_pct, ty_pct, tz and angle in order |
+| transforms::decode_transform_tail | `ah_transforms_decode_transform_tail` | K checks flags, widths and finiteness |
+| transforms::encode_transform_tail | `ah_transforms_encode_transform_tail` | K chooses angle width and live transform IDs |
+| transforms::Session::press_or_external_href | `ah_transforms_press_or_external_href` | K selects actions. The session lends engine, dialog and press operations. The engine owns its URL until transfer. |
+
+Each session supplies independent backing storage to the K membership
+owner. The engine supplies the settled input snapshot. The Rust test
+adapter converts loans and materializes Rust return values. The session
+retires the banks when it closes. No reader retains a caller slice.
+
+The three
 tail writers consume a snapshot loan, node masks, changed IDs, removed
 keys and the prior live IDs. K selects the records to retire or send,
 orders them by node and publishes a new live set with the tail bytes.
