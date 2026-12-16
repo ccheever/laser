@@ -783,3 +783,25 @@ Two further bypasses cover Session::new and create. All ten failed
 when bypassed. oracle/benchmark-shared.txt records nine paired samples
 with equal checksums. The process peaked at 9,984 KiB. The shared
 host had other checks running during measurement.
+
+[Observed] The Update 7 merge check at e8e8008207 found no new
+integration changes. The compiler note now describes the installed
+3214567e49. The group passes one file per laser test invocation.
+Each positive call checks the process result and its named test
+summary. The mixed mutant file requires every seeded failure name.
+The bounds checks require the five expected failed test names in
+the final receipt. No empty, invalidated or unrun input was credited.
+A separate local array probe on the unchanged session source passed
+one test using two sorted offers and a refusal on the third direct
+mutable loan. The version 2 JSON report listed the file as complete.
+
+[Observed] The clean 84d2584e68 run matched the 450 reference rows,
+the unchanged Rust test files and all 55 runtime witnesses. It passed
+887 core, 127 Scene and 27 selected Scene Text tests. All 26 vector
+bypasses fired. Three extra Cargo failures covered the History
+checkpoint, paired argument call and digest. An archive of 5794d92ccf
+ran the extended owner stage and issued a receipt differing only in
+that stage. The archives and tool hashes were stable. The group ledger
+accepted 166 paths with all nine Content rows matching. The offline
+repository gate passed all 22 budget tests, issue formatting and
+validation of 2,288 references across 337 LLP documents.

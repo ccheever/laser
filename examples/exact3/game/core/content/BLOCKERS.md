@@ -25,7 +25,9 @@
   to use the loop index type. A local record array also lacked
   `as_mut_slice`. The session test uses generated native slice bindings
   for the mutable array and K tests for read-only loans and cursor edits.
-  A direct mutable loan from a fixed array would simplify this test.
+  Update 7 resolved the loan. A two-row FixedArray of GcContentQueued
+  accepted three direct edit loans to gc_content_offer. The third call
+  correctly refused the full queue and preserved the sorted prefix.
 
 * Direct sibling import with a symlink failed with
   `expected a unique sibling file for payload.lsrk`. Hard links from
