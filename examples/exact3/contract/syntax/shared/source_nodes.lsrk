@@ -481,6 +481,8 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
     return cs_source_view_message(edit x:, edit msg:, site: cs_ex_token_span(tokens:, i: p.pos), prefix: b"syntax-empty-component|", n:)
   p.pos=p.pos+1
   let empty=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(0))
+  var parts=empty
+  var parameters=empty
   var view=empty
   var slot=false
   var sections: FixedArray[u32,7]=fixed_new()
@@ -493,6 +495,17 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
       let ignored=cs_p_skip_newlines(edit p:, tokens:)
     let discard=saved.pos!=p.pos
     if not discard and not cs_source_component_section(p:, tokens:, text:, block:, edit x:, edit msg:, edit sections: sections.as_mut_slice()): return CS_NONE
+    if cs_p_at_ident(p:, tokens:, text:, word: b"parts") or cs_p_at_ident(p:, tokens:, text:, word: b"params"):
+      if discard:
+        let start=p.pos
+        let skipped=cs_p_skip_member(edit p:, tokens:, start:)
+      else if cs_p_at_ident(p:, tokens:, text:, word: b"parts"):
+        parts=cs_source_parts(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit events:, edit decl:, edit msg:)
+        if parts==CS_NONE: return CS_NONE
+      else:
+        parameters=cs_source_params(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit a: decl, edit msg:)
+        if parameters==CS_NONE: return CS_NONE
+      continue
     if cs_p_at_ident(p:, tokens:, text:, word: b"members"):
       if discard:
         let start=p.pos
@@ -583,8 +596,8 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
     view=cs_source_view(edit decl:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, empty:)
     if view==CS_NONE: return CS_NONE
   let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: head.span)
-  let params=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 141, tag: 0, n: 4, a: CS_NONE, b: CS_NONE, c: CS_NONE, d: empty, e: 0, g: 0)
-  let anatomy=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 13, tag: 0, n: 2, a: empty, b: empty, c: 0, d: 0, e: 0, g: 0)
+  let params=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 141, tag: 0, n: 4, a: CS_NONE, b: CS_NONE, c: CS_NONE, d: parameters, e: 0, g: 0)
+  let anatomy=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 13, tag: 0, n: 2, a: parts, b: empty, c: 0, d: 0, e: 0, g: 0)
   for i in 0..<bindings.len:
     let binding=bindings.at(i)
     if binding.field==19 and not cs_ex_push(edit x:, edit stk: stack, id: binding.row): return CS_NONE

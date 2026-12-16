@@ -2932,3 +2932,10 @@ thunks and value captures in both untyped and typed views. The
 61 tests passed on three engines and 2644 native responses matched
 Wasm. The 276 table checks include the final handler call name,
 argument order and operand sites.
+
+The component reader copies parameter defaults and attributes from
+the declaration parser and part groups from the view parser while
+their token positions are still live. The 29 added Rust comparisons
+include recovery at the first invalid row, duplicate sections and
+disabled declarations. All 63 tests passed on three engines and
+2673 native results matched Wasm.

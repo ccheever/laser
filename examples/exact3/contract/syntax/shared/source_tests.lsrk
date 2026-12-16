@@ -1269,6 +1269,45 @@ fn cs_probe_route_screens(b: CsAstLease, edit right: Arena[CsAstEntry], payload:
       h=cs_probe_optional_expr(hash: h, id: as_u32(payload[field.start+1]), edit right:, payload:)
   return h
 
+fn cs_probe_sections(start, node: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let c=right.at(node)
+  let params=right.at(as_u32(payload[c.start+17]))
+  let list=as_u32(payload[params.start+3])
+  for i in spans[2*list]..<spans[2*list+1]:
+    let p=right.at(items[i])
+    h=h*%257+%142
+    for j in 0..<3:
+      h=cs_probe_word(hash: h, id: as_u32(payload[p.start+j]), spans:, bytes:)
+    let site=right.at(as_u32(payload[p.start+5]))
+    let literal=right.at(as_u32(payload[p.start+3]))
+    h=(h*%257+%as_u32(payload[site.start]))*%257+%as_u32(payload[literal.start+1])
+    let attrs=as_u32(payload[p.start+4])
+    for j in spans[2*attrs]..<spans[2*attrs+1]:
+      let attr=right.at(items[j])
+      h=cs_probe_word(hash: h*%257+%143, id: as_u32(payload[attr.start]), spans:, bytes:)
+      let at=right.at(as_u32(payload[attr.start+2]))
+      let value=right.at(as_u32(payload[attr.start+1]))
+      h=(h*%257+%as_u32(payload[at.start+1]))*%257+%value.tag
+      if value.tag==0: h=cs_probe_word(hash: h, id: as_u32(payload[value.start]), spans:, bytes:)
+      else:
+        let bits=payload[value.start]
+        h=(h*%257+%as_u32(bits))*%257+%as_u32(bits>>32)
+  let anatomy=right.at(as_u32(payload[c.start+18]))
+  let parts=as_u32(payload[anatomy.start])
+  for i in spans[2*parts]..<spans[2*parts+1]:
+    let part=right.at(items[i])
+    h=cs_probe_word(hash: h*%257+%14, id: as_u32(payload[part.start]), spans:, bytes:)
+    let site=right.at(as_u32(payload[part.start+2]))
+    h=h*%257+%as_u32(payload[site.start])
+    let groups=as_u32(payload[part.start+1])
+    for j in spans[2*groups]..<spans[2*groups+1]:
+      let pair=right.at(items[j])
+      let at=right.at(as_u32(payload[pair.start+1]))
+      h=cs_probe_word(hash: h, id: as_u32(payload[pair.start]), spans:, bytes:)
+      h=h*%257+%as_u32(payload[at.start+1])
+  return h
+
 fn cs_probe_members(start: u32, b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   var h=start
   let root=right.at(b.root)
@@ -1286,6 +1325,8 @@ fn cs_probe_members(start: u32, b: CsAstLease, edit right: Arena[CsAstEntry], pa
       let offset=right.at(as_u32(payload[line.start+1]))
       for k in 0..<8:
         h=h*%257+%as_u32(payload[offset.start+k])
+  for i in spans[2*components]..<spans[2*components+1]:
+    h=cs_probe_sections(start: h, node: items[i], edit right:, payload:, spans:, items:, bytes:)
   if payload[root.start+27]!=4294967295:
     let block=right.at(as_u32(payload[root.start+27]))
     h=cs_probe_word(hash: h*%257+%134, id: as_u32(payload[block.start]), spans:, bytes:)
@@ -1812,3 +1853,9 @@ fn test_cs_action_prefix_order() -> bool:
     let status=cs_probe_small(src:, mode:, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
     if status!=52 or s[0]!=2 or s[1]!=0 or s[2]!=4149969845: return false
   return true
+
+fn test_cs_read_params() -> bool:
+  return cs_probe_view_fields(src: b"component Panel:\n  params:\n    radius: length = \x22radius.md\x22 range=\x220..40\x22 step=1\n", digest: 2157899874)
+
+fn test_cs_read_parts() -> bool:
+  return cs_probe_view_fields(src: b"component Panel:\n  parts:\n    surface: paint shape space\n", digest: 3627858287)

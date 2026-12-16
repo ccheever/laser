@@ -350,7 +350,7 @@ grammar.lsrk in DEST. This joins production K functions, including
 the lexer, expression, declaration, steps and normalize groups with
 shared/source_calls.lsrk, shared/source_duplicates.lsrk,
 shared/source_functions.lsrk, shared/source_slate.lsrk,
-shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_states.lsrk,
+shared/source_members.lsrk, shared/source_sections.lsrk, shared/source_nodes.lsrk, shared/source_states.lsrk,
 shared/source_matches.lsrk, shared/source_headings.lsrk, shared/source_routes.lsrk,
 shared/source_resources.lsrk, shared/source_endpoints.lsrk, shared/source_api.lsrk, shared/source_tasks.lsrk,
 shared/source_writes.lsrk, shared/source_collections.lsrk,
@@ -384,6 +384,11 @@ adapter, fixture or host parsing callback enters the module.
   with typed parameters, shape or remote profile and word lines, and components
   with inline parameters, props, inject, provide,
   state, derive, resource, mutation, action, task and view members.
+  Component field 17 holds Params. Its fourth field lists type
+  142 parameters with their kind, default text, default site and
+  ordered attributes. Type 144 values distinguish strings from
+  numeric bits. Component field 18 holds Anatomy. Its first field
+  lists type 14 parts with each group name and its original span.
   Field 7 stores type 29 styles. Before normalization fields 1 and
   2 hold the optional base and ordered parameters. Field 3 contains
   ordinary attributes. Field 4 holds the reduced-motion rows from

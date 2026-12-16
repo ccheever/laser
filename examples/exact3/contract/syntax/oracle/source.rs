@@ -189,6 +189,40 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
             }
         }
     }
+    for c in &file.components {
+        for p in &c.params.list {
+            add(142);
+            word(add, &p.name);
+            word(add, &p.kind);
+            word(add, &p.default);
+            add(p.span.line);
+            add(p.default_span.col);
+            for attr in &p.attrs {
+                add(143);
+                word(add, &attr.name);
+                add(attr.span.col);
+                match &attr.value {
+                    contract_syntax::params::ParamValue::Str(value) => {
+                        add(0);
+                        word(add, value);
+                    }
+                    contract_syntax::params::ParamValue::Number(n) => {
+                        add(1);
+                        number(add, *n);
+                    }
+                }
+            }
+        }
+        for part in &c.anatomy.parts {
+            add(14);
+            word(add, &part.name);
+            add(part.span.line);
+            for (name, site) in &part.groups {
+                word(add, name);
+                add(site.col);
+            }
+        }
+    }
     if let Some(block) = &file.members {
         add(134);
         word(add, &block.name);

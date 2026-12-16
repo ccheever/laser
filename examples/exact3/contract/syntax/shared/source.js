@@ -10,6 +10,19 @@ const sections = ['@header:\n      text "Title"', '@header', '@header:', '@heade
   '@header {\n      div\n    }'].map(body=>'component Foo:\n  view:\n    '+body+'\n')
 const cases = [
   ...sections,
+  ...['radius: length = "radius.md" range="0..40" step=1', 'shade: box-shadow = "raised"',
+    'shade: box-shadow-light = "raised" control="color" label="Shade" group="box" priority=2',
+    'if: color = "#eee"', 'name: string = "hello" options="a,b" help="hint"\n    size: length = "8pt" step=0.25',
+    'width: length = 2', 'width: length = "x" unknown=1', 'width: length = "x" step=1 step=2',
+    'x: color = "a"\n    x: length = "b"', 'x: color = "a" help=bad', 'x: color "z"',
+    'x color = "z"', 'x: 2 = "a"', 'x: color = "z" step', 'x: color = "z" 12',
+    'x: box- shadow = "z"'].map(body=>'component Panel:\n  params:\n    '+body+'\n'),
+  ...['surface: paint shape space','if: paint','label: text\n    icon: shape paint','body:',
+    'body: paint\n    body: shape','header paint','icon: 1','body: paint 1','3: text'].map(
+    body=>'component Panel:\n  parts:\n    '+body+'\n'),
+  'component Panel:\n  params:\n', 'component Panel:\n  parts:\n',
+  'component Panel:\n  /- params:\n    invalid\n  /- parts:\n    empty:\n  view:\n    div\n',
+  'component Panel:\n  params:\n    shade: color = "black"\n  parts:\n    icon: shape\n  view:\n    div\n',
   'members App:\n  state a = 1\n', 'members App:\n  state a = 1 persist\n  derive y = a + 1\n  action go:\n    a = 2\n',
   'members App:\n  state a = 1\nmembers Other:\n  state b = 2\n',
   '/- members X:\n  state a = 1\nmembers Other:\n  state b = 2\n',
