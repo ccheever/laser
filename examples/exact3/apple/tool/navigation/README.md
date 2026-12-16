@@ -1,32 +1,65 @@
 # Navigation test interface
 
-This group has 18 test files and no exported library items. The table
-includes test modules' public and parent-visible helpers. Rust retains the
-test cases, assertions and fixture files. A target without evidence in
-coverage.csv is an interface proposal only.
+The group owns 18 Rust test files and no exported library items. The
+tests, assertions and fixture files stay in Rust. Only applier_helpers.rs
+has every original input replayed. The other rows in coverage.csv list
+the behavior exercised so far and the missing observation for each file.
 
-| Rust | K target | Lifetime and publication |
+| Public or parent-visible Rust item | K entry | Ownership and remaining work |
 |---|---|---|
-| applier_helpers::extract_applier_animation_helpers | at_navigation_animation | K finds both markers and constructs the import and body in one borrowed output. |
-| extract_applier_departing_methods | at_navigation_departing | Same contract, including the SessionView extension. |
-| extract_scene_content | at_navigation_scene | Same contract, including the bindLinkDestination declaration. |
-| modal_sheet_bounds::ModalBoundsSim, acquire, delete, Drop | at_navigation_probe | One job retains the pinned lease or ephemeral ID through release. The host performs simctl operations. |
-| run_probe_record | at_navigation_probe, at_simulator_launch | The job borrows the product, retires the PID before publishing observations and releases on error. |
-| paint_capture::walk | at_navigation_capture | A checkpoint holds its deadline and permit until the screen settles or fails. The host captures and decodes the screenshot. |
-| paint_capture::rgb, near | at_navigation_rgb, at_navigation_near | K checks each component and the inclusive tolerance. |
-| root_paint_is_ready, read_presented_pixels | at_navigation_label | K borrows decoded pixels for one label and returns its background and ink. Rust retains the label set and JSON. |
-| Screenshot, open, at_point, pixel | at_navigation_pixel | The host owns PNG decoding and storage. K borrows RGB or RGBA rows and checks coordinates. |
-| painted_backing::samples, near, appearance | at_navigation_pixel, at_navigation_near, at_simulator_launch | Sample order belongs to the caller. Appearance changes require a device. |
-| wake_pair::check_wake_pair | at_navigation_wake | K reports failures in declaration order. Rust formats messages. |
+| applier_helpers::extract_applier_animation_helpers | at_navigation_animation | K finds both delimiters and writes the import and body into a caller loan. |
+| extract_applier_departing_methods | at_navigation_departing | K retains the method start and constructs the SessionView extension. |
+| extract_scene_content | at_navigation_scene | K retains the class start and adds the bindLinkDestination declaration. |
+| modal_sheet_bounds::ModalBoundsSim, acquire, delete, Drop | at_navigation_probe (proposed) | Rust retains the lease or ephemeral ID through release, including cleanup on error. |
+| run_probe_record | at_navigation_launch, at_simulator_launch | K renders argument bytes. Rust still owns the child, polling, retirement and device cleanup. |
+| paint_capture::walk | at_navigation_capture | K selects retry, permit, settlement or timeout from four observations. Rust retains the clock, permit file, capture count and frame. |
+| paint_capture::rgb, near | at_navigation_rgb, at_navigation_near | K checks each component and the inclusive tolerance. Rust parses JSON. |
+| root_paint_is_ready, read_presented_pixels | at_navigation_label, at_navigation_near | K computes the background and visible ink for a clipped rectangle. Rust retains label matching, readiness and JSON publication. |
+| Screenshot, open, at_point, pixel | at_navigation_pixel | Rust decodes PNG, converts coordinates and owns storage. K checks bounds and borrows RGB or RGBA rows for one call. |
+| painted_backing::samples, near, appearance | at_navigation_pixel, at_navigation_near | Rust controls sample order, coordinate conversion and device appearance. |
+| wake_pair::check_wake_pair | at_navigation_wake | K emits ordered failure bits. Rust supplies label visibility, parses counters and formats messages. |
 
-The other cases are private. For navigation_phase K will own fixture
-splicing, retained tab selection and work limits. For inset_work it will
-own counter progress. Window policy belongs to at_owner_policy, product
-creation to at_build_app_from or at_build_resident_from and device command
-rendering to at_simulator_launch. A command alone cannot witness a
-presented frame. See NOTES.md for dependency availability.
+The five files in order contain 187 lines of K. Private cases also use
+at_navigation_attributes for UTF-8 splicing, at_navigation_work for four
+cost limits, at_navigation_deltas for monotone counters and
+at_navigation_margins for seven points. K preflights the Swift and
+attribute output loans. Swift returns the byte length or -1 for a missing
+start, -2 for a missing end, -3 for invalid text or -4 for short storage.
+An invalid launch returns 0xffffffff and the caller discards the private
+argument buffer. No loan escapes a call.
 
-Run ./check.sh in a sourced lane environment with RUST_TREE pointing at
-the pinned reference. The named benchmark is repeated colour comparison
-on identical RGB pairs, timing alternating optimized loops with checksum
-validation. Record every sample and memory use. No speed threshold.
+The test join uses the frozen AtOwnerPolicy declaration, a local policy
+trial, the selection and devices providers, base snapshot 007 and the
+vendored route implementation. Rust supplies compiled plan tables and
+the header search and element scroll queries. The K router owns tab and
+stack state for a trace. Product creation, simulator actions, resident
+traffic and frame observations remain outside this replay. See NOTES.md.
+
+## Verification
+
+Run from this directory after sourcing the lane environment. RUST_TREE
+defaults to the lane's rust directory. Other checkouts provide RUST_TREE,
+LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
+EXACT3_PIN and the pinned Rust toolchain. Use a dedicated scratch target.
+The checker stages a disposable reference tree there for Cargo and
+never installs the adapter in RUST_TREE.
+
+* `./check.sh` harvests the Rust answers, compares committed vectors,
+  verifies the mutation receipts, builds with Lean, runs all three K arms
+  and Wasm, seeds live faults, runs integration and checks the lead join.
+  It writes evidence.json and integration.json.
+* `./check.sh replay` uses committed inputs for the three K arms without
+  opening Rust sources.
+* `./check.sh survey` regenerates the five 40-fault kmutate samples.
+  Review survivors in mutation-survivors.tsv before the default check.
+* `./check.sh integration` runs the three assigned test binaries and
+  exact-macos stock and linked, then restores each of the five Rust
+  selection bodies individually as a control. No ignored case is enabled.
+* `./check.sh bench` times nine alternating pairs of optimized RGB
+  comparisons, checks the result of every loop and writes raw samples
+  and shared process memory to oracle/baseline.json.
+
+Scaffolding totals 1,284 lines excluding data, borrowed providers and
+generated files. That includes 119 adapter lines, 190 K test and
+stand-in lines, 8 shell lines and 967 lines of Rust, Python and JS for
+the oracle, checker and benchmark. None count as ported Rust.

@@ -1,4 +1,4 @@
-import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
+import csv, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 root = Path.cwd()
@@ -105,7 +105,7 @@ def main():
         if mode==['survey']: return
     for dep in "geometry values codec vendor/location/store vendor/location/url location table index chain router".split():
         path=Path("vendor/route")/(dep+".lsrk")
-        if snapshots.exists(): assert path.read_bytes()==(Path("../../../route")/(dep+".lsrk")).read_bytes()
+        if Path("../../../route").exists(): assert path.read_bytes()==(Path("../../../route")/(dep+".lsrk")).read_bytes()
         source+='\n'+re.sub('^(  )+',lambda m:'\t'*(len(m[0])//2),path.read_text(),flags=re.M)
     source+='\n'+Path("oracle/trace.lsrk").read_text()
     from cases import policy
@@ -129,12 +129,22 @@ def main():
     wasm=build('portable.lsrk','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o','tests.wasm')
     print(run('node',root/'oracle/wasm.js',count))
     seeds={}
+    # Run a live negative control per implementation, independent of the
+    # hash-checked survey. Only count a failure of the intended K tests.
     for label,before,after in [
+        ('animation','if skip: pos+=begin.len','if skip: pos+=0'),
+        ('attr','dst[end]=32','dst[end]=33'),
+        ('work','parented>s*16+16','parented>=s*16+16'),
+        ('near','x-y>limit','x-y>=limit'),
+        ('launch','request_tree: kind==1','request_tree: kind==2'),
         ('route','rtStr(s: b"go",edit h:)','rtStr(s: b"open",edit h:)'),
         ('policy','==PLAN_NONE: dynamic=true','==PLAN_NONE: dynamic=false')
     ]:
         assert source.count(before)==1
         affected=''.join(body for kind,body in generated if kind==label)
+        if label=='animation':
+            affected=''.join(applier())
+        assert affected
         (work/'seed.lsrk').write_text(source.replace(before,after)+'\n'+affected)
         args=['test','seed.lsrk','--json','--pilot-fuel','200000000']
         proc=subprocess.run([laser,*args],cwd=work,env=native,text=True,capture_output=True)
@@ -143,6 +153,7 @@ def main():
         refused=[r['test'] for r in reply['failures'] if r['test'].startswith('test_at_navigation_'+label)]
         assert refused and not reply['fuel_exhausted']
         seeds[label]=dict(before=before,after=after,failed=refused,command='laser '+' '.join(args))
+        print(label,len(refused),'tests refused the seed',flush=True)
     from adapter.linked import integration
     linked=integration(work,build)
     Path('integration.json').write_text(json.dumps(linked,indent=2)+'\n')
@@ -154,7 +165,11 @@ def main():
     kinds=Counter(r[0] for r in rows)
     kinds.update(policy=len(policies),swift=len(Path('oracle/applier.tsv').read_text().splitlines()))
     assert os.environ['K_PIN'] in version
-    evidence=dict(exact3=os.environ['EXACT3_PIN'],compiler=os.environ['K_PIN'],laser=version,
+    coverage=list(csv.DictReader(Path('coverage.csv').open()))
+    assert {r['rust_path'] for r in coverage if r['rung']!='0'}=={'apple/tool/tests/navigation/applier_helpers.rs'}
+    ledger={str(i):dict(files=sum(r['rung']==str(i) for r in coverage),
+                        lines=sum(int(r['rust_lines']) for r in coverage if r['rung']==str(i))) for i in range(5)}
+    evidence=dict(coverage=ledger,exact3=os.environ['EXACT3_PIN'],compiler=os.environ['K_PIN'],laser=version,
                   rustc=run('rustc','--version').strip(),host=platform.platform(),commands=commands,
                   rung1=dict(group=lean,joined=joined),rung2=dict(passed=count,vectors=kinds,
                     route_states=sum(len(r[-1]) for r in rows if r[0]=='route'),seeds=seeds,
