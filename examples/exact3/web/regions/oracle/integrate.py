@@ -192,8 +192,12 @@ def install(d):
     decisions.install(patch)
     from adapter import publication
     publication.install(patch)
+    scalar=tree/"web/src/scalar_region.rs"
+    code=scalar.read_text()
+    assert code.count("active::access(")==5
+    scalar.write_text(code.replace("active::access(","super::region_access("))
     # Keep the root, resource and derivative walks on one decoder.
-    for source,count,prefix in [("regions.rs",2,""),("regions/eligibility.rs",1,""),
+    for source,count,prefix in [("scalar_region.rs",3,"super::"),("regions.rs",2,""),("regions/eligibility.rs",1,""),
                                 ("region_drafts.rs",1,"super::"),("region_cold.rs",1,"super::")]:
         file=tree/"web/src"/source
         before=file.read_text()
@@ -209,13 +213,14 @@ def broad(args,prefix=""):
 
 def stock():
     prepare()
-    return broad({},"stock-")
+    return dict(scoped=suite("stock-scoped",["-p","exact-static-web","--lib","regions::","--","--test-threads=1"]),**broad({},"stock-"))
 
 def differences(stock,actual):
     # These two controls have to pass outright. The broad suites
     # compare with the unmodified checkout from this very invocation.
     errors=[]
     for key in ("scoped","adapter_observations","loading"):
+        if key=="scoped" and key in stock: continue
         r=actual[key]
         if r["code"] or not r["passed"] or r["failed"]:
             errors.append(key+" failed")
@@ -233,8 +238,8 @@ def differences(stock,actual):
 def integrated(d,quick=False):
     args=install(d)
     if quick:
-        return suite("scoped",["-p","exact-static-web","--lib","regions::"],**args)
-    results={"scoped":suite("scoped",["-p","exact-static-web","--lib","regions::"],**args)}
+        return suite("scoped",["-p","exact-static-web","--lib","regions::","--","--test-threads=1"],**args)
+    results={"scoped":suite("scoped",["-p","exact-static-web","--lib","regions::","--","--test-threads=1"],**args)}
     results["adapter_observations"]=compare_adapter(args)
     results.update(broad(args))
     return results

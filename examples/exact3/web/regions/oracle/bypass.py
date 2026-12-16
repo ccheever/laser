@@ -54,6 +54,13 @@ pub(super) fn cover_cases(plan:&Plan,census:&Census)->Vec<bool>{
     with (root/"regions.rs").open("a") as f:
         f.write("\n"+Path("oracle/extra.rs").read_text())
 
+def scope_summary(run):
+    return api.summarize("     Running regions scope\n"+run.stdout,"regions::",run.returncode)
+
+def new_failures(baseline,run):
+    names=re.findall(r"^    (regions::\S+)$",run.stdout.rsplit("\nfailures:\n",1)[-1],re.M)
+    return sorted(set(names)-set(baseline.get("failed_tests",[]))) if run.returncode else []
+
 def run(d):
     with tempfile.TemporaryDirectory(dir=api.work) as folder:
         tmp=Path(folder)
@@ -84,6 +91,10 @@ pub static HIT:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(
         (tmp/"abi/regions.rs").write_text(abi)
         api.prepare()
         root=api.tree/"web/src"
+        filters=["regions::","--skip","region_bypass_probe","--skip","web_regions_extra","--skip","web_regions_value_stream",
+                 "--test-threads=1","--nocapture"]
+        control=api.suite("scope-stock",["-p","exact-static-web","--lib",filters[0],"--",*filters[1:]])
+        assert control["suites"]==1 and control["passed"] and control["code"]==(101 if control["failed"] else 0)
         extra(root)
         stock=api.suite("extra-stock",["-p","exact-static-web","--lib","web_regions_extra"],
                         REGION_OUTPUT=str(tmp/"stock"))
@@ -155,13 +166,16 @@ fn region_bypass_probe(){
                     return "changed"
                 return "unchanged"
             assert compare(0)=="unchanged"
-            cmd=[binary,"regions::","--skip","region_bypass_probe","--skip","web_regions_extra","--skip","web_regions_value_stream",
-                 "--test-threads=1","--nocapture"]
+            cmd=[binary,*filters]
             def scoped(seed):
                 return subprocess.run(cmd,cwd=api.tree/"web",env=dict(os.environ,REGION_SKIP=str(seed)),
                                       text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
             baseline=scoped(0)
-            assert not baseline.returncode and "test result: ok." in baseline.stdout,baseline.stdout[-1500:]
+            (api.work/"scope-adapter.log").write_text(baseline.stdout)
+            observed=scope_summary(baseline)
+            assert observed==dict(control,command="regions::"),(control,observed,baseline.stdout[-2500:])
+            if observed["failed"]:
+                print("Shared stock failures. See scope-stock.log and scope-adapter.log",observed,flush=True)
             witnesses={}
             for name in result:
                 if result[name] not in ("not_reached","unchanged"): continue
@@ -173,7 +187,7 @@ fn region_bypass_probe(){
                     continue
                 r=scoped(seed)
                 if "skipped region binding" in r.stdout:
-                    failures=re.findall(r"^    (regions::\S+)$",r.stdout,re.M)
+                    failures=new_failures(observed,r)
                     result[name]="failed_test" if r.returncode and failures else "unchanged"
                     witnesses[name]=failures
             stream=api.suite("value-stream",["-p","exact-static-web","--lib","web_regions_value_stream"],
@@ -183,6 +197,6 @@ fn region_bypass_probe(){
             stream["compared_per_entry"]=int((tmp/"stream").read_text())
             assert stream["compared_per_entry"]>=1_000_000
             return {"command":test["command"],"stream":stream,"extra_stock":stock,"extra_matched":len(expected),
-                    "scope":cmd[1:],"witnesses":witnesses,"early_return":result}
+                    "scope":cmd[1:],"stock_scope":control,"adapter_scope":observed,"witnesses":witnesses,"early_return":result}
         finally:
             api.install(d)

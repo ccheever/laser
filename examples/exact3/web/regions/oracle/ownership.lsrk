@@ -970,3 +970,11 @@ pub fn test_web_regions_bad_metric_count() -> bool:
 	var raw: FixedArray[u8,512]=fixed_new()
 	var dst: FixedArray[u8,512]=fixed_new()
 	return web_regions_manifest(store: b"", rows: rows.as_slice(), templates: 0, patterns: 0, press: b"", metrics: metrics.as_slice(), edit raw: raw.as_mut_slice(), edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_regions_probe_tag9() -> bool:
+	var cells: FixedArray[u32,9]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	cells[0]=8
+	if web_regions_quote_rows(store: b"", values: cells.as_slice(), edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"[[{},null,null]]"): return false
+	cells[0]=9
+	return web_regions_quote_rows(store: b"", values: cells.as_slice(), edit dst: dst.as_mut_slice())==-3

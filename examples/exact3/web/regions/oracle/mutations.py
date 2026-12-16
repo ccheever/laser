@@ -6,6 +6,7 @@ from laser_report import complete
 # Use small witnesses for turnaround. The normal replay checks every
 # witness before any mutant runs, including on wasm32.
 faults=[
+    ("if tag>8: return -3\n\t\tif depth==0:","if tag>9: return -3\n\t\tif depth==0:","probe_tag9"),
     ("if end<0: return -3\n\t\t\t\tlet width", "if false: return -3\n\t\t\t\tlet width", "literal_marker"),
     ("if end<0: return -3\n\t\t\t\tdepth-=", "if false: return -3\n\t\t\t\tdepth-=", "literal_marker"),
     ("if not web_regions_valid(kernel) or not web_regions_valid(capture):","if not web_regions_valid(kernel) and not web_regions_valid(capture):","boot_failures"),

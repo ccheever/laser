@@ -31,6 +31,24 @@ class Comparison(unittest.TestCase):
         for key in ("scoped","adapter_observations","loading"):
             self.assertIn(key+" failed",integrate.differences(self.stock,dict(self.adapter,**{key:self.stock["web"]})))
 
+    def test_shared_shop_failure_cannot_kill_a_seed(self):
+        from types import SimpleNamespace
+        from bypass import scope_summary,new_failures
+        name="regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact"
+        def report(names):
+            return SimpleNamespace(returncode=101,stdout="running 26 tests\nfailures:\n"+
+                "".join("    "+n+"\n" for n in names)+
+                f"test result: FAILED. {25-len(names)} passed; {len(names)} failed; 1 ignored")
+        run=report([name])
+        base=scope_summary(run)
+        self.stock["scoped"]=base
+        self.adapter["scoped"]=scope_summary(run)
+        self.assertEqual(integrate.differences(self.stock,self.adapter),[])
+        self.assertEqual(new_failures(base,run),[])
+        self.assertEqual(new_failures(base,report([name,"regions::added"])),["regions::added"])
+        self.adapter["scoped"]=scope_summary(report(["regions::other"]))
+        self.assertIn("scoped differs in failed_tests",integrate.differences(self.stock,self.adapter))
+
     def test_nested_browser_server(self):
         output="""     Running tests/browser_fixture.rs (fixture)
 
