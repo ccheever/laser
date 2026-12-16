@@ -134,6 +134,8 @@ them. Pull one P2 check forward to make exactness falsifiable.
 - P1 [Use local flags for selection](0046.014-conditions.rfc.md)
 - P1 [Map block inputs and results to registers](0046.015-block-registers.rfc.md)
 - P1 [Place an exact block inside a K caller](0046.016-inline-blocks.rfc.md)
+- P1 [Schedule a bounded set of reads](0046.017-read-windows.rfc.md)
+- P1 [Combine and reduce byte vectors](0046.018-byte-vectors.rfc.md)
 - P2 [Check exact words in the linked routine](0046.009-words.rfc.md)
 
 ## Decision rule
@@ -577,12 +579,141 @@ The important gain here is removing an avoidable call when an exact
 sequence is necessary. An ordinary expression already gives the compiler
 freedom to find a comparable implementation of this operation.
 
+## The next batch size
+
+[observed] Removing the call for each descriptor put an exact block
+level with an ordinary expression. The byte-view rule still authorizes
+just one 16-byte load, even when an existing consumer already batches
+more bytes to amortize each check. In Ibex3 at 3b2d0647 the default
+`ibex-vm` feature `laser-vm-simd` selects Rust `is_ascii_swar` below
+32 bytes and a generated Laser v2 implementation for longer inputs,
+with a Rust fallback on error. See `crates/ibex-vm/src/simd.rs` and
+the existing [v128 implementation](../targets/target_a4_vm_simd/laser/vm_simd.lsr).
+It combines four unsigned vectors by OR, tests the high bits and
+uses a shorter loop and an overlapping final read. This is a stronger
+baseline than a scalar Rust loop. JSON and string operations call
+the scanner on real data.
+
+[inferred] Test the freedom to choose a batch's exact instructions
+on one borrowed range. Start with up to four 16-byte loads at constant
+offsets in any chosen order, explicit byte-vector OR and unsigned
+maximum reduction. The key invariant is that the machine reads exactly
+the prefix authorized by the ordinary K function. An existing short
+input error must precede the native access and leave the result
+unpublished. Do not weaken read or clobber rules to win the benchmark.
+A precise read-only operand is a separate hypothesis that requires an
+alias test with adjacent writes. Keep the whole memory clobber here.
+
+[inferred] Compare ordinary scalar K, portable vector K where available,
+a mapped inline block, efficient Rust and the real hybrid kernel. Test
+long, short, early failure, last-byte failure and the actual distribution
+of Ibex string sizes. Separate the physical decision from the
+application decision. Use this fixture to test a compiler feature,
+without changing the engine. Keep the current implementation for
+production until an integrated comparison including ownership,
+verification and storage justifies replacing it.
+
+[observed] The two tested Ibex revisions each contain 444 one-byte
+entries in the mini runtime's string table and 392 in the dashboard's.
+Of these, 798 are shorter than 16 bytes, 32 are 16 to 31, three are
+32 to 63 and three are 64 or longer. All are ASCII. The four two-byte
+entries are excluded. This measures stored literals, not dynamic calls.
+The existing short-input path deserves its own comparison.
+
+## ASCII results
+
+[observed] The newer default scanner is a Rust wrapper over a generated
+Laser v2 kernel for long inputs. At 59ad00ab the Arm64 implementation
+in `crates/ibex-vm/src/simd.rs` uses handwritten Rust NEON above a
+short scalar path. [The driver](../examples/ibex3/bytecode/scan.py)
+links the matching engine for each revision. It exercises each
+implementation on the stored strings and on synthetic lengths, high
+bytes, alignments and tails. The [Rust comparisons](../examples/ibex3/bytecode/scan.rs)
+include the default implementation, the newer raw kernel, a safe chunk
+fold, `is_ascii` and explicit Arm64 intrinsics. The new K paths do
+not alter either engine.
+
+[observed] [Portable K](../examples/direct/ascii.lsrk) uses the existing
+`v128` operations. An initial loop using subtraction in the guard
+discharged 10 of 11 checks with Lean. With two invariants, explicit
+limits and small-input branches the full scanner discharged 20 of 20
+with Lean. No runtime checks remained in the portable release path.
+The linked function was 344 bytes, with exactly the same instruction
+words as the newer generated kernel in both measured binaries. This
+is static evidence about the body on this target. Dispatch, call sites,
+alignment and surrounding program behavior can still differ.
+
+[observed] [The exact scanner](../examples/direct/windows.lsrk)
+uses an inline 64-byte block followed by a 16-byte block and a possible
+overlapping tail. LLVM assembly matched the requested sequences in
+the linked scanner. The complete entry occupied 536 bytes, contained
+no calls and retained runtime checks. The compiler reported 15 emitted
+checks in this build. The differential entry occupied 668 bytes and
+the 16-byte-only control 412. Replacing a source of the final OR
+with the other source made the differential scanner fail at byte 63
+and separately at byte 127. Both possible initial output values survived
+the failure. The assembly modes have no certification claim.
+
+[observed] Median paired time relative to the corresponding default
+Ibex scanner on the same M5 Ultra. Each bracket gives the 95% interval.
+The [method](../examples/ibex3/bytecode/README.md#ascii-scanners)
+uses 9 processes, 12 balanced pairs per process and 120 traversals per
+side per pair. The [measurements](../examples/ibex3/bytecode/scan.csv)
+include the process estimates and timed executable digests.
+
+| Revision | Input | Portable K / default | Exact K / default |
+| --- | --- | ---: | ---: |
+| 59ad00ab | Mini runtime strings | 1.314 [1.253, 1.389] | 1.625 [1.590, 1.691] |
+| 59ad00ab | Dashboard strings | 1.339 [1.270, 1.360] | 1.698 [1.657, 1.784] |
+| 59ad00ab | 16 KiB ASCII | 1.056 [1.016, 1.067] | 1.612 [1.595, 1.764] |
+| 3b2d0647 | Mini runtime strings | 1.210 [1.102, 1.297] | 1.584 [1.537, 1.632] |
+| 3b2d0647 | Dashboard strings | 1.148 [1.124, 1.202] | 1.563 [1.464, 1.620] |
+| 3b2d0647 | 16 KiB ASCII | 0.936 [0.926, 0.938] | 1.553 [1.547, 1.653] |
+
+[observed] The 64-byte exact version took 0.343 and 0.352 times the
+16-byte version on the long ASCII buffer. Against portable K it took
+1.521 and 1.667 times as long. Time on the 16 to 127 byte batch relative
+to the newer default was 0.975 [0.941, 1.023]. For the first-byte
+rejection the initial measurement rounded some averages down to zero.
+We discarded it and repeated both complete runs using batches of 256
+early exits. These are hot, reused inputs. The harness counts elapsed
+time for the work requested. It does not measure bytes fetched or VM
+call frequencies. Intervals describe process variation on one busy
+machine, with no cross-machine estimate.
+
+[observed] Scanning borrows the input and returns one boolean. No
+result buffer is retained. Rust allocator events and extra peak bytes
+were zero during every measured walk in the separate memory run.
+This cannot establish a native allocation bound. With warm portable
+builds the archive was 1,216 bytes and builds took 53 to 58 ms. The
+explicit native builds took 180 to 204 ms for a 2,304-byte archive.
+They use different cache paths. The offline tests generate sources,
+listings and binaries in temporary storage and keep only summaries.
+
+[observed] Relative to 5d87f468 the release compiler changed from
+4,985,328 to 4,985,264 bytes. Median check time on the Ibex decoder
+was 8.10 ms in each version. In 60 alternating pairs the median paired
+ratio was 0.999 [0.985, 1.022]. The population query changed from
+4.72 to 4.66 ms, ratio 0.993 [0.975, 1.019]. Intervals use 10,000
+paired bootstrap resamples. These do not establish a cost change. The
+workspace passed 574 tests with seven ignored. Both PC-placement
+and ordinary forced-check decoder comparisons still passed on 3b2d0647.
+
+[inferred] Keep .017 and .018 as checked, opt-in compiler features.
+Keep the portable K scanner as a verified reference. Withdraw the
+hand-written specialization as an adoption candidate. Keep the
+shipping implementation in place. Measure the cost of short calls
+from a K caller, a checked inline wrapper and batches of strings with
+real dynamic frequencies before drawing conclusions about the VM.
+An exact implementation needs its own equivalence evidence. Imposing
+a call per short string can dominate the work inside it.
+
 ## Remaining work
 
-[inferred] The performance ceiling is still open. The next decision
-needs a workload trace. For a byte or string kernel, measure one
-checked range per batch, ordinary K SIMD, a fixed block and optimized
-Rust with the same batching. For the decoder, preserve the full-row
+[inferred] The performance ceiling is still open. The next string decision
+needs a dynamic workload trace. Compare a fused consumer with a
+short path inside the K caller. Preserve the same checked ranges
+and borrowed storage. For the decoder, preserve the full-row
 oracle and fuse the walk or write directly into the destination.
 A portable intrinsic needs a scalar specification, target selection,
 and a fallback on another target. Writes require exclusive range

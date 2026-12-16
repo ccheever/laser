@@ -18,6 +18,8 @@ python3 examples/direct/compare.py --block --check-levels
 python3 -B examples/direct/domain.py
 target/release/laser query machine examples/direct/placement.lsrk difference --json
 python3 -B examples/direct/placement.py
+target/release/laser query machine examples/direct/windows.lsrk high64 --json
+python3 -B examples/direct/windows.py
 ```
 
 The linked experiments require Darwin Arm64, Clang, LLVM objdump,
@@ -81,13 +83,18 @@ Use at most 64 instructions. `query machine` shows the expected words.
   `hs` and `lo` on the carry. Only `subs` also permits `hi` and `ls`.
   Use two initialized source registers. Flags must come from the
   current body. `query machine` reports flag reads and writes.
-- A single immutable byte slice can supply a 16-byte read. Its base is
-  available only for the load, such as `ldr qN, [x0]` with the default map. The portable body must first
-  read little-endian words at offsets 0 and 8. On short input the bridge
-  returns the bounds status without publishing a result.
-- Use v0 through v7 for `cnt` on 16 bytes, `addv` to a low byte and
-  `umov` from a defined byte to a zero-extended w register. Arithmetic
-  equivalence remains the author's responsibility.
+- One immutable byte slice can supply a prefix of 16, 32, 48 or 64
+  bytes. Load each 16-byte piece once in any order. With the default
+  base, use `ldr q0, [x0]` at zero and, for example, `ldr q1, [x0, #16]`
+  at the next offset. The portable body must first read each little-endian
+  u64 in order starting at zero. On short input the bridge returns the
+  bounds status without publishing a result.
+- Use v0 through v7 for `cnt` and `orr` on full vectors of sixteen bytes.
+  `addv` and `umaxv` reduce them to a low byte. Only that byte is then
+  available. `umov` extracts a defined byte to a zero-extended w register.
+  Arithmetic equivalence remains the author's responsibility. Compare
+  the [exact scanner](windows.lsrk) with the [portable version](ascii.lsrk)
+  using the [Ibex driver](../ibex3/bytecode/README.md#ascii-scanners).
 - Keep portable operations total. Use wrapping arithmetic, bitwise
   expressions and constant u64 shifts. Simple literal counting loops
   may run up to 64 iterations. Finish with one return or an unsigned

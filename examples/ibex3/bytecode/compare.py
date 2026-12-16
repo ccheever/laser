@@ -144,7 +144,7 @@ fn main() {
     println!("cargo:rerun-if-changed=libdecode.a");
 }
 """)
-    for name in ("main.rs", "measure.rs", "flat.rs"):
+    for name in ("main.rs", "measure.rs", "flat.rs", "pairs.rs"):
         shutil.copyfile(HERE / name, work / name)
     if args.placement:
         shutil.copyfile(HERE / "placement.rs", work / "placement.rs")

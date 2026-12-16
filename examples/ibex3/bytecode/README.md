@@ -88,3 +88,49 @@ median of those nine estimates. Low and high give the percentile 95%
 interval from 10,000 resamples of processes. The digest identifies
 the timed executable. See [the decision](../../../llp/0046.016-inline-blocks.rfc.md#assessment)
 for the limits of these comparisons.
+
+## ASCII scanners
+
+The [scan driver](scan.py) uses the pinned Ibex toolchain and apps.
+Run it from this directory with a release Laser build, Lean and LLVM 22
+on Darwin Arm64. It builds the Ibex CLI in the supplied checkout using
+its locked offline dependencies. Names below refer to the two revisions
+in [LLP 0045](../../../llp/0045-ibex3-port.research.md#instruction-contract).
+
+```sh
+python3 -B scan.py /path/to/59ad00ab --bench > old.log
+python3 -B scan.py /path/to/3b2d0647 --bench > new.log
+python3 -B placement_summary.py --scan 59ad00ab=old.log 3b2d0647=new.log
+```
+
+[Results](scan.csv) use the pairing and interval definitions above.
+For each app a traversal checks each stored one-byte string exactly once.
+These literals give real inputs but no weighting by dynamic call frequency.
+`medium` is a batch of ASCII slices with lengths 16 through 127.
+`ascii` and `late` each scan 16 KiB, with the last byte high in `late`.
+`early256` repeats a first-byte rejection 256 times to keep the reported
+nanoseconds per batch above the timer's rounding threshold.
+
+The default left side is Ibex's shipped `simd::is_ascii_simd`. This is
+Rust NEON with a scalar short path at 59ad00ab and the Rust and Laser
+v2 hybrid at 3b2d0647. Both use the real engine crate built by Cargo.
+
+| Case | Right side |
+| --- | --- |
+| portable | Portable K v128 with Lean |
+| checked | Same portable K with runtime checks forced |
+| scalar | Scalar reference for the physical blocks with checks forced |
+| narrow | Inline block on 16 bytes |
+| direct | Inline blocks on 64 and 16 bytes |
+| replay | Direct with a portable comparison on each block |
+
+The remaining cases time `direct` on the right. The left side is the
+standard Rust slice method in `std`, a safe OR fold in `chunks`, explicit
+Rust Arm64 intrinsics in `neon`, and the newer engine's generated kernel
+alone in `kernel`. `portable-vs-direct` and `narrow-vs-direct` are paired
+K comparisons. All K calls cross their exported boundary. Rust is free
+to inline. Timing excludes builds, loading modules and preparing inputs.
+The separate memory run tracks Rust allocation during each traversal.
+The linked comparison reads instruction words at named symbols outside
+the timed region. See [the findings](../../../llp/0046-direct-control.research.md#ascii-results)
+for scope and the adoption decision.

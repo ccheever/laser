@@ -1,0 +1,63 @@
+// @ref LLP 0046.017#revision — the caller keeps the loop and the tail.
+fn high16(data: Slice[u8]) -> u64:
+  unsafe asm arm64 block inline inputs x9 output x10 "ldr q4, [x9]" "umaxv b4, v4.16b" "umov w10, v4.b[0]" "lsr x10, x10, #7"
+  facets no_gc
+  let a=data.read_u64_le(0)
+  let b=data.read_u64_le(8)
+  if ((a|b)&0x8080808080808080)==0:
+    return 0
+  else:
+    return 1
+
+fn high64(data: Slice[u8]) -> u64:
+  unsafe asm arm64 block inline inputs x9 output x10 "ldr q3, [x9, #48]" "ldr q0, [x9]" "ldr q1, [x9, #16]" "ldr q2, [x9, #32]" "orr v3.16b, v3.16b, v2.16b" "orr v0.16b, v0.16b, v1.16b" "orr v4.16b, v0.16b, v3.16b" "umaxv b5, v4.16b" "umov w10, v5.b[0]" "lsr x10, x10, #7"
+  facets no_gc
+  let a=data.read_u64_le(0)
+  let b=data.read_u64_le(8)
+  let c=data.read_u64_le(16)
+  let d=data.read_u64_le(24)
+  let e=data.read_u64_le(32)
+  let f=data.read_u64_le(40)
+  let g=data.read_u64_le(48)
+  let h=data.read_u64_le(56)
+  if ((a|b|c|d|e|f|g|h)&0x8080808080808080)==0:
+    return 0
+  else:
+    return 1
+
+@export_abi
+pub fn scan(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i:u32=0
+  if data.len>=16:
+    if data.len>=64:
+      let limit=data.len-64
+      while i<=limit:
+        invariant i<=data.len
+        if high64(data:data.tail(i))!=0: return false
+        i+=64
+    let end=data.len-16
+    while i<=end:
+      invariant i<=data.len
+      if high16(data:data.tail(i))!=0: return false
+      i+=16
+    if i<data.len: return high16(data:data.tail(data.len-16))==0
+    return true
+  if data.len>=8:
+    let first=data.read_u64_le(0)
+    let last=data.read_u64_le(data.len-8)
+    return ((first|last)&0x8080808080808080)==0
+  if data.len>=4:
+    let x=data.read_u32_le(0)
+    let y=data.read_u32_le(data.len-4)
+    return ((x|y)&0x80808080)==0
+  while i<data.len:
+    if data[i]>=128: return false
+    i=i+%1
+  return true
+
+pub fn test_scan() -> bool:
+  if not scan(data:b"abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh"): return false
+  if scan(data:b"abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefg\x80"): return false
+  if scan(data:b"abcdefghabcdefgh\x80"): return false
+  return not scan(data:b"abc\x80")

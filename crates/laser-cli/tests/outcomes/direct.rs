@@ -3,12 +3,13 @@ use super::{LASER, Trial};
 use laser_syntax::compact::{self, Layout};
 
 const BITS: &str = include_str!("../../../../examples/direct/bits.lsrk");
+const WINDOWS: &str = include_str!("../../../../examples/direct/windows.lsrk");
 const PLACEMENT: &str = include_str!("../../../../examples/direct/placement.lsrk");
 const DECODE: &str = include_str!("../../../../examples/ibex3/bytecode/decode.lsrk");
 
 #[test]
 fn formatting_preserves_requested_layout_words_and_operands() {
-    for src in [BITS, DECODE, PLACEMENT] {
+    for src in [BITS, DECODE, PLACEMENT, WINDOWS] {
         let before = compact::lower_with_asm(src).unwrap();
         for layout in [Layout::Compact, Layout::Readable, Layout::Spaces] {
             let pretty = compact::format(src, layout).unwrap();
@@ -275,6 +276,80 @@ fn private_inline_operands_drive_the_query_and_both_native_modes() {
         t.write("mapped.lsrk", &src);
         let message = t.run(LASER, &query, false);
         assert!(message.contains(why), "{new} {message}");
+    }
+}
+
+#[test]
+fn machine_windows_cover_the_same_prefix_as_the_portable_body() {
+    let t = Trial::new("window");
+    let query = ["query", "machine", "window.lsrk", "high64", "--json"];
+    t.write("window.lsrk", WINDOWS);
+    let log = t.run(LASER, &query, true);
+    for field in [
+        r#""read_bytes":64"#,
+        "0x3dc00d23",
+        "0x4ea21c63",
+        "0x6e30a885",
+    ] {
+        assert!(log.contains(field), "{log}");
+    }
+    let (beam, variants) = compact::lower_with_asm(WINDOWS).unwrap();
+    let (m, _) = laser_ir::elaborate_k("window", &beam, &[], None);
+    for check in [false, true] {
+        let c = laser_emit_c::emit_assembly(&m, &variants, "arm64", check, Default::default())
+            .unwrap()
+            .c_source;
+        let guard = c.find(".len < 64u) return LASER_TRAP_BOUNDS;").unwrap();
+        let block = c.find("ldr q3, [x9, #48]").unwrap();
+        assert!(guard < block);
+        assert!(c[block..].contains(r#""memory", "v0", "v1", "v2", "v3", "v4", "v5""#));
+    }
+    for (old, new, why) in [
+        ("#48]", "#32]", "duplicate 16-byte"),
+        ("#48]", "#64]", "byte offset"),
+        ("#48]", "#24]", "byte offset"),
+        ("#48]", "#0]", "byte offset"),
+        ("#48]", "#48]!", "byte offset"),
+        ("x9, #48", "x0, #48", "declared view"),
+        (r#""ldr q1, [x9, #16]" "#, "", "16 initialized"),
+        (
+            r#""ldr q1, [x9, #16]" "#,
+            r#""orr v1.16b, v3.16b, v3.16b" "#,
+            "without gaps",
+        ),
+        (
+            "ldr q0, [x9]",
+            r#"umov w9, v3.b[0]" "ldr q0, [x9]"#,
+            "live byte view",
+        ),
+        (
+            "ldr q0, [x9]",
+            r#"umov w8, v3.b[0]" "rev x9, x8" "ldr q0, [x9]"#,
+            "live byte view",
+        ),
+        ("v3.16b, v2.16b", "v3.16b, v7.16b", "16 initialized"),
+        ("orr v3.16b", "orr v3.8b", "shape"),
+        ("umaxv b5", "umaxv b8", "0..8"),
+        ("umaxv b5", "umaxv h5", "shape"),
+        ("v5.b[0]", "v5.b[1]", "undefined byte"),
+        (
+            "umov w10, v5",
+            r#"orr v5.16b, v4.16b, v5.16b" "umov w10, v5"#,
+            "16 initialized",
+        ),
+        ("read_u64_le(56)", "read_u64_le(8)", "unconditional"),
+        ("let h=data.read_u64_le(56)", "let h=g", "unconditional"),
+        (
+            "let h=data.read_u64_le(56)",
+            "let h=data.read_u64_le(56)\n  let extra=data.read_u64_le(64)",
+            "total unsigned",
+        ),
+    ] {
+        let src = WINDOWS.replacen(old, new, 1);
+        assert_ne!(src, WINDOWS);
+        t.write("window.lsrk", &src);
+        let log = t.run(LASER, &query, false);
+        assert!(log.contains(why), "{new} {log}");
     }
 }
 

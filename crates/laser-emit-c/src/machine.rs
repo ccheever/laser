@@ -90,10 +90,10 @@ fn has_total_exit(body: &[IrStmt]) -> bool {
     }
 }
 
-// @ref LLP 0046.006#validation — recognize two actual unconditionally
-// executed reads. K can insert a scalar binding after either load.
-fn reads(mut body: &[IrStmt], arg: LocalId) -> Option<&[IrStmt]> {
-    for offset in [0, 8] {
+// @ref LLP 0046.017#proposal — both bodies must read exactly the
+// same prefix. K can insert total scalar bindings after each load.
+fn reads(mut body: &[IrStmt], arg: LocalId, bytes: u8) -> Option<&[IrStmt]> {
+    for offset in (0..i128::from(bytes)).step_by(8) {
         let [
             IrStmt::SliceReadLe {
                 slice,
@@ -139,7 +139,10 @@ pub(super) fn validate(f: &IrFunction, v: &AsmVariant, leaf: &MachineLeaf) -> Re
         u64_ty
     };
     if leaf.input_registers().len() != f.params.len()
-        || !matches!((leaf.read_bytes(), f.params.len()), (16, 1) | (0, 1..=6))
+        || !matches!(
+            (leaf.read_bytes(), f.params.len()),
+            (16 | 32 | 48 | 64, 1) | (0, 1..=6)
+        )
         || f.ret_ty != u64_ty
         || f.params.len() != v.inputs().len()
         || !f.params.iter().zip(v.inputs()).all(|(id, name)| {
@@ -150,10 +153,10 @@ pub(super) fn validate(f: &IrFunction, v: &AsmVariant, leaf: &MachineLeaf) -> Re
         return Err(format!("K line {}: fixed signature mismatch", v.line()));
     }
     let body = if view {
-        reads(&f.body, f.params[0]).ok_or_else(|| {
+        reads(&f.body, f.params[0], leaf.read_bytes()).ok_or_else(|| {
             format!(
-                "K line {}: expected unconditional read_u64_le(0) and read_u64_le(8) on the input",
-                v.line()
+                "K line {}: expected unconditional read_u64_le calls at every word in the first {} bytes",
+                v.line(), leaf.read_bytes()
             )
         })?
     } else {

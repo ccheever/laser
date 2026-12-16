@@ -34,6 +34,7 @@ struct State {
     integer: [bool; 16],
     vector: [Vector; 8],
     base: Option<usize>,
+    chunks: u8,
     leaf: MachineLeaf,
 }
 
@@ -78,9 +79,44 @@ impl State {
         }
         self.leaf.writes.insert(format!("x{r}"));
     }
+    fn bytes(&self, src: &str) -> Result<usize> {
+        let n = reg(src, 'v', ".16b")?;
+        if self.vector[n] != Vector::Bytes {
+            return Err("need 16 initialized byte lanes".into());
+        }
+        Ok(n)
+    }
+
     fn vector(&mut self, r: usize, shape: Vector) {
         self.vector[r] = shape;
         self.leaf.writes.insert(format!("v{r}"));
+    }
+
+    // @ref LLP 0046.017#revision — the set determines the footprint,
+    // independently of instruction order or destination registers.
+    fn load(&mut self, dst: &str, address: &[&str]) -> Result<(String, u32)> {
+        let base = self.base.ok_or("load needs a live byte view base")?;
+        let (chunk, suffix) = match address {
+            [at] if *at == format!("[x{base}]") => (0, String::new()),
+            [at, offset] if *at == format!("[x{base}") => {
+                let k = match *offset {
+                    "#16]" => 1,
+                    "#32]" => 2,
+                    "#48]" => 3,
+                    _ => return Err("expected a byte offset of #16, #32 or #48".into()),
+                };
+                (k, format!(", #{}", k * 16))
+            }
+            _ => return Err(format!("load must use the declared view at [x{base}]")),
+        };
+        if self.chunks & (1 << chunk) != 0 {
+            return Err("duplicate 16-byte read".into());
+        }
+        self.chunks |= 1 << chunk;
+        let d = reg(dst, 'q', "")?;
+        self.vector(d, Vector::Bytes);
+        let encoding = 0x3dc00000 | chunk << 10 | (base as u32) << 5 | d as u32;
+        Ok((format!("ldr q{d}, [x{base}{suffix}]"), encoding))
     }
 
     // @ref LLP 0046.009#proposal — every admitted form emits exactly one
@@ -137,6 +173,18 @@ impl State {
                     word(0xd3400000, d, n, start) | last << 10,
                 ))
             }
+            // @ref LLP 0046.018#proposal — OR reads both full vectors
+            // before updating the destination, including tied operands.
+            ("orr", [d, n, m]) if d.starts_with('v') => {
+                let d = reg(d, 'v', ".16b")?;
+                let n = self.bytes(n)?;
+                let m = self.bytes(m)?;
+                self.vector(d, Vector::Bytes);
+                Ok((
+                    format!("orr v{d}.16b, v{n}.16b, v{m}.16b"),
+                    word(0x4ea01c00, d, n, m),
+                ))
+            }
             ("add" | "sub" | "adds" | "subs" | "mul" | "and" | "orr" | "eor", [d, n, m]) => {
                 let d = reg(d, 'x', "")?;
                 let n = self.source(n)?;
@@ -189,23 +237,11 @@ impl State {
                     word(0x9a800000, d, n, m) | cc << 12,
                 ))
             }
-            ("ldr", [dst, address]) if self.leaf.read_bytes == 0 => {
-                let base = self.base.ok_or("load needs a live byte view base")?;
-                if *address != format!("[x{base}]") {
-                    return Err(format!("load must use the declared view at [x{base}]"));
-                }
-                let d = reg(dst, 'q', "")?;
-                self.vector(d, Vector::Bytes);
-                self.leaf.read_bytes = 16;
-                Ok((format!("ldr q{d}, [x{base}]"), word(0x3dc00000, d, base, 0)))
-            }
+            ("ldr", [dst, address @ ..]) => self.load(dst, address),
             // @ref LLP 0046.005#proposal — reduction leaves only lane zero
             // available, even when source and destination share a register.
-            ("cnt" | "addv", [dst, src]) => {
-                let n = reg(src, 'v', ".16b")?;
-                if self.vector[n] != Vector::Bytes {
-                    return Err("need 16 initialized byte lanes".into());
-                }
+            ("cnt" | "addv" | "umaxv", [dst, src]) => {
+                let n = self.bytes(src)?;
                 if op == "cnt" {
                     let d = reg(dst, 'v', ".16b")?;
                     self.vector(d, Vector::Bytes);
@@ -213,7 +249,8 @@ impl State {
                 } else {
                     let d = reg(dst, 'b', "")?;
                     self.vector(d, Vector::Low);
-                    Ok((format!("addv b{d}, v{n}.16b"), word(0x4e31b800, d, n, 0)))
+                    let base = if op == "addv" { 0x4e31b800 } else { 0x6e30a800 };
+                    Ok((format!("{op} b{d}, v{n}.16b"), word(base, d, n, 0)))
                 }
             }
             ("umov", [dst, src]) => {
@@ -308,6 +345,7 @@ impl MachineLeaf {
             integer: [false; 16],
             vector: [Vector::Empty; 8],
             base: view.then(|| inputs[0]),
+            chunks: 0,
             leaf: Self {
                 code: vec![],
                 writes: BTreeSet::new(),
@@ -334,7 +372,16 @@ impl MachineLeaf {
             let instruction = state.step(raw)?;
             state.leaf.code.push(instruction);
         }
-        if !state.integer[output] || (view && state.leaf.read_bytes != 16) {
+        if view {
+            state.leaf.read_bytes = match state.chunks {
+                1 => 16,
+                3 => 32,
+                7 => 48,
+                15 => 64,
+                _ => return Err("machine reads must cover a nonempty prefix without gaps".into()),
+            };
+        }
+        if !state.integer[output] {
             return Err(format!(
                 "fixed body must initialize x{output} and read its declared view"
             ));

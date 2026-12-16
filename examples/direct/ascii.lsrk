@@ -1,0 +1,42 @@
+// @ref LLP 0046.018#revision — portable baseline from targets/target_a4_vm_simd.
+@export_abi
+pub fn scan(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  certify no_alloc, bounds_eliminated, no_trap
+  var i:u32=0
+  if data.len>=16:
+    if data.len>=64:
+      let limit=data.len-64
+      while i<=limit:
+        invariant i<=data.len
+        let a=v128_load_u(data,i)
+        let b=v128_load_u(data,i+%16)
+        let c=v128_load_u(data,i+%32)
+        let d=v128_load_u(data,i+%48)
+        if not v128_all_ascii(v128_or(v128_or(a,b),v128_or(c,d))): return false
+        i+=64
+    let end=data.len-16
+    while i<=end:
+      invariant i<=data.len
+      if not v128_all_ascii(v128_load_u(data,i)): return false
+      i+=16
+    if i<data.len: return v128_all_ascii(v128_load_u(data,data.len-16))
+    return true
+  if data.len>=8:
+    let first=data.read_u64_le(0)
+    let last=data.read_u64_le(data.len-8)
+    return ((first|last)&0x8080808080808080)==0
+  if data.len>=4:
+    let x=data.read_u32_le(0)
+    let y=data.read_u32_le(data.len-4)
+    return ((x|y)&0x80808080)==0
+  while i<data.len:
+    if data[i]>=128: return false
+    i=i+%1
+  return true
+
+pub fn test_scan() -> bool:
+  if not scan(data:b"abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefgh"): return false
+  if scan(data:b"abcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefghabcdefg\x80"): return false
+  if scan(data:b"abcdefghabcdefgh\x80"): return false
+  return not scan(data:b"abc\x80")
