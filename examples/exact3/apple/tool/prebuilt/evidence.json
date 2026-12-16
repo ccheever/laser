@@ -6,23 +6,42 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "oracle": {
     "command": "rustc --edition=2021 harvest.rs -o harvest && ./harvest",
-    "commit": 19
+    "commit": 19,
+    "resident": 152,
+    "resident_command": "cargo test --offline --locked -p exact-apple-tool --lib harvest_prebuilt_cases -- --test-threads=1",
+    "sdk": 10
   },
   "rung1": {
     "command": "laser build prebuilt.lsrk --release --lean --static-lib libprebuilt.a --emit-abi abi",
-    "approved": 6,
-    "residual": 0,
-    "sha256": "2fd2eda098d8b0374b2a5e7a02953cde5e666cda722a312a1159b7a6eea8a9f4"
+    "approved": 511,
+    "residual": 169,
+    "sha256": "5fc55a98b1e67bbb5c3ea1e5715878ec7022b0c3ad4e2a65a068f415c6195c62"
   },
   "differential": {
     "command": "laser test test.lsrk --json --pilot-fuel 200000000",
-    "passed": 19,
+    "passed": 238,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 19,
-    "wasm_command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o test.wasm && node oracle/wasm.js test.wasm 19"
+    "wasm": 238,
+    "wasm_command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o test.wasm && node oracle/wasm.js test.wasm 238",
+    "before_stamp_and_binary_output": true
+  },
+  "joined": {
+    "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+    "sha256": "64a4d2bc5e6852ff4f474c60be963a6301f611e4ba5c8a8267115c1fd9bec6f6",
+    "approved": 16973,
+    "residual": 9624,
+    "sources": 510,
+    "before_stamp": true,
+    "wire_checks": 404
+  },
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib build::prebuilt:: -- --test-threads=1",
+    "passed": 31,
+    "ignored": 4,
+    "failed": 0
   }
 }

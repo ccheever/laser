@@ -47,10 +47,13 @@ pub fn test_commit_{i}() -> bool:
 	if n!={len(ok)} or buf[40]!=8: return false
 	return {f'buf.as_slice().eq_at(0, b"{ok}")' if ok else 'buf[0]==7'}
 """
-    return body
+    from replay import cases, leases, jobs, stamp
+    import sdk
+    return body+cases(lit)+leases(lit)+jobs(lit)+stamp(lit)+sdk.cases(lit)
 
 def join():
-    return '\n'.join(Path(f).read_text() for f in Path("order").read_text().splitlines())
+    import join as source
+    return source.join(w)
 
 def build():
     body=join()
@@ -58,7 +61,7 @@ def build():
     opts=["build","prebuilt.lsrk","--release","--lean","--static-lib","libprebuilt.a","--emit-abi","abi"]
     log=run(laser,*opts)
     print(log,flush=True)
-    a,t=map(int,re.search(r'(?:LEAN )?(\d+)/(\d+)',log).groups())
+    a,t=map(int,re.search(r'(?:LEAN |(?=\d+/\d+ CheckIr))(\d+)/(\d+)',log).groups())
     return dict(command="laser "+" ".join(opts),approved=a,residual=t-a,sha256=hashlib.sha256(body.encode()).hexdigest())
 
 def replay():
@@ -96,6 +99,10 @@ def main():
             columns_ns=["rust","k","shipping","rust_control"],pairs=rows,output_bytes=40,
             heap_payload_bytes=[0,0,40,0],compiler=pin,rustc=result["rustc"]),indent=2)+"\n")
         return
+    import workspace
+    raw=workspace.harvest(w)
+    assert raw==Path("oracle/rows.tsv").read_bytes(), "Rust resident vectors changed"
+    result["oracle"].update(resident=len(raw.splitlines()),resident_command="cargo test --offline --locked -p exact-apple-tool --lib harvest_prebuilt_cases -- --test-threads=1")
     result["differential"]=replay()
     Path("evidence.json").write_text(json.dumps(result,indent=2)+"\n")
 

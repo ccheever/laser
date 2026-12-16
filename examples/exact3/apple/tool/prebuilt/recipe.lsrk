@@ -1,0 +1,142 @@
+from "types.lsrk" import AtRecipe, AtResidentKind
+
+const AT_PREBUILT_TRIPLE: Slice[u8]=b"arm64-apple-ios16.0-simulator"
+
+pub fn at_prebuilt_recipe(kind: AtResidentKind) -> AtRecipe:
+	requires kind.tag<4
+	requires kind.payload==4294967295
+	return AtRecipe(kind: kind.tag)
+
+@export_abi
+pub fn at_prebuilt_draws(kind: u32) -> bool:
+	return kind==2 or kind==3
+
+@export_abi
+pub fn at_prebuilt_calls(kind: u32) -> bool:
+	return kind==1 or kind==3
+
+@export_abi
+pub fn at_prebuilt_kind(draws: bool, names: u64) -> u32:
+	var tag: u32=0
+	if draws: tag=2
+	if names!=0: tag+=1
+	return tag
+
+// Three bytes per binding. Only the discriminant and prop ID are read.
+@export_abi
+pub fn at_prebuilt_inert(rows: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if rows.len%3!=0: return false
+	for i in 0..<rows.len/3:
+		let pos=i*3
+		if rows[pos]==0 and rows.read_u16_le(pos+1)==20: return true
+	return false
+
+@export_abi
+pub fn at_prebuilt_archive(kind: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind==0: return at_ci_copy(s: b"rust-vectors-native", edit dst:)
+	if kind==1: return at_ci_copy(s: b"rust-app-calls", edit dst:)
+	if kind==2: return at_ci_copy(s: b"rust-canvas-draw", edit dst:)
+	if kind==3: return at_ci_copy(s: b"rust-canvas-calls", edit dst:)
+	return 0
+
+@export_abi
+pub fn at_prebuilt_version(kind: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind==0: return at_ci_copy(s: b"resident-all-v1", edit dst:)
+	if kind==1: return at_ci_copy(s: b"resident-app-calls-v1", edit dst:)
+	if kind==2: return at_ci_copy(s: b"resident-canvas-draw-v1", edit dst:)
+	if kind==3: return at_ci_copy(s: b"resident-canvas-calls-v1", edit dst:)
+	return 0
+
+// The fixed recipes never contain a space inside an argument. Mode 0
+// emits just the defines, 1 adds ordinary flags and 2 the record extras.
+fn at_prebuilt_flags(kind, mode: u32, edit c: AtCiCursor, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let canvas=at_prebuilt_draws(kind)
+	if mode==2: at_ci_add(edit c:, edit dst:, s: b"-Osize ")
+	if mode!=0:
+		at_ci_add(edit c:, edit dst:, s: b"-Xcc -DIMAGES -Xcc -DVECTORS -Xcc -DNATIVE_HINTS -Xcc -DSCENE_ADMISSION -D FIELD_CHANGE ")
+	at_ci_add(edit c:, edit dst:, s: b"-D RESIDENT -D SCROLL")
+	if not canvas: at_ci_add(edit c:, edit dst:, s: b" -D ACCESSIBILITY_HIDDEN")
+	at_ci_add(edit c:, edit dst:, s: b" -D REPORTS")
+	if not canvas: at_ci_add(edit c:, edit dst:, s: b" -D IMAGE_REPORTS")
+	at_ci_add(edit c:, edit dst:, s: b" -D CLOCK -D HEADING -D BUTTON -D FIELD -D APPEARANCE -D BOX_PAINT -D TEXT_STYLES -D TYPOGRAPHY -D NATIVE_HINTS -D ALERTS -D VISUAL_STYLE -D SNAP -D NAV_CHROME -D HREFS -D VIEWPORT -D DOCUMENT_HEAD -D LANDMARKS")
+	if not canvas: at_ci_add(edit c:, edit dst:, s: b" -D STATUS_ANNOUNCEMENTS -D AUTHORED_INERT")
+	at_ci_add(edit c:, edit dst:, s: b" -D COLOUR_SCOPES")
+	if not canvas: at_ci_add(edit c:, edit dst:, s: b" -D IMAGES -D IMAGE_CONTROL_HIT -D VECTORS")
+	at_ci_add(edit c:, edit dst:, s: b" -D ACCESSIBILITY -D TEST_IDENTIFIERS")
+	if not canvas: at_ci_add(edit c:, edit dst:, s: b" -D ACCEPTANCE")
+	at_ci_add(edit c:, edit dst:, s: b" -D NAVIGATION -D ROUTED_PAINT -D DEVELOPMENT")
+	if at_prebuilt_calls(kind): at_ci_add(edit c:, edit dst:, s: b" -D APP_CALLS")
+	if canvas: at_ci_add(edit c:, edit dst:, s: b" -D CANVAS -D CANVAS_DEVELOPMENT")
+	if mode!=0:
+		at_ci_add(edit c:, edit dst:, s: b" -D FIELD_POLICY -D FIELD_INPUT -D FIELD_KEYS -D HOVER -D CAPTURED_SESSION -D CAPTURED_CLOCK -D CAPTURED_SHOWN -D DIALOG_COMMANDS -D BACK_GUARDS")
+	if mode==2:
+		at_ci_add(edit c:, edit dst:, s: b" -D OBSERVATION -framework UIKit -framework QuartzCore -framework Security")
+		if not canvas: at_ci_add(edit c:, edit dst:, s: b" -framework AVFoundation -framework CoreMedia")
+		at_ci_add(edit c:, edit dst:, s: b" -framework CoreText")
+
+@export_abi
+pub fn at_prebuilt_ordinary(kind, mode: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind>=4 or mode>2: return 0
+	var c=AtCiCursor(n: 0, write: false)
+	at_prebuilt_flags(kind:, mode:, edit c:, edit dst:)
+	if c.n>as_u64(dst.len): return -as_i64(c.n)
+	c=AtCiCursor(n: 0, write: true)
+	at_prebuilt_flags(kind:, mode:, edit c:, edit dst:)
+	return as_i64(c.n)
+
+@export_abi
+pub fn at_prebuilt_defines(kind: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return at_prebuilt_ordinary(kind:, mode: 0, edit dst:)
+
+@export_abi
+pub fn at_prebuilt_rust_flags(kind: u32, measure: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kind>=4: return 0
+	var c=AtCiCursor(n: 0, write: false)
+	for pass in 0..<2:
+		c=AtCiCursor(n: 0, write: pass==1)
+		at_ci_add(edit c:, edit dst:, s: b"['--cfg','exact_typography','--cfg','exact_native','--cfg','exact_scene_admission'")
+		if at_prebuilt_draws(kind):
+			at_ci_add(edit c:, edit dst:, s: b",'--cfg','exact_canvas_draw','--cfg','exact_apple_canvas'")
+		else:
+			at_ci_add(edit c:, edit dst:, s: b",'--cfg','exact_vectors','--cfg','exact_vector_images'")
+		if at_prebuilt_calls(kind): at_ci_add(edit c:, edit dst:, s: b",'--cfg','exact_app_calls'")
+		if measure and at_prebuilt_draws(kind): at_ci_add(edit c:, edit dst:, s: b",'--cfg','exact_canvas_measure'")
+		at_ci_add(edit c:, edit dst:, s: b"]")
+		if c.n>as_u64(dst.len): return -as_i64(c.n)
+	return as_i64(c.n)
+
+// Exclusive ends preserve empty strings, embedded NUL and pairs whose
+// second argument is itself a flag. Malformed tables return zero.
+@export_abi
+pub fn at_prebuilt_swift(args: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var c=AtCiCursor(n: 0, write: false)
+	for pass in 0..<2:
+		c=AtCiCursor(n: 0, write: pass==1)
+		at_ci_add(edit c:, edit dst:, s: b"-Osize")
+		var start: u32=0
+		var last: u32=0
+		var selected=false
+		for i in 0..<ends.len:
+			let end=ends[i]
+			if end<start or end>args.len: return 0
+			let word=args.tail(start).take(end-start)
+			if base_validate(word)!=as_u64(word.len): return 0
+			if selected:
+				at_ci_add(edit c:, edit dst:, s: b" ")
+				at_ci_add(edit c:, edit dst:, s: args.tail(last).take(start-last))
+				at_ci_add(edit c:, edit dst:, s: b" ")
+				at_ci_add(edit c:, edit dst:, s: word)
+			selected=at_ci_equal(a: word,b: b"-D") or at_ci_equal(a: word,b: b"-Xcc") or at_ci_equal(a: word,b: b"-framework")
+			last=start
+			start=end
+		if start!=args.len: return 0
+		if c.n>as_u64(dst.len): return -as_i64(c.n)
+	return as_i64(c.n)

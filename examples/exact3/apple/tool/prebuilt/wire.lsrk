@@ -1,0 +1,25 @@
+// Joined with selection. A provider error leaves its diagnostic words
+// intact. Only a successful read replaces the count with a kind tag.
+@export_abi
+pub fn at_prebuilt_for_plan(data: Slice[u8], draws: bool, edit work: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let status=at_selection_wire_sources(data:,edit work:,edit dst:)
+	if status!=0: return status
+	dst[0]=as_u64(at_prebuilt_kind(draws:,names: dst[0]))
+	dst[1]=4294967295
+	return 0
+
+@export_abi
+pub fn at_prebuilt_registry(every, lists: bool, data: Slice[u8], edit work: Slice[u32], edit packed: Slice[u8], edit output: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not every:
+		return at_selection_wire_registry(data:,edit work:,edit packed:,edit output:,edit dst:)
+	if dst.len<2: return PLAN_INVALID
+	let n=at_prebuilt_links(lists:,edit dst: output)
+	if n==0: return PLAN_INVALID
+	if n<0:
+		dst[0]=as_u64(-n)
+		return PLAN_NONE-1
+	dst[0]=as_u64(n)
+	dst[1]=1
+	return 0
