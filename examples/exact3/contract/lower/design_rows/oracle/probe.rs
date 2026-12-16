@@ -207,11 +207,13 @@ fn retained_query() {
         .unwrap()
     };
     let own = family(string("fACE", 78));
-    let unreadable = family(Expr::Number(12., s));
+    let dynamic = family(Expr::Number(12., s));
+    let unreadable = family(string(r"Bad\Family", 78));
     let mut font_results = vec![];
     for (i, parents) in [
         vec![],
         vec![own.clone(), own.clone()],
+        vec![own.clone(), dynamic],
         vec![own.clone(), unreadable],
     ]
     .into_iter()
@@ -232,6 +234,10 @@ fn retained_query() {
             &[],
         ));
     }
+    assert_eq!(
+        font_results.iter().map(Vec::len).collect::<Vec<_>>(),
+        [1, 1, 1, 0]
+    );
     let result = format!(
         "{font_results:?} {retried:?} {refused:?} {family_query:?} {paired:?} {doubled:?} {first:?}\n{all:?}\n{extra:?}\n{expanded:?}"
     );
