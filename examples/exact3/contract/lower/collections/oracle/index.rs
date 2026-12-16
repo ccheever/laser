@@ -16,6 +16,33 @@ fn indexes(random: &mut Stream) -> (u32, u32) {
     assert!(k::cl_col_read_index(&reads, &mut lookup).unwrap());
     let mut arena = vec![0; 1];
     let mut index = vec![0; 10];
+    let mut job = [0; 24];
+    let mut job_lookup = vec![0; lookup.len()];
+    let mut cache = vec![0; 1];
+    let mut buckets = vec![0; 10];
+    assert_eq!(
+        k::cl_col_job_prepare(
+            29,
+            11,
+            u32::MAX,
+            u32::MAX,
+            &reads,
+            &[],
+            &[],
+            &[],
+            &[],
+            &mut job,
+            &mut [0; 6],
+            &mut job_lookup,
+            &mut [],
+            &mut [0; 3],
+            &mut cache,
+            &mut buckets,
+            &mut [0; 9]
+        )
+        .unwrap(),
+        1
+    );
     let (mut draft, mut subject) = (0, 0);
     for i in 0..CASES {
         let mut words = vec![u32::try_from(random.draw(16)).unwrap(), i % 4096];
@@ -35,6 +62,20 @@ fn indexes(random: &mut Stream) -> (u32, u32) {
             assert!(index.len() <= 4 * (keys.len() + 1) + 2, "excess growth {i}");
             index = vec![0; 2 * (index.len() - 2) + 2];
         }
+        cache.resize(cache[0] as usize + 3 + words.len(), 0);
+        loop {
+            let got = k::cl_col_job_draft(&mut job, 29, 11, next, &words, &mut cache, &mut buckets)
+                .unwrap();
+            if got != u64::MAX - 1 {
+                assert_eq!(got, expected, "job draft {SEED:x} {i} {words:?}");
+                break;
+            }
+            assert!(
+                buckets.len() <= 4 * (keys.len() + 1) + 2,
+                "excess growth {i}"
+            );
+            buckets = vec![0; 2 * (buckets.len() - 2) + 2];
+        }
         draft += 1;
         let pos = random.draw(reads.len() / 4) * 4;
         let mut at: [u32; 4] = reads[pos..pos + 4].try_into().unwrap();
@@ -46,6 +87,14 @@ fn indexes(random: &mut Stream) -> (u32, u32) {
         let got = k::cl_origin_subject(&reads, &lookup, &at, &mut code).unwrap();
         assert_eq!(got, u32::from(found), "subject {SEED:x} {i} {at:?}");
         assert_eq!(code, if found { [14, 0, 0, 0, 0] } else { [255; 5] });
+        let mut job_code = [255; 5];
+        let read =
+            k::cl_col_job_read(&job, 29, 11, &reads, &job_lookup, &at, &mut job_code).unwrap();
+        assert_eq!(
+            (read, job_code),
+            (got, code),
+            "job subject {SEED:x} {i} {at:?}"
+        );
         subject += 1;
     }
     let mut timings = Vec::new();

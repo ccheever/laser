@@ -31,6 +31,14 @@ with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
         pattern = re.compile(r'(?m)^(?:pub )?fn '+symbol+r'\(')
         hits = [p for p in base.rglob('*.lsrk') if 'vendor' not in p.parts
                 and pattern.search(p.read_text())]
+        if name=='builder' and hits==[base/'contract/lower/entry/entry.lsrk']:
+            entry=hits[0].read_text()
+            start=entry.index('fn cl_lower_body(')
+            body=entry[start:entry.index('\n\n',start)]
+            assert body.startswith('fn cl_lower_body(edit state: ClCliBuild, edit job: ClPlanLowering, live: ClCheckedJob, phase: u32, ok, errors: bool)')
+            assert re.findall(r'\b(\w+)\(',body)==['cl_lower_body','cl_cli_build_reply']
+            print('entry has the phase reply, still requires a populated typed Plan',flush=True)
+            continue
         if hits:
             raise SystemExit(f'producer available, recheck {name} in {hits}')
         target.write_text(library()+'\n'+unit)

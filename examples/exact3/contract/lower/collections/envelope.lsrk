@@ -1,0 +1,111 @@
+from "records.lsrk" import PlanAccountPartition, PlanBytes, PlanCode, PlanCodeError, PlanCodecView, PlanCollectionError, PlanCollectionPlan, PlanDeclaration, PlanError, PlanHeader, PlanPaging, PlanRange, PlanRefusal, PlanServedPart, PlanTable, PlanText, PlanWriteSite, PlanWriteSites
+from "builder.lsrk" import plan_codec_empty_header
+from "plan.lsrk" import plan_open, plan_collection_save, plan_collection_save_paged, plan_collection_save_account, plan_collection_display
+
+// Project a completed builder and a declaration into the Plan owner's
+// stores. Name, order, cursor and query precede entities and pointers.
+// A capacity request is one of 3 body, 4 scratch, 5 map or 6 output.
+// Only 1 (admitted) and 2 (diagnostic) publish any bytes.
+fn cl_col_copy_answer(data: Arena[u8], status: u32, edit receipt: Slice[u64], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  requires receipt.len>0
+  receipt[0]=as_u64(data.len)
+  if data.len>dst.len: return 6
+  for i in 0..<data.len: dst[i]=data.at(i)
+  return status
+
+fn cl_col_plan_error(e: PlanCollectionError, source, data: Slice[u8], edit receipt: Slice[u64], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  requires receipt.len>0
+  let failure=e.refusal.error
+  if e.tag==1 and failure.tag==36 and failure.x>failure.y and failure.table<3:
+    receipt[0]=failure.x
+    return 3+failure.table
+  var message: Arena[u8]=arena_new(0)
+  if not plan_collection_display(e:, source:, resource: data, a: b"", b: b"", c: b"", edit dst: message): return 0
+  return cl_col_copy_answer(data: message, status: 2, edit receipt:, edit dst:)
+
+fn cl_col_ranges(source: Slice[u8], ends: Slice[u32], edit ranges: Arena[PlanText]) -> bool:
+  facets fuel
+  var start: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>source.len: return false
+    if not ranges.push(PlanText(offset: start, len: end-start, lent: true)): return false
+    start=end
+  return start==source.len
+
+fn cl_col_sites(writes: Slice[u32], edit sites: Arena[PlanWriteSite]) -> bool:
+  facets fuel
+  for i in 0..<writes.len/7:
+    let p=7*i
+    if writes[p+2]>3: return false
+    let arg=PlanCode(offset: writes[p+3], len: writes[p+4])
+    if not sites.push(PlanWriteSite(action: writes[p], statement_offset: writes[p+1], operation: as_u8(writes[p+2]), argument: arg, result: writes[p+5], pending: writes[p+6])): return false
+  return true
+
+fn cl_col_work_cells(edit work: Arena[u64]) -> bool:
+  facets fuel
+  for i in 0..<8:
+    if not work.push(0): return false
+  return true
+
+@export_abi
+pub fn cl_col_job_save(meta: Slice[u32], source: Slice[u8], ends, writes: Slice[u32], data: Slice[u8], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit receipt: Slice[u64], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if meta.len!=15 or ends.len<4 or writes.len%7!=0 or receipt.len!=12: return 0
+  if meta[0]>2 or meta[3]>255 or meta[14]>1 or meta[12]>ends.len-4: return 0
+  var ranges: Arena[PlanText]=arena_new(0)
+  if not cl_col_ranges(source:, ends:, edit ranges:): return 0
+  var sites: Arena[PlanWriteSite]=arena_new(0)
+  if not cl_col_sites(writes:, edit sites:): return 0
+  var parts: Arena[PlanServedPart]=arena_new(0)
+  var served=CL_NONE
+  let first=4+meta[12]
+  if meta[10]!=CL_NONE:
+    served=0
+    if not parts.push(PlanServedPart(source: meta[10], second_key: meta[11], field_pointers: PlanRange(start: first, len: ends.len-first))): return 0
+  else if ends.len!=first or meta[11]!=CL_NONE: return 0
+  let order=ranges.at(1)
+  let pitch=as_u64(meta[5])|(as_u64(meta[6])<<32)
+  let rows=PlanWriteSites(rows: PlanRange(start: 0, len: sites.len), work: 0)
+  let d=PlanDeclaration(name: ranges.at(0), shape: meta[1], key: meta[2], authority: as_u8(meta[3]), order: PlanBytes(offset: order.offset, len: order.len), region: meta[4], pitch:, pending: meta[7], current: meta[8], failure: meta[9], sites: rows, entities: PlanRange(start: 4, len: meta[12]), served:)
+  var view=PlanCodecView(header: plan_codec_empty_header(), code: PlanBytes(offset: 0, len: 0), bytes: PlanBytes(offset: 0, len: 0))
+  var spans: Arena[PlanText]=arena_new(0)
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var owned: Arena[u8]=arena_new(0)
+  let err=plan_open(data:, mode: 0, entry: b"", edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)
+  var e=PlanCollectionError(tag: 1, name: d.name, refusal: PlanRefusal(reason: 0, source: d.name, error: err))
+  if err.tag!=0:
+    if err.tag==36 and err.x>err.y:
+      receipt[0]=err.x
+      return 4
+    return cl_col_plan_error(e:, source:, data:, edit receipt:, edit dst:)
+  let code=data.tail(view.code.offset).take(view.code.len)
+  let bytes=data.tail(view.bytes.offset).take(view.bytes.len)
+  var opened=PlanCollectionPlan(declaration: d, account: CL_NONE, projected: CL_NONE, descending: false, paging: CL_NONE, classification: 0)
+  var work: Arena[u64]=arena_new(0)
+  if not cl_col_work_cells(edit work:): return 0
+  var envelope: Arena[u8]=arena_new(0)
+  if meta[0]==1:
+    var pagings: Arena[PlanPaging]=arena_new(0)
+    let paging=PlanPaging(next_kind: as_u8(meta[14]), cursor_pointer: ranges.at(2), query_param: ranges.at(3), max_pages: meta[13])
+    e=plan_collection_save_paged(header: view.header, tables:, cells:, spans:, owned:, data:, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts: ranges, paging:, paging_text: source, edit body:, edit scratch:, edit map:, edit dst: envelope, edit pagings:, edit opened:)
+  else if meta[0]==2:
+    e=plan_collection_save_account(header: view.header, tables:, cells:, spans:, owned:, data:, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts: ranges, partition: PlanAccountPartition(policy: 0), edit body:, edit scratch:, edit map:, edit dst: envelope, edit opened:)
+  else:
+    e=plan_collection_save(header: view.header, tables:, cells:, spans:, owned:, data:, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts: ranges, edit body:, edit scratch:, edit map:, edit dst: envelope, edit opened:)
+  if e.tag!=0: return cl_col_plan_error(e:, source:, data:, edit receipt:, edit dst:)
+  receipt[1]=as_u64(opened.account)
+  receipt[2]=as_u64(opened.projected)
+  receipt[3]=as_u64(as_u32(opened.descending))
+  receipt[4]=as_u64(opened.paging)
+  receipt[5]=as_u64(opened.classification)
+  receipt[6]=work.at(0)
+  receipt[7]=work.at(1)
+  receipt[8]=work.at(3)
+  receipt[9]=work.at(5)
+  receipt[10]=work.at(6)
+  receipt[11]=work.at(7)
+  return cl_col_copy_answer(data: envelope, status: 1, edit receipt:, edit dst:)

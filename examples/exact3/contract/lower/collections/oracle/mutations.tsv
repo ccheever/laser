@@ -777,3 +777,83 @@ reports.lsrk	32	1	index==CL_NONE	true	refused	1	if index==CL_NONE: return 0
 reports.lsrk	33	1	not cl_messages_write(rows:, data:, generation:, edit words:, edit bytes:)	true	refused	1	if not cl_messages_write(rows:, data:, generation:, edit words:, edit bytes:): return 0
 reports.lsrk	33	1	not cl_messages_write(rows:, data:, generation:, edit words:, edit bytes:)	false	refused	1	if not cl_messages_write(rows:, data:, generation:, edit words:, edit bytes:): return 0
 reports.lsrk	33	1	not	(removed)	refused	1	if not cl_messages_write(rows:, data:, generation:, edit words:, edit bytes:): return 0
+job.lsrk	9	1	==	!=	refused	1	requires state.len==24
+job.lsrk	53	1	or	and	refused	3	if state.len!=24 or window.len!=6 or builder==CL_NONE or generation==0: return 0
+job.lsrk	53	1	!=	==	refused	2	if state.len!=24 or window.len!=6 or builder==CL_NONE or generation==0: return 0
+job.lsrk	53	1	==	!=	refused	3	if state.len!=24 or window.len!=6 or builder==CL_NONE or generation==0: return 0
+job.lsrk	53	1	state.len!=24 or window.len!=6 or builder==CL_NONE or generation==0	true	refused	3	if state.len!=24 or window.len!=6 or builder==CL_NONE or generation==0: return 0
+job.lsrk	53	1	or	and	refused	3	if state.len!=24 or window.len!=6 or builder==CL_NONE or generation==0: return 0
+job.lsrk	53	1	==	!=	refused	3	if state.len!=24 or window.len!=6 or builder==CL_NONE or generation==0: return 0
+job.lsrk	53	1	state.len!=24 or window.len!=6 or builder==CL_NONE or generation==0	false	refused	2	if state.len!=24 or window.len!=6 or builder==CL_NONE or generation==0: return 0
+job.lsrk	53	1	or	and	refused	2	if state.len!=24 or window.len!=6 or builder==CL_NONE or generation==0: return 0
+job.lsrk	54	1	state[0]!=0	true	refused	3	if state[0]!=0: return 0
+job.lsrk	54	1	state[0]!=0	false	refused	3	if state[0]!=0: return 0
+job.lsrk	55	1	not ct_checked_create(edit file: state.take_mut(7), generation:, authored: 0, expanded: 0, types: 0)	false	refused	2	if not ct_checked_create(edit file: state.take_mut(7), generation:, authored: 0, expanded: 0, types: 0): return 0
+job.lsrk	55	1	not	(removed)	refused	3	if not ct_checked_create(edit file: state.take_mut(7), generation:, authored: 0, expanded: 0, types: 0): return 0
+job.lsrk	55	1	not ct_checked_create(edit file: state.take_mut(7), generation:, authored: 0, expanded: 0, types: 0)	true	refused	2	if not ct_checked_create(edit file: state.take_mut(7), generation:, authored: 0, expanded: 0, types: 0): return 0
+job.lsrk	60	1	result==1	false	refused	2	if result==1: return 2
+job.lsrk	61	1	result!=0	true	refused	1	if result!=0: return 0
+job.lsrk	72	1	or	and	refused	3	if state.len!=24 or state[7]==CL_NONE: return 0xffffffffffffffff
+job.lsrk	72	1	state.len!=24 or state[7]==CL_NONE	false	refused	3	if state.len!=24 or state[7]==CL_NONE: return 0xffffffffffffffff
+job.lsrk	72	1	!=	==	refused	3	if state.len!=24 or state[7]==CL_NONE: return 0xffffffffffffffff
+job.lsrk	72	1	state.len!=24 or state[7]==CL_NONE	true	refused	2	if state.len!=24 or state[7]==CL_NONE: return 0xffffffffffffffff
+job.lsrk	72	1	==	!=	refused	1	if state.len!=24 or state[7]==CL_NONE: return 0xffffffffffffffff
+job.lsrk	80	1	==	!=	refused	3	if state.len!=24 or state[7]==CL_NONE: return 5
+job.lsrk	80	1	state.len!=24 or state[7]==CL_NONE	true	refused	3	if state.len!=24 or state[7]==CL_NONE: return 5
+job.lsrk	80	1	state.len!=24 or state[7]==CL_NONE	false	refused	1	if state.len!=24 or state[7]==CL_NONE: return 5
+job.lsrk	80	1	or	and	refused	2	if state.len!=24 or state[7]==CL_NONE: return 5
+job.lsrk	88	1	==	!=	refused	2	if state.len!=24 or state[7]==CL_NONE: return 0xffffffffffffffff
+job.lsrk	88	1	or	and	refused	2	if state.len!=24 or state[7]==CL_NONE: return 0xffffffffffffffff
+job.lsrk	88	1	!=	==	refused	1	if state.len!=24 or state[7]==CL_NONE: return 0xffffffffffffffff
+job.lsrk	99	1	or	and	refused	2	if state.len!=24 or state[7]==CL_NONE or state[1]!=2: return 0
+job.lsrk	99	1	!=	==	refused	2	if state.len!=24 or state[7]==CL_NONE or state[1]!=2: return 0
+job.lsrk	99	1	or	and	SURVIVED	9	if state.len!=24 or state[7]==CL_NONE or state[1]!=2: return 0
+job.lsrk	104	1	status==1	false	refused	3	if status==1: handle=job.refusal
+job.lsrk	110	1	state.len!=24 or state[7]==CL_NONE or state[1]!=2	true	refused	3	if state.len!=24 or state[7]==CL_NONE or state[1]!=2: return 0
+job.lsrk	110	1	or	and	SURVIVED	10	if state.len!=24 or state[7]==CL_NONE or state[1]!=2: return 0
+job.lsrk	110	1	or	and	refused	3	if state.len!=24 or state[7]==CL_NONE or state[1]!=2: return 0
+job.lsrk	110	1	!=	==	refused	3	if state.len!=24 or state[7]==CL_NONE or state[1]!=2: return 0
+job.lsrk	110	1	==	!=	refused	4	if state.len!=24 or state[7]==CL_NONE or state[1]!=2: return 0
+job.lsrk	110	1	!=	==	refused	3	if state.len!=24 or state[7]==CL_NONE or state[1]!=2: return 0
+job.lsrk	113	1	!=	==	refused	3	if status!=0: return 0
+job.lsrk	113	1	status!=0	false	refused	2	if status!=0: return 0
+envelope.lsrk	11	1	>	>=	SURVIVED	74	requires receipt.len>0
+envelope.lsrk	14	1	<	<=	refused	2	for i in 0..<data.len: dst[i]=data.at(i)
+envelope.lsrk	21	1	>	>=	SURVIVED	84	if e.tag==1 and failure.tag==36 and failure.x>failure.y and failure.table<3:
+envelope.lsrk	21	1	==	!=	refused	5	if e.tag==1 and failure.tag==36 and failure.x>failure.y and failure.table<3:
+envelope.lsrk	25	1	not plan_collection_display(e:, source:, resource: data, a: b"", b: b"", c: b"", edit dst: message)	false	refused	6	if not plan_collection_display(e:, source:, resource: data, a: b"", b: b"", c: b"", edit dst: message): return 0
+envelope.lsrk	25	1	not plan_collection_display(e:, source:, resource: data, a: b"", b: b"", c: b"", edit dst: message)	true	refused	7	if not plan_collection_display(e:, source:, resource: data, a: b"", b: b"", c: b"", edit dst: message): return 0
+envelope.lsrk	33	1	end<start or end>source.len	true	refused	8	if end<start or end>source.len: return false
+envelope.lsrk	33	1	or	and	refused	15	if end<start or end>source.len: return false
+envelope.lsrk	33	1	>	>=	refused	13	if end<start or end>source.len: return false
+envelope.lsrk	34	1	not ranges.push(PlanText(offset: start, len: end-start, lent: true))	true	refused	4	if not ranges.push(PlanText(offset: start, len: end-start, lent: true)): return false
+envelope.lsrk	34	1	not ranges.push(PlanText(offset: start, len: end-start, lent: true))	false	refused	4	if not ranges.push(PlanText(offset: start, len: end-start, lent: true)): return false
+envelope.lsrk	34	1	true	false	refused	11	if not ranges.push(PlanText(offset: start, len: end-start, lent: true)): return false
+envelope.lsrk	36	1	==	!=	refused	10	return start==source.len
+envelope.lsrk	42	1	>	>=	refused	4	if writes[p+2]>3: return false
+envelope.lsrk	44	1	false	true	SURVIVED	69	if not sites.push(PlanWriteSite(action: writes[p], statement_offset: writes[p+1], operation: as_u8(writes[p+2]), argument: arg, result: writes[p+5], pending: writes[p+6])): return false
+envelope.lsrk	44	1	not sites.push(PlanWriteSite(action: writes[p], statement_offset: writes[p+1], operation: as_u8(writes[p+2]), argument: arg, result: writes[p+5], pending: writes[p+6]))	true	refused	4	if not sites.push(PlanWriteSite(action: writes[p], statement_offset: writes[p+1], operation: as_u8(writes[p+2]), argument: arg, result: writes[p+5], pending: writes[p+6])): return false
+envelope.lsrk	45	1	true	false	refused	5	return true
+envelope.lsrk	49	1	<	<=	refused	1	for i in 0..<8:
+envelope.lsrk	50	1	false	true	SURVIVED	67	if not work.push(0): return false
+envelope.lsrk	50	1	not work.push(0)	false	refused	13	if not work.push(0): return false
+envelope.lsrk	56	1	meta.len!=15 or ends.len<4 or writes.len%7!=0 or receipt.len!=12	false	refused	6	if meta.len!=15 or ends.len<4 or writes.len%7!=0 or receipt.len!=12: return 0
+envelope.lsrk	56	1	!=	==	refused	8	if meta.len!=15 or ends.len<4 or writes.len%7!=0 or receipt.len!=12: return 0
+envelope.lsrk	56	1	!=	==	refused	4	if meta.len!=15 or ends.len<4 or writes.len%7!=0 or receipt.len!=12: return 0
+envelope.lsrk	56	1	<	<=	SURVIVED	89	if meta.len!=15 or ends.len<4 or writes.len%7!=0 or receipt.len!=12: return 0
+envelope.lsrk	57	1	or	and	refused	5	if meta[0]>2 or meta[3]>255 or meta[14]>1 or meta[12]>ends.len-4: return 0
+envelope.lsrk	57	1	or	and	refused	4	if meta[0]>2 or meta[3]>255 or meta[14]>1 or meta[12]>ends.len-4: return 0
+envelope.lsrk	57	1	>	>=	refused	6	if meta[0]>2 or meta[3]>255 or meta[14]>1 or meta[12]>ends.len-4: return 0
+envelope.lsrk	59	1	not	(removed)	refused	5	if not cl_col_ranges(source:, ends:, edit ranges:): return 0
+envelope.lsrk	59	1	not cl_col_ranges(source:, ends:, edit ranges:)	true	refused	6	if not cl_col_ranges(source:, ends:, edit ranges:): return 0
+envelope.lsrk	61	1	not	(removed)	refused	5	if not cl_col_sites(writes:, edit sites:): return 0
+envelope.lsrk	65	1	meta[10]!=CL_NONE	false	refused	4	if meta[10]!=CL_NONE:
+envelope.lsrk	67	1	not	(removed)	refused	7	if not parts.push(PlanServedPart(source: meta[10], second_key: meta[11], field_pointers: PlanRange(start: first, len: ends.len-first))): return 0
+envelope.lsrk	68	1	ends.len!=first or meta[11]!=CL_NONE	true	refused	4	else if ends.len!=first or meta[11]!=CL_NONE: return 0
+envelope.lsrk	81	1	>	>=	SURVIVED	100	if err.tag==36 and err.x>err.y:
+envelope.lsrk	87	1	false	true	SURVIVED	89	var opened=PlanCollectionPlan(declaration: d, account: CL_NONE, projected: CL_NONE, descending: false, paging: CL_NONE, classification: 0)
+envelope.lsrk	89	1	not cl_col_work_cells(edit work:)	true	refused	8	if not cl_col_work_cells(edit work:): return 0
+envelope.lsrk	91	1	==	!=	refused	7	if meta[0]==1:
+envelope.lsrk	95	1	==	!=	refused	5	else if meta[0]==2:
+envelope.lsrk	95	1	meta[0]==2	true	refused	5	else if meta[0]==2:
+envelope.lsrk	99	1	!=	==	refused	4	if e.tag!=0: return cl_col_plan_error(e:, source:, data:, edit receipt:, edit dst:)

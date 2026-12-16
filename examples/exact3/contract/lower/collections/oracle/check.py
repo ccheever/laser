@@ -41,8 +41,11 @@ def lit(s):
         s = s.encode()
     return 'b"'+''.join(chr(x) if 32<=x<=126 and x not in (34,92) else f'\\x{x:02x}' for x in s)+'"'
 
-def suite(rows):
+def suite(rows, plans=True):
     code = (oracle/'replay.lsrk').read_text()+'\n'+(oracle/'limits.lsrk').read_text()+'\n'+(oracle/'seams.lsrk').read_text()+'\n'+(oracle/'handles.lsrk').read_text()+'\n'+(oracle/'selection.lsrk').read_text()+'\n'+(oracle/'jobs.lsrk').read_text()
+    if plans:
+        from plan import cases
+        code+='\n'+cases((oracle/'envelopes.jsonl').read_text(),lit)
     for i,line in enumerate(rows):
         tag,*values = json.loads(line)
         labels = dict(names='text ends expected',notice='code name horizontal expected',overflow='n descriptor admission',dimension='bits expected',fixture='n expected',filter='offsets count',held='tag served kind inner expected',axis='name value horizontal id',reach='text status',port='ds a b text expect',actions='events coords table error expected',
@@ -60,7 +63,7 @@ def suite(rows):
 
 def parity(source, tests, label, reject=False):
     (work/(label+'.lsrk')).write_text(source+'\n'+tests)
-    out = run(laser,'test',label+'.lsrk',label=label,reject=reject)
+    out = run(laser,'test',label+'.lsrk','--native-timeout-ms','3600000',label=label,reject=reject)
     if not reject:
         print(out,flush=True)
         n,total = map(int,re.search(r'(\d+)/(\d+) passed',out).groups())
@@ -98,9 +101,9 @@ def compiler():
             hashlib.sha256(Path(laser).read_bytes()).hexdigest())
 if not mode: started=compiler()
 def subset(module,raw):
-    tags=dict(reports=[],assembly=[],metrics=[],selection=[],field_facts=[],document_view=[],loans=[],arguments=[],margin=[],session=[],bodies=[],symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
+    tags=dict(envelope=[],job=[],reports=[],assembly=[],metrics=[],selection=[],field_facts=[],document_view=[],loans=[],arguments=[],margin=[],session=[],bodies=[],symbols=['names'],refusals=['notice'],port=['port'],work=['bound','fixture','filter','overflow'],actions=['actions','held','status','slot','subject'],
         writes=['write','set'],origin=['order'],served=['graphql','paths'],flow=['axis','reach','dimension'])
-    return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]])
+    return suite([r for r in raw.splitlines() if json.loads(r)[0] in tags[module]],plans=module=='envelope')
 
 from focus import focus, plan_focus
 if mode in (['fast'],['probe']):
@@ -178,6 +181,10 @@ def harness():
     raw=run('./vectors',label='vectors')
     counts=dict(cases=len(cases),calls=len(inputs),distinct=len(set(json.loads(row)[1] for row in inputs)))
     print(counts,flush=True)
+    run('rustc','--edition=2021',oracle/'envelopes.rs','-o','envelopes',*args[6:],label='compile_envelopes')
+    envelopes=run('./envelopes',label='envelopes')
+    if envelopes!=(oracle/'envelopes.jsonl').read_text(): sys.exit('envelope fixture drift')
+    counts['envelopes']=len(envelopes.splitlines())
     return raw,counts,args[6:]
 
 if mode not in ([],['record'],['bench'],['kernels'],['build']): sys.exit('usage: ./check.sh [bench|replay|record|kernels|build|fast|probe]')
@@ -247,6 +254,8 @@ total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('envelope','failure.x>failure.y','failure.x>=failure.y'),
+    ('envelope','ends.len<4 or writes.len%7','ends.len<=4 or writes.len%7'),
     ('reports','if result==2: name=8','if result==2: name=1'),
     ('reports','rows.at(index).origin+1','rows.at(index).origin'),
     ('assembly','at>pool.len or n==0 or n>pool.len-at','n==0 or n>pool.len-%at'),
@@ -329,6 +338,15 @@ mutations.extend([
     ('origin','serial!=job[2]','serial==job[2]'),
     ('origin','if descending: dst[7]=1','if descending: dst[7]=0'),
 ])
+# Two identical guards each have two disjunctions. Keep the affected
+# operation and the precise connective in the saved fault.
+for name in ('finish','header'):
+    text=(src/'job.lsrk').read_text()
+    start=text.index('pub fn cl_col_job_'+name+'(')
+    guard=text[start:text.index('return 0',start)]
+    assert guard.count(' or ')==2
+    for part in ('or state[7]', 'or state[1]'):
+        mutations.append(('job',guard,guard.replace(part,part.replace('or ','and '))))
 # Keep the complete Plan siblings in both production builds. Only the
 # repeated single-fault tests select their reachable declarations.
 plan_files=[work/name for name in ('builder.lsrk','tables.lsrk')]
@@ -375,6 +393,7 @@ info=dict(exact3=exact,laser=started[0],base=base,
           rust=run('rustc','--version').strip(),host=platform.platform(),
           native_sha256=hashlib.sha256(native.encode()).hexdigest(),
           source_sha256=hashlib.sha256(source.encode()).hexdigest(),vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
+          envelopes_sha256=hashlib.sha256((oracle/'envelopes.jsonl').read_bytes()).hexdigest(),
           rung1=dict(approved=approved,residual=sites-approved),rung2=dict(harvest=counts,generated=generated,seed=seed,vectors=len(raw.splitlines()),tests=total,wasm=total,wasm_approved=wa,wasm_residual=wt-wa,mutations=len(mutations)),
           integration=integrated,bypasses=skips,replacements=replaced,draft_insert_ns=draft_ns,commands=[cmd.replace(sys.executable, 'python3') for cmd in commands])
 destination=work/'evidence.json'

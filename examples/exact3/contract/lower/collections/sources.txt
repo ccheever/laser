@@ -18,3 +18,5 @@ selection.lsrk
 metrics.lsrk
 assembly.lsrk
 reports.lsrk
+job.lsrk
+envelope.lsrk

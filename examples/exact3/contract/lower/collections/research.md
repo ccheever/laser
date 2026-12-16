@@ -1,5 +1,47 @@
 # Collection lowering experiment
 
+## Shared services at 6af607bf61
+
+The diagnostic writer can choose the right text and still blame the
+wrong expression. The generated comparison varies the container,
+key, inline and expanded attribute spans independently. It checks
+the returned handle, five diagnostic coordinates, ID and wording.
+The ordinary adapter now passes the packed refusal unchanged and
+interns the returned ID. The job comparison feeds one million read
+queries and one million ordered draft keys through both the original
+flat functions and a single sealed generation. Each pair counts once.
+
+The private Rust builder still has no shared producer for the full
+checked file. To use the Plan owner without copying its records, the
+adapter lends ordinary GUI bytes from Plan::encode and a declaration
+projection. The K reader opens those bytes and the three published
+writers perform admission and construct the entire collection frame.
+Rust installs the resulting account, projection, direction, paging
+and classification in its typed shell. Plan::encode is an extra pass.
+This establishes byte parity for ordinary, paged and account output
+while the live typed builder remains a dependency. The individual
+fixtures have 2,273, 1,576 and 1,460 ordinary bytes and 2,429, 1,736
+and 1,593 output bytes respectively.
+
+The public account wrapper discards the six optional frame counters.
+In the test build the harness passes the six-word slice instead of
+the empty slice and returns its contents in the job work arena.
+The underlying writer and all admission decisions are unchanged.
+The account tests read the actual visits and encodes via the scratch
+WriteSites and AccountFrameWork projections. The three original
+success fixtures also ran with a byte-identical published Plan module.
+The parent consumes the owner's original production implementation.
+
+The first focused envelope failed LSR0109 on the field order in
+PlanCodecView and LSR1003 on a test view across a later edit. The
+constructor now follows the owner order and each test takes a
+short-lived slice. A single function combining range, site and work
+loops then failed the Lean cutpoint check. Extracting those loops
+into three helpers restored the checked native and parity builds.
+The first parent join rejected base_compare because one definition
+carried an ABI annotation. The hook strips that annotation for the
+comparison as the lead does, retaining the original exported body.
+
 ## Rerunning the audit on 3214567e
 
 ### Observing failures at the right boundary

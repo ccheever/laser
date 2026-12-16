@@ -1,0 +1,114 @@
+from "types.lsrk" import ClCollectionOrigin, ClOriginState
+from "checked.lsrk" import CtFileLease, ct_checked_find, ct_checked_create, ct_checked_seal
+from "origin_job.lsrk" import ClOriginJob, cl_origin_open, cl_origin_prepare, cl_origin_named, cl_origin_read, cl_origin_draft, cl_origin_finalize, cl_origin_header
+
+// One sealed file, expansion, type directory and private builder per
+// generation. Zero indexes the sole loan of each kind. The flat ABI
+// retains the seal and the job's mutable fields between operations.
+fn cl_col_job_load(state: Slice[u32]) -> ClOriginJob:
+  requires state.len==24
+  let checked=ct_checked_find(file: state.take(7), generation: state[0])
+  var job=cl_origin_open(checked:, builder: state[7], handle: 0, declaration: 0, partition: state[8], callback: state[9], reads: 0, writes: 0, drafts: 0)
+  job.prepared=state[10]
+  job.reads=state[11]
+  job.writes=state[12]
+  job.named=state[13]
+  job.used=state[14]
+  job.phase=as_u64(state[15])
+  job.serial=as_u64(state[16])|(as_u64(state[17])<<32)
+  job.pending=state[18]
+  job.refusal=state[19]
+  job.state.outcomes=state[20]
+  job.state.region=state[21]
+  job.state.action=state[22]
+  job.state.paging=state[23]
+  return job
+
+fn cl_col_job_store(job: ClOriginJob, edit state: Slice[u32]) -> u32:
+  requires state.len==24
+  state[7]=job.builder
+  state[8]=job.partition
+  state[9]=job.origin.finalize_account
+  state[10]=job.prepared
+  state[11]=job.reads
+  state[12]=job.writes
+  state[13]=job.named
+  state[14]=job.used
+  state[15]=as_u32(job.phase)
+  state[16]=as_u32(job.serial&0xffffffff)
+  state[17]=as_u32(job.serial>>32)
+  state[18]=job.pending
+  state[19]=job.refusal
+  state[20]=job.state.outcomes
+  state[21]=job.state.region
+  state[22]=job.state.action
+  state[23]=job.state.paging
+  return 1
+
+// A successful call returns 1. Two identifies the ninth write at
+// slots[0]. A rejected attempt owns no published tables.
+@export_abi
+pub fn cl_col_job_prepare(generation, builder, partition, callback: u32, reads, writes, subjects, events, spans: Slice[u32], edit state: Slice[u32], edit window: Slice[u32], edit index: Slice[u32], edit stack: Slice[u32], edit slots: Slice[u32], edit drafts: Slice[u32], edit buckets: Slice[u32], edit work: Slice[u64]) -> u32:
+  facets fuel
+  if state.len!=24 or window.len!=6 or builder==CL_NONE or generation==0: return 0
+  if state[0]!=0: return 0
+  if not ct_checked_create(edit file: state.take_mut(7), generation:, authored: 0, expanded: 0, types: 0): return 0
+  if not ct_checked_seal(edit file: state.take_mut(7), generation:): return 0
+  let checked=ct_checked_find(file: state.take(7), generation:)
+  var job=cl_origin_open(checked:, builder:, handle: 0, declaration: 0, partition:, callback:, reads: 0, writes: 0, drafts: 0)
+  let result=cl_origin_prepare(edit job:, checked:, builder:, outcomes: 0, reads:, writes:, subjects:, events:, spans:, edit index:, edit stack:, edit slots:, edit drafts:, edit buckets:, edit work:)
+  if result==1: return 2
+  if result!=0: return 0
+  window[0]=job.state.region
+  window[1]=0
+  window[2]=0
+  window[3]=0
+  window[4]=job.state.action
+  window[5]=job.state.paging
+  return cl_col_job_store(job:, edit state:)
+
+@export_abi
+pub fn cl_col_job_named(state: Slice[u32], generation, builder, ordinal: u32, subjects, slots: Slice[u32]) -> u64:
+  if state.len!=24 or state[7]==CL_NONE: return 0xffffffffffffffff
+  let job=cl_col_job_load(state)
+  let checked=ct_checked_find(file: state.take(7), generation:)
+  return cl_origin_named(job:, checked:, builder:, ordinal:, subjects:, slots:)
+
+@export_abi
+pub fn cl_col_job_read(state: Slice[u32], generation, builder: u32, reads, index, at: Slice[u32], edit code: Slice[u8]) -> u32:
+  facets fuel
+  if state.len!=24 or state[7]==CL_NONE: return 5
+  let job=cl_col_job_load(state)
+  let checked=ct_checked_find(file: state.take(7), generation:)
+  return cl_origin_read(job:, checked:, builder:, reads:, index:, at:, edit code:)
+
+@export_abi
+pub fn cl_col_job_draft(edit state: Slice[u32], generation, builder, next: u32, numbers: Slice[u32], edit drafts: Slice[u32], edit buckets: Slice[u32]) -> u64:
+  facets fuel
+  if state.len!=24 or state[7]==CL_NONE: return 0xffffffffffffffff
+  var job=cl_col_job_load(state)
+  let checked=ct_checked_find(file: state.take(7), generation:)
+  let result=cl_origin_draft(edit job:, checked:, builder:, next:, numbers:, edit drafts:, edit buckets:)
+  state[14]=job.used
+  return result
+
+// Carry the operation or refusal handle above the shared status plus
+// one. Zero is reserved for a malformed or absent ABI response.
+@export_abi
+pub fn cl_col_job_finish(edit state: Slice[u32], generation, builder: u32, serial: u64, cancel: bool, completion: u32) -> u64:
+  if state.len!=24 or state[7]==CL_NONE or state[1]!=2: return 0
+  var job=cl_col_job_load(state)
+  let status=cl_origin_finalize(edit job:, generation:, builder:, serial:, cancel:, completion:)
+  let saved=cl_col_job_store(job:, edit state:)
+  var handle=job.pending
+  if status==1: handle=job.refusal
+  return (as_u64(handle)<<32)|as_u64(status+saved)
+
+@export_abi
+pub fn cl_col_job_header(edit state: Slice[u32], generation, builder: u32, window: Slice[u32], key, field: u32, served, ordered, descending: bool, edit dst: Slice[u8], edit work: Slice[u64]) -> u32:
+  facets fuel
+  if state.len!=24 or state[7]==CL_NONE or state[1]!=2: return 0
+  var job=cl_col_job_load(state)
+  let status=cl_origin_header(edit job:, generation:, builder:, window:, key:, field:, served:, ordered:, descending:, edit dst:, edit work:)
+  if status!=0: return 0
+  return cl_col_job_store(job:, edit state:)

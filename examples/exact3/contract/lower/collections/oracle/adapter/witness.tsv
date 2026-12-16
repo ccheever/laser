@@ -65,3 +65,6 @@ cs_fmt_same_tokens	the_formatter_keeps_the_set_corpus
 cs_format	the_formatter_keeps_the_set_corpus
 cs_lex	the_formatter_keeps_the_set_corpus
 cs_semantic_eq	the_formatter_keeps_the_set_corpus
+cl_col_job_named	origin::abi_edges::origin_services
+cl_col_job_draft	origin::abi_edges::origin_services
+cl_col_report	origin::abi_edges::wrong_axis

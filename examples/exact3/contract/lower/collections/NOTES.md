@@ -1,5 +1,49 @@
 ## For the lead
 
+### Origin jobs and Plan at 6af607bf61
+
+Use job.lsrk with shared/origin_job.lsrk. The 24-word receipt
+holds the seven-word checked file seal, builder, partition and
+callback, preparation state, table counts, draft cursor, phase,
+serial, pending operation, refusal and four origin handles. Use
+one generation for the entire call. Keep the four-coordinate reads,
+six-word writes, interned subjects, outcome slots and draft storage
+alive across calls. cl_col_job_prepare initializes them and checks
+the order and uniqueness of writes. A named lookup returns the
+write ordinal above the interned result ID. Preserve both fields.
+
+cl_col_job_finish returns the shared status plus one in the low word
+and the operation or error handle in the high word. Zero signals a
+malformed call. On four, lend the same private Plan to the caller
+once and return its completion with the same serial. Cancellation
+waits for the reply. A refusal keeps the original error. Only a
+successful finish may call cl_col_job_header.
+
+envelope.lsrk imports the published Plan codec. cl_col_job_save
+accepts the ordinary GUI Plan projection, header fields, UTF-8 pool,
+ends and ordered sites from oracle/adapter/loan.rs. It opens the
+projection and calls plan_collection_save, plan_collection_save_paged
+or plan_collection_save_account. Status 1 publishes the bytes with
+account, projected field and direction, paging, classification and
+work in the receipt. Status 2 publishes the Plan error text.
+Statuses 3 through 6 request space in body, scratch, map or output.
+The hosted work tests need the six counters discarded by the public
+account writer. oracle/plan.py exposes those existing measurements
+in scratch. Please expose the frame work slice in the owner wrapper
+for development builds. The parent uses the unmodified writer.
+
+Entry's private cl_lower_body checks the live lease and accepts a
+phase reply through cl_cli_build_reply. It needs actual declaration
+and view results. To retire the remaining Rust projection, supply
+the complete live checked file and type and spelling tables, general
+expression and local emission, mutable builder rows, strings, spans,
+code, read and write sites and the caller's account operation for
+that same generation. The adapter still calls Plan::encode to lend
+the ordinary plan, runs the external callback and installs the
+returned fields in the typed object. The shared job alone does not
+supply the checked expressions, caller implementation, error
+arguments for other lowering diagnostics or the live builder.
+
 ### Published diagnostics at 2eb275736a
 
 reports.lsrk imports ClCollectionArgs and the two operations from
@@ -57,12 +101,9 @@ It does not use a private copy of ClStore or change the shared schema.
   numeric flags. The result packs the attribute ordinal above the
   refusal code. Pass it intact to cl_col_report for the diagnostic. Supply class rows after inline for flow and before inline for
   nested bounds. Use cl_col_mode once per mode and reset first per host.
-* cl_col_finalize owns three u64 words for phase, generation and serial.
-  On status 3 entry should issue op 7 exactly once, retain the unpublished
-  candidate, and resume with the matching completion. Cancellation waits
-  for that completion. The synchronous bridge uses one private generation.
-  cl_origin_encode publishes authority, frame choice, order length and
-  up to five order bytes. Its result is input to Plan admission.
+* cl_origin_encode publishes authority, frame choice, order length and
+  up to five order bytes through cl_col_job_header. Use the job for
+  finalization and retain the raw operations for standalone tests.
 
 ### Consumers at 03cc742837
 
@@ -97,21 +138,12 @@ It does not use a private copy of ClStore or change the shared schema.
   for every successful terminal lookup. A depth-limited name left in
   a substituted expression must fail before ks_scale_evaluate can
   look it up again.
-* In the parent, run
-  `runpy.run_path(str(src/'collections/oracle/parent.py'))['parent'](source,work)`
-  on the result of groups.assemble before import_records and use the
-  returned source. The current flat join removes imports and selects
-  only the builder roots from shared/admission. The helper adds the
-  Plan initialization and table reader closure after checking the
-  shared declarations. It stages the style API beside the root, keeping
-  its other exports private and separating colliding record names.
-  It checks the common KsStyleValue layout before using the import.
-  The params bundle already defines ks_scale_column and
-  ks_scale_evaluate. The helper checks both bodies against the style
-  API after removing the private params prefix and omits the duplicate
-  imports only on a match. Using linked.py alone now shadows both.
-  The original bundle under vendor/kernel/style comes from
-  `shared/vendor.py DEST value resolve scale shadows` in kernel/style.
+* The lead now invokes collections/oracle/linked.py from
+  groups.production_source. The hook checks shared declarations
+  before adding the builder, table reader, plan_open and diagnostic
+  dependencies. The parent checks the params scale operations against
+  the style API before sharing them. oracle/parent.py exercises that
+  same production join.
 * cl_col_body opens a checked region, calls cl_checked_emit and lends
   the pending ID and region to a single builder completion. Supply
   cl_col_commit with the emitted bytes, the builder's pool and the
@@ -147,13 +179,8 @@ It does not use a private copy of ClStore or change the shared schema.
   patches and appends Return with plan_asm_finish, then interns the
   body with plan_builder_code. The low word is the Code offset and
   the high word is the length. Zero means no publication.
-  The Plan sibling still lacks the final CollectionPlan operation.
-  Supply the live types, fields, sources and read/write tables,
-  the account callback and its sealed partition, Paging and ServedPart,
-  and the three equivalents of CollectionPlan::from_plan,
-  from_plan_paged and from_plan_account. The host still owns
-  admission errors, serialization and candidate publication. The
-  parent must keep its builder and job alive across all expressions.
+  For envelope admission see cl_col_job_save above. The parent must
+  keep its builder and job alive across all expressions.
 
 * Lend cl_col_symbols one UTF-8 pool and the cumulative end of each
   name. CL_NONE skips an unnamed argument without consuming bytes.
@@ -208,8 +235,7 @@ It does not use a private copy of ClStore or change the shared schema.
 
 ### Parent integration
 
-Use the nineteen entries from sources.txt. The lead still needs to
-call the parent.py hook above. To reproduce the combined build from
+Use the 22 entries from sources.txt. To reproduce the combined build from
 the collections directory, give the script a fresh directory.
 
 ```sh
@@ -218,8 +244,8 @@ python3 -B oracle/parent.py "$work"
 (cd "$work" && "$LASER" build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi abi)
 ```
 
-At 31a620780c the helper took 636 source files, including all 19 from
-collections. Lean approved 38,730 of 61,502 sites. This verifies the
+At 6af607bf61 the production join took 723 source paths, including
+all 22 from collections. Lean approved 45,539 of 73,919 sites. This verifies the
 combined library build. The integrated tests use the group overlay.
 
 The scratch installer exposes the raw lexical frames in contract-types,

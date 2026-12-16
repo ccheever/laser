@@ -10,16 +10,16 @@ is the interface plan. Coverage records which parts have executable evidence.
 | File.fns, Attr and Expr | cl_col_document | Project one file or ordered slice. K builds the use index, visits the selected body, tracks authored flags and reads literal bits. |
 | Scope, Ty and Checked | cl_col_lookup, cl_col_key, cl_col_shape, cl_col_coerce | K resolves names across frames, decodes item types and checked fields and selects the argument conversion. |
 | Lowerer and builder | cl_col_body, cl_col_commit | A checked region lends its pending body to the builder. The returned code ID and the eight receipt words complete the same request. |
-| Lowerer::bind_keep_mounted, check_collection | cl_bind_keep_mounted, cl_col_publish, cl_check_collection, cl_col_refusal | Borrow types, attributes, expanded children and style resolutions. K selects the property, flow constraint and earliest failing span. |
-| origin::FinalizeAccount | ClRequest op 7 and ClCompletion | Entry lends the mutable candidate to the finalizer once. K owns request identity, cancellation and publication. |
-| origin::Origin, state, finalize_account | ClCollectionOrigin.state, .finalize_account | One job owns the descriptor and optional pending operation until return. |
+| Lowerer::bind_keep_mounted, check_collection | cl_bind_keep_mounted, cl_col_publish, cl_check_collection, cl_col_report | Borrow types, attributes, expanded children and style resolutions. K selects the property, flow constraint and earliest failing span. |
+| origin::FinalizeAccount | ClOriginJob and cl_col_job_finish | Entry lends the mutable candidate to the finalizer once. K owns request identity, cancellation and publication. |
+| origin::Origin, state, finalize_account | ClCollectionOrigin, cl_col_job_prepare | One job owns the descriptor and optional pending operation until return. |
 | Origin::new, OriginState::new | cl_origin_new | K selects a single declaration. The input generation retains syntax and spans. |
-| OriginState | ClOriginState | K owns reads, writes, status allocation, outcomes by authored span, entities, draft shapes, sites and window. Entry releases private storage on rejection. |
+| OriginState | ClOriginState, cl_col_job_read, cl_col_job_draft | K indexes reads and drafts and owns the job receipt. Rust lends table storage and typed rows. |
 | OriginState::serves, set_paging, set_action | cl_origin_serves, cl_origin_set_paging, cl_origin_set_action | Selected descriptor owns the source and current paging and action IDs. |
 | OriginState::has_write, list_pitch, set_region | cl_origin_has_write, cl_origin_list_pitch, cl_origin_set_region | Span tables belong to the generation. The descriptor keeps the last matching estimate and region. |
-| Lowerer::declare_origin | cl_declare_origin, cl_col_symbols, cl_col_slot_owner, cl_col_binding | K walks actions, bounds each path, allocates outcomes once per named write and prepares schema and status rows. |
+| Lowerer::declare_origin | cl_col_job_prepare, cl_col_job_named, cl_col_symbols, cl_col_slot_owner, cl_col_binding | K walks actions, bounds each path, allocates outcomes once per named write and prepares schema and status rows. |
 | Lowerer::origin_subject, origin_status, origin_write | cl_origin_subject, cl_origin_status, cl_col_write_visits, cl_col_instruction, cl_origin_write | K orders arguments, slots, marker bytes, local saves, loads and releases. The expression builder owns nested code and the plan owns completed rows. |
-| Origin::encode, OriginState::encode | cl_col_order_field, cl_origin_encode | K selects authority, order, served mapping, partition and frame. On success the caller owns the admitted plan and bytes together. |
+| Origin::encode, OriginState::encode | cl_col_order_field, cl_col_job_header, cl_col_job_save | K selects authority, order, served mapping, partition and frame. On success the caller owns the admitted plan and bytes together. |
 | work::Work and declaration, schema_fields, bounded_sites, argument_fields, status_slots, status_reads, window, sites, encodes | cl_col_work, nine u64 counters in that order | K charges visits through ordinary failure. A trap discards the job and leaves charges unknown. |
 
 The work helpers `source`, `visits`, `counted`, `admitted` and
@@ -57,7 +57,7 @@ indexes read spans and draft shapes, folds the point constraints of
 ternary leaves and orders shorthand insets. See NOTES.md for the
 index lifetimes and growth protocol. K interns schema, path, source and
 argument names, resolves order fields, checks inverse slot mappings
-and emits the messages for 33 collection failures.
+and selects the IDs, messages and authored spans for 34 collection failures.
 
 The shared occurrence, function, class, theme, typed body and binding
 services supply the records used by this group. K selects the kept
@@ -100,8 +100,12 @@ arms, performs composite inference and folding, supplies theme callbacks and unr
 prints type names and the remaining reveal, margin and origin errors,
 and uses the expression visitor for unprojected AST constructors.
 The Rust builder applies K offsets, holds the typed Plan rows and
-executes the existing account callback. The Plan
-dependency admits and serializes the final candidate. K does not yet
+runs the caller's account operation when the K job requests it.
+Rust serializes the ordinary GUI plan for transfer. K opens that
+projection, validates the declaration, writes the complete collection
+envelope and supplies the fields used to install the typed result.
+The three variants have exact byte and refusal fixtures in
+[envelopes.jsonl](oracle/envelopes.jsonl). K does not yet
 publish an entire lower result. The Plan, types and theme producers are
 discussed in [research.md](research.md).
 
@@ -125,11 +129,13 @@ three-arm parity and seeded mutations, runs the Wasm tests and builds
 a scratch Exact3 tree against the generated static ABI. The original
 Rust test files stay unchanged. Eight work cases are also run against
 the alternate K helpers. Binding tests are counted separately from
-the Cargo suites. Each of the 89 bindings in oracle/adapter/entries.txt
+the Cargo suites. Each of the 97 bindings in oracle/adapter/entries.txt
 and the 14 additional entries in oracle/providers.py must
 return from K in a positive run. A second run of a selected case
 bypasses that binding. The selected test must fail and its trace must
-show the skip. The per-binding outcome is in evidence.json, written
+show the skip. For the diagnostic and seven job operations a further
+run replaces the answer after K returns. It must also fail.
+The per-binding outcome is in evidence.json, written
 after the checks pass. The directory printed on the first line holds
 evidence.json, theme-evidence.json, providers.json, the build tree and diagnostics.
 The check leaves tracked files alone. In a staged group with no
@@ -161,20 +167,19 @@ evidence.json it also provides a copy for the parent driver.
   checks. Of 51 cases, 40 reach lowering and 11 finish upstream.
   The syntax_services test also compares 169 parse or format calls
   with the reference, including diagnostics and spans. Only
-  the nineteen production files listed in sources.txt go to the parent.
+  the 22 production files listed in sources.txt go to the parent.
   Stage the kernel sibling and Plan operations using the parent helper
   described in [NOTES.md](NOTES.md).
 
 The seeded input check covers reach lengths, GraphQL root names, served
 fetches, field pointers, duplicate declarations, draft cache operations
-and subject membership, plus diagnostic bytes, name interning,
+and subject membership, plus diagnostic IDs, text, spans, name interning,
 theme tuples, complete expression bodies, instruction fragments, field
 ordinals, conversions, key types, lexical lookups and first and last
 attribute positions. Each generated body case also checks a record with
 a forward patch and one write instruction against the Plan assembler.
-The index tests
-compare with Rust HashMap and
-HashSet and record insertion times for 1,000 to 64,000 distinct drafts. The companion
+The index tests compare both raw and job lookups with Rust HashMap
+and HashSet and record insertion times for 1,000 to 64,000 distinct drafts. The companion
 `python3 -B oracle/theme.py BUILD --bypass` in the main check compares complete
 theme expressions and aliases with the private Rust function. It uses
 the build's Cargo JSON, K archive and generated binding. The results
@@ -203,6 +208,7 @@ kmutate "$CL_MODULE.lsrk" --root . --fast './check.sh fast' \
   --out "$TMPDIR/$CL_MODULE.tsv"
 ```
 
+The envelope sweep uses a 240-second timeout for Plan parity.
 The fast stage runs the selected native K vectors and private tests.
 The three-arm probe handles faults that pass that stage. Both stages
 use the mutated copy. The regular check uses the complete join. It also
@@ -221,13 +227,13 @@ later refusals.
 
 ## Size
 
-The 19 production K files total 2,338 physical lines. The adapter,
+The 22 production K files total 2,597 physical lines. The adapter,
 including its installer, wrapper, work replay and binding audits,
-contains 3,253 lines. Other oracle programs and check scripts total
-4,830 lines including 2,009 in the K tests. The reproducers add
+contains 3,399 lines. Other oracle programs and check scripts total
+5,289 lines including 2,168 in the K tests. The reproducers add
 71 lines. Counts exclude data, generated bindings, reports and unchanged
 vendor files. The hosted pre-lowering dependencies under oracle/vendor
 add 9,300 lines of upstream K and 1,411 lines of upstream scaffolding.
-Only the 19 production files count toward this group's port. The four
+Only the 22 production files count toward this group's port. The four
 Rust integration files and the original work test module run from the
 reference tree.

@@ -8,6 +8,7 @@ def services(lower,s):
         text=p.read_text().replace('    window_margin_themes: std::cell::OnceCell<Vec<exact_kernel_style::style::theme::Table>>,',"""    collection_generation: u32,
     collection_file: &'a contract_syntax::File,
     collection_shared: &'a [contract_syntax::Expr],""").replace('window_margin_themes: std::cell::OnceCell::new(),','collection_generation: crate::collection::collection_generation(), collection_file: file, collection_shared: &shared,')
+        text=text.replace('origin.map(|origin| &mut origin.state)', 'origin.map(|origin| origin.lend())')
         p.write_text(text)
     types=lower.parents[1]/'types/src/lib.rs'
     if 'fn collection_frames(' not in types.read_text():
@@ -17,6 +18,49 @@ impl Scope {
     /// Lend the lexical frames without performing a name lookup.
     pub fn collection_frames(&self) -> impl Iterator<Item=(bool,&[(String,Ref,Ty)])> {
         self.frames.iter().map(|f|(f.region,f.names.as_slice()))
+    }
+}
+""")
+    collection=lower.parents[2]/'plan/src/collection.rs'
+    sites=collection.with_suffix('')/'write_sites.rs'
+    if 'fn collection_install(' not in collection.read_text():
+        with sites.open('a') as f:
+            f.write("""
+impl WriteSites {
+    pub(super) fn collection_counts(&self, visits: usize, encodes: usize) {
+        self.work.visits.store(visits, Relaxed);
+        self.work.encodes.store(encodes, Relaxed);
+    }
+}
+""")
+        with collection.open('a') as f:
+            f.write("""
+impl CollectionPlan {
+    /// Install the admitted Plan owner receipt without a second validation or encode.
+    #[doc(hidden)]
+    pub fn collection_install(plan: Plan, declaration: Declaration,
+            paging: Option<Paging>, reply: &[u64;12]) -> Self {
+        const NONE: u64=u32::MAX as u64;
+        assert_eq!(reply[5],0);
+        #[cfg(feature="account-work")]
+        declaration.sites.collection_counts(reply[6] as usize,reply[7] as usize);
+        Self {
+            plan, declaration,
+            account: match reply[1] {
+                NONE => None, 0 => Some(AccountPartition::keep_sealed()), _ => unreachable!(),
+            },
+            projected: (reply[2]!=NONE).then(||(FieldsId(reply[2] as u32),reply[3]!=0)),
+            paging: match reply[4] {
+                NONE => None, 0 => Some(Box::new(paging.unwrap())), _ => unreachable!(),
+            },
+            classification: Classification::default(),
+            #[cfg(feature="account-work")]
+            account_work: AccountFrameWork {
+                blocks: reply[8] as usize, frame_site_visits: reply[9] as usize,
+                payload_bytes: reply[10] as usize, bytes: reply[11] as usize,
+                ..Default::default()
+            },
+        }
     }
 }
 """)
