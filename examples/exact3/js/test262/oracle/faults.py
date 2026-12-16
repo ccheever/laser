@@ -53,6 +53,10 @@ def cases(code):
 def variant(funcs,row,test,index):
     lines=Path(row['file']).read_text().splitlines()
     pos=int(row['line'])-1
+    if lines[pos].strip()!=row['source']:
+        matches=[i for i,line in enumerate(lines) if line.strip()==row['source']]
+        assert len(matches)==1,row
+        pos=matches[0]
     assert lines[pos].strip()==row['source'],row
     decl=next(i for i in range(pos,-1,-1) if re.match(r'^(pub )?fn ',lines[i]))
     name=re.search(r'fn (\w+)',lines[decl])[1]

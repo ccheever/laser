@@ -22,7 +22,7 @@ fn check_text(s: &str) {
     );
 }
 
-fn differential(root: &Path, paths: &[String]) {
+fn differential(root: &Path, paths: &[String], limit: usize) {
     for p in paths {
         if let Ok(s) = std::fs::read_to_string(root.join(p)) {
             check_text(&s);
@@ -73,7 +73,7 @@ fn differential(root: &Path, paths: &[String]) {
         "noStrict",
     ];
     let mut count = 0;
-    for i in 0..1_000_000 {
+    for i in 0..limit {
         let mut s = String::new();
         if i % 3 == 0 {
             s.push_str("/*---\n");
@@ -87,6 +87,7 @@ fn differential(root: &Path, paths: &[String]) {
         check_text(&s);
         diff_suite(&s, i);
         check_wire(&s, i);
+        compare_engine(&s, i);
         count += 1;
     }
     for b in 0..=255u8 {

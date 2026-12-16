@@ -285,3 +285,48 @@ pub fn test_limits_shapes() -> bool:
 	for tag in 0..<9:
 		if t262_log_value(tag)!=(tag==2 or tag==3): return false
 	return not t262_log_value(258)
+
+pub fn test_engine_dictionary() -> bool:
+	var rows: FixedArray[T262Row,3]=fixed_new()
+	var data: FixedArray[u8,32]=fixed_new()
+	var state=T262Index(size:0,used:0,broken:T262Span(lo:0,hi:0),unresolved:T262Span(lo:0,hi:0))
+	if t262_publish(edit state:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice().take_mut(1),key:b"ab",event:1)!=2: return false
+	if state.size!=0 or state.used!=0: return false
+	if t262_publish(edit state:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),key:b"ab",event:1)!=0: return false
+	if t262_publish(edit state:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),key:b"a",event:2)!=0: return false
+	if t262_publish(edit state:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),key:b"z",event:1)!=0: return false
+	if t262_publish(edit state:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),key:b"c",event:1)!=1: return false
+	if t262_publish(edit state:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),key:b"ab",event:2)!=0: return false
+	if state.size!=3 or state.used!=4 or rows[1].tag!=3: return false
+	if t262_search(edit rows:rows.as_mut_slice(),data:data.as_slice(),key:b"c",size:3)!=2: return false
+	if t262_search(edit rows:rows.as_mut_slice(),data:data.as_slice(),key:b"z",size:3)!=4294967298: return false
+	var dst: FixedArray[u8,16]=fixed_new()
+	if t262_graph_origin(state:,rows:rows.as_slice(),data:data.as_slice(),message:b"a: bad",edit dst:dst.as_mut_slice())!=8589934598: return false
+	if t262_graph_origin(state:,rows:rows.as_slice(),data:data.as_slice(),message:b"z: bad",edit dst:dst.as_mut_slice())!=0: return false
+	if not t262_inspect(state:,track:true,json:false): return false
+	if t262_publish(edit state:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),key:b"bad",event:3)!=0: return false
+	if t262_inspect(state:,track:true,json:false): return false
+	if t262_graph_origin(state:,rows:rows.as_slice(),data:data.as_slice(),message:b"",edit dst:dst.as_mut_slice())!=8589934595: return false
+	if t262_publish(edit state:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),key:b"err",event:4)!=0: return false
+	if t262_publish(edit state:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),key:b"late",event:4)!=0: return false
+	if t262_graph_origin(state:,rows:rows.as_slice(),data:data.as_slice(),message:b"",edit dst:dst.as_mut_slice())!=4294967299: return false
+	return state.used==10 and dst.as_slice().eq_at(0,b"err")
+
+pub fn test_engine_payload() -> bool:
+	if t262_capacity(current:0,extra:1)!=8 or t262_capacity(current:5,extra:12)!=17: return false
+	if t262_capacity(current:2147483648,extra:1)!=4294967295 or t262_capacity(current:4294967295,extra:1)!=4294967295: return false
+	var payload: FixedArray[u8,64]=fixed_new()
+	if t262_host(edit dst:payload.as_mut_slice())!=0xffffffff: return false
+	if t262_engine_text(tag:0,a:b"x",b:b"",edit dst:payload.as_mut_slice())!=14 or not payload.as_slice().eq_at(0,b"unresolved \x22x\x22"): return false
+	if t262_engine_text(tag:1,a:b"y",b:b"",edit dst:payload.as_mut_slice())!=14 or not payload.as_slice().eq_at(0,b"no fixture \x22y\x22"): return false
+	if t262_engine_text(tag:5,a:b"E",b:b"m",edit dst:payload.as_mut_slice())!=4 or not payload.as_slice().eq_at(0,b"\x01E\x01m"): return false
+	return t262_engine_text(tag:6,a:b"abc",b:b"",edit dst:payload.as_mut_slice())==4 and payload[3]==10
+
+pub fn test_engine_exact_fit() -> bool:
+	var rows: FixedArray[T262Row,1]=fixed_new()
+	var data: FixedArray[u8,2]=fixed_new()
+	var state=T262Index(size:0,used:0,broken:T262Span(lo:0,hi:0),unresolved:T262Span(lo:0,hi:0))
+	if t262_publish(edit state:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),key:b"ab",event:1)!=0: return false
+	if t262_publish(edit state:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),key:b"ab",event:0)!=3: return false
+	if t262_publish(edit state:,edit rows:rows.as_mut_slice(),edit data:data.as_mut_slice(),key:b"ab",event:5)!=3: return false
+	return state.size==1 and state.used==2 and data.as_slice().eq_at(0,b"ab")

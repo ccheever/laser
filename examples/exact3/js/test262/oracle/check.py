@@ -8,6 +8,7 @@ import faults, skip
 env = os.environ
 laser = env['LASER']
 mode = sys.argv[1:] or ['check']
+focus_module=mode[1] if len(mode)==2 and mode[0]=='focus' else ''
 base = Path(env['CARGO_TARGET_DIR']).resolve() / 'test262'
 base.mkdir(exist_ok=True)
 work = Path(tempfile.mkdtemp(dir=base))
@@ -18,14 +19,17 @@ def run(*args, cwd=work):
     p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, text=True)
     if p.returncode and not p.stdout.startswith('{'):
         print(p.stdout[-3000:])
+    if p.returncode and p.stdout.startswith('{'):
+        report=json.loads(p.stdout)
+        print(report.get("failures",[])[:4], [entry.get("error") for entry in report.get("entries",[])])
     p.check_returncode()
     return p.stdout
 
 def replay(code):
-    focus=env.get('T262_FOCUS','') if mode==['replay'] else ''
+    focus=env.get('T262_FOCUS','') if mode==['replay'] else focus_module
     cases=Path('oracle/engine.txt').read_text()+Path('oracle/vectors.txt').read_text()+Path('oracle/private.txt').read_text()
     if focus:
-        expr={'lib':'realm','run':'judge|mask|verdict','meta':'meta|refuse','suite':'line|resolve|hash|sample','totals':'report','main':'wire','cli':'wire','ibex3':'engine','vm_api':'limits'}.get(focus,'.*')
+        expr={'lib':'realm','run':'judge|mask|verdict','meta':'meta|refuse','suite':'line|resolve|hash|sample','totals':'report','main':'wire','cli':'wire','index':'engine','shared':'engine','ibex3':'engine','vm_api':'limits'}.get(focus,'.*')
         cases=''.join(t for t in re.split('(?=pub fn test_)',cases) if re.match('pub fn test_('+expr+')',t))
     code+=cases
     lines = Path('oracle/paths.tsv').read_text().splitlines()
@@ -57,6 +61,7 @@ def main():
     if mode==['replay']:
         print(replay(code))
         return
+    run(laser,'check',Path('index.lsrk').resolve())
     print(run(sys.executable,'refresh.py',Path('vendor/base').resolve(),cwd=Path('../../base').resolve()))
     for path in Path('vendor').rglob('*.lsrk'):
         rel=path.relative_to('vendor')
@@ -81,6 +86,16 @@ def main():
     shutil.copytree('oracle/adapter',aux/'adapter')
     run('cargo','rustc','--offline','--locked','--release','--example','harvest','--','-L',work,'-lstatic=t262',cwd=d)
     exe=base.parent/'release/examples/harvest'
+    if focus_module:
+        print(replay(code))
+        run(exe,'vectors')
+        print('generated',run(exe,'quick'))
+        env['T262_LIB']=str(work)
+        a=overlay('focus')
+        install(a,work)
+        target={'ibex3':'ibex3_realm','suite':'pin','vm_api':'ibex3_realm'}.get(focus_module,'rules')
+        print(run('cargo','test','--release','--offline','--locked','--test',target,'--','--test-threads=2',cwd=a)[-150:])
+        return
     if mode==['bench']:
         print(run(sys.executable,Path('oracle/measure.py').resolve(),exe,'bench'))
         return

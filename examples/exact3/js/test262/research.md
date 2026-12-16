@@ -204,3 +204,26 @@ The 32 targeted bypasses each failed their selected test. The sample
 record counts were 482 for ibex3 and 482 for ibex3-es2024 in both
 builds. The mixed implementation retains the ownership gaps listed in
 the README and has no rung 3 claim.
+
+## Update 7 baseline and engine
+
+[Observed] Fetch and merge were already current. Before edits the entire
+check reproduced evidence.json byte for byte with compiler 3214567e.
+The 856-line ibex3 row is the first file revisited. The HashSet,
+served list and two Option<String> fields have been replaced by K's
+sorted unique index, an append-only byte loan and two first-error spans.
+Rows have a numeric format mask. Adding the same id with both formats
+retains JSON recognition. K checks both capacities before insertion.
+The host only supplies initialized storage on request. The profile
+no longer caches vectors or splits returned strings at runtime. Its
+static Rust references are a literal projection of the K constants.
+K owns the host script, queued diagnostic text and print delimiters.
+The VM, Oxc, the actual callback calls and object lifetimes remain
+foreign. The row stays partial.
+
+[Observed] The focused check exercised 20 K tests, 4,096 generated
+cases and all 14 unmodified realm tests. The generated comparisons now
+include the Engine::thrown result for marked and unmarked payloads.
+A first K test used the reserved name out and failed LSR0002. Renaming
+the scratch array payload fixed it. A seeded capacity mutation accepted
+a strictly larger loan only. A new exact-fit test refuses it.

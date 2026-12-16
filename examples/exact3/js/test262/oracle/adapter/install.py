@@ -1,5 +1,6 @@
 """Overlay the implementation in scratch. Never edit the reference or tests."""
 from pathlib import Path
+import json, re
 
 here=Path(__file__).resolve().parent
 
@@ -94,17 +95,20 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
         }''')
     replace('ibex3','    fn run(&mut self, unit:', '    fn settle(',adapter('unit'))
     replace('ibex3','    let request = front_end(own', '\nimpl Engine for Ibex3',adapter('reject'))
-    replace('ibex3','        req.import_kind != ImportKind::DynamicImport','\n    }','''        crate::ffi::t262_on_graph(req.import_kind==ImportKind::DynamicImport,req.importer_id.is_none(),
-            req.importer_id.is_some_and(|id|self.reachable.contains(id))).unwrap()''')
-    replace('ibex3','        let format = match (asset,', '        let source = (program.fixture)', '''        let format=match crate::ffi::t262_format(asset,id.as_bytes()).unwrap(){
-            0=>ModuleFormat::Esm,
-            1=>ModuleFormat::Json,
-            2=>return Err(format!("{id}: an asset import names no JSON file")),
-            3=>return Err(format!("{id}: a JSON module is imported without type")),
-            _=>unreachable!(),
-        };''')
-    replace('ibex3','            let rest = message.strip_prefix', '\n        })','''            crate::ffi::t262_origin(id.as_bytes(),message.as_bytes(),*format==ModuleFormat::Json)
-                .unwrap().then(||Origin::Link(one_line(message)))''')
+    replace('ibex3','use std::collections::HashSet;', 'use std::rc::Rc;', '')
+    replace('ibex3','/// The mark that opens','/// The `.ibc` units','')
+    replace('ibex3',"impl ModuleResolver for Fixtures<'_, '_> {\n    fn resolve(&mut self, req: ResolveRequest<'_>) ->", 'fn options(', '')
+    replace('ibex3','struct Fixtures<','enum Origin',adapter('graph'))
+    replace('ibex3','    let mut graph = Fixtures {','    let message = match compiler','    let mut graph=Fixtures{program,state:Default::default(),rows:Vec::new(),data:Vec::new()};')
+    replace('ibex3','                Failure::Thrown(format!', '            }\n            VmError::Verify','                Failure::Thrown(engine_text(5,&name,&message).into())')
+    replace('ibex3','                out.push_str(line);','            }));','                out.push_str(&engine_text(6,line,""));')
+    profile=(here.parent.parent/'ibex3.lsrk').read_text().split('return 0xffffffff')[0]
+    literals=re.findall(r's:b"([^"]*)"',profile)+['']
+    with (src/'ibex3.rs').open('a') as f:
+        f.write("fn profile_view(b:&[u8])->&'static [&'static str]{match b{\n")
+        for literal in literals:
+            f.write('b'+json.dumps(literal)+'=>&'+json.dumps(literal.split())+',\n')
+        f.write('_=>unreachable!()}}\n')
     replace('ibex3','        let kind = if vm.memory_exhausted()', '        self.retired = true;', '''        let error=match error{Some(VmError::OutOfMemory)=>1,Some(VmError::BudgetExceeded)=>2,_=>0};
         let kind=match crate::ffi::t262_limit(vm.memory_exhausted(),vm.budget_exhausted(),error).unwrap(){
             1=>LimitKind::Heap,2=>LimitKind::Fuel,_=>return None
@@ -157,3 +161,4 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
             *f=counts.map(|n|n as usize);''')
     replace('cli','value("--records")',' {\n        std::fs::write','option(1)')
     replace('cli','args.iter().any(|a| a == "--write-ledger")',' {\n        return std::fs::write','option(2).is_some()')
+    replace('ibex3','compile_source(TEST_HOST',', &script_options("host.js")','compile_source(&test_host()')

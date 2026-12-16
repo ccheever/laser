@@ -46,3 +46,22 @@ fn engine_cases() {
         );
     }
 }
+
+fn compare_engine(s: &str, i: usize) {
+    use exact_js_test262::{ibex3::Ibex3, Engine};
+    let value = match i % 5 {
+        0 => format!("\x01{s}\x01detail"),
+        1 => format!("\x01E\x01{s}"),
+        2 => format!("\x01{s}"),
+        3 => format!("\x01\x01{s}"),
+        _ => s.into(),
+    };
+    let want = Ibex3.thrown(&value.clone().into(), None);
+    let end = ffi::t262_thrown(value.as_bytes()).unwrap() as usize;
+    let actual = match end {
+        0 => (None, value.clone()),
+        1 => (None, value[2..].into()),
+        _ => (Some(value[1..end].into()), value[end + 1..].into()),
+    };
+    assert_eq!(actual, want, "{value:?}");
+}
