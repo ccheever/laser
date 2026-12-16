@@ -90,6 +90,9 @@ if mode in ('all','bench'):
         success.compare(run,oracle,w)
     verify.generated(run,oracle,w)
     updates.compare(run,oracle,w)
+    if mode == 'all':
+        import adapter_controls
+        adapter_controls.check(run, oracle, w)
     updates.live(run,oracle,w)
     why.compare(run,oracle,w)
     why.generated(run,oracle,w)

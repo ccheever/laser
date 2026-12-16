@@ -1,4 +1,5 @@
 """Exercise update publication independently of command dispatch."""
+import csv
 import hashlib
 import json
 import os
@@ -45,8 +46,17 @@ from "update.lsrk" import xtc_update_text
                      'head -1 success.lsrk > check.lsrk && cat prefix >> check.lsrk && '
                      'tail -n +2 success.lsrk >> check.lsrk && cat vectors >> check.lsrk && '
                      '"$LASER" test check.lsrk --pilot-fuel 200000000 --json')
-            subprocess.run(['kmutate','success.lsrk','--root','.','--run',command,
-                            '--max','40','--jobs','2','--out',result],cwd=w,check=True)
+            run=subprocess.run(['kmutate','success.lsrk','--root','.','--run',command,
+                            '--max','40','--jobs','2','--out',result],cwd=w)
+            with result.open() as f:
+                rows=list(csv.DictReader(f,delimiter='\t'))
+            with (root/'mutation-survivors.tsv').open() as f:
+                reasons=list(csv.DictReader(f,delimiter='\t'))
+            signature=lambda row:tuple(row[k] for k in ('file','line','was','became'))
+            survivors=[signature(row) for row in rows if row['result']=='SURVIVED']
+            assert run.returncode==int(bool(survivors))
+            assert rows and all(row['result'] in ('refused','SURVIVED') for row in rows)
+            assert survivors==[signature(row) for row in reasons if row['file']=='success.lsrk' and row['reason']]
             cache.write_text(json.dumps(dict(sha256=h.hexdigest(),command=command,
                                              compiler=os.environ['K_PIN']),indent=2)+'\n')
     return json.loads(cache.read_text())

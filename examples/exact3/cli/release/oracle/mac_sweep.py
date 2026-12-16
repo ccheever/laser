@@ -74,7 +74,7 @@ def sweep():
             survivors=[signature(row) for row in rows if row['result']=='SURVIVED']
             assert run.returncode==int(bool(survivors))
             assert rows and all(row['result'] in ('refused','SURVIVED') for row in rows)
-            assert survivors==[signature(row) for row in reasons if row['reason']], survivors
+            assert survivors==[signature(row) for row in reasons if row['file']=='macos.lsrk' and row['reason']], survivors
             cache.write_text(json.dumps(dict(sha256=digest,command=command,
                                              compiler=os.environ['K_PIN']),indent=2)+'\n')
     return json.loads(cache.read_text())
