@@ -34,9 +34,9 @@ The resolver asks the owning registry for external color values.
 | is_known_reference | ks_style_roles_is_known_reference | Registry |
 | role_pair, role_fallback | ks_style_roles_role_pair and ks_role_pair | Schema and supplied column |
 | PlatformColor, platform | ks_style_roles_platform, source ranges and canonical bytes from ks_parse_platform | Host owns immutable Arc objects |
-| native_name_ok, intern_literals, parse_platform | ks_native_name_ok, ks_platform_literal, ks_parse_platform, ks_platform_probe, ks_platform_slot | K probe and locked registry |
-| references | ks_style_roles_references | Registry snapshot |
-| set_reported, reported, reported_generation | ks_role_report_word, ks_style_roles_set_reported, ks_reports, ks_style_roles_reported and atomic completion | Report owner |
+| native_name_ok, intern_literals, parse_platform | ks_native_name_ok, ks_platform_literal, ks_parse_platform, ks_roles_intern, ks_platform_probe, ks_platform_slot | K probe and locked registry |
+| references | ks_roles_reference_next and ks_style_roles_references | Registry snapshot |
+| set_reported, reported, reported_generation | ks_roles_collect_report, ks_role_report_word, ks_style_roles_set_reported, ks_reports, ks_style_roles_reported and atomic completion | Report owner |
 | accent, tint | ks_style_roles_accent, ks_style_roles_tint | Schema |
 | overridden | ks_style_roles_overridden, ks_roles_override | Bound session |
 | AccentScope, authored_accent, scoped_accent, drop | ks_style_roles_authored_accent with saved packed color and restore bit | Painting thread |
@@ -72,11 +72,14 @@ switch. Packed lengths have the u32 ABI limit. See [research](research.md)
 for coverage gaps and malformed cycles.
 
 The Rust harness including its reference helpers and generated comparison
-has 1,108 lines, the benchmark 27 and the adapters 692. These counts
+has 1,145 lines, the benchmark 27 and the adapters 719. These counts
 exclude the Python drivers and generated bindings. None earns port credit.
 [Named faults](oracle/named.json) and [sweeps](oracle/sweeps.tsv)
 are bound to hashes of the K closure, compiler pin, tests and inputs.
-A mismatch reruns the affected check. From the parent directory,
-`python3 -B roles/oracle/sweep.py` runs kmutate on all six sources.
-`python3 -B roles/oracle/audit.py` collects that run. The ordinary
-check also retests the survivors without a recorded equivalence.
+A mismatch reruns the affected check. The original six-file sweep is validated against its original
+manifest, provider closure, compiler pin and inputs. Added units are
+checked separately with two jobs and 40 faults per file. From the
+parent directory, run `python3 -B roles/oracle/residual.py registry.lsrk`
+to check the registry sweep and its additional native controls.
+The 92-line registry ABI test checks loans beyond the size of a local
+K record array. All test and binding code is excluded from coverage.

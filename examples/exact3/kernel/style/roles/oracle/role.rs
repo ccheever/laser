@@ -46,41 +46,43 @@ pub fn intern_literals(text: &str) {
 pub fn parse_platform(text: &str) -> Option<ColorValue> {
     let mut v = [0; 9];
     let canonical = write_css(|dst| k::ks_parse_platform(text.as_bytes(), &mut v, dst).unwrap())?;
-    let name = |i: usize| {
-        (v[i + 1] != 0).then(|| Box::<str>::from(&text[v[i] as usize..(v[i] + v[i + 1]) as usize]))
-    };
-    let fallback = match v[6] {
-        0 => ColorValue::Fixed(Color(v[7])),
-        1 => ColorValue::LightDark(Color(v[7]), Color(v[8])),
-        _ => unreachable!(),
-    };
     let mut registry = PLATFORM.lock().ok()?;
-    let (table, lengths) = &mut *registry;
+    let (handles, rows, lengths, tags, bits) = &mut *registry;
     let mut cursor = 0;
     let mut previous = "";
-    let slot = loop {
-        let answer =
-            k::ks_platform_probe(lengths, canonical.as_bytes(), cursor, previous.as_bytes())
-                .unwrap();
-        if answer == u32::MAX {
-            return Some(fallback);
+    loop {
+        let result = k::ks_roles_intern(
+            rows,
+            lengths,
+            tags,
+            bits,
+            handles.len() as u32,
+            &v,
+            canonical.as_bytes(),
+            cursor,
+            previous.as_bytes(),
+        )
+        .unwrap();
+        if result.tag == 8 {
+            let slot = result.bits as usize;
+            previous = &handles[slot].text;
+            cursor = slot as u32 + 1;
+            continue;
         }
-        if answer >> 31 == 0 {
-            break answer;
+        if result.tag == 3 && result.bits == handles.len() as u64 {
+            let row = rows[result.bits as usize];
+            let name = |start: u32, len: u32| {
+                (len != 0).then(|| Box::<str>::from(&text[start as usize..(start + len) as usize]))
+            };
+            let fallback = k::ks_roles_overrides(tags, bits, row.fallback).unwrap();
+            handles.push(Arc::new(PlatformColor {
+                ios: name(v[0], row.ios),
+                macos: name(v[2], row.macos),
+                web: name(v[4], row.web),
+                fallback: unpack(fallback).unwrap(),
+                text: canonical,
+            }));
         }
-        let i = answer & 0x7fffffff;
-        previous = &table[i as usize].text;
-        cursor = i + 1;
-    };
-    if slot as usize == table.len() {
-        lengths.push(canonical.len().try_into().unwrap());
-        table.push(Arc::new(PlatformColor {
-            ios: name(0),
-            macos: name(2),
-            web: name(4),
-            fallback,
-            text: canonical,
-        }));
+        return unpack(result);
     }
-    Some(ColorValue::Platform(slot as u16))
 }

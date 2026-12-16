@@ -8,7 +8,8 @@ assert mode in ([], ["build"], ["bench"], ["harvest"], ["slice"])
 sys.argv[1:] = []
 sys.path.insert(0, str(Path("oracle").resolve()))
 import check as c
-import bypass, snapshot
+import bypass
+evidence=runpy.run_path(str(here/"evidence.py"))
 
 c.work = c.target / "roles"
 work = c.work
@@ -65,7 +66,7 @@ def production(body):
 def replay(body):
     c.stage=report["rung2"]
     src=work/"replay.lsrk"
-    src.write_text(body+"\n"+runner["tests"]()+"\n"+(here/"extra/boundaries.lsrk").read_text())
+    src.write_text(body+"\n"+runner["tests"]()+"\n"+"\n".join(p.read_text() for p in sorted((here/"extra").glob("*.lsrk"))))
     result=json.loads(run(laser,"test",src,"--json"))
     assert result["arms"]==c.arms
     c.stage.update(arms=c.arms,passed=result["passed"])
@@ -103,7 +104,7 @@ def suites(name, env=None):
 
 def check():
     report["compiler_pin"]=run("git","rev-parse","--verify",os.environ["LASER_PIN"]+"^{commit}").strip()
-    report["setup"]["base"]=snapshot.validate()
+    report["setup"]["base"]=evidence["validate"]()
     if mode!=["build"]:
         report["rustc"]=run("rustc","--version").strip()
         assert report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"] and report["rust_pin"]
@@ -119,16 +120,18 @@ def check():
     env=bindings()
     workspace("integrated")
     runpy.run_path(str(here/"overlay.py"))["apply"](work/"integrated")
+    controls=runpy.run_path(str(here/"controls.py"))
+    if mode!=["bench"]: sites=controls["inject"](work/"integrated")
     if mode==["bench"]:
         runpy.run_path(str(here/"timing.py"))["bench"](c,env)
         return
     vectors("integrated",env)
     c.stage["skipped_calls"]=runpy.run_path(str(here/"controls.py"))["audit"](c)
+    c.stage["after_calls"]=controls["after"](c,sites)
     assert suites("stock")==suites("integrated",env)
     c.stage=report["rung2"]
     runpy.run_path(str(here/"generated.py"))["generated"](cargo,ex,c.stage,env)
-    c.stage["mutations"]=runpy.run_path(str(here/"faults.py"))["named"]()
-    c.stage["sweep"]=runpy.run_path(str(here/"audit.py"))["audit"](c,body)
+    evidence["mutations"](c,runner)
 
 if __name__=="__main__":
     try:

@@ -50,17 +50,17 @@
     }
   },
   "rung1": {
-    "sha256": "d4a0d7f23f8f0194f60c4cd479dd75cb53ca913b32cc468453e4736205e2db56",
+    "sha256": "02369a87587cde27dc8efbb36aa519e944dd534898b1da8424b4881c9ee81eff",
     "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/roles/roles.lsrk --lean --target=native64 --json",
       "$LASER build $CARGO_TARGET_DIR/roles/roles.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/roles/abi --static-lib $CARGO_TARGET_DIR/roles/abi/libroles.a --json"
     ],
     "native64": {
-      "approved": 1079,
-      "residual": 384,
-      "functions": 229,
-      "verified": 151
+      "approved": 1097,
+      "residual": 392,
+      "functions": 232,
+      "verified": 153
     }
   },
   "rung2": {
@@ -79,7 +79,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 71,
+    "passed": 74,
     "roles_generated": {
       "per_entry": 1000000,
       "seed": "46213",
@@ -237,7 +237,71 @@
           "additional": 0
         }
       },
-      "sha256": "05e05b6d59233019d626eccd7ccab992cd38a47710d0b5c2b7242940058ee2be"
+      "sha256": "05e05b6d59233019d626eccd7ccab992cd38a47710d0b5c2b7242940058ee2be",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs": {
+        "providers": "8a8cc59e4fe0ccf8a37da561e1b709b0030e706117bbffff0087c872737ed260",
+        "tests": "b8ff5e10ed2a31126d20738de05da413393e0302d9ece2b22a25bfc64cdbaefe",
+        "compiler": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
+        "roles/role.lsrk": "a35e3e69435e3803ab6b730445088ac6533b5b4a98cff8477f29c1868172750d",
+        "roles/session.lsrk": "b8687818135f37a9be09fe1a69631e32eea2a9ed7cb276ceadbaf7df359ad292",
+        "roles/platform.lsrk": "f69b752cf75e3ca7bf776d55435b1a07f5f8a197e9b86c2b2d945921cd23da4c",
+        "roles/report.lsrk": "22a94640dbd4a190297a4131c8ffd7b0b3b977a6cb5b2d171c277b00e3312813",
+        "roles/resolve.lsrk": "ca03e28ff14c69b7edc26466c93e125da6d3b4b3081d7305ae42e5010f40dbf2",
+        "roles/css.lsrk": "6f00eafc4032f698fac3eef676a6d9cf80059ffe703f22f27d18ed203e3792a6",
+        "roles/oracle/replay.lsrk": "1f2493816e6af29f2ea7f1c963c71e5757be27693204e3cb9f456d183ab6592e",
+        "roles/oracle/session.lsrk": "5735eba0fa8bb15e0daaa1b165981285e5ebd569f7a899fa8630cf37a35e2734",
+        "roles/oracle/paint.lsrk": "59b23a1a75285ece95c7f88527749f0fe34a00c5d6db4028a2e83cceea631fdf",
+        "roles/oracle/refusal.lsrk": "61d3acdefe50a4c1dcbcc87ba7218240f922b37fe03b6a7ee428f4ef34f7ff33",
+        "roles/oracle/vectors.txt": "33e35ae9d2518a7114b7c8228b34ba4301ba852bc68dc39ecf85be456acb9db8",
+        "roles/oracle/sweep.py": "bb45d95c41c0782c76119e6d4e44a5ab14746f1366bab4f1180c6df894931ff3",
+        "roles/oracle/run.py": "57fb0c89eb776c8701e21c8fc896ec130996268cc52ae0ed8e23a40ea7ecfa25",
+        "roles/oracle/provider.py": "7e11c4bec536c0318bd3bb5699d1109ad82378fb51458917a61f1a03e78579f2",
+        "roles/SOURCES.txt": "33c35b552facd6b1f25221b9935f4d7eb8fbfd2efa82185272ebae46e55eabf4",
+        "oracle/focus.py": "fef962afa5de10975693f3c056b51c4dda46c1c7fb8a2491e7f925ef2165edb9",
+        "oracle/wasm.mjs": "39be3286830c01a8e1b6b3eb4420ffa6153d89a03ca99fc44cc195a2da7337a2"
+      }
+    },
+    "unit_sweeps": {
+      "registry.lsrk": {
+        "counts": {
+          "seeded": 40,
+          "refused": 29,
+          "additional": 8,
+          "equivalent": 3
+        },
+        "tests": "roles/oracle/extra/registry.rs",
+        "inputs": {
+          "roles/registry.lsrk": "5b99200e58ca01782c794f226788e17cda967dbf49dff88d1a40182323169f2e",
+          "roles/oracle/extra/registry.lsrk": "ad9ffa6a0f6db7a759a0a9439b69d47d1facba8a91b13eae21ec219e173b2c22",
+          "roles/oracle/targeted.py": "98254fb277714009a4e53722d230e66c479eef617904e1f0bdc5debf8dcd6757",
+          "roles/oracle/run.py": "57fb0c89eb776c8701e21c8fc896ec130996268cc52ae0ed8e23a40ea7ecfa25",
+          "roles/oracle/provider.py": "7e11c4bec536c0318bd3bb5699d1109ad82378fb51458917a61f1a03e78579f2",
+          "roles/oracle/vectors.txt": "33e35ae9d2518a7114b7c8228b34ba4301ba852bc68dc39ecf85be456acb9db8",
+          "oracle/focus.py": "fef962afa5de10975693f3c056b51c4dda46c1c7fb8a2491e7f925ef2165edb9",
+          "oracle/wasm.mjs": "39be3286830c01a8e1b6b3eb4420ffa6153d89a03ca99fc44cc195a2da7337a2",
+          "before": "fb32b3a1307f08e5be596972eec43ce33b96e8037b3fae5be7e390370660e36a",
+          "after": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+        },
+        "sha256": "7c56a23f68a49044a2414bdec3528e524395c29723d5df8731b016f015347d70",
+        "command": [
+          "kmutate",
+          "roles/registry.lsrk",
+          "--root",
+          "roles",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/targeted.py --fast",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/targeted.py --run",
+          "--out",
+          "$CARGO_TARGET_DIR/roles-faults/registry/results.tsv"
+        ]
+      }
     }
   },
   "rung3": {
@@ -254,7 +318,7 @@
       "sha256": "33e35ae9d2518a7114b7c8228b34ba4301ba852bc68dc39ecf85be456acb9db8"
     },
     "skipped_calls": {
-      "entries": 42,
+      "entries": 43,
       "refused": {
         "ks_color_value_fallback": {
           "exit": 0,
@@ -280,10 +344,6 @@
           "exit": -6,
           "changed": true
         },
-        "ks_platform_probe": {
-          "exit": -6,
-          "changed": true
-        },
         "ks_role": {
           "exit": 0,
           "changed": true
@@ -296,16 +356,20 @@
           "exit": 0,
           "changed": true
         },
-        "ks_role_report_word": {
-          "exit": 0,
-          "changed": true
-        },
         "ks_role_theme_next": {
           "exit": 0,
           "changed": true
         },
+        "ks_roles_collect_report": {
+          "exit": -6,
+          "changed": true
+        },
         "ks_roles_generation": {
           "exit": 0,
+          "changed": true
+        },
+        "ks_roles_intern": {
+          "exit": -6,
           "changed": true
         },
         "ks_roles_new": {
@@ -314,6 +378,10 @@
         },
         "ks_roles_overrides": {
           "exit": 0,
+          "changed": true
+        },
+        "ks_roles_reference_next": {
+          "exit": -6,
           "changed": true
         },
         "ks_roles_set": {
@@ -427,6 +495,192 @@
       },
       "command": "KS_SKIP_K=<entry> $CARGO_TARGET_DIR/integrated/release/examples/roles"
     },
+    "after_calls": {
+      "entries": 45,
+      "refused": {
+        "ks_role_flags_0": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_role_1": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_theme_property_2": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_overridden_3": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_native_name_ok_4": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_platform_literal_5": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_parse_platform_6": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_intern_7": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_overrides_8": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_is_known_reference_9": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_reported_10": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_collect_report_11": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_set_reported_12": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_platform_13": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_reference_next_14": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_references_15": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_role_of_16": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_role_pair_17": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_accent_18": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_tint_19": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_authored_accent_20": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_accented_21": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_painted_accent_22": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_style_roles_painted_override_23": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_color_value_themed_24": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_color_value_system_name_25": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_color_value_fallback_26": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_live_properties_27": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_role_reference_plan_28": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_reference_css_29": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_role_theme_next_30": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_overrides_31": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_theme_css_32": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_scheme_classes_33": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_overridden_canvas_text_34": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_scheme_color_35": {
+          "exit": -6,
+          "changed": true
+        },
+        "ks_roles_set_36": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_new_37": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_overrides_38": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_session_bound_39": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_session_bind_40": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_session_install_41": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_generation_42": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_style_roles_session_set_overrides_43": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_unbound_44": {
+          "exit": -6,
+          "changed": true
+        }
+      },
+      "command": "KS_AFTER=<site> $CARGO_TARGET_DIR/integrated/release/examples/roles"
+    },
     "stock": {
       "exact-kernel-style": 153,
       "exact-svg-file": 30
@@ -437,14 +691,15 @@
         "ks_color_value_system_name",
         "ks_parse_platform",
         "ks_platform_literal",
-        "ks_platform_probe",
         "ks_role",
         "ks_role_flags",
         "ks_role_reference_plan",
-        "ks_role_report_word",
         "ks_role_theme_next",
+        "ks_roles_collect_report",
+        "ks_roles_intern",
         "ks_roles_new",
         "ks_roles_overrides",
+        "ks_roles_reference_next",
         "ks_roles_set",
         "ks_style_roles_accent",
         "ks_style_roles_is_known_reference",
@@ -480,10 +735,10 @@
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/roles/replay.wasm"
     ],
     "wasm32": {
-      "approved": 1079,
-      "residual": 384,
-      "functions": 229,
-      "verified": 151
+      "approved": 1097,
+      "residual": 392,
+      "functions": 232,
+      "verified": 153
     },
     "tests": [
       "laser_test_ks_roles_report_admission",
@@ -556,7 +811,10 @@
       "laser_test_ks_roles_1272",
       "laser_test_ks_roles_site_order",
       "laser_test_ks_roles_full_loan",
-      "laser_test_ks_roles_published_columns"
+      "laser_test_ks_roles_published_columns",
+      "laser_test_ks_roles_registry",
+      "laser_test_ks_roles_registry_refusals",
+      "laser_test_ks_roles_stream"
     ]
   },
   "failures": [],

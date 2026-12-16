@@ -4,3 +4,4 @@ platform.lsrk
 report.lsrk
 resolve.lsrk
 css.lsrk
+registry.lsrk

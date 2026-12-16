@@ -52,6 +52,43 @@ fn candidate(s: &[u8]) -> Option<([u32; 9], String)> {
         size = k::ks_parse_platform(s, &mut v, &mut buf).unwrap();
         assert_eq!(size, buf.len() as i64, "{s:?}");
     }
+    let mut rows = [k::KsPlatformColor::default(); 1];
+    let mut sizes = [0];
+    let mut tags = [0];
+    let mut bits = [0];
+    let text = &buf[..size as usize];
+    let mut cursor = 0;
+    for (used, previous) in [(0, &[][..]), (1, &[][..]), (1, text)] {
+        let answer = k::ks_roles_intern(
+            &mut rows, &mut sizes, &mut tags, &mut bits, used, &v, text, cursor, previous,
+        )
+        .unwrap();
+        assert_eq!(answer.bits, 0);
+        if used == 1 && cursor == 0 {
+            assert_eq!(answer.tag, 8);
+            cursor = 1;
+        } else {
+            assert_eq!(answer.tag, 3);
+        }
+    }
+    assert_eq!(sizes[0], size as u32);
+    assert_eq!(
+        [rows[0].ios, rows[0].macos, rows[0].web],
+        [v[1], v[3], v[5]]
+    );
+    assert_eq!(tags[0], v[6]);
+    assert_eq!(bits[0], u64::from(v[7]) | (u64::from(v[8]) << 32));
+    for mac in [false, true] {
+        let next = k::ks_roles_reference_next(&rows, 256, mac).unwrap();
+        assert_eq!(
+            next,
+            if v[if mac { 3 } else { 1 }] == 0 {
+                u32::MAX
+            } else {
+                256
+            }
+        );
+    }
     let mut out = Vec::new();
     for j in [0, 2, 4] {
         out.extend_from_slice(&s[v[j] as usize..(v[j] + v[j + 1]) as usize]);

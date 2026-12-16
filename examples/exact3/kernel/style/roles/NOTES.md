@@ -57,3 +57,20 @@ reexports and the original tests. It replaces the entire session body.
   gradient::color_css. Pass its output to ks_style_roles_theme_css.
   Cursor zero finishes the sheet. Class indices are one-based,
   with zero reserved for writing the suffix.
+
+### Registry publication
+
+ks_roles_intern takes equal-length initialized loans of KsPlatformColor,
+canonical lengths and the two shared color columns. The current number
+of immutable Arc handles supplies count. A result tagged 8 borrows the
+spelling at bits and resumes at bits plus one. A platform result equal
+to count requests publication of the corresponding host handle before
+unlocking. Tags 0 and 1 give the fallback at saturation. Tag 7 refuses
+a malformed loan. A row's text field selects the handle, its three
+optional byte counts identify present fields, and fallback selects the
+color table. ks_roles_reference_next walks schema and available registry
+entries. Advance by one from the returned key and end at UINT32_MAX.
+
+Initialize 2,560 scratch words to UINT64_MAX. ks_roles_collect_report
+can then consume arbitrarily many iterator entries before locking the
+published report. Feed that scratch to ks_style_roles_set_reported.

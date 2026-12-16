@@ -188,3 +188,36 @@ There is no direct K equivalent for these foreign lifetimes and thread
 effects in the pinned toolchain. No standalone claim covers unwinding,
 thread interleavings or a slice of 4 GiB or more. The malformed cycle
 cutoff above also differs from the recursive reference.
+
+## Update 7 steering and the platform registry
+
+The pre-edit full run on 3214567e reproduced all 71 tests, the 1,284
+vectors, the 153 and 30 original tests in each build, and the 1,079
+approvals with 384 residual sites. The compiler already included both
+record updates. No original sweep input changed. The check reconstructs
+the original manifest in scratch and verifies the recorded hashes and
+pin before accepting those results. New units use kmutate --fast on
+their focused Wasm replay, then laser test on surviving cases only.
+
+The new typed KsPlatformColor rows own the projection metadata and
+select shared fallback colors. K fills the length index and selects
+the next schema or platform name. Host storage retains the Rust Arc
+so repeated lookups can clone the same allocation. The report iterator
+now streams through K into bounded appearance slots. Even an iterator
+longer than a u32 slice needs only 2,560 words of input staging.
+The Rust adapter no longer collects every report or filters the
+reference list. The generated platform comparison also checks typed
+insertion, probing, duplicate resolution and both reference cursors.
+There are no float parameters in these entry points.
+
+The registry run passed 74 tests on all four targets, 1,284 vectors,
+the original suites and eight million generated comparisons. Both
+targets had 1,097 approved sites and 392 residual checks. The new
+unit sweep caught 29 changes immediately. Native caller loans caught
+eight more, including the last platform slot and broken preconditions.
+Three equivalent cases are in oracle/extra/equivalent.tsv. The
+binding test skipped 43 entries. A separate test perturbed the
+returned value at each of 45 individual Rust call sites after K ran.
+All 45 caused visible differences from the stock output or failed.
+Returning the stock answer independently of a K result would leave
+that site's perturbation invisible and fail the sensitivity check.
