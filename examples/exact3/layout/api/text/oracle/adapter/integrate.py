@@ -144,8 +144,33 @@ def routes(work,env,link):
         assert len(observed)==i+1 and observed[:-1]==adapted[:i],name
         assert observed[i][:2]==[name,"true"] and observed[i][2]!=value,("discarded K answer",name)
         rejected.append(name)
+    entries=[name.split("@")[0] for name in rejected if name.endswith("@0")]
+    assert len(set(entries))==len(entries)
+    assert rejected==[f"{name}@{case}" for case in range(4) for name in entries]
     print("Rust-only substitutions rejected",len(rejected),flush=True)
-    return dict(wide_cases=n,skips_rejected=len(rejected),answers_rejected=len(rejected),entries=rejected)
+    return dict(wide_cases=n,skips_rejected=len(rejected),answers_rejected=len(rejected),entries=entries,scenarios=len(rejected)//len(entries))
+
+def runtime_metrics(work,env,link):
+    import struct
+    seed,count=20261216,1_000_000
+    def measure(tree,opts,label):
+        binary=OUT/f"{label}-metrics"
+        run("rustc",*rust(tree,opts,debug=True),*link,"-Copt-level=3",
+            HERE/"oracle/runtime_metrics.rs","-o",binary,cwd=RUST,env=opts)
+        data=subprocess.check_output([binary,str(seed),str(count),label])
+        assert len(data)==32*(count+1)
+        return data
+    control=measure(RUST,os.environ,"stock")
+    overlay=measure(work,env,"adapted")
+    if control!=overlay:
+        offset=next(i for i,(a,b) in enumerate(zip(control,overlay)) if a!=b)//32*32
+        raise AssertionError([hex(n) for n in struct.unpack_from("<8I",control,offset)]+
+                             [hex(n) for n in struct.unpack_from("<8I",overlay,offset)])
+    assert struct.unpack_from("<I",control)[0]==0x7fc12345
+    nans=sum((n&0x7fffffff)>0x7f800000 for n, in struct.iter_unpack("<I28x",memoryview(control)[32:]))
+    assert 0<nans<count
+    return dict(seed=seed,random=count,random_nan=nans,explicit="0x7fc12345",
+                traced=len(overlay)//32,fields=7,bit_exact=True)
 
 def integrated():
     work=mirror("text-ffi")
@@ -172,7 +197,7 @@ def integrated():
         os.environ["PATH"]=str(tools)+os.pathsep+os.environ["PATH"]
     env={**os.environ,"CARGO_NET_OFFLINE":"true","CARGO_TARGET_DIR":str(OUT/"cargo-k"),
          "CARGO_ENCODED_RUSTFLAGS":flags,"CARGO_ENCODED_RUSTDOCFLAGS":flags}
-    results={"routes":routes(work,env,link)}
+    results={"routes":routes(work,env,link),"runtime_metrics":runtime_metrics(work,env,link)}
     for package in ["exact-layout","exact-text-typeset"]:
         control=suite(RUST,package,{**os.environ,"CARGO_NET_OFFLINE":"true"},"stock")
         adapted=suite(work,package,env,"adapted")

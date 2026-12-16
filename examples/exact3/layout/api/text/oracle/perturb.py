@@ -13,7 +13,7 @@ CHANGES = {
         13 => dst[4]^=1,
         _ => dst[0]^=1,
     }""",
-    "pair": "out_ret=0;",
+    "pair": "out_ret=if out_ret==0 {1} else {0};",
     "defaults": "if matches!(op,9|11|12|13) {out_ret=0;} else {out_ret^=1;}",
     "validate": "out_ret=!out_ret;",
     "order_request": "out_ret=0;",
