@@ -1,0 +1,30 @@
+fn forma_export_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	return forma_export_named(s:,edit dst:)
+
+fn forma_export_replay(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4096]=fixed_new()
+	var i: u32=0
+	while i<data.len:
+		let op=data.read_u32_le(i)
+		let n=data.read_u32_le(i+4)
+		i+=8
+		let s=data.tail(i).take(n)
+		i+=n
+		let m=data.read_u32_le(i)
+		let x=data.tail(i+4).take(m)
+		i+=4+m
+		let size=data.read_u32_le(i)
+		i+=4
+		if size!=0:
+			if forma_export_probe(op:,s:,x:,edit dst: dst.as_mut_slice().take_mut(size-1))!=FORMA_SHORT: return false
+		let used=forma_export_probe(op:,s:,x:,edit dst: dst.as_mut_slice().take_mut(size))
+		if used!=size or not data.eq_at(i,dst.as_slice().take(size)): return false
+		i+=size
+	return true
+
+@export_abi
+pub fn test_forma_export_utf8() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=forma_export_named(s: b"x=\xff, light",edit dst: dst.as_mut_slice())
+	return n==4 and dst.as_slice().read_u32_le(0)==0

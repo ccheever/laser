@@ -1,0 +1,72 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "tool_sha256": {
+    "LASER": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "crate_rung3": false,
+  "failures": [],
+  "rung1": {
+    "sha256": "c387b6a69ecc5d2216339bd5022ad7890147260e2438c03708ffaae83156b843",
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/forma-export/forma.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/forma-export/forma.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/forma-export/abi --static-lib $CARGO_TARGET_DIR/forma-export/abi/libforma.a --json",
+      "$LASER verify $CARGO_TARGET_DIR/forma-export/forma.lsrk --target=wasm32 --lean --json"
+    ],
+    "native64": {
+      "approved": 31,
+      "residual": 19,
+      "functions": 8
+    },
+    "wasm32": {
+      "approved": 31,
+      "residual": 19,
+      "functions": 8
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/forma-export/source && python3 oracle/group.py export harvest",
+      "$LASER test $CARGO_TARGET_DIR/forma-export/replay.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/forma-export/mutants_0.lsrk --json --native-timeout-ms 3600000"
+    ],
+    "passed": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "scheme",
+      "separator"
+    ],
+    "vectors": 65,
+    "sha256": "d9785d1bf8b7079d684d55ab7af2f7fe641047b88d36ead5b472c9fe81736626",
+    "mutation_batches": [
+      [
+        "scheme",
+        "separator"
+      ]
+    ]
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/forma-export/replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/forma-export/replay.wasm --json",
+      "node $FORMA_ROOT/oracle/wasm.mjs $CARGO_TARGET_DIR/forma-export/replay.wasm"
+    ],
+    "approved": 46,
+    "residual": 34,
+    "tests": [
+      "laser_test_forma_export_utf8",
+      "laser_test_forma_export_0"
+    ]
+  },
+  "rung3": {
+    "suites": {}
+  },
+  "group": "export",
+  "scope": "Export differential only"
+}

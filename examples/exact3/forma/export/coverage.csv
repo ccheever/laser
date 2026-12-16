@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 forma/src/export.rs,558,src,untouched,0,,pending
-forma/src/export/refs.rs,158,src,untouched,0,,pending
+forma/src/export/refs.rs,158,src,partial,2,named.lsrk,Stripped context names only
 forma/src/export/reimport.rs,899,src,untouched,0,,pending
 forma/src/export_batch.rs,654,src,untouched,0,,pending
 forma/src/export_dials.rs,622,src,untouched,0,,pending
