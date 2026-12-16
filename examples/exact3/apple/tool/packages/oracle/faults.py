@@ -47,7 +47,7 @@ faults = [
     ("admission",'let resident=s[2]==1','let resident=s[1]==1',"native"),
     ("module_root",'leaf: b"modules/apple"','leaf: b"modules/Apple"',"native"),
     ("image_files",'suffix: b"_CodeSignature"','suffix: b"_CodeSigned"',"stage"),
-    ("image_order",'if r.fat==1:', 'if r.fat==0:',"stage"),
+    ("image_order",'if r.fat:', 'if not r.fat:',"stage"),
     ("compiler_cache",'if cached: return 0','if not cached: return 0',"reuse"),
     ("compiler_clock",r'b"\x02\x05"',r'b"\x05\x02"',"reuse"),
     ("sdk_store",'if kind==1: return graph.frameworks','if kind==1: return graph.bundles',"sdk_store"),

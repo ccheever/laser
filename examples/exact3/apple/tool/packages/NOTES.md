@@ -22,6 +22,14 @@ termination. Each call to at_swift_paths_index owns a private page arena.
 Only the returned spans enter the existing 64-bit K merge order. A failed
 walk drops the pending pages. Page boundaries never split a frame.
 
+### Framework inventory
+
+AtSdkFramework now retains path, name, optional version, architecture,
+install ID and dependency spans through staging. The SDK map supplies its
+ordered inputs. Tree validation, framework alias handling, plist and vtool
+inspection and the resident::copy_dir effect still need a typed filesystem
+and inspection job. These remain Rust responsibilities in frameworks.rs.
+
 ### Earlier join notes
 
 No shared declaration change requested. The 267-source combined
