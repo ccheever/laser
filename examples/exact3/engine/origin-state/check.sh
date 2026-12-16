@@ -29,4 +29,9 @@ if command -v wasm-ld >/dev/null; then
     ln -sf "$(command -v wasm-ld)" "$S/bin/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
     export PATH="$S/bin:$PATH"
 fi
+case ${1:-} in
+    launch) exec python3 oracle/launch.py stock ;;
+    k) python3 oracle/launch.py k ;;
+    "") python3 oracle/launch.py stock ;;
+esac
 exec python3 oracle/run.py "$@"

@@ -1,0 +1,21 @@
+
+// Compare both independent presence flags, all published values and
+// the raw and fallback format fields. Use an offset into a larger store.
+fn launch_case(t:bool, e,o:u64, p:bool, l,z,f:Slice[u8], s:u64, wt:u8, we,wo:u64, wp:u8, wl,wz,wf:Slice[u8], ws:u64) -> u32:
+	var text:FixedArray[u8,194]=fixed_new()
+	text[0]=255
+	text[193]=255
+	var row=os_launch_none()
+	if not os_fixed_launch(has_time:t,epoch:e,offset:o,has_place:p,locale:l,zone:z,format:f,seed:s,edit text:text.as_mut_slice(),at:1,edit launch:row): return 1
+	if row.has_time!=wt or row.time.epoch_bits!=we or row.time.offset_bits!=wo: return 2
+	if row.has_place!=wp or os_launch_seed(row)!=ws: return 3
+	if not matches(text:text.as_slice(),field:os_launch_locale(row),want:wl): return 4
+	if not matches(text:text.as_slice(),field:os_launch_zone(row),want:wz): return 5
+	if not matches(text:text.as_slice(),field:os_launch_format_locale(row),want:wf): return 6
+	if wp==1:
+		if not matches(text:text.as_slice(),field:row.place.format_locale,want:f): return 7
+		if row.place.locale.start!=1 or row.place.time_zone.start!=1+l.len or row.place.format_locale.start!=1+l.len+z.len: return 8
+	else if row.place.format_locale.len!=0 or text[1]!=0: return 9
+	if text[0]!=255 or text[193]!=255: return 10
+	if row.has_clock!=0 or row.clock_bits!=0 or row.has_window_name!=0 or row.window_name.len!=0 or row.rooted!=0: return 11
+	return 0

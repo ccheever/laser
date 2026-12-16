@@ -1,0 +1,63 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "work": "$CARGO_TARGET_DIR/origin-state-work",
+  "commands": [
+    {
+      "rung": 2,
+      "cmd": "cargo run --offline --locked --quiet --bin launch_vectors",
+      "cwd": "$S/launch-ref",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "cmd": "$LASER verify --lean $S/launch.lsrk --json",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER test $S/launch_tests.lsrk --json",
+      "cwd": ".",
+      "exit": 0,
+      "passed": 81
+    },
+    {
+      "rung": 2,
+      "cmd": "$LASER build $S/launch_tests.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $S/launch_tests.wasm",
+      "cwd": ".",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "cmd": "node oracle/wasm.js $S/launch_tests.wasm",
+      "cwd": ".",
+      "exit": 0
+    }
+  ],
+  "lean": {
+    "launch": {
+      "approved": 13,
+      "residual": 7
+    }
+  },
+  "native": {
+    "launch_tests": 81
+  },
+  "wasm": {
+    "launch_tests": {
+      "approved": 113,
+      "residual": 13,
+      "bytes": 35809,
+      "passed": 81
+    }
+  },
+  "integrated": {},
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_source": "K_PIN",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "d3cd2b26cdc5a680f798b7be0c50a1786b1edcbeec1b2c78dc46846a81972414",
+  "launch_snapshots": 76,
+  "shared_sha256": "2a9a21f6e00934dfcb93442d30b76e7c2a9cc1a79161c1e6cc0b8d4c76b9169d"
+}

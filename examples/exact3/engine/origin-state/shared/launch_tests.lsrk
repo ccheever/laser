@@ -65,3 +65,20 @@ pub fn test_os_launch_limits() -> u32:
 	if os_place(locale:b"en",zone:b"UTC",format:b"",seed:f64_to_bits(2147483648.5)): return 10
 	if os_place(locale:b"en",zone:b"UTC",format:b"",seed:f64_to_bits(-1.0)): return 11
 	return 0
+
+pub fn test_os_launch_alphabet() -> u32:
+	var byte:FixedArray[u8,1]=fixed_new()
+	let general=b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-"
+	let extra=b"/_+"
+	for i in 0..<256:
+		byte[0]=as_u8(i)
+		var ordinary=false
+		var special=false
+		for j in 0..<general.len:
+			if general[j]==byte[0]: ordinary=true
+		for j in 0..<extra.len:
+			if extra[j]==byte[0]: special=true
+		if os_place(locale:byte.as_slice(),zone:b"UTC",format:b"",seed:0)!=ordinary: return 1
+		if os_place(locale:b"en",zone:byte.as_slice(),format:b"",seed:0)!=(ordinary or special): return 2
+		if os_place(locale:b"en",zone:b"UTC",format:byte.as_slice(),seed:0)!=ordinary: return 3
+	return 0
