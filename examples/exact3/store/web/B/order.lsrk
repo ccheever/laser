@@ -133,43 +133,54 @@ fn sw_b_order(edit owner: SwRows, src: Slice[u32], edit handles: Slice[u32], edi
 	facets no_gc, fuel
 	if src.len%6!=0: return false
 	let n=src.len/6
-	let count=sw_rows_leaf_count(n)
+	// Rust pads each completed generation to a whole page. Append new
+	// physical pages after that padding, even if the last leaf has room.
+	let first=owner.leaves.count
+	let count=first+sw_rows_leaf_count(n)
 	if handles.len%1024!=0 or handles.len/1024!=count or leaves.len!=2*count: return false
-	var longest: u32=0
-	var bytes: u64=0
+	var longest=owner.key_lengths.count
+	var bytes=owner.put_bytes
 	for i in 0..<n:
-		let at=i/256
+		let at=first+i/256
 		leaves[2*at]=at
 		leaves[2*at+1]=i%256+1
 		let row=src.tail(i*6)
-		let set=sw_rows_set(edit handles:, index: i, row:)
+		let set=sw_rows_set(edit handles:, index: first*256+i, row:)
 		if row[3]!=SW_NONE:
 			bytes+=sw_rows_charge(key: row[2], value: row[3])
 			if row[2]>=longest: longest=row[2]+1
 	owner.put_bytes=bytes
 	owner.key_lengths=SwRange(start: 0, count: longest)
 	owner.leaves=SwRange(start: 0, count:)
-	owner.handles=SwRange(start: 0, count: n)
+	owner.handles=SwRange(start: 0, count: count*256)
 	owner.gathered=SwRange(start: 0, count: 0)
 	return true
 
+// Pass in put bytes, histogram length and existing pages. Return
+// cumulative bytes, required histogram length and this batch's moves.
 @export_abi
 pub fn sw_rows_order(src: Slice[u32], edit handles: Slice[u32], edit leaves: Slice[u32], edit stats: Slice[u64]) -> bool:
 	facets no_gc, fuel
 	if stats.len<3: return false
+	if stats[1]>65536 or stats[2]>as_u64(leaves.len/2): return false
+	let lengths=SwRange(start: 0, count: as_u32(stats[1]))
+	let pages=SwRange(start: 0, count: as_u32(stats[2]))
 	let empty=SwRange(start: 0, count: 0)
-	var owner=SwRows(buffers: empty, leaves: empty, handles: empty, gathered: empty, put_bytes: 0, entries: 0, longest: 0, key_lengths: empty)
+	var owner=SwRows(buffers: empty, leaves: pages, handles: empty, gathered: empty, put_bytes: stats[0], entries: 0, longest: 0, key_lengths: lengths)
 	if not sw_b_order(edit owner:, src:, edit handles:, edit leaves:): return false
 	stats[0]=owner.put_bytes
 	stats[1]=as_u64(owner.key_lengths.count)
-	stats[2]=as_u64(owner.handles.count)
+	stats[2]=as_u64(src.len/6)
 	return true
 
 @export_abi
 pub fn sw_rows_histogram(src: Slice[u32], edit counts: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if src.len%6!=0: return SW_NONE
-	var n: u32=0
+	// Only the freshly extended suffix can be empty in a live histogram.
+	var n=counts.len
+	while n>0 and counts[n-1]==0:
+		n-=1
 	let entries=src.len/6
 	for i in 0..<entries:
 		if src[6*i+3]!=SW_NONE:

@@ -56,7 +56,12 @@ fn sw_test_merge(edit src: Slice[u32], data, want: Slice[u8], max_key: u32, puts
 	var left: u32=0
 	var right: u32=0
 	var op: u32=1
+	// At most 96 edits, seven passes plus discovery. Allow one loan
+	// per comparison, every directory growth and each swap.
+	var calls: u32=0
 	while op!=0:
+		if calls>=1024: return false
+		calls+=1
 		if flip:
 			let a_range=sw_test_key(rows: dst.as_slice(), i: left, stride: 6)
 			let a=data.tail(a_range.start).take(a_range.count)

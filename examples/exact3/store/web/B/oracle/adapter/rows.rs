@@ -255,12 +255,18 @@ impl Rows {
         }
         let src = self.merged();
         let count = k::sw_rows_leaf_count(width(src.len(), 6, false)).unwrap() as usize;
-        width(count, 1024, false);
+        let prior = self.leaves.len();
+        let pages = prior.checked_add(count).unwrap();
+        width(pages, 1024, false);
         self.leaves.reserve_exact(count);
         self.handles.reserve_exact(256 * count);
-        self.leaves.resize(count, [0; 2]);
-        self.handles.resize(count * 256, [0; 4]);
-        let mut stats = [0; 3];
+        self.leaves.resize(pages, [0; 2]);
+        self.handles.resize(pages * 256, [0; 4]);
+        let mut stats = [
+            self.put_bytes,
+            u64::try_from(self.key_lengths.len()).unwrap(),
+            u64::try_from(prior).unwrap(),
+        ];
         assert!(k::sw_rows_order(
             src.as_flattened(),
             self.handles.as_flattened_mut(),
