@@ -6,6 +6,20 @@ production manifest is [shared/join](shared/join). Files ending in
 `_test.lsrk` are independent consumers. Changes to a published field
 layout require a new record name.
 
+## Renderer imports
+
+| Rust type | Vendor files in shared/ | Lines waiting |
+| --- | --- | ---: |
+| [Owner](#owner-for-gamerender-core) | owner.lsrk, instance.lsrk, payload.lsrk | 6,010 |
+| [Sim](#sim-read-transaction-for-gamerender-core) | simread.lsrk | 3,967 |
+| [Camera](#camera-for-gamerender-core) | camera.lsrk | 3,966 |
+| [LookChange](#lookchange-and-looks-row-for-gamerender-core) | change.lsrk, simread.lsrk, owner.lsrk, instance.lsrk, payload.lsrk, look_buffer.lsrk, boxes.lsrk, typed.lsrk | 3,137 |
+
+These four interfaces use the original declarations checked in
+[renderer.tsv](oracle/renderer.tsv). Keep the instance claim live
+while borrowing its scoped owner. See each linked section for
+construction, validation and retirement.
+
 ## Immutable look values
 
 [shared/look_buffer.lsrk](shared/look_buffer.lsrk) holds lossless one-word

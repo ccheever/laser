@@ -1,4 +1,5 @@
 seam	kind	rows waiting	lines waiting	state
+game_core::World, Entity, Transform	object	game/physics/3d/src/authored.rs,game/physics/3d/src/broadphase.rs,game/physics/3d/src/ccd.rs,game/physics/3d/src/ccd/search.rs,game/physics/3d/src/commit.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/geometry/query_shapes.rs,game/physics/3d/src/lib.rs,game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/solver.rs,game/physics/3d/src/source_geometry.rs,game/physics/3d/src/step.rs	6969	open
 looks::Buffer<L> / Erased	payload	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/publish.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/src/tests/scope_turns.rs,game/core/src/view.rs,game/core/tests/poison.rs,game/core/tests/present_fixes.rs	6725	published
 registry::resource body directory	map	game/core/src/authoring.rs,game/core/src/checkpoints.rs,game/core/src/content.rs,game/core/src/registry.rs,game/core/src/resources.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/tests/data.rs,game/core/tests/edges.rs	6322	published
 sim::Calls.registration / args_shape	callback	game/core/src/authoring.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/save/migration.rs,game/core/src/sim.rs,game/core/tests/games/mod.rs,game/core/tests/slice.rs	6131	published
@@ -59,6 +60,7 @@ present::Wake	callback	game/core/src/present.rs,game/core/src/present/scopes.rs,
 input::borrowed actions	storage	game/core/src/input.rs,game/core/src/save.rs	2170	open
 input::borrowed anchors	storage	game/core/src/input.rs,game/core/src/save.rs	2170	open
 input::contacts::Anchors	storage	game/core/src/input.rs,game/core/src/save.rs	2170	published
+game_core::Revision, engine::Marks	object	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs	2155	open
 view::RigSlot	callback	game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/src/warn.rs,game/core/tests/poison.rs	2149	published
 present::PendingBreaks	storage	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs	2085	published
 present::Run declaration index	map	game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/scope_turns.rs,game/core/tests/present_fixes.rs	2082	published
@@ -72,6 +74,7 @@ game/store::Work / PresentWork	object	game/core/src/present.rs,game/core/src/pre
 paged::typed block bindings	storage	game/core/src/diff.rs,game/core/src/paged.rs,game/core/src/paged_index.rs	1656	published
 sim::Calls.look_bake	callback	game/core/src/authoring.rs,game/core/src/look_read.rs,game/core/src/sim.rs	1642	published
 content::ContentOps.Load / Prepare	callback	game/core/src/content.rs,game/core/src/save.rs	1628	published
+game_core::Registration, EngineKey, Capability	callback	game/physics/3d/src/lib.rs,game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/step.rs	1580	open
 staged::saved row decoder	callback	game/core/src/registry.rs,game/core/src/staged.rs,game/core/src/world.rs	1545	published
 content::Initialised	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	published
 content::SuppliedOps.CheckSource	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	published
@@ -88,6 +91,7 @@ looks::TrackValue	callback	game/core/src/looks.rs	1222	published
 view::AnchorRevision	object	game/core/src/view.rs	1218	published
 publish::shape directory	map	game/core/src/authoring.rs,game/core/src/publish.rs	1169	published
 why::running owner and marks	object	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/why.rs	1137	open
+game_core::PagedMap<EntityKey, ()>	map	game/physics/3d/src/broadphase.rs	1092	open
 watch::write site and ranges	storage	game/core/src/resources.rs,game/core/src/watch.rs,game/core/src/world.rs	1083	open
 paged_index::Node<K> tickets	map	game/core/src/paged.rs,game/core/src/paged_index.rs	1033	published
 paged_index::Ord comparisons	callback	game/core/src/paged.rs,game/core/src/paged_index.rs	1033	published
