@@ -67,3 +67,25 @@ for name in ['records', 'shapes', 'values', 'diagnostics']:
         filename = name + suffix
         check(g/'shared'/filename, (data/'shared'/filename).read_bytes())
         print('shared/' + filename, 'matches game/data/shared')
+
+
+def declarations(source):
+    """Keep record field order and the labels, edit modes and types of calls."""
+    code = re.sub(r'//[^\n]*', '', source)
+    for name, fields in re.findall(r'^pub record (\w+):\n((?:\t[^\n]*\n)+)', code, re.M):
+        yield 'record ' + name + ' ' + ', '.join(f.strip() for f in fields.splitlines() if f.strip())
+    yield from re.findall(r'^pub (fn \w+\(.*\) -> [^:\n]+):', code, re.M)
+
+
+# This list comes from the first publications. New declarations may be
+# added without changing the types already used by renderer jobs.
+contract = (g/'oracle/renderer.tsv').read_text().splitlines()
+assert contract[0] == 'file\tdeclaration'
+actual = {}
+for entry in contract[1:]:
+    filename, expected = entry.split('\t')
+    if filename not in actual:
+        actual[filename] = set(declarations((g/'shared'/filename).read_text()))
+    if expected not in actual[filename]:
+        sys.exit(f'{filename} changed the published renderer declaration {expected}')
+print(len(contract)-1, 'published renderer declarations match')

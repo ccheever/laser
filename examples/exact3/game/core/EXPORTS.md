@@ -381,6 +381,12 @@ whole deadline. Zero is a valid returned tick when status is 1.
 
 ## Renderer client
 
+[The published declarations](oracle/renderer.tsv) record the four
+interfaces and the dependent public record layouts. The build compares
+them with the original field order, types, argument labels and edit
+modes. Give incompatible layouts a new name. Additional operations
+can live alongside the published ones.
+
 [render_test.lsrk](shared/render_test.lsrk) imports all four interfaces
 together. Vendor the nine siblings named by its import lines. The first
 attempt fails after reading a view change. The second uses a fresh

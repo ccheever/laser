@@ -2569,3 +2569,36 @@ the commit. Prior cursors, expiry and release are checked together.
 The new test passed all three native arms and Wasm. Lean approved 116
 of 191 checks per target with 75 residual. The focused suites remain
 the Rust comparisons. The joint client tests the K ownership protocol.
+
+### Renderer compatibility and joined evidence
+
+The first published declarations from c3e350bf3b, 320d25c5e1,
+5852af0a40 and 344c7c34ea supply the compatibility list in
+oracle/renderer.tsv. The build checks 55 declarations in the four
+renderer modules and nine dependent record layouts. In a private
+checkout, swapping camera fields, changing a change argument label,
+widening a payload field and removing a read edit mode each failed.
+An additional function passed. No implementation bytes are frozen by
+this comparison.
+
+The separate World production join built with the new shared modules
+on native64 and wasm32. Lean approved 2,467 of 4,806 checks per target
+with 2,339 residual. Its Wasm size was 87,574 bytes. The 37 shared
+test drivers passed 121 tests on three native arms and Wasm, including
+the combined renderer client tested after the production snapshot.
+The four focused renderer suites account for 15 of those tests and 470
+Rust observations. The independent clients refused all eight skipped
+calls or replaced answers. The K-only joint client adds one more test.
+
+### Roll baseline on Update 7
+
+[observed] The [raw pairs](oracle/base/bench-3214567e.csv) from
+check.sh bench record a warmup and 15 shuffled rounds of one million
+growth rolls each. Rust, K and the repeated Rust measurement returned
+checksum 3377166750727705179 in every round. Their median times were
+44.873, 24.905 and 40.219 ms. Process peak RSS medians were 2,304 KiB
+for all three. Relative to the first Rust measurement the paired K
+quartiles were −64.12%, −56.00% and −34.78%. The repeated Rust
+quartiles were −55.21%, −1.64% and +49.11%. This heavily shared
+machine showed considerable timing variation. These samples cover
+only the roll operation.
