@@ -26,6 +26,12 @@ row root. Call gc_looks_restart_step on begin, clear and restore.
 
 ## For the lead
 
+At aa4e82d684 the aggregate provider check stops at shared/records.lsrk.
+Please refresh the Core copies of game/data/shared/records.lsrk and
+shapes_test.lsrk, values_test.lsrk and diagnostics_test.lsrk. The Data
+files add 49, 112, 73 and 63 lines respectively. The three implementation
+files shapes.lsrk, values.lsrk and diagnostics.lsrk compare equal.
+
 The transitive record probe now accepts the GcStatus dependency.
 The production and replay joins use the new Game Data prelude.
 Looks uses the lead's shared providers in manifest order. No change

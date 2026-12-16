@@ -12,6 +12,7 @@ pub fn test_gc_looks_codec_numbers() -> bool:
 	if gc_looks_encode(tag: 9, array: true, src: words.as_slice(), edit dst: buf.as_mut_slice().take_mut(7)): return false
 	if gc_looks_encode(tag: 3, array: false, src: words.as_slice(), edit dst: buf.as_mut_slice()): return false
 	if gc_looks_decode(tag: 11, array: true, src: b"", edit dst: words.as_mut_slice())!=4: return false
+	if gc_looks_decode(tag: 11, array: false, src: b"", edit dst: words.as_mut_slice().take_mut(1))!=4: return false
 	if gc_looks_decode(tag: 0, array: true, src: b"\x00\x02", edit dst: words.as_mut_slice())!=0x100000002: return false
 	if gc_looks_encode(tag: 0, array: true, src: words.as_slice(), edit dst: buf.as_mut_slice()): return false
 	if gc_looks_encode(tag: 2, array: true, src: words.as_slice(), edit dst: buf.as_mut_slice()): return false

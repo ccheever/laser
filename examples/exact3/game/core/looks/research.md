@@ -903,3 +903,52 @@ and git status remained clean. The receipt passed the parent pin and
 binary digest validator. The individual aggregate ledger accepted
 all eleven rows with one owner each. The two open rows still require
 game-specific providers as listed in NOTES.md and coverage.csv.
+
+## Shared interfaces at aa4e82d684
+
+The first compilation needed additional dependencies for Content and
+World. The group now uses the lead's wire provider, registration, call,
+rebuild and argument modules. The join uses shared.with_meter to take
+GsPresentWork once. The shared modules are loaded with the same
+shared.internal projection as the Core join. The independent K test
+programs also use the published definitions.
+
+### Look operations
+
+The closed u32 program now pins its instance key twice for the
+declaration and directory. It compares the claims before borrowing the
+token. The prepared banks hold the slot and version through settlement.
+An unchanged or replaced value keeps that directory entry. Withdrawal
+removes it before releasing the slot. The five optional counters are
+observable. An early mutation of the copy counter passed while only
+lookups and replay counts were exposed. The test now compares all five.
+
+In the live game a generic Track can contain any Copy type implementing
+Lerp, including types without a static lifetime. The overlay supplies
+conversion methods on the actual built-in implementations. No type
+guess based on size or name is needed. It passes disjoint element
+slices for interpolation after the original endpoint decision and one
+easing operation. The components derive passes a track prefix to the
+shared deadline rule. Zero ticks, overflow, absent boxes and empty
+track lists have distinct test inputs. A storage bound makes failure
+during prefix construction testable. The one-million-case differential
+uses the original public math and Track implementations.
+
+### Publication operations
+
+The typed graph accepts leaf tags 0 through 10 and arrays (13 plus
+length and leaf). The scratch adapter converts concrete values to bits,
+loans exact storage and converts the reader's result back to the
+registered type. The K writer owns NaN normalization. K distinguishes
+short input, invalid bool and trailing bytes with their original offsets.
+The independent Rust differential checks raw input and canonical output
+in both directions. The original Hud assertions detect a missing call
+and a substituted result independently for encoding and decoding.
+
+These paths do not erase the open game interface. The word buffer
+cannot loan an arbitrary game value, manage its aliases or reproduce
+an arbitrary destructor. Custom comparison, deadline and interpolation
+implementations require game code. The directory lacks the live
+Indexed neighbor and failure operations. Shape equality does not imply
+the same custom Data decoder. See [the requests](NOTES.md#for-the-lead)
+for these two remaining partial rows.
