@@ -10,9 +10,9 @@ runs according to base_scalar from base 007, and maps separators only for
 Windows. No pointer outlives the writer. On a short buffer the caller
 discards all scratch bytes. The Windows flag has a K test only.
 
-The [paired samples](bench.json) give median times of 15.6 ms in Rust
-and 57.8 ms in K for 500,000 calls after one warmup, with median
-process high-water marks of 2,276 KiB and 2,280 KiB from Linux VmHWM. The first
+The [paired samples](bench.json) give median times of 41.8 ms in Rust
+and 187.8 ms in K for 500,000 calls after one warmup, with median
+process high-water marks of 2,268 KiB and 2,284 KiB from Linux VmHWM. The first
 trial on the shared machine gave 10.5 and 47.6 ms and used wait4,
 which included the launcher. Timing varied substantially with load.
 Rust borrows valid UTF-8. K validates and copies to a reused 128-byte
@@ -50,7 +50,10 @@ canonical paths are normalized *after* reading the Rust answer. The
 first receipt fixture used a symlinked path and got the correct
 different-app refusal. The harness now canonicalizes the input.
 
-K merges the sorted raw source and asset maps, converts invalid UTF-8
+The lead's file_map adapter converts the Rust source map to the shared
+flat format. Asset fingerprints lend their path and digest in the same
+format. K loads both maps into WebFile arenas, merges them with source
+precedence on equal paths, converts invalid UTF-8
 to a SHA-256 identity, computes a two-pass ordered diff and appends the
 Wasm change last. Receipt output uses the exact step and option order.
 The K reader builds a typed field stream for the prior key, changes,
@@ -99,6 +102,17 @@ covers a subset of each helper, independent of the consuming suites.
 
 ## Site projection and boundaries
 
+The plan adapter lends nodes, regions, arms, bindings and baked
+ordinals through the lead's plan_view. For each publication site K
+follows the parent first. On entering an arm K asks web_view_baked_arm
+and resumes at that region's parent. A bounded walk rejects cycles.
+The CSS projection uses only Style bindings in the node's span. Tests
+compare the original plan traversal for a nested conditional with an
+empty baked map, both selected ordinals and one out-of-range ordinal.
+The oracle injects the precomputed ordinals in a scratch test only.
+The shared plan view has no selection program or theme rows. The
+remaining Rust work is listed in [the lead note](NOTES.md).
+
 The compiler's mapped opacity fixture runs once with publication omissions
 and once with session selection. The harness keeps the program's own
 lowered expressions, argument names, guard order and read lists. K emits
@@ -139,15 +153,18 @@ separate UTF-8 strings. The publisher lends the two byte pools and map
 rows for one invocation. The original derive supplies the expected
 bytes. Deserialize in the overlay is enabled only for the test module.
 
-The clean full run and the replay with the additional receipt status
-assertions both passed 378 tests per arm. The replay verified the same
-native IR and byte-identical installed archive. Lean approved 805 of
-1,604 native production sites and 3,118 of 4,089 Wasm test sites.
-The remaining 799 and 971 sites retain runtime checks.
+The clean full run passed 384 tests per build. The final replay
+added one regression test for truncated prior input values, duplicate
+keys and unchanged Wasm identities. All 385 tests passed on native O3,
+native ASan/UBSan, Pilot and Wasm. The replay verified the same native
+IR for records, plan_view and file_map and a byte-identical installed
+archive. Lean approved 1,031 of 1,964 native production sites and
+3,656 of 4,802 Wasm test sites. The remaining 933 and 1,146 sites
+retain runtime checks.
 
 ## Differential evidence
 
-The Rust oracle produced 293 vector groups. The build fixture includes
+The Rust oracle produced 297 vector groups. The build fixture includes
 a missing range that becomes an explicit JSON null in the Rust result.
 The initial raw object copy omitted the field. The reader now reinserts
 it before returning the selected object. Additional cases check signed
@@ -157,10 +174,12 @@ invalid UTF-8, unavailable buffers and all four directory words.
 
 Native generated inputs use seed 0x5eed. The independent example borrows
 the pinned Rust declarations and post-read code in scratch. One million
-cases matched on each of ten paths, covering lossy keys, provenance
+cases matched on each of eleven paths, covering lossy keys, provenance
 queries, receipt queries, compiler refusals, plain refusals, usage
 envelopes, fixture filenames, inline scripts, byte ceilings and
-provenance table encoding. Compiler cases compare the actual Diagnostic against the
+provenance table encoding and publication inputs. The input generator
+compares Rust source and asset maps against the shared map path. It
+includes key collisions, arbitrary bytes and text. Compiler cases compare the actual Diagnostic against the
 original body on present, missing and invalid files. A separate grid
 covers 20 file choices, five app roots, four passes and seven spans,
 including a 100,000-line file and the largest u32 column. Receipt successes also compare the typed K field tape. The generator varies raw bytes, lengths,
@@ -173,16 +192,21 @@ These distributions do not exhaust serde's grammar. Counts are by
 generated case and include repeated malformed prefixes.
 
 Nine unmodified provenance cases passed including the hourly example.
-The generated test binding logged 14,304 completed calls under their
-test thread names, including 15 calls to the new table writer. The log checks that every case reached K. Separate
+The generated test binding logged 14,882 completed calls under their
+test thread names, including 626 plan walks and 15 table writes. The
+log checks that every case reached K. Separate
 native negative controls replace one generated entry at a time with an
-immediate default result. Each of the 37 controls is required to fail its
+immediate default result. Each of the 38 controls is required to fail its
 own output assertion. The full package suites use the installed adapter
 without the bypass switch. A separate set of tests exercises refusal,
 compiler refusal and usage. Each invokes the installed adapter and
 compares its return value with Rust. For each of three runs the test
 harness substitutes a Rust answer for one body. The missing successful
 FFI calls must identify that body exactly, even when all values match.
+Three additional installed probes change the returned bytes after a
+successful K call. The plan CSS, published provenance and current
+receipt input must each contain the marker at the caller. With the
+marker suppressed all three assertions must fail for their own reason.
 See [the audit response](AUDIT-RESPONSE.md). The partial sources
 still contain Rust code outside these checks.
 
@@ -198,9 +222,10 @@ reported. The joined group checks independently of any Rust source.
 After merging 74a884c05 the lead supplies op, diag and host declarations.
 Only the private SHA-256 helpers and shared type imports remain in
 linked/private.lsrk. The lead join of embed, chunks, sanitize, facts,
-images, styles, draw and records checks with zero diagnostics across
-three modules. The 42-group graph now checks with zero diagnostics
-across three modules as well. The NumWidth conflict is resolved. See [the note for the lead](NOTES.md).
+images, styles, draw and records checks across four modules with zero
+diagnostics. At aa4e82d684 the 42-group graph and the control without
+records both stop at conflicting route declarations between bindings
+and routing. See [the note for the lead](NOTES.md).
 
 Discarding host_write's boolean directly triggered LSR0105. The local
 unit writers bind it and rely on the sticky failure flag. Mutable slice
@@ -220,19 +245,19 @@ completed dependent gate. The designated dependent is exact-sdui-server.
 
 ## Mutation checks
 
-The [per-file kmutate reports](mutations.json) cover 18 implementation
-files. The combined total is 672 seeded changes, 658 refused and 14
+The [per-file kmutate reports](mutations.json) cover 19 implementation
+files. The combined total is 712 seeded changes, 699 refused and 13
 equivalent on the input domain. The [ledger](mutation-survivors.tsv)
 explains each survivor. The report retains the compiler and source
-digest for each file. Eight sweeps use Update 7 including the new
-fixture and table files. Ten unchanged files retain the previous
-compiler. New guards check a duplicate key expressed with two
-spellings and the refusal status after a short receipt write. The
-new table, reader, receipt and provenance sweeps each refused all 40
-changes. The script searches cannot find a second tag at offset zero
+digest for each file. Ten sweeps use Update 7. Nine unchanged files
+retain the previous compiler. The shared-module change reran only
+plan_sites.lsrk and inputs.lsrk. Each refused all 40 mutations after
+adding tests for nonzero binding offsets, incomplete tables, truncated
+prior values, repeated keys and unchanged Wasm digests. The reader,
+receipt, provenance and table sweeps also refused all 40 changes each.
+The script searches cannot find a second tag at offset zero
 because they start after an eight-byte opening tag. Other equivalent
-changes include the duplicate
-sticky failure check and comparisons that differ only for an impossible
+changes include comparisons that differ only for an impossible
 empty successful result. The writer bridge itself offered zero sites.
 Three additional hand mutations replace its forwarded bytes, quoted
 text and decimal value. Each fails a diagnostic or compiler test.
@@ -253,7 +278,7 @@ growing arena. The script rechecks the
 unmodified Wasm replay before each sweep. The [seed list](seeds.json) records
 31 independent Wasm failures and six audit regressions applied separately
 on both native builds and Pilot. The first 28 mutations together failed
-168 tests on the three-arm replay. A Wasm timeout on M9 motivated running
+171 tests on the final three-arm replay. A Wasm timeout on M9 motivated running
 these six seeds via Laser, which reports the precise trap and test.
 
 ## Whole-package comparison
@@ -284,12 +309,13 @@ at sdui/server/tests/sdui_demo_e2e.rs line 305 on the sandbox listener
 bind to 127.0.0.1. The Linux offline wrapper refuses Internet sockets
 before use. The [stock server](oracle/failures/stock-exact-sdui-server.txt)
 failed at the same location and gave the same totals. The earlier dependent rustdoc failure on exact_vector did
-not recur. The clean run exited 1 before the supplemental
-control. The final comparison passed on the saved results. Both Cargo
-commands exited 101. No row meets rung 3.
+not recur. The clean run at 743931afe9 passed the comparison including
+the supplemental authored_data control. Both Cargo commands exited
+101. No row meets rung 3.
 
 The final replay verifies the test and mutation harness against the
-same production library. It checks the source, compiler, host, Rust version, vectors and
-native IR hash and compares the static archive with the installed copy
+same production library. It checks the source, compiler, host, Rust version,
+vectors and all three module IR hashes. It compares the static archive
+with the installed copy
 before running the bypass controls. Full integration counts remain in
 evidence.json under their original commands.

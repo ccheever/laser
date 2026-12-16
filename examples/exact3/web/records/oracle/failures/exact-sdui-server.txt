@@ -7,7 +7,7 @@ failures:
 
 ---- sdui_demo_runs_all_three_routes_live_in_chromium_with_zero_csp_errors stdout ----
 
-thread 'sdui_demo_runs_all_three_routes_live_in_chromium_with_zero_csp_errors' (2425059) panicked at sdui/server/tests/sdui_demo_e2e.rs:305:61:
+thread 'sdui_demo_runs_all_three_routes_live_in_chromium_with_zero_csp_errors' (3153519) panicked at sdui/server/tests/sdui_demo_e2e.rs:305:61:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 

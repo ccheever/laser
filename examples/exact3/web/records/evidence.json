@@ -23,6 +23,8 @@
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_live_diag -- --test-threads=2",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_live_diag -- --test-threads=2",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_live_diag -- --test-threads=2",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_answer_ -- --test-threads=2",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_answer_ -- --test-threads=2",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_large_refusal -- --test-threads=2",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib provenance::tests:: -- --test-threads=2 --include-ignored",
     "python3 $GROUP/oracle/offline.py cargo run --offline --locked -p exact-static-web --example web_records_diff",
@@ -53,6 +55,7 @@
     "$TMPDIR/negative web_records_consulted",
     "$TMPDIR/negative web_records_path_end",
     "$TMPDIR/negative web_records_key",
+    "$TMPDIR/negative web_records_plan",
     "$TMPDIR/negative web_why",
     "$TMPDIR/negative web_records_location",
     "$TMPDIR/negative web_records_lines",
@@ -101,6 +104,7 @@
     "$TMPDIR/negative web_records_consulted",
     "$TMPDIR/negative web_records_path_end",
     "$TMPDIR/negative web_records_key",
+    "$TMPDIR/negative web_records_plan",
     "$TMPDIR/negative web_why",
     "$TMPDIR/negative web_records_location",
     "$TMPDIR/negative web_records_lines",
@@ -118,15 +122,25 @@
     "./check.sh compare"
   ],
   "native": {
-    "ir_hash": "f64721f7cd912a057f3f96e9bbc6194270bf847e1c3944380cd40c9bf1cc6863",
+    "modules": 3,
     "verification_mode": "lean4",
-    "lean_approved": 805,
-    "lean_total": 1604,
+    "lean_approved": 1031,
+    "lean_total": 1964,
     "ok": true,
-    "residual": 799,
-    "joined_sha256": "8a5d6815a4e93f3c4e3d1fa2ad6f5f59b903cbe7b8222b9d19e30cbe1c58535b",
+    "residual": 933,
+    "joined_sha256": "67408faddbbf9f608a103c8ec4d53837f66739ff7c74164199b12b7dec759b7f",
     "types_sha256": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-    "rebuilt_ir_hash": "f64721f7cd912a057f3f96e9bbc6194270bf847e1c3944380cd40c9bf1cc6863"
+    "shared_sha256": {
+      "plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+      "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b"
+    },
+    "module_ir": {
+      "records.lsrk": "22aeb06d428d42bc0117fa8c5dc4af8d1a8d0dc7083de4858df8edacccad33c0",
+      "plan_view.lsrk": "3be5beef6c8d4942dde6b6f16daa5244b82b0c0e3b76d3e85bc4ad27b08ab2ae",
+      "file_map.lsrk": "0739a3fd89bea25d8f4fb64fcef81e90151a1f5b167150d8643880491d12000f"
+    },
+    "ir_hash": "22aeb06d428d42bc0117fa8c5dc4af8d1a8d0dc7083de4858df8edacccad33c0",
+    "rebuilt_ir_hash": "22aeb06d428d42bc0117fa8c5dc4af8d1a8d0dc7083de4858df8edacccad33c0"
   },
   "audit_faults": [
     {
@@ -202,17 +216,17 @@
     "module": "records",
     "opt": "-O3",
     "verification_mode": "lean4",
-    "checks_elided": 1945,
-    "checks_emitted": 636,
-    "wasm_bytes": 397626,
-    "elapsed_ms": 12389.804,
-    "lean_approved": 3118,
-    "lean_total": 4089,
-    "passed": 378
+    "checks_elided": 2381,
+    "checks_emitted": 810,
+    "wasm_bytes": 427013,
+    "elapsed_ms": 8661.086,
+    "lean_approved": 3656,
+    "lean_total": 4802,
+    "passed": 385
   },
   "replay": {
     "ok": true,
-    "passed": 378,
+    "passed": 385,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -222,7 +236,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 15364.7,
+    "elapsed_ms": 23710.011,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -548,6 +562,18 @@
           },
           {
             "name": "test_web_records_table_bounds",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_plan_bounds",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inputs_shared",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_inputs_prior",
             "status": "passed"
           },
           {
@@ -1741,6 +1767,22 @@
           {
             "name": "test_web_records_ceiling_292",
             "status": "passed"
+          },
+          {
+            "name": "test_web_records_plan_293",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_plan_294",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_plan_295",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_plan_296",
+            "status": "passed"
           }
         ],
         "imported_tests": [],
@@ -1779,8 +1821,8 @@
     "if diff<0: break",
     "Choose a fresh output in a writable directory"
   ],
-  "rejected_tests": 168,
-  "vectors": 293,
+  "rejected_tests": 171,
+  "vectors": 297,
   "integration": {
     "stock-exact-sdui-server": {
       "passed": 39,
@@ -1818,14 +1860,24 @@
         "usage"
       ],
       "marked": {
-        "compiler_refusal": "ok",
         "refusal": "ok",
+        "compiler_refusal": "ok",
         "usage": "ok"
       },
       "discard": {
-        "compiler_refusal": "FAILED",
         "refusal": "FAILED",
-        "usage": "FAILED"
+        "usage": "FAILED",
+        "compiler_refusal": "FAILED"
+      },
+      "seams-marked": {
+        "inputs": "ok",
+        "table": "ok",
+        "plan": "ok"
+      },
+      "seams-original": {
+        "inputs": "FAILED",
+        "table": "FAILED",
+        "plan": "FAILED"
       },
       "matched": 158,
       "stage_trace": [
@@ -1992,7 +2044,8 @@
         "web_records_origin": 636,
         "web_records_path": 1884,
         "web_records_path_end": 1884,
-        "web_records_site_css": 2890,
+        "web_records_plan": 626,
+        "web_records_site_css": 2842,
         "web_records_sites": 626,
         "web_records_source": 1792,
         "web_records_table": 15
@@ -2025,7 +2078,8 @@
         "filename": 1000000,
         "inline": 1000000,
         "ceiling": 1000000,
-        "table": 1000000
+        "table": 1000000,
+        "inputs": 1000000
       },
       "diagnostic_grid": 2800
     },
@@ -2065,7 +2119,7 @@
     }
   },
   "negative_controls": {
-    "passed": 37,
+    "passed": 38,
     "rejected": [
       "web_records_build_fields",
       "web_records_build_refusal",
@@ -2090,6 +2144,7 @@
       "web_records_consulted",
       "web_records_path_end",
       "web_records_key",
+      "web_records_plan",
       "web_why",
       "web_records_location",
       "web_records_lines",
@@ -2105,6 +2160,15 @@
       "web_records_stage",
       "web_records_table"
     ]
+  },
+  "diagnostic_controls": {
+    "entries": [
+      "compiler_refusal",
+      "refusal",
+      "usage"
+    ],
+    "skipped": 3,
+    "discarded": 3
   },
   "stock_gate": {
     "passed": true,
@@ -2130,14 +2194,5 @@
         "exit": 101
       }
     }
-  },
-  "diagnostic_controls": {
-    "entries": [
-      "compiler_refusal",
-      "refusal",
-      "usage"
-    ],
-    "skipped": 3,
-    "discarded": 3
   }
 }
