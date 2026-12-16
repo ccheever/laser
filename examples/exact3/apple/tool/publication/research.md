@@ -86,8 +86,8 @@ K orders faults by provider and original index. The first original error
 is retained separately from the located diagnostics for the multi-error
 case. The private tests exercise stale jobs, exact and short credit, worker
 refusal, conflicting flags and rollback. These tests are not a complete
-Rust trace oracle for every provider failure. The K prebuilt provider
-is missing on this integration branch. The Apple admission group's policy
+Rust trace oracle for every provider failure. The prebuilt group now supplies an isolated stamp state machine.
+Its live compiler, assembly and signing providers remain in Rust. The Apple admission group's policy
 for admitting an existing product differs from resident plan inspection.
 This lane implements the latter in jobs.lsrk. The source-name decoder and
 link-map reader come from the selection and symbols groups in the lead
@@ -139,3 +139,23 @@ The third ordinary carrier pass exercises the Rust statistics helper,
 so it has no K credit. No network sessions or simulator launches were
 attempted. A stock-matched failure is still a failed Rust test. No row
 claims a full runtime bypass audit or rung 3.
+
+## Later integration
+
+The joined library and SDK comparisons used the 510-source graph from
+the first integration base. A later merge added the prebuilt group and
+expanded the join to 664 files in 31 groups. This second native build
+approved 22,529 of 33,976 sites. Three direct tests of the new archive
+passed. A synthetic new stamp cancelled immediately after claiming a
+lock, released it once and refused a stale release. A replacement with
+a missing declaration failed before the output claim. The separate
+product check requested sharing with and without canvas or world.
+These are protocol tests, separate from the original live test runs.
+
+The first SDK run accidentally included the host images test adapter.
+The build-record child and all three device cases failed compiling
+exact-apple-images, including E0433 for scene::ColourRole. The corrected
+driver restores the original crate and reruns the image generator before
+cross-compiling. The cold and warm build-record test passed explicitly
+on both stock and the linked tool. It tests reuse, rebuilding, record
+fields and lock contention. The session and platform objects remain Rust.
