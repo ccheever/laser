@@ -78,7 +78,9 @@ def outcomes(log,tree,work):
     """Each test's result by binary and name, and each compile error by place."""
     rows=[]
     binary='?'
+    located=True
     for line in log.splitlines():
+        if line.startswith('warning') or line.startswith('error'): located=True
         m=re.match(r'\s+Running (\S+)',line) or re.match(r'\s+Doc-tests (\S+)',line)
         if m: binary=m[1].split('(')[0]
         m=re.match(r'test (\S+) \.\.\. (ok|FAILED|ignored)',line)
@@ -86,8 +88,11 @@ def outcomes(log,tree,work):
         m=re.match(r'(error(\[E\d+\])?): (.*)',line)
         if m and not line.startswith('error: could not compile') and not line.startswith('error: test failed'):
             rows.append(f'compile {m[1]} {m[3]}')
+            located=False
         m=re.match(r'\s+--> (\S+)',line)
-        if m and rows and rows[-1].startswith('compile '):
+        # Only the first location of an error block names the error.
+        if m and not located:
+            located=True
             place=m[1]
             for path,short in [(tree,'$TREE'),(work.parent,'$TARGET')]:
                 place=place.replace(str(path.resolve()),short).replace(str(path),short)
