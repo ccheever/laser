@@ -109,3 +109,6 @@ results go to [evidence.json](evidence.json).
 * `./check.sh bench` compares 12 alternating pairs of 272,500 pressure
   events over equal inputs and checksums. The raw timing and Rust
   allocator counters are in [bench.csv](oracle/bench.csv).
+
+See [research.md](research.md) for the missed device paths, the observed
+rounding differences on large coordinates and the [benchmark rerun](oracle/bench-final.csv).

@@ -6,14 +6,25 @@
     "rustc --version",
     "cargo build --offline --locked --features readings -p exact-game-android --message-format=json",
     "rustc oracle/adapter/probes.rs.in with isolated generated bindings, then one GA_SKIP per Android export",
+    "rustc -O -C overflow-checks=yes oracle/hypot.rs with Cargo libm and libga.a",
+    "./hypot",
     "rustc -O -C overflow-checks=yes oracle/answers.rs with Cargo artifacts and libga.a",
     "./answers",
     "cargo build --offline --locked --example bake_shaders -p exact-game-android --features readings",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER verify api.lsrk --target=native64 --lean --json",
     "$LASER verify api.lsrk --target=wasm32 --lean --json",
-    "$LASER build test.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 --wasm-export laser_test_ga_pressure --wasm-export laser_test_ga_keys --wasm-export laser_test_ga_facts --wasm-export laser_test_ga_adjustment --wasm-export laser_test_ga_audio --wasm-export laser_test_ga_vulkan --wasm-export laser_test_ga_surface --wasm-export laser_test_ga_save --wasm-export laser_test_ga_save_refusals --wasm-export laser_test_ga_short_header --wasm-export laser_test_ga_pump --wasm-export laser_test_ga_wake --wasm-export laser_test_ga_host --wasm-export laser_test_ga_input --wasm-export laser_test_ga_focus_credit --wasm-export laser_test_ga_hosted --wasm-export laser_test_ga_ring --wasm-export laser_test_ga_lines --wasm-export laser_test_ga_ticks --wasm-export laser_test_ga_bake --wasm-export laser_test_ga_argument_state -o test.wasm",
+    "$LASER build test.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 --wasm-export laser_test_ga_pressure --wasm-export laser_test_ga_keys --wasm-export laser_test_ga_facts --wasm-export laser_test_ga_adjustment --wasm-export laser_test_ga_audio --wasm-export laser_test_ga_vulkan --wasm-export laser_test_ga_surface --wasm-export laser_test_ga_save --wasm-export laser_test_ga_save_refusals --wasm-export laser_test_ga_short_header --wasm-export laser_test_ga_open --wasm-export laser_test_ga_pump --wasm-export laser_test_ga_wake --wasm-export laser_test_ga_carrier --wasm-export laser_test_ga_host --wasm-export laser_test_ga_input --wasm-export laser_test_ga_focus_credit --wasm-export laser_test_ga_first_down_credit --wasm-export laser_test_ga_hosted --wasm-export laser_test_ga_ring --wasm-export laser_test_ga_lines --wasm-export laser_test_ga_ticks --wasm-export laser_test_ga_bake --wasm-export laser_test_ga_argument_state -o test.wasm",
     "node ./oracle/run.mjs",
+    "cargo test --offline --locked --all-features -p exact-game-android -p exact-game-android-surface -p exact-game-android-surface-ffi --no-fail-fast -- --test-threads=1 --show-output",
+    "cargo build --offline --locked --all-features -p exact-game-android --example bake_shaders",
+    "cargo test --offline --locked --no-default-features -p exact-game-android -p exact-game-android-surface -p exact-game-android-surface-ffi --no-fail-fast -- --test-threads=1 --show-output",
+    "cargo build --offline --locked --no-default-features -p exact-game-android --example bake_shaders",
+    "Run the same Rust oracle in the mixed workspace and compare all library vector bytes",
+    "cargo build --offline --locked --features readings -p exact-game-android --message-format=json",
+    "rustc -O -C overflow-checks=yes oracle/answers.rs with Cargo artifacts and libga.a",
+    "./answers",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
@@ -27,6 +38,22 @@
     "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER test test.lsrk --native-timeout-ms 30000 --json"
   ],
+  "vendor": [
+    "android/shell/input.lsrk",
+    "android/shell/view.lsrk",
+    "base/fields.lsrk",
+    "base/libm/libm-LICENSE.txt",
+    "base/libm/roots.lsrk",
+    "base/number.lsrk",
+    "base/text.lsrk",
+    "game/data/digest.lsrk",
+    "game/data/text.lsrk",
+    "game/data/types.lsrk",
+    "game/host/types.lsrk",
+    "game/host/view.lsrk",
+    "game/session/data.lsrk"
+  ],
+  "base_snapshot": "007",
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -55,6 +82,8 @@
     "ga_lease",
     "ga_drive",
     "ga_wait",
+    "ga_carrier",
+    "ga_resume",
     "ga_sequence",
     "ga_output",
     "ga_density",
@@ -80,11 +109,13 @@
     "ga_bake",
     "ga_game"
   ],
+  "hypot": "hypot vs libm 0.2.16 exact 1000000, platform ULP counts {0: 968148, 1: 31852}, different fallback decisions 120 of 470621",
   "native_oracle": [
     "tick text differential 1000000",
     "header and sequence differential 1000000 each",
     "facts 123004"
   ],
+  "example_successful_write": false,
   "vectors": {
     "pressure": 545,
     "keys": 167,
@@ -99,18 +130,74 @@
     "readings": 68,
     "bake": 16
   },
-  "three_arm_tests": 21,
+  "three_arm_tests": 24,
   "native64": {
     "approved": 499,
-    "residual": 285,
-    "functions": 176
+    "residual": 290,
+    "functions": 178
   },
   "wasm32": {
     "approved": 499,
-    "residual": 285,
-    "functions": 176
+    "residual": 290,
+    "functions": 178
   },
-  "wasm_tests": 21,
+  "wasm_tests": 24,
+  "mixed_tests": {
+    "--all-features": {
+      "passed": 179,
+      "ignored": 0,
+      "not_run": {
+        "not run, no Vulkan device: Vulkan generation 0 cannot serve generation 1 (Vulkan loader: libvulkan.so.1: cannot open shared object file: No such file or directory); fix: open the next generation with a fresh surface": 80
+      },
+      "passed_by_binary": [
+        28,
+        45,
+        6,
+        3,
+        2,
+        26,
+        5,
+        29,
+        20,
+        4,
+        10,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "example": 16
+    },
+    "--no-default-features": {
+      "passed": 179,
+      "ignored": 0,
+      "not_run": {
+        "not run, no Vulkan device: Vulkan generation 0 cannot serve generation 1 (Vulkan loader: libvulkan.so.1: cannot open shared object file: No such file or directory); fix: open the next generation with a fresh surface": 80
+      },
+      "passed_by_binary": [
+        28,
+        45,
+        6,
+        3,
+        2,
+        26,
+        5,
+        29,
+        20,
+        4,
+        10,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "example": 16
+    }
+  },
+  "dependent": "Both Android-only packages have no tests. Rung 3 unavailable.",
+  "mixed_library_vectors": 3018,
   "mutants_refused": [
     "pressure",
     "keys",
@@ -123,6 +210,77 @@
     "input",
     "hosted",
     "readings",
-    "bake"
-  ]
+    "bake",
+    "carrier"
+  ],
+  "rungs": {
+    "1": {
+      "verified": [
+        "native64",
+        "wasm32"
+      ],
+      "functions": 178
+    },
+    "2": {
+      "rows": 3034,
+      "tests": 24,
+      "builds": [
+        "optimized",
+        "sanitizer with forced checks",
+        "Pilot"
+      ],
+      "mutants": 13
+    },
+    "3": {
+      "achieved": false,
+      "mixed": true,
+      "reason": "Android dependents have zero tests and the overlay retains Rust bodies."
+    }
+  },
+  "archived_kmutate_sweeps": {
+    "pressure": {
+      "refused": 40
+    },
+    "keys": {
+      "refused": 8
+    },
+    "facts": {
+      "refused": 40
+    },
+    "audio": {
+      "refused": 40
+    },
+    "vulkan": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
+    "save": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
+    "pump": {
+      "refused": 38,
+      "SURVIVED": 2
+    },
+    "host": {
+      "refused": 18
+    },
+    "input": {
+      "refused": 40
+    },
+    "hosted": {
+      "refused": 38,
+      "SURVIVED": 2
+    },
+    "readings": {
+      "refused": 40
+    },
+    "bake": {
+      "refused": 40
+    },
+    "carrier": {
+      "refused": 40
+    }
+  },
+  "sweep_recipe": "kmutate FILE.lsrk --root . --run \"./check.sh replay FILE\" --out FILE.tsv"
 }

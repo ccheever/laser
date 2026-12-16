@@ -200,3 +200,28 @@ once in the reference and once with the K overlay. Device and Java
 integration are outside the vector set. The test corpus is incompletely
 harvested. Test coverage rows for mixed runs use rung 1 conservatively.
 Neither Linux build supplies runnable dependent tests.
+
+## Results on this host
+
+The replay contains 3,034 records including 16 example commands. The
+mixed library comparison reproduced all 3,018 library records. The
+three K builds agreed on 24 tests and Node ran the same 24 exports.
+The native64 and wasm32 API each verified 178 functions with 499 sites
+approved and 290 residual. The replay refused the 13 selected semantic
+faults. The separate binding probe refused 50 skipped calls. The wider
+campaign refused 460 of 466 faults. Six equivalent changes remain in
+[mutation-survivors.tsv](mutation-survivors.tsv). The declaration-only
+types file offered no fault sites.
+
+Cargo reported 179 passes in each mixed configuration. On this host
+26 hosted pump, 5 hosted readings, 29 hosted touch and 20 hosted Vulkan
+cases printed "not run, no Vulkan device" and returned successfully.
+The stock build printed the same 80 messages. The executor test uses
+DisabledSource and exercises the hostless wake path. Both dependent
+binaries ran zero cases. No Android product claim or independent review.
+
+The [end-of-port rerun](oracle/bench-final.csv) had medians of 0.774 ms
+for Rust and 1.995 ms for K. All checksums agreed and the Rust allocation
+counter again observed zero bytes on both sides. Timing is for the
+pressure workload alone. This rerun and the original baseline were on
+a shared machine.
