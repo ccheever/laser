@@ -1,0 +1,25 @@
+from "types.lsrk" import CpLinks, CpAdmitted
+from "admission_types.lsrk" import CpBootCursor
+
+// A compiled image can serve several engines. A generation changes
+// on every construction even if the caller reuses the engine id.
+pub record CpProductKey:
+	engine: u64
+	generation: u64
+	image: u32
+
+// Zero through five are the schema Column variants in declaration order.
+pub record CpStyleColumn:
+	tag: u32
+
+pub record CpEngineProduct:
+	key: CpProductKey
+	links: CpLinks
+	boot: CpBootCursor
+	host_column: u32
+	features: u32
+	selection: u32
+	tables: u64
+	data_enabled: u8
+	row_pairs: u32
+	plan_holder: u32

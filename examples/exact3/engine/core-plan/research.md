@@ -2836,3 +2836,13 @@ an enclosing map measures the map result. Use the rows decoder's
 nested end positions and its field bias. The launch comparison checks
 a direct resource and its flattened field in one body, then changes
 ownership, settlement and the derived element type independently.
+
+### Compiled products
+
+Apple selects link metrics before overriding host typography on iOS.
+Keep the full Column variant independent of the metric ramp index.
+The latter collapses Material and Terminal into Web. Generic Android
+and Apple builds can also admit a different set of features from the
+generic engine selection. Preserve the actual masks and compiled key
+through support, row matching and lifetime checks. A separate holder
+survives the admission cursor clearing its private fields on refusal.

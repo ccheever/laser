@@ -192,7 +192,7 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 5,289 lines and the index Rust adapter has 624. The
+root oracle has 5,290 lines and the index Rust adapter has 624. The
 session oracle has 22,335 lines and its adapter has 6,011 lines of Rust
 and 2,234 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds

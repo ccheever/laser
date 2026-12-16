@@ -923,5 +923,41 @@ checkpoint generations and their release.
 CLI can use the AdmissionSite and ordered refusals section above
 for check_admit.rs, check.rs and release.rs. Vendor types.lsrk,
 shared/refusal_types.lsrk and shared/refusals.lsrk. The zero-based
-handler id is local to the node. Iterate keys with cp_refusal_next
+handler id indexes the plan handler table. Iterate keys with cp_refusal_next
 even when the site count is zero. Preserve row.listed independently.
+
+### Product image and selected links for Apple, core-engine and Android
+
+Vendor types.lsrk, shared/{product_types,product,admission_types,
+admission,plan_ref_types,plan_ref}.lsrk, links/links.lsrk, vendor/base/text.lsrk
+and admission/links.lsrk. Place the last file as product_mask.lsrk next
+to the others. See shared/product_tests.lsrk for imports in dependency
+order. Reuse one plan allocation arena across products.
+
+* CpProductKey identifies engine id, construction generation and compiled
+  image id. Never reuse that triple for another construction. CpLinks
+  is the original descriptor. Optional provider indices and style column
+  use u32::MAX for absence. A table handle is nonzero and belongs to the
+  same product. Keep the table, image and counts alive until close.
+* cp_style_column tags Web, Ios, Mac, Neutral, Material and Terminal as
+  0 through 5 in declaration order. cp_product_in_column copies the links
+  with an explicit style. Apple supplies the original column there before
+  switching host typography to Ios. Android supplies Web as the host.
+* cp_product_new takes that key, table handle, links, host, generic mode,
+  style flags and scheduling availability. Style bits 0 through 4 mean
+  bind, paint, paint.bind, baked and borders. The result retains explicit
+  metrics, fills missing metrics from the host, computes admitted Format 7
+  tables and features, and keeps SELECT and DATA separately. Generic mode
+  enables all selection bits and DATA. Use the actual compiled mode.
+* cp_product_take performs IntoPlan via cp_links_into_plan and cp_plan_take.
+  Source 0 is Plan, 1 is PlanRef, 2 is a foreign Rc. Supply a distinct
+  cloned provider payload when conversion needs a copy. Nonzero return is
+  the strong plan id. Issue cp_product_answer for admission (2) and support
+  (3) with the same counts id. Zero counts refuses the requested step.
+  Only status 4 publishes. Use cp_product_lend for plan, links, counts
+  and settings (members 1 through 4). A stale key sees zero.
+* cp_product_pairs installs a matching Apple row-pair handle. Generated
+  builds use WINDOWS, dynamic builds use actual list presence. Zero clears.
+  cp_product_close takes two output words for the final payload to drop
+  and installed settings reference to release. Close after failure too.
+  Release each nonzero result exactly once. Discard the closed binding.
