@@ -1,0 +1,30 @@
+from "pending.lsrk" import AhPendingFrames, ah_pending_create, ah_pending_find, ah_pending_extend
+
+fn ah_pending_valid(st: Slice[u64]) -> bool:
+	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+
+@export_abi
+pub fn ah_call_reserve(st: Slice[u64],package,name,args: u32) -> u64:
+	if not ah_pending_valid(st:): return 0xffffffffffffffff
+	var s=ah_pending_create()
+	s.count=as_u32(st[1])
+	s.used=as_u32(st[2])
+	return ah_pending_extend(edit s:,package:,name:,args:)
+
+@export_abi
+pub fn ah_call_output(st: Slice[u64],admitted: Slice[u8]) -> u64:
+	facets fuel
+	if not ah_pending_valid(st:) or st[1]!=as_u64(admitted.len): return 0xffffffffffffffff
+	let s=AhPendingFrames(count:admitted.len,used:as_u32(st[2]))
+	var bytes: u64=0
+	for i in 0..<s.count:
+		if admitted[i]==0:
+			bytes+=12
+			continue
+		let at=5+8*i
+		let n=st[at+5]
+		if not ah_pending_find(s:,start:st[at+4],n:): return 0xffffffffffffffff
+		if n!=0: bytes+=4+n
+		if bytes>0xffffffff: return 0xffffffffffffffff
+	if bytes>0xffffffff: return 0xffffffffffffffff
+	return bytes

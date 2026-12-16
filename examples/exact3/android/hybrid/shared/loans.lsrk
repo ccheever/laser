@@ -1,0 +1,113 @@
+// The caller holds opaque VM references only for the lifetime of a
+// transfer. K owns the current request, item count and release order.
+pub record AhVmLoan:
+	kind: u32
+	step: u32
+	size: u32
+	expected: u32
+	index: u32
+
+sum AhVmKind:
+	Strict
+	Optional
+	Bytes
+	Words
+	String
+	Array
+	Items
+
+fn ah_loan_kind(kind: u32) -> AhVmKind:
+	requires kind<=6
+	if kind==0: return AhVmKind.Strict
+	if kind==1: return AhVmKind.Optional
+	if kind==2: return AhVmKind.Bytes
+	if kind==3: return AhVmKind.Words
+	if kind==4: return AhVmKind.String
+	if kind==5: return AhVmKind.Array
+	return AhVmKind.Items
+
+fn ah_loan_first(kind: u32,present: bool,n: u64) -> u32:
+	requires kind<=6
+	if kind>=4 and n>0x7fffffff: return 3
+	match ah_loan_kind(kind:):
+		AhVmKind.Strict:
+			if not present: return 0
+			return 6
+		AhVmKind.Optional:
+			if not present: return 1
+			return 6
+		AhVmKind.Bytes:
+			if not present: return 1
+			return 6
+		AhVmKind.Words:
+			if not present: return 4
+			return 6
+		AhVmKind.String: return 13
+		AhVmKind.Array: return 14
+		AhVmKind.Items: return 16
+
+pub fn ah_loan_create(kind: u32,present: bool,n: u64) -> AhVmLoan:
+	requires kind<=6
+	let step=ah_loan_first(kind:,present:,n:)
+	return AhVmLoan(kind:,step:,size:as_u32(n),expected:as_u32(n),index:0)
+
+pub fn ah_loan_find(s: AhVmLoan) -> u32:
+	return s.step
+
+// The result is a signed length for request 6, an exception flag
+// for requests 7,12,19,21 and a reference-present bit otherwise.
+fn ah_loan_next(edit s: AhVmLoan,result: i32) -> u32:
+	if s.step==6:
+		s.size=as_u32(result)
+		if s.kind==2:
+			if result<=0: return 1
+			return 9
+		if s.kind!=3 and result<0: return 0
+		return 7
+	if s.step==7:
+		if result!=0: return 0
+		if s.kind==3:
+			if s.size!=s.expected: return 5
+			return 11
+		if s.size==0: return 1
+		return 8
+	if s.step==8 or s.step==11: return 12
+	if s.step==9:
+		if result==0: return 0
+		return 10
+	if s.step==10 or s.step==15: return 2
+	if s.step==12:
+		if result!=0: return 0
+		return 2
+	if s.step==13:
+		if result==0: return 0
+		return 2
+	if s.step==14:
+		if result==0: return 0
+		if s.size==0: return 2
+		return 15
+	if s.step==16:
+		if result==0: return 0
+		return 17
+	if s.step==17:
+		if result==0: return 0
+		if s.size==0: return 2
+		return 18
+	if s.step==18:
+		if result==0: return 22
+		return 19
+	if s.step==19:
+		if result!=0: return 22
+		return 20
+	if s.step==20: return 21
+	if s.step==21:
+		if result!=0: return 23
+		s.index+=1
+		if s.index<s.size: return 18
+		return 2
+	return 0
+
+pub fn ah_loan_reply(edit s: AhVmLoan,op: u32,result: i32) -> u32:
+	if s.step!=op or op<6 or op>23: return 0
+	s.step=ah_loan_next(edit s:,result:)
+	return s.step

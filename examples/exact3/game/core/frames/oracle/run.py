@@ -147,6 +147,12 @@ def harvest():
     generated=run(2,'./generated')
     Path('generated.log').write_text(generated)
     print('key inputs, valid, refused:',generated.strip(),flush=True)
+    shutil.copyfile(oracle/'owners.rs','owners.rs')
+    run(2,'rustc','--edition=2021','-O','-Coverflow-checks=yes','--extern',
+        core_lib,*paths,'-Lnative=.','-lstatic=pair','-lstatic=staging','owners.rs')
+    owners=run(2,'./owners')
+    Path('owners.log').write_text(owners)
+    print('owner inputs, equal, short pool refusals:',owners.strip(),flush=True)
     run(2,'rustc','--edition=2021','-O','--extern',core_lib,
         *paths,oracle/'keys.rs')
     encoded=run(2,'./keys')
@@ -250,7 +256,12 @@ if mode in owned.subjects:
 if mode=='inputs':
     saved=json.loads((home/'evidence.json').read_text())
     r=saved['rungs']
+    from adapter.receipt import adapter_digest
     mismatches=[]
+    if r['3'].get('adapter_sha256') != adapter_digest():
+        mismatches.append('adapter files changed')
+    if r['3'].get('answer_substitutions_refused') != len(r['3']['runtime_entries']):
+        mismatches.append('adapter answer control count changed')
     for name,src,digest in [
         ('library',library(),saved['library_sha256']),
         ('main',replay_body(),r['2']['replay_sha256']),
@@ -333,6 +344,9 @@ result = dict(compiler_pin=compiler,exact3_pin=env.get('EXACT3_PIN') or
                      '2':dict(tests=n+more+retained,main=n,additional=more,warm=retained,commands=commands['2'])})
 integrated=output/'bridge'
 integrated.mkdir()
+for src in owned.providers('pair'):
+    shutil.copyfile(src,integrated/src.name)
+    assert src.read_bytes()==(integrated/src.name).read_bytes()
 (integrated/'frames.lsrk').write_text(bridge())
 run(3,laser,'build','frames.lsrk','--release','--lean','--target=native64',
     '--emit-abi','abi','--static-lib','libframes.a',cwd=integrated)

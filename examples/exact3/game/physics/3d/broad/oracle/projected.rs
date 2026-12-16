@@ -13,3 +13,7 @@ fn describe(t:&Tree,w:&mut Vec<u32>){
     for &x in &t.pairs[..r.pairs as usize*2]{take(x);}
     w.push(hash)
 }
+
+fn slot_extent(view:&Derived,limit:u32)->usize {
+    view.slot_snapshot(limit).1
+}

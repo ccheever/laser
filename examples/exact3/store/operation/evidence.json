@@ -1,9 +1,10 @@
 {
   "crate": "exact-operation",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "laser_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
-  "lean_checker_sha256": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "lean_checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base_snapshot": "007",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": {
     "system": "macOS-27.2.1-arm64-arm-64bit",
@@ -14,6 +15,7 @@
     "1": {
       "commands": [
         "python3 oracle/tools.py",
+        "python3 ../../base/refresh.py vendor/base",
         "bash join.sh",
         "laser build $S/{table,op,operation}.lsrk --release --lean --target=native64 --emit-abi <output> (each)"
       ],
@@ -23,14 +25,14 @@
         "no_alloc": 2
       },
       "op": {
-        "approved": 692,
-        "residual": 705,
+        "approved": 718,
+        "residual": 715,
         "no_alloc": 19
       },
       "operation_with_bridge": {
-        "approved": 723,
-        "residual": 750,
-        "no_alloc": 24
+        "approved": 531,
+        "residual": 579,
+        "no_alloc": 19
       }
     },
     "2": {
@@ -60,16 +62,18 @@
         "native-asan-ubsan",
         "pilot"
       ],
+      "native_generated_forms": 1000000,
+      "native_generated_receipts": 1000000,
       "schema_tests": 25,
       "rust_table_constants": 32,
-      "focused_tests": 55,
+      "focused_tests": 57,
       "wasm32_focused": {
-        "passed": 55,
+        "passed": 57,
         "loans": 32,
         "capacity": 24900,
-        "bytes": 356527,
-        "approved": 1416,
-        "residual": 755
+        "bytes": 403210,
+        "approved": 1470,
+        "residual": 766
       },
       "batches": 115,
       "chunk_tests": 28137,
@@ -218,7 +222,7 @@
         ]
       },
       "audit_edits": 24,
-      "rejected_mutants": 68,
+      "rejected_mutants": 69,
       "failed_tests_by_source_edit": {
         "a01_count": 1,
         "a02_operand": 1,
@@ -280,6 +284,7 @@
         "signed": 1,
         "slot_order": 29,
         "stack": 1,
+        "strict_plus": 1,
         "type_error": 2,
         "utf8": 4,
         "values": 14,

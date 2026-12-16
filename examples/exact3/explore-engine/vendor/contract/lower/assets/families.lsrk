@@ -108,9 +108,12 @@ pub fn cl_font_use(present,literal: bool, style: Slice[u8]) -> u32:
 pub fn cl_literal_arms(nodes: Slice[u8], fold: bool) -> bool:
   facets no_gc, fuel
   var pending: u64=1
+  var visits: Arena[ClOccurrence]=arena_new(0)
   for i in 0..<nodes.len:
     if pending==0: return false
-    let op=nodes[i]
+    let id=cl_occ_add(edit rows: visits,generation: 1,node: i,parent: CL_NONE,scope: 0)
+    if id==CL_NONE: return false
+    let op=nodes[visits.at(id).node]
     if op==1 or op==2: pending+=1
     else if op==0 or (fold and op==4): pending-=1
     else if op!=3: return false
@@ -165,3 +168,26 @@ pub fn cl_assets_root(count: u32, supplied: bool) -> u32:
   if count==0: return 0
   if not supplied: return 1
   return 2
+
+// The provider returns an optional tuple list for this occurrence.
+// Zero requests the literal. Positive handles select tuple strings;
+// a resolved token with no tuples intentionally contributes no names.
+@export_abi
+pub fn cl_assets_family_values(token: bool, tuples: Slice[u32], edit selected: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not token:
+    if selected.len==0: return CL_NONE
+    selected[0]=0
+    return 1
+  var store=cl_theme_begin(1)
+  var rows: Arena[ClThemeEntry]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  let id=cl_theme_add(edit store:,edit rows:,edit values:,generation: 1,inherited: false,name: 0,role: CL_NONE,value: 0,kind: FormaKind(tag: 8),span: 0,tuples:)
+  if id==CL_NONE: return CL_NONE
+  let count=cl_theme_count(store:,rows:,values:,generation: 1,id:)
+  if count>selected.len: return CL_NONE
+  for i in 0..<count:
+    let slot=cl_theme_value(store:,rows:,values:,generation: 1,id:,mode: i)
+    if slot==0 or slot==CL_NONE: return CL_NONE
+    selected[i]=slot
+  return count

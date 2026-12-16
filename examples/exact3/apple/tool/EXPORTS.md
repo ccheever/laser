@@ -218,3 +218,63 @@ result, including after a successful rename.
 ## Library directory snapshots
 
 `shared/library_directories.lsrk` exports `AtLibraryDirectory(path, files)`, `at_library_directory_new`, `at_library_directory_capture`, `at_library_directory_find` and `at_library_directory_same`. A replacement updates the directory slot and leaves earlier loans valid. Empty directories have a present zero-length range. An empty filename fails capture.
+
+## Manifest set verification
+
+`shared/manifest_set.lsrk` exports `at_manifest_name`, `at_manifest_collect` and `at_manifest_same`. Terminal dot components and redundant separators are ignored only to recognize the filename. The keys retain the original UTF-8 spelling. NUL-delimited listings may have a final terminator. The set uses `AtInputName` from `shared/input_names.lsrk`.
+
+## Common input membership
+
+`shared/input_paths.lsrk` exports `AtInputPath(path)`, `at_input_path_new`, `at_input_path_add`, `at_input_path_find` and `at_common_files`. The common set includes precisely the present files already watched at settings completion except the root manifest. Duplicate path IDs are idempotent. Lookup returns a slot or u32 MAX.
+
+## Source root ordering
+
+`shared/source_roots.lsrk` exports `at_path_order_key` and `at_source_root_add` on `AtInputName` rows. The keys preserve Unix component order, including root, leading dot, parent components, non-UTF-8 bytes and prefixes. Repeated separators and internal dot components compare equal. The set retains the original ID of the first spelling. Discard unpublished storage on NUL or allocation failure.
+
+## Local source ownership
+
+`shared/source_owners.lsrk` exports `AtSourceScope`, `at_source_owner_add`, `at_source_nearest` and `at_source_scope`. Nearest returns the first owning ancestor, the original parent on a miss, or UINT32_MAX on empty input. Scope sets bit 0 for selection and bit 1 for ownership. The selected ID wins when both spellings represent one directory.
+
+## Locked package identities
+
+`shared/lock_identities.lsrk` exports `AtLockIdentity`, `at_lock_identity_new`, `at_lock_identity_find`, `at_lock_identity_insert`, `at_locked_digest` and `at_locked_find`. Identity compares name, version and source. Absent source resolves to the interned empty string. Insert returns 0 on success, 1 on duplicate and 2 for an invalid record or storage failure. Both lookups use UINT32_MAX for a miss.
+
+## Shared path watches
+
+`shared/watch_list.lsrk` exports `AtPathList`, `at_path_list_new`, `at_path_list_add`, `at_path_list_get`, `at_path_list_find`, `at_shared_watch` and `at_watch_path`. Only the final range can grow. Shared watches copy the ordered set’s IDs. Get, find and key lookup return UINT32_MAX on a miss. Discard a failed capture.
+
+## Canonical exempt roots
+
+`shared/exempt_roots.lsrk` exports `AtExemptRoot`, `at_exempt_new`, `at_exempt_include` and `at_exempt_find`. A failed canonicalization is omitted on insert. A hit requires two component prefixes under the same root. The first matching index wins. Failure to resolve or a miss returns UINT32_MAX.
+
+## Loader path capture
+
+`shared/loader_paths.lsrk` exports `at_loader_capture` and `at_loader_find` over `AtPathList` rows. A retained path needs a valid ID. Order, repetitions and empty paths are significant. Mismatched lengths and nonbinary masks fail before publication. A missing or invalid range returns UINT32_MAX.
+
+## Snapshot source listing
+
+`shared/source_listing.lsrk` exports `AtSourceListing`, `at_source_listing_new`, `at_source_listing_publish`, `at_source_listing_find` and `at_source_listing_verify`. Match argument ranges exactly. Verification returns 0 for equality, 1 for a manifest change, 2 for byte drift including reordered paths, or 3 for a bad saved span. A miss returns UINT32_MAX.
+
+## One-shot metadata resolution
+
+`shared/metadata_call.lsrk` exports `AtMetadataCall`, `at_metadata_call_new`, `at_metadata_call_take` and `at_metadata_call_finish`. The stored provider selects Cargo (1) or a recording (2) on take. A bypass or repeated take returns 0. Finish checks the generation, recipe, loader and arena bound. Phase 2 holds metadata, 3 an error, 4 a bypass.
+
+## Snapshot watch requests
+
+`shared/watch_call.lsrk` exports `AtWatchCall`, `at_watch_begin` and `at_watch_complete`. Op 0 needs no host call. Op 4 requests metadata. Check generation, sequence, path and op before consuming a completion. ENOENT records absence. Other I/O errors close the request in phase 2. Discard the job on a failed storage append.
+
+## Catalogue storage
+
+`shared/catalogue_rows.lsrk` exports `AtCatalogue`, `at_catalogue_new`, `at_catalogue_rows_put`, `at_catalogue_find`, `at_catalogue_entry` and `at_catalogue_read`. Publish checks the input slot and entry range. Find uses the key and platform-specific directory and returns UINT32_MAX on a miss. Read returns 1 for bypass, 2 for directory verification, 3 for snapshot verification 4 for a stale input slot and 0 for success. Entry returns UINT32_MAX for an invalid index or overflow.
+
+## Store opening callback
+
+`shared/open_store.lsrk` exports `AtOpenStore`, `at_open_store_new`, `at_open_store_take` and `at_open_store_finish`. Take returns 1 for the machine, 2 for a fixture and 0 when dispatch is disallowed. Finish validates generation, slot and root. Phases 2 through 5 hold a store slot, error ID, bypass reason or reuse decision respectively.
+
+## Borrowed snapshot rows
+
+`shared/snapshot_slice.lsrk` exports `at_snapshot_slice_find`, `at_snapshot_slice_present`, `at_snapshot_slice_watch` and `at_snapshot_slice_first_change` over caller-owned `Slice[AtWatchedInput]`. Path equals the stable insertion slot. Lend the initialized prefix for reads and one additional row for append. A missing file has a valid slot and state UINT32_MAX. Change returns -1 on an invalid loan, UINT32_MAX on equality or the first changed slot in supplied order.
+
+## Discovery byte storage
+
+`shared/discovery_bytes.lsrk` exports `AtDiscoveryBytes`, `at_discovery_bytes_new`, `at_discovery_bytes_add`, `at_discovery_bytes_find` and `at_discovery_bytes_release`. Byte ranges and slot counts survive ABI returns. Empty payloads have distinct slots. Stale generations, exhausted storage and invalid spans return UINT32_MAX. Failed appends leave byte and row loans unchanged. Release invalidates the job and clears the cursors.

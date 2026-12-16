@@ -1,0 +1,17 @@
+    let mut plan=Default::default();
+    for i in 0..args.len().max(1) {
+        let value=args.get(i).map_or("",String::as_str);
+        plan=exact_game_android::k::ga_bake(&plan,value.as_bytes(),i as u32,args.len() as u32).unwrap();
+        let why=match plan.error{
+            0=>continue,
+            1=>"usage: bake_shaders <directory> | bake_shaders --game <name> --out <path> [--meta <path>] | bake_shaders --verify <bundle>...".to_owned(),
+            2=>"usage: bake_shaders --verify <bundle>...".to_owned(),
+            3=>format!("unexpected argument `{value}`"),
+            4=>"missing --game <name>".to_owned(),
+            5=>"missing --out <path>".to_owned(),
+            _=>unreachable!()
+        };
+        eprintln!("{why}");
+        std::process::exit(2);
+    }
+    if plan.mode==1 {

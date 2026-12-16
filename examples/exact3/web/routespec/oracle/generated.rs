@@ -1,3 +1,6 @@
+// Generated cases kept as K replay vectors, per generator.
+const CAPTURED: usize = 400;
+
 // Fixed seed. Compose bounded bytecode for the stock Rust analyzer and K,
 // including malformed tails. Only valid indices are used for table reads.
 #[test]
@@ -90,6 +93,11 @@ fn routespec_generated() {
             "case {i} snapshot {snapshot}: {:?}",
             plan.code(c)
         );
+        // A fixed prefix of the stream becomes K replay vectors, so the
+        // mutation gate sees the same composed bytecode.
+        if i < CAPTURED {
+            save(11, Packet(packet.0.clone()), [snapshot as u8, expected as u8]);
+        }
     }
     println!("{} generated URL bytecode inputs matched", spans.len());
 }
@@ -153,6 +161,14 @@ fn routespec_generated_links() {
             "link {i} {:?}",
             plan.code(c)
         );
+        if i < CAPTURED {
+            let code = match expected {
+                Ok(false) => 0,
+                Ok(true) => 1,
+                Err(_) => 2,
+            };
+            save(17, Packet(packet.0.clone()), [code]);
+        }
         if matches!(expected, Ok(true)) {
             assert_eq!(
                 u32::from_le_bytes(dst),

@@ -36,14 +36,14 @@
         assert!(count>=0);
         for pair in pairs[..4*count as usize].chunks_exact(4) {
             let (node,id) = (pair[0],pair[1]);
-            accepted(builder.sites.k.get_mut().pair(0,node,id))?;
+            accepted(builder.sites.k.borrow_mut().pair(0,node,id))?;
             for (prop, handle) in [(exact_kernel_style::PropId::Value,pair[2]),
                                    (exact_kernel_style::PropId::Text,pair[3])] {
                 if handle != 0 {
-                    live_overrides.push(Op::SetProp{
+                    builder.emit(Op::SetProp{
                         id, prop,
                         value:exact_kernel_style::PropValue::Str(strings[handle as usize].clone().into()),
-                    });
+                    })?;
                 }
             }
         }

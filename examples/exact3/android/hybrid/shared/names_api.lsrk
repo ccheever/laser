@@ -1,0 +1,26 @@
+from "names.lsrk" import AhTestNames, ah_names_create, ah_names_find, ah_names_put
+
+@export_abi
+pub fn ah_label_reset(edit st: Slice[u32],edit dir: Slice[u32]) -> bool:
+	if st.len<2 or dir.len==0: return false
+	let s=ah_names_create(edit dir:)
+	st[0]=s.count
+	st[1]=s.bytes
+	return true
+
+@export_abi
+pub fn ah_label_find(st,dir,locations: Slice[u32],space,id: u32) -> u64:
+	facets fuel
+	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+	let s=AhTestNames(count:st[0],bytes:st[1])
+	return ah_names_find(s:,dir:,locations:,id:)
+
+@export_abi
+pub fn ah_label_put(edit st: Slice[u32],edit dir: Slice[u32],edit locations: Slice[u32],edit pool: Slice[u8],edit sizes: Slice[u32],id: u32,name: Slice[u8]) -> u32:
+	facets fuel
+	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+	var s=AhTestNames(count:st[0],bytes:st[1])
+	let result=ah_names_put(edit s:,edit dir:,edit locations:,edit pool:,edit sizes:,id:,name:)
+	st[0]=s.count
+	st[1]=s.bytes
+	return result

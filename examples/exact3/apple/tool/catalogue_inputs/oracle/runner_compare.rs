@@ -8,13 +8,32 @@ impl Failure {
     fn environment(s: impl Into<String>) -> Self { Self(s.into()) }
 }
 fn tool_command(program: &str) -> std::process::Command { std::process::Command::new(program) }
-struct Entry { id: usize, directory: Option<String> }
+struct Entry { id: usize, args: Vec<String> }
+impl From<&str> for Failure {
+    fn from(s:&str)->Self {Self(if s=="archive recipe lacks its directory" {"missing"} else {s}.into())}
+}
+fn entry_words(entry:&Entry)->std::borrow::Cow<'_,[String]>{
+    std::borrow::Cow::Borrowed(&entry.args)
+}
+// Both arms receive the same prebuilt argv. Keep the original flag
+// and directory lookup in the Rust arm.
+use std::path::Path;
+fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
+    args.windows(2)
+        .find(|pair| pair[0] == name)
+        .map(|pair| pair[1].as_str())
+}
+
 impl Entry {
     fn recipe_directory(&self) -> Result<&std::ffi::OsStr> {
-        self.directory.as_deref().map(std::ffi::OsStr::new)
-            .ok_or_else(|| Failure("missing".into()))
+        let directory =
+            flag(&self.args, "--target-dir").ok_or("archive recipe lacks its directory")?;
+        Path::new(directory)
+            .file_name()
+            .ok_or_else(|| "archive recipe lacks its name".into())
     }
 }
+
 mod reference {
     include!(concat!(env!("RUST_TREE"),"/apple/tool/src/build/catalogue_recipe_runner.rs"));
 }
@@ -39,7 +58,7 @@ fn main() {
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let n=(seed%20) as usize;
         let entries:Vec<_>=(0..n).map(|id|Entry {
-            id, directory: if id==1 && i%7==0 {None} else {Some(format!("group-{}",id%(1+i%3)))},
+            id, args: if id==1 && i%7==0 {vec![]} else {vec!["--target-dir".into(),format!("group-{}",id%(1+i%3))]},
         }).collect();
         let jobs=if i%13==0 {0} else if i%3==0 {8} else {1};
         let execute=|e:&Entry,weight|if e.id==i%23 {Err(Failure(format!("at {}",e.id)))} else {Ok((e.id,weight))};
@@ -48,7 +67,7 @@ fn main() {
         checked+=1;
     }
     // Two different shares identify the workers independently of launch order.
-    let entries=[Entry{id:0,directory:Some("a".into())},Entry{id:1,directory:Some("b".into())}];
+    let entries=[Entry{id:0,args:vec!["--target-dir".into(),"a".into()]},Entry{id:1,args:vec!["--target-dir".into(),"b".into()]}];
     for fail in [true,false] {
         let barrier=Barrier::new(2);
         let execute=|_:&Entry,weight:usize|{
