@@ -82,6 +82,14 @@ dynamic-property and head with design-mode and the two preceding
 mechanisms, and requires all 384 publications to qualify on each side.
 A failed matrix remains a failure even when the smaller probe passes.
 The earlier [Update 6 reruns](oracle/matrix-reruns.json) remain available.
+An [extra comparison](oracle/matrix-update7.json) passed all ten
+matrix tests on both sides. The [stock Rust reproducer](oracle/active_theme_probe.rs)
+isolates a stale theme cache when plan allocations are reused. Of
+10,000 lookups, [4,995 returned the wrong name](oracle/theme-reuse.json)
+and gave the same BadColor error. All recovered on structurally equal
+fresh clones. This defect belongs to plan/kernel-helpers. It does not
+prove the exact cause of the old process's failure or exempt a failing
+adapter test. See the reproduction steps in [research.md](research.md).
 
 ## F7. Rust account vectors
 

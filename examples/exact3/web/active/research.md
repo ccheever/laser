@@ -402,3 +402,43 @@ A private K function parameter cannot retain Rust's lowered expressions
 or run Census::action_expression against mutable host state. The page
 index and stream records stay in the two K owners. Both remaining
 partial rows depend on the provider interfaces in [NOTES.md](NOTES.md).
+
+### F6 and reuse of the stock theme table
+
+The [stock failure in pages](../pages/oracle/failures/stock-web.txt)
+names the same head+design-mode pair and TextColor as the first active
+failure. The [stock rerun](../pages/oracle/stock-matrix-repeat.txt)
+passed. For this group [an additional comparison](oracle/matrix-update7.json)
+passed the complete mechanism target on both sides. In that comparison
+the stock run failed the source shadow edit, which passed when linked.
+
+[The dependency test](oracle/active_theme_probe.rs) calls the stock
+PlanBuilder and bridge. It builds a valid plan for each name and
+alternates clones, dropping each before taking the next. The first run
+found 4,997 incorrect lookups. The committed version reverses the order
+after 5,000, checks that the previously cached plan had the same identity
+on every stale hit, and asserts structural equality with each fresh
+clone. In [the recorded run](oracle/theme-reuse.json), 4,995 of 10,000
+lookups returned the other name's table. That gave 2,493 incorrect
+matrix.mode lookups and 2,502 incorrect matrix.ink lookups. Every one
+produced Style(BadColor { style: TextColor }) when the correct name was
+passed to set_plan_style. All 4,995 succeeded on an equal plan cloned
+while the original allocation was still live. No K, adapter or web
+publisher body runs in this probe.
+
+In plan/kernel-helpers/src/bridge.rs, plan_at keys the cache with the
+theme buffer address, row count and string pool identity. Released
+buffers can be reused. The tuple alone cannot distinguish generations.
+The provider should tie the cache lifetime to the plan or include a
+non-reused generation. That change belongs to the plan helpers, outside
+this group's ownership. This reproduces the failure mechanism in the
+stock dependency. The specific old full-run processes did not record
+their keys, so the probe cannot attribute every earlier failure.
+The normal comparison still rejects an additional failing matrix.
+
+To reproduce, place oracle/active_theme_probe.rs in web/tests of a
+disposable unmodified workspace at the Rust pin. Run
+`cargo test --offline --locked -p exact-static-web --test active_theme_probe -- --nocapture`.
+The final equality checks zero incorrect answers. It failed with exit
+101 here. Counts depend on the allocator. The probe is separate from
+the four assigned test files and from the two unmodified full suites.
