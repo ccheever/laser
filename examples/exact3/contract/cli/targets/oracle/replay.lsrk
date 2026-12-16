@@ -136,3 +136,54 @@ fn cli_test_operations(src, expected: Slice[u8]) -> bool:
 	if not dst.as_slice().eq_at(0,expected): return false
 	if n==0: return true
 	return cli_targets_packages(s: src, edit dst: dst.as_mut_slice().take_mut(n-1))== -1
+
+@export_abi
+pub fn test_cli_targets_missing_operation() -> bool:
+	// A string local name and boolean flag do not make a null declared name valid.
+	let s=b"\x48\x00\x00\x00\x08\x01\x00\x00\x00\x06\x3e\x00\x00\x00\x06\x39\x00\x00\x00\x08\x09\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x61\x17\x00\x00\x00\x06\x12\x00\x00\x00\x08\x02\x00\x00\x00\x01\x63\x01\x00\x00\x00\x00\x02\x00\x00\x00\x03\x00\x01\x00\x00\x00\x07\x01\x00\x00\x00\x07"
+	var dst: FixedArray[u8,64]=fixed_new()
+	return cli_pf_valid(s) and cli_targets_packages(s:,edit dst: dst.as_mut_slice())== -2
+
+fn cli_test_declarations(src, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let n=expected.len
+	if cli_declaration_issues(s: src, edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if n==0: return true
+	return cli_declaration_issues(s: src, edit dst: dst.as_mut_slice().take_mut(n-1))== -1
+
+
+fn cli_test_hosts(src, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let n=expected.len
+	if cli_preflight_targets(s: src, edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if n==0: return true
+	return cli_preflight_targets(s: src, edit dst: dst.as_mut_slice().take_mut(n-1))== -1
+
+
+fn cli_test_entry(src, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let n=expected.len
+	if cli_preflight(s: src, edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if n==0: return true
+	return cli_preflight(s: src, edit dst: dst.as_mut_slice().take_mut(n-1))== -1
+
+
+fn cli_test_ordered(src, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let n=expected.len
+	if cli_preflight_order(s: src, edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if n==0: return true
+	return cli_preflight_order(s: src, edit dst: dst.as_mut_slice().take_mut(n-1))== -1
+
+
+fn cli_test_unknown(src, expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let n=expected.len
+	if cli_preflight_unknown(s: src, edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if n==0: return true
+	return cli_preflight_unknown(s: src, edit dst: dst.as_mut_slice().take_mut(n-1))== -1

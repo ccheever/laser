@@ -177,3 +177,51 @@ fn targets_provider_order() {
     }
     std::fs::remove_dir_all(path).unwrap();
 }
+
+#[test]
+fn targets_declarations() {
+    for value in [json!({"operations":[
+        {"name":"go","slice":"b"},{"name":"skip","slice":"ok"},
+        {"name":[-1,2.5,"a\n"],"slice":{"nested":[true,null,false]}},
+        {},{"name":"a\"\u{0000}","slice":"é!"}
+    ],"slices":{"ok":null}}),Value::Null] {
+        for error in [None, Some("bad shape".to_owned())] {
+            let _=crate::preflight::declaration_issues(Path::new("x"),&value,error.as_ref());
+        }
+    }
+    let mut rows=Vec::new();
+    for file in ["file","file/a","file/z/","file/./z", "./file", "../file", "/file", "file/z"] {
+        for (code,pointer,remedy,name) in [("b","","",None),("a","1","",None),("a","","1",None),
+                                          ("a","","",Some("x")),("a","","",Some("")),("a","","",None)] {
+            rows.push(crate::PreflightDiagnostic{
+                code:code.into(),file:file.into(),pointer:pointer.into(),remedy:remedy.into(),name:name.map(String::from)
+            });
+        }
+    }
+    let input=crate::preflight::transport::ordered(&rows);
+    let mut rows=rows.iter().collect::<Vec<_>>();
+    let initial=rows.clone();
+    rows.sort_unstable();
+    rows.dedup();
+    let output=rows.iter().flat_map(|x| (initial.iter().position(|v| v==x).unwrap() as u32).to_le_bytes()).collect::<Vec<_>>();
+    crate::targets_trace::record("ordered",&input,&output);
+}
+
+#[test]
+fn targets_queries() {
+    use crate::preflight::{selected_targets,lists_package,transport::query};
+    use crate::targets_trace::record;
+    for value in [json!({"host":{"web":{},"ios":null,"other":2},"packages":["a","a",null]}),
+        json!({"host":{"macos":{},"android":{},"linux":{},"tvos":{},"windows":{}},"packages":{"abc":0}}),Value::Null] {
+        let manifest=crate::Manifest{json:value,id:String::new(),name:String::new(),declared:true};
+        for name in ["a","abc",""] {
+            record("listed",&query(&manifest.json,Some(name)),&[u8::from(lists_package(&manifest,name))]);
+        }
+        for target in [None, Some("web"), Some("other")] {
+            let bytes=selected_targets(&manifest.json,target).into_iter().map(|name| {
+                if target.is_some() {255} else { MODULE_TARGETS.iter().position(|v| *v==name).unwrap() as u8 }
+            }).collect::<Vec<_>>();
+            record("hosts",&query(&manifest.json,target),&bytes);
+        }
+    }
+}

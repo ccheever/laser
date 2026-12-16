@@ -42,6 +42,8 @@ def install(work, trace):
     files["preflight.rs"] = projection(files["preflight.rs"], trace)
     files["module_targets.rs"] = ranges(files["module_targets.rs"],trace)
     files['module_targets.rs'] = providers(files['module_targets.rs'],trace)
+    files['sources/preflight.rs'] = entries(files['sources/preflight.rs'],trace)
+    files['preflight.rs'] = declarations(files['preflight.rs'],trace)
     for path, data in files.items():
         (dest/path).write_text(data)
 
@@ -285,3 +287,104 @@ def operations(source, trace):
     else:
         result = (oracle/'adapter/operations.rs').read_text()
     return source[:start]+'\n'+packet+result+source[end:]
+
+
+def entries(source,trace):
+    start=source.index('    let selected = match kind')
+    end=source.index('    let entry = app.join(selected);',start)
+    capture='snapshot.is_some() && kind != Some(crate::manifest::WATCH_KIND)'
+    source=source.replace(capture+',','capture_watch,')
+    condition='diagnostics.is_empty() || (snapshot.is_some() && !has_manifest_refusal(&diagnostics))'
+    packet='crate::preflight::transport::entry(snapshot.is_some(),kind,watch.as_deref(),'
+    if trace:
+        before=source[start:end]+f'''
+    let capture_watch={capture};
+    let mut selection=vec![u8::from(capture_watch)];
+    selection.extend(selected.as_bytes());
+    crate::targets_trace::record("entry",&{packet}None),&selection);
+'''
+        after=f'''    let ok={condition};
+    crate::targets_trace::record("entry",&{packet}Some(&diagnostics)),&[u8::from(ok)]);
+'''
+    else:
+        before=f'''    let choice=crate::targets_binding::write(&{packet}None),cli_k::cli_preflight);
+    let capture_watch=choice[0]!=0;
+    let selected=std::str::from_utf8(&choice[1..]).unwrap();
+'''
+        after=f'''    let ok=crate::targets_binding::write(&{packet}Some(&diagnostics)),cli_k::cli_preflight)==[1];
+'''
+        source=source.replace('''        diagnostics.sort_unstable();
+        diagnostics.dedup();''','''        let input=crate::preflight::transport::ordered(&diagnostics);
+        let order=crate::targets_binding::write(&input,cli_k::cli_preflight_order);
+        let mut rows=diagnostics.into_iter().map(Some).collect::<Vec<_>>();
+        let diagnostics=order.chunks_exact(4).map(|w| {
+            rows[u32::from_le_bytes(w.try_into().unwrap()) as usize].take().unwrap()
+        }).collect();''')
+    source=source[:start]+before+source[end:]
+    source=source.replace('    if '+condition+' {',after+'    if ok {')
+    start=source.index('        if let Some(target) = target.filter(')
+    end=source.index('        self.declaration_files.boundary',start)
+    packet='        let packet=crate::preflight::transport::query(&serde_json::Value::Null,target);\n'
+    if trace:
+        code='        let at=issues.diagnostics.len();\n'+source[start:end]+'''
+        crate::targets_trace::record("unknown",&packet,&crate::targets_trace::findings(&issues.diagnostics[at..]));
+'''
+    else:
+        code='''        let result=crate::targets_binding::write(&packet,cli_k::cli_preflight_unknown);
+        let mut fields=crate::targets_binding::Fields(&result);
+        if !result.is_empty() {
+            let code=fields.read();
+            let pointer=fields.read();
+            let remedy=fields.read();
+            issues.named(&code,pointer,&fields.read(),remedy);
+        }
+'''
+    if trace:
+        source += """
+#[cfg(test)]
+#[test]
+fn targets_manifest_refusals_unknown() {
+    let path=Path::new("app.json");
+    let mut diagnostics=vec![];
+    let mut issues=Issues::new(path,&mut diagnostics);
+    for target in [None,Some("unknown"),Some("ios"),Some(""),Some("abc/def")] {
+""" + packet+code+"""
+    }
+}
+"""
+    return source[:start]+packet+code+source[end:]
+
+
+def declarations(source,trace):
+    packet='let packet=transport::query(declaration,shape_error.map(String::as_str));'
+    if trace:
+        part=source[source.index('pub(crate) fn declaration_issues('):]
+        original=part[part.index('{')+1:part.index('\n}')]
+        replacement=packet+original.rsplit('    diagnostics',1)[0]+'''
+    let mut fields=Vec::new();
+    for d in &diagnostics {
+        assert!(d.name.is_none());
+        for v in [&d.code,&d.pointer,&d.remedy] { crate::targets_trace::field(&mut fields,v); }
+    }
+    crate::targets_trace::record("declarations",&packet,&fields);
+    diagnostics'''
+    else:
+        replacement=packet+'''
+    let data=crate::targets_binding::write(&packet,cli_k::cli_declaration_issues);
+    let mut fields=crate::targets_binding::Fields(&data);
+    let mut diagnostics=vec![];
+    while !fields.0.is_empty() {
+        diagnostics.push(PreflightDiagnostic{code:fields.read(),file:path.into(),pointer:fields.read(),remedy:fields.read(),name:None});
+    }
+    diagnostics'''
+    source=body(source,'declaration_issues(',replacement)
+    if trace:
+        return source
+    source=body(source,'lists_package(','''
+    cli_k::cli_preflight_lists(&transport::query(&manifest.json,Some(name))).unwrap()''')
+    return body(source,'selected_targets<', '''
+    let packet=transport::query(manifest,target);
+    let data=crate::targets_binding::write(&packet,cli_k::cli_preflight_targets);
+    data.iter().map(|&index| {
+        if index==255 {target.unwrap()} else { MODULE_TARGETS[index as usize] }
+    }).collect()''')

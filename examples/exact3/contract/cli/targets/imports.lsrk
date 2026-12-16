@@ -1,5 +1,6 @@
+from "json.lsrk" import base_quote
 from "text.lsrk" import base_validate, base_scalar, base_compare, base_whitespace
-from "number.lsrk" import base_digits
+from "number.lsrk" import base_digits, base_display
 from "shared.lsrk" import CliPackageUse, CliModuleRequirements, CliOperation, CliPackageStep, CliCompileError, CliPreflightDiagnostic
 from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
 

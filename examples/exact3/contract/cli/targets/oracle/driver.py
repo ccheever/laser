@@ -1,6 +1,7 @@
 """Build the Rust oracle and replay harvested calls using the same group join."""
 from collections import Counter
 import re
+import json
 import shutil
 import sys
 
@@ -101,6 +102,7 @@ def check():
         run(3,'stock_copy',['python3',stock,'stock'])
         harness()
         run(3,'stock',suite,tree)
+        (work/'stock.json').write_text(json.dumps(c.evidence,indent=2)+'\n')
         capture(False)
     cases, names = tests()
     (work/'cases.lsrk').write_text(source+cases)
@@ -125,6 +127,9 @@ if __name__ == '__main__':
     elif args==['harvest']:
         capture(True)
     elif args==['install']:
+        baseline=json.loads((work/'stock.json').read_text())
+        assert all(baseline[k]==c.evidence[k] for k in ('exact3_pin','compiler_pin','host','rustc'))
+        c.evidence['rungs']['3']=baseline['rungs']['3']
         integrate()
     else:
         check()

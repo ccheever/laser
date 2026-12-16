@@ -15,3 +15,6 @@ diagnostic.lsrk
 ranges.lsrk
 operations.lsrk
 providers.lsrk
+entries.lsrk
+ordered.lsrk
+declarations.lsrk

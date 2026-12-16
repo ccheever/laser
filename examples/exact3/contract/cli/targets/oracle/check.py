@@ -140,8 +140,10 @@ def replay(vectors):
         names.append(name)
         src += f'\n@export_abi\npub fn {name}() -> bool:\n\tfacets no_gc, fuel\n'
         answer = int.from_bytes(bytes.fromhex(args[1]),'little')
-        if kind in ('packages','path','slices','segment','components','target','diagnostic','compile','interface','operations','provider'):
+        if kind in ('packages','path','slices','segment','components','target','diagnostic','compile','interface','operations','provider','declarations','hosts','entry','ordered','unknown'):
             expr = f'cli_test_{kind}(src: {a},expected: {b})'
+        elif kind=='listed':
+            expr = f'cli_preflight_lists({a})=={str(bool(answer)).lower()}'
         elif kind=='covers':
             expr = f'cli_targets_covers({a})=={str(bool(answer)).lower()}'
         elif kind=='range':
