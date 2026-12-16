@@ -161,6 +161,10 @@ The caller discards all unpublished output on a trap.
   a short loan. UINT32_MAX refuses the template. Only the prefix through
   the last published offset is valid. The typed map is built from the
   selected slices for driver installation.
+* For each Tier 2 entry, lend three site words per binding occurrence.
+  Sum the node range lengths, including repeats of a shared range.
+  A short result loan returns UINT32_MAX. The adapter provisions the
+  full upper bound before the call. K chooses all sites and exclusions.
 * For `cl_body_links`, lend offset and length pairs, the raw code pool,
   an order slot per pair and two step words per byte of the longest
   body. Status 2 means grow the output and retry before publication.
@@ -200,7 +204,7 @@ source are data and must match exactly, including NaN payloads.
 | `./check.sh build` | Native and Wasm library builds without a Rust tree. |
 | `./check.sh replay` | Replay frozen vectors and private misuse cases. |
 | `./check.sh integration` | Rebuild the oracle and run the mixed workspace checks. |
-| `./check.sh cross` | Compare stock and mixed APIs on 15 apps and eight collections, reject skipped calls and discarded replies, then check generated box, CLI and binding cases. Included in the default gate. |
+| `./check.sh cross` | Compare stock and mixed APIs on 16 apps and eight collections, reject skipped calls and discarded replies, then check generated box, CLI and binding cases. Included in the default gate. |
 | `./check.sh generated` | Compare generated manifests, opcodes, canonical tracks, commands, return paths and scroll edges. Included in the default gate. |
 | `./check.sh bench` | Nine paired image scan timings plus five paired process RSS samples on macOS. |
 | `./check.sh record` | Deliberately refresh the frozen vectors from the pinned reference. Run the full check afterward. |
@@ -213,18 +217,21 @@ sets `claimed_rungs_passed` to true and both `passed` and `rung3_passed`
 to false. Unexpected failures stop the check. The independent targets
 run without edits to tests or fixtures.
 
-The [mutation index](mutation-index.json) keeps each original compiler,
-command, counts and a digest of the result rows. The input digest covers
-the K file, its generated replay with private checks, subset selection
-and Wasm runner. A changed input triggers a fresh sweep. The gate checks
-every retained row against its digest and the survivor register.
-`python3 oracle/mutate.py FILE.lsrk` forces one fresh sweep, preserving
-the other files. With no arguments it explicitly sweeps every file.
-The gate also runs seven named regressions on every invocation. See [research](research.md)
-for the mixed boundary, failure details and performance results.
+The [mutation index](mutation-index.json) records the compiler, commands,
+counts and a digest of the result rows. Each input digest covers the
+compiler pin, join order, shared and vendored K, vectors, generated
+replay, private checks and scripts used by the two fault stages.
+`python3 oracle/mutate.py FILE.lsrk` checks one file and refreshes a
+stale result. With no arguments it checks every group. The gate checks
+each retained row against its digest and the survivor register.
+A fresh sweep tries up to 40 changes with two workers. The fast stage
+runs that file's Wasm checks. Survivors must also pass the whole frozen
+Wasm suite. The native generated comparisons run on the original
+library. The gate separately seeds nine named regressions every time.
+See [research](research.md) for the mixed boundary and measurements.
 
-Scaffolding totals 7,241 physical lines, including 5,729 in the test
-harness and check script, 332 in shared projections and 1,180 in
+Scaffolding totals 7,610 physical lines, including 6,083 in the test
+harness and check script, 332 in shared projections and 1,195 in
 `oracle/adapter`. Unchanged vendor Rust helpers add 290 lines. These
 counts exclude vectors, result tables, generated bindings and vendored
 K. The 33 local implementations and one shared record file contain 1,978 K lines.

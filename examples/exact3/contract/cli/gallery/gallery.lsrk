@@ -1,0 +1,95 @@
+from "text.lsrk" import base_validate, base_scalar, base_compare
+from "radix.lsrk" import base_padded
+
+fn cli_gallery_put(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	if pos>dst.len or s.len>dst.len-pos: return 4294967295
+	for i in 0..<s.len:
+		dst[pos+i]=s[i]
+	return pos+s.len
+
+// A Contract literal uses brace escapes for control scalars, including
+// U+007F through U+009F. All other UTF-8 is copied byte for byte.
+@export_abi
+pub fn cli_gallery_literal(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	var n=cli_gallery_put(edit dst:, pos: 0, s: b"\"")
+	var i: u32=0
+	while i<s.len:
+		let r=base_scalar(s:, at: i)
+		let c=as_u32(r)
+		let next=as_u32(r>>32)
+		if c==34 or c==92 or c==10 or c==9:
+			if n>dst.len or dst.len-n<2: return -1
+			dst[n]=92
+			var code=as_u8(c)
+			if c==10: code=110
+			if c==9: code=116
+			dst[n+1]=code
+			n+=2
+		else:
+			if c<32 or (c>=127 and c<=159):
+				n=cli_gallery_put(edit dst:, pos: n, s: b"\\u{")
+				let p=base_padded(x: as_u64(c), hex: true, upper: false, width: 1, at: n, edit dst:)
+				if p<0: return -1
+				n=cli_gallery_put(edit dst:, pos: as_u32(p), s: b"}")
+			else:
+				n=cli_gallery_put(edit dst:, pos: n, s: s.tail(i).take(next-i))
+		i=next
+	if n>=dst.len: return -1
+	dst[n]=34
+	return as_i64(n)+1
+
+@export_abi
+pub fn cli_gallery_line(message: Slice[u8]) -> u32:
+	for i in 0..<message.len:
+		if message[i]==10:
+			if i>0 and message[i-1]==13: return i-1
+			return i
+	return message.len
+
+// Match Git's verbose zero-delimited output. Like chunks_exact(4), a
+// partial final record does not count. Missing and negated rules refuse.
+@export_abi
+pub fn cli_gallery_ignored(data: Slice[u8]) -> bool:
+	var start: u32=0
+	var fields: u32=0
+	var valid=true
+	for i in 0..<data.len:
+		if data[i]!=0: continue
+		if fields%4==0 and i==start: valid=false
+		if fields%4==2 and i>start and data[start]==33: valid=false
+		fields+=1
+		start=i+1
+		if fields%4==0:
+			if not valid: return false
+			valid=true
+	// split always yields the trailing field, even without a delimiter.
+	return fields>=11 and fields<15 and (fields>=12 or valid)
+
+@export_abi
+pub fn cli_gallery_unique(want, names: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(want)!=as_u64(want.len): return -2
+	if want.len>dst.len: return -1
+	var n=cli_gallery_put(edit dst:, pos: 0, s: want)
+	var suffix: u64=2
+	while true:
+		var found=false
+		var start: u32=0
+		for i in 0..<ends.len:
+			let end=ends[i]
+			if end<start or end>names.len: return -2
+			let word=names.tail(start).take(end-start)
+			if base_validate(word)!=as_u64(word.len): return -2
+			if base_compare(a: word, b: dst.take(n))==0: found=true
+			start=end
+		if start!=names.len: return -2
+		if not found: return as_i64(n)
+		if want.len==dst.len: return -1
+		dst[want.len]=95
+		let k=base_padded(x: suffix, hex: false, upper: false, width: 1, at: want.len+1, edit dst:)
+		if k<0: return -1
+		n=as_u32(k)
+		suffix+=1
+	return -3

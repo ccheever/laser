@@ -1,0 +1,37 @@
+from "gm_pacing_owner.lsrk" import gm_link_slot_profile, GmPacingOverflow
+fn gm_test_limit(op: u32, arg: u64, held: bool, idle: u32, delivered: u64, paused, checked, panic: bool, action: u64, pending: bool, serial: u64, resize: bool, count: u32, stopped: bool, sent, stamp, resumed, epoch, begun: u64) -> bool:
+	var slot=gm_test_empty()
+	if held: slot.pending=1
+	slot.idle=idle
+	slot.delivered=delivered
+	if paused: slot.paused=1
+	slot.awaiting_resize=1
+	slot.generation=0xffffffffffffffff
+	slot.begun=0xffffffffffffffff
+	var overflow=GmPacingOverflow(raised: 0,partial: gm_test_empty())
+	let mode=gm_link_slot_profile(edit slot:,op:,arg:,now: 97,flag: true,edit overflow:)
+	if (checked and overflow.raised!=0)!=panic: return false
+	if panic: slot=overflow.partial
+	else:
+		if mode!=action: return false
+	if pending:
+		if not panic and mode==2:
+			if serial!=slot.delivered: return false
+		else:
+			if serial!=3: return false
+	if (slot.pending!=0)!=pending or (slot.awaiting_resize!=0)!=resize or (slot.paused!=0)!=stopped: return false
+	if slot.idle!=count or slot.delivered!=sent or slot.last_update_ns!=stamp or slot.last_resumed_ns!=resumed: return false
+	return slot.generation==epoch and slot.begun==begun
+
+pub fn test_gm_pacing_invalid_arguments() -> bool:
+	var pair: FixedArray[u32,2]=fixed_new()
+	if gm_pacing_rate(present: true,bits: 123,edit range: pair.as_mut_slice())!=0: return false
+	if pair[0]!=0 or pair[1]!=0: return false
+	var slot=gm_test_empty()
+	slot.pending=1
+	if gm_link_slot(edit slot:,op: 11,arg: 0,now: 1,flag: true)!=6: return false
+	var s: FixedArray[u64,9]=fixed_new()
+	if gm_pacing_step(edit s: s.as_mut_slice(),op: 6,argument: 0,now: 1,stopping: false,flag: true)!=6: return false
+	var short: FixedArray[u64,8]=fixed_new()
+	if gm_pacing_step(edit s: short.as_mut_slice(),op: 0,argument: 0,now: 1,stopping: false,flag: true)!=6: return false
+	return s[7]==0 and slot.pending==1 and slot.generation==0

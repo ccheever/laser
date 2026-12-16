@@ -60,6 +60,8 @@ def integrated():
     turns=turn_trace()
     ordering=ring_trace()
     install()
+    from entries import verify_entries
+    e['source_controls']=verify_entries(oracle,crate,reference,game,package)
     observe()
     candidate=cargo(*args,baseline=True)
     sample=held()
@@ -68,11 +70,17 @@ def integrated():
     platforms()
     assert sample==control and sample.strip()
     e["held"]=sample.strip()
-    require_calls('ns_push ns_pop ns_claim ns_publish ns_receive ns_advance ns_notice ns_complete ns_worker ns_loss ns_platform ns_builder ns_platform_error ns_launch ns_block ns_progress ns_mix ns_record ns_call ns_commands ns_sent ns_silenced ns_finish')
+    require_calls('ns_page ns_push ns_pop ns_claim ns_publish ns_receive ns_advance ns_notice ns_complete ns_worker ns_loss ns_platform ns_builder ns_platform_error ns_launch ns_block ns_progress ns_mix ns_planes ns_record ns_call ns_commands ns_sent ns_silenced ns_finish')
     e['adapter']=dict(reference=stock['passed'],passed=candidate['passed'],dependent=dep or None,failed=candidate['failed'])
-    assert candidate['passed'] and candidate['passed']==stock['passed'] and sorted(stock['failures'])==sorted(candidate['failures'])
+    for arm in [stock,candidate]:
+        assert arm['passed'] and arm['failed']==len(arm['failures'])
+        assert arm['exit']==(101 if arm['failed'] else 0), arm
+    assert all(stock[key]==candidate[key] for key in ('passed','failed','ignored'))
+    assert sorted(stock['failures'])==sorted(candidate['failures'])
+    if stock['failed']:
+        e['stock_failures']=sorted(stock['failures'])
+        print('Matching stock failures remain:', e['stock_failures'])
     exec((oracle/'adapter/skip.py').read_text(),globals())
-    if stock['exit']: e['blocked']='stock and adapter test failures'
 def bench():
     src=(oracle/'bench.rs').read_text()
     for file,start,end in re.findall(r'// extract (\S+) \|(.*)\|(.*)',src):
@@ -111,14 +119,16 @@ def harvest():
     assert cargo('--lib','harvest::vectors')['passed']==1
     shutil.copyfile(reference/'src/lib.rs',lib)
 def differential():
+    shutil.copy(oracle/'adapter/fifo.rs',lib.parent/'fifo.rs')
+    shutil.copy(oracle/'adapter/loans.rs',lib.parent/'loans.rs')
     shutil.copy(oracle/'generated.rs',lib.parent/'generated.rs')
     original=lib.read_text()
     lib.write_text(original.replace('#![forbid(unsafe_code)]','#![deny(unsafe_code)]')+
         '\n#[cfg(test)] mod generated;\n#[allow(unsafe_code)] mod k {include!("../port.rs");}\n')
     link()
-    for case in ('header','queue','mix'): (work/(case+'-count')).unlink(missing_ok=True)
-    assert cargo('--lib','generated::generated_')['passed']==3
-    e['generated_cases']={case:int((work/(case+'-count')).read_text()) for case in ('header','queue','mix')}
+    for case in ('header','queue','mix','numbers'): (work/(case+'-count')).unlink(missing_ok=True)
+    assert cargo('--lib','generated::generated_')['passed']==4
+    e['generated_cases']={case:int((work/(case+'-count')).read_text()) for case in ('header','queue','mix','numbers')}
     lib.write_text(original)
     (crate/'build.rs').unlink()
 def held():

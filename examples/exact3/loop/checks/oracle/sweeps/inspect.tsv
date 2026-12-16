@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+inspect.lsrk	76	1	raw[i]==0	false	refused	6	if raw[i]==0:
+inspect.lsrk	91	1	false	true	refused	7	return false
+inspect.lsrk	109	1	==	!=	refused	7	if as_u32(item)==0xffffffff: return true
+inspect.lsrk	110	1	not base_whitespace(as_u32(item))	false	refused	9	if not base_whitespace(as_u32(item)):

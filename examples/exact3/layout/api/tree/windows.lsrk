@@ -1,0 +1,45 @@
+// Rust's raw and nested walks have usize indices and an unbounded Vec.
+// Lend just the top frame and room for one push. The compact cursor
+// consumes a relative edge (0 or 1), never the absolute child index.
+@export_abi
+pub fn la_tree_frame_open(raw, inline: bool, key, at: u64, edit walk: Slice[u32]) -> bool:
+	if walk.len<8: return false
+	// Only the inline measured iterator has a u32 DONE_INDEX.
+	if inline and at==0xffffffff: return false
+	let node=la_tree_unpack(key)
+	walk[0]=as_u32(la_tree_bit(raw))
+	walk[1]=1
+	walk[2]=node.index
+	walk[3]=node.generation
+	walk[4]=0
+	if at==0xffffffffffffffff: walk[4]=LA_TREE_BEFORE
+	return true
+
+@export_abi
+pub fn la_tree_frame_finish(walk: Slice[u32], at: u64, edit dst: Slice[u64]) -> u32:
+	if walk.len<8 or dst.len<3 or walk[1]>2: return LA_TREE_GROW
+	if walk[1]==0: return 0
+	if walk[4]==LA_TREE_BEFORE:
+		dst[0]=0xffffffffffffffff
+	else if at==0xffffffffffffffff:
+		dst[0]=0
+	else:
+		dst[0]=at+as_u64(walk[4])
+	if walk[1]==2:
+		dst[1]=la_tree_pack(LaNodeKey(index: walk[5], generation: walk[6]))
+		dst[2]=0
+		if walk[7]==LA_TREE_BEFORE: dst[2]=0xffffffffffffffff
+	return walk[1]
+
+// Project the anonymous box through the same construction used by
+// packed reads. Rust supplies storage for its lazily borrowed BoxStyle.
+@export_abi
+pub fn la_tree_anonymous_fields(mode, direction: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len<3: return false
+	var style=la_box_style_default()
+	style.writing=LaWriting(mode:, direction:)
+	let child=la_tree_anonymous(style)
+	dst[0]=child.display
+	dst[1]=child.writing.mode
+	dst[2]=child.writing.direction
+	return true

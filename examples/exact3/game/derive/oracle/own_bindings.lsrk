@@ -41,3 +41,29 @@ pub fn test_path_table() -> bool:
 		if i==5 and output[4].track!=4294967295: return false
 	paths[4]=GdrPath(start: 0, size: 1, section: 4)
 	return gdr_bind(paths: paths.as_slice(), text: b"\xffbcdabcdaabcdx", edit output: output.as_mut_slice())==1
+
+pub fn test_first_track() -> bool:
+	var rows: FixedArray[GdrPath, 2]=fixed_new()
+	var result: FixedArray[GdrBinding, 2]=fixed_new()
+	rows[0]=GdrPath(start: 0, size: 1, section: 5)
+	rows[1]=GdrPath(start: 1, size: 1, section: 5)
+	if gdr_bind(paths: rows.as_slice(), text: b"ab", edit output: result.as_mut_slice())!=0: return false
+	if result[0].column.code!=0 or result[1].column.code!=0 or result[1].column.index!=1: return false
+	if gdr_bind(paths: rows.as_slice(), text: b"aa", edit output: result.as_mut_slice())!=0: return false
+	if result[0].column.code!=0 or result[1].column.code!=3: return false
+	rows[0]=GdrPath(start: 0, size: 1, section: 4)
+	if gdr_bind(paths: rows.as_slice(), text: b"aa", edit output: result.as_mut_slice())!=0: return false
+	return result[0].track==0 and result[0].column.tracked==1 and result[1].column.code==2
+
+pub fn test_path_keys() -> bool:
+	var rows: FixedArray[GdrPath, 3]=fixed_new()
+	var result: FixedArray[GdrBinding, 3]=fixed_new()
+	rows[0]=GdrPath(start: 0, size: 0, section: 4)
+	rows[1]=GdrPath(start: 1, size: 0, section: 4)
+	rows[2]=GdrPath(start: 1, size: 0, section: 5)
+	if gdr_bind_keys(paths: rows.as_slice(), edit output: result.as_mut_slice())!=0: return false
+	if result[0].track!=4294967295 or result[1].track!=0 or result[2].column.code!=2: return false
+	rows[0]=GdrPath(start: 1, size: 0, section: 4)
+	if gdr_bind_keys(paths: rows.as_slice(), edit output: result.as_mut_slice())!=1: return false
+	rows[0]=GdrPath(start: 0, size: 1, section: 4)
+	return gdr_bind_keys(paths: rows.as_slice(), edit output: result.as_mut_slice())==1

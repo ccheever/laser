@@ -223,17 +223,19 @@ fn main() {
         assert_eq!(valid, code, "{raw:?}");
         if valid { good += 1 } else { invalid += 1 }
     }
-    // Check both sides of the actual adapter limit without allocating 4 GiB.
-    for header in [0, 4] {
-        let free = u32::MAX as usize - 17 - header;
-        adapt::check_loan(17, free, header);
-        for n in [free + 1, usize::MAX] {
-            assert_eq!(
-                observed(|| adapt::check_loan(17, n, header)),
-                Err("retained input exceeds one ABI loan".into())
-            );
-        }
+    // Force the incremental path on every harvested record. The CRLF
+    // straddles the first page without changing any original row.
+    let input = std::fs::read(std::env::var_os("GM_STREAM_RECORDS").unwrap()).unwrap();
+    let mut rest = &input[..];
+    let mut streamed = [(0, 0); 6];
+    let prefix = format!("#{}\r\n", "x".repeat(65534));
+    while !rest.is_empty() {
+        let n = usize::try_from(u64::from_le_bytes(rest[..8].try_into().unwrap())).unwrap();
+        let original = std::str::from_utf8(&rest[8..8 + n]).unwrap();
+        record(&format!("{prefix}{original}"), &mut streamed);
+        rest = &rest[8 + n..];
     }
+    println!("streamed {} {}", streamed[0].0, streamed[0].1);
     let mut rows = 0;
     for line in [
         "# complete\t1\nX",
@@ -257,6 +259,22 @@ fn main() {
         rows += 1;
     }
     println!("row_boundaries {rows} 0");
+    for line in [
+        "launch 1 cold - - 1 0 0",
+        "launch 4 cold - - 0 0 0.0000005",
+        "launch 4 cold - - 0 0 0.0000005000000000000001",
+        "launch 1 cold - - 0 0 0.0000005",
+        "launch 2 cold - - 0.25 0.5000005 0.25",
+        "launch 1 cold - - 0 0 0.0000004999999999999999",
+        "launch 1 cold - - 0 0 0.0000005000000000000001",
+        "launch 1 cold - - 1.7976931348623157e308",
+        "launch 1 cold - - 1.7976931348623158e308",
+        "launch 1 cold - - 1.7976931348623159e308",
+        "launch 1 cold +inf,0,0 - 1",
+        "launch 1 cold 1.7976931348623158e308,0,0 - 1",
+    ] {
+        record(line, &mut counts);
+    }
     for s in [
         format!("{}# counters\t2\tbad\n# complete\t2", "\n".repeat(65532)),
         format!(

@@ -18,7 +18,9 @@ def check():
         with table.open() as src:
             for row in csv.DictReader(src):
                 path = row["rust_path"]
-                assert path not in coverage, path
+                if path in coverage:
+                    assert path in groups["surface"]["paths"].split(","), path
+                    assert coverage[path]["rust_lines"] == row["rust_lines"]
                 coverage[path] = row
     assert paths == coverage.keys()
     entries = rows("SEAMS.tsv")

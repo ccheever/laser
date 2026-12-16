@@ -5,6 +5,20 @@ fn name_words(q:&mut Vec<u64>,name:&[u8])->u64 {
     at
 }
 
+pub(crate) fn name_part(wanted:&[u8],other:&[u8])->u8{
+    let mut at=0;
+    let mut token=1;
+    loop {
+        let mut q=vec![wanted.len() as u64,other.len() as u64,token as u64];
+        for &b in wanted[at..].iter().take(4096){
+            q.extend([b as u64,other.get(at).copied().unwrap_or_default() as u64]);
+            at+=1;
+        }
+        token=crate::bridge::gv_admission_name(&mut q).unwrap();
+        if at==wanted.len(){return token as u8;}
+    }
+}
+
 fn pipeline_words(cx:&ffi::Context,formats:&Formats,frame:&Frame,shader:Option<&Shader>,
     render:Option<&PipelineDesc>,compute:Option<&ComputePipelineDesc>,
     view:&ValidationView<'_,'_>)->Result<Vec<u64>,String> {
@@ -19,6 +33,8 @@ fn pipeline_words(cx:&ffi::Context,formats:&Formats,frame:&Frame,shader:Option<&
         x as u64,y as u64,z as u64,l.max_compute_work_group_invocations as u64,
         0,0,0,shader.is_some() as u64,0,0,0,0,0];
     let layout;
+    let first;
+    let mut fragment=None;
     if let Some(d)=render {
         layout=&d.layout;
         q[0]=cv::samples(d.samples).as_raw() as u64;
@@ -42,13 +58,21 @@ fn pipeline_words(cx:&ffi::Context,formats:&Formats,frame:&Frame,shader:Option<&
                     formats.features[&cv::vertex(a.format)].buffer_features.as_raw() as u64]);
             }
         }
-        q[24]=name_words(&mut q,arena(frame,d.vertex_entry)?);
-        if let Some(r)=d.fragment_entry {q[25]=name_words(&mut q,arena(frame,r)?);}
+        first=arena(frame,d.vertex_entry)?;
+        if let Some(r)=d.fragment_entry {fragment=Some(arena(frame,r)?);}
     } else {
         let d=compute.unwrap();
         layout=&d.layout;
-        q[24]=name_words(&mut q,arena(frame,d.entry)?);
+        first=arena(frame,d.entry)?;
     }
+    let names=shader.into_iter().flat_map(|s|&s.artifact.reflection.entries)
+        .fold(first.len().saturating_add(fragment.map_or(0,|b|b.len())),|n,e|n.saturating_add(e.name.len()));
+    let compact=names>65536;
+    let mut put=|bytes:&[u8]|if compact {name_words(&mut q,&[name_part(bytes,bytes)])}else{name_words(&mut q,bytes)};
+    let a=put(first);
+    let b=fragment.map(&mut put);
+    q[24]=a;
+    if let Some(at)=b {q[25]=at;}
     let Some(s)=shader else {return Ok(q)};
     let a=&s.artifact;
     q[23]=q.len() as u64;
@@ -61,7 +85,10 @@ fn pipeline_words(cx:&ffi::Context,formats:&Formats,frame:&Frame,shader:Option<&
     for (i,e) in a.reflection.entries.iter().enumerate() {
         let p=start+1+i*7;
         q[p]=e.stage as u64;
-        q[p+1]=name_words(&mut q,e.name.as_bytes());
+        q[p+1]=if compact {
+            let wanted=if e.stage==Stages::Fragment{fragment.unwrap_or_default()}else{first};
+            name_words(&mut q,&[name_part(wanted,e.name.as_bytes())])
+        }else{name_words(&mut q,e.name.as_bytes())};
         if let Some(Some(local))=s.local_sizes.get(i) {
             q[p+2]=q.len() as u64;
             q.extend(local.map(u64::from));

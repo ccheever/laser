@@ -1,7 +1,7 @@
 {
   "audio": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sha256": "c8ca2251e2321a9361af401471c2f7546fe5a8540aad7923fa9f8562387e516d"
+    "sha256": "c729883ffec3afc43d9284ed44bbbe9732f6e51e3bd99bc2a23dfbd55d0af896"
   },
   "bake": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -21,7 +21,7 @@
   },
   "facts": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sha256": "42eab68794c818a0ff274bd5310fea2a140496fa8bb00a4dd711b44f549ee1eb"
+    "sha256": "3bce09290691602b436806a451011170f1f3dd3bea389fd5c9c4a992f97b1e46"
   },
   "files": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -42,6 +42,10 @@
   "keys": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": "5ad8cb7f76f95377a4a8e8e8e85364474d7cb70c2d6b5d47272aad2269ca6710"
+  },
+  "lifecycle": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "ad67fae346ac93881fec211fbf6ab1d029c4bbf13386b6c045a33cb837c97d25"
   },
   "outputs": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",

@@ -1,6 +1,119 @@
 # Physics core audit response
 
-The latest review confirmed the coverage table with gaps in sign handling
+The latest independent review confirmed eight source files. The other
+fourteen still have Rust dependencies listed in [coverage.csv](coverage.csv).
+The four findings below apply to the review of revision 690ac52e4d.
+Earlier reviews and results follow as history.
+
+## 1. Linux contact bias
+
+In an optimized x86-64 Linux build the original literal expression
+produced word 0 while the K call produced 2147483648. The old edge
+executable exited 101. [The Rust probe](oracle/edges.rs) now passes the
+tuple through `std::hint::black_box` and checks the two swept states on
+three inputs. Both sides give 0x80000000 on the reported unswept case.
+[The zero check](oracle/zero.py) also compares the target's optimized Rust
+min and max with K on all four ordered pairs of signed zeros.
+
+I ran the x86-64 Linux edge executables under Rosetta for Linux in an
+offline arm64 Ubuntu VM. [The receipt](oracle/linux-edges.json) includes
+the target, build flags, digests and observed output. The corrected
+binary exited 0 on the bias checks, 20,000 batch sequences, one million
+requests and 28,561 quaternion inputs. Only the edge suite ran under
+Linux. The full checks ran on arm64 macOS. Commit `effb554318` fixes
+the oracle. The solver already agreed with runtime Rust.
+
+## 2. The sign of a vanishing chord
+
+The A6 substitution survived the previous math replay. The new
+[Rust inputs](oracle/vectors.rs) include dt 1, distance 0, speed −1,
+spin 0 and two cores (0, −1). Rust returns 0x80000000. Zero speed and
+a mixed-sign core pair give positive zero. Replacing the initial
+−0 by +0 now fails math replay at row 137. The [audit regression](oracle/audit-regressions.tsv)
+and the public [math test](oracle/entries.rs) check the sign.
+A2 at math.lsrk line 97 is already in [the equivalence table](mutation-survivors.tsv).
+At the two possible boundary values, sine rounds to the half-angle and
+cosine to one. Ten other sampled substitutions failed in the review.
+
+## 3. Mutation cache identity
+
+Commit `b15591f081` binds [each receipt](oracle/audit.json) to the compiler
+pin, implementation, module list, scripts, vendor contents and exact
+reachable replay programs with their K tests and vector rows. All 21
+old-pin records were replaced. Five other records lacked the new input
+identity. The next unchanged run retained all 26. Changing the pin alone
+in the fingerprint test invalidated every receipt. After the profile
+work below, only profile needed another sweep. Its first pass exposed
+three additional gaps. The added tests distinguish zero work, ordering
+by the first unequal name byte and overflow of a pair's elapsed time.
+The last pass refused 39 of 40 changes to profile. Swapping equal pair
+indices is equivalent.
+
+The [driver](oracle/audit.py) caps each sweep at 40 faults and two jobs.
+The fast stage executes the selected K program against committed vectors.
+A survivor also runs the native test. A separate [targeted check](oracle/targeted.py)
+requires the original to pass and records a failing row or trap for each
+changed program. There are 107 targeted changes and 20 audit regressions.
+
+## 4. Calls whose result the adapter discards
+
+Commit `2b248e413b` extends both controls to the [runtime inventory](oracle/runtime.txt).
+Each skip must reach the selected binding and fail its test.
+[Successful-return controls](oracle/flip.py) change typed values after
+the status check. For shared dispatchers they change only the payload.
+The matching public test must fail. For other calls the [probe](oracle/controls.py)
+requires a failure with a passing reference or a repeatable change in
+arguments of later K calls. The latter case compares two reference and
+two altered executions, tracing up to 64 subsequent calls on that thread.
+It excludes the altered return and the marker itself. Timeouts give no
+credit. A changed later argument demonstrates consumption, without
+establishing that the final public answer changes.
+
+[The seeded low adapter](oracle/low_control.py) calls operation 45 and
+returns a Rust minimum. Both variants pass normally and fail on a skip.
+Only the forwarding variant fails with the K payload changed. The check
+requires the gate to reject the substitute. The paired tier fixtures
+exercise private support, angular span, query work, checkpoint costs
+and reopening after an accepted step. The check appends them temporarily
+to scratch copies of both builds and restores the files afterwards.
+[Observed results](oracle/observed.json) identify the test and evidence
+for every entry. Both clean runs refused all 290 skips. Of 290
+changed successful returns, 265 failed a test and 25 changed later K
+inputs. All 113 numbered operations failed their public test.
+
+## Further partial work
+
+Commit `e9976314de` repairs observable profile state after a caught
+panic. With pair (1, 0), elapsed time 7 and count 5, both sides panicked
+but only Rust had recorded time 7, work 5 and one call. K now records
+the pair before indexing patches and the solved count before indexing
+support. It also checks stage work and two-word times before assigning
+each field. [The differential](oracle/profile_limits.rs) checks seven
+cases on each of four independently selected combinations of debug
+assertions and overflow checks. The workspace enables overflow checks
+in both profiles. The explicit wrapping build passes `--cfg pc_wrapping`
+alongside `-Coverflow-checks=no`.
+
+K now sizes the batch input that the adapter actually fills. Fixed
+decoders borrow only their maximum encoded prefix. Owed and impact
+readers bound the borrowed window even when unrelated trailing data
+would exceed the slice ABI. Large individual records, typed cursors,
+private tier state and persistent native storage remain partial.
+
+## Verification of this review
+
+The ordinary clean archive passed. The extended archive returned 101
+with identical stock and adapted assertions for the same six failures.
+The [current results](research.md#latest-extended-comparison) separate
+them from passed checks. Both runs used e9976314de and compiler
+3214567e. The K-only check passed without Rust. All four base inputs,
+including number and text from the stale list, matched snapshot 007 by
+content. The ledger has 87 unique rows across this port. No partial or
+unreplayed file was promoted on the strength of a control alone.
+
+## Previous review of signed zero, quaternions and base
+
+That review confirmed the coverage table with gaps in sign handling
 and the base check. Commits `e5deb0fb36` and `f2bfc1d7c7` address those
 findings. Commit `e6c6785849` moves additional work from Rust into K.
 [Coverage](coverage.csv) names the remaining Rust work in each partial row.
@@ -212,7 +325,7 @@ failures](oracle/drawn.json). The unmodified reference and adapter
 agreed on every test outcome and failure assertion. The latest
 [timings and counts](research.md) include the slower adapter runs.
 
-## Current verification on 3214567e
+## Verification before the latest audit on 3214567e
 
 The ordinary gate passed with the version 2 test report checks. The
 [extended comparison](research.md#extended-comparison-on-3214567e)

@@ -1,0 +1,19 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/build/images.rs,238,src,complete,2,images.lsrk assets.lsrk api.lsrk writer.lsrk paths.lsrk,K selects paths and callbacks and checks declarations. It orders asset probes and resident copy. The shim performs file operations.
+apple/tool/src/build/scene_headers.rs,193,src,complete,2,scene_headers.lsrk,All 64 catalogue inputs and both header byte strings. Linked results match the stock control.
+apple/tool/src/build/vectors.rs,108,src,complete,2,recipes.lsrk vectors.lsrk writer.lsrk paths.lsrk,K builds 48 recipe lists and Swift commands. Includes empty cache flags and OS paths.
+apple/tool/tests/image_load.rs,932,test,untouched,0,,xcrun simctl spawn must execute the production UIKit host and three seeded binaries. K reproduced all three Swift edits.
+apple/tool/tests/image_resident.rs,244,test,untouched,0,,The real exact open ios CLI needs an owned simulator for warm launch and twelve measured photo views.
+apple/tool/tests/images.rs,272,test,untouched,0,,The two loader cases require real URLSession tasks against a delaying loopback peer in the simulator. Child modules have separate rows.
+apple/tool/tests/images/accessibility.rs,113,test,replayed,1,vendor/apple/images/owner.lsrk vendor/apple/images/scene_bridge.lsrk vendor/apple/images/session.lsrk,Both original cases reach K accessibility projection and revision publication. Both reject a changed finish result. Rust drives the session.
+apple/tool/tests/images/admission.rs,75,test,replayed,1,../selection/native.lsrk ../selection/queries.lsrk ../selection/rulings.lsrk vendor/apple/images/session.lsrk vendor/apple/images/entries.lsrk,Two original cases reach K native and style selection or required inputs and invalid size reporting. Three changed replies rejected across two builds.
+apple/tool/tests/images/bytes.rs,190,test,untouched,0,,The stock control plan fails with duplicate height at 31:15 before the device product can supply its link map.
+apple/tool/tests/images/links.rs,6,test,untouched,0,,SwiftHooks::emit needs the swift group composite provider. The helper has no separate test. The linked 10832 bytes include an empty K callback section.
+apple/tool/tests/images/natural.rs,189,test,replayed,1,vendor/apple/images/owner.lsrk vendor/apple/images/scene_bridge.lsrk,Three original cases use K AimStore take and flight transitions and size decisions. All reject a changed take result. CoreEngine supplies layout.
+apple/tool/tests/images/network.rs,234,test,untouched,0,,Two TCP peer cases need real loopback connections excluded by the lane network fence.
+apple/tool/tests/images/product.rs,296,test,untouched,0,,UIKit must present the product on a dedicated simulator for pixel capture against the delayed image fixture.
+apple/tool/tests/images/report_identity.rs,103,test,untouched,0,,UIKit must dispose and recreate a session on the simulator before the old observer can be checked.
+apple/tool/tests/images/reuse.rs,245,test,untouched,0,,Three UIKit decode and eviction experiments need live request counts from the loopback service.
+apple/tool/tests/images/schema.rs,200,test,replayed,2,oracle/schema_state.lsrk vendor/apple/images/session.lsrk,All 61 revisions matched Rust source bytes and 18 style words across native arms and Wasm. K retains both rows. The original consumer rejects a changed source slot.
+apple/tool/tests/vectors.rs,418,test,untouched,0,,The ignored product cases require an owned iOS simulator for the real CLI press and native view results. Device link maps also remain external.
+apple/tool/tests/vectors/arguments.rs,471,test,untouched,0,,Stock attach at line 64 finds no view anchor in the pinned Icon fixture. K also found zero. No engine reference is available.

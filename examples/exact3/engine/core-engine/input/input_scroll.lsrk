@@ -1,4 +1,5 @@
 from "../routes/cache.lsrk" import ce_routes_contains
+from "../shared/covered_slots.lsrk" import CeCoveredSlots, ce_headers_clear, ce_headers_contains, ce_headers_edit, ce_headers_replace
 
 @export_abi
 pub fn ce_prepare_list_viewports(windows,mounted,ready:bool) -> bool:
@@ -189,3 +190,39 @@ pub fn ce_input_covered_path(nodes,path:Slice[u64],edit matches:Slice[u32]) -> u
 			matches[count]=i
 			count+=1
 	return count
+
+// Covered headers (PublicationState.covered_headers) live in the lead's
+// CeCoveredSlots over a capacity the view lends. The host only walks the
+// reader from the scrolled node to the root; K decides which of those
+// slots leave the covered set and erases them.
+@export_abi
+pub fn ce_input_headers_clear() -> CeCoveredSlots:
+	return ce_headers_clear()
+
+@export_abi
+pub fn ce_input_headers_walk(set:CeCoveredSlots) -> bool:
+	return set.count!=0
+
+// Path is leaf to root. Matches receives the path indices of the leaving
+// headers in that order. Every match is erased before the count returns.
+// A short loan or an inconsistent set refuses without any change.
+@export_abi
+pub fn ce_input_headers_leave(edit set:CeCoveredSlots,edit slots:Slice[u64],path:Slice[u64],edit matches:Slice[u32]) -> u32:
+	if matches.len<path.len or set.count>slots.len: return 4294967295
+	var count:u32=0
+	for i in 0..<path.len:
+		if ce_headers_contains(set:,edit slots:,key:path[i]):
+			matches[count]=i
+			count+=1
+	for i in 0..<count:
+		if not ce_headers_edit(edit set:,edit slots:,key:path[matches[i]],insert:false): return 4294967295
+	return count
+
+// Publication installs the next set in SlotId order. Left and joined
+// receive the leaving and entering keys. 0 refuses without any change,
+// 1 reports the same set and 2 a changed one.
+@export_abi
+pub fn ce_input_headers_replace(edit set:CeCoveredSlots,edit slots:Slice[u64],next:Slice[u64],edit left:Slice[u64],edit joined:Slice[u64]) -> u32:
+	if not ce_headers_replace(edit set:,edit slots:,next:,edit left:,edit joined:): return 0
+	if set.leaving==0 and set.entering==0: return 1
+	return 2

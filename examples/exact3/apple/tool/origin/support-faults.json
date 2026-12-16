@@ -1,0 +1,60 @@
+{
+  "identity": "326c735dabdefffe9a3701319410fbc31f894d21276f65b712aaea7ce34b6fc8",
+  "command": "per file in support-faults.json",
+  "results": {
+    "journey.lsrk": {
+      "manifest": {
+        "types": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "fixed": "549a2d49cfa392a1c93351278404211a2ebb9e9386283fac3193d99672413b0f",
+        "source": "ee2b3c7c4c9b1facdec327d0c73644a0817b12319f3bbc8df140ac7bfbf6afdc",
+        "joined": "a3b7e64ed0789d774b160b7d33031f76dec8ea6015222090c33311bac5affa24",
+        "driver": "c3abb49a05549d8c5b0dad55a20cb94435177398174e94fcc56fb87ccb25d4ba",
+        "runner": "3db80bbbf3593d9a28d2e7bdb6ea3adbd64760aa8b53b342a7f45e9a59d53c00",
+        "wasm": "465774c0dfccc945e55e2b1219661524ddd1c0ac5f7c37e52e0e078dcc46db42"
+      },
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": "--root . --fast python3 -B trial.py fast --run python3 -B trial.py full --max 4 --jobs 2 --timeout 600",
+      "targets": {
+        "journey": "test_origin_journey_0"
+      },
+      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\njourney.lsrk\t53\t1\tp==0xffffffff\ttrue\trefused\t2\tif p==0xffffffff: return p\njourney.lsrk\t65\t1\t!=\t==\trefused\t3\tif (signed.labels&52)!=52 or signed.accounts.length!=1: errors=errors|4\njourney.lsrk\t82\t1\t!=\t==\trefused\t3\tif (seen[2].labels&48)!=48: errors=errors|128\njourney.lsrk\t88\t1\tn>rows.len-p\ttrue\trefused\t2\tif n>rows.len-p: return 0xffffffff\n"
+    },
+    "maps.lsrk": {
+      "manifest": {
+        "types": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "fixed": "f9a21ac95b206c9be221ef714f0b2120bd7a8a0a940ee78a84592cbf50b21c6d",
+        "source": "4e7fc3d490781566471898d138488c50f2e5c314e9b7e007b0936ce52c0ba490",
+        "joined": "a3b7e64ed0789d774b160b7d33031f76dec8ea6015222090c33311bac5affa24",
+        "driver": "c3abb49a05549d8c5b0dad55a20cb94435177398174e94fcc56fb87ccb25d4ba",
+        "runner": "3db80bbbf3593d9a28d2e7bdb6ea3adbd64760aa8b53b342a7f45e9a59d53c00",
+        "wasm": "465774c0dfccc945e55e2b1219661524ddd1c0ac5f7c37e52e0e078dcc46db42"
+      },
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": "--root . --fast python3 -B trial.py fast --run python3 -B trial.py full --max 4 --jobs 2 --timeout 600",
+      "targets": {
+        "map_rule": "test_origin_map_rule_3",
+        "bundle_equal": "test_origin_bundle_equal_13"
+      },
+      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nmaps.lsrk\t24\t1\tat_origin_equal(a: name, b: b\"_exact_origin_links_requests\")\ttrue\trefused\t1\tif at_origin_equal(a: name, b: b\"_exact_origin_links_requests\"): return false\nmaps.lsrk\t32\t1\tname.len>=23 and name.eq_at(0,b\"_exact_origin_view_open\")\ttrue\trefused\t1\tif name.len>=23 and name.eq_at(0,b\"_exact_origin_view_open\"):\nmaps.lsrk\t41\t1\trule==4 and (at_origin_has(name:, piece: b\"exact_engine_origin_development\") or (at_origin_has(name:, piece: b\"7Calling\") and at_origin_has(name:, piece: b\"8compiled\")))\ttrue\trefused\t1\tif rule==4 and (at_origin_has(name:, piece: b\"exact_engine_origin_development\") or (at_origin_has(name:, piece: b\"7Calling\") and at_origin_has(name:, piece: b\"8compiled\"))): return false\nmaps.lsrk\t45\t1\t==\t!=\trefused\t1\tif rule==2: return flags==1\n"
+    },
+    "units.lsrk": {
+      "manifest": {
+        "types": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "fixed": "c2158737f33b367f72e3a43bed3647dc1010fd03b326d86a2510cb8b81e2e7e0",
+        "source": "0118fc21a59a0b51df8d59df42e4b622a5c88e4a0b894bb7968601778f52c615",
+        "joined": "a3b7e64ed0789d774b160b7d33031f76dec8ea6015222090c33311bac5affa24",
+        "driver": "c3abb49a05549d8c5b0dad55a20cb94435177398174e94fcc56fb87ccb25d4ba",
+        "runner": "3db80bbbf3593d9a28d2e7bdb6ea3adbd64760aa8b53b342a7f45e9a59d53c00",
+        "wasm": "465774c0dfccc945e55e2b1219661524ddd1c0ac5f7c37e52e0e078dcc46db42",
+        "symbols": "4e7fc3d490781566471898d138488c50f2e5c314e9b7e007b0936ce52c0ba490"
+      },
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": "--root . --fast python3 -B trial.py fast --run python3 -B trial.py full --max 4 --jobs 2 --timeout 600",
+      "targets": {
+        "unit_map": "test_origin_unit_map_4",
+        "no_account": "test_origin_no_account_0"
+      },
+      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nunits.lsrk\t27\t1\tp<data.len\tfalse\trefused\t1\twhile p<data.len:\nunits.lsrk\t42\t1\tnot\t(removed)\trefused\t1\twhile end-i>=3 and not data.eq_at(i,b\".a(\"):\nunits.lsrk\t47\t1\tnot at_origin_prefix(text: data.tail(first).take(end-first), prefix: b\"libexact_\")\ttrue\trefused\t1\tif not at_origin_prefix(text: data.tail(first).take(end-first), prefix: b\"libexact_\"): continue\nunits.lsrk\t85\t1\tforeign==0xffffffff\tfalse\trefused\t1\tif foreign==0xffffffff: return -9223372036854775807\n"
+    }
+  }
+}

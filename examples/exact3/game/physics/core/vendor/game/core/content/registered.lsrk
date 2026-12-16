@@ -1,0 +1,23 @@
+// The closed game supplies compiled descriptors in core, game order.
+// Validate the two IDs and their complete member counts before the host
+// follows an entry. Commit settings only after the shape fits.
+@export_abi
+pub fn gc_content_registered(name: Slice[u8], installed: Slice[u64], edit settings: Slice[u64], edit shape: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if installed.len!=8 or settings.len!=4: return 0
+	var reg: GcGameRegistration=gc_game_register_new(GC_CONTENT_ORDINARY)
+	var lists: Arena[GcRegisteredList]=arena_new(0)
+	if not gc_game_register_bind(edit reg:, edit lists:, name:): return 0
+	if reg.count!=2 or reg.count>lists.len: return 0
+	var item=GcRegisteredList(id: 0, columns: 0, looks: 0, resources: 0)
+	for i in 0..<reg.count:
+		if not gc_game_register_list(reg:, edit lists:, index: i, edit result: item): return 0
+		if installed[i*4]!=item.id or installed[i*4+1]!=as_u64(item.columns): return 0
+		if installed[i*4+2]!=as_u64(item.looks) or installed[i*4+3]!=as_u64(item.resources): return 0
+	let n=gc_game_register_shape(game: reg.game, edit dst: shape)
+	if n==4294967295: return 0
+	settings[0]=as_u64(reg.hz)
+	settings[1]=as_u64(reg.page_rows)
+	settings[2]=lists.at(0).id
+	settings[3]=lists.at(1).id
+	return n

@@ -2,27 +2,6 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 loop/src/hourly/schedule.rs,183,src,complete,2,schedule/admission.lsrk,Admission and publication edges match Rust in three K modes and Wasm. No dependent exists at the pin.
 loop/src/hourly/schedule_tests.rs,453,test,untouched,0,,8 Rust cases. Processor query failure has no scheduler call and awaits dispatch.
 loop/src/hourly/pool_tests.rs,268,test,untouched,0,,5 Rust cases. Old browser record decode has no scheduler call and awaits dispatch.
-loop/build.rs,35,src,untouched,0,,Assigned to inventory in GROUPS.tsv. No writer has started. The lead keeps this row until inventory/coverage.csv lands.
-loop/src/lib.rs,83,src,untouched,0,,Assigned to inventory in GROUPS.tsv. No writer has started. The lead keeps this row until inventory/coverage.csv lands.
-loop/src/tree.rs,290,src,untouched,0,,Assigned to inventory in GROUPS.tsv. No writer has started. The lead keeps this row until inventory/coverage.csv lands.
-loop/src/work.rs,107,src,untouched,0,,Assigned to inventory in GROUPS.tsv. No writer has started. The lead keeps this row until inventory/coverage.csv lands.
-loop/src/work/selection_tests.rs,32,test,untouched,0,,Assigned to inventory in GROUPS.tsv. No writer has started. The lead keeps this row until inventory/coverage.csv lands.
-loop/src/lock.rs,72,src,untouched,0,,Assigned to inventory in GROUPS.tsv. No writer has started. The lead keeps this row until inventory/coverage.csv lands.
-loop/src/lockfiles.rs,88,src,untouched,0,,Assigned to inventory in GROUPS.tsv. No writer has started. The lead keeps this row until inventory/coverage.csv lands.
-loop/tests/lockfiles.rs,99,test,untouched,0,,Assigned to inventory in GROUPS.tsv. No writer has started. The lead keeps this row until inventory/coverage.csv lands.
-loop/src/tests/lock.rs,261,test,untouched,0,,Assigned to inventory in GROUPS.tsv. No writer has started. The lead keeps this row until inventory/coverage.csv lands.
-loop/src/tests/work_law.rs,225,test,untouched,0,,Assigned to inventory in GROUPS.tsv. No writer has started. The lead keeps this row until inventory/coverage.csv lands.
-loop/src/owners.rs,252,src,untouched,0,,Assigned to policy in GROUPS.tsv. No writer has started. The lead keeps this row until policy/coverage.csv lands.
-loop/src/pieces.rs,93,src,untouched,0,,Assigned to policy in GROUPS.tsv. No writer has started. The lead keeps this row until policy/coverage.csv lands.
-loop/src/pieces/tests.rs,147,test,untouched,0,,Assigned to policy in GROUPS.tsv. No writer has started. The lead keeps this row until policy/coverage.csv lands.
-loop/tests/pieces.rs,7,test,untouched,0,,Assigned to policy in GROUPS.tsv. No writer has started. The lead keeps this row until policy/coverage.csv lands.
-loop/src/queue/owner_coverage_tests.rs,13,test,untouched,0,,Assigned to policy in GROUPS.tsv. No writer has started. The lead keeps this row until policy/coverage.csv lands.
-loop/src/queue/tests/growth.rs,671,test,untouched,0,,Assigned to policy in GROUPS.tsv. No writer has started. The lead keeps this row until policy/coverage.csv lands.
-loop/src/hourly/storage.rs,328,src,untouched,0,,Assigned to storage in GROUPS.tsv. No writer has started. The lead keeps this row until storage/coverage.csv lands.
-loop/src/hourly/storage_tests.rs,275,test,untouched,0,,Assigned to storage in GROUPS.tsv. No writer has started. The lead keeps this row until storage/coverage.csv lands.
-loop/src/hourly/logs.rs,237,src,untouched,0,,Assigned to storage in GROUPS.tsv. No writer has started. The lead keeps this row until storage/coverage.csv lands.
-loop/src/hourly/log_tests.rs,207,test,untouched,0,,Assigned to storage in GROUPS.tsv. No writer has started. The lead keeps this row until storage/coverage.csv lands.
-loop/tests/hourly_prune.rs,925,test,untouched,0,,Assigned to storage in GROUPS.tsv. No writer has started. The lead keeps this row until storage/coverage.csv lands.
 loop/src/hourly/artifacts.rs,1343,src,untouched,0,,Assigned to artifacts in GROUPS.tsv. No writer has started. The lead keeps this row until artifacts/coverage.csv lands.
 loop/src/hourly/artifacts/evidence.rs,546,src,untouched,0,,Assigned to artifacts in GROUPS.tsv. No writer has started. The lead keeps this row until artifacts/coverage.csv lands.
 loop/src/hourly/artifacts/evidence_tests.rs,268,test,untouched,0,,Assigned to artifacts in GROUPS.tsv. No writer has started. The lead keeps this row until artifacts/coverage.csv lands.

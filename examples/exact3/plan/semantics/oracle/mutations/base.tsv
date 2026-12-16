@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-semantics/base.lsrk	13	1	strings	false	refused	2	if strings:
-semantics/base.lsrk	15	1	not plan_value_is_str(items.at(range.start+i))	false	refused	1	if not plan_value_is_str(items.at(range.start+i)): return PLAN_NONE
-semantics/base.lsrk	15	1	not plan_value_is_str(items.at(range.start+i))	true	refused	2	if not plan_value_is_str(items.at(range.start+i)): return PLAN_NONE
-semantics/base.lsrk	22	1	activity==0	false	refused	2	if activity==0: return header.snapshot_refresh!=PLAN_NONE
+semantics/base.lsrk	13	1	strings	false	refused	3	if strings:
+semantics/base.lsrk	15	1	not plan_value_is_str(items.at(range.start+i))	false	refused	4	if not plan_value_is_str(items.at(range.start+i)): return PLAN_NONE
+semantics/base.lsrk	15	1	not plan_value_is_str(items.at(range.start+i))	true	refused	3	if not plan_value_is_str(items.at(range.start+i)): return PLAN_NONE
+semantics/base.lsrk	22	1	activity==0	false	refused	3	if activity==0: return header.snapshot_refresh!=PLAN_NONE
 semantics/base.lsrk	26	1	<	<=	refused	0	for i in 0..<nodes:
-semantics/base.lsrk	28	1	!=	==	refused	2	if n.parent!=0 or n.arm!=PLAN_NONE: continue
-semantics/base.lsrk	29	1	root==8	false	SURVIVED	1	if root==8: return false
-semantics/base.lsrk	29	1	false	true	refused	2	if root==8: return false
-semantics/base.lsrk	32	1	false	true	refused	2	if slot.root!=i or plan_semantics_words(s: text.tail(name.offset).take(name.len), words: PLAN_ACTIVITY_PLACEMENTS, fold: false)!=root: return false
-semantics/base.lsrk	34	1	root!=8	true	refused	2	if root!=8: return false
-semantics/base.lsrk	38	1	s.owner!=PLAN_NONE	false	refused	1	if s.owner!=PLAN_NONE: continue
-semantics/base.lsrk	40	1	t.kind.wire==6 and plan_texts_is(data: text, x: spans.at(s.name.index), s: b"snapshot_state")	true	refused	2	if t.kind.wire==6 and plan_texts_is(data: text, x: spans.at(s.name.index), s: b"snapshot_state"): return true
-semantics/base.lsrk	50	1	req.route>=routes	false	SURVIVED	2	if req.route>=routes: return plan_semantics_bad(table: PLAN_TABLE_ROUTE_INSPECTORS, row: i, field: 0)
-semantics/base.lsrk	52	1	==	!=	refused	2	if route.parent==PLAN_NONE or route.presentation.wire!=1 or (i>0 and previous>=req.route): return plan_semantics_bad(table: PLAN_TABLE_ROUTE_INSPECTORS, row: i, field: 0)
-semantics/base.lsrk	59	1	route.notfound and missing	false	refused	2	if route.notfound and missing: return plan_semantics_bad(table: PLAN_TABLE_ROUTES, row: i, field: 4)
-semantics/base.lsrk	74	1	and	or	refused	2	if slot.late and reserved: return plan_semantics_bad(table: PLAN_TABLE_SLOTS, row: i, field: 4)
-semantics/base.lsrk	74	1	slot.late and reserved	false	refused	2	if slot.late and reserved: return plan_semantics_bad(table: PLAN_TABLE_SLOTS, row: i, field: 4)
-semantics/base.lsrk	75	1	slot.persist and (reserved or slot.late or header.router==i or not plan_persistable(tables:, cells:, data:, ty: slot.ty))	false	refused	2	if slot.persist and (reserved or slot.late or header.router==i or not plan_persistable(tables:, cells:, data:, ty: slot.ty)): return plan_semantics_bad(table: PLAN_TABLE_SLOTS, row: i, field: 5)
-semantics/base.lsrk	75	1	and	or	refused	2	if slot.persist and (reserved or slot.late or header.router==i or not plan_persistable(tables:, cells:, data:, ty: slot.ty)): return plan_semantics_bad(table: PLAN_TABLE_SLOTS, row: i, field: 5)
-semantics/base.lsrk	83	1	==	!=	refused	2	if r.placeholder==PLAN_NONE: continue
-semantics/base.lsrk	88	1	r.context>r.args.len	false	refused	2	if r.context>r.args.len: return plan_semantics_bad(table: PLAN_TABLE_RESOURCES, row: i, field: 3)
-semantics/base.lsrk	88	1	>	>=	refused	2	if r.context>r.args.len: return plan_semantics_bad(table: PLAN_TABLE_RESOURCES, row: i, field: 3)
-semantics/base.lsrk	94	1	or	and	refused	2	if r.each.len!=2 or t.kind.wire!=5 or t.elem==PLAN_NONE or r.initial.len!=0 or r.placeholder!=PLAN_NONE or r.context!=0:
+semantics/base.lsrk	28	1	!=	==	refused	3	if n.parent!=0 or n.arm!=PLAN_NONE: continue
+semantics/base.lsrk	29	1	root==8	false	SURVIVED	24	if root==8: return false
+semantics/base.lsrk	29	1	false	true	refused	4	if root==8: return false
+semantics/base.lsrk	32	1	false	true	refused	3	if slot.root!=i or plan_semantics_words(s: text.tail(name.offset).take(name.len), words: PLAN_ACTIVITY_PLACEMENTS, fold: false)!=root: return false
+semantics/base.lsrk	34	1	root!=8	true	refused	3	if root!=8: return false
+semantics/base.lsrk	38	1	s.owner!=PLAN_NONE	false	refused	5	if s.owner!=PLAN_NONE: continue
+semantics/base.lsrk	40	1	t.kind.wire==6 and plan_texts_is(data: text, x: spans.at(s.name.index), s: b"snapshot_state")	true	refused	3	if t.kind.wire==6 and plan_texts_is(data: text, x: spans.at(s.name.index), s: b"snapshot_state"): return true
+semantics/base.lsrk	50	1	req.route>=routes	false	SURVIVED	19	if req.route>=routes: return plan_semantics_bad(table: PLAN_TABLE_ROUTE_INSPECTORS, row: i, field: 0)
+semantics/base.lsrk	52	1	==	!=	refused	3	if route.parent==PLAN_NONE or route.presentation.wire!=1 or (i>0 and previous>=req.route): return plan_semantics_bad(table: PLAN_TABLE_ROUTE_INSPECTORS, row: i, field: 0)
+semantics/base.lsrk	59	1	route.notfound and missing	false	refused	3	if route.notfound and missing: return plan_semantics_bad(table: PLAN_TABLE_ROUTES, row: i, field: 4)
+semantics/base.lsrk	74	1	and	or	refused	3	if slot.late and reserved: return plan_semantics_bad(table: PLAN_TABLE_SLOTS, row: i, field: 4)
+semantics/base.lsrk	74	1	slot.late and reserved	false	refused	3	if slot.late and reserved: return plan_semantics_bad(table: PLAN_TABLE_SLOTS, row: i, field: 4)
+semantics/base.lsrk	75	1	slot.persist and (reserved or slot.late or header.router==i or not plan_persistable(tables:, cells:, data:, ty: slot.ty))	false	refused	4	if slot.persist and (reserved or slot.late or header.router==i or not plan_persistable(tables:, cells:, data:, ty: slot.ty)): return plan_semantics_bad(table: PLAN_TABLE_SLOTS, row: i, field: 5)
+semantics/base.lsrk	75	1	and	or	refused	4	if slot.persist and (reserved or slot.late or header.router==i or not plan_persistable(tables:, cells:, data:, ty: slot.ty)): return plan_semantics_bad(table: PLAN_TABLE_SLOTS, row: i, field: 5)
+semantics/base.lsrk	83	1	==	!=	refused	5	if r.placeholder==PLAN_NONE: continue
+semantics/base.lsrk	88	1	r.context>r.args.len	false	refused	3	if r.context>r.args.len: return plan_semantics_bad(table: PLAN_TABLE_RESOURCES, row: i, field: 3)
+semantics/base.lsrk	88	1	>	>=	refused	4	if r.context>r.args.len: return plan_semantics_bad(table: PLAN_TABLE_RESOURCES, row: i, field: 3)
+semantics/base.lsrk	94	1	or	and	refused	3	if r.each.len!=2 or t.kind.wire!=5 or t.elem==PLAN_NONE or r.initial.len!=0 or r.placeholder!=PLAN_NONE or r.context!=0:
 semantics/base.lsrk	101	1	<	<=	refused	0	for i in 0..<count:
-semantics/base.lsrk	109	1	==	!=	refused	2	positional=name.len==0
-semantics/base.lsrk	110	1	(s.mode.wire==1)!=positional	true	refused	2	if (s.mode.wire==1)!=positional: return plan_semantics_bad(table: PLAN_TABLE_SURFACES, row: i, field: 0)
-semantics/base.lsrk	110	1	(s.mode.wire==1)!=positional	false	refused	2	if (s.mode.wire==1)!=positional: return plan_semantics_bad(table: PLAN_TABLE_SURFACES, row: i, field: 0)
-semantics/base.lsrk	111	1	<	<=	refused	0	for j in 0..<n:
-semantics/base.lsrk	114	1	!=	==	refused	1	if (name.len==0)!=positional: return plan_semantics_bad(table: PLAN_TABLE_SURFACES, row: i, field: 2)
-semantics/base.lsrk	115	1	positional	true	refused	2	if positional: continue
+semantics/base.lsrk	109	1	==	!=	refused	3	positional=name.len==0
+semantics/base.lsrk	110	1	(s.mode.wire==1)!=positional	true	refused	3	if (s.mode.wire==1)!=positional: return plan_semantics_bad(table: PLAN_TABLE_SURFACES, row: i, field: 0)
+semantics/base.lsrk	110	1	(s.mode.wire==1)!=positional	false	refused	4	if (s.mode.wire==1)!=positional: return plan_semantics_bad(table: PLAN_TABLE_SURFACES, row: i, field: 0)
+semantics/base.lsrk	111	1	<	<=	refused	1	for j in 0..<n:
+semantics/base.lsrk	114	1	!=	==	refused	6	if (name.len==0)!=positional: return plan_semantics_bad(table: PLAN_TABLE_SURFACES, row: i, field: 2)
+semantics/base.lsrk	115	1	positional	true	refused	3	if positional: continue
 semantics/base.lsrk	124	1	<	<=	refused	0	for i in 0..<faces:
 semantics/base.lsrk	131	1	<	<=	refused	0	for i in 0..<families:
-semantics/base.lsrk	139	1	and	or	refused	1	if f.weight==g.weight and f.weight_max==g.weight_max and f.stretch_min==g.stretch_min and f.stretch_max==g.stretch_max and f.italic==g.italic:
-semantics/base.lsrk	139	1	and	or	refused	2	if f.weight==g.weight and f.weight_max==g.weight_max and f.stretch_min==g.stretch_min and f.stretch_max==g.stretch_max and f.italic==g.italic:
-semantics/base.lsrk	153	1	stacks<8	false	refused	2	if stacks<8: return plan_error(tag: PLAN_GENERIC_STACKS, x: 0, y: 0)
-semantics/base.lsrk	157	1	or	and	refused	2	if as_u32(m.kind.wire)!=i+1 or m.family!=PLAN_NONE: return plan_error(tag: PLAN_GENERIC_STACKS, x: 0, y: 0)
-semantics/base.lsrk	161	1	id==PLAN_NONE	false	refused	2	if id==PLAN_NONE: return PlanTextsSlot(id:, kind: 0, owned: false, late: false, persist: false)
-semantics/base.lsrk	172	1	or	and	refused	2	if a.node>b.node or (a.node==b.node and a.state>=b.state): return plan_semantics_bad(table: PLAN_TABLE_LOOKS, row: i, field: 0)
-semantics/base.lsrk	172	1	==	!=	refused	2	if a.node>b.node or (a.node==b.node and a.state>=b.state): return plan_semantics_bad(table: PLAN_TABLE_LOOKS, row: i, field: 0)
+semantics/base.lsrk	139	1	and	or	refused	4	if f.weight==g.weight and f.weight_max==g.weight_max and f.stretch_min==g.stretch_min and f.stretch_max==g.stretch_max and f.italic==g.italic:
+semantics/base.lsrk	139	1	and	or	refused	3	if f.weight==g.weight and f.weight_max==g.weight_max and f.stretch_min==g.stretch_min and f.stretch_max==g.stretch_max and f.italic==g.italic:
+semantics/base.lsrk	153	1	stacks<8	false	refused	3	if stacks<8: return plan_error(tag: PLAN_GENERIC_STACKS, x: 0, y: 0)
+semantics/base.lsrk	157	1	or	and	refused	5	if as_u32(m.kind.wire)!=i+1 or m.family!=PLAN_NONE: return plan_error(tag: PLAN_GENERIC_STACKS, x: 0, y: 0)
+semantics/base.lsrk	161	1	id==PLAN_NONE	false	refused	3	if id==PLAN_NONE: return PlanTextsSlot(id:, kind: 0, owned: false, late: false, persist: false)
+semantics/base.lsrk	172	1	or	and	refused	3	if a.node>b.node or (a.node==b.node and a.state>=b.state): return plan_semantics_bad(table: PLAN_TABLE_LOOKS, row: i, field: 0)
+semantics/base.lsrk	172	1	==	!=	refused	3	if a.node>b.node or (a.node==b.node and a.state>=b.state): return plan_semantics_bad(table: PLAN_TABLE_LOOKS, row: i, field: 0)
 semantics/base.lsrk	183	1	<	<=	refused	0	for i in 0..<texts:

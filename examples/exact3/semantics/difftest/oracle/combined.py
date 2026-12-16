@@ -57,7 +57,8 @@ def stage(dest, rows, result):
     stage_shared(dest)
     for module in Path('vendor/base').glob('*.lsrk'):
         shutil.copyfile(module,dest/module.name)
-    order = ['vendor/plan/types.lsrk','vendor/engine/core/shared/style.lsrk','vendor/engine/core/types.lsrk']
+    order = ['vendor/plan/types.lsrk','vendor/engine/core/shared/style.lsrk',
+             'vendor/engine/core/shared/journal.lsrk','vendor/engine/core/types.lsrk']
     order += [f'lead/{name}.lsrk' for name in lead]
     literal=Path('vendor/contract/cli/proof/literal.lsrk')
     order.append(str(literal))
@@ -70,6 +71,13 @@ def stage(dest, rows, result):
             continue
         if (Path(group)/'imports').exists():
             bodies.append((Path(group)/'imports').read_text())
+        if group=='compare':
+            # Incremental gate hashing uses private Base compression helpers.
+            piece=Path('compare/digest_piece.lsrk')
+            digest=Path('vendor/base/digest.lsrk')
+            order.extend([str(digest),str(piece)])
+            (dest/'digest.lsrk').write_bytes(digest.read_bytes()+b'\n'+piece.read_bytes())
+            bodies.append('// digest.lsrk '+hashlib.sha256((dest/'digest.lsrk').read_bytes()).hexdigest())
         if group=='verification':
             # Unmodified private Exact Num helpers precede the consumer.
             for stem in 'records decimal writer digits text utf8 js'.split():
@@ -187,7 +195,8 @@ def main(mode):
         print(result['checks'], flush=True)
         return int(any(result['checks'].values()))
     if mode != 'joined':
-        result['checks']['category_sample'] = sp.run([sys.executable, '-B', 'oracle/category_sample.py']).returncode
+        for sample in ['category_sample','record_sample','driver_sample','trial_sample','digest_sample']:
+            result['checks'][sample] = sp.run([sys.executable, '-B', f'oracle/{sample}.py']).returncode
         # Exercise independent groups before the expensive crate integration.
         for row in sorted(rows,key=lambda row:row['group']=='lead'):
             name = row['group']

@@ -66,19 +66,19 @@ RSS is its high-water mark in bytes, so it cannot rank per-arm memory.
 
 | Workload | Shipping Rust | Repeat | K integrated | Integrated ratio | RSS |
 |---|---:|---:|---:|---:|---:|
-| Post bindings | 6854 | 6847 | 13512 | 2.02 [1.93, 2.12] | 9142272 |
-| Upload module | 4785 | 4520 | 10475 | 2.35 [2.14, 2.63] | 9469952 |
-| Post TypeScript | 7877 | 7798 | 15486 | 2.00 [1.97, 2.07] | 9977856 |
-| Unknown timers | 1552790 | 917752 | 1140354 | 0.92 [0.79, 1.15] | 8732672 |
-| Checked tagged record | 1611 | 1666 | 7001 | 4.29 [3.79, 4.58] | 4374528 |
+| Post bindings | 14241 | 7996 | 18900 | 1.67 [0.97, 2.41] | 9175040 |
+| Upload module | 5512 | 4834 | 12705 | 2.23 [2.00, 2.57] | 9469952 |
+| Post TypeScript | 10422 | 8586 | 21151 | 2.00 [1.82, 2.18] | 10108928 |
+| Unknown timers | 337758 | 299262 | 325298 | 0.99 [0.76, 1.27] | 8912896 |
+| Checked tagged record | 2210 | 1940 | 7645 | 3.55 [3.03, 4.83] | 4472832 |
 
 | Workload | Rust section | K section | Section ratio | Input | Output |
 |---|---:|---:|---:|---:|---:|
-| Post bindings | 5116 | 10167 | 2.04 [1.98, 2.10] | 599 bytes | 5411 bytes |
-| Upload module | 4645 | 9170 | 2.04 [2.00, 2.23] | 597 bytes | 3176 bytes |
-| Post TypeScript | 6239 | 6033 | 0.97 [0.94, 0.98] | 599 bytes | 26921 bytes |
-| Unknown timers | 112 | 229 | 1.80 [1.69, 1.91] | 232 bytes | 2 diagnostics |
-| Checked tagged record | 1326 | 6330 | 5.21 [4.59, 5.70] | 3 fields | 57 bytes |
+| Post bindings | 6668 | 10328 | 1.89 [1.20, 2.03] | 599 bytes | 5411 bytes |
+| Upload module | 5352 | 10715 | 1.90 [1.67, 2.25] | 597 bytes | 3176 bytes |
+| Post TypeScript | 6631 | 6651 | 0.94 [0.84, 1.01] | 599 bytes | 26921 bytes |
+| Unknown timers | 100 | 226 | 2.09 [1.78, 2.30] | 232 bytes | 2 diagnostics |
+| Checked tagged record | 1257 | 7029 | 5.25 [4.78, 6.22] | 3 fields | 57 bytes |
 
 [observed] [The checked record timer](oracle/owner_bench.rs) uses the
 private symbols callback and record printer from the pinned source.
@@ -114,9 +114,10 @@ section missed contract_lower. The harness now gets its optimized rlib
 from Cargo's JSON records.
 
 [inferred] Keep shipping Rust. Shared host load, different input layouts,
-allocation choices and a noisy Rust repeat limit these estimates. The TypeScript section alone was faster,
-but all three writers and the checked record path have clear
-integrated regressions. Profile buffer retries, JSON scans, projection
+allocation choices and a noisy Rust repeat limit these estimates. The integrated module,
+TypeScript and checked record intervals all exceed parity. The Post
+bindings and timer intervals include both a speedup and a regression.
+The isolated TypeScript section is also inconclusive. Profile buffer retries, JSON scans, projection
 copy and TypeScript buffer growth separately before optimizing. A leased
 validated Plan view and reusable scratch could reduce those costs. Neither
 is grounds to bypass the validation required for a public Plan.
@@ -212,6 +213,11 @@ editor, parameter and design inputs run in batches of 1000. The
 observation checks a batch, while equality covers all its members.
 The generator also varies nested and malformed JSON, UTF-8, labels
 and option flags in one million plans, checking all six public writers.
+The second audit added filtered roots, an indirect reference to Opt,
+reserved-name collisions, exact underscores and a standard library
+call before a mutation send. Rust takes the same set of extra names
+that the K projection borrows. The seed and iteration reproduce a
+mismatch including the action and the generated names.
 These samples cannot rule out every malformed input or allocation
 failure. See [the evidence](evidence.json) for outcomes.
 
@@ -247,15 +253,15 @@ The section uses a prebuilt input, an exact-sized K destination and
 a Rust copy without revalidation. The integrated comparison includes
 all retries and the stock validation. Measurements below are median
 milliseconds, with within-pair time ratios and bootstrap intervals
-calculated as above. On 3214567e peak RSS for this process was 153288704 bytes,
+calculated as above. On 3214567e peak RSS for this process was 139509760 bytes,
 including the untimed long-name, wide-record and deep-list case.
 
 | Shapes | Rust section | K section | Section ratio | Stock Rust | K integrated | Integrated ratio |
 |---:|---:|---:|---:|---:|---:|---:|
-| 500 | 0.287 | 0.858 | 3.02 [2.99, 3.07] | 0.311 | 2.534 | 8.14 [7.77, 8.28] |
-| 1000 | 0.483 | 1.577 | 3.28 [3.18, 3.33] | 0.513 | 4.932 | 9.62 [9.43, 9.81] |
-| 2000 | 1.095 | 3.407 | 3.09 [3.06, 3.51] | 1.237 | 11.171 | 9.29 [6.42, 9.95] |
-| 4000 | 2.558 | 6.840 | 2.70 [2.56, 3.02] | 2.763 | 24.977 | 9.18 [8.57, 10.56] |
+| 500 | 0.341 | 1.069 | 2.90 [2.78, 3.68] | 0.375 | 2.940 | 7.66 [5.94, 9.10] |
+| 1000 | 0.575 | 1.948 | 3.20 [2.90, 3.44] | 0.647 | 6.125 | 9.15 [8.13, 10.03] |
+| 2000 | 1.158 | 3.699 | 3.18 [2.93, 3.33] | 1.329 | 12.697 | 9.28 [8.50, 10.04] |
+| 4000 | 2.808 | 7.127 | 2.62 [2.52, 2.79] | 2.931 | 26.085 | 8.85 [8.21, 9.55] |
 
 [inferred] The trie removes the triangular comparison count by construction.
 The variation between samples limits any inference about growth rates.
@@ -335,3 +341,22 @@ generated Ty cases separately from the generic editor client. Both a
 skipped call with the stock answer and a changed answer with the K
 call observed were refused for every comparison. The revised Plan
 classifier mutation failed 11 tests on the 214-test replay.
+
+## Second audit and driver dispatch
+
+[observed] A million generated inputs missed an empty feature dimension.
+The writer sweep always supplied an empty call set, and a single
+reserved name could never expose competition between two refusals.
+I added the smallest inputs that separate those answers, including
+a root hidden from the writer but reachable through another field.
+Every input now passes its own set to both arms. The new direct
+cases also distinguish a two-byte export prefix and a one-byte
+standard-library operand. See [the response](AUDIT-RESPONSE.md).
+
+[observed] The sibling driver's stage selection reached the text and
+supplied-source call sites through only numeric IDs. The compile
+coordinator accepts a small history and chooses which pass to request.
+The IDs do not give it the syntax tree or the diagnostic text.
+The driver and emitter may share that protocol without sharing
+the Rust owners. Exposing these stages required no new K syntax.
+I did not measure the driver's unrelated compiler workloads here.

@@ -5,7 +5,7 @@ use exact_engine_api::{
 };
 use ses_bindings as k;
 use std::cell::RefCell;
-use std::io::{self, BufReader};
+use std::io::{self, BufRead, BufReader};
 use std::os::unix::net::UnixStream;
 use std::path::Path;
 
@@ -30,6 +30,54 @@ fn closed(e: io::Error) -> Refused {
     Refused::new(Code::Closed, message(0, 0, 0, &e.to_string()))
 }
 
+// Only fill and consume touch the reader. K chooses the chunk boundary,
+// checks the aggregate limit before copying, and asks for more space.
+pub(super) fn read_frame(from: &mut impl BufRead, line: &mut Vec<u8>) -> io::Result<()> {
+    loop {
+        let (chunk, status, error) = match from.fill_buf() {
+            Ok(bytes) => (bytes, 0, None),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => (&[][..], 1, Some(e)),
+            Err(e) => (&[][..], 2, Some(e)),
+        };
+        let start = line.len();
+        let mut action = k::host_receive(start as u64, status, chunk, &mut []).unwrap();
+        if action >> 32 == 5 {
+            line.resize(start + action as u32 as usize, 0);
+            action = k::host_receive(start as u64, status, chunk, &mut line[start..]).unwrap();
+        }
+        let count = action as u32 as usize;
+        assert_eq!(line.len() - start, count);
+        match action >> 32 {
+            0 => {
+                assert_ne!(count, 0);
+                from.consume(count);
+            }
+            1 => {
+                from.consume(count);
+                return Ok(());
+            }
+            2 => {
+                let mut buf = [0; 128];
+                let n = k::host_problem(false, &mut buf).unwrap();
+                let text = std::str::from_utf8(&buf[..n as usize]).unwrap();
+                return Err(io::Error::new(io::ErrorKind::InvalidData, text.to_owned()));
+            }
+            3 => continue,
+            4 => return Err(error.unwrap()),
+            _ => unreachable!(),
+        }
+    }
+}
+
+fn receive(from: &mut impl BufRead) -> io::Result<Option<api::Reply>> {
+    let mut line = Vec::new();
+    read_frame(from, &mut line)?;
+    if line.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(serde_json::from_slice(&line)?))
+}
+
 impl Line {
     fn record(&mut self, r: &Refused) {
         let size = r.message.len().try_into().unwrap();
@@ -52,8 +100,7 @@ impl Line {
             .unwrap());
         let written = page.error_count(0).unwrap();
         assert!(
-            k::ses_transport_commit(&mut self.log, &mut self.directory, &plan, size, written)
-                .unwrap()
+            k::ses_transport_commit(&mut self.log, &mut self.directory, &plan, written).unwrap()
         );
     }
 
@@ -134,7 +181,7 @@ impl Client {
             13 => (),
             _ => unreachable!(),
         }
-        let received: io::Result<Option<api::Reply>> = api::receive(line.from.as_mut().unwrap());
+        let received: io::Result<Option<api::Reply>> = receive(line.from.as_mut().unwrap());
         let (status, actual, text) = match &received {
             Ok(Some(reply)) => (
                 reply.result.is_err() as u32,

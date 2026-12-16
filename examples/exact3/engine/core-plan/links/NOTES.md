@@ -2,10 +2,55 @@
 
 ## For the lead
 
-At 03cc742837 the four assigned files occur only in links/coverage.csv.
-I verified the 115-file aggregate with oracle/ledger.py --all. The R6
-duplicate report applies to the older parent ledger. Keep the separate
-inventory and the single group claim.
+At 9103dc16d5 the 115-file aggregate ledger accepts session
+paths from clocks. The parent join now normalizes indentation.
+The previous requests about these issues are resolved.
+
+On the clean export of 7b8da27195 the parent ./check.sh joined
+passed 114 preliminary checks, then oracle/combined.py:241 refused
+a duplicate CORE_OK in vendor/engine/core/types.lsrk:2 and
+styles/vendor/core/selected.lsrk:1. Please select these eight
+definitions once after comparing their complete bodies. The parent
+fragments contain byte-identical copies in the following locations.
+
+- vendor/engine/core/types.lsrk supplies CORE_OK, CORE_OUT_OF_BOUNDS,
+  CORE_INVALID_PLAN (also in styles/vendor/core/selected.lsrk),
+  CORE_ALLOCATION_REFUSED, CORE_MALFORMED_RECORD and CoreSpan
+  (also in styles/vendor/core/vm.lsrk), and CORE_INTEGER_OVERFLOW.
+- admission/status.lsrk repeats CORE_OK, CORE_OUT_OF_BOUNDS,
+  CORE_ALLOCATION_REFUSED and CORE_INTEGER_OVERFLOW.
+- styles/vendor/core/vm.lsrk and admission/vendor/core/admission.lsrk
+  both supply core_admission_compare.
+
+All imported names resolve in the fragment list and every links
+definition occurs once.
+
+The links group imports CpKeptLinks and CpProduct from types.lsrk
+and the three functions in shared/region_dispatch.lsrk. Keep the
+shared module once in the parent via session shared_declarations.
+links/dispatch.lsrk is in join.txt. cp_links_kept is now public so
+the shared operation can use the existing standard slots through
+an ordinary import. No record or operation needs to be redeclared.
+
+Use cp_links_target for render, rows, occurrences and occurrence
+with operation 0, 1, 2 and 3 respectively. The high word is the
+operation-local provider index. Only index zero is installed here.
+Keep the plan, typed program and provider loans alive for the call.
+The host attempts the Any conversion. K selects the provider, absent
+rows or Malformed at pc zero. The shared interface suffices for these
+standard operations.
+
+cp_links_edge accepts complete little-endian u16 chunks of the
+active product's table at index zero. Reply 3 asks for another chunk.
+The host never needs to concatenate a large table. cp_links_repeated
+uses kind 0 for an ordinary field, 1 for a semantic tag and 2 for a
+host style. The K dispatcher determines provider order, missing-value
+handling and terminal errors. The group check replaces just those
+two consumers in the scratch inspection.rs and field.rs. The lead's
+session adapter already provides its own equivalent consumers.
+Install each consumer once. Keep caller closures, typed borrows,
+Turn, style and template operations at their provider boundaries.
+Neither change transfers coverage of another group's file.
 
 The frozen records are unchanged. links/join.txt keeps the standalone
 fields and number files as the lead requested. We now use unchanged
@@ -24,10 +69,6 @@ and the admission request encoding are unchanged.
 cp_links_source_table now supplies 640 source descriptors and all
 4,480 successor indices in one loan. The index is the preset in the
 upper bits and the set of applied operations in the lower seven.
-For kept rows, occurrences and occurrence pass 1, 2 and 3 respectively
-to cp_links_forest. The host supplies whether the program can be
-borrowed as a Forest. K selects None for absent rows and Malformed at
-pc 0 for a failed render or occurrence lookup.
 
 The links group imports shared/plan_ref_types.lsrk and
 shared/plan_ref.lsrk in plan_store.lsrk. CpLinksPlans supplies the
@@ -55,10 +96,11 @@ does not supply the shared plan operations in its joined source.
 Use that library once or include the shared declarations, operations
 and owner once in the parent build. Do not create a table per session.
 See oracle/holders.py for the native build and repro/plan_ref.rs for
-the independently linked client.
+the independently linked client. repro/direct_arc.rs compiled against
+stock and failed against the overlay at line 8 with E0308, expected
+PlanRef and found Arc<Plan>. repro/rc_owner.rs passed 65,536 histories
+with native std Rc. It does not integrate the no_std provider.
 
-Repeated is a borrowed caller-supplied closure with an editable core
-turn. It can capture state. Its consumers are state.rs and state/rows.rs.
-Product.bound_edges indexes the product's table. The membership test
-is in inspection.rs. The lead's RunLink loan convention stays unchanged.
-The census remains a separate integration blocker.
+The census remains a separate integration blocker. The two
+dispatcher contracts need no new declarations. The outstanding
+links.rs request is the public PlanRef boundary above.

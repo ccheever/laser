@@ -1,6 +1,7 @@
+from "types.lsrk" import AtOperation
 // Commands precede groups of four fields in AtOperation order. Package
 // names and operation names are already checked schema identifiers.
-fn at_packages_registry_write(s: Slice[u8], separate: bool, edit dst: Slice[u8], edit n: u64) -> bool:
+fn at_packages_registry_write(s: Slice[u8], separate: bool, operations: Arena[AtOperation], edit dst: Slice[u8], edit n: u64) -> bool:
 	facets fuel
 	let _=at_packages_append(edit dst:, edit n:, v: b"\nimport Foundation\n")
 	if separate:
@@ -19,13 +20,12 @@ fn at_packages_registry_write(s: Slice[u8], separate: bool, edit dst: Slice[u8],
 	if not separate:
 		let _=at_packages_append(edit dst:, edit n:, v: b" = { _ in false }")
 	let _=at_packages_append(edit dst:, edit n:, v: b") async throws -> Data {\n  switch target {\n")
-	var p=ms_end(s:, p: 0)
-	while p<s.len:
-		let key=p
-		let module=ms_end(s:, p:)
-		let name=ms_end(s:, p: module)
-		let grants=ms_end(s:, p: name)
-		p=ms_end(s:, p: grants)
+	for i in 0..<operations.len:
+		let row=operations.at(i)
+		let key=row.key
+		let module=row.module
+		let name=row.name
+		let grants=row.grants
 		let _=at_packages_append(edit dst:, edit n:, v: b"  case \"")
 		let _=at_packages_field(s:, p: key, edit dst:, edit n:)
 		let _=at_packages_append(edit dst:, edit n:, v: b"\":\n")
@@ -54,9 +54,15 @@ pub fn at_packages_registry(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	let count=at_packages_fields(s:, start: 0)
 	if mode>1 or count%4!=1: return AT_PACKAGES_INVALID
+	var operations: Arena[AtOperation]=arena_new(0)
+	var p=ms_end(s:, p: 0)
+	while p<s.len:
+		let end=at_package_operation_add(edit rows: operations, data: s, start: p)
+		if end<=0: return AT_PACKAGES_INVALID
+		p=as_u32(end)
 	var size: u64=0
-	let _=at_packages_registry_write(s:, separate: mode==1, edit dst: dst.take_mut(0), edit n: size)
+	let _=at_packages_registry_write(s:, separate: mode==1, operations:, edit dst: dst.take_mut(0), edit n: size)
 	if size>as_u64(dst.len): return -as_i64(size)
 	var n: u64=0
-	let _=at_packages_registry_write(s:, separate: mode==1, edit dst:, edit n:)
+	let _=at_packages_registry_write(s:, separate: mode==1, operations:, edit dst:, edit n:)
 	return as_i64(n)

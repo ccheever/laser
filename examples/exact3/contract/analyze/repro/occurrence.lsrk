@@ -1,0 +1,17 @@
+// A checked file with an empty occurrence table. Asking for the
+// result of a computed receiver cannot initiate type inference.
+pub fn test_missing_occurrence() -> bool:
+  var f: FixedArray[u32,7]=fixed_new()
+  var s: FixedArray[u32,7]=fixed_new()
+  var t: FixedArray[u32,3]=fixed_new()
+  var r: FixedArray[u32,3]=fixed_new()
+  var a: FixedArray[u32,3]=fixed_new()
+  var e: FixedArray[u32,9]=fixed_new()
+  var b: FixedArray[u32,4]=fixed_new()
+  if not ct_checked_create(edit file: f.as_mut_slice(), generation: 1, authored: 0, expanded: 1, types: 1): return false
+  if not ct_checked_seal(edit file: f.as_mut_slice(), generation: 1): return false
+  if not ct_scope_create(edit scopes: s.as_mut_slice(), generation: 1): return false
+  if not ct_ty_create(edit types: t.as_mut_slice(), generation: 1): return false
+  r[0]=1
+  let status=ct_advice_display(file: f.as_slice(), entries: e.as_slice(), scopes: s.as_slice(), bindings: b.as_slice(), types: t.as_slice(), ranges: r.as_slice(), pool: b"", generation: 1, occurrence: 42, scope: 0, name: 0xffffffff, edit answer: a.as_mut_slice())
+  return status==0

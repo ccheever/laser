@@ -1,0 +1,14 @@
+{
+  "command": "cargo test --offline --locked -p exact-loop --lib -- --ignored --test-threads=1 --exact tests::budgets::real_processor_overrun_is_retried_after_the_other_units tests::build_directory::unread_dependency_files_leave_a_doctest_verdict_unchanged",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source": "08b05da48480fe628b81040594ed9223300a15f8dcbe7370682ec07ce6ac4d0d",
+  "control": {
+    "tests::budgets::real_processor_overrun_is_retried_after_the_other_units": "ok",
+    "tests::build_directory::unread_dependency_files_leave_a_doctest_verdict_unchanged": "FAILED"
+  },
+  "adapter": {
+    "tests::budgets::real_processor_overrun_is_retried_after_the_other_units": "ok",
+    "tests::build_directory::unread_dependency_files_leave_a_doctest_verdict_unchanged": "FAILED"
+  }
+}

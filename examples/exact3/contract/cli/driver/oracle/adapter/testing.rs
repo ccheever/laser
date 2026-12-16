@@ -33,27 +33,36 @@ fn compile_at(
         None => k::cli_compile_snapshot(1, 1, log, imports).unwrap(),
     };
     let mut imports = false;
-    let mut execute = |op: u32, result: Result<(), Vec<CompileError>>, notes: Vec<CompileError>| {
-        for (warn, rows) in [(true, notes), (false, result.err().unwrap_or_default())] {
-            for (i, mut e) in rows.into_iter().enumerate() {
-                match k::cli_snapshot_diagnostic(op, i.try_into().unwrap(), warn, e.id.as_bytes())
-                    .unwrap()
-                {
-                    0 => {}
-                    1 => {
-                        refusal = Some(e);
-                        break;
-                    }
-                    2 => {
-                        e.pass = "warning";
-                        warnings.push(e);
-                    }
-                    3 => warnings.push(e),
-                    _ => unreachable!(),
-                }
-            }
+    let mut execute = |op: u32,
+                       result: Result<(), Vec<CompileError>>,
+                       mut notes: Vec<CompileError>| {
+        let count = notes.len();
+        if let Err(errors) = result {
+            notes.extend(errors);
         }
-        u32::from(refusal.is_some())
+        let mut ids = Vec::new();
+        let mut ends = Vec::new();
+        for row in &notes {
+            ids.extend_from_slice(row.id.as_bytes());
+            ends.push(ids.len().try_into().unwrap());
+        }
+        let mut out = vec![0; (count * 2 + 1).min(u32::MAX as usize)];
+        let n = usize::try_from(
+            k::cli_snapshot_batch(op, count.try_into().unwrap(), &ids, &ends, &mut out).unwrap(),
+        )
+        .unwrap();
+        warnings.extend(out[..2 * n].chunks_exact(2).map(|key| {
+            let mut row = notes[key[0] as usize].clone();
+            if key[1] == 2 {
+                row.pass = "warning";
+            }
+            row
+        }));
+        let failure = out[2 * n];
+        if failure != u32::MAX {
+            refusal = Some(notes.swap_remove(failure as usize));
+        }
+        u32::from(failure != u32::MAX)
     };
     let mut op;
     loop {

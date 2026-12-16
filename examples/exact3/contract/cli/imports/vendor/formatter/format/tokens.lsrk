@@ -1,0 +1,174 @@
+// A pass publishes the output length and boundary count together.
+// Supplying no boundary loan suppresses logging on the success path.
+record CsFmtWriter:
+  used: u32
+  count: u32
+
+fn cs_fmt_log(edit w: CsFmtWriter, edit marks: Slice[u32], old: u32) -> bool:
+  if marks.len==0: return true
+  w.count=cs_fmt_mark(edit marks:, n: w.count, offset: w.used, old:)
+  return w.count!=CS_NONE
+
+fn cs_fmt_finish(w: CsFmtWriter, end: u32, edit marks: Slice[u32]) -> CsResult:
+  var state=w
+  if state.used==CS_NONE or not cs_fmt_log(edit w: state, edit marks:, old: end): return CsResult(status: CS_NONE, value: 0)
+  return CsResult(status: state.count, value: state.used)
+
+fn cs_fmt_word(src: Slice[u8], a, b: u32, word: Slice[u8]) -> bool:
+  return b-a==word.len and cs_matches(data: src, pos: a, word:)
+
+fn cs_fmt_in(src: Slice[u8], a, b: u32, words: Slice[u8]) -> bool:
+  let tail=src.tail(a)
+  let name=tail.take(b-a)
+  return cs_table_index(table: words, word: name)!=CS_NONE
+
+fn cs_fmt_write(edit dst: Slice[u8], n: u32, src: Slice[u8], a, b: u32) -> u32:
+  let tail=src.tail(a)
+  let bytes=tail.take(b-a)
+  return cs_bytes(edit dst:, pos: n, src: bytes)
+
+fn cs_fmt_raw(src: Slice[u8], raw: Slice[u32], i: u32, word: Slice[u8]) -> bool:
+  if i==CS_NONE: return false
+  let t=cs_raw_at(raw:, idx: i)
+  return cs_fmt_word(src:, a: t.start, b: t.end, word:)
+
+fn cs_fmt_skip(raw: Slice[u32], i, limit: u32, back: bool) -> u32:
+  facets no_gc, fuel
+  var j=i
+  while j!=limit:
+    if back: j-=1
+    let k=raw[j*5]
+    if k!=CS_SPACE and k!=CS_BOM: return j
+    if not back: j+=1
+  return CS_NONE
+
+const CS_FMT_OPAQUE: Slice[u8]=b"url\x00method\x00header\x00body\x00pointer\x00keep\x00expect\x00tap\x00type\x00press\x00clock\x00fail\x00drag\x00swipe\x00viewport\x00scheme\x00prefers\x00locale\x00zone\x00date\x00seed\x00open\x00back\x00reload\x00"
+
+fn cs_fmt_opaque(src: Slice[u8], raw: Slice[u32], head, limit: u32) -> bool:
+  let t=cs_raw_at(raw:, idx: head)
+  if not cs_fmt_in(src:, a: t.start, b: t.end, words: CS_FMT_OPAQUE): return false
+  let j=cs_fmt_skip(raw:, i: head+1, limit:, back: false)
+  return not cs_fmt_raw(src:, raw:, i: j, word: b"=") and not cs_fmt_raw(src:, raw:, i: j, word: b"(")
+
+// Each interpolation suspends its enclosing raw stream. Token offsets
+// in the appended slice are relative to the interpolation's own bytes.
+@export_abi
+pub fn cs_fmt_tokens(src: Slice[u8], edit dst: Slice[u8], edit marks: Slice[u32], edit raw: Slice[u32], edit stack: Slice[u32], edit frames: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let bad=CsResult(status: CS_NONE, value: 0)
+  let outer=cs_scan_raw(src:, edit raw:, edit stack:)
+  if outer.status!=0: return bad
+  var w=CsFmtWriter(used: 0, count: 0)
+  var p: u32=0
+  var i: u32=0
+  var stop=outer.count
+  var base: u32=0
+  var head: u32=0
+  var depth: u32=0
+  var equal=false
+  var at: u32=0
+  var end: u32=0
+  while true:
+    if w.used==CS_NONE: return bad
+    if at<end:
+      let from=at
+      while at<end:
+        if src[at]==92 and at+1<end:
+          at+=2
+        else if src[at]==36 and at+1<end and src[at+1]==123:
+          break
+        else: at+=1
+      if at==end:
+        w.used=cs_fmt_write(edit dst:, n: w.used, src:, a: from, b: end)
+        continue
+      let inner=at+2
+      let close=cs_template_end(src:, start: inner, end:, expr: true, edit stack:)
+      if close.status!=0: return bad
+      if close.value==end:
+        w.used=cs_fmt_write(edit dst:, n: w.used, src:, a: from, b: end)
+        at=end
+        continue
+      w.used=cs_fmt_write(edit dst:, n: w.used, src:, a: from, b: inner)
+      if frames.len-p<8: return bad
+      frames[p]=base
+      frames[p+1]=i
+      frames[p+2]=stop
+      frames[p+3]=head
+      frames[p+4]=depth
+      frames[p+5]=0
+      if equal: frames[p+5]=1
+      frames[p+6]=close.value
+      frames[p+7]=end
+      p+=8
+      let tail=src.tail(inner)
+      let part=tail.take(close.value-inner)
+      let more=cs_scan_raw(src: part, edit raw: raw.tail_mut(5*stop), edit stack:)
+      if more.status!=0: return bad
+      base=inner
+      depth=0
+      i=stop
+      head=i
+      equal=false
+      stop+=more.count
+      end=0
+      continue
+    if i==stop:
+      if p==0: break
+      p-=8
+      base=frames[p]
+      i=frames[p+1]
+      stop=frames[p+2]
+      head=frames[p+3]
+      depth=frames[p+4]
+      equal=frames[p+5]!=0
+      at=frames[p+6]
+      end=frames[p+7]
+      if not cs_fmt_log(edit w:, edit marks:, old: at): return bad
+      continue
+    let t=cs_raw_at(raw:, idx: i)
+    let a=base+t.start
+    let b=base+t.end
+    if not cs_fmt_log(edit w:, edit marks:, old: a): return bad
+    if t.kind==CS_EOL:
+      equal=false
+      head=i+1
+    else if i==head and (t.kind==CS_SPACE or t.kind==CS_BOM):
+      head+=1
+    if t.kind==CS_TEMPLATE:
+      at=a
+      end=b
+      i+=1
+      continue
+    let data=src.tail(base)
+    if t.kind==CS_PUNCT:
+      if src[a]==40: depth+=1
+      if src[a]==41 and depth>0: depth-=1
+      if cs_fmt_raw(src: data, raw:, i:, word: b"="): equal=true
+      if p==0 and not equal and cs_fmt_raw(src: data, raw:, i:, word: b":") and cs_fmt_raw(src: data, raw:, i: head, word: b"fn"):
+        let prev=cs_fmt_skip(raw:, i:, limit: head, back: true)
+        if cs_fmt_raw(src: data, raw:, i: prev, word: b")"):
+          w.used=cs_bytes(edit dst:, pos: w.used, src: b" ->")
+          i+=1
+          continue
+    if t.kind==CS_IDENT:
+      let next=cs_fmt_skip(raw:, i: i+1, limit: stop, back: false)
+      if p==0 and cs_fmt_raw(src: data, raw:, i:, word: b"as") and cs_fmt_raw(src: data, raw:, i: head, word: b"source") and cs_fmt_raw(src: data, raw:, i: next, word: b"shape"):
+        w.used=cs_bytes(edit dst:, pos: w.used, src: b"->")
+        i=next+1
+        continue
+      if cs_fmt_in(src:, a:, b:, words: b"and\x00or\x00not\x00"):
+        let prev=cs_fmt_skip(raw:, i:, limit: head, back: true)
+        let field=cs_fmt_raw(src: data, raw:, i: prev, word: b".") or cs_fmt_raw(src: data, raw:, i: prev, word: b"?.") or cs_fmt_raw(src: data, raw:, i: next, word: b"=") or cs_fmt_raw(src: data, raw:, i: next, word: b":")
+        if not field and (p>0 or depth>0 or not cs_fmt_opaque(src: data, raw:, head:, limit: stop)):
+          if src[a]!=110:
+            if src[a]==97: w.used=cs_bytes(edit dst:, pos: w.used, src: b"&&")
+            else: w.used=cs_bytes(edit dst:, pos: w.used, src: b"||")
+            i+=1
+            continue
+          if next!=CS_NONE and raw[5*next+3]==t.line:
+            w.used=cs_bytes(edit dst:, pos: w.used, src: b"!")
+            i=next
+            continue
+    w.used=cs_fmt_write(edit dst:, n: w.used, src:, a:, b:)
+    i+=1
+  return cs_fmt_finish(w:, end: src.len, edit marks:)

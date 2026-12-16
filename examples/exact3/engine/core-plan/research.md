@@ -2156,3 +2156,357 @@ resumes a nonempty heap and reads declarations after detaching.
 The initial owner build reported LSR1003 when the same call took
 an exclusive session loan and read the row count from it. Taking
 the two counts before borrowing the session fixed the conflict.
+
+## Dense and sparse evaluator bodies
+
+A product can supply a typed lowerer. A function pointer cannot be
+recovered from the opcode alone. The mount therefore transfers only
+the two data fields per instruction and keeps the original callbacks
+in order. K owns both indexes and the relation between the two spaces
+of callback ordinals. Missing derives, empty bodies and the terminal
+page of a nonempty body have distinct results. The shared ordering
+predicate applies to both evaluator layouts. CpStepSpan.first counts
+words even though the externally visible page positions count steps.
+The typed projection allocates on lookup. Repeated Rust Rc lookups
+can no longer rely on pointer identity. None of the pinned evaluator
+callers compares those allocation addresses. The marked callback
+checks the step function addresses as well as pc and operand pairs.
+
+## Product-defined action semantics
+
+Interpreting the original wire is valid only when both the lowerer
+and evaluator use the standard semantics. A product can replace a
+store handler or the result of the evaluator. The reference uses
+a different full-width pc for each refusal and checks that no slot
+changes. A marked hook still takes priority. The adapter compares
+typed function addresses to the standard providers. A duplicated
+function with a distinct address can conservatively select the
+linked evaluator. The test also checks the standard product still
+uses K on the pinned build.
+
+## Resize staging
+
+The same K request order serves both point and environment changes.
+The full sample can install geometry in an empty slot and must
+preserve even an unusual caller-supplied hinge. A point update
+requires old geometry and invokes route_hinge from the unmodified
+route/geometry.lsrk to normalize it. A zero-width crease at a
+positive x is valid only when it lies strictly inside the viewport.
+The reference harness compiles the original resize methods with
+recording providers for the turn, data and pane style calls. It
+keeps the original core-data sample and route geometry operations.
+Trace 182 includes every prefix ending in a refusal and successful
+runs with and without a sampled refresh. A plain turn restores
+saved styles itself. A settlement delegates their rollback.
+
+## Resize mutation sweep
+
+The initial callbacks and rollback probes did not distinguish an
+unrequested restore of an unchanged optional field. The protocol
+test now checks exact masks even when the previous and next values
+compare equal. It also exercises absent geometry and absent hinge
+fields backed by nonzero words. The public Rust projection always
+zeros these words. The two remaining equivalent changes are listed
+in mutation-survivors.tsv.
+
+## Host book updates
+
+A page exchange can return None even when its new value has
+been installed. A surface or facts exchange returns None when
+there was no change. K distinguishes these outcomes. A facts
+exchange that changes no data can still update the live clock.
+On a refused settlement the original data image must be restored
+before restoring the clock. The observer retains the exact order
+of book calls, demand ids, staged time and post-turn state.
+Its first page fixture changed bit 2, which did not change the
+declared focus field. Flipping bit 16 exercises both insertion
+and withdrawal. The existing public page suite retains the
+unsubscribed changes. The first private test named a variable
+`fail`, which is reserved. The corrected test uses `refused`.
+
+## Saved modal bounds
+
+The optional pair in turns.rs is only part of the transaction.
+apply_column_styles can remove stale groups and change the saved
+styles. Reversing a single edit on refusal would lose those changes
+to the old image. The adapter lends the complete ordered partition
+to shared/panes.lsrk and retains the original provider snapshot until
+K consumes the reply. The oracle compiles the original method with
+a recording projection to observe the trial map before any filtering.
+The public modal calls still use the real projection.
+
+## Live-time commit versus text change
+
+A successful stage with an unchanged label can still advance a
+deadline or change the locale. The publication decision must use
+the core verdict alone. The recording turn increments separate names
+and live generation counters even for unchanged text. Refusals
+occur after both images have been staged. The original methods
+determine which generation remains visible. A public countdown
+checks the real provider and deadlines separately.
+
+## Router reset precedence
+
+A missing router write allows an ordinary action to proceed even if
+the router link is absent. A proposed write requires that link. A
+failed decode after successful admission only suppresses reset.
+The new harness records the original admits helper and reset block
+against a recording link and decoder. Each callback appends a digit
+so the result checks order as well as the final verdict. The cases
+include a stale visit in a second tab and an advancing counter at
+the u64 boundary. Public route tests also exercise the mounted path.
+
+## Mutation effects and write order
+
+The mutation callback sees the original submitted write count.
+Its optional write joins the tail. Validation runs over the entire
+sequence, including values later overwritten by a duplicate slot.
+For demands the reference uses map replacement. Refresh dominates
+all other tags in the vendored evaluator, so appending refresh rows
+and calling the shared stable merge gives the same result. The
+scratch destination must have space for every input pair even
+when duplicate collapse leaves only three output pairs.
+
+## Numerical calls in value actions
+
+The motion provider and core-eval both use libm 0.2.16. Including
+the base angle reduction, scaling and trigonometric kernels with
+ce_math gives byte agreement even at the largest finite binary64
+arguments. Choosing nonzero initial graph values makes the sign
+of a stored zero observable. The bounded range writer uses the
+same charge and error path as the provider. The integration check
+now requires 201 value calls and 365 stores, up by 33 calls and
+61 stores. The six command observations remain mandatory.
+
+## Decimal action results
+
+The two precision bounds differ. A noninteger count of minor units
+yields empty text. An invalid precision instead causes a typed
+evaluator trap. The generated comparison checks both branches
+and forces negative or fractional precision, a digit above each
+maximum and the exact boundary. Replaying a text input through
+toString also verifies that the original loan survives. A fresh
+equal byte string would fail that identity check.
+
+## Refusing malformed turn replies
+
+The price of an independently callable continuation is testing
+states the normal provider never emits. The clock request now
+separates a busy phase from a nonzero timestamp. The modal tests
+use a six-word loan, an exact seven-word loan, the first invalid
+group, a no-op retaining its original row count and a rejected
+pane edit before staging. The host checks withhold each Book or
+DATA flag independently on outstanding calls. The mutation checks
+also isolate each control word, width and phase mismatch.
+
+A successful command used to visit Image::command while building
+the route /i/7. With decimal formatting available it takes five
+K loans and emits the same two arguments directly. A separate
+oversized action is needed to continue testing Image::command.
+
+## Loans for canonical plan values
+
+The former size pass traversed an entire Rust Value recursively,
+then Value::to_bytes traversed it again. The new walk asks for
+one typed loan at a time. It keeps depth, sibling count and
+the next index in K. The provider retains the parent references
+until K asks for a different path. Capacity is checked before
+advancing the cursor. Growth retries the same node. Rejecting a
+deep value leaves the caller's preceding bytes intact. This is
+the plan encoding, where lists and records are 6 and 7. The
+evaluation heap uses 14 and 13, so its retag step still matters.
+The new bridge also accepts up to the evaluator's 256 instructions
+worth of requests. The value workspace remains 2,304 bytes.
+
+## Revision acknowledgements
+
+The state belongs to the HostPublication supplied by the caller.
+It can outlive one session operation, so a private mirror stored
+by Session would not work. The upstream core owner is a nine-word
+loan. The core adapter in the disposable build uses the upstream
+view with two session continuations. The ordinary session ABI
+can use the same operations on the same nine words. Distinct
+symbol prefixes allow the generated host and session libraries
+to coexist. The actual tests use Session::taken and settle_receipt
+with zero, one, seven and the maximum revision, a blocking external
+reader and both presentation and whole recovery. They compare
+every intermediate public flag and the exact acknowledged id.
+
+## Staging the sorted writes
+
+The input to staging is already the sorted final-write map. Retaining
+the one-based previous id permits slot zero as the first entry and
+catches accidental replay after an accepted write. The reference
+probe extracts the original staging loop and clock comparison from
+settlement.rs. Two recording providers expose the selected call,
+the id, the moved value and the first refusal. Reversing the original
+insertion order tests the distinction between submission and staging.
+The clock probes include both signs of zero and an unordered pair.
+
+## Shared math kernels
+
+The native table provider imports the same angle reduction,
+scaling and trigonometric routines used by the evaluator. The
+standalone units need both projections. In the combined unit the
+native public declarations satisfy both consumers. The comparison
+is by declaration body with only the pub prefix normalized. It
+rejects differing constants, records or function bodies.
+
+## Root font before URL validation
+
+The root font loan may remove a command before routing. The stock
+probe exercises every combination of product selection, installed
+font, font refusal, font retention and route availability. Pairs
+of commands surround a removable entry and precede a valid URL.
+The result includes the exact remaining commands, which ones were
+canonicalized, whether the font staged, its returned size and
+every canonicalization attempt through the first failing URL.
+
+## Guard read precedence
+
+The reference extracts the exact candidate and committed reads
+from settlement.rs. It records both the value and the ordered
+lookup sequence. Each slot can be absent, false, true or unit.
+The router and hold index may also alias or either can be absent.
+When a candidate contains false or unit it hides a committed true.
+A missing router suppresses the hold lookup entirely.
+
+## Design replacement and refusal
+
+The stock probe extracts the two loops from state/hooks.rs at the
+pin. The first compares overlapping occurrence, fixed and fallback
+ids including the list viewport. The second uses a recording Turn
+and typed stand-ins for styles and fields. It compares each call,
+the table visible during the turn, the exact fault string in Rust,
+and the plan, styles and theme visible afterwards. Cases include
+first and second style or field refusal, final core rejection and
+successful removal. K chooses the edit order and publication mask.
+The host still materializes typed edits and formats errors.
+
+## Root slots on terminal reload
+
+The oracle extracts the CARRY branch of mount.rs. Its test plan
+records eligibility, name lookup, structural compatibility and
+conformance in order. A non-ASCII query can match several old rows.
+The rows include same-width and prefix misses. The first match
+wins even if its type or value forces a reset. Cases distinguish
+a missing seed, an absent boot entry, a recorded initializer,
+an unreported fresh slot and a reported reset. The adapter takes
+the data group's existing type projection and the two K checks
+from data/terminal_reload.lsrk. The host still lends plan rows and
+owns the final old and new values and the public report buffers.
+
+## Guarded and unguarded root execution
+
+The reference runs the entire guarded and ordinary dispatch branch
+from mount.rs. Real instruction decoding detects a read of the router.
+Recording providers capture the ordered derive, guard, question and
+resource calls, the first failure, each final graph value and the
+number of carried values. Questions can skip or ask. Kept values
+apply in both plans. Only an unguarded boot can overwrite one with
+a carried value. The K executor consumes the existing partition and
+issues the guard once even with zero vertices.
+
+## Terminal source batches
+
+The adapter previously copied every filter and its end offsets
+once per resource. It now projects both lists once. K validates
+the complete UTF-8 pool before overwriting any endpoints. The
+filter prefix is read-only throughout the pass. Each output goes
+at or behind the current resource, whose end was already read.
+The reference runs the pinned refresh method with both data flags
+on 256 ordered filters including duplicate names, proper prefixes,
+Unicode and runner-owned sources. Two resources use the same source.
+
+## Persistent modal bounds
+
+The Rust projection previously rebuilt the sorted bounds map around
+each call. The session now keeps the map in its own arena. Positions
+are word counts and all valid counts are even. The odd u32 maximum
+marks an absent trial so an empty trial can clear every group.
+Bounds edits, resize and settlement share this transaction. The
+disposable layout adapter reads the selected K map directly. K
+prunes stale entries even when the outlet is unmounted. The projection
+still supplies the list of active group ids and saves typed properties.
+
+The probe uses the pinned modal turn and extracts the pruning branch
+from splits.rs. It observes both the callback view and the final view,
+including aborted insertions, replacements, deletions and pruning.
+An additional state test places both guard sets and an active agenda
+after the map. It checks every suffix word and the agenda position
+after rollback. The original standalone map probes stay in the suite.
+
+## Root font selection across turns
+
+The session ABI extracts the same K functions used in the styles
+group and the decimal and range checks they call. The joined graph
+uses the provider files directly. The layout callback keeps the
+root slot handles and the forward flag. The disposable Rust overlay
+calls the provider's command adapter with the current K host size.
+The settlement cursor requests publication only on success. A later
+resize first resolves against its proposed host and publishes just
+the host if the transaction succeeds. A share retains its original
+f64 bits through repeated host changes.
+
+The Rust fixture extracts Size parsing and resolution, the stage
+method, and the host update from the pin. A recording turn captures
+the applied body. Two offers around an unrelated command test the
+last accepted value, forwarding and refusal order. The probe checks
+dispositions and counts. Rust still renders the journal strings.
+
+## Staged split geometry
+
+Once the K pane map was installed, the direct geometry setter still
+called column layout with no trial for pruning modal groups. A direct
+geometry change now opens the same pane transaction as resize. If
+layout fails, K discards both trials and the style provider restores
+the typed property snapshot. This also removes the persistent Rust
+geometry field. The pinned setter leaves equal geometry alone. The
+resize methods still run the edit on equal samples. Their distinct
+entry points keep that difference visible.
+
+The probe extracts the original setter and repeats each offer after
+a refusal and after acceptance. A recording layout callback checks
+which geometry was visible during the turn. The original point and
+environment resize methods use a second probe that keeps the same
+state over a series of edits. It exercises missing router and state,
+missing offers, zero width creases, and the full signed width range.
+The outer resize method has its own probe for bitwise point conversion,
+core verdicts, and two non-core action errors.
+
+## Modal bank mutation review
+
+The first sweep missed both message and storage invariants. The
+expanded suite checks truncated messages and arenas, guard and
+agenda movement, and both retained pairs after compaction. Reserving
+the trial as a separate step allows the test to supply a nearly
+full word count before allocation. The remaining cases concern
+pivot choice, even word counts, overwritten initialization, the
+equivalence of override presence to nonzero valid dimensions, and
+the saturated group boundary. Their source locations and reasons
+are in the session survivor ledger.
+
+## Measurement and route header batches
+
+Measurements arrive as an arbitrary IntoIterator. Collecting the
+items in the adapter would consume too many on refusal. K requests
+one at a time and waits for the edit result before advancing. The
+same cursor traverses leaving and entering headers with separate
+ordinals, so an id in both lists receives both edits. The harness
+uses the pinned public methods and a recording core turn. It counts
+iterator pulls, including the final empty reply, and verifies that
+even the empty batch opens exactly one turn. Slot generations and
+explicitly absent measurements survive the projection.
+
+## Dispatch argument and refusal order
+
+The Rust fixture extracts the pinned dispatch methods and clock
+sampling wrapper and lends them a recording handler resolver and
+action sink. The comparison records the argument sequence and
+whether the handler saw the optional value. Each failure point
+includes an argument trap and a distinct ordinary error. Only
+dispatch unwraps an event argument error. The fixture also asserts
+the sampled time on return. The existing public session tests
+exercise the same calls with compiled handlers, including the
+AppKit pointer paths. The adapter now holds one typed argument
+iterator and a single result loan across all five paths.

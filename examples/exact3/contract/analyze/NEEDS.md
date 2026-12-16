@@ -1,11 +1,14 @@
 # Contract analysis dependencies
 
-These are the producer operations needed by the three remaining partial
-rows. Line counts follow the assigned inventory, including the final
-empty segment. Dependencies overlap.
+Line counts use wc -l at the Rust pin, matching coverage.csv.
 
-| Type | Owner | K operation needed | Rows waiting | Lines |
+| Input | Owner | Missing operation | Waiting row | Lines |
 | --- | --- | --- | --- | ---: |
-| `Scope` and `Checked` | contract-types | Resolve handler arguments and computed receivers in lexical scope, preserve declaration types and provide inferred type displays for advice. | `contract/analyze/src/lib.rs` (721) | 721 |
-| `Expanded` and scoped expressions | contract-syntax | Expand retained calls and supply the corresponding file, scoped operands, pattern bindings and ordered owner rows through the same syntax handles. | `contract/analyze/src/rereads.rs` (668), `contract/analyze/src/suggestions.rs` (232) | 900 |
-| `Module` | contract-syntax | Provide module kind and handler on the expanded checked file. | `contract/analyze/src/suggestions.rs` (232) | 232 |
+| Scope and Checked | contract-types | Produce inferred occurrences for computed expressions, including record receivers under pattern scopes. ct_advice_display reads the result if already present. | src/lib.rs | 720 |
+| Retained actions | contract-syntax | Expand the full retained call graph including nested local calls and branches. cs_expand_actions reports status 4 for these cases. | src/rereads.rs | 667 |
+| Large properties | contract-analyze | Carry a field and aggregate documents beyond a single u32 loan, including output continuation. | src/suggestions.rs | 231 |
+
+The syntax walker, module kinds, type formatters and raw-bit number
+formatter are available. Suggestions consume the supplied Expanded and
+do not request retained expansion. The width limit applies across the
+adapter. See repro/check.py for separate runnable boundary probes.

@@ -201,3 +201,56 @@ fn door_history(events: Arena[DoorTrace], pos,col: u64) -> u64:
 	if col==5: return event.extra
 	if col==6: return event.lease
 	return event.has_lease
+
+// Validation keeps the leaf name and the owning JSON object in row 0.
+// Measure once, then fill from the right without allocating prefixes.
+// Array indices and the unnamed argument root never contribute a key.
+fn door_invalid_path(rows: Arena[DoorRow], text,loans: Arena[DoorChar], status: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let error=rows.at(0)
+	var total: u64=0
+	for pass in 0..<2:
+		var parent: u64=0
+		if status>=4 and status<=20: parent=error.d
+		var key=error.b
+		var cursor=total
+		var leaf=true
+		while key!=0:
+			let temporary=key>=4294967296
+			var offset: u32=0
+			var size: u32=0
+			if temporary:
+				offset=as_u32(key-4294967296)
+				size=door_size(text: loans,p: offset)
+			else:
+				offset=as_u32(key-1)
+				size=door_size(text:,p: offset)
+			if pass==0:
+				total+=as_u64(size)+door_bit(not leaf)
+			else:
+				if not leaf:
+					cursor-=1
+					dst[as_u32(cursor)]=46
+				cursor-=as_u64(size)
+				for i in 0..<size:
+					let source=offset+4+i
+					var byte: u8=0
+					if temporary:
+						let part=loans.at(source)
+						byte=part.n
+					else:
+						let part=text.at(source)
+						byte=part.n
+					dst[as_u32(cursor)+i]=byte
+			leaf=false
+			key=0
+			while parent!=0:
+				let node=rows.at(as_u32(parent))
+				parent=node.a
+				if parent!=0:
+					let container=rows.at(as_u32(parent))
+					if container.c!=7: continue
+				key=node.b
+				break
+		if total>as_u64(dst.len): return total
+	return total

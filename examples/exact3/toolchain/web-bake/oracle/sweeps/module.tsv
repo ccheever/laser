@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+module.lsrk	211	1	i!=2	false	SURVIVED	464	if i!=2: h=(h^idx[p+i])*%0x01000193
+module.lsrk	368	1	r.code==0	false	refused	34	while r.code==0:
+module.lsrk	411	1	refs[f]==0	true	refused	24	if refs[f]==0:
+module.lsrk	421	1	op==0x23	false	refused	506	if op==0x23:
+module.lsrk	511	1	and	or	refused	26	if name.len==4 and name.eq_at(0,b"free"): return 2
+module.lsrk	568	1	true	false	refused	37	return true
+module.lsrk	593	1	!=	==	refused	25	if r.code!=0: return false
+module.lsrk	640	1	>=	>	SURVIVED	449	if i>=room: return wb_fail(edit r:, code: WE_STORAGE, at: 0, x: 0, y: 0)

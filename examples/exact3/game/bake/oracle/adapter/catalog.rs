@@ -14,14 +14,17 @@ impl Catalog {
     }
     fn intern(&mut self,group:u32,source:bool,item:&[u8])->Result<usize,String>{
         let mut key=None;
+        if item.len()>u32::MAX as usize{return Err("catalog item exceeds K byte loan".into())}
         loop {
             let trailer=key.as_ref().map_or(&[][..],|k:&ShaderKey|&k.0[..]);
             let result=k::gb_intern(&mut self.state,&mut self.directory,&mut self.data,group,source,item,trailer).unwrap();
             match result>>32 {
                 0=>return Ok(result as u32 as usize),
                 1=>key=Some(shader_key(std::str::from_utf8(item).unwrap())?),
-                2=>self.directory.resize(self.directory.len()*2+1,Default::default()),
-                3=>self.data.resize(self.data.len()*2+item.len()+32,0),
+                2 if self.directory.len()==u32::MAX as usize=>return Err("catalog row loan exhausted".into()),
+                3 if self.data.len()==u32::MAX as usize=>return Err("catalog byte loan exhausted".into()),
+                2=>self.directory.resize(k::gb_growth(self.directory.len() as u32,1).unwrap() as usize,Default::default()),
+                3=>self.data.resize(k::gb_growth(self.data.len() as u32,(item.len() as u32).saturating_add(32)).unwrap() as usize,0),
                 _=>unreachable!()
             }
         }

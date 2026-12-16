@@ -261,3 +261,22 @@ Resolve inherited references against the original root. Preserve
 member order and work charges even for a parent whose keys are all
 overridden. The CLI transfer keeps the same generation and baseline
 until a complete import is available.
+
+### DTCG file lists and modes
+
+Use `forma_dtcg_read` for named sources. Decode the
+[read packet](dtcg/NOTES.md#layers-and-mode-ownership) once for each
+import. A layer may have several scopes and an axis may have several
+original spellings. Keep the sorted spelling report separate from
+the ordered modes. The root directory is the original source list,
+so a relative reference never requires a filesystem callback.
+
+### DTCG typed values and aliases
+
+Give [each tuple](dtcg/NOTES.md#typed-values-and-tuple-resolution)
+its own winner pairs and caches. Definitions and token names are
+shared. A value's type follows the first typed path through an
+alias chain, even when the referenced value cannot be imported.
+A colour keeps both its spelling and its resolved text. The
+planner uses the latter to break cycles across modes. A missing
+name at a collision still allows resolution by path.

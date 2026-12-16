@@ -1,0 +1,366 @@
+{
+  "hash": "9ea95d591deb118145993875700a77572859a748d29bffafd03948f93e1503c8",
+  "rows": [
+    {
+      "file": "walk.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "root>=views.len or assembler==CL_NONE or state.generation!=generation",
+      "became": "true",
+      "result": "refused",
+      "source": "if root>=views.len or assembler==CL_NONE or state.generation!=generation: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "row.kind!=13 or row.limit==0 or row.generation!=generation or row.scope>=scopes.len",
+      "became": "true",
+      "result": "refused",
+      "source": "if row.kind!=13 or row.limit==0 or row.generation!=generation or row.scope>=scopes.len: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if row.kind!=13 or row.limit==0 or row.generation!=generation or row.scope>=scopes.len: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if scopes.at(row.scope).generation!=generation or state.job.phase!=1 or state.job.pending!=CL_NONE: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "60",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if generation!=state.generation or state.job.phase!=1 or stack.len<walk.base: return cl_elements_progress(walk:,status: 5,value: CL_NONE)"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "62",
+      "class": "1",
+      "was": "walk.pending!=CL_NONE",
+      "became": "true",
+      "result": "refused",
+      "source": "if walk.pending!=CL_NONE: return cl_elements_progress(walk:,status: 3,value: walk.pending)"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "not cl_checked_active(state:,regions:,generation:,region: frame.region)",
+      "became": "false",
+      "result": "refused",
+      "source": "if not cl_checked_active(state:,regions:,generation:,region: frame.region): return cl_elements_progress(walk:,status: 5,value: CL_NONE)"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "68",
+      "class": "1",
+      "was": "frame.next_arm!=CL_NONE",
+      "became": "true",
+      "result": "refused",
+      "source": "if frame.next_arm!=CL_NONE:"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "73",
+      "class": "1",
+      "was": "id==CL_NONE",
+      "became": "false",
+      "result": "refused",
+      "source": "if id==CL_NONE:"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "89",
+      "class": "1",
+      "was": "walk.status!=0 or id==CL_NONE or walk.pending!=id or walk.generation!=generation or walk.serial!=serial or stack.len<=walk.base",
+      "became": "false",
+      "result": "refused",
+      "source": "if walk.status!=0 or id==CL_NONE or walk.pending!=id or walk.generation!=generation or walk.serial!=serial or stack.len<=walk.base: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "89",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "refused",
+      "source": "if walk.status!=0 or id==CL_NONE or walk.pending!=id or walk.generation!=generation or walk.serial!=serial or stack.len<=walk.base: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "89",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if walk.status!=0 or id==CL_NONE or walk.pending!=id or walk.generation!=generation or walk.serial!=serial or stack.len<=walk.base: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "89",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if walk.status!=0 or id==CL_NONE or walk.pending!=id or walk.generation!=generation or walk.serial!=serial or stack.len<=walk.base: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "92",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not cl_checked_active(state:,regions:,generation:,region: frame.region) or ordinal<frame.ordinal: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "92",
+      "class": "1",
+      "was": "not cl_checked_active(state:,regions:,generation:,region: frame.region) or ordinal<frame.ordinal",
+      "became": "false",
+      "result": "refused",
+      "source": "if not cl_checked_active(state:,regions:,generation:,region: frame.region) or ordinal<frame.ordinal: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "93",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if id>=views.len or views.at(id).generation!=generation: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "93",
+      "class": "1",
+      "was": "id>=views.len or views.at(id).generation!=generation",
+      "became": "true",
+      "result": "refused",
+      "source": "if id>=views.len or views.at(id).generation!=generation: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "98",
+      "class": "1",
+      "was": "node.arity>1",
+      "became": "false",
+      "result": "refused",
+      "source": "if node.arity>1:"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "98",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if node.arity>1:"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "101",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "source": "if root!=expected or root>=views.len or views.at(root).parent!=id: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "101",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if root!=expected or root>=views.len or views.at(root).parent!=id: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "101",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if root!=expected or root>=views.len or views.at(root).parent!=id: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "101",
+      "class": "1",
+      "was": "root!=expected or root>=views.len or views.at(root).parent!=id",
+      "became": "true",
+      "result": "refused",
+      "source": "if root!=expected or root>=views.len or views.at(root).parent!=id: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "103",
+      "class": "1",
+      "was": "views.at(root).limit<node.limit",
+      "became": "true",
+      "result": "refused",
+      "source": "if views.at(root).limit<node.limit: frame.next_arm=views.at(root).limit"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "103",
+      "class": "1",
+      "was": "views.at(root).limit<node.limit",
+      "became": "false",
+      "result": "refused",
+      "source": "if views.at(root).limit<node.limit: frame.next_arm=views.at(root).limit"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "104",
+      "class": "1",
+      "was": "root!=CL_NONE",
+      "became": "true",
+      "result": "refused",
+      "source": "if root!=CL_NONE:"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "106",
+      "class": "1",
+      "was": "status!=0",
+      "became": "true",
+      "result": "refused",
+      "source": "if status!=0: return status"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "111",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if frame.next_arm==CL_NONE: walk.completed+=1"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "116",
+      "class": "1",
+      "was": "walk.status!=0 or generation!=walk.generation or serial!=walk.serial or state.generation!=generation",
+      "became": "true",
+      "result": "refused",
+      "source": "if walk.status!=0 or generation!=walk.generation or serial!=walk.serial or state.generation!=generation: return cl_elements_progress(walk:,status: 5,value: CL_NONE)"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "117",
+      "class": "1",
+      "was": "stack.len<walk.base",
+      "became": "true",
+      "result": "refused",
+      "source": "if stack.len<walk.base: return cl_elements_progress(walk:,status: 5,value: CL_NONE)"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "123",
+      "class": "1",
+      "was": "cancel",
+      "became": "true",
+      "result": "refused",
+      "source": "if cancel: walk.status=4"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "130",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if diagnostics.len<3 or node==CL_NONE: return CL_NONE"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "141",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "source": "if stack.len<=walk.base or step.id==CL_NONE or step.children==CL_NONE or id>=views.len or views.at(id).kind!=0: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "141",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if stack.len<=walk.base or step.id==CL_NONE or step.children==CL_NONE or id>=views.len or views.at(id).kind!=0: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "141",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if stack.len<=walk.base or step.id==CL_NONE or step.children==CL_NONE or id>=views.len or views.at(id).kind!=0: return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "143",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if parent.ordinal==CL_NONE or parent.svg>CL_NONE-as_u32(step.enters): return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "143",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if parent.ordinal==CL_NONE or parent.svg>CL_NONE-as_u32(step.enters): return 5"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "145",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if depth==0 and parent.depth!=0:"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "145",
+      "class": "1",
+      "was": "depth==0 and parent.depth!=0",
+      "became": "false",
+      "result": "refused",
+      "source": "if depth==0 and parent.depth!=0:"
+    },
+    {
+      "file": "walk.lsrk",
+      "line": "146",
+      "class": "1",
+      "was": "parent.depth!=2 or column",
+      "became": "false",
+      "result": "refused",
+      "source": "if parent.depth!=2 or column: depth=parent.depth-1"
+    }
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+}

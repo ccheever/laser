@@ -1,0 +1,30 @@
+pub fn test_cp_clocks_binding_context() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64,4]=fixed_new()
+	meta[2]=1
+	meta[3]=5
+	let key=b"a/b/c"
+	if not cp_clocks_fields(a: meta.as_slice(), b: meta.as_slice(), left: key, right: key): return false
+	var other=meta
+	other[2]=3
+	if cp_clocks_fields(a: meta.as_slice(), b: other.as_slice(), left: key, right: key): return false
+	other[2]=1
+	other[3]=4
+	if cp_clocks_fields(a: meta.as_slice(), b: other.as_slice(), left: key, right: key): return false
+	if cp_clocks_fields(a: other.as_slice(), b: meta.as_slice(), left: key, right: key): return false
+	if cp_clocks_fields(a: meta.as_slice(), b: meta.as_slice(), left: key, right: b"a/c/c"): return false
+	if not cp_clocks_field_page(x: 0, y: 0x8000000000000000, a: 0, b: 0, left: key, right: key): return false
+	if cp_clocks_field_page(x: 0, y: 0, a: 1, b: 0, left: key, right: key): return false
+	if cp_clocks_field_page(x: 0, y: 0, a: 0, b: 0, left: key, right: b"a/b"): return false
+	return true
+
+pub fn test_cp_clocks_binding_replies() -> bool:
+	facets no_gc
+	var call: FixedArray[u64,8]=fixed_new()
+	if not cp_clocks_present_open(turn: 3, names: 5, edit call: call.as_mut_slice()): return false
+	let id: u64=0x100000005
+	if cp_present_issue(cmd: 9, id:, first: 0, end: 0, size: 0, edit call: call.as_mut_slice())!=4: return false
+	if cp_clocks_present_reply(op: 4, provider: 5, id: 5, result: 1, edit call: call.as_mut_slice())!=3: return false
+	if cp_clocks_present_reply(op: 4, provider: 5, id:, result: 1, edit call: call.as_mut_slice())!=1: return false
+	if cp_present_issue(cmd: 8, id:, first: 0, end: 0, size: 0, edit call: call.as_mut_slice())!=5: return false
+	return cp_clocks_present_reply(op: 5, provider: 5, id:, result: 2, edit call: call.as_mut_slice())==2 and call[0]==10

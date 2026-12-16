@@ -1,0 +1,110 @@
+from "scratchslot_ops.lsrk" import GcScratch, gc_scratch_init, gc_scratch_return
+from "scratchslot.lsrk" import GcScratchValue, gc_slot_take, gc_slot_reserve
+from "scratchrun.lsrk" import GcScratchGame, GcScratchReport, gc_scratch_game, gc_scratch_game_hash, gc_scratch_run
+
+fn gc_run_cases(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var slots: FixedArray[u64,16]=fixed_new()
+	var rows: Arena[GcScratchValue]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	if not gc_scratch_init(edit slots: slots.as_mut_slice()): return false
+	var game=gc_scratch_game(delay: src[0]!=0, arg: src[1]!=0)
+	for i in 0..<src.len-3:
+		var keys: FixedArray[u64,2]=fixed_new()
+		let r=gc_scratch_run(edit game:, edit slots: slots.as_mut_slice(), edit rows:, edit words:, ticks: src[i+3], edit keys: keys.as_mut_slice())
+		let at=i*8
+		dst[at]=as_u64(r.code)
+		dst[at+1]=r.tick
+		dst[at+2]=as_u64(r.count)
+		dst[at+3]=keys[0]
+		dst[at+4]=keys[1]
+		dst[at+5]=game.tick
+		dst[at+6]=game.total
+		dst[at+7]=gc_scratch_game_hash(tick: game.tick, total: game.total, delay: game.delay, arg: game.arg)
+	return true
+
+@export_abi
+pub fn gc_scratchrun_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var pos: u32=0
+	var written: u32=0
+	for i in 0..<8:
+		if src.len-pos<3: return false
+		let count=src[pos+2]
+		if count>as_u64(src.len-pos-3) or count>as_u64((dst.len-written)/8): return false
+		let n=as_u32(count)
+		if not gc_run_cases(src: src.tail(pos).take(n+3), edit dst: dst.tail_mut(written).take_mut(8*n)): return false
+		pos+=n+3
+		written+=8*n
+	return pos==src.len and written==dst.len
+
+@export_abi
+pub fn test_gc_run_limits() -> bool:
+	facets fuel
+	var slots: FixedArray[u64,16]=fixed_new()
+	var keys: FixedArray[u64,2]=fixed_new()
+	var rows: Arena[GcScratchValue]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var game=gc_scratch_game(delay: false, arg: true)
+	for i in 0..<7:
+		if not gc_scratch_init(edit slots: slots.as_mut_slice()): return false
+		var m: u32=16
+		var k: u32=2
+		game.tick=0
+		if i<2: m=15
+		if i==2: k=1
+		if i==3: slots[1]=1
+		if i==4: slots[0]=18446744073709551615
+		if i==5: game.tick=18446744073709551615
+		if i==6: slots[2]=18446744073709551615
+		let before=game.tick
+		let result=gc_scratch_run(edit game:, edit slots: slots.as_mut_slice().take_mut(m), edit rows:, edit words:, ticks: as_u64(i), edit keys: keys.as_mut_slice().take_mut(k))
+		if i==0 and result.code!=0: return false
+		if i!=0 and result.code!=2: return false
+		if game.tick!=before or rows.len!=0: return false
+	return true
+
+@export_abi
+pub fn test_gc_run_loan() -> bool:
+	facets fuel
+	var slots: FixedArray[u64,16]=fixed_new()
+	var keys: FixedArray[u64,2]=fixed_new()
+	var rows: Arena[GcScratchValue]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var game=gc_scratch_game(delay: true, arg: false)
+	if not gc_scratch_init(edit slots: slots.as_mut_slice()): return false
+	let loan=gc_slot_take(edit slots: slots.as_mut_slice(), edit rows:, key: 2, form: 2, repeated: false, fresh: false)
+	if loan.status!=0: return false
+	let r=gc_scratch_run(edit game:, edit slots: slots.as_mut_slice(), edit rows:, edit words:, ticks: 1, edit keys: keys.as_mut_slice())
+	return r.code==2 and game.tick==0 and rows.len==1 and slots[6]==loan.ticket
+fn gc_run_storage(i: u32) -> bool:
+	facets fuel
+	var keys: FixedArray[u64,2]=fixed_new()
+	var slots: FixedArray[u64,22]=fixed_new()
+	var rows: Arena[GcScratchValue]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var game=gc_scratch_game(delay: i==1, arg: false)
+	if not gc_scratch_init(edit slots: slots.as_mut_slice()): return false
+	if i==0: slots[2]=18446744073709551614
+	if i==1: slots[2]=18446744073709551615
+	if i==2:
+		for j in 0..<3:
+			let loan=gc_slot_take(edit slots: slots.as_mut_slice(), edit rows:, key: as_u64(j)+1, form: 1, repeated: false, fresh: false)
+			if loan.status!=0 or not gc_scratch_return(edit slots: slots.as_mut_slice(), slot: loan.slot, ticket: loan.ticket, success: true): return false
+	if i==3 or i==4:
+		var n: u32=4
+		if i==4: n=1
+		let loan=gc_slot_take(edit slots: slots.as_mut_slice(), edit rows:, key: as_u64(n), form: 1, repeated: false, fresh: false)
+		if not gc_slot_reserve(slots: slots.as_slice(), edit rows:, edit words:, loan:, capacity: n, limit: 4): return false
+		if not gc_scratch_return(edit slots: slots.as_mut_slice(), slot: loan.slot, ticket: loan.ticket, success: true): return false
+	let r=gc_scratch_run(edit game:, edit slots: slots.as_mut_slice(), edit rows:, edit words:, ticks: 1, edit keys: keys.as_mut_slice())
+	if i<4 and (r.code!=2 or game.tick!=0): return false
+	if i==4 and (r.code!=0 or game.tick!=1 or rows.at(0).capacity!=1): return false
+	return true
+
+@export_abi
+pub fn test_gc_run_storage() -> bool:
+	facets fuel
+	for i in 0..<5:
+		if not gc_run_storage(i): return false
+	return true

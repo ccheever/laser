@@ -1,5 +1,5 @@
 {
-  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
@@ -289,7 +289,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 6759.974,
+    "elapsed_ms": 3202.742,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -1569,7 +1569,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 18420.248,
+    "elapsed_ms": 6903.53,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [

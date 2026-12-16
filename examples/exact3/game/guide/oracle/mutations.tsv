@@ -2,3 +2,4 @@ file	line	class	was	became	result	seconds	source
 chapters.lsrk	59	1	begin==0xffffffff	true	refused	78	if begin==0xffffffff: return i*3+1
 physics.lsrk	6	1	i==8	true	refused	119	if i==8: return 1048576
 guide.lsrk	96	1	index<host.len	true	refused	140	if index<host.len: return as_u32(host[index])
+guide.lsrk	90	1	index<present.len	false	refused	67	if index<present.len: return as_u32(present[index])

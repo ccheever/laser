@@ -2,30 +2,9 @@
 // builds the same argument tree used by ordinary command statements.
 // Keep the statement key and CollectionWrite linked through rollback.
 fn cs_source_write(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], action: u32, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit a: Slice[u32], edit msg: Slice[u8]) -> u32:
-  if a.len<12: return cs_ex_full(edit x:)
   let head=p.pos
-  var replies: FixedArray[u32,4]=fixed_new()
-  var count: u32=0
-  var root=CS_NONE
-  while true:
-    p.pos=head
-    a[0]=12
-    for i in 1..<7: a[i]=0
-    for i in 7..<12: a[i]=CS_NONE
-    let r=cs_p_collection_write(edit p:, tokens:, text:, edit a:, replies: replies.as_slice().take(count))
-    if r.status==0:
-      root=r.value
-      break
-    if r.status!=CS_DECL_REQUEST: return cs_source_decl_failure(tokens:, text:, edit x:, a:, r:, edit msg:)
-    if count!=0 or a[4]!=2: return CS_NONE
-    let logs=x.logs
-    replies[0]=2
-    replies[1]=p.pos
-    let args=cs_p_call_args(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk: stack, edit side:, edit events:, edit msg:)
-    if args==CS_NONE or not cs_source_expression_logs(edit side:, start: logs, end: x.logs): return CS_NONE
-    replies[2]=p.pos
-    replies[3]=args
-    count=4
+  let root=cs_source_collection_parse(edit p:, tokens:, text:, write: true, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit a:, edit msg:)
+  if root==CS_NONE: return CS_NONE
   let start=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
   let target=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[root+4])
   let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[root+5]))
@@ -39,9 +18,61 @@ fn cs_source_write(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], action
   let write=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 70, tag: 0, n: 6, a: action, b: target, c: at, d: a[root+6], e: op, g: status)
   let pair=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 186, tag: 0, n: 2, a: start, b: write, c: 0, d: 0, e: 0, g: 0)
   if pair==CS_NONE: return CS_NONE
-  if not cs_ex_log(edit x:, edit side:, kind: 9, a: pair, b: 0, c: 0): return CS_NONE
-  if not cs_ex_log(edit x:, edit side:, kind: 1, a: head, b: cs_p_record_extent(p:, tokens:), c: 0): return CS_NONE
   let n=cs_p_stmt_name(tokens:, text:, head: a[root+4], dotted: true, pos: 0, edit dst: msg)
   if n==CS_NONE: return cs_ex_full(edit x:)
   let name=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(n))
-  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 51, tag: CS_ST_COMMAND, n: 3, a: name, b: a[root+9], c: start, d: 0, e: 0, g: 0)
+  // Once the command is built, reuse the declaration scratch for two
+  // complete side-map entries. The caller advances its count together.
+  let command=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 51, tag: CS_ST_COMMAND, n: 3, a: name, b: a[root+9], c: start, d: 0, e: 0, g: 0)
+  if command==CS_NONE: return CS_NONE
+  a[0]=CS_SOURCE_WRITE
+  a[1]=pair
+  a[2]=0
+  a[3]=0
+  a[4]=CS_SIDE_EXTENT
+  a[5]=head
+  a[6]=head
+  a[7]=cs_p_record_extent(p:, tokens:)
+  return command
+
+const CS_SOURCE_WRITE: u32=9
+
+// Keep the declaration loan separate from the prefix of live map
+// entries. A nested write is an ordinary statement child for control
+// flow, including the cursor's disabled-body and suffix checkpoints.
+fn cs_source_statement(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], action: u32, edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit maps: Slice[u32], edit logs: u32) -> CsResult:
+  var frames: Arena[CsActionFrame]=arena_new(0)
+  var depth: u32=0
+  let full=CsResult(status: CS_EX_FULL, value: CS_NONE)
+  while true:
+    var head=cs_p_action_begin(edit p:, tokens:, text:, edit maps:, edit logs:)
+    var done=head
+    if head.status==CS_ST_IF or head.status==CS_ST_MATCH:
+      let frame=cs_action_frame(p:, x:)
+      if depth==frames.len:
+        if not frames.push(frame): return full
+      else:
+        frames[depth]=frame
+      depth+=1
+    else if head.status==CS_ST_WRITE:
+      let write=cs_source_write(edit p:, tokens:, text:, action:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit a: maps.tail_mut(4*logs), edit msg:)
+      if write==CS_NONE: return CsResult(status: CS_ACTION_CHILD, value: head.status)
+      logs+=2
+      done=cs_p_stmt_end(edit p:, tokens:, text:, request: head, child: CsResult(status: 0, value: write))
+    else:
+      done=cs_action_run(edit p:, tokens:, text:, head:, aliases: tokens.take(0), names: b"", edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk: stack, edit side:, edit events:, edit msg:, edit maps:, edit logs:, control: false)
+    while depth>0:
+      var f=frames.at(depth-1)
+      if f.phase!=CS_AC_ENTER:
+        if done.status!=0: return done
+        head=CsResult(status: CS_ST_IF, value: f.head)
+        if f.phase==CS_AC_CASE: head.status=CS_ST_MATCH
+      done=cs_action_step(edit p:, tokens:, text:, head:, child: done, edit f:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk: stack, edit side:, edit events:, edit msg:, edit maps:, edit logs:)
+      if done.status==CS_AC_CHILD:
+        frames[depth-1]=f
+        break
+      p.stmt_depth=f.depth-1
+      x.top=f.base
+      depth-=1
+    if depth==0: return done
+  return full
