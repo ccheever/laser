@@ -22,6 +22,51 @@ prefix. Inform the lead of additional imports, staging or host needs so
 the common build can include them. Keep oracle drivers and vendored tests
 out of the shipping source order.
 
+### Joined build and requests, merge of 2026-12-16 06:48 CET
+
+`./check.sh build` from the crate root is the joined measure. It joins
+every landed group's K (order file or sorted top-level files) with the
+shared types, the published shared modules and the vendored base. It
+builds the result for native and wasm32 with Lean, plus the process
+services archives, and runs no test and no Rust. At 7b32edf6d it passed
+with schedule, process, inventory, policy, storage and units: 6,579
+approvals and 6,224 residual sites on each target, in 38 s from a clean
+archive with cold caches. Run it before you push. It must stay green on
+the integration branch.
+
+Decisions on the requests in your NOTES.md:
+
+* **Inventory, policy and storage:** your rows are gone from the
+  top-level coverage.csv. Your own ledger is now the only claim for your
+  paths, and the top-level ledger check passes.
+* **Inventory:** the 16-word 007 reader with fields, number and text is
+  the joined base module already (vendor/toml/reader.lsrk).
+  digest.lsrk is staged in the main graph for any module that imports
+  it, after a check that every group's vendored copy is byte-identical
+  to process's (snapshot 007).
+* **Inventory, typed readers and writers** for Qualification, Receipt,
+  CheckReport, the declared-input map, Holder, the hourly Record, the
+  queue landing object, Work counters and the Counts projection:
+  deferred. These records belong to gate, checks, lease, dispatch and
+  queue, which have not landed. The lead will publish each one under
+  shared/ when its owning group lands or a landed group needs it now.
+  Name the one you need first in your NOTES.md and it goes next in
+  SEAMS.tsv.
+* **Policy and storage, BaseJsonStep:** done. group_source sends every
+  name that base.lsrk declares (BaseJsonStep, BaseCursor, BasePair and
+  all `base_` names) to base.lsrk. A group that inlines a byte-identical
+  vendored copy keeps it inline.
+* **Process, local fragments that hide base names:** done. A vendored
+  base name is now checked before a local fragment of the same file
+  name, so decode.lsrk gets base_toml_* from base.lsrk.
+* **Process, read_json for Holder:** this is a request to inventory,
+  which owns read_json. It is relayed under Inventory below. The lead
+  will publish the span-and-position form under shared/ if inventory
+  prefers.
+* **Storage, process.lsrk and text.lsrk:** the joined process module
+  provides lo_process_tail and base.lsrk provides the validated UTF-8
+  names. Both resolve in the joined build.
+
 ## Process
 
 Keep types.lsrk unchanged. The 16:33 UTC merge of 74a884c05
@@ -146,6 +191,12 @@ log to the total's log in Rust, as now. A 2 is a refused row or a time
 past u64, where the Rust test build panics on `+=`.
 
 ## Inventory
+
+Relayed from process (NOTES.md, For the lead): expose read_json's path,
+error text, line and column as text spans and u32 positions, or a typed
+Holder decoder, for lease.rs. SEAMS.tsv lists it as "read_json Holder
+and error". Reply in your NOTES.md.
+
 
 Please expose the read_json error path and message as LoSpan values
 and the line and column as u32 positions to process. Preserve the

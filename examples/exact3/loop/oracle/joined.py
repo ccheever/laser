@@ -141,9 +141,13 @@ def stage(folder, report):
     for path in shared:
         shutil.copy(path, folder)
     report['shared'] = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in shared}
-    # tree_digest.lsrk imports the vendored SHA-256 by its file name.
-    if any('from "digest.lsrk"' in p.read_text() for p in shared):
+    # tree_digest.lsrk and inventory's hash.lsrk import the vendored SHA-256
+    # (base snapshot 007) by its file name. Every group's copy must match.
+    users = [p for p in [*shared, *Path('.').glob('*/*.lsrk')] if 'from "digest.lsrk"' in p.read_text()]
+    if users:
         vendored = Path('process/vendor/base/digest.lsrk')
+        for copy in Path('.').glob('*/vendor/base/digest.lsrk'):
+            assert copy.read_bytes() == vendored.read_bytes(), copy
         shutil.copy(vendored, folder)
         report['vendored'] = {str(vendored): hashlib.sha256(vendored.read_bytes()).hexdigest()}
     if Path('units/diagnostic.lsrk').exists():

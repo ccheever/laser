@@ -148,6 +148,14 @@ is useful extra coverage, and cannot establish that dependent rung.
 
 ## Combined check
 
+`bash check.sh build` is the joined measure. It needs no Rust tree, runs
+no test and finishes in under a minute. It stages types.lsrk, the
+published shared modules and one joined base module (fields, number and
+text, plus the 16-word 007 TOML reader and its siblings), and makes one
+sibling module per landed group from its `order`. It builds them as one
+graph for native and wasm32 with Lean, together with the process
+services archives. It exits 0 only when every build succeeds.
+
 Run `bash check.sh` here after each merge. The root driver runs the
 schedule comparison and adapter, then checks each landed group in
 GROUPS.tsv order. Each group with a check runs from its directory in a
