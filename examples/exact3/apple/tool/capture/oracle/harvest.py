@@ -6,7 +6,7 @@ def harvest():
     build=tool/'src/build.rs'
     orig=build.read_bytes()
     path=tool/'src/build/capture_reference.rs'
-    path.write_text(Path('oracle/reference.rs').read_text()+'\n'+Path('oracle/cases.rs').read_text())
+    path.write_text(Path('oracle/reference.rs').read_text()+'\n'+Path('oracle/cases.rs').read_text()+Path('oracle/clock.rs').read_text())
     cmd=['cargo','test','--offline','--locked','-p','exact-apple-tool','--lib','capture_reference::capture_reference']
     try:
         build.write_bytes(orig+b'\n#[cfg(test)]\nmod capture_reference;\n')

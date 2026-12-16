@@ -1,0 +1,29 @@
+// Exercise actual selection columns. A precomputed control bit cannot
+// detect bypassing the scan which provided it.
+fn at_capture_control_case(kind: u8, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var nodes: FixedArray[u8, 33]=fixed_new()
+	nodes[0]=8
+	nodes[17]=1
+	var prop: FixedArray[u8, 12]=fixed_new()
+	prop[1]=kind
+	prop[7]=6
+	var spans: FixedArray[u8, 8]=fixed_new()
+	spans[4]=as_u8(text.len)
+	var derives: FixedArray[u32, 1]=fixed_new()
+	return at_capture_plan_inputs(flags: 0, nodes: nodes.as_slice(), bindings: prop.as_slice(), events: b"", derives: derives.as_slice().take(0), pool: b"\x02\x00\x00\x00\x00\x28", spans: spans.as_slice(), text:)
+
+pub fn test_at_controls() -> bool:
+	facets no_gc, fuel
+	if at_capture_control_case(kind: 21, text: b"switch")!=5: return false
+	if at_capture_control_case(kind: 21, text: b"radio")!=0: return false
+	if at_capture_control_case(kind: 15, text: b"range")!=5: return false
+	if at_capture_control_case(kind: 15, text: b"date")!=5: return false
+	if at_capture_control_case(kind: 15, text: b"time")!=5: return false
+	if at_capture_control_case(kind: 15, text: b"datetime-local")!=0: return false
+	if at_capture_control_case(kind: 14, text: b"")!=5: return false
+	if at_capture_control_case(kind: 69, text: b"")!=5: return false
+	var derives: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u8, 33]=fixed_new()
+	nodes[0]=5
+	return at_capture_plan_inputs(flags: 0, nodes: nodes.as_slice(), bindings: b"", events: b"", derives: derives.as_slice().take(0), pool: b"", spans: b"", text: b"")==5

@@ -10,6 +10,6 @@
   },
   "replay": {
     "command": "laser test replay.lsrk --json --native-timeout-ms 3600000",
-    "passed": 1035
+    "passed": 1661
   }
 }

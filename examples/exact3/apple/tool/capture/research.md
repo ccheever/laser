@@ -47,3 +47,18 @@ as a sibling test to the otherwise unchanged Rust build module. K keeps
 the command mask, selection flags and all text decisions. Rust retains
 provider traversal. Explicit bit grouping and labeled writes dominate
 the extra syntax. The baseline does not time plan projection.
+
+## Clipboard and linked tests
+
+[observed] The linked adapter uses the generated bindings. The Rust plan
+provider supplies native-view, refresh, command iteration and dialog
+facts. The host still executes schema generation, caches, SDK directory
+creation, filesystem calls and Swift invocations. K decides the recipe
+and the next synchronous request. A failed completion terminates it.
+The standalone clipboard trace substitutes named providers in the
+original caller. It checks argument order and where the work stops.
+It cannot establish that a particular SDK will accept the commands.
+
+[observed] The first selection sweep found that a removed Switch call
+survived when vectors started from flags. Add a case starting at a real
+node and role binding. Keep the original sweep and replay its survivors.
