@@ -44,7 +44,7 @@ refreshing the [evidence](evidence.json) and [samples](oracle/bench.csv)
 in this directory. Neither command updates the checkout.
 
 For an independent sweep from this directory run
-`kmutate FILE.lsrk --root . --jobs 3 --timeout 24 --run 'python3 -B oracle/mutate.py'`
+`kmutate FILE.lsrk --root . --jobs 3 --timeout 40 --run 'python3 -B oracle/mutate.py'`
 for each top-level implementation file.
 The mutation runner joins the copied sources and checks the entire
 committed vector set for that build. See [research](research.md).
@@ -59,8 +59,8 @@ Clock samples are nonnegative integer nanoseconds converted to f64. The
 direct fold also tests both orders of signed zeros by bit pattern. No
 computed NaN is part of the timing oracle.
 
-The harness and replay contain 755 lines, the adapter contains
-277 lines and the launcher adds 14 lines. Counts use `wc -l` for Rust,
+The harness and replay contain 898 lines, the adapter contains
+289 lines and the launcher adds 14 lines. Counts use `wc -l` for Rust,
 K, Python and JavaScript under `oracle/` and `oracle/adapter/`. They
 exclude generated bindings, vectors, TSV files and other build output.
 

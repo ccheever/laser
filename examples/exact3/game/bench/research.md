@@ -72,9 +72,9 @@ failing column, the exact written prefix and the unchanged suffix.
 The adapter reconstructs the panic after publishing that prefix.
 Counts that exceed the K representation fail at the boundary.
 
-The default kmutate sample across 6 top-level K files produced
-179 edits. The native vector runner exited nonzero for 176 and accepted
-3. No seed timed out. A nonzero run can include a compiler rejection,
+The default kmutate sample across 8 top-level K files produced
+220 edits. The native vector runner exited nonzero for 208 and accepted
+12. No seed timed out. A nonzero run can include a compiler rejection,
 runtime trap or CPU guard. The targeted edits below require an explicit
 failing replay group. Each sweep first checks the unmodified copy.
 The raw results are in `oracle/kmutate-*.tsv`, including header-only

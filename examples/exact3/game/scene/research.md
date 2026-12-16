@@ -110,9 +110,9 @@ on failed assembly, duplicate labels, UTF-8, conflict order and invalid
 receipt arity. A hole at the last byte boundary is legal. The assembly
 checks compare the first writable byte even for a shifted destination.
 
-The default kmutate sample across 10 top-level K files produced
-349 edits. The native vector runner exited nonzero for 338 and accepted
-11. No seed timed out. A nonzero run can include a compiler rejection,
+The default kmutate sample across 12 top-level K files produced
+389 edits. The native vector runner exited nonzero for 371 and accepted
+18. No seed timed out. A nonzero run can include a compiler rejection,
 runtime trap or CPU guard. The targeted edits below require an explicit
 failing replay group. Each sweep first checks the unmodified copy.
 The raw results are in `oracle/kmutate-*.tsv`, including header-only
