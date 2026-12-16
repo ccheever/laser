@@ -83,3 +83,28 @@ def walk_bench():
                                 '--static-lib', 'libwalk_bench.a', '--emit-abi', 'perf'])
     rustc('walk_bench', 'walk_bench', '-L', 'native=.', '-l', 'static=walk_bench')
     print(run(2, 'walk_bench', ['./walk_bench']))
+
+
+def fixture_tests():
+    import json
+    shutil.copyfile(oracle/'inputs.jsonl',work/'inputs.jsonl')
+    shutil.copyfile(oracle/'fixture.rs',work/'fixture.rs')
+    rustc('fixture','fixture',deps=['serde_json'])
+    rows=run(2,'fixture',['./fixture'])
+    assert rows==(oracle/'fixture/rows.tsv').read_text()
+    cases=(oracle/'inputs.jsonl').read_text().splitlines()
+    tests=[(oracle/'fixture_tests.lsrk').read_text()]
+    assert len(cases)==len(rows.splitlines())
+    for i,(case,row) in enumerate(zip(cases,rows.splitlines())):
+        name,text,manifest,digest=json.loads(case)
+        index,test,count,visits,packages,owners,errors,code=row.split('\t')
+        assert int(index)==i and test==name and packages==owners=='0' and not errors
+        assert not any(line.strip().startswith(('use ','members ')) for line in text.splitlines())
+        obj=json.loads(manifest) if manifest else {}
+        def width(k):
+            return len(obj[k]) if isinstance(obj.get(k),(dict,list)) else 0
+        tests.append(f'pub fn test_cli_graph_{name.split("::")[0]}_{i}() -> bool:\n'
+                     f'\treturn cli_graph_captured(id: {i},text: {literal(text)},digest: b"{digest}",'
+                     f'modules: {width("modules")},hatches: {width("hatches")},code: {code},count: {count},visits: {visits})')
+    (work/'fixture_test.lsrk').write_text('\n'.join(tests)+'\n')
+    evidence['rungs']['2'][-1]['observations']=len(cases)

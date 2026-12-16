@@ -81,10 +81,12 @@ def main():
     digest_tests()
     data_tests()
     tail_tests()
+    from observations import fixture_tests
+    fixture_tests()
     for name in sections:
         section_compare(name, size)
     # The walk and tail share one joined test root.
-    roots = [m for m in modules if m!='walk']
+    roots = [m for m in modules if m!='walk']+['fixture']
     entries = [m+'_test.lsrk' for m in roots]
     report = json.loads(run(2,'native',[laser,'test',*entries,'--json']))
     assert report['ok'] and report['passed'] and all(e['status']=='complete' for e in report['entries'])

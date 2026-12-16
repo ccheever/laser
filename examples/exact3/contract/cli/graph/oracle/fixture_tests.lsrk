@@ -1,0 +1,25 @@
+from "sources.lsrk" import cli_code_beside
+from "load.lsrk" import cli_graph_digest
+from "walk.lsrk" import CliGraphDocument, CliGraphUse, cli_graph_walk
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_unit, cli_source_table
+
+// The captured files contain no use edges. Manifest facts are supplied
+// by the oracle until the manifest and syntax producers join.
+fn cli_graph_captured(id: u32, text, digest: Slice[u8], modules, hatches: u32, code: bool, count, visits: u32) -> bool:
+	facets no_gc, fuel
+	if cli_code_beside(ts: false,cargo: false,modules:,hatches:)!=code: return false
+	var hash: FixedArray[u8,64]=fixed_new()
+	if cli_graph_digest(text:,edit dst: hash.as_mut_slice())!=64: return false
+	if not hash.as_slice().eq_at(0,digest): return false
+	var docs: FixedArray[CliGraphDocument,1]=fixed_new()
+	var uses: FixedArray[CliGraphUse,1]=fixed_new()
+	let unit=CliSourceUnit(path: id,origin: 0,home: 0,digest: id,text: id)
+	docs[0]=CliGraphDocument(unit:,key: id,local: 0,first: 0,count: 0,syntax: 0)
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	var consulted: FixedArray[u32,1]=fixed_new()
+	var n: u32=4294967295
+	let status=cli_graph_walk(docs: docs.as_slice(),uses: uses.as_slice(),edit units:,edit table:,edit consulted: consulted.as_mut_slice(),edit visited: n)
+	if status!=0 or n!=visits or table.count!=count: return false
+	let root=cli_source_unit(units:,table:,id: 0)
+	return root.path==id and root.digest==id and root.text==id
