@@ -220,8 +220,8 @@ fn line(rng: &mut Rng) {
                 id: rng.next(),
                 cluster: rng.next(),
                 advance: f32::from_bits(rng.bits()),
-                x_offset: 0.,
-                y_offset: -0.,
+                x_offset: f32::from_bits(rng.bits()),
+                y_offset: f32::from_bits(rng.bits()),
             },
             face: 3,
             source: start..end,
@@ -238,6 +238,22 @@ fn line(rng: &mut Rng) {
     state[5] = 1;
     let got = k::la_text_hash(1, &mut state, &data).unwrap();
     assert_eq!(got, LinesHash::of(&rows).finish(), "line {rows:?}");
+    let mut other = rows.clone();
+    if rng.next() % 2 == 0 {
+        other[0].source.end ^= 1usize << (rng.next() % 64);
+    }
+    assert_eq!(
+        k::la_text_equal(&data, &pack::pack(&other)).unwrap(),
+        rows == other
+    );
+    let mut h = LinesHash::default();
+    let mut cursor = [0; 8];
+    k::la_text_hash(0, &mut cursor, &[]).unwrap();
+    let mut left = [0, 1, 2, 3, usize::MAX][rng.next() as usize % 5];
+    let remaining = k::la_text_credit(3, &mut cursor, &data, left as u64).unwrap();
+    assert_eq!(cursor[6] != 0, h.add_part(&rows[0], &mut left));
+    assert_eq!(remaining, left as u64);
+    assert_eq!(k::la_text_hash(4, &mut cursor, &[]).unwrap(), h.finish());
     let mut store = [0; 128];
     assert!(
         k::la_text_offer(&mut store, &data, 1, got, false, &mut state).unwrap(),

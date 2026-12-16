@@ -11,6 +11,8 @@ def install_lines(src):
     table=original[original.index("pub(crate) trait LineTable"):original.index("struct Entry {")]
     text=original[:original.index("/// The hash a block")] + table + (FILES/"lines.rs").read_text()
     text+=original[original.index("/// Opaque session"):original.index("#[derive(Default)]\npub struct InlineCacheSlot")]
+    assert text.count(", PartialEq, Eq, Hash)]")==4
+    text=text.replace(", PartialEq, Eq, Hash)]",", Eq, Hash)]")
     text+=original[original.index("#[cfg(test)]"):]
     text=method(text,"bounds",body="bounds(self)")
     text=method(text,"words",body="""let mut dst=[0;6];

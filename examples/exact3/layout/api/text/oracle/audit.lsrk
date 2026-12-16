@@ -602,3 +602,28 @@ pub fn test_la_text_abi_credit() -> bool:
 	s[5]=1
 	let added=la_text_hash(op: 2, edit s: s.as_mut_slice(), data: row.as_slice())
 	return s[3]==1 and s[5]==0 and s[6]==0 and added!=hash
+
+pub fn test_la_text_adapter_credit() -> bool:
+	var s: FixedArray[u32, 8]=fixed_new()
+	var row: FixedArray[u32, 19]=fixed_new()
+	let none=la_text_credit(op: 3, edit s: s.as_mut_slice(), data: row.as_slice(), left: 0)
+	if none!=0 or s[6]!=0 or s[4]!=0: return false
+	let one=la_text_credit(op: 3, edit s: s.as_mut_slice(), data: row.as_slice(), left: 1)
+	if one!=0 or s[6]!=0 or s[4]!=1: return false
+	let exact=la_text_credit(op: 3, edit s: s.as_mut_slice(), data: row.as_slice(), left: 19)
+	if exact!=18 or s[6]!=1 or s[5]!=18: return false
+	let wide=la_text_credit(op: 3, edit s: s.as_mut_slice(), data: row.as_slice(), left: 0xffffffffffffffff)
+	return wide==0xfffffffffffffffd and s[5]==17 and s[2]==2
+
+pub fn test_la_text_adapter_equal() -> bool:
+	facets fuel
+	var a: FixedArray[u32, 38]=fixed_new()
+	var b: FixedArray[u32, 38]=fixed_new()
+	if la_text_equal(a: a.as_slice(), b: b.as_slice().tail(1)): return false
+	if not la_text_equal(a: a.as_slice().tail(38), b: b.as_slice().tail(38)): return false
+	for i in 0..<38:
+		b[i]=i+1
+		if la_text_equal(a: a.as_slice(), b: b.as_slice()): return false
+		a[i]=i+1
+		if not la_text_equal(a: a.as_slice(), b: b.as_slice()): return false
+	return true

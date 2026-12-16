@@ -172,16 +172,47 @@ fn probes() {
         glyphs: vec![g],
         ..Default::default()
     };
+    probe!("row_eq", "equal", 0, row == row.clone());
+    let extension = LineSelectionExtension {
+        source: 1..usize::MAX,
+        advance: row.height,
+    };
+    probe!(
+        "extension_eq",
+        "equal",
+        0,
+        extension
+            == LineSelectionExtension {
+                source: 1..u32::MAX as usize,
+                ..extension.clone()
+            }
+    );
+    let range = LineTextRange {
+        character: 'a',
+        source: 0..1,
+        position: row.origin,
+        width: row.height,
+    };
+    probe!("range_eq", "equal", 0, range == range.clone());
+    let atomic = LineAtomic {
+        node: NodeKey {
+            index: 1,
+            generation: 2,
+        },
+        source: 1..2,
+        bounds: row.bounds(),
+    };
+    probe!("atomic_eq", "equal", 0, atomic == atomic.clone());
     probe!("bounds", "line_value", 0, row.bounds());
     let mut h = LinesHash::default();
     probe!("empty_hash", "hash", 0, LinesHash::default().finish());
     probe!("is_empty", "hash", 4, h.is_empty());
     let mut left = 10;
-    probe!("add_glyphs", "hash", 2, {
+    probe!("add_glyphs", "credit", 2, {
         h.add_glyphs(&row, &mut left);
         left
     });
-    probe!("add_part", "hash", 3, h.add_part(&row, &mut left));
+    probe!("add_part", "credit", 3, h.add_part(&row, &mut left));
     probe!("lines", "hash", 5, h.lines());
     probe!("finish", "hash", 4, h.finish());
     probe!(
@@ -227,8 +258,8 @@ fn probes() {
         3,
         arena.poll_lines(&mut job, &mut Budget::new(1))
     );
-    probe!("drop", "owned_line_op", 5, drop(job));
-    probe!("release", "owned_line_op", 3, {
+    probe!("drop", "owned_finish", 5, drop(job));
+    probe!("release", "owned_finish", 3, {
         arena.release_lines(id);
         arena.lines(id).len()
     });

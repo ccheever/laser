@@ -1,0 +1,19 @@
+// Credit stays full width even when a caller offers usize::MAX. No
+// single packed record can consume more parts than it contains words.
+@export_abi
+pub fn la_text_credit(op: u32, edit s: Slice[u32], data: Slice[u32], left: u64) -> u64:
+	requires s.len>=8 and data.len>=19
+	var n=data.len
+	if left<as_u64(n): n=as_u32(left)
+	s[5]=n
+	let digest=la_text_hash(op:, edit s:, data:)
+	return left-as_u64(n-s[5])
+
+// Canonical field words include all endpoint halves and float bits.
+@export_abi
+pub fn la_text_equal(a, b: Slice[u32]) -> bool:
+	facets fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
