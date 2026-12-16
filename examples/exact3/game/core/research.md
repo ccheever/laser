@@ -3953,3 +3953,25 @@ on three native arms and Wasm. Lean approved 1,060 of 2,222 sites
 for the descriptor client and 1,055 of 2,225 for construction on
 each target. These tests run unchanged with the owning crate's
 fixtures in the combined check.
+
+## Moving an adoption candidate
+
+The Rust driver uses Saves' three candidate games and the public
+inspect, registration, reported load and adoption calls. Six cases
+include a migrated identity, changed rate, invalid header and a
+seven-tick candidate. The same-identity case has a zero-change
+record even for the unit argument. Dropping this row before the
+decision would lose the report on a migration. Nine focused cases
+use the original report_has_changes body, separate counter changes
+and a synthetic description difference. The K transfer keeps
+both history and report in the slot until the move. A visited
+count alone cannot force a restore. The fixture supplies the
+detached candidate's tick and the outcome of each host action.
+The actual load and inspection bodies remain separate.
+
+Two tests passed on three native arms and Wasm. They matched 270
+Rust observations, refused both bypasses and approved 138 of 208
+sites on each target. The last sweep refused 39 of 40 faults after
+adding exact report capacity and an invalid transfer stage. The
+remaining edit changes the unused success flag on the description
+action.

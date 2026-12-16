@@ -1817,3 +1817,23 @@ Run the game's named checks, then gdr_retain into private storage.
 Retry a short text buffer before committing any event references.
 Use gdr_encode to write and gdr_evolve for a declared field plan.
 The import tests are deriverows_test and deriveconstruct_test.
+
+## Adoption candidate and report
+
+Use shared/adopted.lsrk, root_ops and adopted_ops from the roots
+and adopted provider scripts. Initialize one GcAdoptSlot after
+inspection and supply gc_adopt_register with the identity gate
+result. Load only at stage 3. Supply the live detached GcSim,
+empty exclusive report bank and total word limit to gc_adopt_load.
+Pass the two full description wires when identity is unchanged.
+The record rows use id, visited, migrated, changed, defaulted and
+removed. The field rows use id, tag, changed, defaulted and removed.
+
+False leaves both the candidate and report with the caller. True
+processes that completion. Stage 7 forwards the original inspector
+or loader error. Stage 8 formats the identity error. On stage 5
+or 6 call gc_adopt_take into a vacant destination exactly once.
+Stage 6 retains the report for indexed gc_adopt_change calls,
+including after moving the candidate. Keep the report bank with
+the result and release it after its final reader. Never duplicate
+a live slot or its root handles.

@@ -4116,3 +4116,14 @@ pool for later reads. Keep custom Data effects and their rollback
 in the game. A caller with no declared shape can use the separate
 payloadread reader. These descriptors do not replace the game
 operations or change coverage by themselves.
+
+### Saves and History
+
+Use shared/adopted.lsrk to transfer the detached GcSim and its
+LoadReport through the existing gc_saves_step protocol. Keep
+the candidate private until the description and report decision
+succeeds. Move the roots once with gc_adopt_take and use
+gc_adopt_change to read the retained changes. When the result
+is refused, keep the original load or inspection site and reason.
+The Rust const label and game-specific loaders still need their
+own bindings.

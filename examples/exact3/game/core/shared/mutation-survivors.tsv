@@ -70,3 +70,4 @@ gameterms.lsrk	48	false	true	The preflight checks the page id, refs of one, vali
 payloadread.lsrk	54	r.code!=0	false	Length already read four bytes and checked n against the remaining span. The next take uses exactly n on the same unchanged slice and cursor. It cannot fail.
 scratchrun.lsrk	32	and	or	The immediately prior successful push stored the current tick as the sole item. The same key is acquired again in the same epoch with repeated clear off. No other access occurs before the read and return of that live ticket. Both operands are true.
 scratchrun.lsrk	39	false	true	A successful form 2 take supplies the live ticket and a matching scalar row. Index zero and set accept every scalar value. No other loan or edit intervenes before return, so this failure branch is unreachable.
+adopted.lsrk	42	true	false	gc_saves_step uses ok only to process an inspect, registration or load. Action 4 has already completed these. It compares description and report and ignores ok.
