@@ -50,7 +50,7 @@
     }
   },
   "rung1": {
-    "sha256": "f3430bac91536b0786c90aa64624a1cef84aafd39b1c67e63da9daf13d78f586",
+    "sha256": "63ee554a3e506937831474e32ee41c22f282889247fd529a18c1aa131c00cb24",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/effects-run/style.lsrk --lean --target=native64 --json",
@@ -58,16 +58,45 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/effects-run/abi/style.rs -Lnative=$CARGO_TARGET_DIR/effects-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/effects-run/abi"
     ],
     "native64": {
-      "approved": 8366,
-      "residual": 3856,
-      "functions": 1514,
-      "verified": 851
+      "approved": 8438,
+      "residual": 3900,
+      "functions": 1525,
+      "verified": 858
     }
   },
   "rung2": {},
   "rung3": {
     "commands": [
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/effects-run/abi --extern=laser_style=$CARGO_TARGET_DIR/effects-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/effects-run/abi --extern=laser_style=$CARGO_TARGET_DIR/effects-run/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/effects-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example effects",
+      "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/effects-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock --example fallback -p exact-kernel-style",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/effects-run/abi --extern=laser_style=$CARGO_TARGET_DIR/effects-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/effects-run/abi --extern=laser_style=$CARGO_TARGET_DIR/effects-run/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/effects-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated --example fallback -p exact-kernel-style",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/integrated/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/integrated/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/integrated/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/integrated/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/integrated/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/integrated/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/integrated/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/integrated/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/fallback",
+      "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/integrated/release/examples/fallback",
       "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/effects-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock --example bench -p exact-kernel-style",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/effects-run/abi --extern=laser_style=$CARGO_TARGET_DIR/effects-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/effects-run/abi --extern=laser_style=$CARGO_TARGET_DIR/effects-run/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/effects-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated --example bench -p exact-kernel-style",
       "/usr/bin/time -f %M -o $CARGO_TARGET_DIR/effects-run/rss $CARGO_TARGET_DIR/stock/release/examples/bench",
@@ -109,148 +138,298 @@
   "group": "effects",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "workload": "ordered backdrop parse, refusal, CSS and drop",
-  "calls": 140000,
-  "warmup": 7000,
-  "samples": [
-    {
-      "stock": {
-        "ns": 17793490,
-        "peak_rss_bytes": 1572864
-      },
-      "integrated": {
-        "ns": 33466298,
-        "peak_rss_bytes": 2359296
-      },
-      "control": {
-        "ns": 33224996,
-        "peak_rss_bytes": 1572864
-      }
+  "workloads": {
+    "fallback": {
+      "workload": "ordered position-try fallback parse, CSS and drop",
+      "calls": 140000,
+      "warmup": 7000,
+      "samples": [
+        {
+          "stock": {
+            "ns": 41589611,
+            "peak_rss_bytes": 1572864
+          },
+          "integrated": {
+            "ns": 35902263,
+            "peak_rss_bytes": 1572864
+          },
+          "control": {
+            "ns": 36020391,
+            "peak_rss_bytes": 1572864
+          }
+        },
+        {
+          "stock": {
+            "ns": 37008173,
+            "peak_rss_bytes": 1572864
+          },
+          "control": {
+            "ns": 24176222,
+            "peak_rss_bytes": 1572864
+          },
+          "integrated": {
+            "ns": 36041652,
+            "peak_rss_bytes": 2359296
+          }
+        },
+        {
+          "control": {
+            "ns": 35060720,
+            "peak_rss_bytes": 1572864
+          },
+          "stock": {
+            "ns": 35043945,
+            "peak_rss_bytes": 1572864
+          },
+          "integrated": {
+            "ns": 33286477,
+            "peak_rss_bytes": 2359296
+          }
+        },
+        {
+          "control": {
+            "ns": 27057116,
+            "peak_rss_bytes": 1572864
+          },
+          "integrated": {
+            "ns": 34936524,
+            "peak_rss_bytes": 1572864
+          },
+          "stock": {
+            "ns": 47477328,
+            "peak_rss_bytes": 1572864
+          }
+        },
+        {
+          "integrated": {
+            "ns": 32597523,
+            "peak_rss_bytes": 1572864
+          },
+          "control": {
+            "ns": 40451462,
+            "peak_rss_bytes": 1572864
+          },
+          "stock": {
+            "ns": 37827513,
+            "peak_rss_bytes": 1572864
+          }
+        },
+        {
+          "integrated": {
+            "ns": 27022885,
+            "peak_rss_bytes": 1572864
+          },
+          "stock": {
+            "ns": 34832146,
+            "peak_rss_bytes": 1572864
+          },
+          "control": {
+            "ns": 52033578,
+            "peak_rss_bytes": 1572864
+          }
+        },
+        {
+          "stock": {
+            "ns": 40298822,
+            "peak_rss_bytes": 1572864
+          },
+          "integrated": {
+            "ns": 35063304,
+            "peak_rss_bytes": 1572864
+          },
+          "control": {
+            "ns": 35887071,
+            "peak_rss_bytes": 1572864
+          }
+        },
+        {
+          "stock": {
+            "ns": 36878688,
+            "peak_rss_bytes": 1572864
+          },
+          "control": {
+            "ns": 38961175,
+            "peak_rss_bytes": 1572864
+          },
+          "integrated": {
+            "ns": 34852547,
+            "peak_rss_bytes": 1572864
+          }
+        },
+        {
+          "control": {
+            "ns": 34892207,
+            "peak_rss_bytes": 1572864
+          },
+          "stock": {
+            "ns": 32523641,
+            "peak_rss_bytes": 1572864
+          },
+          "integrated": {
+            "ns": 26395573,
+            "peak_rss_bytes": 2359296
+          }
+        }
+      ],
+      "outputs": [
+        [
+          "Some(\"none\")",
+          "Some(\"flip-inline, flip-block, flip-inline flip-block\")",
+          "Some(\"flip-start, flip-start flip-block, flip-block flip-start\")",
+          "Some(\"flip-inline flip-start flip-block\")",
+          "None",
+          "None",
+          "Some(\"flip-block, flip-inline, flip-start, flip-start flip-inline flip-block\")"
+        ],
+        4200000
+      ],
+      "paired_change_pct": -13.674924730601589
     },
-    {
-      "stock": {
-        "ns": 28288615,
-        "peak_rss_bytes": 1572864
-      },
-      "control": {
-        "ns": 30704713,
-        "peak_rss_bytes": 1572864
-      },
-      "integrated": {
-        "ns": 31901198,
-        "peak_rss_bytes": 2359296
-      }
-    },
-    {
-      "control": {
-        "ns": 25633930,
-        "peak_rss_bytes": 1572864
-      },
-      "stock": {
-        "ns": 34118297,
-        "peak_rss_bytes": 1572864
-      },
-      "integrated": {
-        "ns": 53920002,
-        "peak_rss_bytes": 2359296
-      }
-    },
-    {
-      "control": {
-        "ns": 18074282,
-        "peak_rss_bytes": 1572864
-      },
-      "integrated": {
-        "ns": 34523455,
-        "peak_rss_bytes": 2359296
-      },
-      "stock": {
-        "ns": 18313110,
-        "peak_rss_bytes": 1572864
-      }
-    },
-    {
-      "integrated": {
-        "ns": 32197733,
-        "peak_rss_bytes": 2359296
-      },
-      "control": {
-        "ns": 18864689,
-        "peak_rss_bytes": 1572864
-      },
-      "stock": {
-        "ns": 18064328,
-        "peak_rss_bytes": 1572864
-      }
-    },
-    {
-      "integrated": {
-        "ns": 39988188,
-        "peak_rss_bytes": 2359296
-      },
-      "stock": {
-        "ns": 30609941,
-        "peak_rss_bytes": 1572864
-      },
-      "control": {
-        "ns": 18760893,
-        "peak_rss_bytes": 1572864
-      }
-    },
-    {
-      "stock": {
-        "ns": 20192251,
-        "peak_rss_bytes": 1572864
-      },
-      "integrated": {
-        "ns": 36459862,
-        "peak_rss_bytes": 2359296
-      },
-      "control": {
-        "ns": 33001711,
-        "peak_rss_bytes": 1572864
-      }
-    },
-    {
-      "stock": {
-        "ns": 33379799,
-        "peak_rss_bytes": 1572864
-      },
-      "control": {
-        "ns": 17934513,
-        "peak_rss_bytes": 1572864
-      },
-      "integrated": {
-        "ns": 31017352,
-        "peak_rss_bytes": 2359296
-      }
-    },
-    {
-      "control": {
-        "ns": 18046862,
-        "peak_rss_bytes": 1572864
-      },
-      "stock": {
-        "ns": 18092039,
-        "peak_rss_bytes": 1572864
-      },
-      "integrated": {
-        "ns": 32007137,
-        "peak_rss_bytes": 2359296
-      }
+    "bench": {
+      "workload": "ordered backdrop parse, refusal, CSS and drop",
+      "calls": 140000,
+      "warmup": 7000,
+      "samples": [
+        {
+          "stock": {
+            "ns": 34206277,
+            "peak_rss_bytes": 1572864
+          },
+          "integrated": {
+            "ns": 51150031,
+            "peak_rss_bytes": 1572864
+          },
+          "control": {
+            "ns": 29169056,
+            "peak_rss_bytes": 1572864
+          }
+        },
+        {
+          "stock": {
+            "ns": 48268506,
+            "peak_rss_bytes": 1572864
+          },
+          "control": {
+            "ns": 52106508,
+            "peak_rss_bytes": 1572864
+          },
+          "integrated": {
+            "ns": 63193130,
+            "peak_rss_bytes": 2359296
+          }
+        },
+        {
+          "control": {
+            "ns": 35753860,
+            "peak_rss_bytes": 1572864
+          },
+          "stock": {
+            "ns": 38114875,
+            "peak_rss_bytes": 1572864
+          },
+          "integrated": {
+            "ns": 61225717,
+            "peak_rss_bytes": 2359296
+          }
+        },
+        {
+          "control": {
+            "ns": 20480734,
+            "peak_rss_bytes": 1572864
+          },
+          "integrated": {
+            "ns": 55551068,
+            "peak_rss_bytes": 2359296
+          },
+          "stock": {
+            "ns": 34937996,
+            "peak_rss_bytes": 1572864
+          }
+        },
+        {
+          "integrated": {
+            "ns": 52438977,
+            "peak_rss_bytes": 2359296
+          },
+          "control": {
+            "ns": 35853199,
+            "peak_rss_bytes": 1572864
+          },
+          "stock": {
+            "ns": 21134195,
+            "peak_rss_bytes": 1572864
+          }
+        },
+        {
+          "integrated": {
+            "ns": 32955450,
+            "peak_rss_bytes": 2359296
+          },
+          "stock": {
+            "ns": 33865095,
+            "peak_rss_bytes": 1572864
+          },
+          "control": {
+            "ns": 32146615,
+            "peak_rss_bytes": 1572864
+          }
+        },
+        {
+          "stock": {
+            "ns": 34267490,
+            "peak_rss_bytes": 1572864
+          },
+          "integrated": {
+            "ns": 56787875,
+            "peak_rss_bytes": 2359296
+          },
+          "control": {
+            "ns": 35808482,
+            "peak_rss_bytes": 1572864
+          }
+        },
+        {
+          "stock": {
+            "ns": 35302984,
+            "peak_rss_bytes": 1572864
+          },
+          "control": {
+            "ns": 34889253,
+            "peak_rss_bytes": 1572864
+          },
+          "integrated": {
+            "ns": 54780842,
+            "peak_rss_bytes": 2359296
+          }
+        },
+        {
+          "control": {
+            "ns": 33767438,
+            "peak_rss_bytes": 1572864
+          },
+          "stock": {
+            "ns": 34692537,
+            "peak_rss_bytes": 1572864
+          },
+          "integrated": {
+            "ns": 61078045,
+            "peak_rss_bytes": 2359296
+          }
+        }
+      ],
+      "outputs": [
+        [
+          "Ok(\"none\")",
+          "Ok(\"blur(12px) saturate(1.14)\")",
+          "Ok(\"saturate(1.8) blur(4px)\")",
+          "Ok(\"saturate(0)\")",
+          "Err(\"`blur()` takes a nonnegative length\")",
+          "Err(\"`backdrop-filter` takes one `blur()` in exact2 (LLP 1053.000 D1)\")",
+          "Err(\"`brightness()` is CSS, but exact2's `backdrop-filter` builds only `blur()` and `saturate()` (LLP 1053.000 D1)\")"
+        ],
+        5420000
+      ],
+      "paired_change_pct": 58.999010704563595
     }
-  ],
-  "outputs": [
-    [
-      "Ok(\"none\")",
-      "Ok(\"blur(12px) saturate(1.14)\")",
-      "Ok(\"saturate(1.8) blur(4px)\")",
-      "Ok(\"saturate(0)\")",
-      "Err(\"`blur()` takes a nonnegative length\")",
-      "Err(\"`backdrop-filter` takes one `blur()` in exact2 (LLP 1053.000 D1)\")",
-      "Err(\"`brightness()` is CSS, but exact2's `backdrop-filter` builds only `blur()` and `saturate()` (LLP 1053.000 D1)\")"
-    ],
-    5420000
-  ],
-  "paired_change_pct": 76.9128233694389
+  }
 }
