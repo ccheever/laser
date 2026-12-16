@@ -112,5 +112,5 @@
     "paths": 227,
     "sha256": "dfc505d41e1ab77cca1282c2bcbc8c642a1afcf722dc52d22ed424fa5c1d91f5"
   },
-  "lean": "built 2 modules (-O3, 2/2 CAS hits, 1711.99 ms, elided=2996, emitted=4661, cache=112076 KiB, LEAN 7600/12405)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  provider: CAS HIT (lsri=dd498206ed26.., elided=2996, emitted=4661)\n"
+  "lean": "built 2 modules (-O3, 2/2 CAS hits, 1742.30 ms, elided=2996, emitted=4661, cache=144677 KiB, LEAN 7600/12405)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  provider: CAS HIT (lsri=dd498206ed26.., elided=2996, emitted=4661)\n"
 }
