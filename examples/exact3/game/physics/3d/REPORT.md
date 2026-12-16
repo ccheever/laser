@@ -549,3 +549,10 @@ that loan. Wasm memory grew during the second case, so the old runner
 read `undefined` at `order result 1`. The runner now obtains each
 view from the current memory buffer. All 272 original vectors passed,
 then the extended corpus passed 304 cases in Wasm and on three arms.
+
+Terrain workspace mutation testing refused 22 of 28 edits on the
+main vectors. The direct limit check in the Patch build refused all
+three changes to the bound on the source contact. The other three
+preserve the behavior. The growth limit rules out 31 consecutive
+retries and the only nonzero kernel status returns before charging.
+The sweep queue started on 335a4d45 and spanned the compiler change.
