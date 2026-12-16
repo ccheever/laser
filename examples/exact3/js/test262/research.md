@@ -48,3 +48,15 @@ selects 249 of these across three builds. The Rust overlay retains
 engine calls, profile scans, assembled program storage and file reads.
 The first attempt to build the matrix omitted judgments.rs from the
 scratch example. Adding the helper to the copy fixed the build.
+
+## Suite
+
+SHA-256 and lower-case hex come from unchanged base 007 digest and
+codec modules. The join expands tabs to two spaces because the compiler
+rejects mixed indentation at the file boundary. The two pin tests run
+through K hashing and equality on actual changed trees. The adapter
+still walks and sorts those trees and follows Git references. One
+million generated path/specifier pairs and sample-filter lines compare
+against Rust. The first development harness used an invalid Rust range
+arm (0..=>). Spacing the arrow fixed the compilation error. An early
+mutation driver had a NameError on focus before any test executed.

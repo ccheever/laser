@@ -1,6 +1,7 @@
 import json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from adapter.install import install
+from join import joined
 
 env = os.environ
 laser = env['LASER']
@@ -18,15 +19,20 @@ def run(*args, cwd=work):
     return p.stdout
 
 def replay(code):
-    code+=Path("oracle/vectors.txt").read_text()
+    focus=env.get('T262_FOCUS','')
+    cases=Path('oracle/vectors.txt').read_text()+Path('oracle/private.txt').read_text()
+    if focus:
+        expr={'run':'judge|mask|verdict','meta':'meta|refuse','suite':'line|resolve|hash|sample','totals':'report','cli':'wire','ibex3':'engine','vm_api':'limits'}.get(focus,'.*')
+        cases=''.join(t for t in re.split('(?=pub fn test_)',cases) if re.match('pub fn test_('+expr+')',t))
+    code+=cases
     lines = Path('oracle/paths.tsv').read_text().splitlines()
-    for i in range(0,len(lines),24):
+    for i in range(0,len(lines) if focus in ("","suite","bytes") else 0,24):
         code += f'\npub fn test_paths_{i}() -> bool:\n'
         for row in lines[i:i+24]:
             answer,path=row.split('\t')
             code += f'\tif t262_selected(b"{path}")!={answer}: return false\n'
         code += '\treturn true\n'
-    (work/'tests.lsrk').write_text(code)
+    (work/'tests.lsrk').write_text(code.expandtabs(2))
     result=json.loads(run(laser,'test','tests.lsrk','--json'))
     assert result['ok'] and len(result['entries'])==1 and result['entries'][0]['status']=='complete'
     return dict(command='laser test tests.lsrk --json', tests=result['passed'], paths=len(lines))
@@ -41,10 +47,11 @@ def overlay(name):
     return d
 
 def main():
-    code='\n'.join(p.read_text() for p in [Path("vendor/base/text.lsrk"),*sorted(Path(".").glob("*.lsrk"))])
+    code=joined()
     if mode==['replay']:
         print(replay(code))
         return
+    run(sys.executable,'refresh.py',Path('vendor/base').resolve(),cwd=Path('../../base').resolve())
     (work/'t262.lsrk').write_text(code)
     build=run(laser,'build','t262.lsrk','--release','--lean','--emit-abi','.','--static-lib','libt262.a')
     approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved',build).groups())

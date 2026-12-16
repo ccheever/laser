@@ -6,7 +6,7 @@ js/test262/src/ibex3.rs,856,src,untouched,0,,pending
 js/test262/src/lib.rs,130,src,untouched,0,,pending
 js/test262/src/meta.rs,115,src,partial,1,bytes.lsrk meta.lsrk,parser and strict scanning in K - Rust builds collections and errors
 js/test262/src/run.rs,566,src,partial,1,run.lsrk,K run mask and verdict - Rust engine and harness orchestration
-js/test262/src/suite.rs,354,src,partial,2,suite.lsrk,path selection only
+js/test262/src/suite.rs,354,src,partial,2,suite.lsrk,selection resolve flagged sample debt and SHA in K - Rust graph Git and IO
 js/test262/src/totals.rs,228,src,untouched,0,,pending
 js/test262/src/vm_api.rs,265,src,untouched,0,,pending
 js/test262/tests/ibex3_realm.rs,725,test,untouched,0,,pending

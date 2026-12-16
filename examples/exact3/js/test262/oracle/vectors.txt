@@ -994,6 +994,140 @@ pub fn test_judge_248() -> bool:
 	var d: FixedArray[u8,192]=fixed_new()
 	let n=t262_judge(phase:3,expect:b"E",raw:false,async_run:false,end:1,actual:1,named:true,name:b"E",detail:b"d",known:false,at:0,start:100,printed:false,log:b"",called:false,builtin:b"eval",offset:0,edit dst:d.as_mut_slice())
 	return n==8589934633 and d.as_slice().eq_at(0,b"Parse E outside the test's text (None): d")
+pub fn test_resolve_0() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=t262_resolve(path:b"test/language/module-code/a.js",spec:b"./b_FIXTURE.js",edit dst:d.as_mut_slice())
+	return n==38 and d.as_slice().eq_at(0,b"test/language/module-code/b_FIXTURE.js")
+pub fn test_resolve_1() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=t262_resolve(path:b"test/language/module-code/a.js",spec:b"../x/c_FIXTURE.js",edit dst:d.as_mut_slice())
+	return n==28 and d.as_slice().eq_at(0,b"test/language/x/c_FIXTURE.js")
+pub fn test_resolve_2() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=t262_resolve(path:b"test/language/module-code/a.js",spec:b"bare",edit dst:d.as_mut_slice())
+	return n==-1 and d.as_slice().eq_at(0,b"")
+pub fn test_resolve_3() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=t262_resolve(path:b"test/language/module-code/a.js",spec:b"../../../../x.js",edit dst:d.as_mut_slice())
+	return n==-1 and d.as_slice().eq_at(0,b"")
+pub fn test_resolve_4() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=t262_resolve(path:b"test/language/module-code/a.js",spec:b"./",edit dst:d.as_mut_slice())
+	return n==25 and d.as_slice().eq_at(0,b"test/language/module-code")
+pub fn test_resolve_5() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=t262_resolve(path:b"test/language/module-code/a.js",spec:b"./u/../x",edit dst:d.as_mut_slice())
+	return n==27 and d.as_slice().eq_at(0,b"test/language/module-code/x")
+pub fn test_resolve_6() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=t262_resolve(path:b"test/language/module-code/a.js",spec:b"./a//b/./c",edit dst:d.as_mut_slice())
+	return n==31 and d.as_slice().eq_at(0,b"test/language/module-code/a/b/c")
+pub fn test_resolve_7() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=t262_resolve(path:b"test/language/module-code/a.js",spec:b"..",edit dst:d.as_mut_slice())
+	return n==-1 and d.as_slice().eq_at(0,b"")
+pub fn test_resolve_8() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=t262_resolve(path:b"test/language/module-code/a.js",spec:b"../..",edit dst:d.as_mut_slice())
+	return n==4 and d.as_slice().eq_at(0,b"test")
+pub fn test_resolve_9() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=t262_resolve(path:b"test/language/module-code/a.js",spec:b"../../../",edit dst:d.as_mut_slice())
+	return n==0 and d.as_slice().eq_at(0,b"")
+pub fn test_resolve_10() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=t262_resolve(path:b"test/language/module-code/a.js",spec:b"../\xc3\xa9",edit dst:d.as_mut_slice())
+	return n==16 and d.as_slice().eq_at(0,b"test/language/\xc3\xa9")
+pub fn test_resolve_11() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=t262_resolve(path:b"test/language/module-code/a.js",spec:b"/x",edit dst:d.as_mut_slice())
+	return n==-1 and d.as_slice().eq_at(0,b"")
+pub fn test_resolve_12() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	let n=t262_resolve(path:b"test/language/module-code/a.js",spec:b".",edit dst:d.as_mut_slice())
+	return n==-1 and d.as_slice().eq_at(0,b"")
+pub fn test_line_0() -> bool:
+	return t262_flagged(b"")==false
+pub fn test_line_1() -> bool:
+	return t262_flagged(b"github.com/")==true
+pub fn test_line_2() -> bool:
+	return t262_flagged(b"github.com/tc39/")==false
+pub fn test_line_3() -> bool:
+	return t262_flagged(b"github.com/tc39/a github.com/X")==true
+pub fn test_line_4() -> bool:
+	return t262_flagged(b"V8")==true
+pub fn test_line_5() -> bool:
+	return t262_flagged(b"// Copyright V8")==false
+pub fn test_line_6() -> bool:
+	return t262_flagged(b"x_V8x")==false
+pub fn test_line_7() -> bool:
+	return t262_flagged(b"JavaScriptCore")==true
+pub fn test_line_8() -> bool:
+	return t262_flagged(b"SpiderMonkey")==true
+pub fn test_line_9() -> bool:
+	return t262_flagged(b"JSC")==true
+pub fn test_line_10() -> bool:
+	return t262_flagged(b"Chakra")==true
+pub fn test_line_11() -> bool:
+	return t262_flagged(b"ChakraCore")==true
+pub fn test_line_12() -> bool:
+	return t262_flagged(b"/pull/")==true
+pub fn test_line_13() -> bool:
+	return t262_flagged(b"/issues/")==true
+pub fn test_line_14() -> bool:
+	return t262_flagged(b"bugzilla")==true
+pub fn test_line_15() -> bool:
+	return t262_flagged(b"show_bug")==true
+pub fn test_line_16() -> bool:
+	return t262_flagged(b"crbug.com")==true
+pub fn test_line_17() -> bool:
+	return t262_flagged(b"atlassian.net/browse")==true
+pub fn test_line_18() -> bool:
+	return t262_flagged(b"172.15.0.1")==false
+pub fn test_line_19() -> bool:
+	return t262_flagged(b"172.16.0.1")==true
+pub fn test_line_20() -> bool:
+	return t262_flagged(b"172.31.0.1")==true
+pub fn test_line_21() -> bool:
+	return t262_flagged(b"172.32.0.1")==false
+pub fn test_line_22() -> bool:
+	return t262_flagged(b"192.168.0.1")==true
+pub fn test_line_23() -> bool:
+	return t262_flagged(b"127.0.0.1")==true
+pub fn test_line_24() -> bool:
+	return t262_flagged(b"10.0.0.1")==true
+pub fn test_line_25() -> bool:
+	return t262_flagged(b"10.1.2")==false
+pub fn test_line_26() -> bool:
+	return t262_flagged(b"10.0.0.4294967296")==false
+pub fn test_line_27() -> bool:
+	return t262_flagged(b"10..0.1")==false
+pub fn test_line_28() -> bool:
+	return t262_flagged(b".10.0.0.1")==false
+pub fn test_line_29() -> bool:
+	return t262_flagged(b"ABC 010.01.02.03.4 123")==true
+pub fn test_line_30() -> bool:
+	return t262_flagged(b"192.169.0.1")==false
+pub fn test_line_31() -> bool:
+	return t262_flagged(b"192.167.0.1")==false
+pub fn test_line_32() -> bool:
+	return t262_flagged(b"10.0.0.4294967295")==true
+pub fn test_line_33() -> bool:
+	return t262_flagged(b"Copyright JSC /issues/")==true
+pub fn test_line_34() -> bool:
+	return t262_flagged(b"x 127.0.0.1 x")==true
+pub fn test_hash_0() -> bool:
+	var d: FixedArray[u8,64]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	let n:u32=0
+	if not t262_digest(s:b.as_slice().take(n),edit dst:d.as_mut_slice()): return false
+	return t262_verify(found:d.as_slice(),want:b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",count:1,files:1)
+pub fn test_hash_1() -> bool:
+	var d: FixedArray[u8,64]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	let n=t262_entry(path:b"test/a",size:18446744073709551615,hash:b"abc",edit dst:b.as_mut_slice())
+	if not t262_digest(s:b.as_slice().take(n),edit dst:d.as_mut_slice()): return false
+	return t262_verify(found:d.as_slice(),want:b"237444e1388261d1b79c0c824ea478c0d2eb66a467ee72060118e7ef1725c1d4",count:1,files:1)
 pub fn test_meta_0() -> bool:
 	let s=b"no block"
 	var r: FixedArray[u32,96]=fixed_new()

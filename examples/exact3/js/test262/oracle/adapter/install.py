@@ -37,3 +37,13 @@ fn main() {
     replace('run','    let other = if profile.can_block', '    if let Some(name) = refused_call',adapter('plan'))
     replace('run','matches!(self, State::Passed | State::PassedStrict)','\n    }',
             'crate::ffi::t262_passed(self.index() as u32).unwrap()')
+    replace('suite','use sha2::', 'use std::path','')
+    replace('suite','hex(&Sha256::digest(&bytes))', '));','sha(&bytes)')
+    replace('suite','fn hex(', 'pub fn fingerprint',adapter('digest'))
+    replace('suite','const ENGINES:', 'pub struct Dir',adapter('suite'))
+    replace('suite','list.len() != m.files', ' {\n        return Err(format!(',
+            '!crate::ffi::t262_verify(found.as_bytes(),m.digest.as_bytes(),list.len() as u64,m.files as u64).unwrap()')
+    replace('suite','let late = meta','        if owed > 0',
+            'owed=crate::ffi::t262_sample_step(i as u32,owed,meta.negative.map_or(0,|n|n.phase as u32+1)).unwrap();')
+    replace('suite','let ok = |t: &str|', '    let read =',
+            'let ok=|t:&str| crate::ffi::t262_fits(t.as_bytes()).unwrap();')
