@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 session/src/cli/selection.rs,288,src,untouched,0,,Pending
-session/src/lookup.rs,517,src,untouched,0,,Pending
+session/src/lookup.rs,517,src,partial,2,position.lsrk,K position and provenance parser. Rust holds site matching and result rendering
 session/src/studio_cli.rs,107,src,untouched,0,,Pending
 session/src/style.rs,170,src,untouched,0,,Pending
 session/tests/build_why.rs,232,test,untouched,0,,Pending
