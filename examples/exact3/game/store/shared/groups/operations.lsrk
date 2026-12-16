@@ -117,10 +117,10 @@ pub fn gs_type_bind(edit keys: Arena[u64], edit kinds: Arena[GsComponent], key: 
 		if k.schema!=member.schema: return false
 		if keys.at(i)==key:
 			return k.id==member.id and k.list==member.list and k.index==member.index and k.class==member.class
-	if not keys.push(key): return false
-	if keys.len<=limit and kinds.push(member): return true
-	keys.pop()
-	return false
+	if keys.len>=limit or not keys.push(key): return false
+	let stored=kinds.push(member)
+	if not stored: keys.pop()
+	return stored
 
 pub fn gs_type_resolve(edit keys: Arena[u64], edit kinds: Arena[GsComponent], key: u64, schema: u32, edit member: GsComponent) -> bool:
 	if keys.len!=kinds.len: return false

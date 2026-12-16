@@ -158,6 +158,8 @@ pub fn test_gs_ops_type_aliases() -> bool:
 	var kinds: Arena[GsComponent]=arena_new(0)
 	var member=GsComponent(id: 13, list: 7, index: 0, class: 1, schema: 19)
 	if gs_type_bind(edit keys:, edit kinds:, key: 0, member:, limit: 2): return false
+	if gs_type_bind(edit keys:, edit kinds:, key: 1, member:, limit: 0): return false
+	if keys.len!=0 or kinds.len!=0: return false
 	if not gs_type_bind(edit keys:, edit kinds:, key: 4294967297, member:, limit: 2): return false
 	if not gs_type_bind(edit keys:, edit kinds:, key: 4294967297, member:, limit: 2): return false
 	member.id=14
