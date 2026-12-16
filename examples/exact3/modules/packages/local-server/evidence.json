@@ -8,15 +8,19 @@
     "laser build local.lsrk --release --lean --emit-abi abi --static-lib liblocal.a",
     "cargo build --locked --offline -p exact-pkg-local-server --example harvest",
     "$CARGO_TARGET_DIR/debug/examples/harvest",
-    "cargo build --locked --offline -p exact-pkg-local-server --example limits",
+    "cargo build --locked --offline -p exact-pkg-local-server --example limits --config profile.dev.package.exact-pkg-local-server.overflow-checks=true --config profile.dev.package.exact-pkg-local-server.debug-assertions=false",
     "$CARGO_TARGET_DIR/debug/examples/limits",
     "laser test replay.lsrk --json --native-timeout-ms 3600000",
     "laser build run.lsrk --target=wasm32 --release --lean -o run.wasm",
     "node ./oracle/wasm.cjs",
+    "rustc -O --edition=2021 --cfg verify ./oracle/spelling.rs -L $WORK -lstatic=local -o check-spelling",
+    "$WORK/check-spelling",
     "cargo rustc --offline --locked -p exact-pkg-local-server --example generate -- -C opt-level=3 -L $WORK -lstatic=local",
     "$CARGO_TARGET_DIR/debug/examples/generate",
     "cargo build --offline --locked -p exact-pkg-local-server --example ffi_reference",
     "$CARGO_TARGET_DIR/debug/examples/ffi_reference $WORK/abi-answers.bin",
+    "cargo build --locked --offline -p exact-pkg-local-server --example limits --config profile.dev.package.exact-pkg-local-server.overflow-checks=false --config profile.dev.package.exact-pkg-local-server.debug-assertions=true",
+    "$CARGO_TARGET_DIR/debug/examples/limits",
     "cargo test --offline --locked -p exact-pkg-local-server --lib --no-run --message-format=json",
     "ABI_ANSWERS=$WORK/abi-answers.bin $ABI_TEST generated_abi::compare_exports --exact --show-output --test-threads=1",
     "cargo test --offline --locked -p exact-pkg-local-server --lib --no-run --message-format=json",
@@ -35,7 +39,9 @@
     "EXACT_LOCAL_SERVER_EXHAUSTED_CHILD=1 (RLIMIT_NOFILE 256) no_descriptor_left a_tcp_pair_wake_stops_with_no_descriptor_left --exact --nocapture --test-threads=1",
     "EXACT_LOCAL_SERVER_EXHAUSTED_CHILD=1 (RLIMIT_NOFILE 256) no_descriptor_left idle_shutdown_returns_with_no_descriptor_left --exact --nocapture --test-threads=1",
     "cargo test --offline --locked -p exact-pkg-auth-session -- --test-threads=1 --show-output",
-    "cargo build --locked --offline -p exact-pkg-local-server --example limits",
+    "cargo build --locked --offline -p exact-pkg-local-server --example limits --config profile.dev.package.exact-pkg-local-server.overflow-checks=true --config profile.dev.package.exact-pkg-local-server.debug-assertions=false",
+    "$CARGO_TARGET_DIR/debug/examples/limits",
+    "cargo build --locked --offline -p exact-pkg-local-server --example limits --config profile.dev.package.exact-pkg-local-server.overflow-checks=false --config profile.dev.package.exact-pkg-local-server.debug-assertions=true",
     "$CARGO_TARGET_DIR/debug/examples/limits",
     "cargo test --offline --locked -p exact-pkg-local-server --lib -- --exact ffi_tests::the_jni_entry_points_take_and_return_only_primitives --show-output",
     "cargo test --offline --locked -p exact-pkg-local-server --lib -- --exact --test-threads=1 callback_tests::the_host_header_must_name_this_loopback_listener tests::seeded_non_loopback_bind_and_bad_pipe_names_are_refused ffi_tests::the_jni_entry_points_take_and_return_only_primitives wake::tests::a_pending_wake_wins_over_a_ready_listener host_tests::a_queued_bind_runs_only_when_the_holder_releases_its_lease",
@@ -114,29 +120,31 @@
     "text.lsrk": "007"
   },
   "rung1": {
-    "approved": 476,
-    "residual": 398,
-    "sha256": "a63cbd9ba072ee4461f22321b604fefdc7a968fd3eb2078d3cc0adf1a6038e25"
+    "approved": 514,
+    "residual": 414,
+    "sha256": "4adb12a2151c39cf486dade4b0bc9606281ba2d2e1d0a70f8a0a58467b475dd8"
   },
   "binary_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4",
   "rung2": {
     "vectors": 291,
-    "private": 26,
+    "private": 32,
     "arms": [
       "O3",
       "ASan/UBSan",
       "Pilot"
     ],
-    "wasm": 317,
+    "wasm": 323,
     "generated_iterations": 1000000,
     "reverse_query_pairs": 20000,
     "readiness_comparisons": 1000000,
     "ffi_iterations": 1000009,
+    "debug_scalars": 1112064,
+    "streamed_queries": 1000000,
     "mutated_port_failures": 52,
     "mutated_digit_failures": 3,
     "mutations": {
       "address.lsrk": {
-        "program_sha256": "10e8049afab63b758b1091c733473715c9d073bdd288c5b8860b12e26407f7b3",
+        "program_sha256": "d073929cd8122b322d764e301dd58059e48bb06e879cbfadb66cad37ec22fa23",
         "seeded": 5,
         "refused": 5,
         "equivalent": 0
@@ -148,7 +156,7 @@
         "equivalent": 0
       },
       "effects.lsrk": {
-        "program_sha256": "ace4ed9a54a6164b0c55c842bb08992481068575e444dc81747e9b768745da46",
+        "program_sha256": "6beb1024ef95c8652dbc478abc609d401a75be5a9dbf5f0abc8178fe6c62294f",
         "seeded": 5,
         "refused": 5,
         "equivalent": 0
@@ -190,13 +198,25 @@
         "equivalent": 0
       },
       "server.lsrk": {
-        "program_sha256": "55d7a5bd3eb2595e80b99e7d5c7a5fc83ed26ecf1545c462a3ff1c57180a1b50",
+        "program_sha256": "a86816815979e54179d6c71d980afad839c7528d986f8e65fa3e7bc0869de19d",
         "seeded": 5,
         "refused": 5,
         "equivalent": 0
       },
       "session.lsrk": {
-        "program_sha256": "eacd1d84cb0fd39efaf05488bfbf3dceb6cdf46419768d783d8fbec3f043f8cf",
+        "program_sha256": "0524d57a478b42ab8d0160eabd105475f2fcfbc7cfcc759ada433b466ebfa556",
+        "seeded": 5,
+        "refused": 5,
+        "equivalent": 0
+      },
+      "spelling.lsrk": {
+        "program_sha256": "d4232f320ec8c1b07a9bfe059e38dec144f38686da06d26c43b5f84e2ee0d676",
+        "seeded": 5,
+        "refused": 5,
+        "equivalent": 0
+      },
+      "stream.lsrk": {
+        "program_sha256": "e16be3250bd5217857c78e55a0431cb727820d88a4fd1f593ae9ca20de7d2b8f",
         "seeded": 5,
         "refused": 5,
         "equivalent": 0
@@ -255,12 +275,12 @@
         "binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706"
       },
       "server.lsrk": {
-        "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706"
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "binary_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4"
       },
       "session.lsrk": {
-        "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706"
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "binary_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4"
       },
       "transport.lsrk": {
         "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -275,6 +295,14 @@
         "binary_sha256": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706"
       },
       "projection.lsrk": {
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "binary_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4"
+      },
+      "spelling.lsrk": {
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "binary_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4"
+      },
+      "stream.lsrk": {
         "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "binary_sha256": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4"
       }
@@ -366,6 +394,7 @@
         "ls_capture",
         "ls_close",
         "ls_closed",
+        "ls_debug",
         "ls_destroy",
         "ls_door_error",
         "ls_evaluate",
@@ -393,6 +422,7 @@
         "ls_patch",
         "ls_path",
         "ls_peer",
+        "ls_piece",
         "ls_pipe",
         "ls_poll",
         "ls_preflight",
@@ -428,6 +458,15 @@
       ]
     },
     "reducer_limit_cases": 6,
+    "wrapping_limit_cases": 6,
+    "wrapping_limits": [
+      "ls_check_reducer(host: b\"localhost\", id: 18446744073709511615, port: 0, tag: 1, family: 4, assigned: 65535, next: 18446744073709511616)",
+      "ls_check_reducer(host: b\"localhost\", id: 18446744073709511616, port: 0, tag: 1, family: 4, assigned: 0, next: 18446744073709511617)",
+      "ls_check_reducer(host: b\"localhost\", id: 18446744073709551615, port: 0, tag: 1, family: 4, assigned: 39999, next: 0)",
+      "ls_check_reducer(host: b\"localhost\", id: 18446744073709551614, port: 18446744073709551615, tag: 1, family: 4, assigned: 65535, next: 18446744073709551615)",
+      "ls_check_reducer(host: b\"localhost\", id: 18446744073709551615, port: 1, tag: 1, family: 4, assigned: 1, next: 0)",
+      "ls_check_reducer(host: b\"bad\", id: 18446744073709551615, port: 0, tag: 3, family: 0, assigned: 0, next: 18446744073709551615)"
+    ],
     "rust_only_port_refused": "nativeListenerPort: expected ['ls_id_ok', 'ls_ffi:2', 'ls_guard', 'ls_lookup', 'ls_status', 'ls_jni'], observed ['ls_lookup']",
     "skipped_call_refused": {
       "ls_authority": "callback_tests::the_host_header_must_name_this_loopback_listener",

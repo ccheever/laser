@@ -58,6 +58,17 @@ and compiler identities. The normal check verifies this archive.
 Explicit sampling uses at most two workers and tries the affected Wasm
 cases first. It runs the full Wasm probe for any remaining candidate.
 
+### Subsequent work on the partial files
+
+After the clean audit rerun I added bounded query and formatting
+windows and profile-sensitive overflow handling. See the
+[study](research.md) for the source changes and profile checks.
+The final archive verifies 147 samples across 16 files. Address and
+effects were sampled again because their reachable tests changed.
+Server, session, spelling and stream also received fresh samples.
+All six use the update 7 compiler. Neither interrupted mutation
+experiment contributed results.
+
 ## Earlier follow-up on the two source rows
 
 The current [evidence](evidence.json) adds generated JNI and readiness

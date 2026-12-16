@@ -34,13 +34,13 @@ output with unknown cost. A reported failure has explicit cleanup steps.
 | close_listener, destroy | session, close | K releases published slots and requests unlink |
 | LocalServerReducer, L1Reducer::initial_state, step | initial, reduce, patch | K selects simulated port, id, overflow and reply tag and writes the map key and origin. Rust applies Json patches and builds typed effects |
 | callback::MAX_HTTP_REQUEST_BYTES, CONNECTION_DEADLINE, MAX_REDIRECT_URI_BYTES | limits | K read, response and redirect budgets |
-| callback::OAuthCallbackHit (path, code, state, error, params), DuplicateQueryKey, parse_query_params | rule, callback_params, query, evaluate, capture | K decodes, detects duplicates, compares nonce and selects fields |
-| callback::validate_redirect, validate_callback_path, host_is_loopback | path, authority, callback_text | K checks syntax and byte limits before admission |
+| callback::OAuthCallbackHit (path, code, state, error, params), DuplicateQueryKey, parse_query_params | rule, callback_params, query, piece, evaluate, capture | K decodes, detects duplicates, compares nonce and selects fields |
+| callback::validate_redirect, validate_callback_path, host_is_loopback | path, authority, callback_text, debug | K checks syntax and byte limits before admission |
 | callback::ReadHeadError (TooLarge, Malformed, TimedOut, Shutdown), read_request_head | read | K tracks head and decides retry, timeout, cancellation |
 | callback::LoopbackOAuthServer::bind, local_addr, redirect_uri, await_callback, accept_wakeups, shutdown, Drop | bind, worker, origin, redirect, stop | K owns capture and teardown sequence, host lends thread, atomics, channel, clock and stream |
 | server reexports LoopbackOAuthServer, OAuthCallbackHit and three callback constants | same as callback | same owners |
 | server::HostReply (Done, Pending), LocalServerNativeHost (Default), new_real, is_destroyed, active_listener_count, queued_call_count | native, lookup | K owns host flags, id tables and publication, door owns leases |
-| bind_loopback, close_listener, bind_oauth_callback, await_oauth_callback | preflight, packet, operation, field, admit, execute, closed, await, door_error | K orders validation, admission, delivery and rollback |
+| bind_loopback, close_listener, bind_oauth_callback, await_oauth_callback | preflight, packet, operation, field, admit, execute, closed, await, door_error, debug | K orders validation, admission, delivery and rollback |
 | take_resumed, resume, destroy, run_canonical_scenario | table, resume, destroy, scenario | K consumes woken ids in FIFO order and tears down sessions before door |
 | ffi::ExactLocalServerStatus (Ok, NullHandle, NonLoopbackHost, BindFailed, UnknownListener, NullRecord), ExactListenerRecord (listener_id, port, family), ExactLocalServerHandle | ffi, guard, publish, family, session | K validates, selects poison recovery and publishes the record, ABI owns pointer and mutex |
 | exact_local_server_session_create, exact_local_server_bind_loopback, exact_local_server_close_listener, exact_local_server_session_destroy | ffi, session | K selects effects, host handles raw pointers and nulls slot |
@@ -74,8 +74,14 @@ OAuth uses a separate read, evaluate, send and reply sequence.
 The Rust driver adapts valid strings to UTF-8 slices. Untrusted socket
 bytes go through K UTF-8 checks. Offsets, slice lengths and table indices
 must fit u32. The ABI requires disjoint initialized buffers sized as in
-the adapter. A query needs one byte of temporary storage per input byte,
-three output bytes per input byte and three u32s per possible pair.
+the adapter. A small query uses one temporary byte and three output
+bytes per input byte and three u32s per possible pair. Public queries
+larger than 64 KiB use bounded windows. K retains unfinished percent
+and UTF-8 units by leaving bytes unconsumed. It requests a Rust
+BTreeMap entry on the public result and decides whether to publish
+or report the first duplicate. No complete large key or value needs
+to cross the slice ABI. The driver lends temporary storage and owns
+the final typed strings and map.
 General HTTP uses one byte per input byte and three words per header.
 A request for a workspace above the slice limit returns 2^32 from
 ls_capacity. The adapter checks that result before allocating. The
@@ -83,6 +89,18 @@ infallible Rust APIs have no corresponding size error, so this remains
 a limitation for very large inputs. Malformed row counts, short reads
 and exhausted counters have direct boundary tests. These functions are
 internal kernels with caller capacity requirements.
+
+The diagnostic formatter accepts complete UTF-8 chunks up to 16 KiB.
+`oracle/spelling.rs` generates the class boundaries in spelling.lsrk
+from the pinned rustc. The check regenerates those bytes and compares
+the K spelling of every Unicode scalar to Rust. The table is committed
+so an isolated build needs no Rust tree.
+
+The session and OAuth counters and reducer report overflow before
+publication. Only on that request, the driver lets a Rust addition
+raise its normal panic if checks are enabled. Otherwise K resumes
+with wrapping arithmetic. The reducer example runs with overflow
+checks enabled and debug assertions disabled, then the reverse.
 
 Build order is the doubles admission predicate, base 007 radix, ASCII,
 text and codec, then local files in lexical order. The full top-level
@@ -122,8 +140,8 @@ Host information, test paths and thread scheduling can differ.
   The control binary exercises the unsupported fallback on Unix
   under another function name. Live Windows and unsupported hosts remain
   untested.
-  A separate example compares the two reducer overflow panics, nearby
-  successes and host refusal in the reference and the K overlay.
+  The reducer example compares overflow, wrap, nearby successes and
+  host refusal in the reference and the K overlay.
   On macOS the Swift case must pass separately against the integrated
   auth-session test binary. Missing xcrun on macOS fails the check.
   On other systems the runner prints SKIP with the test name and reason
@@ -180,17 +198,19 @@ also have distinct counts under `wake_arguments`.
 
 ## Physical source lines
 
-The local implementation has 1,132 K lines. Unchanged vendor files add
+The local implementation has 1,251 K lines. Unchanged vendor files add
 11,455 K lines. Scaffolding is excluded from coverage.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust adapter in oracle/adapter | 1,901 |
-| Rust oracle, generator, traces, controls and benchmark | 1,716 |
-| K comparison and private tests | 630 |
-| Python drivers, including integration | 1,023 |
+| Rust adapter in oracle/adapter | 1,948 |
+| Rust oracle, generator, traces, controls and benchmark | 1,809 |
+| K comparison and private tests | 707 |
+| Python drivers, including integration | 1,049 |
 | JavaScript Wasm runner | 11 |
 | check.sh | 12 |
 
-These counts exclude generated bindings, evidence, vectors and the
+The Rust oracle total includes 43 lines in oracle/stream.rs shared
+with the adapter. Including those lines gives 1,991 Rust adapter
+lines. These counts exclude generated bindings, evidence, vectors and the
 unchanged test and dependency sources. Keep shipping Rust.
