@@ -3,8 +3,18 @@
 @export_abi
 pub fn wg_platform_reason(code, value: u32, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets fuel
+	return wg_platform_part(code:, value:, detail:, first: true, last: true, edit dst:)
+
+// Only the first and last pieces carry framing. Numeric and constant
+// refusals ignore the detail, including subsequent pieces.
+@export_abi
+pub fn wg_platform_part(code, value: u32, detail: Slice[u8], first, last: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
 	if base_validate(detail)!=as_u64(detail.len): return 0
 	var at: u32=0
+	if not first:
+		if code>=2 and code<=5: return 0
+		if code==0 or code==1: return wg_append(edit dst:, at:, s: detail)
 	if code==0:
 		at=wg_append(edit dst:, at:, s: b"no adapter; fix: install a GPU driver: ")
 		return wg_append(edit dst:, at:, s: detail)
@@ -24,16 +34,31 @@ pub fn wg_platform_reason(code, value: u32, detail: Slice[u8], edit dst: Slice[u
 	if code==4: return wg_append(edit dst:, at:, s: b"resource exceeds device limit; fix: reduce dimensions or readback buffer size")
 	if code==5: return wg_append(edit dst:, at:, s: b"resource exceeds device limit or canvas copy contract; fix: reduce dimensions or use canvas-sized RGBA8 COPY_SRC")
 	if code==6 or code==7 or code==8:
-		if code==6: at=wg_append(edit dst:, at:, s: b"timestamp ")
-		if code==7: at=wg_append(edit dst:, at:, s: b"buffer ")
-		at=wg_append(edit dst:, at:, s: b"readback mapping: ")
+		if first and code==6: at=wg_append(edit dst:, at:, s: b"timestamp ")
+		if first and code==7: at=wg_append(edit dst:, at:, s: b"buffer ")
+		if first: at=wg_append(edit dst:, at:, s: b"readback mapping: ")
 		at=wg_append(edit dst:, at:, s: detail)
+		if not last: return at
 		return wg_append(edit dst:, at:, s: b"; fix: resubmit after device recovery")
 	if code==9:
-		at=wg_append(edit dst:, at:, s: b"device poll: ")
+		if first: at=wg_append(edit dst:, at:, s: b"device poll: ")
 		at=wg_append(edit dst:, at:, s: detail)
+		if not last: return at
 		return wg_append(edit dst:, at:, s: b"; fix: recover the device")
+	if code==11:
+		if first: at=wg_append(edit dst:, at:, s: b"device error: ")
+		at=wg_append(edit dst:, at:, s: detail)
+		if not last: return at
+		return wg_append(edit dst:, at:, s: b"; fix: repair shared validation or recover the device")
 	return 0
+
+// A registered closure supplies the event, never the current generation.
+// Low bits request a loss signal and DeviceLost, or a formatted fault.
+@export_abi
+pub fn wg_callback(generation: u32, loss: bool) -> u64:
+	let owner=as_u64(generation)<<32
+	if loss: return owner|3
+	return owner|4
 
 // Only lower the WebGPU default on an adapter granting fewer variables.
 @export_abi

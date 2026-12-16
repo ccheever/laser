@@ -17,3 +17,16 @@ idxmap	epoch_match	editing and state[0]==value	editing and state[0]!=value
 idxmap	epoch_rebuild	if rebuild!=0: return 2	if rebuild==0: return 2
 idxmap	epoch_publish	if not current: return 0	if current: return 0
 idxmap	epoch_peak	if value>state[3]: state[3]=value	if value<state[3]: state[3]=value
+idxcontract	contract_retain	if retain: return GsProjection(value: peak, present: 0)	if not retain: return GsProjection(value: peak, present: 0)
+idxcontract	contract_limit	if held>limit/4: return GsProjection	if held>=limit/4: return GsProjection
+idxcontract	contract_threshold	if peak>4*held: return GsProjection	if peak>=4*held: return GsProjection
+idxcontract	contract_publish	return GsProjection(value: held, present: 1)	return GsProjection(value: peak, present: 1)
+idxedits	edit_epoch	edits[0]+=1	edits[0]+=2
+idxedits	edit_clear	edits[2]=0	edits[2]=1
+idxedits	edit_add	if edits[1]>=limit: return overflow	if edits[1]>limit: return overflow
+idxedits	edit_remove	edits[2]+=1	edits[2]+=2
+idxedits	edit_arrivals	if edits[1]!=0 or edits[2]!=0: return skip	if edits[1]!=0 and edits[2]!=0: return skip
+idxedits	edit_growth	value: needed+32	value: needed+31
+idxedits	edit_saturation	if limit-needed<32:	if limit-needed<31:
+idxedits	edit_settle	if edits[3]!=0: return skip	if edits[3]==0: return skip
+idxedits	edit_publish	edits[3]=0	edits[3]=1

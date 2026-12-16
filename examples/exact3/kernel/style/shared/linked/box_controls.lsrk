@@ -1,0 +1,20 @@
+pub fn ks_control_metric_lookup(request,stored: u32,neutral: bool,em: f32) -> u32:
+	if request<0xffc00001 or request>0xffc00004: return request
+	let metrics=sc_group(b"metrics")
+	var id: u32=SC_NONE
+	if request==0xffc00001: id=sc_locate(rows: metrics,key: b"mark-size",col: 0)
+	else if request==0xffc00002: id=sc_locate(rows: metrics,key: b"switch-width",col: 0)
+	else if request==0xffc00003: id=sc_locate(rows: metrics,key: b"switch-height",col: 0)
+	else: id=sc_locate(rows: metrics,key: b"range-height",col: 0)
+	if id==SC_NONE: return 0
+	var value: FixedArray[f32,1]=fixed_new()
+	let col=ks_len_column(stored:,neutral:)
+	if not ks_len_metric(id:,column: col,number: false,em:,rem: em,edit dst: value.as_mut_slice()): return 0
+	return f32_to_bits(value[0])
+
+pub fn ks_control_default_size(kind,stored: u32,neutral: bool,em: f32) -> u64:
+	if kind>=12: return ~as_u64(0)
+	let pair=ks_pt_size(kind)
+	let w=ks_control_metric_lookup(request: as_u32(pair),stored:,neutral:,em:)
+	let h=ks_control_metric_lookup(request: as_u32(pair>>32),stored:,neutral:,em:)
+	return as_u64(w)|(as_u64(h)<<32)

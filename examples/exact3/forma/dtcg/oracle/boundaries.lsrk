@@ -1,3 +1,39 @@
+// Start with one row already present. Reusing a spelling, dimension
+// or scope must leave the list links, counts and free cursor unchanged.
+fn forma_dt_seed_text(edit dst: Slice[u8],list,field: u32) -> bool:
+	let row=forma_dt_push(edit dst:,list:,size: 4)
+	if row==0: return false
+	return forma_write(edit dst:,pos: row+4,v: field)==row+8
+
+@export_abi
+pub fn test_forma_existing_mode() -> bool:
+	var data: FixedArray[u8,512]=fixed_new()
+	if not forma_dt_book(edit dst: data.as_mut_slice(),flat: 0): return false
+	let a=forma_dt_text(edit dst: data.as_mut_slice(),s: b"axis",axis: false)
+	let v=forma_dt_text(edit dst: data.as_mut_slice(),s: b"mode",axis: false)
+	let wr=forma_dt_push(edit dst: data.as_mut_slice(),list: FORMA_DT_WRITTEN,size: 20)
+	let other=forma_dt_push(edit dst: data.as_mut_slice(),list: FORMA_DT_DIMS,size: 16)
+	let one=forma_write(edit dst: data.as_mut_slice(),pos: other+4,v: v)
+	if not forma_dt_seed_text(edit dst: data.as_mut_slice(),list: other+8,field: a): return false
+	let dim=forma_dt_push(edit dst: data.as_mut_slice(),list: FORMA_DT_DIMS,size: 16)
+	let list=forma_dt_alloc(edit dst: data.as_mut_slice(),size: 12)
+	let scope=forma_dt_scope(edit dst: data.as_mut_slice(),tag: 2,first: a,second: v)
+	if a==0 or v==0 or wr==0 or dim==0 or list==0 or scope==0: return false
+	let first=forma_write(edit dst: data.as_mut_slice(),pos: wr+4,v: a)
+	let second=forma_write(edit dst: data.as_mut_slice(),pos: first,v: v)
+	let third=forma_write(edit dst: data.as_mut_slice(),pos: dim+4,v: a)
+	if not forma_dt_seed_text(edit dst: data.as_mut_slice(),list: wr+12,field: v): return false
+	if not forma_dt_seed_text(edit dst: data.as_mut_slice(),list: dim+8,field: v): return false
+	if not forma_dt_seed_text(edit dst: data.as_mut_slice(),list:,field: scope): return false
+	let n=data.as_slice().read_u32_le(FORMA_DT_FREE)
+	if not forma_dt_distinct(edit dst: data.as_mut_slice().take_mut(n),list: dim+8,text: v,sorted: false): return false
+	if not forma_dt_spelling(edit dst: data.as_mut_slice().take_mut(n),axis: a,mode: v,raw: v): return false
+	if not forma_dt_dim(edit dst: data.as_mut_slice().take_mut(n),axis: a,mode: v): return false
+	if not forma_dt_activate(edit dst: data.as_mut_slice().take_mut(n),list:,scope:): return false
+	if forma_dt_distinct(edit dst: data.as_mut_slice().take_mut(n),list: dim+8,text: a,sorted: false): return false
+	return data.as_slice().read_u32_le(FORMA_DT_FREE)==n
+
+
 fn forma_dt_test_groups(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
 	var words: FixedArray[u32,4096]=fixed_new()
 	var tape: FixedArray[u8,16384]=fixed_new()
@@ -59,3 +95,1464 @@ pub fn test_forma_subtree_fit() -> bool:
 	if dst[0]!=0: return false
 	if forma_dt_dump(s: empty,at: 0,pos: 0,edit dst: dst.as_mut_slice())!=8: return false
 	return dst.as_slice().eq_at(0,empty)
+
+fn forma_dt_test_tokens(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var words: FixedArray[u32,4096]=fixed_new()
+	var tape: FixedArray[u8,4096]=fixed_new()
+	var tree: FixedArray[u8,98304]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var err: FixedArray[u8,1024]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	let n=forma_import_json(s:,bounded: false,edit tape: words.as_mut_slice(),edit err: tmp.as_mut_slice(),edit dst: tape.as_mut_slice())
+	if n==FORMA_SHORT or tape.as_slice().read_u32_le(0)!=0: return FORMA_SHORT-2
+	let limit=x.read_u64_le(0)
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit:)!=0: return FORMA_SHORT-2
+	if dst.len<8: return FORMA_SHORT
+	let p=forma_dtcg_tokens(file: x.tail(8),s: tape.as_slice().take(n),edit state: budget.as_mut_slice(),edit tree: tree.as_mut_slice(),edit stack: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice(),edit dst: dst.take_mut(dst.len-8))
+	if p==FORMA_SHORT:
+		if forma_work_left(budget.as_slice())!=limit or forma_spent(budget.as_slice()): return FORMA_SHORT-2
+		return p
+	let spent=limit-forma_work_left(budget.as_slice())
+	let a=forma_write(edit dst:,pos: p,v: as_u32(spent))
+	return forma_write(edit dst:,pos: a,v: as_u32(spent>>32))
+
+@export_abi
+pub fn test_forma_token_loans() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,128]=fixed_new()
+	var data: FixedArray[u8,256]=fixed_new()
+	var tree: FixedArray[u8,256]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var err: FixedArray[u8,256]=fixed_new()
+	var answer: FixedArray[u8,83]=fixed_new()
+	var state: FixedArray[u64,4]=fixed_new()
+	let raw=b"{\"$type\":\"legacy\",\"$ref\":\"#/missing\"}"
+	let n=forma_import_json(s: raw,bounded: false,edit tape: words.as_mut_slice(),edit err: tmp.as_mut_slice(),edit dst: data.as_mut_slice())
+	if n==FORMA_SHORT or data.as_slice().read_u32_le(0)!=0: return false
+	if forma_work_begin(edit state: state.as_mut_slice(),limit: 1)!=0: return false
+	for i in 0..<85:
+		var space: u32=7
+		var room=i
+		if i==83: space=6
+		if i==84: room=83
+		let p=forma_dtcg_tokens(file: b"",s: data.as_slice().take(n),edit state: state.as_mut_slice(),edit tree: tree.as_mut_slice(),edit stack: words.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(space),edit err: err.as_mut_slice(),edit dst: answer.as_mut_slice().take_mut(room))
+		if i<84:
+			if p!=FORMA_SHORT or state[1]!=1 or state[3]!=0: return false
+		else if p!=83 or state[1]!=0 or state[3]!=0: return false
+	return answer.as_slice().read_u32_le(4)==83
+
+fn forma_dt_document_test(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op==9:
+		let base=s.tail(forma_dt_after(s:,sep: 47))
+		return forma_add(edit dst:,pos: 0,s: base.take(forma_dt_id(s: base)))
+	if op==10: return forma_add(edit dst:,pos: 0,s: s.take(forma_dt_id(s:)))
+	if op<13:
+		if dst.len==0: return FORMA_SHORT
+		dst[0]=0
+		if op==11 and forma_dtcg_class(s:,mode: true)==1: dst[0]=1
+		if op==12 and forma_dt_scheme(a: s,b: x): dst[0]=1
+		return 1
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	var key: FixedArray[u8,128]=fixed_new()
+	if op==13:
+		let k=forma_dt_relative(name: s,path: x,edit dst: tmp.as_mut_slice(),edit err: err.as_mut_slice())
+		if k==FORMA_DT_SHORT: return FORMA_SHORT-2
+		let h=forma_write(edit dst:,pos: 0,v: as_u32(k>>32))
+		if (k>>32)==1: return forma_add(edit dst:,pos: h,s: err.as_slice().take(as_u32(k)))
+		return forma_add(edit dst:,pos: h,s: tmp.as_slice().take(as_u32(k)))
+	let n=forma_dt_root_set(name: s,r: x,top: b"root.json",edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice(),edit dst: key.as_mut_slice())
+	if n==FORMA_SHORT: return FORMA_SHORT-2
+	if n==0: return forma_write(edit dst:,pos: 0,v: 0)
+	let h=forma_write(edit dst:,pos: 0,v: 1)
+	return forma_add(edit dst:,pos: h,s: key.as_slice().take(n-1))
+
+@export_abi
+pub fn test_forma_path_loans() -> bool:
+	var tmp: FixedArray[u8,8]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	for i in 0..<8:
+		if forma_dt_relative(name: b"",path: b"longname/..",edit dst: tmp.as_mut_slice().take_mut(i),edit err: err.as_mut_slice())!=FORMA_DT_SHORT: return false
+	return forma_dt_relative(name: b"",path: b"longname/..",edit dst: tmp.as_mut_slice(),edit err: err.as_mut_slice())==0
+
+fn forma_dt_test_files(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var words: FixedArray[u32,1024]=fixed_new()
+	var json: FixedArray[u8,2048]=fixed_new()
+	var tree: FixedArray[u8,8192]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var err: FixedArray[u8,512]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	let limit=x.read_u64_le(0)
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit:)!=0: return FORMA_SHORT-2
+	var k=forma_dt_files(s:,edit tree: tree.as_mut_slice(),edit words: words.as_mut_slice(),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())
+	if k==FORMA_DT_SHORT: return FORMA_SHORT-2
+	if (k>>32)==0:
+		let root=tree.as_slice().read_u32_le(8)
+		k=forma_dt_deref(edit tree: tree.as_mut_slice(),doc: 4,node: root,pos: as_u32(k),edit tmp: tmp.as_mut_slice(),edit budget: budget.as_mut_slice(),edit err: err.as_mut_slice())
+	if k==FORMA_DT_SHORT: return FORMA_SHORT-2
+	let owner=as_u32(k>>32)
+	var p: u32=0
+	if owner==1:
+		p=forma_write(edit dst:,pos: p,v: 1)
+		p=forma_add(edit dst:,pos: p,s: err.as_slice().take(as_u32(k)))
+	else:
+		p=forma_write(edit dst:,pos: p,v: 0)
+		let name=tree.as_slice().read_u32_le(owner)
+		p=forma_add(edit dst:,pos: p,s: tree.as_slice().tail(name).take(4+tree.as_slice().read_u32_le(name)))
+		p=forma_dt_dump(s: tree.as_slice(),at: as_u32(k),pos: p,edit dst:)
+	let spent=limit-forma_work_left(budget.as_slice())
+	let a=forma_write(edit dst:,pos: p,v: as_u32(spent))
+	return forma_write(edit dst:,pos: a,v: as_u32(spent>>32))
+
+fn forma_dt_file_room(s: Slice[u8],room: u32,ok: bool) -> bool:
+	var tree: FixedArray[u8,512]=fixed_new()
+	var json: FixedArray[u8,256]=fixed_new()
+	var words: FixedArray[u32,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	let k=forma_dt_files(s:,edit tree: tree.as_mut_slice(),edit words: words.as_mut_slice(),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())
+	if k==FORMA_DT_SHORT or (k>>32)!=0: return false
+	let n=as_u32(k)
+	let root=tree.as_slice().read_u32_le(8)
+	let found=forma_dt_deref(edit tree: tree.as_mut_slice().take_mut(n+room),doc: 4,node: root,pos: n,edit tmp: tmp.as_mut_slice(),edit budget: budget.as_mut_slice(),edit err: err.as_mut_slice())
+	if not ok: return found==FORMA_DT_SHORT
+	if (found>>32)!=12: return false
+	return tree.as_slice().read_u32_le(as_u32(found)+4)==n+room
+
+@export_abi
+pub fn test_forma_overlay_scratch() -> bool:
+	let direct=b"\x02\x00\x00\x00\x01\x00\x00\x00a\x0c\x00\x00\x00{\"$ref\":\"b\"}\x01\x00\x00\x00b\x0a\x00\x00\x00{\"x\":true}"
+	let replace=b"\x02\x00\x00\x00\x01\x00\x00\x00a\x16\x00\x00\x00{\"$ref\":\"b\",\"x\":false}\x01\x00\x00\x00b\x0a\x00\x00\x00{\"x\":true}"
+	if not forma_dt_file_room(s: direct,room: 0,ok: true): return false
+	for i in 0..<25:
+		if not forma_dt_file_room(s: replace,room: i,ok: false): return false
+	return forma_dt_file_room(s: replace,room: 25,ok: true)
+
+@export_abi
+pub fn test_forma_directory_limits() -> bool:
+	var tree: FixedArray[u8,256]=fixed_new()
+	var words: FixedArray[u32,64]=fixed_new()
+	var json: FixedArray[u8,128]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	let empty=b"\x00\x00\x00\x00"
+	for i in 0..<5:
+		let k=forma_dt_files(s: empty,edit tree: tree.as_mut_slice().take_mut(i),edit words: words.as_mut_slice(),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())
+		if i<4 and k!=FORMA_DT_SHORT: return false
+		if i==4 and k!=4: return false
+	let two=b"\x02\x00\x00\x00\x01\x00\x00\x00a\x04\x00\x00\x00true\x01\x00\x00\x00b\x01\x00\x00\x00["
+	// Neither an old parse error nor a new one in the second file
+	// can replace a short result in the first file.
+	json[0]=1
+	if forma_dt_files(s: two,edit tree: tree.as_mut_slice(),edit words: words.as_mut_slice().take_mut(0),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())!=FORMA_DT_SHORT: return false
+	if forma_dt_files(s: two,edit tree: tree.as_mut_slice().take_mut(32),edit words: words.as_mut_slice(),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())!=FORMA_DT_SHORT: return false
+	return (forma_dt_files(s: two,edit tree: tree.as_mut_slice(),edit words: words.as_mut_slice(),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())>>32)==1
+
+@export_abi
+pub fn test_forma_fragment_limits() -> bool:
+	var tree: FixedArray[u8,256]=fixed_new()
+	var words: FixedArray[u32,64]=fixed_new()
+	var json: FixedArray[u8,128]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	let one=b"\x01\x00\x00\x00\x01\x00\x00\x00a\x0a\x00\x00\x00{\"x\":true}"
+	let n=forma_dt_files(s: one,edit tree: tree.as_mut_slice(),edit words: words.as_mut_slice(),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())
+	if n==FORMA_DT_SHORT or (n>>32)!=0: return false
+	if (forma_dt_follow(s: tree.as_slice(),doc: 4,r: b"#!x",edit tmp: json.as_mut_slice(),edit err: err.as_mut_slice())>>32)!=1: return false
+	if forma_dt_follow(s: tree.as_slice(),doc: 4,r: b"#/x",edit tmp: json.as_mut_slice().take_mut(0),edit err: err.as_mut_slice())!=FORMA_DT_SHORT: return false
+	return (forma_dt_follow(s: tree.as_slice(),doc: 4,r: b"#/x",edit tmp: json.as_mut_slice().take_mut(1),edit err: err.as_mut_slice())>>32)==4
+
+// Traverse the published tables in their stored order. Relocate each
+// definition to its canonical position in the stock result stream.
+fn forma_dt_read_def(s: Slice[u8],d,pos: u32,edit dst: Slice[u8]) -> u32:
+	if s.read_u32_le(24)!=0: return forma_pen_test_copy(s:,d:,pos:,edit dst:)
+	let n=s.read_u32_le(d)-d
+	let end=forma_add(edit dst:,pos:,s: s.tail(d).take(n))
+	if end==FORMA_SHORT: return end
+	let value=s.read_u32_le(d+16)
+	let next=pos+(value-d)
+	if forma_dt_dump(s:,at: value,pos: next,edit dst:)==FORMA_SHORT: return FORMA_SHORT
+	let a=forma_write(edit dst:,pos:,v: end)
+	for i in 1..<6:
+		let field=s.read_u32_le(d+4*i)
+		if field!=0:
+			let b=forma_write(edit dst:,pos: pos+4*i,v: pos+(field-d))
+	return end
+
+fn forma_dt_read_text(s: Slice[u8],at,pos: u32,edit dst: Slice[u8]) -> u32:
+	return forma_add(edit dst:,pos:,s: s.tail(at).take(4+s.read_u32_le(at)))
+
+fn forma_dt_read_layer(s: Slice[u8],at,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let list=s.read_u32_le(at+4)
+	var p=forma_write(edit dst:,pos:,v: s.read_u32_le(list))
+	var cur=s.read_u32_le(list+4)
+	while cur!=0:
+		let scope=s.read_u32_le(cur+4)
+		let tag=s.read_u32_le(scope)
+		p=forma_write(edit dst:,pos: p,v: tag)
+		if tag==1:
+			p=forma_write(edit dst:,pos: p,v: s.read_u32_le(scope+4))
+		else if tag==2:
+			p=forma_dt_read_text(s:,at: s.read_u32_le(scope+4),pos: p,edit dst:)
+			p=forma_dt_read_text(s:,at: s.read_u32_le(scope+8),pos: p,edit dst:)
+		else if tag==3: p=forma_pen_test_scope(s:,scope:,pos: p,edit dst:)
+		else if tag!=0: return FORMA_SHORT-2
+		cur=s.read_u32_le(cur)
+	let lo=s.read_u32_le(at+8)
+	let hi=s.read_u32_le(at+12)
+	p=forma_write(edit dst:,pos: p,v: hi-lo)
+	for i in lo..<hi:
+		p=forma_write(edit dst:,pos: p,v: i)
+	return p
+
+fn forma_dt_read_columns(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=forma_write(edit dst:,pos: 0,v: 0)
+	for t in 1..<6:
+		let list=s.read_u32_le(4*t)
+		p=forma_write(edit dst:,pos: p,v: s.read_u32_le(list))
+		var row=s.read_u32_le(list+4)
+		while row!=0:
+			let field=s.read_u32_le(row+4)
+			if t==1: p=forma_dt_read_def(s:,d: field,pos: p,edit dst:)
+			else if t==2: p=forma_dt_read_layer(s:,at: row,pos: p,edit dst:)
+			else if t==3:
+				p=forma_write(edit dst:,pos: p,v: field)
+				p=forma_dt_read_text(s:,at: s.read_u32_le(row+8),pos: p,edit dst:)
+			else:
+				p=forma_dt_read_text(s:,at: field,pos: p,edit dst:)
+				var values=row+8
+				if t==4:
+					let mode=s.read_u32_le(values)
+					values+=4
+					if mode==0: p=forma_write(edit dst:,pos: p,v: 0)
+					else:
+						p=forma_write(edit dst:,pos: p,v: 1)
+						p=forma_dt_read_text(s:,at: mode,pos: p,edit dst:)
+				p=forma_write(edit dst:,pos: p,v: s.read_u32_le(values))
+				var name=s.read_u32_le(values+4)
+				while name!=0:
+					p=forma_dt_read_text(s:,at: s.read_u32_le(name+4),pos: p,edit dst:)
+					name=s.read_u32_le(name)
+			row=s.read_u32_le(row)
+	return forma_write(edit dst:,pos: p,v: s.read_u32_le(24))
+
+fn forma_dt_test_read(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var words: FixedArray[u32,4096]=fixed_new()
+	var rows: FixedArray[u32,4096]=fixed_new()
+	var json: FixedArray[u8,8192]=fixed_new()
+	var tree: FixedArray[u8,65536]=fixed_new()
+	var tmp: FixedArray[u8,4096]=fixed_new()
+	var err: FixedArray[u8,4096]=fixed_new()
+	var book: FixedArray[u8,32768]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	let limit=x.read_u64_le(0)
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit:)!=0: return FORMA_SHORT-2
+	let k=forma_dtcg_read(s:,edit state: budget.as_mut_slice(),edit tree: tree.as_mut_slice(),edit rows: rows.as_mut_slice(),edit stack: words.as_mut_slice(),edit json: json.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice(),edit dst: book.as_mut_slice())
+	if k==FORMA_SHORT: return FORMA_SHORT-2
+	var p: u32=0
+	if book.as_slice().read_u32_le(0)>1: return FORMA_SHORT-2
+	if book.as_slice().read_u32_le(0)==1:
+		p=forma_add(edit dst:,pos: 0,s: book.as_slice().take(k))
+	else: p=forma_dt_read_columns(s: book.as_slice().take(k),edit dst:)
+	let spent=limit-forma_work_left(budget.as_slice())
+	let a=forma_write(edit dst:,pos: p,v: as_u32(spent))
+	return forma_write(edit dst:,pos: a,v: as_u32(spent>>32))
+
+fn forma_dt_try_book(s: Slice[u8],room,limit,count: u32,edit dst: Slice[u8]) -> u32:
+	var tree: FixedArray[u8,2048]=fixed_new()
+	var rows: FixedArray[u32,64]=fixed_new()
+	var stack: FixedArray[u32,256]=fixed_new()
+	var json: FixedArray[u8,256]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var err: FixedArray[u8,256]=fixed_new()
+	var state: FixedArray[u64,4]=fixed_new()
+	if forma_work_begin(edit state: state.as_mut_slice(),limit: as_u64(limit))!=0: return 0
+	let n=forma_dtcg_read(s:,edit state: state.as_mut_slice(),edit tree: tree.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(count),edit stack: stack.as_mut_slice(),edit json: json.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice(),edit dst: dst.take_mut(room))
+	if n==FORMA_SHORT:
+		if state[1]!=as_u64(limit) or state[3]!=0: return 0
+	else if limit==0:
+		if state[3]!=1 or dst.read_u32_le(0)!=1: return 0
+	else if state[1]==as_u64(limit) or dst.read_u32_le(0)!=0: return 0
+	return n
+
+@export_abi
+pub fn test_forma_book_loans() -> bool:
+	facets no_gc, fuel
+	let single=b"\x01\x00\x00\x00\x01\x00\x00\x00a\x0b\x00\x00\x00{\"value\":1}"
+	var dst: FixedArray[u8,512]=fixed_new()
+	let ok=forma_dt_try_book(s: single,room: 512,limit: 512,count: 10,edit dst: dst.as_mut_slice())
+	if ok==0 or ok>512: return false
+	if forma_dt_try_book(s: single,room: 512,limit: 512,count: 9,edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	for i in 0..<ok:
+		if forma_dt_try_book(s: single,room: i,limit: 512,count: 10,edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_dt_try_book(s: single,room: ok,limit: 512,count: 10,edit dst: dst.as_mut_slice())!=ok: return false
+	let over=forma_dt_try_book(s: single,room: 512,limit: 0,count: 10,edit dst: dst.as_mut_slice())
+	if over==0 or over>512: return false
+	if forma_dt_try_book(s: single,room: over-1,limit: 0,count: 10,edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	return forma_dt_try_book(s: single,room: over,limit: 0,count: 10,edit dst: dst.as_mut_slice())==over
+
+@export_abi
+pub fn test_forma_file_error_limits() -> bool:
+	var err: FixedArray[u8,8]=fixed_new()
+	for i in 0..<5:
+		if forma_dt_qualify(file: b"",len: 3,edit err: err.as_mut_slice().take_mut(i))!=FORMA_DT_SHORT: return false
+	let h=forma_add(edit dst: err.as_mut_slice(),pos: 0,s: b"bad")
+	let n=forma_dt_qualify(file: b"",len: h,edit err: err.as_mut_slice().take_mut(5))
+	if n!=FORMA_DT_FAILURE+5 or not err.as_slice().eq_at(0,b": bad"): return false
+	let m=forma_dt_qualify(file: b"x",len: 5,edit err: err.as_mut_slice())
+	if m!=FORMA_DT_FAILURE+8 or not err.as_slice().eq_at(0,b"x: : bad"): return false
+	// Stability requires a strict comparison even for identical spans.
+	var rows: FixedArray[u32,9]=fixed_new()
+	return not forma_dt_later(s: err.as_slice(),rows: rows.as_slice(),a: 0,b: 0)
+
+@export_abi
+pub fn test_forma_mode_matching() -> bool:
+	var data: FixedArray[u8,1024]=fixed_new()
+	if not forma_dt_book(edit dst: data.as_mut_slice(),flat: 0): return false
+	let s=forma_dt_scope(edit dst: data.as_mut_slice(),tag: 0,first: 0,second: 0)
+	let a=forma_dt_scope(edit dst: data.as_mut_slice(),tag: 1,first: 0,second: 0)
+	let b=forma_dt_scope(edit dst: data.as_mut_slice(),tag: 1,first: 0,second: 0)
+	let c=forma_dt_scope(edit dst: data.as_mut_slice(),tag: 1,first: 1,second: 0)
+	let x=forma_dt_axis(edit dst: data.as_mut_slice(),axis: b"",value: b"Loud")
+	let y=forma_dt_axis(edit dst: data.as_mut_slice(),axis: b"",value: b"loud")
+	let z=forma_dt_scope(edit dst: data.as_mut_slice(),tag: 3,first: 0,second: 0)
+	if s==0 or a==0 or b==0 or c==0 or x==0 or y==0 or z==0: return false
+	let name=data.as_slice().read_u32_le(x+4)
+	if data.as_slice().read_u32_le(name)!=5 or not data.as_slice().eq_at(name+4,b"theme"): return false
+	if forma_dt_scope_equal(s: data.as_slice(),a: s,b: a): return false
+	if not forma_dt_scope_equal(s: data.as_slice(),a:,b:): return false
+	if forma_dt_scope_equal(s: data.as_slice(),a:,b: c): return false
+	if not forma_dt_scope_equal(s: data.as_slice(),a: x,b: y): return false
+	if not forma_dt_scope_equal(s: data.as_slice(),a: z,b: z): return false
+	let modes=forma_dt_one(edit dst: data.as_mut_slice(),scope: a)
+	if forma_dt_activate(edit dst: data.as_mut_slice(),list: modes,scope: 0): return false
+	if not forma_dt_activate(edit dst: data.as_mut_slice(),list: modes,scope: b): return false
+	if not forma_dt_activate(edit dst: data.as_mut_slice(),list: modes,scope: c): return false
+	return data.as_slice().read_u32_le(modes)==2
+
+@export_abi
+pub fn test_forma_layer_capacity() -> bool:
+	var data: FixedArray[u8,256]=fixed_new()
+	if not forma_dt_book(edit dst: data.as_mut_slice(),flat: 0): return false
+	if forma_dt_keep(edit dst: data.as_mut_slice(),end: 257): return false
+	if forma_dt_text(edit dst: data.as_mut_slice().take_mut(96),s: b"x",axis: false)!=0: return false
+	if data.as_slice().read_u32_le(FORMA_DT_FREE)!=92: return false
+	if forma_dt_scope(edit dst: data.as_mut_slice().take_mut(103),tag: 2,first: 12,second: 15)!=0: return false
+	if data.as_slice().read_u32_le(0)!=0: return false
+	let p=forma_dt_alloc(edit dst: data.as_mut_slice(),size: 24)
+	let next=forma_write(edit dst: data.as_mut_slice(),pos: p,v: p+24)
+	if forma_dt_layer(edit dst: data.as_mut_slice().take_mut(p+24),begin: p,end: p+24,scopes: 0,reason: 1): return false
+	if data.as_slice().read_u32_le(4)!=FORMA_DT_DEFS: return false
+	let reason=forma_dt_text(edit dst: data.as_mut_slice(),s: b"unused",axis: false)
+	if not forma_dt_layer(edit dst: data.as_mut_slice(),begin: p,end: p+24,scopes: 0,reason:): return false
+	let first=data.as_slice().read_u32_le(FORMA_DT_UNUSED+4)
+	if data.as_slice().read_u32_le(first+8)!=reason: return false
+	let second=forma_dt_insert(edit dst: data.as_mut_slice(),list: FORMA_DT_UNUSED,after: 0,size: 8)
+	if data.as_slice().read_u32_le(second)!=first: return false
+	return data.as_slice().read_u32_le(FORMA_DT_UNUSED+8)==first
+
+@export_abi
+pub fn test_forma_spelling_order() -> bool:
+	var data: FixedArray[u8,512]=fixed_new()
+	if not forma_dt_book(edit dst: data.as_mut_slice(),flat: 0): return false
+	let raw=forma_dt_text(edit dst: data.as_mut_slice(),s: b"A",axis: false)
+	let mode=forma_dt_text(edit dst: data.as_mut_slice(),s: b"a",axis: false)
+	let axis=forma_dt_text(edit dst: data.as_mut_slice(),s: b"axis",axis: false)
+	if not forma_dt_spelling(edit dst: data.as_mut_slice(),axis:,mode:,raw: mode): return false
+	if not forma_dt_spelling(edit dst: data.as_mut_slice(),axis:,mode:,raw:): return false
+	let group=data.as_slice().read_u32_le(FORMA_DT_WRITTEN+4)
+	let first=data.as_slice().read_u32_le(group+16)
+	return data.as_slice().read_u32_le(first+4)==raw
+
+@export_abi
+pub fn test_forma_read_reentry() -> bool:
+	var tree: FixedArray[u8,8]=fixed_new()
+	var rows: FixedArray[u32,16]=fixed_new()
+	var stack: FixedArray[u32,16]=fixed_new()
+	var json: FixedArray[u8,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var err: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var state: FixedArray[u64,4]=fixed_new()
+	if forma_work_begin(edit state: state.as_mut_slice(),limit: 20)!=0: return false
+	if forma_spend(edit state: state.as_mut_slice(),amount: 21)==0: return false
+	for i in 0..<5:
+		let n=forma_dtcg_read(s: b"\x00\x00\x00\x00",edit state: state.as_mut_slice(),edit tree: tree.as_mut_slice().take_mut(i),edit rows: rows.as_mut_slice(),edit stack: stack.as_mut_slice(),edit json: json.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if i<4 and n!=FORMA_SHORT: return false
+		if i==4 and n!=92: return false
+		if state[0]!=20 or state[1]!=0 or state[2]!=1 or state[3]!=1: return false
+	return true
+
+@export_abi
+pub fn test_forma_reached_limits() -> bool:
+	var tree: FixedArray[u8,512]=fixed_new()
+	var words: FixedArray[u32,128]=fixed_new()
+	var rows: FixedArray[u32,2]=fixed_new()
+	var json: FixedArray[u8,256]=fixed_new()
+	var name: FixedArray[u8,64]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	let raw=b"{\"sets\":{\"a\":{}},\"$ref\":\"#/sets/a\"}"
+	let a=forma_write(edit dst: name.as_mut_slice(),pos: 0,v: 1)
+	let b=forma_string(edit dst: name.as_mut_slice(),pos: a,s: b"f")
+	let n=forma_string(edit dst: name.as_mut_slice(),pos: b,s: raw)
+	let k=forma_dt_files(s: name.as_slice().take(n),edit tree: tree.as_mut_slice(),edit words: words.as_mut_slice(),edit json: json.as_mut_slice(),edit err: err.as_mut_slice())
+	if k==FORMA_DT_SHORT or (k>>32)!=0: return false
+	let s=tree.as_slice()
+	let root=s.read_u32_le(8)
+	let r=forma_dt_str(s:,at: root,key: b"$ref")
+	let sets=forma_dt_get(s:,at: root,key: b"sets")
+	let target=forma_dt_get(s:,at: sets,key: b"a")
+	if r==0 or target==0: return false
+	if forma_dt_mark(s:,top: 4,doc: 4,r:,edit rows: rows.as_mut_slice(),edit file: name.as_mut_slice().take_mut(0),edit tmp: json.as_mut_slice(),edit err: err.as_mut_slice()): return false
+	if forma_dt_mark(s:,top: 4,doc: 4,r:,edit rows: rows.as_mut_slice().take_mut(1),edit file: name.as_mut_slice(),edit tmp: json.as_mut_slice(),edit err: err.as_mut_slice()): return false
+	if rows[0]!=0: return false
+	for i in 0..<2:
+		if not forma_dt_mark(s:,top: 4,doc: 4,r:,edit rows: rows.as_mut_slice(),edit file: name.as_mut_slice(),edit tmp: json.as_mut_slice(),edit err: err.as_mut_slice()): return false
+	return rows[0]==1 and rows[1]==target
+
+@export_abi
+pub fn test_forma_failed_set_fit() -> bool:
+	var row: FixedArray[u8,64]=fixed_new()
+	// Starting at four, the fixed header, file and path occupy 37
+	// bytes together. A typed two-byte reason needs ten more.
+	let n=forma_dt_failed_set(file: b"",key: b"",why: b"no",begin: 4,edit dst: row.as_mut_slice().take_mut(50))
+	if n!=FORMA_SHORT or row[41]!=0: return false
+	let end=forma_dt_failed_set(file: b"",key: b"",why: b"no",begin: 4,edit dst: row.as_mut_slice().take_mut(57))
+	if end!=57 or row.as_slice().read_u32_le(4)!=end: return false
+	return row.as_slice().read_u32_le(41)==6 and row.as_slice().eq_at(49,b"no") and row.as_slice().eq_at(55,b"no")
+
+@export_abi
+pub fn test_forma_set_storage() -> bool:
+	facets no_gc, fuel
+	let multi=b"\x03\x00\x00\x00\x07\x00\x00\x00$themes\x02\x00\x00\x00[]\x01\x00\x00\x00a\x0b\x00\x00\x00{\"value\":1}\x01\x00\x00\x00b\x02\x00\x00\x00{}"
+	let unused=b"\x01\x00\x00\x00\x03\x00\x00\x00one\x24\x00\x00\x00{\"$themes\":[{}],\"x\":{\"$value\":true}}"
+	var dst: FixedArray[u8,512]=fixed_new()
+	for i in 0..<14:
+		if forma_dt_try_book(s: multi,room: 512,limit: 512,count: i,edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	let m=forma_dt_try_book(s: multi,room: 512,limit: 512,count: 14,edit dst: dst.as_mut_slice())
+	if m==0 or m>512 or dst.as_slice().read_u32_le(FORMA_DT_LAYERS)!=2: return false
+	let n=forma_dt_try_book(s: unused,room: 512,limit: 512,count: 7,edit dst: dst.as_mut_slice())
+	if n==0 or n>512 or dst.as_slice().read_u32_le(FORMA_DT_UNUSED)!=1: return false
+	for i in 0..<n:
+		if forma_dt_try_book(s: unused,room: i,limit: 512,count: 7,edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	return forma_dt_try_book(s: unused,room: n,limit: 512,count: 7,edit dst: dst.as_mut_slice())==n
+
+@export_abi
+pub fn test_forma_studio_members() -> bool:
+	var data: FixedArray[u8,256]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var words: FixedArray[u32,64]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	let n=forma_import_json(s: b"[{\"name\":\"A\"}]",bounded: false,edit tape: words.as_mut_slice(),edit err: err.as_mut_slice(),edit dst: data.as_mut_slice())
+	if n==FORMA_SHORT or data.as_slice().read_u32_le(0)!=0: return false
+	for i in 0..<5:
+		if not forma_dt_book(edit dst: dst.as_mut_slice(),flat: 0): return false
+		let k=forma_dt_studio_modes(s: data.as_slice().take(n),themes: 4,sets: words.as_slice().take(0),edit groups: rows.as_mut_slice().take_mut(i),edit err: err.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if i<4 and k!=FORMA_DT_SHORT: return false
+		if i==4 and k!=0: return false
+	return true
+
+fn forma_dt_test_kinds(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,4096]=fixed_new()
+	var tree: FixedArray[u8,8192]=fixed_new()
+	var msg: FixedArray[u8,4096]=fixed_new()
+	var result: FixedArray[u8,4096]=fixed_new()
+	var answers: FixedArray[u8,4096]=fixed_new()
+	let n=forma_import_json(s:,bounded: false,edit tape: stack.as_mut_slice(),edit err: msg.as_mut_slice(),edit dst: tree.as_mut_slice())
+	if n==FORMA_SHORT or tree.as_slice().read_u32_le(0)!=0: return FORMA_SHORT-2
+	let ty=x.tail(4).take(x.read_u32_le(0))
+	let colour=forma_equal(a: ty,b: b"color")
+	var cur=4+ty.len
+	var pos: u32=0
+	while true:
+		let k=forma_dtcg_value(s: tree.as_slice().take(n),ty:,answers: answers.as_slice().take(pos),colour:,edit stack: stack.as_mut_slice(),edit msg: msg.as_mut_slice(),edit dst: result.as_mut_slice())
+		if k<4 or k==FORMA_SHORT: return FORMA_SHORT-2
+		let data=result.as_slice().take(k)
+		if data.read_u32_le(0)!=2:
+			if cur!=x.len: return FORMA_SHORT-2
+			return forma_add(edit dst:,pos: 0,s: data)
+		if cur==x.len: return FORMA_SHORT-2
+		let size=x.read_u32_le(cur)
+		if data.len-4!=size or not x.eq_at(cur+4,data.tail(4)): return FORMA_SHORT-2
+		cur+=size+4
+		let reply=x.read_u32_le(cur)
+		var len: u32=4
+		if reply!=0: len+=reply-1
+		pos=forma_add(edit dst: answers.as_mut_slice(),pos:,s: x.tail(cur).take(len))
+		if pos==FORMA_SHORT: return FORMA_SHORT-2
+		cur+=len
+	return FORMA_SHORT-2
+
+@export_abi
+pub fn test_forma_dtcg_alpha_room() -> bool:
+	var words: FixedArray[u32,128]=fixed_new()
+	var tree: FixedArray[u8,256]=fixed_new()
+	var scratch: FixedArray[u8,64]=fixed_new()
+	var result: FixedArray[u8,9]=fixed_new()
+	let n=forma_import_json(s: b"{\"hex\":\"#112233\",\"alpha\":0.5}",bounded: false,edit tape: words.as_mut_slice(),edit err: scratch.as_mut_slice(),edit dst: tree.as_mut_slice())
+	if n==FORMA_SHORT: return false
+	let s=tree.as_slice().take(n)
+	if forma_dt_candidate(s:,at: 4,hex: true,edit dst: result.as_mut_slice().take_mut(8))!=FORMA_SHORT: return false
+	if forma_dt_candidate(s:,at: 4,hex: true,edit dst: result.as_mut_slice())!=10: return false
+	if not result.as_slice().eq_at(0,b"#11223380"): return false
+	let hex=forma_dt_get(s:,at: 4,key: b"hex")
+	if forma_dt_component(s:,at: hex,pos: 9,edit dst: result.as_mut_slice())!=0: return false
+	return forma_dt_component(s:,at: hex,pos: 10,edit dst: result.as_mut_slice())==FORMA_SHORT
+
+@export_abi
+pub fn test_forma_dtcg_family_encoding() -> bool:
+	var s: FixedArray[u8,2]=fixed_new()
+	s[0]=65
+	s[1]=226
+	if forma_dt_held(s: s.as_slice(),css: true): return false
+	return not forma_dt_bare(s: s.as_slice())
+
+@export_abi
+pub fn test_forma_dtcg_candidate_loans() -> bool:
+	var words: FixedArray[u32,128]=fixed_new()
+	var tree: FixedArray[u8,512]=fixed_new()
+	var msg: FixedArray[u8,128]=fixed_new()
+	var data: FixedArray[u8,64]=fixed_new()
+	let k=forma_import_json(s: b"\"#aabbcc\"",bounded: false,edit tape: words.as_mut_slice(),edit err: msg.as_mut_slice(),edit dst: tree.as_mut_slice())
+	if k==FORMA_SHORT: return false
+	let input=tree.as_slice().take(k)
+	if forma_dtcg_value(s: input,ty: b"color",answers: b"",colour: true,edit stack: words.as_mut_slice(),edit msg: msg.as_mut_slice().take_mut(6),edit dst: data.as_mut_slice())!=FORMA_SHORT: return false
+	msg[0]=23
+	if forma_dtcg_value(s: input,ty: b"color",answers: b"",colour: true,edit stack: words.as_mut_slice(),edit msg: msg.as_mut_slice(),edit dst: data.as_mut_slice().take_mut(3))!=FORMA_SHORT: return false
+	return msg[0]==23
+
+@export_abi
+pub fn test_forma_dtcg_shadow_short() -> bool:
+	var words: FixedArray[u32,128]=fixed_new()
+	var tree: FixedArray[u8,512]=fixed_new()
+	var msg: FixedArray[u8,128]=fixed_new()
+	var data: FixedArray[u8,32]=fixed_new()
+	var reply: FixedArray[u8,36]=fixed_new()
+	let source=b"[{\"x\":1,\"y\":1,\"blur\":1,\"color\":\"#123\"},null]"
+	let k=forma_import_json(s: source,bounded: false,edit tape: words.as_mut_slice(),edit err: msg.as_mut_slice(),edit dst: tree.as_mut_slice())
+	if k==FORMA_SHORT: return false
+	let h=forma_write(edit dst: reply.as_mut_slice(),pos: 0,v: 33)
+	let n=forma_dt_value(s: tree.as_slice().take(k),ty: b"shadow",answers: reply.as_slice(),at: 4,pos: 4,colour: false,edit stack: words.as_mut_slice(),edit msg: msg.as_mut_slice(),edit dst: data.as_mut_slice())
+	return n==FORMA_DT_SHORT
+
+fn forma_dt_font_room(source: Slice[u8],space: u32) -> bool:
+	var words: FixedArray[u32,128]=fixed_new()
+	var tree: FixedArray[u8,512]=fixed_new()
+	var msg: FixedArray[u8,128]=fixed_new()
+	var data: FixedArray[u8,8]=fixed_new()
+	let k=forma_import_json(s: source,bounded: false,edit tape: words.as_mut_slice(),edit err: msg.as_mut_slice(),edit dst: tree.as_mut_slice())
+	if k==FORMA_SHORT: return false
+	let n=forma_dt_type_text(s: tree.as_slice().take(k),at: 4,pos: 0,edit stack: words.as_mut_slice(),edit err: msg.as_mut_slice(),edit dst: data.as_mut_slice().take_mut(space))
+	if n!=FORMA_DT_SHORT: return false
+	return true
+
+@export_abi
+pub fn test_forma_dtcg_typography_room() -> bool:
+	if not forma_dt_font_room(source: b"{\"fontSize\":12,\"lineHeight\":null}",space: 3): return false
+	return forma_dt_font_room(source: b"{\"fontSize\":1,\"lineHeight\":123.5,\"fontFamily\":null}",space: 6)
+
+fn forma_dt_test_resolve(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var winners: FixedArray[u32,640]=fixed_new()
+	var types: FixedArray[u32,320]=fixed_new()
+	var walk: FixedArray[u32,320]=fixed_new()
+	var visits: FixedArray[u32,320]=fixed_new()
+	var cache: FixedArray[u32,320]=fixed_new()
+	var frames: FixedArray[u32,2048]=fixed_new()
+	var pool: FixedArray[u8,16384]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	var literal: FixedArray[u8,1024]=fixed_new()
+	var msg: FixedArray[u8,2048]=fixed_new()
+	var tmp: FixedArray[u8,2048]=fixed_new()
+	var result: FixedArray[u8,8192]=fixed_new()
+	var answers: FixedArray[u8,1024]=fixed_new()
+	let count=s.read_u32_le(0)*2
+	var j: u32=0
+	while j<count:
+		winners[j]=s.read_u32_le(4+j*4)
+		j+=1
+	let w=winners.as_slice().take(count)
+	let limit=x.read_u64_le(0)
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit:)!=0: return FORMA_SHORT-2
+	var cur: u32=8
+	var p: u32=0
+	while cur<x.len:
+		let op=x.read_u32_le(cur)
+		let path=x.tail(cur+8).take(x.read_u32_le(cur+4))
+		cur+=8+path.len
+		var remaining=x.read_u32_le(cur)
+		cur+=4
+		let before=budget[1]
+		var n: u32=0
+		if op==0:
+			let t=forma_dtcg_type(s:,w:,path:,edit types: types.as_mut_slice(),edit walk: walk.as_mut_slice(),edit tmp: tmp.as_mut_slice())
+			if t==FORMA_SHORT: return FORMA_SHORT-2
+			if t==0: n=forma_write(edit dst: result.as_mut_slice(),pos: 0,v: 1)
+			else:
+				let a=forma_write(edit dst: result.as_mut_slice(),pos: 0,v: 0)
+				n=forma_add(edit dst: result.as_mut_slice(),pos: a,s: s.tail(t+4).take(s.read_u32_le(t)))
+		else if op==1:
+			n=forma_dtcg_raw(s:,w:,path:,edit types: types.as_mut_slice(),edit walk: walk.as_mut_slice(),edit frames: frames.as_mut_slice(),edit visits: visits.as_mut_slice(),edit state: budget.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: msg.as_mut_slice(),edit dst: result.as_mut_slice())
+		else:
+			var pos: u32=0
+			while true:
+				n=forma_dtcg_seen(s:,w:,path:,answers: answers.as_slice().take(pos),edit cache: cache.as_mut_slice(),edit pool: pool.as_mut_slice(),edit chain: visits.as_mut_slice(),edit slots: walk.as_mut_slice(),edit state: budget.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: msg.as_mut_slice(),edit literal: literal.as_mut_slice(),edit dst: result.as_mut_slice())
+				if n>=FORMA_DT_POOL_SHORT or n<4: return FORMA_SHORT-2
+				if result.as_slice().read_u32_le(0)!=2: break
+				if remaining==0 or budget[1]!=before: return FORMA_SHORT-2
+				remaining-=1
+				if n-4!=x.read_u32_le(cur) or not x.eq_at(cur+4,result.as_slice().take(n).tail(4)): return FORMA_SHORT-2
+				cur+=n
+				let reply=x.read_u32_le(cur)
+				var bytes: u32=4
+				if reply!=0: bytes+=reply-1
+				pos=forma_add(edit dst: answers.as_mut_slice(),pos:,s: x.tail(cur).take(bytes))
+				if pos==FORMA_SHORT: return FORMA_SHORT-2
+				cur+=bytes
+		if remaining!=0 or n==FORMA_SHORT: return FORMA_SHORT-2
+		p=forma_string(edit dst:,pos: p,s: result.as_slice().take(n))
+		let cost=before-budget[1]
+		p=forma_write(edit dst:,pos: p,v: as_u32(cost))
+		p=forma_write(edit dst:,pos: p,v: as_u32(cost>>32))
+	let total=limit-budget[1]
+	let last=forma_write(edit dst:,pos: p,v: as_u32(total))
+	return forma_write(edit dst:,pos: last,v: as_u32(total>>32))
+
+fn forma_dt_tiny(edit s: Slice[u8]) -> bool:
+	let h=forma_write(edit dst: s,pos: 12,v: 28)
+	let t=forma_write(edit dst: s,pos: h,v: 33)
+	let v=forma_write(edit dst: s,pos: t,v: 42)
+	let a=forma_string(edit dst: s,pos: 28,s: b"a")
+	let b=forma_string(edit dst: s,pos: a,s: b"color")
+	let c=forma_write(edit dst: s,pos: b,v: 6)
+	let d=forma_write(edit dst: s,pos: c,v: 54)
+	return v==24 and forma_add(edit dst: s,pos: d,s: b"#fff")==54
+
+@export_abi
+pub fn test_forma_seen_retries() -> bool:
+	var source: FixedArray[u8,54]=fixed_new()
+	if not forma_dt_tiny(edit s: source.as_mut_slice()): return false
+	var row: FixedArray[u32,2]=fixed_new()
+	row[0]=4
+	var budget: FixedArray[u64,4]=fixed_new()
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit: 17)!=0: return false
+	var cache: FixedArray[u32,1]=fixed_new()
+	var walk: FixedArray[u32,1]=fixed_new()
+	var slots: FixedArray[u32,1]=fixed_new()
+	var pool: FixedArray[u8,32]=fixed_new()
+	var data: FixedArray[u8,24]=fixed_new()
+	var scratch: FixedArray[u8,8]=fixed_new()
+	var msg: FixedArray[u8,512]=fixed_new()
+	var literal: FixedArray[u8,4]=fixed_new()
+	var answer: FixedArray[u8,8]=fixed_new()
+	let h=forma_write(edit dst: answer.as_mut_slice(),pos: 0,v: 5)
+	let end=forma_add(edit dst: answer.as_mut_slice(),pos: h,s: b"#fff")
+	for i in 0..<7:
+		var arena: u32=32
+		var space: u32=24
+		var bytes=end
+		var depth: u32=1
+		if i==0 or i==6: bytes=0
+		if i==1: depth=0
+		if i==2: space=23
+		if i==3: arena=31
+		if i==4: arena=3
+		let n=forma_dtcg_seen(s: source.as_slice(),w: row.as_slice(),path: b"a",answers: answer.as_slice().take(bytes),edit cache: cache.as_mut_slice(),edit pool: pool.as_mut_slice().take_mut(arena),edit chain: walk.as_mut_slice().take_mut(depth),edit slots: slots.as_mut_slice(),edit state: budget.as_mut_slice(),edit tmp: scratch.as_mut_slice(),edit err: msg.as_mut_slice(),edit literal: literal.as_mut_slice(),edit dst: data.as_mut_slice().take_mut(space))
+		if i<5:
+			if budget[1]!=17 or budget[3]!=0 or cache[0]!=0 or pool.as_slice().read_u32_le(0)!=0: return false
+			if i==0:
+				if n!=8 or data.as_slice().read_u32_le(0)!=2 or not data.as_slice().eq_at(4,b"#fff"): return false
+			else if i==3:
+				if n!=FORMA_DT_POOL_SHORT: return false
+			else if n!=FORMA_SHORT: return false
+		else:
+			if n!=24 or data.as_slice().read_u32_le(0)!=0 or not data.as_slice().eq_at(8,b"#fff"): return false
+			if budget[1]!=0 or budget[3]!=0 or cache[0]!=4 or pool.as_slice().read_u32_le(0)!=32: return false
+	return true
+
+@export_abi
+pub fn test_forma_raw_retries() -> bool:
+	var source: FixedArray[u8,54]=fixed_new()
+	if not forma_dt_tiny(edit s: source.as_mut_slice()): return false
+	var row: FixedArray[u32,2]=fixed_new()
+	row[0]=4
+	var budget: FixedArray[u64,4]=fixed_new()
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit: 14)!=0: return false
+	var types: FixedArray[u32,1]=fixed_new()
+	var walk: FixedArray[u32,1]=fixed_new()
+	var frames: FixedArray[u32,4]=fixed_new()
+	var visits: FixedArray[u32,1]=fixed_new()
+	var data: FixedArray[u8,16]=fixed_new()
+	var scratch: FixedArray[u8,8]=fixed_new()
+	var msg: FixedArray[u8,512]=fixed_new()
+	let s=source.as_slice()
+	let w=row.as_slice()
+	if forma_dtcg_type(s:,w:,path: b"a",edit types: types.as_mut_slice(),edit walk: walk.as_mut_slice().take_mut(0),edit tmp: scratch.as_mut_slice())!=FORMA_SHORT: return false
+	if types[0]!=0: return false
+	if forma_dtcg_type(s:,w:,path: b"a",edit types: types.as_mut_slice(),edit walk: walk.as_mut_slice(),edit tmp: scratch.as_mut_slice())!=33: return false
+	if types[0]!=33: return false
+	for i in 0..<3:
+		var space: u32=16
+		var depth: u32=1
+		if i==0: depth=0
+		if i==1: space=15
+		let n=forma_dtcg_raw(s:,w:,path: b"a",edit types: types.as_mut_slice(),edit walk: walk.as_mut_slice(),edit frames: frames.as_mut_slice(),edit visits: visits.as_mut_slice().take_mut(depth),edit state: budget.as_mut_slice(),edit tmp: scratch.as_mut_slice(),edit err: msg.as_mut_slice(),edit dst: data.as_mut_slice().take_mut(space))
+		if i!=2:
+			if n!=FORMA_SHORT or budget[1]!=14: return false
+		else if n!=16 or budget[1]!=0 or budget[3]!=0: return false
+	return data.as_slice().eq_at(12,b"#fff")
+
+@export_abi
+pub fn test_forma_dtcg_json_loan() -> bool:
+	var data: FixedArray[u8,54]=fixed_new()
+	if not forma_dt_tiny(edit s: data.as_mut_slice()): return false
+	let count=forma_write(edit dst: data.as_mut_slice(),pos: 0,v: 9)
+	let s=data.as_slice()
+	if forma_dt_numeric(s:,at: 0): return false
+	var text: FixedArray[u8,7]=fixed_new()
+	if forma_dt_json_leaf(s:,at: 42,pos: 8,edit dst: text.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_dt_json_leaf(s:,at: 42,pos: 2,edit dst: text.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_dt_json_leaf(s:,at: 42,pos: 1,edit dst: text.as_mut_slice())!=7: return false
+	return text.as_slice().eq_at(1,b"\"#fff\"")
+
+fn forma_dt_reject_loan(op: u32) -> bool:
+	var src: FixedArray[u8,54]=fixed_new()
+	if not forma_dt_tiny(edit s: src.as_mut_slice()): return false
+	var w: FixedArray[u32,4]=fixed_new()
+	w[0]=4
+	w[2]=4
+	var budget: FixedArray[u64,4]=fixed_new()
+	var cache: FixedArray[u32,2]=fixed_new()
+	var chain: FixedArray[u32,2]=fixed_new()
+	chain[1]=1
+	var slots: FixedArray[u32,2]=fixed_new()
+	var pool: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var err: FixedArray[u8,512]=fixed_new()
+	var cost: u64=0
+	var why=FORMA_DT_FAILURE+400
+	var room: u32=256
+	var loan: u32=512
+	if op==1: cost=2000
+	if op==2:
+		why=4
+		loan=4
+	if op==3:
+		cost=16
+		why=4
+		room=24
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit: cost)!=0: return false
+	let n=forma_dt_unwind(s: src.as_slice(),w: w.as_slice(),chain: chain.as_slice(),next: FORMA_SHORT,reply: why,edit budget: budget.as_mut_slice(),edit slots: slots.as_mut_slice(),edit cache: cache.as_mut_slice(),edit pool: pool.as_mut_slice(),edit err: err.as_mut_slice().take_mut(loan),literal: b"#fff",edit dst: dst.as_mut_slice().take_mut(room))
+	if cache[0]!=0 or cache[1]!=0: return false
+	if op!=0: return n==FORMA_SHORT and pool.as_slice().read_u32_le(0)==0
+	return n!=FORMA_SHORT and n>4 and dst.as_slice().read_u32_le(0)==1 and dst.as_slice().eq_at(4,b"the source expands")
+
+@export_abi
+pub fn test_forma_colour_diagnostic_loans() -> bool:
+	for op in 0..<4:
+		if not forma_dt_reject_loan(op): return false
+	var src: FixedArray[u8,20]=fixed_new()
+	var msg: FixedArray[u8,64]=fixed_new()
+	let a=forma_write(edit dst: src.as_mut_slice(),pos: 4,v: 9)
+	let b=forma_write(edit dst: src.as_mut_slice(),pos: a,v: 20)
+	let c=forma_add(edit dst: src.as_mut_slice(),pos: b,s: b"seagreen")
+	let k=forma_dt_no_colour(s: src.as_slice(),at: 4,edit err: msg.as_mut_slice())
+	return k==FORMA_DT_FAILURE+24 and msg.as_slice().eq_at(0,b"not a colour Forma reads")
+
+fn forma_dt_two_rows(edit s: Slice[u8]) -> bool:
+	if not forma_dt_tiny(edit s:): return false
+	let h=forma_write(edit dst: s,pos: 42,v: 3)
+	let a=forma_write(edit dst: s,pos: h,v: 70)
+	let b=forma_write(edit dst: s,pos: a,v: 5)
+	let c=forma_write(edit dst: s,pos: b,v: 59)
+	s[c]=97
+	let d=forma_write(edit dst: s,pos: 59,v: 6)
+	let e=forma_write(edit dst: s,pos: d,v: 70)
+	let f=forma_add(edit dst: s,pos: e,s: b"{b}")
+	let i=forma_write(edit dst: s,pos: f+8,v: 94)
+	let j=forma_write(edit dst: s,pos: i,v: 99)
+	let k=forma_write(edit dst: s,pos: j,v: 108)
+	let x=forma_string(edit dst: s,pos: 94,s: b"b")
+	let y=forma_string(edit dst: s,pos: x,s: b"color")
+	let z=forma_write(edit dst: s,pos: y,v: 6)
+	let stop=forma_write(edit dst: s,pos: z,v: 120)
+	return k==90 and forma_add(edit dst: s,pos: stop,s: b"#fff")==120
+
+@export_abi
+pub fn test_forma_raw_composite_loans() -> bool:
+	var data: FixedArray[u8,120]=fixed_new()
+	if not forma_dt_two_rows(edit s: data.as_mut_slice()): return false
+	let s=data.as_slice()
+	var rows: FixedArray[u32,4]=fixed_new()
+	rows[0]=4
+	rows[2]=70
+	var types: FixedArray[u32,2]=fixed_new()
+	var walk: FixedArray[u32,2]=fixed_new()
+	var visits: FixedArray[u32,2]=fixed_new()
+	var frames: FixedArray[u32,4]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	var err: FixedArray[u8,256]=fixed_new()
+	var tmp: FixedArray[u8,16]=fixed_new()
+	if forma_dt_scalar(s:,at: 108,pos: 0,edit dst: dst.as_mut_slice().take_mut(10))!=FORMA_SHORT or dst[0]!=0: return false
+	if forma_dt_stack_names(s: b"xyz",pos: 0,edit dst: dst.as_mut_slice().take_mut(11))!=FORMA_SHORT: return false
+	for case_id in 0..<4:
+		var space: u32=48
+		var size: u32=16
+		var room: u32=2
+		var limit: u64=50
+		if case_id==0: size=3
+		if case_id==1: room=0
+		if case_id==2:
+			space=12
+			limit=2
+		budget[2]=0
+		if forma_work_begin(edit state: budget.as_mut_slice(),limit:)!=0: return false
+		err[0]=123
+		let n=forma_dtcg_raw(s:,w: rows.as_slice(),path: b"a",edit types: types.as_mut_slice(),edit walk: walk.as_mut_slice().take_mut(room),edit frames: frames.as_mut_slice(),edit visits: visits.as_mut_slice(),edit state: budget.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(size),edit err: err.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(space))
+		if case_id!=3:
+			if n!=FORMA_SHORT or budget[1]!=limit or err[0]!=123: return false
+		else if n!=33 or not dst.as_slice().eq_at(29,b"#fff"): return false
+	return true
+
+fn forma_dt_seen_loan(op: u32,path: Slice[u8]) -> bool:
+	var source: FixedArray[u8,54]=fixed_new()
+	if not forma_dt_tiny(edit s: source.as_mut_slice()): return false
+	if op==2:
+		let empty=forma_write(edit dst: source.as_mut_slice(),pos: 46,v: 50)
+	var rows: FixedArray[u32,2]=fixed_new()
+	rows[0]=4
+	var budget: FixedArray[u64,4]=fixed_new()
+	var limit: u64=17
+	if op==1: limit=0
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit:)!=0: return false
+	var cache: FixedArray[u32,1]=fixed_new()
+	var walk: FixedArray[u32,1]=fixed_new()
+	var slots: FixedArray[u32,1]=fixed_new()
+	var pool: FixedArray[u8,4]=fixed_new()
+	var data: FixedArray[u8,24]=fixed_new()
+	var scratch: FixedArray[u8,8]=fixed_new()
+	var msg: FixedArray[u8,1]=fixed_new()
+	var literal: FixedArray[u8,4]=fixed_new()
+	var room: u32=8
+	if op==3:
+		let tag=forma_write(edit dst: source.as_mut_slice(),pos: 42,v: 7)
+		let empty=forma_write(edit dst: source.as_mut_slice(),pos: tag,v: 50)
+	let n=forma_dtcg_seen(s: source.as_slice(),w: rows.as_slice(),path:,answers: b"",edit cache: cache.as_mut_slice(),edit pool: pool.as_mut_slice(),edit chain: walk.as_mut_slice(),edit slots: slots.as_mut_slice(),edit state: budget.as_mut_slice(),edit tmp: scratch.as_mut_slice().take_mut(room),edit err: msg.as_mut_slice(),edit literal: literal.as_mut_slice(),edit dst: data.as_mut_slice())
+	if budget[1]!=limit or budget[3]!=0 or cache[0]!=0: return false
+	if op==2: return n==4 and data.as_slice().read_u32_le(0)==2
+	return n==FORMA_SHORT
+
+@export_abi
+pub fn test_forma_seen_empty_request() -> bool:
+	if not forma_dt_seen_loan(op: 0,path: b"b"): return false
+	for op in 1..<4:
+		if not forma_dt_seen_loan(op:,path: b"a"): return false
+	return true
+
+@export_abi
+pub fn test_forma_empty_tuple() -> bool:
+	var data: FixedArray[u8,4]=fixed_new()
+	var cells: FixedArray[u32,1]=fixed_new()
+	return forma_dt_find(s: data.as_slice(),w: cells.as_slice().take(0),path: b"missing")==FORMA_SHORT
+
+@export_abi
+pub fn test_forma_tuple_path_edges() -> bool:
+	var src: FixedArray[u8,160]=fixed_new()
+	if not forma_dt_two_rows(edit s: src.as_mut_slice()): return false
+	let cleared=forma_write(edit dst: src.as_mut_slice(),pos: 16,v: 0)
+	let label=forma_write(edit dst: src.as_mut_slice(),pos: 78,v: 120)
+	let empty=forma_write(edit dst: src.as_mut_slice(),pos: 120,v: 0)
+	let link=forma_write(edit dst: src.as_mut_slice(),pos: 132,v: 148)
+	let typed=forma_write(edit dst: src.as_mut_slice(),pos: link,v: 33)
+	let key=forma_string(edit dst: src.as_mut_slice(),pos: 148,s: b"a\x05")
+	let s=src.as_slice()
+	var rows: FixedArray[u32,6]=fixed_new()
+	rows[0]=70
+	rows[2]=4
+	rows[4]=124
+	let w=rows.as_slice()
+	if forma_dt_find(s:,w:,path: b"")!=0: return false
+	if forma_dt_find(s:,w:,path: b"a\x05")!=2: return false
+	var types: FixedArray[u32,3]=fixed_new()
+	var walk: FixedArray[u32,3]=fixed_new()
+	var tmp: FixedArray[u8,8]=fixed_new()
+	if forma_dtcg_type(s:,w:,path: b"a",edit types: types.as_mut_slice(),edit walk: walk.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(3))!=FORMA_SHORT: return false
+	if types[1]!=0: return false
+	if forma_dtcg_type(s:,w:,path: b"a",edit types: types.as_mut_slice(),edit walk: walk.as_mut_slice(),edit tmp: tmp.as_mut_slice())!=0: return false
+	return types[0]==0 and types[1]==1
+
+fn forma_dp_trace(s: Slice[u8],tab: Slice[u32],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=tab[3]
+	var p=forma_write(edit dst:,pos: 0,v: 0)
+	p=forma_write(edit dst:,pos: p,v: count)
+	for t in 0..<count:
+		let space=forma_write(edit dst:,pos: p,v: 0)
+		let end=forma_dp_label(s:,tab:,tuple: t,pos: space,edit dst:)
+		if end==FORMA_SHORT: return end
+		let wrote=forma_write(edit dst:,pos: p,v: end-space)
+		let n=forma_dtcg_winners(tab:,tuple: t,edit dst: work)
+		if n==FORMA_SHORT: return FORMA_SHORT-2
+		p=forma_write(edit dst:,pos: end,v: n/2)
+		var j: u32=0
+		for i in 0..<tab[7]:
+			let winner=tab[tab[8]+t*tab[7]+i]
+			if winner==0: continue
+			if j>=n: return FORMA_SHORT-2
+			let d=work[j]
+			let name=work[j+1]
+			p=forma_write(edit dst:,pos: p,v: winner-1)
+			p=forma_dt_read_text(s:,at: s.read_u32_le(d+8),pos: p,edit dst:)
+			if name==0: p=forma_write(edit dst:,pos: p,v: 0)
+			else: p=forma_dt_read_text(s:,at: name,pos: p,edit dst:)
+			j+=2
+		if j!=n: return FORMA_SHORT-2
+	p=forma_write(edit dst:,pos: p,v: tab[4])
+	for i in 0..<tab[4]:
+		let d=tab[5]+i*FORMA_DP_DEF
+		if tab[d+1]!=0: p=forma_write(edit dst:,pos: p,v: 0)
+		else:
+			let path=tab[6]+tab[d+2]*FORMA_DP_PATH
+			if tab[path+3]!=0:
+				p=forma_write(edit dst:,pos: p,v: 1)
+				p=forma_dt_read_text(s:,at: tab[tab[path+3]],pos: p,edit dst:)
+			else:
+				p=forma_write(edit dst:,pos: p,v: 2)
+				p=forma_dt_read_text(s:,at: tab[path+2],pos: p,edit dst:)
+		p=forma_write(edit dst:,pos: p,v: tab[d+3])
+	return p
+
+fn forma_dp_test_modes(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var words: FixedArray[u32,8192]=fixed_new()
+	var rows: FixedArray[u32,4096]=fixed_new()
+	var index: FixedArray[u32,8192]=fixed_new()
+	var json: FixedArray[u8,16384]=fixed_new()
+	var tree: FixedArray[u8,65536]=fixed_new()
+	var tmp: FixedArray[u8,8192]=fixed_new()
+	var err: FixedArray[u8,4096]=fixed_new()
+	var book: FixedArray[u8,32768]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	let limit=x.read_u64_le(0)
+	let prefix=x.tail(12).take(x.read_u32_le(8))
+	let design=x.tail(12+prefix.len)
+	let k=forma_dtcg_read(s:,edit state: budget.as_mut_slice(),edit tree: tree.as_mut_slice(),edit rows: rows.as_mut_slice(),edit stack: words.as_mut_slice(),edit json: json.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice(),edit dst: book.as_mut_slice())
+	if k==FORMA_SHORT: return FORMA_SHORT-2
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit:)!=0: return FORMA_SHORT-2
+	var p: u32=0
+	if book.as_slice().read_u32_le(0)==1:
+		let h=forma_write(edit dst:,pos: 0,v: 2)
+		p=forma_add(edit dst:,pos: h,s: book.as_slice().take(k).tail(4))
+	else:
+		let n=forma_dtcg_prepare(edit s: book.as_mut_slice(),design:,prefix:,edit state: budget.as_mut_slice(),edit tab: index.as_mut_slice(),edit spans: words.as_mut_slice(),edit order: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice())
+		if n==FORMA_SHORT: return FORMA_SHORT-2
+		if n!=0:
+			let h=forma_write(edit dst:,pos: 0,v: 1)
+			p=forma_add(edit dst:,pos: h,s: err.as_slice().take(n))
+		else: p=forma_dp_trace(s: book.as_slice(),tab: index.as_slice(),edit work: rows.as_mut_slice(),edit dst:)
+	let spent=limit-forma_work_left(budget.as_slice())
+	let a=forma_write(edit dst:,pos: p,v: as_u32(spent))
+	return forma_write(edit dst:,pos: a,v: as_u32(spent>>32))
+
+// Match every callback request against the trace of the unmodified
+// providers. Cost is measured around planning alone. The landing
+// response was already captured by a separate stock run.
+fn forma_dp_trial(s,x: Slice[u8],edit tab: Slice[u32],edit budget: Slice[u64],edit stored: Slice[u8],edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var w: FixedArray[u32,1024]=fixed_new()
+	var types: FixedArray[u32,4096]=fixed_new()
+	var cache: FixedArray[u32,4096]=fixed_new()
+	var pool: FixedArray[u8,32768]=fixed_new()
+	var walk: FixedArray[u32,1024]=fixed_new()
+	var visits: FixedArray[u32,1024]=fixed_new()
+	var frames: FixedArray[u32,2048]=fixed_new()
+	var tmp: FixedArray[u8,8192]=fixed_new()
+	var msg: FixedArray[u8,8192]=fixed_new()
+	var literal: FixedArray[u8,8192]=fixed_new()
+	var tree: FixedArray[u8,16384]=fixed_new()
+	var answer: FixedArray[u8,4096]=fixed_new()
+	var result: FixedArray[u8,16384]=fixed_new()
+	if forma_dtcg_observations(edit tab:,edit pool: stored)!=0: return FORMA_SHORT-2
+	let width=tab[7]
+	if width*tab[3]>4096: return FORMA_SHORT-2
+	var cur: u32=0
+	while true:
+		let cursor=forma_dtcg_cursor(tab:)
+		if cursor==0: break
+		let tuple=as_u32(cursor>>32)
+		let key=as_u32(cursor)
+		let path=s.tail(key+4).take(s.read_u32_le(key))
+		let n=forma_dtcg_winners(tab:,tuple:,edit dst: w.as_mut_slice())
+		if n==FORMA_SHORT: return FORMA_SHORT-2
+		let start=tuple*width
+		let before=budget[1]
+		var pos: u32=0
+		var size: u32=0
+		while true:
+			size=forma_dtcg_evaluate(s:,w: w.as_slice().take(n),path:,answers: answer.as_slice().take(pos),edit types: types.as_mut_slice().tail_mut(start).take_mut(width),edit cache: cache.as_mut_slice().tail_mut(start).take_mut(width),edit pool: pool.as_mut_slice(),edit walk: walk.as_mut_slice(),edit visits: visits.as_mut_slice(),edit frames: frames.as_mut_slice(),edit state: budget,edit tmp: tmp.as_mut_slice(),edit msg: msg.as_mut_slice(),edit literal: literal.as_mut_slice(),edit tree: tree.as_mut_slice(),edit dst: result.as_mut_slice())
+			if size>=FORMA_DT_POOL_SHORT or size<4: return FORMA_SHORT-2
+			if size<8 or result.as_slice().read_u32_le(4)!=2: break
+			if before!=budget[1] or cur>=x.len: return FORMA_SHORT-2
+			if x.read_u32_le(cur)!=size-8 or not x.eq_at(cur+4,result.as_slice().take(size).tail(8)): return FORMA_SHORT-2
+			cur+=size-4
+			let r=x.read_u32_le(cur)
+			var bytes: u32=4
+			if r!=0: bytes+=r-1
+			pos=forma_add(edit dst: answer.as_mut_slice(),pos:,s: x.tail(cur).take(bytes))
+			if pos==FORMA_SHORT: return FORMA_SHORT-2
+			cur+=bytes
+		let observed=forma_dtcg_observe(s:,observation: result.as_slice().take(size),edit tab:,edit pool: stored,edit state: budget,edit tmp: tmp.as_mut_slice(),edit err:)
+		if observed!=0:
+			if cur!=x.len or observed==FORMA_SHORT: return FORMA_SHORT-2
+			return observed
+	if cur!=x.len: return FORMA_SHORT-2
+	var graph: FixedArray[u32,8192]=fixed_new()
+	var stack: FixedArray[u32,8192]=fixed_new()
+	return forma_dtcg_cycles(edit tab:,edit graph: graph.as_mut_slice(),edit stack: stack.as_mut_slice(),edit visited: visits.as_mut_slice(),edit cycles: walk.as_mut_slice(),edit state: budget,edit tmp: tmp.as_mut_slice(),edit err:)
+
+fn forma_dp_test_plan(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var words: FixedArray[u32,8192]=fixed_new()
+	var rows: FixedArray[u32,4096]=fixed_new()
+	var index: FixedArray[u32,16384]=fixed_new()
+	var json: FixedArray[u8,16384]=fixed_new()
+	var tree: FixedArray[u8,65536]=fixed_new()
+	var tmp: FixedArray[u8,8192]=fixed_new()
+	var err: FixedArray[u8,8192]=fixed_new()
+	var book: FixedArray[u8,32768]=fixed_new()
+	var stored: FixedArray[u8,65536]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	let limit=x.read_u64_le(0)
+	let prefix=x.tail(12).take(x.read_u32_le(8))
+	let at=12+prefix.len
+	let design=x.tail(at+4).take(x.read_u32_le(at))
+	let h=at+4+design.len
+	let history=x.tail(h+4).take(x.read_u32_le(h))
+	let why=x.tail(h+4+history.len)
+	let k=forma_dtcg_read(s:,edit state: budget.as_mut_slice(),edit tree: tree.as_mut_slice(),edit rows: rows.as_mut_slice(),edit stack: words.as_mut_slice(),edit json: json.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice(),edit dst: book.as_mut_slice())
+	if k==FORMA_SHORT or book.as_slice().read_u32_le(0)!=0: return FORMA_SHORT-2
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit:)!=0: return FORMA_SHORT-2
+	var n=forma_dtcg_prepare(edit s: book.as_mut_slice(),design:,prefix:,edit state: budget.as_mut_slice(),edit tab: index.as_mut_slice(),edit spans: words.as_mut_slice(),edit order: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice())
+	if n==0: n=forma_dp_trial(s: book.as_slice(),x: history,edit tab: index.as_mut_slice(),edit budget: budget.as_mut_slice(),edit stored: stored.as_mut_slice(),edit err: err.as_mut_slice())
+	if n>=FORMA_SHORT-2: return FORMA_SHORT-2
+	var p: u32=0
+	if n!=0:
+		let a=forma_write(edit dst:,pos: 0,v: 1)
+		p=forma_add(edit dst:,pos: a,s: err.as_slice().take(n))
+	else:
+		p=forma_dtcg_choices(s: book.as_slice(),pool: stored.as_slice(),tab: index.as_slice(),edit state: budget.as_mut_slice(),edit order: rows.as_mut_slice(),edit lines: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: tree.as_mut_slice())
+		if p==FORMA_SHORT: return FORMA_SHORT-2
+		p=forma_add(edit dst:,pos: 0,s: tree.as_slice().take(p))
+		if p==FORMA_SHORT: return p
+		if dst.read_u32_le(0)==0:
+			let r=forma_dtcg_report(s: book.as_slice(),pool: stored.as_slice(),why:,tab: index.as_slice(),edit at: rows.as_mut_slice(),edit stack: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.tail_mut(p))
+			if r==FORMA_SHORT: return r
+			p+=r
+	let spent=limit-forma_work_left(budget.as_slice())
+	let a=forma_write(edit dst:,pos: p,v: as_u32(spent))
+	return forma_write(edit dst:,pos: a,v: as_u32(spent>>32))
+
+@export_abi
+pub fn test_forma_dtcg_flat_axis_scope() -> bool:
+	var packet: FixedArray[u8,2048]=fixed_new()
+	var design: FixedArray[u8,64]=fixed_new()
+	var err: FixedArray[u8,256]=fixed_new()
+	var tab: FixedArray[u32,24]=fixed_new()
+	if forma_dp_product(n: 33,m: 2)!=65: return false
+	if not forma_dt_book(edit dst: packet.as_mut_slice(),flat: 1): return false
+	if forma_dtcg_modes(s: packet.as_slice(),design: design.as_slice(),edit tab: tab.as_mut_slice().take_mut(16),edit err: err.as_mut_slice())!=0: return false
+	let a=forma_dt_axis(edit dst: packet.as_mut_slice(),axis: b"Tone",value: b"Warm")
+	let b=forma_dt_axis(edit dst: packet.as_mut_slice(),axis: b"Tone",value: b"Cold")
+	let side=forma_dt_scope(edit dst: packet.as_mut_slice(),tag: 1,first: 1,second: 0)
+	let both=forma_dt_one(edit dst: packet.as_mut_slice(),scope: a)
+	if not forma_dt_activate(edit dst: packet.as_mut_slice(),list: both,scope: side): return false
+	let all=forma_dt_scope(edit dst: packet.as_mut_slice(),tag: 3,first: both,second: 0)
+	let list=forma_dt_one(edit dst: packet.as_mut_slice(),scope: all)
+	if not forma_dt_layer(edit dst: packet.as_mut_slice(),begin: 0,end: 0,scopes: list,reason: 0): return false
+	let p=forma_write(edit dst: design.as_mut_slice(),pos: 16,v: 32)
+	let q=forma_write(edit dst: design.as_mut_slice(),pos: 32,v: 63)
+	if forma_dtcg_modes(s: packet.as_slice(),design: design.as_slice(),edit tab: tab.as_mut_slice(),edit err: err.as_mut_slice())!=0: return false
+	if tab[0]!=1 or tab[3]!=4 or b==0: return false
+	for t in 0..<4:
+		if forma_dp_active(s: packet.as_slice(),tab: tab.as_slice(),list:,tuple: t)!=(t==2): return false
+	tab[0]=0
+	return not forma_dp_holds(s: packet.as_slice(),tab: tab.as_slice(),scope: a,tuple: 0)
+
+@export_abi
+pub fn test_forma_flat_loans() -> bool:
+	var b: FixedArray[u8,2048]=fixed_new()
+	var parts: FixedArray[u32,4]=fixed_new()
+	if forma_dtcg_flat(edit dst: b.as_mut_slice().take_mut(91))!=FORMA_SHORT: return false
+	if forma_dtcg_flat(edit dst: b.as_mut_slice())!=92 or b.as_slice().read_u32_le(24)!=1: return false
+	if forma_dtcg_register(edit dst: b.as_mut_slice().take_mut(92),axis: b"x",value: b"A")!=FORMA_SHORT: return false
+	let id=forma_dtcg_register(edit dst: b.as_mut_slice(),axis: b"x",value: b"A")
+	if id==0 or id==FORMA_SHORT: return false
+	parts[0]=2
+	parts[1]=id
+	parts[2]=1
+	parts[3]=1
+	let at=b.as_slice().read_u32_le(88)
+	let end=at+24
+	let p=forma_write(edit dst: b.as_mut_slice(),pos: at,v: end)
+	if forma_dtcg_insert(edit dst: b.as_mut_slice().take_mut(end+1),end:,why: 0,parts: parts.as_slice())!=FORMA_SHORT: return false
+	if b.as_slice().read_u32_le(88)!=at: return false
+	let free=forma_dtcg_insert(edit dst: b.as_mut_slice(),end:,why: 0,parts: parts.as_slice())
+	if free<=end or free==FORMA_SHORT: return false
+	if not forma_dp_scheme(s: b.as_slice()): return false
+	let tail=free+24
+	let start=forma_write(edit dst: b.as_mut_slice(),pos: free,v: tail)
+	let reason=forma_string(edit dst: b.as_mut_slice(),pos: tail,s: b"unsupported")
+	if forma_dtcg_insert(edit dst: b.as_mut_slice().take_mut(reason-1),end: tail,why: tail,parts: parts.as_slice().take(0))!=FORMA_SHORT: return false
+	let limit=forma_dtcg_insert(edit dst: b.as_mut_slice(),end: tail,why: tail,parts: parts.as_slice().take(0))
+	if limit==FORMA_SHORT or b.as_slice().read_u32_le(28)!=2 or b.as_slice().read_u32_le(52)!=1: return false
+	let base=forma_dp_limit(edit dst: b.as_mut_slice(),parts: parts.as_slice().take(0))
+	if base==0 or b.as_slice().read_u32_le(base)!=0: return false
+	return forma_dp_limit(edit dst: b.as_mut_slice(),parts: parts.as_slice().take(2))==id
+
+@export_abi
+pub fn test_forma_dtcg_index_capacity() -> bool:
+	var packet: FixedArray[u8,1024]=fixed_new()
+	if forma_dtcg_flat(edit dst: packet.as_mut_slice())!=92: return false
+	let end=forma_write(edit dst: packet.as_mut_slice(),pos: 92,v: 121)
+	let path=forma_write(edit dst: packet.as_mut_slice(),pos: 100,v: 116)
+	let key=forma_string(edit dst: packet.as_mut_slice(),pos: 116,s: b"a")
+	if not forma_dt_keep(edit dst: packet.as_mut_slice(),end: key): return false
+	let scope=forma_dt_scope(edit dst: packet.as_mut_slice(),tag: 0,first: 0,second: 0)
+	let list=forma_dt_one(edit dst: packet.as_mut_slice(),scope:)
+	if not forma_dt_layer(edit dst: packet.as_mut_slice(),begin: 92,end: key,scopes: list,reason: 0): return false
+	var tab: FixedArray[u32,28]=fixed_new()
+	tab[4]=1
+	tab[5]=16
+	var spans: FixedArray[u32,3]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	for trial in 0..<4:
+		var a: u32=28
+		var b: u32=3
+		var c: u32=1
+		if trial==0: a-=1
+		if trial==1: b-=1
+		if trial==2: c-=1
+		let ok=forma_dp_index(s: packet.as_slice(),edit tab: tab.as_mut_slice().take_mut(a),edit spans: spans.as_mut_slice().take_mut(b),edit order: order.as_mut_slice().take_mut(c))
+		if ok!=(trial==3): return false
+	if tab[7]!=1 or tab[6]!=20: return false
+	var budget: FixedArray[u64,4]=fixed_new()
+	var tmp: FixedArray[u8,8]=fixed_new()
+	let short=forma_dp_names(edit s: packet.as_mut_slice(),prefix: b"px",edit tab: tab.as_mut_slice(),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(2),edit budget: budget.as_mut_slice())
+	if short!=FORMA_SHORT: return false
+	return forma_dp_names(edit s: packet.as_mut_slice(),prefix: b"px",edit tab: tab.as_mut_slice(),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit budget: budget.as_mut_slice())==0
+
+@export_abi
+pub fn test_forma_dp_prefixes() -> bool:
+	var packet: FixedArray[u8,40]=fixed_new()
+	var tab: FixedArray[u32,24]=fixed_new()
+	let n=forma_string(edit dst: packet.as_mut_slice(),pos: 4,s: b"a")
+	let extra=forma_write(edit dst: packet.as_mut_slice(),pos: n,v: 5)
+	let other=forma_string(edit dst: packet.as_mut_slice(),pos: 20,s: b"a\x05")
+	tab[6]=8
+	tab[7]=1
+	tab[8]=4
+	if forma_dp_find(s: packet.as_slice(),tab: tab.as_slice(),path: b"")!=FORMA_SHORT: return false
+	if forma_dp_find(s: packet.as_slice().take(n),tab: tab.as_slice(),path: b"a\x05")!=FORMA_SHORT: return false
+	tab[7]=2
+	tab[16]=20
+	if forma_dp_find(s: packet.as_slice(),tab: tab.as_slice(),path: b"a")!=0: return false
+	return forma_dp_find(s: packet.as_slice(),tab: tab.as_slice(),path: b"a\x05")==1
+
+@export_abi
+pub fn test_forma_dp_prepare_size() -> bool:
+	var packet: FixedArray[u8,1024]=fixed_new()
+	var tab: FixedArray[u32,64]=fixed_new()
+	var state: FixedArray[u64,4]=fixed_new()
+	var spans: FixedArray[u32,3]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var pair: FixedArray[u32,2]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var err: FixedArray[u8,512]=fixed_new()
+	var design: FixedArray[u8,64]=fixed_new()
+	if forma_dtcg_flat(edit dst: packet.as_mut_slice())!=92: return false
+	let path=forma_dt_text(edit dst: packet.as_mut_slice(),s: b"a",axis: false)
+	let value=forma_dt_alloc(edit dst: packet.as_mut_slice(),size: 8)
+	let a=forma_write(edit dst: packet.as_mut_slice(),pos: value,v: 7)
+	let b=forma_write(edit dst: packet.as_mut_slice(),pos: a,v: value+8)
+	let start=forma_dt_alloc(edit dst: packet.as_mut_slice(),size: 24)
+	let row=FormaDef(file: path,path:,ty: 0,value:,refused: 0)
+	let end=forma_dt_store(edit dst: packet.as_mut_slice(),pos: start,end: start+24,row:)
+	let scope=forma_dt_scope(edit dst: packet.as_mut_slice(),tag: 0,first: 0,second: 0)
+	let list=forma_dt_one(edit dst: packet.as_mut_slice(),scope:)
+	if not forma_dt_layer(edit dst: packet.as_mut_slice(),begin: start,end:,scopes: list,reason: 0): return false
+	let mark=packet.as_slice().read_u32_le(88)
+	if forma_work_begin(edit state: state.as_mut_slice(),limit: 1000)!=0: return false
+	var empty: FixedArray[u64,4]=fixed_new()
+	if forma_work_begin(edit state: empty.as_mut_slice(),limit: 0)!=0: return false
+	if forma_spend(edit state: empty.as_mut_slice(),amount: 1)==0: return false
+	if forma_dp_charge_error(budget: empty.as_slice(),edit tmp: tmp.as_mut_slice().take_mut(0),edit err: err.as_mut_slice())!=FORMA_SHORT: return false
+	for i in 3..<5:
+		let n=forma_dtcg_prepare(edit s: packet.as_mut_slice(),design: design.as_slice(),prefix: b"src",edit state: state.as_mut_slice().take_mut(i),edit tab: tab.as_mut_slice(),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice())
+		if i==3 and n!=FORMA_SHORT: return false
+		if i==4 and n!=0: return false
+	if packet.as_slice().read_u32_le(88)<=mark: return false
+	if forma_dtcg_winners(tab: tab.as_slice(),tuple: 0,edit dst: pair.as_mut_slice().take_mut(1))!=FORMA_SHORT: return false
+	if forma_dtcg_winners(tab: tab.as_slice(),tuple: 0,edit dst: pair.as_mut_slice())!=2: return false
+	return pair[0]==start and pair[1]==mark
+
+@export_abi
+pub fn test_forma_alias_graph_walk() -> bool:
+	var graph: FixedArray[u32,7]=fixed_new()
+	var stack: FixedArray[u32,3]=fixed_new()
+	var marks: FixedArray[u32,3]=fixed_new()
+	var work: FixedArray[u64,4]=fixed_new()
+	if forma_work_begin(edit state: work.as_mut_slice(),limit: 4)!=0: return false
+	// A self edge must be popped before following any other path.
+	graph[0]=2
+	graph[1]=3
+	if forma_dp_reaches(graph: graph.as_slice().take(3),start: 0,edit stack: stack.as_mut_slice().take_mut(1),edit visited: marks.as_mut_slice(),edit budget: work.as_mut_slice())!=1: return false
+	if work[1]!=3 or marks[0]!=0: return false
+	// The diamond visits 2 twice, including the already-seen pop.
+	graph[0]=4
+	graph[1]=6
+	graph[2]=7
+	graph[3]=7
+	graph[4]=1
+	graph[5]=2
+	graph[6]=2
+	if forma_dp_reaches(graph: graph.as_slice(),start: 0,edit stack: stack.as_mut_slice(),edit visited: marks.as_mut_slice(),edit budget: work.as_mut_slice())!=0: return false
+	if marks[1]!=1 or marks[2]!=1 or work[1]!=0: return false
+	return forma_dp_reaches(graph: graph.as_slice(),start: 1,edit stack: stack.as_mut_slice(),edit visited: marks.as_mut_slice(),edit budget: work.as_mut_slice())==2
+
+@export_abi
+pub fn test_forma_alias_graph_loans() -> bool:
+	var tab: FixedArray[u32,27]=fixed_new()
+	tab[3]=1
+	tab[6]=16
+	tab[7]=1
+	tab[9]=24
+	tab[18]=1
+	var graph: FixedArray[u32,3]=fixed_new()
+	tab[26]=0
+	if forma_dp_graph(tab: tab.as_slice(),edit graph: graph.as_mut_slice().take_mut(1))!=FORMA_SHORT: return false
+	tab[26]=1
+	if forma_dp_graph(tab: tab.as_slice(),edit graph: graph.as_mut_slice().take_mut(2))!=FORMA_SHORT: return false
+	if forma_dp_graph(tab: tab.as_slice(),edit graph: graph.as_mut_slice())!=1: return false
+	var stack: FixedArray[u32,1]=fixed_new()
+	var marks: FixedArray[u32,1]=fixed_new()
+	var cycles: FixedArray[u32,1]=fixed_new()
+	var work: FixedArray[u64,4]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var err: FixedArray[u8,256]=fixed_new()
+	if forma_work_begin(edit state: work.as_mut_slice(),limit: 1)!=0: return false
+	if forma_dtcg_cycles(edit tab: tab.as_mut_slice(),edit graph: graph.as_mut_slice(),edit stack: stack.as_mut_slice().take_mut(0),edit visited: marks.as_mut_slice(),edit cycles: cycles.as_mut_slice(),edit state: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice())!=FORMA_SHORT: return false
+	if work[1]!=1: return false
+	if forma_dtcg_cycles(edit tab: tab.as_mut_slice(),edit graph: graph.as_mut_slice(),edit stack: stack.as_mut_slice(),edit visited: marks.as_mut_slice(),edit cycles: cycles.as_mut_slice(),edit state: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice().take_mut(0))!=FORMA_SHORT: return false
+	return work[1]==1 and work[3]==0 and tab[26]==1
+
+fn forma_dp_test_untyped(tag,room,states,slots,names: u32,edit dst: Slice[u8]) -> u32:
+	var s: FixedArray[u8,32]=fixed_new()
+	let key=forma_write(edit dst: s.as_mut_slice(),pos: 12,v: 24)
+	let end=forma_string(edit dst: s.as_mut_slice(),pos: 24,s: b"a")
+	var w: FixedArray[u32,2]=fixed_new()
+	w[0]=4
+	var types: FixedArray[u32,1]=fixed_new()
+	types[0]=tag
+	var cache: FixedArray[u32,1]=fixed_new()
+	var pool: FixedArray[u8,64]=fixed_new()
+	var walk: FixedArray[u32,1]=fixed_new()
+	var visits: FixedArray[u32,1]=fixed_new()
+	var frames: FixedArray[u32,1]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var msg: FixedArray[u8,64]=fixed_new()
+	var literal: FixedArray[u8,64]=fixed_new()
+	var tree: FixedArray[u8,64]=fixed_new()
+	return forma_dtcg_evaluate(s: s.as_slice(),w: w.as_slice(),path: b"a",answers: b"",edit types: types.as_mut_slice().take_mut(names),edit cache: cache.as_mut_slice().take_mut(slots),edit pool: pool.as_mut_slice(),edit walk: walk.as_mut_slice(),edit visits: visits.as_mut_slice(),edit frames: frames.as_mut_slice(),edit state: budget.as_mut_slice().take_mut(states),edit tmp: tmp.as_mut_slice(),edit msg: msg.as_mut_slice(),edit literal: literal.as_mut_slice(),edit tree: tree.as_mut_slice(),edit dst: dst.take_mut(room))
+
+@export_abi
+pub fn test_forma_dp_untyped() -> bool:
+	var dst: FixedArray[u8,8]=fixed_new()
+	if forma_dp_test_untyped(tag: 1,room: 8,states: 3,slots: 1,names: 1,edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_dp_test_untyped(tag: 1,room: 7,states: 4,slots: 1,names: 1,edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_dp_test_untyped(tag: 1,room: 8,states: 4,slots: 0,names: 1,edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_dp_test_untyped(tag: 1,room: 8,states: 4,slots: 1,names: 0,edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_dp_test_untyped(tag: 1,room: 8,states: 4,slots: 1,names: 1,edit dst: dst.as_mut_slice())!=4: return false
+	return dst.as_slice().read_u32_le(0)==16
+
+fn forma_dp_test_choices(width,slots,space,room: u32,limit: u64,direct: bool) -> bool:
+	var title: FixedArray[u8,24]=fixed_new()
+	let a=forma_string(edit dst: title.as_mut_slice(),pos: 4,s: b"q")
+	let b=forma_string(edit dst: title.as_mut_slice(),pos: a,s: b"a")
+	let c=forma_string(edit dst: title.as_mut_slice(),pos: b,s: b"b")
+	let d=forma_string(edit dst: title.as_mut_slice(),pos: c,s: b"t")
+	var pool: FixedArray[u8,15]=fixed_new()
+	let base=forma_string(edit dst: pool.as_mut_slice(),pos: 4,s: b"x")
+	let alt=forma_string(edit dst: pool.as_mut_slice(),pos: base,s: b"yz")
+	var tab: FixedArray[u32,36]=fixed_new()
+	tab[0]=1
+	tab[1]=2
+	tab[3]=2
+	tab[6]=22
+	tab[7]=1
+	tab[9]=30
+	tab[16]=4
+	tab[17]=2
+	tab[18]=1
+	tab[19]=20
+	tab[20]=a
+	tab[21]=b
+	tab[24]=c
+	tab[26]=1
+	tab[30]=4
+	tab[33]=base
+	var order: FixedArray[u32,4]=fixed_new()
+	var lines: FixedArray[u32,3]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,46]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit:)!=0: return false
+	if direct:
+		if not forma_dp_combos(tab: tab.as_slice(),edit order: order.as_mut_slice()): return false
+		let p=forma_dp_choice(s: title.as_slice(),pool: pool.as_slice(),tab: tab.as_slice(),order: order.as_slice(),path: 0,pos: 4,edit budget: budget.as_mut_slice(),edit lines: lines.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(space),edit dst: dst.as_mut_slice().take_mut(room))
+		return p==FORMA_SHORT and budget[1]==limit and budget[3]==0
+	let n=forma_dtcg_choices(s: title.as_slice(),pool: pool.as_slice(),tab: tab.as_slice(),edit state: budget.as_mut_slice(),edit order: order.as_mut_slice().take_mut(width),edit lines: lines.as_mut_slice().take_mut(slots),edit tmp: tmp.as_mut_slice().take_mut(space),edit dst: dst.as_mut_slice().take_mut(room))
+	if width!=4 or slots!=3 or space<2 or limit==0 or room<46:
+		return n==FORMA_SHORT and budget[1]==limit and budget[3]==0
+	return n==46 and budget[1]+1==limit and dst.as_slice().read_u32_le(22)==1 and dst.as_slice().eq_at(44,b"yz")
+
+@export_abi
+pub fn test_forma_dp_choice_loans() -> bool:
+	if not forma_dp_test_choices(width: 4,slots: 3,space: 2,room: 46,limit: 1,direct: false): return false
+	if not forma_dp_test_choices(width: 3,slots: 3,space: 2,room: 46,limit: 1,direct: false): return false
+	if not forma_dp_test_choices(width: 4,slots: 2,space: 2,room: 46,limit: 1,direct: false): return false
+	if not forma_dp_test_choices(width: 4,slots: 3,space: 1,room: 46,limit: 1,direct: false): return false
+	if not forma_dp_test_choices(width: 4,slots: 3,space: 2,room: 45,limit: 1,direct: false): return false
+	if not forma_dp_test_choices(width: 4,slots: 3,space: 2,room: 16,limit: 0,direct: true): return false
+	if not forma_dp_test_choices(width: 4,slots: 3,space: 2,room: 25,limit: 0,direct: true): return false
+	return forma_dp_test_choices(width: 4,slots: 3,space: 256,room: 26,limit: 0,direct: false)
+
+@export_abi
+pub fn test_forma_dp_equal_specificity() -> bool:
+	var tab: FixedArray[u32,24]=fixed_new()
+	tab[0]=2
+	tab[17]=2
+	tab[18]=2
+	tab[21]=2
+	tab[22]=1
+	var lines: FixedArray[u32,9]=fixed_new()
+	lines[0]=1
+	lines[1]=1
+	lines[2]=51
+	lines[3]=2
+	lines[4]=1
+	lines[5]=64
+	lines[6]=3
+	lines[7]=2
+	lines[8]=85
+	if forma_dp_selected(tab: tab.as_slice(),lines: lines.as_slice().take(6),combo: 3,base: 32)!=0: return false
+	if forma_dp_selected(tab: tab.as_slice(),lines: lines.as_slice(),combo: 2,base: 32)!=64: return false
+	return forma_dp_selected(tab: tab.as_slice(),lines: lines.as_slice(),combo: 3,base: 32)==85
+
+fn forma_dp_test_colour(i: u32) -> bool:
+	var source: FixedArray[u8,64]=fixed_new()
+	if not forma_dt_tiny(edit s: source.as_mut_slice()): return false
+	if i==0:
+		let empty=forma_write(edit dst: source.as_mut_slice(),pos: 46,v: 50)
+	if i==3:
+		let field=forma_write(edit dst: source.as_mut_slice(),pos: 16,v: 54)
+		let number=forma_string(edit dst: source.as_mut_slice(),pos: 54,s: b"number")
+	var w: FixedArray[u32,2]=fixed_new()
+	w[0]=4
+	var types: FixedArray[u32,1]=fixed_new()
+	var cache: FixedArray[u32,1]=fixed_new()
+	var pool: FixedArray[u8,32]=fixed_new()
+	var walk: FixedArray[u32,1]=fixed_new()
+	var visits: FixedArray[u32,1]=fixed_new()
+	var frames: FixedArray[u32,4]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit: 17)!=0: return false
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var msg: FixedArray[u8,512]=fixed_new()
+	var literal: FixedArray[u8,64]=fixed_new()
+	var tree: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	var answer: FixedArray[u8,8]=fixed_new()
+	let h=forma_write(edit dst: answer.as_mut_slice(),pos: 0,v: 5)
+	let end=forma_add(edit dst: answer.as_mut_slice(),pos: h,s: b"#fff")
+	var size=end
+	var room: u32=4
+	if i==0: size=0
+	if i==1: room=3
+	if i==2: room=31
+	let n=forma_dtcg_evaluate(s: source.as_slice(),w: w.as_slice(),path: b"a",answers: answer.as_slice().take(size),edit types: types.as_mut_slice(),edit cache: cache.as_mut_slice(),edit pool: pool.as_mut_slice().take_mut(room),edit walk: walk.as_mut_slice(),edit visits: visits.as_mut_slice(),edit frames: frames.as_mut_slice(),edit state: budget.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit msg: msg.as_mut_slice(),edit literal: literal.as_mut_slice(),edit tree: tree.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if budget[1]!=17 or budget[3]!=0 or cache[0]!=0: return false
+	if i==0: return n==8 and dst.as_slice().read_u32_le(4)==2
+	if i==3: return n==FORMA_SHORT
+	return n==FORMA_DT_POOL_SHORT
+
+@export_abi
+pub fn test_forma_dp_colour_loans() -> bool:
+	for i in 0..<4:
+		if not forma_dp_test_colour(i:): return false
+	return true
+
+fn forma_pen_test_copy(s: Slice[u8],d,pos: u32,edit dst: Slice[u8]) -> u32:
+	if pos>dst.len or dst.len-pos<24: return FORMA_SHORT
+	let file=pos+24
+	let path=forma_dp_field(s:,at: s.read_u32_le(d+4),pos: file,edit dst:)
+	var ty: u32=0
+	var value=forma_dp_field(s:,at: s.read_u32_le(d+8),pos: path,edit dst:)
+	if s.read_u32_le(d+12)!=0:
+		ty=value
+		value=forma_dp_field(s:,at: s.read_u32_le(d+12),pos: ty,edit dst:)
+	var p=forma_dt_dump(s:,at: s.read_u32_le(d+16),pos: value,edit dst:)
+	var refused: u32=0
+	if s.read_u32_le(d+20)!=0:
+		refused=p
+		p=forma_dp_field(s:,at: s.read_u32_le(d+20),pos: p,edit dst:)
+	if p==FORMA_SHORT: return p
+	let row=FormaDef(file:,path:,ty:,value:,refused:)
+	return forma_dt_store(edit dst:,pos:,end: p,row:)
+
+fn forma_pen_test_scope(s: Slice[u8],scope,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let list=s.read_u32_le(scope+4)
+	var p=forma_write(edit dst:,pos:,v: s.read_u32_le(list))
+	var i=s.read_u32_le(list+4)
+	while i!=0:
+		let item=s.read_u32_le(i+4)
+		let tag=s.read_u32_le(item)
+		p=forma_write(edit dst:,pos: p,v: tag)
+		if tag==1: p=forma_write(edit dst:,pos: p,v: s.read_u32_le(item+4))
+		else if tag==2:
+			p=forma_dp_field(s:,at: s.read_u32_le(item+4),pos: p,edit dst:)
+			p=forma_dp_field(s:,at: s.read_u32_le(item+8),pos: p,edit dst:)
+		else: return FORMA_SHORT-2
+		i=s.read_u32_le(i)
+	return p
+
+fn forma_pen_test_read(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var tape: FixedArray[u32,16384]=fixed_new()
+	var tree: FixedArray[u8,65536]=fixed_new()
+	var tab: FixedArray[u32,8192]=fixed_new()
+	var order: FixedArray[u32,2048]=fixed_new()
+	var uses: FixedArray[u32,4096]=fixed_new()
+	var joined: FixedArray[u32,4096]=fixed_new()
+	var work: FixedArray[u32,8192]=fixed_new()
+	var tmp: FixedArray[u8,16384]=fixed_new()
+	var err: FixedArray[u8,8192]=fixed_new()
+	var notes: FixedArray[u8,16384]=fixed_new()
+	var packet: FixedArray[u8,65536]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	let limit=x.read_u64_le(0)
+	let file=x.tail(12).take(x.read_u32_le(8))
+	let prefix=x.tail(12+file.len)
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit:)!=0: return FORMA_SHORT-2
+	let n=forma_pen_read(file:,text: s,prefix:,edit state: budget.as_mut_slice(),edit tape: tape.as_mut_slice(),edit tree: tree.as_mut_slice(),edit tab: tab.as_mut_slice(),edit order: order.as_mut_slice(),edit uses: uses.as_mut_slice(),edit joined: joined.as_mut_slice(),edit work: work.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit err: err.as_mut_slice(),edit notes: notes.as_mut_slice(),edit dst: packet.as_mut_slice())
+	if n==FORMA_SHORT: return FORMA_SHORT-2
+	var pos: u32=0
+	if packet.as_slice().read_u32_le(0)!=0: pos=forma_add(edit dst:,pos: 0,s: packet.as_slice().take(n))
+	else:
+		pos=forma_dt_read_columns(s: packet.as_slice().take(n),edit dst:)
+		pos=forma_add(edit dst:,pos:,s: notes.as_slice().take(notes.as_slice().read_u32_le(0)).tail(4))
+	let cost=limit-forma_work_left(budget.as_slice())
+	let a=forma_write(edit dst:,pos:,v: as_u32(cost))
+	return forma_write(edit dst:,pos: a,v: as_u32(cost>>32))

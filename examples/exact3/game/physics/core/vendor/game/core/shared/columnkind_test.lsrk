@@ -1,0 +1,81 @@
+from "kind.lsrk" import GsRegistration, gs_kind_copy
+from "page_layout.lsrk" import gs_page_bytes
+from "columnkind.lsrk" import GcColumnSpec, GcColumnKind, gc_column_unbound, gc_column_kind, gc_column_kinds
+
+@export_abi
+pub fn gc_columnkind_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=140 or dst.len!=240: return false
+	for i in 0..<20:
+		let at=i*7
+		let entry=GcColumnSpec(id: src[at], body: as_u32(src[at+1]), stride: src[at+2], alignment: src[at+3], drops: src[at+4]!=0, shape: as_u32(src[at+5]))
+		var result=gc_column_unbound()
+		if not gc_column_kind(entry:, rows: as_u32(src[at+6]), ceiling: 9223372036854775807, edit result:): return false
+		let item=result.item
+		let base=i*12
+		dst[base]=item.id
+		dst[base+1]=as_u64(item.class)
+		dst[base+2]=as_u64(item.rows)
+		dst[base+3]=item.stride
+		dst[base+4]=item.alignment
+		dst[base+5]=item.offset
+		dst[base+6]=item.size
+		dst[base+7]=as_u64(gs_kind_copy(item:)-1)
+		dst[base+8]=as_u64(item.drops)
+		dst[base+9]=as_u64(item.codec)
+		dst[base+10]=gs_page_bytes(rows: item.rows, stride: item.stride)
+		dst[base+11]=as_u64(result.shape)
+	return true
+
+pub fn test_gc_column_kinds() -> bool:
+	facets no_gc, fuel
+	var specs: Arena[GcColumnSpec]=arena_new(0)
+	var kinds: Arena[GcColumnKind]=arena_new(0)
+	var tiny: Arena[GcColumnKind]=arena_new(1)
+	if gc_column_kinds(edit specs:, count: 0, rows: 64, ceiling: 128, edit kinds:)!=0: return false
+	if gc_column_kinds(edit specs:, count: 1, rows: 64, ceiling: 128, edit kinds:)!=4294967295: return false
+	for i in 0..<4:
+		var shape: u32=0
+		if i>=2: shape=4294967295
+		if not specs.push(GcColumnSpec(id: 99-as_u64(i), body: i+1, stride: 1, alignment: 1, drops: i==1, shape:)): return false
+	if gc_column_kinds(edit specs:, count: 4, rows: 64, ceiling: 128, edit kinds: tiny)!=4294967295: return false
+	if gc_column_kinds(edit specs:, count: 4, rows: 64, ceiling: 127, edit kinds:)!=4294967295: return false
+	if gc_column_kinds(edit specs:, count: 4, rows: 64, ceiling: 128, edit kinds:)!=4: return false
+	for i in 0..<4:
+		let entry=kinds.at(i)
+		let item=entry.item
+		if item.id!=99-as_u64(i) or item.class!=i/2 or item.codec!=1-i/2 or item.size!=128: return false
+		if item.owned!=i%2 or item.drops!=as_u32(i==1) or entry.shape!=specs.at(i).shape: return false
+	if gc_column_kinds(edit specs:, count: 3, rows: 512, ceiling: 576, edit kinds:)!=3: return false
+	return kinds.len==4 and kinds.at(2).item.size==576 and kinds.at(3).item.size==128
+
+pub fn test_gc_column_kind_refusals() -> bool:
+	var result=gc_column_unbound()
+	if result.item.rows!=0 or result.shape!=4294967295: return false
+	var entry=GcColumnSpec(id: 77, body: 2, stride: 128, alignment: 128, drops: false, shape: 9)
+	if not gc_column_kind(entry:, rows: 64, ceiling: 8320, edit result:): return false
+	if result.item.alignment!=128 or result.item.offset!=128 or result.item.size!=8320: return false
+	entry.id=21
+	if gc_column_kind(entry:, rows: 63, ceiling: 8320, edit result:): return false
+	if gc_column_kind(entry:, rows: 64, ceiling: 8319, edit result:): return false
+	entry.alignment=3
+	if gc_column_kind(entry:, rows: 64, ceiling: 8320, edit result:): return false
+	entry.alignment=1
+	entry.stride=0
+	entry.body=0
+	if gc_column_kind(entry:, rows: 64, ceiling: 8320, edit result:): return false
+	entry.body=5
+	entry.shape=4294967295
+	if gc_column_kind(entry:, rows: 64, ceiling: 8320, edit result:): return false
+	entry.body=1
+	if gc_column_kind(entry:, rows: 64, ceiling: 8320, edit result:): return false
+	entry.shape=0
+	entry.drops=true
+	if gc_column_kind(entry:, rows: 64, ceiling: 8320, edit result:): return false
+	entry.body=3
+	entry.drops=false
+	if gc_column_kind(entry:, rows: 64, ceiling: 8320, edit result:): return false
+	if result.item.id!=77 or result.shape!=9: return false
+	entry.shape=4294967295
+	if not gc_column_kind(entry:, rows: 512, ceiling: 64, edit result:): return false
+	return result.item.size==64 and result.item.rows==512 and result.item.id==21

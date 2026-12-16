@@ -1399,11 +1399,11 @@ pub fn test_pt_queue_0() -> bool:
 	var rows: FixedArray[PtEvent,2]=fixed_new()
 	var small: FixedArray[PtEvent,1]=fixed_new()
 	if pt_drain(s: b"",edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
-	if pt_enqueue(tick: 15,name: b"x",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice().tail_mut(48))!=-1 or state[2]!=0: return false
-	if pt_enqueue(tick: 0x100000002,name: b"x",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice().tail_mut(47))!=17: return false
+	if pt_append_event(tick: 15,name: b"x",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice().tail_mut(48))!=-1 or state[2]!=0: return false
+	if pt_append_event(tick: 0x100000002,name: b"x",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice().tail_mut(47))!=17: return false
 	let _=pt_session(edit state: state.as_mut_slice(),op: 0,saved: 1)
-	if pt_enqueue(tick: 0x100000002,name: b"x",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=17: return false
-	if pt_enqueue(tick: 19,name: b"yz",used: 17,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=31: return false
+	if pt_append_event(tick: 0x100000002,name: b"x",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=17: return false
+	if pt_append_event(tick: 19,name: b"yz",used: 17,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=31: return false
 	if pt_drain(s: storage.as_slice().take(31),edit state: state.as_mut_slice(),edit rows: small.as_mut_slice())!=-1 or state[2]!=2: return false
 	if pt_drain(s: storage.as_slice().take(31),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())!=2: return false
 	if rows[0].tick!=0x100000002 or rows[0].start!=16 or rows[0].end!=17 or storage[16]!=120: return false
@@ -1417,15 +1417,15 @@ pub fn test_pt_queue_compact() -> bool:
 	var state: FixedArray[u64,4]=fixed_new()
 	var storage: FixedArray[u8,96]=fixed_new()
 	state[2]=511
-	if pt_enqueue(tick: 1,name: b"a",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=17: return false
+	if pt_append_event(tick: 1,name: b"a",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=17: return false
 	storage[17]=2
 	storage[29]=120
 	storage[30]=121
-	if pt_enqueue(tick: 2,name: b"b",used: 31,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=44: return false
+	if pt_append_event(tick: 2,name: b"b",used: 31,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=44: return false
 	if storage[0]!=17 or state[3]!=1 or state[2]!=512: return false
-	if pt_enqueue(tick: 3,name: b"c",used: 44,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=30: return false
+	if pt_append_event(tick: 3,name: b"c",used: 44,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=30: return false
 	if storage[0]!=4 or storage[16]!=98 or storage[29]!=99 or state[3]!=2: return false
-	if pt_enqueue(tick: 4,name: b"d",used: 30,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=30: return false
+	if pt_append_event(tick: 4,name: b"d",used: 30,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=30: return false
 	return storage[0]==4 and storage[16]==99 and storage[29]==100 and state[3]==3
 
 @export_abi
@@ -1435,7 +1435,7 @@ pub fn test_pt_queue_wrap() -> bool:
 	var used: u32=0
 	let names=b"xyz"
 	for i in 0..<1031:
-		let n=pt_enqueue(tick: as_u64(i),name: names.take(i%4),used:,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())
+		let n=pt_append_event(tick: as_u64(i),name: names.take(i%4),used:,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())
 		if n<0: return false
 		used=as_u32(n)
 		if i<512 and state[2]!=as_u64(i+1): return false
@@ -1449,3 +1449,35 @@ pub fn test_pt_queue_wrap() -> bool:
 		if not pt_equal(a: field.take(size),b: names.take(size)): return false
 		p+=12+size
 	return p==used
+
+@export_abi
+pub fn test_pt_parse_control_boundary() -> bool:
+	var words: FixedArray[u64,97]=fixed_new()
+	var bytes: FixedArray[u8,48]=fixed_new()
+	if pt_parse(s: b"\"\x1f\"",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=9: return false
+	if pt_parse(s: b"{\"op\":\"checkpoint\",\"name\":\"a\x1fb\"}",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=9: return false
+	if pt_parse(s: b"\"\\u001f\"",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())!=0 or bytes[0]!=31: return false
+	return pt_parse(s: b"\" \"",edit tape: words.as_mut_slice(),edit text: bytes.as_mut_slice())==0 and bytes[0]==32
+
+@export_abi
+pub fn test_pt_queue_handles() -> bool:
+	if pt_external_name(65536) or not pt_external_name(65537): return false
+	var state: FixedArray[u64,4]=fixed_new()
+	var storage: FixedArray[u8,80]=fixed_new()
+	var hits: FixedArray[u8,33]=fixed_new()
+	var rows: FixedArray[PtEvent,3]=fixed_new()
+	let nodes=b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00a"
+	state[1]=511
+	let a=pt_enqueue(tick: 1,size: 1,name: b"a",nodes:,used: 0,matched: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice(),edit hits: hits.as_mut_slice())
+	if a.used!=17 or a.slot!=511 or a.external!=0 or a.matched!=9: return false
+	if pt_lookup(s: hits.as_slice().take(9),key: b"a")!=5: return false
+	let b=pt_enqueue(tick: 2,size: 1,name: b"a",nodes:,used: 17,matched: 9,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice(),edit hits: hits.as_mut_slice())
+	if b.slot!=0 or b.used!=30 or b.matched!=9: return false
+	let c=pt_enqueue(tick: 3,size: 4294967296,name: b"a",nodes:,used: 30,matched: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice(),edit hits: hits.as_mut_slice())
+	if c.used!=43 or c.slot!=1 or c.external!=1 or c.matched!=0: return false
+	if pt_drain(s: storage.as_slice().take(43),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())!=3: return false
+	if rows[0].external!=0 or rows[1].external!=0 or rows[2].external!=2: return false
+	if pt_match_event(nodes:,name: b"b",used: 0,edit hits: hits.as_mut_slice())!=0: return false
+	if pt_match_event(nodes:,name: b"",used: 0,edit hits: hits.as_mut_slice())!=0: return false
+	let refused=pt_enqueue(tick: 4,size: 1,name: b"a",nodes:,used: 0,matched: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice().tail_mut(64),edit hits: hits.as_mut_slice())
+	return refused.used== -1 and refused.matched==0 and state[2]==0

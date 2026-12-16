@@ -1,0 +1,120 @@
+from "cli_transfers.lsrk" import XcliAdmissionPlan, XcliReportAccumulator, XcliRefusal, XcliDiagnosticEdit, XcliDiagnosticFile, XcliDiagnosticReplacement
+from "text.lsrk" import base_validate
+
+// v1 offsets. Check a complete row before reading any of its fields.
+fn xcli_loan_has(b: Slice[u8], at,n: u32) -> bool:
+	return at>=4 and at<=b.len and n<=b.len-at
+
+fn xcli_loan_word(b: Slice[u8], at: u32) -> u32:
+	return as_u32(b[at])|(as_u32(b[at+1])<<8)|(as_u32(b[at+2])<<16)|(as_u32(b[at+3])<<24)
+
+fn xcli_loan_long(b: Slice[u8], at: u32) -> u64:
+	return as_u64(xcli_loan_word(b:,at:))|(as_u64(xcli_loan_word(b:,at: at+4))<<32)
+
+fn xcli_loan_text(b: Slice[u8], at: u32) -> bool:
+	facets fuel
+	if not xcli_loan_has(b:,at:,n: 4): return false
+	let n=xcli_loan_word(b:,at:)
+	if n>b.len-at-4: return false
+	return base_validate(s: b.tail(at+4).take(n))==as_u64(n)
+
+fn xcli_loan_list(b: Slice[u8], at: u32) -> u32:
+	if not xcli_loan_has(b:,at:,n: 4): return ~0
+	let n=xcli_loan_word(b:,at:)
+	if n>(b.len-at-4)/4: return ~0
+	return n
+
+// A flat result for the ABI decoder. Never publish a prefix on a bad loan.
+// File and replacement order is declaration order, independent of offsets.
+@export_abi
+pub fn xcli_diagnostic_edit(row: XcliDiagnosticEdit, b: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if row.applicability>2 or dst.len<3 or not xcli_loan_text(b:,at: row.title): return 0
+	let count=xcli_loan_list(b:,at: row.files)
+	if count>(dst.len-3)/3: return 0
+	dst[0]=as_u64(row.title)
+	dst[1]=as_u64(row.applicability)
+	dst[2]=as_u64(count)
+	var p: u32=3
+	for i in 0..<count:
+		let f=xcli_loan_word(b:,at: row.files+4+i*4)
+		if not xcli_loan_has(b:,at: f,n: 12): return 0
+		let file=XcliDiagnosticFile(path: xcli_loan_word(b:,at: f),revision: xcli_loan_word(b:,at: f+4),replacements: xcli_loan_word(b:,at: f+8))
+		if not xcli_loan_text(b:,at: file.path) or not xcli_loan_text(b:,at: file.revision): return 0
+		let n=xcli_loan_list(b:,at: file.replacements)
+		if dst.len-p<3 or n>(dst.len-p-3)/3: return 0
+		dst[p]=as_u64(file.path)
+		dst[p+1]=as_u64(file.revision)
+		dst[p+2]=as_u64(n)
+		p+=3
+		for j in 0..<n:
+			let r=xcli_loan_word(b:,at: file.replacements+4+j*4)
+			if not xcli_loan_has(b:,at: r,n: 20): return 0
+			let change=XcliDiagnosticReplacement(first: xcli_loan_long(b:,at: r),end: xcli_loan_long(b:,at: r+8),text: xcli_loan_word(b:,at: r+16))
+			if change.first>change.end or not xcli_loan_text(b:,at: change.text): return 0
+			dst[p]=change.first
+			dst[p+1]=change.end
+			dst[p+2]=as_u64(change.text)
+			p+=3
+	return p
+
+// Link operation (skip, development, dynamic), style column, host
+// callback, account classification and collection admission provider.
+@export_abi
+pub fn xcli_admission_plan(row: XcliAdmissionPlan, edit ops: Slice[u32]) -> bool:
+	if ops.len<5 or row.plan!=1 or row.source_map!=2 or row.is_origin>1 or row.platform<1 or row.platform>5: return false
+	ops[0]=0
+	ops[1]=0
+	ops[2]=0
+	ops[3]=0
+	ops[4]=0
+	if row.platform==1:
+		ops[0]=1
+		ops[3]=row.is_origin
+	else if row.is_origin==0: ops[0]=2
+	if row.platform==2: ops[1]=1
+	if row.platform>=2 and row.platform<=4: ops[2]=row.platform
+	if row.is_origin==1 and (row.platform==2 or row.platform==3): ops[4]=row.platform
+	return true
+
+// Counts are independent of error severity. Phase 0 appends, 1 freezes
+// the engine prefix for deduplication, 2 finishes after host callbacks.
+@export_abi
+pub fn xcli_accumulate(edit state: XcliReportAccumulator, phase,findings,lines,holes: u32, errors: u64) -> bool:
+	if phase>2 or state.ok>1 or findings<state.findings or lines<state.lines or holes<state.holes or errors<state.errors: return false
+	if errors>state.errors: state.ok=0
+	state.findings=findings
+	state.lines=lines
+	state.holes=holes
+	state.errors=errors
+	if phase==1: state.previous=findings
+	if phase!=0:
+		state.ok=0
+		if errors==0: state.ok=1
+	return true
+
+// Return 1 for a duplicate, 2 for an emitted error, 0 for invalid input.
+@export_abi
+pub fn xcli_refuse(edit state: XcliReportAccumulator, row: XcliRefusal, b: Slice[u8], duplicate: bool) -> u32:
+	facets fuel
+	if not xcli_loan_text(b:,at: row.message): return 0
+	if row.key!=0 and not xcli_loan_text(b:,at: row.key): return 0
+	if row.hint!=0 and not xcli_loan_text(b:,at: row.hint): return 0
+	if row.sites!=0:
+		let n=xcli_loan_list(b:,at: row.sites)
+		if n==~0: return 0
+		for i in 0..<n:
+			let pos=xcli_loan_word(b:,at: row.sites+4+4*i)
+			if not xcli_loan_has(b:,at: pos,n: 12) or xcli_loan_word(b:,at: pos)>6: return 0
+	if duplicate and row.key!=0: return 1
+	if state.errors==~0 or state.findings==~0: return 0
+	state.errors+=1
+	state.findings+=1
+	state.ok=0
+	return 2
+
+@export_abi
+pub fn xcli_target_finding(edit state: XcliReportAccumulator, errors: u64) -> bool:
+	if errors>1 or state.errors>~0-errors or state.findings==~0 or state.lines==~0: return false
+	let next=state
+	return xcli_accumulate(edit state:,phase: 0,findings: next.findings+1,lines: next.lines+1,holes: next.holes,errors: next.errors+errors)

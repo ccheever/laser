@@ -1,0 +1,68 @@
+from "text.lsrk" import base_validate
+
+const LO_TRACE_FILE: Slice[u8]=b"loop/src/hourly/apple-trace.json"
+const LO_TRACE_REFRESH: Slice[u8]=b"scripts/hourly refresh-apple-trace"
+const LO_TRACE_NONE: u32=0xffffffff
+
+fn lo_trace_put(edit dst: Slice[u8], at: u32, data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at>dst.len or data.len>dst.len-at: return LO_TRACE_NONE
+	for i in 0..<data.len:
+		dst[at+i]=data[i]
+	return at+data.len
+
+fn lo_trace_byte(edit dst: Slice[u8], at: u32, c: u8) -> u32:
+	if at>=dst.len: return LO_TRACE_NONE
+	dst[at]=c
+	return at+1
+
+fn lo_trace_plain(c: u8) -> bool:
+	if c>=48 and c<=58: return true
+	if c>=64 and c<=90: return true
+	if c>=97 and c<=122: return true
+	return c==43 or c==45 or c==46 or c==47 or c==93 or c==95
+
+// Keep extending a chunk while at least one shell quoting style is valid.
+// A caret can only start a single-quoted chunk.
+fn lo_trace_quote(id: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if id.len==0: return lo_trace_put(edit dst:, at:, data: b"''")
+	var p=at
+	var i: u32=0
+	while i<id.len:
+		let start=i
+		var plain=true
+		var single=true
+		var doubled=true
+		while i<id.len:
+			let c=id[i]
+			if c==0: return LO_TRACE_NONE
+			let s=single and c!=39 and c!=92 and (c!=94 or i==start)
+			let d=doubled and c!=96 and c!=36 and c!=33 and c!=94
+			if not s and not d: break
+			single=s
+			doubled=d
+			plain=plain and lo_trace_plain(c)
+			i+=1
+		var mark: u8=34
+		if single: mark=39
+		if not plain: p=lo_trace_byte(edit dst:, at: p, c: mark)
+		for j in start..<i:
+			let c=id[j]
+			if mark==34 and (c==34 or c==92): p=lo_trace_byte(edit dst:, at: p, c: 92)
+			p=lo_trace_byte(edit dst:, at: p, c:)
+		if not plain: p=lo_trace_byte(edit dst:, at: p, c: mark)
+	return p
+
+@export_abi
+pub fn lo_trace_message(kind: u32, id: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind>2 or base_validate(id)!=as_u64(id.len): return LO_TRACE_NONE
+	var p: u32=0
+	if kind!=0:
+		p=lo_trace_put(edit dst:, at: p, data: id)
+		if kind==1: return lo_trace_put(edit dst:, at: p, data: b": no hourly unit of the Mac has this id; remove its Apple trace entry")
+		p=lo_trace_put(edit dst:, at: p, data: b": Apple trace is stale or missing; run ")
+	p=lo_trace_put(edit dst:, at: p, data: LO_TRACE_REFRESH)
+	p=lo_trace_byte(edit dst:, at: p, c: 32)
+	return lo_trace_quote(id:, edit dst:, at: p)

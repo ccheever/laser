@@ -9,9 +9,16 @@ def control(work,run,source):
         ''.join(f'"{name}"=>ffi::web_{name},\n' for name in entries)+'_=>panic!()}}')
     forward=Path('oracle/adapter/forward.rs').read_text()
     fault=work/'early.rs'
-    key='let mut buf='
-    assert forward.count(key)==1
-    fault.write_text(forward.replace(key,'if std::env::args().nth(1).as_deref()==Some(name){return vec![]} '+key))
+    # Seed every forwarding loop: the whole-buffer writer by entry name,
+    # the part-wise writers and the code_replace scanner by loop name.
+    seeds=[('let mut buf=','if std::env::args().nth(1).as_deref()==Some(name){return Ok(vec![])} '),
+           ('let mut draft=','if std::env::args().nth(1).as_deref()==Some("forward_parts"){return vec![]} '),
+           ('let mut response=[0;8];','if std::env::args().nth(1).as_deref()==Some("forward_ranges"){return} ')]
+    for key,seed in seeds:
+        assert forward.count(key)==1,key
+        forward=forward.replace(key,seed+key)
+    fault.write_text(forward)
+    entries=sorted(entries+['forward_parts','forward_ranges'])
     exe=work/'control'
     run('rustc','--edition=2021','-O','oracle/control.rs','-L',work,'-lstatic=history','-o',exe,
         env=dict(os.environ,FORWARD=str(fault),DISPATCH=str(dispatch)))

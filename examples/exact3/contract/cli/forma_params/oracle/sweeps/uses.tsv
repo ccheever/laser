@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+uses.lsrk	10	1	true	false	refused	1	if cli_fp_same(b:,x: cli_fp_at(b:,list:,i:),y: needle): return true
+uses.lsrk	10	1	cli_fp_same(b:,x: cli_fp_at(b:,list:,i:),y: needle)	true	refused	1	if cli_fp_same(b:,x: cli_fp_at(b:,list:,i:),y: needle): return true
+uses.lsrk	24	1	not pending.push(target)	false	refused	1	if not pending.push(target): return -1
+uses.lsrk	24	1	not	(removed)	refused	1	if not pending.push(target): return -1
+uses.lsrk	26	1	!=	==	refused	1	while pending.len!=0:
+uses.lsrk	26	1	pending.len!=0	false	refused	1	while pending.len!=0:
+uses.lsrk	32	1	cli_fp_same(b:,x: name,y: target)	false	refused	0	if cli_fp_same(b:,x: name,y: target): continue
+uses.lsrk	32	1	cli_fp_same(b:,x: name,y: target)	true	refused	1	if cli_fp_same(b:,x: name,y: target): continue
+uses.lsrk	33	1	not cli_fp_contains(b:,list: b.read_u32_le(row+4),needle: key)	false	refused	1	if not cli_fp_contains(b:,list: b.read_u32_le(row+4),needle: key): continue
+uses.lsrk	33	1	not	(removed)	refused	1	if not cli_fp_contains(b:,list: b.read_u32_le(row+4),needle: key): continue
+uses.lsrk	39	1	true	false	refused	1	if cmp==0: duplicate=true
+uses.lsrk	39	1	cmp==0	true	refused	1	if cmp==0: duplicate=true
+uses.lsrk	39	1	cmp==0	false	refused	1	if cmp==0: duplicate=true
+uses.lsrk	40	1	cmp<=0	false	refused	1	if cmp<=0: break
+uses.lsrk	42	1	duplicate	true	refused	1	if duplicate: continue
+uses.lsrk	42	1	duplicate	false	refused	1	if duplicate: continue
+uses.lsrk	43	1	not	(removed)	refused	1	if n==ids.len or not pending.push(name): return -1
+uses.lsrk	43	1	or	and	refused	1	if n==ids.len or not pending.push(name): return -1
+uses.lsrk	43	1	n==ids.len or not pending.push(name)	true	refused	1	if n==ids.len or not pending.push(name): return -1
+uses.lsrk	43	1	n==ids.len or not pending.push(name)	false	refused	1	if n==ids.len or not pending.push(name): return -1
+uses.lsrk	45	1	j>at	false	refused	1	while j>at:
+uses.lsrk	45	1	>	>=	refused	1	while j>at:
+uses.lsrk	62	1	<	<=	refused	0	for i in 0..<size:
+uses.lsrk	64	1	cli_fp_same(b:,x: token,y: t)	false	refused	1	if cli_fp_same(b:,x: token,y: t): return -1
+uses.lsrk	65	1	==	!=	refused	1	if via==-2 and cli_fp_contains(b:,list: aliases,needle: t): via=as_i64(i)
+uses.lsrk	65	1	and	or	refused	1	if via==-2 and cli_fp_contains(b:,list: aliases,needle: t): via=as_i64(i)
+uses.lsrk	65	1	via==-2 and cli_fp_contains(b:,list: aliases,needle: t)	true	refused	1	if via==-2 and cli_fp_contains(b:,list: aliases,needle: t): via=as_i64(i)
+uses.lsrk	78	1	<	<=	refused	0	for i in 0..<count:
+uses.lsrk	82	1	<	<=	refused	0	for i in 0..<np:
+uses.lsrk	84	1	not cli_fp_same(b:,x: identity,y: b.read_u32_le(p))	false	refused	1	if not cli_fp_same(b:,x: identity,y: b.read_u32_le(p)): continue
+uses.lsrk	84	1	not	(removed)	refused	1	if not cli_fp_same(b:,x: identity,y: b.read_u32_le(p)): continue
+uses.lsrk	85	1	<	<=	refused	0	for j in 0..<ns:
+uses.lsrk	88	1	s.len<7 or not s.eq_at(0,b"symbol:")	true	refused	1	if s.len<7 or not s.eq_at(0,b"symbol:"): continue
+uses.lsrk	88	1	or	and	refused	1	if s.len<7 or not s.eq_at(0,b"symbol:"): continue
+uses.lsrk	89	1	cli_fp_equal(b:,id: b.read_u32_le(p+8),key: s.tail(7))	false	refused	1	if cli_fp_equal(b:,id: b.read_u32_le(p+8),key: s.tail(7)): return as_i64(count)+as_i64(i)
+uses.lsrk	89	1	cli_fp_equal(b:,id: b.read_u32_le(p+8),key: s.tail(7))	true	refused	1	if cli_fp_equal(b:,id: b.read_u32_le(p+8),key: s.tail(7)): return as_i64(count)+as_i64(i)
+uses.lsrk	90	1	s.len>=13 and s.eq_at(7,b"param.") and cli_fp_equal(b:,id: b.read_u32_le(p+4),key: s.tail(13))	false	refused	1	if s.len>=13 and s.eq_at(7,b"param.") and cli_fp_equal(b:,id: b.read_u32_le(p+4),key: s.tail(13)): return as_i64(count)+as_i64(i)
+uses.lsrk	90	1	>=	>	refused	1	if s.len>=13 and s.eq_at(7,b"param.") and cli_fp_equal(b:,id: b.read_u32_le(p+4),key: s.tail(13)): return as_i64(count)+as_i64(i)
+uses.lsrk	90	1	s.len>=13 and s.eq_at(7,b"param.") and cli_fp_equal(b:,id: b.read_u32_le(p+4),key: s.tail(13))	true	refused	1	if s.len>=13 and s.eq_at(7,b"param.") and cli_fp_equal(b:,id: b.read_u32_le(p+4),key: s.tail(13)): return as_i64(count)+as_i64(i)
+uses.lsrk	90	1	and	or	refused	1	if s.len>=13 and s.eq_at(7,b"param.") and cli_fp_equal(b:,id: b.read_u32_le(p+4),key: s.tail(13)): return as_i64(count)+as_i64(i)

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+tier.lsrk	10	1	at>dst.len or s.len>dst.len-at	true	refused	86	if at>dst.len or s.len>dst.len-at: return LO_DISPATCH_NONE
+tier.lsrk	11	1	<	<=	refused	32	for i in 0..<s.len:
+tier.lsrk	19	1	true	false	refused	66	while true:
+tier.lsrk	40	1	==	!=	refused	53	return tier==2 or tier==0 and not daily or tier==1 and daily
+tier.lsrk	44	1	tier==0	false	refused	55	if tier==0: return lo_dispatch_put(edit dst:, at:, s:b"hourly")
+tier.lsrk	69	1	and	or	refused	31	if i==0 and c==43: continue
+tier.lsrk	69	1	==	!=	refused	5	if i==0 and c==43: continue
+tier.lsrk	114	1	and	or	refused	20	if n==2 and fast>total/2 and fast<=total: return 0

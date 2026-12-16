@@ -1,0 +1,95 @@
+const CLI_PROTOCOL: Slice[u8]=b"forma/1.18"
+
+@export_abi
+pub fn cli_digest(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<64: return -1
+	var raw: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s:, edit dst: raw.as_mut_slice())!=32: return -2
+	let hex=b"0123456789abcdef"
+	for i in 0..<32:
+		let b=as_u32(raw[i])
+		dst[2*i]=hex[b>>4]
+		dst[2*i+1]=hex[b&15]
+	return 64
+
+@export_abi
+pub fn cli_fs_protocol(edit dst: Slice[u8]) -> i64:
+	return cli_fe_put(edit dst:, p: 0, s: CLI_PROTOCOL)
+
+fn cli_fs_method(name: Slice[u8]) -> u32:
+	if cli_fe_eq(a: name,b: b"hello"): return 1
+	if cli_fe_eq(a: name,b: b"describe"): return 2
+	if cli_fe_eq(a: name,b: b"resolve"): return 3
+	if cli_fe_eq(a: name,b: b"explain"): return 4
+	if cli_fe_eq(a: name,b: b"uses"): return 5
+	if cli_fe_eq(a: name,b: b"propose"): return 6
+	if cli_fe_eq(a: name,b: b"scrub-fold"): return 7
+	if cli_fe_eq(a: name,b: b"transaction"): return 8
+	if cli_fe_eq(a: name,b: b"undo"): return 9
+	if cli_fe_eq(a: name,b: b"compare"): return 10
+	if cli_fe_eq(a: name,b: b"revert-plan"): return 11
+	if cli_fe_eq(a: name,b: b"import-plan"): return 12
+	if cli_fe_eq(a: name,b: b"export"): return 13
+	return 0
+
+// Only keys at depth one affect dispatch. A repeated member replaces
+// the earlier value, including when its type changed. The largest known
+// key or method fits in 16 bytes, longer strings cannot match.
+@export_abi
+pub fn cli_fs_route(s: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=0
+	var blank=true
+	while i<s.len:
+		let ch=base_scalar(s:, at: i)
+		if as_u32(ch)==0xffffffff: return 14
+		if not base_whitespace(as_u32(ch)): blank=false
+		i=as_u32(ch>>32)
+	if blank: return 15
+	var cursor: FixedArray[u32,135]=fixed_new()
+	var word: FixedArray[u8,16]=fixed_new()
+	var end: FixedArray[u32,1]=fixed_new()
+	var method: u32=0
+	var key: u32=0
+	var marks: u32=0
+	var source: u32=0
+	var sources: u32=0
+	var baseline: u32=0
+	var object=false
+	while true:
+		let previous=cursor[0]
+		let depth=cursor[1]
+		let tag=base_pull(s:, edit state: cursor.as_mut_slice())
+		if tag>=16: return 16
+		if tag==0: break
+		if cursor[0]<=previous: return 16
+		if depth==0: object=tag==3
+		if depth!=1 or not object: continue
+		if tag==5:
+			key=0
+			let n=base_unquote(s:, start: cursor[3], edit next: end.as_mut_slice(), edit dst: word.as_mut_slice())
+			if n<0: continue
+			let name=word.as_slice().take(as_u32(n))
+			if cli_fe_eq(a: name, b: b"method"): key=1
+			if cli_fe_eq(a: name, b: b"marks"): key=2
+			if cli_fe_eq(a: name, b: b"source"): key=3
+			if cli_fe_eq(a: name, b: b"sources"): key=4
+			if cli_fe_eq(a: name, b: b"baseline"): key=5
+			continue
+		var kind: u32=2
+		if tag==7: kind=0
+		if tag==1: kind=1
+		if key==1:
+			method=0
+			if tag==6:
+				let n=base_unquote(s:, start: cursor[3], edit next: end.as_mut_slice(), edit dst: word.as_mut_slice())
+				if n>=0: method=cli_fs_method(word.as_slice().take(as_u32(n)))
+		if key==2: marks=kind
+		if key==3: source=kind
+		if key==4: sources=kind
+		if key==5: baseline=kind
+		key=0
+	if not object: return 17
+	if method==12 and not cli_forma_marks_only(marks:, source:, sources:, baseline:): return 0
+	return method

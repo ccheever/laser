@@ -34,6 +34,26 @@ commitments. Adoption for production requires separate evidence.
 
 Use te_column_push to store complete cell ranges and styles, te_column_find for the byte lower bound and te_column_change to replace the projected source and style. The arena owns a dense projection. The compact optional layout remains a caller decision.
 
+## Independent source endpoints
+
+[shared/mapped_sources.lsrk](shared/mapped_sources.lsrk) preserves a
+source pair even when the end belongs to an earlier fragment. Use it
+for collapsed text or authored item ranges. The ordered operations
+above and in item_rows.lsrk still reject descending source coordinates.
+
+* `te_mapped_column_push` appends a TeCellColumn. The first byte is
+  zero. Each next cell starts at the previous limit and spans one
+  through four bytes.
+* `te_mapped_column_change` sets both source coordinates and style
+  at a live index, preserving byte bounds. An absent index returns false.
+* `te_mapped_item_add` appends a TeItem after the same byte, tag,
+  atomic index, decoration and scalar checks as te_item_add.
+
+An append validates a point through the ordered operation and writes
+the original row before releasing the exclusive edit. A false result
+leaves the arena unchanged. The caller owns both arenas and keeps
+atomic rows live while any item refers to them.
+
 ## bidi::Paragraph
 
 [shared/levels.lsrk](shared/levels.lsrk)
@@ -282,6 +302,7 @@ defining module, even when the only use is an inferred result.
 
 | Import | Additional siblings |
 |---|---|
+| [mapped_sources.lsrk](shared/mapped_sources.lsrk) | [shared.lsrk](shared.lsrk), [columns.lsrk](shared/columns.lsrk) and [item_rows.lsrk](shared/item_rows.lsrk) |
 | [item_rows.lsrk](shared/item_rows.lsrk) | [shared.lsrk](shared.lsrk), which defines TeItem and TeAtomicCell |
 | [paint_state.lsrk](shared/paint_state.lsrk) | [ends.lsrk](paint/ends.lsrk) and [flow.lsrk](shared/flow.lsrk) |
 | [ends.lsrk](paint/ends.lsrk) | [flow.lsrk](shared/flow.lsrk) |
@@ -296,7 +317,7 @@ A false result from a polling function may mean pending work.
 
 | Call or state | Required convention |
 |---|---|
-| Columns, breaks and discretionary ranges | Offsets and ends are in logical order. A search returning the arena length points past the end. Check equality separately for an exact lower-bound hit. |
+| Columns, breaks and discretionary ranges | Byte offsets and ends are in logical order. Mapped source coordinates are independent. A search returning the arena length points past the end. Check equality separately for an exact lower-bound hit. |
 | Bidi levels | Classes use the 23-value local encoding. Level 255 denotes removal. For the explicit stack, direction 0 means neutral, 1 means left and 2 means right. Keep the root until disposal. |
 | Boxes and isolates | Supply the current head or 0xffffffff for the root. On entry retain the appended index. After successful closure restore its parent or outer index. Each stack is local to a traversal. |
 | Core leases | Slots are append-only. The initial reference belongs to Prepared. Detach once with owner set. Drop each acquired loan once. Only result 2 permits reclamation. A failed acquisition returns 0xffffffff. |

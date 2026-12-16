@@ -1,0 +1,97 @@
+// One entry per style binding in source order. The high bit of the
+// 17-bit projection indicates a choice. A later plain binding erases
+// the earlier choice. Emit the surviving input ordinals by style ID.
+@export_abi
+pub fn cl_elements_choices(keys: Slice[u32],edit order: Slice[u32]) -> u32:
+  facets fuel
+  if keys.len>order.len: return CL_NONE
+  if keys.len==0: return 0
+  var temp: Arena[u32]=arena_new(0)
+  for i in 0..<keys.len:
+    if keys[i]>131071 or not temp.push(i): return CL_NONE
+  // Stable byte passes avoid an index over the entire style namespace.
+  for pass in 0..<2:
+    var counts: FixedArray[u32,256]=fixed_new()
+    let shift=pass*8
+    for i in 0..<keys.len:
+      let digit=(keys[i]>>shift)&255
+      counts[digit]+=1
+    var next: u32=0
+    for digit in 0..<256:
+      let n=counts[digit]
+      counts[digit]=next
+      next+=n
+    for i in 0..<keys.len:
+      let index=temp.at(i)
+      let digit=(keys[index]>>shift)&255
+      order[counts[digit]]=index
+      counts[digit]+=1
+    for i in 0..<keys.len:
+      temp[i]=order[i]
+  var n: u32=0
+  for i in 0..<keys.len:
+    let index=temp.at(i)
+    let key=keys[index]
+    if key<65536: continue
+    if i+1<keys.len and (keys[temp.at(i+1)]&65535)==(key&65535): continue
+    order[n]=index
+    n+=1
+  return n
+
+// Folded bases keep a written span except through a compound label.
+// A state part carries its span on the wrapping State origin instead.
+@export_abi
+pub fn cl_elements_fold_origin(base,label,member,compound: bool) -> u32:
+  var source: u32=0
+  if label and member: source=1
+  if base and (source==0 or not compound): source+=4
+  return source
+
+@export_abi
+pub fn cl_elements_parent(parent,site_parent: u32) -> u32:
+  if parent!=CL_NONE: return parent
+  return site_parent
+
+@export_abi
+pub fn cl_elements_look_action(count: u32,sites: bool) -> u32:
+  if count==0: return 0
+  if sites: return 2
+  return 1
+
+// A rewrite can move an authored row across the class boundary.
+// Compact just the written locations before indexing by coordinates.
+// Keep the original attribute and expression IDs with their owner.
+@export_abi
+pub fn cl_elements_class_spans(input: Slice[u32],written: Slice[u8],edit coords,edit index: Slice[u32]) -> u32:
+  facets fuel
+  if input.len%4!=0 or input.len/4!=written.len or coords.len<input.len: return CL_NONE
+  var n: u32=0
+  for i in 0..<written.len:
+    if written[i]==0: continue
+    for j in 0..<4:
+      coords[n+j]=input[4*i+j]
+    n+=4
+  if cl_selection_index(coords: coords.take(n),edit index:)==CL_NONE: return CL_NONE
+  return n
+
+@export_abi
+pub fn cl_elements_member(coords,index,span: Slice[u32]) -> bool:
+  facets fuel
+  return cl_selection_lookup(coords:,index:,key: span)!=CL_NONE
+
+// Append in reverse priority. The final row for a name wins at lookup.
+// 0 is the element, 1 its shared class and 2 a state-only omission.
+@export_abi
+pub fn cl_elements_omissions(own,shared,looks: u32,edit groups: Slice[u8]) -> u32:
+  if groups.len<3: return CL_NONE
+  var n: u32=0
+  if looks!=0:
+    groups[n]=2
+    n+=1
+  if shared!=0:
+    groups[n]=1
+    n+=1
+  if own!=0:
+    groups[n]=0
+    n+=1
+  return n

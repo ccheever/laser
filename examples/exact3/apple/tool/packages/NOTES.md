@@ -1,5 +1,50 @@
 ## For the lead
 
+### Shared package loans, 2026-12-15
+
+The plan projection supplies the package column of the module and view
+tables. K now owns initial flags, target admission, provider and operation
+rows, subscription checks, application flags and the final ordered maps.
+The eight-column owner is released before the discovery byte table.
+Rust retains output bytes between calls and materializes its public types.
+
+For local.rs we still need a resolver joining live extension IDs and
+reachable node and binding literals to grants, provider loading, apple_access
+and release receipt production. The schema loan finds declarations but
+does not validate viewCommand JSON metadata. The adapter still dispatches
+builds and supplies these products. Keep local.rs partial.
+
+### Swift sources and SDK entries
+
+K chooses the canonical Swift path or the original SDK entry and returns
+its framed OS bytes. The driver retains bounded pages until successful
+termination. Each call to at_swift_paths_index owns a private page arena.
+Only the returned spans enter the existing 64-bit K merge order. A failed
+walk drops the pending pages. Page boundaries never split a frame.
+
+### Framework inventory
+
+AtSdkFramework now retains path, name, optional version, architecture,
+install ID and dependency spans through staging. The SDK map supplies its
+ordered inputs. Tree validation, framework alias handling, plist and vtool
+inspection and the resident::copy_dir effect still need a typed filesystem
+and inspection job. These remain Rust responsibilities in frameworks.rs.
+
+### SDK graph
+
+The adapter retains opaque, immutable graph bytes across clones. K reads
+the three map spans through AtGraph, selects one successor and publishes
+all categories in declaration order into fresh storage. An unsuccessful
+selection cannot replace the old bytes. Frameworks read the framework
+slot of this graph. Resource copying still needs the resident copy_dir
+job with containment checks and error results. Publication checks and
+host error formatting remain in the SDK adapter.
+
+## Earlier join notes
+
+The following entries record earlier revisions. The shared loans above
+replace the private records named below.
+
 No shared declaration change requested. The 267-source combined
 build included controls, diagnostics, symbols, selection, seeds and
 packages. The joined release archive had 9,581 approvals and 5,761
@@ -109,3 +154,22 @@ Simulator::fresh_named launcher selects the default set. Please
 provide the set-aware simulator owner and its AtSimulator loan when
 available. The plan comparisons use all nine inputs without launching
 the service. See repro/simulator.lsrk and repro/proof.json.
+
+### Shared decimal declarations on aa4e82d684
+
+The unmodified 13-group join reports 17 duplicate declarations
+including NumDecimal and num_decimal_fast. The two definitions are in
+vendor/engine/core_plan/native/vendor/native0.lsrk and
+canvas/vendor/num/decimal.lsrk under apple/tool. A digest of each whole
+file cannot remove that overlap. Please share the decimal projection
+or omit it from one of the bundles. The packages graph does not
+contain either file. See joined-audit.json and joined-audit-subset.json.
+
+## Published join at 31a620780c
+
+The unmodified lead builder accepted 503 sources in 14 groups, with
+16,884 Lean approvals and 9,731 residual sites for both native and Wasm.
+The Wasm smoke check made five calls across a module with 887 exports.
+The six-group native build accepted 294 sources. See joined-seams.json
+and joined-seams-subset.json. The earlier duplicate declarations no
+longer block this build.

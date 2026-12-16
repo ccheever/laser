@@ -12,7 +12,7 @@ position	if outside or values[1]!=0	if outside and values[1]!=0
 units	if (v>>32)==1	if (v>>32)==0
 comma	if i>2 and i%2==0	if i>3 and i%2==1
 limit	1.5286648	1.5286649
-point	let diagonal=base_m_f_powf(x: 0.5	let diagonal=base_m_f_powf(x: 0.6
+point	let diagonal=base_m_f_powf(x: half	let diagonal=base_m_f_powf(x: one
 steps	last=24	last=23
 cube	if i==5: return 0.372824	if i==5: return 0.372825
 inner	w-l-f32_from_bits(data[13])	w-l-f32_from_bits(data[14])
@@ -24,4 +24,17 @@ rule	r.rule=as_u32(shape[1])	r.rule=0
 path	if not path.whole or path.segments==0	if path.whole or path.segments==0
 pathquote	if not ks_is_quote(rest[0]):	if ks_is_quote(rest[0]):
 table	if path.full:	if not path.full:
-curve	if v==3: first=1	if v==2: first=1
+curve	letter: 67,first: 1,count: 6	letter: 67,first: 5,count: 2
+linked	return linked and ks_corner_shape_check	return not linked and ks_corner_shape_check
+default	values[i]=ks_corner_code(0)	values[i]=ks_corner_code(1)
+attribution	exact LLP 1077	exact LLP 1078
+error	superellipse( needs its )	superellipse( needs its ]
+extent	let scale: f32=1.52	let scale: f32=1.53
+outside	if n!=0 and (dst[0]==1 or dst[0]==2)	if n==6
+view	view.radius=6	view.radius=5
+unit_equal	(a[i]>>32)!=(b[i]>>32)	(a[i]>>32)==(b[i]>>32)
+retain	id[i]=s[r.url+i]	id[i]=s[i]
+command	letter: 67,first: 1	letter: 68,first: 1
+grow	return words*2	return words*3
+url	clip.commands>id.len-clip.url	clip.commands>=id.len-clip.url
+clip_equal	leftId.eq_at(0,rightId)	leftId.eq_at(0,leftId)

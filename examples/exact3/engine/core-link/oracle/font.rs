@@ -13,6 +13,10 @@ pub fn cases() {
     p.families.clear();
     p.faces.clear();
     emit(&p);
+    for len in [1, 40, 200] {
+        let plain = super::plain_font::plan(len);
+        emit(&plain);
+    }
     let mut string = |s: &str| {
         let id = StrId(p.strings.len() as u32);
         p.strings.push(s);

@@ -20,12 +20,13 @@ pub fn sw_slots_length(length: u64) -> u32:
 @export_abi
 pub fn sw_slots_version(b: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var pos: u32=0
-	while pos<b.len:
-		let version=sw_header_version(b.tail(pos))
+	// Count from the final valid byte. Even a maximum-length loan cannot
+	// advance the cursor past u32::MAX on its final partial unit.
+	if b.len==0: return 0
+	let units=(b.len-1)/SW_UNIT+1
+	for i in 0..<units:
+		let version=sw_header_version(b.tail(i*SW_UNIT))
 		if version!=SW_NONE and version!=SW_VERSION: return SW_UNSUPPORTED+version
-		if b.len-pos<=SW_UNIT: break
-		pos+=SW_UNIT
 	return 0
 
 @export_abi

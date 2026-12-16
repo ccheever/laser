@@ -10,10 +10,11 @@ def harvest(d, run, rustc, host, env, root):
     fixture = d/"queue_cases.rs"
     fixture.write_text((root/"store/collection-host/tests/queue.rs").read_text().replace("exact_collection_host::queue", "crate::observed"))
     env["QUEUE_CASES"] = str(fixture)
+    env["QUEUE_SOURCE"]=str(root/"store/collection-host/src/queue.rs")
     env["TRACE"] = str(d/"trace")
-    run(*rustc, "--test", "oracle/trace.rs", *host, "-o", d/"trace_test")
+    run(*rustc, "--test", "oracle/trace.rs", "--cfg", 'target_arch="wasm32"', "-Aexplicit_builtin_cfgs_in_flags", "-o", d/"trace_test")
     log = run(d/"trace_test","--test-threads=1")
-    assert "12 passed" in log
+    assert "13 passed" in log
     vectors=[]
     for row in (d/"trace").read_text().splitlines():
         if row=="new":
@@ -55,6 +56,8 @@ def check_queue(d, run, rustc, host, env, root, libs, laser, verify):
     src.write_text(queue_test(code,vectors))
     print(run(laser,"test",src),flush=True)
     seeds=[
+        ("s.debt!=0 and not s.closing","s.debt!=0",-1),
+        ("if value==3 and not s.holds and not s.stopped and not s.closing:", "if value==3 and not s.holds and not s.stopped:",-1),
         ("debt==1 or (retries and s.paid==0)","debt==1 or retries",19),
         ("if value==1: s.run=0","if value!=0: s.run=0",21),
         ("ch_words(words)>=limit","ch_words(words)>limit",0),

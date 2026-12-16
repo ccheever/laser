@@ -1,0 +1,118 @@
+// The source directory is immutable while selecting themes. Store
+// spans into it until a final scope needs an owned name.
+fn forma_dt_str(s: Slice[u8],at: u32,key: Slice[u8]) -> u32:
+	let field=forma_dt_get(s:,at:,key:)
+	if field==0 or s.read_u32_le(field)!=6: return 0
+	return field+8
+
+fn forma_dt_len(s: Slice[u8],start: u32) -> u32:
+	if start==0: return 0
+	return s.read_u32_le(start-4)-start
+
+fn forma_dt_label_same(s: Slice[u8],a,b: u32) -> bool:
+	let n=forma_dt_len(s:,start: a)
+	return n==forma_dt_len(s:,start: b) and s.eq_at(a,s.tail(b).take(n))
+
+fn forma_dt_studio_error(group,mode: Slice[u8],count,kind: u32,edit err: Slice[u8]) -> u64:
+	var p: u32=0
+	if group.len==0: p=forma_add(edit dst: err,pos: 0,s: b"the ungrouped themes")
+	else:
+		p=forma_add(edit dst: err,pos: p,s: b"the theme group `")
+		p=forma_add(edit dst: err,pos: p,s: group)
+		p=forma_add(edit dst: err,pos: p,s: b"`")
+	if kind==1:
+		p=forma_add(edit dst: err,pos: p,s: b" has ")
+		p=forma_check_count(edit dst: err,pos: p,n: as_u64(count))
+		p=forma_add(edit dst: err,pos: p,s: b" themes; a design has at most ")
+		p=forma_check_count(edit dst: err,pos: p,n: as_u64(FORMA_TUPLES))
+		return forma_dt_why(forma_add(edit dst: err,pos: p,s: b" tuples"))
+	if kind==2: return forma_dt_why(forma_add(edit dst: err,pos: p,s: b" has a theme with no name"))
+	p=forma_add(edit dst: err,pos: p,s: b" names two themes `")
+	p=forma_add(edit dst: err,pos: p,s: mode)
+	return forma_dt_why(forma_add(edit dst: err,pos: p,s: b"`"))
+
+// A six-word set entry has its name, length, document, scopes,
+// precedence and original ordinal. One order slot precedes each row.
+fn forma_dt_selected(s: Slice[u8],theme,scope: u32,sets: Slice[u32],edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let selected=forma_dt_get(s:,at: theme,key: b"selectedTokenSets")
+	if selected==0 or s.read_u32_le(selected)!=3: return true
+	var key=forma_dt_first(s:,group: selected)
+	while key!=0:
+		let v=s.read_u32_le(key+4)
+		if s.read_u32_le(v)==6:
+			let status=s.tail(v+8).take(s.read_u32_le(v+4)-v-8)
+			if forma_equal(a: status,b: b"enabled") or forma_equal(a: status,b: b"source"):
+				var at: u32=0
+				while at<sets.len:
+					if sets[at+1]==v-key-8 and s.eq_at(sets[at],s.tail(key+8).take(v-key-8)):
+						if not forma_dt_activate(edit dst:,list: sets[at+3],scope:): return false
+					at+=7
+		key=forma_dt_advance(s:,group: selected,entry: v)
+	return true
+
+fn forma_dt_studio_group(s,group: Slice[u8],members,sets: Slice[u32],edit err: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=members.len/2
+	if n>FORMA_TUPLES: return forma_dt_studio_error(group:,mode: b"",count: n,kind: 1,edit err:)
+	if n>1:
+		for i in 0..<n:
+			let name=members[2*i+1]
+			let value=s.tail(name).take(forma_dt_len(s:,start: name))
+			if forma_skip(s: value,start: 0,stop: value.len)==value.len: return forma_dt_studio_error(group:,mode: value,count: n,kind: 2,edit err:)
+		for i in 0..<n:
+			let name=members[2*i+1]
+			for j in 0..<i:
+				if forma_dt_label_same(s:,a: name,b: members[2*j+1]):
+					return forma_dt_studio_error(group:,mode: s.tail(name).take(forma_dt_len(s:,start: name)),count: n,kind: 3,edit err:)
+	var scheme=false
+	if n==2:
+		let a=members[1]
+		let b=members[3]
+		scheme=forma_dt_scheme(a: s.tail(a).take(forma_dt_len(s:,start: a)),b: s.tail(b).take(forma_dt_len(s:,start: b)))
+	for i in 0..<n:
+		let name=members[2*i+1]
+		let mode=s.tail(name).take(forma_dt_len(s:,start: name))
+		var scope: u32=0
+		if n==1: scope=forma_dt_scope(edit dst:,tag: 0,first: 0,second: 0)
+		else if scheme: scope=forma_dt_scope(edit dst:,tag: 1,first: forma_dt_mode(s: mode)-1,second: 0)
+		else: scope=forma_dt_axis(edit dst:,axis: group,value: mode)
+		if scope==0 or not forma_dt_selected(s:,theme: members[2*i],scope:,sets:,edit dst:): return FORMA_DT_SHORT
+	return 0
+
+fn forma_dt_studio_modes(s: Slice[u8],themes: u32,sets: Slice[u32],edit groups: Slice[u32],edit err: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if themes==0 or s.read_u32_le(themes)!=1 or forma_dt_first(s:,group: themes)==0:
+		let base=forma_dt_scope(edit dst:,tag: 0,first: 0,second: 0)
+		var at: u32=0
+		while at<sets.len:
+			if not forma_dt_activate(edit dst:,list: sets[at+3],scope: base): return FORMA_DT_SHORT
+			at+=7
+		return 0
+	var n: u32=0
+	var cur=forma_dt_first(s:,group: themes)
+	while cur!=0:
+		if groups.len-n<2: return FORMA_DT_SHORT
+		groups[n]=cur
+		groups[n+1]=forma_dt_str(s:,at: cur,key: b"group")
+		n+=2
+		cur=forma_dt_advance(s:,group: themes,entry: cur)
+	var i: u32=0
+	while i<n:
+		if groups[i]!=0:
+			let axis=groups[i+1]
+			var end=n
+			var j=i
+			while j<n:
+				if groups[j]!=0 and forma_dt_label_same(s:,a: axis,b: groups[j+1]):
+					if groups.len-end<2: return FORMA_DT_SHORT
+					groups[end]=groups[j]
+					groups[end+1]=forma_dt_str(s:,at: groups[j],key: b"name")
+					groups[j]=0
+					end+=2
+				j+=2
+			let name=s.tail(axis).take(forma_dt_len(s:,start: axis))
+			let k=forma_dt_studio_group(s:,group: name,members: groups.tail(n).take(end-n),sets:,edit err:,edit dst:)
+			if k!=0: return k
+		i+=2
+	return 0

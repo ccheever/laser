@@ -1,0 +1,53 @@
+from "api.lsrk" import ks_patch_reserved, ks_wire_patch_mask, ks_wire_patch_reserved_bits
+
+@export_abi
+pub fn test_wire_mask_schema() -> bool:
+	facets fuel
+	var r: FixedArray[u64,4]=fixed_new()
+	var w: FixedArray[u64,4]=fixed_new()
+	for j in 0..<4:
+		r[j]=~as_u64(0)
+		w[j]=~as_u64(0)
+	if not ks_patch_reserved(edit dst: r.as_mut_slice()): return false
+	if ks_wire_patch_reserved_bits(words: w.as_slice(),reserved: r.as_slice())!=0: return false
+	if ks_patch_reserved(edit dst: r.as_mut_slice().take_mut(3)): return false
+	if ks_wire_patch_reserved_bits(words: w.as_slice().take(3),reserved: r.as_slice())!=12: return false
+	return ks_wire_patch_reserved_bits(words: w.as_slice(),reserved: r.as_slice().take(3))==12
+
+@export_abi
+pub fn test_wire_mask_bits() -> bool:
+	facets fuel
+	var r: FixedArray[u64,4]=fixed_new()
+	var w: FixedArray[u64,4]=fixed_new()
+	for i in 0..<256:
+		let bit=as_u64(1)<<as_u64(i%64)
+		r[i/64]=bit
+		w[i/64]=~bit
+		if ks_wire_patch_reserved_bits(words: w.as_slice(),reserved: r.as_slice())!=0: return false
+		w[i/64]=bit
+		if ks_wire_patch_reserved_bits(words: w.as_slice(),reserved: r.as_slice())!=13: return false
+		w[i/64]=0
+		r[i/64]=0
+	return true
+
+@export_abi
+pub fn test_wire_mask_cursor() -> bool:
+	facets fuel
+	var dst: FixedArray[u64,8]=fixed_new()
+	var r: FixedArray[u64,4]=fixed_new()
+	let s=b"abcdefghijklmnopqrstuvwxyz012345more"
+	dst[0]=42
+	if ks_wire_patch_mask(s: s.take(1),reserved: r.as_slice().take(3),edit dst: dst.as_mut_slice())!=12 or dst[0]!=42: return false
+	if ks_wire_patch_mask(s:,reserved: r.as_slice().take(3),edit dst: dst.as_mut_slice())!=12: return false
+	if dst[0]!=42 or ks_wire_patch_mask(s:,reserved: r.as_slice(),edit dst: dst.as_mut_slice().take_mut(6))!=12: return false
+	r[0]=1
+	for i in 0..<32:
+		if ks_wire_patch_mask(s: s.take(i),reserved: r.as_slice(),edit dst: dst.as_mut_slice())!=1: return false
+		if dst[0]!=as_u64(i/8*8) or dst[1]!=8: return false
+	if ks_wire_patch_mask(s:,reserved: r.as_slice(),edit dst: dst.as_mut_slice())!=13 or dst[0]!=32: return false
+	r[0]=0
+	if ks_wire_patch_mask(s:,reserved: r.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if dst[0]!=32 or dst[3]!=0x6867666564636261 or dst[4]!=0x706f6e6d6c6b6a69: return false
+	if dst[5]!=0x7877767574737271 or dst[6]!=0x3534333231307a79: return false
+	r[3]=as_u64(1)<<61
+	return ks_wire_patch_mask(s: s.take(32),reserved: r.as_slice(),edit dst: dst.as_mut_slice().take_mut(7))==13 and dst[0]==32

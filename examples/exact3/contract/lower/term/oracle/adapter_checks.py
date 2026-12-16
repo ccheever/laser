@@ -27,6 +27,10 @@ FAULTS=[
      'tag == 0 && n <= LIST_STEP_LIMIT',[],'cl_termination_site_bound_holds_for_all_admitted_values'),
     ('Q1e','k::cl_termination_check_coverage(m).unwrap()',
      'k::ClCoverage::default()',[],'cl_termination_check_coverage'),
+    # Delivery through the lead's shared cl_emit_warnings: without it the
+    # outputs stay empty and no warning reaches the compiler.
+    ('Q2a','k::cl_termination_emit(m, b, rows, &mut sites, &mut words, &mut text).unwrap()','0',[],
+     'cl_termination_emit'),
 ]
 
 def skip_faults(repo,work):
@@ -54,4 +58,5 @@ def skip_faults(repo,work):
     finally:
         path.write_text(original)
     assert any(r['failing_tests'] for r in rows if r['fault'] in ('Q1a','Q1b'))
+    assert all(r['failing_tests'] for r in rows if r['fault']=='Q2a')
     return rows

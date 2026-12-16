@@ -83,3 +83,51 @@ def walk_bench():
                                 '--static-lib', 'libwalk_bench.a', '--emit-abi', 'perf'])
     rustc('walk_bench', 'walk_bench', '-L', 'native=.', '-l', 'static=walk_bench')
     print(run(2, 'walk_bench', ['./walk_bench']))
+
+
+def fixture_tests():
+    import json
+    shutil.copyfile(oracle/'inputs.jsonl',work/'inputs.jsonl')
+    shutil.copyfile(oracle/'fixture.rs',work/'fixture.rs')
+    rustc('fixture','fixture',deps=['serde_json'])
+    rows=run(2,'fixture',['./fixture'])
+    assert rows==(oracle/'fixture/rows.tsv').read_text()
+    cases=(oracle/'inputs.jsonl').read_text().splitlines()
+    tests=[(oracle/'fixture_tests.lsrk').read_text()]
+    assert len(cases)==len(rows.splitlines())
+    for i,(case,row) in enumerate(zip(cases,rows.splitlines())):
+        name,text,manifest,digest=json.loads(case)
+        index,test,count,visits,packages,owners,errors,code=row.split('\t')
+        assert int(index)==i and test==name and packages==owners=='0' and not errors
+        assert not any(line.strip().startswith(('use ','members ')) for line in text.splitlines())
+        obj=json.loads(manifest) if manifest else {}
+        def width(k):
+            return len(obj[k]) if isinstance(obj.get(k),(dict,list)) else 0
+        tests.append(f'pub fn test_cli_graph_{name.split("::")[0]}_{i}() -> bool:\n'
+                     f'\treturn cli_graph_captured(id: {i},text: {literal(text)},digest: b"{digest}",'
+                     f'modules: {width("modules")},hatches: {width("hatches")},code: {code},count: {count},visits: {visits})')
+    (work/'fixture_test.lsrk').write_text('\n'.join(tests)+'\n')
+    evidence['rungs']['2'][-1]['observations']=len(cases)
+
+
+def boundaries(count):
+    import json
+    extract_search()
+    block=(work/'ts_file.in').read_text().split('{',1)[1].split('    candidates\n',1)[0]
+    (work/'candidates.in').write_text('{'+block+'candidates}')
+    shutil.copyfile(oracle/'boundaries.rs',work/'boundaries.rs')
+    rustc('boundaries','boundaries','-L','native=.','-l','static=load','-l','static=data','-l','static=static_data')
+    counts=json.loads(run(2,'boundaries',['./boundaries',str(count)]))
+    fields=['extensions','digests','ts_candidates','inline_flags','byte_limits']
+    assert counts==[count]*len(fields)
+    evidence['rungs']['2'][-1]['comparisons']=dict(zip(fields,counts))
+
+
+def ownership_bench():
+    from section import sections
+    shutil.copyfile(oracle/'ownership_bench.rs',work/'ownership_bench.rs')
+    flags = [v for name in sections for v in ('-l','static='+name)]
+    rustc('ownership_bench','ownership_bench','-L','native=.',*flags)
+    rows=run(2,'ownership_bench',['./ownership_bench'])
+    assert len(rows.splitlines())==1+21*len(sections)
+    print(rows)

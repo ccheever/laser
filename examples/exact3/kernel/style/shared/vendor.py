@@ -35,6 +35,16 @@ def module(body,which):
     names=[]
     for p in selected:
         names+=re.findall(r'(?m)^pub (?:fn|record) (\w+)',p.read_text())
+        exports=p.with_suffix('.exports')
+        if exports.exists():
+            names+=exports.read_text().split()
+    keys={p.stem for p in selected}
+    if 'projection' in keys:
+        names+=['KsStoredProperty','ks_props_new','ks_props_set','ks_props_remove',
+                'ks_props_next','ks_props_clone','ks_props_find','ks_storage_capture',
+                'ks_storage_project','ks_storage_inherit','ks_style_props_get']
+    if 'paint' in keys:
+        names+=['ks_theme_table','ks_theme_put','ks_color_pack']
     assert names
     marker='\n// End of style module.\n'
     text=focus(body+marker,marker,' '.join(names))
@@ -54,5 +64,5 @@ def main(output,which):
 
 if __name__=='__main__':
     if len(sys.argv)<2:
-        raise SystemExit('usage: python3 -B shared/vendor.py DEST.lsrk [value tree scale mono theme shadows dimension resolve computed relative]')
+        raise SystemExit('usage: python3 -B shared/vendor.py DEST.lsrk ['+' '.join(p.stem for p in files())+']')
     main(Path(sys.argv[1]).resolve(),sys.argv[2:])

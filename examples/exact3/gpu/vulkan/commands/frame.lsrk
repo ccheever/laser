@@ -1,0 +1,211 @@
+// Plan a private frame. Thirteen-word header, ordered picture loans, then
+// one twelve-word row per device command. The trace has four words per
+// effect. On a provider error, replay the plan to the failed operation
+// with its opcode in word 4 and its error token in 5. Never execute the
+// prefix twice. Output includes the first responsible command.
+fn gv_commands_effect(edit q: Slice[u64], tag,a,b,c: u64) -> bool:
+	let at=as_u32(q[0]+4*q[1])
+	if q.len-at<4: return false
+	q[at]=tag
+	q[at+1]=a
+	q[at+2]=b
+	q[at+3]=c
+	q[1]+=1
+	return true
+
+fn gv_commands_turn(edit q: Slice[u64], tag,a,b,c: u64) -> u32:
+	if not gv_commands_effect(edit q:, tag:,a:,b:,c:): return 3
+	if q[4]==tag and q[5]!=0 and (q[2]==q[12] or q[12]==4294967295):
+		q[3]=q[5]
+		return 2
+	return 0
+
+fn gv_commands_drawer(edit q: Slice[u64]) -> u32:
+	if q[6]!=0: return 0
+	let s=gv_commands_turn(edit q:, tag:70,a:0,b:0,c:0)
+	if s==0: q[6]=1
+	return s
+
+fn gv_commands_present(edit q: Slice[u64], at: u32) -> u32:
+	facets fuel
+	let id=q[at+1]
+	if q[at+6]!=0:
+		let levels=q[at+5]
+		if not gv_commands_effect(edit q:, tag:45,a:id,b:0,c:levels): return 3
+		if not gv_commands_effect(edit q:, tag:46,a:id,b:5,c:0): return 3
+		if not gv_commands_effect(edit q:, tag:44,a:0,b:0,c:0): return 3
+		if q[8]==0: return 0
+		q[8]=0
+		if q[9]==0:
+			q[3]=2
+			return 2
+		let status=gv_commands_drawer(edit q:)
+		if status!=0: return status
+		let result=gv_commands_turn(edit q:, tag:71,a:id,b:0,c:0)
+		if result!=0: return result
+		q[7]+=1
+		return 0
+	let surface=q[at+7]
+	for i in 0..<as_u32(q[11]):
+		let p=13+i*12
+		if q[p]!=surface: continue
+		let dst=q[p+11]
+		let view=q[p+6]
+		let rotation=q[p+5]
+		if not gv_commands_effect(edit q:, tag:45,a:id,b:0,c:1): return 3
+		if rotation!=0 or q[p+2]!=q[at+3] or q[p+3]!=q[at+4]:
+			if view==0:
+				q[3]=1
+				return 2
+			if not gv_commands_effect(edit q:, tag:46,a:id,b:5,c:0): return 3
+			if not gv_commands_effect(edit q:, tag:47,a:surface,b:2,c:1): return 3
+			if not gv_commands_effect(edit q:, tag:44,a:0,b:0,c:0): return 3
+			let status=gv_commands_drawer(edit q:)
+			if status!=0: return status
+			let result=gv_commands_turn(edit q:, tag:72,a:id,b:view,c:rotation)
+			if result!=0: return result
+			q[7]+=1
+			return 0
+		if not gv_commands_effect(edit q:, tag:46,a:id,b:6,c:0): return 3
+		if not gv_commands_effect(edit q:, tag:47,a:surface,b:7,c:1): return 3
+		if not gv_commands_effect(edit q:, tag:44,a:0,b:0,c:0): return 3
+		var copy: u64=30
+		if q[at+2]!=q[p+4]: copy=73
+		if not gv_commands_effect(edit q:, tag:copy,a:id,b:dst,c:0): return 3
+		break
+	return 0
+
+fn gv_commands_transfer(edit q: Slice[u64], at: u32) -> u32:
+	let tag=q[at]
+	let id=q[at+1]
+	let fmt=as_u32(q[at+2])
+	let w=q[at+3]
+	let h=q[at+4]
+	let into=q[at+6]
+	let offset=q[at+7]
+	if tag==30:
+		if not gv_commands_effect(edit q:, tag:45,a:id,b:0,c:1): return 3
+		if not gv_commands_effect(edit q:, tag:45,a:into,b:0,c:1): return 3
+		if not gv_commands_effect(edit q:, tag:46,a:id,b:6,c:0): return 3
+		if not gv_commands_effect(edit q:, tag:46,a:into,b:7,c:1): return 3
+		if not gv_commands_effect(edit q:, tag:44,a:0,b:0,c:0): return 3
+		if not gv_commands_effect(edit q:, tag:30,a:id,b:into,c:offset): return 3
+		return 0
+	var mip: u64=0
+	if tag==27: mip=offset
+	if tag!=38:
+		if not gv_commands_effect(edit q:, tag:45,a:id,b:mip,c:1): return 3
+	var align: u64=4
+	var n=w
+	if tag==24:
+		let pixel=as_u64(gd_pixel(fmt))
+		n=w*h*pixel
+		if pixel>4: align=pixel
+	else if tag!=38:
+		n=gd_row(fmt:,n:as_u32(w))*as_u64(gd_rows(fmt:,n:as_u32(h)))
+		if gd_bytes(fmt)>4: align=as_u64(gd_bytes(fmt))
+	let status=gv_commands_turn(edit q:, tag:60,a:n,b:align,c:0)
+	if status!=0: return status
+	if tag==11 or tag==27:
+		let result=gv_commands_turn(edit q:, tag:61,a:n,b:0,c:0)
+		if result!=0: return result
+	if not gv_commands_effect(edit q:, tag:62,a:0,b:0,c:0): return 3
+	if tag==38:
+		if not gv_commands_effect(edit q:, tag:40,a:id,b:0,c:0): return 3
+		if not gv_commands_effect(edit q:, tag:44,a:0,b:0,c:0): return 3
+		if not gv_commands_effect(edit q:, tag:38,a:id,b:offset,c:n): return 3
+		if not gv_commands_effect(edit q:, tag:64,a:into,b:0,c:0): return 3
+	else if tag==24:
+		if not gv_commands_effect(edit q:, tag:46,a:id,b:6,c:0): return 3
+		if not gv_commands_effect(edit q:, tag:44,a:0,b:0,c:0): return 3
+		if not gv_commands_effect(edit q:, tag:24,a:id,b:w,c:h): return 3
+		if not gv_commands_effect(edit q:, tag:63,a:into,b:w,c:h): return 3
+	else:
+		if not gv_commands_effect(edit q:, tag:46,a:id,b:7,c:1): return 3
+		if not gv_commands_effect(edit q:, tag:44,a:0,b:0,c:0): return 3
+		if not gv_commands_effect(edit q:, tag:11,a:id,b:mip,c:into): return 3
+		if not gv_commands_effect(edit q:, tag:65,a:n,b:0,c:0): return 3
+	return 0
+
+fn gv_commands_finish(edit q: Slice[u64]) -> u32:
+	facets fuel
+	for i in 0..<as_u32(q[11]):
+		let p=13+i*12
+		let surface=q[p]
+		if q[p+7]!=0:
+			q[2]=q[p+1]
+			let into=q[p+8]
+			let w=q[p+9]
+			let h=q[p+10]
+			let image=q[p+11]
+			let status=gv_commands_turn(edit q:, tag:60,a:w*h*4,b:4,c:0)
+			if status!=0: return status
+			if not gv_commands_effect(edit q:, tag:62,a:0,b:0,c:0): return 3
+			if not gv_commands_effect(edit q:, tag:47,a:surface,b:6,c:0): return 3
+			if not gv_commands_effect(edit q:, tag:44,a:0,b:0,c:0): return 3
+			if not gv_commands_effect(edit q:, tag:24,a:image,b:w,c:h): return 3
+			if not gv_commands_effect(edit q:, tag:63,a:into,b:w,c:h): return 3
+		if not gv_commands_effect(edit q:, tag:47,a:surface,b:1000001002,c:0): return 3
+	if not gv_commands_effect(edit q:, tag:66,a:0,b:0,c:0): return 3
+	if not gv_commands_effect(edit q:, tag:44,a:0,b:0,c:0): return 3
+	q[2]=0
+	return 0
+
+@export_abi
+pub fn gv_commands_frame(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<13: return 3
+	if q[0]<13 or q[0]>as_u64(q.len) or (q[0]-13)%12!=0: return 2
+	if q[11]>(q[0]-13)/12: return 2
+	q[1]=0
+	q[3]=0
+	q[7]=0
+	let start=13+12*as_u32(q[11])
+	let end=as_u32(q[0])
+	var at=start
+	while at<end:
+		q[2]=as_u64((at-start)/12)
+		let tag=q[at]
+		let id=q[at+1]
+		let fmt=as_u32(q[at+2])
+		let extra=q[at+6]
+		var status: u32=0
+		if tag==0:
+			if not gv_commands_effect(edit q:, tag:40,a:id,b:1,c:0): return 3
+			if not gv_commands_effect(edit q:, tag:44,a:0,b:0,c:0): return 3
+			if not gv_commands_effect(edit q:, tag:50,a:id,b:0,c:0): return 3
+		else if tag==1 or tag==26:
+			if (extra&16)!=0:
+				if not gv_commands_effect(edit q:, tag:51,a:id,b:0,c:0): return 3
+			else:
+				if not gv_commands_effect(edit q:, tag:52,a:id,b:0,c:0): return 3
+				if not gv_commands_effect(edit q:, tag:44,a:0,b:0,c:0): return 3
+				if gd_compressed(fmt):
+					status=gv_commands_turn(edit q:, tag:53,a:id,b:0,c:0)
+				else:
+					let levels=q[at+5]
+					var layers=q[at+7]
+					if layers==0: layers=1
+					if not gv_commands_effect(edit q:, tag:54,a:id,b:levels,c:layers): return 3
+		else if tag==10:
+			status=gv_commands_turn(edit q:, tag:10,a:id,b:0,c:0)
+			if status==0:
+				if extra==0 or extra>as_u64((end-at)/12): return 2
+				at+=as_u32(extra)*12
+				continue
+		else if tag==12 or tag==32:
+			if q[10]!=0:
+				if not gv_commands_effect(edit q:, tag:55,a:id,b:0,c:0): return 3
+			status=gv_commands_turn(edit q:, tag:,a:id,b:0,c:0)
+			if status==0:
+				if q[10]!=0:
+					if not gv_commands_effect(edit q:, tag:56,a:id,b:0,c:0): return 3
+				if extra>=as_u64((end-at)/12-1): return 2
+				at+=(as_u32(extra)+1)*12
+		else if tag==11 or tag==27 or tag==30 or tag==24 or tag==38:
+			status=gv_commands_transfer(edit q:, at:)
+		else if tag==25:
+			status=gv_commands_present(edit q:, at:)
+		if status!=0: return status
+		at+=12
+	return gv_commands_finish(edit q:)

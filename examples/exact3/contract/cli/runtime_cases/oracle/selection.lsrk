@@ -1,0 +1,5 @@
+fn cli_runtime_selection(table, document, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,40000]=fixed_new()
+	let count=cli_source_map_selection_table(table:,selections: document,edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return count==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)

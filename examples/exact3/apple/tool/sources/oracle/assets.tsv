@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+assets.lsrk	7	1	job.len!=3 or generation==0	false	refused	2	if job.len!=3 or generation==0: return 7
+assets.lsrk	7	1	job.len!=3 or generation==0	true	refused	1	if job.len!=3 or generation==0: return 7
+assets.lsrk	7	1	==	!=	refused	2	if job.len!=3 or generation==0: return 7
+assets.lsrk	7	1	!=	==	refused	2	if job.len!=3 or generation==0: return 7
+assets.lsrk	7	1	or	and	refused	2	if job.len!=3 or generation==0: return 7
+assets.lsrk	8	1	>=	>	refused	2	if action!=job[0] or sequence!=job[2] or action>=5: return 7
+assets.lsrk	8	1	or	and	refused	2	if action!=job[0] or sequence!=job[2] or action>=5: return 7
+assets.lsrk	8	1	action!=job[0] or sequence!=job[2] or action>=5	true	refused	2	if action!=job[0] or sequence!=job[2] or action>=5: return 7
+assets.lsrk	8	1	or	and	refused	2	if action!=job[0] or sequence!=job[2] or action>=5: return 7
+assets.lsrk	8	1	action!=job[0] or sequence!=job[2] or action>=5	false	refused	1	if action!=job[0] or sequence!=job[2] or action>=5: return 7
+assets.lsrk	8	1	!=	==	refused	2	if action!=job[0] or sequence!=job[2] or action>=5: return 7
+assets.lsrk	8	1	!=	==	refused	1	if action!=job[0] or sequence!=job[2] or action>=5: return 7
+assets.lsrk	9	1	==	!=	refused	3	if action==0:
+assets.lsrk	9	1	action==0	false	refused	4	if action==0:
+assets.lsrk	9	1	action==0	true	refused	2	if action==0:
+assets.lsrk	11	1	direct	true	refused	2	if direct:
+assets.lsrk	11	1	direct	false	refused	2	if direct:
+assets.lsrk	16	1	!=	==	refused	2	if job[1]!=generation: return 7
+assets.lsrk	16	1	job[1]!=generation	true	refused	2	if job[1]!=generation: return 7
+assets.lsrk	16	1	job[1]!=generation	false	refused	2	if job[1]!=generation: return 7
+assets.lsrk	17	1	==	!=	refused	2	if action==1 and ok:
+assets.lsrk	17	1	action==1 and ok	false	refused	2	if action==1 and ok:
+assets.lsrk	17	1	and	or	refused	2	if action==1 and ok:
+assets.lsrk	17	1	action==1 and ok	true	refused	2	if action==1 and ok:
+assets.lsrk	19	1	(action==2 or action==4) and not ok	true	refused	2	else if (action==2 or action==4) and not ok:
+assets.lsrk	19	1	(action==2 or action==4) and not ok	false	refused	4	else if (action==2 or action==4) and not ok:
+assets.lsrk	19	1	or	and	refused	1	else if (action==2 or action==4) and not ok:
+assets.lsrk	19	1	and	or	refused	2	else if (action==2 or action==4) and not ok:
+assets.lsrk	19	1	==	!=	refused	2	else if (action==2 or action==4) and not ok:
+assets.lsrk	19	1	not	(removed)	refused	1	else if (action==2 or action==4) and not ok:
+assets.lsrk	19	1	==	!=	refused	3	else if (action==2 or action==4) and not ok:
+assets.lsrk	20	3	0	1	refused	1	job[0]=6
+assets.lsrk	21	1	action<=2 and copy	true	refused	2	else if action<=2 and copy:
+assets.lsrk	21	1	<=	<	refused	2	else if action<=2 and copy:
+assets.lsrk	21	1	and	or	refused	2	else if action<=2 and copy:
+assets.lsrk	21	1	action<=2 and copy	false	refused	2	else if action<=2 and copy:
+assets.lsrk	23	1	action==3 and ok	true	refused	2	else if action==3 and ok:
+assets.lsrk	23	1	==	!=	refused	2	else if action==3 and ok:
+assets.lsrk	23	1	action==3 and ok	false	refused	2	else if action==3 and ok:
+assets.lsrk	23	1	and	or	refused	2	else if action==3 and ok:

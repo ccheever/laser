@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/android/examples/bake_shaders.rs,145,example,partial,2,bake.lsrk types.lsrk,"K handles arguments and game choice. Rust drives bake_report, verify_game_bundle, Path, fs and output. Missing spirv-val"
-game/android/src/audio.rs,217,src,complete,2,audio.lsrk types.lsrk,Host supplies Instant and stream effects under K requests
-game/android/src/facts.rs,49,src,complete,2,facts.lsrk types.lsrk,Host pixel check vendored unchanged and refusal tags mapped to Rust messages
+game/android/src/audio.rs,217,src,complete,2,audio.lsrk types.lsrk,K owns transitions and saturating counters. Rust holds Arc and stream handles and performs Instant arithmetic and requested effects
+game/android/src/facts.rs,49,src,complete,2,facts.lsrk types.lsrk,K computes both pixel projections. Rust maps status 1 through 4 to diagnostics and formats f32 Display
 game/android/src/host.rs,207,src,partial,2,host.lsrk outputs.lsrk types.lsrk,"K controls 32 slots, drain order, eviction and sequences. Rust retains borrowed Output values, clock and AndroidSurfaceOps calls, and native overflow on sequence exhaustion"
 game/android/src/hosted.rs,365,src,partial,2,hosted.lsrk ring.lsrk types.lsrk,"K owns frame and tick rows, snapshots and make sequence. Rust invokes HostedWorld and World callbacks, keeps Rc handles, formats unknown game errors and packs Posted"
 game/android/src/input.rs,612,src,partial,2,input.lsrk contacts.lsrk types.lsrk,"K owns normal contact rows, recycling, growth, queued events and credits. Rust allocates requested rows, translates shell variants and supports concrete test-only HashMap visitors. Single u32 row extent"
@@ -10,7 +10,7 @@ game/android/src/keys.rs,69,src,complete,2,keys.lsrk,Ordered ROM and lookup
 game/android/src/lib.rs,57,src,adapter,1,types.lsrk,Rust reexports shell Surface and target-specific traits and installs generated K bindings in scratch
 game/android/src/pressure.rs,63,src,complete,2,pressure.lsrk types.lsrk,Transition and both projections
 game/android/src/product.rs,249,src,partial,1,product.lsrk files.lsrk keys.lsrk,"K selects shader/asset requests, restoration and opening vs park or end. Rust calls Boot assets, VulkanAdapter, Mount, audio, text and haptic closures. No Android execution"
-game/android/src/pump.rs,859,src,partial,2,pump.lsrk carrier.lsrk dispatch.lsrk types.lsrk,"K owns notice and retry rows, delivered pads, picture and counters. Rust holds Lease owners, atomic wake and release, handles, lifecycle conversion, post inbox and Mount turn loop"
+game/android/src/pump.rs,859,src,partial,2,pump.lsrk carrier.lsrk dispatch.lsrk lifecycle.lsrk input.lsrk pressure.lsrk types.lsrk,"K orders input drains and lifecycle and pressure notices, manages queue growth, retries, delivered pads, pictures and counters. Rust supplies backing storage, shell tags, leases, atomic release and wake, handles, post inbox and Mount turn loop. Single u32 row extent"
 game/android/src/readings.rs,186,src,partial,2,readings.lsrk ring.lsrk files.lsrk types.lsrk,"K parses ticks, names files, stores tick and hash samples and formats rows. Rust installs HostedWorld observers, assembles reports, formats parser errors and calls fs. Single u32 text extent"
 game/android/src/readings_tests.rs,149,test,replayed,1,readings.lsrk hosted.lsrk ring.lsrk files.lsrk,"Linux debug private fixtures use K parsing, row rings and leaf names"
 game/android/src/save.rs,290,src,partial,2,save.lsrk files.lsrk types.lsrk,"K requests migration, lock and commit, names files and renders errors. Rust owns PathBuf, flock, fs, buffers, read_to_string, header split, and private injected Read helpers. Single u32 metadata extent"
@@ -18,8 +18,8 @@ game/android/src/save_tests.rs,293,test,replayed,1,save.lsrk files.lsrk,Blocked 
 game/android/src/vulkan.rs,279,src,partial,2,vulkan.lsrk target.lsrk types.lsrk,"K chooses window or offscreen, resize, capability and loss actions. Rust calls PacedVulkanDevice and WindowOf. No live Vulkan execution"
 game/android/tests/android_host.rs,1391,test,partial,1,pressure.lsrk facts.lsrk input.lsrk contacts.lsrk host.lsrk outputs.lsrk save.lsrk files.lsrk,"K hostless paths include keys, holder facts, contacts and migration. Java activity and JNI shell cases exercise native reexports"
 game/android/tests/bridge.rs,146,test,replayed,1,hosted.lsrk,Choice and point and inset fixtures including Rust negative controls
-game/android/tests/controllers.rs,136,test,replayed,1,input.lsrk contacts.lsrk dispatch.lsrk,Three hostless controller scenarios
-game/android/tests/first_picture.rs,474,test,replayed,1,pump.lsrk input.lsrk dispatch.lsrk,Hostless fixture via the mixed adapter
+game/android/tests/controllers.rs,136,test,replayed,1,input.lsrk contacts.lsrk dispatch.lsrk lifecycle.lsrk,Three hostless controller scenarios
+game/android/tests/first_picture.rs,474,test,replayed,1,pump.lsrk input.lsrk dispatch.lsrk lifecycle.lsrk,Hostless fixture via the mixed adapter
 game/android/tests/hosted/bake.rs,131,test,untouched,0,,Rust registrations feed the name oracle. Successful bundle validation needs spirv-val
 game/android/tests/hosted/mod.rs,714,test,untouched,0,,Device execution unavailable on this host
 game/android/tests/hosted_pump.rs,1348,test,untouched,0,,Device execution unavailable on this host
@@ -28,7 +28,7 @@ game/android/tests/hosted_touch.rs,1143,test,untouched,0,,Device execution unava
 game/android/tests/hosted_vulkan.rs,687,test,untouched,0,,Device execution unavailable on this host
 game/android/tests/jvm/activity.rs,637,test,untouched,0,,Runs JavaVM and JNI against shell SurfaceStage. No Android K invocation in this fixture
 game/android/tests/mobile_audio.rs,530,test,replayed,1,audio.lsrk,Four PCM and stream lifetime scenarios
-game/android/tests/mobile_soak.rs,443,test,replayed,1,input.lsrk pressure.lsrk hosted.lsrk dispatch.lsrk,Hostless fixture via the mixed adapter
-game/android/tests/support/controller_pump.rs,272,test,replayed,1,pump.lsrk input.lsrk dispatch.lsrk,Hostless fixture via the mixed adapter
-game/android/tests/support/mobile_soak.rs,815,test,replayed,1,input.lsrk pressure.lsrk hosted.lsrk dispatch.lsrk,Hostless fixture via the mixed adapter
+game/android/tests/mobile_soak.rs,443,test,replayed,1,input.lsrk pressure.lsrk hosted.lsrk dispatch.lsrk lifecycle.lsrk,Hostless fixture via the mixed adapter
+game/android/tests/support/controller_pump.rs,272,test,replayed,1,pump.lsrk input.lsrk dispatch.lsrk lifecycle.lsrk,Hostless fixture via the mixed adapter
+game/android/tests/support/mobile_soak.rs,815,test,replayed,1,input.lsrk pressure.lsrk hosted.lsrk dispatch.lsrk lifecycle.lsrk,Hostless fixture via the mixed adapter
 game/android/tests/vulkan_executor.rs,146,test,replayed,1,save.lsrk host.lsrk,DisabledSource wake test uses K writer and host initialization. Executor remains Rust

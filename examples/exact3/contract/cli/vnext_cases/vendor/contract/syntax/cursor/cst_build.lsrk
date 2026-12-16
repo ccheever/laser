@@ -1,0 +1,212 @@
+// CsSyntaxKind ordinals in frozen schema order. Source bytes are borrowed.
+// The public token range determines text. No second UTF-8 copy is needed.
+@export_abi
+pub fn cs_raw_to_cst_token(kind, start, end, line, col: u32) -> CsCstToken:
+  var k: u32=43
+  if kind==CS_BOM or kind==CS_SPACE: k=32
+  if kind==CS_EOL: k=33
+  if kind==CS_COMMENT: k=34
+  if kind==CS_SLASHDASH: k=35
+  if kind==CS_IDENT: k=36
+  if kind==CS_NUMBER: k=37
+  if kind==CS_UNIT: k=29
+  if kind==CS_STRING: k=38
+  if kind==CS_TEMPLATE: k=39
+  if kind==CS_HEX: k=40
+  if kind==CS_PUNCT: k=42
+  return CsCstToken(kind: k, text: start, start:, end:, line:, col:)
+
+// A candidate occupies six words. The first four are CsCstEvent,
+// followed by the grammar flag and original position for stable ties.
+fn cs_cst_add(edit order: Slice[u32], count, start, end, kind, seq, grammar: u32) -> bool:
+  if count>=order.len/6: return false
+  let i=count*6
+  order[i]=start
+  order[i+1]=end
+  order[i+2]=kind
+  order[i+3]=seq
+  order[i+4]=grammar
+  order[i+5]=count
+  return true
+
+fn cs_cst_before(order: Slice[u32], a, b: u32) -> bool:
+  let i=a*6
+  let j=b*6
+  if order[i]!=order[j]: return order[i]<order[j]
+  if order[i+1]!=order[j+1]: return order[i+1]>order[j+1]
+  if order[i+4]!=order[j+4]: return order[i+4]>order[j+4]
+  if order[i+3]!=order[j+3]: return order[i+3]>order[j+3]
+  return order[i+5]<order[j+5]
+
+fn cs_cst_swap(edit order: Slice[u32], a, b: u32) -> bool:
+  for i in 0..<6:
+    let tmp=order[a*6+i]
+    order[a*6+i]=order[b*6+i]
+    order[b*6+i]=tmp
+  return true
+
+fn cs_cst_sink(edit order: Slice[u32], start, count: u32) -> bool:
+  facets no_gc, fuel
+  var i=start
+  while i<count/2:
+    var j=i*2+1
+    if j+1<count and cs_cst_before(order:, a: j, b: j+1): j+=1
+    if not cs_cst_before(order:, a: i, b: j): break
+    let swapped=cs_cst_swap(edit order:, a: i, b: j)
+    i=j
+  return true
+
+fn cs_cst_order(edit order: Slice[u32], count: u32) -> bool:
+  facets no_gc, fuel
+  var i=count/2
+  while i>0:
+    i-=1
+    let heap=cs_cst_sink(edit order:, start: i, count:)
+  var end=count
+  while end>1:
+    end-=1
+    let swapped=cs_cst_swap(edit order:, a: 0, b: end)
+    let heap=cs_cst_sink(edit order:, start: 0, count: end)
+  return true
+
+fn cs_cst_open(b: u8) -> u32:
+  if b==40: return 4
+  if b==91: return 5
+  if b==123: return 6
+  return 0
+
+fn cs_cst_closed(b: u8) -> u32:
+  if b==41: return 4
+  if b==93: return 5
+  if b==125: return 6
+  return 0
+
+// Sorted, compact candidates. Skip identical adjacent grammar intervals
+// and suppress the fallback pair if a grammar brace/argument owns it.
+fn cs_cst_clean(edit order: Slice[u32], count: u32) -> u32:
+  facets no_gc, fuel
+  var n: u32=0
+  var covered_start=CS_NONE
+  var covered_end=CS_NONE
+  for i in 0..<count:
+    let j=i*6
+    let start=order[j]
+    let end=order[j+1]
+    let kind=order[j+2]
+    if order[j+4]==1 and (kind==2 or kind==21):
+      covered_start=start
+      covered_end=end
+    if order[j+4]==0 and start==covered_start and end==covered_end and order[j+3]!=CS_NONE: continue
+    if n>0:
+      let prev=(n-1)*6
+      if order[prev]==start and order[prev+1]==end and order[prev+2]==kind: continue
+    order[n*6]=start
+    order[n*6+1]=end
+    order[n*6+2]=kind
+    n+=1
+  return n
+
+// A node has kind, raw bounds, byte bounds, parent, sibling ordinal,
+// exclusive subtree end and direct node child count. Preorder plus raw
+// intervals represents both composite children and uncovered leaves.
+fn cs_cst_fold(src: Slice[u8], raw, order: Slice[u32], count: u32, edit nodes: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  if nodes.len<9: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  nodes[0]=0
+  nodes[1]=0
+  nodes[2]=raw.len/5
+  nodes[3]=0
+  nodes[4]=src.len
+  nodes[5]=CS_NONE
+  nodes[6]=0
+  nodes[7]=0
+  nodes[8]=0
+  var n: u32=1
+  var parent: u32=0
+  var cursor: u32=0
+  for i in 0..<count:
+    let start=order[i*6]
+    let end=order[i*6+1]
+    while parent!=0 and start>=nodes[parent*9+2]:
+      nodes[parent*9+7]=n
+      cursor=nodes[parent*9+2]
+      parent=nodes[parent*9+5]
+    if start<cursor or end>nodes[parent*9+2]: continue
+    if n>=nodes.len/9: return CsResult(status: CS_TOKEN_FULL, value: 0)
+    let at=n*9
+    nodes[at]=order[i*6+2]
+    nodes[at+1]=start
+    nodes[at+2]=end
+    nodes[at+3]=raw[start*5+1]
+    nodes[at+4]=raw[(end-1)*5+2]
+    nodes[at+5]=parent
+    nodes[at+6]=nodes[parent*9+8]
+    nodes[at+7]=0
+    nodes[at+8]=0
+    nodes[parent*9+8]=nodes[parent*9+8]+1
+    parent=n
+    cursor=start
+    n+=1
+  while parent!=0:
+    nodes[parent*9+7]=n
+    parent=nodes[parent*9+5]
+  nodes[7]=n
+  return CsResult(status: CS_OK, value: n)
+
+@export_abi
+pub fn cs_build_cst(src: Slice[u8], raw, events: Slice[u32], edit stack: Slice[u32], edit order: Slice[u32], edit nodes: Slice[u32]) -> CsResult:
+  facets no_gc, fuel
+  let malformed=CsResult(status: CS_RAW_FULL, value: 0)
+  let full=CsResult(status: CS_STACK_FULL, value: 0)
+  if cs_invalid_utf8(src)!=CS_NONE: return CsResult(status: CS_UTF8, value: 0)
+  if raw.len%5!=0 or events.len%4!=0: return malformed
+  let length=raw.len/5
+  let total=events.len/4
+  var count: u32=0
+  for i in 0..<total:
+    let j=i*4
+    let start=events[j]
+    let end=events[j+1]
+    if start<end and end<=length:
+      if events[j+2]>43: return malformed
+      if not cs_cst_add(edit order:, count:, start:, end:, kind: events[j+2], seq: events[j+3], grammar: 1): return full
+      count+=1
+  var depth: u32=0
+  var seq: u32=0
+  var pos: u32=0
+  for i in 0..<length:
+    let j=i*5
+    let start=raw[j+1]
+    let end=raw[j+2]
+    if start!=pos or end<=start or end>src.len or raw[j]>CS_ERROR: return malformed
+    if src[start]>=128 and src[start]<192: return malformed
+    pos=end
+    if raw[j]!=CS_PUNCT or end-start!=1: continue
+    let opening=cs_cst_open(src[start])
+    if opening!=0:
+      if depth==stack.len: return full
+      stack[depth]=i
+      depth+=1
+      continue
+    let close=cs_cst_closed(src[start])
+    if close==0: continue
+    var back=depth
+    while back>0:
+      back-=1
+      let first=stack[back]
+      if cs_cst_open(src[raw[first*5+1]])==close:
+        depth=back
+        if not cs_cst_add(edit order:, count:, start: first, end: i+1, kind: close, seq:, grammar: 0): return full
+        seq+=1
+        count+=1
+        break
+  if pos!=src.len: return malformed
+  let opens=depth
+  for i in 0..<opens:
+    let first=stack[i]
+    let kind=cs_cst_open(src[raw[first*5+1]])
+    if not cs_cst_add(edit order:, count:, start: first, end: length, kind:, seq: CS_NONE, grammar: 0): return full
+    count+=1
+  let sorted=cs_cst_order(edit order:, count:)
+  let clean=cs_cst_clean(edit order:, count:)
+  return cs_cst_fold(src:, raw:, order:, count: clean, edit nodes:)

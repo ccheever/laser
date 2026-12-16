@@ -40,6 +40,14 @@ fn intl_var(src: Slice[u8], edit c: IntlCursor, narrow: bool) -> u64:
 		if b<128: return value
 	return 0
 
+// Postcard reads a u16 in at most three bytes, the last at most 3.
+fn intl_var16(src: Slice[u8], edit c: IntlCursor) -> u64:
+	facets no_gc, fuel
+	let start=c.at
+	let v=intl_var(src:, edit c:, narrow: true)
+	if c.err==0 and (c.at-start>3 or v>65535): c.err=3
+	return v
+
 fn intl_length(src: Slice[u8], edit c: IntlCursor) -> u32:
 	facets no_gc, fuel
 	let n=intl_var(src:, edit c:, narrow: false)

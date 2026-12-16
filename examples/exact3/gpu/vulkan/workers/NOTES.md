@@ -28,9 +28,15 @@ the native device dispatch table through Arc. The shared helpers require
 no extension for this division.
 
 The same GvWorkersCompiler session retains queued warming work in
-warm_queue.lsrk. schedule copies four raw identities into K storage.
+owner/warm_queue.lsrk. schedule copies four raw identities into K storage.
 dispatch consumes a ticket for execution or cancellation. No new
 public exchange type is needed. The compiler owner build includes
 compiler, handoff, warm_queue and compiler_owner in that order. The
 standalone replay files import the published records and helpers by
 module, retaining the shared declarations in one location.
+
+The four standalone owner units live in owner/ so the combined manifest
+can require every top-level K file to appear in join.txt. The updated
+joined check accepts the worker manifest. At revision 31a620780c it
+stops on admission/join.txt, which does not list image.lsrk, maps.lsrk,
+property.lsrk, select.lsrk or stream.lsrk. No admission file was changed.

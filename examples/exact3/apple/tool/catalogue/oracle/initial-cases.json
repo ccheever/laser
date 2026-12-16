@@ -1,0 +1,692 @@
+{
+  "device_snapshot": {
+    "libexact_apple_image_reports.a": "f859752ac6001965837f5cb070613c43373d614dae27c2835e20690a899b0d9f",
+    "libexact_apple_images.a": "0bc80a725fbd0331686e37c508fedc18b59cb36edb40571df22893740f803a1e",
+    "libexact_apple_images_shown.a": "f33e45921eab8292ad2cf2a9f86688d804dc21106949ad9095488d8b3df4adfd",
+    "libexact_apple_inputs.a": "c9b3d52d4d5ce9bc84232eb2db8d0d0b6cece399e3a5c1084b097fb423f1185d",
+    "libexact_apple_session.a": "a6fd685daee58bd2d776f63b0496838f9b8a9425b10c7bb58de2f06bc05cfafd",
+    "libexact_apple_shown.a": "492f3c959b2ae61563bd582eae66fd438610401ab9980368f8c535dd0f1f5e86",
+    "libexact_apple_transport.a": "8925aa0b58c1881c94cfc4c8630d0c806c0a7f282a2bed32ed58427e2b7b6ca4"
+  },
+  "stock_restored": 0,
+  "linked_restored": 7,
+  "command": "./check.sh catalogue-tests",
+  "scope": "All 39 original tests plus five supplemental device invocations. Supplemental full device publication and the stock helper are still pending.",
+  "stock": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "mode": "stock",
+    "graph": null,
+    "files": {
+      "tests": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "publication_tests": "59456aa9feb0733e16c17e90838f81ec6c89bc80cf15dba2c36fe01a10123a25",
+      "hourly": "82f64fa2a1e1ab68bbd55bc6f1bc22c5964aa0e8c343e5a4bc8c01254e23e8ba",
+      "helper": "77bd7c471e910d0221b8913baf9c2d5e5f08876cbad8d1ce4d187a3122267cbd"
+    },
+    "cases": {
+      "build::catalogue::tests::catalogue_snapshot_clones_only_committed_entries_and_keeps_writes_private": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_refuses_a_pre_store_stamp": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_stamp_refuses_an_incomplete_or_different_publication": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_reuses_and_repairs_an_archive": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_keys_select_the_changed_archive_inputs": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_keys_select_the_changed_archive_inputs-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::tests::catalogue_store_waits_for_one_builder_and_recovers_a_refusal": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_evicts_oldest_entries_at_its_byte_limit": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_recovers_after_the_builder_exits": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_compiles_only_missing_entries": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::the_tier_admits_a_declared_reader_and_the_catalogue_s_own_publisher": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_failure_keeps_the_local_build": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_configuration_is_keyed_by_position_and_contents": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_configuration_is_keyed_by_position_and_contents-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::tests::catalogue_cargo_records_reject_an_undeclared_environment_input": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_miss_rebuilds_a_changed_source_with_an_old_timestamp": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_keeps_at_most_256_completed_entries": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_snapshot_refusal_leaves_the_shared_store_unchanged": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_change_the_key_and_break_the_snapshot": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_detect_an_addition_with_restored_directory_mtime": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_detect_a_removal_with_restored_directory_mtime": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_detect_a_rename_with_restored_directory_mtime": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_refuse_a_directory_that_cannot_be_listed": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_second_publication_refuses_different_archive_bytes": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_miss_refuses_an_unkeyed_include_and_build_script_file": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_refuses_response_files_and_external_build_directories": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_local_compile_keeps_cargo_intermediates_inside_its_build": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_private_publication_cannot_be_found_by_its_key": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_refuses_a_valid_archive_filed_under_another_key": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_failed_activation_preserves_already_committed_archives": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_keys_replaced_target_library_bytes_with_the_same_size_and_mtime": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::interrupted_catalogue_rebuilds_only_missing_archives": {
+        "exit": 0,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::changed_input_refuses_only_the_unverified_archive_and_catalogue": {
+        "exit": 0,
+        "ignored": false,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::guarded_catalogue_publishes_with_an_outside_loader": {
+        "exit": 101,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::guarded_catalogue_publishes_with_an_outside_loader-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::publication_tests::catalogue_keeps_an_unkeyed_compiler_environment_read_private": {
+        "exit": 101,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "declared_reader_refuses_unpublished_compiler_inputs": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::capture_reuse_catalogue": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::capture_reuse_catalogue-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "resident_host": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "device_catalogue": {
+        "exit": 101,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "simulator_catalogue": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      }
+    },
+    "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "device": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "times": {
+      "resident_host": 817.48,
+      "simulator_catalogue": 54.45
+    },
+    "restarts": [
+      {
+        "interrupted": 18,
+        "compiled": 16,
+        "seconds": 11.22553225
+      },
+      {
+        "interrupted": 29,
+        "compiled": 5,
+        "seconds": 8.658848792
+      }
+    ]
+  },
+  "linked": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "mode": "linked",
+    "graph": "7b23117b7db79052f031b1615d8b2dba45862ab3ce7f2e9741ce3b71fdadfb98",
+    "files": {
+      "tests": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "publication_tests": "59456aa9feb0733e16c17e90838f81ec6c89bc80cf15dba2c36fe01a10123a25",
+      "hourly": "82f64fa2a1e1ab68bbd55bc6f1bc22c5964aa0e8c343e5a4bc8c01254e23e8ba",
+      "helper": "77bd7c471e910d0221b8913baf9c2d5e5f08876cbad8d1ce4d187a3122267cbd"
+    },
+    "cases": {
+      "build::catalogue::tests::catalogue_snapshot_clones_only_committed_entries_and_keeps_writes_private": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_refuses_a_pre_store_stamp": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_stamp_refuses_an_incomplete_or_different_publication": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_reuses_and_repairs_an_archive": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_keys_select_the_changed_archive_inputs": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_keys_select_the_changed_archive_inputs-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::tests::catalogue_store_waits_for_one_builder_and_recovers_a_refusal": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_evicts_oldest_entries_at_its_byte_limit": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_recovers_after_the_builder_exits": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_compiles_only_missing_entries": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::the_tier_admits_a_declared_reader_and_the_catalogue_s_own_publisher": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_failure_keeps_the_local_build": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_configuration_is_keyed_by_position_and_contents": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_configuration_is_keyed_by_position_and_contents-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::tests::catalogue_cargo_records_reject_an_undeclared_environment_input": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_miss_rebuilds_a_changed_source_with_an_old_timestamp": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_keeps_at_most_256_completed_entries": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_snapshot_refusal_leaves_the_shared_store_unchanged": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_change_the_key_and_break_the_snapshot": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_detect_an_addition_with_restored_directory_mtime": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_detect_a_removal_with_restored_directory_mtime": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_detect_a_rename_with_restored_directory_mtime": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_target_libraries_refuse_a_directory_that_cannot_be_listed": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_second_publication_refuses_different_archive_bytes": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_miss_refuses_an_unkeyed_include_and_build_script_file": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_refuses_response_files_and_external_build_directories": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_local_compile_keeps_cargo_intermediates_inside_its_build": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_private_publication_cannot_be_found_by_its_key": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_store_refuses_a_valid_archive_filed_under_another_key": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_failed_activation_preserves_already_committed_archives": {
+        "exit": 0,
+        "ignored": false,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::catalogue_keys_replaced_target_library_bytes_with_the_same_size_and_mtime": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::interrupted_catalogue_rebuilds_only_missing_archives": {
+        "exit": 0,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::changed_input_refuses_only_the_unverified_archive_and_catalogue": {
+        "exit": 0,
+        "ignored": false,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::guarded_catalogue_publishes_with_an_outside_loader": {
+        "exit": 101,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::publication_tests::guarded_catalogue_publishes_with_an_outside_loader-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "stable"
+      },
+      "build::catalogue::publication_tests::catalogue_keeps_an_unkeyed_compiler_environment_read_private": {
+        "exit": 101,
+        "ignored": true,
+        "group": "publication_tests",
+        "toolchain": "1.100.1"
+      },
+      "declared_reader_refuses_unpublished_compiler_inputs": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::capture_reuse_catalogue": {
+        "exit": 101,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "1.100.1"
+      },
+      "build::catalogue::tests::capture_reuse_catalogue-device": {
+        "exit": 0,
+        "ignored": true,
+        "group": "tests",
+        "toolchain": "stable"
+      },
+      "resident_host": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "device_catalogue": {
+        "exit": 101,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      },
+      "simulator_catalogue": {
+        "exit": 0,
+        "ignored": true,
+        "group": "hourly",
+        "toolchain": "1.100.1"
+      }
+    },
+    "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "device": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "helper": {
+      "device-private": "ok",
+      "device-refused": "device catalogue reader has no cache:apple-device prerequisite; declare it in prebuilt",
+      "simulator-private": "ok",
+      "simulator-refused": "simulator catalogue reader has no cache:apple-simulator prerequisite; declare it in prebuilt"
+    },
+    "catalogue_bodies": {
+      "original": 61,
+      "forwarded": [
+        "compile_resident",
+        "load",
+        "load_with",
+        "publish",
+        "run_catalogue_tool",
+        "watch",
+        "with_cargo_home"
+      ],
+      "folded": [
+        "recipe_directory"
+      ],
+      "sha256": "decab81f1b9101e3a59814766fe3a8d323d6c41033e6282e32b1484d76c7d6cc"
+    },
+    "times": {
+      "resident_host": 418.44,
+      "simulator_catalogue": 5.69
+    },
+    "restarts": [
+      {
+        "interrupted": 18,
+        "compiled": 16,
+        "seconds": 84.824788875
+      },
+      {
+        "interrupted": 29,
+        "compiled": 5,
+        "seconds": 91.111012083
+      }
+    ]
+  },
+  "causes": {
+    "build::catalogue::tests::catalogue_keys_select_the_changed_archive_inputs": {
+      "reason": "aarch64-apple-ios library directory absent",
+      "locations": [
+        "apple/tool/src/build/catalogue_tests.rs:274:43"
+      ]
+    },
+    "build::catalogue::tests::catalogue_hashes_each_input_once_with_four_or_thirty_two_recipes": {
+      "reason": "aarch64-apple-ios library directory absent",
+      "locations": [
+        "apple/tool/src/build/catalogue_tests.rs:932:71"
+      ]
+    },
+    "build::catalogue::tests::catalogue_keys_replaced_target_library_bytes_with_the_same_size_and_mtime": {
+      "reason": "target key unchanged after replacement",
+      "locations": [
+        "apple/tool/src/build/catalogue_tests.rs:1475:5"
+      ]
+    },
+    "build::catalogue::publication_tests::guarded_catalogue_publishes_with_an_outside_loader": {
+      "reason": "aarch64-apple-ios E0463",
+      "locations": [
+        "apple/tool/src/build/catalogue_publication_tests.rs:223:9",
+        "apple/tool/src/build/catalogue_publication_tests.rs:250:6"
+      ]
+    },
+    "build::catalogue::publication_tests::catalogue_keeps_an_unkeyed_compiler_environment_read_private": {
+      "reason": "keyed stamp persisted for unkeyed environment read",
+      "locations": [
+        "apple/tool/src/build/catalogue_publication_tests.rs:337:9",
+        "apple/tool/src/build/catalogue_publication_tests.rs:309:9"
+      ]
+    },
+    "build::catalogue::tests::capture_reuse_catalogue": {
+      "reason": "aarch64-apple-ios library directory absent",
+      "locations": []
+    },
+    "device_catalogue": {
+      "reason": "aarch64-apple-ios library directory absent",
+      "locations": []
+    }
+  },
+  "bodies": {
+    "original": 61,
+    "forwarded": [
+      "compile_resident",
+      "load",
+      "load_with",
+      "publish",
+      "run_catalogue_tool",
+      "watch",
+      "with_cargo_home"
+    ],
+    "folded": [
+      "recipe_directory"
+    ],
+    "sha256": "decab81f1b9101e3a59814766fe3a8d323d6c41033e6282e32b1484d76c7d6cc"
+  },
+  "restored_bodies_refused": 54
+}

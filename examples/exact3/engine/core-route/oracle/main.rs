@@ -247,6 +247,8 @@ fn invalid_tables() {
             (1, "/item/7"),
             (0, "/item/1"),
             (0, "/item/2"),
+            (0, "/nowhere/7"),
+            (1, "/nowhere/7"),
         ] {
             let result = match mode {
                 2 => canonical_url(p, None),

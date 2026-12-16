@@ -23,7 +23,11 @@ passes through the joined overlay. Its per-test logs still leave some
 K bindings uncalled, and the dependent CLI suite fails a diagnostic
 fixture with either implementation. See the [joined report](combined.json)
 and [current stock comparisons](evidence.json). The 25 missing calls
-keep the integration check red. The CLI failure set matches stock.
+keep the integration check red. The original suite reached 140 of 165
+required bindings. The CLI failure set matches stock. Transport's
+first dependent builds exhausted the shared disk. Its [separate retry](oracle/rechecks/transport/integration-retry.json)
+and the final root run completed both comparisons. The original
+failure remains in [the transport report](oracle/rechecks/transport/evidence.json).
 An additional run missed the first part's cache publication in the
 [shared deadline test](oracle/deadline-failure.txt). Five isolated
 pairs passed on the same binaries. See [the lead notes](LEAD-NOTES.md).
@@ -109,7 +113,7 @@ host. The [evidence](evidence.json) records the exact commands and results.
 | Command | Work |
 |---|---|
 | `./check.sh` | Verify and build, compare fresh Rust answers, replay, seed faults and run the toolchain and CLI suites in a scratch copy |
-| `./check.sh build` | Build the verified static library and bindings without a Rust source tree |
+| `./check.sh build` | Build the same K source for native and wasm32 with Lean, without tests or a Rust build |
 | `./check.sh replay` | Run three K arms against the committed answers and private tests |
 | `./check.sh host` | Compare the native adapter with stock Rust, including live Unix errors |
 | `./check.sh differential` | Rerun through rung 2 and write evidence for that run only |
@@ -119,6 +123,13 @@ host. The [evidence](evidence.json) records the exact commands and results.
 | `python3 -B oracle/review.py` | Verify saved reports, print uncalled bindings by group and return the integration status |
 | `./check.sh bench` | Print seven alternating process pairs and controls |
 
+For the build alone, supply the compiler, Lean checker, compiler pin,
+cache and target directories, Python and wasm-ld. Leave RUST_TREE unset.
+The build writes libxtc.a, xtc.rs and libxtc.wasm under CARGO_TARGET_DIR/xtc.
+It includes every group and the shared modules still awaiting a caller.
+Run `python3 -B oracle/test_joined.py` separately to check command dispatch,
+missing groups, stale output and failure handling with a stub compiler.
+
 Run `python3 -B oracle/test_baseline.py` to check nested libtest
 failures and incomplete runs. The parent failure stays in the case
 count even when its captured child prints another test summary.
@@ -127,7 +138,7 @@ selects exactly one site and that pinned comparison cases still exist.
 The combined check also runs this before replaying the groups.
 It checks the ranking against the pinned inventory and runs the
 [standalone interfaces](shared/published.tsv) on native and Wasm.
-Adopted interfaces run with the group that consumes them.
+The parent also runs the complete and parent probes for storage.
 It requires a fresh report for each successful check, compares the
 toolchain pins and records the hash of every group ledger. The
 [payload check](payload/README.md) also compares the exact diagnostic
@@ -146,9 +157,10 @@ Set `XTC_REFRESH_SEEDS=1` for the coordinator's freeze run.
 
 For a changed payload source, `oracle/sweep.sh` uses the isolated
 fixed-vector Wasm check first. Only accepted edits need the joined
-replay. [The walker sample](oracle/sweep-inputs.json) pins this recipe,
-its vectors, both assemblies and the saved results. The root check
-verifies these digests without repeating the sample. The older
+replay. [The walker sample](oracle/sweep-inputs.json) pins the isolated
+assembly, harness, vendor sources and vectors. The fast stage refused
+all 40 edits. A sample that reaches the slow stage must also pin the
+joined assembly. The root check verifies the digests before the groups. The older
 samples in `oracle/sweep-pins.tsv` remain historical. Run
 `python3 -B oracle/cache_controls.py` to test stale input detection.
 Run `python3 -B oracle/bench_walk.py` after the standalone payload
@@ -170,7 +182,10 @@ The default `./check.sh` runs open groups in disposable copies. Where
 their results differ from the reports in the source tree, the lead
 saves the fresh report under `oracle/rechecks/<group>/evidence.json`.
 The linked report names the exact file used. A missing report or
-mismatched hash fails review. Joined case reports also live under
+mismatched hash fails review. If the transport check fails its own
+joined audit, review still checks the differential, the separate
+control report and every mutation witness. The group exit and the
+combined failure stay visible. Joined case reports also live under
 `oracle/rechecks/` so the lead never has to overwrite a group report.
 The default `./check.sh` refreshes each case report from the linked
 toolchain test executable. It also replays payload and runs Cargo through the payload, storage,
@@ -179,8 +194,9 @@ crate tests, even when a separate oracle invokes those entries.
 The integration gate runs stock and overlay suites separately. Each
 uses a scratch copy with a Git index for the packaging test. A private
 stock target directory prevents Cargo from reusing binaries with the
-wrong compile-time manifest path. The
-stock executable must emit no K binding log. Both runs must have the
+wrong compile-time manifest path. After the last stock run, the
+runner keeps its log and test results and removes its private target
+before linking the dependent overlay. The stock executable must emit no K binding log. Both runs must have the
 same test names, suite counts, results and failure names. A command
 failure with no complete test output fails that comparison. Stock
 failures stay visible in evidence.json. Missing K calls independently
@@ -191,7 +207,11 @@ from the actual adapter. A temporary binding changes a genuine K
 refusal to success. First the live adapter must transmit the changed
 answer. Then a separate build for each entry calls K and discards its
 answer in favor of stock Rust. The guard must identify that entry.
-Other groups still have binding omission controls only.
+Storage exercises 45 bindings with skip and replacement controls. It
+also checks 36 Unix entries against builds that return Rust answers.
+Transport checks 32 entries in four ways, including a build per entry
+that discards the K answer. The other groups still need equivalent
+checks for masked results.
 
 The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
@@ -216,7 +236,7 @@ for pending exchanges, cache rollback, clocks and saved trust metadata.
 The [catalog audit](oracle/rechecks/catalog/case-replay.json) includes all eleven
 catalog and anchor cases. See [catalog](catalog/README.md) for the read-only
 anchor, withdrawal intervals, pin checks and release listing. The [rotation check](rotation/README.md)
-replays each of the seven rotation and crash cases through the same graph.
+replays each of the seven rotation and crash cases through the whole-crate build.
 The [publisher audit](oracle/rechecks/publish/case-replay.json) includes the ledger
 test, the three publishing cases and both qualification cases. See
 [publish](publish/README.md) for the command tags, signer floor, ledger receipts and backup acknowledgement.
@@ -235,9 +255,9 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 3,704 | 694 |
-| storage/oracle | 2,998 | 1,305 |
-| transport/oracle | 3,644 | 1,336 |
+| oracle | 4,040 | 697 |
+| storage/oracle | 4,175 | 1,495 |
+| transport/oracle | 4,679 | 1,513 |
 | signing/oracle | 980 | 155 |
 | archive/oracle | 2,903 | 798 |
 | origin/oracle | 1,675 | 542 |

@@ -1,3 +1,4 @@
+use crate::schema::grow;
 use crate::{
     bridge::library as k,
     parse::{CommandLine, Reader},
@@ -34,7 +35,7 @@ pub fn version(_: &Request) -> Outcome {
         if n != -1 {
             return outcome(&dst[..usize::try_from(n).unwrap()]);
         }
-        dst.resize(dst.len() * 2, 0);
+        grow(&mut dst);
     }
 }
 pub fn help(request: &Request) -> Outcome {
@@ -57,9 +58,9 @@ pub fn help(request: &Request) -> Outcome {
         if n != -1 {
             return outcome(&dst[..usize::try_from(n).unwrap()]);
         }
-        text.resize(text.len() * 2, 0);
-        row.resize(row.len() * 2, 0);
-        dst.resize(dst.len() * 2, 0);
+        grow(&mut text);
+        grow(&mut row);
+        grow(&mut dst);
     }
 }
 
@@ -72,16 +73,16 @@ pub fn row(op: &crate::spec::OpSpec) -> serde_json::Value {
     loop {
         let n = k::xcli_row(&loan.0, rows[0], &mut tape, &mut result, &mut doc, &mut dst).unwrap();
         if n >= 0 {
-            return serde_json::from_slice(&dst[..n as usize]).unwrap();
+            return crate::schema::value(&dst[..n as usize], &mut tape);
         }
         if (-4..=-2).contains(&n) {
             crate::schema::failure(&loan.0, rows[0], &mut tape, &mut result, &mut dst);
         }
         assert_eq!(n, -1);
-        tape.resize(tape.len() * 2, 0);
-        result.resize(result.len() * 2, 0);
-        doc.resize(doc.len() * 2, 0);
-        dst.resize(dst.len() * 2, 0);
+        grow(&mut tape);
+        grow(&mut result);
+        grow(&mut doc);
+        grow(&mut dst);
     }
 }
 
@@ -108,10 +109,10 @@ pub fn operations(request: &Request) -> Outcome {
             return outcome(&dst[..n as usize]);
         }
         assert_eq!(n, -1);
-        tape.resize(tape.len() * 2, 0);
-        result.resize(result.len() * 2, 0);
-        doc.resize(doc.len() * 2, 0);
-        dst.resize(dst.len() * 2, 0);
+        grow(&mut tape);
+        grow(&mut result);
+        grow(&mut doc);
+        grow(&mut dst);
     }
 }
 
@@ -139,10 +140,10 @@ pub fn explain(request: &Request) -> Outcome {
             return outcome(&dst[..n as usize]);
         }
         assert_eq!(n, -1, "invalid static diagnostic archive");
-        nodes.resize(nodes.len() * 2, 0);
-        bytes.resize(bytes.len() * 2, 0);
-        tape.resize(tape.len() * 2, 0);
-        temp.resize(temp.len() * 2, 0);
-        dst.resize(dst.len() * 2, 0);
+        grow(&mut nodes);
+        grow(&mut bytes);
+        grow(&mut tape);
+        grow(&mut temp);
+        grow(&mut dst);
     }
 }

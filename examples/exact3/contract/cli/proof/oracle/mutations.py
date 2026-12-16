@@ -6,6 +6,8 @@ def stage(root,work):
     case=work/'faults'
     case.mkdir(exist_ok=True)
     shutil.copy(root.parent/'shared.lsrk',case)
+    for name in ('lean_emitter.lsrk','lean_list.lsrk'):
+        shutil.copy(root.parent/'shared'/name,case)
     shutil.copy(work/'tags.k',case)
     for path in ('selectors.lsrk','oracle/events.lsrk','oracle/queries.py','store.lsrk','sources.txt','oracle/mutant.py','oracle/join.py','vendor/base/text.lsrk','vendor/paths/root.lsrk',*(root/'sources.txt').read_text().splitlines()):
         (case/path).parent.mkdir(exist_ok=True,parents=True)
@@ -71,7 +73,7 @@ def semantic(root,work,run):
       ('components','w.region=0','w.region=1','slot-in-rows.2'),
       ('program','presentation :=','presentationBad :=','modal.0'),
       ('enums','(.letE','(.letX','choice.0'),
-      ('walk','if op==2: return -2','if op==2: return -1',None),
+      ('walk','if op==2:\n\t\t\tcode=-2','if op==2:\n\t\t\tcode=-1',None),
       ('sharing','index[first+1]=at','index[first+1]=pos','prop-sharing.3'),
       ('sharing',' or size>dst.len-pos-8','','prop-sharing.3'),
       ('sharing','at: pos-4','at: pos-3','prop-sharing.3'),
@@ -80,8 +82,14 @@ def semantic(root,work,run):
       ('selectors','entry[0]!=3','entry[0]==3',None),
       ('render','if op==39: return cli_proof_put','if op==38: return cli_proof_put','prop-sharing.3'),
       ('store','info[2]=item.span.col','info[2]=item.span.line',None),
-      ('io','b": "','b"- "',None)]
-    for stem,old,new,label in rules:
+      ('io','b": "','b"- "',None),
+      # R9 for the shared list turn: skip its item or close call, drop the
+      # turn it returned, or skip the discard on a failure inside a list.
+      ('walk','if not cli_list_supply(edit turn:, edit emitter: e, edit bytes:, operation:, index:, error: CLI_PROOF_NONE, text: b""): return -3','turn.next+=1','counter.0','_list_skipped'),
+      ('walk','	lists[frame]=turn\n','	lists[frame]=lists.at(frame)\n','counter.0','_list_replaced'),
+      ('walk','if cli_list_supply(edit turn:, edit emitter: e, edit bytes:, operation:, index:, error: as_u32(0-code), text: b""): return -2','if false: return -2','refusal2.4','_discard_skipped')]
+    for rule in rules:
+        stem,old,new,label=rule[:4]
         body=(root/(stem+'.lsrk')).read_text()
         assert old in body
         if stem=='selectors':
@@ -95,7 +103,7 @@ def semantic(root,work,run):
             src=good.replace(body,body.replace(old,new,1),1)
         tests='' if stem=='selectors' else vectors(root) if label is None else checked(work,[label])
         (work/'fault.lsrk').write_text(src+tests)
-        suffix='_ranges' if old.startswith('index[') else '_name' if 'size>dst' in old else ''
+        suffix=rule[4] if len(rule)>4 else '_ranges' if old.startswith('index[') else '_name' if 'size>dst' in old else ''
         try:
             run(2,'semantic_'+stem+suffix,[os.environ['LASER'],'test','fault.lsrk','--json','--pilot-fuel','200000000'],True)
         finally:

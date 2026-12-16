@@ -1,0 +1,38 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "cases.json": "5fd982a4ff372776919564f49c1cc3d26e99b23b86be3ebcd7c8a7ad00ed881b",
+    "deps.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "exports": "c1f913bc1784d4e37df236d4466ab89e1194c6f54a92e84475afe6fc4e178e13",
+    "fault.py": "59c6cec658766546104f639b66e54b2a3da4eea3108ff7b8f06ee7cc41fab47b",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "limits.js": "f6774e22554404cf7fb682a2d6fadd8fecac5f61620cd589fe5997c9d70f61b0",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "order": "a0c4c21d49b21d49d92890306a9237de60a77d963a8765670543fcd436a76439",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "retry.lsrk": "7eb426539f47293403e12511ef703d367a66acfdaec18297696212418914e615",
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "wasm.js": "b58db4d46857e5d924976074d21c44e2e53f1b0ea4f3cf604725cfe2f5b4de0d",
+    "writer.lsrk": "93f436c2a61fe189af5855bc6882020eb278bb7d5f39e62512b6975b342fb1bf"
+  },
+  "command": [
+    "kmutate",
+    "retry.lsrk",
+    "--root",
+    ".",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--fast",
+    "python3 fault.py",
+    "--run",
+    "node limits.js",
+    "--out",
+    "results.tsv"
+  ],
+  "result": "2c9cde8554ca4895b880dcf45be861533597673e74122f4700ac7ae82af432c2"
+}

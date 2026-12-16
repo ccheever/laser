@@ -24,9 +24,9 @@
     "node oracle/wasm.js $BUILD/test.wasm",
     "$LASER test $BUILD/test.lsrk --pilot-fuel 200000000 --json"
   ],
-  "approved": 134,
-  "residual": 60,
-  "source_sha256": "f1949d897cd1860874fc4ef93cbcc38cbc83a6eccc667e30165f9a4a782f7b04",
+  "approved": 164,
+  "residual": 63,
+  "source_sha256": "b2c14a0e757615a7dd432523351c37c22186280affb400bf3990dc1502d5daa2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_substitutions": [
     "value",
@@ -34,6 +34,9 @@
     "number",
     "hash"
   ],
+  "fragment_boundaries": 11,
+  "option_depth": 96,
+  "wide_list": 8193,
   "comparisons": {
     "value": 1000000,
     "quote": 1000000,
@@ -54,8 +57,8 @@
   ],
   "vectors": 69,
   "vectors_sha256": "c5209255d2aa3e37a117a79bdd71fdc60a3d063e0febdd9a854302f13e2d80d5",
-  "wasm": 70,
-  "tests": 70,
+  "wasm": 73,
+  "tests": 73,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
@@ -83,12 +86,12 @@
       "as_u32(frame)>2"
     ],
     [
-      "tag>8",
-      "tag>=8"
+      "tag>8 or tape",
+      "tag>=8 or tape"
     ],
     [
-      "at!=tape.len",
-      "at==tape.len"
+      "at!=tape.len: return 0",
+      "at==tape.len: return 0"
     ],
     [
       "n>tape.len-at",
@@ -109,6 +112,94 @@
     [
       "0xcbf29ce484222325",
       "0xcbf29ce484222324"
+    ],
+    [
+      "first and not dt_print_char",
+      "not dt_print_char"
+    ],
+    [
+      "return not last or",
+      "return last or"
+    ],
+    [
+      "var h=previous",
+      "var h=previous^1"
+    ],
+    [
+      "job.len<2 or tag>8",
+      "job.len<2 or tag>9"
+    ],
+    [
+      "job.len<2 or tag>8",
+      "job.len<1 or tag>8"
+    ],
+    [
+      "phase==0 and index!=0",
+      "phase==0 and index==0"
+    ],
+    [
+      "if phase>1:",
+      "if phase>2:"
+    ],
+    [
+      "index==0 or index>=payload",
+      "index==0 and index>=payload"
+    ],
+    [
+      "as_u64(part.len)>payload-index",
+      "as_u64(part.len)>=payload-index"
+    ],
+    [
+      "if part.len==0: return -2",
+      "if part.len==0: return -1"
+    ],
+    [
+      "cursor=index+as_u64(part.len)",
+      "cursor=as_u64(as_u32(index))+as_u64(part.len)"
+    ],
+    [
+      "if cursor<payload:",
+      "if cursor<=payload:"
+    ],
+    [
+      "if part.len!=0: return -2",
+      "if part.len!=0: return -1"
+    ],
+    [
+      "if phase!=0: return -2",
+      "if phase!=0: return -1"
+    ],
+    [
+      "var count=payload",
+      "var count=as_u64(as_u32(payload))"
+    ],
+    [
+      "if tag==8: close=125\n\t\t\tif tag==6:",
+      "if tag==8: close=93\n\t\t\tif tag==6:"
+    ],
+    [
+      "if phase!=2 or index>=count:",
+      "if phase!=2 or index>count:"
+    ],
+    [
+      "cursor=index+1",
+      "cursor=as_u64(as_u32(index))+1"
+    ],
+    [
+      "if cursor<count: next=2",
+      "if cursor<=count: next=2"
+    ],
+    [
+      "job[1]=cursor",
+      "job[1]=0"
+    ],
+    [
+      "c: as_u8(frame>>32), edit dst:, edit used:): return false",
+      "c: as_u8(frame>>32), edit dst:, edit used:): return true"
+    ],
+    [
+      "c)>>4, upper: false), edit dst:, edit used:): return false",
+      "c)>>4, upper: false), edit dst:, edit used:): return true"
     ]
   ]
 }

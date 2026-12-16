@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-frame.lsrk	6	1	true	false	refused	4	let ok=ca_read_set(x:, c: h[76], root:, scoped: true, edit w:)
-frame.lsrk	9	1	i!=0 and h[2]==0	false	refused	4	while i!=0 and h[2]==0:
-frame.lsrk	9	1	and	or	refused	4	while i!=0 and h[2]==0:
+frame.lsrk	9	1	and	or	refused	5	while i!=0 and h[2]==0:
 frame.lsrk	19	1	pos>d.len or d.len-pos<25 or s.len>d.len-pos-25	false	refused	5	if pos>d.len or d.len-pos<25 or s.len>d.len-pos-25: return CA_FULL
-frame.lsrk	19	1	pos>d.len or d.len-pos<25 or s.len>d.len-pos-25	true	refused	3	if pos>d.len or d.len-pos<25 or s.len>d.len-pos-25: return CA_FULL
-frame.lsrk	33	1	and	or	refused	4	while i<s.len and s[i]!=0:
+frame.lsrk	19	1	>	>=	SURVIVED	11	if pos>d.len or d.len-pos<25 or s.len>d.len-pos-25: return CA_FULL
+frame.lsrk	19	1	<	<=	refused	5	if pos>d.len or d.len-pos<25 or s.len>d.len-pos-25: return CA_FULL
 frame.lsrk	33	1	!=	==	refused	5	while i<s.len and s[i]!=0:
-frame.lsrk	43	1	kind==1	false	refused	4	if kind==1: tag=CA_AFTER
-frame.lsrk	49	1	<	<=	refused	0	for j in 0..<count:
-frame.lsrk	52	1	>	>=	refused	4	if n>buf.len: return CA_FULL
-frame.lsrk	53	1	<	<=	refused	0	for i in 0..<n:
-frame.lsrk	56	1	==	!=	refused	4	if p==CA_FULL: return CA_FULL
-frame.lsrk	56	1	p==CA_FULL	false	refused	3	if p==CA_FULL: return CA_FULL
-frame.lsrk	57	1	action!=0 or kind==2	true	refused	4	if action!=0 or kind==2:
-frame.lsrk	57	1	!=	==	refused	4	if action!=0 or kind==2:
-frame.lsrk	57	1	or	and	refused	4	if action!=0 or kind==2:
-frame.lsrk	57	1	action!=0 or kind==2	false	refused	4	if action!=0 or kind==2:
-frame.lsrk	57	1	==	!=	refused	3	if action!=0 or kind==2:
-frame.lsrk	67	1	i!=0	false	refused	4	while i!=0:
-frame.lsrk	73	1	start<size-1	false	refused	3	while start<size-1:
-frame.lsrk	77	1	==	!=	refused	5	if p==CA_FULL: return CA_FULL
-frame.lsrk	80	1	==	!=	refused	4	if p==CA_FULL: return CA_FULL
-frame.lsrk	80	1	p==CA_FULL	false	refused	3	if p==CA_FULL: return CA_FULL
-frame.lsrk	80	1	p==CA_FULL	true	refused	4	if p==CA_FULL: return CA_FULL
-frame.lsrk	89	1	kind==1	true	refused	3	if kind==1: action=ca_find(x:, root: c, tag: CA_ACTION, key: h[77])
-frame.lsrk	90	1	action!=0 or kind==2	false	refused	4	if action!=0 or kind==2:
-frame.lsrk	90	1	!=	==	refused	4	if action!=0 or kind==2:
-frame.lsrk	90	1	or	and	refused	4	if action!=0 or kind==2:
-frame.lsrk	91	1	false	true	refused	4	if ca_action(x:, c:, action:, suggest: false, edit w: check)==CA_FULL:
-frame.lsrk	95	1	size==CA_FULL	true	refused	4	if size==CA_FULL:
-frame.lsrk	99	1	n==CA_FULL	false	refused	4	if n==CA_FULL:
-frame.lsrk	103	1	!=	==	refused	5	if h[3]!=0 or h[2]!=0: return 0
-frame.lsrk	103	1	h[3]!=0 or h[2]!=0	true	refused	3	if h[3]!=0 or h[2]!=0: return 0
-frame.lsrk	103	1	!=	==	refused	4	if h[3]!=0 or h[2]!=0: return 0
-frame.lsrk	105	1	h[2]!=0	false	refused	4	if h[2]!=0: return 0
-frame.lsrk	113	1	answer[0]==0	false	refused	4	if answer[0]==0:
-frame.lsrk	113	1	==	!=	refused	4	if answer[0]==0:
-frame.lsrk	115	1	>	>=	SURVIVED	10	while start>0 and answer[start-1]!=0:
-frame.lsrk	124	1	<	<=	refused	5	while i<n-1 and h[2]==0:
-frame.lsrk	124	1	i<n-1 and h[2]==0	false	refused	4	while i<n-1 and h[2]==0:
+frame.lsrk	44	1	<	<=	refused	1	for i in a..<b:
+frame.lsrk	50	1	==	!=	refused	7	if d.len==0: return CA_FULL
+frame.lsrk	50	1	d.len==0	false	refused	5	if d.len==0: return CA_FULL
+frame.lsrk	54	1	kind==1	false	refused	9	if kind==1: tag=CA_AFTER
+frame.lsrk	54	1	==	!=	refused	7	if kind==1: tag=CA_AFTER
+frame.lsrk	55	1	kind==2	false	refused	5	if kind==2: tag=CA_CLOCK
+frame.lsrk	63	1	n>buf.len	true	refused	5	if n>buf.len: return CA_FULL
+frame.lsrk	67	1	p==CA_FULL	true	refused	8	if p==CA_FULL: return CA_FULL
+frame.lsrk	67	1	p==CA_FULL	false	refused	5	if p==CA_FULL: return CA_FULL
+frame.lsrk	68	1	!=	==	refused	5	if action!=0 or kind==2:
+frame.lsrk	68	1	or	and	refused	4	if action!=0 or kind==2:
+frame.lsrk	71	1	==	!=	refused	7	if kind==2: record_tag=CA_FP
+frame.lsrk	71	1	kind==2	false	refused	5	if kind==2: record_tag=CA_FP
+frame.lsrk	73	1	!=	==	refused	5	if w[13]!=0:
+frame.lsrk	75	1	==	!=	refused	10	if size==CA_FULL: return CA_FULL
+frame.lsrk	79	1	!=	==	refused	5	while i!=0:
+frame.lsrk	83	1	size==CA_FULL	true	refused	10	if size==CA_FULL: return CA_FULL
+frame.lsrk	85	1	<	<=	refused	5	while start<size-1:
+frame.lsrk	90	1	p==CA_FULL	false	refused	10	if p==CA_FULL: return CA_FULL
+frame.lsrk	90	1	p==CA_FULL	true	refused	9	if p==CA_FULL: return CA_FULL
+frame.lsrk	93	1	p==CA_FULL	true	refused	7	if p==CA_FULL: return CA_FULL
+frame.lsrk	93	1	p==CA_FULL	false	refused	5	if p==CA_FULL: return CA_FULL
+frame.lsrk	102	1	kind==1	false	refused	6	if kind==1: action=ca_find(x:, root: c, tag: CA_ACTION, key: h[77])
+frame.lsrk	102	1	==	!=	refused	5	if kind==1: action=ca_find(x:, root: c, tag: CA_ACTION, key: h[77])
+frame.lsrk	102	1	kind==1	true	refused	6	if kind==1: action=ca_find(x:, root: c, tag: CA_ACTION, key: h[77])
+frame.lsrk	103	1	action!=0 or kind==2	false	refused	5	if action!=0 or kind==2:
+frame.lsrk	104	1	==	!=	refused	5	if ca_action(x:, c:, action:, suggest: false, edit w: check)==CA_FULL:
+frame.lsrk	114	1	check.len/2<size/25	true	refused	10	if check.len/2<size/25:
+frame.lsrk	122	1	or	and	refused	9	if h[3]!=0 or h[2]!=0: return 0
+frame.lsrk	122	1	h[3]!=0 or h[2]!=0	true	refused	5	if h[3]!=0 or h[2]!=0: return 0
+frame.lsrk	124	1	h[2]!=0	true	refused	7	if h[2]!=0: return 0
+frame.lsrk	134	1	!=	==	refused	5	while start>0 and answer[start-1]!=0:
+frame.lsrk	144	1	<	<=	refused	6	while i<n-1 and h[2]==0:
+frame.lsrk	144	1	==	!=	refused	6	while i<n-1 and h[2]==0:
+frame.lsrk	144	1	i<n-1 and h[2]==0	false	refused	6	while i<n-1 and h[2]==0:

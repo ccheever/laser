@@ -248,8 +248,23 @@ fn staged_requests() {
         4
     );
     assert_eq!(req.flags, 3);
-    assert_eq!(GraphSession.source_graph(Path::new("ok")), 41);
-    assert_eq!(GraphSession.source_graph(Path::new("no")), 42);
+    for (path, answer) in [("ok", 41), ("no", 42)] {
+        use std::sync::atomic::Ordering::SeqCst;
+        GRAPH_CALLS.store(0, SeqCst);
+        let actual = if std::env::args().nth(1).as_deref() == Some("early_graph")
+            && std::env::args().nth(2).as_deref() == Some(path)
+        {
+            GraphSession.early_graph(Path::new(path))
+        } else {
+            GraphSession.source_graph(Path::new(path))
+        };
+        assert_eq!(actual, answer);
+        assert_eq!(
+            GRAPH_CALLS.load(SeqCst),
+            3,
+            "missing graph binding on {path}"
+        );
+    }
     for start in [
         k::cli_compile_session_compile_path as fn(&mut k::CliRequest, u32) -> _,
         k::cli_compile_session_compile_path_for_build,
@@ -313,6 +328,7 @@ fn staged_requests() {
 
 use ffi as k;
 use std::path::Path;
+static GRAPH_CALLS: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 type SourceGraph = u32;
 struct GraphSession;
 struct GraphBase;

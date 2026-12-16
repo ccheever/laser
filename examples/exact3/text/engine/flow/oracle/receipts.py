@@ -55,6 +55,8 @@ def sample(name, fast=False):
         inputs += [scratch/"paragraph.bin",scratch/"views.bin"]
     if fast:
         inputs += [oracle/"sample.py"]
+        if name=="paragraph":
+            inputs += [scratch/"audit_tests.lsrk",oracle/"audit_vectors.lsrk",oracle/"paragraph_bounds.lsrk"]
     return dict(joined=digest(scratch/(unit+".lsrk")), fast=fast,
                 inputs={(p.name if p.parent==scratch else str(p.relative_to(flow))):digest(p) for p in inputs},
                 report=digest(samples/("sweep-"+name+".tsv")))
@@ -78,7 +80,7 @@ class Directed:
         self.base = dict(environment=env, scripts={str(p.relative_to(engine)):digest(p) for p in
             [engine/"oracle/test_report.py",engine/"oracle/run.py",oracle/"check.py",oracle/"receipts.py"]})
         old = json.loads(self.path.read_text()) if self.path.exists() else {}
-        self.prior = old.get("tests",{}) if old.get("base")==self.base else {}
+        self.prior = old.get("tests",{}) if old.get("base")==self.base and not os.getenv("FLOW_FRESH_DIRECTED") else {}
         self.fresh = {}
         self.reused = []
 

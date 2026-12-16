@@ -1,0 +1,431 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "vectors": 73,
+    "seed": 1,
+    "limit": 40,
+    "files": {
+      "bars.lsrk": "dd4293ab6c50797d588f069afbd86d1aa54839fa97679c61f0c15ee9a4fc9519",
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "once.py": "131da28d5f05e83f620087bf8109328aea40725de7dc7929beaaf562e9f47f21",
+      "order": "b506abc65b9ced2e11b0ccc73cd67b6fe7ef3da828e658ab57b860461c2b425a",
+      "providers": "dcf84d2fdb684064b6481dfa6ab2c0ebeda61b297978f53c0fece9e63d5ddbbb",
+      "tests": "c802ca048723561da78a3474444f68395d5cbb011e473a943186c210a31134a7",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "driver": {
+      "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
+      "forms/oracle/sweep.py": "4bc143cc08ce10d38927b33285695b3d52623673e9563bf3853ec5743e4737de",
+      "forms/oracle/bar_check.py": "635e873fa38d520d08163b59ee3b9726621f5898a0bed89d6d519f79d16e0503",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+      "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+      "forms/oracle/bars.tsv": "4cce6167ff1196867a66e763f1bb68159f09b7e40102bf06d76f811421a794a6"
+    }
+  },
+  "rows": [
+    {
+      "file": "bars.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return s.len!=0 and at_devices_arg(s)"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return s.len!=0 and at_devices_arg(s)"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<words.len:"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "words[i]==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if words[i]==0:"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "words[i]==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if words[i]==0:"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if words[i]==0:"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_forms_valid(words.take(i).tail(at)): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "not at_forms_valid(words.take(i).tail(at))",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_forms_valid(words.take(i).tail(at)): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "not at_forms_valid(words.take(i).tail(at))",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(words.take(i).tail(at)): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if at==0 or at!=words.len: return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "at==0 or at!=words.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if at==0 or at!=words.len: return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "at==0 or at!=words.len",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if at==0 or at!=words.len: return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if at==0 or at!=words.len: return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "not at_forms_valid(sdk) or not at_forms_valid(output)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_forms_valid(sdk) or not at_forms_valid(output): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(sdk) or not at_forms_valid(output): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(sdk) or not at_forms_valid(output): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "not at_forms_valid(sdk) or not at_forms_valid(output)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_forms_valid(sdk) or not at_forms_valid(output): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "arm",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if arm: p=at_devices_put(edit d:, p:, s: b\"arm64\")"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "arm",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if arm: p=at_devices_put(edit d:, p:, s: b\"arm64\")"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "defines[i]!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if defines[i]!=0: continue"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if defines[i]!=0: continue"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "defines[i]!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if defines[i]!=0: continue"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(defines.take(i).tail(at)): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "not at_forms_valid(defines.take(i).tail(at))",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(defines.take(i).tail(at)): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "not at_forms_valid(defines.take(i).tail(at))",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_forms_valid(defines.take(i).tail(at)): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "at!=defines.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if at!=defines.len: return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if at!=defines.len: return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "41",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if index>1 or not at_forms_valid(root): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "41",
+      "class": "1",
+      "was": "index>1 or not at_forms_valid(root)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if index>1 or not at_forms_valid(root): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "41",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if index>1 or not at_forms_valid(root): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "41",
+      "class": "1",
+      "was": "index>1 or not at_forms_valid(root)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if index>1 or not at_forms_valid(root): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "41",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if index>1 or not at_forms_valid(root): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if index==0: p=at_devices_put(edit d:, p:, s: b\"false\\x00\")"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "index==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if index==0: p=at_devices_put(edit d:, p:, s: b\"false\\x00\")"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "index==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if index==0: p=at_devices_put(edit d:, p:, s: b\"false\\x00\")"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "not at_forms_valid(id) or not at_forms_valid(bin)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(id) or not at_forms_valid(bin): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_forms_valid(id) or not at_forms_valid(bin): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_forms_valid(id) or not at_forms_valid(bin): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "not at_forms_valid(id) or not at_forms_valid(bin)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_forms_valid(id) or not at_forms_valid(bin): return at_devices_bad"
+    },
+    {
+      "file": "bars.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_forms_valid(id) or not at_forms_valid(bin): return at_devices_bad"
+    }
+  ],
+  "refused": 40
+}

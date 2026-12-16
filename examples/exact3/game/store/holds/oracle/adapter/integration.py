@@ -28,16 +28,64 @@ fn main() {
 '''
 
 
+# Independent of the current overlay and the probe selection. A missing call
+# must fail even when the Rust replacement would give the same answer.
+EXPECTED = {
+    'guard.rs': {'gs_guard_drop', 'gs_guard_new', 'gs_guard_offset', 'gs_guard_read',
+                 'gs_guard_watch', 'gs_guard_write'},
+    'holds.rs': {'gs_acquire', 'gs_empty', 'gs_held', 'gs_hold_conflict', 'gs_probe',
+                 'gs_release', 'gs_resume', 'gs_shape_matches', 'gs_shape_push', 'gs_writer'},
+    'refusal.rs': {'gs_notice'},
+}
+REQUIRED = frozenset().union(*EXPECTED.values())
+
+
+def inventory(modules):
+    for file,expected in EXPECTED.items():
+        calls=set(re.findall(r'\b(gs_\w+)\s*\(',modules[file]))
+        if calls != expected:
+            raise ValueError(f'{file} missing {sorted(expected-calls)}, unexpected {sorted(calls-expected)}')
+
+
+def stage_modules(stock, stage):
+    stage.mkdir(exist_ok=True)
+    (stage/'holds.rs').write_text(holds((stock/'holds.rs').read_text(),replace,body))
+    patch=runpy.run_path('holds/oracle/adapter.py')
+    patch['install'](stage,stock,replace,body)
+    (stage/'refusal.rs').write_text(patch['locate'](advice((stock/'refusal.rs').read_text(),replace),replace))
+    return {name:(stage/name).read_text() for name in EXPECTED}
+
+
+def preflight(rust,work):
+    modules=stage_modules(rust/'game/store/src',work/'modules')
+    inventory(modules)
+    rejected=[]
+    for file,tags in EXPECTED.items():
+        for tag in sorted(tags):
+            if tag=='gs_guard_watch':
+                # Audit A1 substitutes the correct watch action in Rust.
+                src=modules[file].replace('crate::k::gs_guard_watch(&mask, closing).unwrap()',
+                                          '(if mask.bits == 0 {0} else {1 + u32::from(closing)})')
+            else:
+                src=re.sub(r'\b'+tag+r'\b','rust_replacement',modules[file])
+            try:
+                inventory({**modules,file:src})
+            except ValueError as error:
+                assert tag in str(error)
+                rejected.append(tag)
+            else:
+                raise AssertionError('missing call accepted '+tag)
+    return sorted(rejected)
+
+
 def instrument(work, src):
     control=runpy.run_path('holds/oracle/adapter/controls.py')['control']
-    calls = set()
-    for file in ('guard.rs','holds.rs','refusal.rs'):
-        calls.update(re.findall(r'\b(gs_\w+)\(', (src/file).read_text()))
+    inventory({name:(src/name).read_text() for name in EXPECTED})
     entries = set()
     for key, path in [('STORE_BINDINGS', work/'abi/store.rs'), ('HOLD_BINDINGS',work/'loans/holds.rs')]:
         def inject(m):
             tag = m['name']
-            if tag not in calls:
+            if tag not in REQUIRED:
                 return m[0]
             assert tag not in entries
             entries.add(tag)
@@ -81,7 +129,7 @@ def instrument(work, src):
         output = work/path.name
         write(output, code)
         os.environ[key] = str(output)
-    assert entries==calls, entries^calls
+    assert entries==REQUIRED, entries^REQUIRED
     return sorted(entries)
 
 
@@ -102,14 +150,8 @@ def install(rust,work):
             if path.is_file():
                 assert path.read_bytes()==(dest/path.relative_to(rust)).read_bytes()
     # Apply overlays in staging, so a warm build sees only changed inputs.
-    stage=work/'modules'
-    stage.mkdir(exist_ok=True)
-    (stage/'holds.rs').write_text(holds((stock/'holds.rs').read_text(),replace,body))
-    patch=runpy.run_path('holds/oracle/adapter.py')
-    patch['install'](stage,stock,replace,body)
-    (stage/'refusal.rs').write_text(patch['locate'](advice((stock/'refusal.rs').read_text(),replace),replace))
-    for file in ('holds.rs','guard.rs','refusal.rs'):
-        write(src/file,(stage/file).read_text())
+    for file,text in stage_modules(stock,work/'modules').items():
+        write(src/file,text)
     write(src/'lib.rs',(stock/'lib.rs').read_text()+HOOK+'''
 #[allow(unused_imports,dead_code)]
 mod k { include!(env!("STORE_BINDINGS")); }
@@ -167,17 +209,16 @@ def shapes(path,game,run):
 
 
 def bypass(game,paths,entries,run,stock_game,stock_paths):
-    # Derive the list from the calls in the adapted source, independently
-    # of the list of witnesses used by the combined store check.
+    assert set(entries)==REQUIRED, set(entries)^REQUIRED
     probes={}
     for path in ('oracle/adapter/probes.tsv','holds/oracle/probes.tsv'):
         with Path(path).open() as f:
             for row in csv.DictReader(f,delimiter='\t'):
                 domain,tag=row['entry'].split('.')
-                if domain in ('store','holds') and tag in entries:
+                if domain in ('store','holds') and tag in REQUIRED:
                     assert tag not in probes
                     probes[tag]=[paths[row['binary']], '--test-threads=1', '--nocapture','--exact',row['case']]
-    assert set(entries)==set(probes),set(entries)^set(probes)
+    assert set(probes)==REQUIRED, set(probes)^REQUIRED
     seen={}
     for tag,cmd in sorted(probes.items()):
         def probe(mode,reject=False):

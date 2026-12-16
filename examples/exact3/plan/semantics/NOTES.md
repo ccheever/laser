@@ -1,5 +1,16 @@
 ## For the lead
 
+Round two found a public pagination difference on unvalidated input.
+Please refresh downstream copies of topology.lsrk at integration. On
+resources [0, 0, 0, 9, 1], query 1 returns None. The shared Plan module
+imports the depth walk but has no separate pagination implementation.
+The audit counted nine stale downstream files before this change,
+including contract/lower and modules/schema. Only the owning consumers
+can refresh their vendor trees. The group owns the two coverage.csv rows.
+Treat plan/aggregate.csv as a derived view when counting them.
+Base 007 matches the group dependency. There is no local vendor tree.
+
+
 The semantics overlay now imports the Plan operations from shared/plan.lsrk
 alongside shared/records.lsrk, shared/rows.lsrk and shared/tables.lsrk.
 plan_pool and plan_str serve the string suffix. plan_edit_add_hatch,

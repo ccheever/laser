@@ -1,4 +1,4 @@
-import private, parity, observer, scalar, shared
+import private, parity, observer, scalar, shared, link
 from publications import projection
 from rows import rows
 from limits import limit
@@ -55,9 +55,7 @@ base=join(core,core/'base/join')
 data=(core/'base/data.join').read_text().splitlines()
 from base import wire_provider
 lib=base+join(core,core/'base/data.join')+wire_provider.source(core,False)
-lib+=''.join(shared.internal(core/'shared'/(part+'.lsrk'))+'\n'
-             for part in ('arguments','calls','registration','rebuild','argwire'))
-lib+=scalar.providers()+scalar.dispatch()+scalar.index()+scalar.codec()
+lib+=shared.joined(looks=True,meter=True)
 lib+=''.join(join(core/name,core/name/'join',data) for name in ('delivery','schema','motion','world','content','looks'))
 declared=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',lib,re.M)
 assert len(declared)==len(set(declared))
@@ -81,6 +79,9 @@ for target in ('native64','wasm32'):
             lean[target]=dict(approved=a,total=n,residual=n-a)
 print(lean,flush=True)
 if fingerprint()!=identity: raise RuntimeError('compiler changed during build')
+link.build(work)
+commands.append('laser build session.lsrk --owner GcLooksProjection --lean --release --emit-abi abi --static-lib ../libprojection.a')
+projection_digest=hashlib.sha256((work/'projection/session.lsrk').read_bytes()).hexdigest()
 if mode=='build': sys.exit()
 # In addition to PLAN's flat join, check the imports and nested value
 # layouts through a real module boundary.
@@ -151,6 +152,7 @@ replay=(here/'limit_tests.lsrk').read_text()+(here/'name_tests.lsrk').read_text(
 replay+=(here/'row_tests.lsrk').read_text()+'\n'.join(rows(raw))+'\n'
 replay+='\n'.join(projection(raw))+'\n'
 import generated, refusals
+projection_trace=link.trace(game,work,rlib,deps,'original',os.environ)
 refusal_cases=refusals.check(game,work,rlib,deps)
 observer_cases=observer.check(game,work,rlib,deps)
 differential=generated.check(game,work,rlib,deps)
@@ -161,7 +163,7 @@ def test(body):
     (work/'testlooks.lsrk').write_text(body+replay)
     return parity.check(laser,work,'testlooks.lsrk')
 # ProbeScene additionally exercises the frame owner and its dependency recorder.
-replay_lib=base+scalar.providers()+scalar.dispatch()+scalar.index()+scalar.codec()+(core/'motion/sampling.lsrk').read_text()+'\n'+join(group,group/'join')
+replay_lib=base+link.provider()+scalar.providers()+scalar.dispatch()+scalar.index()+scalar.codec()+(core/'motion/sampling.lsrk').read_text()+'\n'+join(group,group/'join')
 replay_lib+=(core/"reads/recorder.lsrk").read_text()+"\n"
 replay_lib+="".join((core/"frames"/name).read_text()+"\n" for name in (core/"frames/join").read_text().splitlines() if name!="keys.lsrk")
 (work/'replay_lib.lsrk').write_text(replay_lib)
@@ -187,6 +189,8 @@ if fingerprint()!=identity: raise RuntimeError('compiler changed during check')
 exact=os.getenv('EXACT3_PIN')
 if not exact: exact=run('git','rev-parse','HEAD',cwd=game,stdout=subprocess.PIPE).stdout.strip()
 if provenance()!=source: raise RuntimeError('source changed during check')
+source['projection_sha256']=projection_digest
+source['trace_sha256']=hashlib.sha256(projection_trace).hexdigest()
 source['fixture_sha256']=hashlib.sha256((work/'fixture-clean.lsrk').read_bytes()).hexdigest()
 source['replay_sha256']=hashlib.sha256((work/'testlooks.lsrk').read_bytes()).hexdigest()
 evidence=dict(source=source,compiler_pin=identity[0],compiler_sha256=identity[1],lean_checker_sha256=identity[2],rustc=run('rustc','--version',cwd=game,stdout=subprocess.PIPE).stdout.strip(),
@@ -194,8 +198,8 @@ evidence=dict(source=source,compiler_pin=identity[0],compiler_sha256=identity[1]
     library_sha256=hashlib.sha256(lib.encode()).hexdigest(),rungs={
     '3':json.loads((work/'adapter.json').read_text()),
     '1':dict(commands=commands,**lean),
-    '2':dict(commands=['laser test graph.lsrk','cargo build --offline --locked -p exact-game-core','rustc oracle/record.rs (see oracle/check.py)','./record','rustc oracle/refusals.rs (see refusals.py)','./refusals','rustc oracle/observer.rs (see observer.py)','./candidate compare and challenge, ./shadow compare and challenge','rustc -O oracle/generated.rs (see generated.py)','./generated',' '.join(private.cmd),'laser test testlooks.lsrk',
+    '2':dict(commands=['laser test graph.lsrk','cargo build --offline --locked -p exact-game-core','rustc oracle/record.rs (see oracle/check.py)','./record','rustc oracle/refusals.rs (see refusals.py)','./refusals','rustc oracle/observer.rs (see observer.py)','./candidate compare and challenge, ./shadow compare and challenge','rustc -O oracle/generated.rs (see generated.py)','./generated','rustc oracle/projection.rs and compare live and cloned readers (oracle/link.py, adapter/skip.py)',' '.join(private.cmd),'laser test testlooks.lsrk',
                 'laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm','node oracle/wasm.mjs','laser test mutant.lsrk (oracle/mutations.py)'],
-             fixtures=extra,import_tests=graph_count,tests=count,wasm_tests=count,panic_cases=refusal_cases,observer=observer_cases,generated=differential,private_rust_cases=private_cases,private_records=len(records.splitlines()),vectors=len(raw.splitlines()),mutations=seeds)})
+             fixtures=extra,import_tests=graph_count,tests=count,wasm_tests=count,projection_observations=len(projection_trace.splitlines()),panic_cases=refusal_cases,observer=observer_cases,generated=differential,private_rust_cases=private_cases,private_records=len(records.splitlines()),vectors=len(raw.splitlines()),mutations=seeds)})
 (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print('Evidence in',work/'evidence.json',flush=True)

@@ -4,6 +4,12 @@ This experimental port targets the native asset tool and its portable codecs.
 [Coverage](coverage.csv) distinguishes implemented behavior from the design
 below. The pinned Rust crate remains the reference.
 
+The latest integrated run passed 113 active asset-bake tests and
+211 scene-text tests, with 3 and 2 ignored respectively. The adapter
+is mixed. K owns the passes listed below, while Rust still holds
+independent payloads and coordinates several passes. The resulting
+coverage is 24 of 46 rows at rung 2, with 9 complete source files.
+
 ## Interface and ownership
 
 Paths in the first column include the public module or crate-root re-export.
@@ -145,7 +151,8 @@ Use `./check.sh internal` to run the two private checks alongside
 their neighboring vectors. `./check.sh replay` runs the saved corpus
 without the Rust source. For targeted kmutate runs set AB_GROUPS to
 the group names recorded in oracle/mutations.tsv. The two internal
-entries use `./check.sh internal` directly. The sample sizes, compiler
+files use `./check.sh internal` directly. For picture_bake run
+`./check.sh pictures` to check the loan and terminal block guards. The sample sizes, compiler
 windows and follow-up tests are recorded separately from the 88
 targeted mutations in the full check.
 
@@ -156,4 +163,4 @@ lines. The default check includes both. A deliberately changed
 program is expected to fail. A rejected or invalidated test entry
 cannot satisfy a negative control.
 
-Scaffolding includes 2354 lines under oracle/adapter and 5306 lines directly under oracle.
+Scaffolding includes 2354 lines under oracle/adapter and 5347 lines directly under oracle.

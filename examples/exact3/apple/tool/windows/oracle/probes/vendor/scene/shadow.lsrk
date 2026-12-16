@@ -1,0 +1,88 @@
+// Both codecs return a byte length. -1 asks for more room. -(n+2)
+// publishes exactly n bytes of diagnostic text in place of a result.
+fn scene_wire_error(edit dst: Slice[u8], msg: Slice[u8]) -> i64:
+	if dst.len<msg.len: return -1
+	for i in 0..<msg.len:
+		dst[i]=msg[i]
+	return -2-as_i64(msg.len)
+
+fn scene_nonnegative(bits: u32) -> bool:
+	return bits<0x7f800000 or bits==0x80000000
+
+@export_abi
+fn scene_encode_shadow(layers: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let count=layers.len/28
+	if count==0 or count>8 or layers.len%28!=0: return scene_wire_error(edit dst:, msg: b"shadow layer count must be in 1..=8")
+	if dst.len<6+25*count: return -1
+	let _=scene_put32(edit dst:, i: 0, v: 0x48535845)
+	dst[4]=1
+	dst[5]=as_u8(count)
+	for j in 0..<count:
+		let pos=6+j*25
+		let at=j*28
+		let inset=layers.read_u32_le(at)
+		if inset>1: return scene_wire_error(edit dst:, msg: b"unknown shadow layer flags")
+		dst[pos]=as_u8(inset)
+		for k in 0..<6:
+			var bits=layers.read_u32_le(at+4+k*4)
+			if k<4 and not scene_finite(bits): bits=0
+			if k==2 and bits>=0x80000000: bits=0
+			let _=scene_put32(edit dst:, i: pos+1+k*4, v: bits)
+	return 6+25*as_i64(count)
+
+@export_abi
+fn scene_decode_shadow(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if raw.len<6: return scene_wire_error(edit dst:, msg: b"truncated shadow header")
+	if raw.read_u32_le(0)!=0x48535845: return scene_wire_error(edit dst:, msg: b"invalid shadow magic")
+	if raw[4]!=1: return scene_wire_error(edit dst:, msg: b"unsupported shadow version")
+	let count=as_u32(raw[5])
+	if count==0 or count>8: return scene_wire_error(edit dst:, msg: b"invalid shadow layer count")
+	if raw.len!=6+count*25: return scene_wire_error(edit dst:, msg: b"shadow wire length mismatch")
+	if dst.len<count*28: return -1
+	for j in 0..<count:
+		let pos=j*28
+		let at=6+j*25
+		if raw[at]>1: return scene_wire_error(edit dst:, msg: b"unknown shadow layer flags")
+		let _=scene_put32(edit dst:, i: pos, v: as_u32(raw[at]))
+		for k in 0..<6:
+			let bits=raw.read_u32_le(at+1+k*4)
+			if (k<4 and not scene_finite(bits)) or (k==2 and not scene_nonnegative(bits)):
+				return scene_wire_error(edit dst:, msg: b"non-finite or negative shadow geometry")
+			let _=scene_put32(edit dst:, i: pos+4+k*4, v: bits)
+	return 28*as_i64(count)
+
+// The two effect formats accept unused low bits in the last quartet.
+// Use the shared alphabet and check placement in the original order.
+fn scene_effect64(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if s.len==0 or s.len%4!=0: return -2
+	let groups=s.len/4
+	var n=groups*3
+	if s[s.len-1]==61:
+		n-=1
+		if s[s.len-2]==61: n-=1
+	if n>dst.len: return -1
+	for j in 0..<groups:
+		let i=j*4
+		let a=base_six(s[i])
+		let b=base_six(s[i+1])
+		if a>=64 or b>=64: return -3
+		var c: u32=0
+		var d: u32=0
+		if s[i+2]==61:
+			if j+1!=groups or s[i+3]!=61: return -4
+		else:
+			c=base_six(s[i+2])
+			if c>=64: return -3
+		if s[i+3]==61:
+			if j+1!=groups: return -4
+		else:
+			d=base_six(s[i+3])
+			if d>=64: return -3
+		let p=j*3
+		dst[p]=as_u8((a<<2)|(b>>4))
+		if p+1<n: dst[p+1]=as_u8((b<<4)|(c>>2))
+		if p+2<n: dst[p+2]=as_u8((c<<6)|d)
+	return as_i64(n)

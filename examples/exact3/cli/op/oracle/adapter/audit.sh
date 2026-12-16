@@ -4,28 +4,21 @@ here="$EXACT3_DIR/cli/op/oracle/adapter"
 run_suites() {
   cargo test --offline --locked --release --doc -p exact-op -p exact-governs
   cargo test --offline --locked --release --no-run --message-format=json-render-diagnostics -p exact-op -p exact-governs >bins.jsonl
+  status=0
+  python3 "$here/run.py" >"$K_ABI/$1.log" || status=$?
+  cat "$K_ABI/$1.log"
+  # Only the suite runner's explicit test failure is comparable.
+  if [ "$status" != 0 ] && [ "$status" != 1 ]; then exit "$status"; fi
+  if [ "$status" = 1 ]; then grep -q '^Failed tests:' "$K_ABI/$1.log"; fi
 }
-run_suites
-status=0
-python3 "$here/run.py" >"$K_ABI/adapter.log" || status=$?
-cat "$K_ABI/adapter.log"
-if [ "$status" != 0 ]; then
-  # Run the very same binaries' test sources with Rust bodies as a control.
-  cd "$K_ABI"
-  if [ ! -e original/.git/index ]; then
-    python3 "$driver/inventory.py" original
-  fi
-  cd original
-  python3 "$driver/workspace.py" op adapter
-  cp "$here/k_op.rs" cli/governs/tests/
-  cargo metadata --offline --format-version 1 >metadata.json
-  run_suites
-  control=0
-  python3 "$here/run.py" >"$K_ABI/control.log" || control=$?
-  echo "Rust control exit $control, adapter exit $status"
-  for mode in control adapter; do
-    echo "$mode"
-    grep -E '^Running |^test result:|^Failed tests:' "$K_ABI/$mode.log" || true
-  done
+run_suites adapter
+cd "$K_ABI"
+if [ ! -e original/.git/index ]; then
+  python3 "$driver/inventory.py" original
 fi
-exit "$status"
+cd original
+python3 "$driver/workspace.py" op adapter
+cp "$here/k_op.rs" cli/governs/tests/
+cargo metadata --offline --format-version 1 >metadata.json
+run_suites control
+python3 "$here/compare.py" "$K_ABI"

@@ -6,6 +6,9 @@ from pathlib import Path
 
 PARTS = 'anatomy::a_component_with_parts_compiles_and_part_reaches_no_plan'
 CASES = {
+    'param_diagnostic': 'library_rules::a_librarys_names_are_its_api',
+    'membership': 'library_rules::a_library_package_never_reads_the_host',
+    'provided': 'library_rules::a_library_package_never_reads_the_host',
     'uses': 'library_rules::a_library_package_never_reads_the_host',
     'placement': 'anatomy_slot::the_slot_is_placed_once_unconditionally_never_forwarded',
     'elements': 'anatomy::a_class_brings_a_part_only_its_groups_rows',
@@ -25,8 +28,11 @@ CASES = {
 
 
 def instrument(lower):
-    modules = {'uses':'platform', 'placement':'slot', 'slot_reach':'slot', 'slot_attrs':'slot', 'viewport':'platform',
+    modules = {'provided':'platform', 'uses':'platform', 'placement':'slot', 'slot_reach':'slot', 'slot_attrs':'slot', 'viewport':'platform',
                'library_knob':'library'}
+    entries = [name for file in [lower/'anatomy.rs', *(lower/'anatomy').glob('*.rs')]
+               for name in re.findall(r'cl_ffi::cl_anatomy_(\w+)\(', file.read_text())]
+    assert sorted(entries)==sorted(CASES), entries
     for name in CASES:
         path = 'anatomy/'+modules[name]+'.rs' if name in modules else 'anatomy.rs'
         file = lower/path
@@ -50,7 +56,7 @@ def instrument(lower):
                 }
             }
         }'''.replace('NAME',name).replace('CALL',text[start:end])
-        if name=='placement':
+        if name in ('placement','param_diagnostic'):
             body = body.replace('0u32','0u64')
         if name in ('word','control_rows','library_knob'):
             body = body.replace('0u32','false')

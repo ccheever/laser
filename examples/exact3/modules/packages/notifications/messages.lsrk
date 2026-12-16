@@ -1,0 +1,17 @@
+// Rust supplies only the borrowed value or foreign Debug fragment.
+@export_abi
+pub fn nt_message(code: u32, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if code==2:
+    return nt_text(s: b"channel requires non-empty id/name and importance 0..=5", edit dst:)
+  if code==3:
+    var p=nt_append(edit dst:, p: 0, value: b"unknown channel ")
+    p=nt_append(edit dst:, p: p, value: value)
+    return nt_size(p)
+  if code==4:
+    return nt_text(s: b"repeating delay trigger must be >= 60_000 ms", edit dst:)
+  if code==5:
+    return nt_text(s: b"calendar trigger hour/minute out of range", edit dst:)
+  if code==8:
+    return nt_text(s: b"reminder id must be 1..=128 non-empty bytes", edit dst:)
+  return -2

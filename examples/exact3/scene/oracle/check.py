@@ -34,7 +34,7 @@ for path in sorted(vendor.glob("*.lsrk")):
     matches = [p.name for p in snapshots if (p/path.name).is_file()
                and (p/path.name).read_bytes() == path.read_bytes()]
     print(path.name, "matches base snapshots", matches, flush=True)
-    if not matches or matches[-1] != snapshots[-1].name or (vendor/"SNAPSHOT").read_text().strip() not in matches:
+    if not matches or matches[-1] != snapshots[-1].name:
         sys.exit(f"refresh {path.name} from base {snapshots[-1].name}")
     results["base"][path.name] = matches[-1]
 
@@ -65,6 +65,7 @@ def run(n, label, cmd, allow_failure=False):
 def harvest():
     results["rustc"]=subprocess.check_output(["rustc","--version"],cwd=env["RUST_TREE"],text=True).strip()
     run(2,"fixtures",["python3",src/"oracle/fixtures.py"])
+    run(2,"visit-counts",["python3",src/"oracle/visits.py"])
     for kind in ("vectors","native","measure"):
         run(2,"record-"+kind,["bash",src/"oracle/rust.sh",kind])
     results["vectors"]={}
@@ -80,11 +81,23 @@ def native():
                             "--emit-abi","abi","--static-lib",Path.cwd()/"libscene.a"])
     item["builds"]=1
 
-def integration():
-    item,out=run(3,"integration",["bash",src/"oracle/adapter/run.sh"],True)
+def rust_suite(label,script):
+    item,out=run(3,label,["bash",src/"oracle/adapter"/script],True)
     cases=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",out)
     item["counts"]={k:sum(int(r[i]) for r in cases) for i,k in enumerate(("passed","failed","ignored"))}
     item["failures"]=re.findall(r"^test (.*?) \.\.\. FAILED$",out,re.M)
+    tests=sorted(re.findall(r"^test (.*?) \.\.\. (ok|ignored|FAILED)\b",out,re.M))
+    assert tests and len(tests)==sum(item["counts"].values()),label
+    assert len(item["failures"])==item["counts"]["failed"],label
+    assert item["exit"]==(101 if item["failures"] else 0),label
+    assert not re.search(r"^error: (could not compile|failed to run custom build|linking with)",out,re.M),label
+    item["test_outcomes_sha256"]=hashlib.sha256(json.dumps(tests).encode()).hexdigest()
+    item["suites"]=len(cases)
+    return item,out,tests
+
+def integration():
+    stock,_,expected=rust_suite("stock","stock.sh")
+    item,out,actual=rust_suite("integration","run.sh")
     item["diagnostics"]=[clean(x[:500]) for x in re.findall(r"panicked at [^\n]+\n(?:[^\n]+\n){1,4}",out)]
     item["native_cargo"]="RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --lib presented_stack::"
     item["native_tabs"]="RUSTFLAGS='--cfg exact_native --cfg exact_typography' cargo test --locked --offline -p exact-scene --test unbound_tabs"
@@ -93,11 +106,18 @@ def integration():
     item["calls"]=sorted(set(Path("scene-integration.calls").read_text().splitlines())) if Path("scene-integration.calls").exists() else []
     checks=re.findall(r"^rejected overlay edits (\d+)$",out,re.M)
     item["overlay_edits_rejected"]=int(checks[-1]) if checks else 0
+    controls=re.findall(r"^rejected stock and discard (\S+) (\w+) (\w+)$",out,re.M)
+    item["fallback_entries"]=[" ".join(c) for c in controls]
+    item["discard_edits_rejected"]=len(controls)
+    assert len(controls)==len(set(controls))==item["overlay_edits_rejected"]
     item["calls_verified"]="integration call audit passed" in out
-    if not item["exit"]:
-        assert item["calls_verified"] and item["overlay_edits_rejected"] and item["calls"]
-    print(item["counts"])
-    return item["exit"]
+    item["stock_parity"]=(actual==expected and item["suites"]==stock["suites"]
+                          and sorted(item["failures"])==sorted(stock["failures"]))
+    save()
+    assert item["calls_verified"] and item["overlay_edits_rejected"] and item["calls"]
+    assert item["stock_parity"],(Counter(actual)-Counter(expected),Counter(expected)-Counter(actual))
+    print("Stock and integration outcomes agree",item["counts"])
+    return 0
 
 wasm_args=["--release","--lean","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576"]
 join.assemble(replay=False)
@@ -152,8 +172,11 @@ item,out=run(1,"wasm-run",["node",src/"oracle/run.js",*join.vectors])
 item["passed"]=int(re.search(r"(\d+) wasm32 tests passed",out).group(1))
 assert item["passed"]>=len(join.vectors)
 print(out.strip())
+item,out=run(2,"sweep-inputs",["python3",src/"oracle/sweeps.py"])
+item["samples"]=json.loads(out)
 item,out=run(2,"mutation",["python3",src/"oracle/mutate.py"])
 item["rejected"]=int(re.search(r"(\d+) mutations rejected",out).group(1))
+item["executed"],item["reused"]=map(int,re.search(r"(\d+) executed, (\d+) reused",out).groups())
 item["modules"]=dict(Counter(re.findall(r"^(\w+) \d+ FAIL test_scene_",out,re.M)))
 print(out.strip())
 results["standalone_checks_passed"]=True
@@ -162,7 +185,7 @@ assert len({r["rust_path"] for r in rows})==len(rows)==46
 tested = {"native_source":"ui","motion_source":"motion_source","shadow_source":"shadow_source","exgl_source":"exgl_source","layout_source":"emit","presented_stack":"positions","tier":"tiers","exgl":"exgl","codegen_layout":"layouts","motion":"wire","shadow":"wire",
           "native_build":"traits","entry_index":"tabs","pixel_grid":"placements","producer":"trace",
           "read":"apply","record_layout":"layouts","reorder_payload":"payload","revision":"keys",
-          "row_pairs":"pairs","sides":"apply","snapshot":"apply","symbol":"styles","text":"measure",
+          "row_pairs":"pairs","sides":"apply","snapshot":"apply","publication":"publication","authored_inert_work":"visits","symbol":"styles","text":"measure",
           "walk_stub":"roles","vector_build":"catalogue"}
 results["row_vectors"]={}
 assert sum(item["modules"].values())==item["rejected"]

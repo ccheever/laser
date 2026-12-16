@@ -170,10 +170,13 @@ fn vectors() {
         8192.,
         8192.5,
         f32::INFINITY,
+        f32::NEG_INFINITY,
         f32::NAN,
         f32::MAX,
+        f32::from_bits(1),
+        f32::from_bits(0x8000_0001),
     ] {
-        for scale in [0.5, 1., 2., f32::NAN] {
+        for scale in [0.5, 1., 2., f32::NAN, -0., 0., f32::INFINITY, f32::NEG_INFINITY, f32::from_bits(1)] {
             for [x, y] in [[p, 1.], [1., p], [p, p]] {
                 let result = s
                     .pixels([x, y], scale)

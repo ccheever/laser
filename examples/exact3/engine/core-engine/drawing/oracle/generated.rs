@@ -2,7 +2,7 @@
 // rejection of a width cannot hide a change to the clock or scale.
 fn generated() {
     use draw_records::{DrawRecords, SurfaceInputs};
-    use exact_engine_api::{DrawBox, DrawEnvironment, DrawList, Reply};
+    use exact_engine_api::{DrawBox, DrawEnvironment, DrawFailure, DrawList, Reply};
     use exact_plan::Value;
     let plan = fixture();
     let resources = draw_resources::Resources::new(&plan, &["chart"]);
@@ -144,6 +144,23 @@ fn generated() {
             r.observe(vec![(pair, inputs)], mounted);
             print!(" {:?}", r.failure_by_node(37));
             print!(" {:?}", r.retirements());
+            if i == 3 {
+                for reply in [
+                    Reply::Drawn(Err(DrawFailure::UnknownSurface("é".into()))),
+                    Reply::Drawn(Err(DrawFailure::Drawer("a\0b".into()))),
+                    Reply::Drawn(Err(DrawFailure::Full)),
+                    Reply::Drawn(Err(DrawFailure::Unavailable(String::new()))),
+                    Reply::Called(Ok(vec![])),
+                ] {
+                    let v = r.deliver_checked(pair, reply);
+                    let _ = r.publish(1, inc.stamp(), publish, 6);
+                    print!(
+                        " {v:?} {:?} {:?}",
+                        r.failure_by_node(37),
+                        r.failure_by_node(37)
+                    );
+                }
+            }
             println!();
         }
     }

@@ -1,0 +1,37 @@
+fn gb_message_test(code: u32, name, detail, data, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 192]=fixed_new()
+	let _=gb_unpack(bytes: data, edit dst: fields.as_mut_slice())
+	let n=expected.len-detail.len
+	let result=gb_message(code:, part: 0, first: true, last: true, src: name, fields: fields.as_slice(), edit dst: dst.as_mut_slice().take_mut(n))
+	if as_u32(result)!=n or not dst.as_slice().eq_at(0,expected.take(n)): return false
+	if gb_message(code:, part: 0, first: true, last: true, src: name, fields: fields.as_slice(), edit dst: dst.as_mut_slice().take_mut(n-1))!=18446744073709551615: return false
+	if code>3: return result==as_u64(n)
+	if (result>>32)!=1: return false
+	if detail.len!=0:
+		if gb_message(code:, part: 1, first: true, last: true, src: detail, fields: fields.as_slice(), edit dst: dst.as_mut_slice().take_mut(detail.len-1))!=18446744073709551615: return false
+	let rest=gb_message(code:, part: 1, first: true, last: true, src: detail, fields: fields.as_slice(), edit dst: dst.as_mut_slice().take_mut(detail.len))
+	if rest!=as_u64(detail.len) or not dst.as_slice().eq_at(0,expected.tail(n)): return false
+	let cut=name.len/2
+	let prefix=gb_message(code:, part: 0, first: true, last: false, src: name.take(cut), fields: fields.as_slice(), edit dst: dst.as_mut_slice())
+	if prefix!=as_u64(8+cut): return false
+	let suffix=gb_message(code:, part: 0, first: false, last: true, src: name.tail(cut), fields: fields.as_slice(), edit dst: dst.as_mut_slice().tail_mut(as_u32(prefix)))
+	return prefix+suffix==result and dst.as_slice().eq_at(0,expected.take(n))
+
+pub fn test_message_protocol() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	for i in 0..<5:
+		if i==3: continue
+		if gb_message(code: 0, part: 0, first: true, last: true, src: b"", fields: f.as_slice().take(i), edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	let fields=f.as_slice().take(3)
+	if gb_message(code: 7, part: 0, first: true, last: true, src: b"", fields:, edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if gb_message(code: 0, part: 2, first: true, last: true, src: b"", fields:, edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if gb_message(code: 4, part: 1, first: true, last: true, src: b"", fields:, edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if gb_message(code: 4, part: 0, first: false, last: true, src: b"", fields:, edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if gb_message(code: 5, part: 0, first: true, last: false, src: b"", fields:, edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if gb_message(code: 4, part: 0, first: true, last: true, src: b"x", fields:, edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if gb_message(code: 6, part: 0, first: false, last: false, src: b"abc", fields:, edit dst: dst.as_mut_slice())!=3: return false
+	return dst.as_slice().eq_at(0,b"abc")

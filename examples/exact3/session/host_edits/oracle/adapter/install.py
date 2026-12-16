@@ -20,8 +20,7 @@ def undo(s):
         """        assert!(k::ses_host_saved(matches!(self.source,Some(UndoEdit::Splice(_))),false,false).unwrap());
         let Some(UndoEdit::Splice(saved)) = &self.source else {""")
     s=s.replace("        let Some(UndoEdit::Splice(saved)) = &accepted.source else {",
-        """        let check=k::ses_host_expect(matches!(accepted.source,Some(UndoEdit::Splice(_))),
-            expect.is_some(),expect.unwrap_or_default().as_bytes(),accepted.id.as_bytes()).unwrap();
+        """        let check=style::parts::expect(matches!(accepted.source,Some(UndoEdit::Splice(_))),expect,&accepted.id);
         if check==1 {""")
     s=s.replace("        let forward = &saved.splice;","        let forward = &accepted.saved().splice;")
     s=s.replace("if expect.is_some_and(|id| id != accepted.id)", "if check==2")
@@ -33,7 +32,8 @@ def undo(s):
     s=replace(s,"    let mut message = format!","    style::edit_refused(",
               "    let message=message(4,file,edit,recovery,0,0);\n")
     s=replace(s,'format!("This session has no accepted','\n        )','message(1,name,"",None,0,0),')
-    s=s.replace('if name.split(\'#\').next() != Some("web") {','''let route=k::ses_host_undo(name.as_bytes(),held.is_some(),
+    s=s.replace('if name.split(\'#\').next() != Some("web") {','''let prefix=&name[..name.ceil_char_boundary(4)];
+        let route=k::ses_host_undo(prefix.as_bytes(),held.is_some(),
             held.as_ref().is_some_and(|h| matches!(h.host,Launched::InPlace(_))), self.app.is_some()).unwrap();
         if route==1 {''')
     s=replace(s,"        let Some(held) = held else","        let prior = held.journal.len();",'''        if route==2 { return nothing_to_undo(Revisions::default(),name); }
@@ -47,7 +47,7 @@ def undo(s):
 
 
 def style(s):
-    s=s.replace("impl Held {",part("common")+"\nimpl Held {",1)
+    s=s.replace("impl Held {",part("common")+"\npub(super) mod parts {\n"+part("parts")+"\n}\nimpl Held {",1)
     s=replace(s,"        let (\n            Record::SetStyle","        let refused = |at",'''        let dir=app.and_then(Path::parent);
         let in_place=matches!(self.host,Launched::InPlace(_));
         let mode=k::ses_host_style(matches!(record,Record::SetStyle { .. }),self.refuses(&record).is_some(),
@@ -66,7 +66,8 @@ def style(s):
     s=s.replace("let sent = if in_place || selected.is_some() {","let sent = if offer.journal==1 {")
     s=s.replace("if exact_session_host::revision(dir).map_err(malformed)? != carrier.about().design {",
         """let revision=exact_session_host::revision(dir).map_err(malformed)?;
-            let check=k::ses_host_revision(revision.as_bytes(),carrier.about().design.as_bytes(),
+            let (a,b)=parts::comparison(revision.as_bytes(),carrier.about().design.as_bytes());
+            let check=k::ses_host_revision(a,b,
                 u8::from(permit.is_some_and(crate::paint_requests::Permit::superseded))).unwrap();
             assert!(check<=2,"invalid K revision verdict");
             if check==1 {""")
