@@ -78,5 +78,6 @@ def frame(v):
 
 def display(v):
     _,text,rows,answer=v
+    if answer=="-": answer=""
     code,indices=array('rows',rows)
     return code+f'\treturn cli_driver_display_case(text: {lit(text)}, rows: {indices}, expected: {lit(answer)})'

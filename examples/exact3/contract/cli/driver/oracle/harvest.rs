@@ -324,7 +324,8 @@ fn display() {
     use std::os::unix::ffi::OsStrExt;
     let mut set = vec![];
     let mut batch = display_rows::Rows::new();
-    println!("D\t\t\t{}", hex(&contract::format_compile_errors(&set)));
+    assert!(contract::format_compile_errors(&set).is_empty());
+    println!("D\t\t\t-");
     for (i, raw) in [
         None,
         Some(&b"dir/\xff\xe1\x80b\xf0\x90"[..]),

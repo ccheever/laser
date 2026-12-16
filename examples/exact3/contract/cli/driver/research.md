@@ -116,3 +116,15 @@ was stopped. The first driver adapter had 270 named failures including
 `called Option::unwrap() on a None value` at driver.rs:148. The empty
 refusal repair restored the stock set of 84. The discarded attempt is
 not counted as passing.
+
+## Additional selectors
+
+The remaining text profiles have separate operation sequences for
+terminal admission, manifest checks, inline, tier-specific and warned
+output. Tier checking still borrows the file across type checking,
+analysis and lowering within a single Rust provider. The driver also
+selects the web manifest check, the action for each partial import fix,
+the three-round retry limit and which missing inputs are optional.
+The filesystem traversal, import discovery, lockfile and metadata
+emission still require providers. The probe includes an actual
+transitive import repair and a missing nested SVG.

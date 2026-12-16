@@ -18,13 +18,23 @@ fn run(
     dst
 }
 
-pub(super) fn text(src: &str) -> Result<Plan, CompileError> {
+type Profile = fn(&[u32]) -> Result<u32, k::LaserError>;
+
+pub(super) fn text(
+    src: &str,
+    entry: Option<Profile>,
+    tier: Option<ComponentTier>,
+) -> (Result<Plan, CompileError>, Vec<CompileError>) {
+    let mut warnings = vec![];
     let mut log = vec![];
     let mut file = None;
     let mut error = None;
     let mut plan = None;
     loop {
-        let stage = run(0, NONE, 0, false, false, &log)[0];
+        let stage = match entry {
+            Some(profile) => profile(&log).unwrap(),
+            None => run(0, NONE, 0, false, false, &log)[0],
+        };
         let result: Result<(), CompileError> = match stage {
             12 => contract_syntax::parse(src)
                 .map(|f| file = Some(f))
@@ -68,12 +78,70 @@ pub(super) fn text(src: &str) -> Result<Plan, CompileError> {
             )
             .map(|(p, _)| plan = Some(p))
             .map_err(first),
-            0 => return Ok(plan.unwrap()),
-            1 => return Err(error.unwrap()),
+            50 => (|| -> Result<(), CompileError> {
+                let checked =
+                    contract_types::check(file.as_ref().unwrap(), contract_lower::tags::style)?;
+                let analysis = contract_analyze::check(&checked)?;
+                plan = Some(contract_lower::lower_at_tier(
+                    &checked,
+                    &analysis,
+                    None,
+                    tier.unwrap(),
+                )?);
+                Ok(())
+            })(),
+            51 => compile_file_inline(
+                file.as_ref().unwrap(),
+                None,
+                None,
+                CaptureSites::None,
+                contract_lower::Profile::Web,
+            )
+            .map(|(p, _)| plan = Some(p))
+            .map_err(first),
+            52 => terminal::check(file.as_ref().unwrap()).map_err(first),
+            53 => picker::check_manifest(file.as_ref().unwrap(), &Manifest::default())
+                .and(orientationlock::check_manifest(
+                    file.as_ref().unwrap(),
+                    &Manifest::default(),
+                ))
+                .map_err(first),
+            54 => compile_file_output(
+                file.as_ref().unwrap(),
+                None,
+                None,
+                false,
+                contract_lower::Profile::Terminal,
+            )
+            .map(|(p, _)| plan = Some(p))
+            .map_err(first),
+            55 => vars(file.as_mut().unwrap()).map(|w| warnings.extend(w)),
+            56 => compile_file_warned(
+                file.as_ref().unwrap(),
+                None,
+                None,
+                CaptureSites::None,
+                contract_lower::Profile::Web,
+                &mut warnings,
+            )
+            .map(|(p, _)| plan = Some(p))
+            .map_err(first),
+            0 => return (Ok(plan.unwrap()), warnings),
+            1 => return (Err(error.unwrap()), warnings),
             _ => unreachable!(),
         };
         error = result.err();
-        log.extend([stage, 0, NONE, u32::from(error.is_some())]);
+        if entry.is_some() {
+            log.extend([
+                1,
+                1,
+                (log.len() / 5) as u32,
+                stage,
+                u32::from(error.is_some()),
+            ]);
+        } else {
+            log.extend([stage, 0, NONE, u32::from(error.is_some())]);
+        }
     }
 }
 

@@ -52,7 +52,7 @@ def sweep(module, replay, dependencies):
 def audit(vectors):
     from replay import tests
     blocks=tests(vectors)
-    deps={'display':['text','cursor','number','fields'],'bake':['text'],'shape':['text'],'compile':['shared','diagnostics'],'unresolved':['fields','cursor','text'],'properties':['cursor','text','fields','radix','number','launch'],'warnings':['types','cursor','text','fields','radix','lower']}
+    deps={'profiles':['text'],'display':['text','cursor','number','fields'],'bake':['text'],'shape':['text'],'compile':['shared','diagnostics'],'unresolved':['fields','cursor','text'],'properties':['cursor','text','fields','radix','number','launch'],'warnings':['types','cursor','text','fields','radix','lower']}
     with (root/'mutation-survivors.tsv').open() as ledger:
         key=lambda row: tuple(row[k] for k in ('file','line','was','became'))
         allowed={key(r) for r in csv.DictReader(ledger,delimiter='\t') if r['reason']}
@@ -64,7 +64,7 @@ def audit(vectors):
             body=shape.prefix()+body
         if name=='compile':
             body='from "diagnostics.lsrk" import cli_diagnostic\n'+compile_call()+body
-        if name in ('testing','properties'):
+        if name in ('testing','properties','profiles'):
             body=(root/'sequence.lsrk').read_text()+body
         report=sweep(root/(name+'.lsrk'),body,[work/(n+'.lsrk') for n in deps.get(name,[])])
         print(name,report['refused'],report['survivors'],flush=True)

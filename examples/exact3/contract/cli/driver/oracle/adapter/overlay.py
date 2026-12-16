@@ -1,6 +1,19 @@
 """Replace only the selected lib.rs bodies in the build tree."""
 entries = {
-    'compile': 'driver::text(src)',
+    'compile': 'driver::text(src,None,None).0',
+    'compile_at_tier': 'driver::text(src,Some(cli_k::cli_compile_at_tier),Some(tier)).0',
+    'compile_inline': 'driver::text(src,Some(cli_k::cli_compile_inline),None).0',
+    'compile_warned': 'driver::text(src,Some(cli_k::cli_compile_warned),None)',
+    'compile_terminal': 'driver::text(src,Some(cli_k::cli_compile_terminal),None).0',
+    'check_plan_target': '''let admitted=map.and_then(|m| m.admitted_manifest());
+    let refusal=match cli_k::cli_check_plan_target(target.as_bytes(),admitted.is_some()).unwrap() {
+        0=>None,
+        1=>Manifest::web_account(plan,input),
+        2=>Manifest::web_account_of(plan,Some(&admitted.unwrap().0.json),input),
+        _=>unreachable!()
+    };
+    if let Some(e)=refusal { return Err(vec![e]); }
+    module_targets::check_plan_target(plan,target,map,input)''',
     'compile_path_in': 'driver::path(cx,path,None,1,false).0.map(|v|v.0).map_err(first)',
     'compile_path_source': 'driver::path(&mut cx::CompileCx::empty(),path,Some(src),2,false).0.map(|v|v.0).map_err(first)',
     'compile_path_all_in': 'driver::path(cx,path,None,3,mapped).0',
@@ -26,6 +39,28 @@ def replace(source,name,body):
 def overlay(source):
     for name,body in entries.items():
         source=replace(source,name,body)
+    a=source.index('    for _ in 0..3 {',source.index('pub fn fix_uses('))
+    b=source.index('    Ok((written, Vec::new()))',a)
+    parts=source[a:b].replace('for _ in 0..3 {','let mut round=0; loop {')
+    start=parts.index('            if !fix.unresolved')
+    stop=parts.index('            let before',start)
+    parts=parts[:start]+"""            let action=cli_k::cli_fix_uses(!fix.unresolved.is_empty(),!fix.lines.is_empty(),inside).unwrap();
+            if action&1!=0 {refused.push(fix.error.clone());}
+            if action&2==0 {continue;}
+"""+parts[stop:]
+    parts=parts[:parts.index('        if !wrote')]+"""        match cli_k::cli_driver_fix_pass(round,wrote).unwrap() {
+            0=>break, 1=>return Ok((written,refused)), 2=>round+=1, _=>unreachable!()
+        }
+    }
+"""
+    source=source[:a]+parts+source[b:]
+    a=source.index('        if consulted',source.index('pub fn rerun_if_changed('))
+    b=source.index('            println!',a)
+    c=source.index('        let Some(modules)',b)
+    source=source[:a]+"""        let ext=consulted.extension().map_or(&[][..], |v|v.as_encoded_bytes());
+        let action=cli_k::cli_rerun_if_changed(ext,managed).unwrap();
+        if action!=0 {
+"""+source[b:c].replace('if !managed {','if action==2 {')+source[c:]
     return source+'\nmod driver;\n'
 
 def frame(source, adapter, src):
