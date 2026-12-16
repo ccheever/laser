@@ -51,7 +51,9 @@ def main():
     if mode==['replay']:
         print(replay(code))
         return
-    run(sys.executable,'refresh.py',Path('vendor/base').resolve(),cwd=Path('../../base').resolve())
+    print(run(sys.executable,'refresh.py',Path('vendor/base').resolve(),cwd=Path('../../base').resolve()))
+    run('rustc','--edition=2021','-O',Path('oracle/unicode.rs').resolve(),'-o','unicode')
+    assert run(work/'unicode')==Path('unicode.lsrk').read_text()
     (work/'t262.lsrk').write_text(code)
     build=run(laser,'build','t262.lsrk','--release','--lean','--emit-abi','.','--static-lib','libt262.a')
     approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved',build).groups())
@@ -82,6 +84,10 @@ def main():
         rung1=dict(command='laser build t262.lsrk --release --lean --emit-abi . --static-lib libt262.a',
                    approved=approved,residual=total-approved),
         rung2=replay(code),rung3='no dependent')
+    wasm=run(laser,'build','tests.lsrk','--release','--lean','--target=wasm32','-o','tests.wasm')
+    n=int(run('node', Path('oracle/wasm.js').resolve(),'tests.wasm'))
+    assert n==evidence['rung2']['tests']
+    evidence['wasm']=dict(command='laser build tests.lsrk --release --lean --target=wasm32 -o tests.wasm && node oracle/wasm.js tests.wasm',passed=n)
     bad=code.replace('b"_FIXTURE"','b"_FLXTURE"')
     assert code!=bad
     try:

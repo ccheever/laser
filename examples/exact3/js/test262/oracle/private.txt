@@ -9,3 +9,32 @@ pub fn test_refuse_then_retry() -> bool:
 	if t262_parse(s: flow,edit rows:a.as_mut_slice().take_mut(2))!=-6: return false
 	if t262_parse(s: b"\xff",edit rows:a.as_mut_slice())!=-7: return false
 	return t262_parse(s: block,edit rows:a.as_mut_slice())==6 and a[3]==2
+
+pub fn test_sample_boundaries() -> bool:
+	var lines: FixedArray[u8,1501]=fixed_new()
+	for i in 0..<1501: lines[i]=10
+	if not t262_fits(lines.as_slice().take(1500)): return false
+	if t262_fits(lines.as_slice()) or t262_fits(b"V8\x0a"): return false
+	if t262_sample_step(i:127,owed:0,phase:1)!=0: return false
+	if t262_sample_step(i:128,owed:1,phase:0)!=2: return false
+	return t262_sample_step(i:129,owed:0,phase:2)==1
+
+pub fn test_wire_worker() -> bool:
+	if t262_worker(event:0,matched:true)!=0: return false
+	if t262_worker(event:0,matched:false)!=1: return false
+	return t262_worker(event:1,matched:false)==2 and t262_worker(event:2,matched:false)==3
+
+pub fn test_mask_combinations() -> bool:
+	if t262_plan(sloppy:true,block:true,yes:false,no:true,raw:false,strict:false,modu:false,only:false,never:false)!=32: return false
+	if t262_plan(sloppy:true,block:false,yes:true,no:false,raw:false,strict:false,modu:false,only:false,never:false)!=64: return false
+	if t262_plan(sloppy:false,block:true,yes:true,no:false,raw:false,strict:false,modu:false,only:true,never:false)!=2: return false
+	if t262_plan(sloppy:false,block:false,yes:false,no:true,raw:false,strict:false,modu:false,only:false,never:false)!=10: return false
+	if t262_plan(sloppy:true,block:false,yes:false,no:false,raw:false,strict:false,modu:false,only:false,never:false)!=3: return false
+	if t262_plan(sloppy:false,block:false,yes:false,no:false,raw:true,strict:false,modu:false,only:false,never:false)!=16: return false
+	return t262_plan(sloppy:false,block:false,yes:false,no:false,raw:true,strict:false,modu:true,only:false,never:false)==4
+
+pub fn test_verdict_edges() -> bool:
+	if t262_verdict(count:0,dropped:true,state:0)!=7: return false
+	if t262_verdict(count:1,dropped:true,state:2)!=2: return false
+	if t262_verdict(count:1,dropped:true,state:0)!=1: return false
+	return t262_verdict(count:2,dropped:false,state:0)==0 and t262_passed(1) and not t262_passed(2)

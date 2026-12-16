@@ -1,3 +1,4 @@
+include!("wire.rs");
 include!("report.rs");
 include!("suite_cases.rs");
 include!("judgments.rs");
@@ -31,6 +32,7 @@ fn differential(root:&Path, paths:&[String]) {
         if i%3==0 {s.push_str("\n---*/");}
         check_text(&s);
         diff_suite(&s,i);
+        check_wire(&s,i);
         count+=1;
     }
     for b in 0..=255u8 {
@@ -52,6 +54,7 @@ fn bytes(s:&str)->String {
 
 fn vectors(){
     judgments();
+    wire_cases();
     report_cases();
     suite_cases();
     let inputs=["no block","/*---","/*---\n---*/","/*---\nnegative:\n  type: E\n---*/","/*---\nnegative:\n  phase: later\n  type: E\n---*/","/*---negative:\n  phase: resolution\n---*/","/*---\nfeatures: [a,\n  b]\nflags: [raw]\n---*/","// c\n/*---\nesid: x\ndescription: |\n  flags: [noStrict]\nincludes: [compareArray.js, propertyHelper.js]\nflags: [onlyStrict, async]\nfeatures:\n  - Symbol\n  - 'class-fields-public'\nnegative:\n  phase: parse\n  type: SyntaxError\n---*/\n","/*---\nflags: onlyStrict # x\nfeatures:\n\n  - ''\nnegative:\n  phase: runtime\n  type: T\n---*/","/*---negative:\n\tphase: resolution\n\ttype: Error\n---*/","// a\n/* b */ 'use strict';","\"use strict\"\n[0]","var x; 'use strict';","/*//","//","/* hi */\u{2003}'use strict'","/*---flags: [axy,'',b]\nincludes: a\nfeatures: []---*/"];
@@ -62,7 +65,7 @@ fn vectors(){
         match meta::parse(s){
             Err(e)=>{
                 let code=match e.as_str(){"no metadata block"=>1,"unterminated metadata block"=>2,"negative phase None"=>3,"negative without a type"=>5,_=>4};
-                println!("\treturn n==-{code}");
+                println!("\tvar msg: FixedArray[u8,256]=fixed_new()\n\tif n!=-{code}: return false\n\tlet len=t262_meta_error(status:n,phase:s.take(r[2]).tail(r[1]),edit dst:msg.as_mut_slice())\n\treturn t262_eq(a:msg.as_slice().take(len),b:{})",bytes(&e));
             }
             Ok(m)=>{
                 let lists=[m.includes,m.flags,m.features];

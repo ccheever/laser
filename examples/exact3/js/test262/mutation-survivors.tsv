@@ -1,2 +1,4 @@
 file	line	change	reason
 meta.lsrk	132	last==bracket to false	When equal the next lo is bracket+1 so lo<bracket terminates immediately. bracket is at most stop which leaves five bytes for the terminator. lo is then reset or unused.
+meta.lsrk	12	end==s.len to false	Unterminated block already ends the scan. Advancing by two also exits for ordinary lengths. At u32::MAX overflow would change behavior so keep explicit guard and record the untested large-input gap.
+meta.lsrk	128	lo<bracket to lo<=bracket	Additional empty final field is filtered in flow mode and the loop immediately breaks.

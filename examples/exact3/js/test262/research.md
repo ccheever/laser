@@ -73,3 +73,14 @@ checks both tables and ledger differences as a stream grows to 512
 items. All four unmodified integration binaries pass. The initial
 as_f64 spelling failed LSR0102, so the code widens high and low u32
 words separately before adding.
+
+## Worker messages and metadata diagnostics
+
+K owns tab framing, payload flattening, wrong-worker refusal, Unicode
+debug escaping, metadata error bytes, command choice and the worker
+action after receive. Rust still owns the child, pipes, timeout, task
+assignment and report driver. The committed Unicode range boundaries
+are regenerated from the pinned rustc Debug implementation over every
+scalar and checked before native comparison. The replay tests were
+also executed in Node on a freestanding Wasm build. Generated bindings
+are the only module that allows unsafe code in the scratch library.

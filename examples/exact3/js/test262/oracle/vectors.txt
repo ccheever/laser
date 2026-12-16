@@ -994,6 +994,78 @@ pub fn test_judge_248() -> bool:
 	var d: FixedArray[u8,192]=fixed_new()
 	let n=t262_judge(phase:3,expect:b"E",raw:false,async_run:false,end:1,actual:1,named:true,name:b"E",detail:b"d",known:false,at:0,start:100,printed:false,log:b"",called:false,builtin:b"eval",offset:0,edit dst:d.as_mut_slice())
 	return n==8589934633 and d.as_slice().eq_at(0,b"Parse E outside the test's text (None): d")
+pub fn test_wire_0() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	let n=t262_reply(path:b"test/a.js",with_path:true,tag:0,a:b"",b:b"",edit dst:d.as_mut_slice())
+	if not t262_eq(a:d.as_slice().take(n),b:b"test/a.js\x09passed"): return false
+	return t262_read_reply(path:b"test/a.js",line:b"test/a.js\x09passed",edit spans:r.as_mut_slice(),edit dst:d.as_mut_slice())==0
+pub fn test_wire_1() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	let n=t262_reply(path:b"test/a.js",with_path:true,tag:1,a:b"",b:b"",edit dst:d.as_mut_slice())
+	if not t262_eq(a:d.as_slice().take(n),b:b"test/a.js\x09passed-strict"): return false
+	return t262_read_reply(path:b"test/a.js",line:b"test/a.js\x09passed-strict",edit spans:r.as_mut_slice(),edit dst:d.as_mut_slice())==1
+pub fn test_wire_2() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	let n=t262_reply(path:b"test/a.js",with_path:true,tag:2,a:b"bad\x0d\x0a1",b:b"",edit dst:d.as_mut_slice())
+	if not t262_eq(a:d.as_slice().take(n),b:b"test/a.js\x09failed\x09bad  1"): return false
+	return t262_read_reply(path:b"test/a.js",line:b"test/a.js\x09failed\x09bad  1",edit spans:r.as_mut_slice(),edit dst:d.as_mut_slice())==2
+pub fn test_wire_3() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	let n=t262_reply(path:b"test/a.js",with_path:true,tag:3,a:b"abc\x09d",b:b"y\x0az",edit dst:d.as_mut_slice())
+	if not t262_eq(a:d.as_slice().take(n),b:b"test/a.js\x09refused\x09abc d\x09y z"): return false
+	return t262_read_reply(path:b"test/a.js",line:b"test/a.js\x09refused\x09abc d\x09y z",edit spans:r.as_mut_slice(),edit dst:d.as_mut_slice())==3
+pub fn test_wire_4() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	let n=t262_reply(path:b"test/a.js",with_path:true,tag:4,a:b"\xf0\x9f\x94\xa5",b:b"",edit dst:d.as_mut_slice())
+	if not t262_eq(a:d.as_slice().take(n),b:b"test/a.js\x09trapped\x09\xf0\x9f\x94\xa5"): return false
+	return t262_read_reply(path:b"test/a.js",line:b"test/a.js\x09trapped\x09\xf0\x9f\x94\xa5",edit spans:r.as_mut_slice(),edit dst:d.as_mut_slice())==4
+pub fn test_wire_5() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	let n=t262_reply(path:b"test/a.js",with_path:true,tag:5,a:b"",b:b"",edit dst:d.as_mut_slice())
+	if not t262_eq(a:d.as_slice().take(n),b:b"test/a.js\x09timed-out"): return false
+	return t262_read_reply(path:b"test/a.js",line:b"test/a.js\x09timed-out",edit spans:r.as_mut_slice(),edit dst:d.as_mut_slice())==5
+pub fn test_wire_6() -> bool:
+	var d: FixedArray[u8,128]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	let n=t262_reply(path:b"test/a.js",with_path:true,tag:6,a:b"x",b:b"",edit dst:d.as_mut_slice())
+	if not t262_eq(a:d.as_slice().take(n),b:b"test/a.js\x09unsupported\x09x"): return false
+	return t262_read_reply(path:b"test/a.js",line:b"test/a.js\x09unsupported\x09x",edit spans:r.as_mut_slice(),edit dst:d.as_mut_slice())==6
+pub fn test_wire_error_0() -> bool:
+	var d: FixedArray[u8,192]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	let n=t262_read_reply(path:b"test/b.js",line:b"test/a.js\x09passed",edit spans:r.as_mut_slice(),edit dst:d.as_mut_slice())
+	return n==7 and t262_eq(a:d.as_slice().take(r[0]),b:b"worker answered \x22test/a.js\x5ctpassed\x22 for test/b.js")
+pub fn test_wire_error_1() -> bool:
+	var d: FixedArray[u8,192]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	let n=t262_read_reply(path:b"test/b.js",line:b"passed",edit spans:r.as_mut_slice(),edit dst:d.as_mut_slice())
+	return n==7 and t262_eq(a:d.as_slice().take(r[0]),b:b"worker answered \x22passed\x22 for test/b.js")
+pub fn test_wire_error_2() -> bool:
+	var d: FixedArray[u8,192]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	let n=t262_read_reply(path:b"test/b.js",line:b"",edit spans:r.as_mut_slice(),edit dst:d.as_mut_slice())
+	return n==7 and t262_eq(a:d.as_slice().take(r[0]),b:b"worker answered \x22\x22 for test/b.js")
+pub fn test_wire_error_3() -> bool:
+	var d: FixedArray[u8,192]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	let n=t262_read_reply(path:b"test/b.js",line:b"test/b.js",edit spans:r.as_mut_slice(),edit dst:d.as_mut_slice())
+	return n==7 and t262_eq(a:d.as_slice().take(r[0]),b:b"worker answered \x22test/b.js\x22 for test/b.js")
+pub fn test_wire_error_4() -> bool:
+	var d: FixedArray[u8,192]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	let n=t262_read_reply(path:b"test/b.js",line:b"test/b.js\x09bad\x0a\x01\xcc\x81",edit spans:r.as_mut_slice(),edit dst:d.as_mut_slice())
+	return n==8 and t262_eq(a:d.as_slice().take(r[0]),b:b"worker wrote \x22bad\x5cn\x5cu{1}\x5cu{301}\x22")
+pub fn test_wire_error_5() -> bool:
+	var d: FixedArray[u8,192]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	let n=t262_read_reply(path:b"test/b.js",line:b"x\x22\x5c\x0d\x00",edit spans:r.as_mut_slice(),edit dst:d.as_mut_slice())
+	return n==7 and t262_eq(a:d.as_slice().take(r[0]),b:b"worker answered \x22x\x5c\x22\x5c\x5c\x5cr\x5c0\x22 for test/b.js")
 pub fn test_report_reason_0() -> bool:
 	var d: FixedArray[u8,512]=fixed_new()
 	let n=t262_reason(tag:0,code:b"",text:b"",edit dst:d.as_mut_slice())
@@ -1229,13 +1301,19 @@ pub fn test_meta_0() -> bool:
 	var r: FixedArray[u32,96]=fixed_new()
 	if t262_opens_strict(s)!=false: return false
 	let n=t262_parse(s:,edit rows: r.as_mut_slice())
-	return n==-1
+	var msg: FixedArray[u8,256]=fixed_new()
+	if n!=-1: return false
+	let len=t262_meta_error(status:n,phase:s.take(r[2]).tail(r[1]),edit dst:msg.as_mut_slice())
+	return t262_eq(a:msg.as_slice().take(len),b:b"no metadata block")
 pub fn test_meta_1() -> bool:
 	let s=b"/*---"
 	var r: FixedArray[u32,96]=fixed_new()
 	if t262_opens_strict(s)!=false: return false
 	let n=t262_parse(s:,edit rows: r.as_mut_slice())
-	return n==-2
+	var msg: FixedArray[u8,256]=fixed_new()
+	if n!=-2: return false
+	let len=t262_meta_error(status:n,phase:s.take(r[2]).tail(r[1]),edit dst:msg.as_mut_slice())
+	return t262_eq(a:msg.as_slice().take(len),b:b"unterminated metadata block")
 pub fn test_meta_2() -> bool:
 	let s=b"/*---\x0a---*/"
 	var r: FixedArray[u32,96]=fixed_new()
@@ -1249,19 +1327,28 @@ pub fn test_meta_3() -> bool:
 	var r: FixedArray[u32,96]=fixed_new()
 	if t262_opens_strict(s)!=false: return false
 	let n=t262_parse(s:,edit rows: r.as_mut_slice())
-	return n==-3
+	var msg: FixedArray[u8,256]=fixed_new()
+	if n!=-3: return false
+	let len=t262_meta_error(status:n,phase:s.take(r[2]).tail(r[1]),edit dst:msg.as_mut_slice())
+	return t262_eq(a:msg.as_slice().take(len),b:b"negative phase None")
 pub fn test_meta_4() -> bool:
 	let s=b"/*---\x0anegative:\x0a  phase: later\x0a  type: E\x0a---*/"
 	var r: FixedArray[u32,96]=fixed_new()
 	if t262_opens_strict(s)!=false: return false
 	let n=t262_parse(s:,edit rows: r.as_mut_slice())
-	return n==-4
+	var msg: FixedArray[u8,256]=fixed_new()
+	if n!=-4: return false
+	let len=t262_meta_error(status:n,phase:s.take(r[2]).tail(r[1]),edit dst:msg.as_mut_slice())
+	return t262_eq(a:msg.as_slice().take(len),b:b"negative phase Some(\x22later\x22)")
 pub fn test_meta_5() -> bool:
 	let s=b"/*---negative:\x0a  phase: resolution\x0a---*/"
 	var r: FixedArray[u32,96]=fixed_new()
 	if t262_opens_strict(s)!=false: return false
 	let n=t262_parse(s:,edit rows: r.as_mut_slice())
-	return n==-5
+	var msg: FixedArray[u8,256]=fixed_new()
+	if n!=-5: return false
+	let len=t262_meta_error(status:n,phase:s.take(r[2]).tail(r[1]),edit dst:msg.as_mut_slice())
+	return t262_eq(a:msg.as_slice().take(len),b:b"negative without a type")
 pub fn test_meta_6() -> bool:
 	let s=b"/*---\x0afeatures: [a,\x0a  b]\x0aflags: [raw]\x0a---*/"
 	var r: FixedArray[u32,96]=fixed_new()
@@ -1324,37 +1411,55 @@ pub fn test_meta_10() -> bool:
 	var r: FixedArray[u32,96]=fixed_new()
 	if t262_opens_strict(s)!=true: return false
 	let n=t262_parse(s:,edit rows: r.as_mut_slice())
-	return n==-1
+	var msg: FixedArray[u8,256]=fixed_new()
+	if n!=-1: return false
+	let len=t262_meta_error(status:n,phase:s.take(r[2]).tail(r[1]),edit dst:msg.as_mut_slice())
+	return t262_eq(a:msg.as_slice().take(len),b:b"no metadata block")
 pub fn test_meta_11() -> bool:
 	let s=b"\x22use strict\x22\x0a[0]"
 	var r: FixedArray[u32,96]=fixed_new()
 	if t262_opens_strict(s)!=true: return false
 	let n=t262_parse(s:,edit rows: r.as_mut_slice())
-	return n==-1
+	var msg: FixedArray[u8,256]=fixed_new()
+	if n!=-1: return false
+	let len=t262_meta_error(status:n,phase:s.take(r[2]).tail(r[1]),edit dst:msg.as_mut_slice())
+	return t262_eq(a:msg.as_slice().take(len),b:b"no metadata block")
 pub fn test_meta_12() -> bool:
 	let s=b"var x; 'use strict';"
 	var r: FixedArray[u32,96]=fixed_new()
 	if t262_opens_strict(s)!=false: return false
 	let n=t262_parse(s:,edit rows: r.as_mut_slice())
-	return n==-1
+	var msg: FixedArray[u8,256]=fixed_new()
+	if n!=-1: return false
+	let len=t262_meta_error(status:n,phase:s.take(r[2]).tail(r[1]),edit dst:msg.as_mut_slice())
+	return t262_eq(a:msg.as_slice().take(len),b:b"no metadata block")
 pub fn test_meta_13() -> bool:
 	let s=b"/*//"
 	var r: FixedArray[u32,96]=fixed_new()
 	if t262_opens_strict(s)!=false: return false
 	let n=t262_parse(s:,edit rows: r.as_mut_slice())
-	return n==-1
+	var msg: FixedArray[u8,256]=fixed_new()
+	if n!=-1: return false
+	let len=t262_meta_error(status:n,phase:s.take(r[2]).tail(r[1]),edit dst:msg.as_mut_slice())
+	return t262_eq(a:msg.as_slice().take(len),b:b"no metadata block")
 pub fn test_meta_14() -> bool:
 	let s=b"//"
 	var r: FixedArray[u32,96]=fixed_new()
 	if t262_opens_strict(s)!=false: return false
 	let n=t262_parse(s:,edit rows: r.as_mut_slice())
-	return n==-1
+	var msg: FixedArray[u8,256]=fixed_new()
+	if n!=-1: return false
+	let len=t262_meta_error(status:n,phase:s.take(r[2]).tail(r[1]),edit dst:msg.as_mut_slice())
+	return t262_eq(a:msg.as_slice().take(len),b:b"no metadata block")
 pub fn test_meta_15() -> bool:
 	let s=b"/* hi */\xe2\x80\x83'use strict'"
 	var r: FixedArray[u32,96]=fixed_new()
 	if t262_opens_strict(s)!=true: return false
 	let n=t262_parse(s:,edit rows: r.as_mut_slice())
-	return n==-1
+	var msg: FixedArray[u8,256]=fixed_new()
+	if n!=-1: return false
+	let len=t262_meta_error(status:n,phase:s.take(r[2]).tail(r[1]),edit dst:msg.as_mut_slice())
+	return t262_eq(a:msg.as_slice().take(len),b:b"no metadata block")
 pub fn test_meta_16() -> bool:
 	let s=b"/*---flags: [axy,'',b]\x0aincludes: a\x0afeatures: []---*/"
 	var r: FixedArray[u32,96]=fixed_new()

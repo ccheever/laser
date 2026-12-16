@@ -49,3 +49,13 @@ fn main() {
             'let ok=|t:&str| crate::ffi::t262_fits(t.as_bytes()).unwrap();')
     replace('totals','use sha2::','use std::collections','')
     replace('totals','pub fn directory',None,adapter('totals'))
+    replace('cli','fn flat(', 'struct Worker',adapter('cli'))
+    replace('cli','        let state = match w.lines.recv_timeout','        states.lock()',adapter('worker'))
+    path=src/'cli.rs'
+    s=path.read_text().replace('match args.first().map(String::as_str)', '''match crate::ffi::t262_command(
+        args.first().map_or(&[],String::as_bytes),args.get(1).map_or(&[],String::as_bytes),args.len()>1).unwrap()''')
+    for i,key in enumerate(['verify','run','worker'],1):
+        s=s.replace(f'Some("{key}") =>', f'{i} =>')
+    path.write_text(s)
+    replace('cli','Some("sample") =>','        _ => Err(','''4=>sample(Path::new(&args[1])),
+        5=>run_sample(engine,&args[1..]),''')

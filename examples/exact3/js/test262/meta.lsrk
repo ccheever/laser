@@ -141,3 +141,15 @@ pub fn t262_parse(s: Slice[u8], edit rows: Slice[u32]) -> i64:
 @export_abi
 pub fn t262_flag(a,b: Slice[u8]) -> bool:
 	return t262_eq(a:, b:)
+
+@export_abi
+pub fn t262_meta_error(status: i64,phase: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if status==-1: return t262_put(edit dst:,pos:0,s:b"no metadata block")
+	if status==-2: return t262_put(edit dst:,pos:0,s:b"unterminated metadata block")
+	if status==-3: return t262_put(edit dst:,pos:0,s:b"negative phase None")
+	if status==-4:
+		var n=t262_put(edit dst:,pos:0,s:b"negative phase Some(")
+		n=t262_debug(edit dst:,pos:n,s:phase)
+		return t262_put(edit dst:,pos:n,s:b")")
+	if status==-5: return t262_put(edit dst:,pos:0,s:b"negative without a type")
+	return 0xffffffff

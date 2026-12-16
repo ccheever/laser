@@ -64,3 +64,48 @@ fn t262_dec(edit dst: Slice[u8], pos: u32, value: u64) -> u32:
 		x=x/10
 		if x==0: break
 	return t262_put(edit dst:, pos:, s: buf.as_slice().tail(i))
+
+fn t262_escape(x: u32) -> bool:
+	facets fuel
+	let table=T262_ESC
+	var lo: u32=0
+	var hi=table.len/3
+	while lo<hi:
+		let mid=lo+((hi-lo)/2)
+		if x<base_word24(data:table,i:mid*3):
+			hi=mid
+		else:
+			lo=mid+1
+	return lo%2==1
+
+fn t262_escape_scalar(edit dst: Slice[u8],pos,c: u32,original: Slice[u8]) -> u32:
+	facets fuel
+	if c==34: return t262_put(edit dst:,pos:,s:b"\x5c\x22")
+	if c==92: return t262_put(edit dst:,pos:,s:b"\x5c\x5c")
+	if c==0: return t262_put(edit dst:,pos:,s:b"\x5c0")
+	if c==10: return t262_put(edit dst:,pos:,s:b"\x5cn")
+	if c==9: return t262_put(edit dst:,pos:,s:b"\x5ct")
+	if c==13: return t262_put(edit dst:,pos:,s:b"\x5cr")
+	if not t262_escape(c): return t262_put(edit dst:,pos:,s:original)
+	let digits=b"0123456789abcdef"
+	var hex: FixedArray[u8,6]=fixed_new()
+	var k: u32=6
+	var x=c
+	while x>0:
+		k=k-1
+		hex[k]=digits[x%16]
+		x=x/16
+	var n=t262_put(edit dst:,pos:,s:b"\x5cu{")
+	n=t262_put(edit dst:,pos:n,s:hex.as_slice().tail(k))
+	return t262_put(edit dst:,pos:n,s:b"}")
+
+fn t262_debug(edit dst: Slice[u8],pos: u32,s: Slice[u8]) -> u32:
+	facets fuel
+	var n=t262_put(edit dst:,pos:,s:b"\x22")
+	var p: u32=0
+	while p<s.len:
+		let x=base_scalar(s:,at:p)
+		let q=as_u32(x>>32)
+		n=t262_escape_scalar(edit dst:,pos:n,c:as_u32(x),original:s.take(q).tail(p))
+		p=q
+	return t262_put(edit dst:,pos:n,s:b"\x22")

@@ -8,11 +8,14 @@ pub fn parse(source: &str) -> Result<Meta, String> {
     };
     let text = |r:&[u32]| &source[r[1] as usize..r[2] as usize];
     let phase = match n {
-        -1 => return Err("no metadata block".into()),
-        -2 => return Err("unterminated metadata block".into()),
-        -3 => return Err("negative phase None".into()),
-        -4 => return Err(format!("negative phase {:?}",Some(text(&spans)))),
-        -5 => return Err("negative without a type".into()),
+        -5..=-1 => {
+            let phase=if n == -4 {text(&spans)}else{""};
+            let mut dst=vec![0;64+phase.len()*10];
+            let len=t262_meta_error(n,phase.as_bytes(),&mut dst).unwrap();
+            assert_ne!(len,u32::MAX);
+            dst.truncate(len as usize);
+            return Err(String::from_utf8(dst).unwrap());
+        }
         3.. => match spans[0] {
             0 => None,
             1 => Some(Phase::Parse),
