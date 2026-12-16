@@ -1,13 +1,13 @@
 // Compiled into separate copies of the engine. Communicate complete answers
-// over an anonymous pipe so the comparison needs only one paragraph in memory.
+// over a private FIFO so the comparison needs only one paragraph in memory.
 #[test]
 fn selection_generated() {
     use std::io::{Read,Write,BufReader,BufWriter};
     use std::fs::OpenOptions;
     let count:usize=std::env::var("TE_COUNT").unwrap().parse().unwrap();
-    let fd=std::env::var("TE_PIPE").unwrap();
+    let pipe=std::env::var("TE_PIPE").unwrap();
     let reference=std::env::var("TE_ARM").unwrap()=="stock";
-    let file=OpenOptions::new().read(!reference).write(reference).open(format!("/dev/fd/{fd}")).unwrap();
+    let file=OpenOptions::new().read(!reference).write(reference).open(pipe).unwrap();
     let (mut source,mut sink)=if reference { (None,Some(BufWriter::new(file))) }
         else { (Some(BufReader::new(file)),None) };
     let mut seed=0x49cebfde714c081bu64;

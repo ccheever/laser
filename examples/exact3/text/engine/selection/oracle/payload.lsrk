@@ -30,6 +30,8 @@ fn test_te_payload_roundtrip() -> bool:
 	h[1]=0xffffffff
 	h[3]=0x200000006
 	h[10]=0x80000000
+	h[12]=0x100000000
+	h[13]=0xffffffffffffffff
 	h[11]=1
 	h[17]=1
 	h[18]=1
@@ -204,3 +206,77 @@ fn test_te_payload_run_extent() -> bool:
 	if p.clip(at: 0, first: 0, last: 1, fit: 1, edit result: x.as_mut_slice())!=2: return false
 	if p.clip(at: 0, first: 0, last: 2, fit: 2, edit result: x.as_mut_slice())!=1: return false
 	return x[0]==1 and x[1]==0 and x[2]==2
+
+fn test_te_payload_fragment_offsets() -> bool:
+	var p: TeSelectionLines=TeSelectionLines()
+	if not p.cell(byte: 0, limit: 1, packed: 97, first: 99, last: 100, style: 0, hang: false): return false
+	if not p.cell(byte: 1, limit: 2, packed: 32, first: 100, last: 3, style: 7, hang: true): return false
+	if not p.cell(byte: 2, limit: 3, packed: 98, first: 3, last: 4, style: 0, hang: false): return false
+	var style: FixedArray[u32,1]=fixed_new()
+	if p.locate(byte: 2, edit style: style.as_mut_slice())!=2 or style[0]!=7: return false
+	if p.cell(byte: 2, limit: 4, packed: 32, first: 100, last: 3, style: 7, hang: true): return false
+	return p.locate(byte: 0xffffffffffffffff, edit style: style.as_mut_slice())==3 and style[0]==0
+
+fn test_te_payload_word_bounds() -> bool:
+	var p: TeSelectionLines=TeSelectionLines()
+	var v: FixedArray[u64,14]=fixed_new()
+	var h: FixedArray[u64,24]=fixed_new()
+	var dst: FixedArray[u64,25]=fixed_new()
+	for i in 0..<14:
+		v[i]=0x100000000
+		if p.put(tag: 2, v: v.as_slice()): return false
+		if i>=2 and p.put(tag: 3, v: v.as_slice()): return false
+		v[i]=0
+	for i in 0..<24:
+		if i==2 or i==3 or i==12 or i==13: continue
+		h[i]=0x100000000
+		if p.seal_line(v: h.as_slice()): return false
+		h[i]=0
+	if p.take_line(edit v: dst.as_mut_slice()): return false
+	v[0]=0xffffffffffffffff
+	v[1]=1
+	v[2]=0xffffffff
+	v[7]=0xffffffff
+	if not p.put(tag: 3, v: v.as_slice()): return false
+	h[0]=0xffffffff
+	h[1]=0xffffffff
+	h[2]=0xffffffffffffffff
+	h[3]=1
+	h[16]=0xffffffff
+	if not p.seal_line(v: h.as_slice()): return false
+	if not p.take_line(edit v: dst.as_mut_slice()) or dst[24]!=1: return false
+	if dst[2]!=h[2] or dst[3]!=1 or dst[16]!=0xffffffff: return false
+	v[2]=0
+	v[7]=0
+	if p.take_place(edit v: v.as_mut_slice())!=3: return false
+	return v[0]==0xffffffffffffffff and v[1]==1 and v[2]==0xffffffff and v[7]==0xffffffff
+
+fn test_te_payload_inner_byte() -> bool:
+	var p: TeSelectionLines=TeSelectionLines()
+	var dst: FixedArray[u32,5]=fixed_new()
+	if not p.cell(byte: 0, limit: 2, packed: 233, first: 0, last: 2, style: 0, hang: false): return false
+	if not p.cell(byte: 2, limit: 3, packed: 32, first: 2, last: 3, style: 0, hang: false): return false
+	if not p.cache_run(start: 0, end: 2, index: 0): return false
+	if p.clip(at: 0, first: 0, last: 2, fit: 1, edit result: dst.as_mut_slice())!=1: return false
+	return p.clip(at: 0, first: 1, last: 2, fit: 1, edit result: dst.as_mut_slice())==4
+
+fn test_te_payload_clip_boundaries() -> bool:
+	var p: TeSelectionLines=TeSelectionLines()
+	var dst: FixedArray[u32,5]=fixed_new()
+	var extra: FixedArray[u32,6]=fixed_new()
+	if p.segment(start: 0, end: 0, trimmed: 0, fit: 0, edit result: dst.as_mut_slice())!=1: return false
+	if not p.cell(byte: 0, limit: 1, packed: 97, first: 0, last: 1, style: 0, hang: false): return false
+	if not p.cell(byte: 1, limit: 2, packed: 0x4000020, first: 1, last: 1, style: 0, hang: false): return false
+	if not p.cell(byte: 2, limit: 3, packed: 0x2000009, first: 1, last: 2, style: 0, hang: false): return false
+	if p.segment(start: 1, end: 1, trimmed: 1, fit: 1, edit result: dst.as_mut_slice())!=1: return false
+	if p.segment(start: 0, end: 2, trimmed: 3, fit: 3, edit result: dst.as_mut_slice())!=0: return false
+	if not p.cache_run(start: 0, end: 1, index: 0): return false
+	if not p.cache_run(start: 1, end: 2, index: 1): return false
+	if not p.cache_run(start: 2, end: 3, index: 2): return false
+	if p.clip(at: 0, first: 0, last: 3, fit: 3, edit result: extra.as_mut_slice())!=4: return false
+	if p.clip(at: 0, first: 0, last: 3, fit: 3, edit result: dst.as_mut_slice())!=1 or dst[4]!=1: return false
+	if p.clip(at: 1, first: 0, last: 3, fit: 3, edit result: dst.as_mut_slice())!=3: return false
+	if p.clip(at: 2, first: 0, last: 3, fit: 3, edit result: dst.as_mut_slice())!=4: return false
+	if p.cell(byte: 3, limit: 4, packed: 0xd800, first: 2, last: 3, style: 0, hang: false): return false
+	if not p.cache_run(start: 3, end: 4, index: 3): return false
+	return p.clip(at: 3, first: 0, last: 4, fit: 4, edit result: dst.as_mut_slice())==4

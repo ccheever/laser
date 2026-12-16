@@ -1,6 +1,6 @@
         let mut bounds=[0;5];
-        match view.segment(0,start as u32,end as u32,self.trim_start_at(start) as u32,
-                           self.trim_end_at(end) as u32,&mut bounds).unwrap() {
+        match view.segment(0,selection_index(start),selection_index(end),selection_index(self.trim_start_at(start)),
+                           selection_index(self.trim_end_at(end)),&mut bounds).unwrap() {
             0 => return None,
             1 => return Some(0.),
             2 => (),

@@ -1,5 +1,7 @@
 from pathlib import Path
+import os
 import struct
+release_cases=os.getenv('TE_SELECTION_RELEASE')=='1'
 folder=Path(__file__).parent
 support=["shared.lsrk","shared/flow.lsrk","vendor/base/007/text.lsrk","flow/whitespace.lsrk","vendor/base/007/libm/integral.lsrk","vendor/base/007/libm/remainder.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
 probes={"driver":"lines.rs","intrinsic":"lines.rs","offers":"lines.rs","choices":"lines/balance.rs","hyphens":"lines/hyphen.rs"}
@@ -93,8 +95,8 @@ def stage(engine):
         s=p.read_text()
         i=s.index(a,s.index(anchor))
         p.write_text(s[:i]+source+s[s.index(b,i):])
-    edit("lines","        if first >= end","\n    }","""        engine_k::te_minimum_width(used_unit.raw(),self.flow.byte(first) as u32,
-            self.flow.byte(end) as u32,run.run.bytes.start as u32,run.run.bytes.end as u32,
+    edit("lines","        if first >= end","\n    }","""        engine_k::te_minimum_width(used_unit.raw(),self.flow.byte(first).try_into().unwrap(),
+            self.flow.byte(end).try_into().unwrap(),run.run.bytes.start.try_into().unwrap(),run.run.bytes.end.try_into().unwrap(),
             run.run.level.0.into(),!self.tabs().is_empty(),!self.edge_prefix().is_empty(),
             self.prefix[self.flow.index(run.run.bytes.start)],self.prefix[first],self.prefix[end])
             .map(LayoutUnit::from_raw).unwrap()""","fn minimum_segment_width")
@@ -151,7 +153,7 @@ def stage(engine):
     let space=end.wrapping_sub(2);
     let mode=|at:usize|p.flow.cells.get(at).is_some_and(|_|p.styles[p.flow.style(at)].white_space==WhiteSpace::BreakSpaces);
     let c=p.flow.cells.get(newline);
-    engine_k::te_selection_wrap(start as u32,end as u32,p.settings.applies(PlaceRule::WrapBeforeNewline),
+    engine_k::te_selection_wrap(start.try_into().unwrap(),end.try_into().unwrap(),p.settings.applies(PlaceRule::WrapBeforeNewline),
         c.is_some_and(|v|v.is_forced_break()),mode(newline),c.is_some_and(|v|p.flow.opens_inline_at(v.byte())),
         p.flow.cells.get(space).is_some_and(|v|v.ch()==' '),
         p.break_space_items().binary_search_by_key(&newline,|v|v.end).is_ok(),mode(space),
@@ -159,7 +161,7 @@ def stage(engine):
         used,p.prefix.get(newline).copied().unwrap_or_default(),p.prefix.get(space).copied().unwrap_or_default(),width).unwrap()""","fn wrap_before_newline")
     lines("    if end < 2", "\n}","""    let i=end.wrapping_sub(1);
     let c=p.flow.cells.get(i);
-    engine_k::te_selection_closing(end as u32,p.trim_end_at(end)as u32,
+    engine_k::te_selection_closing(end.try_into().unwrap(),p.trim_end_at(end).try_into().unwrap(),
         p.flow.cells.get(end).is_some_and(|v|v.is_atomic()),p.edge_width_at(i).1,
         c.is_some_and(|v|v.ch()==' '),c.is_some_and(|_|whitespace::phase_two(p.styles[p.flow.style(i)].white_space)==whitespace::Trailing::Remove),
         selection_level(p,i.wrapping_sub(1)),selection_level(p,i),
@@ -178,8 +180,8 @@ def stage(engine):
     lines("        let plain_measure =", "        let prefix_start =", """        let plain_measure=engine_k::te_selection_plain(!p.tabs().is_empty(),!p.edge_prefix().is_empty(),
             !p.spaced_hyphens().is_empty(),p.flow.has_place,!p.itemization.boxes.is_empty()).unwrap();
 """)
-    lines("                let fit_end = p.trim_end_at(end).max", "            } else {", """                let fit_end=engine_k::te_selection_fit(scan.measure.start as u32,end as u32,
-                    p.trim_end_at(end) as u32).unwrap() as usize;
+    lines("                let fit_end = p.trim_end_at(end).max", "            } else {", """                let fit_end=engine_k::te_selection_fit(scan.measure.start.try_into().unwrap(),end.try_into().unwrap(),
+                    p.trim_end_at(end).try_into().unwrap()).unwrap() as usize;
                 engine_k::te_selection_advance(scan.measure.origin,prefix_start,p.prefix[fit_end]).unwrap()
 ""","let used = if plain_measure")
     lines("            let mut fits_line = fits(used, scan.width);", "            if fits_line && soft", """            let mut fits_line=engine_k::lu_fits(used,scan.width).unwrap();
@@ -198,7 +200,7 @@ def stage(engine):
 """)
     lines("                    self.block = self.block.add(h);","                    continue;", """                    assert_eq!(self.selection_event(p,2,0,true,h),4);
 """)
-    lines("                if (end <= scan.leading", "                    scan.next += 1;", """                if engine_k::te_selection_scan(b.kind as u32,end as u32,scan.leading as u32,
+    lines("                if (end <= scan.leading", "                    scan.next += 1;", """                if engine_k::te_selection_scan(b.kind as u32,end.try_into().unwrap(),scan.leading.try_into().unwrap(),
                     p.allowed_with(&b,p.settings.joining)).unwrap()==0 {
 """)
     lines("            let index = match render.attempt", "            let paint = render.paint",rust("render"))
@@ -235,13 +237,13 @@ def stage(engine):
     edit("lines/balance","#[derive(Default)]", "impl Prepared {",(adapter/"balance.rs").read_text())
     edit("lines/hyphen","    let style = flow.style(cell);","\n}",(adapter/"following.rs").read_text())
     edit("lines/hyphen","    p.spaced_hyphen(start, end)", "\n}", """    let target=Discretionaries::from_prepared(p).find(start,end,p.flow.cells.len()).map(|h|h.cell);
-    engine_k::te_hidden_piece(cell as u32, target.unwrap_or(u32::MAX),
+    engine_k::te_hidden_piece(cell.try_into().unwrap(), target.unwrap_or(u32::MAX),
         p.styles[p.flow.style(cell)].white_space as u32,
         selection_level(p,cell.wrapping_sub(1)),
         selection_level(p,cell+1)).unwrap()""")
     edit("lines/hyphen","        let space = self.cell + 1;", "\n    }",(adapter/"extension.rs").read_text())
     edit("lines/hyphen","        match self {","    }\n}", "        engine_k::te_shows(self as u32,through_spaces,available).unwrap()\n","impl Following")
-    edit("lines/hyphen","    cell + 1 < end", "\n}", """    engine_k::te_displace(cell as u32,end as u32,p.flow.opens_inline_at(p.flow.byte(end)),
+    edit("lines/hyphen","    cell + 1 < end", "\n}", """    engine_k::te_displace(cell.try_into().unwrap(),end.try_into().unwrap(),p.flow.opens_inline_at(p.flow.byte(end)),
         word,p.prefix[cell+1],p.prefix[end],available).unwrap()""","fn decoration_displaces")
 
     import runpy

@@ -78,22 +78,49 @@ toward the implementation. All entries below are scaffolding.
 
 | Source | Lines |
 |---|---:|
-| Rust fragments in oracle/adapter | 723 |
-| Rust probes, lifecycle tests and benchmark in oracle | 813 |
-| Python staging, instrumentation, checks and benchmark in oracle | 1284 |
-| K replay and private tests in oracle | 672 |
-| check.sh and oracle/store.sh | 33 |
+| Rust fragments in oracle/adapter | 727 |
+| Rust probes, lifecycle tests and benchmark in oracle | 848 |
+| Python staging, instrumentation, checks and benchmark in oracle | 1455 |
+| K replay and private tests in oracle | 748 |
+| check.sh and oracle/store.sh | 11 |
 
 Python includes inline Rust edits and the fragments are staged in
 sequence. Some are replaced again when installing the native owner.
 These counts describe the checked-in sources, not the expanded adapter.
 
-Run from this directory with the lane environment loaded. Outside the
-lane use RUST_TREE, CARGO_TARGET_DIR, LASER, LASER_LEAN_CHECK,
-LASER_CACHE_DIR, LASER_PIN and the pinned Rust toolchain. The default
-check records fresh answers, compares the compressed vectors, checks
-three native test arms and Wasm, runs the stock and adapted Cargo suites,
-and repeats integration with the producer groups. The mutation receipts
-in oracle/sweeps are reused only for matching inputs. The default run
-writes evidence.json. For iteration, run `./check.sh record` before
-`./check.sh test` to refresh the scratch vectors.
+## Run from a checkout
+
+Use the full checkout with Python 3, clang, ar, Node, the pinned Laser
+and Lean checker, and Rust 1.100.1. Put the tools on PATH and set
+LASER, LASER_LEAN_CHECK and K_PIN (or LASER_PIN). The runner checks
+the actual compiler version. Set RUST_TREE to the Exact3 tree at the
+revision in evidence.json for Rust comparisons. Cargo uses the local
+registry with --locked --offline. Set ENGINE_SCRATCH or CARGO_TARGET_DIR
+to a writable directory outside the sources. Use a separate directory
+for each simultaneous run. The engine passes the scratch path in
+RUSTFLAGS, so use one without spaces.
+
+* `(unset RUST_TREE && ./check.sh build)` builds native64, Wasm and
+  both native owners from the committed K.
+* `./check.sh` records Rust answers, checks the compressed vectors,
+  runs optimized, ASan/UBSan, Pilot and Wasm replay, and compares stock
+  and adapted suites. It checks every controlled binding and both
+  generated streams, then repeats integration with the producer groups.
+* `./check.sh release` includes the ignored streaming and walk cases.
+  Four conformance cases require external Unicode files.
+* `./check.sh bench` times alternating pairs of settled offer batches.
+* `./check.sh record` followed by `./check.sh test` refreshes and
+  replays the scratch vectors. `./check.sh link` also runs integration.
+
+The launcher prints its artifact directory, a selection subdirectory
+of ENGINE_SCRATCH, CARGO_TARGET_DIR or a temporary directory in that
+order. Check evidence.json and bench.json there. The launcher copies
+the engine into scratch and uses the checkout's base snapshots read-only.
+The parent runner receives evidence in its disposable group copy.
+Mutation receipts in oracle/sweeps are reused only for matching inputs.
+
+The flat-array helper te_selection_lookup reaches rung 2. Live balance
+uses the native candidate table. K calls te_balance_kind and te_following
+internally. A direct owner probe exercises te_selection_switch_queue.
+See the per-entry controls and the three staged caller hashes in the
+evidence for the scope of the binding checks.

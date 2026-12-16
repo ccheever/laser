@@ -6,3 +6,7 @@ fn selection_open() -> Selection {
     owner.create(0).unwrap();
     owner
 }
+
+fn selection_index(value: usize) -> u32 {
+    u32::try_from(value).expect("selection index exceeds u32")
+}

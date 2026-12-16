@@ -46,7 +46,9 @@ fn te_selection_earlier(edit q: TeSelectionQueues) -> bool:
 // The restart field identifies the forced prefix before the point.
 // Lookahead identifies the prefix including the current break.
 fn te_selection_point(edit points: Arena[TeBreakEntry], byte, kind, action: u32) -> bool:
+	// Validate the tag even when the break was filtered out.
 	if kind>3: return false
+	if action==0: return true
 	var before: u32=0
 	if points.len!=0:
 		let last=points.at(points.len-1)

@@ -36,3 +36,12 @@
             assert!(i<99999);
         }
     }
+    // A collapsed space crossing two source fragments has independent endpoints.
+    let mut segments=Items::default();
+    segments.push_text("a ",99,0);
+    segments.push_text(" b",2,0);
+    let mut host=DeterministicShaper{em:1.};
+    let p=Prepared::new(&segments,&[TextStyle::default()],Settings::default(),&mut host).unwrap();
+    let mapped=p.flow.source(1);
+    assert_eq!((mapped.start,mapped.end),(100,3));
+    emit(&[p.min_content_width(&mut host).raw() as u32,p.max_content_width(&mut host).raw() as u32]);

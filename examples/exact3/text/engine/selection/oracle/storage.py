@@ -4,7 +4,6 @@ def stage(engine):
     import runpy
     folder=Path(__file__).parent
     runpy.run_path(str(folder/"owner.py"))["build"]()
-    runpy.run_path(str(folder/"owner.py"))["build_payload"]()
     link=engine.parent/"build.rs"
     if not link.exists():
         link.write_text('fn main(){println!("cargo:rustc-link-search=crate={}",env!("TMPDIR"));}\n')
@@ -23,7 +22,7 @@ def stage(engine):
     replace("            let mut segment =", "            let mut choices=selection_open();\n            let mut segment =")
     edit("                if let Some(b) = available.iter()", "                    segment = b",
          (folder/"adapter/intervals.rs").read_text())
-    replace("                        self.render = Some(Render {", """                        assert!(choices.push(0,next as u32,false).unwrap());
+    replace("                        self.render = Some(Render {", """                        assert!(choices.push(0,next.try_into().unwrap(),false).unwrap());
                         assert_eq!(choices.seal(0).unwrap(),1);
                         self.render = Some(Render {""")
     edit("                            choices: vec![next],","                            attempt:", "                            choices,\n")
@@ -31,14 +30,14 @@ def stage(engine):
     replace("                regular,\n                emergency,", "                choices,")
     replace("!scan.regular.is_empty() || !scan.emergency.is_empty()", "scan.choices.any(0).unwrap()")
     edit("                    // A line's candidates","                    if stop {",
-         "                    assert!(scan.choices.push(0,i as u32,emergency).unwrap());\n")
+         "                    assert!(scan.choices.push(0,i.try_into().unwrap(),emergency).unwrap());\n")
     edit("        let (choices, mut earlier) =", "        self.render = Some(Render", "        let mut choices=scan.choices;\n")
     replace("choices.len().try_into().unwrap()", "choices.seal(0).unwrap()")
     replace("            choices,\n            earlier,", "            choices,")
     edit("    choices: Vec<usize>,", "    attempt: engine_k", "    choices: Selection,\n")
-    replace("render.choices[index]", "render.choices.choice(0,index as u32).unwrap() as usize")
+    replace("render.choices[index]", "render.choices.choice(0,index.try_into().unwrap()).unwrap() as usize")
     replace("let finished=self.render.take().unwrap();", "let mut finished=self.render.take().unwrap();")
-    replace("finished.choices[index]", "finished.choices.choice(0,index as u32).unwrap() as usize")
+    replace("finished.choices[index]", "finished.choices.choice(0,index.try_into().unwrap()).unwrap() as usize")
     replace("render.earlier.len().try_into().unwrap()", "render.choices.earlier(0).unwrap()")
     replace("render.choices=core::mem::take(&mut render.earlier);","assert!(render.choices.switch_queue(0).unwrap());")
     replace("self.regular_buf=finished.choices;","")

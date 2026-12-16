@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-store.lsrk	16	1	<	<=	refused	0	while low<high:
 store.lsrk	16	1	low<high	false	refused	0	while low<high:
-store.lsrk	18	1	values.at(mid)<key	true	refused	0	if values.at(mid)<key: low=mid+1
 store.lsrk	18	1	values.at(mid)<key	false	refused	0	if values.at(mid)<key: low=mid+1
 store.lsrk	18	1	<	<=	refused	0	if values.at(mid)<key: low=mid+1
-store.lsrk	23	1	index==0xffffffff	false	refused	0	if index==0xffffffff: return false
 store.lsrk	23	1	false	true	refused	0	if index==0xffffffff: return false
 store.lsrk	23	1	==	!=	refused	0	if index==0xffffffff: return false
-store.lsrk	24	1	false	true	refused	0	if values.len>0 and values.at(values.len-1)>=index: return false
-store.lsrk	24	1	>	>=	refused	0	if values.len>0 and values.at(values.len-1)>=index: return false
 store.lsrk	24	1	>=	>	refused	0	if values.len>0 and values.at(values.len-1)>=index: return false
-store.lsrk	29	1	q.mode!=0	true	refused	0	if q.mode!=0: return 0
+store.lsrk	24	1	>	>=	refused	0	if values.len>0 and values.at(values.len-1)>=index: return false
+store.lsrk	24	1	values.len>0 and values.at(values.len-1)>=index	true	refused	0	if values.len>0 and values.at(values.len-1)>=index: return false
+store.lsrk	24	1	false	true	refused	0	if values.len>0 and values.at(values.len-1)>=index: return false
+store.lsrk	24	1	values.len>0 and values.at(values.len-1)>=index	false	refused	0	if values.len>0 and values.at(values.len-1)>=index: return false
+store.lsrk	24	1	and	or	refused	0	if values.len>0 and values.at(values.len-1)>=index: return false
+store.lsrk	29	1	!=	==	refused	0	if q.mode!=0: return 0
 store.lsrk	29	1	q.mode!=0	false	refused	0	if q.mode!=0: return 0
-store.lsrk	30	1	!=	==	refused	0	if regular.len!=0:
-store.lsrk	30	1	regular.len!=0	true	refused	0	if regular.len!=0:
+store.lsrk	29	1	q.mode!=0	true	refused	0	if q.mode!=0: return 0
 store.lsrk	30	1	regular.len!=0	false	refused	0	if regular.len!=0:
+store.lsrk	34	1	emergency.len!=0	true	refused	0	else if emergency.len!=0:
 store.lsrk	34	1	emergency.len!=0	false	refused	0	else if emergency.len!=0:
-store.lsrk	34	1	!=	==	refused	0	else if emergency.len!=0:
-store.lsrk	40	1	q.mode!=1 or q.earlier==0	false	refused	0	if q.mode!=1 or q.earlier==0: return false
-store.lsrk	40	1	q.mode!=1 or q.earlier==0	true	refused	0	if q.mode!=1 or q.earlier==0: return false
-store.lsrk	40	1	false	true	refused	0	if q.mode!=1 or q.earlier==0: return false
 store.lsrk	40	1	or	and	refused	0	if q.mode!=1 or q.earlier==0: return false
+store.lsrk	40	1	q.mode!=1 or q.earlier==0	true	refused	0	if q.mode!=1 or q.earlier==0: return false
 store.lsrk	40	1	==	!=	refused	0	if q.mode!=1 or q.earlier==0: return false
 store.lsrk	44	1	true	false	refused	0	return true
-store.lsrk	49	1	>	>=	refused	0	if kind>3: return false
-store.lsrk	49	1	false	true	refused	0	if kind>3: return false
-store.lsrk	49	1	kind>3	true	refused	0	if kind>3: return false
-store.lsrk	51	1	points.len!=0	true	refused	0	if points.len!=0:
-store.lsrk	51	1	points.len!=0	false	refused	0	if points.len!=0:
-store.lsrk	53	1	>=	>	refused	0	if last.byte>=byte: return false
-store.lsrk	53	1	last.byte>=byte	false	refused	0	if last.byte>=byte: return false
-store.lsrk	53	1	last.byte>=byte	true	refused	0	if last.byte>=byte: return false
-store.lsrk	56	1	==	!=	refused	0	if action==2: after+=1
-store.lsrk	56	1	action==2	false	refused	0	if action==2: after+=1
-store.lsrk	56	1	action==2	true	refused	0	if action==2: after+=1
-store.lsrk	62	1	!=	==	refused	0	if i==points.len or points.at(i).byte!=key: return 0
-store.lsrk	62	1	i==points.len or points.at(i).byte!=key	true	refused	0	if i==points.len or points.at(i).byte!=key: return 0
-store.lsrk	62	1	i==points.len or points.at(i).byte!=key	false	refused	0	if i==points.len or points.at(i).byte!=key: return 0
-store.lsrk	62	1	==	!=	refused	0	if i==points.len or points.at(i).byte!=key: return 0
-store.lsrk	62	1	or	and	refused	0	if i==points.len or points.at(i).byte!=key: return 0
+store.lsrk	50	1	false	true	refused	0	if kind>3: return false
+store.lsrk	50	1	kind>3	false	refused	0	if kind>3: return false
+store.lsrk	50	1	kind>3	true	refused	0	if kind>3: return false
+store.lsrk	51	1	==	!=	refused	0	if action==0: return true
+store.lsrk	51	1	true	false	refused	0	if action==0: return true
+store.lsrk	51	1	action==0	true	refused	0	if action==0: return true
+store.lsrk	51	1	action==0	false	refused	0	if action==0: return true
+store.lsrk	53	1	!=	==	refused	0	if points.len!=0:
+store.lsrk	53	1	points.len!=0	false	refused	0	if points.len!=0:
+store.lsrk	53	1	points.len!=0	true	refused	0	if points.len!=0:
+store.lsrk	55	1	last.byte>=byte	false	refused	0	if last.byte>=byte: return false
+store.lsrk	55	1	>=	>	refused	0	if last.byte>=byte: return false
+store.lsrk	55	1	false	true	refused	0	if last.byte>=byte: return false
+store.lsrk	58	1	==	!=	refused	0	if action==2: after+=1
+store.lsrk	58	1	action==2	true	refused	0	if action==2: after+=1
+store.lsrk	64	1	or	and	refused	0	if i==points.len or points.at(i).byte!=key: return 0
+store.lsrk	64	1	i==points.len or points.at(i).byte!=key	false	refused	0	if i==points.len or points.at(i).byte!=key: return 0
+store.lsrk	64	1	i==points.len or points.at(i).byte!=key	true	refused	0	if i==points.len or points.at(i).byte!=key: return 0
+store.lsrk	64	1	!=	==	refused	0	if i==points.len or points.at(i).byte!=key: return 0

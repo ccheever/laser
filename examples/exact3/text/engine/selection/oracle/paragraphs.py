@@ -1,5 +1,5 @@
 """Run stock and adapted Rust side by side. Compare each framed result."""
-import json,os,re,subprocess,sys
+import json,os,re,subprocess,sys,tempfile
 from pathlib import Path
 group=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(group.parent/"oracle"))
@@ -22,15 +22,21 @@ def build(arm):
 
 def compare(count):
     paths=[build(a) for a in ["stock","integrated"]]
-    read,write=os.pipe()
-    children=[]
-    for path,arm,fd in zip(paths,("stock","integrated"),(write,read)):
-        proc=subprocess.Popen([path,"selection_generated","--nocapture"],cwd=scratch,
-            env=dict(os.environ,TE_PIPE=str(fd),TE_ARM=arm,TE_COUNT=str(count)),pass_fds=(fd,),
-            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-        os.close(fd)
-        children.append(proc)
-    logs=[p.communicate()[0] for p in children]
+    with tempfile.TemporaryDirectory(dir=scratch) as tmp:
+        pipe=Path(tmp)/"answers"
+        os.mkfifo(pipe,0o600)
+        children=[]
+        try:
+            for path,arm in zip(paths,("stock","integrated")):
+                children.append(subprocess.Popen([path,"selection_generated","--nocapture"],cwd=scratch,
+                    env=dict(os.environ,TE_PIPE=str(pipe),TE_ARM=arm,TE_COUNT=str(count)),
+                    stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True))
+            logs=[p.communicate(timeout=3600)[0] for p in children]
+        finally:
+            for p in children:
+                if p.poll() is None:
+                    p.kill()
+                    p.wait()
     matches=[]
     for p,log in zip(children,logs):
         if p.returncode: print(log[-1500:])

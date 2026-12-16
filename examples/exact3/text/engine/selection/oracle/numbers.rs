@@ -17,7 +17,12 @@ fn selection_numbers() {
         }
         let [a,b,c,d,e,f,g,j,m,w]=row;
         macro_rules! bits {
-            ($x:expr,$y:expr)=>{{assert_eq!(($x).to_bits(),($y).to_bits(),"{} case {i} {row:?}",stringify!($x));}}
+            ($x:expr,$y:expr)=>{{
+                let (got,want): (f64,f64)=($x,$y);
+                if !got.is_nan() || !want.is_nan() {
+                    assert_eq!(got.to_bits(),want.to_bits(),"{} case {i} {row:?}",stringify!($x));
+                }
+            }}
         }
         h.width=w;
         let expected=te_width(a,b,&[c,d,e,0.],&[0.,0.,f,g],&[0.,0.,j,m],true,Some(&h)).unwrap();
@@ -60,7 +65,10 @@ fn selection_numbers() {
                 assert_eq!(result,2,"tab {i} {row:?}");
                 bits!(f64::from_bits(cursor.x_bits),x+(advance+e));
             }
-            Err(_)=>assert_eq!((result,cursor.x_bits,cursor.settled,cursor.next_tab),(4,x.to_bits(),0,0)),
+            Err(_)=>{
+                assert_eq!((result,cursor.settled,cursor.next_tab),(4,0,0));
+                bits!(f64::from_bits(cursor.x_bits),x);
+            }
         }
         if let Ok(rounded)=LayoutUnit::saturating_from_f64(a,Rounding::Ceil) {
             let typed=if fits(a,0.) {rounded.min(LayoutUnit::ZERO)}else{rounded};

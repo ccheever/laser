@@ -22,7 +22,18 @@ fn selection_private() {
         file=root/"text/engine/src/lines/hyphen.rs"
         before=file.read_bytes()
         try:
-            file.write_bytes(before+cases.encode())
+            private=cases
+            if root==staged:
+                # The host guard must reject, never truncate, an index
+                # beyond the binding even when its low word is zero.
+                boundary="""
+    let last=selection_index(u32::MAX as usize);
+    let at=engine_k::te_selection_seek(last,last).unwrap();
+    assert_eq!((at.high,at.index),(u32::MAX,u32::MAX/2));
+    assert!(std::panic::catch_unwind(||selection_index(last as usize+1)).is_err());
+"""
+                private=private.replace("fn selection_private() {","fn selection_private() {"+boundary)
+            file.write_bytes(before+private.encode())
             env=dict(os.environ,**(flags if root==staged else {}))
             log=run("cargo","test","--offline","--locked","-p","exact-text","--lib","selection_private",cwd=root,env=env)
             assert "1 passed" in log

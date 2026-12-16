@@ -6,7 +6,7 @@
         let mut same = false;
         let mut opens = false;
         if let Some(c) = flow.cells.get(i) {
-            slot.byte = c.byte() as u32;
+            slot.byte = selection_index(c.byte());
             slot.packed = c.selection_bits();
             mode = styles[flow.style(i)].white_space as u32;
             same = flow.same_text_item(cell, i);
