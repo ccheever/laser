@@ -67,8 +67,8 @@ turn_host	not memory and promise	memory and promise
 turn_host	IbxCallStep.Borrow,ok:	IbxCallStep.Invoke,ok:
 turn_host	return 10	return 9
 turn_host	b"this call has	b"that call has
-local	ids[slot]=0	ids[slot]=1
-local	ids[0]+=1	ids[0]+=2
+local	rows[slot]=IbxPending(id: 0,live: 0)	rows[slot]=IbxPending(id: 0,live: 1)
+local	key=ids[0]+1	key=ids[0]+2
 local	ids[1]!=0 and unsettled	ids[1]!=0 or unsettled
 local	if ok: dst[n+1]=43	if ok: dst[n+1]=45
 host	left>65536	left>=65536
@@ -165,3 +165,5 @@ payloads	ok: live==1	ok: live==0
 payloads	if kind==8:	if kind==9:
 payloads	: param shape:	: param shapo:
 payloads	: return shape:	: return shapX:
+local	if not wrap: return 4294967294	if wrap: return 4294967294
+local	else: ids[0]=key	else: ids[0]=0

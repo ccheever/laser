@@ -335,8 +335,10 @@ def dispatch():
         ('if array_get(vm, entry, LISTENER_ONCE) == Value::TRUE {','if action==2 {')])
     change("carrier/local", [
         ("pending: BTreeMap<u64, Shape>,","pending: Vec<Option<Shape>>,"),
-        ("next: u64,", "ids: Vec<u64>,"),
-        ("let mut host = Host::default();","let mut host = Host{ids:vec![0,0],..Host::default()};"),
+        ("next: u64,", "ids: [u64;2], rows: Vec<crate::k::IbxPending>,"),
+        ("Ok(id.to_string())", """let mut digits=[0;20];
+        let at=crate::k::ibx_index(id,&mut digits).unwrap() as usize;
+        Ok(std::str::from_utf8(&digits[at..]).unwrap().to_owned())"""),
         ("""        self.next += 1;
         let id = self.next;
         self.pending.insert(id, result.clone());""",
