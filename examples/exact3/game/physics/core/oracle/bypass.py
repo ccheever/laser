@@ -77,8 +77,9 @@ def ledger(report,root):
         assert cases,path
         shared=path.parent.name=='shared' or path.name.endswith('_tests.rs')
         for package in (('2d','3d') if shared else ('core',)):
-            if path.name=='sweep_families.rs':
-                grid=report['grid'][package]
+            if path.name in ('sweep_families.rs','contact_product.rs'):
+                key='grid' if path.name=='sweep_families.rs' else 'products'
+                grid=report[key][package]
                 prefix='sweep_families::generated::'
                 successful={name for name,status in grid['tests'] if status=='ok' and grid['calls'].get(name)}
                 assert {prefix+case for case in cases}<=successful

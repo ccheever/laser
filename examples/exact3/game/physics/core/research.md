@@ -914,3 +914,31 @@ The raw six reference failures retained the earlier assertions. A
 separate x86-64 Linux edge run passed. The median charge timings were
 2,081,208 ns for Rust and 2,174,583 ns for K after warmup, with a peak
 resident set of 2,015,232 bytes.
+
+## Product and cross fixtures
+
+The contact-product generator already had all the necessary private
+access. The paired driver supplies the six manifest seed ranges and
+checks each ignored libtest by its exact name. It compares the
+product-law messages too, since a diagnostic can be printed without
+failing the Rust test. The two sides produced no such messages for
+either tier. All 94,430 inputs ran through both builds. A full trace
+on 128 seeds took about 44 seconds against 1.4 seconds for test runs
+alone under load. The additional trace comparison therefore records 64
+evenly spread indices per large family plus every index of the two
+smaller families. All 279 captures per tier agreed, covering 7,053,316
+bytes in 2D and 8,210,836 in 3D. This raises contact_product.rs to
+replayed. The tests remain Rust. K executes the path decisions, speed
+requests and pair solves reached by these scenarios.
+
+The merge of 31a620780c brought the game dependency inventory to 486 K
+files. In the manifest only math/shader_fns.lsrk changed. Its new
+min and max need GM_RIGHT_TIE, supplied for each target as in the
+provider. Those shader routines are outside the runtime join. The
+two runtime programs retained their byte hashes af2b97f1 and ce88a623.
+The [refresh receipt](oracle/vendor-refresh.json) records the prior
+input hashes. Every retained mutation had identical K, reachable test
+programs, compiler pin and mutation scripts. For each targeted case the
+old key was checked against the hashes of both original and changed
+programs before updating the vendor digest. The ordinary gate passed
+with the new manifest, 294 skip controls and 136 targeted refusals.

@@ -6,7 +6,7 @@ actually run. Rust remains responsible for every pending operation. A rung on a 
 
 Eight source files have complete K ownership. The remaining fourteen have
 integrated operations and Rust dependencies.
-Of 65 test files, 37 have per-case replay evidence. Three default tier
+Of 65 test files, 38 have per-case replay evidence. Three default tier
 tests and three normally ignored kept-scene tests fail identically
 on the original and adapted builds. [Research](research.md) gives the
 counts and assertion differences.
@@ -120,6 +120,14 @@ The check compares each authored geometry file and binary flight with
 stock, then discards the temporary pair. The per-family digests, counts,
 commands and calls are under grid in [observed.json](oracle/observed.json).
 
+The same harness runs the six tests of contact_product.rs, including
+the two cross fixtures. Each tier exercises 47,215 seeds. Every batch
+must run K and match the stock assertions and product-law messages.
+For each family, up to 64 evenly spaced seeds also compare full binary
+flight and geometry files, plus prescribed paths where emitted. The
+sample includes both endpoints. Exact indices and digests are under
+products in [observed.json](oracle/observed.json).
+
 The path comparison supplies private placement and support samples to
 the Rust expressions and K. It exercises one million stage, bounds, pair
 and attachment inputs. Each binary32 and binary64 field sees signed
@@ -127,7 +135,7 @@ zero, infinities, NaN and subnormals. Comparisons require identical bits
 except for NaN payloads, where both sides must produce NaN.
 
 The `modules` file lists the full K input, including the dependencies
-of optional vendor code. The manifest join resolves the decimal import
+of optional vendor code. The manifest join sets the shader tie policy per target and resolves the decimal import
 against the preceding fields file. Three direct tests of the join run
 on the native arms and Wasm. For the smaller runtime source use
 `python3 oracle/join.py` from this directory. The build takes the
@@ -246,7 +254,7 @@ See [the audit response](AUDIT-RESPONSE.md) for the defects and their tests.
 The 3,639 implementation lines exclude vendor files and scaffolding.
 Counting physical lines including blanks, the Rust oracle and smoke
 programs use 2,215 lines. The adapter uses 609 Rust and 1,046 Python
-lines. Build, traversal and evidence scripts add 1,668 Python lines.
+lines. Build, traversal and evidence scripts add 1,715 Python lines.
 The checks use 1,654 K lines including shape fixtures, 56 lines of
 JavaScript and 20 of shell. The vector list, emitted ABI, temporary
 overlay sources and logs are excluded.

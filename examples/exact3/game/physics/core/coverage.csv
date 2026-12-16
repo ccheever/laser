@@ -46,7 +46,7 @@ game/physics/core/tests/shared/clamp_law.rs,725,test,replayed,3,tier_sweep_paths
 game/physics/core/tests/shared/clearance.rs,322,test,untouched,0,,Independent material distance judge. Absent from default tier targets
 game/physics/core/tests/shared/collision_fixture.rs,52,test,untouched,0,,Shipment byte fixture for game/collide. No standalone case
 game/physics/core/tests/shared/compound_hold.rs,97,test,replayed,3,tier_inputs.lsrk tier_authoring.lsrk,K calls observed for all 4 tests in each tier
-game/physics/core/tests/shared/contact_product.rs,642,test,untouched,0,,Generated replay needs the complete contact product and the private tier flight trace
+game/physics/core/tests/shared/contact_product.rs,642,test,replayed,3,tier_sweep_paths.lsrk tier_sweep_paths_clamp.lsrk held.lsrk,All six product and cross fixtures per tier. Paired assertions and law output on every seed with 64 or fewer captures per family.
 game/physics/core/tests/shared/drawn_reductions.rs,60,test,replayed,3,tier_sweep_paths.lsrk turning.lsrk,All four selected inputs with both step sizes. Two inputs apply only to 2D
 game/physics/core/tests/shared/durable_save.rs,197,test,replayed,3,owed.lsrk state.lsrk,Both local tests reached K. The 3D caller of the shared fixture comparison fails on stock and overlay
 game/physics/core/tests/shared/earlier_rows.rs,154,test,untouched,0,,Earlier world fixture generator. The pinned 2D input fails before the expected continuation

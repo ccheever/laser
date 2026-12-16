@@ -8,8 +8,9 @@ def runtime(e):
     assert observed['source_sha256']==e['source_sha256']
     e['observed']={k:dict(command=observed[k]['command'],threads=len(observed[k]['calls']),
          totals=observed[k]['totals'],files=observed[k].get('observed_files',[])) for k in ['core','sources','2d','3d','profile','entries']}
-    e['observed']['grid']={dim:{k:row[k] for k in ('build','manifest_sha256','trajectories','bytes','tests')}
-                           for dim,row in observed['grid'].items()}
+    for key in ('grid','products'):
+        e['observed'][key]={dim:{k:row[k] for k in ('build','manifest_sha256','trajectories','bytes','tests')}
+                           for dim,row in observed[key].items()}
     e['observed']['compile']=observed['compile']
     e['observed']['SWEEP_CASES']=observed['SWEEP_CASES']
     e['observed']['bypasses']=len(observed['bypasses'])
@@ -34,7 +35,8 @@ def collect():
     for dim in ('2d','3d'):
         row=full[dim]
         checks=[row,*row['additional'].values(),extra[dim],*fixtures[dim].values()]
-        names={name.split('::')[-1] for name,status in e['observed']['grid'][dim]['tests'] if status=='ok'}
+        names={name.split('::')[-1] for key in ('grid','products')
+               for name,status in e['observed'][key][dim]['tests'] if status=='ok'}
         for result in checks:
             if result['matched']:
                 for name,state in result['overlay']['tests']:
