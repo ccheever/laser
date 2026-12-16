@@ -84,3 +84,14 @@ pub fn test_apple_shot_loan() -> bool:
 	if apple_snapshot_visit(rows: stage.as_slice(), geom: dst.as_slice(), row: none, external: true, edit dst: values.as_mut_slice()): return false
 	if apple_snapshot_extent(rows: stage.as_slice(), geom: dst.as_slice(), id: 0, width: 0, height: 1082130432, edit stack: stage_scratch.as_mut_slice())!=4647714815446351872: return false
 	return true
+
+@export_abi
+pub fn test_apple_observation_publish() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8, 3]=fixed_new()
+	bytes[1]=91
+	if apple_snapshot_publish(document: b"null", edit dst: bytes.as_mut_slice())!=4 or bytes[1]!=91: return false
+	if apple_snapshot_publish(document: b"[0]", edit dst: bytes.as_mut_slice())!=3: return false
+	if not bytes.as_slice().eq_at(0,b"[0]"): return false
+	if apple_snapshot_publish(document: b"{}", edit dst: bytes.as_mut_slice())!=2: return false
+	return bytes.as_slice().eq_at(0,b"{}]")

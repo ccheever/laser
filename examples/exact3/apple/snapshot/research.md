@@ -78,3 +78,17 @@ focused faults were rejected. Suppressing each of twelve active K
 entry points separately changed a public vector in every case. The
 native and admission profile is an additional run, with the same eleven
 tests passed by stock and adapted implementations. These test sets overlap.
+
+## Measurement protocol
+
+Use the cached preorder place lookup with 256 unique IDs and one absent
+query, 500 passes per sample. Alternate optimized Rust and the K release ABI,
+compare every answer and the accumulated result, and repeat Rust as a noise
+control. Record ten raw pairs and the size of both read-only arrays. Neither
+lookup allocates. This omits scene preparation and process memory and carries
+no shipping parity claim.
+
+K now checks capacity before copying any byte. The first replay passed
+243 cases on each laser test arm and Wasm, including guarded bytes before
+and after short, exact and larger loans. See oracle/bench.csv for the
+first lookup comparison. The timing ranges overlap.

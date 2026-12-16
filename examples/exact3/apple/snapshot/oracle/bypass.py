@@ -2,7 +2,7 @@
 import re,subprocess,os
 
 entries=['apple_snapshot_'+s for s in
-         ('apply','children','extent','index','mask','modal','observe','ordinal','parent','place','presentation','walk')]
+         ('apply','children','extent','index','mask','modal','observe','publish','ordinal','parent','place','presentation','walk')]
 
 def instrument(work):
     src=work/'abi/shot.rs'

@@ -32,7 +32,12 @@ def run(args,cwd=work,negative=False):
     return p.stdout
 
 def build():
+    record['rustc']=run(['rustc','--version']).strip()
+    version=run([laser,'--version'])
+    record['compiler']=re.search(r'git=([a-f0-9]+)',version)[1]
+    assert record['compiler']==os.environ['K_PIN'],version
     record['base']=program.verify_providers()
+    print("Base snapshot",record['base'],flush=True)
     program.stage(work)
     (work/'shot.lsrk').write_text(program.source())
     out=json.loads(run([laser,'build','shot.lsrk','--release','--lean','--static-lib','./libshot.a',
@@ -89,7 +94,8 @@ def exercise():
     assert native['ok'] and native['passed']==text.count('pub fn test_apple_')
     assert set(native['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     assert native['fuel_exhausted']==0
-    record['native']=native
+    assert [(e['path'],e['status']) for e in native['entries']]==[('exercise.lsrk','complete')]
+    record['native']={k:v for k,v in native.items() if k!='entries'}
     run([laser,'build','exercise.lsrk','--target=wasm32','--release','--lean','-o','exercise.wasm'])
     record['wasm']=int(run(['node',here.parent/'oracle/wasm.js','exercise.wasm']))
     assert record['wasm']==native['passed']
@@ -119,9 +125,16 @@ def native():
 def main():
     if mode[:1]==['mutate']:
         return subprocess.run([sys.executable,'-B','oracle/mutate.py',*mode[1:]],check=True)
-    assert mode in ([],['build'],['refresh'],['replay'],['adapter'],['faults'],['native'])
+    assert mode in ([],['bench'],['build'],['refresh'],['replay'],['adapter'],['faults'],['native'])
     build()
     if mode==['build']: return
+    if mode==['bench']:
+        shutil.copyfile(here/'oracle/bench.rs',work/'abi/bench.rs')
+        run(['rustc','--edition=2021','-O','-Awarnings','abi/bench.rs','-L','.','-lstatic=shot','-o','bench'])
+        result=run(['./bench'])
+        print(result,end='')
+        (here/'oracle/bench.csv').write_text(result)
+        return
     if mode==['native']: return native()
     if mode==['faults']: return faults.check(work,laser,run,record)
     if mode!=['replay']:
@@ -140,6 +153,6 @@ def main():
     exercise()
     faults.check(work,laser,run,record)
     if not mode: (here/'evidence.json').write_text(json.dumps(record,indent=2)+'\n')
-    print(record['native'],record['wasm'],'Wasm',flush=True)
+    print(record['native']['passed'],'per arm,',record['wasm'],'Wasm',flush=True)
 
 if __name__=='__main__': main()
