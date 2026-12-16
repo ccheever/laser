@@ -9,10 +9,10 @@ The [ledger](coverage.csv) records rung 2 for all five rows.
 
 The first replay extracted Record accessors and the opcode declaration
 from the Rust provider along with the original validation, budget, turn
-and segment expressions. The last run has 340 scalar vectors plus 211
+and segment expressions. The last run has 340 scalar vectors plus 217
 extended tests on each of native O3, ASan/UBSan, Pilot and Wasm. The latter
 include 106 list cases, one enumeration, 76 width cases, 18 JSON inputs
-and ten private or misuse probes. The Rust examples compile the original
+and sixteen boundary and private probes. The Rust examples compile the original
 modules from the pinned workspace. The six word workloads keep the
 callback count, including intentionally repeated shaping. Both input
 tests run with and without the drawing-only publication. Their unchanged
@@ -21,10 +21,12 @@ engine assertions check the final text and four turns.
 The native generators compare one million typed records, one million
 segments, one million drawer arrays and one million styled requests.
 For the last set, each comparison also calls the original and adapted
-advance functions. The list generator checks 1,000,255 inputs through
+advance functions. The list generator checks 2,000,257 batches through
 records, lower and frame publication on the same bytes, including a full
 1 MiB list of zero-operand commands, an exact-size variable-arity list
-and one byte over the seal. These are overlapping checks. The owner
+and one byte over the seal. The batches contain 4,001,255 lists.
+A million generated combinations compare error precedence and
+publication order across lists. These are overlapping checks. The owner
 driver compares 1,024 retirement schedules to a VecDeque and separately
 checks a detached frame outliving the drawing, stale revisions, numeric
 bounds, double release, destruction and reuse.
@@ -66,6 +68,27 @@ engine capabilities, loader, actual channel and typed scene. The
 Direct Session::prepared calls in the input tests bypass worker creation.
 The worker comparison is independent evidence and does not establish a
 complete live session.
+
+## Session startup and worker admission
+
+K now walks the node tags and asks the host for the selected surface
+name one at a time. It checks registration before selecting the next
+node. A million generated plans compare the first refused name and
+the exact requested indices. The reference uses the original Rust
+iteration and predicate on typed stand-ins. It returns the refused
+name at the point where the original formats its diagnostic. This
+test does not exercise plan decoding.
+
+The worker callback delegates entire list batches to K through
+apple_canvas_preflight. It shares the command decoder and discards the
+staged commands inside K. The old Rust callback built a vector of
+record views for every list, then visited every record in Rust. The
+new adapter lends list sizes and bytes, splitting only at the binding
+limit. All 2,000,257 batches also compare this callback with the pinned
+loop over the original records and validate functions. The comparison
+overlaps the existing batch count. K still allocates temporary command
+storage for a check-only batch. Peak memory for a very large batch is
+unmeasured.
 
 ## Session pump and detached frames
 
@@ -113,8 +136,8 @@ unmodified Cargo tests detect omissions of record decoding, width,
 posting, field lookup and turn classification. The dedicated header
 check verifies order and the zero terminator.
 
-Five command and measurement entry points and the pump and message
-adapters also run with a changed K answer, followed by substitution of
+Five command and measurement entry points, surface selection, batch
+admission and the pump and message adapters also run with a changed K answer, followed by substitution of
 the correct Rust result. The first run must expose the change and the
 substitution must fail that assertion. The other internal and provider
 entries have skip and default-result challenges only. These controls
@@ -135,16 +158,19 @@ preserved whitespace distinction and an empty-text workspace case.
 New vectors cover both. Only edited implementation files were resampled
 after the shared-owner handoff.
 
-The compiler 3214567e rerun kept six unchanged ledgers from c8fe69e80d.
-They had no historical hash manifest. The new SHA-256 manifest binds
-those retained results to the checked baseline, without reconstructing
-older sweep environments. The worker was resampled with its new driver.
+After the independent audit the replay and five portable tables were
+resampled on 3214567e. The helper and vendor hashes changed along with
+the committed Wasm suite. The worker retained its verified run.
 Its first optimized sweep after the overflow changes missed an inverted
 wrap guard. A direct check now asserts refusal, preserved value and retry.
 The normal check verifies the rendered K units and drivers, provider and
 vendor contents, scripts, vectors, result tables and compiler pin.
 
 ## Failure log
+
+* The first reduced admission check stopped because the entry scanner
+  omitted a function with an explicit lifetime. The updated scanner
+  recognizes the lifetime and checks both new adapter entries.
 
 * The first adapted session build reported E0308 because the
   disconnected arm returned the delivery verdict. Discarding the

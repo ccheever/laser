@@ -4,6 +4,25 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "failures": [],
+  "removed_calls_rejected": [
+    "gs_acquire",
+    "gs_empty",
+    "gs_guard_drop",
+    "gs_guard_new",
+    "gs_guard_offset",
+    "gs_guard_read",
+    "gs_guard_watch",
+    "gs_guard_write",
+    "gs_held",
+    "gs_hold_conflict",
+    "gs_notice",
+    "gs_probe",
+    "gs_release",
+    "gs_resume",
+    "gs_shape_matches",
+    "gs_shape_push",
+    "gs_writer"
+  ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "base_snapshots": {
     "vendor/base/006/fields.lsrk": [
@@ -151,6 +170,45 @@
       "wasm_tests": 9
     },
     "slot_projection": "passed"
+  },
+  "boundaries": {
+    "arena": {
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 3,
+      "source_sha256": "d3b457be0761895da36f36dacc781046daaf2ca2dff2b808a49f0c67771d753e",
+      "wasm32": {
+        "approved": 44,
+        "residual": 12,
+        "functions": 11
+      },
+      "rejected": [
+        "M5",
+        "M11"
+      ]
+    },
+    "bounded": {
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 3,
+      "source_sha256": "1614140be4b09dbfbeb9ce1f9168e12628c9273ea376aa8cc1fe333de357ef0e",
+      "wasm32": {
+        "approved": 89,
+        "residual": 50,
+        "functions": 15
+      },
+      "rejected": [
+        "M5"
+      ]
+    }
   },
   "rung3": {
     "stock": {
@@ -537,7 +595,18 @@
       "$LASER build $LANE_ROOT/scratch/holds-check/bounded_holds.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/holds-check/bounded_holds.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/holds-check/bounded_holds.wasm",
       "env STORE_OWNER=$LANE_ROOT/scratch/holds-check/loans/holds.rs rustc --edition=2021 holds/oracle/adapter/slots.rs -L $LANE_ROOT/scratch/holds-check -l static=holds -o $LANE_ROOT/scratch/holds-check/slots",
-      "$LANE_ROOT/scratch/holds-check/slots"
+      "$LANE_ROOT/scratch/holds-check/slots",
+      "$LASER test $LANE_ROOT/scratch/holds-check/lending_arena.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $LANE_ROOT/scratch/holds-check/lending_arena.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/holds-check/lending_arena.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/holds-check/lending_arena.wasm",
+      "$LASER verify $LANE_ROOT/scratch/holds-check/lending_arena.lsrk --target=wasm32 --lean --json",
+      "$LASER test $LANE_ROOT/scratch/holds-check/arena_M5.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/holds-check/arena_M11.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $LANE_ROOT/scratch/holds-check/lending_bounded.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $LANE_ROOT/scratch/holds-check/lending_bounded.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/holds-check/lending_bounded.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/holds-check/lending_bounded.wasm",
+      "$LASER verify $LANE_ROOT/scratch/holds-check/lending_bounded.lsrk --target=wasm32 --lean --json",
+      "$LASER test $LANE_ROOT/scratch/holds-check/bounded_M5.lsrk --json --native-timeout-ms 3600000"
     ],
     "rung3": [
       "cd $LANE_ROOT/rust/game && cargo test --locked --offline -p exact-game-store -p exact-game-core",
@@ -705,11 +774,15 @@
   "audit": {
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "archive_sha256": "4f2a4682d487b10509497827aa7e2e79c30d79350a28cc8917210857f70af3e0",
     "files_sha256": {
       "holds/owner.lsrk": "5638dcf015caaa6b3686aa1d6417e05ac8fa74fd38ea4e9e43e91027ae2bfd7f",
       "holds/guard.lsrk": "84dad4a53c57b70180952cb57abf5856fe0ce434bcaf9b90321d1b547bb9b355",
-      "holds/notice.lsrk": "0ce0354b93da77005c943a5eafd3b788cbcc8a842ff0292f2545fc2335c5cc3c"
+      "holds/notice.lsrk": "0ce0354b93da77005c943a5eafd3b788cbcc8a842ff0292f2545fc2335c5cc3c",
+      "holds/stack.lsrk": "0bddbf4fc2269713b55a9f395d12a9b43a9bd68a135bfc69d753008d2604bbb1",
+      "holds/bounded.lsrk": "7ed507f814921fea570713e3f2c925acb5dd8f2fd12eb0c30f41c7e187aa01e0",
+      "holds/presence.lsrk": "9cb00cfa60276e528579feebb1b14c5d20c275cdb0eee41a9394f0ddbf88ce06",
+      "holds/location.lsrk": "c31c0e176815e7117d6ec292aeeaf3103e6d9c9e5deefc1295765e2f7cd5a11d",
+      "holds/refusal.lsrk": "fbfe99d45563e5891fafbdae60e022b217a60162d0f86f283dc85e515a888c84"
     },
     "command": "./check.sh audit",
     "seed": 1,
@@ -768,8 +841,65 @@
             "true"
           ]
         ]
+      },
+      "holds/stack.lsrk": {
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": [
+          [
+            "holds/stack.lsrk",
+            "51",
+            "or",
+            "and"
+          ]
+        ]
+      },
+      "holds/bounded.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": []
+      },
+      "holds/presence.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": []
+      },
+      "holds/location.lsrk": {
+        "seeded": 36,
+        "refused": 34,
+        "equivalent": [
+          [
+            "holds/location.lsrk",
+            "10",
+            "10",
+            "11"
+          ],
+          [
+            "holds/location.lsrk",
+            "11",
+            "10",
+            "11"
+          ]
+        ]
+      },
+      "holds/refusal.lsrk": {
+        "seeded": 40,
+        "refused": 38,
+        "equivalent": [
+          [
+            "holds/refusal.lsrk",
+            "49",
+            "n==GS_NONE",
+            "false"
+          ],
+          [
+            "holds/refusal.lsrk",
+            "77",
+            "code==485",
+            "true"
+          ]
+        ]
       }
-    },
-    "historical": "holds/oracle/review/history.json"
+    }
   }
 }

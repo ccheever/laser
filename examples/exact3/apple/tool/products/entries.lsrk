@@ -1,0 +1,81 @@
+// Low nibble is AtBuildAction.tag, or 12 for the independent stamp job.
+// Other bits select transport, unused, default source, hello, resident,
+// canvas and discard-on-success. The caller retains all payload loans.
+@export_abi
+pub fn at_app_product_at(action: u32, transport, unused, resident, canvas: bool) -> u32:
+	if action>11: return 0xffffffff
+	var request=action
+	if transport: request=request|16
+	if unused: request=request|32
+	if resident: request=request|256
+	if canvas: request=request|512
+	return request
+
+@export_abi
+pub fn at_build_app_from() -> u32:
+	return at_app_product_at(action: 1, transport: true, unused: false, resident: false, canvas: false)
+
+@export_abi
+pub fn at_build_image_field_probe() -> u32:
+	return at_app_product_at(action: 8, transport: true, unused: false, resident: false, canvas: false)
+
+@export_abi
+pub fn at_app_product(transport, unused: bool) -> u32:
+	return at_app_product_at(action: 1, transport:, unused:, resident: false, canvas: false)|64
+
+@export_abi
+pub fn at_build_app() -> u32:
+	return at_build_app_from()|64
+
+@export_abi
+pub fn at_build() -> u32:
+	return at_build_app()|128
+
+@export_abi
+pub fn at_build_resident_from() -> u32:
+	return 12
+
+@export_abi
+pub fn at_build_resident() -> u32:
+	return at_build_resident_from()|64
+
+@export_abi
+pub fn at_compile_app_from() -> u32:
+	return at_app_product_at(action: 0, transport: true, unused: false, resident: false, canvas: false)|1024
+
+@export_abi
+pub fn at_compile_app() -> u32:
+	return at_compile_app_from()|64
+
+@export_abi
+pub fn at_products_source(request: u32, root, app: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if (request&64)==0: return 0
+	if (request&15)==12:
+		return at_products_path(root:, prefix: b"apps/", name: b"notes", suffix: b"/app.contract", edit dst:)
+	if (request&128)!=0:
+		return at_products_path(root:, prefix: b"apps/", name: b"hello", suffix: b"/app.contract", edit dst:)
+	if base_validate(app)!=as_u64(app.len): return -9223372036854775807
+	return at_products_path(root:, prefix: b"apps/", name: app, suffix: b"/app.contract", edit dst:)
+
+@export_abi
+pub fn at_products_default(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return at_products_path(root: b"", prefix: b"", name: b"hello", suffix: b"", edit dst:)
+
+// 0 forwards the product/publication, 1 drops success, 2 propagates
+// the original failure. A positive byte count above 2 is a new refusal.
+@export_abi
+pub fn at_products_finish(request: u32, failed, linked: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if failed: return 2
+	if (request&1024)!=0: return 1
+	if linked: return 0
+	return at_products_path(root: b"", prefix: b"", name: b"product build ended before linking", suffix: b"", edit dst:)
+
+// Ask the host for the workspace only when the chosen path needs it.
+// After selection, an empty names list preserves the chosen branch.
+@export_abi
+pub fn at_products_need_root(names, name: Slice[u8], present: bool) -> bool:
+	facets no_gc, fuel
+	return not present or at_products_declared(names:, name:)

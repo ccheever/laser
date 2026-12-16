@@ -35,9 +35,21 @@ impl Natural {
 }
 
 pub fn sniff(bytes: &[u8]) -> bool {
-    ffi::svg_sniff(bytes).unwrap()
+    if bytes.len() <= PAGE {
+        return ffi::svg_sniff(bytes).unwrap();
+    }
+    let prefix = &bytes[..4096];
+    if ffi::svg_head_cut(prefix).unwrap() != 2 {
+        return ffi::svg_sniff(prefix).unwrap();
+    }
+    Pages::collect(bytes, true, true, PAGE).is_ok_and(|p| ffi::svg_long_head(&p.tape).unwrap())
 }
 pub fn natural(s: &[u8]) -> Option<Natural> {
+    if s.len() > PAGE && !sniff(s) {
+        return None;
+    }
+    let pages = Pages::new(s, true).ok()?;
+    let s = &pages.tape;
     let size = scan_capacity(s.len()).ok()?;
     let mut data = vec![0; size];
     let mut rows = vec![0; 96];

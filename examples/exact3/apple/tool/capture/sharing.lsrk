@@ -1,0 +1,73 @@
+from "types.lsrk" import AtCommands
+
+const at_capture_prefix: Slice[u8]=b"exact_clock_shown_"
+const at_capture_image: Slice[u8]=b"exact_images_clock_shown_"
+
+// Part 0 is the C header, 1 the registry and 2 ordered root-relative paths.
+fn at_capture_drain_body(prefix: Slice[u8], part: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: b"uint32_t ")
+		at_capture_put(edit dst:, edit pos:, s: prefix)
+		at_capture_put(edit dst:, edit pos:, s: b"take_host_commands(void *, void *, void (*)(void *, uint32_t, uint32_t));\nuint32_t ")
+		at_capture_put(edit dst:, edit pos:, s: prefix)
+		at_capture_put(edit dst:, edit pos:, s: b"acknowledge_host_commands(void *, const ExactSceneAcknowledgement *, void *, void (*)(void *, uint32_t, uint32_t));\n")
+	if part==1:
+		at_capture_put(edit dst:, edit pos:, s: b"let takeFieldCommands = ")
+		at_capture_put(edit dst:, edit pos:, s: prefix)
+		at_capture_put(edit dst:, edit pos:, s: b"take_host_commands\nlet acknowledgeFieldCommands = ")
+		at_capture_put(edit dst:, edit pos:, s: prefix)
+		at_capture_put(edit dst:, edit pos:, s: b"acknowledge_host_commands\n")
+	if part==2:
+		at_capture_put(edit dst:, edit pos:, s: b"apple/swift/FieldCommands.swift\n")
+	return
+
+pub fn at_capture_drain(captured: bool, part: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	if captured:
+		at_capture_drain_body(prefix: at_capture_prefix, part:, edit dst:, edit pos:)
+	else:
+		at_capture_drain_body(prefix: b"exact_session_", part:, edit dst:, edit pos:)
+	return
+
+pub fn at_sharing_emit(captured: bool, c: AtCommands, part: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	if c.field_drain==0 and (c.share!=0 or c.reveal!=0 or c.scheme!=0 or c.open_url!=0):
+		at_capture_drain(captured:, part:, edit dst:, edit pos:)
+	if part==1 and c.scheme!=0:
+		at_capture_put(edit dst:, edit pos:, s: b"extension SessionView {\n  func applyWindowScheme(_ argument: UInt32) {\n    if let style = UIUserInterfaceStyle(rawValue: Int(argument)),\n      let window, window.overrideUserInterfaceStyle != style\n    {\n      window.overrideUserInterfaceStyle = style\n    }\n  }\n}\n")
+	if part==2:
+		if c.open_url!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/OpenURL.swift\n")
+		if c.share!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/ShareRequest.swift\napple/swift/Share.swift\n")
+		if c.reveal!=0: at_capture_put(edit dst:, edit pos:, s: b"apple/swift/Reveal.swift\n")
+	return
+
+// Accumulate all three facts. A reply anywhere outranks an earlier share.
+@export_abi
+pub fn at_capture_command(seen: u32, name: Slice[u8], argc: u64) -> u32:
+	if name.len==5 and name.eq_at(0,b"share"): return seen|1
+	if name.len==7 and name.eq_at(0,b"openURL"):
+		if argc==1: return seen|2
+		if argc==2: return seen|4
+	return seen
+
+@export_abi
+pub fn at_capture_refusal(seen: u32, canvas, origin: bool) -> u32:
+	if (seen&4)!=0: return 1
+	if not canvas and not origin: return 0
+	if (seen&1)!=0: return 2
+	if (seen&2)!=0: return 3
+	return 0
+
+fn at_capture_message(reason, part: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	if reason==1:
+		if part==0: at_capture_put(edit dst:, edit pos:, s: b"command.openURL.reply")
+		if part==1: at_capture_put(edit dst:, edit pos:, s: b"UIKit cannot report whether openURL(url, id) opened; call openURL(url)")
+	if reason==2:
+		if part==0: at_capture_put(edit dst:, edit pos:, s: b"command.share")
+		if part==1: at_capture_put(edit dst:, edit pos:, s: b"Sharing requires the captured UIKit session")
+	if reason==3:
+		if part==0: at_capture_put(edit dst:, edit pos:, s: b"command.openURL")
+		if part==1: at_capture_put(edit dst:, edit pos:, s: b"openURL requires the captured UIKit session")
+	return

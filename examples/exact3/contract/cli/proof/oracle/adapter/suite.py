@@ -8,6 +8,11 @@ def stock(work,tree):
         shutil.copytree(tree,dest,symlinks=True,ignore=lambda p,files:['target','.git'] if Path(p)==tree else [])
         subprocess.run(['git','init','-q'],cwd=dest,check=True)
         subprocess.run(['git','add','-f','.'],cwd=dest,check=True)
+    # An interrupted add leaves index.lock and no index. Source scans such as
+    # icon_path_readers then read no tracked file, so rebuild the index.
+    if not (dest/'.git/index').exists():
+        (dest/'.git/index.lock').unlink(missing_ok=True)
+        subprocess.run(['git','add','-f','--','.',':!target'],cwd=dest,check=True)
     for f in ('document.rs','packet.rs','ty.rs'):
         (dest/'contract/cli/src/lean'/f).unlink(missing_ok=True)
     for f in ['lean.rs','lean/components.rs','lean/sharing.rs']:

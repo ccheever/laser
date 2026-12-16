@@ -1,0 +1,133 @@
+// Keep the normalized source alive until publication. The symbol index
+// contains byte ranges in it, so a growing output never invalidates a name.
+fn aim_lines(src: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var replaced=false
+	while i<src.len:
+		let c=src[i]
+		if not replaced and src.len-i>=3 and src.eq_at(i,b"//!"):
+			if not buf.push(47) or not buf.push(47): return false
+			replaced=true
+			i+=3
+			continue
+		i+=1
+		if c==13 and i<src.len and src[i]==10: continue
+		if c==10: replaced=false
+		if not buf.push(c): return false
+	if src.len!=0 and src[src.len-1]!=10: return buf.push(10)
+	return true
+
+// A short destination receives a private prefix. The returned length
+// always describes the entire value and lets the caller retry.
+fn aim_emit(edit dst: Slice[u8], pos: u64, bytes: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	for i in 0..<bytes.len:
+		let k=pos+as_u64(i)
+		if k>=as_u64(dst.len): break
+		dst[as_u32(k)]=bytes[i]
+	return pos+as_u64(bytes.len)
+
+const AIM_ERROR: u64=4294967296
+const AIM_LIMIT: u64=8589934592
+
+fn aim_error(edit dst: Slice[u8], head, name, tail: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let a=aim_emit(edit dst:,pos: 0,bytes: head)
+	let b=aim_emit(edit dst:,pos: a,bytes: name)
+	return aim_error_size(aim_emit(edit dst:,pos: b,bytes: tail))
+
+// One bucket per normalized line bounds the load without a fixed cap.
+// Links are one-based. Only full byte equality establishes a duplicate.
+fn aim_heads(text: Slice[u8], edit heads: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<text.len:
+		if text[i]==10 and not heads.push(0): return false
+	return true
+
+fn aim_hash(name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var h: u32=2166136261
+	for i in 0..<name.len:
+		h=(h^as_u32(name[i]))*%16777619
+	return h
+
+fn aim_intern(text: Slice[u8], at, count: u32, edit heads: Arena[u32], edit names: Arena[AimName]) -> u32:
+	facets no_gc, fuel
+	let name=text.tail(at).take(count)
+	let bucket=aim_hash(name)%heads.len
+	let link=heads.at(bucket)
+	var cursor=link
+	while cursor!=0:
+		let old=names.at(cursor-1)
+		if old.count==count and text.eq_at(old.start,name): return 1
+		cursor=old.link
+	if not names.push(AimName(start: at,count:,link:)): return 2
+	heads[bucket]=names.len
+	return 0
+
+fn aim_rewrite(text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var names: Arena[AimName]=arena_new(0)
+	var heads: Arena[u32]=arena_new(0)
+	return aim_indexed(text:,edit dst:,edit heads:,edit names:)
+
+fn aim_indexed(text: Slice[u8], edit dst: Slice[u8], edit heads: Arena[u32], edit names: Arena[AimName]) -> u64:
+	facets no_gc, fuel
+	let decl=b"pub unsafe extern \"C\" fn "
+	let anchor=b"#[no_mangle]\n"
+	if not aim_heads(text:,edit heads:): return AIM_LIMIT
+	var start: u32=0
+	var prev: u32=0
+	var copied: u32=0
+	var pos: u64=0
+	for i in 0..<text.len:
+		if text[i]!=10: continue
+		if i-start>=decl.len and text.eq_at(start,decl):
+			let at=start+decl.len
+			var end=i
+			for j in at..<i:
+				if text[j]==40:
+					end=j
+					break
+			let name=text.tail(at).take(end-at)
+			let status=aim_intern(text:,at:,count: name.len,edit heads:,edit names:)
+			if status==2: return AIM_LIMIT
+			if status==1:
+				return aim_error(edit dst:,head: b"duplicate image export ",name:,tail: b"; declare it once")
+			if start-prev!=anchor.len or not text.eq_at(prev,anchor):
+				return aim_error(edit dst:,head: b"image export ",name:,tail: b" has no native export anchor; restore #[no_mangle]")
+			if name.len<6 or not name.eq_at(0,b"exact_"):
+				return aim_error(edit dst:,head: b"image export lacks the exact_ prefix",name: b"",tail: b"")
+			pos=aim_emit(edit dst:,pos:,bytes: text.tail(copied).take(prev-copied))
+			pos=aim_emit(edit dst:,pos:,bytes: b"#[export_name = \"exact_images_")
+			pos=aim_emit(edit dst:,pos:,bytes: name.tail(6))
+			pos=aim_emit(edit dst:,pos:,bytes: b"\"]\n")
+			copied=start
+		prev=start
+		start=i+1
+	if names.len==0:
+		return aim_error(edit dst:,head: b"the image consumer has no exports; restore its implementation",name: b"",tail: b"")
+	pos=aim_emit(edit dst:,pos:,bytes: text.tail(copied))
+	return aim_result(pos)
+
+fn aim_result(pos: u64) -> u64:
+	if not aim_span(pos): return AIM_LIMIT
+	return pos
+
+@export_abi
+pub fn aim_exports(src: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(src)!=as_u64(src.len): return AIM_LIMIT
+	var buf: Arena[u8]=arena_new(0)
+	if not aim_lines(src:,edit buf:): return AIM_LIMIT
+	return aim_rewrite(text: buf.as_slice(),edit dst:)
+
+// Check the complete width before any host slice or packed length is made.
+@export_abi
+pub fn aim_span(count: u64) -> bool:
+	return count<AIM_ERROR
+
+fn aim_error_size(count: u64) -> u64:
+	if not aim_span(count): return AIM_LIMIT
+	return AIM_ERROR+count

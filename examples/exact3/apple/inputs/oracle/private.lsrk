@@ -67,10 +67,10 @@ pub fn test_ai_shared_clock() -> bool:
 	let shift=f64_from_bits(origin[0])
 	if shift!=5000.0: return false
 	if ai_translate(value: 4.0, origin: shift, aligned: true, to_host: true)!=5004.0: return false
-	if ai_sample(last: 4.0, value: 5003.0, origin: shift, aligned: true)!=4.0: return false
-	if ai_sample(last: 4.0, value: inf, origin: shift, aligned: false)!=4.0: return false
-	if ai_sample(last: 4.0, value: 5.0, origin: shift, aligned: false)!=5.0: return false
-	return ai_sample(last: 4.0, value: 5006.0, origin: shift, aligned: true)==6.0
+	if ai_sample(last: 4.0, value: 5003.0, origin: shift, aligned: true, arm64: true)!=4.0: return false
+	if ai_sample(last: 4.0, value: inf, origin: shift, aligned: false, arm64: true)!=4.0: return false
+	if ai_sample(last: 4.0, value: 5.0, origin: shift, aligned: false, arm64: true)!=5.0: return false
+	return ai_sample(last: 4.0, value: 5006.0, origin: shift, aligned: true, arm64: true)==6.0
 
 pub fn test_ai_scroll_pressure() -> bool:
 	let nan=f64_from_bits(0x7ff8000000000000)
@@ -489,8 +489,37 @@ pub fn test_ai_lock_completions() -> bool:
 pub fn test_ai_clock_zero_and_nan() -> bool:
 	let neg=f64_from_bits(0x8000000000000000)
 	let nan=f64_from_bits(0x7ff8000000000000)
-	if ai_sample(last: nan, value: -3.0, origin: 0.0, aligned: false)!=-3.0: return false
-	if f64_to_bits(ai_sample(last: neg, value: 0.0, origin: 0.0, aligned: false))!=0: return false
-	if f64_to_bits(ai_sample(last: 0.0, value: neg, origin: 0.0, aligned: false))!=0: return false
-	if f64_to_bits(ai_sample(last: neg, value: neg, origin: 0.0, aligned: false))!=0x8000000000000000: return false
-	return ai_sample(last: -2.0, value: -1.0, origin: 0.0, aligned: false)==-1.0
+	if ai_sample(last: nan, value: -3.0, origin: 0.0, aligned: false, arm64: true)!=-3.0: return false
+	if f64_to_bits(ai_sample(last: neg, value: 0.0, origin: 0.0, aligned: false, arm64: true))!=0: return false
+	if f64_to_bits(ai_sample(last: 0.0, value: neg, origin: 0.0, aligned: false, arm64: true))!=0: return false
+	if f64_to_bits(ai_sample(last: neg, value: neg, origin: 0.0, aligned: false, arm64: true))!=0x8000000000000000: return false
+	return ai_sample(last: -2.0, value: -1.0, origin: 0.0, aligned: false, arm64: true)==-1.0
+
+pub fn test_ai_x86_clock_zero() -> bool:
+	let neg=f64_from_bits(0x8000000000000000)
+	if f64_to_bits(ai_sample(last: neg, value: 0.0, origin: 0.0, aligned: false, arm64: false))!=0x8000000000000000: return false
+	if f64_to_bits(ai_sample(last: 0.0, value: neg, origin: 0.0, aligned: false, arm64: false))!=0: return false
+	if f64_to_bits(ai_sample(last: neg, value: neg, origin: 0.0, aligned: false, arm64: false))!=0x8000000000000000: return false
+	if f64_to_bits(ai_sample(last: 0.0, value: 0.0, origin: 0.0, aligned: false, arm64: false))!=0: return false
+	if ai_sample(last: 0.0, value: 1.0, origin: 0.0, aligned: false, arm64: false)!=1.0: return false
+	return f64_to_bits(ai_sample(last: neg, value: 5.0, origin: 5.0, aligned: true, arm64: false))==0x8000000000000000
+pub fn test_ai_reader_delta() -> bool:
+	if ai_reader_previous(visible: false, owner: 1, session: 1, whole: false)!=0: return false
+	if ai_reader_previous(visible: true, owner: 2, session: 1, whole: true)!=0: return false
+	if ai_reader_previous(visible: true, owner: 0, session: 0, whole: true)!=1: return false
+	if ai_reader_previous(visible: true, owner: 1, session: 1, whole: false)!=2: return false
+	if not ai_reader_removed(table: 5, node: 5, webview: 9): return false
+	if not ai_reader_removed(table: 9, node: 5, webview: 9): return false
+	if ai_reader_removed(table: 8, node: 5, webview: 9): return false
+	if ai_reader_refresh(present: false, previous: 1, generation: 2): return false
+	if ai_reader_refresh(present: true, previous: 1, generation: 1): return false
+	return ai_reader_refresh(present: true, previous: 1, generation: 2)
+
+pub fn test_ai_reader_source() -> bool:
+	facets fuel
+	if not ai_reader_source(left: b"", right: b""): return false
+	if not ai_reader_source(left: b"ab", right: b"ab"): return false
+	if ai_reader_source(left: b"a", right: b"ab"): return false
+	if ai_reader_source(left: b"ab", right: b"a"): return false
+	if ai_reader_source(left: b"ab", right: b"xb"): return false
+	return not ai_reader_source(left: b"ab", right: b"ax")

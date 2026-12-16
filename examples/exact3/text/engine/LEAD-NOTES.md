@@ -1,16 +1,19 @@
 # Text engine integration
 
 The frozen interface and join order are in [PLAN.md](PLAN.md).
-Core remains with the lead. The other eight groups are open and ready
-for assignment. Each already has its own directory, tests, coverage
-and adapters from the first integration. Continue that work in place.
+The lead owns core, shared modules and integration. Each group lane
+owns its directory, coverage and evidence. Run the group checks in
+scratch. Flow has a separate lane. Bidi reports all three source rows
+complete at rung 3. Shipping Rust remains in use.
 [GROUPS.tsv](GROUPS.tsv) controls assignment. The 37 paths are disjoint.
-A row under needs identifies a dependency, not a scheduling barrier.
+A row under needs lists dependencies. All groups can start now.
 See [BLOCKERS.md](BLOCKERS.md) for the remaining host operations.
 For the latest group and integrated results see [REPORT.md](REPORT.md).
 The original 78 declarations and the new sibling layouts are frozen.
-On 3214567e import mutable records, row loans and
-named operations using the modules below. Keep the sibling filenames
+On 3214567e all 78 records pass as arguments, editable values,
+results and numeric row loans. Import each returned type and all
+nested types explicitly in the consumer. The [recipe](PLAN.md#shared-data-and-linkage)
+lists the remaining restrictions. Keep the sibling filenames
 when staging a caller. Direct parent imports are refused. The linked
 program keeps arena functions internal to each invocation.
 The line totals in SEAMS.tsv are the initial dependency footprint.
@@ -25,6 +28,16 @@ returns and the owner tests check admission, cancellation and drop.
 The test harness retains Rust access to typed payloads across yields.
 A replacement must preserve their lifetimes and the queue order.
 
+## Joined build for integration
+
+Use `./check.sh build` from the crate root. The integration snapshot
+at 31a620780c still prints `usage: ./check.sh [bench]`. The lead branch
+includes the build entry and the flow and bidi merge. Bring in the
+whole branch to include all six owners. The [build recipe](PLAN.md#shared-data-and-linkage)
+describes where to register new files. The builder checks the source
+directories independently of GROUPS.tsv, so deleting an assignment
+can no longer omit a group silently.
+
 ## Flow
 
 The [flow contract](flow/README.md) now includes the projected cell
@@ -35,6 +48,28 @@ box and atomic payloads in the producer until the last borrower retires.
 Bidi supplies the edge control sequence as UTF-8 to TeItemsOwner.append
 with virtual_edge set. The virtual sequence has a zero-width source
 range. No shared layout change is needed.
+
+## Replies for the merge at 9103dc16d5
+
+* [Flow](flow/NOTES.md) requested ItemKind coverage. The
+  [joint probe](oracle/call_probe.rs) calls glyphless_interval on Tab,
+  four more kinds and the cell-to-item projection. It also replaces
+  the public edge list with one containing the maximum native key.
+* Flow can now store a collapsed space or an authored tab with
+  source `100..3` using [mapped sources](shared/mapped_sources.lsrk).
+  The [probe](oracle/call_probe.rs) checks both Rust projections.
+  Keep the ordered constructors for callers with a single source.
+  The new operations preserve both offsets and the same row layouts.
+* [Layout requests](NEEDS.md#flow-and-layout) cover borrowed views,
+  exact authored percentages, public edits and segmented positions.
+* [Bidi](bidi/NOTES.md) requested physical line counts. The lead counts
+  newline bytes for all 37 rows, including the three bidi counts of
+  1,014, 171 and 697. Group tables written by older runners can still
+  include the final empty field. Please use physical counts on refresh.
+  The staged direction and CSS bindings each retain their own release
+  path. The [token probe](oracle/token_probe.rs) checks the incremental
+  token API independently of the new CSS path.
+
 ## Import by group
 
 The paths below identify consumers. A published interface can still
@@ -51,13 +86,35 @@ need a caller migration. Only coverage.csv establishes a completed row.
 
 ### flow
 
+In the [integrated comparison](REPORT.md#cost-and-blockers), 4,096
+inline edges reached 1,385,208 live requested bytes. At that point
+393,216 bytes were in the K store and 991,992 used the Rust allocator.
+Check when the typed projection can be borrowed or materialized once.
+Keep authored percentages, generation keys, public borrowing and
+release order intact. The measurement does not isolate each vector.
+
+TeItemsOwner keeps the inline stack across calls. The lead keeps a
+separate [borrowed stack replay](queries.json). Public edge queries use
+the group's compact keys when possible. A [full-width cursor](core/edges.lsrk)
+handles wide offsets and the open and resume queries. Supply the
+current edge count per borrow and read kind and paint only in phase 3.
+
 * Import [shared/flow.lsrk](shared/flow.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.
+* Import [shared/mapped_sources.lsrk](shared/mapped_sources.lsrk) for `src/items.rs`, `src/whitespace.rs`. Stage shared.lsrk, columns.lsrk and item_rows.lsrk beside it. Replace the direct columns.push in te_flow_seal with te_mapped_column_push and the direct rows.push in te_items_append with te_mapped_item_add. Use te_mapped_column_change for source and style edits. Retain the byte checks and the caller's payload tables.
 * Import [shared/columns.lsrk](shared/columns.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_column_push to store complete cell ranges and styles, te_column_find for the byte lower bound and te_column_change to replace the projected source and style. The arena owns a dense projection. The compact optional layout remains a caller decision.
 * Import [shared/checkpoints.lsrk](shared/checkpoints.lsrk) for `src/whitespace.rs`. Replace Work polling with te_schedule, te_charge_poll and te_resume_poll. Drive the charged operation only when the poll returns ready. A pending poll retains the steps modulo 256 and resumes once without charging again. The release handle stays with layout.
 * Import [shared/item_rows.lsrk](shared/item_rows.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_atomic_add to allocate a TeAtomicCell before te_item_add. The item arena uses the frozen TeItem fields and ItemKind tags. te_item_atomic resolves tag 4, refusing stale indices. Keep box payloads in the caller's box table.
 * Import [shared/retirement.lsrk](shared/retirement.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_retire_page for each full 256-row Parts page and the final tail after core/parts. te_retire_front borrows its ID. Only te_retire_commit following owner acknowledgement advances the FIFO. Keep a distinct queue per owner and payload type.
 
 ### bidi
+
+In the [owner profile](research.md#cost-of-the-merged-owners), the CSS
+arenas held 376,576 of 522,472 bytes at the layout peak. Preparation
+had the same peak. Profile the lifetimes of the projection, slots,
+columns and segment tables before changing capacities. Preserve all
+live rows across pending requests. Direction separately held 237,440
+of 278,960 bytes in the bidi workload. The harness measures the owner
+total and cannot identify individual arenas.
 
 * Import [shared/flow.lsrk](shared/flow.lsrk) for `src/linebreak/css.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.
 * Import [shared/columns.lsrk](shared/columns.lsrk) for `src/linebreak/css.rs`. Use te_column_push to store complete cell ranges and styles, te_column_find for the byte lower bound and te_column_change to replace the projected source and style. The arena owns a dense projection. The compact optional layout remains a caller decision.

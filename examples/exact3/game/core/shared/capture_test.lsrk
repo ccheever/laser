@@ -1,0 +1,173 @@
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool, gc_payload_pool, gc_payload_find, gc_payload_put, gc_payload_release
+from "capture_ops.lsrk" import GcHistoryResource
+from "capture.lsrk" import GcCaptureRow, GcCaptureSet, GcCaptureMove, gc_captured_slot, gc_captured_empty, gc_captured_hold, gc_captured_restore, gc_captured_finish, gc_captured_drop
+
+fn gc_captured_test_value(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit row: GcCaptureRow, value, revision, digest: u64, hashed: bool) -> bool:
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	var root=row.item.root
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:): return false
+	if value!=0:
+		var b: FixedArray[u8,1]=fixed_new()
+		b[0]=as_u8(value)
+		if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: b.as_slice()): return false
+	row.item=GcHistoryResource(root:, revision:, digest:)
+	row.hashed=hashed
+	return true
+
+fn gc_captured_observe(edit live: Arena[GcCaptureRow], edit saved: Arena[GcCaptureRow], edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit dst: Slice[u64], at: u32) -> bool:
+	for i in 0..<live.len:
+		let row=live.at(i)
+		let old=saved.at(i).item.root
+		let root=row.item.root
+		let cell=gc_payload_find(edit cells:, root:)
+		let p=at+8*i
+		dst[p]=as_u64(root.generation!=0)
+		dst[p+1]=0
+		if root.generation!=0:
+			if cell.claims==0 or cell.size!=1: return false
+			dst[p+1]=as_u64(bytes.at(cell.start))
+		dst[p+2]=cell.claims
+		dst[p+3]=row.item.revision
+		dst[p+4]=as_u64(row.item.revision>20)
+		dst[p+5]=as_u64(row.hashed)
+		dst[p+6]=row.item.digest
+		dst[p+7]=as_u64(old.slot==root.slot and old.generation==root.generation)
+	return true
+
+@export_abi
+pub fn gc_capture_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=64 or dst.len!=292: return false
+	var pool=gc_payload_pool(64)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var live: Arena[GcCaptureRow]=arena_new(0)
+	var saved: Arena[GcCaptureRow]=arena_new(0)
+	var moves: Arena[GcCaptureMove]=arena_new(0)
+	var capture=gc_captured_empty()
+	var held=gc_captured_empty()
+	for i in 0..<8:
+		let p=i*8
+		var row=gc_captured_slot(kind: as_u64(i+1), content: src[p]!=0)
+		if pool.used>pool.limit or pool.used>bytes.len: return false
+		if not gc_captured_test_value(edit pool:, edit cells:, edit bytes:, edit row:, value: src[p+1], revision: as_u64(i+1), digest: src[p+3], hashed: src[p+2]!=0): return false
+		if not live.push(row): return false
+	if pool.used>bytes.len: return false
+	if not gc_captured_hold(edit pool:, edit cells:, edit bytes:, schema: 91, edit live:, edit capture:, edit saved:): return false
+	if capture.count!=8 or capture.schema!=91 or not capture.ready: return false
+	for i in 0..<8:
+		let row=saved.at(i)
+		if row.item.revision!=0: return false
+		dst[2*i]=as_u64(row.hashed)
+		dst[2*i+1]=row.item.digest
+	if not gc_captured_observe(edit live:, edit saved:, edit cells:, edit bytes:, edit dst:, at: 16): return false
+	for i in 0..<8:
+		let p=8*i
+		if src[p+4]==0: continue
+		var row=live.at(i)
+		if pool.used>pool.limit or pool.used>bytes.len: return false
+		if not gc_captured_test_value(edit pool:, edit cells:, edit bytes:, edit row:, value: src[p+5], revision: 20, digest: src[p+7], hashed: src[p+6]!=0): return false
+		live[i]=row
+	if not gc_captured_observe(edit live:, edit saved:, edit cells:, edit bytes:, edit dst:, at: 80): return false
+	for j in 0..<2:
+		if pool.used>bytes.len: return false
+		if not gc_captured_restore(edit pool:, edit cells:, edit bytes:, schema: 91, edit live:, capture:, edit saved:, edit moves:, edit held:, revision: as_u64(21+j)): return false
+		if not held.ready or held.count!=8 or held.schema!=91: return false
+		var at: u32=144
+		if j==1: at=219
+		var count: u32=0
+		for i in 0..<held.count:
+			let entry=moves.at(i)
+			if not entry.changed: continue
+			let k=at+2*count+1
+			let root=entry.old
+			dst[k]=as_u64(root.generation!=0)
+			dst[k+1]=0
+			if root.generation!=0:
+				let cell=gc_payload_find(edit cells:, root:)
+				if cell.claims!=1: return false
+				dst[k+1]=as_u64(bytes.at(cell.start))
+			count+=1
+		dst[at]=as_u64(count)
+		if not gc_captured_observe(edit live:, edit saved:, edit cells:, edit bytes:, edit dst:, at: at+1+2*count): return false
+		if pool.used>bytes.len: return false
+		if not gc_captured_finish(edit pool:, edit cells:, edit bytes:, edit held:, edit moves:): return false
+		if held.ready: return false
+	if pool.used>bytes.len: return false
+	if not gc_captured_drop(edit pool:, edit cells:, edit bytes:, edit capture:, edit saved:): return false
+	if capture.ready: return false
+	for i in 0..<8:
+		dst[284+i]=gc_payload_find(edit cells:, root: live.at(i).item.root).claims
+	var release=GcCaptureSet(schema: 91, count: 8, ready: true)
+	if pool.used>bytes.len: return false
+	if not gc_captured_drop(edit pool:, edit cells:, edit bytes:, edit capture: release, edit saved: live): return false
+	return pool.used==0
+@export_abi
+pub fn test_gc_captured_unwind() -> bool:
+	facets no_gc, fuel
+	var pool=gc_payload_pool(8)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var live: Arena[GcCaptureRow]=arena_new(0)
+	var saved: Arena[GcCaptureRow]=arena_new(0)
+	var moves: Arena[GcCaptureMove]=arena_new(0)
+	var capture=gc_captured_empty()
+	var held=gc_captured_empty()
+	for i in 0..<2:
+		var row=gc_captured_slot(kind: as_u64(i), content: i==1)
+		if pool.used>pool.limit or pool.used>bytes.len: return false
+		if not gc_captured_test_value(edit pool:, edit cells:, edit bytes:, edit row:, value: 7, revision: 1, digest: 9, hashed: true): return false
+		if not live.push(row): return false
+	let good=live.at(1)
+	var bad=good
+	var item=bad.item
+	var key=item.root
+	key.generation+=1
+	item.root=key
+	bad.item=item
+	live[1]=bad
+	if pool.used>bytes.len: return false
+	if gc_captured_hold(edit pool:, edit cells:, edit bytes:, schema: 17, edit live:, edit capture:, edit saved:): return false
+	if capture.ready or cells.at(0).claims!=1 or saved.at(0).item.root.generation!=0: return false
+	live[1]=good
+	if pool.used>bytes.len: return false
+	if gc_captured_hold(edit pool:, edit cells:, edit bytes:, schema: 0, edit live:, edit capture:, edit saved:): return false
+	if pool.used>bytes.len: return false
+	if not gc_captured_hold(edit pool:, edit cells:, edit bytes:, schema: 17, edit live:, edit capture:, edit saved:): return false
+	if pool.used>bytes.len: return false
+	if gc_captured_hold(edit pool:, edit cells:, edit bytes:, schema: 17, edit live:, edit capture:, edit saved:): return false
+	live[1]=bad
+	if pool.used>bytes.len: return false
+	if gc_captured_restore(edit pool:, edit cells:, edit bytes:, schema: 17, edit live:, capture:, edit saved:, edit moves:, edit held:, revision: 23): return false
+	if cells.at(0).claims!=2 or moves.at(1).changed or held.ready: return false
+	live[1]=good
+	var first=live.at(0)
+	if pool.used>pool.limit or pool.used>bytes.len: return false
+	if not gc_captured_test_value(edit pool:, edit cells:, edit bytes:, edit row: first, value: 8, revision: 3, digest: 19, hashed: true): return false
+	live[0]=first
+	for i in 0..<6:
+		var candidate=capture
+		var second=good
+		var schema: u64=17
+		if i==0: schema=19
+		if i==1: candidate.ready=false
+		if i==2: candidate.count=1
+		if i==3: second.content=false
+		if i==4: second=bad
+		if i==5: held.ready=true
+		live[1]=second
+		if pool.used>bytes.len: return false
+		if gc_captured_restore(edit pool:, edit cells:, edit bytes:, schema:, edit live:, capture: candidate, edit saved:, edit moves:, edit held:, revision: 99): return false
+		if cells.at(0).claims!=1 or live.at(0).item.revision!=3 or live.at(0).item.digest!=19: return false
+	held=gc_captured_empty()
+	if pool.used>bytes.len: return false
+	if gc_captured_finish(edit pool:, edit cells:, edit bytes:, edit held:, edit moves:): return false
+	if pool.used>bytes.len: return false
+	if not gc_captured_drop(edit pool:, edit cells:, edit bytes:, edit capture:, edit saved:): return false
+	if pool.used>bytes.len: return false
+	if gc_captured_drop(edit pool:, edit cells:, edit bytes:, edit capture:, edit saved:): return false
+	var release=GcCaptureSet(schema: 17, count: 2, ready: true)
+	if pool.used>bytes.len: return false
+	if not gc_captured_drop(edit pool:, edit cells:, edit bytes:, edit capture: release, edit saved: live): return false
+	return pool.used==0

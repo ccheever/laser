@@ -1,0 +1,6 @@
+file	line	was	became	reason
+ts.lsrk	17	>	>=	At equal capacity the numeric writer receives an empty suffix and returns -1 too.
+ts.lsrk	18	false	true	The u16 version widened to u64 always has a clear sign bit.
+ts.lsrk	19	<	<=	base_digits writes at least one digit or returns -1. Zero is impossible.
+ts_path.lsrk	11	slash==1	true	All three suffixes are nonempty. When slash is zero the checked slot is overwritten by the first suffix byte before return.
+ts_request.lsrk	14	<	<=	base_quote returns a negative error or at least two bytes including the opening and closing quotes, never zero.

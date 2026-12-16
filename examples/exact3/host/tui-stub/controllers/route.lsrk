@@ -1,0 +1,77 @@
+from "surface_bytes.lsrk" import TuiSurfaceBytesRow
+
+// Native method commands. Admission, session staging and completion
+// decisions come back from tui_surface_step. A callback can reenter
+// during coercion, so the frame retains its original staging snapshot.
+@export_abi
+pub fn tui_surface_route(op,last,result: u32,index: f64) -> u32:
+	if last==0:
+		if op==1: return 1
+		if op==2: return 20
+		if op==3: return 2
+		if op>=4 and op<=9: return 5
+		if op==10: return 30
+		return 0
+	if last==2: return 3
+	if last==3: return 4
+	if last==5:
+		if op==4: return 6
+		if op==5: return 7
+		if op==6: return 12
+		if op==7: return 14
+		return 20
+	// Read pixel bytes under a temporary option root. The cell method
+	// reads mountGen first. Detached storage fails before validation.
+	if last==7:
+		if result==0: return 11
+		return 8
+	if last==8 or last==9: return last+1
+	if last==10: return 13
+	if last==12: return 13
+	if last==13: return 14
+	if last==14:
+		if result==3: return 15
+		if result==4: return 16
+		return 0
+	if last==16:
+		if op==7: return 17
+		return 18
+	if last==17 or last==18:
+		if result==1: return 19
+		if last==18: return 15
+		return 0
+	if last==19 and op!=7: return 15
+	// Validate callback, append, register generation and bind unsubscribe.
+	if last==20: return 21
+	if last==21: return 22
+	if last==22: return 23
+	if last==23:
+		if op==2: return 24
+		return 25
+	if last==24 or last==25: return 26
+	if last==30:
+		if index<0.0: return 0
+		if result!=0: return 31
+		return 32
+	if last==31: return 32
+	if last==32 and result!=0: return 33
+	return 0
+
+// 1 typed view, 2 raw buffer. A zero completion indicates a detached
+// or stale external pointer. Only a successful loan may be published.
+@export_abi
+pub fn tui_surface_buffer(kind: u32,live: bool,src: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if kind!=1 and kind!=2: return 20
+	if not live: return 20+kind
+	let row=TuiSurfaceBytesRow(owner: 1,token: 0,data: 0,size: as_u64(src.len),format: kind,stride: 1)
+	if row.size>as_u64(dst.len): return 0xffffffff
+	for i in 0..<src.len: dst[i]=src[i]
+	return 1
+
+// Only objects have options. Null and undefined leave a field absent.
+@export_abi
+pub fn tui_surface_option(object,empty: bool) -> u32:
+	if not object: return 0
+	if empty: return 1
+	return 2

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/idref.rs,619,src,partial,2,idref.lsrk,Rung 2 for ID edges. K also resolves site declarations. Rust retains the plan cache and source diagnostics
+web/src/idref.rs,619,src,partial,2,plan.lsrk idref.lsrk,Rung 2 for ID edges. K walks shared arms and resolves site declarations. Rust retains the plan cache and source diagnostics
 web/src/nodes.rs,646,src,partial,2,events.lsrk plan.lsrk registry.lsrk elements.lsrk controls.lsrk runtime.lsrk,Rung 2 for node and control tables. K reads shared handler ranges and literal input types. Rust retains plan lowering
 web/src/nodes_tests.rs,780,test,replayed,1,oracle/adapter/cases.py,14 of 14 passed individually through K including browser export and viewport conflicts
 web/src/props.rs,1488,src,partial,2,plan.lsrk bytes.lsrk registry.lsrk props.lsrk idref.lsrk live.lsrk metadata.lsrk dataset.lsrk scoped.lsrk,Rung 2 for property rows and fixture attributes and URL and rel decisions. Shared plan binding and bytecode reads in K. Rust retains paint integration and expression lowering

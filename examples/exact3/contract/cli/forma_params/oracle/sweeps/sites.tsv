@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+sites.lsrk	6	1	>	>=	refused	1	if split>holds.len: return 0
+sites.lsrk	6	1	split>holds.len	false	refused	1	if split>holds.len: return 0
+sites.lsrk	6	1	split>holds.len	true	refused	1	if split>holds.len: return 0
+sites.lsrk	9	1	and	or	refused	1	if id<split and holds[id]!=0: return id+1
+sites.lsrk	9	1	id<split and holds[id]!=0	false	refused	1	if id<split and holds[id]!=0: return id+1
+sites.lsrk	10	1	<	<=	refused	0	for i in 0..<derives.len:
+sites.lsrk	12	1	!=	==	refused	1	if id<holds.len-split and holds[split+id]!=0: return split+id+1
+sites.lsrk	12	1	<	<=	refused	1	if id<holds.len-split and holds[split+id]!=0: return split+id+1
+sites.lsrk	12	1	id<holds.len-split and holds[split+id]!=0	false	refused	1	if id<holds.len-split and holds[split+id]!=0: return split+id+1
+sites.lsrk	12	1	and	or	refused	1	if id<holds.len-split and holds[split+id]!=0: return split+id+1
+sites.lsrk	12	1	id<holds.len-split and holds[split+id]!=0	true	refused	1	if id<holds.len-split and holds[split+id]!=0: return split+id+1
+sites.lsrk	21	1	false	true	refused	1	if split>holds.len: return false
+sites.lsrk	21	1	split>holds.len	true	refused	1	if split>holds.len: return false
+sites.lsrk	22	1	<	<=	refused	0	for i in 0..<holds.len: holds[i]=0
+sites.lsrk	24	1	true	false	refused	1	while true:
+sites.lsrk	24	1	true	false	refused	1	while true:
+sites.lsrk	27	1	p<rows.len	false	refused	1	while p<rows.len:
+sites.lsrk	27	1	<	<=	refused	1	while p<rows.len:
+sites.lsrk	28	1	rows.len-p<4	false	refused	1	if rows.len-p<4: return false
+sites.lsrk	28	1	rows.len-p<4	true	refused	1	if rows.len-p<4: return false
+sites.lsrk	34	1	ns>rows.len-p	false	refused	1	if ns>rows.len-p: return false
+sites.lsrk	34	1	false	true	refused	1	if ns>rows.len-p: return false
+sites.lsrk	34	1	>	>=	refused	1	if ns>rows.len-p: return false
+sites.lsrk	37	1	>	>=	refused	1	if nd>rows.len-p: return false
+sites.lsrk	37	1	false	true	refused	1	if nd>rows.len-p: return false
+sites.lsrk	37	1	nd>rows.len-p	false	refused	1	if nd>rows.len-p: return false
+sites.lsrk	40	1	!=	==	refused	1	if target>=holds.len or holds[target]!=0: continue
+sites.lsrk	40	1	or	and	refused	1	if target>=holds.len or holds[target]!=0: continue
+sites.lsrk	40	1	target>=holds.len or holds[target]!=0	true	refused	1	if target>=holds.len or holds[target]!=0: continue
+sites.lsrk	41	1	!=	==	refused	1	if named!=0 or cli_fp_origin(slots:,derives:,split:,holds: holds)!=0:
+sites.lsrk	41	1	or	and	refused	1	if named!=0 or cli_fp_origin(slots:,derives:,split:,holds: holds)!=0:
+sites.lsrk	41	1	named!=0 or cli_fp_origin(slots:,derives:,split:,holds: holds)!=0	true	refused	1	if named!=0 or cli_fp_origin(slots:,derives:,split:,holds: holds)!=0:
+sites.lsrk	41	1	named!=0 or cli_fp_origin(slots:,derives:,split:,holds: holds)!=0	false	refused	1	if named!=0 or cli_fp_origin(slots:,derives:,split:,holds: holds)!=0:
+sites.lsrk	44	1	or	and	SURVIVED	3	if not moved or rounds==holds.len: break
+sites.lsrk	44	1	not	(removed)	refused	1	if not moved or rounds==holds.len: break
+sites.lsrk	44	1	==	!=	refused	1	if not moved or rounds==holds.len: break
+sites.lsrk	54	1	same_role or cli_names(text:,name: token)	false	refused	1	if same_role or cli_names(text:,name: token): return -1
+sites.lsrk	57	1	<	<=	refused	0	for i in 0..<n:
+sites.lsrk	59	1	cli_names(text:,name: b.tail(id+4).take(b.read_u32_le(id)))	false	refused	1	if cli_names(text:,name: b.tail(id+4).take(b.read_u32_le(id))): return as_i64(i)
+sites.lsrk	59	1	cli_names(text:,name: b.tail(id+4).take(b.read_u32_le(id)))	true	refused	1	if cli_names(text:,name: b.tail(id+4).take(b.read_u32_le(id))): return as_i64(i)

@@ -1,0 +1,102 @@
+{
+  "advance.lsrk": {
+    "sha256": "c805dc9573109d5d48a2979730aea0439dbfa944b37a5e02a9996c9c7b2b20c1",
+    "pin": "swept before 3214567e (table from a6a84a5d95); hash recorded on 3214567e with the K file unchanged"
+  },
+  "arrive.lsrk": {
+    "sha256": "bad1aacb080695f429b1a843e7dd6122dd296071a28e8a5e4bc794b0203bf966",
+    "pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
+  },
+  "clock.lsrk": {
+    "sha256": "30f75fa5cd02a3e61a41abd43fcc575152426f38fde0591e40ab3b8ee11ec800",
+    "pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
+  },
+  "colours.lsrk": {
+    "sha256": "68a5f8af48ad30ee3440beb829d76ccf8c322e1148d8f717266f5506467e7263",
+    "pin": "swept before 3214567e (table from 8383bd4456); hash recorded on 3214567e with the K file unchanged"
+  },
+  "data.lsrk": {
+    "sha256": "af17a55e20d649023d838aa88f737f7b9c7c6ee861302fbefaac800a5d001e7b",
+    "pin": "swept before 3214567e (table from 53d1df43f9); hash recorded on 3214567e with the K file unchanged"
+  },
+  "deliver.lsrk": {
+    "sha256": "caaf148e6a3e41cbc6dc96300ec0c9e941feab5aff07106e0aae0e1135d3d587",
+    "pin": "swept before 3214567e (table from a596a4c445); hash recorded on 3214567e with the K file unchanged"
+  },
+  "devices.lsrk": {
+    "sha256": "41136eae8fe4e14aca698c2ad2d13c1875da00eeb3310bd0f45e3b2faed05c0b",
+    "pin": "swept before 3214567e (table from 53d1df43f9); hash recorded on 3214567e with the K file unchanged"
+  },
+  "examples.lsrk": {
+    "sha256": "f4e270c47b5ea6e6d699521d706712afe4d4153d6e5b8a1a81d0b1902bb8d6c8",
+    "pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
+  },
+  "held.lsrk": {
+    "sha256": "effa8815b79b23d750f961e9e7f8dfa41944aedf15df16e3f93c8de65342e39b",
+    "pin": "swept before 3214567e (table from fa418935a6); hash recorded on 3214567e with the K file unchanged"
+  },
+  "hosted.lsrk": {
+    "sha256": "0730230c2fd5d33dace0b98af746eb78ce59374d33315b3dac00509c5a9e8fc0",
+    "pin": "swept before 3214567e (table from 1c0826c1c6); hash recorded on 3214567e with the K file unchanged"
+  },
+  "keys.lsrk": {
+    "sha256": "f29ec9f089d88a9d2c35ee6d536122f04220a40ec772867b0969d85f721f5dff",
+    "pin": "swept before 3214567e (table from 80427b099e); hash recorded on 3214567e with the K file unchanged"
+  },
+  "lib.lsrk": {
+    "sha256": "a9058814d8bcd34f61643955b0aba459120263afb18c8a3493260aac794c101f",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+  },
+  "live.lsrk": {
+    "sha256": "086e3cce92b7370076228ea000beb94b79702b124aeab99501ccdca5ca13e115",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+  },
+  "origin.lsrk": {
+    "sha256": "906566f56bc3954d902db9243df344ae218212517b08d3c9b58e6a005b5a63cf",
+    "pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
+  },
+  "publications.lsrk": {
+    "sha256": "94c1771de45d2db1318a20561436b2208555deca5c12d6df3c42e04ae49b73f8",
+    "pin": "swept before 3214567e (table from 516ab553ff); hash recorded on 3214567e with the K file unchanged"
+  },
+  "refusal.lsrk": {
+    "sha256": "ff9f501552a8b8f6edec6ee4cc69057783376ae5beafb6c29da1c518423e3aa4",
+    "pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
+  },
+  "reload.lsrk": {
+    "sha256": "1e8b5bed910407a5e1eee7cef58b4e7f800eedfa534bda9c750f8134e72416e9",
+    "pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
+  },
+  "report.lsrk": {
+    "sha256": "01be8b09c9fc023e17c05093dbc6ca673445f2666eaa0344e5fdba654d54925b",
+    "pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
+  },
+  "seed.lsrk": {
+    "sha256": "f5f33988f4aef3839855ae9eb5015f227a3bba98e131802e14a05fb4f3d443cd",
+    "pin": "swept before 3214567e (table from 267280d1a3); hash recorded on 3214567e with the K file unchanged"
+  },
+  "settings.lsrk": {
+    "sha256": "796c557cd6dc8f47264a441c0447bf187c5f5010616ede3eb32f9f75df902ede",
+    "pin": "swept before 3214567e (table from ad254ab07c); hash recorded on 3214567e with the K file unchanged"
+  },
+  "slots.lsrk": {
+    "sha256": "2dbc3109c85716e24625185e310a16cdf0ab7d08436ffd25779125d42e83ba0c",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+  },
+  "tape.lsrk": {
+    "sha256": "d61f6e4758bf68916d02b13003f41f6d17ca7ef5918841b382f8a075085247e8",
+    "pin": "swept before 3214567e (table from 8644651e4c); hash recorded on 3214567e with the K file unchanged"
+  },
+  "travel.lsrk": {
+    "sha256": "97041915b7cbb20b9382cf209a33739337337810f4b7e7154eb02ede38f69b5f",
+    "pin": "swept before 3214567e (table from ecec987eb1); hash recorded on 3214567e with the K file unchanged"
+  },
+  "views.lsrk": {
+    "sha256": "8c57ef26ddd2fb8c810710ac3101eac9f2c932bf0002cf9273a7c1edf972ca93",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+  },
+  "work.lsrk": {
+    "sha256": "8604a83d30484423463e3dcada7e46b72355714fcfbb927197a2604b4d6508d5",
+    "pin": "swept before 3214567e (table from 9465f1cb1a); hash recorded on 3214567e with the K file unchanged"
+  }
+}

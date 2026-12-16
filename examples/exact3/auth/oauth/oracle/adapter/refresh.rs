@@ -117,7 +117,7 @@ impl RefreshRequest {
             let error = help.map_or(0, AuthError::tag);
             match ffi::oa_send(&mut refresh.0.m, error).unwrap() {
                 10 => match refresh.0.exchange(transport) {
-                    Ok(answer) => refresh.0.receive(123, answer),
+                    Ok(answer) => help = refresh.0.receive(123, answer).err(),
                     Err(e) => help = Some(e),
                 },
                 18 => {
@@ -135,7 +135,9 @@ impl RefreshRequest {
                 _ => unreachable!(),
             }
         }
-        refresh.0.compact();
+        // Sending already consumed the request. If the optional second
+        // allocation fails, the completion still owns the intact bank.
+        let _ = refresh.0.compact();
         RefreshCompletion {
             refresh,
             _flight: flight,

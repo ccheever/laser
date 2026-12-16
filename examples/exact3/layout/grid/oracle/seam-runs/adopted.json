@@ -12,7 +12,7 @@
     "$LASER build $WORK/session.lsrk --owner GdTrackSession --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libsession.a --json",
     "$LASER build $WORK/sizing.lsrk --owner GdSizing --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libsizing.a --json",
     "rustc --version",
-    "printenv GRID_COMPILER_COMMIT",
+    "printenv K_PIN",
     "printenv EXACT3_PIN",
     "cargo build --offline --locked --release --target-dir $WORK/reference-release -p exact-layout-grid --message-format=json",
     "bash geometry/check.sh build",
@@ -83,7 +83,11 @@
       "layout/grid/src/oof.rs",
       "layout/grid/src/lib.rs"
     ],
-    "partial": {},
+    "partial": {
+      "layout/grid/src/sizing.rs": [
+        "Fourth audit F1-F6 fixed (AUDIT-RESPONSE.md); recorded partial by the coordinator. Remainder: a reversed contribution span is refused at the contribution where Rust files it and panics some calls later; panics other than integer overflow carry the adapter's message instead of Rust's; the adapter's AxisSizing has no tracks or gap field (K queries answer for them); an axis holds at most 2147483646 tracks; the place adapter's covered_line drops the coverage reply code and the sizing adapter re-encodes it; macOS arm64 not run"
+      ]
+    },
     "lanes_cases": [
       "two_column_masonry_waterfall_and_budget_1_parity",
       "flow_tolerance_and_forward_cursor_tie_breaking",
@@ -198,9 +202,9 @@
       "frame/control.lsrk",
       "frame/slots.lsrk"
     ],
-    "approved": 3970,
-    "residual": 2140,
-    "sha256": "88466a6ca38b0f9d1c7188beeadf0fb0b80459c8c56e684f0a92af9515cbe62f"
+    "approved": 3981,
+    "residual": 2143,
+    "sha256": "52307f3480c8d31e62e46625b093de1fb588b9527b494b2461a3b97b40258d93"
   },
   "providers": {
     "tracks": {
@@ -214,9 +218,9 @@
       "sha256": "38705bd95724f84d60c6fee1ca6811c1f4b6cfc628c939b26ac32872001379c4"
     },
     "sizing": {
-      "approved": 393,
-      "residual": 154,
-      "sha256": "2fc68a093c897c3b14029c6aab28d879756e400f9784c146fe94a99774dcadee"
+      "approved": 408,
+      "residual": 159,
+      "sha256": "8a068306a63c1bace8709bc48bcc7949975dc54b68577215353651aac1ab1775"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -299,7 +303,7 @@
       "oracle/adapter/named_lines.rs": "37aee28af227e9750afbefd6fcd305c88d2bf2a771ab052b48231a13451185f0",
       "oracle/adapter/walk.rs": "c72f862c89b1cddb3a843a3a5869e59037b09f6b4e6446302265a08115490c7f",
       "oracle/baseline_probe.rs": "37a7ff052c28250d62dd4e6389805ccd2e0a60cf792d8d0147f2535ae525591c",
-      "oracle/seams.py": "bc4726106894886c897debda7c4af4e0b750c4a7977ed8f15d1e1fbefed6f507",
+      "oracle/seams.py": "915567c3a270654f324177c4a7df2e60013fe3a56d98e9904f250c306b8af257",
       "oracle/walk_probe.rs": "a121f68ae30827613155e002542f22f4739128766de8c7fa60a30645f7751ab2",
       "shared/baseline.lsrk": "91d1c7b06d0a9e887145163eb7c94d2ec53bd9e0a0fc896f37cfa481db3322a1",
       "shared/baseline_owner.lsrk": "59bfed628e170ce98f7e336c9d91a6094ac12de9d2406fcdfd991d593a020375",

@@ -5,6 +5,17 @@ ownership table and workload are in README.md.
 
 ## For the lead
 
+The supplemental fixture in oracle/settle.rs reaches cache::without_archive
+through the original lib.rs settle on eight inputs. Keep this separate
+from the stock Cargo inventory. Only the supplemental overlay must call
+xtc_admit_step. The unmodified Unix suites still reach 35 of 36 entries.
+
+On integration revision 31a620780c, the parent join rejects the transport
+imports xtc_download.lsrk and xtc_transfer.lsrk. Please allow and stage
+them from shared/download and shared/transfer for transport. With those
+two files staged from shared in a scratch copy the combined graph checks
+3,792 of 5,516 sites on 3214567e. The storage check runs independently.
+
 The join in oracle/source.py stages paths.lsrk and lease.lsrk only for
 publish. Stage those same two files for isolated storage as well.
 Add xtc_complete.lsrk to the allowed sibling imports and copy

@@ -34,3 +34,18 @@ their K slot and generation and does not redefine Directory.
 The local modules/subtle-crypto port offers sc_pair_new and sc_pair_sign
 for public test vectors only. Its raw seed pair is a different contract
 from a ring PKCS#8 signing key. No private signing input is sent to it.
+
+## Storage admission and release reads
+
+The exact-toolchain-api manifest owner needs to lend the count, version,
+component and target IDs and a commit span. Its ordered file rows need
+exclusive UTF-8 key ends, SHA-256 pins, u64 sizes and executable flags.
+The loan begins after validation and survives the last xtc_admit_step
+completion, including a selected release read. Preserve duplicate field
+errors and the separate public unchecked construction path. A reference
+to decoded arrays alone cannot perform the admission check.
+
+The NT filesystem owner needs root and child Directory handles,
+metadata, stable identity, bounded reads, private children and files,
+stream locks and ordered enumeration with timestamps. Windows prefix
+and reparse semantics require observations on a Windows host.

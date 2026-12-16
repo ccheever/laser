@@ -551,3 +551,235 @@ that their offline transcripts do not grow on subsequent checks. The
 corpus requests. The [report](REPORT.md) retains the earlier launcher
 failure, the exact test counts, the reference failures and the prerequisites
 for further coverage.
+
+## Fleet build scope on 3214567e
+
+The build-only command used the integration harness's input list. That
+harness links inline separately for its Rust tests, so a successful
+build could miss a broken inline or shared module. The old source had
+SHA-256 `4bba5c44dec327c5875e9ce7d67214d3cf044da7a853764ee856d36de9a2d582`.
+The build-only command now uses the full gate's ordered, deduplicated
+source list. It compiles the measurement owner as a separate native
+library and retains the standalone geometry and ranges import builds.
+The adapter and the removal probes continue using their existing linkage.
+
+I cloned the local integration repository at aa4e82d684f. The existing
+command passed in 19.64 seconds. After a local fast-forward to e2fed9d722,
+`./check.sh build` passed in 25.86 seconds on a clean checkout with a
+separate output directory and a nonexistent Rust tree. The five commands
+were all `laser build --release --lean` invocations. The source SHA-256
+was `2aaed0fe5511efbb95e100c60fd1395de7213f4f27f0455f51f51cca24106e37`.
+It agrees with [combined.json](combined.json) and the independent
+[joined run](shared/joined.json). Their group lists, shared modules and
+Lean counts agree too. The 586,178-byte Wasm result matched byte for byte.
+The clone remained clean.
+
+I checked both failure paths on a disposable copy. A new manifest row
+whose K entry called an undefined function failed the native build with
+a `[LSR0102]` diagnostic for the unknown function `missing_group_symbol`.
+With the original
+manifest and `LASER_WASM_CC=/usr/bin/false`, native compilation succeeded
+and wasm32 failed. Both commands exited 1 and removed the prior scratch
+`build.json`. No group file or shared declaration changed in the port.
+
+## Source list completeness
+
+A clean clone of the integration repository fast-forwarded locally to
+d32679de0a passed the build in 15.98 seconds. Then I added a file only
+in a disposable copy, leaving the checked-in sources alone. Put this
+in inline/extra.lsrk to reproduce the missing-entry case.
+
+```
+pub fn lc_control_added_to_inline() -> u32:
+	return missing_layout_implementation()
+```
+
+The old command returned zero because inline/join.txt did not name the
+new file. The joined source contained no lc_control_added_to_inline.
+With d0dd113b23 the same command exits 1 and identifies both paths.
+
+```
+inline/join.txt omits portable K: inline/extra.lsrk
+```
+
+After adding extra.lsrk to the scratch list, compilation fails with
+LSR0102 for the unknown function missing_layout_implementation. Neither
+failure leaves a successful build.json. The production scan also checks
+the frames source list. Separate checks covered nested directories,
+manifest comments and ordering, an explicitly selected vendor, discovery
+without a list, a standalone owner, test and fixture exclusions and a
+path outside the group.
+
+On d0dd113b23 the clean clone built all 16 groups in 19.24 seconds.
+Its five compiler commands, manifest, joined source and Wasm binary
+matched the first run. No production K or vector changed.
+
+## Three-group integration
+
+On December 15 the integration branch advanced to 9103dc16d5. Captures,
+computed and ledger changed 209 files. The old build omitted the shared
+modules now needed by the adapter. Its clean checkout failed in 0.73
+seconds with LSR0101 for LcCounts and LSR0102 for lc_capture_relocate,
+lc_browser_session and other canonical helpers. The fleet build uses the
+same manifest collector as the portable joined check. The separate
+combined adapter also includes shared/*.lsrk through the adapter entry
+in oracle/aggregate.py. Private imports are resolved in each overlay's
+own directory. The combined workspace selects the captures Browser.
+The computed group's own test exercises its session instrumentation.
+
+I fast-forwarded the same disposable checkout locally from 9103dc16d5
+to 7d92e6f7d8. With a new output directory and RUST_TREE pointing to
+a nonexistent path, `./check.sh build` took 44.30 seconds wall time,
+35.62 user and 1.34 system. Git stayed clean. The five commands were
+Lean builds. No Rust or test command ran. All 190 sources, 27 shared
+modules, 16 group lists, build counts and the joined source hash matched
+the independent [joined evidence](shared/joined.json). Direct byte
+comparisons of the joined K and Wasm artifacts also passed.
+
+### Capture length and page budgets
+
+The old shared helper accepted a 64-byte digest. The pinned captures.rs
+takes 16 SHA-256 bytes as lowercase hexadecimal text and checks 32
+characters. The corrected test failed on all three K arms before changing
+the helper. It now accepts 32, rejects 31, 33 and 64, rejects a span one
+byte past the end, and exercises relocation at the exact bound. The
+producer retains character validation. A fourth generated change from
+lo<hi to lo<=hi stalled the native binary search on an absent seed.
+I terminated that trial and credited no refusal. Repeating the original
+three-change sample for this edited file refused all three in the fast
+stage. No fallback ran.
+
+The computed group needs row indices beyond one arena's u32 byte
+capacity. [The page module](shared/pages.lsrk) uses row bases and a
+separate global publication bound without widening LcNode or LcProperty.
+[Three tests](shared/tests/pages.lsrk) use small allocations with global
+indices of 100,000,000 nodes and 200,000,000 properties, and an additional
+case at the missing-ID sentinel. They exercise address arithmetic and
+cross-page publication. They do not allocate that many rows. The four
+generated changes failed the fast stage. Both focused sweeps used one
+job with seed 1186. [Their inputs](shared/audit/inputs.json) retain
+the script, test, compiled dependency and binary hashes.
+
+### Integration failures assigned to group owners
+
+The new captures, computed and ledger reports were produced on Linux
+at the same compiler revision. Their binary hashes differ from this Mac.
+I kept the committed reports intact and ran each group's script in a
+disposable copy. The sample ledger now keys survivors by path, line
+and both expressions. The ledger group has two different changes on
+line 133 of ledger_batch.lsrk. Its three 40-change tables are counted
+separately from the two-change samples in its original index.
+
+* The captures check ran 441 tests per target before pins.py reported
+  `mutation inputs changed, inspect affected units`. Comparing the
+  fingerprints identified changed drivers oracle/check.py and
+  oracle/group.py, and changed units for documents, flow, rows and
+  transfer. No stale entry earned a local refusal.
+* The ledger provenance check reported `stale mutation sample: ledger_batch`.
+  The binary, joined dependencies and input inventories also differ
+  for representative_rows and witness_context. The old inventory includes
+  unrelated vendors on disk, including neither of the two new computed
+  base files nor its two corpus dependencies.
+* A separate call to ledger/oracle/connected.py failed with
+  `[LSR0102] unknown K function lc_message_box`. In a disposable process
+  I appended shared/messages.lsrk to inputs.shared and ran connected.build()
+  again. The same five groups then built on both targets with 5,630 of
+  8,210 sites approved. The shared source hash was
+  `e0fc6a787b3a84fa6b55dce87a26378cf1ac2a76a0f66ae06b038880bf19e112`.
+  The group retains ownership of its launcher and source list.
+* The isolated ledger replay rejected its sole entry with two LSR0102
+  diagnostics, unknown identifiers LC_CAPTURES_SAMPLE and
+  LC_CAPTURES_ROTATIONS. No tests executed. I repeated the rejected
+  translation unit with captures/paths.lsrk inserted immediately before
+  captures/captures.lsrk using the ordinary join function. All 504 tests
+  passed on all three K arms. The Wasm replay approved 3,991 of 5,356
+  sites and passed all 504 tests. This isolated result does not clear
+  the group's other failures.
+
+### Final paired gate on 31a620780c
+
+The next merge brought no new corpus files. At 21:58 Pacific a second
+fetch was current. The clean local fast-forward to a2216042d0 completed
+the fleet build in 32.40 seconds. Its build manifest, source and Wasm
+binary matched the earlier run. The full command finished at 21:59
+with status 1. The [aggregate](combined.json) names both failing scripts.
+The other 13 scripts passed. The counts from those scripts, frames,
+shared and the layout API borrower sum to 9,779 on each K arm and 9,777
+on Wasm. This subtotal excludes captures and ledger. The compiler
+hash matched the local executable on every included group report.
+The full command's joined K and Wasm were byte-identical to the clean
+build. The stock and adapter suite failures matched. No group evidence
+was overwritten in the checkout.
+
+## First broken integration merge
+
+I replayed `./check.sh build` in first-parent order on compiler 3214567e.
+Each revision used its own output directory, corpus tree and base files.
+All timings below are wall seconds on December 15. Each row is one run.
+
+| Integration revision | Change | Exit | Seconds | First missing definition |
+|---|---|---:|---:|---|
+| bc6e6f55e2 | Parent of the captures merge | 0 | 16.77 | None |
+| 6b25f51216 | Captures | 1 | 0.54 | lc_capture_relocate |
+| 0e20cfb00c | Computed | 1 | 0.66 | lc_capture_relocate |
+| 4be39f6400 | Ledger | 1 | 0.94 | LcCounts |
+| 8863ac3736 | Previous lead integration | 1 | 0.75 | LcCounts |
+| 9103dc16d5 | Reported snapshot | 1 | 1.04 | LcCounts |
+
+Holding bc6e6f55e2 fixed, I replaced only the captures directory in
+two disposable copies. The parent 6c81c98e2a built in 23.51 seconds.
+Its child 4c2f00fd7a failed in 0.42 seconds. That change dropped the
+private session and file modules from captures/join.txt. The new callers
+in rows.lsrk and operations.lsrk use lc_capture_relocate and
+lc_browser_session from [captures](shared/captures.lsrk) and
+[session](shared/session.lsrk). Ledger change 578f103853 then used
+`Arena[LcCounts]` in [summary.lsrk](ledger/summary.lsrk). LSR0101 for
+the absent record and LSR0102 for its arena appeared before the missing
+function errors. The record already existed in [summaries](shared/summaries.lsrk).
+
+The root driver stripped `from` lines after selecting only its adapter
+sources and each group's join.txt. Those lists lacked the canonical
+publishers. The build now uses [the aggregate collector](oracle/aggregate.py)
+for both targets, including inline and every shared module. The adapter
+adds the same publishers and keeps its separate inline linkage. In a
+copy of 9103dc16d5 I applied only the changes to check.sh and
+oracle/aggregate.py from 0376e23f04. All 16 groups, 189 portable files
+and 26 shared modules built in 30.51 seconds. Both targets approved
+11,110 of 15,136 sites. This control changed no K, group or vendor file.
+
+A fresh integration clone at 31a620780c reproduced the failure in 0.51
+seconds. On a second fresh 31a620780c clone the same two-file patch
+built in 32.92 seconds. The manifest, joined K and Wasm matched the
+patched 9103dc16d5 results byte for byte. I fast-forwarded only the
+disposable integration copy to 0376e23f04 and cloned its port/exact3
+branch again. With no Rust tree, the build took 28.69 seconds. The
+extra source is [pages](shared/pages.lsrk).
+The working tree stayed clean. All three fixed builds passed the
+[offline build check](oracle/verify_build.py). It rejected nine changes
+to copies of the output, covering four missing definitions with a
+recomputed source hash, an omitted group, an omitted shared module,
+each missing target command and a test command in the build log.
+
+### Checking the contents of every joined source
+
+At 23:25 Pacific on December 15 the integration branch was still at
+31a620780c. A fresh clone failed in 0.89 seconds with the same missing
+definitions. I fast-forwarded the disposable copy to 0189ea2d7a and
+cloned its port/exact3 branch again. With RUST_TREE pointing to an
+absent directory, the five Lean builds took 47.67 seconds wall time,
+28.65 user and 1.10 system. The checkout remained clean. The manifest,
+K and Wasm were byte-identical to the 8089894bc7 results.
+
+In scratch I changed the output of that build and recomputed the source
+hash after each change. The original offline check accepted four wrong
+units. I changed the selector branch in inline/selector.lsrk, changed
+the initial matched count in shared/summaries.lsrk, removed the selector
+and duplicated it. Checking declaration names and the recorded hash
+left the function bodies unverified.
+
+The [offline verifier](oracle/verify_build.py) now reads each listed
+file directly. It accounts for removed imports, internal shared functions
+and indentation, then requires each body exactly once in order. It
+rejected all four cases, a swap of the last two inline entries and the
+nine earlier controls. It accepted the 190-source build and both patched
+189-source builds. This extra check runs outside the fleet build.

@@ -5,13 +5,13 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build chunks.lsrk --release --lean --static-lib libchunks.a --emit-abi abi",
-    "approved": 852,
-    "residual": 496,
-    "wasm32_bytes": 122905
+    "approved": 1103,
+    "residual": 614,
+    "wasm32_bytes": 137723
   },
   "rung2": {
     "ok": true,
-    "passed": 404,
+    "passed": 469,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -21,124 +21,146 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 15590.397,
+    "elapsed_ms": 17778.211,
     "test_report_version": 2,
     "entry_errors": 0,
     "complete_entries": [
       "replay.lsrk"
     ],
     "command": "laser test replay.lsrk --json",
-    "oracle": "cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs, vectors.rs, closure.rs and semantic.rs",
-    "vectors": 379,
-    "wasm32_passed": 404,
+    "oracle": "cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs, vectors.rs, closure.rs, semantic.rs and stream.rs",
+    "vectors": 435,
+    "wasm32_passed": 469,
     "mutations": {
       "command": "laser test seeded.lsrk --json",
-      "changed": 14,
-      "failed_checks": 137
+      "changed": 19,
+      "failed_checks": 164
     },
     "adapter_bypasses_refused": 12,
     "adapter_rust_bypasses_refused": 12,
     "adapter_corrupt_results_refused": 12,
     "adapter_discarded_results_refused": 12,
     "generated_ratchets": 1000000,
+    "paged_adapter_refusals": {
+      "skipped": 12,
+      "forwarded": 12,
+      "corrupted": 12,
+      "discarded": 12
+    },
+    "wide_inputs": {
+      "document_bytes": 4294967318,
+      "origin_bytes": 4294967296
+    },
+    "fragmented_header": 221280,
+    "generated_per_paged_policy_entry": 1000000,
     "scale_us_rust_then_adapter": {
       "connect_20000_plus_10pct_repeated": [
-        4413,
-        34413
+        3924,
+        23636
       ],
       "connect_80000_plus_10pct_repeated": [
-        17239,
-        93590
+        15532,
+        91070
       ],
       "documents_20000": [
-        37376,
-        61264
+        34965,
+        60406
       ],
       "documents_4097MiB": [
-        2554,
-        193870
+        2690,
+        187867
       ],
       "failure_after_page": [
-        17,
-        701
+        16,
+        633
       ],
       "scripts_1000": [
-        274,
-        646
+        235,
+        659
       ],
       "scripts_16": [
         9,
-        10
+        8
       ],
       "scripts_17": [
-        4,
+        5,
         12
       ],
       "sparse_8MiB": [
-        7503,
-        69126
+        7891,
+        66031
       ]
     },
     "generated_per_policy_entry": 1000000,
     "generated_per_closure_entry": 1000000,
     "generated_per_oxc_adapter_entry": 1000000,
+    "generated_standalone_block_diagnostics": 1000000,
+    "generated_comparisons": 22000000,
     "kmutate": {
       "command": "./check.sh mutate",
       "files": {
         "chunk_api.lsrk": {
-          "seeded": 66,
-          "refused": 65,
-          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "sha256": "aea52b2eb6534b40c0e14d0e48d4a377f7bff2b6ced9ee277022328bbac4a3dd",
-          "replay_on": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "driver_sha256": "24aa12b3ca140874e5ead0b8eabafc736c12c8df4cd661ed8c3c269a25ae6878",
+          "sha256": "6e5da61fa03bba4e0f85204734e082a6751622e1f5d154b49604c1aa963e20fa",
+          "seeded": 40,
+          "refused": 39,
           "retained": true
         },
         "chunk_closure.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "driver_sha256": "3ceefce43fffc6bd8d30ee0d9a5c3adc2cb42f5918591db7deeb9f79b17fde9d",
+          "sha256": "7bfa386cf638e0c012051509a5a4b7250267dc042382301f4744a79dcabd91db",
           "seeded": 40,
           "refused": 40,
-          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "sha256": "edd4faaad0cbcad7c12a2ea5f1e56af9b3ededb318bc84a2e6dcff27ca44d51a",
-          "replay_on": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "retained": true
         },
         "chunk_diagnostic.lsrk": {
           "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "sha256": "59af80c3c0e031485506828bf31282be24a0a85803f724331d59b10ef30fba73",
+          "driver_sha256": "6dd28b0b0757992a12f18e150b6a4cfea0a4af7f0e3e1a267f5d61d1e6e5c872",
+          "sha256": "f04a630ea03934d317e896fea8cb66a1be4af796bebddbb7d33a1eeb96d218de",
           "seeded": 40,
-          "refused": 40,
-          "replay_on": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "refused": 39,
           "retained": true
         },
         "chunk_documents.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "driver_sha256": "f67a74737cf15034e2d78ff1c3318fcc2a40eccca79270d59ac294ce2a2eb672",
+          "sha256": "37d6a5929d1b97273abf6b5d1ba10fb9163a80104a4d31548dcbbfbc3ed65ecc",
           "seeded": 40,
           "refused": 39,
-          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "sha256": "96048b8411a410f9a607548588180905b9217a7ed81015d785c02bf280d55769",
-          "replay_on": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "retained": true
         },
         "chunk_js.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "driver_sha256": "3ceefce43fffc6bd8d30ee0d9a5c3adc2cb42f5918591db7deeb9f79b17fde9d",
+          "sha256": "7bfa386cf638e0c012051509a5a4b7250267dc042382301f4744a79dcabd91db",
           "seeded": 40,
           "refused": 39,
-          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "sha256": "edd4faaad0cbcad7c12a2ea5f1e56af9b3ededb318bc84a2e6dcff27ca44d51a",
-          "replay_on": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "retained": true
         },
         "chunk_policy.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "driver_sha256": "f67a74737cf15034e2d78ff1c3318fcc2a40eccca79270d59ac294ce2a2eb672",
+          "sha256": "37d6a5929d1b97273abf6b5d1ba10fb9163a80104a4d31548dcbbfbc3ed65ecc",
           "seeded": 40,
           "refused": 40,
-          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "sha256": "96048b8411a410f9a607548588180905b9217a7ed81015d785c02bf280d55769",
-          "replay_on": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "retained": true
         },
         "chunk_semantic.lsrk": {
           "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "sha256": "59af80c3c0e031485506828bf31282be24a0a85803f724331d59b10ef30fba73",
+          "driver_sha256": "6dd28b0b0757992a12f18e150b6a4cfea0a4af7f0e3e1a267f5d61d1e6e5c872",
+          "sha256": "f04a630ea03934d317e896fea8cb66a1be4af796bebddbb7d33a1eeb96d218de",
           "seeded": 40,
           "refused": 39,
-          "replay_on": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "retained": true
+        },
+        "chunk_stream.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "driver_sha256": "0decf2f97ae5702ad6969df80d09c1f6331689c1f62bcb2fc534830d3217454d",
+          "sha256": "3f6a859145f6cd35b3028512f7662eb0e4389b987e0406761b95e7c11e774dec",
+          "seeded": 40,
+          "refused": 40,
           "retained": true
         }
       },
@@ -159,10 +181,11 @@
       "chunks/chunk_closure.lsrk",
       "chunks/unicode.lsrk",
       "chunks/chunk_diagnostic.lsrk",
-      "chunks/chunk_semantic.lsrk"
+      "chunks/chunk_semantic.lsrk",
+      "chunks/vendor/base/digest.lsrk",
+      "chunks/chunk_stream.lsrk"
     ],
     "sha256": {
-      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
       "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
       "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
@@ -170,23 +193,23 @@
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "baa24bb266e4f473df6f84c3cccd27cbbd78cd458c279f0d75774d0bf015b7c3"
+      "webjoined.lsrk": "28c5c9460e60a87a1e3357d4fc1d2f66aca85e57e75f4020a089c2b485cd7452"
     },
     "native64": {
-      "approved": 1320,
-      "residual": 855
+      "approved": 1572,
+      "residual": 973
     },
     "wasm32": {
-      "approved": 1320,
-      "residual": 855
+      "approved": 1572,
+      "residual": 973
     },
     "public_functions": {
       "embed": 10,
-      "chunks": 14
+      "chunks": 19
     },
     "embed": {
       "calls": 189,
-      "bytes": 237112
+      "bytes": 252060
     },
     "command": "./check.sh joined"
   },

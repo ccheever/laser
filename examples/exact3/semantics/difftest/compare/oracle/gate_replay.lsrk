@@ -26,6 +26,11 @@ fn dt_gate_test_frame(name, data: Slice[u8], present: bool, want: Slice[u8]) -> 
 	var dst: FixedArray[u8,80]=fixed_new()
 	let n=dt_gate_frame(name:, data:, present:, edit dst: dst.as_mut_slice())
 	if n!=as_u64(want.len) or not dst.as_slice().eq_at(0,want): return 5
+	var header: FixedArray[u8,80]=fixed_new()
+	let width=dt_gate_header(name:, present:, size: as_u64(data.len), edit dst: header.as_mut_slice())
+	var length=want.len
+	if present: length-=data.len
+	if width!=as_u64(length) or not header.as_slice().eq_at(0,want.take(length)): return 6
 	return 0
 
 fn dt_gate_test_digest(data, want: Slice[u8]) -> u32:
@@ -37,6 +42,26 @@ fn dt_gate_test_digest(data, want: Slice[u8]) -> u32:
 	if not dt_gate_checksum(data:, expected: payload.as_slice()): return 9
 	payload[0]=0
 	if dt_gate_checksum(data:, expected: payload.as_slice()): return 10
+	for step in 0..<3:
+		var words: FixedArray[u32,8]=fixed_new()
+		var pending: FixedArray[u8,64]=fixed_new()
+		var total: u64=0
+		var pos: u32=0
+		while pos<data.len:
+			var size: u32=1
+			if step==1: size=55
+			if step==2: size=64
+			if size>data.len-pos: size=data.len-pos
+			if dt_gate_piece(data: data.tail(pos).take(size), last: false, newline: false, edit words: words.as_mut_slice(), edit pending: pending.as_mut_slice(), edit total:, edit dst: payload.as_mut_slice().take_mut(0))!=0: return 11
+			pos+=size
+			if total!=as_u64(pos): return 12
+		let newline=step==1
+		payload[64]=27
+		let len=dt_gate_piece(data: b"", last: true, newline:, edit words: words.as_mut_slice(), edit pending: pending.as_mut_slice(), edit total:, edit dst: payload.as_mut_slice())
+		if newline:
+			if len!=65 or payload[64]!=10: return 13
+		else if len!=64 or payload[64]!=27: return 14
+		if not payload.as_slice().eq_at(0,want): return 15
 	return 0
 
 pub fn test_dt_gate_steps() -> u32:
@@ -73,4 +98,42 @@ pub fn test_dt_gate_exact_fit() -> u32:
 	var path: FixedArray[u8,16]=fixed_new()
 	if dt_gate_program(index: 0, edit dst: path.as_mut_slice())!=16: return 1
 	if not path.as_slice().eq_at(0,b"counter.contract"): return 2
+	return 0
+
+pub fn test_dt_gate_stream_edges() -> u32:
+	var h: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	var output: FixedArray[u8,65]=fixed_new()
+	var length: u64=0
+	output[0]=23
+	buf[0]=17
+	h[0]=19
+	if dt_gate_piece(data: b"x", last: true, newline: true, edit words: h.as_mut_slice(), edit pending: buf.as_mut_slice(), edit total: length, edit dst: output.as_mut_slice().take_mut(64))!=2: return 1
+	if dt_gate_piece(data: b"x", last: false, newline: false, edit words: h.as_mut_slice().take_mut(7), edit pending: buf.as_mut_slice(), edit total: length, edit dst: output.as_mut_slice())!=1: return 2
+	if dt_gate_piece(data: b"x", last: false, newline: false, edit words: h.as_mut_slice(), edit pending: buf.as_mut_slice().take_mut(63), edit total: length, edit dst: output.as_mut_slice())!=1: return 3
+	if dt_gate_sha(data: b"x", last: true, edit words: h.as_mut_slice(), edit pending: buf.as_mut_slice(), edit total: length, edit dst: output.as_mut_slice().take_mut(31))!=2: return 4
+	if length!=0 or output[0]!=23 or buf[0]!=17 or h[0]!=19: return 5
+	length=0xffffffffffffffff
+	if dt_gate_piece(data: b"x", last: false, newline: false, edit words: h.as_mut_slice(), edit pending: buf.as_mut_slice(), edit total: length, edit dst: output.as_mut_slice())!=3: return 6
+	if length!=0xffffffffffffffff or buf[0]!=17 or h[0]!=19: return 7
+	length=0xfffffffffffffffe
+	if dt_gate_piece(data: b"x", last: false, newline: false, edit words: h.as_mut_slice(), edit pending: buf.as_mut_slice(), edit total: length, edit dst: output.as_mut_slice())!=0: return 8
+	if length!=0xffffffffffffffff or buf[62]!=120: return 9
+	if dt_gate_header(name: b"x", present: true, size: 4294967299, edit dst: output.as_mut_slice().take_mut(17))!=18 or output[0]!=23: return 10
+	if dt_gate_header(name: b"x", present: true, size: 4294967299, edit dst: output.as_mut_slice().take_mut(18))!=18: return 11
+	if not output.as_slice().eq_at(10,b"\x03\x00\x00\x00\x01\x00\x00\x00"): return 12
+	if dt_gate_header(name: b"", present: false, size: 25, edit dst: output.as_mut_slice())!=9 or output[8]!=0: return 13
+	return 0
+
+pub fn test_dt_gate_partial_block() -> u32:
+	var h: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	var bytes: FixedArray[u8,32]=fixed_new()
+	var length: u64=0
+	buf[1]=7
+	h[0]=23
+	if dt_gate_sha(data: b"a", last: false, edit words: h.as_mut_slice(), edit pending: buf.as_mut_slice(), edit total: length, edit dst: bytes.as_mut_slice().take_mut(0))!=0: return 1
+	if length!=1 or buf[0]!=97 or buf[1]!=7 or h[0]!=0x6a09e667: return 2
+	if dt_gate_sha(data: b"bc", last: true, edit words: h.as_mut_slice(), edit pending: buf.as_mut_slice(), edit total: length, edit dst: bytes.as_mut_slice())!=0: return 3
+	if length!=3 or not bytes.as_slice().eq_at(0,b"\xba\x78\x16\xbf\x8f\x01\xcf\xea\x41\x41\x40\xde\x5d\xae\x22\x23\xb0\x03\x61\xa3\x96\x17\x7a\x9c\xb4\x10\xff\x61\xf2\x00\x15\xad"): return 4
 	return 0

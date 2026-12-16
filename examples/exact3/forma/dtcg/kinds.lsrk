@@ -1,0 +1,87 @@
+// A request returns the next candidate to the exchange literal reader.
+// A completed reply list uses zero for refusal, or length+1 and bytes.
+// Replaying the prefix keeps every selection and fallback decision in K.
+const FORMA_DT_REQUEST: u64=8589934592
+const FORMA_DT_ABSENT: u64=12884901888
+
+fn forma_dt_colour(s,answers: Slice[u8],at,pos: u32,edit cursor: u32,edit msg: Slice[u8],edit dst: Slice[u8]) -> u64:
+	for phase in 0..<2:
+		let n=forma_dt_candidate(s:,at:,hex: phase==1,edit dst: msg)
+		if n==FORMA_SHORT: return FORMA_DT_SHORT
+		if n==0: continue
+		if cursor==answers.len: return FORMA_DT_REQUEST+as_u64(n-1)
+		let size=answers.read_u32_le(cursor)
+		cursor+=4
+		if size==0: continue
+		let start=cursor
+		cursor+=size-1
+		return as_u64(forma_add(edit dst:,pos:,s: answers.tail(start).take(size-1)))
+	return FORMA_DT_ABSENT
+
+fn forma_dt_shadow(s,answers: Slice[u8],at,pos: u32,edit cursor: u32,edit stack: Slice[u32],edit msg: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if s.read_u32_le(at)!=3: return forma_dt_invalid(s:,at:,why: b"is no shadow",edit stack:,edit err: msg)
+	let inset=forma_dt_get(s:,at:,key: b"inset")
+	let ty=forma_dt_str(s:,at:,key: b"type")
+	var p=pos
+	if (inset!=0 and s.read_u32_le(inset)==8) or forma_equal(a: s.tail(ty).take(forma_dt_len(s:,start: ty)),b: b"innerShadow"):
+		p=forma_add(edit dst:,pos: p,s: b"inset ")
+	let fields=b"offsetX offsetY blur spread"
+	var start: u32=0
+	for i in 0..<4:
+		let end=forma_find(s: fields,start:,byte: 32)
+		let key=fields.tail(start).take(end-start)
+		start=end+1
+		var n=forma_dt_get(s:,at:,key:)
+		if n==0 and i==0: n=forma_dt_get(s:,at:,key: b"x")
+		if n==0 and i==1: n=forma_dt_get(s:,at:,key: b"y")
+		if n==0:
+			if i==3: break
+			let a=forma_add(edit dst: msg,pos: 0,s: b"a shadow with no `")
+			let b=forma_add(edit dst: msg,pos: a,s: key)
+			return forma_dt_why(forma_add(edit dst: msg,pos: b,s: b"`"))
+		let q=forma_dt_length(s:,at: n,pos: p,edit stack:,edit err: msg,edit dst:)
+		if q>=FORMA_DT_SHORT: return q
+		p=forma_add(edit dst:,pos: as_u32(q),s: b" ")
+	let color=forma_dt_get(s:,at:,key: b"color")
+	if color==0: return forma_dt_why(forma_add(edit dst: msg,pos: 0,s: b"a shadow with no `color`"))
+	let reply=forma_dt_colour(s:,answers:,at: color,pos: p,edit cursor:,edit msg:,edit dst:)
+	if reply==FORMA_DT_ABSENT: return forma_dt_invalid(s:,at: color,why: b"is no colour Forma reads",edit stack:,edit err: msg)
+	return reply
+
+fn forma_dt_value(s,ty,answers: Slice[u8],at,pos: u32,colour: bool,edit stack: Slice[u32],edit msg: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var cursor: u32=0
+	if colour: return forma_dt_colour(s:,answers:,at:,pos:,edit cursor:,edit msg:,edit dst:)
+	let kind=forma_dt_kind(s: ty)
+	if kind==1: return forma_dt_length(s:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+	if kind==2: return forma_dt_number(s:,ty:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+	if kind==5: return forma_dt_elapsed(s:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+	if kind==6: return forma_dt_curve(s:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+	if kind==7: return forma_dt_type_text(s:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+	if kind==8: return forma_dt_family(s:,ty:,at:,pos:,edit stack:,edit err: msg,edit dst:)
+	if kind==3:
+		if s.read_u32_le(at)!=1: return forma_dt_shadow(s:,answers:,at:,pos:,edit cursor:,edit stack:,edit msg:,edit dst:)
+		var p=pos
+		var i=forma_dt_first(s:,group: at)
+		while i!=0:
+			if i!=at+8: p=forma_add(edit dst:,pos: p,s: b", ")
+			let k=forma_dt_shadow(s:,answers:,at: i,pos: p,edit cursor:,edit stack:,edit msg:,edit dst:)
+			if k>=FORMA_DT_SHORT: return k
+			p=as_u32(k)
+			i=forma_dt_advance(s:,group: at,entry: i)
+		return as_u64(p)
+	let a=forma_add(edit dst: msg,pos: 0,s: b"a `")
+	let b=forma_add(edit dst: msg,pos: a,s: ty)
+	return forma_dt_why(forma_add(edit dst: msg,pos: b,s: b"` Forma's DTCG mapping does not name"))
+
+// 0 is a completed spelling, 1 a refusal, 2 a request for a colour
+// literal and 3 an absent colour. The rest of the result is UTF-8.
+@export_abi
+pub fn forma_dtcg_value(s,ty,answers: Slice[u8],colour: bool,edit stack: Slice[u32],edit msg: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let pos=forma_write(edit dst:,pos: 0,v: 0)
+	if pos==FORMA_SHORT: return pos
+	let k=forma_dt_value(s:,ty:,answers:,at: 4,pos:,colour:,edit stack:,edit msg:,edit dst:)
+	if k==FORMA_DT_SHORT or (k>>32)==0: return as_u32(k)
+	let h=forma_write(edit dst:,pos: 0,v: as_u32(k>>32))
+	return forma_add(edit dst:,pos: h,s: msg.take(as_u32(k)))

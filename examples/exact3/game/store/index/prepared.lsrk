@@ -48,3 +48,13 @@ pub fn gs_prepared_dense(held, count: u64, locating: bool) -> bool:
 	if locating: width=20
 	if held==0: return true
 	return (held-1)/width<count
+
+// Plan against the length of this epoch, including unpublished edits.
+// Publish the smaller peak only after the compacting clone has returned.
+// A retained map never evaluates the checked multiplication.
+@export_abi
+pub fn gs_prepared_contract(peak, held, limit: u64, retain: bool) -> GsProjection:
+	if retain: return GsProjection(value: peak, present: 0)
+	if held>limit/4: return GsProjection(value: peak, present: 2)
+	if peak>4*held: return GsProjection(value: held, present: 1)
+	return GsProjection(value: peak, present: 0)

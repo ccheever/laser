@@ -16,18 +16,30 @@
     "rustc --edition=2021 --crate-type=rlib --crate-name gd_sizing $WORK/observed.rs -Lnative=$WORK/abi -lstatic=gd -o $WORK/libobserved.rlib",
     "$LASER build $WORK/altered/sizing.lsrk --owner GdSizing --lean --release --emit-abi $WORK/altered/abi --static-lib $WORK/altered/abi/libgd.a",
     "rustc --edition=2021 --crate-type=rlib --crate-name gd_sizing $WORK/altered/observed.rs -Lnative=$WORK/altered/abi -lstatic=gd -o $WORK/altered/libobserved.rlib",
-    "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -Cdebug-assertions=yes -Coverflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libobserved.rlib -o $WORK/rust_debug",
-    "$WORK/rust_debug",
-    "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -Cdebug-assertions=yes -Coverflow-checks=yes --cfg adapter -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libobserved.rlib -o $WORK/adapter_debug",
-    "$WORK/adapter_debug",
-    "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -Cdebug-assertions=yes -Coverflow-checks=yes --cfg adapter -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/altered/libobserved.rlib -o $WORK/altered_debug",
-    "$WORK/altered_debug",
     "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -O -Cdebug-assertions=no -Coverflow-checks=no -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libobserved.rlib -o $WORK/rust_release",
     "$WORK/rust_release",
     "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -O -Cdebug-assertions=no -Coverflow-checks=no --cfg adapter -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libobserved.rlib -o $WORK/adapter_release",
     "$WORK/adapter_release",
     "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -O -Cdebug-assertions=no -Coverflow-checks=no --cfg adapter -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/altered/libobserved.rlib -o $WORK/altered_release",
     "$WORK/altered_release",
+    "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -O -Cdebug-assertions=yes -Coverflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libobserved.rlib -o $WORK/rust_debug",
+    "$WORK/rust_debug",
+    "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -O -Cdebug-assertions=yes -Coverflow-checks=yes --cfg adapter -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libobserved.rlib -o $WORK/adapter_debug",
+    "$WORK/adapter_debug",
+    "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -O -Cdebug-assertions=yes -Coverflow-checks=yes --cfg adapter -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/altered/libobserved.rlib -o $WORK/altered_debug",
+    "$WORK/altered_debug",
+    "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -O -Cdebug-assertions=yes -Coverflow-checks=no -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libobserved.rlib -o $WORK/rust_debug_wrapping",
+    "$WORK/rust_debug_wrapping",
+    "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -O -Cdebug-assertions=yes -Coverflow-checks=no --cfg adapter -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libobserved.rlib -o $WORK/adapter_debug_wrapping",
+    "$WORK/adapter_debug_wrapping",
+    "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -O -Cdebug-assertions=yes -Coverflow-checks=no --cfg adapter -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/altered/libobserved.rlib -o $WORK/altered_debug_wrapping",
+    "$WORK/altered_debug_wrapping",
+    "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -O -Cdebug-assertions=no -Coverflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libobserved.rlib -o $WORK/rust_release_checked",
+    "$WORK/rust_release_checked",
+    "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -O -Cdebug-assertions=no -Coverflow-checks=yes --cfg adapter -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libobserved.rlib -o $WORK/adapter_release_checked",
+    "$WORK/adapter_release_checked",
+    "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -O -Cdebug-assertions=no -Coverflow-checks=yes --cfg adapter -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/altered/libobserved.rlib -o $WORK/altered_release_checked",
+    "$WORK/altered_release_checked",
     "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -O -Cdebug-assertions=no -Coverflow-checks=no --cfg adapter -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libobserved.rlib -o $WORK/bypass_release",
     "$WORK/bypass_release",
     "cd $RUST_TREE && rustc --edition=2021 $WORK/edge_src/driver.rs -O -Cdebug-assertions=no -Coverflow-checks=no --cfg adapter -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libobserved.rlib -o $WORK/discard_release",
@@ -51,6 +63,22 @@
     "cd $RUST_TREE && rustc --edition=2021 $WORK/sweep_src/driver.rs -O -Cdebug-assertions=yes -Coverflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libaltered_debug.rlib -o $WORK/sweep_altered_debug",
     "$WORK/sweep_altered_debug",
     "$WORK/sweep_altered_debug axes",
+    "cd $RUST_TREE && cargo build --offline --locked -p exact-layout-grid --message-format=json",
+    "rustc --edition=2021 --crate-type=rlib --crate-name gd_sizing -O -Cdebug-assertions=yes -Coverflow-checks=no $WORK/abi/sizing.rs -Lnative=$WORK/abi -lstatic=gd -o $WORK/libcandidate_debug_wrapping.rlib",
+    "cd $RUST_TREE && rustc --edition=2021 $WORK/sweep_src/driver.rs -O -Cdebug-assertions=yes -Coverflow-checks=no -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libcandidate_debug_wrapping.rlib -o $WORK/sweep_debug_wrapping",
+    "$WORK/sweep_debug_wrapping",
+    "rustc --edition=2021 --crate-type=rlib --crate-name gd_sizing -O -Cdebug-assertions=yes -Coverflow-checks=no $WORK/altered/abi/sizing.rs -Lnative=$WORK/altered/abi -lstatic=gd -o $WORK/libaltered_debug_wrapping.rlib",
+    "cd $RUST_TREE && rustc --edition=2021 $WORK/sweep_src/driver.rs -O -Cdebug-assertions=yes -Coverflow-checks=no -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out --extern=exact_layout=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out/libexact_layout-913e7fe23e81e95f.rlib --extern=gd_sizing=$WORK/libaltered_debug_wrapping.rlib -o $WORK/sweep_altered_debug_wrapping",
+    "$WORK/sweep_altered_debug_wrapping",
+    "$WORK/sweep_altered_debug_wrapping axes",
+    "cd $RUST_TREE && cargo build --offline --locked --release --config 'profile.release.panic=\"unwind\"' --target-dir $CARGO_TARGET_DIR/sweep-unwind -p exact-layout-grid --message-format=json",
+    "rustc --edition=2021 --crate-type=rlib --crate-name gd_sizing -O -Cdebug-assertions=no -Coverflow-checks=yes $WORK/abi/sizing.rs -Lnative=$WORK/abi -lstatic=gd -o $WORK/libcandidate_release_checked.rlib",
+    "cd $RUST_TREE && rustc --edition=2021 $WORK/sweep_src/driver.rs -O -Cdebug-assertions=no -Coverflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/sweep-unwind/release -Ldependency=$CARGO_TARGET_DIR/sweep-unwind/release/build/exact-layout/c3586b50bb90cd45/out -Ldependency=$CARGO_TARGET_DIR/sweep-unwind/release/build/exact-layout-unit/77cb3c86c02bbfee/out -Ldependency=$CARGO_TARGET_DIR/sweep-unwind/release/build/foldhash/f5319617809a4989/out -Ldependency=$CARGO_TARGET_DIR/sweep-unwind/release/build/hashbrown/ea3522439f45b300/out --extern=exact_layout=$CARGO_TARGET_DIR/sweep-unwind/release/build/exact-layout/c3586b50bb90cd45/out/libexact_layout-c3586b50bb90cd45.rlib --extern=gd_sizing=$WORK/libcandidate_release_checked.rlib -o $WORK/sweep_release_checked",
+    "$WORK/sweep_release_checked",
+    "rustc --edition=2021 --crate-type=rlib --crate-name gd_sizing -O -Cdebug-assertions=no -Coverflow-checks=yes $WORK/altered/abi/sizing.rs -Lnative=$WORK/altered/abi -lstatic=gd -o $WORK/libaltered_release_checked.rlib",
+    "cd $RUST_TREE && rustc --edition=2021 $WORK/sweep_src/driver.rs -O -Cdebug-assertions=no -Coverflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/sweep-unwind/release -Ldependency=$CARGO_TARGET_DIR/sweep-unwind/release/build/exact-layout/c3586b50bb90cd45/out -Ldependency=$CARGO_TARGET_DIR/sweep-unwind/release/build/exact-layout-unit/77cb3c86c02bbfee/out -Ldependency=$CARGO_TARGET_DIR/sweep-unwind/release/build/foldhash/f5319617809a4989/out -Ldependency=$CARGO_TARGET_DIR/sweep-unwind/release/build/hashbrown/ea3522439f45b300/out --extern=exact_layout=$CARGO_TARGET_DIR/sweep-unwind/release/build/exact-layout/c3586b50bb90cd45/out/libexact_layout-c3586b50bb90cd45.rlib --extern=gd_sizing=$WORK/libaltered_release_checked.rlib -o $WORK/sweep_altered_release_checked",
+    "$WORK/sweep_altered_release_checked",
+    "$WORK/sweep_altered_release_checked axes",
     "cd $RUST_TREE && cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
     "cd $RUST_TREE && rustc --edition=2021 -O -Cpanic=abort $WORK/harvest.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/a8945992fa76cb27/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/673cf93bb31d8365/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/523ccdff1643f801/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/c388ab27a0fac8af/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/a8945992fa76cb27/out/libexact_layout-a8945992fa76cb27.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
     "$WORK/harvest",
@@ -75,9 +103,19 @@
     "$LASER test $WORK/mut_100_distribute_room.lsrk",
     "$LASER test $WORK/mut_101_distribute_room.lsrk",
     "$LASER test $WORK/mut_102_last_target.lsrk",
-    "$LASER test $WORK/mut_103_empty_span.lsrk",
+    "$LASER test $WORK/mut_103_reversed_group.lsrk",
     "$LASER test $WORK/mut_104_scan_refusal.lsrk",
+    "$LASER test $WORK/mut_105_resume_coverage.lsrk",
+    "$LASER test $WORK/mut_106_exact_boundary.lsrk",
+    "$LASER test $WORK/mut_107_stage_flags.lsrk",
+    "$LASER test $WORK/mut_108_first_kind.lsrk",
+    "$LASER test $WORK/mut_109_first_kind.lsrk",
     "$LASER test $WORK/mut_10_axis_12.lsrk",
+    "$LASER test $WORK/mut_110_first_kind.lsrk",
+    "$LASER test $WORK/mut_111_group_order.lsrk",
+    "$LASER test $WORK/mut_112_reversed_spread.lsrk",
+    "$LASER test $WORK/mut_113_reversed_search.lsrk",
+    "$LASER test $WORK/mut_114_reversed_search.lsrk",
     "$LASER test $WORK/mut_11_axis_30.lsrk",
     "$LASER test $WORK/mut_12_axis_13.lsrk",
     "$LASER test $WORK/mut_13_recent.lsrk",
@@ -158,9 +196,9 @@
     "$LASER test $WORK/mut_88_checked_search.lsrk",
     "$LASER test $WORK/mut_89_checked_search.lsrk",
     "$LASER test $WORK/mut_90_checked_search.lsrk",
-    "$LASER test $WORK/mut_91_checked_search.lsrk",
-    "$LASER test $WORK/mut_92_checked_search.lsrk",
-    "$LASER test $WORK/mut_93_checked_search.lsrk",
+    "$LASER test $WORK/mut_91_resume_freeze.lsrk",
+    "$LASER test $WORK/mut_92_resume_sum.lsrk",
+    "$LASER test $WORK/mut_93_resume_sum.lsrk",
     "$LASER test $WORK/mut_94_fit_bounds.lsrk",
     "$LASER test $WORK/mut_95_fit_bounds.lsrk",
     "$LASER test $WORK/mut_96_indefinite_free.lsrk",
@@ -168,7 +206,6 @@
     "$LASER test $WORK/mut_98_beyond_stages.lsrk",
     "$LASER test $WORK/mut_99_distribute_room.lsrk",
     "cd ../place && K_PIN=3214567e49a7c269f30b969994aa3e2fde1541a2 GRID_STAGE=$WORK/place_abi ./check.sh build",
-    "$LASER build $WORK/covered/cells.lsrk --owner GdPlacementCells --release --lean --emit-abi $WORK/place_abi --static-lib $WORK/place_abi/libcells.a --json",
     "cd $WORK/overlay && cargo test --target-dir $WORK/overlay_target --offline --locked -p exact-layout-grid -- --include-ignored",
     "cd $WORK/overlay && cargo test --target-dir $WORK/overlay_target --offline --locked -p exact-layout-block",
     "cd $WORK/overlay && cargo test --target-dir $WORK/overlay_target --offline --locked -p exact-layout-grid -- --include-ignored",
@@ -182,14 +219,14 @@
     "cd $WORK/overlay && cargo test --target-dir $WORK/overlay_target --offline --locked -p exact-layout-block --test end_to_end_reuse_and_receipts -- --ignored"
   ],
   "rung1": {
-    "approved": 393,
-    "residual": 154,
-    "source_sha256": "756a1b55ae0804bce48820e1ed7eeca1349baa59628f3381fd498e31ddfb634e",
+    "approved": 423,
+    "residual": 151,
+    "source_sha256": "87c9a2d4cc54f4ca4e788f2555ee82d8c6d43f9a443cff9cca091c1cfdf4a533",
     "owner": "GdSizing",
     "layout_join": {
-      "approved": 636,
-      "residual": 192,
-      "source_sha256": "9fc32fbdd0e8c222deb174f139771ae2ac211ec1d3a74777af706a9b965b421e"
+      "approved": 654,
+      "residual": 190,
+      "source_sha256": "68db52219ed2c55f2def8705383c87d597061e6801c7a581e59db3de26de964b"
     }
   },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -202,13 +239,21 @@
   "owner_allocation_refusal": true,
   "edge_probes": {
     "modes": {
-      "debug": {
-        "rows": 91,
-        "sha256": "c9ce8c52a6fada15c4b65923f39858ceadbd9b460391176aa82d9e2950b82945"
-      },
       "release": {
-        "rows": 91,
-        "sha256": "21c43aba18724d726699d8bb92275ea39a4d09548abd4a7428d938f498b352c7"
+        "rows": 120,
+        "sha256": "44515c2d2bf5a7132b62563e540e79c22a3ff405f3c911a06c6e92afe8737995"
+      },
+      "debug": {
+        "rows": 120,
+        "sha256": "aa2ae9c507b4974df105b565a869d951ec1393e1272cf6053eeee6aa38abaa6a"
+      },
+      "debug_wrapping": {
+        "rows": 120,
+        "sha256": "44515c2d2bf5a7132b62563e540e79c22a3ff405f3c911a06c6e92afe8737995"
+      },
+      "release_checked": {
+        "rows": 120,
+        "sha256": "aa2ae9c507b4974df105b565a869d951ec1393e1272cf6053eeee6aa38abaa6a"
       }
     },
     "checked_methods": [
@@ -237,8 +282,10 @@
     ],
     "finalizer_only_refused": true,
     "altered_k_outputs": [
+      "release",
       "debug",
-      "release"
+      "debug_wrapping",
+      "release_checked"
     ],
     "discarded_finalizer_refused": true
   },
@@ -251,11 +298,12 @@
       "min_weights": 175500,
       "frozen": 2106779,
       "panics": 0,
+      "overflow_panics": 0,
       "axes": 1000000,
-      "axis_collects": 3790288,
-      "axes_done": 881671,
+      "axis_collects": 9784504,
+      "axes_done": 859793,
       "axes_with_saturated_factors": 226291,
-      "axis_panics": 59563,
+      "axis_panics": 81381,
       "axis_refusals": 58766,
       "exported_cases": 25
     },
@@ -267,14 +315,47 @@
       "min_weights": 175500,
       "frozen": 544188,
       "panics": 563327,
+      "overflow_panics": 563327,
       "axes": 1000000,
-      "axis_collects": 3790288,
-      "axes_done": 881671,
+      "axis_collects": 9563591,
+      "axes_done": 837501,
       "axes_with_saturated_factors": 226291,
-      "axis_panics": 59563,
+      "axis_panics": 104726,
+      "axis_refusals": 57714
+    },
+    "debug_wrapping": {
+      "seed": "6a09e667f3bcc909",
+      "cases": 1000000,
+      "tracks": 4499086,
+      "max_weights": 1060820,
+      "min_weights": 175500,
+      "frozen": 2106779,
+      "panics": 0,
+      "overflow_panics": 0,
+      "axes": 1000000,
+      "axis_collects": 9784504,
+      "axes_done": 859793,
+      "axes_with_saturated_factors": 226291,
+      "axis_panics": 81381,
       "axis_refusals": 58766
     },
-    "generator_sha256": "22bea4dfed427c1b4c7f90d8373de7d35377fca330a4688f3f66da64191bd0ca"
+    "release_checked": {
+      "seed": "6a09e667f3bcc909",
+      "cases": 1000000,
+      "tracks": 1908754,
+      "max_weights": 1060820,
+      "min_weights": 175500,
+      "frozen": 544188,
+      "panics": 563327,
+      "overflow_panics": 563327,
+      "axes": 1000000,
+      "axis_collects": 9563591,
+      "axes_done": 837501,
+      "axes_with_saturated_factors": 226291,
+      "axis_panics": 104726,
+      "axis_refusals": 57714
+    },
+    "generator_sha256": "c945f07e7a99786d01f319daf2cdd3df8bb4680ea285188633e236fa9557c0b6"
   },
   "targets": {
     "arena_axes": 64,
@@ -282,7 +363,7 @@
     "rows_per_array": 32
   },
   "rung2": {
-    "tests": 104,
+    "tests": 118,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -662,15 +743,15 @@
       },
       {
         "mutation": "freeze subtraction guard",
-        "refused_by": "checked_search"
+        "refused_by": "resume_freeze"
       },
       {
         "mutation": "weight addition mode",
-        "refused_by": "checked_search"
+        "refused_by": "resume_sum"
       },
       {
         "mutation": "weight addition overflow",
-        "refused_by": "checked_search"
+        "refused_by": "resume_sum"
       },
       {
         "mutation": "fit range first line",
@@ -709,12 +790,52 @@
         "refused_by": "last_target"
       },
       {
-        "mutation": "refuse empty span",
-        "refused_by": "empty_span"
+        "mutation": "reversed flexible group",
+        "refused_by": "reversed_group"
       },
       {
         "mutation": "limit scan refusal",
         "refused_by": "scan_refusal"
+      },
+      {
+        "mutation": "coverage sign test",
+        "refused_by": "resume_coverage"
+      },
+      {
+        "mutation": "empty span merge",
+        "refused_by": "exact_boundary"
+      },
+      {
+        "mutation": "max auto stage",
+        "refused_by": "stage_flags"
+      },
+      {
+        "mutation": "last overflow kind",
+        "refused_by": "first_kind"
+      },
+      {
+        "mutation": "search kind overwrite",
+        "refused_by": "first_kind"
+      },
+      {
+        "mutation": "search kind cleared",
+        "refused_by": "first_kind"
+      },
+      {
+        "mutation": "empty group without singles",
+        "refused_by": "group_order"
+      },
+      {
+        "mutation": "spread usize subtraction",
+        "refused_by": "reversed_spread"
+      },
+      {
+        "mutation": "search walks past its end",
+        "refused_by": "reversed_search"
+      },
+      {
+        "mutation": "search index past the tracks",
+        "refused_by": "reversed_search"
       }
     ]
   },
@@ -732,9 +853,11 @@
       "failed": 0,
       "ignored": 4
     },
-    "placement_cells": {
-      "approved": 220,
-      "residual": 117
+    "placement_libraries_sha256": {
+      "cells.rs": "6e4eeba243e17f1e4611acadb109a7df05e455aa8b3f8ec882bd827076d0d66d",
+      "libcells.a": "c4f5235f5d24754c687cc1627f9ad18d616b27e12c35f54c952f5db6d748781b",
+      "place.rs": "e2c9f26c38d6eb089ec46686782d49a1386432455caea90cca6a1af2ee5b81aa",
+      "libplace.a": "4bc9b546500aab59aa36a7e7415c50ff8509b2018c9aa42130c3e760ffae4393"
     },
     "coverage_loan": {
       "skipped_lookup": [

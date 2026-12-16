@@ -3,18 +3,18 @@
   "runs": [
     {
       "source": null,
-      "passed": 12,
+      "passed": 13,
       "failed": 0
     },
     {
       "source": "line 81 or to and",
-      "passed": 11,
+      "passed": 12,
       "failed": 1
     },
     {
       "source": "line 87 bytes<0 to false",
       "passed": 11,
-      "failed": 1
+      "failed": 2
     }
   ]
 }

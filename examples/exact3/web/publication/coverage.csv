@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/build_entry.rs,402,src,partial,2,entry.lsrk diagnostics.lsrk effects.lsrk,K requests clock and path effects and sorts and counts findings. Rust runs effects and owns compiler caches and envelopes
-web/src/embed_build.rs,378,src,partial,2,tag.lsrk script.lsrk fragment.lsrk bundle.lsrk admission.lsrk entry.lsrk,K starts the embed census and writes module and fragment bytes. Rust retains typed dispatch and publication
-web/src/lib.rs,1463,src,partial,2,preparation.lsrk entry.lsrk identity.lsrk effects.lsrk refusal.lsrk sheet.lsrk files.lsrk,K owns publication map edits and sets and snapshot and provenance JSON plus sheets and region and retry policy and digests and refusal order. Rust still compiles and settles plans and supplies projected pages and sibling transforms and holds Prepared for emission
-web/src/tests.rs,182,test,untouched,0,,Six mixed library cases passed. Full app and provenance inputs still require Rust
-web/tests/caltrain-home.rs,1469,test,untouched,0,,Mixed suite only. Trace requires exact-web-bake and site. Browser cases ignored
-web/tests/caltrain-home/home_oracle.rs,50,test,untouched,0,,Contract snapshot and RustBakeEntry folding unavailable in the K path
-web/tests/caltrain-home/home_parity.rs,310,test,untouched,0,,Native and fixture plans and runner needed for board parity
-web/tests/caltrain-home/home_tick_work.rs,94,test,untouched,0,,Board visits require the actual interpreter and plan
+web/src/build_entry.rs,402,src,partial,2,entry.lsrk diagnostics.lsrk effects.lsrk handoff.lsrk,K owns cache generation and transfer and formats findings and layout text around control notes. Rust retains CompileSession and Arc payloads and publish_recorded completion with Instant and canonicalize and filesystem I/O
+web/src/embed_build.rs,378,src,partial,2,tag.lsrk script.lsrk fragment.lsrk bundle.lsrk admission.lsrk entry.lsrk handoff.lsrk,K validates and returns one embed job or usage reply and writes module and fragment bytes. Rust build_for consumes the typed census and produces the site and Envelope
+web/src/lib.rs,1463,src,partial,2,preparation.lsrk entry.lsrk identity.lsrk effects.lsrk refusal.lsrk sheet.lsrk files.lsrk handoff.lsrk,K chooses page output and combines the viewport and launch fields. K sorts WebFile spans and seals and encodes maps plus sheets and region and retry policy. Rust retains live projection and sibling transforms and Prepared for filesystem output
+web/src/tests.rs,182,test,untouched,0,,Six mixed cases require compilation through filesystem publication and source ranges for why. See repro/tests.lsrk
+web/tests/caltrain-home.rs,1469,test,untouched,0,,The trace requires the baked timed Runner and browser fixtures under EXACT_CALTRAIN_SITE. See repro/caltrain-home.lsrk
+web/tests/caltrain-home/home_oracle.rs,50,test,untouched,0,,The K fold needs compiled snapshot constants from HomeAnswers. See repro/home_oracle.lsrk
+web/tests/caltrain-home/home_parity.rs,310,test,untouched,0,,Paired native and fixture runners with a live clock must supply board rows. See repro/home_parity.lsrk
+web/tests/caltrain-home/home_tick_work.rs,94,test,untouched,0,,The Visits scope needs lowered board code and actual interpreter reads. See repro/home_tick_work.lsrk

@@ -17,6 +17,7 @@ def select(group,k,data):
     tests+='\n'+(here/'authored.lsrk').read_text()
     tests+='\n'+(here/'answers.lsrk').read_text()
     tests+='\n'+(here/'preview.lsrk').read_text()
+    tests+='\n'+(here/'checks.lsrk').read_text()
     # The complete graph is checked separately. Trim unreachable declarations
     # to avoid compiling unrelated providers on every single mutation.
     chunks=re.split(r'(?=^(?:@export_abi\n)?(?:pub )?(?:fn |const |record |sum ))', (k+tests).replace('@export_abi\n',''),flags=re.M)
@@ -31,11 +32,14 @@ def select(group,k,data):
             if group=='preview':roots.append(name)
             continue
         if group=='preview':continue
+        if group=='checks':
+            if 'cl_dr_ask_test(' in b:roots.append(name)
+            continue
         if group=='query':
             if any(s in b for s in ('cl_rows_refold(', 'cl_rows_judge(', 'cl_rows_service(', 'cl_rows_reach(', 'cl_rows_left_reaches(', 'cl_rows_reached(', 'cl_rows_before(', 'cl_rows_request(', 'cl_rows_check(', 'cl_rows_first_failing(', 'cl_rows_review(')):roots.append(name)
             continue
         if group=='answers':
-            if any(s in b for s in ('cl_rows_messages(', 'cl_rows_declared(', 'cl_rows_measure(', 'cl_rows_style(')):roots.append(name)
+            if any(s in b for s in ('cl_dr_family_test(', 'cl_rows_messages(', 'cl_rows_declared(', 'cl_rows_measure(', 'cl_rows_style(')):roots.append(name)
             continue
         if group=='authored':
             if any(s in b for s in ('cl_rows_document(',)):roots.append(name)

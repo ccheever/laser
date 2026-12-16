@@ -3,7 +3,8 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "join_sha256": "e576bfb51cd8fcbe30d25bd22e6b01d414d16579a1821b1f321d85faa013272f",
+  "python": "3.12.3",
+  "join_sha256": "3c39d96b8105aa42a215d58c5d45ae13f42aa2d98157e16dd88e1ee91e3dab43",
   "k_files": [
     "A/crc.lsrk",
     "A/eight.lsrk",
@@ -22,8 +23,8 @@
       "$LASER verify $TMPDIR/web.lsrk --lean --target=native64 --json",
       "$LASER build $TMPDIR/web.lsrk --target=native64 --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libweb.a"
     ],
-    "approved": 554,
-    "residual": 309
+    "approved": 556,
+    "residual": 313
   },
   "rung2": {
     "commands": [
@@ -33,6 +34,7 @@
       "$LASER test $TMPDIR/replay.lsrk --json",
       "cargo rustc --offline --locked --release --manifest-path $TMPDIR/harness/Cargo.toml --features observe --bin web-generate -- -Lnative=$TMPDIR -lstatic=web",
       "$CARGO_TARGET_DIR/release/web-generate 1000000",
+      "$CARGO_TARGET_DIR/release/web-generate 1000000 6840300230433308673",
       "$LASER build $TMPDIR/fault_IEEE.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_IEEE.wasm",
       "node oracle/refuse.js $TMPDIR/fault_IEEE.wasm",
       "$LASER build $TMPDIR/fault_Castagnoli.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_Castagnoli.wasm",
@@ -242,7 +244,11 @@
       "$LASER build $TMPDIR/fault_wrap_low.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_wrap_low.wasm",
       "node oracle/refuse.js $TMPDIR/fault_wrap_low.wasm",
       "$LASER build $TMPDIR/fault_wrap_carry.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_wrap_carry.wasm",
-      "node oracle/refuse.js $TMPDIR/fault_wrap_carry.wasm"
+      "node oracle/refuse.js $TMPDIR/fault_wrap_carry.wasm",
+      "$LASER build $TMPDIR/fault_root_presence.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_root_presence.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_root_presence.wasm",
+      "$LASER build $TMPDIR/fault_root_record.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/fault_root_record.wasm",
+      "node oracle/refuse.js $TMPDIR/fault_root_record.wasm"
     ],
     "suites": {
       "arch": 1,
@@ -260,17 +266,17 @@
       "prefix": 3,
       "edges_work": 42,
       "heads": 29,
-      "layout": 8,
+      "layout": 16,
       "limits": 1,
       "edges_heads": 6,
       "charge": 49,
       "readwork": 1,
       "finish": 3,
       "corrupt": 3,
+      "edges_layout": 11,
       "crcprefix": 11,
       "crcparts": 11,
       "edges_slot": 40,
-      "edges_layout": 8,
       "edges_header": 9,
       "edges_format": 6,
       "edges_manifest": 9,
@@ -278,15 +284,19 @@
       "castseed": 1,
       "edges_eight": 1
     },
-    "tests": 414,
+    "tests": 425,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "0147cf0a0a568678b75d0a69d1a58799c86825c0466410fa9770743a0efa8bcf",
+    "vectors_sha256": "cff8f64c752d5fef2085c54fbabc2e3349ae922a70977dac0a064fadb62111f6",
     "generated": {
       "seed": 12757605542406254605,
+      "trials": 1000000
+    },
+    "alternate_generated": {
+      "seed": 6840300230433308673,
       "trials": 1000000
     },
     "rejected": [
@@ -814,6 +824,16 @@
         "name": "wrap_carry",
         "suite": "edges_work",
         "test": "laser_test_sw_edges_work_15"
+      },
+      {
+        "name": "root_presence",
+        "suite": "layout",
+        "test": "laser_test_sw_layout_20"
+      },
+      {
+        "name": "root_record",
+        "suite": "layout",
+        "test": "laser_test_sw_layout_20"
       }
     ],
     "survey": {
@@ -833,6 +853,7 @@
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "key": "6fb463e48803a451fdc47bcda20f34f0a0d72688f69c9b2883e368d9d3dc6e5c",
           "report": "86dde2a3b14323aaeff94aec89ca0e7171013c8d39b2ef880b5714012110a5b4",
+          "previous_launcher": "04b0213482e99dcad517152821533fb4bac5039d122e36b4f9b244403fea6bc6",
           "refused": 40,
           "compiler_matches": true
         },
@@ -840,13 +861,14 @@
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "key": "5d49870aebc6b0eae8877558ce25938e72b3eddd102c13ce7729fbcc60269570",
           "report": "c7e506868b6c499c621e10bb6322d2f9c7dfea1ef4deb2e3554ba8cb5593377a",
+          "previous_launcher": "04b0213482e99dcad517152821533fb4bac5039d122e36b4f9b244403fea6bc6",
           "refused": 40,
           "compiler_matches": true
         },
         "format": {
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "key": "1d7b25d980da17772c6fba610ab0d0cea22da45e2e84f999bc334593bb22445b",
-          "report": "cbc09751d644a5c8357000d97277c8b98677199a3e681ba7d37dcb92b712c689",
+          "key": "68126586e21a221812543ebc2c4f318c9a7070926d440cfa9c22a3a0144c1159",
+          "report": "db93c7f76be40c632b9cbd146c3f468575d43c7d7081805ae64be530ffc39508",
           "refused": 40,
           "compiler_matches": true
         },
@@ -854,6 +876,7 @@
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "key": "642fa9f8ce9b3b4f4cdae2469ab6d8e6e09d49717c0562cfe8741dc484a0eb6b",
           "report": "aeb4e6a45580b439548d12436df2c2bf9ba28ef11cc58565148361d43192c378",
+          "previous_launcher": "04b0213482e99dcad517152821533fb4bac5039d122e36b4f9b244403fea6bc6",
           "refused": 40,
           "compiler_matches": true
         },
@@ -861,27 +884,29 @@
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "key": "4c05cf2955aeda6b441c7161db547c565dd13f43dcc4537f232e2fe89d32db64",
           "report": "cc70cbb3d7aa84e0eabf6928e2078287cff8ec4a2c69a862700bc68c28ab0b6a",
+          "previous_launcher": "04b0213482e99dcad517152821533fb4bac5039d122e36b4f9b244403fea6bc6",
           "refused": 40,
           "compiler_matches": true
         },
         "layout": {
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "key": "cfce6b86abce1a084d7af17ff8306d344e0c4c360eabceb8b392fdebd43676fa",
-          "report": "036a4c7f54f3cd5ec65e00d6b69c08f0edfc92446e7cecbe706f40b81b4a64e8",
-          "refused": 38,
+          "key": "0566ef1a542dad39c2bc9a16cd1eb8d362a57f70f8a07d5899302f151355410e",
+          "report": "3c9fc09d26eb5519dfda86bbf7e445e7440d106f20fe17f4f2714d8349fbb87c",
+          "refused": 40,
           "compiler_matches": true
         },
         "manifest": {
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "key": "f42efe00468d7224ddad231f3904081c695fefe4ea28e01368b345e826b10739",
           "report": "a8067e0e5107ea737b14df96389bc61db1d042e0ade5ad3097a2c7d326828d9b",
+          "previous_launcher": "04b0213482e99dcad517152821533fb4bac5039d122e36b4f9b244403fea6bc6",
           "refused": 40,
           "compiler_matches": true
         },
         "slot": {
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "key": "59a5518999d46391ef7b1869a6408fb318e283d1c59d172d881a5a4c403e72eb",
-          "report": "419eb76c3f45067791db2dbd96020efbcd2a9c6661d0dab4d63c50ff9d3b0ba0",
+          "key": "955999412fa0646f1cd78d4434c3ee126e697dce5ffdb1ce53d0c32b1f428cc6",
+          "report": "06b3b5568920d1a6eb45f0f24dabc385aee06a5cb16c63584a06c9a187c7a6a1",
           "refused": 40,
           "compiler_matches": true
         },
@@ -889,6 +914,7 @@
           "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "key": "f8771dcee4af003abefc82fe9e8bca32bc56846332994e74db4fa04a0e974426",
           "report": "ec528570f670bcfacdce29081428e9ea1a3d1646775726c95ce812f6f23af3f7",
+          "previous_launcher": "04b0213482e99dcad517152821533fb4bac5039d122e36b4f9b244403fea6bc6",
           "refused": 40,
           "compiler_matches": true
         }
@@ -901,9 +927,9 @@
       "$LASER build $TMPDIR/replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $TMPDIR/web.wasm",
       "node ../oracle/wasm.js $TMPDIR/web.wasm"
     ],
-    "approved": 554,
-    "residual": 309,
-    "passed": 414
+    "approved": 556,
+    "residual": 313,
+    "passed": 425
   },
   "rung3": {
     "commands": [

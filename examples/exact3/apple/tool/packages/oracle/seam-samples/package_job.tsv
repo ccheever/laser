@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+package_job.lsrk	24	1	and	or	refused	10	if end==0 or (p<split and end>split): return AT_PACKAGES_INVALID
+package_job.lsrk	107	1	false	true	SURVIVED	44	if end==0 or end>stop: return false
+package_job.lsrk	151	1	!=	==	refused	14	if (mode&8)!=0: legacy_root=11
+package_job.lsrk	153	1	not	(removed)	refused	14	if not at_package_finish(edit owner:, generation: 1, spans: columns, lock: 8, receipt:, graph: 10, legacy_root:, views: (mode&2)!=0, calls: (mode&1)!=0, edit rows: packages): return AT_PACKAGES_INVALID
+package_job.lsrk	175	1	n>as_u64(dst.len)	true	refused	15	if n>as_u64(dst.len): return -as_i64(n)

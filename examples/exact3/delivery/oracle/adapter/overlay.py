@@ -48,10 +48,10 @@ def install(rust, dst):
     write("lib",s+(here/"transfer.rs").read_text()+"\nmod packet;\n")
     r=read("record")
     r=r[:r.index("pub(crate) fn write_bytes(")]+(here/"record.rs").read_text()+"\n"+r[r.index("pub(crate) fn sync_dir("):]
+    r=r.replace("header: &impl Serialize","header: &[u8]")
     r=body(r,"pub(crate) fn write_checkpoint",'''
-        let header=serde_json::to_vec(header)?;
         let mut bytes=vec![0;CHECKPOINT_BYTES+1+body.len()];
-        if delivery_k::record::del_frame(&header,body,&mut bytes).unwrap()==0 {
+        if delivery_k::record::del_frame(header,body,&mut bytes).unwrap()==0 {
             return Err(crate::directory::invalid("delivery checkpoint header is oversized"));
         }
         write_bytes(path,&bytes)''')
@@ -110,3 +110,16 @@ def install(rust, dst):
     install_lifecycle(body,here,read,write)
     from handoff import install_handoff
     install_handoff(body,here,read,write)
+    s=body(read("store"),"    fn write_trust(",'''
+        let body=serde_json::to_vec(&TrustRecord(trust.clone()))?;
+        let t=self.describe_trust(trust,&body);
+        let mut header=[0;384];
+        let n=delivery_k::store::del_trust_header(&t.owner,&t.digest,t.root_version,
+            t.targets_floor,t.time_floor,&mut header).unwrap();
+        if n==0 {return Err(Error::LaunchRecord);}
+        record::write_checkpoint(&self.root.join("trust.json"),&header[..n as usize],&body)''')
+    s=body(s,"    pub(crate) fn quarantine_path(",'''
+        let mut path=[0;36];
+        let n=delivery_k::store::del_quarantine_name(entry,&mut path).unwrap();
+        self.root.join(std::str::from_utf8(&path[..n as usize]).unwrap())''')
+    write("store",s+"\n"+(here/"blob_rows.rs").read_text())

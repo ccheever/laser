@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+reuse.lsrk	17	1	false	true	refused	9	if base_validate(help)!=as_u64(help.len): return false
+reuse.lsrk	23	1	false	true	refused	8	if base_validate(help)!=as_u64(help.len): return false
+reuse.lsrk	33	1	<	<=	refused	2	for j in 0..<4:
+reuse.lsrk	101	1	and	or	refused	8	else if s[p]==46 and p>0 and (p+1==s.len or s[p+1]==47): p+=1
+reuse.lsrk	126	1	==	!=	refused	8	if dir.len==0 or dir[dir.len-1]==47:

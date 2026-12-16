@@ -1,0 +1,3 @@
+file	line	was	became	reason
+simulate.lsrk	123	>=	>	Completion chooses an active element as now. That element fails t > now even for NaN so fewer than running survive.
+audit.lsrk	76	<	<=	Both preceding guards leave at least 128 bytes. The seconds key uses 11 and JSON binary64 uses fewer than 32 (19 digit slots, scientific outside exponents -5 through 15). At least 85 remain so equality to 64 is impossible.

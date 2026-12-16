@@ -95,6 +95,8 @@ fn trust_evaluate(data,answers: Slice[u8],edit r: FixedArray[u64,56],edit epoch:
   var current: FixedArray[u64,32]=fixed_new()
   var keys: FixedArray[u8,3168]=fixed_new()
   if mode==2:
+    // verify_release takes no root chain: a stage-two request has none.
+    if steps!=0: return 99
     if not trust_supplied(data:,at: offsets[2],end: offsets[3],edit current:): return 99
     r[6]=current[7]
     for j in 0..<3:

@@ -11,8 +11,10 @@ import tempfile
 from adapter.audit import CONTRACT
 from case_reports import SUITES
 from preflight import validate
-from scope import check_receipt, scope, seam_table
-from source import assemble, plan, groups
+from joined import whole_crate
+from scope import check_receipt, check_differential, scope, seam_table
+from production import assemble
+from source import plan, groups
 from seed_cache import fingerprint, proof
 
 
@@ -24,10 +26,94 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
+def exported(group):
+    source = '\n'.join(p.read_text() for p in group.glob('*.lsrk'))
+    return set(re.findall(r'@export_abi\s+pub fn (xtc_\w+)\(', source))
+
+
+def verify_storage(group, report):
+    controls = report['answer_controls']
+    fixture = group/'oracle/answers.rs'
+    assert sha(fixture) == controls['sha256']
+    names = set(re.findall(r'assert_eq!\((xtc_\w+)\(', fixture.read_text()))
+    bindings = exported(group) & CONTRACT
+    assert bindings <= names and len(names) == controls['entries']
+    assert controls['refused'] == [mode+' '+name for name in sorted(names) for mode in ('skip', 'replace')]
+    assert controls['adapter_entries'] == len(bindings)
+    assert controls['masked_returns_rejected'] == sorted(bindings)
+    edges = report['boundary_probes']
+    assert edges['passed'] and edges['three_arm'] == edges['wasm32'] and edges['refused'] > 0
+
+
+def verify_transport(root, report, work, source, n):
+    """Check both the group's witness receipt and the lead's build log when present."""
+    group = root/'transport'
+    saved = root/'oracle/rechecks/transport'
+    two = report['rungs']['2']
+    assert sha(saved/'impact.json') == two['impact_sha256']
+    control = read(saved/'impact.json')
+    assert control['passed']
+    for field in ('host', 'compiler', 'rust', 'rustc', 'laser', 'source_sha256', 'modules'):
+        assert control[field] == report[field], field
+    proof = control['rungs']['2']
+    names = proof['adapter_entries']
+    assert set(names) == exported(group) and len(names) == len(set(names))
+    assert len(names) == two['adapter_entries'] == two['stock_substitutions_refused']
+    assert len(proof['impact']) == two['controls'] == 4*len(names)
+    for name in names:
+        for mode in ('skip', 'change', 'probe'):
+            result = proof['impact'][mode+' '+name]
+            assert (result['exit'], result['result']) in ((101, 'panic'), (0, 'changed vectors'))
+        stock = proof['impact']['stock '+name]
+        assert stock['result']=='refused: changed K reply lost impact' and len(stock['build_sha256'])==64
+
+    seed = read(saved/'seed-receipt.json')
+    assert seed['inputs']['source'] == report['source_sha256']
+    assert seed['inputs']['compiler'] == report['compiler'] and seed['inputs']['host'] == report['host']
+    for name, digest in seed['inputs']['inputs'].items():
+        assert sha(root/name) == digest, name
+    for key, value in seed['counts'].items():
+        assert two[key] == value, key
+    outcomes = [c for c in two['commands'] if 'witness' in c and 'seed' in c]
+    assert len(outcomes) == n and len(seed['commands']) == n
+    assert seed['counts']['refused'] == n and len(seed['results']) == n
+    witnesses = read(group/'oracle/witnesses.json')
+    vectors = (group/'oracle/vectors.jsonl').read_bytes().splitlines()
+    ids = {hashlib.sha256(raw).hexdigest(): i for i,raw in enumerate(vectors, 2)}
+    ids['private'] = 1
+    edits = read(group/'oracle/seeds.json')
+    assert len(edits) == n
+    cached = 'cached_seed_sha256' in two
+    for i, edit in enumerate(edits):
+        key = hashlib.sha256(json.dumps(edit, separators=(',', ':')).encode()).hexdigest()
+        witness = witnesses[key]
+        expected = dict(seed=i, witness=witness, expected=f'transport assertion {ids[witness]}')
+        cmd = seed['commands'][i]
+        assert seed['results'][i] == expected and cmd['exit'] and cmd['command']=='node run.js'
+        assert all(cmd[k] == v for k,v in expected.items())
+        assert outcomes[i] == (dict(cmd, cached=True) if cached else cmd)
+    if cached:
+        assert two['cached_seed_sha256'] == sha(saved/'seed-receipt.json') == sha(group/'oracle/seed-receipt.json')
+        return False
+
+    # The seed driver reads this host's control report before replacing the
+    # owner's seed receipt. A forced refresh removes that input in the mirror.
+    inputs = work/'inputs'
+    inputs.mkdir()
+    for name in ('oracle', 'vendor', 'types.lsrk'):
+        (inputs/name).symlink_to(root/name)
+    shutil.copytree(group, inputs/'transport')
+    shutil.copyfile(saved/'impact.json', inputs/'transport/oracle/impact.json')
+    if two['mutation_inputs_sha256'] != fingerprint(inputs, 'transport', work, source):
+        (inputs/'transport/oracle/seed-receipt.json').unlink()
+        assert two['mutation_inputs_sha256'] == fingerprint(inputs, 'transport', work, source), 'transport'
+    return True
+
+
 def verify_graph(root, report, selected=None, rotation=False):
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
-        source = assemble(root, work, selected)
+        source = whole_crate(root, work) if rotation else assemble(root, work, selected)
         assert report['source_sha256'] == sha(work/'xtc.lsrk'), selected
         for name, digest in report.get('modules', {}).items():
             assert sha(work/name) == digest, (selected, name)
@@ -42,7 +128,13 @@ def verify_graph(root, report, selected=None, rotation=False):
             source = source.replace('import xtc_apply_role', 'import xtc_apply_role, xtc_role_probe')
         n = two.get('mutations_refused', two.get('refused'))
         assert two.get('cached_mutations', n) == n, group
-        assert two['mutation_inputs_sha256'] == fingerprint(root, group, work, source), group
+        if group == 'storage':
+            verify_storage(root/group, report)
+        if group == 'transport':
+            if not verify_transport(root, report, work, source, n):
+                return  # The group's pinned inputs and individual witnesses were checked.
+        else:
+            assert two['mutation_inputs_sha256'] == fingerprint(root, group, work, source), group
         assert two['mutation_commands_sha256'] == proof(report['rungs'], n), group
 
 
@@ -92,7 +184,7 @@ def review(root):
     for name, paths in sources.items():
         group = root/name
         item = combined['groups'][name]
-        assert item['landed'] and not item['exit'], name
+        assert item['landed'], name
         assert item['sources'] == {str(p.relative_to(root)): sha(p) for p in paths}, name
         for path in paths:
             for symbol in re.findall(r'^pub fn (xtc_\w+)\(', path.read_text(), re.M):
@@ -100,11 +192,26 @@ def review(root):
         receipt = root/linked[name]['file']
         assert receipt in (group/'evidence.json',root/'oracle/rechecks'/name/'evidence.json'), name
         assert item['state'] == assignments[name], name
-        digest = check_receipt(group, None, linked['compiler'], linked['rust'], expected.get(name),receipt)
-        assert digest == item['evidence_sha256'] == linked[name]['sha256'], name
-        assert sha(group/'coverage.csv') == item['coverage_sha256'] == linked[name]['coverage_sha256'], name
         data = read(receipt)
-        assert linked[name]['passed'] and data['rustc'] == linked['rustc'], name
+        if item['exit']:
+            assert 'group-'+name in combined['failures'] and not combined['passed']
+            assert data['passed'] is False and linked[name]['passed'] is False
+            assert data['rungs']['2']['passed'] and data['rungs']['3']['status']=='failed'
+            assert sha(receipt) == item['failed_evidence_sha256'] == linked[name]['sha256']
+            check_differential(group, data, linked['compiler'], linked['rust'], expected.get(name))
+            print(name, 'failed integration:', data['error'][:240])
+            for crate in ('exact-toolchain', 'exact-cli'):
+                result = data['rungs']['3'].get(crate)
+                if result and not result['matches_stock']:
+                    print(name, crate, 'stock comparison incomplete or different')
+                    for field in ('output.stock', 'output'):
+                        for output in result.get(field, []):
+                            print(output[-320:])
+        else:
+            digest = check_receipt(group, None, linked['compiler'], linked['rust'], expected.get(name),receipt)
+            assert digest == item['evidence_sha256'] == linked[name]['sha256'] and linked[name]['passed'], name
+        assert sha(group/'coverage.csv') == item['coverage_sha256'] == linked[name]['coverage_sha256'], name
+        assert data['rustc'] == linked['rustc'], name
         verify_graph(root, data, None if name == 'rotation' else {name}, name=='rotation')
         oracle = (root if name == 'payload' else group)/'oracle'
         two = data['rungs']['2']

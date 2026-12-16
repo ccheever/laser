@@ -1,0 +1,72 @@
+pub fn digest(seed: u64, s: &[u8], kind: usize) -> u64 {
+    let mut hash = FxHasher(seed);
+    match kind {
+        0 => hash.write(s),
+        1 => hash.write_u32(seed as u32),
+        _ => hash.write_u64(seed),
+    }
+    hash.finish()
+}
+pub fn heap() -> Option<u32> {
+    let mut props = vk::PhysicalDeviceMemoryProperties::default();
+    props.memory_type_count = 2;
+    props.memory_types[1].property_flags = vk::MemoryPropertyFlags::LAZILY_ALLOCATED;
+    select_lazily_allocated_type(&props, 3)
+}
+pub fn eviction() -> (Vec<usize>, Map) {
+    let mut map: Map = (0..35).map(|i| (i, ((), i as u64 % 3))).collect();
+    (evict(&mut map, 2), map)
+}
+pub fn dimensions() -> Size {
+    View {
+        desc: Desc {
+            size: Size {
+                width: 24,
+                height: 17,
+            },
+        },
+        base_mip: 2,
+    }
+    .mip_size()
+}
+pub fn flags() -> (bool, bool, bool) {
+    let f = Feedback::read(FeedbackFlags::from_raw(3), &[FeedbackFlags::from_raw(3)]);
+    (f.reported, f.whole, f.stages)
+}
+
+pub fn heap_generated(seed: u64) -> Option<u32> {
+    let mut props = vk::PhysicalDeviceMemoryProperties::default();
+    props.memory_type_count = ((seed >> 28) % 34) as u32;
+    for (i, t) in props.memory_types.iter_mut().enumerate() {
+        t.property_flags = vk::MemoryPropertyFlags::from_raw(seed.rotate_left(i as u32) as u32);
+    }
+    select_lazily_allocated_type(&props, seed as u32)
+}
+pub fn dimensions_generated(seed: u64) -> Size {
+    View {
+        desc: Desc {
+            size: Size {
+                width: seed as u32,
+                height: (seed >> 32) as u32,
+            },
+        },
+        base_mip: (seed >> 20) as u32 & 31,
+    }
+    .mip_size()
+}
+pub fn flags_generated(seed: u64) -> (bool, bool, bool) {
+    let parts =
+        std::array::from_fn::<_, 8, _>(|i| FeedbackFlags::from_raw((seed >> (8 * i)) as u32));
+    let f = Feedback::read(
+        FeedbackFlags::from_raw(seed as u32),
+        &parts[..(seed >> 24) as usize % 9],
+    );
+    (f.reported, f.whole, f.stages)
+}
+pub fn eviction_generated(seed: u64) -> (Vec<usize>, Map) {
+    let n = 29 + (seed % 13) as usize;
+    let mut map: Map = (0..n)
+        .map(|i| (i, ((), seed.rotate_left(i as u32) & 31)))
+        .collect();
+    (evict(&mut map, (seed >> 40) & 31), map)
+}

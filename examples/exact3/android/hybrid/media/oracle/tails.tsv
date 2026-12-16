@@ -2,30 +2,30 @@ file	line	class	was	became	result	seconds	source
 media/tails.lsrk	9	1	s.len<13 or s.read_u32_le(0)!=magic	false	refused	2	if s.len<13 or s.read_u32_le(0)!=magic: return 0
 media/tails.lsrk	9	1	!=	==	refused	2	if s.len<13 or s.read_u32_le(0)!=magic: return 0
 media/tails.lsrk	9	1	<	<=	refused	3	if s.len<13 or s.read_u32_le(0)!=magic: return 0
-media/tails.lsrk	11	1	and	or	refused	3	if magic==AH_TRANSFORM_TAIL_MAGIC and flags>3: return 0
+media/tails.lsrk	11	1	and	or	refused	2	if magic==AH_TRANSFORM_TAIL_MAGIC and flags>3: return 0
 media/tails.lsrk	11	1	magic==AH_TRANSFORM_TAIL_MAGIC and flags>3	false	refused	2	if magic==AH_TRANSFORM_TAIL_MAGIC and flags>3: return 0
 media/tails.lsrk	11	1	>	>=	refused	3	if magic==AH_TRANSFORM_TAIL_MAGIC and flags>3: return 0
-media/tails.lsrk	13	1	>	>=	refused	3	if remove>(s.len-13)/4: return 0
-media/tails.lsrk	13	1	remove>(s.len-13)/4	true	refused	1	if remove>(s.len-13)/4: return 0
-media/tails.lsrk	17	1	<	<=	refused	2	if dst.len<3+remove: return SC_SHORT
+media/tails.lsrk	13	1	>	>=	refused	2	if remove>(s.len-13)/4: return 0
+media/tails.lsrk	13	1	remove>(s.len-13)/4	true	refused	2	if remove>(s.len-13)/4: return 0
+media/tails.lsrk	17	1	<	<=	refused	3	if dst.len<3+remove: return SC_SHORT
 media/tails.lsrk	20	1	magic==AH_TRANSFORM_TAIL_MAGIC	true	refused	3	if magic==AH_TRANSFORM_TAIL_MAGIC: dst[0]=flags&1
 media/tails.lsrk	20	1	magic==AH_TRANSFORM_TAIL_MAGIC	false	refused	3	if magic==AH_TRANSFORM_TAIL_MAGIC: dst[0]=flags&1
-media/tails.lsrk	23	1	<	<=	refused	0	for i in 0..<remove: dst[3+i]=s.read_u32_le(9+i*4)
-media/tails.lsrk	25	1	<	<=	refused	0	for i in 0..<add:
+media/tails.lsrk	23	1	<	<=	refused	1	for i in 0..<remove: dst[3+i]=s.read_u32_le(9+i*4)
+media/tails.lsrk	25	1	<	<=	refused	1	for i in 0..<add:
 media/tails.lsrk	26	1	==	!=	refused	2	if magic==AH_TRANSFORM_TAIL_MAGIC:
-media/tails.lsrk	28	1	flags>=2	true	refused	3	if flags>=2: width=6
+media/tails.lsrk	28	1	flags>=2	true	refused	2	if flags>=2: width=6
 media/tails.lsrk	30	1	dst.len-j<7	false	refused	3	if dst.len-j<7: return SC_SHORT
-media/tails.lsrk	36	1	not scene_finite(bits)	true	refused	3	if not scene_finite(bits): return 0
-media/tails.lsrk	41	1	<	<=	refused	2	if s.len-p<13: return 0
-media/tails.lsrk	48	1	==	!=	refused	2	if magic==AH_VIDEO_TAIL_MAGIC:
+media/tails.lsrk	36	1	not scene_finite(bits)	true	refused	2	if not scene_finite(bits): return 0
+media/tails.lsrk	41	1	<	<=	refused	3	if s.len-p<13: return 0
+media/tails.lsrk	48	1	==	!=	refused	3	if magic==AH_VIDEO_TAIL_MAGIC:
 media/tails.lsrk	49	1	>	>=	refused	2	if v>s.len-p or not num_utf8(s.tail(p).take(v)): return 0
 media/tails.lsrk	49	1	or	and	refused	3	if v>s.len-p or not num_utf8(s.tail(p).take(v)): return 0
 media/tails.lsrk	55	1	<	<=	refused	3	if s.len-p<4: return 0
 media/tails.lsrk	61	1	count>(s.len-p)/17	true	refused	2	if count>(s.len-p)/17: return 0
-media/tails.lsrk	62	1	count>(dst.len-j)/5	false	refused	2	if count>(dst.len-j)/5: return SC_SHORT
+media/tails.lsrk	62	1	count>(dst.len-j)/5	false	refused	3	if count>(dst.len-j)/5: return SC_SHORT
 media/tails.lsrk	62	1	>	>=	refused	2	if count>(dst.len-j)/5: return SC_SHORT
-media/tails.lsrk	62	1	count>(dst.len-j)/5	true	refused	3	if count>(dst.len-j)/5: return SC_SHORT
+media/tails.lsrk	62	1	count>(dst.len-j)/5	true	refused	2	if count>(dst.len-j)/5: return SC_SHORT
 media/tails.lsrk	63	1	<	<=	refused	0	for k in 0..<count:
 media/tails.lsrk	69	1	==	!=	refused	3	if magic==AH_VIDEO_TAIL_MAGIC and p!=s.len: return 0
 media/tails.lsrk	69	1	magic==AH_VIDEO_TAIL_MAGIC and p!=s.len	true	refused	2	if magic==AH_VIDEO_TAIL_MAGIC and p!=s.len: return 0
-media/tails.lsrk	69	1	!=	==	refused	3	if magic==AH_VIDEO_TAIL_MAGIC and p!=s.len: return 0
+media/tails.lsrk	69	1	!=	==	refused	2	if magic==AH_VIDEO_TAIL_MAGIC and p!=s.len: return 0

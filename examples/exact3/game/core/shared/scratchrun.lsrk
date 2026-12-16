@@ -1,0 +1,131 @@
+from "scratchslot_ops.lsrk" import GcScratch, GcScratchMismatch, gc_scratch_init, gc_scratch_begin, gc_scratch_return, gc_sim_prove_scratch
+from "scratchslot.lsrk" import GcScratchValue, gc_slot_take, gc_slot_push, gc_slot_read, gc_slot_set
+from "scratchrun_ops.lsrk" import GDSip, gd_hasher, gd_fnv1a, gd_hash_bytes, gd_hash_raw, gc_twin_word, gc_twin_scalar, gc_twin_finish, gc_twin_pair, gc_twin_root, gc_twin_column
+
+// Example and Delay share Total. Only Delay has a derived row.
+// A checkpoint keeps the row. Loading rebuilds it at zero.
+pub record GcScratchGame:
+	delay: bool
+	arg: bool
+	tick: u64
+	total: u64
+	derived: u64
+
+pub record GcScratchReport:
+	code: u32
+	tick: u64
+	count: u32
+
+pub fn gc_scratch_game(delay, arg: bool) -> GcScratchGame:
+	return GcScratchGame(delay:, arg:, tick: 0, total: 0, derived: 0)
+
+fn gc_scratch_buffer(edit game: GcScratchGame, edit slots: Slice[u64], edit rows: Arena[GcScratchValue], edit words: Arena[u64]) -> bool:
+	let a=gc_slot_take(edit slots:, edit rows:, key: 1, form: 1, repeated: false, fresh: false)
+	if a.status!=0: return false
+	var item: u64=0
+	let ok=rows.at(a.slot).count==0 and gc_slot_push(slots:, edit rows:, edit words:, loan: a, item: game.tick, limit: 4) and gc_slot_read(slots:, edit rows:, edit words:, loan: a, index: 0, edit item:)
+	if not gc_scratch_return(edit slots:, slot: a.slot, ticket: a.ticket, success: ok) or not ok: return false
+	game.total+=item
+	let b=gc_slot_take(edit slots:, edit rows:, key: 1, form: 1, repeated: false, fresh: false)
+	if b.status!=0: return false
+	let same=rows.at(b.slot).count==1 and gc_slot_read(slots:, edit rows:, edit words:, loan: b, index: 0, edit item:) and item==game.tick
+	return gc_scratch_return(edit slots:, slot: b.slot, ticket: b.ticket, success: same) and same
+
+fn gc_scratch_leak(edit game: GcScratchGame, edit slots: Slice[u64], edit rows: Arena[GcScratchValue], edit words: Arena[u64]) -> bool:
+	let a=gc_slot_take(edit slots:, edit rows:, key: 2, form: 2, repeated: false, fresh: false)
+	if a.status!=0: return false
+	var s: u64=0
+	let ok=gc_slot_read(slots:, edit rows:, edit words:, loan: a, index: 0, edit item: s) and gc_slot_set(slots:, edit rows:, loan: a, item: s+1)
+	if not gc_scratch_return(edit slots:, slot: a.slot, ticket: a.ticket, success: ok) or not ok: return false
+	if game.delay:
+		let n=game.derived
+		if game.arg:
+			game.total=n-s
+			game.derived=n+1
+		else:
+			game.total=n
+			game.derived=s
+	else: game.total+=s
+	return true
+
+fn gc_scratch_advance(edit game: GcScratchGame, edit slots: Slice[u64], edit rows: Arena[GcScratchValue], edit words: Arena[u64]) -> bool:
+	if not gc_scratch_begin(edit slots:): return false
+	if not game.delay:
+		if not gc_scratch_buffer(edit game:, edit slots:, edit rows:, edit words:): return false
+	if game.delay or game.arg:
+		if not gc_scratch_leak(edit game:, edit slots:, edit rows:, edit words:): return false
+	game.tick+=1
+	return true
+
+fn gc_scratch_reference(edit game: GcScratchGame) -> bool:
+	var slots: FixedArray[u64,16]=fixed_new()
+	var rows: Arena[GcScratchValue]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	if not gc_scratch_init(edit slots: slots.as_mut_slice()): return false
+	return gc_scratch_advance(edit game:, edit slots: slots.as_mut_slice(), edit rows:, edit words:)
+
+pub fn gc_scratch_game_hash(tick, total: u64, delay, arg: bool) -> u64:
+	var seed: u64=7
+	var high: u64=0
+	var generations: u64=0
+	var alive: u64=0
+	var transforms: u64=0
+	if delay:
+		seed=1
+		high=1
+		let index=gc_twin_word(v: gd_hasher(), word: 0)
+		generations=gc_twin_scalar(index:, value: 0)
+		alive=gc_twin_finish(index)
+		var pose=index
+		for i in 0..<3:
+			pose=gc_twin_word(v: pose, word: 0)
+		for i in 0..<2:
+			pose=gc_twin_pair(v: pose, lo: 0x3f800000, hi: 0x3f800000)
+		transforms=gc_twin_finish(pose)
+	var pool=gc_twin_word(v: gd_hasher(), word: high)
+	pool=gc_twin_word(v: pool, word: gc_twin_root(id: gd_fnv1a(b"exact.generations"), total: generations))
+	pool=gc_twin_word(v: pool, word: gc_twin_root(id: gd_fnv1a(b"exact.alive"), total: alive))
+	var s=gc_twin_word(v: gd_hasher(), word: tick)
+	s=gc_twin_word(v: s, word: 60)
+	s=gc_twin_word(v: s, word: seed)
+	s=gc_twin_word(v: s, word: gd_fnv1a(b"exact.chance.mix64.1"))
+	if arg: s=gd_hash_bytes(v: s, data: b"\x01", rounds: 1)
+	else: s=gd_hash_bytes(v: s, data: b"\x00", rounds: 1)
+	s=gc_twin_word(v: s, word: gc_twin_finish(pool))
+	s=gc_twin_word(v: s, word: gd_fnv1a(b"Total"))
+	let size=gc_twin_word(v: gd_hasher(), word: 9)
+	let present=gd_hash_raw(v: size, data: b"\x01", rounds: 1)
+	s=gc_twin_word(v: s, word: gc_twin_finish(gc_twin_word(v: present, word: total)))
+	let pending=gc_twin_word(v: gd_hasher(), word: 8)
+	s=gc_twin_word(v: s, word: gc_twin_finish(gc_twin_word(v: pending, word: 0)))
+	s=gc_twin_word(v: s, word: 0)
+	s=gc_twin_column(v: s, id: 13979161094353040123, total: transforms)
+	return gc_twin_finish(s)
+
+fn gc_scratch_digest(game: GcScratchGame) -> u64:
+	return gc_scratch_game_hash(tick: game.tick, total: game.total, delay: game.delay, arg: game.arg)
+
+// The caller keeps its loans and values across calls. Each reference
+// initializes its own scratch. Read the mismatch before the next tick.
+pub fn gc_scratch_run(edit game: GcScratchGame, edit slots: Slice[u64], edit rows: Arena[GcScratchValue], edit words: Arena[u64], ticks: u64, edit keys: Slice[u64]) -> GcScratchReport:
+	facets fuel
+	var report=GcScratchReport(code: 0, tick: 0, count: 0)
+	if ticks==0: return report
+	report.code=2
+	if slots.len<16 or rows.len>2 or slots[1]!=as_u64(rows.len) or keys.len<2: return report
+	var left=ticks
+	while left!=0:
+		let at=game.tick
+		if at==18446744073709551615: return report
+		var opened=game
+		var loaded=game
+		loaded.derived=0
+		if not gc_scratch_reference(edit game: loaded): return report
+		if not gc_scratch_reference(edit game: opened): return report
+		if not gc_scratch_advance(edit game:, edit slots:, edit rows:, edit words:): return report
+		let result=gc_sim_prove_scratch(slots:, tick: at, kept: gc_scratch_digest(game:), loaded: gc_scratch_digest(game: loaded), opened: gc_scratch_digest(game: opened), edit keys:)
+		if result.failed:
+			return GcScratchReport(code: 1, tick: result.tick, count: result.count)
+		left-=1
+	report.code=0
+	return report

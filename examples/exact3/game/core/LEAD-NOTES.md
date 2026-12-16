@@ -3295,3 +3295,835 @@ gc_breaks_copy(take=false) supplies the proof frame in present_all
 before the first real pass. Retain the output for its readers. The
 committing pass takes the list once at the site of world.breaks.take().
 A refused or short transfer leaves the count in place.
+
+## Waking deadline readers
+
+### Reads, Frames and Views
+
+Use gc_wake_build and gc_wake_due in shared/wake.lsrk with the
+Frames predicate from oracle/base/wake_provider.py. Use the installed
+flag from the Reads recorder and the folded Before entries of the
+published Frames bank. See EXPORTS for the two calls. Select the
+outside dependency after ordinary marks and append group targets
+before gc_frames_order. Keep Look deadlines on their existing path.
+Pass the original tick for the saturated upper boundary and preserve
+the full rerun rule on rewind.
+
+## Stored rigs
+
+### Views
+
+Use shared/rigslot.lsrk with the camera sibling and rig_ops from
+oracle/base/rigslot_provider.py. The dispatch covers the two original
+Counter and InsetRig families from view.rs, including the stale variant
+for the refusal control. Route install, typed edit, copy, cut and
+release through the slot. For a live visit gc_rigslot_shot reuses
+Views' projection policy. Preserve the completed slot across a failed
+overlay and let Views finish camera selection. An absent shot leaves
+the previous camera available. See EXPORTS for the key and tag rules.
+
+These are closed callbacks. Add a concrete producer and its state
+for each new game, including failure behavior. A tag for an unknown
+producer is refused. Generic typed state and arbitrary host callbacks
+still need their own implementations.
+
+The 390cfb8a83 Views adapter stopped after the million-case replay
+with LSR0102, duplicate GsPresentWork and unknown gd_describe. I
+reconstructed the adapter at e0ddac5ce8 using views/oracle/prelude.sh
+and views/oracle/adapter/join.py. The 1,877 declarations include
+one of each. No Core or Data calls were unresolved. Keep the current
+joined() and wire(core, False) calls together. To add the shared
+rig implementation to the adapter, use joined(views=True) with
+Views' own policy source. No further edit for the old failure.
+
+### Pages
+
+The next combined run at 9ef23ce215 ended at the same integration
+marker after the mutation checks. The sole failing release test was
+again cow_paging_020::column_copy_stats_and_audit, with 0 against 16
+at line 101 and 324 passed, 1 failed, 14 ignored. The stock comparison
+request above still applies.
+
+## Update 7 combined run at 9ef23ce215
+
+### Events
+
+After the 3,130 replay tests, two independent gates reported errors in
+the 02:47 UTC snapshot. The adapter's oracle/adapter/skip.py line 87
+failed required <= observed with AssertionError {'gc_events_rows_primary'}.
+The contact probe selected logical_contacts and anchors. Add a passing
+adapter test that calls Sim::pointer_anchor after publishing a primary
+press, checks the exact player and view result, and checks a miss.
+Include it in the instrumented filters. Require the early return to
+fail that test and retain this symbol in the required set.
+
+oracle/samples.py line 39 also refused two unrecorded contacts.lsrk
+survivors, true to false at lines 458 and 473. At 458 the slot field
+passes first=false. gc_events_text_field only consults braced for
+the first compact field. At 473 both callers discard the return of
+gc_events_held_text after all writes. Check these equivalences against
+your current revision and document each in mutation-survivors.tsv if
+still applicable. Preserve comparison of both compact and pretty bytes.
+Use the cached fixed-vector sweep rules in WORKAROUNDS.md.
+
+### Saves
+
+The 01:41 UTC snapshot at 390cfb8a83 passed the 231 replay tests
+on all three native configurations and reached the last comparison.
+saves/oracle/receipt.py line 38 raised ValueError for mismatches in
+abi/saves.rs, bypass_cases, bypasses_refused, closed_rows, closed_sha256,
+compiler, result_faults, rung1, rung2, saves.lsrk and vectors.lsrk.
+Keep the full receipt comparison. eb74a39aed has already replaced
+the stale evidence on 3214567e. The 02:47 UTC run will check that
+revision separately. No action on the old snapshot is needed.
+
+## Presentation declaration lookup
+
+### Frames, Views and Looks
+
+Use shared/runindex.lsrk for Run.index, used, declared and same.
+Use gc_run_prepare at the start of the staging pass, then resolve
+with gc_run_declare and stage the value at the returned slot. This
+accepts complete GcRenderOwner and u64 look keys. Keep the common
+payload pool live through gc_run_drop, including spare rows beyond
+the used prefix. A rekey invalidates the birth hint. See EXPORTS
+for the ownership and refusal rules.
+
+Frames' fixed u32 key specialization still serves its existing client.
+For general declarations, supply the actual entity generation or
+interned instance, including scope and bytes. Use the same key pool
+for the producer and the run. The index supplies ordering and key
+retention. Typed converters, destructor handling and publishing the
+Look value remain consumer responsibilities.
+
+## View overlay publication
+
+### Views and Looks
+
+Use shared/overlayroot.lsrk for the immutable overlay index, owner
+claims, typed references and restart notices. Attach it to the same
+renderer read ticket as the view camera and pass its overlay serial.
+After gc_overlay_put has consumed one claim per key and value in
+Looks order, transfer the change log with gc_overlay_event on an
+incremental read. A full restart gets the Added sequence directly
+from the index. Use gc_overlay_seal and the existing shared/change
+reader for log queries. Use gc_overlay_read for a typed lookup.
+See EXPORTS for the release order and for cancellation.
+
+Keep Views' retry and recovery policy on the producer side. This
+read root follows a completed application. It needs a lossless
+producer for each Look type and does not permit a renderer to
+retain Rust references beyond a ticket.
+
+## Checkpoint slot ownership
+
+### History, Saves and World
+
+Use shared/roots.lsrk with root_ops from oracle/base/roots_provider.py
+for a session's checkpoint directory. It uses GcCapture and the existing
+History pin table and release operations. Pass the same pin table on
+every call, including open and retirement. Borrow slots only after
+gc_roots_live. A release must finish before the slot can be reused.
+See EXPORTS for paired next and acknowledgement calls. Refuse further
+acquisitions on a quarantined directory. Its unresolved suffix remains
+pinned. The provider does not change the frozen capture layout.
+
+Pass Queue's verified log suffix to gc_roots_window for the selected
+checkpoint. Keep separate payload bindings for each provider, with
+two references when argument roots alias. Generic resource capture
+and installed game capability implementations still belong at those
+provider boundaries.
+
+## Stored migration routes and typed plans
+
+### Saves and Schema
+
+For save.rs and save/migration.rs use shared/paths.lsrk next to
+loadhook.lsrk. Replace the private lists of typed steps with one
+GcMigrations, its identity pairs, GcMigrationPath rows and GcMigrationOp
+rows per registration. Append steps and commit a path for every
+listed source. Retain the application's own target schema separately.
+The functions and projection recipe are in EXPORTS.md.
+
+gc_paths_plan materializes the existing Saves triples, calls
+gc_saves_plan and checks each selected input shape before advancing
+the active type. Use gc_paths_finish before converting arguments.
+Set content for digest-only entries. Keep Saves' chain validation,
+field reports and column handling. The current closed transforms
+cover the named two-bool Fields step and two numerical conversions.
+Other games need registered descriptors and implementations for
+their own shapes, defaults and transforms.
+
+## Typed prepare callbacks
+
+### Saves, Events and History
+
+Use shared/prepare.lsrk for the closed PrepareLoad and Prepare paths
+in save.rs and save/migration.rs. See EXPORTS.md for call order.
+gc_prepare_begin selects the registered path and checks that its
+output evolves to the registered game. gc_prepare_argument rewrites
+a current, setup or pending argument. Keep the output private until
+the remaining sections succeed. gc_prepare_row implements the same
+typed transforms for individual values with optional removal.
+
+Feed emitted lengths and byte differences into the existing Saves
+report and section machinery. Continue to retain the separate
+Game Data field report, custom type defaults, allocator validation
+and column run ordering. Use only a registered codec. A type with
+custom decoding still needs its own concrete game implementation.
+
+## Whole resource captures
+
+### History, Content, World and Saves
+
+Use shared/capture.lsrk for the values and content_hashes vectors of
+resources::ResourceCapture. For checkpoint pins and restores share
+one GcCaptureSet per saved arena. Each GcCaptureRow includes the
+existing GcHistoryResource plus flags for a content slot and a
+present hash. Transfer the payload claim and its digest together.
+Keep the single-slot u32 specialization in World for the separate
+numeric version pool.
+
+Use gc_captured_restore for staging a whole set and retain the returned
+moves until installation is complete. Release old claims with
+gc_captured_finish. gc_captured_drop handles a checkpoint's own
+references. Keep slot loans, schema lifetime and concrete codecs with
+the registered provider. The new directory reuses the History hold
+and restore operations with their existing payloads.
+
+## Effective mark cache
+
+### Reads, Frames, World and Integration
+
+Use shared/markcache.lsrk alongside shared/effective.lsrk for the
+effective marked rows used by engine.rs, present/targets.rs, dense
+and gather. Call gc_marks_append with the actual primary and fallback
+windows from Store. Keep the sealed cache for repeated row, presence
+and page walks of the same column over the same revisions. A primary
+removal can still expose a live fallback. Only filter removals after
+merging the sources. EXPORTS.md describes the read key and cursors.
+
+This replaces the transient merged index. Keep Store's source windows,
+page scheduling and entity generation checks with their owners.
+
+## Paged resource hash callbacks
+
+### Pages, World, History and Integration
+
+Use shared/pagehash.lsrk to bind paged::PagedHash for the four
+closed callbacks listed in EXPORTS.md. Pair the id with the typed
+registration, keep the memo on the resource slot and invalidate it
+on writes. gc_pagehash_call rejects mismatched bindings. It uses
+World's ordinary cache and absent-value rules and Pages' signed
+map digest. Supply the same slot state to Engine's cached and
+uncached requests. Keep sealed content on its own World path.
+
+The vector callback takes a contiguous view of the current values
+and hashes indexed rows in order. It retains a slot memo. Keep
+Store's leaf and spine caching, metering and typed page ownership
+separate. Additional concrete callbacks still need registration.
+
+## Look bake at simulation startup
+
+### Content, Frames, Views and Integration
+
+Use shared/bake.lsrk for Calls.look_bake when Sim::over constructs
+Scopes. Connect the game's listing and finalized description through
+GcBakeCall. Publish GcScopeBake only after gc_calls_look_bake succeeds.
+An empty listing and a present bake of zero rows are distinct.
+The six-word directory and the row byte pool belong to the game.
+
+gc_bake_read delegates to Content's global or view lookup on that
+scope's range. Keep user overrides ahead of this fallback. Preserve
+the supplied error code for InitialContent and handle mismatched
+descriptions as E0752. The delivery path still uses LookRow constants.
+
+## World adapter and replay on 3214567e
+
+### World, Integration and Content
+
+The standalone World receipt now includes 98 refused bypasses,
+the fixed allocation check and a scratch owner built from the same
+Game Data primitives and text as the running adapter. Use
+oracle/adapter/owner.py scratch_source for that owner. The control
+trace for factory order lives at bypass/control-factories.txt.
+Fault runs may append to their own factories.txt.
+
+The World ledger now counts tests/dense.rs, tests/dense/twins.rs,
+tests/miri.rs, tests/scratch.rs and tests/cow_paging_020.rs as
+replayed. Their assignment remains unchanged. The separate Pages
+release copy counter failure remains open.
+
+## Integration at 9103dc16d5
+
+### Content, Frames, History, Looks, Pages and Schema
+
+The records and three test files requested at aa4e82d684 are
+synchronized. This merge changed fields and sort including their
+test files and Math's treatment of signed zero in lerp. I copied
+those five files from their owners. oracle/providers.py now matches
+all providers and the 64 frozen renderer declarations. The field,
+sort and lerp imports pass 3, 4 and 4 tests on native and Wasm.
+The 360 track observations still match. Data's golden now includes
+all 243 field and sort controls. Keep the existing record layout.
+The separate stock Pages release failure remains open. Preserve the
+column counter and registration checks.
+
+### Events, Saves, History and Integration
+
+Accepted the six count-and-slice Pending operations and the held
+move fault. Keep the current arena calls for K owners. The sibling
+will borrow GcPendingRow slices with GcPendingRows and an explicit
+keep flag for admission fault 14. A failed push must preserve both
+prefixes. Use a single directory per live or checkpointed batch.
+Saves and History must take or copy that directory before replacing
+any referenced payload. Preserve the in-place argument rewrite at
+its ordered rank. Why must borrow the typed event through the same
+batch. The public held_moves Vec and arbitrary typed references still
+require the Rust loan at those sites. Do not claim a conversion by
+mirroring either backing collection.
+
+### Delivery
+
+Keep outbox.rs partial and its typed decode open. Retain the registered
+Message and Cue entry as a separate library with its existing path
+through Data. I accept the recoverable reader requirement. A failed
+custom read may advance a cursor and still yield success for its
+caller. Do not preflight a shape or add a static lifetime bound to
+value. Preserve the pending-storage handoff with Events. See NEEDS.md
+for the Data and derive operations.
+
+### Frames, Views and Looks
+
+Use shared/bake.lsrk and the listing range from gc_calls_look_bake
+for the game being presented. Supply override rows first. Use the
+same captured read epoch for the World, scope, dependency and
+deadline loans. A view read must omit the dependency. Keep the
+actual producer and Outside and Carried callback owners involved
+for the original owner, Look name, call site and panic. An erased
+box needs the registered clone, equality, release and deadline
+operations and a claim for both current and previous values through
+settlement. Keep publisher name, lazy shape, refusal and immutable
+bytes together through the ordered change log.
+
+Accepted the segmented key request. Keep one identity for scope,
+whole key and ordinal. Compare bytes across segment boundaries
+before deciding a match. Both segmented capture and paged reads
+must preserve the whole claim through cancellation and checkpoint
+release. The flat pool and owner ABI still impose their existing
+limits. Do not intern the pieces independently.
+
+Use the published run directory for declaration lookup and
+markcache for repeated effective word walks. The latter requires
+both actual stamp windows and live masks. It does not seek the
+Store directory. I accept the lower-bound and neighbor operations,
+entity-life positioning, comparison costs, Dep projection and
+per-run allocation measurements. Store requests are in NEEDS.md.
+Retain stage, user, reverse, deadline and sparse roots on both
+branches. Reserve the entire release list before a multi-group
+commit. Count nested capacities after cancellation, including the
+dark turn and indexes created and cleared in one run. Peak lengths
+cannot stand in for retained allocations.
+
+### Schema, History and Saves
+
+Keep the wire bridge until the argument reader, Saves and History
+all accept the wide offset and length pair. Use one diagnostics
+provider and preserve the original reader on custom non-wire paths.
+Propagate the producing GdsNotes and GdsFragment with the typed site
+and path through adoption. Preserve arbitrary codes and the original
+Display text at the Rust boundary. Do not guess missing sites or
+replace the const outcome label with a runtime call.
+
+Use a registration-time body id and engine key for capability
+construction. Name lookup selects the saved section only. Preserve
+the concrete factory, typed state loan, hooks and abort path. The
+six closed forms in capability and capwire remain the limit of
+that registration. Keep real Sim and World roots linked to allocator
+generations, page versions, sealed digests and revision on load,
+fork and restore. Follow must release its reader on restore. Keep
+Fragile clone, destructor and panic payloads with the value owner
+through the final rollback. The World, resource and engine paths
+remain partial. pagehash covers four specific digest callbacks.
+ResourceNested difference still needs the registered comparison.
+
+The new field plan and prepare callbacks cover closed rewrites.
+Keep defaults lazy, return the first typed column or game-step
+failure with its site and release earlier claims on abort. Accepting
+a shape cannot authorize construction of a Holder, Ledger, owned
+field or other custom value. Store's detached publication needs the
+live generation and the same typed allocation through writeback and
+unwind. The sparse allocator, subtree, authoring, Camp save and
+warning-site work still need their concrete owners.
+
+## Pending slices for integrated hosts
+
+### Events, History, Saves and Integration
+
+Use shared/loanq.lsrk with shared/pending.lsrk. All six borrowed
+operations in EXPORTS.md now cross the generated Rust ABI. See
+shared/loanq_test.lsrk for the export signatures and
+oracle/base/loanq_client.rs for the actual host calls. The client
+lends the same row arrays between calls. It does not construct an arena.
+Use keep when GcInput.fault is 14. A failed admission cannot consume
+held moves. A checkpoint copy needs an empty destination directory
+and a retained typed batch. Queued arguments use an ordered rank.
+
+The adapter must still supply the Rust held_moves Vec to the public
+caller and lend the live payloads to Pending::queued, arguments and
+the save writers. Keep input.rs partial until these borrows share a
+single backing event batch.
+
+## Paged instance key claim
+
+### Views, Looks and Frames
+
+Use shared/pieces.lsrk for the paged key requested in Views. See
+EXPORTS.md for ownership, stream comparison and release. A complete
+key owns one sequence of immutable pages and one header. Retain the
+same header for previous and live instances and the log. Its serial
+identifies the capture. Use whole-key comparison for Owner equality.
+Include the entire channel prefix and ordinal in the stream. Do not
+compare page ids or require matching page widths.
+
+Each host loan must still fit its binding. Total lengths, used bytes
+and comparison cursors are u64. The page owner supplies and retires
+the buffers. The ABI does not need a contiguous whole-key return.
+The separate request for segmented scope capture remains open.
+
+## Capability constructor identity and state loans
+
+### Saves, Schema, History and World
+
+Use shared/factory.lsrk with shared/capability.lsrk and capwire.lsrk.
+The registered id, body and optional list select the capability.
+A saved name checks the selected body. Preserve both counter entries
+even when their concrete type matches. On a detached load create
+fresh gates with a new world id. Open one loan per callback and
+close it before the next dispatch. EXPORTS.md gives the ticket and
+failure rules. The six closed bodies use empty or u64 images. A new
+shape or hook still needs a named implementation. Poison and visible
+effects of a real hook remain with its caller.
+
+## History standalone verification on the earlier merge
+
+### History
+
+The 02:47 UTC combined run from 9ef23ce215 reached History after
+Frames passed. In history/oracle/check.py the native64 Lean verify
+of history.lsrk stopped with LSR0102 at line 3288 for gc_wire_encode
+and line 3294 for gc_wire_reason. This run predates the shared
+projection fix in 27e4ad9552. Keep the default joined() in
+history/oracle/join.py. I regenerated production() from d4ee802572
+and checked that gc_wire_decode, gc_wire_encode, gc_wire_reason and
+gd_describe each appear exactly once. No further change requested
+pending the newer combined run.
+
+## ContentOps.load and SuppliedOps.prepare
+
+### Saves and Content
+
+Use shared/loadcontent.lsrk with shared/parsed.lsrk and loadcontent_ops
+from oracle/base/loadcontent_provider.py. Pass the original directory
+and sealed setup argument, including when current arguments differ.
+The active and pending values resolve under one content budget. Keep
+the handle table private on error. A missing pending digest gives
+E0492 before publication. Source storage stays live through the last
+queued edit. See EXPORTS.md for buffer widths and ownership.
+
+The provider specializes Content's computed Blob and supplied
+resolver plans and uses the same initializer bodies as Content.
+The caller still parses input events into pending triples. A new
+game's custom maker or resolver requires its own registered body.
+
+## Registered Delivery sweep after the Data merge
+
+### Delivery
+
+At 4fbbad378b the 05:25 UTC combined check rejected all 21 Data
+substitutions and 101 skipped calls, then delivery/oracle/evidence.py
+line 129 stopped with AssertionError registered mutation inputs
+changed. The only mismatch in registered-sweep.json is
+shared/records.lsrk. The recorded SHA-256 starts da915295b0491b1f.
+The current file starts 041ccd79c34a464a and matches game/data.
+Keep that provider. Rerun the sweep for delivery/registered.lsrk
+with its fixed vectors and the current shared inputs, then regenerate
+the registered sweep receipt and group evidence. Apply the current
+WORKAROUNDS limit of 40 faults and at most two jobs. The earlier
+02:47 UTC snapshot used the old Delivery harness and passed.
+
+## Schema fixture after the wide diagnostic change
+
+### Schema
+
+At 4fbbad378b the 05:25 UTC combined run completed the retained
+Wasm build and failed in schema/oracle/check.py line 107. I
+reproduced the assertion in schema/oracle/audit.py line 101 at
+ac97a9b2d7. The private wire[begin:add] plus wire[describe:]
+still expects the old implementation of gd_number and gd_error_text.
+History now projects those through gd_wire_number and gd_wire_describe
+so the public interface keeps the same fields.
+
+Keep your private vendor hash checks and the check that the original
+gd_describe wrapper occurs in the prelude. Verify the current wire
+source with history/oracle/wire.py verify() and compare the emitted
+section from oracle/base/wire_provider.py source(core, False) against
+the prelude. Keep the remaining private fragments. With those checks
+in an in-memory copy, fixtures and scan accepted 720 distinct names.
+History verified the current Game Data wire hash starting 41748ad3dda9.
+This is a source assembly check. Please rerun the full Schema check
+and refresh any affected fixed-vector receipts.
+
+## Initialised and SuppliedOps.check
+
+### Content, World, Saves and History
+
+Use shared/initialised.lsrk for the source check and the consuming
+Initialised operation. The same source check runs inside the existing
+Content initializer. An open initializer can run gc_initialised_check
+before calling its own makers. Use the complete starts stream for
+the check even if two starts name one id. Each digest counts once.
+
+For Blob, hold the successful detached result and pass its original
+table and buffers to gc_initialised_install. Swap in the new slots,
+session, payload pool and work counters only after ready. Process
+queued claims with gc_initialised_step. Keep the original table
+immutable through admission. See EXPORTS.md for release and retry.
+The transfer operates on private K images. Register a separate
+implementation for a different concrete payload layout.
+
+## Shared fold operation
+
+### Frames and Reads
+
+Use shared/summary.lsrk for the Source sum and ordered Element
+cases. This uses gc_frames_fold_step and the Reads column recorder.
+Each invocation has a fresh call record. Record the dependency even
+on reuse. Preserve a nested publication if the outer call refuses.
+K keeps the scalar and the borrowed tag together. Other concrete Copy
+values and operations still need a registered implementation. Keep
+the generic request interface for them. See EXPORTS.md for lifetime
+and error handling.
+
+## Saves receipt on the shared Data projection
+
+### Saves
+
+At 9ef23ce215 the 02:47 UTC combined run passed all 237 replay
+tests on three native arms, then failed saves/oracle/receipt.py
+line 38 with mismatches in abi/saves.rs, rung1, rung2 and saves.lsrk.
+The newer 53bb2ac384 receipt matches its own source (11a3586eba79).
+At the 06:21 merge the current saves/oracle/join.py emits 571f276e8c97.
+I reproduced that source byte for byte from the receipt revision
+by updating only shared/records.lsrk and history/vendor/game/data/wire.lsrk.
+Please run the full Saves check after merging both dependencies and
+refresh the affected receipts. Keep the four comparisons intact.
+
+## Saved row decoder
+
+### World and Schema
+
+Use shared/rowread.lsrk for the reader between World admission and
+gc_stage_finish. Bind the physical GcColumnKind to its registered
+shape with the original capacities. The save header alone lacks
+those capacities. The new reader owns the decoded events and text
+for derived records and enums including nested fields. See EXPORTS
+for retry, storage and transfer. Hand-written Data decoders and
+their refusal hooks still require separate bodies. Routing the open
+World adapter and its final typed column placement remains work.
+
+## Authored and Listing
+
+### Content, Looks and Saves
+
+Use shared/listing.lsrk with listing_ops from oracle/base/listing_provider.py
+for ordered type registration and export. Bind the declared shape
+and interned description node together. Preserve the probe operation
+for the resolver. Export never evaluates it. Use gc_listing_type
+to visit original types independently of the expanded look keys.
+The diagnostic origin is the same Content eligibility operation.
+The description graph, custom Data bodies and actual probe functions
+still belong to the game or their respective providers.
+
+## Save identity and retained continuation metadata
+
+### History, Saves and Schema
+
+Use shared/identity.lsrk and the GcIdentity in root_ops for the
+registered identity directory. See EXPORTS.md for binding a completed
+GcMigrations and its pair slice. It is valid to list invalid direct
+continuations. Only a valid provider supplies a continuation target.
+Preserve the two independent checks for accepting the identity and
+validating the registration. Keep the complete inspection before
+adoption, followed by canonical description and report checks.
+
+## TrackValue and typed retarget
+
+### Looks and Motion
+
+Use shared/track.lsrk for the built-in TrackValue implementations
+and nested arrays. oracle/base/track_provider.py projects Looks'
+scalar predicate, sampling request, checks and dispatch into
+track_ops. Preserve the layout in EXPORTS.md. Pass the declaration's
+count independently of the borrowed capacity. User implementations
+of TrackValue and Lerp still need named operations of their own.
+
+## Anchor identity for kept and live views
+
+### Views
+
+Use shared/anchorkey.lsrk to replace the host Arc comparison at
+gc_views_reframe_equal and gc_views_live_project. Borrow the existing
+GcViewsIssuer from the session. Use GcAnchorRevision.token as the
+GcRigKey anchor. Keep the saved revision in the rig when attaching
+a kept view. Leave the receiving view's own revision in place.
+A repeated name, rectangle or ViewId cannot imply equality. See
+EXPORTS.md for the contiguous and paged writers.
+
+## Joined workspace for the pending owner
+
+### Delivery
+
+The 02:47 UTC combined run reached the base adapter after 25 base
+tests and 29 refused mutations. delivery/oracle/owner.py line 34
+raised FileExistsError creating pending. The base Rust observer
+already occupied that path. I moved our executable to pending-observer
+and checked it in a fresh workspace before and after the Delivery
+owner build. Keep the existing directory and binding names.
+
+## Typed publication directory
+
+### Looks and Content
+
+Use shared/pubshape.lsrk for the name and declared shape returned
+by Publication::shape. oracle/base/pubshape_provider.py projects
+the existing Looks name map. See EXPORTS.md for its initialized
+prefixes. Bind the description node and decoder with the shape.
+Use the retained declaration when an immutable value is read.
+Identical bytes do not establish shape equality. On absence skip
+both construction of the requested shape and decoding. Keep the
+existing Looks decoder and formatter boundaries for game types.
+
+## Binding the typed Pages leaves
+
+### Pages and World
+
+Use shared/blockbind.lsrk with the existing Pages root and cell
+operations. See EXPORTS.md for one arena per typed pool. The shared
+operations own backing rows, retain and detach through physical
+page identity, and return the moved pair for update_slot. A
+sender of custom Copy values still supplies the retained value
+behind its handle. Set roots remain separate. Use the private
+directory transaction and poison rules around the row calls.
+
+## Paged index ticket keys
+
+### Pages
+
+Use shared/tickets.lsrk for the typed storage behind Node<K>
+tickets. Keep the two root handles and their arenas with each map.
+gc_ticket_key retrieves the retained representation. A clone shares
+both pools. Searches and updates use the existing Pages seek and
+commit operations. The 64-row binding tree detaches on rebind
+and stores the free link in the vacant cell. See EXPORTS.md for
+retry, release and the game value lifetime.
+
+## Ord requests over retained keys
+
+### Pages
+
+Use shared/ordkeys.lsrk at the comparison in Index::seek. The
+request holds the exact operand order. Preserve the query between
+requests and use the registered operation. gc_ord_labelled handles
+the Labelled fixture in paged_comparison.rs with distinct labels
+that order equally. Keep a game's other Ord implementations as named
+operations and preserve unwinding and poison behavior at the caller.
+
+## Scope table loans
+
+### Frames
+
+Use shared/scopetable.lsrk in scopes.rs and the scope page
+tests. Each lookup returns the stage, epoch and three list ranges
+plus the first mask. Active IDs retain insertion order. Reserve
+before finish_scope and pass the leftover budget between groups
+at the end of the turn. See EXPORTS.md for repacking and list
+ownership. The native retained byte comparison uses 96, 32 and
+24 bytes for a Scope slot, RowKey and Dep. The backing list
+allocations and reverse reader bank still belong to the caller.
+Measure the reverse bank through final release separately.
+
+## Description and asset declarations
+
+### Content, Saves and History
+
+Use GcBuildDescription and gc_build_intern from shared/describe.lsrk
+for authoring.rs, save/adopt.rs and sim/types.rs. The description
+uses Content's existing bank widths. Keep old and candidate banks
+apart during adoption. Export preserves field names, raw defaults, units and hint strings. Use gc_build_declare in the registered
+game finalizer for each asset in order, then gc_build_export for
+the complete description. A game still supplies its concrete
+Shape and About bindings and command extent validation. See
+EXPORTS.md for lifetimes and retry.
+
+## Section boundaries over multiple save loans
+
+### Saves and Archives
+
+Use shared/sections.lsrk for save.rs length-prefixed bodies.
+gc_section_read and gc_section_write retain u64 stream positions
+even when the four-byte prefix crosses loans. The completed body
+starts at prefix plus four and has a u32 size. Preserve the input
+through all borrows. Each compressed section still goes through
+the existing block decoder. Keep the header parser, content
+section restrictions and capability name checks with Saves.
+See EXPORTS.md for exact prefix and body failure positions.
+
+## Results from the 05:25 UTC combined check
+
+### Events
+
+The run at 4fbbad378b now passes Events. The receipt reports
+2,823 admissions, 3,199 tests, 38 focused mutations and 48
+bypass checks. This supersedes the earlier missing primary-row
+fixture report for this snapshot.
+
+### Motion
+
+At 4fbbad378b the first failure moved to the vendored functions.
+
+    vendor/math/shader_fns.lsrk ../../math/shader_fns.lsrk differ: byte 565, line 19
+
+I checked every vendored Math K file again at 7b48f1d647.
+Refresh both shader_fns.lsrk and shaders/expand.lsrk from
+game/math. The expander still differs at byte 1468, line 46.
+The new min and max equality paths use GM_RIGHT_TIE. Keep the
+current Math tie selection in the standalone join and the
+signed-zero checks on both targets. Refresh affected sweep
+receipts and group evidence with this pair of sources.
+
+### Delivery and Schema
+
+The 06:41 UTC snapshot at 9d0213d155 reproduced the registered
+sweep failure at delivery/oracle/evidence.py line 129 and the
+wire assertion at schema/oracle/audit.py line 101. The fixes
+under Registered Delivery sweep and Schema fixture above still
+apply. Both failures precede their final group receipts.
+
+## Dependency lower bounds
+
+### Frames and Reads
+
+Use shared/depusers.lsrk with gs_banks_batch for Group.users.
+Replace the resource-only search in gc_frames_users with
+gc_dep_lower and gc_dep_next. Use the Reads tag, a and b
+unchanged. This covers all 11 variants. Keep the scope as the
+last ordering component. The lower-bound cursor resumes when
+the requested key is absent. Only the Before path charges an
+extra step for a final out-of-range entry.
+
+The probe count matches the dense OrderedMap construction.
+An incrementally rotated Rust AVL tree may take another search
+path. Use the actual K counters for the sorted bank. Keep the
+sparse and contraction work tests until their costs have been
+checked against the entire game.
+
+## Segmented proof snapshots
+
+### Views, Frames and Looks
+
+Use shared/scopeloans.lsrk to capture proof data in complete
+records. It keeps u64 stream positions and per-page Look claims
+across a stopped or cancelled capture. Split all four inputs
+before the binding limit. Do not flatten the capture to call
+gc_proof_snapshot again. The proof pages already own the current
+and previous immutable Look tokens. See EXPORTS.md for release.
+Keep the actual game callbacks, command names, typed scope lists
+and open Erased implementations with their owners. Use the
+separate sparse table and dependency interfaces for those roots.
+
+## Stored and writable component terms
+
+### World, Schema and Integration
+
+Use shared/gameterms.lsrk for the GameBundle and GameQuery
+marker restrictions in registry.rs. Freeze the writer tag in
+the schema at registration. Engine columns accept shared and
+optional game reads. Refuse game writes to those columns. Give
+the bundle operation fresh exclusive pages and a live index,
+then publish the spawn break. Use the same Store query stack
+for these terms and nested borrows. See EXPORTS.md for the
+limits, version handling and release responsibilities.
+
+## Scratch value ownership
+
+### World and Integration
+
+Use gc_slot_take from shared/scratchslot.lsrk with the World loan
+directory for the Buffer, Leaking and Panics wrappers. Keep the
+word bank with the World. It owns values across callbacks and
+clears on first use in a new epoch. Preserve the existing unwind
+return path. Refuse a different form for an existing key. Other
+game-specific clear and default bodies still need registration.
+
+### Content and Looks
+
+Use shared/lookdecode.lsrk at the reader returned by
+gc_content_part_next. gc_look_decode calls the typed reader once
+and compares a fresh encoding against the entire payload before
+publishing events. Feed the shape from the checked listing.
+A type name can wrap a scalar shape. Keep the concrete game
+decoder for types with additional custom effects. Preserve the
+ordered failure site and existing key and spelling checks.
+
+### Delivery
+
+Use shared/payloadread.lsrk for the recoverable Message::value
+and Cue::value reader. Start from the payload span. Dispatch the
+caller's named operation, as gc_outread_custom does for Custom in
+oracle/adapter/probe.rs. A rejected bool consumes a byte, even in
+a child. A failed take leaves the cursor in place. The outer
+reader has already advanced past a successfully opened child.
+No shape or encoder is called. Retain the Rust bindings for other
+callers until each has its concrete K operation and constructor.
+Keep outbox.rs partial. Game Data field evolution is still separate.
+
+### World and Integration
+
+Use gc_scratch_run in shared/scratchrun.lsrk for the Example
+and Delay proof bodies. Supply fresh scratch to each reference
+and retain the caller across successive runs. Delay restores the
+derived row on open and rebuilds it on load. The diagnostic
+lists every scratch type used in that tick. For arbitrary games
+keep the World proof actions, real save, checkpoint, rebuild and
+hash operations until each has its own game body.
+
+## Core Data derive bindings
+
+### Content, Tree, Events, Delivery, Schema and History
+
+Use shared/gdr_core.lsrk and its gdr_fields, gdr_codec and
+gdr_construct siblings together with Core's existing Game Data
+modules. Use the registration's actual contact setting for Pending,
+InputKind and InputEvent. Use exact.links for hierarchy and
+exact.authoring.description for authoring. Identity, Message,
+CueKey and Cue use their declared names. Registry takes the
+returned descriptors for its concrete game types. See EXPORTS.md.
+
+gdr_stage validates a whole value before construction. Apply the
+game's checks before gdr_retain. Use the retained events and owned
+pool for later reads. Keep custom Data effects and their rollback
+in the game. A caller with no declared shape can use the separate
+payloadread reader. These descriptors do not replace the game
+operations or change coverage by themselves.
+
+### Saves and History
+
+Use shared/adopted.lsrk to transfer the detached GcSim and its
+LoadReport through the existing gc_saves_step protocol. Keep
+the candidate private until the description and report decision
+succeeds. Move the roots once with gc_adopt_take and use
+gc_adopt_change to read the retained changes. When the result
+is refused, keep the original load or inspection site and reason.
+The Rust const label and game-specific loaders still need their
+own bindings.
