@@ -2258,5 +2258,255 @@
         "result": "refused"
       }
     ]
+  },
+  {
+    "file": "shared/groups/operations.lsrk",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "f199c3eb164eb9308b791e76d78c496c9299f1d9a3db31250a41d094be2a9021",
+    "seed": 1,
+    "seeded": 40,
+    "refused": 40,
+    "edits": [
+      {
+        "line": "13",
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": "13",
+        "was": "item.schema==schema and item.id==id",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "16",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "23",
+        "was": "tag!=5 and high!=0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "24",
+        "was": "tag==0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "25",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "28",
+        "was": "low>255 or (tag==2 and low>1) or dst.len==0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "28",
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": "33",
+        "was": "tag==3",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "33",
+        "was": "tag==3",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "34",
+        "was": "low>4294967295",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "34",
+        "was": "low>4294967295",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "36",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": "37",
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "line": "37",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": "39",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "40",
+        "was": "dst.len<width",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "41",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "line": "48",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": "49",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "49",
+        "was": "(rows!=64 and rows!=512) or start>=rows or len==0 or len>rows-start",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "49",
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": "52",
+        "was": "page.slot==4294967295 or holds[i]==4294967295",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "52",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": "53",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "line": "61",
+        "was": "(rows!=64 and rows!=512) or members.len!=rows/64 or start>=rows",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "63",
+        "was": "(members[i>>6]&(as_u64(1)<<(i&63)))!=0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "64",
+        "was": "base>=4294967295-i",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "64",
+        "was": "base>=4294967295-i",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "72",
+        "was": "entity.index!=item.entity.index or entity.generation!=item.entity.generation",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "72",
+        "was": "entity.index!=item.entity.index or entity.generation!=item.entity.generation",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "72",
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "73",
+        "was": "item.column>=columns.len or item.value.slot==4294967295",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "82",
+        "was": "(primary[i>>6]&bit)!=0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": "87",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": "87",
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": "88",
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "line": "97",
+        "was": "at<past",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": "98",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": "100",
+        "was": "skip",
+        "became": "false",
+        "result": "refused"
+      }
+    ]
   }
 ]

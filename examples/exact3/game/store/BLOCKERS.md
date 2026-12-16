@@ -60,6 +60,9 @@ A zero-length FixedArray is rejected. The shared publication operation takes a t
 
 ## Friction
 
+* The first isolated audit of base/page/lifecycle.lsrk raised `AssertionError: base/page/lifecycle`. The wrapper assumed every nested page source was an owner. It now selects the normal portable inputs for this file. The rerun rejected all 16 changes.
+* Calling gs_page_next from a refused load had been incidental to the previous clone path. A trace without that marker ended with `test result: ok. 1 passed`. The page rehash test uses the real scan. The tests now check this call and the new lifetime operations separately.
+
 * Before dc92ac9b a standalone types.lsrk gave `types.lsrk: K: expected a nonempty function or block`. Update 1 accepts a declaration-only provider, tested separately below.
 * One replay of Rust tests/tools.rs used `for i in 0..<data.len/8:` with two little-endian word reads in its body. All three test arms passed, then the Wasm build said `error: wasm32 Lean certify gate failed (0/7 sites Lean-certified)`. Verify reported `replay.function 1 failed Lean cutpoint check` and function 2. Naming `let count=data.len/8` before `for i in 0..<count:` passed. I wanted the original range and a diagnostic at that expression.
 * The stock macOS archiver rejected `ar rcsD` with `illegal option -- D`. The first driver used the installed llvm-ar through a scratch symlink. On 378c10b8 the joined native library builds with the system archiver.

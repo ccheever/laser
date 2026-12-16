@@ -13,6 +13,14 @@ TYPES = Path(__file__).resolve().parents[1] / 'types.lsrk'
 
 PUBLIC = TYPES.parent/'shared/groups/fields.lsrk'
 EXTRA = '// Additional owner records.'
+OPERATIONS = Path('shared/groups/operations.lsrk')
+OP_IMPORT = re.compile(r'^from "operations\.lsrk" import (\w+)[ \t]*(?://[^\n]*)?$', re.M)
+
+
+def with_operations(paths):
+    if any(OP_IMPORT.search(path.read_text()) for path in paths) and OPERATIONS not in paths:
+        return [*paths, OPERATIONS]
+    return paths
 
 
 def additions():
@@ -54,7 +62,7 @@ def joined_fragment(path):
         return text+'\n'+additions()
     if path.parent == Path('shared'):
         return re.sub(r'^pub (record |fn )', r'\1', text, flags=re.M)
-    if '"fields.lsrk"' not in text:
+    if '"fields.lsrk"' not in text and not OP_IMPORT.search(text):
         return text
     records = declarations()
     imports = set()
@@ -69,6 +77,15 @@ def joined_fragment(path):
     # The join supplies types.lsrk once. stage() later imports the referenced
     # public declarations once on the root. Leave all other imports intact.
     body = re.sub(r'^from "fields\.lsrk" import (\w+)[ \t]*(?://[^\n]*)?$', local, text, flags=re.M)
+    if OP_IMPORT.search(body):
+        exported = set(re.findall(r'^pub fn (\w+)\(', OPERATIONS.read_text(), re.M))
+        for name in OP_IMPORT.findall(body):
+            if name not in exported or name in imports:
+                raise ValueError(f'{path}: invalid shared operation import {name}')
+            imports.add(name)
+        body = OP_IMPORT.sub('', body)
+    if path == OPERATIONS:
+        body = re.sub(r'^pub fn ', 'fn ', body, flags=re.M)
     used = set(re.findall(r'\b\w+\b', re.sub(r'//[^\n]*', '', body)))
     if imports - used:
         raise ValueError(f'{path}: unused shared imports {sorted(imports - used)}')
@@ -96,7 +113,10 @@ def stage(directory, source=None):
     imports = [f'from "fields.lsrk" import {name}\n' for name in needed]
     # Mutants are self-contained. The production and integration graphs
     # use each published module itself and edit its records across the call.
-    for shared in sorted(Path('shared').glob('*.lsrk')):
+    providers = sorted(Path('shared').glob('*.lsrk'))
+    if joined_fragment(OPERATIONS) in body:
+        providers.append(OPERATIONS)
+    for shared in providers:
         if shared.name.endswith('_test.lsrk'):
             continue
         fragment = joined_fragment(shared)
@@ -119,11 +139,27 @@ def stage(directory, source=None):
     return needed
 
 
+def check_operation_imports(folder, run):
+    # A group can use the same imports in a direct client and in the
+    # crate join. Check both the inline mutation copy and staged graph.
+    client = OPERATIONS.with_name('operations_test.lsrk')
+    providers = sorted(p for p in Path('shared').glob('*.lsrk') if not p.name.endswith('_test.lsrk'))
+    roots = with_operations([Path('types.lsrk'), *providers, client])
+    assert roots.count(OPERATIONS) == 1
+    source = folder/'group.lsrk'
+    source.write_text('\n'.join(joined_fragment(p) for p in roots))
+    run(os.environ['LASER'], 'check', source)
+    names = stage(folder/'staged', source)
+    assert set(OP_IMPORT.findall(client.read_text())) <= set(names)
+    run(os.environ['LASER'], 'check', folder/'staged'/source.name)
+
+
 def exercise(work, run):
     laser = os.environ['LASER']
     folder = work/'records'
     records = declarations()
     accepted = stage(folder)
+    check_operation_imports(folder, run)
     refused = {}
     calls = []
     imports, ops, entries = [], [], []

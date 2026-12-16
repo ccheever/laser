@@ -35,7 +35,7 @@ The [slot client](shared/slot_test.lsrk) checks rollback, adjacent pages, corrup
 
 ## Component registration
 
-Import [shared/kind.lsrk](shared/kind.lsrk). The [standalone client](shared/kind_test.lsrk) checks the two lookup modes, transfer tags and installation failures. GsRegistration holds numeric ownership metadata. The host binds each installed descriptor to its matching concrete type and supplies the static name and typed operations.
+Import [shared/kind.lsrk](shared/kind.lsrk). Keep these imports in your group source. The crate join validates the public names and stages the two modules when used. The [standalone client](shared/kind_test.lsrk) checks the two lookup modes, transfer tags and installation failures. GsRegistration holds numeric ownership metadata. The host binds each installed descriptor to its matching concrete type and supplies the static name and typed operations.
 
 | Public symbol | Contract |
 |---|---|
@@ -178,7 +178,7 @@ For clone and drop, iterate word numbers 0 through (rows / 64) − 1. A GsRowSte
 
 ## Typed group operations
 
-Import [fields.lsrk](shared/groups/fields.lsrk) and [operations.lsrk](shared/groups/operations.lsrk) side by side for the group operations below. The [standalone client](shared/groups/operations_test.lsrk) shows six imported nested run records lent for one call. For an operation linked to a core provider, use its vendor set above. Each owner retains its storage and any live holds while the consumer uses a returned offset. The group that holds a Rust reference still projects that reference and calls any foreign visitor.
+Import [fields.lsrk](shared/groups/fields.lsrk) and [operations.lsrk](shared/groups/operations.lsrk) side by side for the group operations below. Keep these imports in your group source. The crate join validates the public names and stages the two modules when used. The [standalone client](shared/groups/operations_test.lsrk) shows six imported nested run records lent for one call. For an operation linked to a core provider, use its vendor set above. Each owner retains its storage and any live holds while the consumer uses a returned offset. The group that holds a Rust reference still projects that reference and calls any foreign visitor.
 
 | Rust operation | Lines waiting | K operation and source | Contract |
 |---|---:|---|---|
