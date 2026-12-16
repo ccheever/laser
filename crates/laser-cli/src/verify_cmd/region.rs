@@ -61,6 +61,7 @@ fn site_json(pc: usize, s: &Site) -> String {
     )
 }
 struct Request<'a> {
+    table: Option<(&'a str, bool)>,
     source: &'a str,
     reload: usize,
     lane: usize,
@@ -69,6 +70,7 @@ struct Request<'a> {
 }
 fn request<'a>(it: &mut impl Iterator<Item = &'a str>) -> Option<Request<'a>> {
     Some(Request {
+        table: None,
         source: it.next()?,
         reload: it.next()?.parse().ok()?,
         lane: it.next()?.parse().ok()?,
@@ -97,6 +99,16 @@ fn inspect(
             .join("\n"));
     }
     let mut region = Region::parse(&module, &graph)?;
+    let prepared = if let Some(q) = proof.as_ref() {
+        let unit = match q.table {
+            Some((table, full)) => region
+                .prepare_interval(table, full, q.source, q.reload, q.lane, q.target, q.access)?,
+            None => region.loan_proof(q.source, q.reload, q.lane, q.target, q.access)?,
+        };
+        Some((q.access, unit))
+    } else {
+        None
+    };
     let mut cases = 0;
     let mut oracles = 0;
     if let Some(path) = replay {
@@ -116,9 +128,8 @@ fn inspect(
             return Err("empty replay file".into());
         }
     }
-    if let Some(q) = proof {
-        let unit = region.loan_proof(q.source, q.reload, q.lane, q.target, q.access)?;
-        let visits = region.report().instructions[q.access / 4].visits;
+    if let Some((access, unit)) = prepared {
+        let visits = region.report().instructions[access / 4].visits;
         if replay.is_some() && visits == 0 {
             return Err("supplied replay did not exercise the requested access".into());
         }
@@ -263,7 +274,7 @@ fn inspect(
     Ok((text, clean))
 }
 pub(super) fn query(args: &[String], json: bool) -> i32 {
-    let usage = "usage: laser query region <file.lsrk> <graph.lsrm> [--replay cases [--budgets graph pilot]] [--strict] [--json | --loan-proof source reload-byte lane target access-byte]";
+    let usage = "usage: laser query region <file.lsrk> <graph.lsrm> [--replay cases [--budgets graph pilot]] [--strict] [--json | --loan-proof source reload-byte lane target access-byte | (--interval-proof | --interval-bounds) table source reload-byte lane target access-byte]";
     let mut proof = None;
     let mut strict = false;
     let mut budgets = None;
@@ -274,11 +285,19 @@ pub(super) fn query(args: &[String], json: bool) -> i32 {
     while let Some(a) = it.next() {
         match a {
             "--json" if proof.is_none() => (),
-            "--loan-proof" if !json && proof.is_none() => {
-                let Some(q) = request(&mut it) else {
+            "--loan-proof" | "--interval-proof" | "--interval-bounds"
+                if !json && proof.is_none() =>
+            {
+                let table = if a != "--loan-proof" {
+                    it.next().map(|name| (name, a == "--interval-proof"))
+                } else {
+                    None
+                };
+                let Some(mut q) = request(&mut it) else {
                     eprintln!("{usage}");
                     return 2;
                 };
+                q.table = table;
                 proof = Some(q);
             }
             "--strict" if !strict => strict = true,

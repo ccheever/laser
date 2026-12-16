@@ -465,6 +465,7 @@ theorem counterexample : ¬ Correct {bad_words} := by
         require(loan and loan["reload"] == 580 and loan["lane"] == 0
                 and loan["target"] == "incoming" and code[147]["visits"] > 0, "loan")
     loans.experiment(w, LEAN, graph, moved)
+    loans.intervals(w, LEAN, graph, moved)
 
 def costs(w):
     # @ref LLP 0047.007#revision — count the loops of the original

@@ -1,6 +1,7 @@
 //! @ref LLP 0047.001#follow-the-validated-field — emit an obligation,
 //! never a proof status. Discovery contributes data only. Lean checks
 //! the cut, words, semantics and extent independently of the proposal.
+pub(super) mod interval;
 use super::flow::Loan;
 use super::isa::{Op, Test, Z};
 use super::{Region, Result, Source};

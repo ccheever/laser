@@ -103,3 +103,85 @@ def experiment(w, lean, graph, moved):
                      "sub x13, x13, #1\n    b.hs invalid\n    cbnz x13, check")
     emit(w, lean, d / "swaps.lsrk", shifted, "pairs 40 1 a 64")
     print("conditional field obligations 7 accepted, 13 edited instances rejected")
+
+# @ref LLP 0047.001#compose-a-validated-interval-with-a-field-loan
+def intervals(w, lean, graph, moved):
+    from sweep import holdout_cases
+    d = holdout_cases(w)
+
+    def candidate(source, text, request, cases, count, flag="--interval-proof"):
+        file = w / "interval.lsrm"
+        file.write_text(text)
+        unit = subprocess.check_output([LASER, "query", "region", source, file, "--strict",
+                                        "--replay", w / cases, "--budgets", "10000000", "10000000",
+                                        flag, *request.split()], text=True)
+        require(unit.startswith(f"-- replayed calls {count[0]}, access visits {count[1]}\n"),
+                "missing interval visits")
+        words = assembled(w, text.split("  start:\n", 1)[1])
+        require("def words : List Nat := [" + ", ".join(words) + "]" in unit, "word drift")
+        model = (lean / "LaserCheck/RegionInterval.lean").read_text()
+        require(model.replace("import LaserCheck.RegionLoan", "") in unit, "interval model drift")
+        return unit
+
+    def verify(unit):
+        out = subprocess.run(["lean", "-j2", "--stdin"], cwd=lean, text=True,
+                             input=unit, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        expected = [f"'{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"
+                    for name in ["checkedLoan", "checkedInterval"]]
+        require(out.returncode == 0 and out.stdout.splitlines() == expected, out.stdout[:800])
+
+    # Check every negative against the interval verifier specifically.
+    # Positive proofs use the original proposed data, including all labels.
+    def challenge(unit, edits):
+        for offset, old, new in edits:
+            mutated = word(unit, offset, old, new)
+            listing = mutated.split("def words : List Nat := ", 1)[1].split("\n", 1)[0]
+            unit += f"\nexample : verified plan scan claim {listing} = false := by decide +kernel\n"
+        verify(unit)
+
+    def solver(text):
+        return candidate(HERE / "carry.lsrk", text, "graph edges 580 0 incoming 588",
+                         "solver.cases", (521, 3449))
+
+    challenge(solver(graph), [
+        (48, "0x37001028", "0x37081028"),     # pairs length parity
+        (132, "0x6b0a01df", "0x6b0e01df"),    # adjacency
+        (140, "0x6b0e01ff", "0x6b0f01ff"),    # order
+        (148, "0x6b0f011f", "0x6b0f00ff"),    # bound by wrong view
+        (156, "0x37000ccf", "0x37080ccf"),    # wrong alignment bit
+        (176, "0x6b08015f", "0x6b0a015f"),    # final coverage
+        (332, "0x53007ce9", "0x53007d09"),    # restart uses retired counter
+        (348, "0xd1001129", "0xd1000929"),    # half record
+        (360, "0x2940394d", "0x2940b94d"),    # wrong endpoint slot
+        (448, "0x54000401", "0x54000400"),    # enter empty interval
+        (488, "0xad001564", "0xad001404"),    # store through table
+        (576, "0x8b0d082a", "0x8b0d080a"),    # load pair from other view
+        (632, "0x4e183e2f", "0x4e183e2e"),    # overwrite limit on one arm
+        (700, "0x910009ad", "0x910011ad"),    # skip a pair
+        (708, "0x54fffbe1", "0x54fffbe0"),    # incorrect back edge
+    ])
+    verify(solver(moved))
+    # Both low and non-equal are sufficient after the ordering check.
+    shuffled = graph.replace("b.ne handler", "b.lo handler")
+    shuffled = change(shuffled, "lsr w10, w15, #0\n    add x9, x9, #4",
+                      "add x9, x9, #4\n    lsr w10, w15, #0")
+    verify(solver(shuffled))
+
+    src = d / "buckets.lsrk"
+    parts = (d / "buckets.lsrm").read_text()
+    verify(candidate(src, parts, "parts items 192 0 values 200", "buckets.cases", (10015, 1091)))
+    # A real instruction between the validation loop and closure is
+    # harmless. Reusing the dead low register after the segment is too.
+    renamed = change(parts, "finish:\n", "finish:\n    mov x13, #0\n")
+    renamed = change(renamed, "    add x7, x7, #2", "    mov x8, #0\n    add x7, x7, #2")
+    verify(candidate(src, renamed, "parts items 200 0 values 208", "buckets.cases", (10015, 1091)))
+    # Removing coverage changes observable behavior. Supply an explicit
+    # expectation for the prefix variant and demand only its weaker claim.
+    prefix = change(parts, "    cmp w7, w4\n    b.ne bad\n", "")
+    (w / "partial.cases").write_text("[0,2] [0,0,1,2] [7,9] => 15\n")
+    # The portable version must agree with this choice too.
+    partial = w / "partial.lsrk"
+    partial.write_text(change(src.read_text(), "  if end!=items.len: return bad\n", ""))
+    verify(candidate(partial, prefix, "parts items 184 0 values 192",
+                     "partial.cases", (1, 1), "--interval-bounds"))
+    print("interval proofs 6 accepted, 15 edited proposals rejected")

@@ -348,3 +348,11 @@ supply the aligned position of each edge reload. Prove that
 invariant across the first entry and the back edge before
 attempting to remove any check. A linked implementation must
 still discharge the other premises and be measured end to end.
+
+[observed] [The interval experiment](0047.001-checked-edits.rfc.md#interval-results)
+now derives the position from the row walk in the projected
+execution, including repeated visits and empty ranges.
+The same checker works for a forward reduction. Checking
+a particular access and checking coverage to the last item
+have different witnesses. Neither establishes whole-program
+equivalence. This step changed no benchmarked code.

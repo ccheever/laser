@@ -683,3 +683,27 @@ requested access in a successful comparison. Without replay,
 the model witness establishes a route in the projected graph
 only. `--json` is a separate reporting mode. Both modes leave
 native execution and every guard unchanged.
+
+### Follow a pair through a range of items
+
+`buckets` visits a sequence of ranges in order, including
+empty ranges. Each item contains an index and a tag. To ask
+whether the index at byte 192 comes from the current range and
+selects an in-bounds value at byte 200, run the following.
+
+```sh
+d=examples/direct/holdouts
+u=$(mktemp)
+target/release/laser query region "$d/buckets.lsrk" "$d/buckets.lsrm" \
+  --interval-proof parts items 192 0 values 200 > "$u" &&
+  (cd lean/LaserCheck && lean -j2 --stdin < "$u")
+```
+
+`parts` is the table of ranges. The other arguments match
+`--loan-proof`. Require both `checkedLoan` and `checkedInterval`.
+`--interval-proof` includes coverage through the last item.
+`--interval-bounds` allows an unused suffix. It can succeed
+even when omitting the final check changes a return value.
+Compare results separately. With `--replay` the query also
+checks progress through actual ranges on each invocation.
+See the [assumptions and results](../../llp/0047.001-checked-edits.rfc.md#interval-results).

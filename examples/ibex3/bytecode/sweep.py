@@ -476,12 +476,17 @@ def linked_solver(exe,expected):
     return address
 
 
-def holdouts(w):
+def holdout_cases(w):
     from words import FLAGS
     d=HERE.parents[1]/"direct"/"holdouts"
     subprocess.run(FLAGS+[d/"oracle.rs","-o",w/"oracle"],cwd=w,check=True)
     subprocess.run([w/"oracle"],cwd=w,check=True)
-    for name,count in [("swaps",5698),("chain",4200),("cycle",4900)]:
+    return d
+
+
+def holdouts(w):
+    d=holdout_cases(w)
+    for name,count in [("swaps",5698),("chain",4200),("cycle",4900),("buckets",10015)]:
         graph=d/(name+".lsrm")
         packet=json.loads(subprocess.check_output([
             LASER,"query","region",d/(name+".lsrk"),graph,"--json","--strict",
@@ -493,7 +498,8 @@ def holdouts(w):
         body=graph.read_text().split("  start:\n",1)[1]
         require([s["word"] for s in code]==assembled(w,body),"holdout encoding mismatch")
         require(all(s["visits"] for s in code),"unvisited holdout instruction")
-        check_spans(packet,{"swaps":[("pairs",1,112)],"chain":[("links",1,1722)],"cycle":[]}[name])
+        check_spans(packet,{"swaps":[("pairs",1,112)],"chain":[("links",1,1722)],"cycle":[],
+                            "buckets":[("parts",2,2256),("items",2,367)]}[name])
         print(name,count,"cases",len(code),"words","open offsets",
               [s["offset"] for s in code if s["memory"] and not s["memory"]["span"]],
               "unvisited edges",[(s["offset"],e["kind"]) for s in code for e in s["edges"]

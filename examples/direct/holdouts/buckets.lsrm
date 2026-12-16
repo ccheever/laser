@@ -1,0 +1,77 @@
+// @ref LLP 0047.001#compose-a-validated-interval-with-a-field-loan
+machine arm64 buckets:
+  bind x0=base(parts)
+  bind x1=base(items)
+  bind x2=base(values)
+  bind w3=len(parts)
+  bind w4=len(items)
+  bind w5=len(values)
+  returns x0
+  start:
+    tbnz w3, #0, bad
+    tbnz w4, #0, bad
+    lsr w3, w3, #0
+    lsr w4, w4, #0
+    mov x6, #0
+    mov x7, #0
+    add x8, x0, x6
+    cbz x3, finish
+  partition:
+    ldp w9, w10, [x8], #8
+    tbnz w10, #0, bad
+    cmp w4, w10
+    b.lo bad
+    cmp w9, w7
+    b.ne bad
+    cmp w10, w9
+    b.lo bad
+    add x6, x6, #2
+    lsr w7, w10, #0
+    cmp w6, w3
+    b.ne partition
+  finish:
+    cmp w7, w4
+    b.ne bad
+    cbz x4, begin
+    add x8, x1, #0
+  indexes:
+    ldr w11, [x8], #8
+    cmp w11, w5
+    sub x4, x4, #2
+    b.hs bad
+    cbnz x4, indexes
+  begin:
+    mov x14, #0
+    mov x15, #1
+    mov x7, #0
+    cbz x3, result
+  segment:
+    add x6, x0, x7, lsl #2
+    ldp w8, w9, [x6]
+    cmp w8, w9
+    b.lo consume
+  delimiter:
+    lsl x14, x14, x15
+    eor x14, x14, x15
+    add x7, x7, #2
+    cmp w7, w3
+    b.ne segment
+  result:
+    orr x0, x14, x14
+    ret
+  bad:
+    mov x0, #0
+    sub x0, x0, #1
+    ret
+  consume:
+    add x10, x1, x8, lsl #2
+    ldp w11, w12, [x10]
+    add x13, x2, x11, lsl #3
+    ldr x11, [x13]
+    lsl x14, x14, x15
+    eor x14, x14, x11
+    eor x14, x14, x12
+    add x8, x8, #2
+    cmp w8, w9
+    b.lo consume
+    b delimiter

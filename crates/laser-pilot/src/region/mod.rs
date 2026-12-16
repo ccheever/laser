@@ -45,6 +45,7 @@ pub struct Region<'a> {
     outputs: Vec<(Reg, Width)>,
     code: Vec<Instruction>,
     report: Report,
+    watch: Option<proof::interval::Watch>,
 }
 
 #[derive(Default, Debug)]
@@ -327,6 +328,7 @@ impl<'a> Region<'a> {
             outputs,
             code,
             report: Report::default(),
+            watch: None,
         };
         region.report = flow::inspect(&region);
         region.report.entry = entry;

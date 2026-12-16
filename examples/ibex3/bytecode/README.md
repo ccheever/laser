@@ -977,3 +977,22 @@ PC map for every function in an app. Neither times bytecode decoding.
 | `line`, `intrinsic` | Straight-line safe Rust | Assembly-disabled K, vector C |
 | `vector`, `hot` | Assembly-disabled K | Vector C with reset, without reset |
 | `reset` | Ordinary K | Reset alone with call overhead |
+
+### Check the source of a solver access
+
+```sh
+d=examples/ibex3/bytecode
+u=$(mktemp)
+target/release/laser query region "$d/carry.lsrk" "$d/solver.lsrm" \
+  --interval-proof graph edges 580 0 incoming 588 > "$u" &&
+  (cd lean/LaserCheck && lean -j2 --stdin < "$u")
+```
+
+The solver validates rows, walks them backwards and visits
+each row's pairs forwards. This checks the path from a pair
+in its own row through the first lane to the `incoming` read.
+The emitted file states the remaining assumptions. Check both
+axiom lists. To exercise the same rule on a forward traversal,
+see [buckets](../../direct/README.md#follow-a-pair-through-a-range-of-items).
+[The assessment](../../../llp/0047.001-checked-edits.rfc.md#interval-results)
+distinguishes the conditional proof from replay.

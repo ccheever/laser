@@ -609,3 +609,41 @@ fn region_loan_selects_one_existing_claim() {
     }
     assert!(!t.0.join("selection.json").exists());
 }
+
+// @ref LLP 0047.001#compose-a-validated-interval-with-a-field-loan
+#[test]
+fn interval_claim_strength_is_explicit_and_replay_is_separate() {
+    let t = Trial::new("interval");
+    let graph = include_str!("../../../../examples/direct/holdouts/buckets.lsrm");
+    t.write(
+        "k.lsrk",
+        include_str!("../../../../examples/direct/holdouts/buckets.lsrk"),
+    );
+    t.write("g.lsrm", graph);
+    t.write(
+        "cases",
+        "[0,2,2,4] [2,7,0,5] [7,11,9223372036854775827] => 161\n",
+    );
+    let query = |flag, reload, access, ok| {
+        t.run(
+            LASER,
+            &[
+                "query", "region", "k.lsrk", "g.lsrm", "--replay", "cases", flag, "parts", "items",
+                reload, "0", "values", access,
+            ],
+            ok,
+        )
+    };
+    let unit = query("--interval-proof", "192", "200", true);
+    assert!(unit.contains("access visits 2"));
+    assert!(unit.contains("example : plan.layout.full = true"));
+    assert!(unit.contains("#print axioms checkedInterval"));
+    t.write(
+        "g.lsrm",
+        &graph.replace("    cmp w7, w4\n    b.ne bad\n", ""),
+    );
+    query("--interval-proof", "184", "192", false);
+    let prefix = query("--interval-bounds", "184", "192", true);
+    assert!(prefix.contains("example : plan.layout.full = false"));
+    assert!(!t.0.join("selection.json").exists());
+}

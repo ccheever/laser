@@ -1,5 +1,6 @@
 //! @ref LLP 0046.045#3-execute-the-assumptions — an isolated, bounded
 //! experiment. Never export addresses or run the requested native words.
+mod interval;
 use super::isa::{Access, C, Logic, N, Test, V, Width, Z};
 use super::{Op, Param, Region, Result, Source, Span, SpanCheck};
 use crate::{ExecOutcome, PilotState, Val};
@@ -491,6 +492,7 @@ impl Region<'_> {
         }
         let mut machine = Machine::start(self, &args, data)
             .map_err(|e| format!("outside region entry domain: {e}"))?;
+        let mut visits = interval::Visits::default();
         let mut pc = 0;
         let mut left = budget;
         // Only an empty immutable view starts with a vacuous witness.
@@ -511,6 +513,11 @@ impl Region<'_> {
                 ));
             }
             left -= 1;
+            if let Some(w) = &self.watch {
+                visits
+                    .observe(w, &machine, pc)
+                    .map_err(|e| format!("interval at +{}: {e}", pc * 4))?;
+            }
             let span = site
                 .memory
                 .as_ref()
@@ -568,6 +575,9 @@ impl Region<'_> {
                 break;
             }
             pc = edge.to.ok_or("missing successor")?;
+        }
+        if let Some(w) = &self.watch {
+            visits.complete(w, machine.data[w.table].len() / 4)?;
         }
         let mut values = vec![];
         for &(r, w) in &self.outputs {

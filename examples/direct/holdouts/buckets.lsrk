@@ -1,0 +1,35 @@
+// @ref LLP 0047.001#compose-a-validated-interval-with-a-field-loan
+// Forward segmented reduction. Consume each selected value in order,
+// then mix a delimiter even for empty segments.
+fn buckets(parts,items:Slice[u32],values:Slice[u64])->u64:
+  facets no_gc, fuel
+  let bad:u64=0xffffffffffffffff
+  if (parts.len&1)!=0 or (items.len&1)!=0: return bad
+  var end:u32=0
+  var i:u32=0
+  while i<parts.len:
+    invariant i<=parts.len
+    if parts[i]!=end: return bad
+    let stop=parts[i+1]
+    if stop<end or stop>items.len or (stop&1)!=0: return bad
+    end=stop
+    i=i+2
+  if end!=items.len: return bad
+  var j:u32=0
+  while j<items.len:
+    invariant j<=items.len
+    if items[j]>=values.len: return bad
+    j=j+2
+  var total:u64=0
+  i=0
+  while i<parts.len:
+    invariant i<=parts.len
+    var p=parts[i]
+    let limit=parts[i+1]
+    while p<limit:
+      invariant p<=limit
+      total=(total<<1)^values[items[p]]^as_u64(items[p+1])
+      p=p+2
+    total=(total<<1)^1
+    i=i+2
+  return total

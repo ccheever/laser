@@ -64,6 +64,7 @@ fn chain(links: &[u32], mut start: u32, limit: u32) -> u64 {
 }
 
 fn main() {
+    buckets();
     let mut c = output("cycle");
     let mut l = output("chain");
     let mut s = output("swaps");
@@ -96,6 +97,70 @@ fn main() {
                 show(&a)
             )
             .unwrap();
+        }
+    }
+}
+
+// @ref LLP 0047.001#compose-a-validated-interval-with-a-field-loan
+// Use slices of the remaining records rather than the cursor arithmetic
+// in the machine listing. Include the delimiter for empty intervals.
+fn reduce(parts: &[u32], items: &[u32], values: &[u64]) -> Option<u64> {
+    if parts.len() % 2 != 0 || items.len() % 2 != 0 {
+        return None;
+    }
+    let mut rest = items;
+    let mut result = 0u64;
+    for pair in parts.chunks_exact(2) {
+        if pair[0] as usize != items.len() - rest.len() {
+            return None;
+        }
+        let count = pair[1].checked_sub(pair[0])? as usize;
+        if count % 2 != 0 {
+            return None;
+        }
+        let (group, suffix) = rest.split_at_checked(count)?;
+        for record in group.chunks_exact(2) {
+            let v = values.get(record[0] as usize)?;
+            result = (result << 1) ^ v ^ u64::from(record[1]);
+        }
+        result = (result << 1) ^ 1;
+        rest = suffix;
+    }
+    rest.is_empty().then_some(result)
+}
+
+fn buckets() {
+    let mut out = output("buckets");
+    let mut emit = |p: &[u32], i: &[u32], v: &[u64]| {
+        writeln!(
+            out,
+            "{} {} {} => {}",
+            show(p),
+            show(i),
+            show(v),
+            reduce(p, i, v).unwrap_or(u64::MAX)
+        )
+        .unwrap()
+    };
+    let values = [7, 11, (1 << 63) + 19];
+    for len in 0..=4 {
+        for cuts in arrays(4, len) {
+            for n in 0..=4 {
+                emit(&cuts, &[2, 7, 0, 5][..n], &values)
+            }
+        }
+    }
+    for n in 0..=3 {
+        for v in arrays(n, 3) {
+            for a in (0..=6).step_by(2) {
+                for b in (a..=6).step_by(2) {
+                    emit(
+                        &[0, a, a, b, b, 6],
+                        &[v[0], 3, v[1], 11, v[2], 17],
+                        &values[..n as usize],
+                    );
+                }
+            }
         }
     }
 }

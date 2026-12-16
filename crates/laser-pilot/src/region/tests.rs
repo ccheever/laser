@@ -821,5 +821,6 @@ fn solver_mutations_and_budget_failures_are_observable() {
     assert!(!run.compare(SELF, 10000, 10000).unwrap());
 }
 
+mod interval;
 mod loans;
 mod ranges;
