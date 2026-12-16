@@ -5,19 +5,23 @@ struct Directory(core::cell::RefCell<k::directory::host::Session>);
 
 impl Default for Directory {
     fn default() -> Self {
-        let mut s = k::directory::host::Session::new(1).unwrap();
-        s.create(0).unwrap();
-        Self(s.into())
+        Self::try_new().unwrap()
     }
 }
 
 impl Directory {
+    fn try_new() -> Result<Self,CoreFault> {
+        let mut s=k::directory::host::Session::new(1).map_err(|_|CoreFault::AllocationRefused)?;
+        s.create(0).map_err(|_|CoreFault::AllocationRefused)?;
+        Ok(Self(s.into()))
+    }
+
     fn from_plan(plan: &Plan, sends: bool) -> Result<Self,String> {
         let names: Vec<_> = plan.sources.iter().map(|s|s.name.0).collect();
         let fetches: Vec<_> = plan.fetches.iter().map(|f|f.source.0).collect();
         let slots: Vec<_> = plan.mutations.iter().map(|m|m.slot.0).collect();
-        let mut dir = Self::default();
-        if !dir.0.get_mut().bind_plan(0,&names,&fetches,&slots,sends).unwrap() {
+        let mut dir = Self::try_new().map_err(|_|"cannot allocate source directory")?;
+        if !dir.0.get_mut().bind_plan(0,&names,&fetches,&slots,sends).map_err(|_|"cannot index source declarations")? {
             return Err("cannot index source declarations".into());
         }
         Ok(dir)
@@ -43,7 +47,7 @@ impl Directory {
     }
 
     fn try_reserve(&mut self, n: usize) -> Result<(),CoreFault> {
-        if self.0.get_mut().reserve_live(0,n as u64).unwrap() {
+        if self.0.get_mut().reserve_live(0,n as u64).map_err(|_|CoreFault::AllocationRefused)? {
             Ok(())
         } else {
             Err(CoreFault::AllocationRefused)

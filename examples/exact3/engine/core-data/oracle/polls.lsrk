@@ -93,3 +93,13 @@ pub fn test_cd_poll_table_edges() -> bool:
 	types[4]=1
 	fields[1]=1
 	return cd_poll_value(row:, types: types.as_slice(), fields: fields.as_slice(), names: b"\x07\x00\x00\x00samples", edit dst: dst.as_mut_slice())==0
+
+pub fn test_cd_invalid_poll_action() -> bool:
+	var words: FixedArray[u64, 6]=fixed_new()
+	var types: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	words[1]=7
+	let empty=types.as_slice().take(0)
+	if cd_poll_event(action: 4, text: b"", resource: 0, ty: 0, edit words: words.as_mut_slice(), now: 0, nominal: 0, cutoff: 0, live: false, types: empty, fields: empty, names: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if words[1]!=7: return false
+	return cd_find_number(text: b"x:", key: b"x", section: 2)==CD_INF

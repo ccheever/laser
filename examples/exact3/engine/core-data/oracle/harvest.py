@@ -29,7 +29,7 @@ def harvest(run,work,crate,reference,record):
     traces=re.findall(r'CDV ([^\n]+)',log)
     record("oracle/state.txt","\n".join(traces)+"\n")
     from join import join
-    return limited(join(["plan.lsrk","image.lsrk","views.lsrk"]))+replay(traces)
+    return limited(join(["plan.lsrk","image.lsrk","views.lsrk","kept.lsrk"]))+replay(traces)
 
 def replay(traces):
     out=[]
@@ -84,6 +84,13 @@ def limited(program):
         old=re.search(r'var '+arena+r': Arena\[\w+\]=arena_new\(0\)',body)[0]
         body=body.replace(old,old.replace('(0)','(budget)'))
         copies.append(body.replace('pub fn '+name+'(', 'fn '+name+'_limited(').replace(') -> bool:',', budget: u32) -> bool:',1))
+    # Instrument the real scanner at its last addition. Advancing past
+    # the final byte would overflow at a u32::MAX input length.
+    if 'pub fn cd_forbids_keep(' in program:
+        body=re.search(r'(?m)^pub fn cd_forbids_keep\(.*\n(?:\t.*\n)+',program)[0]
+        assert body.count('start=end+1')==1
+        copies.append(body.replace('pub fn cd_forbids_keep(', 'fn cd_forbids_keep_limited(')
+                      .replace('start=end+1','if end>=value.len: return CD_NONE\n\t\tstart=end+1'))
     # Observe references just before the private arenas go out of scope.
     body=re.search(r'(?m)^pub fn cd_collect_projection\(.*\n(?:\t.*\n)+',program)[0]
     body=body.replace('pub fn cd_collect_projection(', 'fn cd_collect_projection_limited(')

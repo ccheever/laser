@@ -133,8 +133,7 @@ fn cd_reschedule_poll(edit entries: Arena[CdPoll], index: u32, nominal, done, cu
 fn cd_step_poll(edit entries: Arena[CdPoll], index: u32, now, nominal, cutoff: u64, live: bool, types, fields: Slice[u32], names: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if index>=entries.len: return 0
 	var row=entries.at(index)
-	if row.seq==18446744073709551615: return 0
-	row.seq+=1
+	row.seq=row.seq+%1
 	// Rust commits the sequence before attempting schema conversion.
 	entries[index]=row
 	row.timestamp=now
@@ -177,7 +176,8 @@ pub fn cd_poll_next(times: Slice[u64]) -> u32:
 @export_abi
 pub fn cd_poll_event(action: u32, text: Slice[u8], resource, ty: u32, edit words: Slice[u64], now, nominal, cutoff: u64, live: bool, types, fields: Slice[u32], names: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if words.len!=6: return 0
-	// Debug Rust panics before schema conversion when the sequence is full.
+	// Step 1 reports overflow before conversion. Step 3 wraps, matching
+	// the Rust caller when it was built without overflow checks.
 	if action==1 and words[2]==18446744073709551615: return CD_NONE
 	var rows: Arena[CdPoll]=arena_new(0)
 	var n: u32=0
@@ -186,7 +186,7 @@ pub fn cd_poll_event(action: u32, text: Slice[u8], resource, ty: u32, edit words
 		if n==0 or n==CE_SPACE: return n
 	else:
 		if not rows.push(CdPoll(resource:, ty:, period: words[0], next: words[1], seq: words[2], has_marker: words[5]!=0, marker: words[3], timestamp: words[4])): return 0
-		if action==1:
+		if action==1 or action==3:
 			n=cd_step_poll(edit entries: rows, index: 0, now:, nominal:, cutoff:, live:, types:, fields:, names:, edit dst:)
 		else if action==2:
 			if not cd_reschedule_poll(edit entries: rows, index: 0, nominal:, done: now, cutoff:): return 0

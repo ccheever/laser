@@ -1,9 +1,41 @@
 file	line	class	was	became	result	seconds	source
-kept.lsrk	38	1	>=	>	refused	7	if c>=65 and c<=90: c+=32
-kept.lsrk	44	1	s[i]==delim	false	refused	8	if s[i]==delim: return i
-kept.lsrk	50	1	not	(removed)	refused	9	if not ce_valid(name) or not ce_valid(value): return CD_NONE
-kept.lsrk	167	1	>	>=	SURVIVED	9	if s.len<8 or as_u64(s.len)>CD_KEPT_IMAGE_BYTES or not s.eq_at(0, b"EXKP"): return CD_NONE
-kept.lsrk	170	1	scoped!=((version&1)==0)	true	refused	8	if scoped!=((version&1)==0): return CD_NONE
-kept.lsrk	175	1	==	!=	refused	11	if p==CD_NONE: return CD_NONE
-kept.lsrk	178	1	not	(removed)	refused	8	if not cd_eq(a: name, b: account): return CD_NONE
-kept.lsrk	179	1	<	<=	refused	7	if s.len-p<2: return CD_NONE
+kept.lsrk	29	1	>	>=	refused	4	if a>=z or as_u64(z-a)>CD_KEPT_VALIDATOR_BYTES: return 0
+kept.lsrk	35	1	!=	==	refused	6	if end-start!=word.len: return false
+kept.lsrk	38	1	<=	<	refused	5	if c>=65 and c<=90: c+=32
+kept.lsrk	44	1	s[i]==delim	false	refused	5	if s[i]==delim: return i
+kept.lsrk	50	1	or	and	refused	5	if not ce_valid(name) or not ce_valid(value): return CD_NONE
+kept.lsrk	62	1	control and cd_ascii_word(s: value, start: a, end: z, word: b"no-store")	true	refused	4	if control and cd_ascii_word(s: value, start: a, end: z, word: b"no-store"): return 1
+kept.lsrk	64	1	end==value.len	false	SURVIVED	14	if end==value.len: break
+kept.lsrk	64	1	==	!=	refused	4	if end==value.len: break
+kept.lsrk	70	1	not ce_valid(name) or offsets.len!=2 or value.len>CD_NONE-base	false	refused	5	if not ce_valid(name) or offsets.len!=2 or value.len>CD_NONE-base: return false
+kept.lsrk	70	1	!=	==	refused	5	if not ce_valid(name) or offsets.len!=2 or value.len>CD_NONE-base: return false
+kept.lsrk	70	1	>	>=	refused	5	if not ce_valid(name) or offsets.len!=2 or value.len>CD_NONE-base: return false
+kept.lsrk	74	1	true	false	refused	4	if slot==2: return true
+kept.lsrk	76	1	bounds!=0 and offsets[slot]==0	false	refused	6	if bounds!=0 and offsets[slot]==0:
+kept.lsrk	87	1	header.len-i>=8 and header.eq_at(i, b"{secret:")	false	refused	6	if header.len-i>=8 and header.eq_at(i, b"{secret:"): return true
+kept.lsrk	94	1	secret and account.len==0	false	SURVIVED	13	if secret and account.len==0: return false
+kept.lsrk	99	1	not ce_word(edit dst: scratch, edit w:, u: count)	false	refused	5	if not ce_word(edit dst: scratch, edit w:, u: count): return false
+kept.lsrk	107	1	n>65535	true	refused	4	if n>65535: return false
+kept.lsrk	124	1	not cd_short_text(edit dst:, edit w:, text: account)	true	refused	6	if not cd_short_text(edit dst:, edit w:, text: account): return 0
+kept.lsrk	125	1	not cd_write16(edit dst:, edit w:, n: 0)	true	refused	4	if not cd_write16(edit dst:, edit w:, n: 0): return 0
+kept.lsrk	132	1	>	>=	SURVIVED	14	if key.len!=32 or pos>dst.len or count_at>pos or pos-count_at<2: return 0
+kept.lsrk	133	1	name.len>65535 or etag.len>65535 or modified.len>65535	true	refused	5	if name.len>65535 or etag.len>65535 or modified.len>65535: return pos
+kept.lsrk	136	1	as_u64(pos)+as_u64(size)>CD_KEPT_IMAGE_BYTES	true	refused	4	if as_u64(pos)+as_u64(size)>CD_KEPT_IMAGE_BYTES: return pos
+kept.lsrk	137	1	>	>=	refused	5	if size>dst.len-pos: return 0
+kept.lsrk	141	1	not ce_put(edit dst:, edit w:, s: key)	false	refused	5	if not ce_put(edit dst:, edit w:, s: key): return 0
+kept.lsrk	142	1	not	(removed)	refused	5	if not cd_short_text(edit dst:, edit w:, text: etag): return 0
+kept.lsrk	142	1	not cd_short_text(edit dst:, edit w:, text: etag)	true	refused	5	if not cd_short_text(edit dst:, edit w:, text: etag): return 0
+kept.lsrk	143	1	not	(removed)	refused	5	if not cd_short_text(edit dst:, edit w:, text: modified): return 0
+kept.lsrk	161	1	not ce_valid(text)	true	refused	5	if not ce_valid(text): return CD_NONE
+kept.lsrk	162	1	validator and n!=0 and cd_valid_validator(text)==0	false	SURVIVED	13	if validator and n!=0 and cd_valid_validator(text)==0: return CD_NONE
+kept.lsrk	162	1	validator and n!=0 and cd_valid_validator(text)==0	true	refused	5	if validator and n!=0 and cd_valid_validator(text)==0: return CD_NONE
+kept.lsrk	177	1	and	or	refused	5	if child+1<end and cd_image_order(s:, a: rows[child*5+1], b: rows[child*5+6])<0: child+=1
+kept.lsrk	180	1	cd_image_order(s:, a: parent, b: next)>=0	true	refused	4	if cd_image_order(s:, a: parent, b: next)>=0: break
+kept.lsrk	180	1	>=	>	SURVIVED	14	if cd_image_order(s:, a: parent, b: next)>=0: break
+kept.lsrk	207	1	<	<=	refused	5	if s.len<8 or as_u64(s.len)>CD_KEPT_IMAGE_BYTES or not s.eq_at(0, b"EXKP"): return CD_NONE
+kept.lsrk	207	1	s.len<8 or as_u64(s.len)>CD_KEPT_IMAGE_BYTES or not s.eq_at(0, b"EXKP")	false	refused	4	if s.len<8 or as_u64(s.len)>CD_KEPT_IMAGE_BYTES or not s.eq_at(0, b"EXKP"): return CD_NONE
+kept.lsrk	210	1	scoped!=((version&1)==0)	true	refused	4	if scoped!=((version&1)==0): return CD_NONE
+kept.lsrk	212	1	scoped	false	refused	5	if scoped:
+kept.lsrk	228	1	==	!=	refused	5	if end==CD_NONE or s.len-end<32: return CD_NONE
+kept.lsrk	228	1	or	and	refused	5	if end==CD_NONE or s.len-end<32: return CD_NONE
+kept.lsrk	240	1	==	!=	refused	4	if p==CD_NONE: return CD_NONE

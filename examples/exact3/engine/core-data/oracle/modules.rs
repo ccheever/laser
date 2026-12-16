@@ -9,15 +9,6 @@ fn cd_trace_modules() {
     let ty = b.record("Poll", &[("timestamp",n),("marker",n),("sequence",n),
         ("dropped",n),("samples",l),("interrupted",f),("extra",s)]);
     let plan=b.plan();
-    let mut full=Samples::default();
-    let mut entry=from_module(plan,4,ty,r#"{"poll":{"default":1}}"#).unwrap();
-    entry.seq=u64::MAX;
-    full.entries.push(entry);
-    // The debug test build of Rust panics before changing the row.
-    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        full.step(0,plan,1.,1.,false,1.)
-    })).is_err());
-    assert_eq!(full.entries[0].seq,u64::MAX);
     let (types,fields,names)=super::cd_tables(plan);
     println!("CDV schema {} {:?} {:?} {:?}",ty.0,types,fields,names);
     for (i,text) in [
