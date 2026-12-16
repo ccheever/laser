@@ -535,15 +535,15 @@
       "access/status.lsrk"
     ],
     "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
-    "sha256": "4dccbbe95b24bce06bd2e13ced76ecd79ffd0df4639797e183959ac774e1e0ea",
-    "approved": 16747,
-    "residual": 9632
+    "sha256": "5ccbb238e4b4cb1d7655b48a31e6832f7e8f72ca1432a867aba60537d4a8b4b7",
+    "approved": 16750,
+    "residual": 9630
   },
   "wasm": {
     "command": "laser build apple_join_wasm.lsrk --release --lean --target=wasm32 -o joined.wasm",
-    "approved": 16747,
-    "residual": 9632,
-    "sha256": "90525c1cacfe3519d96550e2a42d3533c52150b64fd6107d3dc0d6597319ce79",
+    "approved": 16750,
+    "residual": 9630,
+    "sha256": "27af28e04b1f2474b1c842d80b4653e08390165a50e87f7dc47e0a8cf8124bb1",
     "exports": 892,
     "calls": 5
   }
