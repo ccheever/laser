@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 auth/door/src/account.rs,57,src,complete,3,account.lsrk,K selects ordered fields and visibility and emits values and first errors. Rust lends typed plan slots and executes requested Value constructors.
-auth/door/src/door.rs,1076,src,partial,3,door.lsrk types.lsrk kept.lsrk product.lsrk,K owns the revision record and contention and stable queue compaction. Rust retains the mutably borrowed engine and stage payloads and executes Instant and Unix file operations. Source packets still have u32 limits.
+auth/door/src/door.rs,1076,src,partial,3,door.lsrk types.lsrk work.lsrk kept.lsrk product.lsrk,"K owns the revision record, stable queue moves, wide call cursor, source search and missing-source diagnostic. Rust retains the borrowed engine and stage payloads, clocks, atomics and Unix file operations."
 auth/door/src/fence.rs,253,src,complete,3,fence.lsrk types.lsrk,"K owns the opening stamp, store epoch, eligibility, once-only callback, publication and refusal. Rust lends caller capabilities, loads AtomicU64 and performs Committed, engine, writer and Store operations."
 auth/door/src/headers.rs,155,src,complete,3,headers.lsrk,K owns list and byte cursors and draft growth and substitution and first refusals. Rust lends UTF-8 storage and runs the requested grants and reads.
 auth/door/src/lib.rs,29,src,adapter,3,oracle/adapter/install.py,The Rust facade only declares modules and reexports public types and traits. K cannot reexport those external identities. No executable bodies.

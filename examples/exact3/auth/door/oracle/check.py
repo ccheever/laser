@@ -212,7 +212,7 @@ def generated():
     compare=work/'comparison'
     compare.mkdir(exist_ok=True)
     prepare(compare)
-    (compare/'door.lsrk').write_text(source+'\n'+Path('oracle/packed.lsrk').read_text())
+    (compare/'door.lsrk').write_text(source+'\n'+Path('oracle/packed.lsrk').read_text()+Path('oracle/source_packet.lsrk').read_text())
     result=json.loads(run(laser,'build','door.lsrk','--release','--lean','--emit-abi','abi',
                           '--static-lib','abi/libdoor.a','--json',cwd=compare))
     assert result['ok'] and result['verification_mode']=='lean4'

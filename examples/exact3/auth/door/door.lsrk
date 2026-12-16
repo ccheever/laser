@@ -1,4 +1,4 @@
-from "types.lsrk" import AdDrain, AdMove, AdRevision
+from "types.lsrk" import AdDrain, AdMove, AdRevision, AdNames
 // Stage tags use the public Phase order with a private sixth stage for a
 // released partition that this door may retry. Only a shown engine is lent.
 const AD_OUTSIDE: u32=0
@@ -213,35 +213,26 @@ pub fn ad_reply(event: u32, a, b: bool) -> u32:
 	if event==6 and a: return 8
 	return 0
 
-// Search source names in declaration order. Return a one-based row,
-// a negative UTF-8 refusal length, or zero for an invalid packet or loan.
+// Search the plan in declaration order, borrowing a pair of windows at
+// a time. A grant-name match is the first matching row. No OAuth lookup
+// is needed here. 1 asks for a window, 2 publishes the row, 3 emits the
+// diagnostic split at job.pos. Rust lends the original UTF-8 source.
 @export_abi
-pub fn ad_lookup(names, source: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn ad_find_source(edit job: AdNames, count, size, other: u64, part, peer: Slice[u8], edit text: Slice[u8]) -> u32:
 	facets fuel
-	if base_validate(source)!=as_u64(source.len): return 0
-	var pos: u32=0
-	var row: u32=0
-	while pos<names.len:
-		if names.len-pos<4: return 0
-		var n: u32=0
-		for j in 0..<4:
-			n=n|(as_u32(names[pos+j])<<(8*j))
-		pos+=4
-		if n>names.len-pos: return 0
-		row+=1
-		if n==source.len and names.eq_at(pos, source): return as_i64(row)
-		pos+=n
-	let why=b"the plan declares no source `"
-	if dst.len<=why.len or source.len>=dst.len-why.len: return 0
-	let begin=sapi_copy(edit dst:, pos: 0, src: why)
-	let end=sapi_copy(edit dst:, pos: begin, src: source)
-	dst[end]=96
-	return 0-as_i64(end+1)
+	if job.phase>1: return 0
+	let op=ad_grant(edit job:, count:, size:, peer_size: other, part:, peer:)
+	if op==1 or op==2: return op
+	if op!=3: return 0
+	let n=ad_copy(text: b"the plan declares no source ``", edit dst: text)
+	if n==0: return 0
+	job.pos=as_u64(n-1)
+	return 3
 
 // K owns the snapshot cursor. Stop on the first changed generation. The
 // initial count still decides whether to collect more work next pump.
 @export_abi
-pub fn ad_calls(edit cursor: Slice[u32], total: u32, issued, current: u64) -> u32:
+pub fn ad_snapshot(edit cursor: Slice[u64], total: u64, issued, current: u64) -> u32:
 	if cursor.len!=1 or cursor[0]>total: return 0
 	if total==0: return 1
 	if cursor[0]==total or issued!=current: return 2

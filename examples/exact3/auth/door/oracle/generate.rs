@@ -5,6 +5,7 @@ use exact_plan::{builder::PlanBuilder, TypeKind};
 extern crate self as ad_bindings;
 include!(concat!(env!("AD_ABI"), "/door.rs"));
 include!(concat!(env!("AD_SOURCE"), "/reader.inc"));
+include!(concat!(env!("AD_SOURCE"), "/source.inc"));
 mod holds {
     use exact_auth_door::{Committed, Fence, Unheld};
     use std::sync::{atomic::{AtomicU64, Ordering::SeqCst}, Arc};
@@ -152,6 +153,12 @@ fn wide_packets() {
     let mut compared = 0;
     for len in [(1usize << 24) - 1, 1 << 24] {
         let name = "n".repeat(len);
+        assert_eq!(source_row(1, |_| &name, &name), Ok(0));
+        let mut different = name.clone();
+        different.replace_range(len-1.., "x");
+        assert_eq!(source_row(2, |i| if i==0 { &different } else { &name }, &name), Ok(1));
+        assert_eq!(source_row(1, |_| &different, &name),
+                   Err(format!("the plan declares no source `{name}`")));
         assert_eq!(reader(&[&name], &name, "other"), 2);
         assert_eq!(reader(&[&name], &name, &name), 1);
         let mut packet = u32::try_from(len).unwrap().to_le_bytes().to_vec();
@@ -487,6 +494,10 @@ fn main() {
         );
         counts[5] += 1;
         let row = ad_lookup(&packet, wanted.as_bytes(), &mut dest).unwrap();
+        let reference = grants.iter().position(|&s| s == wanted)
+            .ok_or_else(|| format!("the plan declares no source `{wanted}`"));
+        assert_eq!(source_row(grants.len(), |i| grants[i], wanted), reference,
+                   "borrowed row {i} {grants:?} {wanted:?}");
         match grants.iter().position(|&s| s == wanted) {
             Some(index) => assert_eq!(
                 row,
@@ -516,7 +527,7 @@ fn main() {
             _ => 0,
         };
         assert_eq!(
-            ad_source(name.as_bytes()).unwrap(),
+            ad_source(&name.as_bytes()[..name.len().min(13)]).unwrap(),
             tag,
             "source {i} {name:?}"
         );
