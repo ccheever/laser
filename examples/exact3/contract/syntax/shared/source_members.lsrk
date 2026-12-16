@@ -1,0 +1,89 @@
+// States and derives share a Binding. A declared state type wraps the
+// expression at the declaration site, keeping the initializer's extent.
+fn cs_source_binding(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32], typed: bool) -> u32:
+  let head=p.pos
+  let keyword=cs_p_next(edit p:, tokens:)
+  let ident=cs_p_ident(edit p:, tokens:, text:)
+  if ident.status!=0: return CS_NONE
+  if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: ident.value, c: 0): return CS_NONE
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: ident.value)
+  let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: keyword.span)
+  var ty=CS_NONE
+  if typed and cs_p_eat_punct(edit p:, tokens:, text:, word: b":"):
+    ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+    if ty==CS_NONE: return CS_NONE
+  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return CS_NONE
+  var expr=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+  if expr==CS_NONE: return CS_NONE
+  let line=cs_p_item_end(edit p:, tokens:, text:)
+  if line.status!=0: return CS_NONE
+  if ty!=CS_NONE:
+    expr=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 23, a: expr, b: ty, c: 0, d: 0, at: keyword.span)
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 41, tag: 0, n: 3, a: name, b: expr, c: span, d: 0, e: 0, g: 0)
+
+fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32], empty: u32) -> u32:
+  let start=p.pos
+  var count: u32=0
+  while true:
+    let request=cs_p_signature_next(edit p:, tokens:, text:, head: start, action: true, params: stack, count:)
+    if request.status==CS_SIG_ACTION: break
+    if request.status!=CS_SIG_TYPED and request.status!=CS_SIG_BARE: return CS_NONE
+    var ty=CS_NONE
+    if request.status==CS_SIG_TYPED:
+      x.top=count*2
+      ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+      if ty==CS_NONE: return CS_NONE
+    let placed=cs_p_signature_add(request:, type_id: ty, count:, edit params: stack)
+    if placed.status!=0: return cs_ex_full(edit x:)
+    count=placed.value
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: start+1)
+  let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: start))
+  if not cs_ex_log(edit x:, edit side:, kind: 2, a: start, b: start+1, c: 0): return CS_NONE
+  for i in 0..<count:
+    let key=stack[2*i]
+    let param=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: key)
+    let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: key))
+    stack[i]=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 48, tag: 0, n: 3, a: param, b: stack[i*2+1], c: at, d: 0, e: 0, g: 0)
+  let params=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(count))
+  x.top=0
+  var frame: FixedArray[u32,5]=fixed_new()
+  if cs_p_block_open(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())!=0: return CS_NONE
+  var keys: FixedArray[u32,1]=fixed_new()
+  while true:
+    let phase=cs_p_block_next(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
+    if phase==CS_P_DONE: break
+    var saved=p
+    if phase==CS_P_DISCARD: saved=cs_p_discard_begin(edit p:)
+    let before=x
+    var logs: u32=0
+    x.top=frame[1]
+    let head=cs_p_action_begin(edit p:, tokens:, text:, edit maps: decl, edit logs:)
+    let item=cs_action_run(edit p:, tokens:, text:, head:, aliases: keys.as_slice().take(0), names: b"", edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk: stack, edit side:, edit events:, edit msg:, edit maps: decl, edit logs:, control: true)
+    if item.status==CS_EX_FULL: return cs_ex_full(edit x:)
+    if item.status!=0 or x.status!=0: return CS_NONE
+    let resumed=cs_p_block_resume(edit p:, tokens:, saved:, item:, edit frame: frame.as_mut_slice(), edit events:, edit items: stack)
+    if resumed!=0: return cs_ex_full(edit x:)
+    if phase==CS_P_DISCARD:
+      x=before
+      continue
+    let after=x.logs
+    let from_log=before.logs
+    for i in from_log..<after:
+      if side[4*i]!=0: return CS_NONE
+    for i in 0..<logs:
+      var tag=decl[4*i]
+      let owner=decl[4*i+1]
+      var target=decl[4*i+2]
+      if tag==CS_SIDE_EXTENT:
+        tag=1
+        target=decl[4*i+3]
+      else if tag==CS_SIDE_SOURCE:
+        tag=3
+      else if tag!=CS_SIDE_NAME:
+        return CS_NONE
+      if not cs_ex_log(edit x:, edit side:, kind: tag, a: owner, b: target, c: 0): return CS_NONE
+  x.top=0
+  let result=cs_p_block_close(edit p:, tokens:, frame: frame.as_slice(), required: false, edit events:)
+  if result.status!=0: return CS_NONE
+  let body=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(result.value))
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 49, tag: 0, n: 5, a: name, b: params, c: empty, d: body, e: span, g: 0)

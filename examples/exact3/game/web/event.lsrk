@@ -1,0 +1,73 @@
+from "rows.lsrk" import WebEvent, WebPoint
+
+// Core's wire walker checks all widths, UTF-8, boolean and enum tags.
+// UnknownVariant carries the offending tag in a. Preserve axis bits on read.
+@export_abi
+pub fn gw_event(src: Slice[u8], contacts: bool) -> WebEvent:
+	facets fuel
+	var blank: FixedArray[WebEvent,1]=fixed_new()
+	var e=blank[0]
+	var r=gc_events_start()
+	if not gc_events_event(src:, edit r:, slots: contacts):
+		e.error=r.error
+		e.at=r.at
+		if r.error>=5: e.a=as_u64(src.read_u32_le(r.at))
+		if r.error==2:
+			let tag=src.read_u32_le(9)
+			if tag==4 or (tag==5 and r.at!=13): e.error=9
+		return e
+	if r.pos!=src.len:
+		e.error=8
+		e.at=r.pos
+		return e
+	e.tick=src.read_u64_le(0)
+	e.player=as_u32(src[8])
+	let tag=src.read_u32_le(9)
+	e.tag=tag
+	var p: u32=13
+	if tag<=2 or tag==5:
+		e.name=17
+		e.length=src.read_u32_le(p)
+		p=17+e.length
+	if tag==2:
+		e.a=as_u64(src.read_u32_le(p))
+		e.b=as_u64(src.read_u32_le(p+4))
+	if tag==4 or tag==5:
+		e.data=p+4
+		e.size=src.read_u32_le(p)
+	if tag==6:
+		e.a=src.read_u64_le(p)
+		e.b=src.read_u64_le(p+8)
+	if tag==3 or tag==7:
+		if tag==7:
+			e.a=as_u64(src.read_u32_le(p))
+			p=p+4
+		e.point.x=src.read_u32_le(p)
+		e.point.y=src.read_u32_le(p+4)
+		e.point.width=src.read_u32_le(p+8)
+		e.point.height=src.read_u32_le(p+12)
+		e.point.view=src.read_u32_le(p+16)
+		e.point.phase=src.read_u32_le(p+20)
+		e.point.ray=as_u32(src[p+24])
+		if e.point.ray!=0:
+			e.point.ox=src.read_u32_le(p+25)
+			e.point.oy=src.read_u32_le(p+29)
+			e.point.oz=src.read_u32_le(p+33)
+			e.point.dx=src.read_u32_le(p+37)
+			e.point.dy=src.read_u32_le(p+41)
+			e.point.dz=src.read_u32_le(p+45)
+	return e
+
+// Return the same transport errors as the event reader. Only the core
+// dependency can construct a LookPart from the successfully checked bytes.
+@export_abi
+pub fn gw_look(src: Slice[u8]) -> u64:
+	facets fuel
+	let part=gc_look_part_decode(src)
+	if part.code==0: return 0
+	var code: u64=1
+	if part.code==3: code=9
+	if part.code==4: code=2
+	if part.code==5: code=3
+	if part.code==7: code=8
+	return (as_u64(part.at)<<32)|code

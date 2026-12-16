@@ -18,13 +18,15 @@ assert not duplicates, duplicates
 assert not unknown, unknown
 assert not re.search(r'\.eq_at\(', source), 'use explicit checked byte loops'
 assert not re.search(r'Slice\[i64\]',source)
-# Update 4 allows local, growable byte arenas and lending initialized
+# Allow local, growable byte and index arenas and lending initialized
 # contents. Keep fixed budgets and arena handles off the public ABI.
 for line in source.splitlines():
     if 'Arena[' in line or 'arena_new(' in line:
-        assert re.fullmatch(r'\s*var \w+: Arena\[u8\]=arena_new\(0\)',line),line
+        assert re.fullmatch(r'\s*var \w+: Arena\[u(?:8|32)\]=arena_new\(0\)',line),line
 for kind,n in re.findall(r'FixedArray\[(\w+),\s*(\d+)\]',source):
-    assert int(n)*int(kind[1:])//8<=4096,(kind,n)
+    width={'EaInventoryRow':28,'EaFamily':8,'EaProtocolRow':16,'EaEffectCounts':12}.get(kind)
+    if width is None: width=int(kind[1:])//8
+    assert int(n)*width<=4096,(kind,n)
 # Reject mixed literal arithmetic outside the audited numeric library (f64).
 for function in re.split(r'^(?:pub )?fn ',source,flags=re.M)[1:]:
     if function.startswith("base_"): continue

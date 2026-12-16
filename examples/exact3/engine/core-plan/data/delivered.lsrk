@@ -1,0 +1,129 @@
+const CP_DATA_DELIVERED: u32=2048
+
+// Eight words per region: enclosing region, parent, each, component,
+// panel, enabled window, resource, key reads only its own item.
+// A resource lends four flags: family, pagination, list type, fetch.
+// Node parents include every ordinary node, even ones outside a region.
+fn cp_data_sole(rows, parents: Slice[u32], id: u32) -> bool:
+	facets no_gc, fuel
+	let parent=rows[id*8+1]
+	if parent==CP_DATA_NONE or rows[id*8+2]==0: return false
+	for i in 0..<parents.len:
+		if parents[i]==parent: return false
+	let n=rows.len/8
+	for i in 0..<n:
+		if i!=id and rows[i*8+1]==parent: return false
+	return true
+
+fn cp_data_kept(rows, parents: Slice[u32], id, root: u32) -> bool:
+	facets no_gc, fuel
+	let n=rows.len/8
+	if root>=n or rows[root*8+2]==0 or rows[root*8+4]!=0: return false
+	var current=id
+	for depth in 0..<n:
+		if current>=n or rows[current*8+4]!=0: return false
+		if current!=root and not cp_data_sole(rows:, parents:, id: current): return false
+		let parent=rows[current*8]
+		if parent==CP_DATA_NONE: return true
+		current=parent
+	return false
+
+@export_abi
+pub fn cp_data_delivered_regions(rows, parents, resources: Slice[u32], outer_use, window: bool, edit pairs: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if rows.len%8!=0 or resources.len%4!=0: return CP_DATA_NONE
+	let n=rows.len/8
+	var root=CP_DATA_NONE
+	for i in 0..<n:
+		let at=i*8
+		if rows[at]!=CP_DATA_NONE and rows[at]>=n: return CP_DATA_NONE
+		for j in 2..<6:
+			if rows[at+j]>1: return CP_DATA_NONE
+		if rows[at+7]>1: return CP_DATA_NONE
+		if rows[at]==CP_DATA_NONE and rows[at+3]==0:
+			if root!=CP_DATA_NONE: root=n
+			else: root=i
+	var count: u32=0
+	for i in 0..<n:
+		let at=i*8
+		let list=window and rows[at+2]==1 and rows[at+1]!=CP_DATA_NONE and rows[at+5]==1
+		if not list and (outer_use or not cp_data_kept(rows:, parents:, id: i, root:)): continue
+		let resource=rows[at+6]
+		if resource>=resources.len/4 or rows[at+7]==0: continue
+		let r=resource*4
+		if resources[r]!=0 or resources[r+1]!=0: continue
+		if resources[r+2]!=1 or resources[r+3]!=1: continue
+		if count>=pairs.len/2: return CP_DATA_NONE
+		pairs[2*count]=i
+		pairs[2*count+1]=resource
+		count+=1
+	return count
+
+@export_abi
+pub fn cp_data_delivers(count: u32) -> bool:
+	facets no_gc
+	return count!=0 and count!=CP_DATA_NONE
+
+@export_abi
+pub fn cp_data_delivered_interval(present: bool, subject, key, linked_subject, linked_key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not present: return true
+	if subject.len!=linked_subject.len or key.len!=linked_key.len: return false
+	return subject.eq_at(0,linked_subject) and key.eq_at(0,linked_key)
+
+@export_abi
+pub fn cp_data_admitted(select, mask: u32, product, regions, missing, linked, interval: bool) -> bool:
+	facets no_gc
+	return (select&mask&CP_DATA_DELIVERED)!=0 and product and regions and not missing and linked and not interval
+
+@export_abi
+pub fn cp_data_mutations(data: bool, select, count: u32) -> u64:
+	facets no_gc
+	if not data: return 0
+	if (select&CP_DATA_DELIVERED)==0: return as_u64(count)
+	return as_u64(count)+1
+
+// Landing recognition ignores the places column until a caller asks
+// to read it. Neither structural equality nor identical bytes can
+// replace either of the allocation-identity checks.
+@export_abi
+pub fn cp_data_landing(record_value: bool, count: u32, reply_list, held_list, numeric: bool) -> bool:
+	facets no_gc
+	return record_value and count>=4 and reply_list and held_list and numeric
+
+@export_abi
+pub fn cp_session_data_show(select: u32, resource, answer_list, held_list, landing, same_resource, same_held, same_reply: bool) -> bool:
+	facets no_gc
+	return (select&CP_DATA_DELIVERED)!=0 and resource and answer_list and held_list and landing and same_resource and same_held and same_reply
+
+@export_abi
+pub fn cp_session_data_rested(data: bool, select: u32, record_value: bool) -> bool:
+	facets no_gc
+	return data and (select&CP_DATA_DELIVERED)!=0 and record_value
+
+// Decode with no comparison, with a held value, or with a places ask.
+@export_abi
+pub fn cp_session_data_http_answer(select: u32, resource, paginated, held, list, named: bool) -> u32:
+	facets no_gc
+	if not held or (resource and paginated and (select&524288)!=0): return 0
+	if resource and list and named and (select&CP_DATA_DELIVERED)!=0: return 2
+	return 1
+
+// Use the submitted answer, re-stage the held allocation, or stage
+// Unit and replace the changed cell with the reply allocation.
+@export_abi
+pub fn cp_data_stage_landing(landing, identical: bool) -> u32:
+	facets no_gc
+	if not landing: return 0
+	if identical: return 1
+	return 2
+
+// Debug conformance. Stop before visiting a single element on a bad
+// length, otherwise return the prefix read including the first failure.
+@export_abi
+pub fn cp_data_door(length_ok: bool, conforms: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not length_ok: return 0
+	for i in 0..<conforms.len:
+		if conforms[i]!=1: return as_u64(i+1)<<32
+	return (as_u64(conforms.len)<<32)|1

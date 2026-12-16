@@ -1,0 +1,7 @@
+fn ea_copy(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if src.len>dst.len: return -1
+	for i in 0..<src.len:
+		dst[i]=src[i]
+	return as_i64(src.len)
+

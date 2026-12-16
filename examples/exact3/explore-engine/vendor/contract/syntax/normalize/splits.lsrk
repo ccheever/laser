@@ -1,0 +1,90 @@
+// Local inline/routes dependency until that group publishes its pass.
+fn cs_norm_visit(a: Slice[u64], expr, entry: u32, field_name: Slice[u8]) -> bool:
+  if cs_norm_tag(a:, x: expr)!=8 or not cs_norm_word(a:, x: cs_norm_get(a:, x: expr, i: 1), s: field_name): return false
+  let obj=cs_norm_get(a:, x: expr, i: 0)
+  return cs_norm_tag(a:, x: obj)==7 and cs_norm_eq(a:, x: cs_norm_get(a:, x: obj, i: 0), y: entry)
+
+fn cs_norm_pane(a: Slice[u64], attrs, entry: u32) -> bool:
+  let tpl=cs_norm_get(a:, x: cs_norm_named(a:, xs: attrs, name: b"navigationKey"), i: 1)
+  if cs_norm_tag(a:, x: tpl)!=2: return false
+  let parts=cs_norm_get(a:, x: tpl, i: 0)
+  let part=cs_norm_get(a:, x: parts, i: 0)
+  return cs_norm_len(a:, x: parts)==1 and cs_norm_tag(a:, x: part)==1 and cs_norm_visit(a:, expr: cs_norm_get(a:, x: part, i: 0), entry:, field_name: b"id")
+
+fn cs_norm_arm(edit a: Slice[u64], arm, entry, routes: u32) -> unit:
+  if cs_norm_tag(a:, x: arm)!=3: return
+  let cond=cs_norm_get(a:, x: arm, i: 1)
+  if cs_norm_tag(a:, x: cond)!=13 or cs_norm_get(a:, x: cond, i: 0)!=5: return
+  var member=cs_norm_get(a:, x: cond, i: 1)
+  var name=cs_norm_get(a:, x: cond, i: 2)
+  if cs_norm_tag(a:, x: member)==1:
+    name=member
+    member=cs_norm_get(a:, x: cond, i: 2)
+  if cs_norm_tag(a:, x: name)!=1 or not cs_norm_visit(a:, expr: member, entry:, field_name: b"name"): return
+  let route_row=cs_norm_find(a:, xs: cs_norm_get(a:, x: routes, i: 2), name: cs_norm_get(a:, x: name, i: 0), reverse: false)
+  if route_row==0: return
+  let yes=cs_norm_get(a:, x: arm, i: 2)
+  if cs_norm_len(a:, x: yes)!=1: return
+  var node=cs_norm_get(a:, x: yes, i: 0)
+  let nested=cs_norm_get(a:, x: route_row, i: 2)!=0
+  if nested and cs_norm_tag(a:, x: node)==4:
+    if cs_norm_eq(a:, x: cs_norm_get(a:, x: node, i: 1), y: entry) or cs_norm_eq(a:, x: cs_norm_get(a:, x: node, i: 2), y: entry) or cs_norm_len(a:, x: cs_norm_get(a:, x: node, i: 5))!=1: return
+    node=cs_norm_get(a:, x: cs_norm_get(a:, x: node, i: 5), i: 0)
+  if cs_norm_tag(a:, x: node)!=0: return
+  let attrs=cs_norm_get(a:, x: node, i: 2)
+  if not cs_norm_pane(a:, attrs:, entry:): return
+  let n=cs_norm_len(a:, x: attrs)
+  var index=CS_NONE
+  if not nested:
+    for i in 0..<n:
+      let item=cs_norm_get(a:, x: attrs, i:)
+      if not cs_norm_word(a:, x: cs_norm_get(a:, x: item, i: 0), s: b"navigationSplit"): continue
+      let value=cs_norm_get(a:, x: item, i: 1)
+      if index!=CS_NONE or cs_norm_tag(a:, x: value)!=1 or not cs_norm_word(a:, x: cs_norm_get(a:, x: value, i: 0), s: b"split"): return
+      index=i
+    if index==CS_NONE: return
+    cs_norm_set(edit a:, x: route_row, i: 5, v: 1)
+  else:
+    let presentation=cs_norm_get(a:, x: route_row, i: 6)
+    if presentation!=0 and not cs_norm_word(a:, x: presentation, s: b"modal"): return
+    var modal=false
+    for i in 0..<n:
+      let item=cs_norm_get(a:, x: attrs, i:)
+      let value=cs_norm_get(a:, x: item, i: 1)
+      if cs_norm_word(a:, x: cs_norm_get(a:, x: item, i: 0), s: b"navigationPresentation") and cs_norm_tag(a:, x: value)==1 and cs_norm_word(a:, x: cs_norm_get(a:, x: value, i: 0), s: b"modal"): modal=true
+      if cs_norm_word(a:, x: cs_norm_get(a:, x: item, i: 0), s: b"navigationInspector") and index==CS_NONE: index=i
+    if not modal: return
+    if index==CS_NONE:
+      if presentation==0: cs_norm_set(edit a:, x: route_row, i: 6, v: cs_norm_text(edit a:, s: b"modal"))
+      return
+    let value=cs_norm_get(a:, x: cs_norm_get(a:, x: attrs, i: index), i: 1)
+    if cs_norm_tag(a:, x: value)!=3 or cs_norm_get(a:, x: value, i: 0)==0: return
+    cs_norm_set(edit a:, x: route_row, i: 6, v: cs_norm_text(edit a:, s: b"inspector"))
+  let local=cs_norm_copy(edit a:, x: attrs)
+  let _=cs_norm_remove(edit a:, x: local, pos: index)
+  cs_norm_set(edit a:, x: node, i: 2, v: local)
+  return
+
+fn cs_norm_splits(edit a: Slice[u64], file: u32) -> unit:
+  let routes=cs_norm_get(a:, x: file, i: 1)
+  let root_view=cs_norm_get(a:, x: cs_norm_get(a:, x: cs_norm_get(a:, x: file, i: 26), i: 0), i: 16)
+  if routes==0 or cs_norm_len(a:, x: root_view)!=1: return
+  let main=cs_norm_get(a:, x: root_view, i: 0)
+  if cs_norm_tag(a:, x: main)!=0 or not cs_norm_word(a:, x: cs_norm_get(a:, x: main, i: 0), s: b"main"): return
+  let attrs=cs_norm_get(a:, x: main, i: 2)
+  if cs_norm_named(a:, xs: attrs, name: b"navigationBack")==0 or cs_norm_named(a:, xs: attrs, name: b"navigationKey")==0: return
+  let kids=cs_norm_get(a:, x: main, i: 3)
+  let n=cs_norm_len(a:, x: kids)
+  for i in 0..<n:
+    let node=cs_norm_get(a:, x: kids, i:)
+    if cs_norm_tag(a:, x: node)!=4: continue
+    let list=cs_norm_get(a:, x: node, i: 3)
+    let entry=cs_norm_get(a:, x: node, i: 1)
+    if cs_norm_tag(a:, x: list)!=10 or not cs_norm_word(a:, x: cs_norm_get(a:, x: list, i: 0), s: b"stack") or not cs_norm_visit(a:, expr: cs_norm_get(a:, x: node, i: 4), entry:, field_name: b"id"): continue
+    let args=cs_norm_get(a:, x: list, i: 1)
+    let first=cs_norm_get(a:, x: args, i: 0)
+    if cs_norm_len(a:, x: args)!=1 or cs_norm_tag(a:, x: first)!=7 or not cs_norm_eq(a:, x: cs_norm_get(a:, x: first, i: 0), y: cs_norm_get(a:, x: routes, i: 0)): continue
+    let body=cs_norm_get(a:, x: node, i: 5)
+    let m=cs_norm_len(a:, x: body)
+    for j in 0..<m: cs_norm_arm(edit a:, arm: cs_norm_get(a:, x: body, i: j), entry:, routes:)
+  return

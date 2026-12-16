@@ -46,3 +46,21 @@ uses scoped_operands. The live job must relate each incoming scope and
 each control mark to the same pre-expansion component, and supply the
 ordered diagnostic and delayed button sinks. A node ordinal preserves
 the original span only for the lifetime of the borrowed expression.
+
+For slot.rs the adapter now lends the raw declaration lists in file
+order and the selected class names. K builds ClClassSource rows per
+node, binds duplicate handles, keeps the exact font override and
+returns ordered attribute handles to chain_rows. The same K leaf
+reader runs on every returned value. To remove the remaining Rust
+chain walk please supply Node and Use child lists, SVG tag context,
+the style target and shorthand components, and per-tuple and per-scale
+kernel results for the current and previous Folding. Each class span
+is currently a handle into the borrowed declaration list.
+
+For platform.rs the shared visits index each expression evaluated
+by Scan::viewport. Bindings point at the introducing edge. K selects
+the defining operand and the applicable function return arguments.
+The remaining file producer must supply checked component uses,
+resources, action parameters, scoped statements and view child lists,
+with original span and package for each read. The current incoming
+held set and function summaries are still constructed in Rust.

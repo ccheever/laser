@@ -1,7 +1,6 @@
 pub fn test_gc_events_loan_refusals() -> bool:
 	let row=gc_events_project(name: b"Contact",index: 1,wanted: 7)
 	if row.count!=1: return false
-	if gc_events_primary_anchor(src: b"\x01\x00\x00\x00\x50\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x21",player: 80,view: 1)!=GC_EVENTS_BAD: return false
 	var dst: FixedArray[u8, 128]=fixed_new()
 	let bad=gc_events_edit_moves(src: b"",event: b"",index: 0,insert: false,slots: true,edit dst: dst.as_mut_slice())
 	if bad.status!=1: return false

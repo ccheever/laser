@@ -107,3 +107,21 @@ pub fn test_ea_issuer_abi() -> bool:
 	for n in 0..<22:
 		if ea_delivered(n)!=(n==0 or n==15 or n==21): return false
 	return true
+
+pub fn test_ea_locked_mint() -> bool:
+	facets no_gc
+	var counter=EaSerial(value: 31)
+	let m=ea_mint_locked(edit counter:, k0: 99, k1: 201)
+	if counter.value!=32 or m.stamp!=32: return false
+	if m.generation!=ea_generation_std(previous: 31, k0: 99, k1: 201): return false
+	counter.value=0xffffffffffffffff
+	let failed=ea_mint_locked(edit counter:, k0: 0, k1: 0)
+	return counter.value==0xffffffffffffffff and failed.stamp==0 and failed.generation==0
+
+pub fn test_ea_issue_identity_bounds() -> bool:
+	facets no_gc
+	var words: FixedArray[u64,7]=fixed_new()
+	if ea_issue_words(session: 1, generation: 2, stamp: 0, ticket: 4, owner: 5, kind: EA_ONE_SHOT, recovery: 0, edit dst: words.as_mut_slice()): return false
+	if ea_issue_words(session: 1, generation: 2, stamp: 3, ticket: 4, owner: 5, kind: EA_ONE_SHOT, recovery: 0, edit dst: words.as_mut_slice().tail_mut(1)): return false
+	if words[0]!=0 or words[1]!=0: return false
+	return ea_issue_words(session: 1, generation: 2, stamp: 3, ticket: 4, owner: 5, kind: EA_ONE_SHOT, recovery: 0, edit dst: words.as_mut_slice())

@@ -74,10 +74,7 @@ impl Pending {
         for e in moves {
             e.encode(&mut data);
         }
-        data.len(anchors.len());
-        for a in anchors {
-            a.encode(&mut data);
-        }
+        Anchors::primary_list(anchors, &mut data);
         let what=match k::gc_events_validate(data.as_bytes(),now.0,cfg!(exact_game_two_contacts)).unwrap(){
             0=>return Ok(()),
             11=>"pending ticks in ascending order, none before the saved tick; queue through Sim::input",
@@ -104,11 +101,7 @@ impl Input {
     pub(crate) fn hash_moves(&self, hash: &mut crate::data::Hasher, scratch: &mut Writer) {
         scratch.clear();
         self.moves.encode(scratch);
-        self.anchors.primary.encode(scratch);
-        #[cfg(exact_game_two_contacts)]
-        self.anchors.slots.encode(scratch);
-        #[cfg(not(exact_game_two_contacts))]
-        scratch.len(0);
+        self.anchors.lists(1, scratch);
         let src = scratch.as_bytes();
         let mut indices = vec![0; src.len() / 13 + 1];
         let mut dst = vec![0; src.len() + 26];
@@ -130,8 +123,7 @@ impl crate::Sim {
     pub fn contact_cancellations(&self) -> Vec<InputEvent> {
         let mut w = Writer::new();
         self.input.pending.contacts.encode(&mut w);
-        self.input.anchors.primary.encode(&mut w);
-        self.input.anchors.slots.encode(&mut w);
+        self.input.anchors.lists(1, &mut w);
         self.input.pending.queue.encode(&mut w);
         self.input.moves.encode(&mut w);
         let src = w.as_bytes();

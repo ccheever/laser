@@ -1,0 +1,71 @@
+// The engine lends a frame exclusively until this synchronous delivery
+// returns. Only one clock sample can enter a turn. A replay uses observed
+// time for advance and arrival time as the change key.
+// Words: ticket, operation, serial, mode, time (complemented), key, verdict.
+const CE_DATA_SAMPLE: u32=1
+const CE_DATA_DUE_BEFORE: u32=2
+const CE_DATA_DRIVE_BEFORE: u32=3
+const CE_DATA_CHANGE: u32=4
+const CE_DATA_LAND: u32=5
+const CE_DATA_RELEASE_KEY: u32=6
+const CE_DATA_RECORD: u32=7
+const CE_DATA_DUE_AFTER: u32=8
+const CE_DATA_DRIVE_AFTER: u32=9
+const CE_DATA_RECORD_UNLANDED: u32=10
+const CE_DATA_BAD_STEP: u32=255
+
+fn ce_data_start(edit d: Slice[u64], ticket, time, key: u64, mode, op: u32) -> u32:
+	if d.len<7: return CE_DATA_BAD_STEP
+	d[0]=ticket
+	d[1]=as_u64(op)
+	d[2]=1
+	d[3]=as_u64(mode)
+	d[4]=time
+	d[5]=key
+	d[6]=0
+	return op
+
+@export_abi
+pub fn ce_data_path_deliver_reply(edit d: Slice[u64], ticket: u64, sample: bool) -> u32:
+	var op=CE_DATA_LAND
+	if sample: op=CE_DATA_SAMPLE
+	return ce_data_start(edit d:, ticket:, time: 0, key: 0, mode: 0, op:)
+
+@export_abi
+pub fn ce_data_path_deliver_reply_unlanded(edit d: Slice[u64], ticket: u64) -> u32:
+	return ce_data_start(edit d:, ticket:, time: 0, key: 0, mode: 2, op: CE_DATA_LAND)
+
+@export_abi
+pub fn ce_data_path_replay_delivered(edit d: Slice[u64], ticket, time, key: u64) -> u32:
+	return ce_data_start(edit d:, ticket:, time:, key:, mode: 1, op: CE_DATA_CHANGE)
+
+fn ce_data_after_effect(edit d: Slice[u64], op: u32, result: u64) -> u32:
+	if op==CE_DATA_SAMPLE:
+		if result==0: return CE_DATA_LAND
+		d[4]=result
+		d[5]=result
+		return CE_DATA_DUE_BEFORE
+	if op==CE_DATA_DUE_BEFORE:
+		if result!=0: return CE_DATA_DRIVE_BEFORE
+		return CE_DATA_CHANGE
+	if op==CE_DATA_DRIVE_BEFORE: return CE_DATA_CHANGE
+	if op==CE_DATA_CHANGE: return CE_DATA_LAND
+	if op==CE_DATA_LAND:
+		if result>as_u64(EA_REPLY_REFUSED): return CE_DATA_BAD_STEP
+		d[6]=result
+		if d[3]==2: return CE_DATA_RECORD_UNLANDED
+		return CE_DATA_RELEASE_KEY
+	if op==CE_DATA_RELEASE_KEY: return CE_DATA_RECORD
+	if op==CE_DATA_RECORD and d[3]==0 and d[4]!=0 and d[6]==0: return CE_DATA_DUE_AFTER
+	if op==CE_DATA_DUE_AFTER and result!=0: return CE_DATA_DRIVE_AFTER
+	return 0
+
+@export_abi
+pub fn ce_data_delivery_step(edit d: Slice[u64], ticket, serial: u64, op: u32, result: u64) -> u32:
+	if d.len<7 or d[0]!=ticket or d[1]!=as_u64(op) or d[2]!=serial: return CE_DATA_BAD_STEP
+	if op==0 or op>CE_DATA_RECORD_UNLANDED or serial==0xffffffffffffffff: return CE_DATA_BAD_STEP
+	let next=ce_data_after_effect(edit d:, op:, result:)
+	if next!=CE_DATA_BAD_STEP:
+		d[1]=as_u64(next)
+		d[2]+=1
+	return next
