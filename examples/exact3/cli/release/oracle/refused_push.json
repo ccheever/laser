@@ -1,0 +1,52 @@
+{
+  "sha256": "181b05c96c1e7b949c891dd00791a0cebd5a8f9de6dbdb41a2adfdee7371a446",
+  "refused": [
+    "Unicode profile",
+    "default profile",
+    "unknown profile",
+    "profile omission",
+    "malformed profile",
+    "missing pair",
+    "pair diagnostic",
+    "read recovery",
+    "read candidate",
+    "provider request",
+    "first error",
+    "second error",
+    "diagnostic fix",
+    "mixed inputs",
+    "local check only",
+    "no publication",
+    "repair count",
+    "check option",
+    "profile option",
+    "no receipts",
+    "rollback verdict",
+    "native verdict",
+    "release target",
+    "publish label",
+    "evolution heading",
+    "compatibility",
+    "repair",
+    "range",
+    "sourced collection",
+    "staged recovery",
+    "surface",
+    "reader version",
+    "candidate version"
+  ],
+  "commands": [
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    }
+  ]
+}

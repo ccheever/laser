@@ -741,3 +741,50 @@ after its K bindings had already been built. It stopped at E0433
 (cannot find XcliProviderSuccess in k) and E0425 (cannot find function
 xcli_update_success in module k). Regenerate bindings in the same run
 as the adapter. Do not use that run as evidence.
+
+## Current group comparison
+
+[observed] The release join with manual, parse, catalog and fix passed
+3,115 cases on all three arms. Both targets had 6,799 approvals and
+3,777 residuals. The Wasm replay made 22,009 calls. The initial
+measurements in the preceding sections are historical, including
+the inherited comparison files. See evidence.json for the current
+build. The original failures and reproduction steps are in REPORT.md.
+
+[observed] Four controlled builds after changing the K reply showed
+15 changed iOS displays, 20 macOS displays, six update displays and
+24 changed provider selections. Four builds returning stock answers
+after the same call removed all four effects. In the first draft the
+macOS expectation used nonempty text, which selected three additional
+presentation errors. Their text came from the borrowed admission
+mapper. The current test compares the complete set of affected cases
+using the recorded terminal operation. It also checks all other rows.
+These controls cover the Apple handlers and both update adapter calls.
+They do not show that every inherited adapter consumes every field.
+
+[observed] The first macOS mutation command stopped before seeding
+because XcliSignBundle was missing in the reduced join. After adding
+that type the first 40 mutations left three survivors. The final
+sweeps refused 40 iOS, 39 macOS and 38 update publication changes.
+The initial update publication run reported two survivors. Both
+changes leave the caller's result private on an insufficient output
+loan. The three remaining equivalences are in mutation-survivors.tsv.
+
+[observed] A separate join of 194 source paths using all landed
+groups failed on the same imported position contract with the
+unmodified lead driver. Reusing the failed directory triggered
+the dg_reader.lsrk byte comparison because it had already been
+assembled. Starting in an empty directory and applying the release
+diagnostic staging in scratch gave 9,419 approvals and 5,014 residuals
+on native and Wasm. This experiment leaves the lead driver unchanged.
+
+[ownership] Dependency gaps are listed per file in REPORT.md. The
+new toolchain writer is an unchanged copy of the client module.
+The new Apple functions are local release controllers. The adapters
+lend typed classification or product data to K and retain all process,
+session and filesystem handles. Their synchronous call discipline
+does not implement general transcript reentry or cancellation. A
+private exact-size retry cannot demonstrate correctness after a
+process dies during signing, packaging or rename. The inherited
+adapters also have unchecked growth at large slice lengths. Wider
+claims require testing chunking, platform behavior and those lifetimes.

@@ -1,0 +1,55 @@
+{
+  "sha256": "94637e6b5c095e9d1b39988092a540d6eb25086c5723179c823f7c81d671954a",
+  "refused": [
+    "pages precedence",
+    "explicit root",
+    "read only",
+    "origin",
+    "check",
+    "update",
+    "default anchor",
+    "environment",
+    "explicit beats environment",
+    "all pages",
+    "json flag",
+    "fix title",
+    "trust fix",
+    "missing id",
+    "offline text",
+    "known id",
+    "internal",
+    "default remedy",
+    "own remedy",
+    "remedy separator",
+    "durability",
+    "pending",
+    "saved",
+    "reason",
+    "actual",
+    "empty remedy",
+    "successful check",
+    "age warning",
+    "age document",
+    "app loss",
+    "request completion",
+    "terminal success"
+  ],
+  "commands": [
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    }
+  ]
+}

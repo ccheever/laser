@@ -1,0 +1,31 @@
+{
+  "sha256": "99eb9752de079509d10d2e62890b5d89293501849eaf5f81af90491ccdd49f4a",
+  "refused": [
+    "default sdk",
+    "release skips metadata",
+    "source finding",
+    "stamp refusal",
+    "release gate",
+    "plan before release",
+    "blocked stamp",
+    "blocker separator",
+    "host label",
+    "host required",
+    "store policy",
+    "output root",
+    "signing gate",
+    "allow unpinned",
+    "product summary",
+    "product paths"
+  ],
+  "commands": [
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    }
+  ]
+}

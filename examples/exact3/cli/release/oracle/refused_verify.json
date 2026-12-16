@@ -1,0 +1,55 @@
+{
+  "sha256": "3f7cc64e3968565500aae3807c0bc4b6df77d9f56ef10614efdf3f4e6ac7ce53",
+  "refused": [
+    "bare dash",
+    "dash option",
+    "host name",
+    "duration prefix",
+    "negative zero",
+    "finite",
+    "duration sign",
+    "float parse",
+    "JSON delimiter",
+    "JSON suffix",
+    "JSON whitespace",
+    "type option",
+    "decoded NUL",
+    "text flag",
+    "input NUL",
+    "first space",
+    "history",
+    "node prefix",
+    "unknown operation",
+    "type arity",
+    "verdict",
+    "counterexample",
+    "inputs",
+    "fact text",
+    "explanation",
+    "nonstring",
+    "empty inputs",
+    "count",
+    "rollback",
+    "claims",
+    "properties",
+    "item depth"
+  ],
+  "commands": [
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    }
+  ]
+}

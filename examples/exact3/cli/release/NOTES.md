@@ -15,3 +15,19 @@ still need a typed handoff for VerifiedCatalog and its nested pins.
 The iOS adapter uses a provider projection of PlanClassification and
 the stamp result. The macOS presentation branch needs the joint
 admission adapter for its mapped diagnostics.
+
+The release-only harness passes the real session and update providers
+through Rust. To replace the private numeric update selector with the
+joint history entry, the group needs session Outcome and Next loans,
+typed catalog and build receipt responses, and the owner handles in
+NEEDS.md for admission, packaging, policy and decoded artifacts.
+Please retain the published XcliSessionReplays, XcliReceiptLookup and
+XcliFaultAndArchive entries as pending. Mark XcliProviderSuccess as
+adopted for steps 5 and 6 only.
+
+I reproduced the position failure with oracle/join.py build on all
+landed groups. In a fresh scratch directory I applied the release
+diagnostic staging after stitch. All 194 sources then joined on both
+targets with 9,419 approvals and 5,014 residuals each. Reusing a
+directory where dg_reader.lsrk was already assembled trips the byte
+comparison. Please use a fresh one.

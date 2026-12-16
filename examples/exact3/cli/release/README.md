@@ -15,8 +15,9 @@ repeat an external effect.
 | release::build and push | xcli_build and xcli_push | K owns platform and profile choice, staging order and cleanup. Platform providers retain the plan and file handles until completion. |
 | release::symbolicate and migrate | xcli_symbolicate and xcli_migrate | K selects the operation, coordinates foreign results and owns publication. |
 
-This table describes the planned interfaces. The root coverage ledger
-records which decisions have passed differential testing.
+Each source file is partial. The [group ledger](coverage.csv) records
+the evidence for the seven assigned files. The [report](REPORT.md)
+lists the provider and integration work still needed.
 
 ## Replay interface
 
@@ -28,8 +29,9 @@ followed by a count and a list of argument vectors. Counts and byte
 lengths are little-endian u32. A negative length of −1 requests space.
 Zero means no commands. The caller drops all bytes on a short result.
 
-Run ./release/check.sh for both oracles and the K checks, with k to
-use committed inputs only and bench for paired samples. The full
+Run `./check.sh` from this directory for the Rust comparisons, K tests,
+mutations and stock and adapted Cargo suites. Use `./check.sh k` for
+the committed inputs and `./check.sh bench` for paired samples. The full
 Cargo overlay preserves the original embedded tests and both session
 providers. See the [study](research.md) for the limits of this adapter.
 
@@ -230,8 +232,9 @@ classification, resolved pack and product until the last call. Apple
 stamp owns its classification and publication. A retry on a short loan
 keeps the same completion. No signing or publication runs twice.
 
-At handoff the oracle had 4,863 lines of Rust, Python and JS outside
-adapter/ and 1,426 lines of Rust adapters. These are scaffolding.
+The oracle has 6,004 lines of Rust, Python and JS outside adapter/,
+339 lines of K test helpers and 1,755 lines of Rust adapters. These
+are scaffolding. The ledger counts only the original Rust paths.
 Run from this directory with RUST_TREE set to the pinned workspace and
 the compiler and scratch variables described in PORTING.md.
 
