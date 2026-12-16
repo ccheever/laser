@@ -194,12 +194,13 @@ that uses root slots and detached local frames. It never needs a K
 pointer into the moving heap. The live worker and service still need
 their own asynchronous completion and ownership protocols.
 
-The same boundary applies to surface_js.rs and wire.rs. The scratch
-adapter still invokes VM coercions, dispatches methods, extracts typed
-arrays and retains rooted JS objects during recursive conversions. The
-terminal store and VM object construction are Rust. K owns terminal
-frame validation, Plan argument decoding, admission at each conversion
-and reply byte encoding. Neither partial file earns a full replacement claim.
+The synchronous protocol now covers surface_js.rs and wire.rs. K
+controls installation, generation cleanup, callbacks, wire traversal
+and errors. The host performs individual heap and terminal operations,
+retains opaque objects and lends storage. The checks use real Ibex
+values and the terminal store. They do not prove behavior under arbitrary
+VM allocation failure. Single K slices still have a u32 length. Tests
+did not allocate a 4 GiB string, frame or Plan value.
 
 ## Serve group
 

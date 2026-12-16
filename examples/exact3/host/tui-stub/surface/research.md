@@ -25,12 +25,12 @@ Wire cases use a hand-built Plan from the stock PlanBuilder. Each
 successful argument conversion round-trips through the reference
 encoder. The 96 K assertions cover tag decisions, scalar reply bytes,
 lists and records, and nesting through depth 64 and refusal at 65.
-The admission tests compare error classes. Rust still formats and
-prefixes conversion errors. The linked probe also checks transient
+The original admission tests compared error classes. At that stage
+Rust formatted and prefixed conversion errors. The linked probe also checks transient
 root balance after a missing record field and an invalid list item.
 K supplies every reply extent with the Plan writer in an internal
-arena, including the header for each nested value. Rust traverses the
-VM, performs coercions, maintains roots and accumulates the extents.
+arena, including the header for each nested value. The first adapter traversed the
+VM, performed coercions, maintained roots and accumulated the extents.
 The argument decoder was replaced in the next step below.
 
 The generator compares one million keys, one million inputs for each
@@ -67,13 +67,13 @@ harvest source. Appending the generated module in the scratch probe,
 as the full driver already does, fixed the import. The unchanged and
 adapted packages subsequently returned identical answers.
 
-## Limits
+## Limits of the initial replay
 
 All provider files are unchanged. No replacement VM, collector or
 terminal store was synthesized. JS effects, host memory lifetime and
-the aggregate traversal remain with the Rust adapter. Fault injection
+the aggregate traversal remained with the first Rust adapter. Fault injection
 does not exhaust VM allocations or prove behavior under arbitrary
-reentrancy. No surface or wire file is reported complete.
+reentrancy. The later live tests below cover the two replacement modules.
 
 ## Integration milestones
 

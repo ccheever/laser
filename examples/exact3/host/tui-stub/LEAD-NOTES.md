@@ -1,10 +1,24 @@
 # TUI group integration
 
-The six rows after reload are open and ready. Their existing directories
+Serve, kernel, build, worker and driver are open and ready. Their directories
 contain earlier partial ports. Start from that group's coverage.csv and
 run its check.sh independently before the root integration. Only the lead
 edits the root table, shared declarations and joined build. Record
 requests under “For the lead” in your group's NOTES.md.
+
+## Surface and wire integration
+
+The lead took surface after checking origin for another writer. No group
+submitted a shared type request at the aa4e82d684 merge. The provider
+added NumAction in num/records.lsrk and the lead refreshed that file
+unchanged. No frozen declaration changed.
+
+Worker can call the surface API with the existing terminal store and wake
+handle. Supply a borrowed batch to the delivery functions and let K
+capture each listener count before calling into JS. Retire a generation
+before releasing the provider's roots. The wire entry points expect a
+borrowed Plan and parameter IDs. Temporary roots are local to the call.
+See surface/README.md for the K names and storage lifetimes.
 
 ## Compiler update 7
 

@@ -1,9 +1,9 @@
 # exact-tui-stub ownership and build order
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 19 files at fa6a2bcc once each.
-The lead owns reload and records it in the root coverage table.
-Surface, serve, kernel, build, worker and driver are open for staffing.
-Each has an existing directory, coverage table and partial port. Each group has an independent check and evidence. The
+The lead records reload in the root coverage table and surface in
+surface/coverage.csv. Serve, kernel, build, worker and driver are ready
+for staffing. Each group has an independent check and evidence. The
 root run verifies the complete coverage partition and exercises the
 joint archive in the scratch Cargo package. The ownership descriptions
 below specify the target implementation. See README.md for the implemented
@@ -33,7 +33,10 @@ imports from types.lsrk and removes redundant imports of joined bodies.
 Run each landed group's check.sh in TSV order. Each group can supply
 order with one relative production source per line, including dependencies.
 The default is its top-level K sources in name order. The original replay
-combines reload and surface. The five further probes run separately.
+combines reload and surface. Each also tests its additional controllers.
+Stage the six unchanged num modules in oracle/surface_units.py order
+for shortest decimal formatting and include the shared siblings from
+that manifest. The five further probes run separately.
 The joined library supplies the runtime bindings to the scratch package. Never edit a vendored type or reproduce it locally.
 Private implementation records stay with their owning module.
 
@@ -73,11 +76,13 @@ unknown. Do not retry an already published effect.
   the Unix, builder, dev and net feature boundaries.
 * **surface** (1,042). tui_signature reads a plan and name and returns
   TuiSignature. tui_args decodes the first Plan value, checks arity and
-  publishes sibling ranges. The reply path uses tui_wire_action and
-  tui_wire_emit for admission and canonical reply bytes. Rust holds
-  transient roots during conversion. tui_surface_step controls staging
-  and wakes. tui_surface_add tags each listener using TuiSurface.
-  tui_surface_field publishes names, native opcodes and property order. Surface owns subscription indices until generation
+  publishes sibling ranges. The wire_batch and wire_walk commands choose
+  the next value, root and field. K formats diagnostic paths and reply
+  bytes. Rust holds transient roots until their release request. The
+  surface_boot and surface_route commands install the session and drive
+  native methods. The event cursor captures the upper bound before the
+  first callback. Reentrant registration cannot extend that bound.
+  The surface owner retains subscription indices through generation
   disposal. Terminal owns committed pixels, geometry and acknowledgments.
 * **serve** (2,977). tui_serve_step accepts TuiServe and completions,
   publishes request and socket events and disposes generation resources.

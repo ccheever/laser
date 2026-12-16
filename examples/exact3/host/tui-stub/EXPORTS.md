@@ -18,6 +18,18 @@ A failed copy leaves prior output intact. The status owner retires the
 loan on replacement or session close. No new fields in types.lsrk are
 needed to consume these rows.
 
+## Live surface and wire consumers
+
+surface/creation.lsrk projects TuiSurfaceJsContextRow into five session
+words. They hold generation, staging and the three VM root indices for
+listeners, methods and unsubscribe. surface/events.lsrk uses the named
+TuiSurfaceListenerRow request to select each callback. surface/route.lsrk
+copies a validated TuiSurfaceBytesRow before the VM buffer loan ends.
+The terminal store owns the accepted frame until its last reader leaves.
+surface/walk.lsrk uses TuiValueTraversalRow. The active call retains the
+child cursor, bound, input and schema offsets, next depth and capacity.
+A failed child resumes its parent for error decoration and root cleanup.
+
 ## shared/text.lsrk
 
 * TuiText holds role, start and count as u32 in this order. A role is
