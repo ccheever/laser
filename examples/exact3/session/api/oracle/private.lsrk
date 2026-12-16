@@ -393,3 +393,17 @@ pub fn test_record_fields() -> bool:
 	if sa_struct(tag: 59, event: 1, key: b"path", index: 0, edit fields: f)!=101: return false
 	if sa_struct(tag: 59, event: 3, key: b"", index: 0, edit fields: f)!=3: return false
 	return sa_struct(tag: 0, event: 0, key: b"", index: 0, edit fields: f)==SA_FAIL
+
+pub fn test_lib_fields() -> bool:
+	var f=SaFields(seen: 0)
+	if sa_struct(tag: 10, event: 4, key: b"", index: 0, edit fields: f)!=2: return false
+	if sa_struct(tag: 35, event: 4, key: b"", index: 0, edit fields: f)!=3: return false
+	if sa_struct(tag: 38, event: 4, key: b"", index: 0, edit fields: f)!=2: return false
+	if sa_struct(tag: 50, event: 4, key: b"", index: 0, edit fields: f)!=2: return false
+	if sa_struct(tag: 51, event: 4, key: b"", index: 0, edit fields: f)!=3: return false
+	if sa_struct(tag: 52, event: 4, key: b"", index: 0, edit fields: f)!=4: return false
+	if sa_struct(tag: 53, event: 4, key: b"", index: 0, edit fields: f)!=5: return false
+	if sa_struct(tag: 10, event: 1, key: b"seq", index: 0, edit fields: f)!=1: return false
+	if sa_struct(tag: 10, event: 1, key: b"seq", index: 0, edit fields: f)!=101: return false
+	if sa_struct(tag: 10, event: 3, key: b"", index: 0, edit fields: f)!=2: return false
+	return sa_struct(tag: 0, event: 0, key: b"", index: 0, edit fields: f)==SA_FAIL

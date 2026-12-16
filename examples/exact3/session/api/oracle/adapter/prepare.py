@@ -19,8 +19,10 @@ file.write_text(s+Path("oracle/adapter/display.rs").read_text())
 schemas = Path("handles.lsrk").read_text() + Path("schema.lsrk").read_text()
 names = {"40":"WorkHandle", "41":"OpenVerdict", "58":"Revisions", "59":"Written",
          "69":"Issued", "70":"Cited", "71":"Settled", "73":"Requested",
-         "76":"Stated", "78":"Absent"}
+         "76":"Stated", "78":"Absent", "10":"Request", "35":"Reply", "38":"Refused",
+         "50":"EditRefused", "51":"EditedStyle", "52":"EditPlace", "53":"Called"}
 types = {**names, "01":"String", "02":"u64", "03":"bool", "06":"serde_json::Value",
+         "11":"Op", "33":"Code", "36":"Result<Answer, Refused>", "63":"Vec<String>",
          "55":"Input", "56":"Handler", "72":"How", "80":"(Cited, Written)",
          "81":"Vec<Cited>", "82":"Vec<Excluded>", "99":"Vec<exact_session_host::Diagnostic>"}
 bindings = [Path("oracle/adapter/handles.rs").read_text()]
@@ -30,7 +32,7 @@ for tag, name in names.items():
     fields, declaration = [], []
     for slot, entry in enumerate(row.split(), 1):
         key, mode, kind = re.fullmatch(r'(\w+)([=?])(\d+)',entry).groups()
-        ty = types[kind]
+        ty = {("52","02"):"usize", ("53","02"):"Ticket"}.get((tag,kind),types[kind])
         if mode=="?":
             ty = f"Option<{ty}>"
         extract = "unwrap_or_default" if mode=="?" else "unwrap"

@@ -84,6 +84,15 @@ fn unknown_field() {
 // satisfy this one's native call requirements.
 fn entry(op: &str) {
     match op {
+        "api_fields" => {
+            let raw = r#"{"target":false,"message":"ok"}"#;
+            println!(
+                "{}",
+                serde_json::from_str::<EditRefused>(raw)
+                    .map(|v| v.message)
+                    .unwrap_or_else(|_| "missing".into())
+            );
+        }
         "record_order" => {
             let item = Revisions {
                 engine: 1,

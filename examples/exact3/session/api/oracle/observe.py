@@ -8,6 +8,9 @@ import subprocess
 # The successful binding is the only thing changed. Each challenge has a
 # separate process and a precise public answer, including the Option tag.
 CHALLENGES = {
+    "api_fields": ("sa_struct", {
+        "api_key": ("if event==1 && out_ret==2 {fields.seen &= !2; out_ret=0;}", "missing"),
+    }),
     "record_order": ("sa_struct", {
         "record_fields": ("if event==0 && (1..=2).contains(&out_ret) {out_ret=3-out_ret;}", '{"presented":2,"engine":1}'),
     }),
@@ -243,6 +246,7 @@ def entry_checks(exe, installed, work, run, section):
     for label in ("send_deep", "send_value", "send_record"):
         entries[label] = entries["send"]
     entries.update({key: (name,) for key, (name, _) in CHALLENGES.items()})
+    entries["receive"] += ("sa_struct",)
     entries["receive_handle"] += ("sa_visit",)
     entries["send_deep"] += ("sa_visit",)
     entries["display"] = ("sa_plan", "sa_format")

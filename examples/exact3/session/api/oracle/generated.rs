@@ -283,6 +283,40 @@ fn visitor(seed: u64) {
     }
 }
 
+fn ordinary_fields(seed: u64) {
+    let second = seed.rotate_left(31);
+    let mut fields = k::SaFields { seen: 0 };
+    let rev = Revisions {
+        engine: seed,
+        presented: second,
+    };
+    let mut parts = Vec::new();
+    for _ in 0..2 {
+        parts.push(match k::sa_struct(58, 0, &[], 0, &mut fields).unwrap() {
+            1 => format!(r#""engine":{seed}"#),
+            2 => format!(r#""presented":{second}"#),
+            other => panic!("unexpected field {other}"),
+        });
+    }
+    assert_eq!(k::sa_struct(58, 0, &[], 0, &mut fields).unwrap(), 0);
+    assert_eq!(
+        format!("{{{}}}", parts.join(",")),
+        serde_json::to_string(&rev).unwrap()
+    );
+    fields.seen = 0;
+    let key = ["target", "message", "ignored", "targetX"][(seed as usize >> 4) & 3];
+    let mut raw = format!(r#"{{"message":"{seed}""#);
+    raw.push_str(&format!(r#","{key}":false}}"#));
+    assert_eq!(k::sa_struct(50, 1, b"message", 0, &mut fields).unwrap(), 2);
+    let slot = k::sa_struct(50, 1, key.as_bytes(), 0, &mut fields).unwrap();
+    let valid = slot <= 2 && k::sa_struct(50, 3, &[], 0, &mut fields).unwrap() == 0;
+    assert_eq!(
+        valid,
+        serde_json::from_str::<EditRefused>(&raw).is_ok(),
+        "{raw}"
+    );
+}
+
 fn main() {
     let large_keys = large_maps();
     let (mut typed_ok, mut escaped) = (0, 0);
@@ -439,6 +473,7 @@ fn main() {
         assert_eq!(n, raw.len() as i64, "case {i} {source}");
         assert_eq!(&dst[..n as usize], raw, "case {i} {source}");
         preserved += 1;
+        ordinary_fields(seed);
         visitor(seed);
         let (kind, src) = positional(seed);
         let name = match kind {
