@@ -124,8 +124,8 @@ fn drive(
                 }
                 7 => {
                     result = Some(
-                        artifact_archive(&messages, lib)
-                            .ok_or_else(|| Failure::Internal(error(2, lib)))?,
+                        artifact_archive(&messages, &lib)
+                            .ok_or_else(|| Failure::Internal(error(2, &lib)))?,
                     )
                 }
                 8 => drop(cargo.take()),
