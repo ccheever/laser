@@ -1469,3 +1469,19 @@ failed to terminate in five seconds (exit 124). In a one-element
 interval with a greater query, lo equals mid and the changed
 assignment makes no progress. This timeout is separate from the
 113 explicit refusals.
+
+### Settlement writes
+
+Published the callback over the action batch. Three direct tests
+passed native and wasm32, plus seven wasm contract calls. The
+first wasm verification failed on the inline journal loop.
+BLOCKERS.md gives the original loop and the successful split.
+The updated session replay passed 416/416 on each target, with
+7,354 of 10,059 wasm sites approved. Of the 12,533 operations,
+525 come from the pinned write, refresh and queue callbacks.
+The stock harness reproduced 12,443 default rows and 90 AppKit
+rows. The first AppKit relink failed with rustc E0460 because the
+generic top-level contract and link artifacts pointed at the
+default configuration. Selecting the matching AppKit artifacts
+from the same locked build reproduced all 90 rows. The mounted
+checks for these writers and the mutation sweeps are pending.

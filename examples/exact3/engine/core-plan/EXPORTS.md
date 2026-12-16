@@ -291,3 +291,28 @@ import of CpActionIntents in the client.
   or a callback refusal. Never change its private arena directly.
   Keep each typed loan alive until the consumer or its provider
   releases it.
+
+## Settlement write callback
+
+Use CpWriteCall from `shared/write_types.lsrk` and the operations
+in `shared/writes.lsrk` with the action batch above. Plan and state
+are nonzero immutable loans. Validate any incoming reply before
+creating the callback.
+
+- `cp_write_start` uses tags 0 for an empty callback, 1 for a
+  queue head, 2 for resource refresh, 3 for slots and journal
+  lines, and 4 for evaluator-backed actions. Phase 0 denotes an
+  absent plan or state. Phase 1 permits one invocation.
+- `cp_write_invoke` takes an empty batch, its private arena,
+  the input keys and a journal count. Supply one key for the
+  queue and no keys for an empty or evaluator call. Only tag 3
+  takes lines. The per-row operations assign refresh tags or
+  one-based value loans. Slot keys fit u32. A local success
+  returns 0 with a published batch at phase 3. Refused insertion
+  returns 6 and discards partial lists at phase 4.
+- Result 2 requests the action evaluator at phase 2. Use the
+  original loans to fill the batch. Submit the same two ids,
+  error loan and reset flag to `cp_write_answer`. Zero error
+  publishes. An error drops the batch and retains the error loan
+  in the call for the original ActionError at the outer boundary.
+  Status 8 rejects an invalid invocation or mismatched answer.

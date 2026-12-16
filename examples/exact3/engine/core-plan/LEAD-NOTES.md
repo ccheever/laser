@@ -963,3 +963,26 @@ cp_intent_first and follow cp_intent_row.next before the value
 checks and last-write fold. Use cp_intent_discard on refusal.
 This covers 4,317 lines. The merged demands, sending provider and
 full value ownership still need separate work.
+
+## Settlement writes callback
+
+### session
+
+Import CpWriteCall from shared/write_types.lsrk and the three
+operations in shared/writes.lsrk alongside the batch imports.
+Start the write callback at the operation in state/settlement.rs
+after the target and reservation checks. Retain the same plan and
+state loans until the operation completes. In state.rs set_route
+and state/hooks.rs write_slots use tag 3 with slots and journal
+count. In state/turns.rs refresh_rows uses tag 2. Collect by
+resource in ascending order, coalescing repeats. In state/actions.rs
+tag 4 requests evaluation. Submit the error or accepted intents
+only once to cp_write_answer. An error must still reach the caller
+as its original ActionError. These five files overlap 4,317 lines.
+
+### data and scheduling
+
+An empty callback selects 0. For a due queue item use tag 1 with
+the complete index, including zero. Poll refreshes use tag 2.
+Retain pending delivery, capability and door handling in the
+owning group. No changes to those rows are claimed here.

@@ -586,3 +586,26 @@ not proved. See loops on K lines 11875, 11887, 11891, 11902."
 The failure depends on the surrounding harness. Grouping the
 admission, Image, evaluator and style cases in cp_session_loan_trace
 preserved all comparisons and passed 402/402 on both targets.
+
+### Journal loop after a producer match on 3214567e
+
+The direct write tests passed native parity but the wasm build
+reported `Lean certify gate failed on writes (6 residual site(s)):
+cp_write_invoke (function 6) failed Lean cutpoint check`. To
+reproduce, replace the call to cp_write_journal inside
+shared/writes.lsrk with its original loop, remove the separate
+helper and build shared/writes_tests.lsrk with the frozen
+types.lsrk alongside the shared modules.
+
+```lsrk
+	if ok:
+		for i in 0..<lines:
+			if not cp_intent_push(edit batch:, edit rows:, kind: 1, key: 0, payload: i+1):
+				ok=false
+				break
+```
+
+I wanted to keep this loop directly after the producer match.
+Moving that single loop into cp_write_journal retained the
+same refusal and rollback. The three direct tests then passed
+native and wasm32 under the Lean gate.
