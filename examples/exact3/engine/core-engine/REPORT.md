@@ -1,14 +1,50 @@
 # Core engine lead report
 
-This is a partial experimental port. The lead owns paint and engine.
-The fixed manifest covers all 116 paths once. All eighteen open groups
-can start. The four test-only groups can use oracle/exercise.py to run
-one suite at a time through the partial engine.
+## Current snapshot at e8e8008207 on 3214567e
+
+The partial port assigns 116 files to twenty fixed groups. The lead
+owns paint, engine and the geometry replay. The combined build includes
+fourteen production groups. No test-only group supplies a production
+body. The six geometry rows are awaiting verification.
+
+| Highest rung | Files | Census lines | Status |
+| --- | ---: | ---: | --- |
+| 0 | 53 | 26,007 | Untouched |
+| 1 | 2 | 1,325 | Two partial |
+| 2 | 61 | 34,068 | 19 complete, 22 partial and 20 replayed |
+| 3 | 0 | 0 | Stock fixture fails to compile |
+| 4 | 0 | 0 | Coordinator review |
+| Total | 116 | 61,400 | Each path counted once |
+
+[SEAMS.tsv](SEAMS.tsv) lists 122 interfaces across 24 partial rows
+covering 18,121 lines in the group ledgers. Three have been adopted,
+64 published and 55 belong to external owners listed in [NEEDS.md](NEEDS.md).
+These line counts include unported Rust.
+
+[The shared check](shared/evidence.json) passed with 195 ordered inputs,
+12,932 Lean approvals and 8,063 residual checks per target. The two
+consumers passed all 70 layouts, 335 fields, 70 arena edits and 70
+fixed-array edits. The 21 modules passed 60 tests on all three arms
+and Wasm. The full command started earlier on the 189-input snapshot.
+Its individual group checks continue independently. The top-level
+evidence.json describes a previous revision.
+
+[The integration result](shared/integration-evidence.json) uses the
+189-input archive with all fourteen landed group adapters. The public
+trace matched 551 rows. All 41 worker tests passed. The original engine
+library roster had 89 passes and four ignored, plus two passing adapter
+probes. Both stock and adapted contract builds failed with E0063 at
+core-link/tests/fixtures/body.expr:1:1, missing Links.clipboard. With
+only that fixture regenerated in scratch, the diagnostic reported
+328 passes and six ignored. The rung 3 failure stands.
+
+## Previous snapshots
+
 Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups. Merge 49a000de2 added viewport.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Current shared work at 549c1a092f
+## Shared work at 549c1a092f
 
 [SEAMS.tsv](SEAMS.tsv) contains 80 entries. Of these, 42 are
 published and three adopted in an adapter. The 35 open entries

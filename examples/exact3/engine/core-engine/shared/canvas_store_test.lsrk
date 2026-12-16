@@ -56,3 +56,20 @@ fn ce_probe_canvas_limit(children: Slice[u32]) -> u32:
 	if ce_scene_retain(edit head:,edit roots:,header:2,count:children.len,children:,outer:5,inner:3): return 0
 	if head.header!=1 or head.outer!=4 or head.inner!=2 or roots.len>=children.len: return 0
 	return 1
+
+// Feed increasing, distinct big-endian keys. The first failed reserve
+// must leave the entire sorted prefix searchable and reject the new key.
+@export_abi
+fn ce_probe_names_limit(pool: Slice[u8]) -> u32:
+	facets fuel
+	var names: Arena[CeSpan]=arena_new(0)
+	for i in 0..<pool.len/2:
+		let span=CeSpan(first:i*2,count:2)
+		if not ce_drawer_add(edit names:,pool:,span:):
+			if i==0 or names.len!=i: return 0
+			if ce_drawer_find(edit names:,pool:,key:pool.tail(i*2).take(2))!=0: return 0
+			for j in 0..<i:
+				if ce_drawer_find(edit names:,pool:,key:pool.tail(j*2).take(2))!=j+1: return 0
+			return 1
+		if names.len!=i+1: return 0
+	return 0

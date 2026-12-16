@@ -1502,3 +1502,18 @@ same ce-bindings package. The stock and native-feature tests remain
 separate. Scratch inputs include the scene and core-route sources for
 the groups' provenance comparisons. The full command retains fresh
 group reports even if a later phase fails.
+
+[observed] On compiler 3214567e both consumers can loan a local
+two-element array of every one of the 70 numeric layouts. The probe
+checks edits and the untouched element across the module boundary.
+The 195-input joined graph has 12,932 approved sites and 8,063
+remaining checks on each target. Its 21 sibling suites have 60 tests.
+The 189-input graph already included all fourteen production groups.
+With their bridges in place the original engine library roster and
+the worker pass. The original contract fixture still stops compilation.
+
+[observed] A memory limit on retention of the scene roots detects
+failures to reserve those rows. It misses a failed push on the separate
+drawer name table. A second Wasm instance receives strictly increasing
+two-byte keys. Its first failed insertion must leave every earlier
+key searchable at its old position and the refused key absent.
