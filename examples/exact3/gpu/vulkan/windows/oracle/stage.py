@@ -47,6 +47,7 @@ def stage(crate):
         timing=(support/"timing_script.rs").read_text()
         boundary="mod timing {"+timing[:timing.index("#[test]")]+"} use timing::TimingScript;\n"+boundary
         present=(src.parent/"present.rs").read_text()
+        body=body.replace("// PICTURE TYPES",present[present.rindex("#[derive",0,present.index("pub(super) struct Picture")):present.index("#[cfg",present.index("pub(super) struct Presentation"))])
         body=body.replace("// HANDOFF RECORDS",present[present.index("struct Slot {"):present.index("struct Swapchain {")])
         parts=present[present.index("let parts = (|| {"):present.index("        match parts {")]
         body=body.replace("// HANDOFF BODY",parts.replace("let parts =", "let parts:Result<_,ffi::Error> ="))

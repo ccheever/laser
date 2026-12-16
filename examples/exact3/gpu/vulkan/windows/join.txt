@@ -16,3 +16,5 @@ pixels.lsrk
 past.lsrk
 front.lsrk
 host.lsrk
+route.lsrk
+pictures.lsrk

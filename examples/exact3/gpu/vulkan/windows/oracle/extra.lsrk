@@ -830,3 +830,87 @@ pub fn test_gv_windows_host_limits() -> bool:
 	q[0]=3
 	q[1]=0
 	return gv_windows_host(edit q: q.as_mut_slice())==4
+pub fn test_gv_windows_outcome_invalid() -> bool:
+	facets fuel
+	var q: FixedArray[u64,31]=fixed_new()
+	var short: FixedArray[u64,30]=fixed_new()
+	if gv_windows_outcome(edit q: short.as_mut_slice())!=3: return false
+	for i in 0..<19:
+		if i==14 or (i>0 and i<10): continue
+		q[i]=4294967296
+		if i==11 or i==18: q[i]=2
+		if i==12: q[i]=40
+		if i==13: q[i]=4
+		if gv_windows_outcome(edit q: q.as_mut_slice())!=4: return false
+		q[i]=0
+	q[10]=4294967295
+	q[17]=4294967295
+	q[13]=3
+	if gv_windows_outcome(edit q: q.as_mut_slice())!=0 or q[26]!=4294967295: return false
+	q[13]=2
+	q[14]=4294967292
+	q[11]=1
+	return gv_windows_outcome(edit q: q.as_mut_slice())==0 and q[28]==0 and q[29]==1
+
+pub fn test_gv_windows_pictures_duplicate() -> bool:
+	facets fuel
+	var q: FixedArray[u64,107]=fixed_new()
+	var short: FixedArray[u64,34]=fixed_new()
+	if gv_windows_pictures(edit q: short.as_mut_slice())!=3: return false
+	for i in 0..<8:
+		if i==4: continue
+		q[35+i]=4294967296
+		if gv_windows_pictures(edit q: q.as_mut_slice())!=4: return false
+		q[35+i]=0
+	q[40]=1
+	q[41]=3
+	if gv_windows_pictures(edit q: q.as_mut_slice())!=4: return false
+	q[41]=2
+	q[42]=1
+	if gv_windows_pictures(edit q: q.as_mut_slice())!=4: return false
+	q[42]=0
+	q[71]=1
+	q[76]=2
+	if gv_windows_pictures(edit q: q.as_mut_slice())!=4: return false
+	q[75]=1
+	if gv_windows_pictures(edit q: q.as_mut_slice())!=4: return false
+	q[89]=7
+	if gv_windows_pictures(edit q: q.as_mut_slice())!=4: return false
+	q[91]=8
+	if gv_windows_pictures(edit q: q.as_mut_slice())!=0 or q[34]!=2: return false
+	q[71]=0
+	q[37]=1
+	for i in 9..<18:
+		q[35+i]=as_u64(i)
+	if gv_windows_pictures(edit q: q.as_mut_slice())!=0 or q[34]!=1 or q[33]!=1: return false
+	for i in 9..<18:
+		if q[71+i]!=as_u64(i): return false
+	q[14]=1
+	q[18]=2
+	return gv_windows_pictures(edit q: q.as_mut_slice())==4
+pub fn test_gv_windows_outcome_axes() -> bool:
+	var q: FixedArray[u64,31]=fixed_new()
+	q[15]=113
+	q[16]=42
+	if gv_windows_outcome(edit q: q.as_mut_slice())!=0: return false
+	return q[22]==113 and q[23]==42
+pub fn test_gv_windows_pictures_limits() -> bool:
+	facets fuel
+	var empty: FixedArray[u64,35]=fixed_new()
+	if gv_windows_pictures(edit q: empty.as_mut_slice())!=0: return false
+	var cut: FixedArray[u64,36]=fixed_new()
+	if gv_windows_pictures(edit q: cut.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,107]=fixed_new()
+	q[35]=4294967295
+	q[40]=4294967295
+	q[71]=4294967295
+	for j in 1..<18:
+		q[71+j]=4294967295
+	for j in 0..<18:
+		if j==4 or (j>=8 and j<=12):
+			q[71+j]=18446744073709551615
+			continue
+		q[71+j]=4294967296
+		if gv_windows_pictures(edit q: q.as_mut_slice())!=4: return false
+		q[71+j]=4294967295
+	return gv_windows_pictures(edit q: q.as_mut_slice())==0 and q[33]==1

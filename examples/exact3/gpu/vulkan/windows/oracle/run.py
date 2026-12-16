@@ -31,11 +31,11 @@ oracle.mkdir(exist_ok=True)
 (oracle/'measure.in').unlink(missing_ok=True)
 shared = scratch / 'oracle'
 shared.mkdir(exist_ok=True)
-shutil.copyfile('../oracle/compare.in', shared / 'compare.in')
+(shared/'compare.in').write_text(challenges.compare_source(Path('../oracle/compare.in').read_text()))
 units = Path('join.txt').read_text().splitlines()
 files = {p: Path(p).read_bytes() for p in units}
 imports = {}
-for name in ['shared', 'shared/view_lease','shared/swapchain','shared/format_properties','shared/native_result','shared/context','shared/encoder']:
+for name in ['shared', 'shared/view_lease','shared/swapchain','shared/format_properties','shared/native_result','shared/context','shared/encoder','shared/presentation','shared/display_update']:
     path = Path('..', name + '.lsrk')
     imports[path.name] = path.read_bytes()
     (scratch / path.name).write_bytes(path.read_bytes())
@@ -44,8 +44,12 @@ imports['surface_entry.lsrk']=Path('../shared/surface.lsrk').read_bytes()
 
 def join():
     lines = b'\n'.join(files.values()).splitlines(True)
-    headers = dict.fromkeys(line for line in lines if line.startswith(b'from '))
-    return b''.join(headers)+b''.join(line for line in lines if line not in headers)
+    headers = {}
+    for line in lines:
+        if line.startswith(b'from '):
+            module, names=line.strip().split(b' import ')
+            headers.setdefault(module,{}).update(dict.fromkeys(names.split(b', ')))
+    return b''.join(module+b' import '+b', '.join(names)+b'\n' for module,names in headers.items())+b''.join(line for line in lines if not line.startswith(b'from '))
 
 def campaigns(old):
     results = {}
@@ -56,6 +60,8 @@ def campaigns(old):
         tests = b''.join(b for b in blocks if b.startswith(b'fn gv_word') or any(n in b for n in names))
         assert all(b'test_'+n+b'_' in tests for n in names)
         deps = {'surface.lsrk':['windows.lsrk'],'window.lsrk':['effects.lsrk'],'draw.lsrk':['effects.lsrk'],'xlib.lsrk':['effects.lsrk']}.get(unit,[])
+        if b'gv_windows_outcome(' in files[unit] and unit!='route.lsrk':
+            deps=['route.lsrk']
         inputs = {k:files[k] for k in [unit,*deps]}
         inputs.update({p:v for p,v in imports.items() if p.encode() in b''.join(inputs.values())})
         if 'native_result.lsrk' in inputs:
@@ -63,6 +69,8 @@ def campaigns(old):
         inputs['tests'] = faults.test_exports(tests)
         inputs['wasm.cjs'] = Path('../oracle/wasm.cjs').read_bytes()
         cmds = faults.commands("cat " + " ".join([*deps,unit] if unit in ("window.lsrk","draw.lsrk","xlib.lsrk") else [unit,*deps]) + " tests > mutated.lsrk && ")
+        if deps==['route.lsrk']:
+            cmds = faults.commands(f"(grep -h '^from ' {unit} route.lsrk | sort -u && grep -hv '^from ' {unit} route.lsrk && cat tests) > mutated.lsrk && ")
         cache = scratch/(unit+'.json')
         prior = json.loads(cache.read_text()) if cache.exists() else old.get(unit)
         if prior and faults.matches(key, prior, inputs, cmds):
@@ -124,6 +132,8 @@ assert entries and len(entries)==source.count('@export_abi')
 if not bench:
     for entry in entries:
         pos=binding.index('{',binding.index('pub fn '+entry+'('))+1
+        end=binding.index('Ok(out_ret)',pos)
+        binding=binding[:end]+f'if std::env::var("GV_PROBE").as_deref()==Ok("{entry}"){{{{out_ret^=1;}}}}\n'+binding[end:]
         binding=binding[:pos]+f'\n    if std::env::var("GV_BYPASS").as_deref()==Ok("{entry}"){{return Ok(0)}}\n'+binding[pos:]
     (scratch/'bridge.rs').write_text(challenges.challenge(binding))
     g.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','bridge',scratch/'bridge.rs',
@@ -186,6 +196,7 @@ def boundary_calls():
     return {name:sorted(calls) for name,calls in routes.items()}
 
 native = g.native(entries)
+native['export_substitutions_refused']=challenges.verify_exports(g,scratch,entries)
 native['boundary_cases']=boundary_calls()
 native['rust_substitutions_refused']=challenges.verify(g,scratch,controls)
 native['adapter_controls'] = native.pop('rust_controls')
