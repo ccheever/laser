@@ -15,7 +15,7 @@
       "index/edits.lsrk": "5ed944c3bd2951ac1514b26351b6727d7e21167b70052d21bc5d25d78cccbd81",
       "types.lsrk": "8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131",
       "shared/groups/fields.lsrk": "3a6167f6070d0b9a3c3fb9e2325af0f7001a47ad206d34f6221de52ce0a4c2d3",
-      "index/oracle/observe.rs": "9d746692a87bb0392bd033d354ec8c2c1aefc25e7046b77176999b79fc59ad94",
+      "index/oracle/observe.rs": "64605c50644864dab47b2f68fa6d7e34cb6ad7748f2a8bf299ef1aaff5e1433d",
       "index/oracle/vectors.csv": "8883bdd93fbd7b29315f763263a65cce539660cfa3581604b84783f64d2c61bd",
       "index/oracle/replay.lsrk": "32a4d4cd44761f93ebfd471fa6324972f743bacf37c9ae682027bbc26db00613",
       "index/oracle/sources.txt": "2400ebf39cd56ab0741175aaaa9004b16ba73a32ef610945d64e83f53679e52b",
@@ -359,5 +359,6 @@
       "result": "refused",
       "source": "if action==7:"
     }
-  ]
+  ],
+  "initial_observer_sha256": "9d746692a87bb0392bd033d354ec8c2c1aefc25e7046b77176999b79fc59ad94"
 }

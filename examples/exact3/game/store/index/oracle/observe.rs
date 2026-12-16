@@ -171,9 +171,14 @@ pub fn observe() {
             for id in 0..removes {
                 assert_eq!(map.prepare_remove(&(100 + id)), None);
             }
+            // This single-threaded observer records the refusal payload below.
+            // Keep the default hook's path and thread ID out of the CSV.
+            let hook = std::panic::take_hook();
+            std::panic::set_hook(Box::new(|_| {}));
             let check = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 map.locate_arrivals(0, [].iter(), |_, _, _, _, _| unreachable!());
             }));
+            std::panic::set_hook(hook);
             if let Err(payload) = &check {
                 assert_eq!(payload.downcast_ref::<&str>().copied(),
                            Some("locate arrivals before individual edits"));
