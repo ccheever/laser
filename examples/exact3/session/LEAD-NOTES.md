@@ -614,3 +614,18 @@ For `under_session_root.canonical` in `session/src/directories.rs`
 only on the pending request, with its ticket. A failed operation
 consumes the request and ignores the comparison. Return the terminal
 `contained` bit.
+
+## engine/core-engine
+
+For the `exact-image-api` request in projection, copy
+`shared/image_projection.lsrk` unchanged. The slot is a resolved
+core SlotId packed as generation above index. Keep it separate from
+the image node and its displayed generation. Use `ses_image_add` for
+each engine API report, including stale reports. Feed `ses_image_packet`
+to the existing `ce_image_sizes` path. On acceptance,
+`ses_image_changes` gives the ordered input to the single
+`set_intrinsic_sizes` turn. Call the retained map's commit only on
+success. See [EXPORTS.md](EXPORTS.md) for the layouts and
+[the consumer test](oracle/image_projection.lsrk) for both scene
+paths. The engine owns its projection reader and live map. The
+core-plan owner still supplies the layout turn.

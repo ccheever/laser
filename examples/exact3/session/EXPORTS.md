@@ -395,3 +395,47 @@ resource 1. A zero ticket cannot request a lookup. `ses_root_finish`
 takes the matching completion and the canonical `ses_under_root`
 result. Errors are misses. Stale and repeated completions return false
 and leave the state intact.
+
+## exact-image-api projection for engine/core-engine
+
+Vendor **`shared/image_projection.lsrk`** alone. Import
+`SesImageProjection`, `SesImageChange`, `ses_image_add`,
+`ses_image_find`, `ses_image_measure`, `ses_image_packet` and
+`ses_image_changes`. The two records have fixed fields in this order.
+
+| Record | Fields, all u64 |
+|---|---|
+| SesImageProjection | session, revision, identity, source, dimensions, slot |
+| SesImageChange | slot, dimensions |
+
+The projection is a transaction row. The original ImageSize and its
+six-word representation belong to engine/api. Keep a fresh
+`Arena[SesImageProjection]` and immutable byte pool through acceptance
+or discard. Each packed pair puts the first item in the low 32 bits.
+
+1. Call `ses_image_add` with the six engine API words (session,
+   revision, node, generation, offset/count, width/height f32 bits),
+   the pool and the resolved core slot/generation pair. The row packs
+   node/generation as identity. Never substitute the scene generation
+   for the slot generation. Append preserves input order and duplicates.
+   Failure leaves the prefix intact. Discard a failed batch.
+2. Before validation, `ses_image_find` searches by session, node and
+   generation from a zero-based start. A one-based hit is the next
+   start. Zero means absent. `ses_image_measure` accepts a one-based
+   hit and replaces only dimensions when the other five report words
+   still match. Begin a fresh arena for a new pool or transaction.
+3. `ses_image_packet` accepts the seven-word header and nine scene
+   words per input in core-engine projection order. It returns the
+   initialized word count or zero on failure. Freeze the inputs and
+   pass that prefix and the pool to `ce_image_sizes` or
+   `ce_image_sizes_for_scene`. Core-engine validates the UTF-8,
+   source match, dimensions, liveness and caption policy.
+4. Only on acceptance, call `ses_image_changes` with the same arena,
+   header and returned updates. Zero means failure with no writes.
+   Otherwise the returned prefix contains slot and exact dimension
+   bits, with zero for a clear including signed zero. Submit that
+   prefix to `Session.set_intrinsic_sizes` in one turn. Commit the
+   retained map only after that turn succeeds.
+
+The consumer tracks 674 lines in `engine/core-engine/src/image_sizes.rs`.
+This export contributes zero lines to session coverage.

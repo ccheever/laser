@@ -17,6 +17,7 @@
     "door.lsrk": "c736cbed42be3bd6f30a2bfe9cca9289f877d12dc391773a63761fbe50a0cc2a",
     "fault_errors.lsrk": "dbfe153c23401c3bb4c78612320cfdc8bc8e1280be286e1559ab93967455e20e",
     "hits.lsrk": "4c4bfd3eafc35b317f0968f294176864c4c57e0786d16d6b4f1591cffca1e1e1",
+    "image_projection.lsrk": "67b9c03948b9b35d4ab316f1b8c167676cb3cb23c24781cedac884ddb70e6843",
     "module_ask.lsrk": "5ad1fef8635e7a0a5532899fb106bddca970eaf1f2f3b9a709bfa66d7c278f81",
     "module_factory.lsrk": "5cd06e864156b0e71ba60fc83855ee0e253fa28bf8848ebefc149135fda4e73e",
     "module_notice.lsrk": "328de57f6aa054874afa61cb49d0c8d98e60935232a0d49522e9e9d37dfbbab8",
@@ -110,20 +111,20 @@
     "ses_probe_rank",
     "ses_probe_index_contract"
   ],
-  "passed": 44,
+  "passed": 46,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "a8d65c20508809f244ef90ca1dd84ab2c86962ec3cb4a0474867950e82cb64b6",
+  "consumer": "27f88df4058fb2406cc04f68faafc1ab710c8dfc50ce934bde4f0cea27dbe726",
   "native64": {
-    "approved": 165,
-    "residual": 26
+    "approved": 245,
+    "residual": 44
   },
   "wasm32": {
-    "approved": 165,
-    "residual": 26
+    "approved": 245,
+    "residual": 44
   },
-  "wasm": 44
+  "wasm": 46
 }

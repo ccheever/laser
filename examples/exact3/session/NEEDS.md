@@ -42,3 +42,12 @@ The partial carried_tests.rs and wait_conditions.rs rows also need a
 reliable pipe test and a dedicated iOS simulator respectively. Those are
 test conditions. No shared type can provide them. Unfiltered stock test
 failures remain recorded in [the lead report](REPORT.md).
+
+## Image measurements
+
+The inbound exact-image-api request from engine/core-engine uses
+the existing six-word engine/api representation. Its private
+EaImageSize stays with engine/api. Session provides the transaction
+rows in [shared/image_projection.lsrk](shared/image_projection.lsrk).
+The layout turn remains with exact-core-plan. The consumer's 674
+lines are outside the session inventory.

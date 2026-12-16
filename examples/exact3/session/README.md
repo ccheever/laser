@@ -65,7 +65,8 @@ frozen descriptors across a module boundary and builds the landed
 groups in dependency order on both targets. It runs their combined
 portable suite on native O3, ASan/UBSan, Pilot and wasm32. See
 [joined.json](joined.json) and [suite.json](suite.json).
-It links the generated Rust interface for checks, archive, sources, jobs and editing against
+It links the generated Rust interface for checks, archive, sources, transport,
+jobs and editing against
 one native archive in the scratch workspace. It regenerates the
 vectors from Rust, compares generated cases and tries skipped calls.
 It runs native, sanitizer, Pilot and wasm32 replays, seeded faults and
@@ -76,9 +77,19 @@ It returns failure if a suite fails on either path. See
 Each writer owns a single coverage table. The lead owns [checks](checks/coverage.csv),
 [jobs](jobs/coverage.csv), [editing](editing/coverage.csv)
 and [sources](sources/coverage.csv). The [archive](archive/coverage.csv),
-[waits](waits/coverage.csv) and [carriers](carriers/coverage.csv)
+[waits](waits/coverage.csv), [carriers](carriers/coverage.csv)
+and [transport](transport/coverage.csv)
 groups also have implementations. No credit accrues from
 passing a Rust test that uses another group's original implementation.
+
+For the cross-crate image projection, run
+`python3 oracle/test_projection.py` from this directory with the same
+environment. The test uses the engine/api assembler and runs
+core-engine's captured batches on the session projection and the
+original engine validators in scratch. The separate
+[projection results](oracle/image_projection.json) carry no session
+replay credit. Run `python3 oracle/test_seams.py` to check the export
+inventory, test inputs, coverage and mutation samples.
 
 The carrier integration also tests exact-engine-js-carrier. Set
 `EXACT_TS_TOOLS_DIR` to an existing pinned esbuild and TypeScript
@@ -141,9 +152,9 @@ excluded.
 
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| lead | 308 | 0 | 0 | 1172 | 0 | 0 |
-| shared | 1390 | 36 | 0 | 114 | 933 | 13 |
-| checks | 766 | 996 | 522 | 629 | 261 | 15 |
+| lead | 308 | 0 | 0 | 1321 | 61 | 0 |
+| shared | 1560 | 36 | 0 | 114 | 1136 | 13 |
+| checks | 766 | 996 | 522 | 633 | 261 | 15 |
 | sources | 453 | 858 | 498 | 431 | 222 | 0 |
 | jobs | 289 | 441 | 406 | 320 | 111 | 0 |
 | editing | 312 | 456 | 296 | 377 | 314 | 0 |

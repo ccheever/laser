@@ -33,6 +33,7 @@ def check():
     seams=table(Path("SEAMS.tsv"))
     assert list(seams[0])==["seam","kind","rows waiting","lines waiting","state"]
     assert len({r["seam"] for r in seams})==len(seams)
+    assert any(r["seam"]=="exact-image-api" for r in seams)
     waiting=set()
     counts=Counter()
     for row in seams:
@@ -45,7 +46,8 @@ def check():
             # Consumer lines are in the engine inventory, never session credit.
             assert paths==["engine/core-engine/src/image_sizes.rs"]
             assert row["kind"]=="payload" and row["lines waiting"]=="0"
-            assert row["seam"] in Path("EXPORTS.md").read_text() or row["state"]=="open"
+            assert row["seam"] in Path("EXPORTS.md").read_text()
+            assert row["state"] in {"published","adopted"}
             continue
         assert sum(int(coverage[p]["rust_lines"]) for p in paths)==int(row["lines waiting"]),row
         waiting.update(paths)
@@ -57,6 +59,11 @@ def check():
         print(label,len(paths),"files",sum(int(coverage[p]["rust_lines"]) for p in paths),"lines")
     shared=Path("shared")
     report=json.loads((shared/"evidence.json").read_text())
+    projection=json.loads(Path("oracle/image_projection.json").read_text())
+    assert projection["compiler_pin"]==report["compiler_pin"]
+    assert projection["sha256"]["image_projection.lsrk"]==report["inputs"]["image_projection.lsrk"]
+    assert projection["cases"]==projection["wasm"]==sum(projection["verdicts"].values())>=50
+    assert set(projection["arms"])==set(report["arms"])
     refused=[name for f in (shared/"negative").glob("*.lsrk")
              for name in re.findall(r"^pub fn (test_\w+)",f.read_text(),re.M)]
     assert sorted(refused)==sorted(report["refused"])
