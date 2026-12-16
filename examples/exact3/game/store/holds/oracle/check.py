@@ -22,7 +22,7 @@ os.environ['TMPDIR'] = str(work)
 sys.path[0] = str(Path('oracle').resolve())
 import run as driver
 from dependencies import VENDOR, verify_snapshots
-from records import stage
+from records import stage as stage_shared, with_operations
 from run import run, join, generate, laser, verify, report, digest
 from owners import check_owner
 from groups import coverage
@@ -72,13 +72,30 @@ def harvest():
     return raw
 
 
+def stage(directory,source):
+    # The joined provider also declares drop and projection functions.
+    # Only their module needs those records when we import the scalar edit.
+    names=stage_shared(directory,source)
+    staged=directory/source.name
+    text=staged.read_text()
+    for name in ('GsHandle','GsProjection'):
+        line=f'from "fields.lsrk" import {name}\n'
+        if line in text and text.count(name)==1:
+            text=text.replace(line,'')
+            names.remove(name)
+    write(staged,text)
+    return names
+
+
 def build():
-    code = join([*VENDOR, 'types.lsrk',
+    driver.stage=stage
+    code = join(with_operations([*VENDOR, Path('types.lsrk'),
                  *sorted(p for p in Path('shared').glob('*.lsrk') if not p.name.endswith('_test.lsrk')),
-                 root/'guard.lsrk',root/'presence.lsrk',root/'location.lsrk',root/'refusal.lsrk',root/'notice.lsrk','save/column_codec.lsrk'])
+                 root/'guard.lsrk',root/'conditional.lsrk',root/'presence.lsrk',root/'location.lsrk',root/'refusal.lsrk',root/'notice.lsrk',Path('save/column_codec.lsrk')]))
     unit = work/'store.lsrk'
     write(unit,code)
     driver.build(unit)
+    assert 'gs_set_if_neq' in report['native_imports']
     return code
 
 
@@ -94,6 +111,7 @@ def portable(code,raw):
     tests, counts = generate(raw)
     for label in ('notice','offset'):
         tests[label]=(here/('review/'+label+'.lsrk')).read_text().replace('pub fn test_gs_', '@export_abi\npub fn test_gs_')
+    tests['conditional']=(here/'conditional/replay.lsrk').read_text().replace('pub fn test_gs_', '@export_abi\npub fn test_gs_')
     helpers = join([here/'replay.lsrk','oracle/holds/advice.lsrk'])
     path = work/'replay.lsrk'
     path.write_text(code+'\n'+helpers+'\n'+'\n'.join(tests.values()))
@@ -182,6 +200,9 @@ if __name__=='__main__':
         runpy.run_path(str(here/'review/reference.py'))['compare'](rust,work,driver)
         sys.exit(0)
     if mode=='join':
+        # Both the native join and the K replay stage a separate client.
+        import groups, records
+        groups.stage=records.stage=stage
         runpy.run_path(str(here/'join.py'))['check'](driver,work)
         sys.exit(0)
     if mode=='delivery':

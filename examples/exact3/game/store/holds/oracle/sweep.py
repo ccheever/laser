@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import runpy
 
 
 HERE = Path('holds/oracle/review')
@@ -49,8 +50,21 @@ def inputs():
     for name,extra in EXTENDED.items():
         file='holds/'+name+'.lsrk'
         hashes[file]=fingerprint([file,*common,*library[:-1],HERE/'extended.py',*extra])
+    file='holds/conditional.lsrk'
+    hashes[file]=fingerprint([file,*common,*library[:-1],'holds/guard.lsrk',
+        'shared/loan.lsrk','shared/slot.lsrk','shared/groups/callbacks.lsrk',
+        'holds/oracle/conditional/quick.py','holds/oracle/conditional/replay.lsrk'])
     assert set(hashes)==set(map(str,Path('holds').glob('*.lsrk')))
     return dict(**pins,files_sha256=hashes)
+
+
+def replay_digest(file):
+    stem=Path(file).stem
+    script='extended' if stem in EXTENDED else 'replay'
+    program=runpy.run_path(str(HERE/(script+'.py')))['program'](stem)
+    if script=='replay':
+        program=program[0]
+    return hashlib.sha256(program.encode()).hexdigest()
 
 
 def validate(result):
@@ -63,7 +77,12 @@ def validate(result):
             notes.add(tuple(row[k] for k in ('file','line','was','became')))
     for file,info in result['files'].items():
         assert 0 < info['seeded']==info['refused']+len(info['equivalent']) <= 40
-        assert info['seeded']==(36 if file=='holds/location.lsrk' else 40)
+        expected={'holds/location.lsrk':36,'holds/conditional.lsrk':22}
+        assert info['seeded']==expected.get(file,40)
+        # The common driver changed while importing callbacks. Keep the
+        # original sweep hashes and recheck the actual K and replay vectors.
+        if 'retained' in info:
+            assert info['retained']['program_sha256']==replay_digest(file),file
         for item in info['equivalent']:
             assert tuple(item) in notes,item
     return result
@@ -87,6 +106,8 @@ def sweep(work,file):
     target.unlink(missing_ok=True)
     script='extended' if stem in EXTENDED else 'replay'
     runner=f'python3 -B holds/oracle/review/{script}.py {stem}'
+    if stem=='conditional':
+        runner='python3 -B holds/oracle/conditional/quick.py'
     if (Path(os.environ['LANE_ROOT'])/'lane-env.sh').exists():
         runner='source "$LANE_ROOT/lane-env.sh" && '+runner
     args=['kmutate',file,'--root','.', '--fast',runner+' fast','--run',runner+' full',

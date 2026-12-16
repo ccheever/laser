@@ -1,2 +1,5 @@
 offset	private_address	gs_loan_write(loan:)!=2	gs_loan_write(loan:)!=1
 notice	omit_prior	if conflict.at!=GS_NONE:	if conflict.at==GS_NONE:
+conditional	equal_mark	if not gs_set_if_neq(edit current:, value:): return 1	if not gs_set_if_neq(edit current:, value:): return 2
+conditional	scalar_value	row[0]=current	row[0]=0
+conditional	scalar_callback	if current==value: return false	if current!=value: return false

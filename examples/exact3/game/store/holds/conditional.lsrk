@@ -1,0 +1,14 @@
+from "callbacks.lsrk" import gs_set_if_neq
+
+// The edit is tentative until the column supplies private backing. An
+// equal value must never detach a captured page, open a watch or mark a row.
+// The host lends exactly one initialized u64, independent of the page size.
+// Return the same effects as gs_guard_write (0 reuse, 1 skip, 2 first write).
+@export_abi
+pub fn gs_guard_set_u64(edit loan: GsRowLoan, edit row: Slice[u64], value: u64) -> u32:
+	if row.len!=1 or loan.count!=1: return GS_NONE
+	if gs_loan_write(loan:)==0: return GS_NONE
+	var current=row[0]
+	if not gs_set_if_neq(edit current:, value:): return 1
+	row[0]=current
+	return gs_guard_write(edit loan:, differs: true, mark: false)

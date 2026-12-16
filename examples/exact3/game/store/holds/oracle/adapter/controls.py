@@ -14,6 +14,7 @@ ANSWERS = {
     'gs_probe': '2u64',  # first primary
     'gs_guard_new': 'GsRowLoan { start:index, first:index%rows, count:1, width:rows, ready:0 }',
     'gs_guard_read': 'u32::from(loan.ready == 0)',
+    'gs_guard_set_u64': '1u32',  # equal, before any private write
     'gs_guard_write': '2u32',  # first private write
     'gs_guard_watch': 'if watch.bits == 0 { 0u32 } else { 1 + u32::from(closing) }',
     'gs_guard_offset': 'offset + u64::from(loan.first)*stride',

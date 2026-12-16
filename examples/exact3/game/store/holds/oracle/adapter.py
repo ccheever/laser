@@ -2,7 +2,7 @@
 from pathlib import Path
 
 
-def install(src, stock, replace, body):
+def install(src, stock, replace, body, fixture=True):
     path = src/'holds.rs'
     text = path.read_text()
     part = Path('holds/oracle/adapter')
@@ -65,7 +65,26 @@ def install(src, stock, replace, body):
     guard = guard.replace('            written: std::ptr::null_mut(),\n', '')
     guard = guard.replace('&*self.written', '&*self.private_row()')
     guard = body(guard, 'mark', '        self.prepare(true, true);')
+    constructor = "pub(crate) fn new(column: &'w Column, index: u32, hold: u32) -> Self"
+    assert guard.count(constructor)==1
+    guard = guard.replace(constructor+" {", constructor+""" where C: 'static {
+        assert_eq!(column.kind().type_id, std::any::TypeId::of::<C>());""")
     guard = body(guard, 'set_if_neq', '''
+        if self.column.kind().type_id == std::any::TypeId::of::<u64>() {
+            // SAFETY: Mut::new checked C against this column's registered
+            // type. Both inputs are u64, even when another type has its size.
+            let word = |v: &C| unsafe { *std::ptr::from_ref(v).cast::<u64>() };
+            let mut row = [word(&**self)];
+            let mut next = self.loan;
+            let action = crate::k::gs_guard_set_u64(&mut next, &mut row, word(&value)).unwrap();
+            let changed = self.apply_write(next, action);
+            if changed {
+                // SAFETY: the same type check holds and the page is now private.
+                unsafe { *self.private_row().cast::<u64>() = row[0]; }
+            }
+            return changed;
+        }
+        // User-defined PartialEq::ne can run arbitrary code or unwind.
         if !self.prepare(**self != value, false) { return false; }
         // SAFETY: prepare published an exclusive address for this guard.
         unsafe { *self.private_row() = value; }
@@ -84,6 +103,8 @@ def install(src, stock, replace, body):
     guard = guard.replace('self.column.watch_write(self.index, true);', 'self.guard_watch(true);')
     guard = guard.replace('self.index', 'self.loan.start')
     helpers = Path('holds/oracle/adapter/loans.rs').read_text()
+    if fixture:
+        helpers += Path('holds/oracle/conditional/held.rs').read_text()
     (src/'guard.rs').write_text(guard + helpers)
 
 
