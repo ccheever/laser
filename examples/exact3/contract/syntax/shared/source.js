@@ -1209,9 +1209,29 @@ for(const [i,input] of graphs.entries()) {
   assert.match(both[i],/^\d+ \d+ \d+$/,input)
   assert.equal(run(input,60),both[i],input)
 }
-console.log(graphs.length,"checked and hygienic action graphs matched Rust")
+const derivedGraphs=[]
+for (const argument of ['name','name + suffix','saved','"demo"']) {
+  for (const body of ['label = title','label = title + saved','label = alias\n  derive alias = title',
+    'label = saved','label = title\n  derive unused = saved']) {
+    derivedGraphs.push('component App:\n  view:\n    Editor(title='+argument+')\n'+
+      actionLeaf.replace('  action store:', '  derive '+body+'\n  action store:').replace('saved = title', 'saved = label'))
+  }
+}
+for(const body of ['store(label: string):\n    saved = label','store:\n    let label = label\n    saved = label',
+  'store:\n    if gate:\n      saved = label\n    else:\n      saved = title']) {
+  derivedGraphs.push('component App:\n  view:\n    Editor(title=name)\n    Editor(title=alt)\n'+
+    actionLeaf.replace('store:\n    saved = title',body).replace('  action ', '  derive label = title + saved\n  action '))
+}
+const captured=execFileSync("./oracle",["roots"],{input:derivedGraphs.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(captured.length,derivedGraphs.length)
+for(const [i,input] of derivedGraphs.entries()) {
+  assert.match(captured[i],/^\d+ \d+ \d+$/,input)
+  if (i===derivedGraphs.length-1) assert.match(run(input,79),/^2 /)
+  assert.equal(run(input,79,true),captured[i],input)
+}
+console.log(graphs.length+derivedGraphs.length,"checked and hygienic action graphs matched Rust")
 assert.match(run(graphs.at(-1),61),/^2 /)
 assert.match(run(graphs.at(-1),62),/^3 /)
 assert.match(run(graphs.at(-1),64),/^2 /)
-console.log("3 action capacity and stale view refusals passed")
+console.log("4 action capacity and stale view refusals passed")
 fs.writeFileSync("source.trace",Buffer.concat(trace))

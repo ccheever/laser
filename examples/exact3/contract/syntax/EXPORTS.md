@@ -625,8 +625,10 @@ preserves the original document IDs.
   values before its explicit arguments. Use cs_expanded_owner with
   field 10 to recover the instance after selecting either root.
   Action parameters and branch-local lets mask reads. Writes still
-  name the lifted state. Child command and match bodies and actions
-  that need a child derive plan still return 4.
+  name the lifted state. With cs_expand_prepared_tables the action
+  resolves derives using its hidden parameters and lifted states.
+  This extra scope creates no additional thunks. Child command and
+  match bodies still return 4.
 * Value injects use the nearest enclosing provider. Bind each value
   in the declaring component's environment before entering child
   views. In typed mode the injected value keeps its ascription.

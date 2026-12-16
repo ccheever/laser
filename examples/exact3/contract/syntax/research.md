@@ -3008,3 +3008,11 @@ identifier spellings, sites and pattern or argument bindings across
 out of source rows and one also needed more destination space. A
 Wasm replay with matching short buffers reproduced status 2. Only
 the new modes receive the larger loans.
+
+Lifted actions and their view share a prepared derive plan. The
+action reads the declaration through hidden prop and inject
+parameters. Reusing the view's expression would refer directly to
+the use site's argument. The second substitution therefore starts
+from the plan's bindings, with the lifted state map and hidden
+parameters. The action graph probes include a repeated use, a
+derived alias, a branch, a shadowed name and an unused derive.
