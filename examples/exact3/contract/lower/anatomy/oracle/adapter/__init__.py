@@ -70,12 +70,15 @@ def integrate(work,run,abi,lib):
     tree=Path(os.environ['RUST_TREE']).resolve()
     temp=work/'overlay'
     overlay(tree,temp,['contract','lower'])
+    from . import seeds
     install(temp/'contract/lower/src')
+    seeds.instrument(temp/'contract/lower/src')
     run('rustc','--edition=2024','--crate-name','cl_ffi','--crate-type=rlib',
         abi,'-L','.', '-l','static='+lib)
     old=os.environ.copy()
     results={}
     try:
+        os.environ.pop('ANATOMY_SEED',None)
         os.environ.update(ANATOMY_FFI=str(work),RUSTC_WRAPPER=str(here/'wrapper.py'),
                           RUST_TEST_THREADS='2',CARGO_PROFILE_TEST_DEBUG='0',
                           CARGO_TARGET_DIR=str(work/'it-target'))
@@ -92,6 +95,7 @@ def integrate(work,run,abi,lib):
             if not passed or failed: raise RuntimeError(package)
             results[package]=dict(passed=passed,failed=failed,ignored=ignored,k_rows_calls=calls)
         results["contract_cli_subset"]=cli_tests(work,run,temp)
+        results["refused_adapter_seeds"]=seeds.verify(run)
     finally:
         os.environ.clear()
         os.environ.update(old)
