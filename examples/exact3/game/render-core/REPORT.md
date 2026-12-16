@@ -17,16 +17,16 @@ The 16 complete sources cover 3,535 lines and the 37 partial
 sources cover 14,715. Rung 3 includes all 53 sources and 74
 test files, totaling 41,397 lines. The 19-line Cargo and Bun registration
 test remains at rung zero. No files are at rungs 1, 2 or 4.
-[SEAMS.tsv](SEAMS.tsv) has 85 published interfaces, 12 in use
-throughout their consumers and 11 still open. Those counts include
+[SEAMS.tsv](SEAMS.tsv) has 96 published interfaces, 12 in use
+throughout their consumers and 0 still open. Those counts include
 external dependencies and overlap in source lines.
 
 The [joined run](evidence.json) verified 398 functions on each target.
 Lean approved 1,918 of 2,504 sites with 586 runtime checks.
 The 98 import probes covered 484 fields. All 267 differential tests
 (14,646 rows) and 11 shared tests passed on native O3, native ASan
-and UBSan, Pilot and Wasm. Standalone handoffs passed 71 tests per
-target and rejected 1221 sampled edits. All 534 directed faults were
+and UBSan, Pilot and Wasm. Standalone handoffs passed 82 tests per
+target and rejected 1420 sampled edits. All 534 directed faults were
 refused. The cumulative sample rejected 3,012 of 3,112 changes.
 See the [survivors](mutation-survivors.tsv) for the 100 exceptions.
 
@@ -931,3 +931,31 @@ on the longer side.
 The three batches of shared interfaces added 17 tests per
 configuration. The revised samples rejected all 229 changes,
 including the earlier missed flag and ordering changes.
+
+The run-hook constructor hit LSR0013 on the reserved field
+`give`. Its release entry is now called `release_id`.
+An edit slice of chunk records returned LSR1003 for a boolean
+field. The two stored flags now use numeric words.
+The first order-cache sample rejected 39 changes. The tests
+searched a partly used vector. The revised test also searches
+through the final cell when the vector is completely full.
+
+The final eleven interfaces added 11 tests per target and
+199 rejected mutations. All 108 shared interfaces now have
+published definitions. Adoption is tracked separately.
+
+The repository check passed its budget scan but exceeded the
+60-second limit. The last lines reported
+
+```
+caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.08s.
+```
+
+The four checks passed independently. The budget scan passed,
+all 22 cap tests passed and issue format passed. The reference
+checker verified 2,372 references across 66,618 files and 337
+LLP documents with zero errors and zero unchecked references.

@@ -1,0 +1,39 @@
+from "settle_hooks.lsrk" import RcRunHooks, RcChunkBox, RcBoxes, rc_runs_route, rc_runs_install, rc_box_touch, rc_box_clean
+
+pub fn test_rc_activate_runs() -> bool:
+	var hooks=RcRunHooks(take: 1,release_id: 2,active: false)
+	if rc_runs_route(hooks:,len: 1,contiguous: false,release: false)!=1: return false
+	if rc_runs_route(hooks:,len: 2,contiguous: true,release: true)!=0: return false
+	if rc_runs_route(hooks:,len: 2,contiguous: false,release: false)!=0: return false
+	if rc_runs_route(hooks:,len: 1,contiguous: true,release: false)!=2: return false
+	if rc_runs_install(edit hooks:,converted: 0xffffffff) or hooks.active: return false
+	hooks.take=0
+	if rc_runs_install(edit hooks:,converted: 1): return false
+	hooks.take=1
+	hooks.release_id=0
+	if rc_runs_install(edit hooks:,converted: 0): return false
+	hooks.release_id=2
+	if not rc_runs_install(edit hooks:,converted: 0) or not hooks.active: return false
+	if rc_runs_install(edit hooks:,converted: 0): return false
+	if rc_runs_route(hooks:,len: 0,contiguous: true,release: false)!=0: return false
+	return rc_runs_route(hooks:,len: 1,contiguous: false,release: true)==3
+
+pub fn test_rc_chunk_box() -> bool:
+	var boxes=RcBoxes(chunks: 0,used: 0)
+	var rows: FixedArray[RcChunkBox,2]=fixed_new()
+	var queue: FixedArray[u32,1]=fixed_new()
+	if rc_box_touch(edit boxes:,edit rows: rows.as_mut_slice(),edit queue: queue.as_mut_slice(),id: 1,row: 2,present: true): return false
+	if not rc_box_touch(edit boxes:,edit rows: rows.as_mut_slice(),edit queue: queue.as_mut_slice(),id: 0,row: 3,present: true): return false
+	if not rc_box_touch(edit boxes:,edit rows: rows.as_mut_slice(),edit queue: queue.as_mut_slice(),id: 0,row: 4,present: false): return false
+	if rc_box_touch(edit boxes:,edit rows: rows.as_mut_slice(),edit queue: queue.as_mut_slice(),id: 1,row: 2,present: true): return false
+	if boxes.used!=1 or boxes.chunks!=1 or rows[0].row!=4 or rows[0].dirty!=1: return false
+	var item=rows[0]
+	if rc_box_clean(edit item:)!=0x100000000 or item.dirty!=0: return false
+	rows[0]=item
+	boxes.used=0
+	if not rc_box_touch(edit boxes:,edit rows: rows.as_mut_slice(),edit queue: queue.as_mut_slice(),id: 1,row: 0xffffffff,present: true): return false
+	if boxes.chunks!=2 or boxes.used!=1 or queue[0]!=1: return false
+	boxes.used=0
+	if rc_box_touch(edit boxes:,edit rows: rows.as_mut_slice(),edit queue: queue.as_mut_slice(),id: 2,row: 7,present: true): return false
+	item=rows[1]
+	return rc_box_clean(edit item:)==0xffffffff and item.dirty==0

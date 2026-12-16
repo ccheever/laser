@@ -1220,3 +1220,202 @@ shader_table.lsrk	28	!=	==	refused
 shader_table.lsrk	28	needs_pixel!=(pixel!=0)	false	refused
 shader_table.lsrk	28	false	true	refused
 shader_table.lsrk	30	true	false	refused
+settle_hooks.lsrk	10	len==0	false	refused
+settle_hooks.lsrk	10	==	!=	refused
+settle_hooks.lsrk	10	len==0	true	refused
+settle_hooks.lsrk	11	hooks.active	true	refused
+settle_hooks.lsrk	11	hooks.active	false	refused
+settle_hooks.lsrk	12	and	or	refused
+settle_hooks.lsrk	12	not	(removed)	refused
+settle_hooks.lsrk	12	contiguous and not release	false	refused
+settle_hooks.lsrk	12	contiguous and not release	true	refused
+settle_hooks.lsrk	13	!=	==	refused
+settle_hooks.lsrk	13	len!=1	true	refused
+settle_hooks.lsrk	17	==	!=	refused
+settle_hooks.lsrk	17	hooks.active or hooks.take==0 or hooks.release_id==0 or converted==0xffffffff	false	refused
+settle_hooks.lsrk	17	or	and	refused
+settle_hooks.lsrk	17	false	true	refused
+settle_hooks.lsrk	17	==	!=	refused
+settle_hooks.lsrk	17	or	and	refused
+settle_hooks.lsrk	17	hooks.active or hooks.take==0 or hooks.release_id==0 or converted==0xffffffff	true	refused
+settle_hooks.lsrk	17	==	!=	refused
+settle_hooks.lsrk	17	or	and	refused
+settle_hooks.lsrk	18	true	false	refused
+settle_hooks.lsrk	19	true	false	refused
+settle_hooks.lsrk	32	or	and	refused
+settle_hooks.lsrk	32	id>boxes.chunks or id>=rows.len	false	refused
+settle_hooks.lsrk	32	id>boxes.chunks or id>=rows.len	true	refused
+settle_hooks.lsrk	32	>	>=	refused
+settle_hooks.lsrk	32	false	true	refused
+settle_hooks.lsrk	34	==	!=	refused
+settle_hooks.lsrk	34	fresh or rows[id].dirty==0	false	refused
+settle_hooks.lsrk	35	>=	>	refused
+settle_hooks.lsrk	35	boxes.used>=queue.len	false	refused
+settle_hooks.lsrk	35	boxes.used>=queue.len	true	refused
+settle_hooks.lsrk	35	false	true	refused
+settle_hooks.lsrk	38	fresh	false	refused
+settle_hooks.lsrk	38	fresh	true	refused
+settle_hooks.lsrk	40	present	false	refused
+settle_hooks.lsrk	40	present	true	refused
+settle_hooks.lsrk	42	true	false	refused
+settle_hooks.lsrk	46	item.present!=0	true	refused
+settle_hooks.lsrk	46	item.present!=0	false	refused
+order_cache.lsrk	6	<=	<	refused
+order_cache.lsrk	7	<	<=	refused
+order_cache.lsrk	8	orders[i].pass_id==pass_id	false	refused
+order_cache.lsrk	8	==	!=	refused
+order_cache.lsrk	8	orders[i].pass_id==pass_id	true	refused
+order_cache.lsrk	9	0x100000000	0xffffffff	refused
+order_cache.lsrk	14	not	(removed)	refused
+order_cache.lsrk	14	not any	true	refused
+order_cache.lsrk	14	not any	false	refused
+order_cache.lsrk	15	found	false	refused
+order_cache.lsrk	15	found	true	refused
+order_cache.lsrk	15	1	2	refused
+order_cache.lsrk	15	1	0	refused
+order_cache.lsrk	16	0	1	refused
+order_cache.lsrk	17	not found	false	refused
+order_cache.lsrk	17	not found	true	refused
+order_cache.lsrk	17	not	(removed)	refused
+order_cache.lsrk	17	2	3	refused
+order_cache.lsrk	17	2	1	refused
+order_cache.lsrk	18	again or not holds	true	refused
+order_cache.lsrk	18	or	and	refused
+order_cache.lsrk	18	not	(removed)	refused
+order_cache.lsrk	18	again or not holds	false	refused
+order_cache.lsrk	18	3	4	refused
+order_cache.lsrk	19	4	5	refused
+order_cache.lsrk	30	not read.open or action>2	false	refused
+order_cache.lsrk	30	not	(removed)	refused
+order_cache.lsrk	30	or	and	refused
+order_cache.lsrk	30	false	true	refused
+order_cache.lsrk	30	not read.open or action>2	true	refused
+order_cache.lsrk	30	>	>=	refused
+order_cache.lsrk	30	2	1	refused
+order_cache.lsrk	30	2	3	refused
+order_cache.lsrk	31	!=	==	refused
+order_cache.lsrk	31	action!=1	false	refused
+order_cache.lsrk	31	action!=1	true	refused
+order_cache.lsrk	31	1	2	refused
+order_cache.lsrk	33	false	true	refused
+order_cache.lsrk	35	false	true	refused
+order_cache.lsrk	36	true	false	refused
+runtime_books.lsrk	12	action!=3 or state.views==0	true	refused
+runtime_books.lsrk	12	==	!=	refused
+runtime_books.lsrk	12	or	and	refused
+runtime_books.lsrk	12	false	true	refused
+runtime_books.lsrk	12	!=	==	refused
+runtime_books.lsrk	12	action!=3 or state.views==0	false	refused
+runtime_books.lsrk	12	3	2	refused
+runtime_books.lsrk	12	0	1	refused
+runtime_books.lsrk	13	not present	false	refused
+runtime_books.lsrk	13	not	(removed)	refused
+runtime_books.lsrk	13	not present	true	refused
+runtime_books.lsrk	14	==	!=	refused
+runtime_books.lsrk	14	state.count==0xffffffff	false	refused
+runtime_books.lsrk	14	state.count==0xffffffff	true	refused
+runtime_books.lsrk	14	false	true	refused
+runtime_books.lsrk	14	0xffffffff	0xfffffffe	refused
+runtime_books.lsrk	15	1	2	refused
+runtime_books.lsrk	16	true	false	refused
+runtime_books.lsrk	19	false	true	refused
+runtime_books.lsrk	19	not	(removed)	refused
+runtime_books.lsrk	19	not found or state.count==0	true	refused
+runtime_books.lsrk	19	or	and	refused
+runtime_books.lsrk	19	==	!=	refused
+runtime_books.lsrk	19	not found or state.count==0	false	refused
+runtime_books.lsrk	20	1	0	refused
+runtime_books.lsrk	21	true	false	refused
+runtime_books.lsrk	34	not found	false	refused
+runtime_books.lsrk	34	not	(removed)	refused
+runtime_books.lsrk	34	not found	true	refused
+runtime_books.lsrk	37	>>	<<	refused
+runtime_books.lsrk	38	<	<=	refused
+runtime_books.lsrk	38	position<read.at or position>=read.end	false	refused
+runtime_books.lsrk	38	position<read.at or position>=read.end	true	refused
+runtime_books.lsrk	38	or	and	refused
+runtime_books.lsrk	38	>=	>	refused
+runtime_books.lsrk	38	0xffffffffffffffff	0xfffffffffffffffe	refused
+runtime_books.lsrk	38	0xffffffffffffffff	0x10000000000000000	refused
+runtime_books.lsrk	39	+	-	refused
+runtime_books.lsrk	39	1	2	refused
+runtime_books.lsrk	40	&	|	refused
+receipt_sink.lsrk	6	and	or	refused
+receipt_sink.lsrk	6	!=	==	refused
+receipt_sink.lsrk	15	cursor.done	false	refused
+receipt_sink.lsrk	15	cursor.done	true	refused
+receipt_sink.lsrk	18	>	>=	refused
+receipt_sink.lsrk	18	!=	==	refused
+receipt_sink.lsrk	18	or	and	refused
+receipt_sink.lsrk	18	or	and	refused
+receipt_sink.lsrk	18	or	and	refused
+receipt_sink.lsrk	18	not accepted or size==0 or (second!=0 and second!=5) or second>size or cursor.next>size	false	refused
+receipt_sink.lsrk	18	or	and	refused
+receipt_sink.lsrk	18	not accepted or size==0 or (second!=0 and second!=5) or second>size or cursor.next>size	true	refused
+receipt_sink.lsrk	18	>	>=	refused
+receipt_sink.lsrk	18	==	!=	refused
+receipt_sink.lsrk	18	not	(removed)	refused
+receipt_sink.lsrk	18	and	or	refused
+receipt_sink.lsrk	19	true	false	refused
+receipt_sink.lsrk	22	==	!=	refused
+receipt_sink.lsrk	22	start==0	true	refused
+receipt_sink.lsrk	24	==	!=	refused
+receipt_sink.lsrk	24	and	or	refused
+receipt_sink.lsrk	24	start==1 and second!=0	false	refused
+receipt_sink.lsrk	24	start==1 and second!=0	true	refused
+receipt_sink.lsrk	24	!=	==	refused
+receipt_sink.lsrk	27	true	false	refused
+receipt_sink.lsrk	37	bytes.len!=1024 or slot.used>1024 or slot.stopped	false	refused
+receipt_sink.lsrk	37	false	true	refused
+receipt_sink.lsrk	37	bytes.len!=1024 or slot.used>1024 or slot.stopped	true	refused
+receipt_sink.lsrk	37	or	and	refused
+receipt_sink.lsrk	37	or	and	refused
+receipt_sink.lsrk	37	>	>=	refused
+receipt_sink.lsrk	37	!=	==	refused
+receipt_sink.lsrk	38	chunk.len>1024-slot.used	false	refused
+receipt_sink.lsrk	38	>	>=	refused
+receipt_sink.lsrk	38	chunk.len>1024-slot.used	true	refused
+receipt_sink.lsrk	40	<	<=	refused
+receipt_sink.lsrk	43	true	false	refused
+receipt_sink.lsrk	44	false	true	refused
+receipt_sink.lsrk	45	<	<=	refused
+receipt_sink.lsrk	47	true	false	refused
+public_api.lsrk	16	4	5	refused
+public_api.lsrk	16	0x100000	0x100001	refused
+public_api.lsrk	16	2	1	refused
+public_api.lsrk	16	64	63	refused
+public_api.lsrk	16	1	2	refused
+public_api.lsrk	16	0x447a0000	0x447a0001	refused
+public_api.lsrk	16	0x447a0000	0x4479ffff	refused
+public_api.lsrk	16	4	3	refused
+public_api.lsrk	16	0x100000	0xfffff	refused
+public_api.lsrk	16	1	0	refused
+public_api.lsrk	16	2	3	refused
+public_api.lsrk	16	64	65	refused
+public_api.lsrk	21	0	1	refused
+public_api.lsrk	21	0	1	refused
+public_api.lsrk	30	not record_shape	true	refused
+public_api.lsrk	30	not record_shape	false	refused
+public_api.lsrk	30	not	(removed)	refused
+public_api.lsrk	30	1	0	refused
+public_api.lsrk	30	1	2	refused
+public_api.lsrk	31	snippet.count!=names.len	false	refused
+public_api.lsrk	31	!=	==	refused
+public_api.lsrk	31	snippet.count!=names.len	true	refused
+public_api.lsrk	31	2	3	refused
+public_api.lsrk	31	2	1	refused
+public_api.lsrk	32	>	>=	refused
+public_api.lsrk	32	as_u64(snippet.fields)+as_u64(snippet.count)>as_u64(layout.len)	false	refused
+public_api.lsrk	32	as_u64(snippet.fields)+as_u64(snippet.count)>as_u64(layout.len)	true	refused
+public_api.lsrk	32	+	-	refused
+public_api.lsrk	32	3	4	refused
+public_api.lsrk	32	3	2	refused
+public_api.lsrk	33	<	<=	refused
+public_api.lsrk	34	layout[snippet.fields+i].name!=names[i]	false	refused
+public_api.lsrk	34	layout[snippet.fields+i].name!=names[i]	true	refused
+public_api.lsrk	34	!=	==	refused
+public_api.lsrk	34	+	-	refused
+public_api.lsrk	34	2	1	refused
+public_api.lsrk	34	2	3	refused
+public_api.lsrk	35	0	1	refused
+public_api.lsrk	46	0	1	refused

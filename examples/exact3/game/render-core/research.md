@@ -1401,3 +1401,40 @@ of different lengths and equal keys with different text digests.
 A missing pixel key or a short result vector leaves the destination
 unchanged. Multiple registrations may use a single table entry.
 The slot count therefore describes the resolved vector.
+
+## Reuse across consumers
+
+A contiguous request for one element still activates run allocation.
+Only a successful conversion transfers ownership. A dirty chunk
+keeps its last representative, including absence. Filling the dirty
+queue must stop a new insertion without preventing an edit to an
+already queued chunk.
+
+The pass plan tests enumerate all 16 combinations of prior presence,
+nonempty batch input, forced rebuild and reuse eligibility. A failed
+read restores the previous presentation id and invalidates the serial.
+The same loan cannot be committed a second time.
+
+## Wire boundaries and range lookups
+
+A text argument has three callback ranges even if its bytes
+are empty. The cursor distinguishes an empty final range from
+the end sentinel. The abort slot test accepts the last three
+bytes at offset 1021, rejects the next byte and checks all five
+bytes visible after overflow. The ordinary refusal sink is
+fallible and can fail before this limit.
+
+Counted range iteration advances past a zero count. A stale
+position or a position equal to the end would otherwise move
+the cursor backwards or into an adjacent batch. The pixel view
+tests separate insertion from replacing a previously valid grid.
+
+## Public imports and baked builds
+
+A runtime boolean cannot remove evaluation of an argument at
+the call site. Separate constructors let a generated baked caller
+omit the expression. No K procedure can remove an argument already
+evaluated in Rust. Keeping the existing Rust macro preserves that
+guarantee for downstream packages. Checked snippets must agree
+with the shape's declaration order. The interchange tests cover
+a nonzero field offset, a short record and a mismatched name.

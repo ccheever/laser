@@ -626,3 +626,74 @@ Transfer a resolved RcShaderKeys to RcPreparedKeys only on
 rc_keys_ready success. Preserve the renderer and count stamp
 until installation. Check both again with keys/keyed.lsrk
 rc_key_commit before publishing any resolved key.
+
+### Allocation hooks, culling work and pass reuse
+
+Use RcRunHooks in settle_hooks.lsrk to direct allocation.
+rc_runs_route returns 0 invalid, 1 singleton, 2 convert, 3
+already converted. Under 2, feed the sorted singleton free
+list to storage/runs.lsrk rc_runs_activate. Only release that
+list after rc_runs_install succeeds. Later singletons use the
+same run allocator. The give entry is release_id.
+
+RcBoxes borrows two distinct arrays. rc_box_touch stores a new
+representative on every visit. It appends to the dirty queue only
+on the first edit. Drain that queue, call rc_box_clean on each
+RcChunkBox and return the updated row before refitting its bounds.
+An absent representative is 2^32.
+
+In order_cache.lsrk pass the remaining per-view RcOrder list to
+rc_order_find after the revision sweep. The missing pass is 2^32.
+Supply passes/phases.lsrk rc_blend_holds to rc_order_plan.
+Actions 0 through 4 skip, remove, append, replace and reuse.
+
+RcSeated holds a previous and a tentative presentation id. Feed
+sync/read.lsrk rc_seat_finish to rc_seated_end and rc_seat_publish
+exactly once. On a failed read discard the empty loan or restore
+the previous presentation and invalidate the serial before reuse.
+
+### Pixel view map, counted ranges and receipt sink
+
+In runtime_books.lsrk RcPixelRuntime tracks the view map and
+its hook. Forward rc_pixel_publish's action to rc_pixel_commit.
+An existing key changes in place. Call rc_pixel_remove after a
+successful erase. Keep the map on device loss and invalidate
+the hook resources with rc_pixel_rebuild. RcCounts borrows the
+ordered index from records/counted.lsrk rc_count_index. For
+each span initialize at and end. Give rc_counts_consume the
+found and old fields from rc_count_next. Zero is a valid count.
+2^32 means exhausted. The maximum u64 refuses a stale result.
+
+In receipt_sink.lsrk call rc_receipt_ready before writing a
+RcRefusal. Each argument row uses the frozen RcArgument layout.
+Start each values/refusal.lsrk rc_receipt_part result with a fresh
+RcReceiptCursor at zero. Pass true to rc_receipt_slice initially
+and then the previous callback status. Read the start in the high
+word and the exclusive end in the low word. A maximum u64 stops
+the walk. Deliver the last range even if empty. On immediate abort
+only, use rc_receipt_store with a locked 1024-byte slot and an
+empty RcLastReceipt. A failed append writes E0002. Stop immediately
+and raise the original refusal via the provider. The host retains
+the lock, panic and trap responsibilities.
+
+### Public names, shader snippets and baked registration
+
+The [public interface](README.md#public-interface-contract)
+maps the crate exports to their defining units. Use the frozen
+shared/contracts/types.lsrk records above. For the device enums
+use the unchanged gpu/device provider declarations. In public_api.lsrk
+rc_render_defaults returns RcRenderDefaults with both formats
+supplied by the provider. The pixel key name is `pixel-clear`.
+Use values/looks.lsrk rc_place_list for the look list identity,
+the schedule module for SCHEDULE and keys for text_key and text_digest.
+
+For an RcShaderSnippet supply the compiled digest to
+rc_snippet_baked or the source id and computed digest to
+rc_snippet_text. In checked builds call rc_snippet_shape with
+the RcSnippetField range and interned names in declaration order.
+Statuses 1 through 3 flag a non-record type, different fields
+and an invalid range. The build chooses the call site. In a
+source build, rc_shader_baked_or transfers the RcShader text and
+returns its old id for release. A baked registration calls
+rc_registrar_shader_baked without a text argument. The Rust macro
+continues to select Rust callers at compile time.

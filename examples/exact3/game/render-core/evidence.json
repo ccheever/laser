@@ -2228,6 +2228,8 @@
         "issuer_test.lsrk": "5bc92c1e16089a81c6cca4c26265c1813160a36a3b9fd5993f0bd69ca672d5dd",
         "observer.lsrk": "cf53ec5ca6e5b2531d0842b95a5931cd6473e9ab53fde611f36718a716955e7d",
         "observer_test.lsrk": "e601a1e7bab71a100f54c820b3b344e0b8008422ee44ad904c729902397e64dc",
+        "order_cache.lsrk": "4a2f7991012d7b3e42b985de5398cdb0e03281c8c3dda36c5b9ff962fcb54049",
+        "order_cache_test.lsrk": "63ccf3d5282bb19cd6926887d9f88cee3190f18a583b1f04a271c43fc15af2be",
         "order_loans.lsrk": "f02cd26f1f17d9f5b90b9b32d9f59f9d009c8607e259cc54bad528e543569c0f",
         "order_loans_test.lsrk": "9ddbbfc6f81499562db63b9342421c6a93653808cfe738a3f3f50d8cce9c2157",
         "passes.lsrk": "d0543805a29f68070aa10f37ae9bdc832f84e6e7ad557d6ee26888dafd1d0aab",
@@ -2243,8 +2245,12 @@
         "pose_users_test.lsrk": "8888bcbcfe73c6f39a673ab7880513084b6c86566d24455bff535d3607c10f06",
         "producer_sessions.lsrk": "c0d309050128ad7e23e71b6930d0e0b70d900126836a17d57f8fd8f3cbdd1147",
         "producer_sessions_test.lsrk": "e56b0140ed5be05a218473d73894d7310e7909983c554cff218349f29c4ac2a1",
+        "public_api.lsrk": "7d905f1718e15ff6e9de1aa2f37e24f7e131fd04b0b7a8bca8304d6059dba603",
+        "public_api_test.lsrk": "700004cd9c018a66b4964c3336ccf3328f60f5f93b7d3369c2dfe84ef86976d1",
         "reach.lsrk": "5b561e9dabc2723a25cd03dae6eb98a16c5c79c788a59b37f87aca601f10e395",
         "reach_test.lsrk": "362a369b1dad20de61bb2fc55a8a4eed9fe6890f3d341fa35f55fbd7634ff2c6",
+        "receipt_sink.lsrk": "e80325a42c3f4fcc58fac3724b15d277a601ad31dfa1b12976dfd89865a8bd13",
+        "receipt_sink_test.lsrk": "110d5a27dc93db4edec9a629be9fb936618b4d870607d49f0c0814cbcff17d09",
         "registration.lsrk": "44630426a3b5ec05fbb51aec648d540bc81c6578945bef5fe4973c261317fbfd",
         "registration_test.lsrk": "447caafdab938823bcbb4269eb4a1a58bc5dd2fb3689fb473b873045b37f0dd2",
         "resources.lsrk": "a12ce2995e0d684716f6d92458378d2404dd3ed1b378d255ac2ac7f5e78b92b2",
@@ -2253,10 +2259,14 @@
         "retained_loans_test.lsrk": "bc1a2f9cf0b51463c23b2b61bbda255b2d0d5e43c3609bb42805716a57520451",
         "row_sessions.lsrk": "ed74ebc578453b4ae8189bf6beaca7d4ec8d38d32a7d2896182a5b1f4944566e",
         "row_sessions_test.lsrk": "f7aa518d60e99de26cc579bd4bf8633e0f782d54783b92040aa3c8433eb5148b",
+        "runtime_books.lsrk": "23f6a454f184d75f3449736e52c5274a0df570cde44b4bf79c9934bf7634855d",
+        "runtime_books_test.lsrk": "692dd4e3fd4468aa9ec30f7a98e793efa129182bf659adb09f27ada79ab0963b",
         "seam_rows.lsrk": "29cdd9757e8c43da7d5312560796b5289437c0557acfe99a4f7a1a86d86e81d4",
         "seam_rows_test.lsrk": "cb3cf2b3e24c9828613bd2891543024294576c5df97655af455f8fe372270d3a",
         "seats.lsrk": "13cf3f53949759457012afafb6a317a2d8c2710b99b3e7ef77ead53cd795d885",
         "seats_test.lsrk": "1f2302449ce50f63447165ebf48f706bbb509feeea91584ad7a5352e2aad6861",
+        "settle_hooks.lsrk": "e4dbda7049be8be83af4676e164a3195f345b8d0e59d4f396df5e62e006a34d9",
+        "settle_hooks_test.lsrk": "f4b181865b35cec814519983d8bcdc1ac3d45b1afe9c7b231f1702b5f200c124",
         "shader_table.lsrk": "be0152a840b60e62530e355818b77faadacb38caf3ccf2e457398093b6e31d2a",
         "shader_table_test.lsrk": "2ec55c06d1826a83be30ebb930cfe0d8e5cc8acb78621e6bfe6ff2816b992224",
         "shelf_tokens.lsrk": "fcd40d5ae643b2e9dba0225cb6e3bec17046c60b87b5f12e1ff3619e1f16f07b",
@@ -2271,7 +2281,7 @@
         "writer.lsrk": "a90e54f4d50c37d38b5c45d8c683367a0d24259c2f1e3cc696399762333e2932",
         "writer_test.lsrk": "6ea6f4bcc60a33f34dff3d8c67df55a008fab33d07c550819611e43f8359ed1a"
       },
-      "sampled": 1221,
+      "sampled": 1420,
       "tests": {
         "attachments_test.lsrk": {
           "native": 2,
@@ -2350,6 +2360,13 @@
           "wasm_approved": 6,
           "wasm_total": 6
         },
+        "order_cache_test.lsrk": {
+          "native": 2,
+          "wasm": 2,
+          "native_arms": 3,
+          "wasm_approved": 3,
+          "wasm_total": 3
+        },
         "order_loans_test.lsrk": {
           "native": 3,
           "wasm": 3,
@@ -2399,12 +2416,26 @@
           "wasm_approved": 0,
           "wasm_total": 3
         },
+        "public_api_test.lsrk": {
+          "native": 3,
+          "wasm": 3,
+          "native_arms": 3,
+          "wasm_approved": 7,
+          "wasm_total": 10
+        },
         "reach_test.lsrk": {
           "native": 1,
           "wasm": 1,
           "native_arms": 3,
           "wasm_approved": 12,
           "wasm_total": 26
+        },
+        "receipt_sink_test.lsrk": {
+          "native": 2,
+          "wasm": 2,
+          "native_arms": 3,
+          "wasm_approved": 10,
+          "wasm_total": 15
         },
         "registration_test.lsrk": {
           "native": 3,
@@ -2434,6 +2465,13 @@
           "wasm_approved": 1,
           "wasm_total": 1
         },
+        "runtime_books_test.lsrk": {
+          "native": 2,
+          "wasm": 2,
+          "native_arms": 3,
+          "wasm_approved": 0,
+          "wasm_total": 3
+        },
         "seam_rows_test.lsrk": {
           "native": 3,
           "wasm": 3,
@@ -2447,6 +2485,13 @@
           "native_arms": 3,
           "wasm_approved": 1,
           "wasm_total": 2
+        },
+        "settle_hooks_test.lsrk": {
+          "native": 2,
+          "wasm": 2,
+          "native_arms": 3,
+          "wasm_approved": 9,
+          "wasm_total": 11
         },
         "shader_table_test.lsrk": {
           "native": 4,

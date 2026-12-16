@@ -505,3 +505,26 @@ Compare numeric words after comparing producer names. Keep the
 first provenance even on an identical duplicate. Check registration
 count and identity at commit as well as at preparation.
 See [the handoff](EXPORTS.md#shader-key-table-and-staged-installs).
+
+## Run allocation, culling and order reuse
+
+Converting a singleton pool is one-way. Preserve the last
+representative of a dirty chunk even when it changes twice
+before refitting. Sweep wrapped revisions across views before
+looking up an order in one view.
+See [the handoff](EXPORTS.md#allocation-hooks-culling-work-and-pass-reuse).
+
+## Pixel registration and refusal delivery
+
+A rebuild drops GPU state while retaining each view's grid.
+A count of zero is a hit. A refusal writer stops on the first
+failed callback. An overflow replaces the full receipt with
+the five-byte overflow code.
+See [the handoff](EXPORTS.md#pixel-view-map-counted-ranges-and-receipt-sink).
+
+## Registering a shader
+
+Use the provider's formats and the registry's own name ids.
+Choose the source or baked entry at generation time. A baked
+caller should have no expression computing a shader string.
+See [the handoff](EXPORTS.md#public-names-shader-snippets-and-baked-registration).

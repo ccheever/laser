@@ -1,0 +1,47 @@
+// Install the run allocator once, on the first contiguous request.
+// Call rc_runs_activate on the singleton list before publication.
+pub record RcRunHooks:
+	take: u32
+	release_id: u32
+	active: bool
+
+// 0 invalid, 1 singleton path, 2 conversion, 3 run path.
+pub fn rc_runs_route(hooks: RcRunHooks, len: u32, contiguous,release: bool) -> u32:
+	if len==0: return 0
+	if hooks.active: return 3
+	if contiguous and not release: return 2
+	if len!=1: return 0
+	return 1
+
+pub fn rc_runs_install(edit hooks: RcRunHooks, converted: u32) -> bool:
+	if hooks.active or hooks.take==0 or hooks.release_id==0 or converted==0xffffffff: return false
+	hooks.active=true
+	return true
+
+// Last representative wins even if an earlier edit enqueued this chunk.
+pub record RcChunkBox:
+	row: u32
+	present: u32
+	dirty: u32
+
+pub record RcBoxes:
+	chunks: u32
+	used: u32
+
+pub fn rc_box_touch(edit boxes: RcBoxes, edit rows: Slice[RcChunkBox], edit queue: Slice[u32], id,row: u32, present: bool) -> bool:
+	if id>boxes.chunks or id>=rows.len: return false
+	let fresh=id==boxes.chunks
+	if fresh or rows[id].dirty==0:
+		if boxes.used>=queue.len: return false
+		queue[boxes.used]=id
+		boxes.used+=1
+	if fresh: boxes.chunks+=1
+	var occupied=0
+	if present: occupied=1
+	rows[id]=RcChunkBox(row:,present: occupied,dirty: 1)
+	return true
+
+pub fn rc_box_clean(edit item: RcChunkBox) -> u64:
+	item.dirty=0
+	if item.present!=0: return as_u64(item.row)
+	return 0x100000000

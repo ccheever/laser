@@ -770,3 +770,26 @@ must be positive. The observer takes (entries, used) and checks
 used against the backing length, including the empty case. A
 read-only prefix operation for record rows, with the same lifetime
 as the backing slice, would avoid carrying an extra live count.
+
+### Chunk flags in a mutable slice
+
+A single record can hold a bool. LSR1003 rejected the same
+representation when a culling edit borrowed a slice of records.
+
+```lsrk
+pub record RcChunkBox:
+	row: u32
+	present: bool
+	dirty: bool
+
+pub fn flag(edit rows: Slice[RcChunkBox]) -> bool:
+	return rows.len!=0 and rows[0].dirty
+```
+
+The failing handoff used `edit rows: Slice[RcChunkBox]`.
+I wanted a boolean field with the same load and store checks as
+a single record. I used two u32 flags instead.
+
+The standalone release Wasm build reproduced LSR1003 for
+`RcChunkBox.present` on 3214567e. This matches the restriction
+in compiler Update 7.
