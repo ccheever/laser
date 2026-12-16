@@ -17,6 +17,16 @@ def binaries(output):
     return paths
 
 
+def joined_call(call):
+    # Follow the new runtime entry of each original group operation.
+    # gs_next and gs_guard_action remain K helpers in the owner and guard.
+    prefix, sep, name = call.rpartition(':')
+    names = {'store.gs_guard_action': 'store.gs_guard_new',
+             'holds.gs_next': 'holds.gs_probe',
+             'store.gs_through_text': 'store.gs_notice'}
+    return prefix + sep + names.get(name, name)
+
+
 def replay(folder, report):
     plan = folder/'oracle/cases.tsv'
     lane = Path(os.environ['LANE_ROOT'])
@@ -30,7 +40,7 @@ def replay(folder, report):
         for row in csv.DictReader(stream, delimiter='\t'):
             key = (row['binary'], row['module'])
             assert row['case'] not in groups[key]
-            groups[key][row['case']] = row['calls'].split(',')
+            groups[key][row['case']] = [joined_call(c) for c in row['calls'].split(',')]
     assert groups
     command = ['cargo','test','--locked','--offline','-p','exact-game-store','--no-run']
     for binary in sorted({k[0] for k in groups}):

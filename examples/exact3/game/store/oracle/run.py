@@ -140,11 +140,18 @@ def portable_mutations(production, replay, tests, r2):
     assert edit_source not in other
     lines = []
     for path in [oracle/'mutations.tsv', *sorted(Path('.').glob('*/oracle/mutations.tsv'))]:
-        lines.extend(path.read_text().splitlines())
+        lines.extend((path, line) for line in path.read_text().splitlines())
     cases = []
-    for line in lines:
+    for plan, line in lines:
         key, name, old, new = line.split('\t')
-        assert production.count(old) == 1, old
+        if production.count(old) > 1:
+            # Two groups use the same loan lookup. Identify the declaration
+            # by the group that published this mutation, keeping both callers.
+            candidates = [joined_fragment(p) for p in plan.parents[1].glob('*.lsrk')
+                          if old in p.read_text()]
+            assert len(candidates) == 1 and candidates[0].count(old) == 1, (plan, name)
+            old, new = candidates[0], candidates[0].replace(old, new)
+        assert production.count(old) == 1, (plan, name, old)
         mutant = work / (name+'.lsrk')
         # Keep the entire production join. Recompile just the replay entry
         # under mutation plus the shared test helpers.

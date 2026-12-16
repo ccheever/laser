@@ -22,10 +22,11 @@ def instrument(work, game):
     lib = src/'lib.rs'
     lib.write_text(lib.read_text()+HOOK)
     entries = set()
-    for key in ('STORE_BINDINGS','SLAB_BINDINGS','SLOT_BINDINGS','HOLD_BINDINGS','TIE_BINDINGS'):
+    os.environ['SCHEMA_BINDINGS'] = str(work/'schema/abi/schema_owner.rs')
+    for key in ('SCHEMA_BINDINGS','STORE_BINDINGS','SLAB_BINDINGS','SLOT_BINDINGS','HOLD_BINDINGS','TIE_BINDINGS'):
         source = Path(os.environ[key])
         target = folder/source.name
-        domain = source.stem
+        domain = 'schema' if key == 'SCHEMA_BINDINGS' else source.stem
         text = source.read_text()
         # Keep release compilation identical. In a debug replay, the skip
         # exits before calling K. Mark the control only after the FFI call.
@@ -73,6 +74,9 @@ def instrument(work, game):
                       r'(?P<body>.*?^ *(?:let (?:pair|st) = |status\()unsafe \{ [^\n]+;)', wrap, text, flags=re.S|re.M)
         declarations = re.findall(r'^ *pub fn (?:r#)?(gs_\w+)\(', text, re.M)
         assert all(domain+'.'+f in entries for f in declarations), (domain, declarations)
+        # The schema adapter includes this scratch binding by its fixed file name.
+        if key == 'SCHEMA_BINDINGS':
+            target = source
         target.write_text(code)
         os.environ[key] = str(target)
     return sorted(entries)

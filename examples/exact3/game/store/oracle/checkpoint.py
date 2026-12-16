@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 
 from cases import binaries
+from groups import joined_report
 
 
 def digest(path):
@@ -83,7 +84,7 @@ def check():
         subprocess.run(['./check.sh','--joined',fresh], cwd=Path(group).resolve(),check=True)
     passed = {}
     for group, key in keys.items():
-        result = json.loads((Path(group)/'evidence.json').read_text())['rung3']['case_replay']
+        result = json.loads(joined_report(group).read_text())['rung3']['case_replay']
         assert result['plan_sha256'] == key[0]
         passed[group] = dict(key=key, result=result)
     (run.work/'checkpoint.json').write_text(json.dumps(dict(prior,report=report,case_results=passed)))
