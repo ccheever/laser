@@ -4,4 +4,4 @@ headers.lsrk	95	<	<=	When cap equals needed the new assignment writes needed bac
 headers.lsrk	137	>=	>	At exact seal exhaustion an empty loan already fails. A nonempty loan exceeds the remaining zero bytes at the next guard.
 kept.lsrk	14	false	true	Decimal process IDs use only 0 to 9. Upper changes only hex digits above 9.
 kept.lsrk	18	false	true	Decimal attempt numbers use only 0 to 9. Upper changes only hex digits above 9.
-work.lsrk	66	<	<=	At end of input the remaining length is zero. The four-byte prefix check immediately returns the same no-match result.
+shared.lsrk	88	<	<=	When limit is four, used is below four after the invalid and full guards. Both branches return four minus used.
