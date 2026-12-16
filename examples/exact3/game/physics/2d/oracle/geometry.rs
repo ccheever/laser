@@ -134,6 +134,43 @@ pub(super) fn probe_hulls(){
         let answer=obstacle(&a,&b,V::Y,0,false);
         println!(r#"["obstacle",[{:?},{:?},{params},false,false],{:?}]"#,bits(&edge),bits(&disc),patch_words(answer));
     }
+    // R4-1. Exercise each endpoint, the two adjacent floats and signed
+    // zero. Keep a vertical core behind the segment with a live last normal.
+    let line=[V::ZERO,V::X];
+    for prev in [p(-1.,0.),V::Y,p(0.,-1.),V::ONE] {
+        let a=Hull{ghosts:Some([prev,p(2.,0.)]),..hull(6,&line)};
+        let u=bits(&line);
+        for x in [0.,-0.,0f32.next_down(),0f32.next_up(),1.,1f32.next_down(),1f32.next_up()] {
+            let points=[p(x,-1.),p(x,-2.)];
+            let b=Hull{radius:0.,..hull(1,&points)};
+            let z=bits(&points);
+            let params=[hull_words(&a),hull_words(&b),words!(V::Y)].concat();
+            let params=params.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
+            println!(r#"["patch",[{u:?},{z:?},{params}],{:?}]"#,patch_words(patch(&a,&b,V::Y)));
+            println!(r#"["sweep_patch",[{u:?},{z:?},{params}],{:?}]"#,patch_words(sweep_patch(&a,&b,V::Y)));
+            println!(r#"["cover",[{u:?},{z:?},0],[{}]]"#,u8::from(a.covers(&b)));
+        }
+    }
+    let a=hull(6,&line);
+    for (point,radius) in [(V::X,f32::NAN),(p(f32::NAN,0.),0.),(p(f32::INFINITY,0.),f32::INFINITY)] {
+        let other=[point];
+        let b=Hull{radius,..hull(0,&other)};
+        println!(r#"["cover",[{:?},{:?},{}],[{}]]"#,bits(&line),bits(&other),radius.to_bits(),u8::from(a.covers(&b)));
+    }
+    // Use the private Rust axis search itself, including its first-wins ties.
+    for (i,x) in shapes.iter().enumerate(){
+        let a=hull(i,x);
+        for (j,y) in shapes.iter().enumerate(){
+            let moved=y.iter().map(|&v|v+p(1.25,-0.375)).collect::<Vec<_>>();
+            let b=hull(j,&moved);
+            for first in [V::ZERO,V::Y,p(-0.6,0.8)]{
+                let args=words!(a.radius,b.radius,first).iter().map(u64::to_string).collect::<Vec<_>>().join(",");
+                let axis=a.separating_axis(&b,first);
+                println!(r#"["separating_axis",[{:?},{:?},{args}],{:?}]"#,bits(x),bits(&moved),words!(axis));
+            }
+        }
+    }
+
 }
 
 fn query_guards(){
