@@ -3,8 +3,8 @@
 Remove the six policy placeholders from the top-level coverage.csv at
 integration. The group ledger owns them. No shared type changes requested.
 
-The order file includes unchanged piece-table fragments. The local
-parse16.lsrk replaces parse.lsrk for the shared 16-word reader. The base
+The order file includes unchanged piece-table fragments. The current
+piece_table/parse.lsrk uses the shared 16-word reader. The base
 imports follow PLAN.md. Do not separately join the lead's piece fragments.
 
 The immutable projection from lo_policy_parse is two counts, three
@@ -36,6 +36,12 @@ The compiler reports a duplicate base_Decimal. In oracle/joined.py
 group_source, also rewrite BaseJsonStep to base.lsrk in the main graph.
 The policy group has no direct dependency on process.
 
+The only local compatibility symbol outside the group prefix is
+private bw_calendar. Unchanged piece_table/rows.lsrk expects this
+private TOML routine. bridge.lsrk calls the shared scalar renderer
+through its public base_toml_render interface. Do not join the
+renderer into policy.
+
 For a lazy inventory pass (name span, optional target span, 0, 0)
 per file to lo_policy_transition with plan set. Prefetch original
 indices whose selected word is not 0xffffffff. Read the indicated
@@ -47,7 +53,7 @@ Stop on false. Call lo_policy_transition with plan clear and these
 updated rows. Only its final successful result publishes the check.
 
 With that scratch import correction the final combined graph built
-with 4880 Lean approvals and 4567 residual checks on both release
+with 4916 Lean approvals and 4587 residual checks on both release
 targets. The record probe passed all three laser test arms and Node.
 This is isolated graph evidence. The unmodified top-level script
 stops on the ledger before reaching this build.

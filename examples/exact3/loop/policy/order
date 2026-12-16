@@ -4,7 +4,7 @@ vendor/piece_table/piece_records.lsrk
 vendor/piece_table/text.lsrk
 vendor/piece_table/pool.lsrk
 vendor/piece_table/paths.lsrk
-parse16.lsrk
+vendor/piece_table/parse.lsrk
 vendor/piece_table/rows.lsrk
 vendor/piece_table/revision.lsrk
 vendor/piece_table/source.lsrk

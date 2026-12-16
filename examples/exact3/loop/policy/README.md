@@ -41,7 +41,7 @@ Cargo offline with the lockfile. Run from this directory.
 | `bash check.sh generate` | Native release differential generator |
 | `bash check.sh bench` | Alternate the two lookup implementations and print paired CSV |
 | `bash check.sh full` | Separate unfiltered comparison, preserving failures in oracle/full.json and oracle/full-failures.log |
-| `bash oracle/sweep.sh authorize bounds bridge changes lookup owners parse16 transition unit` | Reproduce the independent kmutate samples with seed 41. The default check verifies saved locations and results |
+| `bash oracle/sweep.sh authorize bounds bridge changes lookup owners transition unit` | Reproduce the independent kmutate samples with seed 41. The default check verifies saved locations and results |
 
 The `capture` argument refreshes vectors from the pin. The default
 command checks equality without refreshing them. Scratch contains a

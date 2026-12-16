@@ -33,5 +33,7 @@ def tree(work,laser,run,mode):
     (work/'tree.lsrk').write_text('\n'.join(program)+'\n')
     cmd=[laser,'test','tree.lsrk','--json','--pilot-fuel','200000000']
     result=json.loads(run(cmd))
+    assert result['entry_errors']==0 and len(result['entries'])==1
+    assert all(e['status']=='complete' for e in result['entries'])
     assert result['ok'] and result['passed']==(len(cases)+127)//128 and len(result['arms'])==3
     return dict(command='laser '+' '.join(cmd[1:]),tests=result['passed'],paths=len(cases),missing=0)

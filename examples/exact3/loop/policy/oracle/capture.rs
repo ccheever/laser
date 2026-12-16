@@ -86,6 +86,16 @@ fn policy_boundaries() {
 
 #[test]
 fn syntax_examples() {
+    let date = "[[piece]]\npath='leaf'\nceiling=1\ngrow=[[2,2026-01-02]]";
+    let quoted = date.replace("2026-01-02", "'2026-01-02'");
+    let _ = transition(date, &quoted);
+    let _ = transition(&quoted, date);
+    let _ = transition(date, &date.replace("01-02", "01-03"));
+    let _ = transition(
+        date,
+        &date.replace("[2,2026-01-02]", "[2,2026-01-02],[2,'2026-01-02']"),
+    );
+
     for s in [
         "[",
         "01",

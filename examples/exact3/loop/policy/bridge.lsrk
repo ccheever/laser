@@ -16,3 +16,11 @@ fn lo_policy_syntax(s: Slice[u8], events: Slice[u32], edit w: PtWriter, edit dst
 	if n==0 or n>dst.len-w.pos: return ~0
 	w.pos+=n
 	return lo_policy_result(w)
+
+// Private import expected by unchanged piece_table/rows.lsrk. The
+// non-document renderer delegates date/time scalars to the same calendar
+// routine. A date/time scalar has no references into the text pool.
+fn bw_calendar(edit dst: Slice[u8], at: u32, e: Slice[u32], n: u32) -> u32:
+	facets no_gc, fuel
+	let size=base_toml_render(events: e, text: b"", node: n, document: false, edit dst: dst.tail_mut(at))
+	return at+as_u32(size)

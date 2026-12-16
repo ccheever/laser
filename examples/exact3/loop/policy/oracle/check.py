@@ -94,6 +94,8 @@ def replay():
 def test(source,fail=False):
     (work/'replay.lsrk').write_text(source+'\n'+replay())
     result=json.loads(run([laser,'test','replay.lsrk','--json','--native-timeout-ms','3600000','--pilot-fuel','200000000'],fail=fail))
+    assert result['entry_errors']==0 and len(result['entries'])==1
+    assert all(e['status']=='complete' for e in result['entries'])
     if fail: assert result['failed']>0
     else: assert result['ok'] and result['passed'] and len(result['arms'])==3
     return result

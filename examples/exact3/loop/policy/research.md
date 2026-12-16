@@ -26,8 +26,9 @@ and stops on K's first refusal. The final pass consumes counts or the
 first read failure. The common u32 projection now contains metadata and
 at most one error message. Each source loan is independently u32 sized.
 
-The current base TOML reader uses 16-word events. parse16.lsrk adapts
-the piece-table parse fragment to those offsets. All vendor copies are
+The current base TOML reader uses 16-word events. The initial local
+parse16.lsrk adapted an older piece-table fragment to those offsets.
+It was deleted when the 16-word piece-table implementation landed. All vendor copies are
 unchanged. The reference piece port reports incomplete syntax diagnostics.
 Splitting validation, counting and reporting into separate helpers cleared
 a Lean cutpoint failure. Wasm test builds use a 2 MiB stack after the
@@ -86,8 +87,9 @@ its actual zero length fixed the harness. All 301 exports then agreed.
 
 The vendored base number, fields and text files match snapshot 007.
 The five TOML files match base/toml at integration. The production
-order omits the original 13-word piece-table parser and uses parse16.
-The vendor copy of the original parser remains available for diffing.
+order now uses the upstream parser unchanged. Its calendar routine
+expects private bw_calendar. The local compatibility function renders
+the same calendar via the public TOML value renderer.
 The local helpers cover path components, formatted path diagnostics,
 typed Unit measurement, sorted row matching, framing, and ordered
 permission and ceiling publication. No platform math is needed.
@@ -106,7 +108,7 @@ exercise all combinations of malformed TOML on all targets.
 
 Named source changes run one at a time through the same Wasm vectors.
 The independent kmutate run samples ten candidates from each of the
-nine local implementation files. It excludes unchanged vendor data.
+eight local implementation files. It excludes unchanged vendor data.
 This is sampling. It does not show exhaustive branch sensitivity.
 One intermediate loop reversal timed out when the first empty table
 hit the broken traversal. Visiting a captured over-limit file first
@@ -117,3 +119,11 @@ diagnostic that fits exactly. One retirement capacity check is
 redundant for tables decoded into the same loan. See the derivation
 in mutation-survivors.tsv and the smaller post-parse loans in the
 private tests.
+
+The second integration merge changed the piece-table parser and
+growth equality code. The policy graph went from 3732 to 3627 Lean
+sites, with 2021 approved and 1606 residual on each release target.
+The change included removing the local parser adaptation. Four Rust
+transition cases cover equality of calendar and string reasons,
+reason changes and duplicate detection. They exercise the calendar
+compatibility function in bridge.lsrk.

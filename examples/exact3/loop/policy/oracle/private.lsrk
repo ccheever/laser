@@ -74,8 +74,9 @@ pub fn test_lo_policy_guards() -> bool:
 	let r=lo_policy_render(edit p:, edit b: b.as_mut_slice(), events: events.as_slice(), text: raw.as_slice(), node: 0)
 	if p.err!=1: return false
 	var issue=pt_state()
-	let bad=pt_problem(edit p: issue, s: b"[,", code: -2)
-	return issue.err==7
+	var table: FixedArray[u64,256]=fixed_new()
+	let bad=pt_table(edit p: issue, edit t: table.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), s: b"[,")
+	return bad==0 and issue.err==2
 
 pub fn test_lo_policy_projection_guards() -> bool:
 	facets no_gc, fuel

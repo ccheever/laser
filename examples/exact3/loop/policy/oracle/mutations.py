@@ -29,3 +29,4 @@ faults.update({
     'hex digit': ('hex[c/divisor%16]', 'hex[c/divisor%15]'),
     'ordered observations': ('t[owner+15]+=lines', 't[owner+15]+=lines+1'),
 })
+faults['calendar spelling']=('return at+as_u32(size)','return at')
