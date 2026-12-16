@@ -1883,3 +1883,16 @@ Use the metadata offset when reading the image. Compare floating
 point values after decoding to preserve the pin's signed zero and
 NaN behavior. The session adapter uses K to decide whether to enter
 the provider. A tick and an explicit time change take distinct paths.
+
+## Action sends
+
+A mutation send is checked after executing the entire body. Feed its
+pc and arity, then each borrowed argument in plan encoding. The K
+cursor holds one send index and argument index across the loans. The
+vendor core-data cd_finite already reads the nested plan tags. A trap
+returns the original full-width pc and first offending index. The
+harness extracts the DATA branch from actions.rs and runs it against
+the pinned Send implementation. The 180 vectors cover disabled data,
+empty sends, nested options and collections, mixed good and bad sends,
+nonfinite numbers and a pc at usize::MAX. No other validation is used
+as an oracle.

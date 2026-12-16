@@ -31,3 +31,50 @@ pub fn test_cp_run_wire() -> bool:
 	if next!=0x1500000002: return false
 	if cp_session_run_reply(call: next, request: 2, reply: 0)!=0x1500000005: return false
 	return cp_session_run_reply(call: next, request: 2, reply: 2)==0x1500000003
+
+fn cp_send_trace(key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var c: FixedArray[u64,6]=fixed_new()
+	var step=cp_session_sends(data: msg[0]!=0, count: msg[1], edit cursor: c.as_mut_slice())
+	var pos: u32=0
+	var base: u32=0
+	while step==1 or step==2:
+		if pos>=args.len: return 8
+		if step==1:
+			if args.len-pos<2: return 8
+			step=cp_session_send_reply(request: 1, at: c[2], pc: args[pos], arity: args[pos+1], arg: 0, value: b"", edit cursor: c.as_mut_slice())
+			pos+=2
+		else:
+			let end=as_u32(args[pos])
+			if end<base or end>key.len: return 8
+			step=cp_session_send_reply(request: 2, at: c[2], pc: c[3], arity: c[4], arg: c[5], value: key.tail(base).take(end-base), edit cursor: c.as_mut_slice())
+			base=end
+			pos+=1
+	msg[0]=0
+	msg[1]=0
+	msg[2]=0
+	if step==3: return 0
+	if step!=4: return 8
+	msg[0]=1
+	msg[1]=c[3]
+	msg[2]=c[5]
+	return 0
+
+pub fn test_cp_send_loans() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,6]=fixed_new()
+	if cp_session_sends(data: true, count: 1, edit cursor: c.as_mut_slice().take_mut(5))!=8: return false
+	if cp_session_sends(data: true, count: 1, edit cursor: c.as_mut_slice())!=1: return false
+	if cp_session_send_reply(request: 1, at: 1, pc: 41, arity: 1, arg: 0, value: b"", edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_send_reply(request: 1, at: 0, pc: 41, arity: 1, arg: 0, value: b"", edit cursor: c.as_mut_slice())!=2: return false
+	if cp_session_send_reply(request: 1, at: 0, pc: 41, arity: 1, arg: 0, value: b"", edit cursor: c.as_mut_slice())!=8: return false
+	for i in 0..<3:
+		var pc: u64=41
+		var arity: u64=1
+		var arg: u64=0
+		if i==0: pc=42
+		if i==1: arity=2
+		if i==2: arg=1
+		if cp_session_send_reply(request: 2, at: 0, pc:, arity:, arg:, value: b"\x03", edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_send_reply(request: 2, at: 0, pc: 41, arity: 1, arg: 0, value: b"\x03", edit cursor: c.as_mut_slice())!=3: return false
+	return cp_session_send_reply(request: 2, at: 0, pc: 41, arity: 1, arg: 0, value: b"\x03", edit cursor: c.as_mut_slice())==8

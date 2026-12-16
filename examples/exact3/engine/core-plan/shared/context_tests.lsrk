@@ -43,3 +43,27 @@ pub fn test_cp_context_ticks() -> bool:
 		if cp_session_time_stage(live:, tick:, old_epoch: 0, new_epoch: 0, old_offset: 0, new_offset: 0, old_locale: b"a", new_locale: b"a", old_zone: b"b", new_zone: b"b")!=(live and tick): return false
 		if cp_session_time_stage(live:, tick:, old_epoch: 0, new_epoch: 1, old_offset: 0, new_offset: 0, old_locale: b"a", new_locale: b"a", old_zone: b"b", new_zone: b"b")!=live: return false
 	return true
+
+pub fn test_cp_context_invalid_views() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64,4]=fixed_new()
+	meta[0]=51
+	meta[1]=65
+	meta[2]=3
+	meta[3]=3
+	var a=CpTimeContext(epoch_bits: 12, offset_bits: 8, locale: 0, time_zone: 2)
+	if cp_context_open(meta: meta.as_slice(), key: b"a/c", edit context: a): return false
+	if a.epoch_bits!=12: return false
+	meta[2]=1
+	if not cp_context_open(meta: meta.as_slice(), key: b"a/c", edit context: a): return false
+	if a.epoch_bits!=51 or a.offset_bits!=65: return false
+	if not cp_context_changed(old: a, fresh: a, left: b"a+c", right: b"a/c"): return false
+	if not cp_context_changed(old: a, fresh: a, left: b"a/c", right: b"a+c"): return false
+	var b=a
+	b.locale=2
+	if not cp_context_changed(old: b, fresh: a, left: b"a/c", right: b"a/c"): return false
+	if not cp_context_changed(old: a, fresh: b, left: b"a/c", right: b"a/c"): return false
+	b.locale=0
+	b.time_zone=4
+	if not cp_context_changed(old: b, fresh: a, left: b"a/c", right: b"a/c"): return false
+	return cp_context_changed(old: a, fresh: b, left: b"a/c", right: b"a/c")

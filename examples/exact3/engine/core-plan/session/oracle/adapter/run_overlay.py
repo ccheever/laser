@@ -50,3 +50,5 @@ def install_run(state, directory, replace):
     rewrite(directory / "settlement.rs", """        if let Some(hook) = &state.action_hook {
             hook.borrow_mut().commit_concluded(result.is_err());
         }""", "        port::conclude_hook(state, result.is_err());")
+    replace(directory / "actions.rs", "            if DATA {", "            Ok(ActionIntents {",
+            "            port::validate_sends(DATA, &scope.sends)?;\n")

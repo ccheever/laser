@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 3,685 production K lines. The index handoff preserves 1,770
+with 3,723 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,441 production lines.
 Ten collaborator directories have landed through 03cc742837. The
@@ -1638,3 +1638,18 @@ change retains 421/421 passes on each target with wasm32 LEAN
 Direct before, prepared, changes and context tests each passed 2/2 on
 each target. These later changes still need package execution.
 No coverage claim changes.
+
+## Action send checks
+
+The context sweep initially refused 80/94. Adding distinct number
+fields, a delimiter at the end and asymmetric invalid views raised
+it to 94/94 with no timeout. The expanded file passed 3/3 tests on
+native and wasm32. The ac91bb8efc dependent overlay passed 25 cases
+with six ignored, matching stock.
+
+The send stage adds 180 Rust cases. Its 12,881 vectors include the 90
+AppKit cases. Native three-arm and wasm32 each passed 423/423 tests.
+Wasm32 LEAN certified 7,580/10,369 sites. The first metadata check
+mixed different Cargo builds of exact_plan and failed with E0053.
+Using the same dependency set as the clock check passed. The action
+row retains partial status for the scope, fallback and callbacks.

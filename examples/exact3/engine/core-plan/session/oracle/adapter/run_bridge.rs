@@ -140,3 +140,30 @@ pub(super) fn conclude_hook(state: &super::State, refused: bool) {
         _ => panic!("invalid hook conclusion {notice}"),
     }
 }
+
+pub(super) fn validate_sends(data: bool, sends: &[exact_core_data::Send])
+    -> Result<(), super::ActionError>
+{
+    let mut cursor = [0; 6];
+    let mut request = native::ffi::cp_session_sends(data, sends.len() as u64, &mut cursor).unwrap();
+    loop {
+        match request {
+            1 | 2 => {
+                let at = cursor[2];
+                let send = &sends[at as usize];
+                let (arg, value) = match request {
+                    1 => (0, Vec::new()),
+                    _ => (cursor[5], send.args[cursor[5] as usize].to_bytes()),
+                };
+                request = native::ffi::cp_session_send_reply(
+                    request, at, send.pc as u64, send.args.len() as u64, arg, &value, &mut cursor,
+                ).unwrap();
+            }
+            3 => return Ok(()),
+            4 => return Err(super::ActionError::Trap(super::Trap::NonFiniteSourceArgument {
+                pc: Some(cursor[3] as usize), argument: cursor[5] as usize,
+            })),
+            _ => panic!("send validation request {request}"),
+        }
+    }
+}

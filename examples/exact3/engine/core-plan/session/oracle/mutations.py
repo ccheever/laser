@@ -891,3 +891,12 @@ EDITS.update({
     'local_writer_journal': ('kind: 1, key: 0, payload: i+1', 'kind: 1, key: 0, payload: i+2'),
     'local_order_capacity': ('if not base_sort64(keys:, edit p: order): return 6', 'if not base_sort64(keys:, edit p: order): return 0'),
 })
+
+EDITS.update({
+    'sends_gate': ('if data and count!=0: cursor[0]=1', 'if count!=0: cursor[0]=1'),
+    'sends_pc': ('cursor[3]=pc\n\t\tcursor[4]=arity', 'cursor[3]=pc&0xffffffff\n\t\tcursor[4]=arity'),
+    'sends_argument': ('cursor[5]=arg+1', 'cursor[5]=arg+2'),
+    'sends_nonfinite': ('if not cd_finite(s: value):', 'if cd_finite(s: value):'),
+    'sends_stale': ('pc!=cursor[3] or arity!=cursor[4]', 'pc!=cursor[3] and arity!=cursor[4]'),
+    'sends_request': ('cursor[0]!=as_u64(request) or cursor[2]!=at', 'cursor[0]!=as_u64(request) and cursor[2]!=at'),
+})

@@ -645,6 +645,16 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
     first = state.index("fn eval(\n    run: Option<crate::RunLink>")
     (work / "stock_eval.rs").write_text(state[first:state.index("\n}", first)+2] + "\n")
     shutil.copy(Path(__file__).with_name("run_reference.rs"), work)
+    actions = (src / "src/state/actions.rs").read_text()
+    sends = actions[actions.index("            if DATA {"):actions.index("            Ok(ActionIntents {")]
+    (work / "stock_sends.rs").write_text("""
+struct SendProbe { sends: Vec<exact_core_data::Send> }
+fn validate<const DATA: bool>(scope: &SendProbe) -> Result<(), exact_core_plan::ActionError> {
+    use exact_core_plan::ActionError;
+""" + sends + """
+    Ok(())
+}
+""")
     timers = (pin / "engine/core-plan/src/state/timers.rs").read_text()
     key = timers[timers.index("pub(super) enum TimerKey"):timers.index("/// Virtual 60 Hz")]
     table = timers[timers.index("pub(super) struct TimerSlot"):timers.index("pub(super) fn init")]

@@ -125,7 +125,8 @@ def data_declarations():
     import re
     vendor = Path(__file__).resolve().parents[2] / "vendor/engine/core-data"
     for module, names in [
-        ("lib", "CD_PAGE_CELLS cd_cell"),
+        ("lib", "CD_PAGE_CELLS cd_cell cd_finite"),
+        ("polls", "CD_INF"),
         ("types", "CdField"),
         ("fields", "cd_eq cd_empty_field cd_field"),
         ("host_facts", "cd_host_reads_window"),
