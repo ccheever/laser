@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+form.lsrk	10	1	place!=0	false	refused	43	while place!=0:
+form.lsrk	11	1	false	true	SURVIVED	41	if not buf.push(as_u8(48+(x/place)%10)): return false
+form.lsrk	11	1	not	(removed)	refused	33	if not buf.push(as_u8(48+(x/place)%10)): return false
+form.lsrk	17	1	not buf.push(34)	true	refused	32	if not buf.push(34): return false
+form.lsrk	17	1	not buf.push(34)	false	refused	34	if not buf.push(34): return false
+form.lsrk	21	1	not	(removed)	refused	33	if not buf.push(s[i]): return false
+form.lsrk	21	1	false	true	SURVIVED	26	if not buf.push(s[i]): return false
+form.lsrk	70	1	not buf.push(b)	false	refused	39	if not buf.push(b): return false
+form.lsrk	74	1	tag==0	true	refused	35	if tag==0: return web_draw_put(edit buf:, s: b"number")
+form.lsrk	80	1	or	and	refused	29	if tag==6 or tag==9: return web_draw_put(edit buf:, s: b"nested list")
+form.lsrk	81	1	tag==8	true	refused	57	if tag==8: return web_draw_put(edit buf:, s: b"nested record")
+form.lsrk	83	1	tag==11	true	refused	29	if tag==11: return web_draw_put(edit buf:, s: b"unknown type")
+form.lsrk	87	1	not web_draw_put(edit buf:, s: b"argument ")	false	refused	29	if not web_draw_put(edit buf:, s: b"argument "): return false
+form.lsrk	88	1	not	(removed)	refused	41	if not web_draw_num(edit buf:, x: as_u64(arg)): return false
+form.lsrk	89	1	list!=0	true	refused	31	if list!=0: return web_draw_put(edit buf:, s: b"[]")
+form.lsrk	95	1	not	(removed)	refused	30	if not web_draw_put(edit buf:, s: b"."): return 1
+form.lsrk	96	1	not web_draw_put_span(edit buf:, s:, span: name)	true	refused	58	if not web_draw_put_span(edit buf:, s:, span: name): return 1
+form.lsrk	96	1	not	(removed)	refused	28	if not web_draw_put_span(edit buf:, s:, span: name): return 1
+form.lsrk	101	1	and	or	refused	33	if tag==7 and name.start==0:
+form.lsrk	101	1	==	!=	refused	41	if tag==7 and name.start==0:
+form.lsrk	103	1	==	!=	refused	42	else if tag==9 and list==0 and name.start!=0:
+form.lsrk	104	1	not	(removed)	refused	60	if not web_draw_put(edit buf:, s: b"list in a record"): return 1
+form.lsrk	113	1	or	and	refused	32	if web_draw_equal(a: field,b: b"_") or web_draw_equal(a: field,b: b"self") or web_draw_equal(a: field,b: b"Self") or web_draw_equal(a: field,b: b"super") or web_draw_equal(a: field,b: b"crate"):
+form.lsrk	117	1	other.name.count!=name.count	true	refused	30	if other.name.count!=name.count: continue
+form.lsrk	121	1	==	!=	refused	40	if c==45: c=95
+form.lsrk	122	1	c!=field[j]	false	refused	40	if c!=field[j]:
+form.lsrk	126	1	not web_draw_at(edit buf:, arg:, list:)	true	refused	47	if not web_draw_at(edit buf:, arg:, list:): return 1
+form.lsrk	126	1	not web_draw_at(edit buf:, arg:, list:)	false	refused	39	if not web_draw_at(edit buf:, arg:, list:): return 1
+form.lsrk	130	1	not web_draw_put_span(edit buf:, s:, span: name)	false	refused	47	if not web_draw_put_span(edit buf:, s:, span: name): return 1
+form.lsrk	131	1	not web_draw_put(edit buf:, s: b"` both map to Rust field `")	false	refused	42	if not web_draw_put(edit buf:, s: b"` both map to Rust field `"): return 1
+form.lsrk	139	1	==	!=	refused	40	if tag==2:
+form.lsrk	139	1	tag==2	false	refused	44	if tag==2:
+form.lsrk	163	1	pos==s.len	true	refused	32	if pos==s.len: return 3
+form.lsrk	169	1	<=	<	refused	28	if tag<=3:
+form.lsrk	173	1	!=	==	refused	34	if tag!=7: return web_draw_bad(edit buf:,s:,arg:,list:,tag:,name: empty)
+form.lsrk	174	1	s.len-pos<4	true	refused	27	if s.len-pos<4: return 3
+form.lsrk	177	1	checked and count==0	true	refused	34	if checked and count==0: return web_draw_bad(edit buf:,s:,arg:,list:,tag:,name: empty)
+form.lsrk	180	1	<	<=	refused	1	for i in 0..<count:
+form.lsrk	182	1	name.start==0 or pos>=s.len	true	refused	32	if name.start==0 or pos>=s.len: return 3
+form.lsrk	185	1	valid!=0	false	refused	27	if valid!=0: return valid

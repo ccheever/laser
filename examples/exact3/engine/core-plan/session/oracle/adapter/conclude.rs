@@ -30,7 +30,7 @@
                 2 | 3 => port::conclude_hook(state, op),
                 4 => return Err(refusal.take().unwrap()),
                 5 => return Err(ActionError::Core(outcome.take().unwrap().err().unwrap())),
-                6 => font.take().unwrap().size = next_size.take().unwrap(),
+                6 => font.take().unwrap().publish(next_size.take().unwrap()),
                 #[cfg(not(exact_core_no_std))]
                 7 => {
                     assert_eq!(state.session_port.as_ref().unwrap().call(32, &mut [0; 10]), 0);

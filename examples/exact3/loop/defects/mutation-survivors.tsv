@@ -1,0 +1,2 @@
+file	line	was	became	reason
+owner.lsrk	66	>	>=	The only caller of private lo_defects_columns lends the entire local FixedArray[LoDefectRecord,1]. Its length is always one, so both preconditions hold on every call.

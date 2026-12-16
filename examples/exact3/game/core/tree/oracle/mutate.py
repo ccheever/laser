@@ -49,7 +49,7 @@ def survivors(here):
         same={(r["file"], r["line"], r["was"], r["became"])
               for r in csv.DictReader(stream,delimiter="\t")}
     samples=[]
-    for path in ["sample.tsv","sample3.tsv","sample4.tsv","sample5.tsv","sample6.tsv"]:
+    for path in ["sample.tsv","sample3.tsv","sample4.tsv","sample5.tsv","sample6.tsv","sample7.tsv"]:
         with (here/path).open() as stream:
             samples.extend(csv.DictReader(stream,delimiter="\t"))
     # A sampled line that a later fix rewrote is restated, or retired with

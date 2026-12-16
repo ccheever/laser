@@ -1,0 +1,124 @@
+// The low word is the one-based candidate. Set bit 32 when the first
+// exact hit makes later rows irrelevant. Nonempty parts consume one
+// request segment each. Repeated slashes count only for an exact hit.
+fn xdr_part(s: Slice[u8],pos: u32) -> u64:
+	var a=pos
+	var b=pos
+	for i in pos..<s.len:
+		if s[i]==47:
+			if b>a: break
+			a+=1
+		b+=1
+	return (as_u64(b)<<32)|as_u64(a)
+
+@export_abi
+pub fn xcli_route(i,prior: u32,pattern,path: Slice[u8]) -> u64:
+	facets fuel
+	if xdw_eq(a: pattern,b: path): return 4294967296+as_u64(i)
+	if prior!=0: return as_u64(prior)
+	var colon=false
+	for j in 0..<pattern.len:
+		if pattern[j]==58: colon=true
+	if not colon: return 0
+	var p: u32=0
+	var q: u32=0
+	while p<pattern.len:
+		let x=xdr_part(s: pattern,pos: p)
+		p=as_u32(x>>32)
+		let a=as_u32(x)
+		if a==p: break
+		let y=xdr_part(s: path,pos: q)
+		q=as_u32(y>>32)
+		let b=as_u32(y)
+		if b==q: return 0
+		if pattern[a]!=58 and (p-a!=q-b or not path.eq_at(b,pattern.tail(a).take(p-a))): return 0
+	let tail=xdr_part(s: path,pos: q)
+	if as_u32(tail)!=as_u32(tail>>32): return 0
+	return as_u64(i)
+
+fn xdr_mapping(edit a: Slice[u32],map: Slice[u8]) -> u32:
+	facets fuel
+	let xs=loc_list(edit a:)
+	var left: u32=0
+	var eq=map.len
+	for j in 0..<map.len:
+		if map[j]==61 and eq==map.len: eq=j
+		if map[j]==44 or j==map.len-1:
+			var end=j
+			if map[j]!=44: end+=1
+			if eq<end:
+				let dst=loc_lit(edit a:,b: map.tail(left).take(eq-left))
+				let src=loc_lit(edit a:,b: map.tail(eq+1).take(end-eq-1))
+				let _=loc_push(edit a:,xs:,k: dst,v: src)
+			eq=map.len
+			left=j+1
+	return xs
+
+fn xdr_row(edit a: Slice[u32],pattern,name: u32) -> u32:
+	facets fuel
+	let row=loc_alloc(edit a:,n: 14)
+	let _=loc_set(edit a:,p: row,i: 0,v: name)
+	let _=loc_set(edit a:,p: row,i: 1,v: pattern)
+	let _=loc_set(edit a:,p: row,i: 10,v: loc_pattern_parts(edit a:,s: pattern))
+	return row
+
+// The single-rule rewrite accepts repeated capture names. In Rust
+// later values overwrite earlier ones. The provider keeps the first
+// occurrence, so hide shadowed captures behind a name no UTF-8 map
+// can request. They still participate in segment validation.
+fn xdr_shadow(edit a: Slice[u32],rule: u32) -> bool:
+	facets fuel
+	var item=loc_head(a:,xs: loc_segments(a:,row: rule))
+	var hidden: u32=0
+	while item!=0:
+		let name=loc_cap(a:,part: item)
+		if name!=0:
+			var next=loc_next(a:,e: item)
+			while next!=0:
+				let other=loc_cap(a:,part: next)
+				if other!=0 and loc_eq(a:,s: name,t: other):
+					if hidden==0: hidden=loc_lit(edit a:,b: b"\xff")
+					let _=loc_set(edit a:,p: item,i: 2,v: hidden)
+					break
+				next=loc_next(a:,e: next)
+		item=loc_next(a:,e: item)
+	return a[1]==0
+
+// The redirect target is also its own pattern in dev. Supply a
+// one-row destination table in the provider's arena. The caller owns
+// the status value. A private nonzero marker records a matched rule.
+@export_abi
+pub fn xcli_location(alias: bool,raw,pattern,target,map: Slice[u8],edit a: Slice[u32],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if alias:
+		if d.len<target.len: return -1
+		for i in 0..<target.len:
+			d[i]=target[i]
+		return as_i64(target.len)
+	if a.len<32: return -1
+	for i in 0..<32:
+		a[i]=0
+	a[0]=32
+	let dest=loc_lit(edit a:,b: target)
+	let source=loc_lit(edit a:,b: pattern)
+	let rule=xdr_row(edit a:,pattern: source,name: dest)
+	if not xdr_shadow(edit a:,rule:): return -1
+	let _=loc_set(edit a:,p: rule,i: 2,v: xdr_mapping(edit a:,map:))
+	let _=loc_set(edit a:,p: rule,i: 8,v: 1)
+	let row=xdr_row(edit a:,pattern: dest,name: dest)
+	let rows=loc_list(edit a:)
+	let _=loc_push(edit a:,xs: rows,k: dest,v: row)
+	let rules=loc_list(edit a:)
+	let _=loc_push(edit a:,xs: rules,k: source,v: rule)
+	a[5]=rows
+	a[7]=rules
+	let text=loc_lit(edit a:,b: raw)
+	if a[1]!=0: return -1
+	let result=loc_rewrite(edit a:,s: text)
+	if a[1]!=0: return -1
+	if loc_failed(a:) or a[8]==0: return -2
+	let n=loc_len(a:,s: result)
+	if n>d.len: return -1
+	for i in 0..<n:
+		d[i]=as_u8(loc_byte(a:,s: result,i:))
+	return as_i64(n)

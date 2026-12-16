@@ -10,6 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 import groups
+from sizing_history import original
 
 
 def digest(text):
@@ -30,12 +31,12 @@ def sizing_sample():
     follow = rows('oracle/provider-mutation-sample.tsv')
     checks = {key(r): r for r in follow}
     assert len(faults) == 240 and len(checks) == len(follow) == 19
-    seeds = (Path('sizing/oracle/mutations.tsv').read_text()).splitlines()
+    seeds = original('sizing/oracle/mutations.tsv').splitlines()
     def decode(s):
         return s.replace(r'\n','\n').replace(r'\t','\t')
     edits = {name: (decode(before), decode(after)) for _, name, before, after in (s.split('\t') for s in seeds)}
     for r in faults:
-        line = Path(r['file']).read_text().splitlines()[int(r['line'])-1]
+        line = original(r['file']).splitlines()[int(r['line'])-1]
         pos = int(r['column'])-1
         assert pos >= 0 and line.startswith(r['was'], pos)
         r['result'] = r['initial_result']
@@ -51,7 +52,7 @@ def sizing_sample():
                 assert key(r)==('sizing/owner.lsrk','17','21','false','true')
             else:
                 before, after = edits[name]
-                source=Path(r['file']).read_text()
+                source=original(r['file'])
                 start=sum(map(len,source.splitlines(True)[:int(r['line'])-1]))+pos
                 assert source.count(before)==1
                 assert source.replace(before,after)==source[:start]+r['became']+source[start+len(r['was']):]
@@ -67,15 +68,15 @@ def verify_followups():
     recorded=json.loads(Path('oracle/sizing-followup.json').read_text())
     files=[Path('vendor/layout/unit/types.lsrk'),Path('vendor/layout/unit/lib.lsrk'),
            groups.schema,*groups.track_inputs(),*groups.sources([Path('sizing')])]
-    source='\n'.join(p.read_text() for p in files)
+    source='\n'.join(original(p) for p in files)
     old='var candidates: Arena[u32]=arena_new(0)'
     limit=once(source,old,old.replace('(0)','(1)'))+'\n'+Path('oracle/sizing_refusal.lsrk').read_text()
-    owner=source+Path('sizing/owner.lsrk').read_text()
+    owner=source+original('sizing/owner.lsrk')
     assert recorded['limited0']==digest(limit)
     assert recorded['limited1']==digest(once(limit,'if s.overflow: return LU_SUM_MAX','if true: return LU_SUM_MAX'))
     assert recorded['default0']==digest(owner)
     assert recorded['default1']==digest(once(owner,'checked_math: bool=false','checked_math: bool=true'))
-    assert recorded['owner_test']==digest(Path('sizing/oracle/owner.rs').read_text())
+    assert recorded['owner_test']==digest(original('sizing/oracle/owner.rs'))
 
 
 def sizing_checks(run):
@@ -91,26 +92,35 @@ def sizing_checks(run):
     assert probes['checked_methods'] == probes['rust_fallbacks_refused'] == methods
     assert probes['finalizer_only_refused'] is True
     assert probes['discarded_finalizer_refused'] is True
-    assert set(probes['altered_k_outputs'])=={'debug','release'}
+    modes = {'debug','release','debug_wrapping','release_checked'}
+    assert set(probes['altered_k_outputs']) == set(probes['modes']) == modes
     sweep=run['release_sweep']
     assert sweep['generator_sha256']==digest(Path('sizing/oracle/sweep.rs').read_text())
-    assert sweep['debug']['panics']>sweep['release']['panics']
+    for checked, wrapping in [('debug','debug_wrapping'),('release_checked','release')]:
+        for count in ('panics','axis_panics'):
+            assert sweep[checked][count] > sweep[wrapping][count]
     assert sweep['release']['exported_cases']==run['owner_cases']
-    for mode in ('debug', 'release'):
+    # Changing debug assertions alone must preserve all outcomes.
+    for base, mixed in [('release', 'debug_wrapping'), ('debug', 'release_checked')]:
+        assert probes['modes'][base] == probes['modes'][mixed]
+        assert {k: v for k,v in sweep[base].items() if k != 'exported_cases'} == sweep[mixed]
+    for mode in modes:
         assert min(sweep[mode]['cases'],sweep[mode]['axes'])>=1_000_000
         assert min(sweep[mode][k] for k in ('max_weights','min_weights','frozen','axis_collects',
                                             'axes_done','axes_with_saturated_factors'))>0
         vectors = Path(f'sizing/oracle/edges-{mode}.tsv').read_text()
-        assert len(vectors.splitlines()) == 91
-        assert probes['modes'][mode] == dict(rows=91, sha256=digest(vectors))
+        assert len(vectors.splitlines()) == 108
+        assert probes['modes'][mode] == dict(rows=108, sha256=digest(vectors))
     assert run['targets']['arena_axes'] == run['targets']['bounded_axes'] == run['rung2']['axes']
 
 
 def sample(names, fresh):
     faults = rows('oracle/mutation-sample.tsv') + sizing_sample()
     place_edits = rows('place/oracle/stock/linux/kmutate.tsv')
-    assert [r for r in faults if r['file']=='place/owner.lsrk']==[
-        r for r in place_edits if r['file']=='place/owner.lsrk']
+    def signature(row):
+        return tuple(sorted(row.items()))
+    assert Counter(signature(r) for r in faults if r['file'].startswith('place/')) == Counter(
+        map(signature, place_edits))
     reasons = rows('mutation-survivors.tsv')
     faults += rows('tracks/oracle/kmutate.tsv') + rows('oracle/shared-sample.tsv')
     reasons += [r for r in rows('tracks/mutation-survivors.tsv') if r['origin']=='kmutate']
@@ -130,16 +140,68 @@ def sample(names, fresh):
     for r in faults:
         if r['file'] in replaced:
             continue  # The current sample checked each new line in sweep.verify.
-        line = Path(r['file']).read_text().splitlines()[int(r['line']) - 1]
+        line = original(r['file']).splitlines()[int(r['line']) - 1]
         assert line.strip() == r['source'].strip(), r
         if r['result'] != 'refused':
             assert r['result'] == 'SURVIVED', r
     return len(files), Counter(r['result'] for r in faults)
 
 
-def replay_checks(group, result):
+def pending_sizing(pending):
+    # These five edits share changed modules but neither their own K file
+    # nor their own vector corpus changed. Do not count them as refusals.
+    import fixed
+    lines = Path('sizing/oracle/mutations.tsv').read_bytes().splitlines(keepends=True)
+    witnesses = list(fixed.witnesses('sizing', fixed.inputs('sizing')))
+    assert len(lines) == len(witnesses)
+    expected = {}
+    for line, (target, corpus) in zip(lines, witnesses):
+        if target in ('sizing/spread.lsrk', 'tracks/math.lsrk') and corpus in (
+                'sizing/oracle/traces.tsv', 'sizing/oracle/fractional.tsv'):
+            case = line.decode().split('\t')[0]
+            expected[fixed.sha(line)] = dict(target=target, corpus=corpus, case=case)
+    assert len(expected) == 5 and expected == pending
+
+
+def refusal_stages(pending):
+    import fixed
+    captured = rows('oracle/refusal-stages.tsv')
+    assert len(captured) == 147
+    vectors = Path('place/oracle/vectors.txt').read_text().splitlines()
+    helpers = Path('place/oracle/phase_replay.lsrk').read_text()
+    for group, count in [('place',40), ('sizing',107)]:
+        table = Path(group)/'oracle/mutations.tsv'
+        seeds = [line for line in table.read_bytes().splitlines(keepends=True)
+                 if fixed.sha(line) not in pending.get(group, {})]
+        reports = [r for r in captured if r['group'] == group]
+        assert len(seeds) == len(reports) == count
+        for seed, record in zip(seeds, reports):
+            assert record['seed_sha256'] == fixed.sha(seed)
+            case = seed.decode().split('\t')[0]
+            test = record['test']
+            assert record['stage'] in ('fast', 'full')
+            if group == 'sizing':
+                assert test == 'test_gd_sz_' + case
+            else:
+                # Placement runs the shared phase helpers before the
+                # selected vector family, even for an extent mutation.
+                assert record['stage'] == 'fast'
+                if f'pub fn {test}() -> bool:' not in helpers:
+                    index = int(test.rsplit('_',1)[1])
+                    assert 0 <= index < len(vectors) and vectors[index].split()[0] == case
+                    assert test == f'test_gd_{case}_{index}'
+    full = [r['test'] for r in captured if r['stage'] == 'full']
+    assert full == ['test_gd_sz_' + case for case in ('initial','exact_boundary','saturated','empty_span')]
+    print('Fixed refusals by stage', dict(Counter(r['stage'] for r in captured)))
+
+
+def replay_checks(group, result, pending=None):
     assert set(result['arms']) == {'native-o3', 'native-asan-ubsan', 'pilot'}, group
     lines=(group/'oracle/mutations.tsv').read_text().splitlines()
+    if pending:
+        assert group.name == 'sizing'
+        pending_sizing(pending)
+        lines = [line for line in lines if digest(line+'\n') not in pending]
     faults=[line.split('\t') for line in lines]
     rejected=result['rejected']
     assert len(rejected)==len(lines)>0, group
@@ -233,6 +295,9 @@ def placement_checks(group, run, *, current=True):
         validate_grid_report(json.dumps(extra),['$WORK/stock.lsrk'],False)
     assert fixtures['wasm'] == extra['passed'] + run['rung2']['tests']
     assert run['adapter']['cases'] == 59
+    assert run['adapter']['entries'] == run['adapter']['refused'] == 26
+    assert run['owner_cycles'] == 258
+    assert fixtures['wasm'] == 594 and extra['passed'] == 106
     assert 'coverage' in run['adapter']['skipped_calls_refused']
     assert run['adapter']['zero_delta_refused'] is True
     assert len(set(run['adapter']['skipped_calls_refused'])) == 24
@@ -378,16 +443,43 @@ def supplemental(data):
     assert comparisons['drivers_sha256'] == {k: digest(t) for k, t in arithmetic.inputs().items()}
     results = comparisons['arithmetic']
     modes = {(d, c) for d in (False, True) for c in (False, True)}
-    assert len(results) == 12
-    for variant in ['published', 'adapter_only', 'proposed']:
+    assert len(results) == 8
+    for variant in ['published', 'tracks_explicit']:
         group = [r for r in results if r['variant'] == variant]
         assert {(r['debug_assertions'], r['overflow_checks']) for r in group} == modes
         for r in group:
             assert arithmetic.matches(r, r['overflow_checks']) == r['matches']
         failures = sum(not r['matches'] for r in group)
         print('Arithmetic', variant, 'modes with differences', failures, 'of 4')
-        if variant == 'proposed':
-            assert failures == 0
+        for r in group:
+            assert r['edge'].split()[0] == r['edge'].split()[1]
+            assert r['rust_panics'] == r['k_panics']
+            assert r['reply_mismatches'] == r['state_mismatches_on_equal_reply'] == 0
+            assert r['matches'] == (variant == 'tracks_explicit' or r['debug_assertions'] == r['overflow_checks'])
+
+
+def build_checks(landed, names, data):
+    capture = json.loads(Path('oracle/build.json').read_text())
+    for pin in ('compiler', 'base'):
+        assert capture[pin] == data[pin], pin
+    commands = [
+        '$LASER build $WORK/grid.lsrk --release --lean --json --static-lib $WORK/libgrid.a',
+        '$LASER build $WORK/grid.lsrk --release --lean --json --target=wasm32 -o $WORK/grid.wasm',
+    ]
+    assert capture['commands'] == commands and capture['rung3'] is None
+    assert [c for c in data['commands'] if '$WORK/grid.lsrk' in c] == commands
+    text, owners = groups.target_source(landed, names)
+    measured, combined = capture['build_targets'], data['build_targets']
+    assert measured['sha256'] == combined['sha256'] == digest(text)
+    assert measured['owners'] == combined['owners'] == owners
+    # Native archivers can give the same object different symbol index headers.
+    for target in ('native', 'wasm32'):
+        report, other = measured[target], combined[target]
+        assert report['bytes'] > 8 and other['bytes'] > 8
+        assert report['approved'] == other['approved'] > 0
+        assert report['residual'] == other['residual'] >= 0
+    assert measured['wasm32']['bytes'] == combined['wasm32']['bytes']
+    print('Joined native and wasm32 builds with Lean, owners', len(owners))
 
 
 def validate(rust, names, base):
@@ -398,6 +490,7 @@ def validate(rust, names, base):
     fixed.verify(data)
     fresh = sweep.verify()
     assert data['base'] == base
+    build_checks(landed, names, data)
     assert data['schema']['sha256'] == hashlib.sha256(groups.schema.read_bytes()).hexdigest()
     assert data['groups'] == {p.name: 0 for p in landed}
     assert data['joined']['sources'] == list(map(str, groups.sources(landed)))
@@ -408,11 +501,16 @@ def validate(rust, names, base):
     for key,(unit,_) in sources.items():
         assert digest(unit)==data['providers'][key]['sha256'],key
     tests=data['rung2']['tests']
+    pending = data.get('fixed_pending', {})
+    assert set(pending) <= {'sizing'} and all(pending.values())
+    if pending:
+        assert data['fixed_fast'] == ['place','sizing']
+        refusal_stages(pending)
     total=replay_checks(Path('.'),data['rung2'])
     for group in landed:
         run = data['group_evidence'][group.name]
         tests+=run['rung2']['tests']
-        total+=replay_checks(group,run['rung2'])
+        total+=replay_checks(group,run['rung2'],pending.get(group.name))
         for key in ('rust', 'compiler', 'rustc'):
             assert run[key] == data[key], (group, key, run[key], data[key])
         if group.name == 'place':
@@ -420,12 +518,6 @@ def validate(rust, names, base):
             assert supplier['fixtures'] == json.loads((group/'oracle/stock/evidence.json').read_text())
             current = placement_reports(group, run)[0]
             recorded = groups.summary(group, current, False)
-            if 'place' in data.get('fixed_reused', {}):
-                # The recorded run made a positive audit call and four
-                # negative calls. The cached run makes only the positive one.
-                commands = recorded['fixtures']['commands']
-                assert len(set(commands[-5:])) == 1 and '$WORK/audit.lsrk' in commands[-1]
-                del commands[-4:]
             assert placement_snapshot(run) == placement_snapshot(recorded)
             # Check both hosts, counting the cases just once.
             for path in (group/'evidence.json', Path('oracle/placement-macos/evidence.json')):
@@ -434,6 +526,15 @@ def validate(rust, names, base):
                 other = groups.summary(group, path, False)
                 placement_checks(group, other, current=False)
                 fields = ('rust', 'rustc', 'compiler', 'rung1', 'rung2', 'owner_cycles', 'wasm')
+                # The quick stage stops at its first differing test. A
+                # full fallback returns the supplier's entire failure count.
+                if 'place' in data.get('fixed_fast', []):
+                    published = other['rung2']['rejected']
+                    measured = run['rung2']['rejected']
+                    assert len(published) == len(measured) == 40
+                    for old, new in zip(published, measured):
+                        assert old[:2] == new[:2] and old[2] > 0 and new[2] in (1, old[2])
+                    other['rung2'] = dict(other['rung2'], rejected=measured)
                 published_snapshot({k:other[k] for k in fields}, {k:run[k] for k in fields})
                 assert other['retirement']['additional_prefixes'] == run['retirement']['additional_prefixes']
         elif group.name == 'geometry':
@@ -535,7 +636,7 @@ def validate(rust, names, base):
             assert run['rung1']['cells']['source_sha256']==data['shared']['owner']['sha256']
     integration = data['rung3']
     coverage = groups.coverage_rows()
-    complete = {r['rust_path'] for r in coverage if r['kind']=='src' and r['rung']=='3'}
+    complete = {r['rust_path'] for r in coverage if r['kind']=='src' and r['status']=='complete'}
     partial = {r['rust_path'] for r in coverage if r['kind']=='src' and r['status']=='partial'}
     assert complete.isdisjoint(partial)
     assert complete | partial == set(integration['bypassed'])
@@ -543,7 +644,7 @@ def validate(rust, names, base):
     assert partial <= {'layout/grid/src/sizing.rs'}
     for row in coverage:
         if row['rust_path'] in partial:
-            assert row['rung']=='2' and [row['notes']]==integration['partial'][row['rust_path']]
+            assert row['rung']=='3' and [row['notes']]==integration['partial'][row['rust_path']]
         elif row['kind']=='src':
             assert row['status']=='complete' and row['rung']=='3'
     for path, methods in integration['partial'].items():
@@ -554,7 +655,11 @@ def validate(rust, names, base):
     tests+=shared_checks(data,coverage)
     supplemental(data)
     print('Group paths, source manifests, compiler pins and coverage agree')
-    print('Rung 3 modules',len(complete),'of',sum(r['kind']=='src' for r in coverage))
+    print('Rung 3 modules',len(complete),'complete,',len(partial),'partial')
     print('Replay tests per native, sanitized and Pilot build',tests)
-    print('Fixed mutations rejected',total,'reused',sum(data.get('fixed_reused', {}).values()))
+    controls = data.get('fixed_controls_reused', {})
+    if controls:
+        assert controls == {'place':9} and 'place' not in data['fixed_reused']
+    reused = sum(data.get('fixed_reused', {}).values()) + sum(controls.values())
+    print('Fixed mutations rejected',total,'reused',reused,'pending',sum(map(len,pending.values())))
     print('Historical sampled K files and outcomes', *sample(['names', *landed], fresh))

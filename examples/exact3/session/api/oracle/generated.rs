@@ -326,7 +326,7 @@ fn main() {
     let mut tape = [0; 4096];
     let mut dst = [0; 4096];
     let mut row = [0; 4096];
-    let mut nodes = [0; 256];
+    let mut nodes = [0; 1024];
     let mut text = [0; 1024];
     for i in 0..1_000_000 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -475,6 +475,58 @@ fn main() {
         preserved += 1;
         ordinary_fields(seed);
         visitor(seed);
+        // Vary both positional diagnostic depth and the spelling of
+        // a defaulted usize. Compare with the pinned typed reader.
+        let diagnostic =
+            format!(r#"["E{seed}","finding","error","m",null,null,null,null,[],null,[],"d",[]]"#);
+        let finding = if i & 1 == 0 {
+            diagnostic
+        } else {
+            format!(r#"["outer","finding","error","m",null,null,null,null,[],null,[],"d",[{diagnostic}]]"#)
+        };
+        let end = if i & 2 == 0 { "\n" } else { "" };
+        let verdict = format!(r#"{{"result":1,"text":"t","findings":[{finding}]}}{end}"#);
+        let expected = typed::<OpenVerdict>(&verdict).unwrap();
+        let used = k::sa_encode(
+            41,
+            verdict.as_bytes(),
+            &mut tape,
+            &mut nodes,
+            &mut text,
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(used, expected.len() as i64, "case {i} {verdict}");
+        assert_eq!(&dst[..used as usize], expected, "case {i} {verdict}");
+        let token = [
+            "0",
+            "0.5",
+            "0e0",
+            "0.0",
+            "0E+1",
+            "1",
+            "18446744073709551615",
+            "18446744073709551616",
+        ][(i >> 2) % 8];
+        let ended = format!(
+            r#"{{"unsaved":{seed},"refused":2,"unconfirmed":3,"within_ms":4,"unstored_replies":{token}}}{end}"#
+        );
+        let used = k::sa_encode(
+            49,
+            ended.as_bytes(),
+            &mut tape,
+            &mut nodes,
+            &mut text,
+            &mut dst,
+        )
+        .unwrap();
+        match typed::<Ended>(&ended) {
+            None => assert_eq!(used, -2, "case {i} {ended}"),
+            Some(bytes) => {
+                assert_eq!(used, bytes.len() as i64, "case {i} {ended}");
+                assert_eq!(&dst[..used as usize], bytes, "case {i} {ended}");
+            }
+        }
         let (kind, src) = positional(seed);
         let name = match kind {
             10 => std::any::type_name::<Request>(),
@@ -529,7 +581,7 @@ fn main() {
         count += 1;
     }
     println!(
-        "cases={count} visits={count} accepted={accepted} parsed={parsed} typed_ok={typed_ok} typed_invalid={} escaped={escaped} large_keys={large_keys} preserved={preserved}",
+        "cases={count} diagnostics={count} ended={count} visits={count} accepted={accepted} parsed={parsed} typed_ok={typed_ok} typed_invalid={} escaped={escaped} large_keys={large_keys} preserved={preserved}",
         count - typed_ok
     );
 }

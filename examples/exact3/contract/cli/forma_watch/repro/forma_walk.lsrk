@@ -1,0 +1,13 @@
+from "shared.lsrk" import CliGraphBase, CliSourceGraph
+
+// A design edit keeps the Contract base. The missing producer has to
+// supply a new graph tail from the current design's image references.
+fn cli_fw_tail_sources(kept: CliGraphBase, tail: CliSourceGraph, valid: bool) -> u32:
+	if not valid: return kept.base
+	return tail.sources
+
+pub fn test_cli_fw_missing_tail() -> bool:
+	let base=CliGraphBase(root_key: 0,sources: 1,base: 2,images: 3,params: 4,loaded_identities: 5,identities: 6,errors: 7,app_root: 8)
+	let old=CliSourceGraph(sources: 9,packages: 0,consulted: 10,errors: 7,owners: 11)
+	let next=CliSourceGraph(sources: 12,packages: 0,consulted: 13,errors: 7,owners: 11)
+	return cli_fw_tail_sources(kept: base,tail: old,valid: true)!=cli_fw_tail_sources(kept: base,tail: next,valid: true)

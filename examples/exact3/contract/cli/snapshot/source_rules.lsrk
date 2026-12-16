@@ -1,0 +1,77 @@
+from "text.lsrk" import base_scalar, base_whitespace, base_control, base_validate
+from "plan_entry.lsrk" import plan_entry_identifier
+
+// Shared by the two temporary manifest consumers. Only the plan owner
+// defines the entry alphabet. Swift labels also exclude both line breaks.
+@export_abi
+pub fn cli_snapshot_identifier(s: Slice[u8]) -> bool:
+	return plan_entry_identifier(s)
+
+@export_abi
+pub fn cli_snapshot_label(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var content=false
+	while i<s.len:
+		let scalar=base_scalar(s:, at: i)
+		let c=as_u32(scalar)
+		if c==4294967295 or c==8232 or c==8233 or base_control(c): return false
+		if not base_whitespace(c): content=true
+		i=as_u32(scalar>>32)
+	return content
+
+// Counts are the cardinalities of the actual configuration parameters.
+// Above 64 only a zero factor can restore an acceptable product.
+@export_abi
+pub fn cli_snapshot_recommendations(watch: bool, sizes: Slice[u64]) -> bool:
+	if not watch: return true
+	var product: u64=1
+	for i in 0..<sizes.len:
+		let size=sizes[i]
+		if size==0: return true
+		if size>64 or product>64:
+			product=65
+		else:
+			product=product*size
+	return product<=64
+
+pub fn cli_member_capacity(n: u64, capacity: u32) -> i64:
+	if n>4294967295: return -3
+	if n>as_u64(capacity): return -1
+	return 0
+
+fn cli_member_message(prefix, name, suffix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(name)!=as_u64(name.len): return -2
+	let n=as_u64(prefix.len)+as_u64(name.len)+as_u64(suffix.len)
+	let room=cli_member_capacity(n:, capacity: dst.len)
+	if room!=0: return room
+	for i in 0..<prefix.len:
+		dst[i]=prefix[i]
+	for i in 0..<name.len:
+		dst[prefix.len+i]=name[i]
+	let at=prefix.len+name.len
+	for i in 0..<suffix.len:
+		dst[at+i]=suffix[i]
+	return as_i64(n)
+
+// The parser lends the first path per component and any unlisted block.
+// Return the originating component or the block marker alongside the text.
+// The two strings in a diagnostic are separated by the first NUL.
+@export_abi
+pub fn cli_snapshot_members(offsets: Slice[u32], strings: Slice[u8], block: bool, name: Slice[u8], edit origin: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if origin.len==0: return -1
+	if offsets.len%2!=0: return -2
+	for i in 0..<offsets.len/2:
+		let start=offsets[i*2]
+		let end=offsets[i*2+1]
+		if start==4294967295: continue
+		if end<start or end>strings.len: return -2
+		let path=strings.tail(start).take(end-start)
+		let n=cli_member_message(prefix: b"contract-use-unresolved\x00`members \"", name: path, suffix: b"\"` needs this file's own path to resolve: compile it with `contract build <file>` (`compile_path`)", edit dst:)
+		if n>0: origin[0]=i
+		return n
+	if block:
+		let n=cli_member_message(prefix: b"contract-members-unlisted\x00no `members \"\xe2\x80\xa6\"` line in `", name:, suffix: b"` lists this text, so its members belong to no component: compile the component's file by its path", edit dst:)
+		if n>0: origin[0]=4294967295
+		return n
+	return 0

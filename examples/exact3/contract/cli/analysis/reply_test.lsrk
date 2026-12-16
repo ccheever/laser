@@ -1,0 +1,34 @@
+from "reply.lsrk" import cli_collection_reply
+
+pub fn test_cli_reply_phases() -> bool:
+	var buffer: FixedArray[u32,4]=fixed_new()
+	for mode in 0..<32:
+		let first=mode&1
+		let required=(mode>>1)&1
+		let tag=(mode>>2)&1
+		let mapped=(mode&8)!=0
+		let directory=(mode&16)!=0
+		for j in 0..<4:
+			var n=j
+			if j==3: n=4294967295
+			var status: u32=0
+			var value=tag
+			if required==1 and tag==0: status=1
+			if tag==1 and not directory: status=4
+			if not mapped: status=3
+			if j!=0:
+				status=1
+				value=n
+				if first==1: value=1
+			if cli_collection_reply(first:,required:,tag:,errors: n,mapped:,directory:,edit result: buffer.as_mut_slice())!=status: return false
+			if buffer[0]!=status or buffer[1]!=value or buffer[2]!=1 or buffer[3]!=0: return false
+	return true
+
+pub fn test_cli_reply_refusals() -> bool:
+	var buffer: FixedArray[u32,4]=fixed_new()
+	if cli_collection_reply(first: 0,required: 0,tag: 2,errors: 1,mapped: false,directory: false,edit result: buffer.as_mut_slice())!=1: return false
+	if cli_collection_reply(first: 2,required: 0,tag: 0,errors: 0,mapped: true,directory: true,edit result: buffer.as_mut_slice())!=3: return false
+	if cli_collection_reply(first: 0,required: 2,tag: 0,errors: 0,mapped: true,directory: true,edit result: buffer.as_mut_slice())!=3: return false
+	if cli_collection_reply(first: 0,required: 0,tag: 3,errors: 0,mapped: true,directory: true,edit result: buffer.as_mut_slice())!=3: return false
+	if cli_collection_reply(first: 1,required: 0,tag: 2,errors: 0,mapped: true,directory: true,edit result: buffer.as_mut_slice())!=1 or buffer[1]!=0: return false
+	return cli_collection_reply(first: 0,required: 0,tag: 0,errors: 0,mapped: true,directory: true,edit result: buffer.as_mut_slice().take_mut(3))==2 and buffer[0]==1

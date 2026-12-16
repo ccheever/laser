@@ -19,3 +19,12 @@ pub fn gp_scaled(width, height, percent: u32, skipped: bool, edit size: Slice[u3
 	size[0]=w
 	size[1]=h
 	return true
+
+@export_abi
+pub fn gp_scale_order(index: u32, scaled, hud: bool) -> u32:
+	if index==0:
+		if scaled: return 2
+		return 1
+	if scaled and index==1: return 3
+	if hud and ((not scaled and index==1) or (scaled and index==2)): return 4
+	return 0

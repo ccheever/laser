@@ -26,7 +26,7 @@ std::process::Command::output returns
 raw streams and platform status. Rust passes the OS error or status
 display and the OS success bit. K selects the class and message.
 
-Rust still resolves Cargo metadata, parses the full manifest and lockfile,
+Rust still resolves Cargo metadata, parses the full manifest,
 matches the linker and target-specific config, retains package and
 directory storage and orders fields for hashing. The host observes file
 metadata. K indexes those observations by Unix path and retains their
@@ -76,8 +76,9 @@ same loader loan as settings. K accepts exactly one resolver completion,
 checking the recipe, generation and loader. Each ByteLoan owns the
 backing arrays for one K byte cursor and releases it on drop. Hosts,
 wrappers and digest slots never share an ID space. The lock adapter
-still decodes and serializes TOML. It supplies projected records to K
-for identity checks, then uses distinct ID-to-slot maps for package
+lends the reader tape, decoded strings, document bytes and span storage.
+K projects and renders the common document and every package, checks
+identities and uses distinct ID-to-slot maps for package
 and node hashes. Rust keeps the graph iteration, frame order, external
 tool invocations, filesystem calls and retained result buffers.
 
@@ -94,13 +95,16 @@ file states from scalar observations and stores the result by watch slot.
 
 ## Execution and publication
 
-execution.py connects the producer to entries, claims, replies and
+execution.py connects the producer to entries, dispatch, settlement and
 outcome publication. K chooses the target directory argument and
 checks completion identity before accepting the next claim. A worker
 lends its private outcomes for validation. The totals cover each entry
-once. A zero-job request can still invoke the Rust callback on a serial
-path. The shared protocol refuses a zero share. The adapter preserves
-that Rust behavior outside operation 19. See NOTES.md for the cases.
+once. The adapter lends a dispatch log, control words and a receipt
+table. K checks idleness and offers a task before releasing the lock,
+then finishes and records the reply after reacquiring it. On a
+rejected offer the adapter drops the batch. Serial zero-share calls
+use a K status-4 path outside operation 19. The host invokes the same
+callback for all accepted requests. See NOTES.md for the cases.
 
 host.rs packs each complete decoded Cargo object and its string paths
 in stream order. K chooses the executable and library handles. The

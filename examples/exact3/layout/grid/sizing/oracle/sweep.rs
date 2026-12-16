@@ -159,19 +159,28 @@ fn row(t: &Track) -> (i32, i64, bool, bool) {
     (t.base.raw(), t.start, t.fr_frozen, t.collapsed)
 }
 
-// The Rust operation named by an overflow panic's message (Rust's own text,
-// which the adapter reproduces by performing that operation), 0 for any
-// other panic.
+// A caught panic by its whole message. The adapter reproduces Rust's
+// messages by performing Rust's own operation: the overflowing arithmetic
+// (1 to 4 by operation) or the index past a row (any other message, by an
+// FNV-1a hash of its text above 15).
 fn panic_kind(e: Box<dyn std::any::Any + Send>) -> i64 {
     let text = e
         .downcast_ref::<&str>()
         .map(|s| s.to_string())
         .or_else(|| e.downcast_ref::<String>().cloned())
         .unwrap_or_default();
-    ["multiply", "add", "negate", "subtract"]
+    match ["multiply", "add", "negate", "subtract"]
         .iter()
         .position(|op| text == format!("attempt to {op} with overflow"))
-        .map_or(0, |i| i as i64 + 1)
+    {
+        Some(i) => i as i64 + 1,
+        None => {
+            let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+                (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+            });
+            16 + (hash >> 4) as i64
+        }
+    }
 }
 
 // The return, or the kind of a caught panic, and the caller's rows after
@@ -265,7 +274,7 @@ fn simple_sweep(seed: u64, count: usize) -> Totals {
             }
             (Err(kind), _) => {
                 n.panics += 1;
-                n.overflow_panics += usize::from(kind != 0);
+                n.overflow_panics += usize::from((1..=4).contains(&kind));
             }
         }
         n.cases += 1;
@@ -512,10 +521,9 @@ macro_rules! axis_case {
                             out.extend([span.start as i64, span.end as i64, need, intrinsic as i64]);
                             // The grid sends a contribution only for a placed span
                             // whose need is not None. `force` also sends one when the
-                            // need is None. Empty spans are sent as Rust accepts them.
-                            // K refuses a reversed span by contract, where Rust panics
-                            // later; the owner tests check that refusal.
-                            if (need != 0 || force) && span.start <= span.end {
+                            // need is None. Empty and reversed spans are sent as
+                            // Rust accepts them.
+                            if need != 0 || force {
                                 if let Err(e) = catch_unwind(AssertUnwindSafe(|| s.contribution(span, c))) {
                                     out.push(-5);
                                     out.push(panic_kind(e));

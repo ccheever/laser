@@ -24,6 +24,8 @@ fn main() {
     {
         println!("bit {code} {}", Held::bit(code).unwrap_or(0));
     }
+    // Last, so the rows above keep their numbers.
+    focusing();
 }
 fn hex(s: &str) -> String {
     let mut value = String::from("x");
@@ -1063,4 +1065,35 @@ fn review_cases() {
         );
     }
     set_hook(hook);
+}
+
+// Where the focus came from. A page's focus() keeps the ring as boot left
+// it, so a focused button is drawn with its ring. A focus whose node the
+// applied revision does not hold is dropped by the next settle, and that
+// leaves a presented frame current.
+fn focusing() {
+    use exact_linux::Host;
+    const PAGE: &str = r#"component App
+  state name = "Ada"
+  action rename(v: string)
+    name = v
+  view
+    button press=rename("x") testId="go":
+      text "Go"
+"#;
+    let plan = contract::compile(PAGE).unwrap_or_else(|e| panic!("{e:?}"));
+    let mut host = Host::boot(plan, "/", (), (), (64, 32)).unwrap();
+    let plain = host.frame().unwrap().pixels.clone();
+    let go = host.find("go").unwrap();
+    host.set_focus(Some(go));
+    let ringed = host.frame().unwrap().pixels != plain;
+    host.set_focus(Some(go + 999));
+    host.frame().unwrap();
+    host.settle().unwrap();
+    println!(
+        "focusing {go} {} {} {}",
+        ringed as u8,
+        host.stale(),
+        host.focus().map_or(0, |n| 4294967296 + n as u64)
+    );
 }

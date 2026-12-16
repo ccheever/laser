@@ -1,0 +1,171 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/pack_store.lsrk",
+  "sha256": "f5f3fe0625063a5aab235debe55bafd1fecae61a08da55bf9435028c9ee76cc9",
+  "command": [
+    "kmutate",
+    "shared/pack_store.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit pack_store",
+    "--max",
+    "150"
+  ],
+  "tried": 67,
+  "refused": 55,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "30",
+      "was": ">",
+      "became": ">="
+    },
+    {
+      "line": "30",
+      "was": "4",
+      "became": "3"
+    },
+    {
+      "line": "35",
+      "was": ">=",
+      "became": ">"
+    },
+    {
+      "line": "35",
+      "was": ">=",
+      "became": ">"
+    },
+    {
+      "line": "35",
+      "was": "or",
+      "became": "and"
+    },
+    {
+      "line": "46",
+      "was": "pass.op==0",
+      "became": "true"
+    },
+    {
+      "line": "46",
+      "was": "pass.op==0",
+      "became": "false"
+    },
+    {
+      "line": "46",
+      "was": "==",
+      "became": "!="
+    },
+    {
+      "line": "46",
+      "was": "1",
+      "became": "2"
+    },
+    {
+      "line": "46",
+      "was": "0",
+      "became": "1"
+    },
+    {
+      "line": "46",
+      "was": "1",
+      "became": "0"
+    },
+    {
+      "line": "49",
+      "was": "+",
+      "became": "-"
+    }
+  ],
+  "rechecked": {
+    "sha256": "f5f3fe0625063a5aab235debe55bafd1fecae61a08da55bf9435028c9ee76cc9",
+    "replay_sha256": "8c2ca2f72003cb40c2f654166caa5f91f78af86edd1049f49489a618067060ca",
+    "edits": [
+      {
+        "line": 30,
+        "offset": 33,
+        "before": ">",
+        "after": ">=",
+        "exit": 1
+      },
+      {
+        "line": 30,
+        "offset": 34,
+        "before": "4",
+        "after": "3",
+        "exit": 1
+      },
+      {
+        "line": 35,
+        "offset": 11,
+        "before": ">=",
+        "after": ">",
+        "exit": 1
+      },
+      {
+        "line": 35,
+        "offset": 33,
+        "before": ">=",
+        "after": ">",
+        "exit": 1
+      },
+      {
+        "line": 35,
+        "offset": 24,
+        "before": "or",
+        "after": "and",
+        "exit": 1
+      },
+      {
+        "line": 46,
+        "offset": 5,
+        "before": "pass.op==0",
+        "after": "true",
+        "exit": 1
+      },
+      {
+        "line": 46,
+        "offset": 5,
+        "before": "pass.op==0",
+        "after": "false",
+        "exit": 1
+      },
+      {
+        "line": 46,
+        "offset": 12,
+        "before": "==",
+        "after": "!=",
+        "exit": 1
+      },
+      {
+        "line": 46,
+        "offset": 72,
+        "before": "1",
+        "after": "2",
+        "exit": 1
+      },
+      {
+        "line": 46,
+        "offset": 14,
+        "before": "0",
+        "after": "1",
+        "exit": 1
+      },
+      {
+        "line": 46,
+        "offset": 72,
+        "before": "1",
+        "after": "0",
+        "exit": 1
+      },
+      {
+        "line": 49,
+        "offset": 15,
+        "before": "+",
+        "after": "-",
+        "exit": 1
+      }
+    ]
+  }
+}

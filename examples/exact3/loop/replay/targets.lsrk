@@ -1,0 +1,40 @@
+from "tree_digest.lsrk" import lo_digest
+
+// The two absent preparation fields each contribute a zero-length word.
+// Restore the caller's projection on both refusal and success.
+@export_abi
+pub fn lo_replay_directory(edit parts: Slice[u64], text: Slice[u8], edit framed: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if parts.len<3: return 1
+	if dst.len<64: return 3
+	let build=parts[1]
+	let tool=parts[2]
+	if build==LO_REPLAY_ABSENT: parts[1]=0
+	if tool==LO_REPLAY_ABSENT: parts[2]=0
+	let size=lo_digest(parts: parts.take(parts.len), text:, edit scratch: framed, edit hex: dst)
+	parts[1]=build
+	parts[2]=tool
+	if size>=0x8000000000000000: return 1
+	if size>as_u64(framed.len): return 3
+	return 0
+
+@export_abi
+pub fn lo_replay_early_target(slot: u64, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<64: return false
+	var framed: FixedArray[u8,48]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	var parts: FixedArray[u64,2]=fixed_new()
+	let prefix=b"early-target"
+	for j in 0..<prefix.len: text[j]=prefix[j]
+	var at: u32=32
+	var v=slot
+	while true:
+		at-=1
+		text[at]=as_u8(48+v%10)
+		v=v/10
+		if v==0: break
+	parts[0]=as_u64(prefix.len)
+	parts[1]=lo_replay_span(start: at,count: 32-at)
+	let size=lo_digest(parts: parts.as_slice(),text: text.as_slice(), edit scratch: framed.as_mut_slice(),edit hex: dst)
+	return size<=48

@@ -141,26 +141,33 @@ type VisitorReads = Vec<(Vec<u8>, Vec<u8>, Answers)>;
 
 #[derive(Default)]
 struct Tape {
+    pages: Vec<Vec<u8>>,
+    page_rows: u32,
     bytes: Vec<u8>,
     progress: [u32; 2],
     error: Option<Refusal>,
 }
 impl Tape {
-    fn append(&mut self, n: u32, key: &[u8], value: &[u8], reply: Result<Vec<u8>, Refusal>) {
+    fn append(&mut self, key: &[u8], value: &[u8], reply: Result<Vec<u8>, Refusal>) {
         let data = reply.as_deref().unwrap_or_default();
-        let size = u64::from(self.progress[0])
-            + 12
-            + key.len() as u64
-            + value.len() as u64
-            + data.len() as u64;
+        let row = 12 + key.len() + value.len() + data.len();
+        // Page breaks never split a row. K receives local offsets and a
+        // one-based row within the current page. The visitor sees the full count.
+        if self.progress[0] != 0 && self.progress[0] as usize + row > 65536 {
+            self.pages.push(std::mem::take(&mut self.bytes));
+            self.progress[0] = 0;
+            self.page_rows = 0;
+        }
+        let size = self.progress[0] as usize + row;
         if u32::try_from(size).is_err() {
             if self.error.is_none() {
                 self.error = Some(Refusal::Full);
-                self.progress[1] = n;
+                self.progress[1] = self.page_rows + 1;
             }
             return;
         }
-        self.bytes.resize(size as usize, 0);
+        self.bytes.resize(size, 0);
+        let n = self.page_rows + 1;
         match sc_k::sc_collect(
             &mut self.progress,
             &mut self.bytes,
@@ -172,7 +179,8 @@ impl Tape {
         )
         .unwrap()
         {
-            1 | 3 => (),
+            1 => self.page_rows = n,
+            3 => (),
             2 => self.error = reply.err(),
             _ => unreachable!(),
         }
@@ -188,17 +196,20 @@ impl Tape {
             _ => (),
         }
         let mut rows = Vec::new();
-        let mut pos = 0;
-        while pos < self.progress[0] {
-            let mut offsets = [0; 4];
-            assert!(sc_k::sc_decode(&self.bytes, pos, &mut offsets).unwrap());
-            let [a, b, c, d] = offsets.map(|i| i as usize);
-            rows.push(convert(
-                &self.bytes[a..b],
-                &self.bytes[b..c],
-                &self.bytes[c..d],
-            ));
-            pos = offsets[3];
+        for bytes in self
+            .pages
+            .iter()
+            .map(Vec::as_slice)
+            .chain(std::iter::once(&self.bytes[..self.progress[0] as usize]))
+        {
+            let mut pos = 0;
+            while (pos as usize) < bytes.len() {
+                let mut offsets = [0; 4];
+                assert!(sc_k::sc_decode(bytes, pos, &mut offsets).unwrap());
+                let [a, b, c, d] = offsets.map(|i| i as usize);
+                rows.push(convert(&bytes[a..b], &bytes[b..c], &bytes[c..d]));
+                pos = offsets[3];
+            }
         }
         Ok(rows)
     }
@@ -227,48 +238,67 @@ fn unpack_answers(mut src: &[u8]) -> Answers {
 
 fn rows(store: &impl Store, range: Range<'_>, limit: usize) -> Result<Rows, Refusal> {
     let mut tape = Tape::default();
-    let mut n = 0;
+    let mut n = 0u64;
     let outer = store.range(range, &mut |k, v| {
         n += 1;
-        tape.append(n, k, v, Ok(Vec::new()));
-        sc_k::sc_visitor(false, true, true, n as u64, limit as u64).unwrap() == 1
+        tape.append(k, v, Ok(Vec::new()));
+        sc_k::sc_visitor(false, true, true, n, limit as u64).unwrap() == 1
     });
     tape.finish(outer, |k, v, _| (k.to_vec(), v.to_vec()))
 }
 
 #[derive(Default)]
-struct KeyLoans {
+struct KeyLoans(Vec<KeyPage>);
+
+struct KeyPage {
     cursor: [u32; 2],
     spans: Vec<u32>,
     bytes: Vec<u8>,
 }
-impl KeyLoans {
-    fn append(&mut self, k: &[u8]) {
-        self.bytes.resize(self.cursor[1] as usize + k.len(), 0);
-        self.spans.resize(2 * (self.cursor[0] as usize + 1), 0);
-        assert!(sc_k::sc_remember(&mut self.cursor, &mut self.spans, &mut self.bytes, k).unwrap());
+impl KeyPage {
+    fn append(&mut self, k: &[u8]) -> bool {
+        sc_k::sc_remember(&mut self.cursor, &mut self.spans, &mut self.bytes, k).unwrap()
     }
-    fn keys(&self) -> Vec<&[u8]> {
-        self.spans
+    fn keys(&self) -> impl Iterator<Item = &[u8]> {
+        self.spans[..2 * self.cursor[0] as usize]
             .chunks_exact(2)
             .map(|p| &self.bytes[p[0] as usize..p[1] as usize])
-            .collect()
+    }
+}
+impl KeyLoans {
+    fn append(&mut self, k: &[u8]) {
+        // K publishes both offsets or leaves the page untouched. Retry a
+        // short loan on fresh backing storage without losing earlier spans.
+        if self.0.last_mut().is_some_and(|page| page.append(k)) {
+            return;
+        }
+        let mut page = KeyPage {
+            cursor: [0; 2],
+            spans: vec![0; 512],
+            bytes: vec![0; 4096.max(k.len())],
+        };
+        assert!(page.append(k));
+        self.0.push(page);
+    }
+    fn keys(&self) -> Vec<&[u8]> {
+        self.0.iter().flat_map(KeyPage::keys).collect()
     }
 }
 
 fn range_read(store: &impl Store, range: Range<'_>, limit: usize) -> Result<VisitorReads, Refusal> {
     let mut tape = Tape::default();
     let mut keys = KeyLoans::default();
+    let mut index = 0u64;
     let outer = store.range(range, &mut |k, v| {
         keys.append(k);
-        let index = keys.cursor[0] as u64;
+        index += 1;
         let request = sc_k::sc_visitor(true, false, true, index, limit as u64).unwrap();
         if request != 2 {
             return false;
         }
         let reply = store.get_many(&keys.keys());
         let more = sc_k::sc_visitor(true, true, reply.is_ok(), index, limit as u64).unwrap();
-        tape.append(keys.cursor[0], k, v, reply.map(|v| v.packet()));
+        tape.append(k, v, reply.map(|v| v.packet()));
         more == 1
     });
     tape.finish(outer, |k, v, a| (k.to_vec(), v.to_vec(), unpack_answers(a)))

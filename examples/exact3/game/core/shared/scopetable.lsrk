@@ -1,0 +1,309 @@
+// Encode root, branch, page and row as independent 16-bit coordinates.
+pub fn gs_sparse_path(index: u32) -> u64:
+	let root=as_u64(index>>25)
+	let branch=as_u64((index>>17)&255)
+	let page=as_u64((index>>9)&255)
+	return (root<<48)|(branch<<32)|(page<<16)|as_u64(index&511)
+
+// The reference updates the u16 count in two checked operations.
+pub fn gs_sparse_live(old: u32, added, removed: bool) -> u32:
+	var live=old
+	if added:
+		if live==65535: return 65536
+		live+=1
+	if removed:
+		if live==0: return 65537
+		live-=1
+	return live
+
+// A span borrows a retained allocation in the group's RowKey,
+// owner-bit or Dependency bank. Move the old spans to retirement
+// before overwriting or erasing an occupied slot.
+pub record GcScopeSpan:
+	start: u32
+	count: u32
+	capacity: u32
+
+pub record GcScopeRow:
+	present: bool
+	stage: u64
+	epoch: u64
+	keys: GcScopeSpan
+	first: u64
+	own: GcScopeSpan
+	other: GcScopeSpan
+
+pub record GcScopeLink:
+	target: u32
+	count: u32
+
+pub record GcScopeTable:
+	world: GcScopeRow
+	dirs: u32
+	free_dir: u32
+	free_page: u32
+	page_limit: u32
+	active_limit: u32
+	inactive_limit: u32
+	root_capacity: u32
+	page_capacity: u32
+	inactive_capacity: u32
+
+pub fn gc_scope_empty() -> GcScopeRow:
+	let span=GcScopeSpan(start: 0, count: 0, capacity: 0)
+	return GcScopeRow(present: false, stage: 0, epoch: 0, keys: span, first: 0, own: span, other: span)
+
+pub fn gc_scope_new() -> GcScopeTable:
+	return GcScopeTable(world: gc_scope_empty(), dirs: 0, free_dir: 0, free_page: 0, page_limit: 8388607, active_limit: 4294967295, inactive_limit: 4294967295, root_capacity: 0, page_capacity: 0, inactive_capacity: 0)
+
+// Directory handles and page handles are one based. A live row
+// has a stable zero based arena slot across unrelated insertions.
+fn gc_scope_leaf(edit links: Arena[GcScopeLink], path: u64) -> u32:
+	if links.len==0: return 0
+	let branch=links.at(as_u32(path>>48)).target
+	if branch==0: return 0
+	let pages=links.at(branch-1+as_u32((path>>32)&255)).target
+	if pages==0: return 0
+	return pages+as_u32((path>>16)&255)
+
+pub fn gc_scope_slot(edit links: Arena[GcScopeLink], index: u32) -> u32:
+	if index==4294967295: return 4294967295
+	let path=gs_sparse_path(index)
+	let h=gc_scope_leaf(edit links:, path:)
+	if h==0: return 4294967295
+	let page=links.at(h-1).target
+	if page==0: return 4294967295
+	return page-1+as_u32(path&511)
+
+pub fn gc_scope_get(t: GcScopeTable, edit links: Arena[GcScopeLink], edit rows: Arena[GcScopeRow], index: u32) -> GcScopeRow:
+	if index==4294967295: return t.world
+	let slot=gc_scope_slot(edit links:, index:)
+	if slot==4294967295: return gc_scope_empty()
+	return rows.at(slot)
+
+pub fn gc_scope_grow(capacity, needed: u32) -> u32:
+	if needed<=capacity: return capacity
+	if capacity>2147483647: return needed
+	var next=capacity*2
+	if next<4: next=4
+	if next<needed: next=needed
+	return next
+
+fn gc_scope_dirs(edit t: GcScopeTable, edit links: Arena[GcScopeLink], parent: u32) -> u32:
+	let link=links.at(parent)
+	if link.target!=0: return link.target
+	var base=t.free_dir
+	if base!=0:
+		t.free_dir=links.at(base-1).target
+		links[base-1]=GcScopeLink(target: 0, count: 0)
+	else:
+		let start=links.len
+		base=start+1
+		for i in 0..<256:
+			if not links.push(GcScopeLink(target: 0, count: 0)):
+				for j in 0..<i:
+					links.pop()
+				return 0
+	links[parent]=GcScopeLink(target: base, count: 0)
+	t.dirs+=1
+	return base
+
+fn gc_scope_unlink(edit t: GcScopeTable, edit links: Arena[GcScopeLink], parent: u32) -> bool:
+	let link=links.at(parent)
+	if link.count!=0: return false
+	links[link.target-1]=GcScopeLink(target: t.free_dir, count: 0)
+	t.free_dir=link.target
+	t.dirs-=1
+	links[parent]=GcScopeLink(target: 0, count: 0)
+	return true
+
+fn gc_scope_count(edit links: Arena[GcScopeLink], at: u32, add: bool) -> i32:
+	var link=links.at(at)
+	link.count=gs_sparse_live(old: link.count, added: add, removed: not add)
+	links[at]=link
+	return 0
+
+fn gc_scope_page(edit t: GcScopeTable, edit rows: Arena[GcScopeRow]) -> u32:
+	let blank=gc_scope_empty()
+	if t.free_page!=0:
+		let h=t.free_page
+		t.free_page=as_u32(rows.at(h-1).stage)
+		rows[h-1]=blank
+		return h
+	let n=rows.len
+	if n>4294966783 or n/512>=t.page_limit: return 0
+	for i in 0..<512:
+		if not rows.push(blank):
+			for j in 0..<i:
+				rows.pop()
+			return 0
+	return n+1
+
+fn gc_scope_allocate(edit t: GcScopeTable, edit links: Arena[GcScopeLink], edit rows: Arena[GcScopeRow], path: u64) -> u32:
+	let root=as_u32(path>>48)
+	if links.len==0:
+		for i in 0..<128:
+			if not links.push(GcScopeLink(target: 0, count: 0)):
+				links.clear()
+				return 0
+	let b=gc_scope_dirs(edit t:, edit links:, parent: root)
+	if b==0: return 0
+	let middle=b-1+as_u32((path>>32)&255)
+	let fresh=links.at(middle).target==0
+	let c=gc_scope_dirs(edit t:, edit links:, parent: middle)
+	if c==0:
+		let _=gc_scope_unlink(edit t:, edit links:, parent: root)
+		return 0
+	if fresh:
+		let _=gc_scope_count(edit links:, at: root, add: true)
+	let page=gc_scope_page(edit t:, edit rows:)
+	if page==0:
+		if gc_scope_unlink(edit t:, edit links:, parent: middle):
+			let _=gc_scope_count(edit links:, at: root, add: false)
+			let _=gc_scope_unlink(edit t:, edit links:, parent: root)
+		return 0
+	let _=gc_scope_count(edit links:, at: middle, add: true)
+	let h=c+as_u32((path>>16)&255)
+	links[h-1]=GcScopeLink(target: page, count: 0)
+	t.root_capacity=gc_scope_grow(capacity: t.root_capacity, needed: root+1)
+	return h
+
+fn gc_scope_append(edit ids: Arena[u32], id, limit: u32) -> bool:
+	if ids.len>=limit: return false
+	return ids.push(id)
+
+// Reserve before publication. No deletion needs another list
+// allocation until this many pages have become empty.
+pub fn gc_scope_reserve(edit t: GcScopeTable, edit inactive: Arena[u32], count: u32) -> bool:
+	let n=inactive.len
+	if count>4294967295-n: return false
+	for i in 0..<count:
+		if not gc_scope_append(edit ids: inactive, id: 0, limit: t.inactive_limit):
+			for j in 0..<i:
+				inactive.pop()
+			return false
+	for j in 0..<count:
+		inactive.pop()
+	t.inactive_capacity=gc_scope_grow(capacity: t.inactive_capacity, needed: n+count)
+	return true
+
+fn gc_scope_remove_id(edit ids: Arena[u32], page: u32, swap: bool) -> bool:
+	let n=ids.len
+	for i in 0..<n:
+		if ids.at(i)!=page: continue
+		if swap:
+			ids[i]=ids.at(n-1)
+		else:
+			for j in i+1..<n:
+				ids[j-1]=ids.at(j)
+		ids.pop()
+		return true
+	return false
+
+// A present row inserts or replaces. An empty row erases. Absence
+// is idempotent and never causes an allocation.
+pub fn gc_scope_put(edit t: GcScopeTable, edit links: Arena[GcScopeLink], edit rows: Arena[GcScopeRow], edit active, edit inactive: Arena[u32], index: u32, row: GcScopeRow) -> bool:
+	if index==4294967295:
+		t.world=row
+		return true
+	let path=gs_sparse_path(index)
+	var h=gc_scope_leaf(edit links:, path:)
+	var alloc=h==0
+	if h!=0: alloc=links.at(h-1).target==0
+	let id=index>>9
+	if alloc:
+		if not row.present: return true
+		if not gc_scope_append(edit ids: active, id:, limit: t.active_limit): return false
+		h=gc_scope_allocate(edit t:, edit links:, edit rows:, path:)
+		if h==0:
+			active.pop()
+			return false
+	let leaf=links.at(h-1)
+	let slot=leaf.target-1+as_u32(path&511)
+	let old=rows.at(slot)
+	if row.present!=old.present:
+		if row.present and leaf.count==0:
+			if not alloc:
+				if not gc_scope_append(edit ids: active, id:, limit: t.active_limit): return false
+				if not gc_scope_remove_id(edit ids: inactive, page: id, swap: true):
+					active.pop()
+					return false
+			t.page_capacity=gc_scope_grow(capacity: t.page_capacity, needed: active.len)
+		if not row.present and leaf.count==1:
+			if not gc_scope_append(edit ids: inactive, id:, limit: t.inactive_limit): return false
+			t.inactive_capacity=gc_scope_grow(capacity: t.inactive_capacity, needed: inactive.len)
+			if not gc_scope_remove_id(edit ids: active, page: id, swap: false):
+				inactive.pop()
+				return false
+		let _=gc_scope_count(edit links:, at: h-1, add: row.present)
+	rows[slot]=row
+	return true
+
+// Recycle empty pages in LIFO order without probing any live row.
+// The caller passes the unused budget to the next group.
+pub fn gc_scope_compact(edit t: GcScopeTable, edit links: Arena[GcScopeLink], edit rows: Arena[GcScopeRow], edit inactive: Arena[u32], active, limit: u32) -> u32:
+	let n=inactive.len
+	for i in limit..<n:
+		let id=inactive.at(inactive.len-1)
+		inactive.pop()
+		let root=id>>16
+		let middle=links.at(root).target-1+((id>>8)&255)
+		let leaf=links.at(middle).target-1+(id&255)
+		let page=links.at(leaf).target
+		var cell=gc_scope_empty()
+		cell.stage=as_u64(t.free_page)
+		rows[page-1]=cell
+		t.free_page=page
+		links[leaf]=GcScopeLink(target: 0, count: 0)
+		let _=gc_scope_count(edit links:, at: middle, add: false)
+		if gc_scope_unlink(edit t:, edit links:, parent: middle):
+			let _=gc_scope_count(edit links:, at: root, add: false)
+			let _=gc_scope_unlink(edit t:, edit links:, parent: root)
+	if as_u64(t.page_capacity)>4*(as_u64(active)+as_u64(limit)): t.page_capacity=active
+	if as_u64(t.inactive_capacity)>4*(as_u64(inactive.len)+as_u64(limit)): t.inactive_capacity=inactive.len
+	return limit-inactive.len
+
+// Native Rust retained_bytes plus the three list allocations of
+// each live entity. Excludes the separate global and recycled space.
+pub fn gc_scope_retained(t: GcScopeTable, edit links: Arena[GcScopeLink], edit rows: Arena[GcScopeRow], edit active: Arena[u32], inactive: u32, scope_size, key_size, dep_size: u64) -> u64:
+	var bytes=as_u64(t.root_capacity)*8+as_u64(t.dirs)*2048
+	bytes+=(as_u64(t.page_capacity)+as_u64(t.inactive_capacity))*4
+	bytes+=(as_u64(active.len)+as_u64(inactive))*(scope_size*512+8)
+	for i in 0..<active.len:
+		let slot=gc_scope_slot(edit links:, index: active.at(i)<<9)
+		for j in 0..<512:
+			let row=rows.at(slot+j)
+			if not row.present: continue
+			bytes+=as_u64(row.keys.capacity)*key_size+as_u64(row.own.capacity)*8+as_u64(row.other.capacity)*dep_size
+	return bytes
+// Build a replacement in fresh, empty arenas when a group should
+// return its recycled storage. Retain list spans by transfer only
+// after success. No old handle is changed on allocation failure.
+pub fn gc_scope_repack(t: GcScopeTable, edit links: Arena[GcScopeLink], edit rows: Arena[GcScopeRow], edit active, edit inactive: Arena[u32], edit dest: GcScopeTable, edit tree: Arena[GcScopeLink], edit data: Arena[GcScopeRow], edit used, edit spare: Arena[u32], spare_limit: u32) -> bool:
+	if tree.len!=0 or data.len!=0 or used.len!=0 or spare.len!=0: return false
+	var next=gc_scope_new()
+	next.page_limit=t.page_limit
+	next.active_limit=t.active_limit
+	next.inactive_limit=t.inactive_limit
+	for i in 0..<active.len:
+		let id=active.at(i)
+		let path=gs_sparse_path(id<<9)
+		let old=gc_scope_leaf(edit links:, path:)
+		let h=gc_scope_allocate(edit t: next, edit links: tree, edit rows: data, path:)
+		if h==0 or not gc_scope_append(edit ids: used, id:, limit: t.active_limit): return false
+		let before=links.at(old-1)
+		var after=tree.at(h-1)
+		after.count=before.count
+		tree[h-1]=after
+		for j in 0..<512:
+			data[after.target-1+j]=rows.at(before.target-1+j)
+	for i in 0..<inactive.len:
+		let id=inactive.at(i)
+		if gc_scope_allocate(edit t: next, edit links: tree, edit rows: data, path: gs_sparse_path(id<<9))==0: return false
+		if not gc_scope_append(edit ids: spare, id:, limit: spare_limit): return false
+	next.world=t.world
+	next.root_capacity=t.root_capacity
+	next.page_capacity=t.page_capacity
+	next.inactive_capacity=t.inactive_capacity
+	dest=next
+	return true

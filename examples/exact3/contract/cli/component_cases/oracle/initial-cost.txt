@@ -1,0 +1,14 @@
+stock.log
+test compile_cost ... FAILED
+seed=false apps/notes/app.contract: instructions=[34500550, 34544909, 33834906, 33790604, 33905010], wall_us=[2801, 2556, 2595, 2540, 2396], ceiling=33762858
+called `Result::unwrap()` on an `Err` value: "apps/notes/app.contract: 33790604 instructions exceed 33762858; reduce compile work"
+adapted.log
+test compile_cost ... FAILED
+seed=false apps/notes/app.contract: instructions=[34499471, 34465755, 34236857, 33987515, 33822291], wall_us=[2481, 2399, 2325, 2159, 2119], ceiling=33762858
+called `Result::unwrap()` on an `Err` value: "apps/notes/app.contract: 33822291 instructions exceed 33762858; reduce compile work"
+stock.log
+test compile_cost ... ok
+adapted.log
+test compile_cost ... FAILED
+seed=false apps/notes/app.contract: instructions=[34753139, 34877590, 34537836, 34089055, 34221830], wall_us=[7799, 5417, 4604, 4195, 5886], ceiling=33762858
+called `Result::unwrap()` on an `Err` value: "apps/notes/app.contract: 34089055 instructions exceed 33762858; reduce compile work"

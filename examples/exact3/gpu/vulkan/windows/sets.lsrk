@@ -1,0 +1,64 @@
+from "view_lease.lsrk" import GvViewLease, gv_view_lease_release
+
+// A single drawer lends one table, never a descriptor pointer. Stack
+// positions are independent of row identities, so out-of-order completion
+// cannot overwrite a still-live descriptor. New pools arrive in chunks of 16.
+// Header: op, total, free, row, descriptor, pool, serial, source, dst, fb,
+// then the 16 fresh handles. Rows: stack index, descriptor, pool, held,
+// submitted, serial, source, destination, framebuffer.
+@export_abi
+pub fn gv_windows_sets(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<26: return 3
+	let capacity=(q.len-26)/9
+	if q[1]>as_u64(capacity) or q[2]>q[1]: return 4
+	let n=as_u32(q[1])
+	let free=as_u32(q[2])
+	if q[0]==1:
+		if capacity-n<16: return 3
+		for j in 0..<16:
+			if q[10+j]==0: return 4
+		for j in 0..<16:
+			let at=26+(n+j)*9
+			q[26+(free+j)*9]=as_u64(n+j)
+			q[at+1]=q[10+j]
+			q[at+2]=q[5]
+			for k in 3..<9:
+				q[at+k]=0
+		q[1]+=16
+		q[2]+=16
+		return 0
+	if q[0]==2:
+		if free==0:
+			if capacity-n<16: return 3
+			return 1
+		let i=q[26+(free-1)*9]
+		if i>=q[1]: return 4
+		let p=26+as_u32(i)*9
+		if q[p+3]!=0: return 4
+		q[2]-=1
+		q[3]=i
+		q[4]=q[p+1]
+		q[5]=q[p+2]
+		q[p+3]=1
+		return 0
+	if q[3]>=q[1]: return 4
+	let p=26+as_u32(q[3])*9
+	if q[p+1]!=q[4] or q[p+3]==0: return 4
+	if q[0]==3:
+		if q[p+4]!=0: return 4
+		q[p+4]=1
+		for k in 0..<4:
+			q[p+5+k]=q[6+k]
+		return 0
+	if q[0]!=4 or free>=n: return 4
+	var lease=GvViewLease(descriptor: q[p+1], pool: q[p+2], source: q[p+6], destination: q[p+7], framebuffer: q[p+8], serial: q[p+5], submitted: as_u32(q[p+4]), held: as_u32(q[p+3]))
+	if not gv_view_lease_release(edit row: lease, completed: q[6]): return 2
+	q[7]=lease.source
+	q[8]=lease.destination
+	q[9]=lease.framebuffer
+	for k in 3..<9:
+		q[p+k]=0
+	q[26+free*9]=q[3]
+	q[2]+=1
+	return 0

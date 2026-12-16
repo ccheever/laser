@@ -4,5 +4,5 @@ game/store/src/column/marks.rs,186,src,partial,3,types.lsrk marks/words.lsrk,"K 
 game/store/src/marks.rs,210,src,partial,3,types.lsrk marks/words.lsrk,"K filters entity deaths. Rust owns the underlying iterators, fallback merging and revision storage."
 game/store/src/pages.rs,275,src,partial,3,types.lsrk marks/pages.lsrk,"K chooses the backing per row and finds maximal runs in mixed pages. Rust owns the held slices, primary-only clipping and callbacks."
 game/store/src/watch.rs,245,src,partial,3,types.lsrk marks/watch.lsrk,"K filters, compacts and deduplicates watched ranges and controls before and after capture. Rust retains registration, membership search, typed encoding and source locations."
-game/store/tests/alloc.rs,93,test,untouched,0,,"marks group. Incomplete input replay for typed picks, row loans and encoding before and after a write. See BLOCKERS.md."
-game/store/tests/derive.rs,358,test,untouched,0,,"marks group. Incomplete input replay for typed picks, row loans and encoding before and after a write. See BLOCKERS.md."
+game/store/tests/alloc.rs,93,test,replayed,3,marks/words.lsrk marks/pages.lsrk marks/derive.lsrk query/mask.lsrk,2 of 2 native cases traced with 4 checked omissions in alloc. Inputs and assertions stay in the original Rust tests. Host work is named in the source rows.
+game/store/tests/derive.rs,358,test,untouched,0,,"9 of 9 native cases traced with 13 checked omissions in derive. Miri-only expected-UB cases cannot be replayed through the native FFI, so full file credit is withheld."

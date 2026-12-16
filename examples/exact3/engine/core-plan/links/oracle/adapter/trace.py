@@ -12,8 +12,9 @@ events = {
     "materialize": "field", "shape": "components", "check": "lower", "lower": "lower",
     "selects_list_shape": "selects_list", "selected_regions": "selected_regions",
     "acquire": "into_plan cp_owner_take", "into_plan": "into_plan cp_owner_take", "needs_layout": "needs_layout",
-    "admits": "route", "forest": "forest", "forest_request": "forest",
-    "kept_rows": "forest", "held": "compare",
+    "admits": "route", "forest": "target", "forest_request": "target",
+    "kept_rows": "target", "held": "compare",
+    "edge_missing": "edge", "repeated_call": "repeated",
 }
 holders = {
     "provide": "cp_owner_reserve", "retire": "cp_owner_recycle",
@@ -80,6 +81,8 @@ def instrument(text, table=events):
             bit+=f" | if a.missing.is_empty() {{ 0 }} else {{ {mask('remove')} }}"
         label=name
         if name=="into_plan": label+=str(len(edits))
+        if name in ("drop","clone") and text.rfind(" for PlanWeak {",0,m.start())>text.rfind(" for PlanRef {",0,m.start()):
+            label="weak_"+name
         start=m.end()
         depth=1
         for end in range(start,len(text)):
@@ -95,3 +98,8 @@ def instrument(text, table=events):
 """
         text=text[:start]+header+text[start:end]+"})\n"+text[end:]
     return text
+
+def required_entries():
+    # Each actual implementation, including the two holder classes.
+    return ((set(events)-{"into_plan"}) | set(holders) |
+            {"weak_clone","weak_drop","binding"} | {f"into_plan{i}" for i in range(1,7)})

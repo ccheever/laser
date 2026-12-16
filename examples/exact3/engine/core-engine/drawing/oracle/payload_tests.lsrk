@@ -17,16 +17,16 @@ pub fn test_ce_drawing_payload() -> bool:
 	if s.extent(slot:1,kind:3)!=2: return false
 	if s.read_part(slot:1,kind:3,index:1,edit dst:b.as_mut_slice().take_mut(2))!=3 or b[0]!=0: return false
 	if s.read_part(slot:1,kind:3,index:2,edit dst:b.as_mut_slice())!=4294967296: return false
-	if s.discard(slot:1,lists_only:true)!=2: return false
+	if s.discard(slot:1,mode:1)!=2: return false
 	if s.read_part(slot:1,kind:3,index:1,edit dst:b.as_mut_slice().take_mut(3))!=3 or b[2]!=93 or b[3]!=0: return false
 	if s.extent(slot:1,kind:4)!=0 or s.extent(slot:1,kind:5)!=0: return false
-	if s.discard(slot:1,lists_only:false)!=4: return false
+	if s.discard(slot:1,mode:0)!=4: return false
 	for i in 1..<6:
 		if s.extent(slot:2,kind:i)!=1: return false
 		if s.read_part(slot:2,kind:i,index:0,edit dst:b.as_mut_slice())!=4: return false
 		for j in 0..<4:
 			if a[j]!=b[j]: return false
-	return s.discard(slot:2,lists_only:false)==5 and s.discard(slot:2,lists_only:false)==0
+	return s.discard(slot:2,mode:0)==5 and s.discard(slot:2,mode:0)==0
 
 pub fn test_ce_drawing_gradients() -> bool:
 	facets no_gc, fuel
@@ -56,7 +56,7 @@ pub fn test_ce_drawing_tight_payload() -> bool:
 	if not s.append(slot:1,kind:2,data:a.as_slice().take(8)): return false
 	if s.append(slot:1,kind:3,data:a.as_slice().take(1)): return false
 	if s.read_part(slot:1,kind:2,index:0,edit dst:a.as_mut_slice())!=8: return false
-	if s.discard(slot:1,lists_only:false)!=1: return false
+	if s.discard(slot:1,mode:0)!=1: return false
 	if not s.append(slot:1,kind:2,data:a.as_slice().take(16)): return false
 	if s.set_gradients(slot:1,ids:g.as_slice()): return false
 	return s.get_gradients(slot:1,edit dst:g.as_mut_slice())==0 and s.extent(slot:1,kind:2)==1
@@ -99,10 +99,56 @@ pub fn test_ce_drawing_surface() -> bool:
 	// A later, uncommitted pair must not shadow the saved descriptor.
 	if not s.append(slot:2,kind:1,data:b"new"): return false
 	if not s.append(slot:2,kind:2,data:b"x"): return false
-	if s.discard(slot:1,lists_only:false)!=1: return false
+	if s.discard(slot:1,mode:0)!=1: return false
 	if not s.surface_match(slot:2,node:34,name:b"s",text:b"ab",ends:ends.as_slice()): return false
 	if s.read_part(slot:2,kind:2,index:1,edit dst:dst.as_mut_slice())!=4294967296: return false
 	if s.read_part(slot:2,kind:2,index:0,edit dst:dst.as_mut_slice().take_mut(1))!=2 or dst[0]!=0: return false
 	if s.read_part(slot:2,kind:2,index:0,edit dst:dst.as_mut_slice())!=2 or dst[1]!=112: return false
-	if s.discard(slot:2,lists_only:false)!=7: return false
+	if s.discard(slot:2,mode:0)!=7: return false
 	return not s.surface_match(slot:2,node:34,name:b"s",text:b"ab",ends:ends.as_slice())
+
+pub fn test_ce_drawing_failure_loan() -> bool:
+	facets no_gc, fuel
+	var s:CeDrawPayload=CeDrawPayload()
+	var dst:FixedArray[u8,48]=fixed_new()
+	if s.save_failure(slot:0,tag:1,data:b"x") or s.save_failure(slot:1,tag:0,data:b"x") or s.save_failure(slot:1,tag:5,data:b"x"): return false
+	if not s.append(slot:1,kind:1,data:b"name"): return false
+	if not s.save_failure(slot:2,tag:3,data:b""): return false
+	for i in 1..<5:
+		if not s.append(slot:1,kind:4,data:b"list") or not s.append(slot:1,kind:5,data:b""): return false
+		if s.failure_kind(slot:1)!=0: return false
+		if not s.save_failure(slot:1,tag:i,data:b"msg"): return false
+		if s.discard(slot:1,mode:2)!=2: return false
+		let kind=s.failure_kind(slot:1)
+		if i<4:
+			if kind!=5+i or s.read_part(slot:1,kind:,index:0,edit dst:dst.as_mut_slice())!=3: return false
+			if dst[0]!=109 or dst[1]!=115 or dst[2]!=103: return false
+		else:
+			let wanted=b"use a draw reply for a draw capability"
+			if kind!=8 or s.read_part(slot:1,kind:,index:0,edit dst:dst.as_mut_slice())!=as_u64(wanted.len): return false
+			for j in 0..<wanted.len:
+				if dst[j]!=wanted[j]: return false
+		if s.discard(slot:1,mode:1)!=1 or s.failure_kind(slot:1)!=0: return false
+	if s.failure_kind(slot:2)!=8 or s.discard(slot:1,mode:0)!=1: return false
+	return s.discard(slot:2,mode:0)==1 and s.failure_kind(slot:2)==0
+
+pub fn test_ce_drawing_payload_limits() -> bool:
+	facets no_gc, fuel
+	if not ce_payload_fits(first:0,n:4294967295): return false
+	if not ce_payload_fits(first:4294967295,n:0): return false
+	if ce_payload_fits(first:4294967295,n:1): return false
+	if not ce_payload_fits(first:4294967294,n:1) or ce_payload_fits(first:4294967294,n:2): return false
+	var s:CeDrawPayload=CeDrawPayload()
+	var ends:FixedArray[u32,1]=fixed_new()
+	if s.surface_match(slot:0,node:0,name:b"",text:b"",ends:ends.as_slice().take(0)): return false
+	return not s.surface_match(slot:1,node:0,name:b"",text:b"",ends:ends.as_slice().take(0))
+
+pub fn test_ce_drawing_first_key_kind() -> bool:
+	facets no_gc, fuel
+	var s:CeDrawPayload=CeDrawPayload()
+	for k in 1..<6:
+		if not s.append(slot:1,kind:1,data:b"s"): return false
+		if not s.append(slot:1,kind:2,data:b"args"): return false
+		if not s.append(slot:1,kind:k,data:b"key"): return false
+		if s.surface_save(slot:1,node:34,count:1)!=(k==3): return false
+	return true

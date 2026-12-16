@@ -1,0 +1,45 @@
+{
+  "sha256": "376f1abcbea32f12a3f4a4143baebe94bcf116ba6b414df0a279a758455fa97b",
+  "rows": [
+    {
+      "file": "index/host/sum_tree.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "plan.base==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if plan.base==0: return false"
+    },
+    {
+      "file": "index/host/sum_tree.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if plan.base==0: return false"
+    },
+    {
+      "file": "index/host/sum_tree.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "plan.base==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if plan.base==0: return false"
+    },
+    {
+      "file": "index/host/sum_tree.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "nodes.len>first",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "while nodes.len>first: nodes.pop()"
+    }
+  ]
+}

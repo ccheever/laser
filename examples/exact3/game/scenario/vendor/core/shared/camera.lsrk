@@ -1,0 +1,120 @@
+// The camera never crosses a floating-point ABI. Preserve each original
+// word, including signed zeros and NaN payloads, when lending a shot.
+pub record GcCameraFrame:
+	x: u32
+	y: u32
+	z: u32
+	qx: u32
+	qy: u32
+	qz: u32
+	qw: u32
+	sx: u32
+	sy: u32
+	sz: u32
+	perspective: bool
+	size: u32
+	near: u32
+	shift_x: u32
+	shift_y: u32
+
+pub record GcRigHistory:
+	view: u32
+	lifetime: u64
+	generation: u64
+	sequence: u64
+	tick: u64
+	showing: bool
+	moving: bool
+	previous: bool
+	current: GcCameraFrame
+	before: GcCameraFrame
+
+pub record GcCameraLoan:
+	view: u32
+	lifetime: u64
+	generation: u64
+	sequence: u64
+
+pub fn gc_camera_identity() -> GcCameraFrame:
+	let one: u32=1065353216
+	return GcCameraFrame(x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: one, sx: one, sy: one, sz: one, perspective: false, size: one, near: 0, shift_x: 0, shift_y: 0)
+
+fn gc_camera_positive(word: u32) -> bool:
+	return word>0 and word<2139095040
+
+pub fn gc_camera_reason(frame: GcCameraFrame) -> u32:
+	if frame.perspective:
+		if not gc_camera_positive(frame.size) or frame.size>=0x40490fdb: return 2
+		if not gc_camera_positive(frame.near): return 3
+	else:
+		if not gc_camera_positive(frame.size): return 1
+	if (frame.shift_x&0x7fffffff)>=2139095040: return 4
+	if (frame.shift_y&0x7fffffff)>=2139095040: return 5
+	return 0
+
+pub fn gc_camera_make(edit result: GcCameraFrame, pose: Slice[u32], perspective: bool, size, near, shift_x, shift_y: u32) -> u32:
+	if pose.len!=10: return 6
+	var clip: u32=0
+	if perspective: clip=near
+	let frame=GcCameraFrame(x: pose[0], y: pose[1], z: pose[2], qx: pose[3], qy: pose[4], qz: pose[5], qw: pose[6], sx: pose[7], sy: pose[8], sz: pose[9], perspective:, size:, near: clip, shift_x:, shift_y:)
+	let reason=gc_camera_reason(frame:)
+	if reason==0: result=frame
+	return reason
+
+// The visibility test uses Rust f32 PartialEq, including ±0 and NaN.
+fn gc_camera_eq(a, b: u32) -> bool:
+	return f32_from_bits(a)==f32_from_bits(b)
+
+fn gc_camera_same(a, b: GcCameraFrame) -> bool:
+	if a.perspective!=b.perspective or not gc_camera_eq(a: a.size, b: b.size): return false
+	if a.perspective and not gc_camera_eq(a: a.near, b: b.near): return false
+	if not gc_camera_eq(a: a.shift_x, b: b.shift_x) or not gc_camera_eq(a: a.shift_y, b: b.shift_y): return false
+	if not gc_camera_eq(a: a.x, b: b.x) or not gc_camera_eq(a: a.y, b: b.y) or not gc_camera_eq(a: a.z, b: b.z): return false
+	if not gc_camera_eq(a: a.qx, b: b.qx) or not gc_camera_eq(a: a.qy, b: b.qy): return false
+	if not gc_camera_eq(a: a.qz, b: b.qz) or not gc_camera_eq(a: a.qw, b: b.qw): return false
+	return gc_camera_eq(a: a.sx, b: b.sx) and gc_camera_eq(a: a.sy, b: b.sy) and gc_camera_eq(a: a.sz, b: b.sz)
+
+pub fn gc_camera_history(view: u32, lifetime, generation: u64) -> GcRigHistory:
+	let frame=gc_camera_identity()
+	return GcRigHistory(view:, lifetime:, generation:, sequence: 0, tick: 0, showing: false, moving: false, previous: false, current: frame, before: frame)
+
+pub fn gc_camera_update(edit history: GcRigHistory, frame: GcCameraFrame, tick: u64, cut, moving: bool) -> bool:
+	if history.lifetime==0 or history.generation==0 or history.sequence==18446744073709551615: return false
+	if gc_camera_reason(frame:)!=0: return false
+	if cut:
+		history.previous=false
+	else:
+		if not history.showing or history.tick!=tick:
+			history.previous=history.showing
+			history.before=history.current
+	history.tick=tick
+	history.current=frame
+	history.showing=true
+	history.moving=moving
+	history.sequence+=1
+	return true
+
+pub fn gc_camera_clear(edit history: GcRigHistory) -> bool:
+	if history.sequence==18446744073709551615: return false
+	history.showing=false
+	history.previous=false
+	history.moving=false
+	history.sequence+=1
+	return true
+
+pub fn gc_camera_borrow(history: GcRigHistory) -> GcCameraLoan:
+	var sequence: u64=0
+	if history.showing: sequence=history.sequence
+	return GcCameraLoan(view: history.view, lifetime: history.lifetime, generation: history.generation, sequence:)
+
+pub fn gc_camera_live(history: GcRigHistory, loan: GcCameraLoan) -> bool:
+	return history.showing and loan.sequence==history.sequence and loan.lifetime==history.lifetime and loan.view==history.view and loan.generation==history.generation
+
+pub fn gc_camera_read(history: GcRigHistory, loan: GcCameraLoan, before: bool, edit result: GcCameraFrame) -> bool:
+	if not gc_camera_live(history:, loan:): return false
+	if before:
+		if not history.previous or gc_camera_same(a: history.before, b: history.current): return false
+		result=history.before
+	else:
+		result=history.current
+	return true

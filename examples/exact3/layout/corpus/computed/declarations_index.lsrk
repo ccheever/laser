@@ -2,20 +2,16 @@ from "shared.lsrk" import LcProperty, LcSpan
 from "properties.lsrk" import lc_prop_value, lc_prop_span
 from "declarations.lsrk" import lc_declaration_find, lc_declaration_set
 
-// The declaration spelling is the key used by the original BTreeMap.
-// Own a dense table of the last payload for each key. The sorted directory
-// contains indices into the input, so the caller can recover static strings.
-@export_abi
-pub fn lc_observe_declarations(data: Slice[u8], ends: Slice[u32], fields, payload: Slice[i32], edit slots: Slice[u64], edit dst: Slice[u32]) -> i64:
+// Each arena is released at the end of one page. Duplicate spellings
+// in the page replace the property while retaining the original key ID.
+fn lcm_declaration_page(data: Slice[u8], ends: Slice[u32], fields, payload: Slice[i32], begin, count, base: u32, edit slots: Slice[u64], edit dst: Slice[u32]) -> i64:
 	facets fuel
-	let n=ends.len
-	if fields.len%6!=0 or fields.len/6!=n: return -2
-	if n>0xffffffff/24 or slots.len/2<n or dst.len<n: return -1
-	var rows: Arena[LcProperty]=arena_new(n*24)
-	var last: Arena[u32]=arena_new(n*4)
+	var rows: Arena[LcProperty]=arena_new(count*24)
 	for i in 0..<slots.len: slots[i]=0
 	var at: u32=0
-	for i in 0..<n:
+	if begin!=0: at=ends[begin-1]
+	for j in 0..<count:
+		let i=begin+j
 		let end=ends[i]
 		if end<at or end>data.len: return -2
 		let key=LcSpan(first: at, count: end-at)
@@ -25,38 +21,81 @@ pub fn lc_observe_declarations(data: Slice[u8], ends: Slice[u32], fields, payloa
 		let first=as_u32(fields[p+4])
 		if first>payload.len: return -2
 		if not lc_prop_span(edit row: value, first:, count: as_u32(fields[p+5]), limit: payload.len): return -2
-		let old=rows.len
 		if not lc_declaration_set(edit rows:, edit slots:, data:, name_value: key, value:): return -1
 		let id=lc_declaration_find(edit slots:, data:, name_value: key)
 		if id>=rows.len: return -2
-		if id==old:
-			if not last.push(i): return -1
-			var lo: u32=0
-			var hi=old
-			while lo<hi:
-				let mid=lo+(hi-lo)/2
-				let other=last.at(dst[mid])
-				var start: u32=0
-				if other!=0: start=ends[other-1]
-				if base_compare(a: data.tail(start).take(ends[other]-start), b: data.tail(at).take(end-at))<0:
-					lo=mid+1
-				else:
-					hi=mid
-			var j=old
-			while j>lo:
-				dst[j]=dst[j-1]
-				j-=1
-			dst[lo]=id
-		else:
-			last[id]=i
+		dst[base+id]=i
 		at=end
-	if at!=data.len: return -2
-	for i in 0..<rows.len:
-		let id=dst[i]
-		let j=last.at(id)
+	for id in 0..<rows.len:
+		let p=dst[base+id]*6
 		let v=rows.at(id)
-		let p=j*6
 		if v.kind!=as_u32(fields[p]) or v.tag!=as_u32(fields[p+1]) or v.a!=fields[p+2] or v.b!=fields[p+3]: return -2
 		if v.first!=as_u32(fields[p+4]) or v.count!=as_u32(fields[p+5]): return -2
-		dst[i]=j
 	return as_i64(rows.len)
+
+fn lcm_key_order(data: Slice[u8], ends: Slice[u32], left, right: u32) -> i32:
+	facets fuel
+	var a: u32=0
+	var b: u32=0
+	if left!=0: a=ends[left-1]
+	if right!=0: b=ends[right-1]
+	return base_compare(a: data.tail(a).take(ends[left]-a), b: data.tail(b).take(ends[right]-b))
+
+// A stable bottom-up merge reuses the map slots. The last row of each
+// equal run wins, including duplicates separated by a page boundary.
+@export_abi
+pub fn lc_observe_declarations(data: Slice[u8], ends: Slice[u32], fields, payload: Slice[i32], edit slots: Slice[u64], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	let n=ends.len
+	if fields.len%6!=0 or fields.len/6!=n: return -2
+	if slots.len/2<n or dst.len<n: return -1
+	if n==0 and data.len!=0: return -2
+	if n!=0 and ends[n-1]!=data.len: return -2
+	var start: u32=0
+	var used: u32=0
+	while start<n:
+		var count=n-start
+		if count>256: count=256
+		let m=lcm_declaration_page(data:, ends:, fields:, payload:, begin: start, count:, base: used, edit slots: slots.take_mut(count*2), edit dst:)
+		if m<0: return m
+		used+=as_u32(m)
+		start+=count
+	var width: u32=1
+	while width<used:
+		var lo: u32=0
+		while lo<used:
+			var mid=lo+width
+			if mid>used: mid=used
+			var hi=mid+width
+			if hi>used: hi=used
+			var a=lo
+			var b=mid
+			for i in lo..<hi:
+				if b==hi or (a<mid and lcm_key_order(data:, ends:, left: dst[a], right: dst[b])<=0):
+					slots[i]=as_u64(dst[a])
+					a+=1
+				else:
+					slots[i]=as_u64(dst[b])
+					b+=1
+			lo=hi
+		for i in 0..<used: dst[i]=as_u32(slots[i])
+		width=width*2
+	var published: u32=0
+	for i in 0..<used:
+		if i+1<used and lcm_key_order(data:, ends:, left: dst[i], right: dst[i+1])==0: continue
+		dst[published]=dst[i]
+		published+=1
+	return as_i64(published)
+
+// For separately lent sorted runs, return which head to consume. A tie
+// takes the newer right entry and consumes both. Zero requests more bytes.
+@export_abi
+pub fn lc_observe_merge_keys(a, b: Slice[u8], final_a, final_b: bool) -> u32:
+	facets fuel
+	let cmp=base_compare(a:, b:)
+	if cmp<0: return 1
+	if cmp>0: return 2
+	if final_a and final_b: return 3
+	if final_a: return 1
+	if final_b: return 2
+	return 0

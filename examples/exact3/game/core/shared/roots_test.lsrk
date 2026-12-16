@@ -1,0 +1,182 @@
+from "root_ops.lsrk" import GcClock, GcIdentity, GcLifetime, GcHandle, GcSpan, GcCapture, GcCheckpoint, GcSim, GcHistoryRetirement, gc_history_empty, gc_history_vacant, gc_history_over, gc_history_refs, gc_history_allocate, gc_history_next_release, gc_history_retire
+from "roots.lsrk" import GcRootId, GcRootSlot, GcRootIndex, gc_roots_new, gc_roots_live, gc_roots_hold, gc_roots_open, gc_roots_window, gc_roots_drop, gc_roots_next, gc_roots_ack, gc_roots_finish
+
+fn gc_roots_bit(test: bool) -> u64:
+	if test: return 1
+	return 0
+
+fn gc_roots_confirmed(child: GcSim) -> u64:
+	if child.confirmed==0: return 18446744073709551615
+	return child.confirmed-1
+
+fn gc_roots_same(a, b: GcCapture) -> bool:
+	if a.clock.seed!=b.clock.seed or a.clock.tick!=b.clock.tick: return false
+	if a.identity.logic!=b.identity.logic or a.identity.content!=b.identity.content: return false
+	if a.store.slot!=b.store.slot or a.store.generation!=b.store.generation: return false
+	return a.args.slot==b.args.slot and a.args.generation==b.args.generation
+
+// The original pins stay live. The child references can never be last.
+fn gc_roots_child_drop(edit pins: Slice[u64], child: GcSim) -> bool:
+	var job=gc_history_retire(child.state)
+	let h=gc_history_next_release(edit pins:, edit job:)
+	return h.generation==0 and job.next==13 and not job.quarantined
+
+@export_abi
+pub fn gc_roots_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=14 or dst.len!=88: return false
+	var state=gc_roots_new(123)
+	var pins: FixedArray[u64, 8]=fixed_new()
+	var slots: Arena[GcRootSlot]=arena_new(0)
+	var ids: Arena[GcRootId]=arena_new(0)
+	var serial: u64=2
+	var c=gc_history_empty()
+	c.history=GcLifetime(stamp: 1)
+	c.store=gc_history_allocate(edit pins: pins.as_mut_slice())
+	c.args=gc_history_allocate(edit pins: pins.as_mut_slice())
+	c.content_args=c.args
+	c.queued_log=gc_history_allocate(edit pins: pins.as_mut_slice())
+	c.recording=7
+	pins[1]+=1
+	for i in 0..<6:
+		c.clock=GcClock(seed: 77, tick: src[i])
+		let sim=gc_history_over(state: c, presentation: GcLifetime(stamp: 2))
+		let id=gc_roots_hold(edit state:, edit slots:, edit pins: pins.as_mut_slice(), source: sim)
+		if not gc_roots_live(state:, edit slots:, id:) or not ids.push(id): return false
+		if not gc_roots_window(state:, edit slots:, id:, trace: GcSpan(first: 0, count: 0)): return false
+	if state.count!=6 or slots.len!=6 or gc_history_refs(pins: pins.as_slice(), h: c.args)!=14: return false
+	for i in 0..<8:
+		let index=as_u32(src[6+i])
+		if index>=ids.len: return false
+		let id=ids.at(index)
+		let cp=slots.at(id.slot).value
+		var a=gc_history_vacant()
+		var b=gc_history_vacant()
+		var third=gc_history_vacant()
+		if gc_roots_open(state:, edit slots:, id:, edit pins: pins.as_mut_slice(), edit serial:, edit child: a)!=0: return false
+		if gc_roots_open(state:, edit slots:, id:, edit pins: pins.as_mut_slice(), edit serial:, edit child: b)!=0: return false
+		if a.state.recording!=0 or a.state.queued_log.generation!=0: return false
+		let next=gc_roots_hold(edit state:, edit slots:, edit pins: pins.as_mut_slice(), source: a)
+		if next.slot!=6 or slots.len!=7 or next.generation!=as_u64(i)+1: return false
+		if gc_roots_open(state:, edit slots:, id: next, edit pins: pins.as_mut_slice(), edit serial:, edit child: third)!=0: return false
+		let at=i*11
+		dst[at]=cp.state.clock.tick
+		dst[at+1]=a.state.clock.tick
+		dst[at+2]=gc_roots_confirmed(a)
+		dst[at+3]=gc_roots_bit(a.state.history.stamp!=c.history.stamp)
+		dst[at+4]=gc_roots_bit(a.state.history.stamp!=b.state.history.stamp)
+		dst[at+5]=gc_roots_bit(a.state.history.stamp!=third.state.history.stamp)
+		dst[at+6]=gc_roots_bit(third.state.history.stamp!=c.history.stamp)
+		dst[at+7]=slots.at(next.slot).value.state.clock.tick
+		dst[at+8]=third.state.clock.tick
+		dst[at+9]=gc_roots_confirmed(third)
+		dst[at+10]=gc_roots_bit(gc_roots_same(a: a.state, b: b.state) and gc_roots_same(a: a.state, b: third.state))
+		if not gc_roots_drop(edit state:, edit slots:, id: next): return false
+		if gc_roots_next(edit state:, edit pins: pins.as_mut_slice()).generation!=0: return false
+		if not gc_roots_finish(edit state:, edit slots:): return false
+		if not gc_roots_child_drop(edit pins: pins.as_mut_slice(), child: a): return false
+		if not gc_roots_child_drop(edit pins: pins.as_mut_slice(), child: b): return false
+		if not gc_roots_child_drop(edit pins: pins.as_mut_slice(), child: third): return false
+		if gc_history_refs(pins: pins.as_slice(), h: c.args)!=14: return false
+	for i in 0..<6:
+		if not gc_roots_drop(edit state:, edit slots:, id: ids.at(i)): return false
+		if gc_roots_next(edit state:, edit pins: pins.as_mut_slice()).generation!=0: return false
+		if not gc_roots_finish(edit state:, edit slots:): return false
+	return state.count==0 and gc_history_refs(pins: pins.as_slice(), h: c.args)==2 and gc_history_refs(pins: pins.as_slice(), h: c.store)==1 and gc_history_refs(pins: pins.as_slice(), h: c.queued_log)==1
+
+@export_abi
+pub fn test_gc_roots_retry() -> bool:
+	var state=gc_roots_new(1)
+	var pins: FixedArray[u64, 3]=fixed_new()
+	var small: Arena[GcRootSlot]=arena_new(1)
+	var slots: Arena[GcRootSlot]=arena_new(0)
+	var c=gc_history_empty()
+	c.history=GcLifetime(stamp: 1)
+	c.store=gc_history_allocate(edit pins: pins.as_mut_slice())
+	c.resources=gc_history_allocate(edit pins: pins.as_mut_slice())
+	var sim=gc_history_over(state: c, presentation: GcLifetime(stamp: 2))
+	sim.trace=GcSpan(first: 7, count: 10)
+	if gc_roots_hold(edit state:, edit slots: small, edit pins: pins.as_mut_slice(), source: sim).generation!=0: return false
+	if state.count!=0 or state.free!=4294967295 or slots.len!=0: return false
+	pins[1]=0
+	if gc_roots_hold(edit state:, edit slots:, edit pins: pins.as_mut_slice(), source: sim).generation!=0: return false
+	if state.count!=0 or state.free!=0 or slots.len!=1 or pins[0]!=4294967297: return false
+	if slots.at(0).value.paused or slots.at(0).value.live: return false
+	pins[1]=4294967297
+	sim.poison=1
+	if gc_roots_hold(edit state:, edit slots:, edit pins: pins.as_mut_slice(), source: sim).generation!=0: return false
+	sim.poison=0
+	let a=gc_roots_hold(edit state:, edit slots:, edit pins: pins.as_mut_slice(), source: sim)
+	let b=gc_roots_hold(edit state:, edit slots:, edit pins: pins.as_mut_slice(), source: sim)
+	if a.slot!=0 or a.generation!=1 or b.slot!=1 or b.generation!=1 or state.count!=2 or state.free!=4294967295: return false
+	if pins[0]!=4294967299 or pins[1]!=4294967299: return false
+	var other=a
+	other.session=2
+	if gc_roots_live(state:, edit slots:, id: other) or gc_roots_drop(edit state:, edit slots:, id: other): return false
+	other=a
+	other.slot=2
+	if gc_roots_live(state:, edit slots:, id: other): return false
+	if gc_roots_window(state:, edit slots:, id: other, trace: GcSpan(first: 7, count: 10)): return false
+	if gc_roots_window(state:, edit slots:, id: a, trace: GcSpan(first: 7, count: 11)): return false
+	if gc_roots_window(state:, edit slots:, id: a, trace: GcSpan(first: 6, count: 10)): return false
+	if gc_roots_window(state:, edit slots:, id: a, trace: GcSpan(first: 6, count: 11)): return false
+	if gc_roots_window(state:, edit slots:, id: a, trace: GcSpan(first: 8, count: 10)): return false
+	if not gc_roots_window(state:, edit slots:, id: a, trace: GcSpan(first: 11, count: 6)): return false
+	if slots.at(0).value.trace.first!=11 or slots.at(1).value.trace.first!=7: return false
+	if not gc_roots_drop(edit state:, edit slots:, id: a): return false
+	if gc_roots_drop(edit state:, edit slots:, id: b) or gc_roots_finish(edit state:, edit slots:): return false
+	if gc_roots_live(state:, edit slots:, id: a): return false
+	if gc_roots_next(edit state:, edit pins: pins.as_mut_slice()).generation!=0: return false
+	var missing=state
+	missing.slot=slots.len
+	if gc_roots_finish(edit state: missing, edit slots:): return false
+	if not gc_roots_finish(edit state:, edit slots:): return false
+	let reused=gc_roots_hold(edit state:, edit slots:, edit pins: pins.as_mut_slice(), source: sim)
+	if reused.slot!=0 or reused.generation!=2 or gc_roots_live(state:, edit slots:, id: a): return false
+	var child=gc_history_vacant()
+	var serial: u64=18446744073709551614
+	if gc_roots_open(state:, edit slots:, id: a, edit pins: pins.as_mut_slice(), edit serial:, edit child:)!=1: return false
+	if gc_roots_open(state:, edit slots:, id: reused, edit pins: pins.as_mut_slice(), edit serial:, edit child:)!=6: return false
+	var corrupt=state
+	corrupt.free=0
+	if gc_roots_hold(edit state: corrupt, edit slots:, edit pins: pins.as_mut_slice(), source: sim).generation!=0: return false
+	var cell=slots.at(0)
+	cell.generation=18446744073709551615
+	slots[0]=cell
+	var last=reused
+	last.generation=cell.generation
+	if not gc_roots_drop(edit state:, edit slots:, id: last): return false
+	if gc_roots_next(edit state:, edit pins: pins.as_mut_slice()).generation!=0: return false
+	if not gc_roots_finish(edit state:, edit slots:) or state.free!=4294967295: return false
+	let fresh=gc_roots_hold(edit state:, edit slots:, edit pins: pins.as_mut_slice(), source: sim)
+	if fresh.slot!=2 or fresh.generation!=1: return false
+	return child.state.history.stamp==0 and serial==18446744073709551614 and pins[0]==4294967299
+
+@export_abi
+pub fn test_gc_roots_quarantine() -> bool:
+	var state=gc_roots_new(91)
+	var slots: Arena[GcRootSlot]=arena_new(0)
+	var pins: FixedArray[u64, 3]=fixed_new()
+	var c=gc_history_empty()
+	c.history=GcLifetime(stamp: 1)
+	c.store=gc_history_allocate(edit pins: pins.as_mut_slice())
+	c.resources=gc_history_allocate(edit pins: pins.as_mut_slice())
+	c.schema=gc_history_allocate(edit pins: pins.as_mut_slice())
+	let sim=gc_history_over(state: c, presentation: GcLifetime(stamp: 2))
+	let id=gc_roots_hold(edit state:, edit slots:, edit pins: pins.as_mut_slice(), source: sim)
+	if not gc_roots_child_drop(edit pins: pins.as_mut_slice(), child: sim): return false
+	if gc_roots_finish(edit state:, edit slots:): return false
+	if gc_roots_next(edit state:, edit pins: pins.as_mut_slice()).generation!=0: return false
+	if gc_roots_ack(edit state:, edit pins: pins.as_mut_slice(), h: c.store, ok: true): return false
+	if not gc_roots_drop(edit state:, edit slots:, id:): return false
+	let first=gc_roots_next(edit state:, edit pins: pins.as_mut_slice())
+	if first.slot!=0 or first.generation!=1 or gc_roots_finish(edit state:, edit slots:): return false
+	if gc_roots_next(edit state:, edit pins: pins.as_mut_slice()).generation!=0: return false
+	if gc_roots_ack(edit state:, edit pins: pins.as_mut_slice(), h: c.schema, ok: true): return false
+	if not gc_roots_ack(edit state:, edit pins: pins.as_mut_slice(), h: first, ok: true): return false
+	let second=gc_roots_next(edit state:, edit pins: pins.as_mut_slice())
+	if second.slot!=1 or second.generation!=1 or pins[0]!=4294967296: return false
+	if gc_roots_ack(edit state:, edit pins: pins.as_mut_slice(), h: second, ok: false): return false
+	if not state.job.quarantined or gc_roots_finish(edit state:, edit slots:): return false
+	if gc_roots_hold(edit state:, edit slots:, edit pins: pins.as_mut_slice(), source: sim).generation!=0: return false
+	return pins[1]==4294967297 and pins[2]==4294967297 and state.draining and state.free==4294967295

@@ -41,23 +41,23 @@
     "pack_store": {
       "files": {
         "shared/batch_groups.lsrk": "ddc90a0137bdfae4231c33ce3012382ed926ee1b1415c5b61c71b3b52f635ef6",
-        "shared/check_pack_store.lsrk": "a6dd4ed1cbf7133a14c156fe0034a22c9e009bfdaf8779767b33afe0d776e8b9",
+        "shared/check_pack_store.lsrk": "8c2ca2f72003cb40c2f654166caa5f91f78af86edd1049f49489a618067060ca",
         "shared/pack_store.lsrk": "f5f3fe0625063a5aab235debe55bafd1fecae61a08da55bf9435028c9ee76cc9"
       },
-      "joined_sha256": "8abbc543f596d23e23003df36be0a34aa3621e9bbd6e28c4275bdf1318e28123",
-      "tests": 3,
+      "joined_sha256": "9352f7c8c66006bb0df3bc94f980fdec271d618fc0ea72591782cc7e9d7ace17",
+      "tests": 4,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
       "native64": {
-        "approved": 729,
-        "residual": 134
+        "approved": 738,
+        "residual": 143
       },
       "wasm32": {
-        "approved": 729,
-        "residual": 134
+        "approved": 738,
+        "residual": 143
       },
       "refused_preconditions": [
         "pack_width",

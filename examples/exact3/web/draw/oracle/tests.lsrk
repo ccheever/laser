@@ -514,3 +514,80 @@ pub fn test_web_draw_selected_texts() -> bool:
 	if web_draw_selected(s: b"a",other: b"\xc3",mode: 5,id: 0,edit dst: dst.as_mut_slice())!=-2: return false
 	if web_draw_selected(s: b"",other: b"",mode: 6,id: 0,edit dst: dst.as_mut_slice())!=-3: return false
 	return web_draw_selected(s: b"",other: b"",mode: 2,id: 0,edit dst: dst.as_mut_slice())==-1
+
+// Sweep survivors selection.lsrk:28, :31, :47 and :69. Calls arrive in
+// source order and leave in name order; malformed tables are refused.
+pub fn test_web_draw_select_order_and_refusals() -> bool:
+	var dst: FixedArray[u8,100]=fixed_new()
+	var info: FixedArray[u32,1]=fixed_new()
+	let chosen=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	let ab=b"\x01\x00\x00\x00a\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x01\x01\x00\x00\x00b\x00\x00\x00\x00\x00\x01\x01\x00\x00\x00\x00"
+	let expected=b"\x01\x00\x00\x00a\x01\x00\x00\x00\x01\x01\x00\x00\x00b\x01\x00\x00\x00\x00"
+	let n=web_draw_select_calls(s: ab,chosen:,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n!=20 or info[0]!=0 or not dst.as_slice().eq_at(0,expected): return false
+	var none: FixedArray[u32,1]=fixed_new()
+	let empty=none.as_mut_slice()
+	if web_draw_select_calls(s: ab,chosen:,edit info: empty.take_mut(0),edit dst: dst.as_mut_slice())!=-1: return false
+	if web_draw_select_calls(s: b"\x01\x00\x00\x00a\x00\x00",chosen:,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	if web_draw_select_calls(s: b"\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00",chosen:,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!=-3: return false
+	return web_draw_select_calls(s: b"\x01\x00\x00\x00a\x02\x00\x00\x00\x00\x01\x01\x00\x00\x00\x00",chosen:,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())==-3
+
+// Sweep survivors effects.lsrk:34, :35, :44, :49, :60, :68 and :109 and
+// projection.lsrk:23. A host that answers out of protocol is refused (-3)
+// and the job does not move; a short buffer at step 1 asks for room (-1)
+// before any request is issued.
+fn web_draw_test_resolving(edit job: Slice[u64],edit request: Slice[u64],edit progress: Slice[u32]) -> bool:
+	var d: FixedArray[u8,80]=fixed_new()
+	var reply: FixedArray[u64,7]=fixed_new()
+	job[0]=1
+	job[1]=0
+	job[2]=0
+	job[3]=0
+	return web_draw_test_event(event: 0,credit: 1,completion: reply.as_slice(),edit job:,edit request:,edit progress:,edit dst: d.as_mut_slice())==0 and job[2]==1
+
+fn web_draw_test_answer(status,count: u64,bytes: u64) -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,6]=fixed_new()
+	var c: FixedArray[u32,5]=fixed_new()
+	var d: FixedArray[u8,80]=fixed_new()
+	var reply: FixedArray[u64,7]=fixed_new()
+	let job=a.as_mut_slice()
+	if not web_draw_test_resolving(edit job:,edit request: b.as_mut_slice(),edit progress: c.as_mut_slice()): return false
+	reply[0]=1
+	reply[1]=1
+	reply[2]=status
+	reply[3]=1
+	reply[4]=count
+	reply[5]=bytes
+	return web_draw_test_event(event: 1,credit: 0,completion: reply.as_slice(),edit job:,edit request: b.as_mut_slice(),edit progress: c.as_mut_slice(),edit dst: d.as_mut_slice())==-3 and job[2]==1
+
+pub fn test_web_draw_effect_refusals() -> bool:
+	if not web_draw_test_answer(status: 0,count: 0,bytes: 0) or not web_draw_test_answer(status: 2,count: 1,bytes: 0): return false
+	if not web_draw_test_answer(status: 0,count: 1,bytes: 5): return false
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,6]=fixed_new()
+	var c: FixedArray[u32,5]=fixed_new()
+	var d: FixedArray[u8,80]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	var reply: FixedArray[u64,7]=fixed_new()
+	var short: FixedArray[u64,3]=fixed_new()
+	short[0]=1
+	if web_draw_file(name: b"x",detail: b"",event: 0,credit: 1,flags: 2,pages: 1,completion: reply.as_slice(),edit job: short.as_mut_slice(),edit request: b.as_mut_slice(),edit progress: c.as_mut_slice(),edit dst: d.as_mut_slice())!=-1: return false
+	let job=a.as_mut_slice()
+	job[0]=0
+	if web_draw_test_event(event: 0,credit: 1,completion: reply.as_slice(),edit job:,edit request: b.as_mut_slice(),edit progress: c.as_mut_slice(),edit dst: d.as_mut_slice())!=-3 or job[2]!=0: return false
+	job[0]=1
+	// A completion that would match the resolve, delivered before it was issued.
+	reply[0]=1
+	reply[1]=1
+	reply[3]=1
+	reply[4]=1
+	if web_draw_test_event(event: 1,credit: 0,completion: reply.as_slice(),edit job:,edit request: b.as_mut_slice(),edit progress: c.as_mut_slice(),edit dst: d.as_mut_slice())!=-3 or job[2]!=0: return false
+	reply[0]=2
+	job[2]=2
+	if web_draw_test_event(event: 1,credit: 0,completion: reply.as_slice(),edit job:,edit request: b.as_mut_slice(),edit progress: c.as_mut_slice(),edit dst: d.as_mut_slice())!=-3 or job[2]!=2: return false
+	job[2]=0
+	if web_draw_file(name: b"x",detail: b"",event: 0,credit: 1,flags: 3,pages: 1,completion: reply.as_slice(),edit job:,edit request: b.as_mut_slice(),edit progress: c.as_mut_slice(),edit dst: tiny.as_mut_slice())!=-1 or job[2]!=0: return false
+	var info: FixedArray[u32,3]=fixed_new()
+	if web_draw_manifest(fields: b"\x01\x00\x00\x00m\x02\x00\x00\x00",edit info: info.as_mut_slice(),edit dst: d.as_mut_slice())!=-3: return false
+	return web_draw_admits(names: b"\x01\x00\x00\x00a",name: b"\xff",node: 10,has: true)==-2

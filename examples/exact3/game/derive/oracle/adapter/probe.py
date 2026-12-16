@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from native import work
 from adapter.overlay import ref,overlay,bridge,root
 from generated import generate
+from adapter.mode import mode_flags
 
 def rust():
     return json.loads((work/"rustc.json").read_text())
@@ -12,7 +13,7 @@ def compile_macro(src, name, lib, flags=()):
     ext="dylib" if sys.platform=="darwin" else "so"
     target=work/f"lib{name}.{ext}"
     args=rust()+["--extern","proc_macro","--extern",f"gdr={lib}","--crate-name",name,
-                 "--crate-type","proc-macro","-Copt-level=0","-Coverflow-checks=yes",*flags,src/"lib.rs","-o",target]
+                 "--crate-type","proc-macro","-Copt-level=0",*flags,*mode_flags(flags),src/"lib.rs","-o",target]
     sp.run(args,check=True)
     return target
 def consumer(lib,bridge_lib):

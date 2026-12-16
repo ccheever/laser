@@ -1,0 +1,125 @@
+fn lo_trace_seal_case(raw,text:Slice[u8],offset:u32,reserved:bool,slots:u64) -> bool:
+	facets no_gc, fuel
+	var meta:FixedArray[u64,20]=fixed_new()
+	for i in 0..<20:
+		meta[i]=raw.read_u64_le(8*i)
+	return lo_trace_sealed(meta:meta.as_slice(),text:,offset:,reserved:,slots:)
+
+fn lo_trace_sealed(meta:Slice[u64],text:Slice[u8],offset:u32,reserved:bool,slots:u64) -> bool:
+	facets no_gc, fuel
+	var w:FixedArray[u64,64]=fixed_new()
+	var scratch:FixedArray[u8,1024]=fixed_new()
+	var hash:FixedArray[u8,64]=fixed_new()
+	var result:FixedArray[u64,4]=fixed_new()
+	let extent=text.len-64
+	let n=lo_trace_seal(meta:,text:text.take(extent),offset:,reserved:,slots:,edit w:w.as_mut_slice(),edit scratch:scratch.as_mut_slice(),edit hash:hash.as_mut_slice())
+	if n<23 or not text.eq_at(extent,hash.as_slice()): return false
+	if not lo_trace_project(w:w.as_slice().take(n),text:,count:1,origin:0,current:true,edit result:result.as_mut_slice(),edit scratch:scratch.as_mut_slice()): return false
+	if result[0]!=3 or result[1]!=12884901892 or result[2]!=0xffffffffffffffff or result[3]!=2: return false
+	if lo_trace_project(w:w.as_slice().take(n),text:,count:1,origin:0,current:true,edit result:result.as_mut_slice(),edit scratch:scratch.as_mut_slice().take_mut(1)): return false
+	if not lo_trace_project(w:w.as_slice().take(n),text:,count:1,origin:0,current:false,edit result:result.as_mut_slice(),edit scratch:scratch.as_mut_slice()): return false
+	if result[3]!=0: return false
+	if lo_trace_project(w:w.as_slice().take(n-1),text:,count:1,origin:0,current:false,edit result:result.as_mut_slice(),edit scratch:scratch.as_mut_slice()): return false
+	if lo_trace_project(w:w.as_slice().take(n),text:text.take(text.len-1),count:1,origin:0,current:false,edit result:result.as_mut_slice(),edit scratch:scratch.as_mut_slice()): return false
+	return lo_trace_short(meta:,text:,extent:,offset:,reserved:,slots:,n:)
+
+fn lo_trace_short(meta:Slice[u64],text:Slice[u8],extent,offset:u32,reserved:bool,slots:u64,n:u32) -> bool:
+	facets no_gc, fuel
+	var w:FixedArray[u64,64]=fixed_new()
+	var scratch:FixedArray[u8,1024]=fixed_new()
+	var hash:FixedArray[u8,64]=fixed_new()
+	for i in 0..<n:
+		if lo_trace_seal(meta:,text:text.take(extent),offset:,reserved:,slots:,edit w:w.as_mut_slice().take_mut(i),edit scratch:scratch.as_mut_slice(),edit hash:hash.as_mut_slice())!=0: return false
+	return true
+
+pub fn test_lo_trace_project_bounds() -> bool:
+	facets no_gc, fuel
+	var w:FixedArray[u64,16]=fixed_new()
+	var result:FixedArray[u64,4]=fixed_new()
+	var scratch:FixedArray[u8,256]=fixed_new()
+	if lo_trace_project(w:w.as_slice(),text:b"",count:0,origin:1,current:true,edit result:result.as_mut_slice(),edit scratch:scratch.as_mut_slice()): return false
+	w[8]=16
+	w[4]=1
+	if not lo_trace_project(w:w.as_slice(),text:b"z",count:1,origin:1,current:true,edit result:result.as_mut_slice(),edit scratch:scratch.as_mut_slice()): return false
+	if result[3]!=1 or result[2]!=4294967296 or result[0]!=4294967296: return false
+	if lo_trace_project(w:w.as_slice(),text:b"",count:1,origin:0,current:false,edit result:result.as_mut_slice().take_mut(3),edit scratch:scratch.as_mut_slice()): return false
+	w[4]=2
+	if lo_trace_project(w:w.as_slice(),text:b"",count:1,origin:0,current:false,edit result:result.as_mut_slice(),edit scratch:scratch.as_mut_slice()): return false
+	w[4]=0
+	for j in 0..<8:
+		w[j]=16
+		if lo_trace_project(w:w.as_slice(),text:b"",count:1,origin:0,current:false,edit result:result.as_mut_slice(),edit scratch:scratch.as_mut_slice()): return false
+		w[j]=0
+	w[5]=9
+	w[9]=17
+	if lo_trace_project(w:w.as_slice(),text:b"",count:1,origin:0,current:false,edit result:result.as_mut_slice(),edit scratch:scratch.as_mut_slice()): return false
+	w[9]=42949672961
+	w[10]=1
+	if lo_trace_project(w:w.as_slice(),text:b"",count:1,origin:0,current:false,edit result:result.as_mut_slice(),edit scratch:scratch.as_mut_slice()): return false
+	w[8]=8
+	return not lo_trace_project(w:w.as_slice(),text:b"",count:1,origin:0,current:false,edit result:result.as_mut_slice(),edit scratch:scratch.as_mut_slice())
+
+pub fn test_lo_trace_catalog() -> bool:
+	facets fuel
+	var w:FixedArray[u64,117]=fixed_new()
+	var indices:FixedArray[u32,2]=fixed_new()
+	w[0]=4
+	for i in 0..<4:
+		let j=5+28*i
+		w[j+16]=0xffffffffffffffff
+		w[j+26]=1
+		w[j+27]=1
+	w[31]=2
+	w[60]=0
+	w[88]=0xffffffff
+	if lo_trace_members(w:w.as_slice(),text:b"",edit indices:indices.as_mut_slice())!=2: return false
+	if indices[0]!=2 or indices[1]!=3: return false
+	if lo_trace_members(w:w.as_slice(),text:b"",edit indices:indices.as_mut_slice().take_mut(1))!=0xffffffff: return false
+	return lo_trace_members(w:w.as_slice().take(116),text:b"",edit indices:indices.as_mut_slice())==0xffffffff
+
+pub fn test_lo_trace_lookup() -> bool:
+	facets no_gc, fuel
+	var ids:FixedArray[u64,4]=fixed_new()
+	ids[0]=1
+	ids[1]=4294967298
+	ids[2]=1
+	ids[3]=12884901889
+	let t=b"baac"
+	if lo_trace_lookup(text:t,ids:ids.as_slice(),name:b"b")!=2: return false
+	if lo_trace_lookup(text:t,ids:ids.as_slice(),name:b"aa")!=1: return false
+	if lo_trace_lookup(text:t,ids:ids.as_slice(),name:b"c")!=3: return false
+	if lo_trace_lookup(text:t,ids:ids.as_slice(),name:b"aaa")!=0xffffffff: return false
+	if lo_trace_lookup(text:t,ids:ids.as_slice(),name:b"a")!=0xffffffff: return false
+	return lo_trace_lookup(text:b"",ids:ids.as_slice(),name:b"")==0xffffffff
+
+pub fn test_lo_trace_seal_bounds() -> bool:
+	facets no_gc, fuel
+	var meta:FixedArray[u64,4]=fixed_new()
+	var w:FixedArray[u64,19]=fixed_new()
+	var dst:FixedArray[u8,256]=fixed_new()
+	var hash:FixedArray[u8,64]=fixed_new()
+	if lo_trace_seal(meta:meta.as_slice().take(3),text:b"",offset:0,reserved:false,slots:0,edit w:w.as_mut_slice(),edit scratch:dst.as_mut_slice(),edit hash:hash.as_mut_slice())!=0: return false
+	if lo_trace_seal(meta:meta.as_slice(),text:b"",offset:1,reserved:false,slots:0,edit w:w.as_mut_slice(),edit scratch:dst.as_mut_slice(),edit hash:hash.as_mut_slice())!=0: return false
+	if lo_trace_seal(meta:meta.as_slice(),text:b"",offset:0,reserved:false,slots:0,edit w:w.as_mut_slice(),edit scratch:dst.as_mut_slice(),edit hash:hash.as_mut_slice().take_mut(63))!=0: return false
+	if lo_trace_seal(meta:meta.as_slice(),text:b"",offset:0,reserved:false,slots:0,edit w:w.as_mut_slice(),edit scratch:dst.as_mut_slice().take_mut(0),edit hash:hash.as_mut_slice())!=0: return false
+	if lo_trace_seal(meta:meta.as_slice(),text:b"",offset:0,reserved:false,slots:0,edit w:w.as_mut_slice(),edit scratch:dst.as_mut_slice(),edit hash:hash.as_mut_slice())!=19: return false
+	if w[2]!=11 or w[6]!=0xffffffff or w[7]!=0xffffffff: return false
+	meta[3]=4294967296
+	if lo_trace_seal(meta:meta.as_slice(),text:b"",offset:0,reserved:false,slots:0,edit w:w.as_mut_slice(),edit scratch:dst.as_mut_slice(),edit hash:hash.as_mut_slice())!=0: return false
+	meta[3]=0
+	meta[0]=1
+	return lo_trace_seal(meta:meta.as_slice(),text:b"",offset:0,reserved:false,slots:0,edit w:w.as_mut_slice(),edit scratch:dst.as_mut_slice(),edit hash:hash.as_mut_slice())==0
+
+pub fn test_lo_trace_import_short() -> bool:
+	facets no_gc, fuel
+	var w:FixedArray[u64,10]=fixed_new()
+	var cmd:FixedArray[u64,10]=fixed_new()
+	var names:FixedArray[u64,2]=fixed_new()
+	var result:FixedArray[u64,64]=fixed_new()
+	var dst:FixedArray[u8,256]=fixed_new()
+	for i in 0..<9:
+		if lo_trace_project(w:w.as_slice().take(i),text:b"",count:1,origin:0,current:false,edit result:result.as_mut_slice(),edit scratch:dst.as_mut_slice()): return false
+	cmd[6]=1
+	w[8]=10
+	if lo_trace_publish_table(w:w.as_slice(),count:0,commands:cmd.as_slice(),labels:w.as_slice().take(0),text:b"",edit names:names.as_mut_slice(),edit result:result.as_mut_slice(),edit dst:dst.as_mut_slice()): return false
+	return true

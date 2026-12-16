@@ -1,0 +1,81 @@
+pub record KsBorderPaint:
+	status: u32
+	color: KsPackedColor
+	size: u32
+
+fn ks_border_half(words: Slice[u64],at: u32,shadowed: bool,pos: u64,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if at>words.len or words.len-at<5: return ~as_u64(0)
+	let meta=words[at+4]
+	if (meta&255)>17 or (meta>>8)>15: return ~as_u64(0)
+	let alpha=f64_from_bits(words[at+3])
+	let w=ColorWide(x: f64_from_bits(words[at]),y: f64_from_bits(words[at+1]),z: f64_from_bits(words[at+2]),alpha:,space: as_u32(meta&255),missing: as_u32(meta>>8))
+	let linear=color_linear_srgb(w)
+	var rgb: FixedArray[f64,3]=fixed_new()
+	rgb[0]=linear.x
+	rgb[1]=linear.y
+	rgb[2]=linear.z
+	if not ks_fx_wide(shadowed:,edit rgb: rgb.as_mut_slice()): return ~as_u64(0)
+	let shade=ColorWide(x: rgb[0],y: rgb[1],z: rgb[2],alpha:,space: COLOR_LINEAR,missing: 0)
+	var text: FixedArray[u8,160]=fixed_new()
+	let n=color_css(v: shade,edit output: text.as_mut_slice())
+	if n==0 or n>160: return ~as_u64(0)
+	return num_bytes(edit dst:,pos:,s: text.as_slice().take(n))
+
+// Sides are top, right, bottom and left. A missing declaration has
+// tag 7. A missing wide slot shades the transparent fallback. A live
+// one produces new linear-sRGB text without clipping either half.
+pub fn ks_border_prepare(side: u32,inset,neutral: bool,authored,current: KsPackedColor,rows: Slice[KsPaintRow],slots: Slice[KsWideSlot],values: Slice[KsWideValue],words: Slice[u64],edit dst: Slice[u8]) -> KsBorderPaint:
+	facets fuel
+	let bad=KsBorderPaint(status: 3,color: authored,size: 0)
+	if side>=4 or (authored.tag!=7 and not ks_color_valid(authored)): return bad
+	let shadowed=side==0 or side==3
+	var c=authored
+	if not inset:
+		if c.tag==7: c=current
+		if not ks_color_valid(c): return bad
+		return KsBorderPaint(status: 0,color: c,size: 0)
+	if c.tag==7: c=KsPackedColor(tag: 0,bits: 0xeeeeeeff)
+	if c.tag==6: return KsBorderPaint(status: 0,color: c,size: 0)
+	if c.tag==4:
+		let id=as_u32(c.bits)
+		let slot=id&4095
+		if slot<slots.len and ks_wide_id(slot:,generation: slots[slot].generation)==id and slots[slot].value!=0xffffffff:
+			let handle=slots[slot].value
+			if handle>=values.len: return bad
+			let v=values[handle]
+			var pos: u64=0
+			if v.dark!=0xffffffff: pos=num_bytes(edit dst:,pos:,s: b"light-dark(")
+			pos=ks_border_half(words:,at: v.light,shadowed:,pos:,edit dst:)
+			if pos== ~as_u64(0): return bad
+			if v.dark!=0xffffffff:
+				pos=num_bytes(edit dst:,pos:,s: b", ")
+				pos=ks_border_half(words:,at: v.dark,shadowed:,pos:,edit dst:)
+				if pos== ~as_u64(0): return bad
+				pos=num_byte(edit dst:,pos:,c: 41)
+			var code: u32=1
+			if pos>as_u64(dst.len): code=2
+			return KsBorderPaint(status: code,color: authored,size: as_u32(pos))
+		c=KsPackedColor(tag: 0,bits: 0)
+	let value=ks_color_fallback(v: c,rows:,neutral:)
+	let light=ks_fx_shade(rgba: as_u32(value.bits),present: true,shadowed:)
+	var bits=as_u64(light)
+	if value.tag==1:
+		let dark=ks_fx_shade(rgba: as_u32(value.bits>>32),present: true,shadowed:)
+		bits=bits|(as_u64(dark)<<32)
+	return KsBorderPaint(status: 0,color: KsPackedColor(tag: value.tag,bits:),size: 0)
+
+// The table grants a live id on a hit or an insertion. A refusal
+// preserves the exact authored reference, including the generation.
+pub fn ks_border_color_publication(paint: KsBorderPaint,id: u32) -> KsPackedColor:
+	if paint.status==1 and id<=65535: return KsPackedColor(tag: 4,bits: as_u64(id))
+	return paint.color
+
+pub fn ks_border_reparse(text: Slice[u8],edit words: Slice[u64],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return ks_wide_parse(text:,legacy: false,edit v: words,edit dst:)
+
+// Use the shared wide table's hit, sweep, insertion and cap actions.
+pub fn ks_border_table(paint: KsBorderPaint,flags: u32,edit state: Slice[u64]) -> u64:
+	if paint.status!=1 or flags>7: return 0
+	return ks_wide_table(event: 0,arg: flags,edit state:)

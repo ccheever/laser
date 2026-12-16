@@ -13,7 +13,7 @@ file containing the replaced operation. See research.md for test limits.
 
 | File | K owns | Rust still owns |
 |---|---|---|
-| params.rs | File parameter and design order, materialized parameter edits and dial readers, checked token and icon indexes, probe namespace, table handles and last replacement per line, component identity choice and name construction, collision ordinals, indexed diagnostic spelling, fold ownership, attributes and numbers, indexed and scalar resolution, first lines, unknown and duplicate messages | Design parsing and parameter layout, metadata conversion, package and profile integration, checked folds and range probes, converting ordinals into original spans |
+| params.rs | File parameter and design order, materialized parameter edits and dial readers, checked token and icon indexes, probe namespace, table handles and last replacement per line, component identity choice and name construction, collision ordinals, indexed diagnostic spelling, fold ownership, attributes and numbers, indexed and scalar resolution, design metadata and default rewrites, written-range dependency closure and batch retries, stable finding order, first lines, unknown and duplicate messages | Design parsing and parameter layout, syntax payload conversion, package and profile integration, typed checked fold results, converting ordinals into original spans |
 | params/rewrite.rs | Expression branch classification and style edit commits, scoped occurrence lookup, inherited value and quote context, original class spans and raw attributes, sole owners, expanded reads, word, quote, escape and hole scanning, substitution and unknown offsets, transitive marks from reached text and defaults, scope messages, symbol sources and grouped style owners | AST projection, class spellings, argument scope, naming callback, editing syntax and final errors |
 | motion.rs | Parent-local row selection and staged attribute publication, package merge, first-tuple timing ranges, design requests and reuse, postorder site publication IDs, helper literal dispatch, row membership, folded literals, template edits, quoted holes, ordered token sites, layout messages, fold choice and result filtering | Forma calls, expression visitor, style and keyframe walks, Site allocation and publication |
 | scale.rs | Nine base names and measurements, CSS alternatives, per-column substitution, shadow splitting and reassembly, px rendering, request classification, distinct expansion, kernel column names, length evaluation, box and text shadow checks, first failure, refusal text and first tuple placement | Declaration storage, typed column iteration and conversion to pairs |
@@ -31,20 +31,20 @@ The resolver uses linear probing with distinct full, short, owner and
 token keys. The first declaration of a token wins. See NOTES.md for
 sizing, domains and entry record details.
 
-The 34 group implementations in sources.txt total 3,000 lines.
+The 36 group implementations in sources.txt total 3,324 lines.
 The six shared num files in vendor.txt add 860 lines. The lead
 supplies the foundation, Forma and contract modules, design,
-occurrences, expansion, classes, syntax_index, facts and source_map.
+occurrences, expansion, classes, syntax_index, facts, source_map, cli_params and param_ranges.
 The standalone and aggregate flat builds use vendor/kernel_flat.lsrk.
 Regenerate it with python3 -B oracle/style.py after updating
 vendor/kernel_api.lsrk from kernel/style/shared/vendor.py with the
 resolve, scale and shadows entries. The separate consumer imports that bundle
 unchanged. The full check compares the flat projection and exercises
-the actual imports in 25 sibling tests.
+the actual imports in 30 sibling tests.
 
-The four Rust drivers have 2,799 lines and the adapter Rust files
-2,328. The adapter Python scripts have 460 lines and the other Python
-scripts 839. The K tests have 1,936 lines plus the extra mutation
+The four Rust drivers have 2,948 lines and the adapter Rust files
+2,609. The adapter Python scripts have 453 lines and the other Python
+scripts 890. The K tests have 2,070 lines plus the extra mutation
 guards in oracle/edge_tests.lsrk and five reproducers.
 There are 780 fixed vector records. Generated checks, joined sources
 and ABI files go to CARGO_TARGET_DIR.
@@ -100,10 +100,10 @@ sign of zero.
   ```
 * `./check.sh generated` compares 57 result groups over one million
   seeded iterations, validates Unicode whitespace and requires all
-  72 early-return faults at the generated ABI to fail. A separate
-  inventory checks all 75 forwarding sites. Each ABI entry must also
+  75 early-return faults at the generated ABI to fail. A separate
+  inventory checks all 78 forwarding sites. Each ABI entry must also
   report a successful call before the generated run can finish.
-  Controls corrupt a token name and each of 22 shared-service
+  Controls corrupt a token name and each of 25 shared-service
   answers after the call. Ignoring a changed result fails the check.
   The main check includes this step. Selection cases use projections
   of the Rust rules. See research.md for the precise boundaries.
@@ -113,7 +113,9 @@ sign of zero.
   spellings. It also checks 100,000 scale strings and ten depth and length
   cases up to 100,000 repetitions. It also compares 10,000 expression
   edits and motion walks, 2,500 carried views and 5,000 designs before
-  layout against the original private Rust functions. Both walks use
+  layout against the original private Rust functions. An additional
+  1,000 written-range designs and 1,000 metadata designs compare
+  complete diagnostics, spans and token records with Rust. Both walks use
   the same two-name style fixture. These probes run separately from
   the generated comparison groups.
 * `./check.sh replay` runs the committed K tests and vectors.
@@ -131,8 +133,7 @@ sign of zero.
   classifies nontermination separately from a refused mutation.
   Reports under CARGO_TARGET_DIR/cl_params_mutations are separate from the
   behavior-specific mutations in check.sh. The latest incremental
-  run selected material, checked_values, packages, timing and kernel.
-  The last three used CL_TIMEOUT=65 for the larger join.
+  run selected written and metadata with CL_TIMEOUT=65.
 * `python3 -B oracle/join.py` writes the production module from the
   K checkout alone. Pass --body for the lead's aggregate.
 
@@ -175,7 +176,7 @@ Shared records come from ../types.lsrk once, in the lead's build order.
 | `params::add_to` | `cl_params_add_to` | Job token rows and diagnostic map |
 | `params::collisions` | `cl_params_collisions` | Job token rows and diagnostic map |
 | `params::declared` | `cl_params_declared` | Job token rows and diagnostic map |
-| `params::design_tokens` | `cl_params_design_tokens` | Job token rows and diagnostic map |
+| `params::design_tokens` | `cl_params_metadata` | Job token rows and diagnostic map |
 | `params::entry_errors` | `cl_params_entries (codes 3 and 4)` | Job token rows and diagnostic map |
 | `params::escaped` | `cl_params_escaped` | Rewrite pass, style owners and use marks |
 | `params::folded` | `cl_params_folded` | Fold pass borrows checked values and owns indices |
@@ -193,7 +194,7 @@ Shared records come from ../types.lsrk once, in the lead's build order.
 | `params::tokens` | `cl_params_tokens` | Job token rows and diagnostic map |
 | `params::unknown` | `cl_params_entries (code 1)` | Job token rows and diagnostic map |
 | `params::unused` | `cl_params_unused` | Rewrite pass, style owners and use marks |
-| `params::written_ranges` | `cl_params_written_ranges` | Job token rows and diagnostic map |
+| `params::written_ranges` | `cl_params_written and cl_params_findings` | Job token rows and diagnostic map |
 | `var_tokens::Rewritten` | `ClRewritten` | Job declaration cache, refusals and fallback spans |
 | `var_tokens::Rewritten.{refused, fallbacks}` | `ClRewritten.{refused, fallbacks}` | Job declaration cache, refusals and fallback spans |
 | `var_tokens::Tokens` | `ClTokens` | Job declaration cache, refusals and fallback spans |

@@ -1,8 +1,7 @@
-// A root owns a sparse trie. The ordered map stores the edges of all
-// cells together so snapshotting a reader set takes one root reference.
-// Keys are (parent, label), parent zero for the cell directory. Other
-// labels are end=0, byte+1, or 257 for a vacant prefix's free-list link.
-// Edge payloads are (subtree count, child). A terminal holds position+1.
+// The directory uses two levels of unsigned labels, high cell word
+// then low cell word. The remaining labels are terminal zero or byte+1.
+// CP_ROWS_NONE is reserved as the parent of free-list links. Each
+// terminal stores all 64 value bits. Presence comes from CoreColumnRead.
 record CpRowsRoot:
 	tree: CoreOrdered
 	issued: u32
@@ -17,18 +16,25 @@ fn cp_rows_pair(hi, lo: u32) -> u64:
 fn cp_rows_blank() -> CpRowsRoot:
 	return CpRowsRoot(tree: core_ordered_default(), issued: 0, spare: 0, epoch: 0, vacant: 0, held: false)
 
-fn cp_rows_position(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], cell: u32, key: Slice[u8]) -> u64:
+fn cp_rows_directory(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], cell: u64) -> u64:
 	facets no_gc, fuel
-	let entry=core_ordered_get(tree:, nodes:, key: as_u64(cell))
-	var prefix=as_u32(entry.value)
+	let high=core_ordered_get(tree:, nodes:, key: cell>>32)
+	if not high.present: return 0
+	let low=core_ordered_get(tree:, nodes:, key: cp_rows_pair(hi: as_u32(high.value), lo: as_u32(cell)))
+	return low.value
+
+fn cp_rows_position(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], cell: u64, key: Slice[u8]) -> CoreColumnRead:
+	facets no_gc, fuel
+	var prefix=as_u32(cp_rows_directory(tree:, nodes:, cell:))
+	let absent=CoreColumnRead(value: 0, present: false)
 	for i in 0..<key.len:
-		if prefix==0: return 0
+		if prefix==0: return absent
 		let edge=cp_rows_pair(hi: prefix, lo: as_u32(key[i])+1)
 		let child=core_ordered_get(tree:, nodes:, key: edge)
 		prefix=as_u32(child.value)
-	if prefix==0: return 0
+	if prefix==0: return absent
 	let last=core_ordered_get(tree:, nodes:, key: cp_rows_pair(hi: prefix, lo: 0))
-	return last.value
+	return last
 
 fn cp_rows_link(edit tree: CoreOrdered, edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], edge, value: u64) -> bool:
 	facets no_gc, fuel
@@ -46,19 +52,19 @@ fn cp_rows_edge(edit tree: CoreOrdered, edit store: CoreOrderedStore, edit nodes
 		count-=1
 		if count==0:
 			if not cp_rows_link(edit tree:, edit store:, edit nodes:, edge:, value: 0): return 0
-			let free=cp_rows_pair(hi: prefix, lo: 257)
+			let free=cp_rows_pair(hi: CP_ROWS_NONE, lo: prefix)
 			if not cp_rows_link(edit tree:, edit store:, edit nodes:, edge: free, value: as_u64(spare)+1): return 0
 			spare=prefix
 			return prefix
 	else:
 		if prefix==0:
 			if spare==0:
-				if issued==CP_ROWS_NONE: return 0
+				if issued>=(CP_ROWS_NONE-1): return 0
 				issued+=1
 				prefix=issued
 			else:
 				prefix=spare
-				let free=cp_rows_pair(hi: prefix, lo: 257)
+				let free=cp_rows_pair(hi: CP_ROWS_NONE, lo: prefix)
 				let link=core_ordered_get(tree:, nodes:, key: free)
 				spare=as_u32(link.value-1)
 				if not cp_rows_link(edit tree:, edit store:, edit nodes:, edge: free, value: 0): return 0
@@ -66,9 +72,10 @@ fn cp_rows_edge(edit tree: CoreOrdered, edit store: CoreOrderedStore, edit nodes
 	if not cp_rows_link(edit tree:, edit store:, edit nodes:, edge:, value: cp_rows_pair(hi: count, lo: prefix)): return 0
 	return prefix
 
-fn cp_rows_write(edit tree: CoreOrdered, edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], edit issued: u32, edit spare: u32, cell: u32, key: Slice[u8], value: u64, replacing: bool) -> bool:
+fn cp_rows_write(edit tree: CoreOrdered, edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], edit issued: u32, edit spare: u32, cell: u64, key: Slice[u8], value: u64, present: bool, replacing: bool) -> bool:
 	facets no_gc, fuel
-	var edge=as_u64(cell)
+	var edge=cell>>32
+	var first=true
 	var i: u32=0
 	while true:
 		var prefix: u32=0
@@ -76,23 +83,28 @@ fn cp_rows_write(edit tree: CoreOrdered, edit store: CoreOrderedStore, edit node
 			let found=core_ordered_get(tree:, nodes:, key: edge)
 			prefix=as_u32(found.value)
 		else:
-			prefix=cp_rows_edge(edit tree:, edit store:, edit nodes:, edit issued:, edit spare:, edge:, erase: value==0)
+			prefix=cp_rows_edge(edit tree:, edit store:, edit nodes:, edit issued:, edit spare:, edge:, erase: not present)
 		if prefix==0: return false
+		if first:
+			first=false
+			edge=cp_rows_pair(hi: prefix, lo: as_u32(cell))
+			continue
 		if i==key.len:
-			return cp_rows_link(edit tree:, edit store:, edit nodes:, edge: cp_rows_pair(hi: prefix, lo: 0), value:)
+			let changed=core_ordered_change(edit tree:, edit store:, edit nodes:, key: cp_rows_pair(hi: prefix, lo: 0), value:, erase: not present)
+			return changed.ok
 		edge=cp_rows_pair(hi: prefix, lo: as_u32(key[i])+1)
 		i+=1
 	return false
 
-fn cp_rows_change(edit root: CpRowsRoot, edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], cell: u32, key: Slice[u8], value: u64) -> u32:
+fn cp_rows_change(edit root: CpRowsRoot, edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], cell: u64, key: Slice[u8], value: u64, present: bool) -> u32:
 	facets no_gc, fuel
-	if value>4294967296 or base_validate(key)!=as_u64(key.len): return 1
+	if base_validate(key)!=as_u64(key.len): return 1
 	let old=cp_rows_position(tree: root.tree, nodes:, cell:, key:)
-	if old==value: return 0
+	if old.present==present and (not present or old.value==value): return 0
 	var tree=core_ordered_clone(tree: root.tree, edit nodes:)
 	var issued=root.issued
 	var spare=root.spare
-	if not cp_rows_write(edit tree:, edit store:, edit nodes:, edit issued:, edit spare:, cell:, key:, value:, replacing: old!=0 and value!=0):
+	if not cp_rows_write(edit tree:, edit store:, edit nodes:, edit issued:, edit spare:, cell:, key:, value:, present:, replacing: old.present and present):
 		core_ordered_drop(edit tree:, edit store:, edit nodes:)
 		return 2
 	var prior=root.tree

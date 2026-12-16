@@ -1,0 +1,70 @@
+// Walk the same leftmost, non-overlapping tokens as evaluate's path
+// expression. Consume a whole URL so punctuation inside it cannot start
+// another match. Keys and the append payload are skipped by the caller.
+fn lo_gate_delimiter(x: u32) -> bool:
+	if base_whitespace(x) or x==34 or x==39 or x==96: return true
+	return x==61 or x==40 or x==58 or x==44 or x==91 or x==60 or x==62
+
+fn lo_gate_end(s: Slice[u8], start: u32, url: bool) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<s.len:
+		let scalar=base_scalar(s:, at: i)
+		let x=as_u32(scalar)
+		if base_whitespace(x) or x==34 or x==39 or x==96 or x==60 or x==62: break
+		if not url:
+			if x==40 or x==41 or x==91 or x==93 or x==123 or x==125: break
+			if x==44 or x==59 or x==58: break
+		i=as_u32(scalar>>32)
+	return i
+
+fn lo_gate_path(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len==0: return 0
+	if s[0]==47: return 1
+	if s.len>=2 and s[0]==92 and s[1]==92: return 2
+	if s.len>=3 and s[1]==58 and (s[2]==47 or s[2]==92):
+		if s[0]>=65 and s[0]<=90 or s[0]>=97 and s[0]<=122: return 3
+	if s[0]!=126: return 0
+	var i: u32=1
+	while i<s.len:
+		if s[i]==47: return i+1
+		let scalar=base_scalar(s:, at: i)
+		if base_whitespace(as_u32(scalar)): break
+		i=as_u32(scalar>>32)
+	return 0
+
+@export_abi
+pub fn lo_gate_relative(s: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return LO_GATE_NONE
+	var i: u32=0
+	var left: u32=0
+	var pos: u64=0
+	var boundary=true
+	while i<s.len:
+		if boundary:
+			let token=s.tail(i)
+			var scheme: u32=0
+			if lo_gate_prefix(s: token, p: b"http://"): scheme=7
+			if lo_gate_prefix(s: token, p: b"https://"): scheme=8
+			if scheme!=0:
+				let end=lo_gate_end(s:, start: i+scheme, url: true)
+				if end>i+scheme:
+					i=end
+					boundary=false
+					continue
+			var file: u32=0
+			if lo_gate_prefix(s: token, p: b"file://"): file=7
+			let width=lo_gate_path(token.tail(file))
+			if width!=0:
+				pos=lo_gate_put(edit dst:, pos:, data: s.tail(left).take(i-left))
+				pos=lo_gate_put(edit dst:, pos:, data: b"<path>")
+				i=lo_gate_end(s:, start: i+file+width, url: false)
+				left=i
+				boundary=false
+				continue
+		let scalar=base_scalar(s:, at: i)
+		boundary=lo_gate_delimiter(as_u32(scalar))
+		i=as_u32(scalar>>32)
+	return lo_gate_put(edit dst:, pos:, data: s.tail(left))

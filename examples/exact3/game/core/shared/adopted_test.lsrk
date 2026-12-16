@@ -1,0 +1,114 @@
+from "root_ops.lsrk" import GcClock, GcIdentity, GcLifetime, GcHandle, GcSpan, GcCapture, GcSim, gc_history_valid, gc_history_vacant
+from "adopted_ops.lsrk" import GcSavesAdoption
+from "adopted.lsrk" import GcAdoptSlot, gc_adopt_start, gc_adopt_register, gc_adopt_load, gc_adopt_take, gc_adopt_change
+
+fn gc_adopt_case(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	let saved=GcIdentity(logic: src[1], content: src[2])
+	let current=GcIdentity(logic: src[3], content: src[4])
+	var slot=gc_adopt_start(inspected: src[0]!=0, saved:, current:)
+	var bank: Arena[u64]=arena_new(0)
+	var candidate=gc_history_vacant()
+	var delivered=gc_history_vacant()
+	if slot.stage.action==2:
+		if not gc_adopt_register(edit slot:, accepted: src[5]!=0): return false
+	if slot.stage.action==3:
+		if src[6]!=0:
+			candidate.state.history.stamp=117
+			candidate.state.clock.tick=src[7]
+			candidate.state.identity=current
+		var bytes: FixedArray[u8,1]=fixed_new()
+		bytes[0]=as_u8(src[9])
+		let records=src.tail(10).take(as_u32(src[8]&1)*6)
+		let fields=src.tail(16).take(as_u32(src[8]>>1)*5)
+		if not gc_adopt_load(edit slot:, ok: src[6]!=0, edit candidate:, saved: b"\x00", current: bytes.as_slice(), records:, fields:, edit bank:, limit: 11): return false
+		if candidate.state.history.stamp!=0: return false
+	let action=slot.stage.action
+	for i in 0..<18: dst[i]=0
+	dst[0]=as_u64(action)
+	dst[1]=as_u64(slot.stage.changed)
+	dst[2]=as_u64(slot.stage.known)
+	dst[4]=as_u64(action==6)
+	dst[5]=as_u64(slot.records)
+	dst[6]=as_u64(slot.fields)
+	if gc_adopt_take(edit slot:, edit dst: delivered)!=(action==5 or action==6): return false
+	if delivered.state.history.stamp!=src[6]*117: return false
+	dst[3]=delivered.state.clock.tick
+	if slot.candidate.state.history.stamp!=0: return false
+	if gc_adopt_take(edit slot:, edit dst: candidate): return false
+	if gc_adopt_change(slot:, edit bank:, field: false, index: 0, edit dst: dst.tail_mut(7).take_mut(6))!=(slot.records==1): return false
+	return gc_adopt_change(slot:, edit bank:, field: true, index: 0, edit dst: dst.tail_mut(13))==(slot.fields==1)
+
+@export_abi
+pub fn gc_adopted_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if src.len!=315 or dst.len!=270: return false
+	for i in 0..<15:
+		if not gc_adopt_case(src: src.tail(i*21).take(21), edit dst: dst.tail_mut(i*18).take_mut(18)): return false
+	return true
+
+@export_abi
+pub fn test_gc_adopt_retry() -> bool:
+	facets fuel
+	let id=GcIdentity(logic: 0, content: 0)
+	var slot=gc_adopt_start(inspected: true, saved: id, current: id)
+	var candidate=gc_history_vacant()
+	var bank: Arena[u64]=arena_new(0)
+	var rows: FixedArray[u64,12]=fixed_new()
+	var fields: FixedArray[u64,10]=fixed_new()
+	var dst: FixedArray[u64,6]=fixed_new()
+	for i in 0..<12: rows[i]=as_u64(i)+13
+	for i in 0..<10: fields[i]=as_u64(i)+27
+	for i in 0..<7:
+		if i==1:
+			if not gc_adopt_register(edit slot:, accepted: true): return false
+			if gc_adopt_register(edit slot:, accepted: false): return false
+		if i==2: candidate.state.history.stamp=18
+		var n: u32=12
+		var m: u32=10
+		var limit: u32=22
+		if i==2: n=11
+		if i==3: m=9
+		if i==4: limit=11
+		if i==5: limit=21
+		let ok=gc_adopt_load(edit slot:, ok: true, edit candidate:, saved: b"xy", current: b"xy", records: rows.as_slice().take(n), fields: fields.as_slice().take(m), edit bank:, limit:)
+		if ok!=(i==6): return false
+		if i<6 and bank.len!=0: return false
+		if i>=2 and i<6 and not gc_history_valid(candidate): return false
+	if slot.stage.action!=6 or slot.records!=2 or slot.fields!=2 or bank.len!=22: return false
+	if not gc_adopt_change(slot:, edit bank:, field: false, index: 1, edit dst: dst.as_mut_slice()) or dst[5]!=24: return false
+	if not gc_adopt_change(slot:, edit bank:, field: true, index: 1, edit dst: dst.as_mut_slice().take_mut(5)) or dst[4]!=36: return false
+	if gc_adopt_change(slot:, edit bank:, field: false, index: 1, edit dst: dst.as_mut_slice().take_mut(5)): return false
+	if gc_adopt_change(slot:, edit bank:, field: true, index: 2, edit dst: dst.as_mut_slice()): return false
+	candidate.state.history.stamp=7
+	if gc_adopt_take(edit slot:, edit dst: candidate) or candidate.state.history.stamp!=7: return false
+	candidate=gc_history_vacant()
+	if not gc_adopt_take(edit slot:, edit dst: candidate) or candidate.state.history.stamp!=18: return false
+	bank.pop()
+	return not gc_adopt_change(slot:, edit bank:, field: false, index: 0, edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_gc_adopt_busy() -> bool:
+	facets fuel
+	let id=GcIdentity(logic: 1, content: 9)
+	var slot=gc_adopt_start(inspected: true, saved: id, current: id)
+	var candidate=gc_history_vacant()
+	var bank: Arena[u64]=arena_new(0)
+	var row: FixedArray[u64,6]=fixed_new()
+	if not gc_adopt_register(edit slot:, accepted: true) or not bank.push(6): return false
+	candidate.state.history.stamp=23
+	if gc_adopt_load(edit slot:, ok: true, edit candidate:, saved: b"", current: b"", records: row.as_slice(), fields: row.as_slice().take(0), edit bank:, limit: 7): return false
+	if not gc_history_valid(candidate) or bank.len!=1: return false
+	bank.pop()
+	row[1]=777
+	if not gc_adopt_load(edit slot:, ok: true, edit candidate:, saved: b"", current: b"", records: row.as_slice(), fields: row.as_slice().take(0), edit bank:, limit: 0): return false
+	if slot.stage.action!=5 or bank.len!=0 or slot.candidate.state.history.stamp!=23: return false
+	var stale=slot
+	stale.stage.action=2
+	if gc_adopt_take(edit slot: stale, edit dst: candidate): return false
+	if not gc_adopt_take(edit slot:, edit dst: candidate): return false
+	slot=gc_adopt_start(inspected: true, saved: id, current: id)
+	if not gc_adopt_register(edit slot:, accepted: true): return false
+	row[2]=1
+	if not gc_adopt_load(edit slot:, ok: true, edit candidate:, saved: b"", current: b"", records: row.as_slice(), fields: row.as_slice().take(0), edit bank:, limit: 6): return false
+	return slot.stage.action==6 and bank.len==6 and slot.records==1 and slot.fields==0
