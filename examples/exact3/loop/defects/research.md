@@ -16,7 +16,7 @@ arms. The additional test covers refused bytes and a capacity miss. The
 first stock census run in an indexed scratch tree failed the workspace
 inventory assertion (oracle/stock-failure.log). The other 49 cases passed.
 
-[observed] The first paired run (oracle/bench.csv) measured medians of
+[observed] The first paired run (oracle/bench-first.csv) measured medians of
 9.78 ms Rust and 109.69 ms K for 168,000 field checks. Linux peak RSS
 of the shared process was 17,664 KiB, so allocation effects cannot be
 separated. Rust can short circuit. K also validates every text loan.
@@ -90,3 +90,13 @@ three-arm graph test passed. The Wasm probe round-tripped 89 records
 with 503 fields and the seven group spans. This checks module assembly
 and record transport. It does not exercise other groups' services
 through this adapter or resolve the duplicate inventory.
+
+## Timing after the phase changes
+
+[observed] On the last bash check.sh bench run, the medians across
+nine pairs of 168,000 checks were 9.76 ms for Rust, 100.59 ms for K and
+8.19 ms for the Rust noise control. Peak RSS for the combined process
+was 20,736 KiB. See oracle/bench.csv. The large spread on the shared
+host and K's boundary checks limit this comparison. The K path remains
+slower on this workload. These timings do not measure command execution
+or whole-table parsing.
