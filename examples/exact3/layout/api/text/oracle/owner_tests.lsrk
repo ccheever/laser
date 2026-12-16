@@ -1,4 +1,6 @@
 	// These methods are appended only to the private test owner.
+	fn first_size() -> u32:
+		return store[1]
 	fn high() -> u32:
 		return store[0]
 	fn words() -> u32:
@@ -72,6 +74,10 @@ pub fn test_la_text_owned_limits() -> bool:
 	let count=a.load(text: b"x", limit: 4)
 	let length=a.copy(start: 1, edit dst: short.as_mut_slice().tail_mut(1))
 	if count!=1 or length!=1: return false
+	var tail: LaTextStorage=LaTextStorage()
+	let initial=tail.synthetic_offsets(high: 0xfffffff8, next: 5)
+	let over=tail.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	if not initial or over: return false
 	var huge: LaTextStorage=LaTextStorage()
 	let init=huge.synthetic_offsets(high: 0xfffffff9, next: 0xffffffee)
 	if not init: return false
@@ -121,6 +127,9 @@ pub fn test_la_text_owned_finish() -> bool:
 			return high==1
 		if status!=1: return false
 		let id=s[21]
+		let taken=table.finish(op: 5, id: 0, refs: 0, edit s: s.as_mut_slice())
+		let size=table.first_size()
+		if taken!=1 or size!=178: return false
 		let held=table.line_op(op: 2, id:, edit s: s.as_mut_slice())
 		let keep=table.finish(op: 3, id:, refs: 2, edit s: s.as_mut_slice())
 		if held!=1 or keep!=0: return false

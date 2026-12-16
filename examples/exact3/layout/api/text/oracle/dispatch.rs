@@ -82,8 +82,7 @@ fn probes() {
         0,
         ShapeParagraph::from("aé".to_owned())
     );
-    let fresh = ShapeParagraph::from("aé");
-    probe!("materialize", "owned_copy", 0, fresh.as_str());
+    let fresh = probe!("materialize", "owned_copy", 0, ShapeParagraph::from("aé"));
     probe!("stored_hash", "owned_hash", 0, fresh.hash());
     probe!("ptr_eq", "defaults", 10, p.ptr_eq(&q));
     probe!("eq", "pair", 16, p == q);
@@ -116,20 +115,25 @@ fn probes() {
     };
     let mut other = input.clone();
     other.metric_revision = 8;
-    probe!("cmp", "pair", 9, input.cmp(&other));
-    probe!("partial_cmp", "pair", 17, input.partial_cmp(&other));
+    probe!("cmp", "order_request", 9, input.cmp(&other));
+    probe!(
+        "partial_cmp",
+        "order_request",
+        17,
+        input.partial_cmp(&other)
+    );
     other.metric_revision = input.metric_revision;
     other.context.end = usize::MAX;
-    probe!("context_cmp", "wide_request", 0, input.cmp(&other));
+    probe!("context_cmp", "order_request", 9, input.cmp(&other));
     other.context.end = input.context.end;
     other.target.end = usize::MAX;
-    probe!("wide_cmp", "wide_request", 0, input.cmp(&other));
+    probe!("wide_cmp", "order_request", 9, input.cmp(&other));
     probe!("wide_request", "wide_request", 1, other.request().target);
     let req = probe!("request", "call", 13, input.request());
-    probe!("valid", "call", 5, req.is_valid());
+    probe!("valid", "validate", 5, req.is_valid());
     let mut s = probe!("shaper", "call", 3, DeterministicShaper::default());
     let run = probe!("shape", "call", 8, s.shape(&req));
-    probe!("accept", "call", 6, req.accepts(&run));
+    probe!("accept", "validate", 6, req.accepts(&run));
     probe!(
         "glyph",
         "wide_request",

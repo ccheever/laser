@@ -15,6 +15,8 @@ CHANGES = {
     }""",
     "pair": "out_ret=0;",
     "defaults": "if matches!(op,9|11|12|13) {out_ret=0;} else {out_ret^=1;}",
+    "validate": "out_ret=!out_ret;",
+    "order_request": "out_ret=0;",
     "equal": "out_ret=!out_ret;",
     "credit": "if op==2 {out_ret^=1;} else {s[6]^=1;}",
     "owned_finish": "out_ret=u32::MAX;",
