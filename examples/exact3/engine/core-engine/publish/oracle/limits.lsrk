@@ -741,3 +741,41 @@ fn test_ce_publish_deferred() -> bool:
 		if dst[size]!=1 or dst[size+1]!=0 or dst[size+2]!=128: return false
 		if q.discard()!=2: return false
 	return true
+
+@export_abi
+fn test_ce_publish_retain_limit() -> bool:
+	var q: CePublishProbe=CePublishProbe()
+	var h: FixedArray[u64,10]=fixed_new()
+	var child: FixedArray[u32,1]=fixed_new()
+	for i in 0..<64:
+		if not q.retain(meta:h.as_slice(),children:child.as_slice(),text:b""): return false
+	if q.packed()!=64 or q.retain(meta:h.as_slice(),children:child.as_slice(),text:b""): return false
+	return q.packed()==64
+
+@export_abi
+fn test_ce_publish_removal_index() -> bool:
+	var index: Arena[CePublishEvent]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var parts: Arena[CePublishPart]=arena_new(0)
+	var h: FixedArray[u64,12]=fixed_new()
+	var child: FixedArray[u32,1]=fixed_new()
+	h[7]=1
+	h[10]=17
+	h[11]=6
+	if not ce_publish_pack(meta:h.as_slice(),children:child.as_slice(),text:b"",edit words:): return false
+	if not parts.push(CePublishPart(start:0,stop:12,events:10)): return false
+	if ce_publish_oom_collect(parts:,words:,node:false,table:6,edit index:): return false
+	if index.len!=0 or not ce_publish_collect(parts:,words:,node:false,table:6,edit index:): return false
+	return index.len==1 and index.at(0).key==17 and index.at(0).payload==0
+
+@export_abi
+fn test_ce_publish_positional() -> bool:
+	// A duplicate identifier distinguishes the positional fast path
+	// from the first match. Validated tables normally have unique ids.
+	var a: FixedArray[u64,2]=fixed_new()
+	var m: FixedArray[u32,2]=fixed_new()
+	var g: FixedArray[u32,2]=fixed_new()
+	a[0]=7
+	a[1]=4294967303
+	if not ce_publish_compare(node:true,old:a.as_slice(),fresh:a.as_slice(),edit matches:m.as_mut_slice(),edit gone:g.as_mut_slice()): return false
+	return m[0]==1 and m[1]==2 and g[0]==0 and g[1]==0

@@ -93,4 +93,16 @@ def allocation_probes(source):
         limit='0' if name=='put' else '10'
         body=prefix+'('+arena+'.len!='+limit+' and '+call+')'+tail
         probes.append(body.replace('ce_publish_'+name+'(','ce_publish_oom_'+name+'(',1))
+    start=source.index('fn ce_publish_collect(')
+    collect=source[start:source.index('\n\n',start)]
+    probes.append(collect.replace('ce_publish_collect(', 'ce_publish_oom_collect(')
+                  .replace('ce_publish_put(', 'ce_publish_oom_put(',1))
+    # Observe entry to packing. The shared handle store independently
+    # refuses the 65th row, after packing may already have allocated.
+    fields=source[source.index('owner CePublishQueue:'):source.index('\n\n',source.index('owner CePublishQueue:'))]
+    start=source.index('\n\tfn retain(meta:')
+    retain=source[start:source.index('\n\n',start)]
+    probes.append(fields.replace('CePublishQueue:', 'CePublishProbe:')+
+        '\n\tattempts: u32=0\n'+retain.replace('let start=words.len','attempts+=1\n\t\tlet start=words.len')+
+        '\n\n\tfn packed() -> u32:\n\t\treturn attempts')
     return '\n\n'+'\n\n'.join(probes)+'\n'

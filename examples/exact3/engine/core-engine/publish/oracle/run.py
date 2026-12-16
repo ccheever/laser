@@ -136,10 +136,14 @@ def main():
 
     if 'unit' not in sys.argv:
         import integrate
+        subprocess.run([sys.executable,'-B','oracle/overflow.py'],check=True)
+        report['overflow']=json.loads((work/'overflow.json').read_text())
         subprocess.run([sys.executable,'-B','oracle/audit.py'],check=True)
         report['bypass']=json.loads((work/'bypass.json').read_text())['stock']
         results=integrate.check(rust,work,abi)
         report['site_controls']=json.loads((work/'sites-result.json').read_text())
+        subprocess.run([sys.executable,'-B','oracle/entry_builds.py'],check=True)
+        report['entry_builds']=json.loads((work/'entry-builds.json').read_text())
         report['rungs'][3]=results
         (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
         subprocess.run([sys.executable,'-B','oracle/native.py'],check=True)
@@ -155,7 +159,8 @@ def main():
         required=['stock','comparison','library','row_pairs','other_targets','oracle','dependent','ignored_pairs']
         valid=results['equal'] and not failures and all(results[name]['passed'] for name in required)
         report['regression_gate']=dict(passed=valid,unexpected=failures,
-            stock_failure=results['stock_contract'].get('failed_targets',[]))
+            stock_failure=results['stock_contract'].get('failed_targets',[]),
+            controls_rejected=integrate.regression_controls(results))
         (work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
         if not valid: raise SystemExit('Unexpected integration failures: '+', '.join(failures))
         if not results['passed']: print('No new failures. Stock and adapted contract both failed to compile. Rung 3 remains open.')

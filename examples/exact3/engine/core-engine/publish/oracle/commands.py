@@ -20,7 +20,18 @@ def histories(label):
     publisher=tree/package/'src/publisher.rs'
     parent=publisher.read_text()
     retain='queue.parts.push(bad);' if label=='stock' else 'queue.retain(&bad).unwrap();'
-    malformed=P('oracle/malformed.rs').read_text().replace('RETAIN_BAD',retain)
+    # Isolate the actual fold from the optional debug-only sequential
+    # precheck. In a checked build the latter already returns Snapshot's
+    # own error, which is exercised separately by queue.each below.
+    fold='''let mut fold=Folded::default();
+        fold.fold(&clean).unwrap();
+        fold.fold(&bad).unwrap_err()''' if label=='stock' else '''let mut staged=Behind::default();
+        staged.retain(&clean).unwrap();
+        staged.retain(&bad).unwrap();
+        assert_eq!(staged.queue.pending(0).unwrap(),2);
+        assert_eq!(staged.queue.prepare(0,Table::Node as u32,Table::Entry as u32).unwrap(),0);
+        malformed()'''
+    malformed=P('oracle/malformed.rs').read_text().replace('RETAIN_BAD',retain).replace('FOLD_BAD',fold)
     bad=probe/(label+'.bad')
     bad.unlink(missing_ok=True)
     output=probe/(label+'.txt')
@@ -45,7 +56,7 @@ stock,none,stock_bad=histories('stock')
 assert stock and not none
 install(rust,tree,abi)
 adapted,observed,adapted_bad=histories('adapted')
-assert stock_bad and stock_bad==adapted_bad,(stock_bad,adapted_bad)
+assert len(stock_bad)==8 and stock_bad==adapted_bad,(stock_bad,adapted_bad)
 assert adapted==stock,(stock,adapted)
 required={'view_'+name for name in ['add','resolve','available','freeze','matches','take']}
 assert required<=observed,required-observed

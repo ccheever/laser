@@ -13,6 +13,12 @@ def suite(tree,work,label,args):
     tracked=bypass or label in ('comparison','work_native') or label in ('library','row_pairs','ignored_pairs','native_pairs','native_ignored','native_kept')
     if tracked and not bypass:
         sites.check(sites.read(tree))
+        from entry_builds import check_binding, verify_instrumentation
+        from adapter.install import bindings
+        ops={op for calls in json.loads(P('oracle/sites.json').read_text()).values() for op,_ in calls}
+        generated=bindings(work/'abi')
+        verify_instrumentation(generated,work/'abi')
+        check_binding((tree/package/'publish-k/lib.rs').read_text(),generated,ops)
     if tracked: env['CE_CALLS']=str(calls)
     with log.open('w') as f:
         result=subprocess.run(cmd,cwd=tree,env=env,stdout=f,stderr=subprocess.STDOUT)
@@ -143,3 +149,28 @@ def regression_failures(results):
         allowed.update(['stock_contract','engine','contract'])
     return sorted(name for name,item in results.items() if isinstance(item,dict) and
                   item['exit'] and name not in allowed)
+
+def regression_controls(results):
+    """A stock failure must never mask a different failure in a sibling target."""
+    import copy
+    stock=results['stock_contract']
+    if not stock['exit']:
+        # Healthy stock leaves no allowance, including for the contract itself.
+        altered=copy.deepcopy(results)
+        altered['contract']['exit']=101
+        assert 'contract' in regression_failures(altered)
+        return ['nonzero_contract']
+    if regression_failures(results):
+        return []
+    refused=[]
+    for key in ['errors','diagnostics','failed_tests','failed_targets','exit']:
+        alternate=copy.deepcopy(results)
+        if key=='exit':
+            alternate['engine'][key]=1
+        else:
+            alternate['engine'][key].append('injected')
+        assert 'engine' in regression_failures(alternate)
+        refused.append(key)
+    alternate=dict(results,library=dict(results['library'],exit=101,failed_tests=['injected']))
+    assert regression_failures(alternate)==['library']
+    return refused+['library']

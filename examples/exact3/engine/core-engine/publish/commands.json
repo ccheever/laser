@@ -1,5 +1,5 @@
 {
-  "sha256": "1dbf83a21ebffd4a340c4fad8fa5fbd2302f025488ae67904227e7175470e0a2",
+  "sha256": "d8fd05cbf708329c739b8164eaeae665048350e77e72f847cb362e95c3e11a88",
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -9,6 +9,16 @@
     "2 [FocusWindow, HideWindow] [] []",
     "3 [] [] []",
     "4 [ExitFullscreen] [Blur] []"
+  ],
+  "malformed": [
+    "a published revision names rows it does not hold",
+    "a record points outside its revision's arena; republish whole",
+    "a published revision names rows it does not hold",
+    "a record points outside its revision's arena; republish whole",
+    "a published revision names rows it does not hold",
+    "a string is not UTF-8",
+    "a published revision names rows it does not hold",
+    "a record points outside its revision's arena; republish whole"
   ],
   "observed": [
     "ce_publish_ack",

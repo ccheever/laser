@@ -10,7 +10,8 @@ fn deferred_private_revision() {
         let first=p.make(None,&Tables::default()).unwrap().unwrap();
         p.acknowledge(&exact_scene::Acknowledgement::new(7,first.header.revision,1)).unwrap();
         let mut snapshot=p.snapshot().clone();
-        let mut bad=p.empty_delta(&[]).unwrap();
+        let clean=p.empty_delta(&[]).unwrap();
+        let mut bad=clean.clone();
         if defect==0 {
             bad.header.roots=1;
         } else if defect==1 {
@@ -28,6 +29,7 @@ fn deferred_private_revision() {
             bad.utf8.push(0x80);
         }
         let mut queue=Behind::default();
+        outcomes.push({ FOLD_BAD });
         RETAIN_BAD
         let error=queue.each(&mut snapshot).unwrap_err();
         outcomes.push(error);

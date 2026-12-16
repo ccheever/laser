@@ -43,22 +43,38 @@ def check(sources):
             delta=collections.Counter(map(tuple,expected))-collections.Counter(map(tuple,current[module]))
             raise ValueError('changed adapter result site in '+module+': '+str(list(delta)[:1]))
 
+    recorded=json.loads(P('oracle/consumers.json').read_text())
+    actual=consumers(sources)
+    if recorded!=actual:
+        keys=sorted(k for k in recorded.keys()|actual.keys() if recorded.get(k)!=actual.get(k))
+        raise ValueError('changed consumer body: '+', '.join(keys))
+
 def controls(tree,rust):
     sources=read(tree)
     check(sources)
     refused=collections.Counter()
     ignored=collections.Counter()
     for module,text in sources.items():
+        stock=(rust/package/f'src/{module}.rs').read_text()
         for op,_,start,end in entries(module,text):
-            # Build each negative overlay independently. Reject at source
-            # admission, before a Rust fallback can make its trace look valid.
-            for result,substitute in [(refused, 'rust_answer()'),
-                                      (ignored,'{ let _ = '+text[start:end]+'; rust_answer() }')]:
+            # Structural controls also cover inactive cfg branches. Delete
+            # just the invocation, then discard its payload via Result::map.
+            # Neither variant may get as far as the Cargo invocation.
+            for result,change in [(refused,text[:start]+text[end:]),
+                                  (ignored,text[:end]+'.map(drop)'+text[end:])]:
                 alt=dict(sources)
-                alt[module]=text[:start]+substitute+text[end:]
+                alt[module]=change
                 try: check(alt)
                 except ValueError: result[op]+=1
                 else: raise AssertionError((module,op))
+        if list(entries(module,text)):
+            # Restore the entire stock module too, including the bodies
+            # whose state layout differs from the K-backed owner.
+            alt=dict(sources)
+            alt[module]=stock
+            try: check(alt)
+            except ValueError: pass
+            else: raise AssertionError(module)
     assert refused==ignored and refused
     # Also exercise the exact audited substitutions using the real stock
     # guards. These have the same boolean results as K in the positive cases.
@@ -75,6 +91,15 @@ def controls(tree,rust):
         try: check(alt)
         except ValueError: pass
         else: raise AssertionError(before)
+    # A call and its immediate continuation can both look correct even
+    # when the next statement shadows the value with the Rust expression.
+    line='let based=k::ce_publish_delta(true,allowed,false,self.view.last.is_some()).unwrap();'
+    assert line in source
+    alt=dict(sources,publish=source.replace(line,line+'\n        let based='+originals[0]+';'))
+    assert manifest(sources)==manifest(alt)
+    try: check(alt)
+    except ValueError as error: assert 'consumer body' in str(error)
+    else: raise AssertionError('shadowed return')
     return dict(entries=len(refused),sites=sum(refused.values()),skipped_rejected=sum(refused.values()),
                 ignored_rejected=sum(ignored.values()),operations=dict(sorted(refused.items())))
 
@@ -110,3 +135,25 @@ def exercise(tree,work,label,entries,log):
         refused[op]=dict(suite=label,case=case,exit=r.returncode)
     path.write_text(json.dumps(refused,sort_keys=True,indent=2)+'\n')
     print('Early-return probes rejected',len(refused),'of',len(expected),flush=True)
+
+def consumers(sources):
+    """Cover shadowing/replacement after a correct-looking call statement."""
+    import hashlib
+    result={}
+    for name,text in sources.items():
+        headers=list(re.finditer(r'(?m)^([ \t]*)(?:pub(?:\([^)]*\))? )?fn (\w+)\b',text))
+        for op,_,start,_ in entries(name,text):
+            for header in reversed(headers):
+                if header.start()>start: continue
+                body=text[header.start():]
+                if body.splitlines()[0].rstrip().endswith('}'):
+                    body=body.splitlines()[0]
+                else:
+                    body=body[:body.index('\n'+header[1]+'}')+2+len(header[1])]
+                # Skip an earlier nested helper that has already ended.
+                if len(body)>start-header.start(): break
+            else: raise AssertionError((name,op))
+            key=name+'::'+header[2]
+            digest=hashlib.sha256(body.encode()).hexdigest()
+            result.setdefault(key,set()).add(digest)
+    return {key:sorted(values) for key,values in sorted(result.items())}
