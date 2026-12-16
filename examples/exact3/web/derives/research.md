@@ -350,11 +350,11 @@ maximum elapsed time. Memory is the median process peak in bytes.
 
 | Publisher test | Linked/stock | Stock repeat/stock | Linked peak | Stock peak |
 |---|---|---|---:|---:|
-| Modal release and development | 0.634 / 1.018 / 1.476 | 0.616 / 0.888 / 1.248 | 45449216 | 45318144 |
-| State inputs | 0.606 / 0.986 / 2.635 | 0.527 / 1.063 / 1.513 | 41926656 | 41877504 |
+| Modal release and development | 0.964 / 1.057 / 1.486 | 0.861 / 0.992 / 1.866 | 45432832 | 45383680 |
+| State inputs | 0.176 / 0.975 / 3.346 | 0.159 / 0.974 / 6.143 | 42024960 | 41680896 |
 
 [inferred] Both intervals cross one. Process startup and output storage
-are included. The slowest repeat modal ratio was 1.248. The profile
+are included. The slowest repeat modal ratio was 1.866. The profile
 keeps Rust assertions and the other packages' test settings. This measures a partial adapter with Rust still owning
 the plan. Neither parity with shipping Rust nor a memory saving is
 established. Keep shipping Rust. Profile hook scans and repeated plan
@@ -372,12 +372,14 @@ ordinary suite. Do not add the columns across runs.
 |---|---:|---:|---:|
 | Assigned cases plus five probes | 22 | 0 | 0 |
 | Default library including five probes | 460 | 0 | 117 |
-| 86 integration targets | 584 | 44 | 133 |
+| 86 integration targets, linked | 585 | 43 | 133 |
+| 86 integration targets, stock | 585 | 43 | 133 |
 | Doctest | 1 | 0 | 0 |
 | Routes dependent | 86 | 5 | 21 |
 | Stock routes control | 86 | 5 | 21 |
 
-[observed] Of the 44 failing integration names, 43 occur in the
+[observed] In the first round-two run the stock and linked targets
+had identical counts and failure names. All 43 names also occur in the
 [lead's stock transcript](../oracle/failures/stock-exact-static-web.txt).
 That comparison covers names only. It cannot exclude additional changes
 inside a failing test. There are byte budgets, digest and layout
@@ -389,9 +391,9 @@ missing-region checks, a split byte record, the keyboard seed and the
 source-line allowance. [Evidence](evidence.json) links each failing
 Cargo command to its transcript. No reference expectation was updated.
 
-[observed] The exception is
+[observed] In the earlier run at 63eab31dde, the extra failure was
 `window::window_mode_names_tokens_with_incompatible_shapes`. The
-[original run](oracle/web36-failure.txt) returned success where
+original run (oracle/web36-failure.txt at 63eab31dde) returned success where
 window.rs:409 expected the second, incompatible design to fail.
 The [control runs](oracle/window-control.json) kept the pinned test
 unchanged. A full mode_pins rerun on each tree failed the same seven
@@ -401,8 +403,8 @@ passed 100. Stock passed 50 and failed 50 at a different assertion
 (mode_pins.rs:43). Those runs rejected the compatible design. A separate
 linked trace reached K, including the new child selection. The style
 comparison is in the unchanged mode.rs. This evidence cannot attribute
-the original difference to a specific component or clear it. It remains
-a blocker. All reruns are separate from the reported 584/44/133.
+the original difference to a specific component or clear it. This case passed on both sides of the new comparison. The earlier 584/44/133
+result remains in the history.
 
 [inferred] Rung 3 requires complete execution over K and passing suites.
 The plan and scope owners must supply generation-checked tables. The leaf owner
