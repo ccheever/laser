@@ -69,9 +69,9 @@ def run(rung,*args,expect=()):
 
 save()
 snapshot=subprocess.check_output(['python3','../base/refresh.py','vendor/base'],text=True)
-version=Path('vendor/base/snapshot').read_text().strip()
+version=max(p.name for p in Path('../base/snapshot').glob('[0-9][0-9][0-9]') if p.is_dir())
 if not re.fullmatch(r'\d{3}',version) or f'files match {version}, copied 0' not in snapshot:
-    raise SystemExit('vendor manifest disagrees with published snapshot')
+    raise SystemExit('vendored bytes differ from the newest published snapshot')
 result['vendor']=[line.replace(str(Path.cwd())+'/', '') for line in snapshot.splitlines()]
 print(*result['vendor'],sep='\n',flush=True)
 save()
