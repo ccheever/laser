@@ -246,3 +246,19 @@ bytes.lsrk and admit.lsrk match host/macos exactly. K selects the
 provider and slices its reply. The adapter supplies an owned string
 only when K found a hint. Generic callback probes still observe
 whether a hint was requested and whether a supplied hint was empty.
+
+## Focused admission checks
+
+Set RUST_TREE to the pinned workspace and use the compiler and Cargo
+environment documented in PORTING.md. Run ./check.sh collector for
+the event replay and ./check.sh seams for the joined native differential.
+The latter uses the pinned Rust style, guidance and range bodies directly.
+The map fixture projects the five ID newtypes to u32 wrappers. The full
+./check.sh links the real provider types and also runs the generated
+text and span comparisons. Run ./check.sh integration for the two
+stock and adapted Cargo suites. See seams-comparison.json for the
+focused run. It does not certify the whole group.
+
+The Rust adapter has 1,392 lines. Top-level Rust, Python and JavaScript
+oracle sources have 4,973 lines before the focused timing option.
+These exclude generated bindings, K fixtures and vendored dependencies.

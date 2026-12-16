@@ -630,3 +630,34 @@ regress. Measure the allocation per callback and the cost of crossing
 the ABI on an integrated check. Keep shipping Rust.
 
 The shared site map replaces the private collector. The callback replay compares every key prefix and every ordered set through xcli_site_ids after each event. The standalone check passed all 17 events on all three arms.
+
+## Shared admission consumer
+
+[observed] The focused [native comparison](seams-comparison.json)
+used the published providers through the lead's normal join. Lean
+approved 5,470 checks and left 3,343 at runtime across 18 modules.
+The first focused run stopped at a Python class binding error after
+the text comparisons. Assigning the report to the probe instance
+fixed the failure. The rerun passed.
+
+Each of one million generated texts reached both host_style and
+platform guidance. The Rust and K results agreed on 500,390 recognized
+styles and 398,494 hints, including refusals and empty suffixes.
+The additional 499,968 invalid byte cases checked K's native error
+status separately because the Rust function requires a string.
+Another million cases compared the isolated span and the full authored
+range resolver with equivalent Unix paths, repeated points, a missing
+preferred point and extreme columns. 475,740 yielded ranges. K chose
+the last source text and preserved ordering for both ordered routes.
+The old standalone path probe no longer performs a Rust map lookup in
+the adapter. Its caller lends the single text directly.
+
+One million projected site insertions agreed. Five adapter substitutions
+changed 32 of 32 maps each. Omitting the empty constructor produces
+the same empty state. Only the call count distinguishes that bypass.
+The focused run uses the original enum with numeric ID wrappers.
+Keep the real Cargo type comparison and the earlier three-arm vectors.
+The site backing now grows independently by column and saturates at
+the binding limit. A map requiring more than one loan still lacks a
+segmented interface. Withhold complete status pending that boundary
+and the rest of the per-entry negative controls.
