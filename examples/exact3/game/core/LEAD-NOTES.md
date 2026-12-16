@@ -4065,3 +4065,13 @@ word bank with the World. It owns values across callbacks and
 clears on first use in a new epoch. Preserve the existing unwind
 return path. Refuse a different form for an existing key. Other
 game-specific clear and default bodies still need registration.
+
+### Content and Looks
+
+Use shared/lookdecode.lsrk at the reader returned by
+gc_content_part_next. gc_look_decode calls the typed reader once
+and compares a fresh encoding against the entire payload before
+publishing events. Feed the shape from the checked listing.
+A type name can wrap a scalar shape. Keep the concrete game
+decoder for types with additional custom effects. Preserve the
+ordered failure site and existing key and spelling checks.

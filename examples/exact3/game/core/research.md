@@ -3870,3 +3870,24 @@ Lean approved 96 of 233 sites on each target. The last sweep
 refused 40 of 40 faults. The earlier ones missed stale loan writes,
 failed reserves and the doubling limit. The limit test calls the
 growth calculation directly without requesting the allocation.
+
+## Typed look-row reads
+
+The Rust driver builds the Core wire records and calls the public
+LookPart decoder, digest and reader for each case. It supplies
+an owned Paint value and Core's counted u32 wrapper. The payload
+changes include every byte inversion and truncation, a trailing
+byte, invalid UTF-8, signed zero, infinity and alternate NaN bits.
+The checksum is recomputed for each case. A malformed payload
+reaches the typed reader. The counted decoder records even a
+failed attempt. K re-encodes the owned events and compares them
+before publishing. A short canonical buffer and a depleted text
+heap leave the earlier committed value intact.
+
+Two tests passed on three native arms and Wasm. They matched 70
+Rust observations, refused both bypasses and approved 681 of 1,568
+sites on each target. The first sweep left five survivors. The
+second refused all 39 after bounding row insertion, checking the
+writer sentinel separately and relying on the encoder's existing
+reader check. Arbitrary custom decoder effects still need the game
+binding.

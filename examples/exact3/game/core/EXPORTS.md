@@ -1742,3 +1742,21 @@ word count. A failed growth leaves the old ranges intact. gc_slot_set
 writes the Leaking counter or arms the Panics clear. Resolve all
 access by live ticket. Growing another vector can move this one.
 Keep these values out of the save, hash and checkpoint.
+
+## LookPart readers
+
+Import shared/lookdecode.lsrk and the rowread siblings. Construct
+GcLookDecoder from one checked Listing entry. Use its hashed name,
+concrete type token and declared shape with capacities. Name and
+shape id can differ, including for a scalar wrapper.
+
+For each action 1 from gc_content_part_next, pass its selected
+reader, row name, key and payload slice to gc_look_decode. Start
+with an empty GcRowBuffer, event and value arenas, a zero decode
+count and a heap for owned text. Supply temporary stack words
+and the checked row count as limit. Supply a distinct writable canonical byte slice as large as the
+payload. Reject the part on false. The attempted decode counts
+even if its result fails canonical comparison. Publish the entire
+detached part only after the final action 0. Keep spellings and
+original bytes with the part. Resolve each GcLookValue by type
+token before lending any typed events.
