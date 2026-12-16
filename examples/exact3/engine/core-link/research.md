@@ -272,12 +272,16 @@ claim about GridTracks::parse on raw CSS.
 [observed] The gate builds the reference with locked offline Cargo,
 uses the reported artifacts and links a separate ABI crate. It
 changes the reply of one named ABI function at a time in a scratch
-build after first requiring equality with unmodified Rust. All 861
-checks agreed across 73 entries, including private callers. Skipping K
-and discarding the challenged replies each exposed 73 missing entries.
+build after first requiring equality with unmodified Rust. All 911
+checks agreed across 74 entries, including private callers. Skipping K
+and discarding the challenged replies each exposed 74 missing entries.
+The three Tier 2 wrappers now have 90 challenges across the 15 apps.
+A Rust return after K only on SVG plans exposed one missing entry,
+plan_tier2_text_promotions. The earlier suite accepted that change.
+The observer keeps failures even if a later plan consumes the reply.
 The CLI comparison uses both real main bodies with controlled streams,
 files and exit. A separate process comparison uses real files.
-[Both audits](AUDIT-RESPONSE.md) exposed holes in the old global
+[The audits](AUDIT-RESPONSE.md) exposed holes in the old global
 counter. A scratch reproduction now identifies all 11 affected entries.
 
 [observed] The old core-layout evaluator selected the wrong sign for
@@ -305,8 +309,8 @@ equivalences and their justifications are in [the register](mutation-survivors.t
 
 ## Final gate
 
-[observed] The release library compared 1,887 frozen vectors and
-48 private cases on optimized native, ASan/UBSan with forced checks,
+[observed] The release library compared 1,919 frozen vectors, 42 additional
+template-store replays and 51 private cases on optimized native, ASan/UBSan with forced checks,
 Pilot and Node Wasm. The deliberate image-tag change failed. The
 separate deterministic generators compared these cases on the native
 ABI. Each row gives the measured number of calls to the tested entry
@@ -316,7 +320,7 @@ or group. Generated cases are additional to the frozen corpus.
 |---|---:|---|
 | CLI argument lists | 1,000,000 | 874,170 errors, including option and I/O paths |
 | Authored percentage spellings | 1,000,000 | 592,418 refusals |
-| Generated plans | 1,000,000 | 17,000,000 binding comparisons and 148,382 press hits |
+| Generated plans | 1,000,000 | 17,000,000 comparisons, 3,000,000 Tier 2 challenges and 148,382 press hits |
 | app.json bytes | 1,000,000 | 361,975 decoded, with public error text checked for malformed input |
 | Bytecode bodies | 1,000,000 | 975,074 errors |
 | Canonical grid tracks | 1,000,000 | 475,321 refusals |
@@ -326,18 +330,24 @@ or group. Generated cases are additional to the frozen corpus.
 
 [observed] The overlay and the stock build both stopped before the
 whole suite with E0063, missing field `clipboard` in initializer of
-`Links`. The first recorded failures were products/style.expr in the stock build and
-body.expr in the mixed build. All twenty frozen expressions
+`Links`. Both builds first reported products/style.expr. All twenty frozen expressions
 omit that required field. No fixture or assertion was changed.
 Ignored release tests also rely on native linker symbols and section
 retention that the combined library does not establish. Some other
 targets ran to completion through the mixed adapter. No row receives
 rung 3 and no test source is marked replayed.
 
-[observed] Lean approved 2,291 library sites with 1,719 residual.
-The Wasm test build had 11,306 approved and 3,223 residual. The bad
-image tag passed only 1,900 of 1,935 tests. Of 1,004 deterministic
-mutations in 26 local files, 988 failed and 16 were equivalent.
+[observed] Lean approved 2,369 library sites with 1,733 residual.
+The Wasm test build had 11,877 approved and 3,609 residual. The bad
+image tag passed only 1,977 of 2,012 tests. Of 1,043 deterministic
+mutations in 27 local files, 1,024 failed and 19 were equivalent.
+The [sweep index](mutation-index.json) retains the original compiler
+and checksums for 24 unchanged groups. The three changed groups covered 119
+mutations on 3214567e. One extra 40-fault run repeated the product
+group when its generated suite gained a trailing blank line. It produced
+identical rows and the index keeps both pins. In the original box suite changing the em finite
+check to accept infinity passed. Both signed infinities now have
+adjacent finite controls. A scratch copy fails laser_test_cl_20.
 Each file received up to 40 faults, including the partial implementations.
 No timeout occurred. Every survivor is explained in the register.
 The grouped replay probes a sample of each implementation. The
@@ -345,8 +355,10 @@ million-case comparisons run separately on the original library.
 
 [observed] The mixed run passed 61 core-link tests with 18 ignored,
 21 exact-core-products tests and 45 CLI process comparisons.
-The default check exited 3 after writing [evidence](evidence.json)
-and [the mutation table](mutation-results.tsv). The failure is the
-unmodified fixture error in both full builds. The six complete files
+The default check finished in 1,348.68 s on the shared Mac with a warm
+Cargo cache. It exited 0 for the claimed scope. [Evidence](evidence.json)
+keeps both full-build failures with exit 101, marks the full gate false
+and records the effective pin per mutation group. The strict mode
+requires both unmodified builds to pass. See [the result rows](mutation-results.tsv). The six complete files
 account for 700 Rust lines. The six partial files account for 4,728.
 All twelve are at rung 2 for their stated scope.
