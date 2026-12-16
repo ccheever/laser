@@ -102,3 +102,22 @@ oracle/mutation-cache.json include the joined K, test code, source
 vectors, stock probe output, vendored files, adapter and compiler.
 The check validates the raw rows, rechecks and equivalence list before
 accepting the recorded counts. The sample is not exhaustive.
+
+## Verification
+
+The full check ran from a git archive with fresh Cargo and Laser caches
+and the lane variables unset. The sweep ran concurrently. Its three
+result files were copied into the archive before verification. All 60
+non-Markdown group files there matched the checked-in inputs before
+publishing evidence.json. The separate build without RUST_TREE produced
+byte-identical standalone and graph K sources, native library and Wasm
+binaries.
+
+On compiler 3214567e the check passed 267 K tests on each of three arms,
+193 Wasm cases with seven link comparisons, 152 Rust probe lines, all
+13,086 available trees from 13,142 distinct inputs and three million
+generated cases across role grammar, raw boundaries and File edits.
+All eleven removal checks and all eleven runtime bypasses were detected.
+The unmodified Rust suites passed 167 syntax and 78 dependent tests.
+The clean full run measured 20.26 ms for 8,000 indexed calls and 2.30 ms
+for Rust. The separate benchmark above is another sample.
