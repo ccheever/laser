@@ -13,7 +13,7 @@
         Some(Ty::TaggedEnum(_))=>(1,String::new()),
         Some(Ty::Enum(_))=>(2,String::new()),
         Some(Ty::String)=>(3,String::new()),
-        Some(other)=>(0,other.to_string()),
+        Some(other)=>(0,crate::message_input::display(other,false)),
         None=>(0,String::new())
     };
     let mut dst=vec![0;display.len()+name.len()+512];

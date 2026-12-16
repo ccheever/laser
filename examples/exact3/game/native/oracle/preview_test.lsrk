@@ -1,0 +1,8 @@
+pub fn test_gn_resize_preview() -> bool:
+	var s=GnPreview(width: 0,height: 0,index: 0,alternate: 0)
+	if gn_edit_preview(edit state: s) or not gn_edit_preview(edit state: s): return false
+	if gn_resize_preview(edit state: s,x: 4,y: 3,limit: 2)!=1 or s.index!=0: return false
+	if gn_resize_preview(edit state: s,x: 4,y: 3,limit: 2)!=0: return false
+	if gn_resize_preview(edit state: s,x: 5,y: 3,limit: 2)!=2 or s.index!=1: return false
+	if gn_resize_preview(edit state: s,x: 6,y: 2,limit: 2)!=3: return false
+	return s.width==5 and s.height==3 and s.index==2

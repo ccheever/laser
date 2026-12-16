@@ -18,8 +18,7 @@ impl<S: SecOps> KeychainBackend<S> {
         let path = match flight {
             None => self.lease.clone(),
             Some(name) => {
-                check_record_room(name)?;
-                if k::sec_name(name.as_bytes(), false).unwrap() != 0 {
+                if k::sec_name(name_loan(name), false).unwrap() != 0 {
                     return Err(error(26, text(6, name, "")));
                 }
                 self.flight_path(name)

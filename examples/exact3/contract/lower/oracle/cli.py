@@ -1,0 +1,134 @@
+"""Stage the lower operations used by CLI consumers, from production sources."""
+import argparse
+import hashlib
+import os
+import subprocess
+import re
+import runpy
+import shutil
+from pathlib import Path
+from parity_report import parity_report
+from join import import_records, joined, library
+
+
+def reachable(text, roots):
+    # Keep whole declarations, including their attributes. This is a
+    # source selection only. The crate join also builds the full bodies.
+    starts=list(re.finditer(r'^(?:@[^\n]*\n)*(?:pub )?(?:fn|const|record|sum|owner) (\w+)',text,re.M))
+    parts={}
+    for i,m in enumerate(starts):
+        end=starts[i+1].start() if i+1<len(starts) else len(text)
+        assert m[1] not in parts,m[1]
+        parts[m[1]]=text[m.start():end]
+    assert set(roots)<=parts.keys(),set(roots)-parts.keys()
+    todo=list(roots)
+    keep=set()
+    while todo:
+        key=todo.pop()
+        if key in keep:
+            continue
+        keep.add(key)
+        code=re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*','',parts[key])
+        todo.extend(set(re.findall(r'\b\w+\b',code))&parts.keys()-keep)
+    headers=text[:starts[0].start()]
+    body=''.join(body for k,body in parts.items() if k in keep)
+    code=re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*', '', body)
+    live=set(re.findall(r'\bCl\w+',code))
+    imports=''.join(line for line in headers.splitlines(True) if line.startswith('from ') and line.split()[-1] in live)
+    return imports+body
+
+
+def stage_cli(src,work):
+    # Private helpers in each vendor module share one namespace. Use
+    # the dependency versions already selected by the producing group.
+    fields=src/'vendor/base/fields.lsrk'
+    shutil.copyfile(fields,work/fields.name)
+    declarations=joined(fields).expandtabs(2)
+    for service,groups in (('plan',('tags','transforms','expressions')),
+                           ('rows',('tags','design_rows')),('params',())):
+        target='lower_ops.lsrk' if service=='plan' else service+'_ops.lsrk'
+        roots=set()
+        for path in (src/'shared').glob('cli_*.lsrk'):
+            if path.stem.endswith('_test'):
+                continue
+            for line in path.read_text().splitlines():
+                if line.startswith(f'from "{target}" import '):
+                    roots.update(n.strip() for n in line.split(' import ')[1].split(','))
+        assert roots
+        if service=='params':
+            text=runpy.run_path(str(src/'params/oracle/join.py'))['library']()
+        else:
+            text=library(extra=('number','table'),syntax=True)+'\n'
+            if service=='rows':
+                text+=runpy.run_path(str(src/'design_rows/oracle/deps.py'))['deps']()+'\n'
+            for name in groups:
+                group=src/name
+                for line in (group/'sources.txt').read_text().splitlines():
+                    rel=line.partition('#')[0].strip()
+                    if rel:
+                        text+=joined(group/rel).expandtabs(2)+'\n'
+        if service=='plan':
+            # Consumers also need the named operations that implement
+            # individual requests and turn the delete recipe into edits.
+            roots.update(re.findall(r'^pub fn (cl_(?:chrome_|a11y_merge_|lower_chrome|lower_a11y_merge|swipe_rows_)\w*)\(',text,re.M))
+        assert text.count(declarations)==1
+        body=reachable(import_records(text.replace(declarations,'')),roots)
+        used=set(re.findall(r'\b\w+\b',body))
+        imports=''.join(f'from "fields.lsrk" import {name}\n'
+                        for name in re.findall(r'^pub record (\w+):',declarations,re.M) if name in used)
+        # Sibling operations are internal K calls. Suppressing their
+        # host shims avoids three exports for the same base helper.
+        body=re.sub(r'^@export_abi\n','',body,flags=re.M)
+        body=re.sub(r'^pub fn (\w+)',lambda m: m[0] if m[1] in roots else 'fn '+m[1],body,flags=re.M)
+        (work/target).write_text(imports+body)
+
+
+def check_cli(src,work):
+    """Compile a single consuming module against the actual exported siblings."""
+    imports={}
+    tests=[]
+    for path in sorted((src/'shared').glob('cli_*_test.lsrk')):
+        for line in path.read_text().splitlines():
+            if line.startswith('from '):
+                prefix,names=line.split(' import ')
+                imports.setdefault(prefix,set()).update(n.strip() for n in names.split(','))
+            else:
+                tests.append(line)
+    from cli_vectors import replay
+    tests.extend(replay(src))
+    header=[prefix+' import '+', '.join(sorted(names)) for prefix,names in imports.items()]
+    (work/'suite.lsrk').write_text('\n'.join(header+tests)+'\n')
+    names=re.findall(r'^pub fn (test_cl_\w+)\(', '\n'.join(tests),re.M)
+    assert names and len(names)==len(set(names))
+    def run(*args):
+        result=subprocess.run(args,cwd=work,env=dict(os.environ,TMPDIR=str(work.resolve())),
+                              text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        if result.returncode or '--json' not in args: print(result.stdout.strip(),flush=True)
+        result.check_returncode()
+        return result.stdout
+    laser=os.environ['LASER']
+    native=parity_report(run(laser,'test','--json','suite.lsrk'),'suite.lsrk',names)
+    print(native,flush=True)
+    assert '3-arm parity' in native and f'{len(names)}/{len(names)} passed' in native
+    flags=[arg for name in names for arg in ('--wasm-export','laser_'+name)]
+    build=run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*flags)
+    wasm=run('node',src/'styles/oracle/wasm.js',str(len(names)))
+    assert f'{len(names)} wasm tests passed' in wasm
+    return dict(tests=names, native=native.strip(), wasm=wasm.strip(), build=build.strip(),
+                sha256=hashlib.sha256((work/'suite.lsrk').read_bytes()).hexdigest())
+
+
+if __name__=='__main__':
+    from join import src
+    parser=argparse.ArgumentParser(description='Write the K siblings for contract/cli to a new directory.')
+    parser.add_argument('destination',type=Path)
+    parser.add_argument('--check',action='store_true',help='Test all CLI imports in one consumer on both targets.')
+    args=parser.parse_args()
+    work=args.destination
+    work.mkdir(parents=True)
+    for path in [src/'types.lsrk',src/'vendor/base/table.lsrk',*sorted((src/'shared').glob('cli_*.lsrk'))]:
+        if not path.stem.endswith('_test'):
+            shutil.copyfile(path,work/path.name)
+    stage_cli(src,work)
+    if args.check:
+        check_cli(src,work)

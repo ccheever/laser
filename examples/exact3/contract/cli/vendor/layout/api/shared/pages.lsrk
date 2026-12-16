@@ -1,0 +1,62 @@
+// One arena per value type. The page directory issues zero-based slots.
+// A live slot owns its payload, including any references encoded in it.
+// Only a successful exchange transfers ownership of a displaced value.
+pub record LaPageSlot:
+	lo: u64
+	hi: u64
+	start: u32
+	width: u32
+	live: u32
+
+// Reserve the next slot before committing a new directory handle.
+// A short allocation may leave zeroed spare words. Retry reuses them.
+pub fn la_value_grow(edit slots: Arena[LaPageSlot], edit words: Arena[u64], width: u32) -> bool:
+	requires width>0
+	facets fuel
+	if slots.len!=0 and slots.at(0).width!=width: return false
+	if slots.len>=0xffffffff/width: return false
+	let start=slots.len*width
+	for i in 0..<width:
+		if start+i<words.len: continue
+		if not words.push(0): return false
+	return slots.push(LaPageSlot(lo: 0, hi: 0, start:, width:, live: 0))
+
+pub fn la_value_find(slots: Arena[LaPageSlot], slot: u32, lo,hi: u64) -> bool:
+	if slot>=slots.len: return false
+	let row=slots.at(slot)
+	return row.live==1 and row.lo==lo and row.hi==hi
+
+// A read is a borrow. The snapshot does not take a second hold.
+pub fn la_value_read(slots: Arena[LaPageSlot], words: Arena[u64], slot: u32, lo,hi: u64, edit dst: Slice[u64]) -> bool:
+	requires dst.len>0
+	facets fuel
+	if not la_value_find(slots:, slot:, lo:, hi:): return false
+	let row=slots.at(slot)
+	if row.width!=dst.len or row.start>words.len or dst.len>words.len-row.start: return false
+	for i in 0..<dst.len:
+		dst[i]=words.at(row.start+i)
+	return true
+
+// 0 refuses a stale key, bad width or missing removal. 1 inserts.
+// 2 replaces or takes and returns the previous value in the input loan.
+pub fn la_value_exchange(edit slots: Arena[LaPageSlot], edit words: Arena[u64], slot: u32, lo,hi: u64, take: bool, edit value: Slice[u64]) -> u32:
+	requires value.len>0
+	facets fuel
+	if slot>=slots.len: return 0
+	var row=slots.at(slot)
+	if row.width!=value.len or row.start>words.len or value.len>words.len-row.start: return 0
+	let present=la_value_find(slots:, slot:, lo:, hi:)
+	if not present and (take or row.live!=0): return 0
+	for i in 0..<value.len:
+		let at=row.start+i
+		let old=words.at(at)
+		if take: words[at]=0
+		else: words[at]=value[i]
+		value[i]=old
+	row.lo=lo
+	row.hi=hi
+	row.live=1
+	if take: row.live=0
+	slots[slot]=row
+	if present: return 2
+	return 1

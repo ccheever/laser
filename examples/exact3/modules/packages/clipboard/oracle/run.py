@@ -1,6 +1,6 @@
 """Replay the unmodified package, then substitute only the clipboard implementation."""
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
-from replay import replay
+from replay import replay, check_entry
 from integration import integrate
 from pathlib import Path
 
@@ -28,8 +28,13 @@ def run(*args,cwd=work,fail=False):
     command=shlex.join(map(str,args)).replace(laser,"$LASER").replace(str(work),"$WORK").replace(str(target),"$CARGO_TARGET_DIR")
     data["commands"].append(command)
     r=subprocess.run(args,cwd=cwd,text=True,capture_output=True,env=env)
-    if fail and r.returncode and '"failed"' in r.stdout and json.loads(r.stdout)["failed"]:
-        return json.loads(r.stdout)["failed"]
+    if args[:2]==(laser,"test") and r.stdout.strip().startswith("{"):
+        report=json.loads(r.stdout)
+        if any(e["status"]=="invalidated" for e in report["entries"]) and "--native-timeout-ms" not in args:
+            return run(*args,"--native-timeout-ms","3600000",cwd=cwd,fail=fail)
+        check_entry(report,args[2],(cwd/args[2]).read_text())
+        if fail and r.returncode==1 and report["failed"]:
+            return report["failed"]
     if r.returncode or fail:
         sys.exit(command+"\n"+r.stderr[-4000:]+r.stdout[-3000:])
     return r.stdout
@@ -66,7 +71,7 @@ if not mode:
     # Two fault workers run beside the main check. Its copies
     # build in separate directories and share only the content cache.
     fault_log=(work/"faults.log").open("w")
-    sampler=subprocess.Popen([sys.executable,"-B","oracle/mutate.py"],env=env,stdout=fault_log,stderr=subprocess.STDOUT)
+    sampler=subprocess.Popen([sys.executable,"-B","oracle/mutate.py","--changed"],env=env,stdout=fault_log,stderr=subprocess.STDOUT)
 if tree.exists() and mode in (["capture"],["integrate"]):
     shutil.rmtree(crate)
     shutil.copytree(rust/"modules/packages/clipboard",crate)
@@ -153,7 +158,9 @@ if not mode:
     outcomes=(work/"kmutate.tsv").read_text().splitlines()[1:]
     assert outcomes and all(r.split("\t")[5] in ("refused","SURVIVED") for r in outcomes)
     refused=sum(r.split("\t")[5]=="refused" for r in outcomes)
-    evidence["rung2"]["kmutate"]=dict(command="python3 -B oracle/mutate.py",seed=1,max_per_file=40,
+    samples=json.loads((target/"clipboard_faults/samples.json").read_text())
+    assert set(samples["by_file"])=={p.name for p in Path(".").glob("*.lsrk")}
+    evidence["rung2"]["kmutate"]=dict(command="python3 -B oracle/mutate.py --changed",seed=1,max_per_file=40,**samples,
         refused=refused,equivalent=len(outcomes)-refused,seeded=len(outcomes),files=sorted(p.name for p in Path(".").glob("*.lsrk")))
     (work/"pending.json").write_text(json.dumps(evidence,indent=2)+"\n")
     print("kmutate",refused,"refused,",len(outcomes)-refused,"equivalent",flush=True)

@@ -1,0 +1,96 @@
+pub fn test_gc_history_arg_capture() -> bool:
+	facets fuel
+	var words: FixedArray[u64, 1]=fixed_new()
+	let pins=words.as_mut_slice()
+	var serial: u64=0
+	var sim=gc_history_fixture(edit serial:)
+	var state=sim.state
+	state.args=gc_history_allocate(edit pins:)
+	var alias=gc_history_empty()
+	alias.content_args=state.args
+	if not gc_history_pin(edit pins:, c: alias): return false
+	state.content_args=state.args
+	sim.state=state
+	var source=gc_args_new(value: 7, paused: false, limit: 2)
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	var spare: Arena[GcQueuedArgs]=arena_new(0)
+	var target=gc_args_new(value: 19, paused: true, limit: 1)
+	if gc_args_insert(edit state: source, edit rows:, now: 2, tick: 2, value: 11, paused: false)!=0: return false
+	if gc_args_insert(edit state: source, edit rows:, now: 2, tick: 3, value: 12, paused: false)!=1: return false
+	var cp=gc_sim_checkpoint(edit pins:, s: gc_history_vacant())
+	if gc_history_arg_snapshot(edit pins:, s: sim, source:, edit rows:, edit target:, edit spare:, edit cp:): return false
+	if cp.live or target.setup.value!=19 or pins[0]!=4294967298: return false
+	target.limit=2
+	target.count=1
+	if not spare.push(source.setup): return false
+	if gc_history_arg_snapshot(edit pins:, s: sim, source:, edit rows:, edit target:, edit spare:, edit cp:): return false
+	target.count=0
+	sim.poison=1
+	if gc_history_arg_snapshot(edit pins:, s: sim, source:, edit rows:, edit target:, edit spare:, edit cp:): return false
+	if cp.live or target.current.value!=19 or target.count!=0: return false
+	sim.poison=0
+	if not gc_history_arg_snapshot(edit pins:, s: sim, source:, edit rows:, edit target:, edit spare:, edit cp:): return false
+	if gc_history_arg_snapshot(edit pins:, s: sim, source:, edit rows:, edit target:, edit spare:, edit cp:): return false
+	var empty=gc_args_new(value: 2, paused: true, limit: 3)
+	if gc_history_arg_snapshot(edit pins:, s: sim, source:, edit rows:, edit target: empty, edit spare:, edit cp:): return false
+	if not cp.live or pins[0]!=4294967300 or target.setup.value!=7 or target.count!=2: return false
+	if not gc_args_admit(edit state: source, edit rows:, now: 3, due: 2): return false
+	if source.current.value!=12 or target.current.value!=7 or spare.at(0).value!=11: return false
+	var child=gc_history_vacant()
+	if gc_checkpoint_open(edit pins:, edit serial:, cp:, edit child:)!=0: return false
+	if pins[0]!=4294967302 or child.state.args.generation!=1 or child.state.content_args.generation!=1: return false
+	var restored=gc_args_new(value: 0, paused: true, limit: 2)
+	var branch: Arena[GcQueuedArgs]=arena_new(0)
+	if not gc_args_copy(source: target, edit rows: spare, edit target: restored, edit spare: branch): return false
+	if not gc_args_admit(edit state: restored, edit rows: branch, now: 2, due: 1): return false
+	if restored.current.value!=11 or restored.count!=1 or branch.at(0).value!=12: return false
+	var old=gc_checkpoint_drop(edit cp:)
+	if gc_history_next_release(edit pins:, edit job: old).generation!=0: return false
+	return target.count==2 and spare.at(0).value==11 and pins[0]==4294967300
+
+
+pub fn test_gc_history_slot_commit() -> bool:
+	facets fuel
+	var pool=gc_payload_pool(16)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var live: Arena[GcHistoryResource]=arena_new(0)
+	var saved: Arena[GcHistoryResource]=arena_new(0)
+	var spare: Arena[GcHistoryReplacement]=arena_new(0)
+	var tiny: Arena[GcHistoryReplacement]=arena_new(1)
+	for i in 0..<2:
+		let kind=as_u64(i)+17
+		if gc_history_resource(kind).revision!=0 or gc_history_resource(kind).digest!=0: return false
+		var root=gc_payload_empty(kind)
+		if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: b"old"): return false
+		var slot=GcHistoryResource(root:, revision: 1, digest: kind)
+		var cp=gc_history_resource(kind)
+		if not gc_history_resource_share(edit cells:, source: slot, edit dst: cp): return false
+		if not saved.push(cp): return false
+		if not gc_payload_write(edit pool:, edit cells:, edit bytes:, edit root:, index: 0, value: 65): return false
+		slot=GcHistoryResource(root:, revision: 2, digest: 0)
+		if not live.push(slot): return false
+	if pool.used!=12: return false
+	if gc_history_restore_slots(edit pool:, edit cells:, edit bytes:, edit live:, edit saved:, edit spare: tiny, revision: 4): return false
+	let last=saved.at(1)
+	saved[1]=gc_history_resource(99)
+	if gc_history_restore_slots(edit pool:, edit cells:, edit bytes:, edit live:, edit saved:, edit spare:, revision: 4): return false
+	if gc_payload_find(edit cells:, root: saved.at(0).root).claims!=1 or live.at(0).revision!=2 or pool.used!=12: return false
+	saved[1]=last
+	for i in 0..<2:
+		if not gc_history_restore_slots(edit pool:, edit cells:, edit bytes:, edit live:, edit saved:, edit spare:, revision: 5+as_u64(i)): return false
+		if pool.used!=6: return false
+		for j in 0..<2:
+			let slot=live.at(j)
+			if slot.digest!=as_u64(j)+17 or slot.revision!=5: return false
+			if gc_payload_find(edit cells:, root: slot.root).claims!=2: return false
+			var data: FixedArray[u8, 3]=fixed_new()
+			if not gc_payload_read(edit cells:, edit bytes:, root: slot.root, edit dst: data.as_mut_slice()): return false
+			if not data.as_slice().eq_at(0,b"old"): return false
+	if spare.len!=2: return false
+	saved[1]=gc_history_resource(99)
+	if gc_history_restore_slots(edit pool:, edit cells:, edit bytes:, edit live:, edit saved:, edit spare:, revision: 6): return false
+	if gc_payload_find(edit cells:, root: live.at(0).root).claims!=2: return false
+	saved[1]=last
+	if not saved.push(gc_history_resource(19)): return false
+	return not gc_history_restore_slots(edit pool:, edit cells:, edit bytes:, edit live:, edit saved:, edit spare:, revision: 7)

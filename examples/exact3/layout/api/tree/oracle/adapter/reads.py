@@ -21,6 +21,7 @@ def install(src, folder, method):
             0=>false,
             1|2=>{
                 let (generation,_)=self.slots.pop().unwrap();
+                self.directory[1]=self.slots.len() as u64;
                 if action==2 {
                     self.leaves.as_mut().unwrap().set(NodeKey{index:tree_count(self.slots.len()),generation},None);
                 }

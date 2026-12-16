@@ -1,0 +1,26 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName
+from "target_inputs.lsrk" import AtTargetInputs, at_target_inputs_new, at_target_inputs_publish, at_target_inputs_find
+
+@export_abi
+pub fn test_at_target_inputs() -> bool:
+	facets fuel
+	var rows: Arena[AtTargetInputs]=arena_new(0)
+	var names: Arena[AtInputName]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not bytes.push(104) or not bytes.push(99): return false
+	let h=AtSpan(start: 0, length: 1)
+	let c=AtSpan(start: 1, length: 1)
+	let last: u32=4294967294
+	let a=at_target_inputs_new(target: last, host: last, common: 2, hash: 9, directory: 0)
+	let b=at_target_inputs_new(target: 0, host: last, common: 2, hash: last, directory: 7)
+	if a.hash!=2 or a.directory!=4294967295 or b.hash!=last or b.directory!=7: return false
+	if at_target_inputs_publish(edit rows:, edit names:, bytes:, key: h, row: AtTargetInputs(hash: 4294967295, directory: 9)): return false
+	if not at_target_inputs_publish(edit rows:, edit names:, bytes:, key: h, row: a): return false
+	if at_target_inputs_find(names:, bytes:, key: c)!=4294967295: return false
+	if not at_target_inputs_publish(edit rows:, edit names:, bytes:, key: c, row: b): return false
+	let bad=at_target_inputs_new(target: 0, host: last, common: 2, hash: 9, directory: 4294967295)
+	if bad.hash!=4294967295 or bad.directory!=4294967295: return false
+	if at_target_inputs_publish(edit rows:, edit names:, bytes:, key: c, row: bad): return false
+	if rows.len!=2 or names.len!=2 or names.at(0).value!=1: return false
+	return at_target_inputs_find(names:, bytes:, key: h)==0 and at_target_inputs_find(names:, bytes:, key: c)==1

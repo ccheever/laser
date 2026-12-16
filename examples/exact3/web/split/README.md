@@ -19,9 +19,9 @@ compiler, Oxc and the rest of the web publisher. Keep shipping Rust.
 | data_library::Dispatch | Four-word rows consumed by web_split_target | Rust supplies test spans, callee and call position |
 | data_library::Activation, read | Borrowed activation tables validated by web_split_facts | Rust still parses, resolves scopes, interns names and produces diagnostics. No K reader yet |
 | Activation::text, uses_in | Source slices and use ranges in web_split_candidate, web_split_uses and web_split_reach | Source and sorted references live through one call |
-| data_library::share | web_regions_data_library | K intersects and prunes movable declarations and emits handles and bodies. Rust checks headers and reparses results |
+| data_library::share | web_regions_data_library | K intersects and prunes movable declarations and emits handles and bodies. Rust checks module count and headers and reparses results |
 | data_library::through, accessor, splice | web_split_through, web_split_accessor, web_split_splice | K orders edits and writes replacements |
-| data_split::admitted, shares | web_split_admitted | K counts distinct routes and static documents. Rust supplies route, source map and eligibility facts and combines the gates |
+| data_split::admitted, shares | web_split_route_rows, web_split_admitted | K calls the pages group’s web_pages_static on render and pages fields and counts distinct routes and static documents. Rust matches URLs, supplies source map and eligibility facts and combines the gates |
 | data_split::tab_panel_active_expr | web_split_tab | Rust resolves the parent, scope and item expression |
 | data_split::split | web_split_styles, web_split_group, web_regions_data_split, web_split_open, web_split_document, web_split_census | K rewrites SDUI through surfaces, groups activations, hashes chunks, orders integrity entries, edits documents and emits census JSON. Rust supplies plan facts, sequences phases, converts JSON to Value and commits files |
 | data_split::runtime, boot, route_module, chain | web_split_runtime, web_split_boot, web_split_module, web_split_chain | K chooses browser bytes and ancestor order |
@@ -50,33 +50,38 @@ scratch on failure. Negative statuses are distinct from binding errors.
 
 ## Reproduction
 
-Use the environment in [PORTING.md](../../PORTING.md). Set RUST_TREE to
-the Exact3 pin and use a private CARGO_TARGET_DIR. The harness copies
-the reference under that directory, checks both test files byte for byte
-and changes only the copy. Run from this directory.
+Use the environment in [PORTING.md](../../PORTING.md) and a private
+CARGO_TARGET_DIR. Run from this directory in a checkout with its peer
+groups and base snapshots. For Rust comparisons, export RUST_TREE pointing
+to the Exact3 pin. The harness copies the reference under the target
+directory, checks both test files byte for byte and changes only the copy.
 
-* `./check.sh` builds native and wasm32 with Lean, replays, regenerates
-  the reference in scratch, checks sampled mutations and three last-iteration
-  omissions and runs the partial
-  adapter and reference suites. The lead join verifies all exports
-  for nine groups on both targets. It writes [evidence.json](evidence.json)
-  and exits nonzero on the integration failures.
-* `./check.sh k` builds and runs the K checks without a Rust tree.
-  `./check.sh verify` adds four million generated cases,
-  all Unicode scalar neighbors,
-  wasm test exports and bypass witnesses. `./check.sh replay` is the
-  fast path for mutation checks. `./check.sh harvest` refreshes vectors.
-* `./check.sh bench` prints and records the paired loader samples in
-  [baseline.json](baseline.json). Both programs use optimized code.
+* `./check.sh k` builds both targets and runs K tests and Node ABI calls
+  without a Rust tree. `./check.sh replay` runs the native and Pilot tests
+  against the committed cases. The mutation worker uses that command in
+  each isolated source copy.
+* `./check.sh verify` adds five million generated cases, every Unicode
+  scalar as an identifier neighbor, wasm test exports and bypass witnesses.
+  `./check.sh harvest` refreshes the committed Rust vectors.
+* `./check.sh` also rejects seven executable mutations, compares a fresh
+  harvest with the committed vectors, checks ten groups in the lead
+  join, samples source mutations and runs the adapter and reference
+  suites. It writes [evidence.json](evidence.json) and exits nonzero on
+  integration failures. See [audit response](AUDIT-RESPONSE.md).
+* `./check.sh bench` records the optimized paired loader and descending
+  census measurements in [baseline.json](baseline.json) and
+  [scale.json](scale.json). [scale-before.json](scale-before.json)
+  preserves the original algorithm at 2117bd5c38.
 * The adapter links generated safe bindings in a separate Rust library.
   The trace adds the regions group's eligibility implementation in
   scratch for the two admission-only cases. It records completed calls
   by test name and requires a failed test when a binding returns early.
-  The five-site comparison uses a separate test function
-  in the scratch library to compare paths and bytes directly.
+  The five-site comparison uses a separate test function in the scratch
+  library to compare paths and bytes directly.
 
-The eight production K files contain 1,153 lines. The harness under oracle
-has 1,586 source lines plus 9 in check.sh. The adapter under oracle/adapter
-adds 415 lines. The separate repro directory has 81 lines. These counts
-exclude vectors, generated bindings and the unchanged base snapshot.
-None of the harness, adapter or reproducer lines counts as ported.
+The eight production K files contain 1,204 lines. The harness under oracle
+has 2,004 source lines plus 14 in check.sh. The adapter under oracle/adapter
+adds 424 lines. The separate repro directory has 81 lines. These counts
+exclude manifests, lockfiles, vectors, generated bindings and the unchanged
+base snapshot. None of the harness, adapter or reproducer lines counts as
+ported.
