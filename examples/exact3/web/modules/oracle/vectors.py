@@ -54,6 +54,40 @@ def array(name,values):
     for i,x in enumerate(values):
         if x: yield f'\t{name}[{i}]={x}'
 
+def message_case(names, layout, lengths):
+    def head(name):
+        yield 'fn '+name+'(argc: u32, surface, topic, value, id, request, doc, expected: Slice[u8], ok: bool) -> bool:\n\tfacets fuel'
+        yield from array('types',layout['types'])
+        yield from array('fields',[t for n,t in layout['fields']])
+        yield from array('ends',[sum(lengths[:i+1]) for i in range(len(lengths))])
+        yield '\tvar buf: FixedArray[u8, 1024]=fixed_new()\n\tvar why: FixedArray[u8, 512]=fixed_new()\n\tvar scratch: FixedArray[u8, 128]=fixed_new()'
+    prefix='web_world_send(argc:, surface:, topic:, value:, id:, request:, doc:, types: types.as_slice(), fields: fields.as_slice(), names: '+literal(names)+', ends: ends.as_slice(), '
+    yield from head('web_modules_message_case')
+    call=prefix+'edit scratch: scratch.as_mut_slice(), edit why: why.as_mut_slice(), edit dst: buf.as_mut_slice())'
+    yield '\tlet result='+call
+    yield '\tif ok: return result==as_i64(expected.len) and buf.as_slice().eq_at(0,expected)'
+    yield '\treturn result== -10-as_i64(expected.len) and why.as_slice().eq_at(0,expected)\n'
+    yield from head('web_modules_message_sizes')
+    yield '\tlet full='+call
+    yield '\tif ok and (full!=as_i64(expected.len) or not buf.as_slice().eq_at(0,expected)): return false'
+    yield '\tif not ok and (full!= -10-as_i64(expected.len) or not why.as_slice().eq_at(0,expected)): return false'
+    # Below the first size that answers, every buffer must ask for more
+    # space. A refusal needs exactly its Rust diagnostic. A list that
+    # collapses to its element is written before it is rewound.
+    call=prefix+'edit scratch: scratch.as_mut_slice().take_mut(s), edit why: why.as_mut_slice().take_mut(w), edit dst: buf.as_mut_slice().take_mut(b))'
+    yield '\tfor which in 0..<3:\n\t\tvar size: u32=0\n\t\twhile true:'
+    yield '\t\t\tvar b: u32=1024\n\t\t\tvar w: u32=512\n\t\t\tvar s: u32=128'
+    yield '\t\t\tif which==0: b=size\n\t\t\tif which==1: w=size\n\t\t\tif which==2: s=size'
+    yield '\t\t\tlet r='+call
+    yield '\t\t\tif r!= -1:'
+    yield '\t\t\t\tif r!=full: return false'
+    yield '\t\t\t\tif ok and (not buf.as_slice().eq_at(0,expected) or (which==0 and size<expected.len)): return false'
+    yield '\t\t\t\tif not ok and (not why.as_slice().eq_at(0,expected) or (which==1 and size!=expected.len)): return false'
+    yield '\t\t\t\tbreak'
+    yield '\t\t\tsize+=1'
+    yield '\t\t\tif (which==0 and size>1024) or (which==1 and size>512) or (which==2 and size>128): return false'
+    yield '\treturn true\n'
+
 def replay():
     for i,line in enumerate(Path("oracle/vectors.jsonl").read_text().splitlines()):
         r=json.loads(line)
@@ -62,30 +96,7 @@ def replay():
             layout=r
             names=''.join(n for n,t in r['fields'])
             lengths=[len(n.encode()) for n,t in r['fields']]
-            yield 'fn web_modules_message_case(argc: u32, surface, topic, value, id, request, doc, expected: Slice[u8], ok: bool) -> bool:\n\tfacets fuel'
-            yield from array('types',r['types'])
-            yield from array('fields',[t for n,t in r['fields']])
-            yield from array('ends',[sum(lengths[:i+1]) for i in range(len(lengths))])
-            yield '\tvar buf: FixedArray[u8, 1024]=fixed_new()\n\tvar why: FixedArray[u8, 512]=fixed_new()\n\tvar scratch: FixedArray[u8, 128]=fixed_new()'
-            call='web_world_send(argc:, surface:, topic:, value:, id:, request:, doc:, types: types.as_slice(), fields: fields.as_slice(), names: '+literal(names)+', ends: ends.as_slice(), edit scratch: scratch.as_mut_slice().take_mut(s), edit why: why.as_mut_slice().take_mut(w), edit dst: buf.as_mut_slice().take_mut(b))'
-            yield '\tlet full=web_world_send(argc:, surface:, topic:, value:, id:, request:, doc:, types: types.as_slice(), fields: fields.as_slice(), names: '+literal(names)+', ends: ends.as_slice(), edit scratch: scratch.as_mut_slice(), edit why: why.as_mut_slice(), edit dst: buf.as_mut_slice())'
-            yield '\tif ok and (full!=as_i64(expected.len) or not buf.as_slice().eq_at(0,expected)): return false'
-            yield '\tif not ok and (full!= -10-as_i64(expected.len) or not why.as_slice().eq_at(0,expected)): return false'
-            # Below the first size that answers, every buffer must ask for more
-            # space. A refusal needs exactly its Rust diagnostic. A list that
-            # collapses to its element is written before it is rewound.
-            yield '\tfor which in 0..<3:\n\t\tvar size: u32=0\n\t\twhile true:'
-            yield '\t\t\tvar b: u32=1024\n\t\t\tvar w: u32=512\n\t\t\tvar s: u32=128'
-            yield '\t\t\tif which==0: b=size\n\t\t\tif which==1: w=size\n\t\t\tif which==2: s=size'
-            yield '\t\t\tlet r='+call
-            yield '\t\t\tif r!= -1:'
-            yield '\t\t\t\tif r!=full: return false'
-            yield '\t\t\t\tif ok and (not buf.as_slice().eq_at(0,expected) or (which==0 and size<expected.len)): return false'
-            yield '\t\t\t\tif not ok and (not why.as_slice().eq_at(0,expected) or (which==1 and size!=expected.len)): return false'
-            yield '\t\t\t\tbreak'
-            yield '\t\t\tsize+=1'
-            yield '\t\t\tif (which==0 and size>1024) or (which==1 and size>512) or (which==2 and size>128): return false'
-            yield '\treturn true\n'
+            yield from message_case(names, layout, lengths)
             continue
         yield f'pub fn test_web_modules_{op}_{i}() -> bool:\n\tfacets fuel'
         answer=r['answer']
@@ -93,6 +104,9 @@ def replay():
             args=r['args']
             values=', '.join(k+': '+literal(x) for k,x in zip(('surface','topic','value','id','request'),args+['']*5))
             yield f'\treturn web_modules_message_case(argc: {len(args)}, {values}, doc: {literal(r["doc"])}, expected: {literal(answer)}, ok: {str(r["ok"]).lower()})\n'
+            # A separate test per vector keeps every earlier test body intact.
+            yield f'pub fn test_web_modules_send_sizes_{i}() -> bool:\n\tfacets fuel'
+            yield f'\treturn web_modules_message_sizes(argc: {len(args)}, {values}, doc: {literal(r["doc"])}, expected: {literal(answer)}, ok: {str(r["ok"]).lower()})\n'
             continue
         if op in ('schema','surface'):
             yield from array('types',layout['types'])

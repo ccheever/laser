@@ -12,6 +12,9 @@ under a larger suite or explained in mutation-survivors.tsv.
 """
 import csv, hashlib, importlib.machinery, importlib.util, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path as P
+sys.path.insert(0,str(P(__file__).resolve().parent))
+# Keys come from this checkout's staging code, also when reading a frozen copy.
+from stage import grants_text
 
 RESULTS=P('mutation-results.tsv')
 SURVIVORS=P('mutation-survivors.tsv')
@@ -36,8 +39,6 @@ def sources():
 
 def dependencies(group=None):
     group=group or P.cwd()
-    sys.path.insert(0,'oracle')
-    from stage import grants_text
     files=[group.parent/'types.lsrk',group.parent/'sanitize/sanitize.lsrk',group.parent/'shared/file_map.lsrk',
            *sorted(P('vendor/base').rglob('*.lsrk')),*sorted(P('vendor/contract').rglob('*.lsrk'))]
     # The grants module is keyed by its staged text, the same for either layout.
@@ -49,11 +50,15 @@ def suite():
     sys.path.insert(0,'oracle')
     from check import replay
     from vectors import replay as cases
-    tests='\n'.join([*replay(),*cases(),P('oracle/private.lsrk').read_text()])
     bodies=set()
-    for part in re.split(r'(?m)^(?=pub fn test_)',tests):
-        if part.startswith('pub fn test_'):
-            bodies.add(sha(part.split('\n',1)[1].strip().encode()))
+    for source in ['\n'.join(replay()),'\n'.join(cases()),P('oracle/private.lsrk').read_text()]:
+        # Each top-level item counts alone, so a changed helper never hides
+        # inside the test before it. Tests drop their numbered header line.
+        for part in re.split(r'(?m)^(?=\S)',source):
+            part=part.strip()
+            if not part or part.startswith('//'): continue
+            if part.startswith('pub fn test_'): part=part.split('\n',1)[1].strip()
+            bodies.add(sha(part.encode()))
     return sorted(bodies)
 
 def save_suite():
@@ -86,7 +91,8 @@ def command():
 
 def run(names,jobs):
     record=json.loads(RECORD.read_text()) if RECORD.exists() else {}
-    rows=[r for r in table(RESULTS) if r['file'] not in names]
+    # Rows without a suite predate exhaustive sweeps; a sweep supersedes them.
+    rows=[r for r in table(RESULTS) if r['file'] not in names and r.get('suite')]
     current=save_suite()
     for name in names:
         out=P(os.environ['TMPDIR'])/('sweep-'+P(name).stem+'.tsv')
@@ -103,7 +109,8 @@ def run(names,jobs):
 def adopt(frozen,results,names):
     """Take sweeps run by kmutate in a frozen copy of a committed revision."""
     record=json.loads(RECORD.read_text()) if RECORD.exists() else {}
-    rows=[r for r in table(RESULTS) if r['file'] not in names]
+    # Rows without a suite predate exhaustive sweeps; a sweep supersedes them.
+    rows=[r for r in table(RESULTS) if r['file'] not in names and r.get('suite')]
     here=P.cwd()
     os.chdir(frozen)
     try:
