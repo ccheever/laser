@@ -96,7 +96,7 @@ pub fn test_ea_inventory_2() -> bool:
 	var families: FixedArray[EaFamily,2]=fixed_new()
 	families[0]=EaFamily(name: 81, sites: 12)
 	families[1]=EaFamily(name: 88, sites: 5)
-	rows[0]=inventory_row(family: 81, id: b"e-native-", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
+	rows[0]=inventory_row(family: 81, id: b"e-native-child", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
 	rows[1]=inventory_row(family: 81, id: b"ae-native-", status: b"refused", session: 1, generation: 1, owner: 1, findings: 1)
 	let t=inventory_summary(rows: rows.as_slice(), families: families.as_slice())
 	if t.findings!=2: return false
@@ -117,7 +117,7 @@ pub fn test_ea_inventory_3() -> bool:
 	var families: FixedArray[EaFamily,2]=fixed_new()
 	families[0]=EaFamily(name: 81, sites: 12)
 	families[1]=EaFamily(name: 88, sites: 5)
-	rows[0]=inventory_row(family: 81, id: b"e-native-", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
+	rows[0]=inventory_row(family: 81, id: b"e-native-child", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
 	rows[1]=inventory_row(family: 81, id: b"ae-native-", status: b"carried-extra", session: 1, generation: 1, owner: 1, findings: 1)
 	let t=inventory_summary(rows: rows.as_slice(), families: families.as_slice())
 	if t.findings!=2: return false
@@ -138,7 +138,7 @@ pub fn test_ea_inventory_4() -> bool:
 	var families: FixedArray[EaFamily,2]=fixed_new()
 	families[0]=EaFamily(name: 81, sites: 12)
 	families[1]=EaFamily(name: 88, sites: 5)
-	rows[0]=inventory_row(family: 81, id: b"e-native-", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
+	rows[0]=inventory_row(family: 81, id: b"e-native-child", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
 	rows[1]=inventory_row(family: 81, id: b"ae-native-", status: b"carried", session: 0, generation: 1, owner: 1, findings: 1)
 	let t=inventory_summary(rows: rows.as_slice(), families: families.as_slice())
 	if t.findings!=2: return false
@@ -159,7 +159,7 @@ pub fn test_ea_inventory_5() -> bool:
 	var families: FixedArray[EaFamily,2]=fixed_new()
 	families[0]=EaFamily(name: 81, sites: 12)
 	families[1]=EaFamily(name: 88, sites: 5)
-	rows[0]=inventory_row(family: 81, id: b"e-native-", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
+	rows[0]=inventory_row(family: 81, id: b"e-native-child", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
 	rows[1]=inventory_row(family: 81, id: b"ae-native-", status: b"carried", session: 1, generation: 0, owner: 1, findings: 1)
 	let t=inventory_summary(rows: rows.as_slice(), families: families.as_slice())
 	if t.findings!=2: return false
@@ -180,7 +180,7 @@ pub fn test_ea_inventory_6() -> bool:
 	var families: FixedArray[EaFamily,2]=fixed_new()
 	families[0]=EaFamily(name: 81, sites: 12)
 	families[1]=EaFamily(name: 88, sites: 5)
-	rows[0]=inventory_row(family: 81, id: b"e-native-", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
+	rows[0]=inventory_row(family: 81, id: b"e-native-child", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
 	rows[1]=inventory_row(family: 81, id: b"ae-native-", status: b"carried", session: 1, generation: 1, owner: 0, findings: 1)
 	let t=inventory_summary(rows: rows.as_slice(), families: families.as_slice())
 	if t.findings!=2: return false
@@ -201,7 +201,7 @@ pub fn test_ea_inventory_7() -> bool:
 	var families: FixedArray[EaFamily,2]=fixed_new()
 	families[0]=EaFamily(name: 81, sites: 12)
 	families[1]=EaFamily(name: 88, sites: 5)
-	rows[0]=inventory_row(family: 81, id: b"e-native-", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
+	rows[0]=inventory_row(family: 81, id: b"e-native-child", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
 	rows[1]=inventory_row(family: 81, id: b"ae-native-", status: b"interface", session: 1, generation: 1, owner: 1, findings: 1)
 	let t=inventory_summary(rows: rows.as_slice(), families: families.as_slice())
 	if t.findings!=2: return false
@@ -222,7 +222,7 @@ pub fn test_ea_inventory_8() -> bool:
 	var families: FixedArray[EaFamily,2]=fixed_new()
 	families[0]=EaFamily(name: 81, sites: 12)
 	families[1]=EaFamily(name: 88, sites: 5)
-	rows[0]=inventory_row(family: 81, id: b"e-native-", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
+	rows[0]=inventory_row(family: 81, id: b"e-native-child", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
 	rows[1]=inventory_row(family: 81, id: b"ae-native-", status: b"absent", session: 1, generation: 1, owner: 1, findings: 1)
 	let t=inventory_summary(rows: rows.as_slice(), families: families.as_slice())
 	if t.findings!=2: return false
@@ -243,8 +243,71 @@ pub fn test_ea_inventory_9() -> bool:
 	var families: FixedArray[EaFamily,2]=fixed_new()
 	families[0]=EaFamily(name: 81, sites: 12)
 	families[1]=EaFamily(name: 88, sites: 5)
-	rows[0]=inventory_row(family: 81, id: b"e-native-", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
+	rows[0]=inventory_row(family: 81, id: b"e-native-child", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
 	rows[1]=inventory_row(family: 81, id: b"ae-native-", status: b"unknown", session: 1, generation: 1, owner: 1, findings: 1)
+	let t=inventory_summary(rows: rows.as_slice(), families: families.as_slice())
+	if t.findings!=2: return false
+	if t.native!=1: return false
+	if t.carried!=1: return false
+	if t.interface_count!=0: return false
+	if t.refused!=0: return false
+	if t.absent!=0: return false
+	if t.session!=1: return false
+	if t.generation!=1: return false
+	if t.owner!=1: return false
+	if t.sites!=5: return false
+	return true
+
+pub fn test_ea_inventory_10() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaInventoryRow,2]=fixed_new()
+	var families: FixedArray[EaFamily,2]=fixed_new()
+	families[0]=EaFamily(name: 81, sites: 12)
+	families[1]=EaFamily(name: 88, sites: 5)
+	rows[0]=inventory_row(family: 81, id: b"e-native-child", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
+	rows[1]=inventory_row(family: 81, id: b"ae-native-", status: b"absent-extra", session: 1, generation: 1, owner: 1, findings: 1)
+	let t=inventory_summary(rows: rows.as_slice(), families: families.as_slice())
+	if t.findings!=2: return false
+	if t.native!=1: return false
+	if t.carried!=1: return false
+	if t.interface_count!=0: return false
+	if t.refused!=0: return false
+	if t.absent!=0: return false
+	if t.session!=1: return false
+	if t.generation!=1: return false
+	if t.owner!=1: return false
+	if t.sites!=5: return false
+	return true
+
+pub fn test_ea_inventory_11() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaInventoryRow,2]=fixed_new()
+	var families: FixedArray[EaFamily,2]=fixed_new()
+	families[0]=EaFamily(name: 81, sites: 12)
+	families[1]=EaFamily(name: 88, sites: 5)
+	rows[0]=inventory_row(family: 81, id: b"e-native-child", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
+	rows[1]=inventory_row(family: 81, id: b"ae-native-", status: b"interface-extra", session: 1, generation: 1, owner: 1, findings: 1)
+	let t=inventory_summary(rows: rows.as_slice(), families: families.as_slice())
+	if t.findings!=2: return false
+	if t.native!=1: return false
+	if t.carried!=1: return false
+	if t.interface_count!=0: return false
+	if t.refused!=0: return false
+	if t.absent!=0: return false
+	if t.session!=1: return false
+	if t.generation!=1: return false
+	if t.owner!=1: return false
+	if t.sites!=5: return false
+	return true
+
+pub fn test_ea_inventory_12() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaInventoryRow,2]=fixed_new()
+	var families: FixedArray[EaFamily,2]=fixed_new()
+	families[0]=EaFamily(name: 81, sites: 12)
+	families[1]=EaFamily(name: 88, sites: 5)
+	rows[0]=inventory_row(family: 81, id: b"e-native-child", status: b"carried", session: 1, generation: 1, owner: 1, findings: 1)
+	rows[1]=inventory_row(family: 81, id: b"ae-native-", status: b"refused-extra", session: 1, generation: 1, owner: 1, findings: 1)
 	let t=inventory_summary(rows: rows.as_slice(), families: families.as_slice())
 	if t.findings!=2: return false
 	if t.native!=1: return false

@@ -42,7 +42,8 @@ fn main(){
     t.row[0].id="e-native-".into();
     t.row[1].id="ae-native-".into();
     vector(1,&t);
-    for (i,s) in ["refused","carried-extra","carried","carried","carried","interface","absent","unknown"].iter().enumerate(){
+    t.row[0].id="e-native-child".into();
+    for (i,s) in ["refused","carried-extra","carried","carried","carried","interface","absent","unknown","absent-extra","interface-extra","refused-extra"].iter().enumerate(){
         t.row[1].status=(*s).into();
         t.row[1].compares=Compares{session:i!=2,generation:i!=3,owner:i!=4};
         vector(i+2,&t);
