@@ -15,6 +15,17 @@ def provider(part):
     return runpy.run_path(str(base/(part+'_provider.py')))['source'](core)
 
 def parts(name):
+    if name=='mixed':
+        first,mixed,entity,*_=(here.parent/'fixes.txt').read_text().splitlines()
+        scope,raw=first.split('|')
+        high,low=scope.split()
+        import json
+        key='b"'+''.join('\\x%02x'%x for x in json.loads(raw))+'"'
+        args=f'high: {high}, low: {low}, key: {key}, mixed: {mixed.split()[1]}, entity: {entity.split()[1]}'
+        conflict=(home/'publish.lsrk').read_text().split('pub fn gc_frames_conflict')[1].split('\n\n')[0]
+        body=(home/'run_loans.lsrk').read_text().split('// Only the folded')[0]
+        return '\n'.join([source(),internal(shared/'pieces.lsrk'),body.replace('@export_abi\n',''),
+                          'pub fn gc_frames_conflict'+conflict,(here/'mixed.lsrk').read_text().replace('PEERS',args)])
     if name=='pressure':
         body=source()
         for func,fault in [('gc_owner_instance','if value.len==3: return false'),

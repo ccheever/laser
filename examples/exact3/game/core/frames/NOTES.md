@@ -56,6 +56,14 @@ The live Store iterator exposes the merged result only. Reconstructing
 stamp windows from that iterator would lose probe counts and defeats
 the sparse member path.
 
+For tests/present_fixes.rs both directories now resolve their own
+slot and compare the complete writer key, including its length word.
+The linked mixed Look test reached the page comparison. The shared
+sum and ordered fold cover only two registered bodies. Neither can
+capture the Outside iterator, its branch in the producer, the cell
+in Carried or the panic payload. Please lend the captured callback
+and the actual producer name and site for the proof failure.
+
 ### Frame recorder and publication
 
 For src/tests/present_prepare.rs the detached attempt now stops each

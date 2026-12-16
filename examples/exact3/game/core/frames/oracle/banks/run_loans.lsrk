@@ -54,3 +54,11 @@ fn gc_frames_wake_outside(src, expected: Slice[u8]) -> bool:
 pub fn test_gc_frames_wake_outside() -> bool:
 	facets fuel
 	return gc_frames_wake_outside(src: WAKE_INPUT, expected: WAKE_EXPECTED)
+
+pub fn test_gc_frames_page_retry() -> bool:
+	var next: FixedArray[u64,1]=fixed_new()
+	next[0]=91
+	if gc_frames_piece(a: 0, b: 1, n: 2, m: 2, at: 1, x: b"aa", y: b"b", edit next: next.as_mut_slice())!=0: return false
+	if gc_frames_piece(a: 1, b: 0, n: 2, m: 2, at: 1, x: b"a", y: b"bb", edit next: next.as_mut_slice())!=0: return false
+	if gc_frames_piece(a: 1, b: 1, n: 2, m: 2, at: 1, x: b"a", y: b"a", edit next: next.as_mut_slice())!=2: return false
+	return next[0]==91
