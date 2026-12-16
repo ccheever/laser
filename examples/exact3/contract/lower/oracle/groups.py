@@ -283,6 +283,16 @@ def check(run,work,laser):
     return report
 
 
+def release_commands(laser, *, emit_abi):
+    """Both the fleet build and the full check compile the same production module."""
+    native=[laser,'build','combined.lsrk','--release','--lean','--static-lib','libcombined.a']
+    if emit_abi:
+        native.extend(['--emit-abi','combined_abi'])
+    wasm=[laser,'build','combined.lsrk','--release','--lean','--target=wasm32',
+          '--wasm-export','laser_cl_styles_fold_next','--wasm-export','laser_cl_styles_fold']
+    return native,wasm
+
+
 def build_join(run,work,laser,source,paths):
     """Check record imports and compile the exact same joined library in both runs."""
     services=shared_checks(run,src,work,laser)
@@ -299,11 +309,9 @@ def build_join(run,work,laser,source,paths):
     (work/'combined.lsrk').write_text(source)
     verify=run(laser,'verify','combined.lsrk','--lean',log='combined_verify')
     approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify.stdout).groups())
-    run(laser,'build','combined.lsrk','--release','--lean','--static-lib','libcombined.a',
-        '--emit-abi','combined_abi',log='combined_build')
-    wasm=run(laser,'build','combined.lsrk','--release','--lean','--target=wasm32',
-             '--wasm-export','laser_cl_styles_fold_next','--wasm-export','laser_cl_styles_fold',
-             log='combined_wasm').stdout
+    native_cmd,wasm_cmd=release_commands(laser,emit_abi=True)
+    run(*native_cmd,log='combined_build')
+    wasm=run(*wasm_cmd,log='combined_wasm').stdout
     wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
     smoke=run('node',src/'oracle/combined.js',log='combined_node').stdout.strip()
     print(smoke,flush=True)

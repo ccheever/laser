@@ -11,6 +11,15 @@ layout and the group split. Only the lead updates the aggregate files.
 [SEAMS.tsv](SEAMS.tsv) ranks shared work by the size of waiting rows.
 [EXPORTS.md](EXPORTS.md) gives the stable K contracts and
 [NEEDS.md](NEEDS.md) lists the missing operations from other crates.
+
+Run `./check.sh build` for the whole production K library. Set
+`LASER`, `LASER_LEAN_CHECK` and `LASER_CACHE_DIR`. The driver uses
+a fresh directory under `CARGO_TARGET_DIR` when set, otherwise the
+system temporary directory. It prints that path and assembles the
+landed groups once for both release builds with Lean. Successful
+builds leave `libcombined.a`, `combined.wasm` and `build.json` there.
+This mode runs no tests and requires no Rust tree or Rust build.
+
 Run `./check.sh shared` for direct sibling imports, the frozen records,
 the joined native and Wasm builds and the joined Wasm callback probe.
 This mode does not run the Rust suites. `./check.sh adapter` adds them.
@@ -42,7 +51,7 @@ overflow checks keep their normal test settings.
 `./check.sh bench` measures identity and style lookup with alternating
 first arms, a Rust control and process peak RSS. See [measurements](research.md).
 
-For a K-only build run `python3 -B oracle/join.py > "$work/lower.lsrk"`
+For the foundation subset alone run `python3 -B oracle/join.py > "$work/lower.lsrk"`
 with a scratch directory in `work`. From there run
 `"$LASER" build lower.lsrk --release --lean --static-lib liblower.a`.
 [Joining foundation](PLAN.md#joining-foundation) gives the function

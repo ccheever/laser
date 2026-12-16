@@ -28,7 +28,7 @@ only_adapter = sys.argv[1:] == ['adapter']
 only_shared = sys.argv[1:] == ['shared']
 only_foundation = sys.argv[1:] == ['foundation']
 if not (bench or only_groups or only_adapter or only_shared or only_foundation) and sys.argv[1:]:
-    sys.exit('usage: ./check.sh [bench|joined|adapter|shared|foundation]')
+    sys.exit('usage: ./check.sh [build|bench|joined|adapter|shared|foundation]')
 print('scratch', work, flush=True)
 initial=identity()
 print('compiler',initial['pins']['laser'],initial['compiler_sha256'],

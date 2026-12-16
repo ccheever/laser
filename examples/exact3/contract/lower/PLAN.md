@@ -182,6 +182,12 @@ function names. No ABI pointer survives a call.
 
 ## Group build input
 
+Use `./check.sh build` for the production join only. The fleet driver
+uses the same group list, frozen imports and release target arguments
+as the combined check. It builds a native archive and a Wasm module
+with Lean, skipping ABI generation, test probes and Rust. Its scratch
+manifest lists the inputs and the hashes of both sources and outputs.
+
 The root check reads GROUPS.tsv in dependency order. A group runs its
 own check.sh with the Rust tree, compiler and scratch locations inherited.
 List ordered production files in group-relative sources.txt. A base.txt
