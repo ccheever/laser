@@ -226,3 +226,15 @@ files retain the Update 5 sample and pin documented in README.md.
 The replay gate now requires a successful version 2 JSON report with
 the complete joined path, every named vector and only passed tests.
 Lean approval totals come from each actual verification run.
+
+### Verification before further porting
+
+The first Update 7 run stopped when a mutation searched for a former
+linear lookup expression. I retargeted the same equality fault to the
+new helper and checked the targets before restarting the full gate.
+The repeated check passed 73 three-arm tests and 68 Wasm tests.
+All 3,033 Rust records matched across 28 groups. Each target certified
+1,789 of 3,037 sites. The check rejected 127 fixed faults and 50
+skipped bindings. The 35-call integration audit passed, including
+41 forwarding controls. The five Update 6 Cargo failures recurred,
+with 180 passed, five failed and five ignored. check.sh exited 101.
