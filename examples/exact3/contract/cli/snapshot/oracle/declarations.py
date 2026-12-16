@@ -66,4 +66,9 @@ pub fn test_cli_declaration_bad_plan() -> bool:
     for i,x in enumerate([8,8,13,13,13,13,13,13,0,0,0,0,0]):
         body+=f'\tplan[{i}]={x}\n'
     short=args.replace('plan.as_slice()','plan.as_slice().take(13)')
-    return body+f'\treturn cli_activity_type({short})==6\n'
+    body+=f'\tif cli_activity_type({short})!=6: return false\n'
+    # Equal sections are structurally legal. Without room for the
+    # initial frame the writer cannot resolve an ID in the empty table.
+    body+='\tplan[1]=13\n'
+    small=short.replace('stack.as_mut_slice()','stack.as_mut_slice().take_mut(1)')
+    return body+f'\tif cli_activity_type({small})!=-1: return false\n\treturn cli_activity_type({short})==-2\n'
