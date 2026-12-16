@@ -1,23 +1,23 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/physics/core/src/admission.rs,287,src,complete,3,admission.lsrk schema.lsrk types.lsrk,"K tagged failures, capacity, defaults, settings and Limits wire codec. Host maps labels and game/data metadata."
 game/physics/core/src/authoring.rs,200,src,partial,3,authoring.lsrk types.lsrk,"K constructors, callbacks and shape conversion. Two const ShapeSource projections still execute in Rust. K shape source helper only has isolated coverage."
-game/physics/core/src/batches.rs,120,src,partial,3,batches.lsrk,"K clears scratch and order, colours, counts visits, detects overfill and computes retained capacities and spans. Rust lends packed Vec buffers and projects usize views. Counts, indices and packed lengths must fit u32."
-game/physics/core/src/boundary.rs,504,src,partial,3,boundary.lsrk cold.lsrk,"K heap comparator requests, pair sorting, counting and cold cursor. Rust typed change walks and joints"
+game/physics/core/src/batches.rs,120,src,partial,3,batches.lsrk,"K clears scratch and order, colours, counts visits, detects overfill and computes retained capacities and spans. Rust lends packed Vec buffers sized by K and projects usize views. Counts, indices and packed lengths must fit u32."
+game/physics/core/src/boundary.rs,504,src,partial,3,boundary.lsrk cold.lsrk,"K owns heap requests, pair sorting, counting, cold cursor, joint edit order and sorted joint index. Rust retains World change walks, JointRow payloads and callback application. Packed keys require a u32 length."
 game/physics/core/src/lanes.rs,151,src,complete,3,lanes.lsrk,K executes all 22 lane operations and requests callback indices. The host executes each requested closure.
 game/physics/core/src/lib.rs,75,src,complete,3,work.lsrk,"K owns Work, snapshot request, completion and reset. Host runs the supplied FnOnce."
 game/physics/core/src/math.rs,276,src,complete,3,math.lsrk types.lsrk,"K owns math including canonical signs. Target-specific zero ties checked against native Rust and actual wasm32 Rust exports."
-game/physics/core/src/owed.rs,223,src,partial,3,owed.lsrk,"K reads, skips, encodes and copies canonical records, checks resources and chooses tier actions. Rust lends Vec storage, reflects fields, walks evolved layouts and invalidates tier caches."
-game/physics/core/src/profile.rs,158,src,partial,3,profile.lsrk,"K orders phases, records times, checks subtraction and maintains histograms. Host samples the clock and formats output. Names and stage storage use u32 offsets. Sorted insertion costs quadratic time for many distinct phases."
+game/physics/core/src/owed.rs,223,src,partial,3,owed.lsrk,"K reads, skips, encodes and copies canonical records, checks resources and chooses tier actions. Rust lends Vec storage, reflects fields, walks evolved layouts and invalidates tier caches. Single records require u32 byte lengths."
+game/physics/core/src/profile.rs,158,src,partial,3,profile.lsrk,"K orders phases, records times, handles counter and time overflow and preserves pair and histogram updates before panic. Host samples the clock and formats output. Names and stage storage use u32 offsets. Sorted insertion costs quadratic time for many distinct phases."
 game/physics/core/src/query/geometry.rs,493,src,partial,3,query/geometry.lsrk,"K builds hulls, computes witnesses and counts features. Direct nearest and sweep calls are exercised. Rust packs public vertices and topology in borrowed buffers limited to u32 lengths."
 game/physics/core/src/query/mod.rs,72,src,complete,3,types.lsrk query/mod.lsrk query/request.lsrk,"K tagged query, slot request, filter, work and hit records. Host lends shape slot."
 game/physics/core/src/query/request.rs,259,src,partial,3,query/request.lsrk,"K handles shape completion, bounds, witnesses and ordered hit indices. Rust resolves shapes and projects hits. Packed hulls and two-word hit keys must fit u32 slice lengths."
 game/physics/core/src/registration.rs,90,src,complete,3,registration.lsrk,Static type lists projected from K. Runtime K installation program invokes typed Registration operations.
-game/physics/core/src/state.rs,307,src,partial,3,state.lsrk,K reads and validates impact lists and produces contacts. Rust owns backing maps and generic collection writes
+game/physics/core/src/state.rs,307,src,partial,3,state.lsrk,Single records require u32 byte lengths. K reads and validates impact lists and produces contacts. Rust owns backing maps and generic collection writes
 game/physics/core/src/tier_authoring.rs,450,src,partial,3,tier_authoring.lsrk,"K initial velocity, motion resets, rolling, coefficient and material admission, wake and replacement writes. Rust World transactions and dimension arithmetic."
 game/physics/core/src/tier_inputs.rs,98,src,complete,3,tier_inputs.lsrk schema.lsrk,K requests root and part rows and compares all nine Indexed implementations. Typed World calls project the requested data.
 game/physics/core/src/tier_kinematic.rs,109,src,partial,3,tier_kinematic.lsrk,"K root and dt checks, target, mover, capture/step/drain requests and push reporting. Velocity integration and private tier calls in Rust."
 game/physics/core/src/tier_query.rs,173,src,partial,3,tier_query.lsrk,"K index mode, scan sequence, work, filtering and part ranking. Rust supplies broadphase traversal, edited rows and part callbacks."
-game/physics/core/src/tier_sweep_paths.rs,791,src,partial,3,tier_sweep_paths.lsrk turning.lsrk held.lsrk,"K timing, support, incident planes, bounds, source precedence and refusal. Rust placement, support maps and flight state. Terminal band cursor tested separately at rung 2."
+game/physics/core/src/tier_sweep_paths.rs,791,src,partial,3,tier_sweep_paths.lsrk turning.lsrk held.lsrk,"K owns timing, incident planes, three-normal attachment selection, path margins, swept bounds, pair filtering and refusal. Rust supplies authored support, placement, broadphase access and private Flight storage. Terminal band cursor tested separately at rung 2."
 game/physics/core/src/tier_sweep_paths_clamp.rs,476,src,partial,3,tier_sweep_paths_clamp.lsrk held.lsrk,"K eligibility, speed requests, pair and held component solves. Rust supplies carried state, builds plane rows and applies changes."
 game/physics/core/src/tier_sweep_paths_tests.rs,247,test,replayed,3,tier_sweep_paths.lsrk tier_sweep_paths_clamp.lsrk held.lsrk,All 12 cases in both tier libraries with K contact and clock implementations
 game/physics/core/src/types.rs,217,src,partial,3,schema.lsrk boundary.lsrk,"K codecs for all fixed rows, pair construction and rigid defaults. Rust provides Data reflection, layout and const projections."
@@ -46,7 +46,7 @@ game/physics/core/tests/shared/clamp_law.rs,725,test,replayed,3,tier_sweep_paths
 game/physics/core/tests/shared/clearance.rs,322,test,untouched,0,,Independent material distance judge. Absent from default tier targets
 game/physics/core/tests/shared/collision_fixture.rs,52,test,untouched,0,,Shipment byte fixture for game/collide. No standalone case
 game/physics/core/tests/shared/compound_hold.rs,97,test,replayed,3,tier_inputs.lsrk tier_authoring.lsrk,K calls observed for all 4 tests in each tier
-game/physics/core/tests/shared/contact_product.rs,642,test,untouched,0,,Generated replay needs the complete contact product and the private tier flight trace
+game/physics/core/tests/shared/contact_product.rs,642,test,replayed,3,tier_sweep_paths.lsrk tier_sweep_paths_clamp.lsrk held.lsrk,All six product and cross fixtures per tier. Paired assertions and law output on every seed with 64 or fewer captures per family.
 game/physics/core/tests/shared/drawn_reductions.rs,60,test,replayed,3,tier_sweep_paths.lsrk turning.lsrk,All four selected inputs with both step sizes. Two inputs apply only to 2D
 game/physics/core/tests/shared/durable_save.rs,197,test,replayed,3,owed.lsrk state.lsrk,Both local tests reached K. The 3D caller of the shared fixture comparison fails on stock and overlay
 game/physics/core/tests/shared/earlier_rows.rs,154,test,untouched,0,,Earlier world fixture generator. The pinned 2D input fails before the expected continuation
@@ -72,7 +72,7 @@ game/physics/core/tests/shared/rolling.rs,251,test,replayed,3,tier_authoring.lsr
 game/physics/core/tests/shared/save_layout.rs,356,test,replayed,3,registration.lsrk,K calls observed for all 4 tests in each tier
 game/physics/core/tests/shared/surface_bytes.rs,85,test,untouched,0,,Shipment module export needs typed World and complete Wasm tier. No standalone case
 game/physics/core/tests/shared/sweep_audit.rs,442,test,replayed,3,wide.lsrk,One Rust judge per tier invokes K point conversion and subtraction
-game/physics/core/tests/shared/sweep_families.rs,1381,test,untouched,0,,Only part of the generated replay ran. Full corpus needs tier-private flight capture and placement
+game/physics/core/tests/shared/sweep_families.rs,1381,test,replayed,3,tier_sweep_paths.lsrk turning.lsrk held.lsrk,All 21 cases in both tiers plus grid wrappers. Both clock divisions compare authored geometry and binary flights for every listed grid seed.
 game/physics/core/tests/shared/sweep_inputs.rs,298,test,untouched,0,,Rust geometry generator shared by sweep targets. No standalone case
 game/physics/core/tests/shared/swept_cases.rs,388,test,replayed,3,tier_sweep_paths.lsrk,K calls observed for all 9 tests in each tier
 game/physics/core/tests/shared/swept_chord.rs,26,test,untouched,0,,Rust chord reference for tier-private scenes. No standalone case

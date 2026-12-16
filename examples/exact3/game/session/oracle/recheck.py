@@ -7,8 +7,8 @@ name = sys.argv[1]
 modules = {
     'arrive': ('arrive', 'encodings|bound|open', 'arrival'),
     'examples': ('examples', 'walk|key|level|level_limit|pending', 'staging_space|example'),
-    'lib': ('vendor/game/core/views/pixels lib', 'pixels', 'size'),
-    'views': ('vendor/game/core/views/pixels lib views', 'safe', 'view'),
+    'lib': ('vendor/game/core/views/pixels vendor/game/core/vendor/game/data/text settings lib', 'pixels|withcontent', 'size'),
+    'views': ('vendor/game/core/views/pixels vendor/game/core/vendor/game/data/text settings lib views', 'safe', 'view'),
     'reload': ('vendor/game/core/vendor/game/data/text vendor/game/core/looks/name_work publications reload', 'kept|reconcile', 'reload'),
     'refusal': ('vendor/game/core/vendor/game/data/text refusal', 'refusal', 'error_utf8|message_space'),
     'colours': ('vendor/game/data/types vendor/game/core/vendor/game/data/text vendor/game/data/digest vendor/game/data/index vendor/base/snapshot/006/fields vendor/base/snapshot/006/number report colours', 'colours', 'colour'),
@@ -65,8 +65,18 @@ def check(program):
         subprocess.run([os.environ['LASER'],'test',k],check=True,env={**os.environ,'TMPDIR':temp})
 
 private=P('oracle/guards.lsrk').read_text()
+programs=[]
 if name=='settings':
     # An inclusive binary search can both overread and loop forever.
     # Run the empty loan in isolation before any nonempty searches.
-    check(code+select(private,'settings_empty_slot'))
-check(code+select(inputs.replay(relevant),match)+select(private,guards))
+    programs.append(code+select(private,'settings_empty_slot'))
+programs.append(code+select(inputs.replay(relevant),match)+select(private,guards))
+if '--hash' in sys.argv:
+    # What a recorded sweep was computed on: every program this command
+    # tests (the K file, the K it joins, its vectors and guards) and the pin.
+    import hashlib
+    pin=os.environ.get('K_PIN') or os.environ['LASER_PIN']
+    print(hashlib.sha256('\0'.join(programs+[pin]).encode()).hexdigest())
+    sys.exit(0)
+for program in programs:
+    check(program)

@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+unit.lsrk	6	1	and	or	refused	10	if key.len==5 and key.eq_at(0,b"check"): return 1
+unit.lsrk	10	1	key.len==11 and key.eq_at(0,b"readings_ms")	false	refused	10	if key.len==11 and key.eq_at(0,b"readings_ms"): return 5
+unit.lsrk	28	1	k==1 or k==2 or k==10 or (k==11 and rows[i+4]!=0)	true	refused	11	else if k==1 or k==2 or k==10 or (k==11 and rows[i+4]!=0):
+unit.lsrk	28	1	!=	==	refused	11	else if k==1 or k==2 or k==10 or (k==11 and rows[i+4]!=0):
+unit.lsrk	52	1	true	false	refused	10	len=base_toml_diagnostic(s:, events:, full: true, edit dst: buf)
+unit.lsrk	56	1	used==0	true	refused	10	if used==0: return false
+unit.lsrk	73	1	or	and	refused	11	if i>2 or x==~as_u64(0) or y==~as_u64(0): return false
+unit.lsrk	132	1	not lo_policy_unit(edit p:, edit t:, edit b:, edit events:, edit raw:, edit rows:, edit buf:, index: i, args:, data:, file:)	false	refused	11	if not lo_policy_unit(edit p:, edit t:, edit b:, edit events:, edit raw:, edit rows:, edit buf:, index: i, args:, data:, file:): return ~0
+unit.lsrk	139	1	not lo_policy_same(t:, b:, base: 32)	true	refused	10	else if not lo_policy_same(t:, b:, base: 32):
+unit.lsrk	144	1	true	false	SURVIVED	26	if not lo_policy_publish(edit result:, edit records:, dst:, w:, error: true, owner: 0, dedup: true): return ~0

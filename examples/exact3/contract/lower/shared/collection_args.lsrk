@@ -1,0 +1,79 @@
+from "types.lsrk" import ClDiagnostic
+from "messages.lsrk" import ClMessage, cl_messages_add
+from "collection_ops.lsrk" import cl_col_refusal, cl_vocab_collection_edge_refusal, cl_put
+
+// Hold the packed selection with the exact key types and axis used by
+// cl_check_collection. A code is consumed only after successful publication.
+pub record ClCollectionArgs:
+  generation: u64
+  code: u32
+  ordinal: u32
+  row: bool
+  key: u32
+  keep: u32
+
+pub fn cl_collection_args(generation, result: u64, row: bool, key, keep: u32) -> ClCollectionArgs:
+  return ClCollectionArgs(generation:, code: as_u32(result&0xffffffff), ordinal: as_u32(result>>32), row:, key:, keep:)
+
+fn cl_collection_id(code: u32, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if code==4: return cl_put(edit dst:, pos: 0, part: b"lower-collection-estimate")
+  if code==5 or code==6: return cl_put(edit dst:, pos: 0, part: b"lower-attr-value")
+  if code==7 or code==31: return cl_put(edit dst:, pos: 0, part: b"lower-collection-reorder")
+  if code==10: return cl_put(edit dst:, pos: 0, part: b"lower-collection-cross")
+  if code==14 or code==32: return cl_put(edit dst:, pos: 0, part: b"lower-collection-unbounded")
+  if code==17: return cl_put(edit dst:, pos: 0, part: b"lower-collection-edge")
+  if code==18 or code==20: return cl_put(edit dst:, pos: 0, part: b"lower-list-virtualized")
+  if code==19: return cl_put(edit dst:, pos: 0, part: b"lower-reach-margin")
+  if code==21: return cl_put(edit dst:, pos: 0, part: b"lower-attr-type")
+  if code==22: return cl_put(edit dst:, pos: 0, part: b"lower-reorder-collection")
+  if code==23 or code==24: return cl_put(edit dst:, pos: 0, part: b"lower-reorder-group")
+  if code==25: return cl_put(edit dst:, pos: 0, part: b"lower-reorder-key")
+  if code==26: return cl_put(edit dst:, pos: 0, part: b"lower-collection-opt-in")
+  if code==27 or code==28: return cl_put(edit dst:, pos: 0, part: b"lower-collection-template")
+  if code==30: return cl_put(edit dst:, pos: 0, part: b"lower-collection-depth")
+  return cl_put(edit dst:, pos: 0, part: b"lower-collection-flow")
+
+// Six words for the container, key and each attribute in authored order:
+// original syntax ID followed by the five ClDiagnostic span coordinates.
+// Names are concatenated in attribute order with exclusive byte ends.
+pub fn cl_collection_report(edit args: ClCollectionArgs, generation: u64, spans: Slice[u32], names: Slice[u8], ends: Slice[u32], tag, ty: Slice[u8], edit scratch: Slice[u8], edit rows: Arena[ClMessage], edit data: Arena[u8]) -> u32:
+  facets fuel
+  requires args.code<4294967295
+  let none: u32=4294967295
+  let code=args.code
+  if args.generation!=generation or code==0 or code>34: return none
+  if spans.len<12 or spans.len%6!=0 or ends.len!=spans.len/6-2: return none
+  var start: u32=0
+  var stop: u32=0
+  var prior: u32=0
+  for i in 0..<ends.len:
+    if ends[i]<prior or ends[i]>names.len: return none
+    if i==args.ordinal:
+      start=prior
+      stop=ends[i]
+    prior=ends[i]
+  if prior!=names.len: return none
+  var site: u32=0
+  if code==24 or code==25:
+    site=1
+  else if code!=10 and code!=14 and (code<27 or code>29) and code!=32:
+    if args.ordinal>=ends.len: return none
+    site=args.ordinal+2
+  if site<2 and args.ordinal!=0: return none
+  let p=site*6
+  let origin=spans[p]
+  if origin==none: return none
+  let name=names.take(stop).tail(start)
+  var size=none
+  if code==17:
+    size=cl_vocab_collection_edge_refusal(event: name, edit dst: scratch)
+  else:
+    size=cl_col_refusal(code:, row: args.row, name:, tag:, ty:, key: args.key, keep: args.keep, edit dst: scratch)
+  if size==none: return none
+  var id: FixedArray[u8,32]=fixed_new()
+  let n=cl_collection_id(code:, edit dst: id.as_mut_slice())
+  if n==none: return none
+  let index=cl_messages_add(edit rows:, edit data:, generation:, origin:, span: spans.tail(p+1).take(5), id: id.as_slice().take(n), message: scratch.take(size))
+  if index!=none: args.code=0
+  return index

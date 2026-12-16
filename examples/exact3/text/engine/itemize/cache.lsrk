@@ -1,0 +1,165 @@
+// One read request per charged glyph. A strictly ascending LTR run needs
+// no auxiliary index. Otherwise walk in logical order and collapse repeats.
+pub record TeItemizeCache:
+	stage: u32
+	index: u32
+	n: u32
+	rtl: u32
+	written: u32
+	previous: u32
+	end: u32
+
+@export_abi
+pub fn te_cached_run_new(level, n, end: u32) -> TeItemizeCache:
+	var stage: u32=0
+	var index: u32=1
+	if (level&1)!=0:
+		stage=1
+		index=n
+		if n!=0: index-=1
+		else: stage=3
+	else if n<=1: stage=2
+	return TeItemizeCache(stage:, index:, n:, rtl: level&1, written: 0, previous: 0, end:)
+
+@export_abi
+pub fn te_itemize_cache_step(edit job: TeItemizeCache, previous, cluster: u32, edit dst: Slice[u32]) -> bool:
+	if job.index>=job.n or job.stage>1: return false
+	if job.stage==0:
+		if cluster<=previous:
+			job.stage=1
+			job.index=0
+		else:
+			job.index+=1
+			if job.index==job.n: job.stage=2
+		return true
+	if job.written==0 or cluster!=job.previous:
+		if job.written>=dst.len: return false
+		dst[job.written]=cluster
+		job.written+=1
+		job.previous=cluster
+	if job.rtl!=0:
+		if job.index==0: job.stage=3
+		else: job.index-=1
+	else:
+		job.index+=1
+		if job.index==job.n: job.stage=3
+	return true
+
+fn te_itemize_sift(edit dst: Slice[u32], start, n: u32) -> bool:
+	facets no_gc, fuel
+	var i=start
+	while i<n/2:
+		var j=2*i+1
+		if j+1<n and dst[j+1]>dst[j]: j+=1
+		if dst[i]>=dst[j]: break
+		let v=dst[i]
+		dst[i]=dst[j]
+		dst[j]=v
+		i=j
+	return true
+
+// Public new accepts even unordered clusters. Preparation.build uses
+// the monotone shaper contract and skips this normalization.
+@export_abi
+pub fn te_itemize_cache_finish(job: TeItemizeCache, normalize: bool, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if job.stage==2: return 0
+	if job.stage!=3 or job.written>=dst.len: return -1
+	var n=job.written
+	var sorted=true
+	if normalize:
+		for i in 1..<n:
+			if dst[i]<dst[i-1]:
+				sorted=false
+				break
+	if not sorted:
+		var root=n/2
+		while root>0:
+			root-=1
+			let ok=te_itemize_sift(edit dst:, start: root, n:)
+		var size=n
+		while size>1:
+			size-=1
+			let v=dst[size]
+			dst[size]=dst[0]
+			dst[0]=v
+			let ok=te_itemize_sift(edit dst:, start: 0, n: size)
+		var unique: u32=1
+		for i in 1..<n:
+			if dst[i]!=dst[unique-1]:
+				dst[unique]=dst[i]
+				unique+=1
+		n=unique
+	dst[n]=job.end
+	return as_i64(n)+1
+
+// Query the caller's stored glyphs without materializing another table.
+// Modes 0/1 find logical predecessors, 2/3 cut visual LTR/RTL spans.
+pub record TeItemizeSearch:
+	mode: u32
+	key: u32
+	lo: u32
+	hi: u32
+	index: u32
+	found: u32
+	value: u32
+
+@export_abi
+pub fn te_itemize_search(mode, key, n, start: u32) -> TeItemizeSearch:
+	return TeItemizeSearch(mode:, key:, lo: 0, hi: n, index: n/2, found: 0, value: start)
+
+@export_abi
+pub fn te_itemize_probe(edit job: TeItemizeSearch, byte: u32) -> bool:
+	let mid=job.index
+	if mid<job.lo or mid>=job.hi: return false
+	var left=byte<=job.key
+	if job.mode==2: left=byte<job.key
+	if job.mode==3: left=byte>=job.key
+	if left:
+		job.lo=mid+1
+		job.value=byte
+		job.found=as_u32(byte==job.key)
+	else: job.hi=mid
+	job.index=job.lo+(job.hi-job.lo)/2
+	return true
+
+@export_abi
+pub fn te_cluster_start(job: TeItemizeSearch, direct: bool, byte: u64, end: u32) -> u32:
+	if direct and byte>=as_u64(end): return end
+	return job.value
+
+@export_abi
+pub fn te_safe_at(job: TeItemizeSearch, byte: u64, start, end, tag: u32, words: Slice[u64]) -> bool:
+	if byte==as_u64(start) or byte==as_u64(end): return true
+	if job.found==0 or job.lo==0: return false
+	if tag==1: return true
+	if tag<2: return false
+	return te_bit_safe(words:, idx: job.lo-1)
+
+@export_abi
+pub fn te_clear_safety() -> u32:
+	return 0
+
+pub record TeItemizeLine:
+	mode: u32
+	start: u32
+	end: u32
+	edges: u32
+	direction: u32
+
+@export_abi
+pub fn te_cached_run_on_line(start, end, level, a, b, flags, caps: u32, left, right: bool) -> TeItemizeLine:
+	let reports=(caps&3)==3
+	let js=(flags&1)!=0
+	let je=(flags&2)!=0
+	let mode=te_line_source(whole_run: (flags&8)!=0, join_start: js, join_end: je, hyphen: (flags&4)!=0, left_safe: a==start or (reports and left), right_safe: b==end or (reports and right))
+	var row=TeItemizeLine(mode:, start: a, end: b, edges: flags&7, direction: 2)
+	if mode==1:
+		if js: row.start=start
+		if je: row.end=end
+		row.edges=flags&4
+	if mode==0 and (level&1)!=0:
+		row.direction=3
+		row.start=b
+		row.end=a
+	return row

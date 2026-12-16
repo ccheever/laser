@@ -1,9 +1,9 @@
 # Contract syntax expansion
 
-K owns the route, owned-request and vNext helpers. Expansion still
-needs the substitute group and a way to publish the complete result.
+K owns the route, owned-request and vNext helpers. The joined graph
+uses substitute and publishes the shared expansion document.
 The table includes the intended public names for that work. The
-`cs_inline`, `cs_expand*` and `cs_hygiene` entries are **pending**.
+`cs_inline`, `cs_expand*` and inline-level hygiene orchestration are **pending**.
 Use [coverage.csv](coverage.csv) for file-level claims.
 
 | Rust in src/inline.rs unless qualified | K counterpart | Owner |
@@ -14,11 +14,11 @@ Use [coverage.csv](coverage.csv) for file-level claims.
 | OwnedRow, Thunk | CsOwnedRow, CsThunk | expansion result, expression and visibility IDs in its document |
 | Owner (Root, Instance, Arm), Instance | CsOwner, CsInstance | expansion stack and result, parent and optional caller span by ID |
 | Expanded::component_actions | cs_component_actions | result borrows paired actions and instance IDs |
-| inline, expand, expand_mapped | cs_inline, cs_expand, cs_expand_mapped | pending first-error and view publication |
+| inline, expand, expand_mapped | cs_inline, cs_expand, cs_expand_mapped | pending first-error and entry orchestration |
 | expand_all, expand_for_verification | cs_expand_all, cs_expand_for_verification | pending call and hygiene orchestration |
-| expand_checked, expand_checked_selective, expand_checked_for_verification | cs_expand_checked, cs_expand_checked_selective, cs_expand_checked_for_verification | pending checked entry and caller exclusions |
+| expand_checked, expand_checked_selective, expand_checked_for_verification | cs_expand_checked, cs_expand_checked_selective, cs_expand_checked_for_verification | pending checked entry, exclusions stored by K |
 | expand_typed, expand_selective, expand_selective_sites | cs_expand_typed, cs_expand_selective, cs_expand_selective_sites | pending entry over K ascription and compiled body plans |
-| hygiene, is_action | cs_hygiene, cs_is_action | expansion borrows declarations, substitute owns action hygiene |
+| hygiene, is_action | cs_su_hygiene, cs_is_action | expansion borrows declarations, substitute owns action hygiene |
 | attribute_values, commands | cs_attribute_values, cs_commands | queries borrow attributes and statements |
 | owned::ResourceDecl::request_reads | cs_request_reads | expansion owns sorted names and binding stack |
 | routes::ROUTE_ENTRY_VAR, ROUTE_TAB_VAR, ROUTE_HOLD_SLOT | CS_ROUTE_ENTRY_VAR, CS_ROUTE_TAB_VAR, CS_ROUTE_HOLD_SLOT | immutable bytes |
@@ -70,21 +70,33 @@ published on either failure path.
 | 56–60 | Schedule compiled bodies and select prop-sharing jobs in node order. |
 | 63–65 | Establish a visit scope, request substitutions and finish visit-keyed resource rows. |
 | 69–76 | Install derives, action scopes, state names, slot and navigation decisions. |
+| 80–83 | Assemble CsExpanded, pair actions with instances, initialize expansion tables and accumulate traversal events. |
+| 85–88 | Initialize the frame stack, enter a callee, enter the lexical scope of a fill and restore the caller. |
+| 92–93 | Cache successful resolved derives by component name and clock readers by expansion. A failed derive resolution leaves the key absent. |
+| 96 | Install the peer expression at the parent and field selected by a K rename job. Return the installed handle. |
 
-The adapter holds the Rust expansion context between calls. In particular
-it still switches the provider, path, caller and fill frames, resolves
-the implicit not-found screen through the Rust parser, and drives
-call expansion, substitution, derive resolution, sharing and hygiene.
+The K stage owns child declarations and the maps and lists that feed
+the expansion result. The caller retains the loan during nested visits.
+cs_in_publish emits the full component, including members, parameters
+and anatomy, with the expansion through cs_norm_emit and cs_tree_put.
+It commits row, cell, range, edge and byte counts only on success.
+A shared document lease reads the result in the integrated adapter.
+
+The K stack switches providers, paths, callers and fills. The adapter
+passes generated screens to the sibling Rust parser and invokes K
+for call expansion, substitution, derive resolution, sharing and hygiene.
 The K view walker requests substitutions and nested expansions at
-suspension points. The driver and the scoped child substitution remain
-partial. See [NOTES.md](NOTES.md) for the outstanding interfaces.
+suspension points. The root driver and child peer orchestration remain partial. See [NOTES.md](NOTES.md) for the outstanding interfaces.
 
 ## Reproduction
 
 Use the environment described in [PORTING.md](../../../PORTING.md).
 The check takes LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and, for Rust comparisons, RUST_TREE, K_PIN and
-EXACT3_PIN. Cargo runs offline and locked. The portable production
+EXACT3_PIN. Cargo runs offline and locked. The build mode verifies and builds the
+production graph and replay library on native64 and wasm32 without
+a Rust tree. The check compares the four vendored base sources to the
+published snapshots by content and reports each match. The portable production
 join excludes the test dispatcher. The smaller standalone graph adds
 [identity.lsrk](oracle/identity.lsrk) for differential probes. Some
 probes pass through already resolved expressions. The integrated
@@ -94,9 +106,54 @@ After a full check, run `LIMIT=3 ./oracle/mutate.sh RUN FILE.lsrk`
 with the printed run directory and one or more source files. The
 sweep needs kmutate on PATH. Its additional samples and limits are in
 [oracle/sweep.tsv](oracle/sweep.tsv) and [research.md](research.md).
-The ordinary check always runs its own targeted source faults.
+The ordinary check runs its own targeted source faults and checks
+[the sweep manifest](oracle/sweep.json) against the compiler, joined
+replay graph, replay scripts, inputs and sample ledger. The manifest
+covers the three files sampled in the rename and action pass, the
+retained file hashes and the prior [cache](oracle/cache-sweep.json)
+and [expansion](oracle/expansion-sweep.json) manifests.
+The replay starts with the Wasm vectors. A surviving fault also runs
+the full fixed corpus under laser test. Use at most 40 samples per
+file. The script sets two jobs. To record
+a new set, run the sweep on those files, then run oracle/sweep.py
+from the scratch directory with the same filenames. It only accepts
+a fresh sample if all its mutations were rejected.
 
-The 19 production files contain 2,308 lines. The adapter accounts for
-854 handwritten lines under oracle/adapter. The harness, test-only K,
-generators and check script add 1,322 lines. Generated bindings, copied
-Rust input, data and logs are excluded from these counts.
+### Inline test replay
+
+The adapter compares inline/tests.rs byte for byte with the reference
+and records each test thread's operations in invocations. Operation
+numbers below 100 belong to cs_in_apply. Numbers 100–199 are 100 plus
+the operation of a successful cs_su_run. Numbers 200–203 identify
+lifted, hoisted, publication and the document reader. The evidence script checks
+the full set of names against the test run and the source inventory.
+All four cases that bypass the view walker exercise the substitute
+entry. Skipping its expression, statement or sharing call must fail
+the corresponding original test.
+
+The adapter check extracts the installed callers, compares them to
+[entries.txt](oracle/adapter/entries.txt) and traces successful calls
+in the generated binding. A separate scratch-only probe exercises the
+helpers outside the original suite against the same probe linked with
+the stock crate. For each entry, the harness makes the binding return
+early before calling K and requires the corresponding test to fail.
+Where different callers share an operation it restricts the bypass to
+the selected caller. The supplementary probes run separately and add
+nothing to the crate test count. One compares whole expanded views and
+diagnostics on each side of the 256-site limit, both directly and via
+a component use.
+
+Name inputs are valid Rust strings. The deterministic generator compares
+each function with Rust on a million pairs including NULs, controls,
+multibyte scalars and names spanning multiple 65,536-byte loans. No
+inline entry parses a source grammar. Numeric syntax is transported
+without arithmetic. A native ascription probe compares NaNs by class
+and every other float by bits, including the sign of zero.
+
+## Source inventory
+
+The 22 files in sources.txt contain 2,543 production K lines. The 19
+adapter files contain 1,356 lines. The remaining handwritten harness,
+including test-only K, generators and check.sh, spans 1,928 lines in
+22 files. These counts omit fixtures, data, logs, generated bindings
+and peer implementations.

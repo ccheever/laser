@@ -49,6 +49,171 @@ mod list_maximum {
     include!("limit.rs");
 }
 include!("select.rs");
+include!("grant_lines.rs");
+// The unchanged bundle_app_web_dir body, recording the order of insertions.
+mod walk_dir {
+    use std::path::Path;
+    pub struct Ordered(pub Vec<String>);
+    impl Ordered {
+        fn insert(&mut self, key: String, _: Vec<u8>) {
+            self.0.push(key);
+        }
+    }
+    include!("walk_dir.rs");
+    pub fn run(app: &Path) -> Result<Vec<String>, String> {
+        let mut assets = Ordered(Vec::new());
+        bundle_app_web_dir(app, &mut assets).map(|_| assets.0)
+    }
+}
+
+// A tree as the host sees it: listing order, kind after resolving, the
+// canonical path under a fixed /app prefix and the file size.
+fn walk_tree(n: usize, entries: &[(&str, &str)], descending: bool) {
+    use std::os::unix::fs::symlink;
+    let top = std::env::temp_dir().join(format!("web-modules-walk-{}-{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&top);
+    let web = top.join("app/modules/web");
+    std::fs::create_dir_all(&web).unwrap();
+    std::fs::write(top.join("app/outside.js"), "o").unwrap();
+    for (path, what) in entries {
+        let p = web.join(path);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        match what.split_once(':') {
+            Some(("link", target)) => symlink(target, &p).unwrap(),
+            _ if *what == "dir" => std::fs::create_dir_all(&p).unwrap(),
+            _ => std::fs::write(&p, what).unwrap(),
+        }
+    }
+    let real = top.canonicalize().unwrap().to_string_lossy().into_owned();
+    let rewrite = |s: &str| s.replacen(&real, "", 1);
+    let answer = match walk_dir::run(&top.join("app")) {
+        Ok(names) => json!(names),
+        Err(e) if e.contains("escapes modules/web") => json!(-5),
+        Err(e) if e.starts_with("Cannot resolve") => json!(-7),
+        Err(e) => panic!("{e}"),
+    };
+    // Nodes in breadth-first order; node 0 is the root.
+    let mut nodes = vec![json!({"name":"","kind":1,"canon":rewrite(&web.canonicalize().unwrap().to_string_lossy()),"size":0,"kids":[]})];
+    let mut dirs = vec![(0usize, web.clone())];
+    while let Some((index, dir)) = dirs.pop() {
+        let mut names: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
+        names.sort();
+        if descending {
+            names.reverse();
+        }
+        let mut kids = Vec::new();
+        for name in names {
+            let path = dir.join(&name);
+            let (kind, canon, size) = match path.canonicalize() {
+                Err(_) => (3, String::new(), 0),
+                Ok(c) if c.is_dir() => (1, rewrite(&c.to_string_lossy()), 0),
+                Ok(c) if c.is_file() => (2, rewrite(&c.to_string_lossy()), std::fs::metadata(&c).unwrap().len()),
+                Ok(c) => (0, rewrite(&c.to_string_lossy()), 0),
+            };
+            kids.push(nodes.len());
+            if kind == 1 {
+                dirs.push((nodes.len(), path.canonicalize().unwrap()));
+            }
+            nodes.push(json!({"name":name.to_string_lossy(),"kind":kind,"canon":canon,"size":size,"kids":[]}));
+        }
+        nodes[index]["kids"] = json!(kids);
+    }
+    std::fs::remove_dir_all(&top).unwrap();
+    println!("{}", json!({"op":"walk","nodes":nodes,"answer":answer}));
+}
+
+// The unchanged managed body over the node facts it reads.
+mod managed {
+    pub struct Plan<'a> {
+        pub src: Option<&'a str>,
+        pub sandbox: Option<&'a str>,
+    }
+    pub struct Handlers {
+        pub len: u32,
+    }
+    pub struct NodesRow {
+        pub node_type: u8,
+        pub handlers: Handlers,
+    }
+    #[allow(dead_code)]
+    enum NodeType {
+        Other = 0,
+        WebView = 1,
+    }
+    enum PropId {
+        Src,
+        Sandbox,
+    }
+    fn value<'a>(plan: &'a Plan, _: &NodesRow, prop: PropId) -> Option<&'a str> {
+        match prop {
+            PropId::Src => plan.src,
+            PropId::Sandbox => plan.sandbox,
+        }
+    }
+    include!("original_managed.rs");
+}
+
+// The unchanged frame_origin body over a node that carries only the
+// literal, binding and handler facts it reads.
+mod admit {
+    use super::url_origin;
+    use std::collections::BTreeSet;
+    pub struct Plan<'a> {
+        pub partition: bool,
+        pub kind: u8,
+        pub src: &'a str,
+        pub sandbox: Option<&'a str>,
+    }
+    pub struct NodesRow {
+        pub handlers: Vec<u8>,
+    }
+    enum PropId {
+        Partition,
+        Src,
+        Sandbox,
+    }
+    enum EventKind {
+        Load,
+        Message,
+        Other,
+    }
+    struct Handler {
+        event: EventKind,
+    }
+    impl Plan<'_> {
+        fn handler(&self, id: &u8) -> Handler {
+            Handler {
+                event: match id {
+                    0 => EventKind::Load,
+                    1 => EventKind::Message,
+                    _ => EventKind::Other,
+                },
+            }
+        }
+    }
+    mod props {
+        use super::{Plan, PropId};
+        pub fn binding(plan: &Plan, _: usize, prop: PropId) -> Option<()> {
+            match prop {
+                PropId::Partition => plan.partition,
+                PropId::Src => plan.kind != 0,
+                _ => false,
+            }
+            .then_some(())
+        }
+    }
+    fn value<'a>(plan: &'a Plan, _: &NodesRow, prop: PropId) -> Option<&'a str> {
+        match prop {
+            PropId::Src => (plan.kind == 2).then_some(plan.src),
+            PropId::Sandbox => plan.sandbox,
+            _ => None,
+        }
+    }
+    include!("original_frame.rs");
+    pub fn answer(p: &Plan, n: &NodesRow, declared: Option<&BTreeSet<String>>, standalone: bool) -> Result<Option<String>, &'static str> {
+        frame_origin(p, 0, n, declared, standalone)
+    }
+}
 
 fn program(doc: &Value) -> Plan {
     let bundles = doc
@@ -283,6 +448,125 @@ fn main() {
     let mut args = data("0");
     args.extend(["a".into(), "b".into()]);
     send(args, doc);
+
+    // Boundaries an exhaustive kmutate sweep reached without a vector.
+    // Type ids around the table size (20 rows) and around the digits.
+    for id in ["18", "19", "20", "21", "/", ":", "0/", "0:", "+", "9", "10"] {
+        send(data(id), json!({"w":{"go":{"seq":"U8"}}}));
+    }
+    // Three arguments, and five with every tag of a Number.
+    let mut args = data("0");
+    args.truncate(3);
+    send(args, json!({"w":{"go":"U8"}}));
+    for tag in [
+        "U8x", "U3", "I3", "Uu8", "u8", "U80", "F8", "F16", "B8", "I", "U", "F", "F64x", "I64 ",
+        "Usize", "I128", "U16", "F32 ", "X32", "I16x",
+    ] {
+        send(data("+0"), json!({"w":{"go":tag}}));
+    }
+    for shape in [json!(8), json!([8]), json!({"U8":1}), json!(true), json!(null), json!(["U8"])] {
+        send(data("0"), json!({"w":{"go":shape}}));
+    }
+    // A String against every Str spelling, and a Bool against a Str shape.
+    for shape in [
+        json!({"str":18446744073709551615u64}),
+        json!({"str":1.5}),
+        json!({"str":"x"}),
+        json!({"str":1,"x":2}),
+        json!({"x":1,"str":2}),
+        json!({"x":{"str":1}}),
+        json!("Strx"),
+        json!("str"),
+        json!({"str":[1]}),
+    ] {
+        send(data("2"), json!({"w":{"go":shape}}));
+        send(data("1"), json!({"w":{"go":shape}}));
+    }
+    // Names with quotes, escapes and JSON punctuation, after decoy keys
+    // whose values hold the same punctuation.
+    for (surface, topic) in [
+        ("a\"b", "go"),
+        ("a\\b", "go"),
+        ("w", "g\"o"),
+        ("w", "g\\o"),
+        ("a]b", "go"),
+        ("a}b", "g,o"),
+        ("a:b", "g{o"),
+        ("[", "]"),
+    ] {
+        let mut args = data("0");
+        args[0] = serde_json::to_string(surface).unwrap();
+        args[1] = serde_json::to_string(topic).unwrap();
+        let mut inner = serde_json::Map::new();
+        inner.insert("\"}".into(), json!({"\\":"U8"}));
+        inner.insert(",:".into(), json!(["]", "}"]));
+        inner.insert(topic.into(), json!("U8"));
+        let mut outer = serde_json::Map::new();
+        let mut decoy = serde_json::Map::new();
+        decoy.insert(topic.into(), json!("Bool"));
+        outer.insert("\"],".into(), Value::Object(decoy));
+        outer.insert(surface.into(), Value::Object(inner));
+        send(args, Value::Object(outer));
+    }
+    // Shapes of the wrong JSON type, siblings after the end of the looked-up
+    // object or array, and lists of lists that do not collapse.
+    for (id, shape) in [
+        ("2", json!(["str", 3])),
+        ("4", json!(["option", "U8"])),
+        ("5", json!({"array":["U8"],"x":"U8"})),
+        ("13", json!({"seq":{"seq":"U64"}})),
+        ("13", json!({"seq":{"seq":"U8"}})),
+        ("14", json!({"record":[["a","U8"]],"z":["x","U8"]})),
+        ("16", json!({"record":[{"items":1},["items","Unit"]]})),
+        ("16", json!({"record":[{"items":1},["items",{"seq":"U8"}],["unit",null]]})),
+    ] {
+        send(data(id), json!({"w":{"go":shape}}));
+    }
+    for (topic, doc) in [
+        ("z", json!({"w":{},"z":{"go":"U8"}})),
+        ("z", json!({"w":{"go":"U8"},"z":{"go":"U8"}})),
+        ("go", json!({"v":{"x":"U8"},"w":{},"z":{"go":"U8"}})),
+    ] {
+        let mut args = data("0");
+        args[1] = serde_json::to_string(topic).unwrap();
+        send(args, doc);
+    }
+    for surface in [" \"w\"", "\"w\" ", "\"\"", "\t\"w\""] {
+        let mut args = data("0");
+        args[0] = surface.into();
+        send(args, json!({"w":{"go":"U8"},"":{"go":"Bool"}}));
+    }
+    // Lookups must stop at the end of their own object or array.
+    for doc in [
+        // Each bundle's messages are a map, as Delivery declares them.
+        json!({"a":{"go":"U8"},"w":{"z":"U8"}}),
+        json!({"w":{"z":"U8"},"x":{"go":"U8"}}),
+        json!({"v":{"w":{"go":"U8"}},"w":{"z":{"go":"U8"}}}),
+        json!({"w":{"go":{"seq":"U8","x":1}}}),
+        json!({"w":{"go":{"x":{"seq":"U8"}}}}),
+        json!({"w":{"go":{"array":{"1":"U8"}}}}),
+        json!({"w":{"go":{"array":[3]}}}),
+        json!({"w":{"go":{"array":[]}}}),
+        json!({"w":{"go":{"option":"U8","x":[1,{"option":2}]}}}),
+    ] {
+        send(data("5"), doc.clone());
+        send(data("4"), doc);
+    }
+    // Record fields after decoy entries, in a different order, with
+    // missing or extra fields and entries that are not pairs.
+    for record in [
+        json!([["x\"]","U8"],["items",{"seq":"Bool"}],["unit",null]]),
+        json!([["unit",null],["items",{"seq":"Bool"}]]),
+        json!([["items",{"seq":"Bool"}],["unit",null],["more","U8"]]),
+        json!([["items"],["unit",null]]),
+        json!([["unit",null],"items"]),
+        json!([[],["unit",null]]),
+        json!([["items",{"seq":"Bool"}]]),
+        json!([["unit",null],["unit",null]]),
+        json!([["it\\ems",{"seq":"Bool"}],["unit",null]]),
+    ] {
+        send(data("17"), json!({"w":{"go":{"record":record}}}));
+    }
     for source in [
         "",
         "http://localhost:80",
@@ -390,6 +674,162 @@ fn main() {
             }
         }
     }
+    // Insertions that shift two earlier origins, and every order of three.
+    for entries in [
+        ["https://c", "https://b", "https://a"],
+        ["https://b", "https://c", "https://a"],
+        ["https://a", "https://c", "https://b"],
+        ["https://c", "https://a", "https://b"],
+    ] {
+        let origins: BTreeSet<_> = entries.iter().map(|s| s.to_string()).collect();
+        let answer = Previews { origins, live: false }.document_head(&mut BTreeMap::new());
+        println!(
+            "{}",
+            json!({"op":"head","live":false,"bound":false,"literals":3,"entries":entries,"answer":answer})
+        );
+    }
+    // modules.rs:72, :224 and :243-255 over grant lines, loader ids and the
+    // grants local providers declare.
+    let lines = vec!["clipboard.write", "media.microphone x", "  camera  ", "", "clipboard.writex",
+                     "\u{3000}clipboard.write\u{3000}arg", "\u{85}media.microphone", "camera", "a\u{a0}b"];
+    for (lines, ids, local) in [
+        (lines.clone(), vec!["app"], vec![]),
+        (lines.clone(), vec!["local/one"], vec!["media.microphone", "camera"]),
+        (lines.clone(), vec!["keyboard", "local/one"], vec!["camera"]),
+        (lines.clone(), vec!["local/one", "local/two"], vec!["clipboard.write", "a"]),
+        (lines.clone(), vec![], vec![]),
+        (vec![], vec!["local/one"], vec!["camera"]),
+        (vec!["camera", "camera"], vec!["local/x"], vec!["camera"]),
+        (vec!["x"], vec!["loca/x", "local"], vec![]),
+    ] {
+        let manifest = json!({"grants": lines});
+        let clipboard = grant_lines(&manifest)
+            .any(|line| line.split_whitespace().next() == Some("clipboard.write"));
+        let local_runtime = ids.iter().any(|id| id.starts_with("local/"));
+        let local_grants: BTreeSet<&str> = local.iter().copied().collect();
+        let app_grants = ids.iter().any(|id| !id.starts_with("local/"));
+        let grants = grant_lines(&manifest)
+            .filter(|line| {
+                app_grants
+                    || line
+                        .split_whitespace()
+                        .next()
+                        .is_some_and(|name| local_grants.contains(name))
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        println!(
+            "{}",
+            json!({"op":"grants","lines":lines,"ids":ids,"local":local,"clipboard":clipboard,"local_runtime":local_runtime,"answer":grants})
+        );
+    }
+    // local.rs:68-114, the provider metadata checks in the reference's order.
+    // Codes are the adapter's (adapter/exports.rs): -5 outputs, -9-i missing
+    // required export i, -6 roster, -7 imports, -8 reserved __exact.
+    let export_sets: [&[&str]; 8] = [&[], &["implementation"], &["a", "b"], &["a"], &["b"],
+        &["roster", "a", "b"], &["__exact", "implementation"], &["implementation", "roster"]];
+    let mut cases = vec![(0u32, &["implementation"][..], &["a"][..], false, 0u32), (2, &["implementation"][..], &[][..], false, 0)];
+    for exports in export_sets {
+        for required in [&[][..], &["a", "b"][..]] {
+            for views in [false, true] {
+                for imports in [0, 1] {
+                    cases.push((1, exports, required, views, imports));
+                }
+            }
+        }
+    }
+    for (outputs, exports, required, views, imports) in cases {
+        let has = |name: &str| exports.iter().any(|v| *v == name);
+        let answer = (|| {
+            if outputs != 1 {
+                return -5i64;
+            }
+            if !has("implementation") {
+                for (i, name) in required.iter().enumerate() {
+                    if !has(name) {
+                        return -9 - i as i64;
+                    }
+                }
+            }
+            if views && !has("roster") {
+                return -6;
+            }
+            if imports != 0 {
+                return -7;
+            }
+            if has("__exact") {
+                return -8;
+            }
+            0
+        })();
+        println!(
+            "{}",
+            json!({"op":"exports","outputs":outputs,"exports":exports,"required":required,"views":views,"imports":imports,"answer":answer})
+        );
+    }
+    // local.rs:145-147, the published provider and its digest address.
+    for (slug, code, api) in [("one", "export default 1", "{}"), ("x-y", "", "{\"ops\":{}}"),
+                              ("z", "const s='\u{2028}</script>';", "{\"grants\":[\"a\"]}")] {
+        use sha2::{Digest, Sha256};
+        let bytes = format!("{code}\nexport const __exact = {api};\n");
+        let digest = Sha256::digest(bytes.as_bytes());
+        let name = format!("exact-pkg/local/{slug}/{digest:x}.mjs");
+        println!(
+            "{}",
+            json!({"op":"bundle","slug":slug,"code":code,"api":api,"bytes":bytes,"answer":name})
+        );
+    }
+    // local.rs:174-177, a module resource row.
+    for (initial, gate, call, decode, name) in [
+        ("null", "()=>true", "\"m\",\"op\",[]", "v", "local/one.read"),
+        ("{a:1}", "g", "c", "(v=>v)(v)", "a</script>\u{2028}\"b"),
+        ("", "", "x", "", ""),
+    ] {
+        let answer = format!(
+            "{{value:{initial},pending:false,failed:false,failure:null,active:null,gate:{gate},request:()=>moduleRequest({call}),decode:v=>{decode},source:{},origin:'module'}}",
+            quote(name)
+        );
+        println!(
+            "{}",
+            json!({"op":"row","initial":initial,"gate":gate,"call":call,"decode":decode,"name":name,"answer":answer})
+        );
+    }
+    // local.rs:225-238, a handler with or without a view event.
+    for (present, press, name, schema) in [
+        (false, "f", "", "[]"),
+        (true, "f", "changed", "[\"string\"]"),
+        (true, "g(1)", "a</script>\"", "[[\"record\",[[\"x\",\"</script>\"]]],null]"),
+        (true, "", "", "[]"),
+    ] {
+        let answer = if present {
+            let escaped = sanitize::escape_inline_script(schema);
+            format!("Object.assign({press},{{moduleEvent:{},moduleArgs:{escaped}}})", quote(name))
+        } else {
+            press.to_string()
+        };
+        println!(
+            "{}",
+            json!({"op":"handler","present":present,"press":press,"name":name,"schema":schema,"answer":answer})
+        );
+    }
+    // preview.rs managed over node type, handler count, literal src and sandbox.
+    for webview in [0u8, 1] {
+        for handlers in [0u32, 2] {
+            for src in [None, Some("https://a")] {
+                for sandbox in [None, Some(""), Some("allow-same-origin"), Some("allow-scripts"),
+                                Some("allow-scripts\tallow-same-origin"), Some("allow-same-originx"),
+                                Some("\u{c}allow-same-origin")] {
+                    let plan = managed::Plan { src, sandbox };
+                    let node = managed::NodesRow { node_type: webview, handlers: managed::Handlers { len: handlers } };
+                    println!(
+                        "{}",
+                        json!({"op":"managed","webview":webview,"handlers":handlers,"literal":src.is_some(),
+                               "sandbox":sandbox.unwrap_or(""),"answer":managed::managed(&plan, &node)})
+                    );
+                }
+            }
+        }
+    }
     for local in [false, true] {
         let mut answer = select_template(include_str!("modules.js"), "local", local);
         if local {
@@ -397,7 +837,7 @@ fn main() {
         }
         println!("{}", json!({"op":"host","local":local,"answer":answer}));
     }
-    for routed in [false, true] {
+    for (routed, views) in [(false, true), (true, true), (false, false)] {
         let mut loaders = BTreeMap::new();
         loaders.insert("app".into(), "exact-app-modules/index.js".into());
         loaders.insert("keyboard".into(), "exact-pkg/keyboard/keyboard.mjs".into());
@@ -408,7 +848,11 @@ fn main() {
         let modules = runtime::Modules {
             loaders,
             configs: BTreeMap::from([("app".into(), json!({"x":"</script>"}))]),
-            views: BTreeMap::from([("map-view".into(), ("app".into(), "map-view".into()))]),
+            views: if views {
+                BTreeMap::from([("map-view".into(), ("app".into(), "map-view".into()))])
+            } else {
+                BTreeMap::new()
+            },
             grants: "clipboard.write\nmedia.microphone".into(),
         };
         let plan = runtime::Plan {
@@ -450,6 +894,40 @@ fn main() {
             .map(str::trim)
             .collect();
         println!("{}", json!({"op":"world","cursor":cursor,"answer":answer}));
+    }
+    // world.rs runtime with a bundle table: the same template steps.
+    for (bundles, mask, cursor) in [
+        (vec![("a", "/worlds/a/embed.mjs")], 0u32, false),
+        (vec![("a", "/worlds/a/embed.mjs"), ("b\"</script>", "/worlds/b/bridge.json")], 63, true),
+        (vec![("b", "x.json"), ("c", "/y.jso")], 5, false),
+        (vec![("z", "json")], 2, true),
+        (vec![("z", ".json")], 8, false),
+        (vec![("y", "a.JSON"), ("z", "")], 16, false),
+        (vec![("x", "a\u{2028}"), ("y", "b.json"), ("z", "c")], 32, true),
+    ] {
+        let bundles: BTreeMap<&str, &str> = bundles.into_iter().collect();
+        let names: Vec<_> = bundles
+            .iter()
+            .map(|(name, url)| format!("[{},{}]", quote(name), quote(url)))
+            .collect();
+        let mut js = format!("const gameBundles=new Map([{}]);", names.join(","));
+        let flag = |bit: u32| mask & (1 << bit) != 0;
+        let mount = select_template(include_str!("world-mount.js"), "metrics", flag(0));
+        let mount = select_template(&mount, "scale", flag(1));
+        let mount = select_template(&mount, "shortcuts", flag(2));
+        let mount = select_template(&mount, "late", bundles.values().any(|u| u.ends_with(".json")));
+        let mount = select_template(&mount, "frames", flag(4));
+        js.push_str(&select_template(&mount, "send", flag(5)));
+        if flag(5) {
+            js.push_str(include_str!("world-send.js"));
+        }
+        let world = select_template(include_str!("world.js"), "bundle", true);
+        js.push_str(&select_template(&world, "cursor", cursor));
+        let answer: String = js.lines().map(str::trim).collect();
+        println!(
+            "{}",
+            json!({"op":"worlds","bundles":bundles,"mask":mask,"cursor":cursor,"answer":answer})
+        );
     }
     println!(
         "{}",
@@ -567,10 +1045,108 @@ fn main() {
         "https://\u{5d0}1.test",
         "https://1\u{5d0}.test",
         "https://\u{5d0}\u{661}\u{6f1}.test",
+        // Boundaries an exhaustive kmutate sweep of preview.lsrk reached.
+        " https://a",
+        "https://a ",
+        "\u{1}https://a\u{1f}",
+        "\u{0}http://localhost\u{0}",
+        "!https://a",
+        "https://a!",
+        "https://_9",
+        "https://a._9",
+        "http://127.0.0.10",
+        "http://127.0.0.9",
+        "https://10.0.0.0",
+        "https:u@a",
+        "https:\\u@a",
+        "https:/\\u@a",
+        "https:///u@a",
+        "https:////u@a",
+        "https:",
+        "https://a/x@b",
+        "https://.a",
+        "https://a{",
+        "https://a`b",
+        "https://a\u{7f}",
+        "https://lo\tcal\u{8}host",
+        "https://lo\ncal\u{8}host",
+        "http://local\rhost",
+        "http://local\thost",
+        "http://local\nhost",
+        "http://local\u{b}host",
+        "http://local\u{c}host",
+        "http://local\u{e}host",
+        "http://localhost\t",
+        " \thttp://localhost\n ",
+        "https://a\u{8}\n",
+        "https://u\t@a",
+        "https://\t@a",
+        "https://:\n@a",
     ] {
         println!(
             "{}",
             json!({"op":"origin","source":source,"answer":url_origin(source)})
+        );
+    }
+    // modules/web walks: sorting, dot names, nesting, links and refusals.
+    walk_tree(0, &[], false);
+    walk_tree(1, &[("b.js", "b"), ("a.js", "a"), (".hidden", "h"), ("sub/c.js", "c"), ("sub/.x/y.js", "y"),
+                   ("a-b.js", "ab"), ("a/z.js", "z"), ("a/y/x.js", "x")], true);
+    let many: Vec<(String, &str)> = ["f07", "f00", "f11", "F", "_", "0", "~", "f03", "f10", "f01", "f05", "\u{e9}.js",
+        "f02", "f09", "f04", "f06", "f08", "a.b", "a", "ab", "aa", "b"]
+        .iter().map(|n| (n.to_string(), "x")).collect();
+    let many: Vec<(&str, &str)> = many.iter().map(|(n, w)| (n.as_str(), *w)).collect();
+    walk_tree(2, &many, true);
+    walk_tree(3, &many, false);
+    walk_tree(4, &[("a/b/c/d/e.js", "e"), ("a/b/c/d/.f", "f"), ("a/b/z", "z"), ("a/a", "a")], false);
+    walk_tree(5, &[("a.js", "a"), ("sub/link.js", "link:../a.js"), ("sub/z.js", "z")], true);
+    walk_tree(6, &[("a.js", "a"), ("z/link.js", "link:../../../outside.js")], false);
+    walk_tree(7, &[("a.js", "a"), ("broken.js", "link:missing.js"), ("c.js", "c")], false);
+    walk_tree(8, &[("d", "dir"), ("e/f", "dir"), ("g.js", "")], true);
+    walk_tree(9, &[("lib", "link:sub"), ("sub/x.js", "x")], false);
+    // frame_origin over every sandbox token class, handler list, source tag
+    // and declaration, with the three refusals that precede them.
+    let sandboxes = [
+        None,
+        Some(""),
+        Some("allow-scripts"),
+        Some("allow-forms"),
+        Some("allow-same-origin"),
+        Some("allow-scripts allow-same-origin"),
+        Some("allow-forms allow-same-origin"),
+        Some("allow-scripts\u{c}allow-forms\rallow-same-origin"),
+        Some(" allow-scripts\tallow-same-origin\n"),
+        Some("allow-popups"),
+        Some("allow-scripts\u{b}allow-same-origin"),
+    ];
+    let handlers: [&[u8]; 6] = [&[], &[0], &[1], &[2], &[0, 1], &[1, 2]];
+    let sources = ["https://a", "https://b", "http://localhost", "http://x", "https://u@a"];
+    let declared = BTreeSet::from(["https://a".to_owned(), "http://localhost".to_owned()]);
+    let mut cases = vec![(false, false, 2u8, 0usize, Some("allow-scripts"), 0usize, true)];
+    cases.push((true, true, 2, 0, Some(""), 0, true));
+    cases.push((true, true, 0, 0, None, 3, false));
+    for kind in 0..3u8 {
+        for (s, sandbox) in sandboxes.iter().enumerate() {
+            for h in 0..handlers.len() {
+                for d in [false, true] {
+                    let src = if kind == 2 { (s + h + d as usize) % sources.len() } else { 0 };
+                    cases.push((true, false, kind, src, *sandbox, h, d));
+                }
+            }
+        }
+    }
+    for (standalone, partition, kind, src, sandbox, h, d) in cases {
+        let p = admit::Plan { partition, kind, src: sources[src], sandbox };
+        let n = admit::NodesRow { handlers: handlers[h].to_vec() };
+        let answer = match admit::answer(&p, &n, d.then_some(&declared), standalone) {
+            Ok(None) => json!(0),
+            Ok(Some(origin)) => json!(origin),
+            Err(e) => json!(e),
+        };
+        println!(
+            "{}",
+            json!({"op":"admit","standalone":standalone,"partition":partition,"kind":kind,"src":sources[src],
+                   "sandbox":sandbox,"handlers":handlers[h],"declared":d,"answer":answer})
         );
     }
 }

@@ -1,0 +1,156 @@
+from "types.lsrk" import AtJob
+
+// Fixed values: ordinary qualification, instrumented probe, release
+// required, bad probe. A probe always requests a release simulator.
+@export_abi
+pub fn at_origin_build(probe, reference, development: bool, name: Slice[u8]) -> u32:
+	if probe:
+		if not at_origin_identifier(id: name, probe: true): return 3
+		return 1
+	if reference or development: return 2
+	return 0
+
+@export_abi
+pub fn at_origin_product_archive(account: bool, catalogue, piece: Slice[u8]) -> u32:
+	if account: return 1
+	if not at_origin_equal(a: catalogue, b: b"rust"): return 2
+	if at_origin_equal(a: piece, b: b"shown") or at_origin_equal(a: piece, b: b"inputs"): return 0
+	return 2
+
+@export_abi
+pub fn at_origin_product_error(code: u32, catalogue, piece: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var n: u64=0
+	if code==2: n=ks_append(edit dst:, pos: 0, word: b"origin qualification requires a release host")
+	if code==3: n=ks_append(edit dst:, pos: 0, word: b"choose a nonempty probe name with lowercase letters, digits or hyphens")
+	if code==4:
+		n=ks_append(edit dst:, pos: 0, word: b"origin qualification needs the shown or inputs Rust archive, but this plan selects ")
+		n=ks_append(edit dst:, pos: n, word: catalogue)
+		n=ks_append(edit dst:, pos: n, word: b"/")
+		n=ks_append(edit dst:, pos: n, word: piece)
+	if code==5: n=ks_append(edit dst:, pos: 0, word: b"the origin output path is not UTF-8")
+	if code==6: n=ks_append(edit dst:, pos: 0, word: b"Cargo reported no origin archive")
+	return at_origin_size(n:, cap: dst.len)
+
+// A private target takes priority over the separate probe product root.
+// The products provider resolves the shared or private probe root.
+@export_abi
+pub fn at_origin_directory(kind: u32, timer, probe, private: bool, product, hourly, probes, suffix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var n: u64=0
+	if private: n=at_origin_base(path: hourly, edit dst:)
+	else if probe: n=at_origin_base(path: probes, edit dst:)
+	else: n=at_origin_base(path: product, edit dst:)
+	n=ks_append(edit dst:, pos: n, word: b"rust-origin")
+	if kind==1: n=ks_append(edit dst:, pos: n, word: b"-projected")
+	if kind==2: n=ks_append(edit dst:, pos: n, word: b"-notebook")
+	if timer: n=ks_append(edit dst:, pos: n, word: b"-timer")
+	if private and probe: n=ks_append(edit dst:, pos: n, word: b"-probes")
+	n=ks_append(edit dst:, pos: n, word: suffix)
+	return at_origin_size(n:, cap: dst.len)
+
+fn at_origin_base(path: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let n=ks_append(edit dst:, pos: 0, word: path)
+	if path.len!=0 and path[path.len-1]!=47: return num_byte(edit dst:, pos: n, c: 47)
+	return n
+
+// The catalogue supplies its cfg pairs. K extends them and decides
+// whether this archive needs a distinct directory. flags is NUL-separated.
+@export_abi
+pub fn at_origin_suffix(catalogue: Slice[u8], flags, images, literal, appkit, debug: bool, edit dst: Slice[u8]) -> i64:
+	if not flags and not literal and not appkit and not debug: return 0
+	var n=num_byte(edit dst:, pos: 0, c: 45)
+	n=ks_append(edit dst:, pos: n, word: catalogue)
+	if images: n=ks_append(edit dst:, pos: n, word: b"-img")
+	if literal: n=ks_append(edit dst:, pos: n, word: b"-lit")
+	if appkit: n=ks_append(edit dst:, pos: n, word: b"-mac")
+	if debug: n=ks_append(edit dst:, pos: n, word: b"-dbg")
+	return at_origin_size(n:, cap: dst.len)
+
+@export_abi
+pub fn at_origin_command(kind: u32, probe, timer, debug, literal, appkit: bool, target, directory, flags: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(directory)!=as_u64(directory.len): return -9223372036854775807
+	var n=ks_append(edit dst:, pos: 0, word: b"rustc\x00--locked\x00-p\x00exact-apple-origin\x00--release\x00--lib\x00--target\x00")
+	n=ks_append(edit dst:, pos: n, word: target)
+	n=ks_append(edit dst:, pos: n, word: b"\x00--crate-type\x00staticlib\x00--target-dir\x00")
+	n=ks_append(edit dst:, pos: n, word: directory)
+	n=ks_append(edit dst:, pos: n, word: b"\x00--config\x00toolchain/device/release.toml")
+	if probe: n=ks_append(edit dst:, pos: n, word: b"\x00--features\x00startup-probe")
+	if kind==1: n=ks_append(edit dst:, pos: n, word: b"\x00--features\x00projected-order")
+	if kind==2: n=ks_append(edit dst:, pos: n, word: b"\x00--features\x00notebook-write-stamps")
+	if timer: n=ks_append(edit dst:, pos: n, word: b"\x00--features\x00timer")
+	if debug: n=ks_append(edit dst:, pos: n, word: b"\x00--config\x00profile.release.debug=\"line-tables-only\"")
+	if flags.len>0 or literal or appkit:
+		n=ks_append(edit dst:, pos: n, word: b"\x00--config\x00build.rustflags=['")
+		for i in 0..<flags.len:
+			if flags[i]==0: n=ks_append(edit dst:, pos: n, word: b"','")
+			else: n=num_byte(edit dst:, pos: n, c: as_u32(flags[i]))
+		if literal:
+			if flags.len>0: n=ks_append(edit dst:, pos: n, word: b"','")
+			n=ks_append(edit dst:, pos: n, word: b"--cfg','exact_no_scene_colours")
+		if appkit:
+			if flags.len>0 or literal: n=ks_append(edit dst:, pos: n, word: b"','")
+			n=ks_append(edit dst:, pos: n, word: b"--cfg','exact_host_appkit")
+		n=ks_append(edit dst:, pos: n, word: b"']")
+	n=ks_append(edit dst:, pos: n, word: b"\x00--message-format=json-render-diagnostics")
+	return at_origin_size(n:, cap: dst.len)
+
+// Envelope, recipe, device Cargo, optional deployment, command, matching
+// artifact, registry, AppKit adaptation. Status 9 forwards a provider
+// failure and status 10 reports a successful command with no archive.
+pub fn at_build_target_origin_archive(edit job: AtJob, deployment, failed, found: bool) -> u32:
+	let stage=job.phase
+	if job.published!=0 or job.first_error!=0: return job.pending
+	if failed or job.cancelled!=0:
+		job.first_error=9
+		job.pending=9
+		return 9
+	if stage==6 and not found:
+		job.first_error=10
+		job.pending=10
+		return 10
+	if stage==8:
+		job.pending=0
+		job.published=1
+		return 0
+	job.progress=stage
+	job.sequence+=1
+	job.phase=stage+1
+	if stage==3 and not deployment: job.phase=5
+	job.pending=job.phase
+	return job.pending
+
+// The catalogue provider owns feature selection. The origin recipe
+// serializes the selected bits in rustc order before literal and host.
+@export_abi
+pub fn at_origin_recipe_flags(catalogue: Slice[u8], images: bool, edit dst: Slice[u8]) -> i64:
+	let bits=at_catalogue_flags(name: catalogue, images:, offset: 0, prior: 0)
+	var n: u64=0
+	for i in 0..<6:
+		if (bits&(1<<i))==0: continue
+		if n!=0: n=num_byte(edit dst:, pos: n, c: 0)
+		n=ks_append(edit dst:, pos: n, word: b"--cfg\x00")
+		if i==0: n=ks_append(edit dst:, pos: n, word: b"exact_vectors")
+		if i==1: n=ks_append(edit dst:, pos: n, word: b"exact_typography")
+		if i==2: n=ks_append(edit dst:, pos: n, word: b"exact_native")
+		if i==3: n=ks_append(edit dst:, pos: n, word: b"exact_scene_admission")
+		if i==4: n=ks_append(edit dst:, pos: n, word: b"exact_canvas_images")
+		if i==5: n=ks_append(edit dst:, pos: n, word: b"exact_vector_images")
+	return at_origin_size(n:, cap: dst.len)
+
+@export_abi
+pub fn at_origin_appkit(swift: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(swift)!=as_u64(swift.len): return -9223372036854775807
+	let ui=b"import UIKit\n"
+	let extension=b"extension SessionView { func presentEntries() throws {} }\n"
+	var n: u64=0
+	var i: u32=0
+	while i<swift.len:
+		if ui.len<=swift.len-i and swift.eq_at(i,ui):
+			n=ks_append(edit dst:, pos: n, word: b"import AppKit\n")
+			i+=ui.len
+		else if extension.len<=swift.len-i and swift.eq_at(i,extension): i+=extension.len
+		else:
+			n=num_byte(edit dst:, pos: n, c: as_u32(swift[i]))
+			i+=1
+	return at_origin_size(n:, cap: dst.len)

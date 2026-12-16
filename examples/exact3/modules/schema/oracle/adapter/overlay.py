@@ -37,7 +37,7 @@ pub fn pinned_declaration(text: &str) -> Result<String,String> {
     android.write_text((adapter/'android.rs').read_text()+'\n#[cfg(test)]'+tests)
     cg=src/'codegen.rs'
     cg.write_text(replace(cg.read_text(),'pascal_slug',
-        'pub fn pascal_slug(s: &str) -> String { crate::k::call(crate::k::ms_pascal_slug,s.as_bytes()).unwrap() }'))
+        'pub fn pascal_slug(s: &str) -> String { crate::k::slug_parts(s) }'))
     dg=src/'digest.rs'
     body=replace(dg.read_text(),'target_impl_digest',
         'pub fn target_impl_digest(inputs: &TargetImplInputs) -> String { crate::k::call(crate::k::ms_target_impl_digest,&crate::k::wire::impl_inputs(inputs)).unwrap() }')

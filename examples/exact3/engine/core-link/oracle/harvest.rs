@@ -125,6 +125,7 @@ mod bodies;
 mod capabilities;
 mod cli;
 mod font;
+mod plain_font;
 mod links;
 mod math;
 mod math_words;
@@ -132,6 +133,7 @@ mod nodes;
 mod product;
 mod projection;
 mod tier;
+mod shared_bindings;
 mod values;
 fn features(p: &Plan) {
     use projection::*;

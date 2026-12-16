@@ -24,6 +24,8 @@ pub fn test_gc_content_private_member_bounds() -> bool:
 	nodes[2]=1
 	nodes[7]=1
 	members[1]=1
+	let small=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: b"x", edit stack: stack.as_mut_slice().take_mut(5))
+	if small.code!=8 or small.at!=0 or small.depth!=0: return false
 	let exact=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: b"x", edit stack: stack.as_mut_slice())
 	if exact.code!=0 or exact.at!=1: return false
 	let short=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice().take(1), root: 0, bytes: b"x", edit stack: stack.as_mut_slice())
@@ -50,3 +52,21 @@ pub fn test_gc_content_private_member_width() -> bool:
 	members[1]=4294967297
 	let alias=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: b"x", edit stack: stack.as_mut_slice())
 	return alias.code==1 and alias.depth==0 and alias.at==0
+
+// With one matching entry and a missing final entry, reject the
+// directory before looking up any tag, including the first one.
+pub fn test_gc_content_private_enum_bounds() -> bool:
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var members: FixedArray[u64, 4]=fixed_new()
+	var stack: FixedArray[u32, 6]=fixed_new()
+	nodes[0]=6
+	nodes[2]=2
+	nodes[7]=1
+	members[0]=42
+	members[1]=1
+	members[2]=41
+	members[3]=1
+	let exact=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: b"*\x00\x00\x00x", edit stack: stack.as_mut_slice())
+	if exact.code!=0 or exact.at!=5: return false
+	let short=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice().take(3), root: 0, bytes: b"*\x00\x00\x00x", edit stack: stack.as_mut_slice())
+	return short.code==1 and short.depth==0 and short.at==4

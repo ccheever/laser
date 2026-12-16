@@ -1,5 +1,22 @@
 # Tree observations
 
+## Current joined run
+
+The [group evidence](evidence.json) comes from the root check
+on 463ab86fdb. All 53 focused tests passed and all 222 seeded
+tree changes failed. The shared replay passed 1,800 tests per
+arm, including Wasm. The 741 public records and 1,114,112
+session results matched. The integrated suites passed 153 style
+and 30 dependent SVG tests. The combined omission check detected
+317 skipped bindings, including all four calls to the shared
+relative provider. That provider now supplies masked copy plans,
+unit and factor comparisons, pixel spelling and resolved row
+requests. It leaves typed value conversion, comparison handles
+and ownership of the Rust carriers with the other providers.
+The u32 graph limits and borrowed reader constraints remain.
+
+## Graph and ownership
+
 [observed] Replacing the HashMap with a K table let the same owner
 choose slot identity, parent links and edge storage. The first child
 word is a count. Replacing a nonempty list compacts later words and

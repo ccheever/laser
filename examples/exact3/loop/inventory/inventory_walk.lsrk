@@ -118,11 +118,8 @@ fn lo_inventory_walk(root: Slice[u8], edit s: Slice[u64], edit b: Slice[u8], r: 
 		let _=lo_inventory_word(edit b:,pos:row+28,x:at)
 		let _=lo_inventory_word(edit b:,pos:row+32,x:len)
 		return lo_inventory_request(edit s:,op:32,stage:12,start:s[23],size:s[24])
-	var cut=as_u64(root.len)
-	if cut>len or not b.eq_at(as_u32(at),root): return lo_inventory_finish(edit s:,code:12,start:s[23],size:s[24])
-	if cut<len and cut>0 and root[root.len-1]!=47:
-		if b[as_u32(at+cut)]!=47: return lo_inventory_finish(edit s:,code:12,start:s[23],size:s[24])
-		cut+=1
+	let cut=lo_inventory_relative(root:,target:b.tail(as_u32(at)).take(as_u32(len)))
+	if cut>len: return lo_inventory_finish(edit s:,code:12,start:s[23],size:s[24])
 	if base_validate(b.tail(as_u32(at+cut)).take(as_u32(len-cut)))!=len-cut: return lo_inventory_finish(edit s:,code:13,start:s[23],size:s[24])
 	let _=lo_inventory_word(edit b:,pos:row+36,x:at+cut)
 	let _=lo_inventory_word(edit b:,pos:row+40,x:len-cut)

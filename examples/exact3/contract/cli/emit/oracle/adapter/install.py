@@ -45,8 +45,8 @@ def install(work,tree,source):
 pub fn module_rust(p:&exact_plan::Plan)->Result<String,String>{crate::rust::emit(p,16,&[],None)}\n''')
     shutil.copyfile(here/'typescript.rs',dest/'typescript.rs')
 if __name__=='__main__':
-    work=Path(os.environ['CARGO_TARGET_DIR']).parent/'emit'
+    work=Path(os.environ['EMIT_WORK'])
     tree=work/'tree'
     install(work,tree,Path(os.environ['RUST_TREE']))
-    os.environ.update(CARGO_TARGET_DIR=str(tree/'target'),TMPDIR=str(work.parent/'fixtures'))
+    os.environ.update(CARGO_TARGET_DIR=str(tree/'target'),TMPDIR=str(work/'fixtures'))
     raise SystemExit(subprocess.call(suite,cwd=tree))

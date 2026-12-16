@@ -1,0 +1,28 @@
+from "active.lsrk" import AhLoanTable, ah_slots_change
+
+fn ah_exchange_finish(edit st: Slice[u64],count: u32,edit reply: Slice[u64],code: u64) -> u32:
+	requires st.len>=2
+	requires reply.len>=2
+	if code==0xffffffffffffffff: return 0
+	reply[0]=st[0]
+	if as_u32(code)==0:
+		reply[1]=code>>32
+		return 3
+	reply[1]=as_u64(as_u32(code))
+	st[0]=st[0]+%1
+	st[1]=as_u64(count)
+	if (code>>32)==1: return 2
+	return 1
+
+// st holds next ID (initially one) and the number of ordered loans.
+// Reply is [original ID, one-based rank or required capacity].
+// 0 invalid, 1 insert, 2 replace, 3 grow and retry, 4 checked overflow.
+@export_abi
+pub fn ah_exchange_issue(edit st: Slice[u64],edit ids: Slice[u64],checked: bool,edit reply: Slice[u64]) -> u32:
+	facets fuel
+	if st.len<2 or reply.len<2 or st[1]>as_u64(ids.len): return 0
+	let id=st[0]
+	if checked and id==0xffffffffffffffff: return 4
+	var table=AhLoanTable(count:as_u32(st[1]))
+	let code=ah_slots_change(edit s:table,edit ids:,id:,insert:true)
+	return ah_exchange_finish(edit st:,count:table.count,edit reply:,code:)

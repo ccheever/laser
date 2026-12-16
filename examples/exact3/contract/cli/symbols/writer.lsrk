@@ -1,4 +1,4 @@
-from "shared.lsrk" import CliElement, CliSpan
+from "shared.lsrk" import CliElement, CliSpan, CliShadow
 from "json.lsrk" import base_quote
 from "number.lsrk" import base_digits
 from "text.lsrk" import base_validate
@@ -74,3 +74,21 @@ fn cli_sym_place(edit w: CliSymbolWriter, edit dst: Slice[u8], span: CliSpan) ->
 	cli_sym_num(edit w:, edit dst:, x: span.end_col)
 	cli_sym_put(edit w:, edit dst:, s: b",\"line\":")
 	cli_sym_num(edit w:, edit dst:, x: span.line)
+
+fn cli_sym_equal(p: Slice[u8], a, b: u32) -> bool:
+	facets fuel
+	if a==CLI_SYM_NONE or b==CLI_SYM_NONE: return a==b
+	if not cli_sym_fits(p:, id: a) or not cli_sym_fits(p:, id: b): return false
+	let n=p.read_u32_le(a)
+	return n==p.read_u32_le(b) and p.eq_at(a+4,p.tail(b+4).take(n))
+
+fn cli_sym_key(p: Slice[u8], id: u32, key: Slice[u8]) -> bool:
+	facets fuel
+	if not cli_sym_fits(p:, id:): return false
+	return p.read_u32_le(id)==key.len and p.eq_at(id+4,key)
+
+fn cli_sym_valid(p: Slice[u8], id: u32) -> bool:
+	facets fuel
+	if not cli_sym_fits(p:, id:): return false
+	let s=p.tail(id+4).take(p.read_u32_le(id))
+	return base_validate(s)==as_u64(s.len)

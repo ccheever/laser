@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/symbols.rs,1323,src,untouched,0,,symbols
-contract/cli/src/symbols/elements.rs,79,src,complete,1,elements.lsrk writer.lsrk,Raw authored attributes to ordered JSON. Mutation gate pending.
-contract/cli/src/symbols/hints.rs,377,src,untouched,0,,symbols
-contract/cli/src/symbols/partial.rs,224,src,untouched,0,,symbols
-contract/cli/src/symbols/types.rs,244,src,untouched,0,,symbols
-contract/cli/tests/it/symbols.rs,1464,test,untouched,0,,symbols
-contract/cli/tests/it/visible_fields.rs,631,test,untouched,0,,symbols
+contract/cli/src/symbols.rs,1323,src,partial,2,graph.lsrk writer.lsrk lookup.lsrk namespace_rows.lsrk,K owns namespace and ID lookup plus local selection and JSON. Rust owns read_to_string and canonicalize plus driver and declaration traversal and effects and CompileError::to_json.
+contract/cli/src/symbols/elements.rs,79,src,complete,2,elements.lsrk writer.lsrk,Raw authored attributes to ordered JSON for inputs and outputs within the u32 loan.
+contract/cli/src/symbols/hints.rs,377,src,partial,2,hints.lsrk message.lsrk,K selects candidates and formats messages and notes. Rust walks original and expanded trees and attaches related locations.
+contract/cli/src/symbols/partial.rs,224,src,partial,2,partial.lsrk retry.lsrk,K selects shadows and source eligibility and exclusions and retries. Rust mutates File and calls check_declarations and resets scopes.
+contract/cli/src/symbols/types.rs,244,src,partial,2,types.lsrk shape_index.lsrk,K owns aliases and signatures and shape ordering and replacement. Rust traverses checked types and supplies bodies and attachments.
+contract/cli/tests/it/symbols.rs,1464,test,replayed,2,oracle/case-index.json oracle/capture.jsonl.gz arguments.lsrk,All 42 cases mapped to K including child CLI arguments. The Rust frontend and driver remain in the integrated build.
+contract/cli/tests/it/visible_fields.rs,631,test,partial,2,oracle/fields.jsonl.gz,Editor projection of reached sources only. Rust owns compile and compile_path_source_all and Runner::boot.

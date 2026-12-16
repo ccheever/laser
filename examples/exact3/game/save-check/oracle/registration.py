@@ -26,11 +26,14 @@ def registration(run,here,work,game,args,info):
         "--static-lib","libregistration.a",cwd=out)
     old=os.environ["PORT_ABI"]
     name="gsc_registration"
-    instrument(out,[name])
+    (out/"answers.rs").write_text((path/"answers.rs").read_text())
+    instrument(out,[name],challenge=True)
     binary=out/"observe"
     run(*args,out/"driver.rs","-O","-C","debug-assertions=yes","-C","overflow-checks=yes",
         "-C","link-arg="+str(out/"libregistration.a"),"-o",binary,cwd=game)
     os.environ["PORT_ABI"]=old
+    from answers import challenge
+    info["registration_refused_stock_answers"]=challenge(run,[name],[binary,"answer"],out)
     data=bytearray()
     refused={}
     for case in names+["examples"]:

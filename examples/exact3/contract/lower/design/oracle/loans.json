@@ -25,12 +25,14 @@
     "wasm": 2,
     "source_sha256": "904291eee4613592e598119625ea0ac00ef68bc45f1bd40fb53edae83c8cf6ef",
     "imports": {
-      "builder.lsrk": "35dbff62dea3ccbaaa660e0a5b0fe5e3ac355b1d35ae09f71286759c09d6f0b6",
+      "asset_catalog.lsrk": "129be3b76b1139aeadb404f81f7162aff99a1e3e830ffd7ac991c0f6a1a3d820",
+      "builder.lsrk": "4120400470599c9bf19431f774b7813fcee9f38fdbecf2c04aa48b84885661d8",
       "classes.lsrk": "7fc74bdbc5794655725ef9582351536f13fa903f223fcb4230c8c04374b1203d",
       "design_state.lsrk": "4d80eeb9dcf1ca0b66a3102a3a4e2978f691c0fce03a73412a9537f74211926d",
-      "document.lsrk": "3dfd2068349ed246f4e6ea40470d49bc003c609b1a24093c6e78d94bbac684be",
+      "document.lsrk": "ebeac0330d6ee5e17324938f750e65544f4a77a72691b3cc6301f705c92d86a1",
       "expansion.lsrk": "595ae470d552a8a1920c8e82124f687b34e59c2159ab54b6eb344fc6967613dd",
       "filters.lsrk": "62126344ce69b4cfdc28e39cb413661683ba47848da29aa66962596b2e5aa7d8",
+      "font_ops.lsrk": "665dd89cb4a5b68a59d4bff142a226b53f3742560df8f2c4707fc32ae941eef4",
       "font_store.lsrk": "4951c8468ac1cb82c77356434fad37a6fca8406b74c81c0f0fef52a716c6732a",
       "forma_inputs.lsrk": "be5ed9c72dd1e28807e63686dabda60b6d8e1099256879d41cf275eebd638622",
       "forma_parser.lsrk": "fcb4a7132c022a8312e2499e154ada125c7dc734fbcbf40cdd15dfbe847024c5",
@@ -39,7 +41,7 @@
       "occurrences.lsrk": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
       "origin_ops.lsrk": "278c47e6233ee274a05bc5a917f56e420b2b6b04ecb4003ace43a74d8a187e73",
       "params.lsrk": "288f3ae6b4d61cd08bd4e13af8f2e68f6af9abc112650d519db18018cda68510",
-      "records.lsrk": "a29afebf026845efa38452fba69c17c809f4ea4744db639f49259e61b37c9b18",
+      "records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
       "role_ops.lsrk": "ad2ad5aa2d30925fefd7bfe45a361da4d88fa5737d1015746f661e1493a75b8a",
       "role_store.lsrk": "cd3c2bde5a4bf3fcb43803ccc52754c7c08617e3b4fa48b272a2e75b9ccec8e2",
       "scan_ops.lsrk": "a014031fbcc97eb027b1fa2de8ce133f67d8223046e6bd1bf876725f63cf831e",
@@ -50,6 +52,26 @@
       "theme_store.lsrk": "08e0803676a453d528dd7dea7b8b299968270f0dc055efc0905b0a8dacae4d32",
       "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
       "views.lsrk": "30f8d8a805e8a2d1330302a16a0c80b83dd139ae2ddd125b4aaee51846c1b781"
+    }
+  },
+  "preview": {
+    "pins": {
+      "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+    },
+    "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests": [
+      "test_cl_design_preview_fonts"
+    ],
+    "wasm": 1,
+    "source_sha256": "ae5782eb9059e1ce97d45b10092428c72ac3f802ea647c23ce80da439f0f8856",
+    "imports": {
+      "row_ops.lsrk": "6384ba2639493668a412272652f925615069b7bcd4c424b4c68d3f8b5aadbe7f",
+      "row_check.lsrk": "22dd25bd186eb2ae85886c032245633e06e365965efcfb2bab40a1c8bda008a9",
+      "font_ops.lsrk": "665dd89cb4a5b68a59d4bff142a226b53f3742560df8f2c4707fc32ae941eef4",
+      "snapshot.lsrk": "e988c5e74be5de6ac2393bb0c2af04262b3fb67c76c7ecaa209d49cb6d2ed48d",
+      "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638"
     }
   }
 }

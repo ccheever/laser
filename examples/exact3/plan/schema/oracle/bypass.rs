@@ -75,19 +75,19 @@ fn main() {
     );
     check!(
         "build",
-        generate_source(include_bytes!("format.json")).0,
+        generate_source(include_bytes!("format.json")).unwrap().0,
         include_bytes!("compat.rs").to_vec()
     );
     let input = include_bytes!("format.json");
     let original: serde_json::Value = serde_json::from_slice(input).unwrap();
     check!(
         "build",
-        generate_source(input).1.digests[0],
+        generate_source(input).unwrap().1.digests[0],
         digest::table_digest(&original["tables"][0], &original["opcodes"])
     );
     check!(
         "build",
-        generate_source(input).1.tables[0].name.clone(),
+        generate_source(input).unwrap().1.tables[0].name.clone(),
         original["tables"][0]["name"].as_str().unwrap()
     );
     check!("effect", request(5), (6, "tables/format.json".to_string()));
@@ -105,7 +105,7 @@ fn main() {
         true
     );
     check!("width", codec_width(&Codec::U16), 2);
-    let table = generate_source(input).1.tables.remove(0);
+    let table = generate_source(input).unwrap().1.tables.remove(0);
     let first_width = table
         .fields
         .iter()

@@ -1,0 +1,27 @@
+fn xdn_ios_check(task,bad: u32,profile,plan,want: Slice[u8]) -> bool:
+	facets fuel
+	var st: FixedArray[u64,9]=fixed_new()
+	for i in 0..<9:
+		st[i]=as_u64(profile[i])
+	var op: u32=0
+	for i in 0..<plan.len:
+		let has=(op==1 and bad==21) or (op==2 and bad!=22)
+		op=xcli_ios(task:,op:,ok: op!=bad,has:,pid: 91,edit st: st.as_mut_slice())
+		if op!=as_u32(plan[i]): return false
+	if st[0]!=0 or st[6]!=as_u64(task): return false
+	for i in 1..<9:
+		if i!=6 and st[i]!=as_u64(want[i]): return false
+	return true
+
+fn xdn_mac_check(task,bad: u32,different: bool,profile,plan,want: Slice[u8]) -> bool:
+	facets fuel
+	var st: FixedArray[u64,7]=fixed_new()
+	for i in 0..<7:
+		st[i]=as_u64(profile[i])
+	var op: u32=0
+	for i in 0..<plan.len:
+		op=xcli_mac(task:,op:,ok: op!=bad,different:,edit st: st.as_mut_slice())
+		if op!=as_u32(plan[i]): return false
+	for i in 0..<7:
+		if st[i]!=as_u64(want[i]): return false
+	return true

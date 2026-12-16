@@ -1,0 +1,14 @@
+[
+  {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --exact build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp",
+    "linked": false,
+    "exit": 0,
+    "tail": "by default\n\nwarning: field `0` is never read\n  --> store/file-host/src/native/names.rs:51:10\n   |\n51 |     Read(usize),\n   |     ---- ^^^^^\n   |     |\n   |     field in this variant\n   |\n   = note: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis\nhelp: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field\n   |\n51 -     Read(usize),\n51 +     Read(()),\n   |\n\nwarning: `exact-store-file-host` (lib) generated 2 warnings\n    Finished `test` profile [unoptimized] target(s) in 2.41s\n     Running unittests src/lib.rs ($TARGET/debug/build/exact-apple-tool/44f1c9c8111e3858/out/exact_apple_tool-44f1c9c8111e3858)\n\nrunning 1 test\ntest build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.05s\n\n"
+  },
+  {
+    "command": "cargo test --offline --locked --config profile.test.package.exact-apple-tool.codegen-units=251 -p exact-apple-tool --lib -- --exact build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp",
+    "linked": true,
+    "exit": 0,
+    "tail": "riant `Origin` is never constructed\n   --> $WORK/providers/linked/apple/tool/src/selection.rs:384:5\n    |\n381 | enum Registry {\n    |      -------- variant in this enum\n...\n384 |     Origin {\n    |     ^^^^^^\n    |\n    = note: `Registry` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis\n\nwarning: `exact-apple-tool` (lib test) generated 9 warnings (run `cargo fix --lib -p exact-apple-tool --tests` to apply 2 suggestions)\n    Finished `test` profile [unoptimized] target(s) in 1.32s\n     Running unittests src/lib.rs ($TARGET/debug/build/exact-apple-tool/2a6a8e119dd612fc/out/exact_apple_tool-2a6a8e119dd612fc)\n\nrunning 1 test\ntest build::prebuilt::tests::recording_rows_do_not_change_the_image_source_stamp ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.11s\n\n"
+  }
+]

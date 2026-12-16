@@ -36,3 +36,63 @@ fn encode_motion(buf: &mut Vec<u8>, s: &Snapshot, p: Option<&Revision>, nodes: &
     orig_encode_motion(buf, s, p, nodes);
     trace(6, &loan::motion(s, p, nodes), &buf[pos..]);
 }
+
+fn record_moves(st: &Session, previous: &[u32], children: &[u32], result: &[u32]) {
+    let mut row = vec![previous.len() as u32];
+    row.extend(previous);
+    row.extend(move_loan(st, children));
+    trace(20, &row, &words(result))
+}
+
+fn record_sets(a: &BTreeSet<u32>, b: &BTreeSet<u32>, xor: bool) {
+    let mut x = vec![xor as u32];
+    for set in [a, b] {
+        x.push(set.len() as u32);
+        for id in set {
+            x.extend([*id, 0]);
+        }
+    }
+    let ids: Vec<u32> = if xor {
+        a.symmetric_difference(b).copied().collect()
+    } else {
+        a.union(b).copied().collect()
+    };
+    trace(24, &x, &words(&ids));
+}
+
+#[test]
+fn ah_delta_set_orders() {
+    for l in 0..16 {
+        for r in 0..16 {
+            let set = |mask: u32| {
+                [0, 1, 7, u32::MAX]
+                    .into_iter()
+                    .enumerate()
+                    .filter_map(|(i, id)| (mask & (1 << i) != 0).then_some(id))
+                    .collect::<BTreeSet<u32>>()
+            };
+            let a = set(l);
+            let b = set(r);
+            record_sets(&a, &b, false);
+            record_sets(&a, &b, true);
+        }
+    }
+}
+
+fn record_gestures(
+    whole: bool,
+    snap: &Snapshot,
+    rev: Option<&Revision>,
+    nodes: &[(u32, u8)],
+    updates: &[(u32, String)],
+    removed: &[u32],
+) {
+    let mut input = vec![whole as u32];
+    input.extend(gesture_loan(snap, rev, nodes));
+    let mut data = vec![updates.len() as u32, removed.len() as u32];
+    for (id, spec) in updates {
+        data.extend([*id, spec.len() as u32]);
+    }
+    data.extend(removed);
+    trace(26, &input, &words(&data));
+}

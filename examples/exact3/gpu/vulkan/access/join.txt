@@ -4,3 +4,9 @@ timestamps.lsrk
 legacy.lsrk
 transfer.lsrk
 effects.lsrk
+owner/publication.lsrk
+owner/dispatch.lsrk
+owner/retire.lsrk
+owner/staging.lsrk
+owner/pools.lsrk
+owner/barriers.lsrk

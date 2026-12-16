@@ -1,6 +1,6 @@
 """One selected stock sequence for each independent fault, compiled together."""
 import re, json
-import program, replay
+import program, replay, regressions
 from pathlib import Path
 
 def check(work,laser,run,record):
@@ -24,6 +24,22 @@ def check(work,laser,run,record):
         ('ranks[j]<ranks[i]', 'ranks[j]>ranks[i]',240)]
     before,after=program.source(document=False).split('// Default (core)',1)
     tests=replay.tests(Path('oracle/vectors.txt')).split('@export_abi\n')[1:]
+    after+='\n'+Path('pixel.lsrk').read_text()
+    cases=regressions.all_tests().split('@export_abi\n')[1:]
+    def case(name):
+        return len(tests)+next(i for i,t in enumerate(cases) if t.startswith('pub fn test_apple_'+name+'('))
+    audit=[
+        ('as_i64(b)-48','as_i64(b)-47',case('offset_sticky')),
+        ('(bits>>1)|(bits&1)','bits>>1',case('offset_sticky')),
+        ('edge*64.0','edge*32.0',case('pixel_boundary')),
+        ('for j in 0..<n:\n\t\t\tlet q=8+8*j','for j in 1..<n:\n\t\t\tlet q=8+8*j',case('first_sibling')),
+        ('and (rows[at+2]&8)!=0','and (rows[at+2]&4)!=0',213),
+        ('if ids.len>dst.len/3: return 36','if ids.len>dst.len/3: return 0',case('offset_key_limits')),
+        ('supplied+%1','supplied+1',case('base_boundary')),
+        ('n>1 and key[0]==48','n>2 and key[0]==48',case('offset_key_limits')),
+        ('bits|0x0008000000000000','bits',case('pixel_boundary'))]
+    tests.extend(cases)
+    anchors.extend(audit)
     # Keep the clean definitions once. Specialize the changed body and
     # its transitive callers only, so each test reaches its own mutation.
     parts=[before+'// Default (core)'+after]
@@ -50,4 +66,10 @@ def check(work,laser,run,record):
     assert result['entry_errors']==0 and result['fuel_exhausted']==0
     assert len(result['entries'])==1 and result['entries'][0]['status']=='complete'
     assert result['failed']==len(anchors) and not result['passed'],result
-    record['faults']={'variants':anchors,'refused':result['failed']}
+    failed=result['entries'][0]['tests']
+    assert len(failed)==len(anchors) and all(t['status']=='failed' for t in failed),failed
+    by_seed={int(re.match(r'test_apple_seed(\d+)_',t['name'])[1]):t['name'] for t in failed}
+    assert set(by_seed)==set(range(len(anchors)))
+    record['faults']={'variants':anchors,'refused':result['failed'],
+                      'audit':{'M'+str(i+1):by_seed[len(anchors)-len(audit)+i] for i in range(len(audit))}}
+    print('Seeded faults refused',result['failed'],flush=True)

@@ -1,0 +1,145 @@
+from "pieces.lsrk" import GcKeyHead, GcKeyPart, GcKeyCompare, gc_pieces_begin, gc_pieces_write, gc_pieces_seal, gc_pieces_share, gc_pieces_drop, gc_pieces_read, gc_pieces_order, gc_pieces_compare
+
+fn gc_pieces_fixture(src: Slice[u64], edit issued: u64, edit heads: Slice[GcKeyHead], edit parts: Arena[GcKeyPart], edit bytes: Slice[u8]) -> bool:
+	var tmp: FixedArray[u8,24]=fixed_new()
+	for i in 0..<16:
+		let at=27*i
+		let len=as_u32(src[at+1])
+		let width=as_u32(src[at+2])
+		if len>24 or width==0 or width>7: return false
+		var head=gc_pieces_begin(edit issued:, scope: src[at], length: as_u64(len))
+		for j in 0..<len: tmp[j]=as_u8(src[at+3+j])
+		for j in 0..<len:
+			if j%width!=0: continue
+			var n=width
+			if len-j<n: n=len-j
+			let part=gc_pieces_write(edit head:, src: tmp.as_slice().tail(j).take(n), edit page: bytes.tail_mut(24*i+j))
+			if part.serial==0 or part.start!=as_u64(j) or part.count!=n: return false
+			if not parts.push(part): return false
+		if not gc_pieces_seal(edit head:): return false
+		for t in 0..<24:
+			if parts.len==24*(i+1): break
+			if not parts.push(GcKeyPart(serial: 0, start: 0, count: 0)): return false
+		heads[i]=head
+	return true
+
+fn gc_pieces_matrix(src: Slice[u64], heads: Slice[GcKeyHead], edit parts: Arena[GcKeyPart], bytes: Slice[u8], edit dst: Slice[u64]) -> bool:
+	for i in 0..<16:
+		for j in 0..<16:
+			let left=heads[i]
+			let right=heads[j]
+			var c=gc_pieces_order(left:, right:)
+			for k in 0..<24:
+				if c.code!=4: break
+				let a=parts.at(24*i+as_u32(c.at)/as_u32(src[27*i+2]))
+				let b=parts.at(24*j+as_u32(c.at)/as_u32(src[27*j+2]))
+				let x=bytes.tail(24*i+as_u32(a.start)).take(a.count)
+				let y=bytes.tail(24*j+as_u32(b.start)).take(b.count)
+				if gc_pieces_compare(edit c:, left:, right:, a:, b:, x:, y:)==0: return false
+			if c.code==4 or c.code==0: return false
+			dst[16*i+j]=as_u64(c.code)
+	return true
+
+@export_abi
+pub fn gc_pieces_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=432 or dst.len!=288: return false
+	var issued: u64=0
+	var heads: FixedArray[GcKeyHead,16]=fixed_new()
+	var parts: Arena[GcKeyPart]=arena_new(0)
+	var bytes: FixedArray[u8,384]=fixed_new()
+	if not gc_pieces_fixture(src:, edit issued:, edit heads: heads.as_mut_slice(), edit parts:, edit bytes: bytes.as_mut_slice()): return false
+	if not gc_pieces_matrix(src:, heads: heads.as_slice(), edit parts:, bytes: bytes.as_slice(), edit dst:): return false
+	var tmp: FixedArray[u8,24]=fixed_new()
+	for i in 0..<16:
+		let head=heads[i]
+		var at: u32=0
+		for j in 0..<24:
+			if as_u64(at)==head.length: break
+			let part=parts.at(24*i+at/as_u32(src[27*i+2]))
+			let page=bytes.as_slice().tail(24*i+as_u32(part.start)).take(part.count)
+			let n=gc_pieces_read(head:, part:, page:, at: as_u64(at), edit dst: tmp.as_mut_slice().tail_mut(at))
+			if n==0: return false
+			at+=n
+		var sum: u64=0
+		for j in 0..<at: sum=sum*%65599+%as_u64(tmp[j])
+		dst[256+2*i]=sum
+		var ordinal: u64=18446744073709551615
+		if at>=11 and tmp.as_slice().read_u32_le(0)==3 and tmp[4]==115 and tmp[5]==107 and tmp[6]==121:
+			ordinal=as_u64(tmp.as_slice().read_u32_le(7))
+		dst[257+2*i]=ordinal
+	return issued==16
+
+@export_abi
+pub fn test_gc_pieces_retirement() -> bool:
+	facets no_gc, fuel
+	var issued: u64=0
+	var head=gc_pieces_begin(edit issued:, scope: 7, length: 3)
+	var page: FixedArray[u8,3]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	if gc_pieces_seal(edit head:) or gc_pieces_share(edit head:, serial: 1): return false
+	if gc_pieces_write(edit head:, src: b"", edit page: page.as_mut_slice()).serial!=0: return false
+	if gc_pieces_write(edit head:, src: b"xyz", edit page: dst.as_mut_slice()).serial!=0: return false
+	let part=gc_pieces_write(edit head:, src: b"xyz", edit page: page.as_mut_slice())
+	if part.serial!=1 or head.used!=3: return false
+	if gc_pieces_write(edit head:, src: b"!", edit page: page.as_mut_slice()).serial!=0: return false
+	if not gc_pieces_seal(edit head:) or gc_pieces_seal(edit head:): return false
+	if gc_pieces_share(edit head:, serial: 2) or not gc_pieces_share(edit head:, serial: 1): return false
+	if head.claims!=2 or gc_pieces_drop(edit head:, serial: 2)!=0: return false
+	if gc_pieces_drop(edit head:, serial: 1)!=1: return false
+	if gc_pieces_read(head:, part:, page: page.as_slice(), at: 1, edit dst: dst.as_mut_slice())!=1 or dst[0]!=121: return false
+	if gc_pieces_read(head:, part:, page: page.as_slice(), at: 3, edit dst: dst.as_mut_slice())!=0: return false
+	if gc_pieces_drop(edit head:, serial: 1)!=2 or gc_pieces_drop(edit head:, serial: 1)!=0: return false
+	if gc_pieces_read(head:, part:, page: page.as_slice(), at: 0, edit dst: dst.as_mut_slice())!=0: return false
+	return head.sealed==0 and head.serial==0 and head.claims==0
+
+@export_abi
+pub fn test_gc_pieces_wide_offsets() -> bool:
+	facets no_gc, fuel
+	var issued: u64=18446744073709551613
+	var left=gc_pieces_begin(edit issued:, scope: 9, length: 4294967297)
+	var right=gc_pieces_begin(edit issued:, scope: 9, length: 4294967297)
+	if gc_pieces_begin(edit issued:, scope: 9, length: 1).serial!=0: return false
+	// Simulate resumption after an equal prefix at the u32 boundary.
+	left.used=4294967295
+	right.used=left.used
+	var x: FixedArray[u8,2]=fixed_new()
+	var y: FixedArray[u8,2]=fixed_new()
+	let a=gc_pieces_write(edit head: left, src: b"ab", edit page: x.as_mut_slice())
+	let b=gc_pieces_write(edit head: right, src: b"ac", edit page: y.as_mut_slice())
+	if not gc_pieces_seal(edit head: left) or not gc_pieces_seal(edit head: right): return false
+	var c=gc_pieces_order(left:, right:)
+	if gc_pieces_compare(edit c:, left:, right:, a:, b:, x: x.as_slice(), y: y.as_slice())!=0: return false
+	c.at=4294967295
+	if gc_pieces_compare(edit c:, left:, right:, a: b, b: a, x: x.as_slice(), y: y.as_slice())!=0: return false
+	if gc_pieces_compare(edit c:, left:, right:, a:, b:, x: x.as_slice(), y: b"a")!=0: return false
+	if gc_pieces_compare(edit c:, left:, right:, a:, b:, x: x.as_slice(), y: y.as_slice())!=1: return false
+	if gc_pieces_compare(edit c:, left:, right:, a:, b:, x: x.as_slice(), y: y.as_slice())!=0: return false
+	return c.code==1 and left.used==4294967297
+@export_abi
+pub fn test_gc_pieces_refusals() -> bool:
+	facets no_gc, fuel
+	var issued: u64=4
+	var head=gc_pieces_begin(edit issued:, scope: 6, length: 1)
+	var dst: FixedArray[u8,2]=fixed_new()
+	if gc_pieces_order(left: head, right: head).code!=0: return false
+	if gc_pieces_write(edit head:, src: b"aa", edit page: dst.as_mut_slice()).serial!=0: return false
+	if head.used!=0 or dst[0]!=0: return false
+	if gc_pieces_drop(edit head:, serial: 5)!=2 or gc_pieces_seal(edit head:): return false
+	if gc_pieces_write(edit head:, src: b"a", edit page: dst.as_mut_slice()).serial!=0: return false
+	var live=gc_pieces_begin(edit issued:, scope: 6, length: 1)
+	let part=gc_pieces_write(edit head: live, src: b"a", edit page: dst.as_mut_slice())
+	if not gc_pieces_seal(edit head: live): return false
+	var other=live
+	other.claims=18446744073709551615
+	if gc_pieces_share(edit head: other, serial: 6): return false
+	var too_long=part
+	too_long.count=2
+	if gc_pieces_read(head: live, part: too_long, page: b"ab", at: 0, edit dst: dst.as_mut_slice())!=0: return false
+	var c=gc_pieces_order(left: live, right: live)
+	var stale=live
+	stale.serial=7
+	if gc_pieces_compare(edit c:, left: stale, right: live, a: part, b: part, x: b"a", y: b"a")!=0: return false
+	if gc_pieces_compare(edit c:, left: live, right: stale, a: part, b: part, x: b"a", y: b"a")!=0: return false
+	if c.at!=0 or c.code!=4: return false
+	return gc_pieces_compare(edit c:, left: live, right: live, a: part, b: part, x: b"a", y: b"a")==2 and c.at==1

@@ -45,7 +45,7 @@ def join():
     return "".join(re.sub(r"(?m)^from .*\n","",Path(f).read_text()).replace("pub record ","record ")+"\n"
                    for f in Path("order").read_text().split())
 pages=Path("pages.lsrk").read_text().replace("pub record ","record ")
-raw = join() + pages + Path("wide.lsrk").read_text() + Path("admit.lsrk").read_text()
+raw = join() + pages + Path("wide.lsrk").read_text() + Path("admit.lsrk").read_text() + Path("stream.lsrk").read_text()
 
 def build():
     src.write_text(raw)
@@ -168,7 +168,7 @@ def main():
     wide=run(work/"wide")
     assert wide==Path("oracle/wide.lsrk").read_text()
     section["wide"]=arms.replay(work/"wide_test.lsrk",raw+wide,run)
-    section["boundaries"]=arms.replay(work/"edges.lsrk",join()+Path("oracle/edges.lsrk").read_text(),run)
+    section["boundaries"]=arms.replay(work/"edges.lsrk",join()+Path("oracle/edges.lsrk").read_text()+Path("oracle/limits.lsrk").read_text()+Path("oracle/regress.lsrk").read_text(),run)
     gpu,flags,samples=fixtures.reference(ref,work,run)
     assert samples==Path("oracle/samples.lsrk").read_text()
     section["samples"]=arms.replay(work/"sample_tests.lsrk",fixture.read_text()+samples,run)
@@ -179,6 +179,7 @@ def main():
     errors=run(work/"diagnostics")
     assert errors==Path("oracle/diagnostics.lsrk").read_text()
     section["admit"]=arms.replay(work/"api.lsrk",join()+pages+Path("oracle/rows.lsrk").read_text()+Path("oracle/pages.lsrk").read_text()+Path("admit.lsrk").read_text()+Path("oracle/api.lsrk").read_text()+errors,run)
+    section["stream"]=arms.replay(work/"stream_test.lsrk",raw+Path("oracle/stream.lsrk").read_text()+Path("oracle/stream_regress.lsrk").read_text(),run)
     extra=Path("oracle/chunk_tests.lsrk").read_text()+Path("oracle/wire_pages.lsrk").read_text()
     section["paging"]=arms.replay(work/"extra.lsrk",fixture.read_text()+extra,run)
     section["scripts"]=traces.check(work,run)
@@ -190,6 +191,11 @@ def main():
     run("rustc","-Awarnings","-O","--edition=2024","oracle/page_limit.rs","-Lnative="+str(abi),"-lstatic=measure","-o",work/"page_limit")
     section["page_limit"]=run(work/"page_limit").strip()
     assert int(section["page_limit"].split()[0])>2**32
+    shutil.copyfile("oracle/retained.rs",work/"retained.rs")
+    run("rustc","-Awarnings","-O","--edition=2024",work/"retained.rs","-Lnative="+str(abi),"-lstatic=measure","-o",work/"retained")
+    rows,decimal,kept=map(int,run(work/"retained").split())
+    assert rows>=2**32 and decimal>2**32 and 0<kept<64
+    section["retained"]=dict(evidence_bytes=rows,decimal_bytes=decimal,compact_bytes=kept)
     section["random_records"]=int(run(work/"fuzz"))
     assert section["random_records"]==1000000
     run("rustc",*flags,"-O","oracle/wire.rs",*link,"-o",work/"wire")
@@ -216,7 +222,7 @@ def main():
     run(laser,"build",test,"--target=wasm32","--release","--lean","-o",wasm)
     section["tests"]=int(run("node","oracle/wasm.js",wasm).split()[-1])
     assert section["tests"]==t["passed"]
-    for name,key in [("sample_tests","samples"),("sessions","sessions"),("wide_test","wide"),("edges","boundaries"),("traces","scripts"),("api","admit"),("extra","paging")]:
+    for name,key in [("sample_tests","samples"),("sessions","sessions"),("wide_test","wide"),("edges","boundaries"),("traces","scripts"),("api","admit"),("extra","paging"),("stream_test","stream")]:
         wasm=work/(name+".wasm")
         run(laser,"build",work/(name+".lsrk"),"--target=wasm32","--release","--lean","--wasm-ld-arg=-zstack-size=4194304","-o",wasm)
         section[name]=int(run("node","oracle/wasm.js",wasm).split()[-1])
@@ -226,10 +232,10 @@ def main():
     save(report)
 def save(report):
     data=report["rung2"]
-    data["total_tests"]=data["tests"]+sum(data[key]["tests"] for key in ("samples","sessions","wide","boundaries","scripts","frames","reports","admit","paging"))
+    data["total_tests"]=data["tests"]+sum(data[key]["tests"] for key in ("samples","sessions","wide","boundaries","scripts","frames","reports","admit","paging","stream"))
     data["mutation_refusals"]=1+sum(map(len,data["mutations"].values()))
     data["sample_provenance"]=provenance.verify(report["compiler_pin"])
-    data["sweep"]={"command":"./check.sh sweep","seed":17,"max_per_file":3,"initial_log":"oracle/kmutate.tsv","equivalent":"mutation-survivors.tsv"}
+    data["sweep"]={"command":"./check.sh sweep","seed":17,"max_per_file":40,"jobs":2,"legacy_per_file":3,"initial_log":"oracle/kmutate.tsv","equivalent":"mutation-survivors.tsv"}
     for key in ("stock_examples","adapter_examples"):
         observed=report["rung3"][key].get("bake_measurements",{})
         if observed.get("exit"):

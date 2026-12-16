@@ -1,0 +1,30 @@
+// Only the negative binaries include this code. Each oracle supplies
+// the adapted answer first and the unmodified stock answer second.
+// Substitution happens after the FFI call and any adapter conversion.
+use std::sync::atomic::{AtomicBool,Ordering};
+static MARKED:AtomicBool=AtomicBool::new(false);
+
+#[inline(never)]
+fn answer<'a,T:?Sized>(adapted:&'a T,stock:&'a T)->&'a T {
+    if std::env::var_os("GALLERY_SUBSTITUTE").is_some() {stock} else {adapted}
+}
+
+macro_rules! assert_eq {
+    ($actual:expr,$stock:expr $(,$extra:expr)* $(,)?) => {{
+        match (&$actual,&$stock) {
+            (got,want) => {
+                if MARKED.load(Ordering::Relaxed) {
+                    let returned=answer(got,want);
+                    if returned!=want {
+                        eprintln!("adapter observed the altered K result");
+                        std::process::exit(86);
+                    }
+                    if got!=want {
+                        panic!("unresponsive adapter returned the stock answer after calling K");
+                    }
+                }
+                std::assert_eq!(got,want $(,$extra)*);
+            }
+        }
+    }}
+}

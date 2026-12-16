@@ -139,6 +139,10 @@ def metadata():
     deps=[p['name'] for p in packages if any(d['name']=='exact-loop' for d in p['dependencies'])]
     return dict(command=' '.join(cmd),packages=len(packages),dependents=deps)
 
+import review
+standard_replay=replay
+replay=lambda: standard_replay()+'\n'+'\n'.join(review.tests())
+
 if os.getenv('POLICY_SAMPLE','transition')=='transition':
     original_replay=replay
     replay=lambda: original_replay()+'\n'+Path('oracle/transition.lsrk').read_text()
@@ -187,9 +191,11 @@ if mode=='generate':
     sys.exit()
 ev['oracle']=rows()
 if mode=='k':
-    assert (suite.dest/'.git').is_dir()
+    suite.install('stock')
 else:
     ev['selected']=suite.compare(mode=='capture')
+    import portability
+    ev['portability']=portability.check(suite.records())
 ev['tree']=indexed.tree(work,laser,run,mode)
 print(ev['tree'],flush=True)
 checked=test(source)
@@ -209,7 +215,7 @@ print(ev['generated'],flush=True)
 import paired, stamp
 ev['paired']=paired.check(mode)
 print(ev['paired'],flush=True)
-ev['sweep_hashes']={name:stamp.verify(name) for name in ['core','owners','transition',*[
+ev['sweep_hashes']={name:stamp.verify(name) for name in ['review','core','owners','transition',*[
     Path(f).stem for f in Path('order').read_text().splitlines()
     if f not in Path('oracle/sweep/core.order').read_text().splitlines()]]}
 ev['refused']=json.loads(Path('oracle/baseline.json').read_text())['refused']
@@ -222,9 +228,10 @@ for path in sorted(Path('oracle/sweep').glob('*-named.json')):
     assert sorted(outcomes)==sorted(k for k,(a,b) in mutations.faults.items() if a in src.read_text())
     assert set(outcomes.values())<={'fast','fault'}
     ev['named_refresh'][str(src)]=outcomes
+import audit
+ev['saved_kmutate']=audit.sample()
+ev['review_mutations']=audit.review_sample()
 if mode!='k':
-    import audit
-    ev['saved_kmutate']=audit.sample()
     ev['coverage']=audit.coverage(tree)
     ev['passed']=True
     ev['rung3']=dict(claimed=False, separate_command='bash check.sh full',

@@ -40,19 +40,21 @@ that accepts executable siblings directly would simplify that join.
 
 The K formatter and the scalar archive both export base and Plan
 helpers. The linker reported `duplicate symbol: laser_base_validate`
-and other duplicates. The scratch build uses objcopy to keep only
-laser_tui_wire_message externally visible from the formatter. nm
-checks that the exported set is exact. The two owners also share
-laser_tui_text_create and other helpers. Their private archives keep
-only the generated laser_host_ symbols externally visible.
-A per-build export allowlist
-would avoid this linker-specific step.
+and other duplicates. The scratch build localizes helpers on ELF.
+Mach-O nm prints an extra leading underscore. LLVM 18 reported
+`llvm-objcopy: error: option is not supported for MachO` for
+`--keep-global-symbol`. The bridge preserves the raw ABI names
+and renames helpers per archive there. A compiler export allowlist
+would avoid these tool-specific steps.
 
-The generated native owner methods check slice length against
-i32::MAX. An aggregate listener ID loan above that limit, or a
-Plan projection above the scalar ABI limit, still needs chunking.
-This is a remaining adapter limitation. The largest
-ordinary VM loan tested is much smaller. See [wide.lsrk](repro/wide.lsrk).
+The generated scalar wrapper rejects a 2^32-byte loan with
+`OverflowTrap`. The owner methods reject lengths above i32::MAX.
+The old adapter reproduced the panic in wire.rs on a zero-filled
+mapping even though Rust consumed just nine bytes. Now K reads
+one field at a time for large inputs and emits string lengths
+separately. Rust still holds the wide offsets, preorder index,
+page directory and final output buffer. A segmented K slice with
+wide offsets could own those too. See [wide.lsrk](repro/wide.lsrk).
 
     pub fn byte_at(raw: Slice[u8], i: u64) -> u8:
         return raw[i]

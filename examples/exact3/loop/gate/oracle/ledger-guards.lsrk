@@ -1,0 +1,45 @@
+pub fn test_lo_gate_ledger_bad_spans() -> bool:
+	var dst: FixedArray[u32,2]=fixed_new()
+	var a: FixedArray[u64,2]=fixed_new()
+	var files: FixedArray[u64,3]=fixed_new()
+	dst[0]=13
+	a[1]=1
+	if lo_gate_unreported(text: b"", reported: a.as_slice(), selected: a.as_slice(), edit dst: dst.as_mut_slice())!=LO_GATE_NONE: return false
+	if lo_gate_unreported(text: b"\x80", reported: a.as_slice().take(0), selected: a.as_slice(), edit dst: dst.as_mut_slice())!=LO_GATE_NONE: return false
+	files[1]=1000000000
+	if lo_gate_remove(text: b"", files: files.as_slice(), edit dst: dst.as_mut_slice())!=LO_GATE_NONE: return false
+	files[1]=999999999
+	if lo_gate_remove(text: b"", files: files.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	files[2]=1
+	if lo_gate_remove(text: b"", files: files.as_slice(), edit dst: dst.as_mut_slice())!=LO_GATE_NONE: return false
+	if lo_gate_remove(text: b"x", files: a.as_slice(), edit dst: dst.as_mut_slice())!=LO_GATE_NONE: return false
+	return dst[0]==13
+
+pub fn test_lo_gate_ledger_short() -> bool:
+	var dst: FixedArray[u32,1]=fixed_new()
+	var a: FixedArray[u64,2]=fixed_new()
+	var files: FixedArray[u64,27]=fixed_new()
+	dst[0]=17
+	if lo_gate_unreported(text: b"", reported: a.as_slice(), selected: a.as_slice(), edit dst: dst.as_mut_slice())!=LO_GATE_NONE: return false
+	if lo_gate_remove(text: b"", files: files.as_slice(), edit dst: dst.as_mut_slice())!=LO_GATE_NONE: return false
+	return dst[0]==17
+
+pub fn test_lo_gate_ledger_failure_index() -> bool:
+	var q: FixedArray[u64,16]=fixed_new()
+	var rows: FixedArray[u64,6]=fixed_new()
+	if not lo_gate_order(rows: rows.as_slice(), text: b"", edit q: q.as_mut_slice()): return false
+	if lo_gate_outcome(event: 1, payload: 0, edit q: q.as_mut_slice())!=1: return false
+	if lo_gate_outcome(event: 3, payload: 4294967295, edit q: q.as_mut_slice())!=1: return false
+	if lo_gate_outcome(event: 1, payload: 0, edit q: q.as_mut_slice())!=1: return false
+	if lo_gate_outcome(event: 2, payload: 0, edit q: q.as_mut_slice())!=3: return false
+	return q[5]==4294967296
+
+pub fn test_lo_gate_ledger_overflow() -> bool:
+	var cost: FixedArray[u64,7]=fixed_new()
+	cost[3]=LO_GATE_NONE
+	cost[4]=120000
+	cost[6]=17
+	if lo_gate_debit(edit cost: cost.as_mut_slice(), elapsed: 2, cpu: 1, budget_bits: 0, building: false, last: true, success: true, timed: false, late: false, checked: true)!=3: return false
+	if cost[1]!=1 or cost[3]!=LO_GATE_NONE or cost[4]!=120000 or cost[6]!=17: return false
+	if lo_gate_debit(edit cost: cost.as_mut_slice(), elapsed: 2, cpu: 1, budget_bits: 0, building: false, last: true, success: true, timed: false, late: false, checked: false)!=5: return false
+	return cost[1]==2 and cost[3]==0 and cost[4]==120002 and cost[5]==1 and cost[6]==0

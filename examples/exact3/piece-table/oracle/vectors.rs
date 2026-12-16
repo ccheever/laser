@@ -320,6 +320,32 @@ fn edges() {
 
     audit_three();
     diagnostics();
+    let _ = validate("[piece]\npath = 'a'\n");
+    for token in ["-170141183460469231731687303715884105728",
+                  "-170141183460469231731687303715884105727",
+                  "-170141183460469231731687303715884105729",
+                  "18446744073709551615", "18446744073709551616",
+                  "340282366920938463463374607431768211455",
+                  "340282366920938463463374607431768211456"] {
+        let _ = validate(&format!("[[piece]]\npath = \"a\"\nceiling = 1\nk = {token}\n"));
+    }
+    for growth in [
+        "[2,'z'],[2,'z'],[1,'a']",
+        "[2,'b'],[1,'a'],[2,'b'],[0,'a']",
+        "[2,'b'],[1,'a'],[2,'a'],[0,'a'],[2,'c']",
+        "[2,1979-05-27],[2,'1979-05-26'],[2,'1979-05-27']",
+        "[2,'1979-05-27'],[2,1979-05-27],[2,1979-05-26]",
+        "[1,1979-05-27],[1,1979-05-28],[1,'1979-05-27x'],[1,'']",
+        "[1,1979-05-27],[1,1979-05-28],[1,'1979-05-27x'],[1,'1979']",
+    ] {
+        let _=validate(&format!("[[piece]]\npath='a'\nceiling=1\ngrow=[{growth}]\n"));
+    }
+    for paths in ["zayb", "zyxwvutsr", "zxaxza", "bba", "baab", "zaybxcdhw", "abcde", "azaz"] {
+        let text:String=paths.chars().map(|c|format!("[[piece]]\npath='{c}'\nceiling={}\n", c as u32)).collect();
+        let _=ceilings(&text);
+        let _=validate(&(text+"[[piece]]\nceiling=-1\n"));
+    }
+    let _=validate("[[piece]]\npath='a'\n[[piece]]\npath='a'\nceiling=-1\n");
 }
 
 fn audit_three() {

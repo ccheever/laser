@@ -4,7 +4,7 @@ nodes	document::Node children and text	Reserve child slots, link preorder IDs an
 cases	Vec<(String, Node)>	Append names and root IDs in order, find the first matching name and rebind its root. Discard a failed draft.
 frames	Frame and interval lists	Store optional frame rows and edit ordered text, piece or fragment spans. Channel flags 4, 8 and 16 preserve present empty lists.
 readings	Reading, Emitted and Seeds	Collect Reading variants, retain refusal bytes separately from traps and apply seed shifts before publishing a frame.
-captures	Capture and Expected batches	Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key.
+captures	Capture and Expected batches	Append ordered seed records, locate a capture by its full 64-bit seed and replace its frame or digest span without changing its key. Mode 1 spans exactly 32 bytes of lowercase hexadecimal text. The producer validates the characters.
 session	Browser and Client request session	Drive the request, reply and close sequence for Browser and Client. Reject stale completions and always reap a started child.
 controls	Control with C, Part and Extra	Collect Control roots and C boxes with ordered text and child parts. Publish only checked family, name and job-root references.
 visitors	Node predicates and edit visitors	Replace node predicates with named operations and select reduction edits by the stored operation tag. Traverse only the caller-selected generating boxes.
@@ -25,3 +25,4 @@ case_index	Named case index	Index LcCase rows against a stable name tape. As in 
 rewrites	Rewrite Rule, span map and owners	Record original-to-rewrite preorder indices and the new owner of each text run. Rule 1 wraps nonblank text when the element has no pixels. Other rules keep the original owner. Use the box column with lc_eq_first and the span column for text comparisons.
 witnesses	Reduced candidate and Witness	Store a reduced root and both frame lists only for a real first difference. Compute changes in i64. For box, fragment and missing-value changes, retain the difference ID and compare the two presences by value across candidates.
 html	Representative HTML reader	Use a reader per representative. Feed classified open, text and close spans in byte order and resolve styles through declarations.lsrk. K validates preorder IDs, image dimensions, nesting, parent links and the final HTML round trip. On failure discard the draft.
+pages	Paged document rows	Append nodes and sorted properties into page-local arenas while preserving global row IDs. Link a child on a later page using the parent page and the exclusive published bound. Discard failed drafts.

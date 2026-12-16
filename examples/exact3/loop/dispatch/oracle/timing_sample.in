@@ -1,0 +1,7 @@
+#[cfg(test)]
+pub(super) fn lo_dispatch_sample(wall:f64,build:f64)->Timings {
+    let t=Timing{command:"true".into(),build_prepare:None,seconds:wall,build_seconds:build,evidence:Evidence::Measured};
+    let mut sample=Timings::default();
+    sample.0.insert(("true".to_owned(),None),Readings{measured:Some(t),apportioned:None});
+    sample
+}

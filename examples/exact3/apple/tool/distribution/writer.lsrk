@@ -1,0 +1,55 @@
+// A sizing pass uses the same sequence of writes as publication.
+record AtDistributionWriter:
+	n: u64
+	emit: u8
+
+fn at_distribution_put(edit w: AtDistributionWriter, edit dst: Slice[u8], b: u8) -> bool:
+	if w.emit!=0: dst[as_u32(w.n)]=b
+	w.n+=1
+	return true
+
+fn at_distribution_bytes(edit w: AtDistributionWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	if w.emit!=0:
+		for i in 0..<s.len:
+			dst[as_u32(w.n)+i]=s[i]
+	w.n+=as_u64(s.len)
+	return true
+
+fn at_distribution_decimal(edit w: AtDistributionWriter, edit dst: Slice[u8], x: u64) -> bool:
+	var scale: u64=1
+	while scale<=x/10:
+		scale=scale*10
+	while scale!=0:
+		let digit=as_u8((x/scale)%10)
+		let added=at_distribution_put(edit w:, edit dst:, b: 48+digit)
+		scale=scale/10
+	return true
+
+const at_distribution_hex: Slice[u8]=b"0123456789abcdef"
+
+fn at_distribution_quote(edit w: AtDistributionWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	let open=at_distribution_put(edit w:, edit dst:, b: 34)
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==34 or c==92 or c<32:
+			let slash=at_distribution_put(edit w:, edit dst:, b: 92)
+			var escaped=c
+			if c==8: escaped=98
+			if c==9: escaped=116
+			if c==10: escaped=110
+			if c==12: escaped=102
+			if c==13: escaped=114
+			if escaped<32:
+				let prefix=at_distribution_bytes(edit w:, edit dst:, s: b"u00")
+				let high=at_distribution_put(edit w:, edit dst:, b: at_distribution_hex[as_u32(c)>>4])
+				escaped=at_distribution_hex[as_u32(c)&15]
+			let written=at_distribution_put(edit w:, edit dst:, b: escaped)
+		else:
+			let raw=at_distribution_put(edit w:, edit dst:, b: c)
+	return at_distribution_put(edit w:, edit dst:, b: 34)
+
+fn at_distribution_copy(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if s.len>dst.len: return -as_i64(s.len)
+	for i in 0..<s.len:
+		dst[i]=s[i]
+	return as_i64(s.len)

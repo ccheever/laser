@@ -1,0 +1,52 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer
+from "boxes.lsrk" import GcLookLife, GcLookBox
+from "equality.lsrk" import GcLookRule
+from "declaration.lsrk" import GcDeclaration, GcResolved, GcLookSlot, gc_decl_prepare, gc_decl_publish, gc_decl_clear
+
+// A single cleanup cursor covers cancellation and post-publication
+// disposal. The partially filled last candidate counts toward pending.
+pub record GcFramesPending:
+	pending: u32
+	cursor: u32
+	failure: u32
+	published: bool
+	added: u32
+	changed: u32
+
+pub fn gc_frames_drain(edit state: GcFramesPending, edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit slots: Arena[GcLookSlot], edit life: GcLookLife, edit bank: Arena[GcDeclaration], edit trace: Arena[u64]) -> u32:
+	facets fuel
+	requires state.pending<=bank.len
+	for i in state.cursor..<state.pending:
+		var candidate=bank.at(i)
+		let code=gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl: candidate, edit trace:)
+		bank[i]=candidate
+		if code!=1: return code
+		state.cursor=i+1
+	state.pending=0
+	state.cursor=0
+	return state.failure
+
+// The caller coalesces duplicate declarations within each scope first.
+// On failure the original code survives a later interrupted cleanup.
+pub fn gc_frames_batch(edit state: GcFramesPending, edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit slots: Arena[GcLookSlot], edit rule: GcLookRule, edit life: GcLookLife, edit bank: Arena[GcDeclaration], values: Arena[u64], edit trace: Arena[u64], epoch: u64) -> u32:
+	facets fuel
+	requires values.len==bank.len
+	if state.pending!=0: return 3
+	state=GcFramesPending(pending: 0, cursor: 0, failure: 1, published: false, added: 0, changed: 0)
+	for i in 0..<bank.len:
+		var item=bank.at(i)
+		let code=gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl: item, epoch:, value: values.at(i))
+		bank[i]=item
+		state.pending=i+1
+		if code!=1:
+			state.failure=code
+			break
+	if state.failure==1:
+		for i in 0..<bank.len:
+			var item=bank.at(i)
+			if not gc_decl_publish(edit slots:, edit decl: item, serial: epoch): return 3
+			if item.hint.added: state.added+=1
+			if item.hint.changed: state.changed+=1
+			bank[i]=item
+		state.published=true
+	return gc_frames_drain(edit state:, edit pool:, edit rows:, edit slots:, edit life:, edit bank:, edit trace:)

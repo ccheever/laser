@@ -1,0 +1,94 @@
+from "types.lsrk" import AtRequest, AtCompletion
+from "shared/execute.lsrk" import AtRecipeExecution, at_recipe_execute_begin, at_recipe_execute_take
+from "shared/recipe_queue.lsrk" import AtRecipeQueue, at_recipe_queue_new, at_recipe_queue_idle, at_recipe_queue_offer, at_recipe_queue_finish
+
+// The mutex covers a whole transition. No K arena or mutable view
+// survives the call out to the worker. Slots stay in dispatch order.
+@export_abi
+pub fn at_catalogue_queue_new(generation: u64, workers: u32, edit queue: Slice[u64], edit issued: Slice[u32]) -> bool:
+	if queue.len!=3 or issued.len!=1 or workers==4294967295: return false
+	let q=at_recipe_queue_new(generation:,workers:)
+	queue[0]=q.generation
+	queue[1]=as_u64(q.workers)
+	queue[2]=0
+	issued[0]=0
+	return true
+
+// A bool is not an ABI slab field. Restore the shared record from
+// a generation, worker count and cancellation bit held under the lock.
+fn at_ci_queue_restore(generation, workers, failed: u64) -> AtRecipeQueue:
+	var q=at_recipe_queue_new(generation:,workers: as_u32(workers))
+	q.failed=failed!=0
+	return q
+
+fn at_ci_resume_tasks(edit saved: Slice[AtRecipeExecution], count: u32, edit tasks: Arena[AtRecipeExecution]) -> bool:
+	facets fuel
+	if count>saved.len: return false
+	for i in 0..<count:
+		if not tasks.push(saved[i]): return false
+	return true
+
+// A negative status poisons the entire private batch. The caller
+// must discard it, even if the scheduler already consumed the item.
+@export_abi
+pub fn at_catalogue_dispatch(worker: u32, jobs: u64, queue: Slice[u64], edit issued: Slice[u32], edit saved: Slice[AtRecipeExecution], edit state: Slice[u32]) -> i64:
+	facets fuel
+	if queue.len!=3 or issued.len!=1: return -1
+	if queue[1]>=4294967295: return -1
+	let q=at_ci_queue_restore(generation: queue[0],workers: queue[1],failed: queue[2])
+	if worker>=q.workers: return -1
+	let count=issued[0]
+	var tasks: Arena[AtRecipeExecution]=arena_new(0)
+	if not at_ci_resume_tasks(edit saved:,count:,edit tasks:): return -1
+	if not at_recipe_queue_idle(queue: q,tasks:,worker:): return 0
+	let item=at_catalogue_next(worker:,failed: false,edit state:)
+	if item==0: return 0
+	let share=at_catalogue_share(jobs:,workers: q.workers,worker:)
+	if share==0:
+		// The shared queue refuses zero. A single Rust group still
+		// calls its closure serially with zero. Status 4 has no op 19.
+		if q.workers!=1 or count>=saved.len: return -1
+		if count>0 and saved[count-1].status==4: return -1
+		saved[count]=at_recipe_execute_begin(generation: q.generation,sequence: as_u64(count)+1,worker:,entry: item-1,jobs: 0,parallel: false)
+	else:
+		if not at_recipe_queue_offer(queue: q,edit tasks:,worker:,item:,share:,capacity: saved.len): return -1
+		saved[count]=tasks.at(count)
+	issued[0]=count+1
+	return as_i64(count)+1
+
+// Completion and receipt publication run under the same lock. A
+// failed worker closes intake but cannot discard outstanding replies.
+@export_abi
+pub fn at_catalogue_settle(worker: u32, generation, sequence: u64, entry: u32, failed: bool, edit queue: Slice[u64], issued: Slice[u32], edit saved: Slice[AtRecipeExecution], edit state: Slice[u32], edit rows: Slice[AtCiReceipt]) -> u32:
+	facets fuel
+	if queue.len!=3 or issued.len!=1 or entry>=rows.len: return 0
+	if queue[1]>=4294967295: return 0
+	var q=at_ci_queue_restore(generation: queue[0],workers: queue[1],failed: queue[2])
+	if worker>=q.workers or q.generation!=generation: return 0
+	let count=issued[0]
+	if count>saved.len or sequence==0 or sequence>as_u64(count): return 0
+	let i=as_u32(sequence)-1
+	var task=saved[i]
+	let request: AtRequest=task.request
+	if request.sequence!=sequence or request.generation!=generation or request.argument!=worker or request.handle!=entry: return 0
+	if task.status==4:
+		if q.workers!=1 or request.count!=0 or request.op!=0: return 0
+		task.status=1
+		if failed:
+			task.status=2
+			q.failed=true
+	else:
+		if request.flags>1 or task.status!=0: return 0
+		var tasks: Arena[AtRecipeExecution]=arena_new(0)
+		if not at_ci_resume_tasks(edit saved:,count:,edit tasks:): return 0
+		var error: i32=0
+		if failed: error=1
+		let done=AtCompletion(generation:,sequence:,op: 19,handle: entry,result: 0,error:,data: entry,count: 0)
+		if not at_recipe_queue_finish(edit queue: q,edit tasks:,worker:,done:): return 0
+		task=tasks.at(i)
+		if at_recipe_execute_take(edit task:)!=entry: return 0
+	let result=at_catalogue_complete(worker:,ticket: entry+1,success: task.status==1,edit state:,edit rows:)
+	if result==0: return 0
+	if q.failed: queue[2]=1
+	saved[i]=task
+	return result

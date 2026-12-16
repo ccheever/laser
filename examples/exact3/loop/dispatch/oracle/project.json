@@ -1,0 +1,27 @@
+{
+  "inputs": {
+    "core": {
+      "inputs": {
+        "tier.lsrk": "b6489e0c64c93c0d318bb2ce2b45cae3348b2b273a463ba38016044e06f997e0",
+        "closure.lsrk": "5befb50f35bfa8b6052dc78382d58e97e639744b62de9302634d85265cd63826",
+        "deadlines.lsrk": "3f25cb471645542b38b41329d2a869bbb34f251cff70f7ee9a00f1d8d9253b14",
+        "commands.lsrk": "d772c9629d9230079e2e74b89782bf485aca160768a04bd4597f7994519993d7",
+        "subset.lsrk": "f58ece301ab8f4942c13452f526cf05706fb10eb1cc61b40a412907d5c895d79",
+        "oracle/sweep.py": "0d44bcdf9d896436d3748a07f082a6cd584578d756f3e40ec6c5ffe272d904dd",
+        "oracle/wasm.js": "7c1b8452dbaaf1154e7c09cde7ad550a8b09cdfab5f3c9a64c04308f985a895f",
+        "oracle/vectors.jsonl": "1fb62a3c0ae80231bf9a398093c92dc48152342f08adb1e00979d0c20099b3f3",
+        "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+        "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
+        "../shared/unit_catalog.lsrk": "d0fbad600511a962ba051feab1745c429a73e47bbed78c5db9b95b0673be3ddd"
+      },
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+    },
+    "projection": "1d89fb04dc1710a0c9feeb05cae71a61040e7b3e95d7d85f7eb7be031edfe125",
+    "tests": "32ba4ed006534e6af8c94d5307031f8c64cfe53867febb31041d6ce621af8e92",
+    "script": "9a95f22a57ccb09e58638943affc07cab45d4d0f79a31fe23da8a857a037473a"
+  },
+  "sha256": "7be7828a036450199bc2dce3588e193d45d4d940d0537fcd0e303da8cfbee2b9",
+  "refused": 6,
+  "survived": 0
+}

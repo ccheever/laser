@@ -10,7 +10,7 @@
         0=>{}
         tag @ (1|2)=>{
             let id=if kind==1 {l.resources[index as usize].0} else {l.mutations[index as usize].0};
-            asm.op(Opcode::from_wire(status as u8).unwrap(),&[exact_plan::asm::Arg::Idx(id)]);
+            instruction(asm,44,id,status as u32,0);
             return Ok(if tag==1 {Ty::Bool} else {Ty::Option(Box::new(Ty::Record("Failure".into())))})
         }
         3=>return err("lower-failed",format!("`{name}(x)` names one resource"),span),

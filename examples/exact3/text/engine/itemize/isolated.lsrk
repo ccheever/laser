@@ -1,0 +1,207 @@
+from "shared.lsrk" import TeStatus
+
+// Request tags refer to the layout owner's paragraph. A buffered request
+// addresses the UTF-8 bytes built by this job, starting at offset zero.
+pub record TeItemizeShape:
+	start: u32
+	end: u32
+	first: u32
+	last: u32
+	edges: u32
+	font: u32
+	size: u32
+	level: u32
+	script: u32
+	lang: u32
+	features: u32
+	stage: u32
+	cursor: u32
+	buffered: u32
+	written: u32
+	target: u32
+	limit: u32
+	attempt: u32
+	received: u32
+	reply_font: u32
+	reply_size: u32
+	previous: u32
+	projected: u32
+	source: u32
+	generation: u64
+
+pub record TeItemizeGlyph:
+	id: u32
+	cluster: u32
+	advance: u32
+	x: u32
+	y: u32
+
+@export_abi
+pub fn te_runs_glyph_equal(font_a, size_a, n, font_b, size_b, m: u32, a, b: Slice[TeItemizeGlyph]) -> bool:
+	facets no_gc, fuel
+	if font_a!=font_b or size_a!=size_b or n!=m or n>a.len or m>b.len: return false
+	for i in 0..<n:
+		let left=a[i]
+		let right=b[i]
+		if left.id!=right.id or left.cluster!=right.cluster or left.advance!=right.advance or left.x!=right.x or left.y!=right.y: return false
+	return true
+
+@export_abi
+pub fn te_itemize_shape_new(start, end, first, last, edges, font, size, level, script, lang, features: u32, generation: u64) -> TeItemizeShape:
+	return TeItemizeShape(start:, end:, first:, last:, edges:, font:, size:, level:, script:, lang:, features:, stage: 0, cursor: start, buffered: 0, written: 0, target: start, limit: end, attempt: 0, received: 0, reply_font: 0, reply_size: 0, previous: 0, projected: 0, source: 0xffffffff, generation:)
+
+@export_abi
+pub fn te_empty_run(font, size: u32) -> TeItemizeShape:
+	var job=te_itemize_shape_new(start: 0, end: 0, first: 0, last: 0, edges: 0, font:, size:, level: 0, script: TT_SC_Common, lang: 0, features: 0, generation: 0)
+	job.stage=6
+	job.reply_font=font
+	job.reply_size=size
+	return job
+
+@export_abi
+pub fn te_block_ellipsis(font, size, features, lang: u32, revision: u64, edit text: Slice[u8]) -> TeItemizeShape:
+	var job=te_itemize_shape_new(start: 0, end: 3, first: 0, last: 3, edges: 0, font:, size:, level: 0, script: TT_SC_Common, lang:, features:, generation: revision)
+	job.stage=3
+	if base_encode_scalar(x: 0x2026, at: 0, edit dst: text)!=3: job.stage=7
+	return job
+
+fn te_itemize_boundary(text: Slice[u8], i: u32) -> bool:
+	return i==text.len or (i<text.len and (text[i]&192)!=128)
+
+fn te_itemize_finite(bits: u32) -> bool:
+	return (bits&0x7f800000)!=0x7f800000
+
+fn te_itemize_shape_size(bits: u32) -> bool:
+	return bits<=0x80000000 and te_itemize_finite(bits)
+
+fn te_itemize_begin_buffer(edit job: TeItemizeShape) -> bool:
+	job.cursor=job.start
+	job.buffered=1
+	job.stage=2
+	job.target=0
+	return true
+
+fn te_itemize_emit(edit job: TeItemizeShape, cp, source: u32, edit buffer: Slice[u8], edit sources: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let pos=job.written
+	let limit=base_encode_scalar(x: cp, at: pos, edit dst: buffer)
+	if limit<0 or as_u64(limit)>as_u64(sources.len): return false
+	job.written=as_u32(limit)
+	for i in pos..<job.written:
+		sources[i]=0xffffffff
+	sources[pos]=source
+	return true
+
+fn te_itemize_build(edit job: TeItemizeShape, text: Slice[u8], edit buffer: Slice[u8], edit sources: Slice[u32]) -> bool:
+	let at=job.cursor
+	if at==job.start and (job.edges&1)!=0:
+		if not te_itemize_emit(edit job:, cp: 0x200d, source: 0xffffffff, edit buffer:, edit sources:): return false
+	if at==job.end:
+		if (job.edges&2)!=0:
+			if not te_itemize_emit(edit job:, cp: 0x200d, source: 0xffffffff, edit buffer:, edit sources:): return false
+		job.limit=job.written
+		job.stage=3
+		return true
+	let decoded=base_scalar(s: text, at:)
+	var cp=as_u32(decoded)
+	job.cursor=as_u32(decoded>>32)
+	if cp==0xad and job.cursor==job.end and (job.edges&4)!=0: cp=0x2010
+	if te_hidden(cp): return true
+	return te_itemize_emit(edit job:, cp:, source: at, edit buffer:, edit sources:)
+
+@export_abi
+pub fn te_itemize_deliver(edit job: TeItemizeShape, generation: u64, attempt, font, size, count: u32) -> bool:
+	if job.stage!=3 or job.generation!=generation or job.attempt!=attempt: return false
+	job.stage=4
+	job.cursor=0
+	job.received=count
+	job.reply_font=font
+	job.reply_size=size
+	return true
+
+@export_abi
+pub fn te_itemize_cancel_shape(edit job: TeItemizeShape) -> bool:
+	if job.stage>=6: return false
+	job.stage=8
+	job.written=0
+	job.projected=0
+	job.received=0
+	return true
+
+fn te_itemize_valid_glyph(job: TeItemizeShape, glyph: TeItemizeGlyph, paragraph: Slice[u8]) -> bool:
+	let byte=glyph.cluster
+	if byte<job.target or byte>=job.limit or not te_itemize_boundary(text: paragraph, i: byte): return false
+	if job.cursor>0:
+		if (job.level&1)==1 and byte>job.previous: return false
+		if (job.level&1)==0 and byte<job.previous: return false
+	return te_itemize_finite(glyph.advance) and te_itemize_finite(glyph.x) and te_itemize_finite(glyph.y)
+
+fn te_itemize_validate(edit job: TeItemizeShape, glyph: TeItemizeGlyph, paragraph: Slice[u8]) -> bool:
+	if job.cursor<job.received:
+		if not te_itemize_valid_glyph(job:, glyph:, paragraph:): return false
+		job.previous=glyph.cluster
+		job.cursor+=1
+	else if job.attempt==0 and (job.reply_font!=job.font or job.reply_size!=job.size):
+		job.attempt=1
+		job.font=job.reply_font
+		job.size=job.reply_size
+		job.stage=3
+	else if job.buffered==0 and job.start==job.first and job.end==job.last:
+		job.stage=6
+	else:
+		job.cursor=0
+		job.stage=5
+	return true
+
+fn te_itemize_status(tag, detail, written, remaining: u32) -> TeStatus:
+	return TeStatus(tag:, detail:, written:, remaining:)
+
+// One transition per charge. On a request the caller either leaves the job
+// pending or delivers exactly one matching reply. Glyphs are lent by index.
+// A projected source is published only on the transition that retained it.
+@export_abi
+pub fn te_isolated_steps(text: Slice[u8], glyph: TeItemizeGlyph, edit job: TeItemizeShape, edit buffer: Slice[u8], edit sources: Slice[u32]) -> TeStatus:
+	facets no_gc, fuel
+	job.source=0xffffffff
+	if job.stage==0:
+		if job.start>job.end or job.end>text.len or not te_itemize_shape_size(job.size) or not te_itemize_boundary(text:, i: job.start) or not te_itemize_boundary(text:, i: job.end):
+			job.stage=7
+		else if (job.edges&3)!=0:
+			let ok=te_itemize_begin_buffer(edit job:)
+		else: job.stage=1
+	else if job.stage==1:
+		if job.cursor==job.end: job.stage=3
+		else:
+			let decoded=base_scalar(s: text, at: job.cursor)
+			if as_u32(decoded)==0xffffffff: job.stage=7
+			else if te_hidden(as_u32(decoded)):
+				let ok=te_itemize_begin_buffer(edit job:)
+			else: job.cursor=as_u32(decoded>>32)
+	else if job.stage==2:
+		if not te_itemize_build(edit job:, text:, edit buffer:, edit sources:):
+			job.stage=7
+			return te_itemize_status(tag: 3, detail: 2, written: 0, remaining: 0)
+	else if job.stage==3:
+		if not te_itemize_shape_size(job.size): job.stage=7
+		else: return te_itemize_status(tag: 2, detail: job.attempt, written: 0, remaining: 0)
+	else if job.stage==4:
+		if job.buffered!=0:
+			if not te_itemize_validate(edit job:, glyph:, paragraph: buffer): job.stage=7
+		else:
+			if not te_itemize_validate(edit job:, glyph:, paragraph: text): job.stage=7
+	else if job.stage==5:
+		if job.cursor<job.received:
+			var source=glyph.cluster
+			if job.buffered!=0: source=sources[glyph.cluster]
+			if source>=job.first and source<job.last:
+				job.source=source
+				job.projected+=1
+			job.cursor+=1
+		else: job.stage=6
+	if job.stage==7: return te_itemize_status(tag: 3, detail: 1, written: 0, remaining: 0)
+	if job.stage==8: return te_itemize_status(tag: 4, detail: 0, written: 0, remaining: 0)
+	if job.stage==6:
+		if job.buffered==0 and job.start==job.first and job.end==job.last:
+			return te_itemize_status(tag: 0, detail: 0, written: job.received, remaining: 0)
+		return te_itemize_status(tag: 0, detail: 1, written: job.projected, remaining: 0)
+	return te_itemize_status(tag: 1, detail: job.stage, written: 0, remaining: 0)

@@ -1,0 +1,11 @@
+from "fields.lsrk" import GcTick, GcPlayer, GcInsets
+from "numbers.lsrk" import gc_integration_cmp_tick, gc_integration_cmp_player, gc_integration_default_tick, gc_integration_default_player
+
+pub fn test_gc_integration_fields() -> bool:
+	let tick=GcTick(value: 9223372036854775808)
+	let player=GcPlayer(value: 255)
+	let zero: f32=0.0
+	let safe=GcInsets(top: zero, right: zero, bottom: zero, left: zero)
+	if safe.left!=zero: return false
+	if gc_integration_cmp_tick(a: tick, b: gc_integration_default_tick())!=1: return false
+	return gc_integration_cmp_player(a: player, b: gc_integration_default_player())==1

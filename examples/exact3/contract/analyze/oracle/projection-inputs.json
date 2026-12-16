@@ -1,0 +1,25 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": {
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+    "vendor/syntax/lex/text.lsrk": "e079e664953d443ad853ac376012043fd066687ec3fb567ebb05db9627b81b9d",
+    "vendor/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+    "vendor/syntax/lex/grammar_table.lsrk": "4c86e93ceb11284b756e4b5b78920b4ddebca44d9e9f9f06e2fb04228bf534f4",
+    "vendor/types/algebra/support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
+    "vendor/types/algebra/escape.lsrk": "6e6aea758a835fe8d554b496da7f0f6197fc150d1ac8dc68b2f47962f4e73cfe",
+    "vendor/types/algebra/ids.lsrk": "2e9de74e9bd398aa6117acfda4828897a4cc12cee9a3fe52d9cea54c581aace7",
+    "vendor/syntax/lex/debug_ranges.lsrk": "6324288bc76fa3e3d0a1ecc904896235abf561ca0480c906477c955fab69a916",
+    "vendor/syntax/lex/type_display.lsrk": "b49fd8f0ced3a415cf80b4447cf8671e91e10f2826ac9dc45d170e331e1a81a2",
+    "oracle/projection.js": "9c036023b63c917a59ca7aaed8b09af3d2e7e8fa1b4eaa25f2d7e8523ce53a9d",
+    "oracle/projection.vec": "c71aed279de42f877af1026467295134f1b710f43b0937ef2aa8bf53b5f42ca3",
+    "oracle/projections.py": "9bd7f3f18157b936f8ab1005710f2da4f0e012e5df945d683ba883b7a044c0e9",
+    "oracle/projection_native.py": "5d0604421f725d79eddb67254f3736b7ed90c3153efbc35f6c3827d49dcafd81",
+    "oracle/native.py": "8338a9db6f890289c6114f8c0853c249e88eb4b7ac071169a533b5e3206f093b",
+    "projection.lsrk": "4ac2c3453612fa4fc79918d2ce64d32b5df3cd676e3db7ccd42b2d8c337492b2",
+    "oracle/projection-sweep.tsv": "6667ad589aae33ceb454eb71f17ba06adce55d82137156dc17f8ee952e042f39"
+  }
+}

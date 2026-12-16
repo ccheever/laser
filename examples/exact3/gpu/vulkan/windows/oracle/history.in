@@ -1,0 +1,114 @@
+        impl Boundary {
+            fn replay_history(&self, answer: &Result<(), String>) {
+                let mut q=vec![(!self.strict && self.profile==Profile::HeldFront) as u64];
+                let mut push=|t,a,b,c,d|q.extend([t,a,b,c,d,0,0,0]);
+                for event in &self.events {
+                    match event {
+                        Event::Completed(n)=>push(0,*n,0,0,0),
+                        Event::Acquire(c,i,s)=>push(2,c.as_raw(),*i as u64,s.as_raw(),0),
+                        Event::Submit(n,waits,_)=>for w in waits {push(3,*n,w.as_raw(),0,0)},
+                        Event::Present(c,i,s,r)=>push(6,c.as_raw(),*i as u64,s.as_raw(),match r {
+                            Ok(false)=>0, Ok(true)=>1000001003, Err(e)=>super::raw(*e),
+                        }),
+                        Event::NewChain(c,s,old)=>push(7,c.as_raw(),s.as_raw(),old.map_or(0,Handle::as_raw),old.is_some() as u64),
+                        Event::Retire(c)=>push(8,c.as_raw(),0,0,0),
+                        Event::AcquireFence(c,i,f)=>push(9,c.as_raw(),*i as u64,f.as_raw(),0),
+                        Event::PresentFence(c,i,f,native)=>push(10,c.as_raw(),*i as u64,f.as_raw(),*native as u64),
+                        Event::FenceSignalled(f)=>push(11,f.as_raw(),0,0,0),
+                        Event::PrivateAcquire(c,f)=>push(12,c.as_raw(),0,f.as_raw(),0),
+                        Event::FenceExpired=>push(14,0,0,0,0),
+                        Event::QueueIdle(n)=>push(15,*n,0,0,0),
+                        Event::TerminalLoss=>push(16,0,0,0,0),
+                        Event::Release(c,r)=>push(17,c.as_raw(),match r {
+                            None=>0,Some(Release::Evidence)=>1,Some(Release::Closure)=>2,Some(Release::Loss)=>3,
+                        },0,0),
+                        _=>unreachable!("unrecorded fixture event {event:?}"),
+                    }
+                }
+                let result=match answer.as_ref().err().map(String::as_str) {
+                    None=>0,
+                    Some("swapchain retired twice")=>1,
+                    Some("created a swapchain beside a live one it does not replace")=>2,
+                    Some("reacquired the displayed image")=>3,
+                    Some("acquired an image after swapchain retirement")=>4,
+                    Some("released unknown swapchain")=>5,
+                    Some("released a swapchain without a recorded rule")=>6,
+                    Some("released swapchain before rendering completed")=>7,
+                    Some(s) if s.starts_with("released a swapchain under ")=>8,
+                    Some("destroyed a present fence before its queued present finished")=>9,
+                    Some("destroyed a chain with a pending native fence")=>10,
+                    other=>panic!("{other:?}"),
+                };
+                compare!(gv_windows_release,q.clone(),q,result);
+            }
+            fn wait_row(&self,f:vk::Fence,t:u64,reset:bool)->Vec<u64>{
+                let mut q=vec![4,0,0,t,self.violations.len() as u64,reset as u64];
+                match self.simulated.get(&f).map(|x|x.1){
+                    Some(Simulated::Pending{after,serial,misses})=>{
+                        q[0]=0;q[1]=serial;q[2]=misses as u64;
+                        for e in &self.events[after..] {
+                            match e {
+                                Event::QueueIdle(n)=>q.extend([15,*n]),
+                                Event::Completed(n)=>q.extend([0,*n]),
+                                _=>q.extend([1,0]),
+                            }
+                        }
+                    },
+                    Some(Simulated::Signalled)=>q[0]=1,
+                    Some(Simulated::Uncertain)=>q[0]=2,
+                    Some(Simulated::Unarmed)=>q[0]=3,
+                    None=>()
+                }
+                q
+            }
+            fn simulated_reset(&mut self,f:vk::Fence) {
+                let q=self.wait_row(f,0,true);
+                self.rust_simulated_reset(f);
+                let mut e=q.clone();e[0]=self.wait_row(f,0,true)[0];e[4]=self.violations.len() as u64;
+                let code=if q[0]==4{4}else{0};
+                compare!(gv_windows_wait,q,e,code);
+            }
+        }
+        #[test]
+        fn release_edges(){
+            let (c,_,s,f)=handles();
+            let sem=vk::Semaphore::from_raw(77);
+            for event in [Event::AcquireFence(c,0,f),Event::PrivateAcquire(c,f),Event::PresentFence(c,0,f,true)] {
+                assert!(judged([Event::NewChain(c,s,None),event,Event::Release(c,Some(Release::Evidence))]).is_err());
+            }
+            assert!(judged([Event::Retire(c),Event::Retire(c)]).is_err());
+            assert!(judged([Event::Release(c,None)]).is_err());
+            for n in [1,2,3,u64::MAX] {
+                for serial in [0,1,2,u64::MAX] {
+                    let _=judged([Event::NewChain(c,s,None),Event::Acquire(c,1,sem),
+                        Event::Submit(serial,vec![sem],vec![]),Event::Completed(n),
+                        Event::Release(c,Some(Release::Evidence))]);
+                }
+            }
+            let mut b=Boundary::default();
+            assert_eq!(b.simulated_wait(f,1),None);
+            b.simulated_reset(f);
+            b.simulated.insert(f,(c,Simulated::Signalled));
+            assert_eq!(b.simulated_wait(f,1),Some(Ok(())));
+            b.simulated_reset(f);
+        }
+        impl Boundary {
+            fn present_fence(&mut self,c:vk::SwapchainKHR,i:u32,f:vk::Fence,native:bool,r:&Result<bool,vk::Result>){
+                let code=match r{Ok(false)=>0,Ok(true)=>1000001003,Err(e)=>super::raw(*e)};
+                let stall=|v:Option<u32>|v.map_or(1<<32,u64::from);
+                let mut q=vec![code,self.simulates_fences() as u64,self.native_fences as u64,
+                    stall(self.stall),self.events.len() as u64,self.shown as u64,4,0,0,0];
+                for event in &self.events{if let Event::Submit(n,..)=event{q.push(*n)}}
+                self.rust_present_fence(c,i,f,native,r);
+                let mut e=q.clone();
+                e[3]=stall(self.stall);e[4]=self.events.len() as u64;e[5]=self.shown as u64;
+                match self.simulated.get(&f).map(|x|x.1){
+                    Some(Simulated::Pending{after,serial,misses})=>e[6..10].copy_from_slice(&[0,after as u64,serial,misses as u64]),
+                    Some(Simulated::Uncertain)=>e[6]=2,
+                    Some(Simulated::Unarmed)=>e[6]=3,
+                    None=>(),
+                    _=>unreachable!()
+                }
+                compare!(gv_windows_arm,q,e,0);
+            }
+        }

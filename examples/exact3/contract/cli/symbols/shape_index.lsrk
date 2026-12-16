@@ -1,0 +1,67 @@
+// Key order is Option<source> then UTF-8 bytes. None precedes every file.
+fn cli_sym_shape_cmp(p: Slice[u8], left, right: u32) -> i32:
+	facets fuel
+	let a=p.read_u32_le(left)
+	let b=p.read_u32_le(right)
+	if a!=b:
+		if a==CLI_SYM_NONE: return -1
+		if b==CLI_SYM_NONE: return 1
+		if a<b: return -1
+		return 1
+	let x=p.read_u32_le(left+4)
+	let y=p.read_u32_le(right+4)
+	let m=p.read_u32_le(x)
+	let n=p.read_u32_le(y)
+	for i in 0..<m:
+		if i==n: return 1
+		if p[x+4+i]<p[y+4+i]: return -1
+		if p[x+4+i]>p[y+4+i]: return 1
+	if m<n: return -1
+	return 0
+
+// A query gives a yes/no answer. Publication returns ordinals of the last
+// body for each key in sorted order. Bodies stay in their original loan.
+@export_abi
+pub fn cli_symbol_shape_index(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len<16: return -2
+	let find=p.read_u32_le(0)
+	let count=p.read_u32_le(4)
+	if find>1 or count>(p.len-16)/8: return -2
+	if find==1 and not cli_sym_valid(p:, id: p.read_u32_le(12)): return -2
+	var rows: Arena[u32]=arena_new(0)
+	var seen=false
+	for i in 0..<count:
+		let at=16+i*8
+		if not cli_sym_valid(p:, id: p.read_u32_le(at+4)): return -2
+		if find==1:
+			if cli_sym_shape_cmp(p:, left: 8, right: at)==0: seen=true
+			continue
+		var lo: u32=0
+		var hi=rows.len
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if cli_sym_shape_cmp(p:, left: rows.at(mid), right: at)<0:
+				lo=mid+1
+			else:
+				hi=mid
+		if lo<rows.len and cli_sym_shape_cmp(p:, left: rows.at(lo), right: at)==0:
+			rows[lo]=at
+			continue
+		if not rows.push(at): return -3
+		var j=rows.len-1
+		while j>lo:
+			rows[j]=rows.at(j-1)
+			j-=1
+		rows[lo]=at
+	if find==1:
+		if dst.len==0: return -1
+		dst[0]=48
+		if seen: dst[0]=49
+		return 1
+	var w=CliSymbolWriter(pos: 0, status: 0)
+	for i in 0..<rows.len:
+		if i!=0: cli_sym_put(edit w:, edit dst:, s: b",")
+		cli_sym_num(edit w:, edit dst:, x: (rows.at(i)-16)/8)
+		if w.status!=0: return w.status
+	return cli_sym_length(w)

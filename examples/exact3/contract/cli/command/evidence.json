@@ -1,0 +1,1857 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "name": "rustc",
+        "cwd": "$WORK",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "verify_options",
+        "cwd": "$WORK",
+        "command": "$LASER verify options.lsrk --lean",
+        "exit": 0,
+        "approved": 33,
+        "residual": 19
+      },
+      {
+        "name": "build_options",
+        "cwd": "$WORK",
+        "command": "$LASER build options.lsrk --release --lean --static-lib liboptions.a --emit-abi abi",
+        "exit": 0,
+        "approved": 96,
+        "residual": 60
+      },
+      {
+        "name": "build_options_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build options_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_options_0 --wasm-export laser_test_cli_options_1 --wasm-export laser_test_cli_options_2 --wasm-export laser_test_cli_options_3 --wasm-export laser_test_cli_options_4 --wasm-export laser_test_cli_options_5 --wasm-export laser_test_cli_options_6 --wasm-export laser_test_cli_options_7 --wasm-export laser_test_cli_options_8 --wasm-export laser_test_cli_options_9 --wasm-export laser_test_cli_options_10 --wasm-export laser_test_cli_options_11 --wasm-export laser_test_cli_options_12 --wasm-export laser_test_cli_options_13 --wasm-export laser_test_cli_options_14 --wasm-export laser_test_cli_options_15 --wasm-export laser_test_cli_options_16 --wasm-export laser_test_cli_options_17 --wasm-export laser_test_cli_options_18 --wasm-export laser_test_cli_options_19 --wasm-export laser_test_cli_options_20 --wasm-export laser_test_cli_options_21 --wasm-export laser_test_cli_options_22 --wasm-export laser_test_cli_options_23 --wasm-export laser_test_cli_options_24 --wasm-export laser_test_cli_options_25 --wasm-export laser_test_cli_options_26 --wasm-export laser_test_cli_options_27 --wasm-export laser_test_cli_options_28 --wasm-export laser_test_cli_options_29 --wasm-export laser_test_cli_options_30 --wasm-export laser_test_cli_options_31 --wasm-export laser_test_cli_options_32 --wasm-export laser_test_cli_options_33 --wasm-export laser_test_cli_options_34 --wasm-export laser_test_cli_options_35 --wasm-export laser_test_cli_options_36 --wasm-export laser_test_cli_options_37 --wasm-export laser_test_cli_options_38 --wasm-export laser_test_cli_options_39 --wasm-export laser_test_cli_options_40 --wasm-export laser_test_cli_options_41 --wasm-export laser_test_cli_options_42 --wasm-export laser_test_cli_options_43 --wasm-export laser_test_cli_options_44 --wasm-export laser_test_cli_options_45 --wasm-export laser_test_cli_options_46 --wasm-export laser_test_cli_options_47 --wasm-export laser_test_cli_options_48 --wasm-export laser_test_cli_options_49 --wasm-export laser_test_cli_options_50 --wasm-export laser_test_cli_options_51 --wasm-export laser_test_cli_options_52 --wasm-export laser_test_cli_options_53 --wasm-export laser_test_cli_options_54 --wasm-export laser_test_cli_options_55 --wasm-export laser_test_cli_options_56 --wasm-export laser_test_cli_options_57 --wasm-export laser_test_cli_options_58 --wasm-export laser_test_cli_options_59 --wasm-export laser_test_cli_options_60 --wasm-export laser_test_cli_options_61 --wasm-export laser_test_cli_options_62 --wasm-export laser_test_cli_options_63 --wasm-export laser_test_cli_options_64 --wasm-export laser_test_cli_options_bounds --wasm-export laser_test_cli_arg_end_boundary -o options_wasm.wasm",
+        "exit": 0,
+        "approved": 621,
+        "residual": 60
+      },
+      {
+        "name": "verify_verify",
+        "cwd": "$WORK",
+        "command": "$LASER verify verify.lsrk --lean",
+        "exit": 0,
+        "approved": 75,
+        "residual": 24
+      },
+      {
+        "name": "build_verify",
+        "cwd": "$WORK",
+        "command": "$LASER build verify.lsrk --release --lean --static-lib libverify.a --emit-abi abi",
+        "exit": 0,
+        "approved": 171,
+        "residual": 84
+      },
+      {
+        "name": "build_verify_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build verify_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_verify_0 --wasm-export laser_test_cli_verify_1 --wasm-export laser_test_cli_verify_2 --wasm-export laser_test_cli_verify_3 --wasm-export laser_test_cli_verify_4 --wasm-export laser_test_cli_verify_5 --wasm-export laser_test_cli_verify_6 --wasm-export laser_test_cli_verify_7 --wasm-export laser_test_cli_verify_8 --wasm-export laser_test_cli_verify_9 --wasm-export laser_test_cli_verify_10 --wasm-export laser_test_cli_verify_11 --wasm-export laser_test_cli_verify_12 --wasm-export laser_test_cli_verify_13 --wasm-export laser_test_cli_verify_14 --wasm-export laser_test_cli_verify_15 --wasm-export laser_test_cli_verify_16 --wasm-export laser_test_cli_verify_17 --wasm-export laser_test_cli_verify_18 --wasm-export laser_test_cli_verify_19 --wasm-export laser_test_cli_verify_20 --wasm-export laser_test_cli_verify_21 --wasm-export laser_test_cli_verify_22 --wasm-export laser_test_cli_verify_23 --wasm-export laser_test_cli_verify_24 --wasm-export laser_test_cli_verify_25 --wasm-export laser_test_cli_verify_26 --wasm-export laser_test_cli_verify_27 --wasm-export laser_test_cli_verify_28 --wasm-export laser_test_cli_verify_29 --wasm-export laser_test_cli_verify_30 --wasm-export laser_test_cli_verify_31 --wasm-export laser_test_cli_verify_32 --wasm-export laser_test_cli_verify_33 --wasm-export laser_test_cli_verify_34 --wasm-export laser_test_cli_verify_35 --wasm-export laser_test_cli_verify_36 --wasm-export laser_test_cli_verify_37 --wasm-export laser_test_cli_verify_38 --wasm-export laser_test_cli_verify_39 --wasm-export laser_test_cli_verify_40 --wasm-export laser_test_cli_verify_41 --wasm-export laser_test_cli_verify_42 --wasm-export laser_test_cli_verify_43 --wasm-export laser_test_cli_verify_44 --wasm-export laser_test_cli_verify_45 --wasm-export laser_test_cli_verify_46 --wasm-export laser_test_cli_verify_47 --wasm-export laser_test_cli_verify_48 --wasm-export laser_test_cli_verify_49 --wasm-export laser_test_cli_verify_50 --wasm-export laser_test_cli_verify_51 --wasm-export laser_test_cli_verify_52 --wasm-export laser_test_cli_verify_53 --wasm-export laser_test_cli_verify_54 --wasm-export laser_test_cli_verify_55 --wasm-export laser_test_cli_verify_56 --wasm-export laser_test_cli_verify_57 --wasm-export laser_test_cli_verify_58 --wasm-export laser_test_cli_verify_59 --wasm-export laser_test_cli_verify_60 --wasm-export laser_test_cli_verify_61 --wasm-export laser_test_cli_verify_62 --wasm-export laser_test_cli_verify_63 --wasm-export laser_test_cli_verify_64 --wasm-export laser_test_cli_verify_65 --wasm-export laser_test_cli_verify_66 --wasm-export laser_test_cli_verify_67 --wasm-export laser_test_cli_verify_68 --wasm-export laser_test_cli_verify_69 --wasm-export laser_test_cli_verify_70 --wasm-export laser_test_cli_verify_71 --wasm-export laser_test_cli_verify_72 --wasm-export laser_test_cli_verify_73 --wasm-export laser_test_cli_verify_tickets --wasm-export laser_test_cli_verify_limits -o verify_wasm.wasm",
+        "exit": 0,
+        "approved": 1489,
+        "residual": 89
+      },
+      {
+        "name": "verify_ts",
+        "cwd": "$WORK",
+        "command": "$LASER verify ts.lsrk --lean",
+        "exit": 0,
+        "approved": 32,
+        "residual": 23
+      },
+      {
+        "name": "build_ts",
+        "cwd": "$WORK",
+        "command": "$LASER build ts.lsrk --release --lean --static-lib libts.a --emit-abi abi",
+        "exit": 0,
+        "approved": 228,
+        "residual": 204
+      },
+      {
+        "name": "build_ts_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build ts_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_ts_0 --wasm-export laser_test_cli_ts_1 --wasm-export laser_test_cli_ts_2 --wasm-export laser_test_cli_ts_3 --wasm-export laser_test_cli_ts_4 --wasm-export laser_test_cli_ts_5 --wasm-export laser_test_cli_ts_6 --wasm-export laser_test_cli_ts_7 --wasm-export laser_test_cli_ts_8 --wasm-export laser_test_cli_ts_9 --wasm-export laser_test_cli_ts_10 --wasm-export laser_test_cli_ts_11 --wasm-export laser_test_cli_ts_12 --wasm-export laser_test_cli_ts_13 --wasm-export laser_test_cli_ts_14 --wasm-export laser_test_cli_ts_15 --wasm-export laser_test_cli_ts_16 --wasm-export laser_test_cli_ts_17 --wasm-export laser_test_cli_ts_18 --wasm-export laser_test_cli_ts_19 --wasm-export laser_test_cli_ts_20 --wasm-export laser_test_cli_ts_21 --wasm-export laser_test_cli_ts_22 --wasm-export laser_test_cli_ts_23 --wasm-export laser_test_cli_ts_capacity --wasm-export laser_test_cli_ts_publication --wasm-export laser_test_cli_ts_overflow -o ts_wasm.wasm",
+        "exit": 0,
+        "approved": 365,
+        "residual": 204
+      },
+      {
+        "name": "verify_ts_path",
+        "cwd": "$WORK",
+        "command": "$LASER verify ts_path.lsrk --lean",
+        "exit": 0,
+        "approved": 10,
+        "residual": 7
+      },
+      {
+        "name": "build_ts_path",
+        "cwd": "$WORK",
+        "command": "$LASER build ts_path.lsrk --release --lean --static-lib libts_path.a --emit-abi abi",
+        "exit": 0
+      },
+      {
+        "name": "build_ts_path_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build ts_path_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_ts_path_0 --wasm-export laser_test_cli_ts_path_1 --wasm-export laser_test_cli_ts_path_2 --wasm-export laser_test_cli_ts_path_3 --wasm-export laser_test_cli_ts_path_4 --wasm-export laser_test_cli_ts_path_5 --wasm-export laser_test_cli_ts_path_6 --wasm-export laser_test_cli_ts_path_7 --wasm-export laser_test_cli_ts_path_8 --wasm-export laser_test_cli_ts_path_9 --wasm-export laser_test_cli_ts_path_10 --wasm-export laser_test_cli_ts_path_11 --wasm-export laser_test_cli_ts_path_12 --wasm-export laser_test_cli_ts_path_13 --wasm-export laser_test_cli_ts_path_14 --wasm-export laser_test_cli_ts_path_15 --wasm-export laser_test_cli_ts_path_16 --wasm-export laser_test_cli_ts_path_17 --wasm-export laser_test_cli_ts_path_18 --wasm-export laser_test_cli_ts_path_19 --wasm-export laser_test_cli_ts_path_20 --wasm-export laser_test_cli_ts_path_21 --wasm-export laser_test_cli_ts_path_22 --wasm-export laser_test_cli_ts_path_23 --wasm-export laser_test_cli_ts_path_24 --wasm-export laser_test_cli_ts_path_25 --wasm-export laser_test_cli_ts_path_26 --wasm-export laser_test_cli_ts_path_27 --wasm-export laser_test_cli_ts_path_28 --wasm-export laser_test_cli_ts_path_29 --wasm-export laser_test_cli_ts_path_30 --wasm-export laser_test_cli_ts_path_31 --wasm-export laser_test_cli_ts_path_32 --wasm-export laser_test_cli_ts_path_33 --wasm-export laser_test_cli_ts_path_34 --wasm-export laser_test_cli_ts_path_35 --wasm-export laser_test_cli_ts_path_36 --wasm-export laser_test_cli_ts_path_37 --wasm-export laser_test_cli_ts_path_38 --wasm-export laser_test_cli_ts_path_39 --wasm-export laser_test_cli_ts_path_40 --wasm-export laser_test_cli_ts_path_41 --wasm-export laser_test_cli_ts_path_42 --wasm-export laser_test_cli_ts_path_43 --wasm-export laser_test_cli_ts_path_44 --wasm-export laser_test_cli_ts_path_45 --wasm-export laser_test_cli_ts_path_46 --wasm-export laser_test_cli_ts_path_47 --wasm-export laser_test_cli_ts_path_48 --wasm-export laser_test_cli_ts_path_49 --wasm-export laser_test_cli_ts_path_50 --wasm-export laser_test_cli_ts_path_51 --wasm-export laser_test_cli_ts_path_52 --wasm-export laser_test_cli_ts_path_53 --wasm-export laser_test_cli_ts_path_54 --wasm-export laser_test_cli_ts_path_55 --wasm-export laser_test_cli_ts_path_56 --wasm-export laser_test_cli_ts_path_57 --wasm-export laser_test_cli_ts_path_58 --wasm-export laser_test_cli_ts_path_59 --wasm-export laser_test_cli_ts_path_60 --wasm-export laser_test_cli_ts_path_61 --wasm-export laser_test_cli_ts_path_62 --wasm-export laser_test_cli_ts_path_63 --wasm-export laser_test_cli_ts_path_64 --wasm-export laser_test_cli_ts_path_65 --wasm-export laser_test_cli_ts_path_66 --wasm-export laser_test_cli_ts_path_67 --wasm-export laser_test_cli_ts_path_68 --wasm-export laser_test_cli_ts_path_69 --wasm-export laser_test_cli_ts_path_70 --wasm-export laser_test_cli_ts_path_71 --wasm-export laser_test_cli_ts_path_72 --wasm-export laser_test_cli_ts_path_73 --wasm-export laser_test_cli_ts_path_74 --wasm-export laser_test_cli_ts_path_75 --wasm-export laser_test_cli_ts_path_76 --wasm-export laser_test_cli_ts_path_77 --wasm-export laser_test_cli_ts_path_78 --wasm-export laser_test_cli_ts_path_79 --wasm-export laser_test_cli_ts_path_80 --wasm-export laser_test_cli_ts_path_81 --wasm-export laser_test_cli_ts_path_82 --wasm-export laser_test_cli_ts_path_83 --wasm-export laser_test_cli_ts_path_84 --wasm-export laser_test_cli_ts_path_85 --wasm-export laser_test_cli_ts_path_86 --wasm-export laser_test_cli_ts_path_87 --wasm-export laser_test_cli_ts_path_88 --wasm-export laser_test_cli_ts_path_89 --wasm-export laser_test_cli_ts_path_90 --wasm-export laser_test_cli_ts_path_91 --wasm-export laser_test_cli_ts_path_92 --wasm-export laser_test_cli_ts_path_93 --wasm-export laser_test_cli_ts_path_94 --wasm-export laser_test_cli_ts_path_95 --wasm-export laser_test_cli_ts_path_96 --wasm-export laser_test_cli_ts_path_97 --wasm-export laser_test_cli_ts_path_98 --wasm-export laser_test_cli_ts_path_99 -o ts_path_wasm.wasm",
+        "exit": 0,
+        "approved": 404,
+        "residual": 7
+      },
+      {
+        "name": "verify_ts_request",
+        "cwd": "$WORK",
+        "command": "$LASER verify ts_request.lsrk --lean",
+        "exit": 0,
+        "approved": 49,
+        "residual": 14
+      },
+      {
+        "name": "build_ts_request",
+        "cwd": "$WORK",
+        "command": "$LASER build ts_request.lsrk --release --lean --static-lib libts_request.a --emit-abi abi",
+        "exit": 0,
+        "approved": 558,
+        "residual": 399
+      },
+      {
+        "name": "build_ts_request_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build ts_request_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_request_0 --wasm-export laser_test_cli_request_1 --wasm-export laser_test_cli_request_2 --wasm-export laser_test_cli_request_3 --wasm-export laser_test_cli_request_4 --wasm-export laser_test_cli_request_invalid -o ts_request_wasm.wasm",
+        "exit": 0,
+        "approved": 627,
+        "residual": 399
+      },
+      {
+        "name": "verify_ts_reply",
+        "cwd": "$WORK",
+        "command": "$LASER verify ts_reply.lsrk --lean",
+        "exit": 0,
+        "approved": 26,
+        "residual": 16
+      },
+      {
+        "name": "build_ts_reply",
+        "cwd": "$WORK",
+        "command": "$LASER build ts_reply.lsrk --release --lean --static-lib libts_reply.a --emit-abi abi",
+        "exit": 0,
+        "approved": 494,
+        "residual": 381
+      },
+      {
+        "name": "build_ts_reply_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build ts_reply_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_reply_0 --wasm-export laser_test_cli_reply_1 --wasm-export laser_test_cli_reply_2 --wasm-export laser_test_cli_reply_3 --wasm-export laser_test_cli_reply_4 --wasm-export laser_test_cli_reply_5 --wasm-export laser_test_cli_reply_6 --wasm-export laser_test_cli_reply_7 --wasm-export laser_test_cli_reply_8 --wasm-export laser_test_cli_reply_9 --wasm-export laser_test_cli_reply_10 --wasm-export laser_test_cli_reply_11 --wasm-export laser_test_cli_reply_12 --wasm-export laser_test_cli_reply_13 --wasm-export laser_test_cli_reply_14 --wasm-export laser_test_cli_reply_15 --wasm-export laser_test_cli_reply_16 --wasm-export laser_test_cli_reply_17 --wasm-export laser_test_cli_reply_18 --wasm-export laser_test_cli_reply_19 --wasm-export laser_test_cli_reply_20 --wasm-export laser_test_cli_reply_21 --wasm-export laser_test_cli_reply_22 --wasm-export laser_test_cli_reply_23 --wasm-export laser_test_cli_reply_24 --wasm-export laser_test_cli_reply_25 --wasm-export laser_test_cli_reply_26 --wasm-export laser_test_cli_reply_27 --wasm-export laser_test_cli_reply_28 --wasm-export laser_test_cli_reply_29 --wasm-export laser_test_cli_reply_30 --wasm-export laser_test_cli_reply_31 --wasm-export laser_test_cli_reply_32 --wasm-export laser_test_cli_reply_33 --wasm-export laser_test_cli_reply_34 --wasm-export laser_test_cli_reply_35 --wasm-export laser_test_cli_reply_36 --wasm-export laser_test_cli_reply_37 --wasm-export laser_test_cli_reply_38 --wasm-export laser_test_cli_reply_39 --wasm-export laser_test_cli_reply_40 --wasm-export laser_test_cli_reply_41 --wasm-export laser_test_cli_reply_42 --wasm-export laser_test_cli_reply_43 --wasm-export laser_test_cli_reply_44 --wasm-export laser_test_cli_reply_45 --wasm-export laser_test_cli_reply_46 --wasm-export laser_test_cli_reply_47 --wasm-export laser_test_cli_reply_48 --wasm-export laser_test_cli_reply_49 --wasm-export laser_test_cli_reply_50 --wasm-export laser_test_cli_reply_51 --wasm-export laser_test_cli_reply_52 --wasm-export laser_test_cli_reply_53 --wasm-export laser_test_cli_reply_54 --wasm-export laser_test_cli_reply_55 --wasm-export laser_test_cli_reply_56 --wasm-export laser_test_cli_reply_57 --wasm-export laser_test_cli_reply_58 --wasm-export laser_test_cli_reply_loans -o ts_reply_wasm.wasm",
+        "exit": 0,
+        "approved": 574,
+        "residual": 381
+      },
+      {
+        "name": "verify_build_flow",
+        "cwd": "$WORK",
+        "command": "$LASER verify build_flow.lsrk --lean",
+        "exit": 0,
+        "approved": 41,
+        "residual": 16
+      },
+      {
+        "name": "build_build_flow",
+        "cwd": "$WORK",
+        "command": "$LASER build build_flow.lsrk --release --lean --static-lib libbuild_flow.a --emit-abi abi",
+        "exit": 0,
+        "approved": 137,
+        "residual": 76
+      },
+      {
+        "name": "build_build_flow_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build build_flow_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_build_report_0 --wasm-export laser_test_cli_build_report_1 --wasm-export laser_test_cli_build_report_2 --wasm-export laser_test_cli_build_report_3 --wasm-export laser_test_cli_build_trace_0 --wasm-export laser_test_cli_build_trace_1 --wasm-export laser_test_cli_build_trace_2 --wasm-export laser_test_cli_build_trace_3 --wasm-export laser_test_cli_build_trace_4 --wasm-export laser_test_cli_build_trace_5 --wasm-export laser_test_cli_build_trace_6 --wasm-export laser_test_cli_build_trace_7 --wasm-export laser_test_cli_build_trace_8 --wasm-export laser_test_cli_build_trace_9 --wasm-export laser_test_cli_build_trace_10 --wasm-export laser_test_cli_build_trace_11 --wasm-export laser_test_cli_build_trace_12 --wasm-export laser_test_cli_build_trace_13 --wasm-export laser_test_cli_build_bounds --wasm-export laser_test_cli_build_missing_declarations -o build_flow_wasm.wasm",
+        "exit": 0,
+        "approved": 1180,
+        "residual": 78
+      },
+      {
+        "name": "verify_dispatch",
+        "cwd": "$WORK",
+        "command": "$LASER verify dispatch.lsrk --lean",
+        "exit": 0,
+        "approved": 39,
+        "residual": 60
+      },
+      {
+        "name": "build_dispatch",
+        "cwd": "$WORK",
+        "command": "$LASER build dispatch.lsrk --release --lean --static-lib libdispatch.a --emit-abi abi",
+        "exit": 0,
+        "approved": 135,
+        "residual": 120
+      },
+      {
+        "name": "verify_usage",
+        "cwd": "$WORK",
+        "command": "$LASER verify usage.lsrk --lean",
+        "exit": 0,
+        "approved": 23,
+        "residual": 0
+      },
+      {
+        "name": "build_usage",
+        "cwd": "$WORK",
+        "command": "$LASER build usage.lsrk --release --lean --static-lib libusage.a --emit-abi abi",
+        "exit": 0
+      },
+      {
+        "name": "build_dispatch_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build dispatch_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_dispatch_0 --wasm-export laser_test_cli_dispatch_1 --wasm-export laser_test_cli_dispatch_2 --wasm-export laser_test_cli_dispatch_3 --wasm-export laser_test_cli_dispatch_4 --wasm-export laser_test_cli_dispatch_5 --wasm-export laser_test_cli_dispatch_6 --wasm-export laser_test_cli_dispatch_7 --wasm-export laser_test_cli_dispatch_8 --wasm-export laser_test_cli_dispatch_9 --wasm-export laser_test_cli_dispatch_10 --wasm-export laser_test_cli_dispatch_11 --wasm-export laser_test_cli_dispatch_12 --wasm-export laser_test_cli_dispatch_13 --wasm-export laser_test_cli_dispatch_14 --wasm-export laser_test_cli_dispatch_15 --wasm-export laser_test_cli_dispatch_16 --wasm-export laser_test_cli_dispatch_17 --wasm-export laser_test_cli_dispatch_18 --wasm-export laser_test_cli_dispatch_19 --wasm-export laser_test_cli_dispatch_20 --wasm-export laser_test_cli_dispatch_21 --wasm-export laser_test_cli_dispatch_22 --wasm-export laser_test_cli_dispatch_23 --wasm-export laser_test_cli_dispatch_24 --wasm-export laser_test_cli_dispatch_25 --wasm-export laser_test_cli_dispatch_26 --wasm-export laser_test_cli_dispatch_27 --wasm-export laser_test_cli_dispatch_28 --wasm-export laser_test_cli_dispatch_29 --wasm-export laser_test_cli_dispatch_30 --wasm-export laser_test_cli_dispatch_31 --wasm-export laser_test_cli_dispatch_32 --wasm-export laser_test_cli_dispatch_33 --wasm-export laser_test_cli_dispatch_34 --wasm-export laser_test_cli_dispatch_35 --wasm-export laser_test_cli_dispatch_36 --wasm-export laser_test_cli_dispatch_37 --wasm-export laser_test_cli_dispatch_38 --wasm-export laser_test_cli_dispatch_39 --wasm-export laser_test_cli_dispatch_40 --wasm-export laser_test_cli_dispatch_41 --wasm-export laser_test_cli_dispatch_42 --wasm-export laser_test_cli_dispatch_43 --wasm-export laser_test_cli_dispatch_44 --wasm-export laser_test_cli_dispatch_45 --wasm-export laser_test_cli_dispatch_46 --wasm-export laser_test_cli_dispatch_47 --wasm-export laser_test_cli_dispatch_48 --wasm-export laser_test_cli_dispatch_49 --wasm-export laser_test_cli_dispatch_50 --wasm-export laser_test_cli_dispatch_51 --wasm-export laser_test_cli_dispatch_52 --wasm-export laser_test_cli_dispatch_53 --wasm-export laser_test_cli_dispatch_54 --wasm-export laser_test_cli_dispatch_55 --wasm-export laser_test_cli_dispatch_56 --wasm-export laser_test_cli_dispatch_57 --wasm-export laser_test_cli_dispatch_58 --wasm-export laser_test_cli_dispatch_59 --wasm-export laser_test_cli_dispatch_60 --wasm-export laser_test_cli_dispatch_61 --wasm-export laser_test_cli_dispatch_62 --wasm-export laser_test_cli_dispatch_63 --wasm-export laser_test_cli_dispatch_64 --wasm-export laser_test_cli_dispatch_65 --wasm-export laser_test_cli_dispatch_66 --wasm-export laser_test_cli_dispatch_67 --wasm-export laser_test_cli_dispatch_68 --wasm-export laser_test_cli_dispatch_69 --wasm-export laser_test_cli_dispatch_70 --wasm-export laser_test_cli_dispatch_71 --wasm-export laser_test_cli_dispatch_72 --wasm-export laser_test_cli_dispatch_73 --wasm-export laser_test_cli_dispatch_74 --wasm-export laser_test_cli_dispatch_75 --wasm-export laser_test_cli_dispatch_76 --wasm-export laser_test_cli_dispatch_77 --wasm-export laser_test_cli_dispatch_78 --wasm-export laser_test_cli_dispatch_79 --wasm-export laser_test_cli_dispatch_80 --wasm-export laser_test_cli_dispatch_81 --wasm-export laser_test_cli_dispatch_82 --wasm-export laser_test_cli_dispatch_83 --wasm-export laser_test_cli_dispatch_84 --wasm-export laser_test_cli_dispatch_85 --wasm-export laser_test_cli_dispatch_86 --wasm-export laser_test_cli_dispatch_87 --wasm-export laser_test_cli_dispatch_88 --wasm-export laser_test_cli_dispatch_89 --wasm-export laser_test_cli_dispatch_90 --wasm-export laser_test_cli_dispatch_91 --wasm-export laser_test_cli_dispatch_92 --wasm-export laser_test_cli_dispatch_93 --wasm-export laser_test_cli_dispatch_94 --wasm-export laser_test_cli_dispatch_95 --wasm-export laser_test_cli_dispatch_96 --wasm-export laser_test_cli_dispatch_97 --wasm-export laser_test_cli_dispatch_98 --wasm-export laser_test_cli_dispatch_99 --wasm-export laser_test_cli_dispatch_100 --wasm-export laser_test_cli_dispatch_101 --wasm-export laser_test_cli_dispatch_102 --wasm-export laser_test_cli_dispatch_103 --wasm-export laser_test_cli_dispatch_104 --wasm-export laser_test_cli_dispatch_105 --wasm-export laser_test_cli_dispatch_106 --wasm-export laser_test_cli_dispatch_107 --wasm-export laser_test_cli_dispatch_108 --wasm-export laser_test_cli_dispatch_109 --wasm-export laser_test_cli_dispatch_110 --wasm-export laser_test_cli_dispatch_111 --wasm-export laser_test_cli_dispatch_112 --wasm-export laser_test_cli_dispatch_113 --wasm-export laser_test_cli_dispatch_114 --wasm-export laser_test_cli_dispatch_115 --wasm-export laser_test_cli_dispatch_116 --wasm-export laser_test_cli_dispatch_117 --wasm-export laser_test_cli_dispatch_118 --wasm-export laser_test_cli_dispatch_119 --wasm-export laser_test_cli_dispatch_120 --wasm-export laser_test_cli_dispatch_121 --wasm-export laser_test_cli_dispatch_122 --wasm-export laser_test_cli_dispatch_123 --wasm-export laser_test_cli_dispatch_124 --wasm-export laser_test_cli_dispatch_125 --wasm-export laser_test_cli_dispatch_126 --wasm-export laser_test_cli_dispatch_127 --wasm-export laser_test_cli_dispatch_128 --wasm-export laser_test_cli_dispatch_129 --wasm-export laser_test_cli_dispatch_130 --wasm-export laser_test_cli_dispatch_131 --wasm-export laser_test_cli_dispatch_132 --wasm-export laser_test_cli_dispatch_133 --wasm-export laser_test_cli_dispatch_134 --wasm-export laser_test_cli_dispatch_135 --wasm-export laser_test_cli_dispatch_136 --wasm-export laser_test_cli_dispatch_137 --wasm-export laser_test_cli_dispatch_138 --wasm-export laser_test_cli_dispatch_139 --wasm-export laser_test_cli_dispatch_140 --wasm-export laser_test_cli_dispatch_141 --wasm-export laser_test_cli_dispatch_142 --wasm-export laser_test_cli_dispatch_143 --wasm-export laser_test_cli_dispatch_144 --wasm-export laser_test_cli_dispatch_145 --wasm-export laser_test_cli_dispatch_146 --wasm-export laser_test_cli_dispatch_147 --wasm-export laser_test_cli_dispatch_148 --wasm-export laser_test_cli_dispatch_149 --wasm-export laser_test_cli_dispatch_150 --wasm-export laser_test_cli_dispatch_151 --wasm-export laser_test_cli_dispatch_152 --wasm-export laser_test_cli_dispatch_153 --wasm-export laser_test_cli_dispatch_154 --wasm-export laser_test_cli_dispatch_155 --wasm-export laser_test_cli_dispatch_156 --wasm-export laser_test_cli_dispatch_157 --wasm-export laser_test_cli_dispatch_158 --wasm-export laser_test_cli_dispatch_159 --wasm-export laser_test_cli_dispatch_160 --wasm-export laser_test_cli_dispatch_161 --wasm-export laser_test_cli_dispatch_162 --wasm-export laser_test_cli_dispatch_163 --wasm-export laser_test_cli_dispatch_164 --wasm-export laser_test_cli_dispatch_165 --wasm-export laser_test_cli_dispatch_166 --wasm-export laser_test_cli_dispatch_167 --wasm-export laser_test_cli_dispatch_168 --wasm-export laser_test_cli_dispatch_169 --wasm-export laser_test_cli_dispatch_170 --wasm-export laser_test_cli_dispatch_171 --wasm-export laser_test_cli_dispatch_172 --wasm-export laser_test_cli_dispatch_173 --wasm-export laser_test_cli_dispatch_174 --wasm-export laser_test_cli_dispatch_175 --wasm-export laser_test_cli_dispatch_176 --wasm-export laser_test_cli_dispatch_177 --wasm-export laser_test_cli_dispatch_178 --wasm-export laser_test_cli_dispatch_179 --wasm-export laser_test_cli_dispatch_180 --wasm-export laser_test_cli_dispatch_181 --wasm-export laser_test_cli_dispatch_182 --wasm-export laser_test_cli_dispatch_183 --wasm-export laser_test_cli_dispatch_184 --wasm-export laser_test_cli_dispatch_185 --wasm-export laser_test_cli_dispatch_186 --wasm-export laser_test_cli_dispatch_187 --wasm-export laser_test_cli_dispatch_storage --wasm-export laser_test_cli_dispatch_arguments -o dispatch_wasm.wasm",
+        "exit": 0,
+        "approved": 921,
+        "residual": 120
+      },
+      {
+        "name": "build_usage_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build usage_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_usage_0 --wasm-export laser_test_cli_usage_1 --wasm-export laser_test_cli_usage_6 --wasm-export laser_test_cli_usage_7 --wasm-export laser_test_cli_usage_13 --wasm-export laser_test_cli_usage_14 --wasm-export laser_test_cli_usage_20 --wasm-export laser_test_cli_usage_21 --wasm-export laser_test_cli_usage_34 --wasm-export laser_test_cli_usage_35 --wasm-export laser_test_cli_usage_41 --wasm-export laser_test_cli_usage_42 --wasm-export laser_test_cli_usage_48 --wasm-export laser_test_cli_usage_49 --wasm-export laser_test_cli_usage_55 --wasm-export laser_test_cli_usage_56 --wasm-export laser_test_cli_usage_62 --wasm-export laser_test_cli_usage_63 --wasm-export laser_test_cli_usage_83 --wasm-export laser_test_cli_usage_84 --wasm-export laser_test_cli_usage_90 --wasm-export laser_test_cli_usage_91 --wasm-export laser_test_cli_usage_97 --wasm-export laser_test_cli_usage_98 --wasm-export laser_test_cli_usage_111 --wasm-export laser_test_cli_usage_112 --wasm-export laser_test_cli_usage_118 --wasm-export laser_test_cli_usage_119 --wasm-export laser_test_cli_usage_125 --wasm-export laser_test_cli_usage_128 --wasm-export laser_test_cli_usage_boundaries -o usage_wasm.wasm",
+        "exit": 0,
+        "approved": 57,
+        "residual": 0
+      },
+      {
+        "name": "stage_vocabulary",
+        "cwd": "$WORK",
+        "command": "python3 $COMMAND/oracle/stage_vocabulary.py",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "link_vocabulary",
+        "cwd": "$WORK/vocabulary",
+        "command": "$LASER build tryout.lsrk --symbol-prefix cmd_vocab_ --release --lean --static-lib libtryout.a --emit-abi abi",
+        "exit": 0,
+        "approved": 2115,
+        "residual": 1080
+      }
+    ],
+    "2": [
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo build --offline --locked --release -p contract --bin contract --lib --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "compile_options",
+        "cwd": "$WORK",
+        "command": "rustc @options.args",
+        "exit": 0
+      },
+      {
+        "name": "options_vectors",
+        "cwd": "$WORK",
+        "command": "./options",
+        "exit": 0,
+        "cases": 65
+      },
+      {
+        "name": "test_options",
+        "cwd": "$WORK",
+        "command": "$LASER test options_test.lsrk --json",
+        "exit": 0,
+        "passed": 67,
+        "tests": 67,
+        "status": "complete"
+      },
+      {
+        "name": "wasm_options_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js options_wasm.wasm test_cli_options_0 test_cli_options_1 test_cli_options_2 test_cli_options_3 test_cli_options_4 test_cli_options_5 test_cli_options_6 test_cli_options_7 test_cli_options_8 test_cli_options_9 test_cli_options_10 test_cli_options_11 test_cli_options_12 test_cli_options_13 test_cli_options_14 test_cli_options_15 test_cli_options_16 test_cli_options_17 test_cli_options_18 test_cli_options_19 test_cli_options_20 test_cli_options_21 test_cli_options_22 test_cli_options_23 test_cli_options_24 test_cli_options_25 test_cli_options_26 test_cli_options_27 test_cli_options_28 test_cli_options_29 test_cli_options_30 test_cli_options_31 test_cli_options_32 test_cli_options_33 test_cli_options_34 test_cli_options_35 test_cli_options_36 test_cli_options_37 test_cli_options_38 test_cli_options_39 test_cli_options_40 test_cli_options_41 test_cli_options_42 test_cli_options_43 test_cli_options_44 test_cli_options_45 test_cli_options_46 test_cli_options_47 test_cli_options_48 test_cli_options_49 test_cli_options_50 test_cli_options_51 test_cli_options_52 test_cli_options_53 test_cli_options_54 test_cli_options_55 test_cli_options_56 test_cli_options_57 test_cli_options_58 test_cli_options_59 test_cli_options_60 test_cli_options_61 test_cli_options_62 test_cli_options_63 test_cli_options_64 test_cli_options_bounds test_cli_arg_end_boundary",
+        "exit": 0,
+        "passed": 67,
+        "tests": 67,
+        "target": "wasm32"
+      },
+      {
+        "name": "generated",
+        "cwd": "$WORK",
+        "command": "./options generated",
+        "exit": 0,
+        "cases": 1000000,
+        "accepted": 101307
+      },
+      {
+        "name": "compile_capture_verify",
+        "cwd": "$WORK",
+        "command": "rustc @capture_verify.args",
+        "exit": 0
+      },
+      {
+        "name": "verify_rows",
+        "cwd": "$WORK",
+        "command": "./capture_verify $CARGO_TARGET_DIR/release/contract",
+        "exit": 0,
+        "cases": 29
+      },
+      {
+        "name": "test_verify",
+        "cwd": "$WORK",
+        "command": "$LASER test verify_test.lsrk --json",
+        "exit": 0,
+        "passed": 76,
+        "tests": 76,
+        "status": "complete"
+      },
+      {
+        "name": "wasm_verify_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js verify_wasm.wasm test_cli_verify_0 test_cli_verify_1 test_cli_verify_2 test_cli_verify_3 test_cli_verify_4 test_cli_verify_5 test_cli_verify_6 test_cli_verify_7 test_cli_verify_8 test_cli_verify_9 test_cli_verify_10 test_cli_verify_11 test_cli_verify_12 test_cli_verify_13 test_cli_verify_14 test_cli_verify_15 test_cli_verify_16 test_cli_verify_17 test_cli_verify_18 test_cli_verify_19 test_cli_verify_20 test_cli_verify_21 test_cli_verify_22 test_cli_verify_23 test_cli_verify_24 test_cli_verify_25 test_cli_verify_26 test_cli_verify_27 test_cli_verify_28 test_cli_verify_29 test_cli_verify_30 test_cli_verify_31 test_cli_verify_32 test_cli_verify_33 test_cli_verify_34 test_cli_verify_35 test_cli_verify_36 test_cli_verify_37 test_cli_verify_38 test_cli_verify_39 test_cli_verify_40 test_cli_verify_41 test_cli_verify_42 test_cli_verify_43 test_cli_verify_44 test_cli_verify_45 test_cli_verify_46 test_cli_verify_47 test_cli_verify_48 test_cli_verify_49 test_cli_verify_50 test_cli_verify_51 test_cli_verify_52 test_cli_verify_53 test_cli_verify_54 test_cli_verify_55 test_cli_verify_56 test_cli_verify_57 test_cli_verify_58 test_cli_verify_59 test_cli_verify_60 test_cli_verify_61 test_cli_verify_62 test_cli_verify_63 test_cli_verify_64 test_cli_verify_65 test_cli_verify_66 test_cli_verify_67 test_cli_verify_68 test_cli_verify_69 test_cli_verify_70 test_cli_verify_71 test_cli_verify_72 test_cli_verify_73 test_cli_verify_tickets test_cli_verify_limits",
+        "exit": 0,
+        "passed": 76,
+        "tests": 76,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_verify_gen",
+        "cwd": "$WORK",
+        "command": "rustc @verify_gen.args",
+        "exit": 0
+      },
+      {
+        "name": "verify_generated",
+        "cwd": "$WORK",
+        "command": "./verify_gen",
+        "exit": 0,
+        "cases": 1000000,
+        "paths": 59324
+      },
+      {
+        "name": "compile_ts_cases",
+        "cwd": "$WORK",
+        "command": "rustc @ts_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "ts_rows",
+        "cwd": "$WORK",
+        "command": "./ts_cases",
+        "exit": 0,
+        "cases": 24
+      },
+      {
+        "name": "test_ts",
+        "cwd": "$WORK",
+        "command": "$LASER test ts_test.lsrk --json",
+        "exit": 0,
+        "passed": 27,
+        "tests": 27,
+        "status": "complete"
+      },
+      {
+        "name": "wasm_ts_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js ts_wasm.wasm test_cli_ts_0 test_cli_ts_1 test_cli_ts_2 test_cli_ts_3 test_cli_ts_4 test_cli_ts_5 test_cli_ts_6 test_cli_ts_7 test_cli_ts_8 test_cli_ts_9 test_cli_ts_10 test_cli_ts_11 test_cli_ts_12 test_cli_ts_13 test_cli_ts_14 test_cli_ts_15 test_cli_ts_16 test_cli_ts_17 test_cli_ts_18 test_cli_ts_19 test_cli_ts_20 test_cli_ts_21 test_cli_ts_22 test_cli_ts_23 test_cli_ts_capacity test_cli_ts_publication test_cli_ts_overflow",
+        "exit": 0,
+        "passed": 27,
+        "tests": 27,
+        "target": "wasm32"
+      },
+      {
+        "name": "ts_generated",
+        "cwd": "$WORK",
+        "command": "./ts_cases generated",
+        "exit": 0,
+        "cases": 1000000,
+        "accepted": 214485
+      },
+      {
+        "name": "compile_path_cases",
+        "cwd": "$WORK",
+        "command": "rustc @path_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "path_rows",
+        "cwd": "$WORK/test-paths",
+        "command": "../path_cases",
+        "exit": 0,
+        "cases": 100
+      },
+      {
+        "name": "test_ts_path",
+        "cwd": "$WORK",
+        "command": "$LASER test ts_path_test.lsrk --json",
+        "exit": 0,
+        "passed": 100,
+        "tests": 100,
+        "status": "complete"
+      },
+      {
+        "name": "wasm_ts_path_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js ts_path_wasm.wasm test_cli_ts_path_0 test_cli_ts_path_1 test_cli_ts_path_2 test_cli_ts_path_3 test_cli_ts_path_4 test_cli_ts_path_5 test_cli_ts_path_6 test_cli_ts_path_7 test_cli_ts_path_8 test_cli_ts_path_9 test_cli_ts_path_10 test_cli_ts_path_11 test_cli_ts_path_12 test_cli_ts_path_13 test_cli_ts_path_14 test_cli_ts_path_15 test_cli_ts_path_16 test_cli_ts_path_17 test_cli_ts_path_18 test_cli_ts_path_19 test_cli_ts_path_20 test_cli_ts_path_21 test_cli_ts_path_22 test_cli_ts_path_23 test_cli_ts_path_24 test_cli_ts_path_25 test_cli_ts_path_26 test_cli_ts_path_27 test_cli_ts_path_28 test_cli_ts_path_29 test_cli_ts_path_30 test_cli_ts_path_31 test_cli_ts_path_32 test_cli_ts_path_33 test_cli_ts_path_34 test_cli_ts_path_35 test_cli_ts_path_36 test_cli_ts_path_37 test_cli_ts_path_38 test_cli_ts_path_39 test_cli_ts_path_40 test_cli_ts_path_41 test_cli_ts_path_42 test_cli_ts_path_43 test_cli_ts_path_44 test_cli_ts_path_45 test_cli_ts_path_46 test_cli_ts_path_47 test_cli_ts_path_48 test_cli_ts_path_49 test_cli_ts_path_50 test_cli_ts_path_51 test_cli_ts_path_52 test_cli_ts_path_53 test_cli_ts_path_54 test_cli_ts_path_55 test_cli_ts_path_56 test_cli_ts_path_57 test_cli_ts_path_58 test_cli_ts_path_59 test_cli_ts_path_60 test_cli_ts_path_61 test_cli_ts_path_62 test_cli_ts_path_63 test_cli_ts_path_64 test_cli_ts_path_65 test_cli_ts_path_66 test_cli_ts_path_67 test_cli_ts_path_68 test_cli_ts_path_69 test_cli_ts_path_70 test_cli_ts_path_71 test_cli_ts_path_72 test_cli_ts_path_73 test_cli_ts_path_74 test_cli_ts_path_75 test_cli_ts_path_76 test_cli_ts_path_77 test_cli_ts_path_78 test_cli_ts_path_79 test_cli_ts_path_80 test_cli_ts_path_81 test_cli_ts_path_82 test_cli_ts_path_83 test_cli_ts_path_84 test_cli_ts_path_85 test_cli_ts_path_86 test_cli_ts_path_87 test_cli_ts_path_88 test_cli_ts_path_89 test_cli_ts_path_90 test_cli_ts_path_91 test_cli_ts_path_92 test_cli_ts_path_93 test_cli_ts_path_94 test_cli_ts_path_95 test_cli_ts_path_96 test_cli_ts_path_97 test_cli_ts_path_98 test_cli_ts_path_99",
+        "exit": 0,
+        "passed": 100,
+        "tests": 100,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_requests",
+        "cwd": "$WORK",
+        "command": "rustc @requests.args",
+        "exit": 0
+      },
+      {
+        "name": "request_rows",
+        "cwd": "$WORK",
+        "command": "./requests",
+        "exit": 0,
+        "cases": 5
+      },
+      {
+        "name": "test_ts_request",
+        "cwd": "$WORK",
+        "command": "$LASER test ts_request_test.lsrk --json",
+        "exit": 0,
+        "passed": 6,
+        "tests": 6,
+        "status": "complete"
+      },
+      {
+        "name": "wasm_ts_request_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js ts_request_wasm.wasm test_cli_request_0 test_cli_request_1 test_cli_request_2 test_cli_request_3 test_cli_request_4 test_cli_request_invalid",
+        "exit": 0,
+        "passed": 6,
+        "tests": 6,
+        "target": "wasm32"
+      },
+      {
+        "name": "request_generated",
+        "cwd": "$WORK",
+        "command": "./requests 1000000",
+        "exit": 0,
+        "cases": 1000000
+      },
+      {
+        "name": "compile_replies",
+        "cwd": "$WORK",
+        "command": "rustc @replies.args",
+        "exit": 0
+      },
+      {
+        "name": "reply_rows",
+        "cwd": "$WORK",
+        "command": "./replies",
+        "exit": 0,
+        "cases": 59
+      },
+      {
+        "name": "test_ts_reply",
+        "cwd": "$WORK",
+        "command": "$LASER test ts_reply_test.lsrk --json",
+        "exit": 0,
+        "passed": 60,
+        "tests": 60,
+        "status": "complete"
+      },
+      {
+        "name": "wasm_ts_reply_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js ts_reply_wasm.wasm test_cli_reply_0 test_cli_reply_1 test_cli_reply_2 test_cli_reply_3 test_cli_reply_4 test_cli_reply_5 test_cli_reply_6 test_cli_reply_7 test_cli_reply_8 test_cli_reply_9 test_cli_reply_10 test_cli_reply_11 test_cli_reply_12 test_cli_reply_13 test_cli_reply_14 test_cli_reply_15 test_cli_reply_16 test_cli_reply_17 test_cli_reply_18 test_cli_reply_19 test_cli_reply_20 test_cli_reply_21 test_cli_reply_22 test_cli_reply_23 test_cli_reply_24 test_cli_reply_25 test_cli_reply_26 test_cli_reply_27 test_cli_reply_28 test_cli_reply_29 test_cli_reply_30 test_cli_reply_31 test_cli_reply_32 test_cli_reply_33 test_cli_reply_34 test_cli_reply_35 test_cli_reply_36 test_cli_reply_37 test_cli_reply_38 test_cli_reply_39 test_cli_reply_40 test_cli_reply_41 test_cli_reply_42 test_cli_reply_43 test_cli_reply_44 test_cli_reply_45 test_cli_reply_46 test_cli_reply_47 test_cli_reply_48 test_cli_reply_49 test_cli_reply_50 test_cli_reply_51 test_cli_reply_52 test_cli_reply_53 test_cli_reply_54 test_cli_reply_55 test_cli_reply_56 test_cli_reply_57 test_cli_reply_58 test_cli_reply_loans",
+        "exit": 0,
+        "passed": 60,
+        "tests": 60,
+        "target": "wasm32"
+      },
+      {
+        "name": "reply_generated",
+        "cwd": "$WORK",
+        "command": "./replies 1000000",
+        "exit": 0,
+        "cases": 1000000,
+        "accepted": 340179
+      },
+      {
+        "name": "compile_flow_cases",
+        "cwd": "$WORK",
+        "command": "rustc @flow_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "flow_rows",
+        "cwd": "$WORK",
+        "command": "./flow_cases $CARGO_TARGET_DIR/release/contract",
+        "env": {
+          "EXACT_ROOT": "$RUST_TREE"
+        },
+        "exit": 0,
+        "cases": 4
+      },
+      {
+        "name": "test_build_flow",
+        "cwd": "$WORK",
+        "command": "$LASER test build_flow_test.lsrk --json",
+        "exit": 0,
+        "passed": 20,
+        "tests": 20,
+        "status": "complete"
+      },
+      {
+        "name": "wasm_build_flow_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js build_flow_wasm.wasm test_cli_build_report_0 test_cli_build_report_1 test_cli_build_report_2 test_cli_build_report_3 test_cli_build_trace_0 test_cli_build_trace_1 test_cli_build_trace_2 test_cli_build_trace_3 test_cli_build_trace_4 test_cli_build_trace_5 test_cli_build_trace_6 test_cli_build_trace_7 test_cli_build_trace_8 test_cli_build_trace_9 test_cli_build_trace_10 test_cli_build_trace_11 test_cli_build_trace_12 test_cli_build_trace_13 test_cli_build_bounds test_cli_build_missing_declarations",
+        "exit": 0,
+        "passed": 20,
+        "tests": 20,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_dispatch",
+        "cwd": "$WORK",
+        "command": "rustc @dispatch.args",
+        "exit": 0
+      },
+      {
+        "name": "dispatch_generated",
+        "cwd": "$WORK",
+        "command": "./dispatch 1000000",
+        "exit": 0,
+        "cases": 1000000,
+        "actions": [
+          247897,
+          40583,
+          704278,
+          7200,
+          42
+        ]
+      },
+      {
+        "name": "dispatch_rows",
+        "cwd": "$WORK",
+        "command": "./dispatch $CARGO_TARGET_DIR/release/contract",
+        "env": {
+          "EXACT_ROOT": "$RUST_TREE"
+        },
+        "exit": 0,
+        "cases": 188
+      },
+      {
+        "name": "test_dispatch",
+        "cwd": "$WORK",
+        "command": "$LASER test dispatch_test.lsrk --json",
+        "exit": 0,
+        "passed": 190,
+        "tests": 190,
+        "status": "complete"
+      },
+      {
+        "name": "wasm_dispatch_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js dispatch_wasm.wasm test_cli_dispatch_0 test_cli_dispatch_1 test_cli_dispatch_2 test_cli_dispatch_3 test_cli_dispatch_4 test_cli_dispatch_5 test_cli_dispatch_6 test_cli_dispatch_7 test_cli_dispatch_8 test_cli_dispatch_9 test_cli_dispatch_10 test_cli_dispatch_11 test_cli_dispatch_12 test_cli_dispatch_13 test_cli_dispatch_14 test_cli_dispatch_15 test_cli_dispatch_16 test_cli_dispatch_17 test_cli_dispatch_18 test_cli_dispatch_19 test_cli_dispatch_20 test_cli_dispatch_21 test_cli_dispatch_22 test_cli_dispatch_23 test_cli_dispatch_24 test_cli_dispatch_25 test_cli_dispatch_26 test_cli_dispatch_27 test_cli_dispatch_28 test_cli_dispatch_29 test_cli_dispatch_30 test_cli_dispatch_31 test_cli_dispatch_32 test_cli_dispatch_33 test_cli_dispatch_34 test_cli_dispatch_35 test_cli_dispatch_36 test_cli_dispatch_37 test_cli_dispatch_38 test_cli_dispatch_39 test_cli_dispatch_40 test_cli_dispatch_41 test_cli_dispatch_42 test_cli_dispatch_43 test_cli_dispatch_44 test_cli_dispatch_45 test_cli_dispatch_46 test_cli_dispatch_47 test_cli_dispatch_48 test_cli_dispatch_49 test_cli_dispatch_50 test_cli_dispatch_51 test_cli_dispatch_52 test_cli_dispatch_53 test_cli_dispatch_54 test_cli_dispatch_55 test_cli_dispatch_56 test_cli_dispatch_57 test_cli_dispatch_58 test_cli_dispatch_59 test_cli_dispatch_60 test_cli_dispatch_61 test_cli_dispatch_62 test_cli_dispatch_63 test_cli_dispatch_64 test_cli_dispatch_65 test_cli_dispatch_66 test_cli_dispatch_67 test_cli_dispatch_68 test_cli_dispatch_69 test_cli_dispatch_70 test_cli_dispatch_71 test_cli_dispatch_72 test_cli_dispatch_73 test_cli_dispatch_74 test_cli_dispatch_75 test_cli_dispatch_76 test_cli_dispatch_77 test_cli_dispatch_78 test_cli_dispatch_79 test_cli_dispatch_80 test_cli_dispatch_81 test_cli_dispatch_82 test_cli_dispatch_83 test_cli_dispatch_84 test_cli_dispatch_85 test_cli_dispatch_86 test_cli_dispatch_87 test_cli_dispatch_88 test_cli_dispatch_89 test_cli_dispatch_90 test_cli_dispatch_91 test_cli_dispatch_92 test_cli_dispatch_93 test_cli_dispatch_94 test_cli_dispatch_95 test_cli_dispatch_96 test_cli_dispatch_97 test_cli_dispatch_98 test_cli_dispatch_99 test_cli_dispatch_100 test_cli_dispatch_101 test_cli_dispatch_102 test_cli_dispatch_103 test_cli_dispatch_104 test_cli_dispatch_105 test_cli_dispatch_106 test_cli_dispatch_107 test_cli_dispatch_108 test_cli_dispatch_109 test_cli_dispatch_110 test_cli_dispatch_111 test_cli_dispatch_112 test_cli_dispatch_113 test_cli_dispatch_114 test_cli_dispatch_115 test_cli_dispatch_116 test_cli_dispatch_117 test_cli_dispatch_118 test_cli_dispatch_119 test_cli_dispatch_120 test_cli_dispatch_121 test_cli_dispatch_122 test_cli_dispatch_123 test_cli_dispatch_124 test_cli_dispatch_125 test_cli_dispatch_126 test_cli_dispatch_127 test_cli_dispatch_128 test_cli_dispatch_129 test_cli_dispatch_130 test_cli_dispatch_131 test_cli_dispatch_132 test_cli_dispatch_133 test_cli_dispatch_134 test_cli_dispatch_135 test_cli_dispatch_136 test_cli_dispatch_137 test_cli_dispatch_138 test_cli_dispatch_139 test_cli_dispatch_140 test_cli_dispatch_141 test_cli_dispatch_142 test_cli_dispatch_143 test_cli_dispatch_144 test_cli_dispatch_145 test_cli_dispatch_146 test_cli_dispatch_147 test_cli_dispatch_148 test_cli_dispatch_149 test_cli_dispatch_150 test_cli_dispatch_151 test_cli_dispatch_152 test_cli_dispatch_153 test_cli_dispatch_154 test_cli_dispatch_155 test_cli_dispatch_156 test_cli_dispatch_157 test_cli_dispatch_158 test_cli_dispatch_159 test_cli_dispatch_160 test_cli_dispatch_161 test_cli_dispatch_162 test_cli_dispatch_163 test_cli_dispatch_164 test_cli_dispatch_165 test_cli_dispatch_166 test_cli_dispatch_167 test_cli_dispatch_168 test_cli_dispatch_169 test_cli_dispatch_170 test_cli_dispatch_171 test_cli_dispatch_172 test_cli_dispatch_173 test_cli_dispatch_174 test_cli_dispatch_175 test_cli_dispatch_176 test_cli_dispatch_177 test_cli_dispatch_178 test_cli_dispatch_179 test_cli_dispatch_180 test_cli_dispatch_181 test_cli_dispatch_182 test_cli_dispatch_183 test_cli_dispatch_184 test_cli_dispatch_185 test_cli_dispatch_186 test_cli_dispatch_187 test_cli_dispatch_storage test_cli_dispatch_arguments",
+        "exit": 0,
+        "passed": 190,
+        "tests": 190,
+        "target": "wasm32"
+      },
+      {
+        "name": "test_usage",
+        "cwd": "$WORK",
+        "command": "$LASER test usage_test.lsrk --json",
+        "exit": 0,
+        "passed": 31,
+        "tests": 31,
+        "status": "complete"
+      },
+      {
+        "name": "wasm_usage_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js usage_wasm.wasm test_cli_usage_0 test_cli_usage_1 test_cli_usage_6 test_cli_usage_7 test_cli_usage_13 test_cli_usage_14 test_cli_usage_20 test_cli_usage_21 test_cli_usage_34 test_cli_usage_35 test_cli_usage_41 test_cli_usage_42 test_cli_usage_48 test_cli_usage_49 test_cli_usage_55 test_cli_usage_56 test_cli_usage_62 test_cli_usage_63 test_cli_usage_83 test_cli_usage_84 test_cli_usage_90 test_cli_usage_91 test_cli_usage_97 test_cli_usage_98 test_cli_usage_111 test_cli_usage_112 test_cli_usage_118 test_cli_usage_119 test_cli_usage_125 test_cli_usage_128 test_cli_usage_boundaries",
+        "exit": 0,
+        "passed": 31,
+        "tests": 31,
+        "target": "wasm32"
+      },
+      {
+        "name": "seed_control",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -Lnative=. -lstatic=build_flow -lstatic=dispatch -lstatic=ts -lstatic=ts_path -lstatic=ts_reply -lstatic=ts_request -lstatic=usage -lstatic=verify -o controls",
+        "exit": 0
+      },
+      {
+        "name": "probe_control",
+        "cwd": "$WORK",
+        "command": "./controls",
+        "exit": 0
+      },
+      {
+        "name": "seed_cli_build_report",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -Lnative=. -lstatic=build_flow -lstatic=dispatch -lstatic=ts -lstatic=ts_path -lstatic=ts_reply -lstatic=ts_request -lstatic=usage -lstatic=verify -o controls",
+        "exit": 0
+      },
+      {
+        "name": "probe_cli_build_report",
+        "cwd": "$WORK",
+        "command": "./controls",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "seed_cli_build_step",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -Lnative=. -lstatic=build_flow -lstatic=dispatch -lstatic=ts -lstatic=ts_path -lstatic=ts_reply -lstatic=ts_request -lstatic=usage -lstatic=verify -o controls",
+        "exit": 0
+      },
+      {
+        "name": "probe_cli_build_step",
+        "cwd": "$WORK",
+        "command": "./controls",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "seed_cli_main",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -Lnative=. -lstatic=build_flow -lstatic=dispatch -lstatic=ts -lstatic=ts_path -lstatic=ts_reply -lstatic=ts_request -lstatic=usage -lstatic=verify -o controls",
+        "exit": 0
+      },
+      {
+        "name": "probe_cli_main",
+        "cwd": "$WORK",
+        "command": "./controls",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "seed_cli_command_ts_build",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -Lnative=. -lstatic=build_flow -lstatic=dispatch -lstatic=ts -lstatic=ts_path -lstatic=ts_reply -lstatic=ts_request -lstatic=usage -lstatic=verify -o controls",
+        "exit": 0
+      },
+      {
+        "name": "probe_cli_command_ts_build",
+        "cwd": "$WORK",
+        "command": "./controls",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "seed_cli_command_ts_publish",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -Lnative=. -lstatic=build_flow -lstatic=dispatch -lstatic=ts -lstatic=ts_path -lstatic=ts_reply -lstatic=ts_request -lstatic=usage -lstatic=verify -o controls",
+        "exit": 0
+      },
+      {
+        "name": "probe_cli_command_ts_publish",
+        "cwd": "$WORK",
+        "command": "./controls",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "seed_cli_command_ts_path",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -Lnative=. -lstatic=build_flow -lstatic=dispatch -lstatic=ts -lstatic=ts_path -lstatic=ts_reply -lstatic=ts_request -lstatic=usage -lstatic=verify -o controls",
+        "exit": 0
+      },
+      {
+        "name": "probe_cli_command_ts_path",
+        "cwd": "$WORK",
+        "command": "./controls",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "seed_cli_command_ts_reply",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -Lnative=. -lstatic=build_flow -lstatic=dispatch -lstatic=ts -lstatic=ts_path -lstatic=ts_reply -lstatic=ts_request -lstatic=usage -lstatic=verify -o controls",
+        "exit": 0
+      },
+      {
+        "name": "probe_cli_command_ts_reply",
+        "cwd": "$WORK",
+        "command": "./controls",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "seed_cli_command_ts_request",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -Lnative=. -lstatic=build_flow -lstatic=dispatch -lstatic=ts -lstatic=ts_path -lstatic=ts_reply -lstatic=ts_request -lstatic=usage -lstatic=verify -o controls",
+        "exit": 0
+      },
+      {
+        "name": "probe_cli_command_ts_request",
+        "cwd": "$WORK",
+        "command": "./controls",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "seed_cli_command_stdout",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -Lnative=. -lstatic=build_flow -lstatic=dispatch -lstatic=ts -lstatic=ts_path -lstatic=ts_reply -lstatic=ts_request -lstatic=usage -lstatic=verify -o controls",
+        "exit": 0
+      },
+      {
+        "name": "probe_cli_command_stdout",
+        "cwd": "$WORK",
+        "command": "./controls",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "seed_cli_command_usage",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -Lnative=. -lstatic=build_flow -lstatic=dispatch -lstatic=ts -lstatic=ts_path -lstatic=ts_reply -lstatic=ts_request -lstatic=usage -lstatic=verify -o controls",
+        "exit": 0
+      },
+      {
+        "name": "probe_cli_command_usage",
+        "cwd": "$WORK",
+        "command": "./controls",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "seed_cli_verify_run",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -Lnative=. -lstatic=build_flow -lstatic=dispatch -lstatic=ts -lstatic=ts_path -lstatic=ts_reply -lstatic=ts_request -lstatic=usage -lstatic=verify -o controls",
+        "exit": 0
+      },
+      {
+        "name": "probe_cli_verify_run",
+        "cwd": "$WORK",
+        "command": "./controls",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "compile_vocab_check",
+        "cwd": "$WORK",
+        "command": "rustc @vocab_check.args",
+        "exit": 0
+      },
+      {
+        "name": "vocabulary_output",
+        "cwd": "$WORK",
+        "command": "./vocab_check $CARGO_TARGET_DIR/release/contract",
+        "env": {
+          "EXACT_ROOT": "$RUST_TREE"
+        },
+        "exit": 0,
+        "cases": 5
+      },
+      {
+        "name": "audit_options",
+        "cwd": "$WORK/audit",
+        "command": "kmutate options.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/options-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test options_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "d75f3905004195577dc4c48598bd311f07b81111a2dbe1318cc472ebe38ac684",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 284,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_verify",
+        "cwd": "$WORK/audit",
+        "command": "kmutate verify.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/verify-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test verify_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "bfd7668ad873357c3ccac0c29ec2715f4008535d53bb1563ba5da0085d890b3f",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 327,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_ts",
+        "command": "kmutate ts.lsrk --root . --jobs 2 --seed 1 --max 40 --timeout 300 --out $WORK/ts-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 fast.py ts' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test ts_test.lsrk'",
+        "exit": 1,
+        "cwd": "$WORK/audit_ts",
+        "reused": true,
+        "inputs_sha256": "6e64fed76c08cbbed41854dc878c72511f7f209b840a3135eb422de0e1413b8a",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 40,
+        "refused": 37,
+        "survivors": [
+          {
+            "file": "ts.lsrk",
+            "line": "17",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "7",
+            "source": "if head.len>err.len: return -1"
+          },
+          {
+            "file": "ts.lsrk",
+            "line": "18",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "7",
+            "source": "let n=base_digits(bits: as_u64(version), is_signed: false, edit dst: err.tail_mut(head.len))"
+          },
+          {
+            "file": "ts.lsrk",
+            "line": "19",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "12",
+            "source": "if n<0: return -1"
+          }
+        ],
+        "timeouts": 0,
+        "possible": 170
+      },
+      {
+        "name": "audit_usage",
+        "command": "kmutate usage.lsrk --root . --jobs 2 --seed 1 --max 40 --timeout 300 --out $WORK/usage-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 fast.py usage' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test usage_test.lsrk'",
+        "exit": 0,
+        "cwd": "$WORK/audit_usage",
+        "reused": true,
+        "inputs_sha256": "d4731ccb2823f09dcfa1d4c73404cf2286559f3b5ed25d32703761cd3b651be0",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": 0,
+        "possible": 133
+      },
+      {
+        "name": "audit_build_flow",
+        "command": "kmutate build_flow.lsrk --root . --jobs 2 --seed 1 --max 40 --timeout 300 --out $WORK/build_flow-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 fast.py build_flow' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test build_flow_test.lsrk'",
+        "exit": 0,
+        "cwd": "$WORK/audit_build_flow",
+        "reused": true,
+        "inputs_sha256": "aa0dadf46b415716b1acf66295f8d66769f4c57fd3e4ecc58d7001b97f4fbce9",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": 0,
+        "possible": 428
+      },
+      {
+        "name": "audit_dispatch",
+        "command": "kmutate dispatch.lsrk --root . --jobs 2 --seed 1 --max 40 --timeout 300 --out $WORK/dispatch-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 fast.py dispatch' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test dispatch_test.lsrk'",
+        "exit": 0,
+        "cwd": "$WORK/audit_dispatch",
+        "reused": true,
+        "inputs_sha256": "f779860f324af7327770ace190764dabd287d7abda271c95dd83f88d861485e8",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": 0,
+        "possible": 783
+      },
+      {
+        "name": "audit_ts_path",
+        "command": "kmutate ts_path.lsrk --root . --jobs 2 --seed 1 --max 40 --timeout 300 --out $WORK/ts_path-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 fast.py ts_path' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test ts_path_test.lsrk'",
+        "exit": 1,
+        "cwd": "$WORK/audit_ts_path",
+        "reused": true,
+        "inputs_sha256": "8947a3452b5920de83ef9a7b54c38fe27b97be2bc198b8d0f204cdbe971333ec",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "ts_path.lsrk",
+            "line": "11",
+            "class": "1",
+            "was": "slash==1",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "6",
+            "source": "if slash==1: dst[root.len]=47"
+          }
+        ],
+        "timeouts": 0,
+        "possible": 46
+      },
+      {
+        "name": "audit_ts_request",
+        "command": "kmutate ts_request.lsrk --root . --jobs 2 --seed 1 --max 40 --timeout 300 --out $WORK/ts_request-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 fast.py ts_request' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test ts_request_test.lsrk'",
+        "exit": 1,
+        "cwd": "$WORK/audit_ts_request",
+        "reused": true,
+        "inputs_sha256": "eedc473049a87c3651a497c35b8d8dda2737f81ebefa69663854c2bf9fce2ff5",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "ts_request.lsrk",
+            "line": "14",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "16",
+            "source": "if n<0: return false"
+          }
+        ],
+        "timeouts": 0,
+        "possible": 181
+      },
+      {
+        "name": "audit_ts_reply",
+        "cwd": "$WORK/audit_ts_reply",
+        "command": "kmutate ts_reply.lsrk --root . --jobs 2 --seed 1 --max 40 --timeout 300 --out $WORK/ts_reply-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 fast.py ts_reply' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test ts_reply_test.lsrk'",
+        "exit": 0,
+        "inputs_sha256": "16623095dfcab98aed58e7aa2393741978af2057edb1a1e4cb79c9c491ff2562",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": 0,
+        "possible": 162
+      },
+      {
+        "name": "compile_probe_command",
+        "cwd": "$WORK",
+        "command": "rustc @probe_command.args",
+        "exit": 0
+      }
+    ],
+    "3": [
+      {
+        "name": "copy",
+        "cwd": "$WORK",
+        "command": "python3 $COMMAND/oracle/stock.py",
+        "exit": 0
+      },
+      {
+        "name": "stock_deep_columns_fit_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::deep_columns_fit_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_deep_templates_fit_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::deep_templates_fit_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_deep_matches_fit_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::deep_matches_fit_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_deep_whens_fit_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::deep_whens_fit_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 101,
+        "error": "ng waiting for file lock on package cache\n    Finished `test` profile [unoptimized] target(s) in 0.88s\n     Running tests/it/main.rs (target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823)\n\nrunning 1 test\n\nthread '<unknown>' (1062208521) has overflowed its stack\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\n\nCaused by:\n  process didn't exit successfully: `$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 'stack_depth::deep_whens_fit_a_small_stack' --exact` (signal: 6, SIGABRT: process abort signal)\n"
+      },
+      {
+        "name": "stock_implicit_button_text_uses_a_site",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::implicit_button_text_uses_a_site --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_component_uses_fit_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::component_uses_fit_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_a_long_alias_chain_into_a_childs_state_fits_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::a_long_alias_chain_into_a_childs_state_fits_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_discarded_slot_fill_does_not_consume_expanded_site_depth",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::discarded_slot_fill_does_not_consume_expanded_site_depth --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_discarded_slot_fill_under_deep_callers_fits_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::discarded_slot_fill_under_deep_callers_fits_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_children_under_a_slotless_component_are_refused_before_they_are_copied",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::children_under_a_slotless_component_are_refused_before_they_are_copied --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_recursive_empty_slot_fills_are_bounded",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::recursive_empty_slot_fills_are_bounded --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_probe_view_pass_on_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::probe_view_pass_on_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_a_component_that_uses_itself_is_refused_at_once",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::a_component_that_uses_itself_is_refused_at_once --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_child_derive_dags_and_long_derive_chains_fit_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::child_derive_dags_and_long_derive_chains_fit_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock_deep_types_statements_and_test_json_fit_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::deep_types_statements_and_test_json_fit_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 0
+      },
+      {
+        "name": "stock",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2 --skip stack_depth::",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK"
+        },
+        "exit": 101,
+        "stack_depth": {
+          "stack_depth::deep_columns_fit_a_small_stack": "ok",
+          "stack_depth::deep_templates_fit_a_small_stack": "ok",
+          "stack_depth::deep_matches_fit_a_small_stack": "ok",
+          "stack_depth::deep_whens_fit_a_small_stack": "aborted",
+          "stack_depth::implicit_button_text_uses_a_site": "ok",
+          "stack_depth::component_uses_fit_a_small_stack": "ok",
+          "stack_depth::a_long_alias_chain_into_a_childs_state_fits_a_small_stack": "ok",
+          "stack_depth::discarded_slot_fill_does_not_consume_expanded_site_depth": "ok",
+          "stack_depth::discarded_slot_fill_under_deep_callers_fits_a_small_stack": "ok",
+          "stack_depth::children_under_a_slotless_component_are_refused_before_they_are_copied": "ok",
+          "stack_depth::recursive_empty_slot_fills_are_bounded": "ok",
+          "stack_depth::probe_view_pass_on_a_small_stack": "ignored",
+          "stack_depth::a_component_that_uses_itself_is_refused_at_once": "ok",
+          "stack_depth::child_derive_dags_and_long_derive_chains_fit_a_small_stack": "ok",
+          "stack_depth::deep_types_statements_and_test_json_fit_a_small_stack": "ok"
+        },
+        "contract": {
+          "counts": {
+            "ok": 2275,
+            "FAILED": 116,
+            "ignored": 2,
+            "aborted": 1
+          },
+          "failures": [
+            "a_ported_entry_that_keeps_no_omissions_is_refused",
+            "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+            "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+            "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+            "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+            "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+            "borders::an_empty_font_family_keeps_its_written_bit",
+            "borders::two_value_shorthands_split_into_their_rows",
+            "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+            "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+            "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+            "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+            "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+            "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+            "compile_cost",
+            "compose::a_view_when_and_a_state_as_name_the_contract_form",
+            "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+            "current::a_refresh_and_a_with_value_leave_it_current",
+            "current::new_arguments_are_not_current_until_their_answer_lands",
+            "current::the_placeholder_is_not_current_and_the_answer_is",
+            "diagnostics::authored::authored_refusals_name_the_fix",
+            "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+            "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+            "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+            "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+            "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+            "document::routes_declare_their_render_and_activation_policies",
+            "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+            "document::the_innermost_active_head_wins_field_by_field",
+            "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+            "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+            "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+            "headings::font_inherit_clears_every_font_longhand",
+            "insets::dismiss_reaches_the_host_as_a_blur_command",
+            "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+            "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+            "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+            "lint::a_platform_colour_is_a_plan_literal_never_data",
+            "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+            "lint::the_element_lint_finds_nothing_in_any_app",
+            "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+            "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+            "lists::index_of_and_split_take_list_steps",
+            "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+            "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+            "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+            "live_time::live_time_advances_without_evaluating_the_app",
+            "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+            "llp1223_001::llp1223_first_class_typed_ast",
+            "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+            "llp1223_003::llp1223_real_app_vnext_dogfooding",
+            "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+            "miswiring::a_template_location_names_its_path",
+            "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+            "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+            "named_windows::a_rooted_router_survives_a_reload",
+            "named_windows::a_window_opened_at_a_route_is_rooted_there",
+            "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+            "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+            "packages::exact_content_draws_round_buttons_and_answer_tiles",
+            "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+            "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+            "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+            "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+            "plain_plans_keep_their_wire_image",
+            "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+            "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+            "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+            "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+            "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+            "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+            "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+            "rem::the_apps_percentage_follows_the_hosts_size",
+            "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+            "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+            "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+            "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+            "shared_derives::executable_call_limit_names_the_load_instruction",
+            "sheet_page::a_modal_route_is_on_the_pages_background",
+            "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+            "stack_depth::deep_whens_fit_a_small_stack",
+            "style_chrome_a11y_api_query",
+            "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+            "styles_rows::a_class_choice_is_the_class_it_chooses",
+            "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+            "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+            "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+            "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+            "tables::a_rows_cells_may_come_from_a_for",
+            "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+            "theme::a_refused_boot_keeps_the_threads_overrides",
+            "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+            "theme::a_reload_with_other_overrides_re_presents",
+            "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+            "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+            "theme::an_unbound_resolve_beside_another_session_asserts",
+            "theme::two_plans_each_read_their_own_names",
+            "theme::white_on_an_accent_fill_is_not_one_scheme",
+            "timelines::a_row_outside_its_grammar_is_refused_by_name",
+            "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+            "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+            "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+            "typography::text_box_trims_a_paragraph_to_its_edges",
+            "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+            "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+            "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+            "vocab::contextual_attributes_are_refused_elsewhere",
+            "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+            "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+            "vocab::no_name_prints_the_card_and_all_prints_every_table",
+            "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+            "when::a_refresh_while_idle_asks_nothing",
+            "when::a_store_write_settles_while_a_store_reader_sleeps",
+            "when::closing_lets_go_of_the_request_and_keeps_the_value",
+            "when::opening_asks_and_its_answer_is_current",
+            "when::waking_asks_again_and_is_not_current_until_it_answers"
+          ]
+        },
+        "exact-agent-mcp": {
+          "counts": {
+            "ok": 19,
+            "FAILED": 0,
+            "ignored": 0,
+            "aborted": 0
+          },
+          "failures": []
+        },
+        "assigned": {
+          "ahead::a_ledger_row_for_a_compiling_app_is_refused": "ok",
+          "ahead::a_ledger_row_for_a_missing_directory_is_refused": "ok",
+          "ahead::changed_error_ids_and_counts_are_refused_but_warnings_are_allowed": "ok",
+          "build::options_tests::an_entry_takes_an_output_and_no_map": "ok",
+          "build_refusals::a_missing_standard_module_has_a_named_refusal_and_a_fix": "ok",
+          "build_refusals::typescript_declared_grant_and_publication_are_checked_through_the_cli": "ok",
+          "build_refusals::typescript_driver_publishes_and_rolls_back_app_ibc_atomically": "ok",
+          "build_refusals::typescript_requires_tools_and_widget_entries_refuse_the_module": "ok",
+          "build_warnings::a_serialized_check_report_uses_the_fixes_from_its_source_revision": "ok",
+          "build_warnings::imports_at_the_same_coordinates_each_report_a_clock_warning": "ok",
+          "build_warnings::warnings_follow_the_refusals_and_never_fail_the_build": "ok",
+          "verify::tests::runs_cargo_from_the_sdk_root_so_the_toolchain_pin_applies": "ok"
+        },
+        "error": "  Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n"
+      },
+      {
+        "name": "install",
+        "cwd": "$WORK",
+        "command": "python3 $COMMAND/oracle/adapter/install.py",
+        "exit": 0
+      },
+      {
+        "name": "adapted_deep_columns_fit_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::deep_columns_fit_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapted_deep_templates_fit_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::deep_templates_fit_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapted_deep_matches_fit_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::deep_matches_fit_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapted_deep_whens_fit_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::deep_whens_fit_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 101,
+        "error": "    Finished `test` profile [unoptimized] target(s) in 1.15s\n     Running tests/it/main.rs (target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823)\n\nrunning 1 test\n\nthread '<unknown>' (1062567559) has overflowed its stack\nfatal runtime error: stack overflow, aborting\nerror: test failed, to rerun pass `-p contract --test it`\n\nCaused by:\n  process didn't exit successfully: `$WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 'stack_depth::deep_whens_fit_a_small_stack' --exact` (signal: 6, SIGABRT: process abort signal)\n"
+      },
+      {
+        "name": "adapted_implicit_button_text_uses_a_site",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::implicit_button_text_uses_a_site --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapted_component_uses_fit_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::component_uses_fit_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapted_a_long_alias_chain_into_a_childs_state_fits_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::a_long_alias_chain_into_a_childs_state_fits_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapted_discarded_slot_fill_does_not_consume_expanded_site_depth",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::discarded_slot_fill_does_not_consume_expanded_site_depth --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapted_discarded_slot_fill_under_deep_callers_fits_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::discarded_slot_fill_under_deep_callers_fits_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapted_children_under_a_slotless_component_are_refused_before_they_are_copied",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::children_under_a_slotless_component_are_refused_before_they_are_copied --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapted_recursive_empty_slot_fills_are_bounded",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::recursive_empty_slot_fills_are_bounded --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapted_probe_view_pass_on_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::probe_view_pass_on_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapted_a_component_that_uses_itself_is_refused_at_once",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::a_component_that_uses_itself_is_refused_at_once --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapted_child_derive_dags_and_long_derive_chains_fit_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::child_derive_dags_and_long_derive_chains_fit_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapted_deep_types_statements_and_test_json_fit_a_small_stack",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --test it -- stack_depth::deep_types_statements_and_test_json_fit_a_small_stack --exact",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 0
+      },
+      {
+        "name": "adapted",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2 --skip stack_depth::",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../command-fixtures",
+          "CARGO_NET_OFFLINE": "true",
+          "COMMAND_WORK": "$WORK",
+          "RUSTC_WRAPPER": "$COMMAND/oracle/adapter/compiler.py"
+        },
+        "exit": 101,
+        "stack_depth": {
+          "stack_depth::deep_columns_fit_a_small_stack": "ok",
+          "stack_depth::deep_templates_fit_a_small_stack": "ok",
+          "stack_depth::deep_matches_fit_a_small_stack": "ok",
+          "stack_depth::deep_whens_fit_a_small_stack": "aborted",
+          "stack_depth::implicit_button_text_uses_a_site": "ok",
+          "stack_depth::component_uses_fit_a_small_stack": "ok",
+          "stack_depth::a_long_alias_chain_into_a_childs_state_fits_a_small_stack": "ok",
+          "stack_depth::discarded_slot_fill_does_not_consume_expanded_site_depth": "ok",
+          "stack_depth::discarded_slot_fill_under_deep_callers_fits_a_small_stack": "ok",
+          "stack_depth::children_under_a_slotless_component_are_refused_before_they_are_copied": "ok",
+          "stack_depth::recursive_empty_slot_fills_are_bounded": "ok",
+          "stack_depth::probe_view_pass_on_a_small_stack": "ignored",
+          "stack_depth::a_component_that_uses_itself_is_refused_at_once": "ok",
+          "stack_depth::child_derive_dags_and_long_derive_chains_fit_a_small_stack": "ok",
+          "stack_depth::deep_types_statements_and_test_json_fit_a_small_stack": "ok"
+        },
+        "contract": {
+          "counts": {
+            "ok": 2275,
+            "FAILED": 116,
+            "ignored": 2,
+            "aborted": 1
+          },
+          "failures": [
+            "a_ported_entry_that_keeps_no_omissions_is_refused",
+            "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+            "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+            "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+            "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+            "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+            "borders::an_empty_font_family_keeps_its_written_bit",
+            "borders::two_value_shorthands_split_into_their_rows",
+            "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+            "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+            "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+            "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+            "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+            "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+            "compile_cost",
+            "compose::a_view_when_and_a_state_as_name_the_contract_form",
+            "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+            "current::a_refresh_and_a_with_value_leave_it_current",
+            "current::new_arguments_are_not_current_until_their_answer_lands",
+            "current::the_placeholder_is_not_current_and_the_answer_is",
+            "diagnostics::authored::authored_refusals_name_the_fix",
+            "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+            "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+            "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+            "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+            "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+            "document::routes_declare_their_render_and_activation_policies",
+            "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+            "document::the_innermost_active_head_wins_field_by_field",
+            "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+            "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+            "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+            "headings::font_inherit_clears_every_font_longhand",
+            "insets::dismiss_reaches_the_host_as_a_blur_command",
+            "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+            "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+            "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+            "lint::a_platform_colour_is_a_plan_literal_never_data",
+            "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+            "lint::the_element_lint_finds_nothing_in_any_app",
+            "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+            "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+            "lists::index_of_and_split_take_list_steps",
+            "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+            "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+            "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+            "live_time::live_time_advances_without_evaluating_the_app",
+            "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+            "llp1223_001::llp1223_first_class_typed_ast",
+            "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+            "llp1223_003::llp1223_real_app_vnext_dogfooding",
+            "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+            "miswiring::a_template_location_names_its_path",
+            "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+            "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+            "named_windows::a_rooted_router_survives_a_reload",
+            "named_windows::a_window_opened_at_a_route_is_rooted_there",
+            "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+            "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+            "packages::exact_content_draws_round_buttons_and_answer_tiles",
+            "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+            "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+            "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+            "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+            "plain_plans_keep_their_wire_image",
+            "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+            "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+            "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+            "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+            "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+            "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+            "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+            "rem::the_apps_percentage_follows_the_hosts_size",
+            "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+            "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+            "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+            "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+            "shared_derives::executable_call_limit_names_the_load_instruction",
+            "sheet_page::a_modal_route_is_on_the_pages_background",
+            "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+            "stack_depth::deep_whens_fit_a_small_stack",
+            "style_chrome_a11y_api_query",
+            "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+            "styles_rows::a_class_choice_is_the_class_it_chooses",
+            "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+            "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+            "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+            "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+            "tables::a_rows_cells_may_come_from_a_for",
+            "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+            "theme::a_refused_boot_keeps_the_threads_overrides",
+            "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+            "theme::a_reload_with_other_overrides_re_presents",
+            "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+            "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+            "theme::an_unbound_resolve_beside_another_session_asserts",
+            "theme::two_plans_each_read_their_own_names",
+            "theme::white_on_an_accent_fill_is_not_one_scheme",
+            "timelines::a_row_outside_its_grammar_is_refused_by_name",
+            "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+            "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+            "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+            "typography::text_box_trims_a_paragraph_to_its_edges",
+            "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+            "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+            "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+            "vocab::contextual_attributes_are_refused_elsewhere",
+            "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+            "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+            "vocab::no_name_prints_the_card_and_all_prints_every_table",
+            "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+            "when::a_refresh_while_idle_asks_nothing",
+            "when::a_store_write_settles_while_a_store_reader_sleeps",
+            "when::closing_lets_go_of_the_request_and_keeps_the_value",
+            "when::opening_asks_and_its_answer_is_current",
+            "when::waking_asks_again_and_is_not_current_until_it_answers"
+          ]
+        },
+        "exact-agent-mcp": {
+          "counts": {
+            "ok": 19,
+            "FAILED": 0,
+            "ignored": 0,
+            "aborted": 0
+          },
+          "failures": []
+        },
+        "assigned": {
+          "ahead::a_ledger_row_for_a_compiling_app_is_refused": "ok",
+          "ahead::a_ledger_row_for_a_missing_directory_is_refused": "ok",
+          "ahead::changed_error_ids_and_counts_are_refused_but_warnings_are_allowed": "ok",
+          "build::options_tests::an_entry_takes_an_output_and_no_map": "ok",
+          "build_refusals::a_missing_standard_module_has_a_named_refusal_and_a_fix": "ok",
+          "build_refusals::typescript_declared_grant_and_publication_are_checked_through_the_cli": "ok",
+          "build_refusals::typescript_driver_publishes_and_rolls_back_app_ibc_atomically": "ok",
+          "build_refusals::typescript_requires_tools_and_widget_entries_refuse_the_module": "ok",
+          "build_warnings::a_serialized_check_report_uses_the_fixes_from_its_source_revision": "ok",
+          "build_warnings::imports_at_the_same_coordinates_each_report_a_clock_warning": "ok",
+          "build_warnings::warnings_follow_the_refusals_and_never_fail_the_build": "ok",
+          "verify::tests::runs_cargo_from_the_sdk_root_so_the_toolchain_pin_applies": "ok"
+        },
+        "error": "  Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n"
+      }
+    ]
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "adapter_controls": {
+    "entries": 11,
+    "refused": 11
+  },
+  "integration_scope": {
+    "rung_3_met": false,
+    "reason": "Partial CLI overlay. Producer work and dependent library calls still run Rust.",
+    "native_ts_pack_set": false
+  },
+  "integration_delta": {
+    "contract": {
+      "new": [],
+      "missing": []
+    },
+    "exact-agent-mcp": {
+      "new": [],
+      "missing": []
+    }
+  },
+  "adapter_consumers": {
+    "cases": [
+      {
+        "entry": "cli_build_report",
+        "argv": [
+          "build",
+          "app.contract",
+          "--json",
+          "-o",
+          "out.plan",
+          "--map"
+        ],
+        "exit": 0,
+        "altered_exit": 0,
+        "substitution_refused": true
+      },
+      {
+        "entry": "cli_build_step",
+        "argv": [
+          "build",
+          "app.contract",
+          "--json",
+          "-o",
+          "out.plan",
+          "--map"
+        ],
+        "exit": 0,
+        "altered_exit": 7,
+        "substitution_refused": true
+      },
+      {
+        "entry": "cli_main",
+        "argv": [
+          "--help"
+        ],
+        "exit": 0,
+        "altered_exit": 2,
+        "substitution_refused": true
+      },
+      {
+        "entry": "cli_command_ts_build",
+        "argv": [
+          "build",
+          "app.contract",
+          "--json",
+          "-o",
+          "out.plan",
+          "--map"
+        ],
+        "exit": 0,
+        "altered_exit": 0,
+        "substitution_refused": true
+      },
+      {
+        "entry": "cli_command_ts_publish",
+        "argv": [
+          "build",
+          "app.contract",
+          "--json",
+          "-o",
+          "out.plan",
+          "--map"
+        ],
+        "exit": 0,
+        "altered_exit": 1,
+        "substitution_refused": true
+      },
+      {
+        "entry": "cli_command_ts_path",
+        "argv": [
+          "build",
+          "app.contract",
+          "--json",
+          "-o",
+          "out.plan",
+          "--map"
+        ],
+        "exit": 0,
+        "altered_exit": 1,
+        "substitution_refused": true
+      },
+      {
+        "entry": "cli_command_ts_reply",
+        "argv": [
+          "build",
+          "app.contract",
+          "--json",
+          "-o",
+          "out.plan",
+          "--map"
+        ],
+        "exit": 0,
+        "altered_exit": 0,
+        "substitution_refused": true
+      },
+      {
+        "entry": "cli_command_ts_request",
+        "argv": [
+          "build",
+          "app.contract",
+          "--json",
+          "-o",
+          "out.plan",
+          "--map"
+        ],
+        "exit": 0,
+        "altered_exit": 1,
+        "substitution_refused": true
+      },
+      {
+        "entry": "cli_command_stdout",
+        "argv": [
+          "build",
+          "--json"
+        ],
+        "exit": 2,
+        "altered_exit": 0,
+        "substitution_refused": true
+      },
+      {
+        "entry": "cli_command_usage",
+        "argv": [
+          "--help"
+        ],
+        "exit": 0,
+        "altered_exit": 0,
+        "substitution_refused": true
+      },
+      {
+        "entry": "cli_verify_run",
+        "argv": [
+          "verify",
+          "--help"
+        ],
+        "exit": 0,
+        "altered_exit": 7,
+        "substitution_refused": true
+      }
+    ],
+    "entries": 11,
+    "refused": 11
+  },
+  "failed_steps": []
+}

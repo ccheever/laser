@@ -1,7 +1,7 @@
 pub fn test_callback_block() -> bool:
 	var b=NsBlock(channels:1,frames:0,stride:0,taken:0,done:0,step:0)
 	if ns_block(edit b:,samples:11,suspended:true,forced:false)!=2 or b.frames!=11: return false
-	if ns_progress(edit b:,has:false,bytes:b"",arrived:0,next:0,held:0,backlog:false,dropped:false,published:false)!=7: return false
+	if ns_progress(edit b:,has:false,commands:0,arrived:0,next:0,held:0,backlog:false,dropped:false,published:false)!=7: return false
 	b.channels=2
 	var packet:FixedArray[u8,37]=fixed_new()
 	packet[28]=5
@@ -11,17 +11,22 @@ pub fn test_callback_block() -> bool:
 		let refused=i/4%2==1
 		let backlog=i/8==1
 		if ns_block(edit b:,samples:11,suspended:true,forced:true)!=1 or b.frames!=5: return false
-		if ns_progress(edit b:,has:true,bytes:packet.as_slice(),arrived:0,next:0,held:0,backlog:,dropped:,published:)!=3: return false
+		if ns_progress(edit b:,has:true,commands:ns_commands(packet.as_slice()),arrived:0,next:0,held:0,backlog:,dropped:,published:)!=3: return false
 		if b.taken!=as_u64(i+1)*5: return false
-		if ns_progress(edit b:,has:false,bytes:b"",arrived:0,next:0,held:0,backlog:,dropped:,published:)!=1: return false
-		if ns_progress(edit b:,has:false,bytes:b"",arrived:10,next:3,held:0,backlog:,dropped:,published:)!=4: return false
+		if ns_progress(edit b:,has:false,commands:0,arrived:0,next:0,held:0,backlog:,dropped:,published:)!=1: return false
+		if ns_progress(edit b:,has:false,commands:0,arrived:10,next:3,held:0,backlog:,dropped:,published:)!=4: return false
 		if backlog and b.stride!=6: return false
 		if not backlog and b.stride!=1: return false
-		var op=ns_progress(edit b:,has:refused,bytes:b"",arrived:0,next:0,held:1,backlog:,dropped:,published:)
+		var op=ns_progress(edit b:,has:refused,commands:0,arrived:0,next:0,held:1,backlog:,dropped:,published:)
 		if refused and not dropped and not published:
 			if op!=5: return false
-			op=ns_progress(edit b:,has:true,bytes:b"",arrived:0,next:0,held:1,backlog:,dropped:,published:)
+			op=ns_progress(edit b:,has:true,commands:0,arrived:0,next:0,held:1,backlog:,dropped:,published:)
 		if op!=6 or b.done!=b.taken-1: return false
-		if ns_progress(edit b:,has:true,bytes:b"",arrived:0,next:0,held:1,backlog:,dropped:,published:)!=7: return false
-		if ns_progress(edit b:,has:true,bytes:b"",arrived:0,next:0,held:1,backlog:,dropped:,published:)!=7: return false
+		if ns_progress(edit b:,has:true,commands:0,arrived:0,next:0,held:1,backlog:,dropped:,published:)!=7: return false
+		if ns_progress(edit b:,has:true,commands:0,arrived:0,next:0,held:1,backlog:,dropped:,published:)!=7: return false
 	return ns_block(edit b:,samples:0,suspended:false,forced:false)==1 and b.frames==0
+
+pub fn test_large_callback() -> bool:
+	var b=NsBlock(channels:2,frames:0,stride:0,taken:0,done:0,step:0)
+	if ns_block(edit b:,samples:8589934593,suspended:true,forced:false)!=2: return false
+	return b.frames==4294967296

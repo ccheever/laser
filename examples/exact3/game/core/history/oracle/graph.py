@@ -24,8 +24,15 @@ def check_graph(core, group, work, laser):
     diagnostics = work / 'diagnostics.lsrk'
     project = runpy.run_path(str(core / 'oracle/shared.py'))['data_module']
     diagnostics.write_text(project(diagnostics, diagnostics.read_text()))
-    for script in ('wire_provider.py', 'shape.py'):
+    for script in ('wire_provider.py', 'shape.py', 'save_provider.py', 'mail_provider.py',
+                   'maker_provider.py', 'seal_provider.py', 'loadhook_provider.py'):
         subprocess.run([sys.executable, core / 'oracle/base' / script, core], cwd=work, check=True)
+    # As in the lead's Data projection, keep private helper records
+    # local to the generated parser (in particular its GDReader).
+    parser = work / 'save_parser.lsrk'
+    body = parser.read_text()
+    private = set(re.findall(r'^record (\w+):', body, re.M))
+    parser.write_text(re.sub(r'\b\w+\b', lambda m: 'HistoryParser' + m[0] if m[0] in private else m[0], body))
     # These generated siblings share vendored dependencies with the
     # aggregate. Only export the root ABI once in this graph.
     for name in ('data_shape.lsrk', 'data_codec.lsrk'):
@@ -36,7 +43,8 @@ def check_graph(core, group, work, laser):
             # writer and GDReader already belong to the codec sibling.
             blocks = re.finditer(r'^(?:pub )?(?:fn|const) (\w+).*\n(?:\t.*\n|\n)*', text, re.M)
             text = 'from "data_codec.lsrk" import gd_put\n' + ''.join(
-                m[0] for m in blocks if m[1] in {'gd_fnv', 'gd_fnv1a', 'gd_shape_encode', 'GD_NONE'})
+                m[0] for m in blocks if m[1] in {'gd_fnv', 'gd_fnv1a', 'gd_shape_encode', 'GD_NONE', 'base_scalar', 'base_validate', 'gd_utf8'})
+            text = text.replace('pub fn base_', 'fn base_')
         else:
             text = re.sub(r'^pub fn (?!gd_(?:boundary|describe|inspect|put)\()', 'fn ', text, flags=re.M)
         path.write_text(text)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+codec.lsrk	16	1	c<2048	true	refused	3	if c<2048:
+codec.lsrk	19	1	c<65536	false	refused	2	if c<65536:
+codec.lsrk	19	1	c<65536	true	refused	3	if c<65536:
+codec.lsrk	48	1	c!=92	false	refused	2	if c!=92:
+codec.lsrk	51	1	>=	>	refused	4	if pos>=src.len: return 0
+codec.lsrk	54	1	d==117	true	refused	2	if d==117:
+codec.lsrk	59	1	<	<=	SURVIVED	5	if src.len-pos<6 or src[pos]!=92 or src[pos+1]!=117: return 0
+codec.lsrk	61	1	or	and	refused	4	if low<56320 or low>57343: return 0
+codec.lsrk	65	1	and	or	refused	1	if d>=56320 and d<=57343: return 0
+codec.lsrk	65	1	d>=56320 and d<=57343	true	refused	2	if d>=56320 and d<=57343: return 0
+codec.lsrk	70	1	==	!=	refused	1	if d==102: d=12
+codec.lsrk	71	1	d==110	false	refused	2	if d==110: d=10
+codec.lsrk	73	1	d==116	false	refused	1	if d==116: d=9
+codec.lsrk	73	1	d==116	true	refused	1	if d==116: d=9
+codec.lsrk	81	1	c!=32 and c!=9 and c!=10 and c!=13	true	refused	4	if c!=32 and c!=9 and c!=10 and c!=13: return i
+codec.lsrk	86	1	src.len-pos<s.len	false	refused	4	if src.len-pos<s.len: return false
+codec.lsrk	88	1	src[pos+i]!=s[i]	true	refused	1	if src[pos+i]!=s[i]: return false
+codec.lsrk	104	1	and	or	refused	1	if done and depth==0:
+codec.lsrk	107	1	pos>=src.len or h[5]!=0	true	refused	1	if pos>=src.len or h[5]!=0: return 0
+codec.lsrk	109	1	depth>0	true	refused	1	if depth>0:
+codec.lsrk	120	1	>=	>	refused	5	if pos>=src.len: return 0
+codec.lsrk	124	1	key==0	true	refused	1	if key==0: return 0
+codec.lsrk	127	1	pos>=src.len or src[pos]!=58	false	refused	5	if pos>=src.len or src[pos]!=58: return 0
+codec.lsrk	136	1	==	!=	refused	2	if c==91: kind=RT_LIST
+codec.lsrk	142	1	c==34	true	refused	2	else if c==34:
+codec.lsrk	144	1	v==0	true	refused	2	if v==0: return 0
+codec.lsrk	150	1	<	<=	refused	1	if b<48 or b>57: break
+codec.lsrk	151	1	>	>=	refused	2	if n>1844674407370955161 or (n==1844674407370955161 and b>53): return 0
+codec.lsrk	151	1	n>1844674407370955161 or (n==1844674407370955161 and b>53)	false	refused	4	if n>1844674407370955161 or (n==1844674407370955161 and b>53): return 0
+codec.lsrk	161	1	rtToken(src: src, pos: pos, s: b"false")	true	refused	4	else if rtToken(src: src, pos: pos, s: b"false"):
+codec.lsrk	179	1	>=	>	SURVIVED	5	invariant divisor>=0
+codec.lsrk	190	1	<	<=	refused	1	if c<32:
+codec.lsrk	195	1	==	!=	refused	1	if c==34 or c==92:
+codec.lsrk	210	1	h[5]!=0	true	refused	1	if h[5]!=0: break
+codec.lsrk	213	1	or	and	refused	1	if k==RT_LIST or k==RT_MAP:
+codec.lsrk	214	1	depth>=128	true	refused	2	if depth>=128: return 0
+codec.lsrk	222	1	==	!=	refused	1	else if k==RT_TEXT:
+codec.lsrk	222	1	k==RT_TEXT	true	refused	1	else if k==RT_TEXT:
+codec.lsrk	224	1	==	!=	refused	2	else if k==RT_NUM:
+codec.lsrk	236	1	i>=rtLen(a: p, h: h)	false	refused	2	if i>=rtLen(a: p, h: h):
