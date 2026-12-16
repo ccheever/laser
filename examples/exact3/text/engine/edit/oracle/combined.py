@@ -15,7 +15,22 @@ def main():
     import csv
     with (root.parent/"GROUPS.tsv").open() as f:
         order=[r["group"] for r in csv.DictReader(f,delimiter="\t")]
-    result["joined"]=groups.build(run,order)
+    # The integration snapshot omits the itemize buffer from native.txt.
+    # Supply the actual owner in this process only. Keep the lead's
+    # independent inventory and duplicate checks enabled.
+    members=groups.members
+    def with_buffer(name,native=False):
+        files=members(name,native)
+        owner=root.parent/"itemize/buffer.lsrk"
+        if name=="itemize" and native and owner.is_file() and owner not in files:
+            files.append(owner)
+            result["additional_owner"]="itemize/buffer.lsrk"
+        return files
+    groups.members=with_buffer
+    try:
+        result["joined"]=groups.build(run,order)
+    finally:
+        groups.members=members
     result["paragraph"]=groups.paragraph(run)
     result["retire"]=retire.build(run)
     result["scan"]=scan.build(run,assemble(windows=False))
@@ -32,7 +47,7 @@ def main():
     result["cases"]={}
     import re
     names=re.findall(r"#\[test\]\s+fn (\w+)\(",(stock/"text/engine/tests/inline_edits.rs").read_text())
-    assert names
+    assert len(names)==4
     for name in names:
         for path in (scratch/"called").iterdir(): path.unlink()
         for work in (stock,staged):
@@ -41,6 +56,8 @@ def main():
             assert "1 passed; 0 failed" in log
         calls=sorted(path.name for path in (scratch/"called").iterdir())
         assert calls
+        if name.startswith("every_generated_inline_edit"):
+            runtime_calls.verify({"te_edit_source_stage","te_edit_cache_place","te_edit_cache_commit"},set(calls))
         result["cases"][name]=calls
     result["commands"]=commands
     (scratch/"combined.json").write_text(json.dumps(result,indent=2)+"\n")

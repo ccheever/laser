@@ -37,3 +37,11 @@ loans still need typed projections.
   paragraphs we need byte and line page access by u64 offset, including
   source offsets beyond TeSourcePiece's u32 end. The same issue limits
   the maximum length of the initial styled source.
+
+### tests/inline_edits.rs
+
+At 2eb275736a groups.joined raised
+`ValueError: production sources missing from joined program: ['itemize/buffer.lsrk']`.
+Please add buffer.lsrk to itemize/native.txt. In this group's check only,
+the native file list also includes the existing itemize owner. The lead's
+inventory, name resolution and duplicate checks run on the enlarged list.
