@@ -1,8 +1,8 @@
-# OAuth on compiler update 7
+# OAuth after the second independent audit
 
 The local branch is `lane/auth-oauth`. The integrated base for this run
-is `03cc742837`. No change was made to the shipping Rust tree. See
-[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for F1 to F7 and
+is `aa4e82d684`. No change was made to the shipping Rust tree. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for R2-1 through R2-4 and F1 through F7 and
 [evidence.json](evidence.json) for the recorded commands and outcomes.
 
 ## Coverage
@@ -19,16 +19,18 @@ port's coverage files.
 | Replayed tests | 4 | 1,486 |
 | Partial tests | 4 | 4,180 |
 
-No row was promoted. Two production files gained more K-owned work.
+The audit confirmed the classifications. No row was promoted.
+K now sizes metadata and receipt loans before copying them, and checks
+decoded query names without allocating space for their values. The host
+publishes matching offsets and bytes together after compaction.
+The transport validates path and query windows separately from the
+typed URL's authority. Oversized identity fields retain the pinned
+Rust API's explicit u32 precondition. All seven variable byte
+comparisons now use bounded slices.
 
-* **session.rs** — K now plans incoming byte loans, encodes scopes in
-  bounded pieces and publishes the URL across windows. The previous
-  Rust length framing is gone. A u64 cursor can cross 4 GiB, but the
-  controller still needs a u32 bank for its other fields. A large valid
-  client ID can make construction return Storage.
-* **config.rs** — K sizes and checks one URL at a time. The previous
-  Rust loop that substituted empty URLs and the diagnostic cache are
-  gone. A single URL or its query workspace can exceed the slice ABI.
+Two production rows remain partial. A valid client ID or a live
+record can exceed the controller bank in `session.rs`. A raw URL or the
+decoded query names can exceed the u32 workspace in `config.rs`.
 
 [BLOCKERS.md](BLOCKERS.md) describes the affected line ranges and the
 [minimal reproducer](repro/slice_capacity.lsrk). The length tests use
@@ -42,7 +44,7 @@ Apple and Android. The suite requires all of them on Linux. No Linux
 runner was available here. Memory traces do not establish disk crash
 recovery, interprocess locking, staging or umask behavior.
 
-## Before edits
+## Earlier compiler comparison
 
 The checkout stopped at `AssertionError: vendor/base/codec.lsrk` because
 the manifest named 006 and the integration now published 007. All nine
@@ -61,61 +63,57 @@ The compiler pin was `3214567e49a7c269f30b969994aa3e2fde1541a2`.
 The Exact3 pin was `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`.
 Rust reported `rustc 1.100.1 (20ddd0171 2026-11-25)`.
 
-* **Verification** — Lean approved 2,262 sites and left 1,514 runtime
-  checks on the expanded program. All 17 vendor files matched their
-  recorded sources. The secrets predicate comes from the pinned
-  `49a000de2` copy. All nine base files match 007.
-* **Standalone export** — A crate archive at `444a1a4bf7` passed build
-  and replay with RUST_TREE and EXACT3_BASE unset. All 446 tests passed
-  and the before and after manifests matched for 114 files. Editing
-  a scratch copy then produced `AssertionError: vendor/base/text.lsrk`.
-* **Generated comparisons** — All seven release grammars matched a
-  million inputs each. Token responses, refusals, callback schemes,
-  endpoints, records and complete callbacks retain the previous
-  generators. The new scope grammar compares the public constructor
-  and the emitted form suffix. URL comparisons exercise the requested
-  buffer sizes on the same inputs.
-* **Full checkout** — 446 tests passed on native O3, ASan/UBSan,
-  Pilot and Wasm under Node. They comprise 278 Rust vectors, 8 validation
-  order cases, 17 audit cases, 82 traces, 23 boundaries, 24 private
-  tests, 6 sweep regressions, 6 session buffer tests and 2 URL window
-  tests. Each of 31 seeded K changes produced at least one test failure.
-  The version 2 reports confirmed completion and all expected names.
-* **Integration** — The original and the K overlay each passed 85 OAuth
-  tests and 34 Apple Auth tests with none ignored. These included both
-  Swift checks and seven Swift mutations. All eight OAuth test files
-  and seven Apple Auth Rust files matched the original bytes. The
-  public probe matched on both builds. Instrumentation saw 31 public
-  entries. The paired controls rejected all 37 binding skips and both
-  Rust substitutes.
+* **Verification** — Lean approved 2,302 sites and left 1,528 runtime
+  checks. The audited program had 2,262 and 1,514. All 17 vendor files
+  matched their recorded origins. The nine base files matched 007.
+* **Standalone export** — A crate archive at `f7b8cb6ba0` passed build
+  and replay with RUST_TREE and EXACT3_BASE unset. All 461 tests passed.
+  The manifests matched for 124 files. Editing a scratch vendor copy
+  then produced `AssertionError: vendor/base/text.lsrk`.
+* **Generated comparisons** — All 7,000,000 release comparisons matched
+  the original Rust. These cover token responses, refusals, schemes,
+  endpoints, records, complete callbacks and scopes. The callback
+  generator also checks the scheme with just the requested name space.
+* **Replay** — 461 tests passed on native O3, ASan/UBSan, Pilot and
+  Wasm under Node. These include 12 new Rust-derived audit cases for
+  foreign records, empty ports and large Unicode host buffers. All
+  38 explicit seeds failed an assertion. The driver records the first
+  failing name after a passing run on the unchanged program.
+* **Integration** — Unmodified Rust and the K overlay each passed
+  85 OAuth tests and 34 Apple Auth tests with none ignored, including
+  both Swift checks and seven Swift mutations. The separate
+  `reviewer_same_turn_foreign_record` test passed in both builds.
+  It failed against the n7 archive with `Ok(Superseded)` in place of
+  `Err(StaleGeneration)`. The public probe matched. Eight OAuth test
+  files and seven Apple Auth Rust files retained the original bytes.
+* **Controls** — Per-entry checks distinguished all 31 public calls
+  in the instrumented reference and overlay. Paired behavioral tests
+  rejected all 38 generated binding skips and both Rust substitutions.
+  The provenance checks use two compiled builds and the adapter source
+  digests. They do not prove arbitrary alternative code is incorrect.
 
 ## Mutation sweeps
 
-The original 11 modules, tests and results are unchanged. Their pin
-is `9d7587d8ff26367b49c573e7b913cfbdd79e2d64`. Of 440 samples, 366
-were refused. One of those changes at config.lsrk line 109 stopped
-advancing on invalid UTF-8. Its two native processes were stopped by
-PID. That refusal was due to nontermination. Replaying every matching
-column for the 74 survivors gave 77 distinct edits. Tests rejected 69
-and eight were equivalent.
+The 40-fault samples ran only for the six files whose implementation
+or vectors changed. The first pass rejected 231 of 240 mutations,
+including 213 in the module-specific stage. No run timed out. The
+nine survivors corresponded to ten edits after expanding repeated
+operators. Additional cases rejected five. The five equivalent edits
+are explained in [mutation-survivors.tsv](mutation-survivors.tsv).
+The earlier n3 path change is listed separately.
 
-The two added files were swept with the update 7 pin above.
-
-| K module | Sampled | Initially refused | Rejected on replay | Equivalent |
+| Sample group | Modules | Initial refusals | Rechecked positions | Equivalent |
 |---|---:|---:|---:|---:|
-| session_buffers | 40 | 38 | 1 | 1 |
-| config_windows | 40 | 37 | 2 | 1 |
+| Round 2 and subsequent name checks | 6 | 231 / 240 | 10 | 5 |
+| Retained update 7 session buffers | 1 | 38 / 40 | 2 | 1 |
+| Retained update 4 | 6 | 191 / 240 | 51 | 6 |
 
-The new tests distinguish an exact-fit URL, a banned callback with
-a query and a valid custom path resembling a numeric host. The two
-remaining edits leave the answer unchanged at equality. [Sweep logs](oracle/sweeps)
-and [equivalence arguments](mutation-survivors.tsv) cover both pins.
-
-K owns the OAuth decisions and requests effects. The host supplies
-backing allocations, Rust API representations, leases, clocks, entropy,
-sleep, socket operations and TLS. No serde derive remains in the
-adapter. The generated input sets sample URL and JSON behavior. They
-cannot prove arbitrary WHATWG equivalence or constant-time execution.
+[The sweep manifest](oracle/sweeps/inputs.json) records the compiler
+pins, input digests and historical sources. The update 4 pin was
+`9d7587d8ff26367b49c573e7b913cfbdd79e2d64`. The earlier nonterminating
+config mutation at line 109 belonged to that historical run. The two
+native processes were stopped by PID. The current config sample ran
+with a time limit and the new first-refusal driver.
 
 ## Measurements
 
@@ -129,9 +127,15 @@ function alone and cannot establish a change in sign-in performance.
 
 Offline `npm run check` passed all budgets, 22 regression tests and
 issue formatting. The reference check covered 337 LLP documents and
-2,305 references in 60,872 files with zero errors or unchecked references.
+2,371 references in 66,342 files with zero errors or unchecked references.
 
 ## Earlier failures and resolutions
+
+* The reference trace initially missed two getters. The public probe now
+  reads the revision and turn explicitly. A repeated run then stopped at
+  `AssertionError: Rust oracle changed` because Cargo reused a traced
+  reference library. Updating the scratch source timestamps on each
+  workspace copy fixed the issue without filtering the generated output.
 
 * Full workspace resolution reported `can't checkout from https://github.com/expo/ibex3: you are in the offline mode`.
   The harness copies only the five reachable path packages. Offline

@@ -16,11 +16,11 @@ A request pauses the machine until the host supplies the completion.
 |---|---|---|
 | account_key | account_key, hash | K hashes both framed UTF-8 identities and writes lowercase hex |
 | AuthConfig { issuer, authorization_endpoint, token_endpoint, client_id, scopes, callback_uri, access_secret }, validate | open, config, endpoints, validation_room, validate_url, piece, config_room, http, field, pairs, help | K checks each field, sizes URL scratch and serializes endpoints. Rust lends buffers and maps K diagnostics to static references |
-| callback_scheme | validation_room, url with role 3 | K validates the callback and returns its lowercase scheme |
+| callback_scheme | validation_room, checked_scheme with role 3 | K validates the callback and returns its lowercase scheme |
 | AuthError, From<SecretError>, Display, Error | error, secret_error, again | K chooses labels, status text, redaction and retryability. Rust maps tags and static references |
 | AuthOutcome { ok, code, message, retryable }, From<AuthError> | success, error | Rust presents K's published values |
 | TokenResponse, from_json, expires_in, received_at, refusal | token, answer, refusal, stamp, receive | K validates the body, extracts fields and computes deadlines. Rust carries the bytes and K receipt words |
-| TokenTransport::exchange, LoopbackHttpTransport, HttpsTokenTransport | post_plan, http_request, http_result | K chooses target, authority, headers, limits and response policy. Host executes direct HTTP or TLS |
+| TokenTransport::exchange, LoopbackHttpTransport, HttpsTokenTransport | post_plan, post_window, http_request, http_result | K chooses target, authority, headers, limits and response policy. Host executes direct HTTP or TLS |
 | AccountState { SignedOut, SignedIn, Locked, Unavailable }, AccountSnapshot { state, subject, issuer, account_key, generation, error } | project, snapshot, load_error | K publishes state and identity. Rust materializes a borrowed view |
 | PendingAuthRequest { authorize_url, state, nonce_generation } | begin, authorize, scope_part, url_window | K retains verifier, state, revision and nonce. Host fills entropy |
 | committed_revision | revision, record | Host reads leased metadata. K validates the record and extracts its revision |
@@ -55,7 +55,10 @@ counts encoded bytes across windows. K encodes the scope suffix once,
 then publishes it after the base URL on each sign-in. The host retains
 its opaque backing vector separately from the working bank. K validation
 uses [config_windows.lsrk](config_windows.lsrk) to size each URL from its
-scheme, authority and query. A long path adds no validation scratch.
+scheme, authority and decoded query names. Validation never buffers
+query values. The transport checks path and query windows separately
+from its fixed header storage. The public account-key API requires
+each individual identity field to have a 32-bit byte length, as in Rust.
 
 The host provides entropy, time, sleep, platform trust, socket I/O and
 the caller's credential backend. It constructs the Rust Url required by
@@ -91,16 +94,22 @@ may include newer compiler sources than the installed executable.
 The gate regenerates vectors from unchanged Rust, checks all K tests on
 optimized native, ASan/UBSan, Pilot and Wasm, and rejects the explicit
 seeds in `oracle/mutations.tsv`. The driver checks completion, names,
-statuses and fuel in version 2 of the test report for each run. Seven
-generated grammars compare one million
-inputs each in release mode. Cargo runs offline and locked in a scratch
-workspace containing the five reachable packages. Both native suites
-must match by name and count before the negative controls run. Each
-adapter call is individually disabled in a scratch copy of the generated
-bindings. The selected test must pass normally and fail when that call
+statuses and fuel in version 2 of each three-arm test report. The
+seed driver first passes the original program, then uses `laser run`
+to stop at the first differing assertion for each change. Seven
+generated grammars compare one million inputs each in release mode.
+Cargo runs offline and locked in a scratch workspace containing the
+five reachable packages. Both native suites
+must match by name and count before the negative controls run. A
+separate integration test replaces a record after the refresh answer
+arrives at the same revision and turn. Both the original and overlay
+execute it. The scratch trace checks each adapter entry against the
+compiled reference. The adapter digest records the reviewed sources.
+Each adapter call is individually disabled in a scratch copy of the
+generated bindings. The selected test must pass normally and fail when that call
 is skipped. Two additional controls substitute Rust answers for scheme
-parsing and token refusal. The Apple suite runs both normally ignored Swift checks on
-macOS. The Linux check requires the file-store cases and records the
+parsing and token refusal. The Apple suite runs both normally ignored
+Swift checks on macOS. The Linux check requires the file-store cases and records the
 unavailable Swift tests by name.
 
 `./check.sh build` uses the committed K and needs no Rust tree.
@@ -116,32 +125,32 @@ implementations. See [research.md](research.md) for the baseline.
 
 ## Mutation replay
 
-Run the following from the crate directory with the compiler and scratch
-environment set. The command tests the K in each copy against committed
-answers. The broad controller suite includes the storage journal. The
-focused runner also offers smaller groups of regression tests.
+[The input manifest](oracle/sweeps/inputs.json) distinguishes results
+kept from earlier compilers and shared inputs from the round 2 runs.
+The full gate checks the current digests, the complete set of modules
+and each replay or equivalence. No sweep runs in the ordinary gate.
+
+For a changed module, set `file` and `OA_FOCUS` to the module and its
+test group. For example, the URL window sweep uses the config group.
+The fast stage runs the relevant committed K cases and transitive
+definitions. Only survivors go to the remaining fixed replay, which
+also stops on its first failure. The full replay has no Rust dependency.
 
 ```sh
-for f in *.lsrk; do
-    export OA_FOCUS="${f%.lsrk}"
-    kmutate "$f" --root . --jobs 1 --run 'python3 -B oracle/focused.py "$OA_FOCUS"' --out "$TMPDIR/$OA_FOCUS.tsv"
-done
-python3 -B oracle/recheck.py browser config config_windows error flow frame install lib record refresh session session_buffers transport
+file=config_windows
+export OA_FOCUS=config
+kmutate "$file.lsrk" --root . --max 40 --jobs 2 --timeout 25 \
+    --fast 'python3 -B oracle/screen.py "$OA_FOCUS"' \
+    --run 'python3 -B oracle/screen.py all' --out "$TMPDIR/$file.tsv"
 ```
 
-The second command reads the committed sweep reports, tests scratch copies and updates
-the corresponding `.recheck.tsv` logs in [oracle/sweeps](oracle/sweeps).
-It tries every matching operator when the report omits the column.
-Session, flow, refresh and install survivors get the full replay,
-including all 82 journal traces. The other groups use the selected tests
-and their transitive definitions. Frame runs the complete suite.
-[mutation-survivors.tsv](mutation-survivors.tsv) explains the equivalent
-edits. The 11 original modules retain their results from compiler
-`9d7587d8ff26367b49c573e7b913cfbdd79e2d64`. The two added modules
-`session_buffers` and `config_windows` use compiler
-`3214567e49a7c269f30b969994aa3e2fde1541a2`.
-A test count on a partial row covers only the cases enabled on the
-recorded host.
+Preserve the initial report. After adding distinguishing cases, put
+the TSV in `oracle/sweeps` and run `python3 -B oracle/recheck.py "$file"`.
+The replay tests all columns for an ambiguous operator. The recorded
+failure count for first-refusal runs is one. [Equivalence notes](mutation-survivors.tsv)
+explain surviving cases. Recompute input digests only after reviewing
+the relevant changes. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) describes
+the direct audit seeds separately from the random sweeps.
 
 ## Scaffolding
 
@@ -149,9 +158,9 @@ Physical lines exclude generated ABI bindings and build output.
 
 | Files | Lines |
 |---|---:|
-| Rust adapter including build.rs | 1,248 |
-| Rust oracle, generators, benchmark and host probe | 1,433 |
-| Python drivers, Wasm runner and shell entry | 520 |
-| K test host, private tests and probes | 1,042 |
-| Generated K vectors and traces | 1,888 |
-| OAuth K implementation excluding vendor and tests | 2,390 |
+| Rust adapter including build.rs | 1,330 |
+| Rust oracle, generators, benchmark and host probe | 1,619 |
+| Python drivers, Wasm runner and shell entry | 743 |
+| K test host, private tests and probes | 1,095 |
+| Generated K vectors and traces | 1,996 |
+| OAuth K implementation excluding vendor and tests | 2,446 |

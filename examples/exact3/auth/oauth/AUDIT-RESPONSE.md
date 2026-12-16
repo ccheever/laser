@@ -8,6 +8,12 @@ portable suite. It found no wrong answer in the unchanged implementation.
 and runs its separate integration test on both implementations. None
 of the eight upstream test files was edited.
 
+The full check passed 461 tests on each of four targets and matched
+7,000,000 generated inputs. Both builds passed 85 OAuth tests, the
+separate foreign-record test and 34 Apple Auth tests. All 38 seeded
+changes, 38 binding skips and two Rust substitutions were rejected.
+Lean approved 2,302 sites and retained 1,528 runtime checks.
+
 ### R2-1 · Equal-turn foreign record
 
 Two memory stores sign in Alice with the same identity at revision 1,
@@ -96,8 +102,19 @@ pins, K, vectors, scripts, vendor inputs and result digests. Retained
 sweeps are historical results from their recorded builds. The check
 verifies the manifest without presenting old samples as fresh runs.
 
-## Round 1 history
+### Work on the remaining partial rows
 
+For scheme validation, K now sizes the workspace from decoded query
+names alone. The previous estimate included the values. The public
+fixture accepts a one-megabyte query value and refuses a duplicate key
+after percent decoding. The original callback decoder still reads
+values for actual sign-in. K now sizes receipt and metadata loans too.
+The host reserves those bytes fallibly and publishes compacted offsets
+together with their new bank. The raw URL, decoded names and active
+controller bank still have the documented u32 limits. The four test
+files with upstream platform guards require Linux.
+
+## Round 1 history
 
 The audit of `3b5476346` found six missing fast checks and no observed
 incorrect K answer. The 4 GiB case was inferred. This response separates

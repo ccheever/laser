@@ -1,14 +1,14 @@
 {
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source_sha256": "3d4388bd8cbb08a42c3a81d1ae4c93583f023e65e0bcf3d72a6b2be7616b9631",
+  "source_sha256": "fa22fdecc9a227c7fb34224d043720c2ca07d31d7d250a90372d31e25bb18d8e",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/oauth-check/oauth.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/oauth-check/oauth.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/oauth-check/abi --static-lib $CARGO_TARGET_DIR/oauth-check/abi/libport.a"
     ],
-    "approved": 2274,
-    "residual": 1513
+    "approved": 2302,
+    "residual": 1528
   },
   "vendor": {
     "vendor/base/codec.lsrk": {
@@ -82,7 +82,7 @@
     }
   },
   "sweeps": {
-    "manifest_sha256": "1964b7c40e731aea41407c9adad61912053bbd69fca83d7e6fc9f20affe000bc",
+    "manifest_sha256": "5d09cbc138959cd546bf3e490c98dc70a8304b1a22bdc45628ccb7b248e1d383",
     "batches": {
       "update4": {
         "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
@@ -102,13 +102,12 @@
       "update7": {
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "modules": [
-          "config_windows",
           "session_buffers"
         ],
-        "sampled": 80,
-        "refused": 75,
-        "rechecked": 5,
-        "equivalent": 2
+        "sampled": 40,
+        "refused": 38,
+        "rechecked": 2,
+        "equivalent": 1
       },
       "round2": {
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -123,6 +122,16 @@
         "refused": 193,
         "rechecked": 8,
         "equivalent": 4
+      },
+      "keys": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "modules": [
+          "config_windows"
+        ],
+        "sampled": 40,
+        "refused": 38,
+        "rechecked": 2,
+        "equivalent": 1
       }
     }
   },
@@ -357,7 +366,9 @@
       "$LASER run $CARGO_TARGET_DIR/oauth-check/seed32.lsrk --entry oa_seed",
       "$LASER run $CARGO_TARGET_DIR/oauth-check/seed33.lsrk --entry oa_seed",
       "$LASER run $CARGO_TARGET_DIR/oauth-check/seed34.lsrk --entry oa_seed",
-      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed35.lsrk --entry oa_seed"
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed35.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed36.lsrk --entry oa_seed",
+      "$LASER run $CARGO_TARGET_DIR/oauth-check/seed37.lsrk --entry oa_seed"
     ],
     "file_store_probe": "Err(Unavailable(\"OAuth requires a leased device-only Keychain or Keystore backend\"))",
     "oracle": 278,
@@ -369,7 +380,7 @@
     "trace_sha256": "3a9c27006db38e6e1257c4f77c7c8e0abd1006b3d6956897825db6b230b7daf9",
     "boundaries": 23,
     "post_windows": 2,
-    "windows": 2,
+    "windows": 3,
     "buffers": 6,
     "sweep_cases": 6,
     "private": 24,
@@ -808,6 +819,7 @@
       "test_oa_utf8",
       "test_oa_window_callback",
       "test_oa_window_http",
+      "test_oa_window_names",
       "test_oa_wire_0",
       "test_oa_wire_1",
       "test_oa_wire_10",
@@ -837,7 +849,7 @@
       "test_oa_wire_audit_2",
       "test_oa_wire_audit_3"
     ],
-    "tests": 460,
+    "tests": 461,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -1023,6 +1035,16 @@
         "was": "if c==35 or c==92 or c<32 or c==127: return false",
         "became": "if c==36 or c==92 or c<32 or c==127: return false",
         "first_failure": "test_oa_transport_windows"
+      },
+      {
+        "was": "if role!=0 and not oa_clean_names",
+        "became": "if role==0 and not oa_clean_names",
+        "first_failure": "test_oa_window_callback"
+      },
+      {
+        "was": "raw.len>(dst.len-p-4)/2",
+        "became": "raw.len>=(dst.len-p-4)/2",
+        "first_failure": "test_oa_window_names"
       }
     ]
   },
@@ -1048,7 +1070,7 @@
       "$LASER build $CARGO_TARGET_DIR/oauth-check/cases.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=2097152 -o $CARGO_TARGET_DIR/oauth-check/oauth.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/oauth-check/oauth.wasm"
     ],
-    "passed": 460
+    "passed": 461
   },
   "reference": {
     "commands": [
@@ -1364,25 +1386,25 @@
       "refresh.rs:90:turn",
       "refresh.rs:105:run",
       "refresh.rs:110:send",
-      "refresh.rs:147:commit",
-      "refresh.rs:254:refresh",
-      "refresh.rs:264:turn",
-      "refresh.rs:267:begin_refresh",
-      "refresh.rs:272:complete_refresh",
-      "refresh.rs:286:refresh_access",
-      "session.rs:311:new",
-      "session.rs:337:snapshot",
-      "session.rs:340:load_initial",
-      "session.rs:344:try_follow_store",
-      "session.rs:348:committed",
-      "session.rs:351:retry_unlock",
-      "session.rs:355:begin_sign_in",
-      "session.rs:363:cancel_sign_in",
-      "session.rs:368:complete_callback",
-      "session.rs:395:sign_out",
-      "session.rs:405:read_secret_for_header",
-      "session.rs:408:try_read_secret_for_header",
-      "session.rs:426:committed_revision",
+      "refresh.rs:149:commit",
+      "refresh.rs:256:refresh",
+      "refresh.rs:266:turn",
+      "refresh.rs:269:begin_refresh",
+      "refresh.rs:274:complete_refresh",
+      "refresh.rs:288:refresh_access",
+      "session.rs:345:new",
+      "session.rs:371:snapshot",
+      "session.rs:374:load_initial",
+      "session.rs:378:try_follow_store",
+      "session.rs:382:committed",
+      "session.rs:385:retry_unlock",
+      "session.rs:389:begin_sign_in",
+      "session.rs:397:cancel_sign_in",
+      "session.rs:402:complete_callback",
+      "session.rs:429:sign_out",
+      "session.rs:439:read_secret_for_header",
+      "session.rs:442:try_read_secret_for_header",
+      "session.rs:466:committed_revision",
       "transport.rs:11:from_json",
       "transport.rs:22:expires_in",
       "transport.rs:25:received_at",
@@ -1428,6 +1450,7 @@
     "bypasses": {
       "oa_account_key": "account_identity_has_canonical_length_prefixed_bytes",
       "oa_bank_room": "public_probe",
+      "oa_checked_scheme": "public_probe",
       "oa_compact": "public_probe",
       "oa_config_room": "public_probe",
       "oa_detach": "public_probe",
@@ -1460,7 +1483,6 @@
       "oa_success": "public_probe",
       "oa_tag": "session::tests::expiry::seeded_out_of_range_disk_expiry_is_corrupt",
       "oa_token": "public_probe",
-      "oa_url": "public_probe",
       "oa_url_window": "public_probe",
       "oa_validate_url": "public_probe",
       "oa_validation_room": "public_probe"
