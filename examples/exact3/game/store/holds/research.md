@@ -182,3 +182,18 @@ The evidence separates fresh results from the earlier observations.
 at 60.26 seconds. Its caps tests, issue format and reference checks hit
 the shared time limit. The independent reference check reported 337
 documents, 2,371 references in 66,365 files and zero errors.
+
+[Observed] The final independent check exited successfully with all
+three publication suites and the new owner projection test. The native
+owner has 28 approvals and 15 residual sites. Stock and adapted runs
+again passed 370 store and 887 core tests, plus the separate wide case.
+All 18 skips, 18 post-call errors and 18 wrong successful replies were
+rejected. The per-case traces show 181 direct K callers and one Rust-only
+judge. The two stale inputs are also covered in the delivery replay.
+The four repository subcommands passed separately, including all 22
+caps tests. The timed wrapper remains a failed check.
+
+[Inferred] No source row is complete. The K field layouts displace
+duplicate state. A typed reference, exact static Location, codec or
+destructor cannot be recovered from those fields alone. The remaining
+requests are listed by row in [the handoff](NOTES.md).
