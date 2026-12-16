@@ -211,3 +211,20 @@ head+design-mode. Running the same binary with that test selected
 produced 2,694 accepted cases of 2,701 and passed. See the
 [standalone log](oracle/stock-matrix-repeat.txt). The repeat does not
 identify the cause. The report records the latest run independently.
+
+## Update 7 matrix variation
+
+The [first complete comparison of the revised bridge](oracle/failures/comparison-before-retry.json)
+exited 1. The stock binary passed all ten mechanism matrix tests. The
+linked binary reported two extra BadColor findings in native-range and
+native-checkbox paired with design-mode. It accepted 2,692 cases. This
+was the only changed target among 87 web binaries. The [original output](oracle/failures/matrix-before-retry.txt)
+is preserved. Both unmodified test binaries were then run with the same
+two test threads and network denial, setting EXACT_MATRIX_OUTPUT to
+separate scratch directories. Both [stock](oracle/failures/stock-matrix-retry.txt)
+and [linked](oracle/failures/linked-matrix-retry.txt) passed all ten tests.
+Their 2,701 case records were identical, including diagnostics. Both
+accepted 2,694 cases and published 6,486 documents. The same binary can
+produce different results. These retries do not establish the cause or
+erase the original failure. The comparison gate has no exception for
+this target.

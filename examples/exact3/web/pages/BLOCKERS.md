@@ -63,8 +63,11 @@ assertions and other fixtures. The offline rule includes loopback.
 No fixtures, ceilings or tests were relaxed. See [assertion excerpts](oracle/failures).
 Matching failures still prevent rung 3. The comparison fails on a new
 test failure or a missing target even when stock also fails. The earlier
-stock mechanism matrix failure passed on an isolated rerun. See the
-[historical log](oracle/stock-matrix-repeat.txt).
+stock mechanism matrix failure passed on an isolated rerun. On Update 7
+the linked matrix also failed once with two BadColor diagnostics.
+The two original binaries then agreed on all 2,701 matrix records.
+The variation remains unexplained. See the [historical stock log](oracle/stock-matrix-repeat.txt)
+and [paired retries](research.md#update-7-matrix-variation).
 
 ## Friction
 
