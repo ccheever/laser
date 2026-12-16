@@ -25,6 +25,9 @@ fn main() {
     }
     assert_eq!(s.declare(0, 55).unwrap(), 0);
     assert_eq!(s.declare(0, 55).unwrap(), 1);
+    assert_eq!(s.lookup(0,55).unwrap(),1);
+    assert_eq!(s.lookup(0,54).unwrap(),0);
+    assert_eq!(s.lookup(1,55).unwrap(),0);
     assert_eq!(s.begin(0, 8, 5).unwrap(), 1);
     assert_eq!(s.begin(0, 8, 5).unwrap(), 0);
     for i in (0..64).rev() {

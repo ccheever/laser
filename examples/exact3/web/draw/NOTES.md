@@ -49,3 +49,15 @@ imported, not copied). No row becomes complete. Requests:
   already requests them), on provenance::key (the provenance group's)
   and on wasm-parse (the adapter runs wasmparser's validate_all before
   K's module reader). drawing_module.rs waits on wasm-parse only.
+- draw now imports shared/file_map.lsrk (publish.lsrk), so the joined
+  build needs it staged for draw (LEAD-NOTES of 7602c1a53b says no group
+  imported it yet).
+- Compiler parity, found while checking a sweep survivor (not changed
+  here; the compiler is outside this lane): writing an arena element
+  past its length traps on the pilot arm but not on the two native arms.
+  `var buf: Arena[u8]=arena_new(2)`, two pushes, then `buf[3]=5` gives
+  `pilot=Err(Trap(Bounds { detail: "arena.set(3) out of bounds (len=2)" }))`
+  and returns normally on native -O3 and on ASan/UBSan. Reproducer:
+  $LANE_ROOT/scratch/oob/oob.lsrk (`laser test oob.lsrk`), compiler
+  3214567e. No draw input reaches such a write; draw's back-patch
+  (signature.lsrk web_draw_set32) writes only inside bytes it pushed.

@@ -49,6 +49,7 @@ fn main() {
     path.write_text(path.read_text().replace('pub(crate) type Inputs = BTreeMap<String, Input>;',P('oracle/adapter/catalog.rs').read_text()))
     path.write_text(path.read_text().split("pub(crate) fn digest<'a>")[0]+P('oracle/adapter/hash.rs').read_text())
     body=path.read_text()
+    body=body[:body.index("pub(crate) fn resolve_link(")]+P('oracle/adapter/link.rs').read_text()+body[body.index("pub(crate) fn inventory("):]
     body=body[:body.index("    let mut seen = BTreeSet::new();")]+P('oracle/adapter/prefetch.rs').read_text()+body[body.index("    let bytes = fs::read(output)"):]
     body=body[:body.index("        let end = rest.iter")] + P('oracle/adapter/batch.rs').read_text() + body[body.index("        input\n            .bytes"): ]
     body=body[:body.index("pub(crate) fn stat_changes")] + P('oracle/adapter/tree.rs').read_text() + body[body.index("// Keep unchanged"):]
@@ -73,16 +74,15 @@ fn main() {
     lib.write_text(lib.read_text()+P('oracle/adapter/contract.rs').read_text())
     callers=''.join((src/(p+'.rs')).read_text() for p in ['lock','tree','lib','work','lockfiles'])
     callers+=(src/'work/selection_tests.rs').read_text()
-    bindings,entries=controls.instrument(bindings,callers)
+    bindings=controls.instrument(bindings,callers)
     (src/'inventory.rs').write_text(bindings)
-    return entries
 
 def exercise(run,tree,overlay,work,stage,cargo):
-    results={}
+    results={'stock_adapter_refused':controls.selection_regression(tree)}
     inventory_counts=[]
     shutil.copy('oracle/adapter/build.rs',stage)
     original_bindings=(stage/'abi/inventory.rs').read_text()
-    instrumented,build_entries=controls.instrument(original_bindings,(stage/'build.rs').read_text())
+    instrumented=controls.instrument(original_bindings,(stage/'build.rs').read_text(),controls.BUILD)
     (stage/'inventory.rs').write_text(instrumented)
     run(['rustc','--edition=2021','-O','build.rs','-L','.','-lstatic=inventory','-o','inventory_build'],stage)
     (stage/'inventory.rs').write_text(original_bindings)
@@ -94,7 +94,7 @@ def exercise(run,tree,overlay,work,stage,cargo):
             if not marker.exists() or marker.read_text()!=str(base):
                 (base/'loop/src/lib.rs').touch()
                 marker.write_text(str(base))
-        if kind=='adapted': entries=install(base,stage)
+        if kind=='adapted': install(base,stage)
         results[kind]={}
         for tests in [['--lib','--','tests::lock::','tests::work_law::','the_implementation_key_tracks_compiled_inputs'],['--test','lockfiles','--']]:
             cmd=cargo+tests+['--test-threads=2']
@@ -107,8 +107,8 @@ def exercise(run,tree,overlay,work,stage,cargo):
             if kind=='adapted' and '--lib' in tests:
                 args=[binary,'--exact','inventory_contract']
                 assert '1 passed' in run(args,base)
-                controls.controls(run,args,base,entries)
-                results['rust_substitutions']=controls.substitutions(run,args,base,entries)
+                refused=controls.controls(run,args,base,controls.LIBRARY)
+                results['rust_substitutions']=controls.substitutions(run,args,base,controls.LIBRARY)
             results[kind][' '.join(cmd)]=sorted(names)
             print(kind,len(names),flush=True)
     assert results['original']==results['adapted']
@@ -123,13 +123,19 @@ def exercise(run,tree,overlay,work,stage,cargo):
     results['inventory_counts']=inventory_counts[0]
     results['ignored']='tests::work_law::real_repository_inventory_counts'
     results['contract']='inventory_contract'
-    controls.controls(run,[builder],tree/'loop',build_entries,False)
-    for entry in build_entries:
+    trace=run([builder],tree/'loop',LO_TRACE='1')
+    assert set(re.findall(r'visit=(lo_inventory_\w+)',trace))==set(controls.BUILD)
+    refused+=controls.controls(run,[builder],tree/'loop',controls.BUILD,False)
+    for entry in controls.BUILD:
         assert run([original],tree/'loop',LO_SPOIL=entry)==directives
         results['rust_substitutions'][entry]=['build']
-    assert set(results['rust_substitutions'])==set(entries+build_entries)
-    results['bypasses']=entries+build_entries
-    results['spoiled_after_call']=entries+build_entries
+    required=controls.LIBRARY+controls.BUILD
+    assert tuple(refused)==required
+    assert set(results['rust_substitutions'])==set(required)
+    results['required']=required
+    results['refused_per_control']=len(refused)
+    results['bypasses']=refused
+    results['spoiled_after_call']=refused
     return results
 
 def indexed(run,tree,base,binary):

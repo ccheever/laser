@@ -1,44 +1,51 @@
-fn dt_tape(v: &Value) -> Vec<u8> {
+pub fn value(v: &Value) -> String {
+    const PART: usize = 256;
+    let mut dst = [0; PART * 6 + 2];
     let mut out = Vec::new();
-    let mut todo = vec![v];
-    while let Some(node) = todo.pop() {
-        match node {
-            Value::Number(x) => {
-                out.push(0);
-                out.extend(x.to_bits().to_le_bytes());
-            }
-            Value::Bool(false) => out.push(1),
-            Value::Bool(true) => out.push(2),
+    let mut stack = Vec::new();
+    let mut node = v;
+    let mut job = [0u64; 2];
+    loop {
+        let mut part = "";
+        let (tag, payload) = match node {
+            Value::Number(x) => (0, x.to_bits()),
+            Value::Bool(false) => (1, 0),
+            Value::Bool(true) => (2, 0),
             Value::InlineStr(_) | Value::HeapStr(_) => {
                 let s = node.as_str().unwrap();
-                out.push(3);
-                out.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
-                out.extend(s.as_bytes());
+                let rest = &s[job[1] as usize..];
+                let mut end = rest.len().min(PART);
+                while !rest.is_char_boundary(end) { end -= 1; }
+                part = &rest[..end];
+                (3, s.len() as u64)
             }
-            Value::Unit => out.push(4),
-            Value::Option(None) => out.push(5),
-            Value::Option(Some(x)) => {
-                out.push(6);
-                todo.push(x);
+            Value::Unit => (4, 0),
+            Value::Option(None) => (5, 0),
+            Value::Option(Some(_)) => (6, 0),
+            Value::List(items) => (7, items.len() as u64),
+            Value::Record(items) => (8, items.len() as u64),
+        };
+        let n = crate::dt_ffi::dt_observe_next(tag, payload, part.as_bytes(), &mut job, &mut dst).unwrap();
+        assert!(n >= 0);
+        out.extend_from_slice(&dst[..n as usize]);
+        match job[0] {
+            1 => continue,
+            2 => {
+                stack.push((node, job));
+                node = match node {
+                    Value::Option(Some(child)) => child,
+                    Value::List(items) | Value::Record(items) => &items[job[1] as usize],
+                    _ => unreachable!(),
+                };
+                job = [0; 2];
             }
-            Value::List(items) | Value::Record(items) => {
-                out.push(if matches!(node, Value::List(_)) { 7 } else { 8 });
-                out.extend(u32::try_from(items.len()).unwrap().to_le_bytes());
-                todo.extend(items.iter().rev());
-            }
+            3 => match stack.pop() {
+                Some(parent) => (node, job) = parent,
+                None => return String::from_utf8(out).unwrap(),
+            },
+            _ => unreachable!(),
         }
     }
-    out
-}
-
-pub fn value(v: &Value) -> String {
-    let tape = dt_tape(v);
-    let mut dst = vec![0; tape.len() * 6];
-    let mut frames = vec![0; tape.len()];
-    let n = crate::dt_ffi::dt_observe_value(&tape, &mut frames, &mut dst).unwrap();
-    assert!(n != 0);
-    dst.truncate(n as usize);
-    String::from_utf8(dst).unwrap()
 }
 
 pub fn quote(s: &str) -> String {

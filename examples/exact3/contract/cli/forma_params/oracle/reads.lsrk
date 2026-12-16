@@ -1,0 +1,33 @@
+fn cli_fp_code_cases(rows: Slice[u8]) -> bool:
+	facets fuel
+	var words: FixedArray[u32,1024]=fixed_new()
+	var i: u32=0
+	while i<rows.len:
+		let strings=rows.read_u32_le(i)
+		let size=rows.read_u32_le(i+4)
+		let count=rows.read_u32_le(i+8)
+		i+=12
+		let code=rows.tail(i).take(size)
+		i+=size
+		let n=cli_fp_reads(code:,strings:,edit dst: words.as_mut_slice())
+		if n!=as_i64(count): return false
+		var at: u32=0
+		while at<count:
+			if words[at]==34:
+				if rows.read_u32_le(i)!=34 or rows.read_u32_le(i+4)!=words[at+1]: return false
+				at+=2
+				i+=8
+			var end=at
+			while end<count and words[end]!=34: end+=2
+			for k in 0..<3:
+				var kind: u32=2
+				if k!=0: kind=5+k
+				var j=at
+				while j<end:
+					if words[j]==kind:
+						if rows.read_u32_le(i)!=kind or rows.read_u32_le(i+4)!=words[j+1]: return false
+						i+=8
+					j+=2
+			at=end
+		if count!=0 and cli_fp_reads(code:,strings:,edit dst: words.as_mut_slice().take_mut(count-1))!=-1: return false
+	return true

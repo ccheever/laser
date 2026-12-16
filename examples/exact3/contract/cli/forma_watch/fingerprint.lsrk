@@ -1,0 +1,143 @@
+// Stack and visited sets use a live count followed by stable path IDs.
+// Canonical directories enter seen before readdir, even on read failure.
+@export_abi
+pub fn cli_fingerprint(edit ids: Slice[u32], id: u32, unique: bool) -> i64:
+	facets fuel
+	if ids.len==0: return -1
+	let n=ids[0]
+	if n>=ids.len: return -2
+	if id==0xffffffff:
+		if n==0: return -4
+		ids[0]=n-1
+		return as_i64(ids[n])
+	if unique:
+		for i in 0..<n:
+			if ids[1+i]==id: return 0
+	if n+1==ids.len: return -1
+	ids[1+n]=id
+	ids[0]=n+1
+	return 1
+
+fn cli_fw_is(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+@export_abi
+pub fn cli_fw_visit(raw: Slice[u8]) -> bool:
+	if cli_fw_is(a: raw,b: b".exact") or cli_fw_is(a: raw,b: b"target"): return false
+	return not cli_fw_is(a: raw,b: b"node_modules") and not cli_fw_is(a: raw,b: b".git")
+
+@export_abi
+pub fn cli_fw_external(inside, modules: bool) -> bool:
+	return not inside or modules
+
+fn cli_fw_decimal(edit dst: Slice[u8], pos: u32, value: u64, width: u32) -> u32:
+	facets fuel
+	var v=value
+	var digits: FixedArray[u8,20]=fixed_new()
+	var n: u32=0
+	while n<20:
+		digits[n]=as_u8(v%10)+48
+		n+=1
+		v=v/10
+		if v==0 and n>=width: break
+	for i in 0..<n:
+		dst[pos+i]=digits[n-i-1]
+	return pos+n
+
+// kind 0 file, 1 directory, 2 link, 3 link to a directory, 4 broken.
+// A time before the epoch is passed as zero. Preserve the decimal u128
+// nanosecond spelling even beyond the native u64 nanosecond horizon.
+@export_abi
+pub fn cli_fw_entry(kind: u32, path, target: Slice[u8], size, seconds: u64, nanos: u32, edit dst: Slice[u8]) -> i64:
+	if kind>4 or nanos>=1000000000: return -2
+	if base_validate(path)!=as_u64(path.len) or base_validate(target)!=as_u64(target.len): return -2
+	var prefix: FixedArray[u8,50]=fixed_new()
+	var count: u32=0
+	if kind!=1 and kind!=4:
+		count=cli_fw_decimal(edit dst: prefix.as_mut_slice(),pos: 0,value: size,width: 1)
+		prefix[count]=9
+		count+=1
+		if seconds>0:
+			count=cli_fw_decimal(edit dst: prefix.as_mut_slice(),pos: count,value: seconds,width: 1)
+			count=cli_fw_decimal(edit dst: prefix.as_mut_slice(),pos: count,value: as_u64(nanos),width: 9)
+		else:
+			count=cli_fw_decimal(edit dst: prefix.as_mut_slice(),pos: count,value: as_u64(nanos),width: 1)
+	var need=as_u64(path.len)+as_u64(count)+6
+	if kind==1: need=as_u64(path.len)+4
+	if kind>=2: need=need+as_u64(target.len)+1
+	let status=cli_fw_capacity(needed: need,available: dst.len)
+	if status!=0: return status
+	var at: u32=0
+	if kind==1:
+		at=cli_fw_copy(edit dst:,pos: 0,data: b"dir\t")
+		return as_i64(cli_fw_copy(edit dst:,pos: at,data: path))
+	if kind==0:
+		at=cli_fw_copy(edit dst:,pos: 0,data: b"file\t")
+	else:
+		at=cli_fw_copy(edit dst:,pos: 0,data: b"link\t")
+	at=cli_fw_copy(edit dst:,pos: at,data: path)
+	dst[at]=9
+	at+=1
+	if kind>=2:
+		at=cli_fw_copy(edit dst:,pos: at,data: target)
+		dst[at]=9
+		at+=1
+	return as_i64(cli_fw_copy(edit dst:,pos: at,data: prefix.as_slice().take(count)))
+
+fn cli_fw_line_after(lines: Slice[u8], ends: Slice[u32], left, right: u32) -> bool:
+	facets fuel
+	let a=ends[left]
+	let b=ends[right]
+	let an=ends[left+1]-a
+	let bn=ends[right+1]-b
+	for i in 0..<an:
+		if i==bn: return true
+		if lines[a+i]!=lines[b+i]: return lines[a+i]>lines[b+i]
+	return false
+
+fn cli_fw_down(lines: Slice[u8], ends: Slice[u32], edit order: Slice[u32], root, n: u32) -> bool:
+	facets fuel
+	var p=root
+	while p<n/2:
+		var child=p*2+1
+		if child+1<n and cli_fw_line_after(lines:,ends:,left: order[child+1],right: order[child]): child+=1
+		if not cli_fw_line_after(lines:,ends:,left: order[child],right: order[p]): break
+		let swap=order[p]
+		order[p]=order[child]
+		order[child]=swap
+		p=child
+	return true
+
+// Sort complete entry lines before appending newlines. Sorting path IDs
+// or splitting on newlines would change legal names containing controls.
+@export_abi
+pub fn cli_fingerprint_read(lines: Slice[u8], ends: Slice[u32], edit order: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ends.len==0 or ends[0]!=0 or ends[ends.len-1]!=lines.len: return -2
+	let n=ends.len-1
+	let status=cli_fw_capacity(needed: as_u64(lines.len)+as_u64(n),available: dst.len)
+	if status!=0: return status
+	if order.len<n: return -1
+	for i in 0..<n:
+		let p=ends[i]
+		let q=ends[i+1]
+		if q<p or q>lines.len: return -2
+		if base_validate(lines.tail(p).take(q-p))!=as_u64(q-p): return -2
+		order[i]=i
+	let half=n/2
+	for i in 0..<half:
+		let _=cli_fw_down(lines:,ends:,edit order:,root: half-i-1,n:)
+	for i in 1..<n:
+		let last=n-i
+		let swap=order[last]
+		order[last]=order[0]
+		order[0]=swap
+		let _=cli_fw_down(lines:,ends:,edit order:,root: 0,n: last)
+	var at: u32=0
+	for i in 0..<n:
+		let id=order[i]
+		let start=ends[id]
+		at=cli_fw_copy(edit dst:,pos: at,data: lines.tail(start).take(ends[id+1]-start))
+		dst[at]=10
+		at+=1
+	return as_i64(at)

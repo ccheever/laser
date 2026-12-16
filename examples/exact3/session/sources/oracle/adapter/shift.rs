@@ -1,6 +1,14 @@
+pub struct Shift {
+    capture: k::SesShiftCapture,
+    bytes: Vec<u8>,
+    labels: Vec<u8>,
+    prior: k::SesSourcePath,
+    held: Option<(Identity, Option<String>)>,
+}
+
 impl Shift {
     pub fn range(before: &str, span: Span) -> [u32; 2] {
-        let mut offsets = [0; 2];
+        let mut offsets = [0; 3];
         assert!(k::ses_shift_range(
             before.as_bytes(),
             span.line,
@@ -9,42 +17,84 @@ impl Shift {
             &mut offsets
         )
         .unwrap());
-        offsets
+        // K returns wrapped offsets and the first arithmetic fault.
+        // Leave the panic policy to this crate's -C overflow-checks.
+        match offsets[2] {
+            0 => (),
+            1 => {
+                let _ = 0u32 - offsets[2];
+            }
+            2 => {
+                let _ = u32::MAX + offsets[2];
+            }
+            _ => unreachable!(),
+        }
+        [offsets[0], offsets[1]]
     }
     pub fn new(file: &str, before: &str, after: &str, [start, end]: [u32; 2]) -> Self {
-        let mut revisions = [0; 32];
-        let mut delta = [0];
-        assert!(k::ses_shift_new(
+        let mut bytes = vec![0; file.len() + 32];
+        let mut capture = Default::default();
+        assert!(k::ses_sources_capture(
+            &mut capture,
+            &mut bytes,
+            file.as_bytes(),
             before.as_bytes(),
             after.as_bytes(),
-            &mut revisions,
-            &mut delta
+            start,
+            end
         )
         .unwrap());
         Self {
-            file: file.into(),
-            start,
-            end,
-            delta: delta[0],
-            before: String::from_utf8(revisions[..16].to_owned()).unwrap(),
-            after: String::from_utf8(revisions[16..].to_owned()).unwrap(),
-            graph: None,
+            capture,
+            bytes,
+            labels: vec![],
+            prior: Default::default(),
             held: None,
         }
     }
+
+    pub(crate) fn with_graph(mut self, graph: Option<(String, String)>) -> Self {
+        let present = graph.is_some();
+        let (old, next) = graph.unwrap_or_default();
+        self.labels.resize(old.len() + next.len(), 0);
+        let held = self.capture.row.held;
+        let size = k::ses_sources_attach(
+            &mut self.capture,
+            &mut self.labels,
+            &mut self.prior,
+            present,
+            old.as_bytes(),
+            next.as_bytes(),
+            held,
+        )
+        .unwrap();
+        self.labels.truncate(size.try_into().unwrap());
+        self
+    }
+    pub(crate) fn with_held(mut self, held: Option<(Identity, Option<String>)>) -> Self {
+        assert!(k::ses_sources_hold(&mut self.capture, u32::from(held.is_some())).unwrap());
+        self.held = held;
+        self
+    }
+    pub(crate) fn held(&self) -> Option<&(Identity, Option<String>)> {
+        (self.capture.row.held != 0).then(|| self.held.as_ref().unwrap())
+    }
     pub(crate) fn advance_graph<'a>(&'a self, revision: &'a str) -> &'a str {
-        let (before, after) = self
-            .graph
-            .as_ref()
-            .map(|(a, b)| (a.as_str(), b.as_str()))
-            .unwrap_or_default();
-        if k::ses_shift_advance(self.graph.is_some(), before.as_bytes(), revision.as_bytes())
+        let (a, b) = self.labels.split_at(self.prior.size as usize);
+        match k::ses_sources_advance(&self.capture, &self.labels, self.prior, revision.as_bytes())
             .unwrap()
         {
-            after
-        } else {
-            revision
+            0 => revision,
+            1 => std::str::from_utf8(a).unwrap(),
+            2 => std::str::from_utf8(b).unwrap(),
+            _ => unreachable!(),
         }
+    }
+    pub fn apply(&self, identity: &mut Identity) -> Result<(), StaleSelection> {
+        self.shift(identity, false)
+    }
+    pub fn revert(&self, identity: &mut Identity) -> Result<(), StaleSelection> {
+        self.shift(identity, true)
     }
     fn shift(&self, id: &mut Identity, reverse: bool) -> Result<(), StaleSelection> {
         let mut slots = vec![(&mut id.place, &mut id.revision, None)];
@@ -63,20 +113,12 @@ impl Shift {
             }
             rows.extend([p.start, p.end, 0]);
         }
-        let stale = k::ses_shift_apply(
-            self.file.as_bytes(),
-            self.before.as_bytes(),
-            self.after.as_bytes(),
-            self.start,
-            self.end,
-            self.delta,
-            reverse,
-            &data,
-            &mut rows,
-        )
-        .unwrap();
+        let stale =
+            k::ses_sources_move(&self.capture, &self.bytes, reverse, &data, &mut rows).unwrap();
         assert!(stale >= 0);
-        let target = if reverse { &self.before } else { &self.after };
+        let row = self.capture.row;
+        let off = (if reverse { row.before } else { row.after }) as usize;
+        let target = std::str::from_utf8(&self.bytes[off..off + 16]).unwrap();
         for (i, (place, revision, slice)) in slots.into_iter().enumerate() {
             if i + 1 == stale as usize {
                 return Err(StaleSelection::at(place, revision, target));
@@ -85,7 +127,7 @@ impl Shift {
             if row[6] != 0 {
                 place.start = row[4];
                 place.end = row[5];
-                revision.clone_from(target);
+                target.clone_into(revision);
                 if let Some(s) = slice {
                     *s = None;
                 }

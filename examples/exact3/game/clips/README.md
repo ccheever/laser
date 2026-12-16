@@ -22,8 +22,9 @@ The CLI still needs a host for clock reads and formatted output.
 The adapter bypasses curves.rs and the interpolation macro. It replaces
 the handwritten Spring methods but keeps generic Data metadata and
 typed diagnostic conversion. Only these paths qualify for the integrated
-rung. The full command also tests asset-bake and Belfry and keeps their
-failures in its return status.
+rung. The full command also runs asset-bake and Belfry twice to
+detect changes from the untouched reference. A cursor test is required
+to reach K interpolation independently of the public curves tests.
 
 ## Checks
 
@@ -41,8 +42,11 @@ archive set `EXACT3_PIN` to the reference's full Git hash.
 Cargo runs offline and locked. The check compares regenerated vectors,
 runs Lean on both targets, executes optimized native, ASan/UBSan, Pilot
 and Wasm, rejects targeted mutations, and runs the original Rust suites
-against stock and a separate adapter copy. Test failures retain their
-nonzero exit status.
+against stock and a separate adapter copy. The gate compares test names, outcomes,
+counts and failure diagnostics against an untouched build on this host.
+The only permitted stock failures are named in [controls](oracle/controls.py).
+A new failure, changed diagnostic, missing test or failed build fails the
+gate. The JSON retains both Cargo codes and the comparison result.
 
 The first output line names a fresh directory under `CARGO_TARGET_DIR`.
 The full run writes `evidence.json` there. Run `./check.sh bench` for
@@ -50,11 +54,15 @@ six alternating timing pairs and `bench.csv`. Review those files before
 refreshing the [evidence](evidence.json) and [samples](oracle/bench.csv)
 in this directory. Neither command updates the checkout.
 
-For an independent sweep from this directory run
-`kmutate FILE.lsrk --root . --jobs 3 --timeout 40 --run 'python3 -B oracle/mutate.py'`
-for each top-level implementation file. For both indexed files append `indexed` to the Python command.
-The mutation runner joins the copied sources and checks the entire
-committed vector set for that build. See [research](research.md).
+The check verifies [sample hashes](oracle/samples.json) against the
+compiler, source, vendor and replay inputs. Historical samples retain
+their original pins. The evidence distinguishes them from samples with
+the current input digest. Sweep only a changed implementation or vector.
+
+For the packed reader run
+`kmutate curves.lsrk --root . --max 40 --jobs 2 --timeout 140 --fast 'python3 -B oracle/mutate.py curves' --run 'python3 -B oracle/mutate.py'`.
+The fast pass runs the five relevant replay groups. Use
+`python3 -B oracle/mutate.py indexed` for the separate indexed join.
 
 The [audit response](AUDIT-RESPONSE.md) maps the findings to their tests.
 The original integration counts exclude supplemental tests. A separate
@@ -67,8 +75,8 @@ signed zeros, compare by bits. Wire data keeps every bit of a NaN payload.
 The seeded checks compare one million spring prefixes and one million
 model admission decisions with the unmodified Rust readers.
 
-The harness and replay contain 2574 lines, the adapter contains
-555 lines and the launcher adds 15 lines. Counts use `wc -l` for Rust,
+The harness and replay contain 2824 lines, the adapter contains
+610 lines and the launcher adds 15 lines. Counts use `wc -l` for Rust,
 K, Python and JavaScript under `oracle/` and `oracle/adapter/`. They
 exclude generated bindings, vectors, TSV files and other build output.
 

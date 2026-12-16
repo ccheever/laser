@@ -1,0 +1,176 @@
+from "api.lsrk" import ks_typeface_key, ks_typeface_stack_add, ks_typeface_stack_lookup, ks_typeface_entry
+
+fn ks_fa_stock(data: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[u32,14]=fixed_new()
+	var keys: FixedArray[u8,128]=fixed_new()
+	var temp: FixedArray[u8,80]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	if not ks_typeface_stack_add(count: 0,id: 0,text: b"\x73\x79\x73\x74\x65\x6d\x2d\x75\x69\x2c\x20\x47\x65\x6f\x72\x67\x69\x61",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	if not ks_typeface_stack_add(count: 1,id: 1,text: b"\x73\x65\x72\x69\x66",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	if not ks_typeface_stack_add(count: 2,id: 65535,text: b"\x27\x53\x45\x52\x49\x46\x27",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	if not ks_typeface_stack_add(count: 3,id: 2,text: b"\x41\x20\x20\x42",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	if not ks_typeface_stack_add(count: 4,id: 99,text: b"\x49\x6e\x74\x65\x72\x2c\x20\x53\x61\x6e\x73\x2d\x73\x65\x72\x69\x66",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	if not ks_typeface_stack_add(count: 5,id: 14,text: b"\x22\x61\x2c\x62\x22\x2c\x20\x73\x65\x72\x69\x66",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	if not ks_typeface_stack_add(count: 6,id: 510,text: b"\x54\xc3\xab\x53\x54",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	let kind=as_u32(data[1])
+	let n=as_u32(data[2])
+	let value=data.tail(4).take(n)
+	let answer=data.tail(4+n)
+	let size=ks_typeface_entry(kind:,value:,rows: rows.as_slice(),keys: keys.as_slice(),edit scratch: temp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if data[3]==255: return size== -1
+	if size!=as_i64(answer.len) or not dst.as_slice().eq_at(0,answer): return false
+	return ks_typeface_entry(kind:,value:,rows: rows.as_slice(),keys: keys.as_slice(),edit scratch: temp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(0))==size
+
+@export_abi
+pub fn test_fa_bounds() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,4]=fixed_new()
+	var keys: FixedArray[u8,6]=fixed_new()
+	var temp: FixedArray[u8,6]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	if ks_typeface_key(text: b"\xff",edit dst: temp.as_mut_slice())!=0xffffffffffffffff: return false
+	if ks_typeface_key(text: b"a,b,c",edit dst: temp.as_mut_slice().take_mut(3))!=11: return false
+	if ks_typeface_stack_add(count: 0,id: 65536,text: b"a",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	if ks_typeface_stack_add(count: 2,id: 0,text: b"a",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	if not ks_typeface_stack_add(count: 0,id: 1,text: b"a",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	if ks_typeface_stack_add(count: 1,id: 2,text: b"ab",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	if rows[2]!=0 or rows[3]!=0: return false
+	if not ks_typeface_stack_add(count: 1,id: 65535,text: b"B",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	if ks_typeface_entry(kind: 6,value: b"b",rows: rows.as_slice(),keys: keys.as_slice(),edit scratch: temp.as_mut_slice().take_mut(3),edit dst: dst.as_mut_slice())!=6: return false
+	if not dst.as_slice().eq_at(0,b"#65535"): return false
+	if ks_typeface_entry(kind: 6,value: b"b",rows: rows.as_slice(),keys: keys.as_slice(),edit scratch: temp.as_mut_slice().take_mut(2),edit dst: dst.as_mut_slice())!= -2: return false
+	if ks_typeface_entry(kind: 7,value: b"b",rows: rows.as_slice(),keys: keys.as_slice(),edit scratch: temp.as_mut_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	if ks_typeface_entry(kind: 0,value: b"\xff",rows: rows.as_slice(),keys: keys.as_slice(),edit scratch: temp.as_mut_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	let key=b"\x22a\x22"
+	let no: u32=0xffffffff
+	if ks_typeface_stack_lookup(rows: rows.as_slice().take(3),keys: keys.as_slice(),key:)!=no: return false
+	rows[1]=65536
+	if ks_typeface_stack_lookup(rows: rows.as_slice(),keys: keys.as_slice(),key:)!=no: return false
+	rows[0]=7
+	rows[1]=1
+	if ks_typeface_stack_lookup(rows: rows.as_slice(),keys: keys.as_slice(),key:)!=no: return false
+	if ks_typeface_stack_add(count: 1,id: 0,text: b"b",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	rows[0]=4
+	rows[2]=3
+	return ks_typeface_stack_lookup(rows: rows.as_slice(),keys: keys.as_slice(),key: b"x")==no
+
+@export_abi
+pub fn test_family_0() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x00\x05\x20\x0c\x20\x20\x36\x30\x30\x20\x31\x72\x65\x6d\x20\x22\x49\x6e\x74\x65\x72\x22\x2c\x20\x73\x61\x6e\x73\x2d\x73\x65\x72\x69\x66\x20\x20\x36\x30\x30\x20\x31\x72\x65\x6d\x20\x23\x39\x39")
+
+@export_abi
+pub fn test_family_1() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x01\x05\x2f\x19\x69\x74\x61\x6c\x69\x63\x20\x36\x35\x35\x33\x35\x20\x32\x70\x78\x2f\x31\x2e\x32\x35\x20\x20\x2d\x41\x70\x70\x6c\x65\x2d\x53\x79\x73\x74\x65\x6d\x2c\x20\x27\x47\x45\x4f\x52\x47\x49\x41\x27\x69\x74\x61\x6c\x69\x63\x20\x36\x35\x35\x33\x35\x20\x32\x70\x78\x2f\x31\x2e\x32\x35\x20\x20\x23\x30")
+
+@export_abi
+pub fn test_family_2() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x02\x05\x25\x20\x37\x30\x30\x20\x69\x74\x61\x6c\x69\x63\x20\x2d\x65\x78\x61\x63\x74\x2d\x62\x6f\x64\x79\x2f\x32\x30\x70\x78\x20\x20\x20\x73\x65\x72\x69\x66\x20\x20\x37\x30\x30\x20\x69\x74\x61\x6c\x69\x63\x20\x2d\x65\x78\x61\x63\x74\x2d\x62\x6f\x64\x79\x2f\x32\x30\x70\x78\x20\x20\x20\x23\x31")
+
+@export_abi
+pub fn test_family_3() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x03\x05\x05\x03\x20\x31\x65\x6d\x20\x31\x65\x6d")
+
+@export_abi
+pub fn test_family_4() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x04\x05\x18\x17\x69\x74\x61\x6c\x69\x63\x20\x31\x32\x70\x78\x2f\x31\x35\x70\x78\x09\x22\x53\x65\x72\x69\x66\x22\x69\x74\x61\x6c\x69\x63\x20\x31\x32\x70\x78\x2f\x31\x35\x70\x78\x09\x23\x36\x35\x35\x33\x35")
+
+@export_abi
+pub fn test_family_5() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x05\x05\x0c\xff\x31\x33\x70\x78\x20\x75\x6e\x6b\x6e\x6f\x77\x6e")
+
+@export_abi
+pub fn test_family_6() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x06\x05\x08\xff\x20\x20\x31\x32\x33\x20\x20\x20")
+
+@export_abi
+pub fn test_family_7() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x07\x05\x11\x08\x31\x32\x70\x78\x20\x27\x61\x2c\x62\x27\x2c\x20\x73\x65\x72\x69\x66\x31\x32\x70\x78\x20\x23\x31\x34")
+
+@export_abi
+pub fn test_family_8() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x08\x05\x12\x0b\xe2\x80\x82\x32\x34\x70\x78\xe2\x80\x82\x54\xc3\xab\x53\x54\xe2\x80\x82\x32\x34\x70\x78\xe2\x80\x82\x23\x35\x31\x30")
+
+@export_abi
+pub fn test_family_9() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x09\x05\x0c\x0a\x32\x50\x58\x20\x20\x20\x20\x20\x41\x20\x20\x42\x32\x50\x58\x20\x20\x20\x20\x20\x23\x32")
+
+@export_abi
+pub fn test_family_10() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x0a\x05\x07\xff\x31\x65\x6d\x20\x41\x20\x42")
+
+@export_abi
+pub fn test_family_11() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x0b\x06\x07\x02\x20\x53\x65\x52\x69\x46\x20\x23\x31")
+
+@export_abi
+pub fn test_family_12() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x0c\x06\x07\x06\x27\x73\x65\x72\x69\x66\x27\x23\x36\x35\x35\x33\x35")
+
+@export_abi
+pub fn test_family_13() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x0d\x06\x15\x02\x2d\x61\x70\x70\x6c\x65\x2d\x73\x79\x73\x74\x65\x6d\x2c\x47\x65\x6f\x72\x67\x69\x61\x23\x30")
+
+@export_abi
+pub fn test_family_14() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x0e\x06\x10\x03\x20\x20\x22\x41\x2c\x42\x22\x2c\x20\x73\x65\x72\x69\x66\x20\x20\x23\x31\x34")
+
+@export_abi
+pub fn test_family_15() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x0f\x06\x08\x02\x20\x27\x41\x20\x20\x42\x27\x20\x23\x32")
+
+@export_abi
+pub fn test_family_16() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x10\x06\x03\xff\x41\x20\x42")
+
+@export_abi
+pub fn test_family_17() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x11\x06\x09\x04\xc2\xa0\x74\xc3\xab\x53\x54\xc2\xa0\x23\x35\x31\x30")
+
+@export_abi
+pub fn test_family_18() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x12\x06\x12\x03\x49\x4e\x54\x45\x52\x20\x2c\x09\x53\x41\x4e\x53\x2d\x53\x45\x52\x49\x46\x23\x39\x39")
+
+@export_abi
+pub fn test_family_19() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x13\x06\x00\xff")
+
+@export_abi
+pub fn test_family_20() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x14\x06\x06\xff\x73\x65\x72\x69\x66\x2c")
+
+@export_abi
+pub fn test_family_21() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x15\x02\x09\x09\x20\x20\x20\x30\x30\x31\x20\x20\x20\x20\x20\x20\x30\x30\x31\x20\x20\x20")
+
+@export_abi
+pub fn test_family_22() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x16\x00\x01\x01\x20\x20")
+
+@export_abi
+pub fn test_family_23() -> bool:
+	facets fuel
+	return ks_fa_stock(b"\x17\x03\x00\x00")

@@ -305,13 +305,43 @@ fn ce_call(plan: Slice[u8], edit f: CeFrame, edit mem: Slice[u32], edit h: Slice
 	else:
 		if ce_roster(id)!=arity: return 1
 		if arity>f.sp-f.base: return 17
+	// A plan that ends in one zero byte asks the host for the scope's
+	// route table at each routing call, when Rust's call asks the scope
+	// (request 169). The reply is on top of the stack when the call runs
+	// again. Any other plan carries its table, or none, after the types.
+	var table=CE_BAD
+	if f.op==33 and ((id>=8 and id<=19) or id==61) and ce_routes_asked(plan):
+		if not f.routed:
+			// Word 12 keeps a redirect resolved before this request.
+			f.detail=0
+			if f.resolved: f.detail=1
+			return 169
+		f.routed=false
+		table=mem[f.sp-1]
+		f.sp-=1
 	// A fifth field in the scope descriptor means a redirect table is
 	// attached. Resolve before changing the stack, exactly once per verb.
 	if f.op==33 and ((id>=8 and id<=10) or id==13 or id==14):
-		let types=plan.read_u32_le(12)
-		if not f.resolved and plan.len>=29 and types<=(plan.len-29)/4:
-			if plan.read_u32_le(25+types*4)==5 and h[mem[f.sp-1]]==2: return 167
+		var redirects=false
+		if table!=CE_BAD:
+			redirects=h[table]==14 and table+5<=h.len and h.read_u32_le(table+1)==5
+		else:
+			let types=plan.read_u32_le(12)
+			redirects=plan.len>=29 and types<=(plan.len-29)/4 and plan.read_u32_le(25+types*4)==5
+		if not f.resolved and redirects and h[mem[f.sp-1]]==2:
+			if table!=CE_BAD and ce_end(s: h, at: table)==w.pos: w.pos=table
+			return 167
 		f.resolved=false
+	// Routing calls leave text unused: the table moves there and its heap
+	// space is reused.
+	var given: u32=0
+	if table!=CE_BAD:
+		let end=ce_end(s: h, at: table)
+		if end<=table or end>h.len: return 1
+		given=end-table
+		if given>text.len: return CE_SPACE
+		for i in 0..<given: text[i]=h[table+i]
+		if end==w.pos: w.pos=table
 	f.sp-=count
 	if f.op==33 and (id==0 or id==31 or id==32):
 		f.detail=id
@@ -324,7 +354,11 @@ fn ce_call(plan: Slice[u8], edit f: CeFrame, edit mem: Slice[u32], edit h: Slice
 	var result: u32=0
 	if true:
 		let rest=h.tail(start)
-		result=ce_apply(edit f:, id:, plan:, s: rest.take(w.pos-start), edit dst: tmp, edit aux:, edit text:, edit schema:)
+		if given!=0:
+			f.detail=0
+			result=ce_routes_from(edit f:, id:, table: text.take(given), args: rest.take(w.pos-start), edit dst: tmp, edit h: aux)
+		else:
+			result=ce_apply(edit f:, id:, plan:, s: rest.take(w.pos-start), edit dst: tmp, edit aux:, edit text:, edit schema:)
 	w.pos=start
 	if result<CE_PATH and f.detail==3:
 		f.detail=result

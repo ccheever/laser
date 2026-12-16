@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 commands.lsrk	5	1	or	and	refused	3	return (bits&202516)!=0 or (bits&10)==10
-commands.lsrk	5	1	!=	==	refused	2	return (bits&202516)!=0 or (bits&10)==10
-commands.lsrk	9	1	not	(removed)	refused	3	return (bits&2)!=0 and not web_commands_ordered(bits) and scoped==0
-commands.lsrk	14	1	step>=7	true	refused	3	if step>=7: return -3
-commands.lsrk	15	1	(bits&2)==0	true	refused	4	if (bits&2)==0: return 0
-commands.lsrk	16	1	not	(removed)	refused	4	if not web_commands_transactional(bits:, scoped:):
-commands.lsrk	21	1	==	!=	refused	3	if step==0:
-commands.lsrk	21	1	step==0	false	refused	7	if step==0:
-commands.lsrk	23	1	step==1	false	refused	4	if step==1:
+commands.lsrk	5	1	!=	==	refused	3	return (bits&202516)!=0 or (bits&10)==10
+commands.lsrk	9	1	not	(removed)	refused	2	return (bits&2)!=0 and not web_commands_ordered(bits) and scoped==0
+commands.lsrk	14	1	step>=7	true	refused	2	if step>=7: return -3
+commands.lsrk	15	1	(bits&2)==0	true	refused	3	if (bits&2)==0: return 0
+commands.lsrk	16	1	not	(removed)	refused	3	if not web_commands_transactional(bits:, scoped:):
+commands.lsrk	21	1	==	!=	refused	2	if step==0:
+commands.lsrk	21	1	step==0	false	refused	3	if step==0:
+commands.lsrk	23	1	step==1	false	refused	2	if step==1:
 commands.lsrk	23	1	==	!=	refused	3	if step==1:
-commands.lsrk	28	1	==	!=	refused	4	if step==2:
-commands.lsrk	40	1	==	!=	refused	2	if step==5:
-commands.lsrk	42	1	step==6	false	refused	4	if step==6:
-commands.lsrk	42	1	==	!=	refused	12	if step==6:
-commands.lsrk	47	1	popovers	true	refused	4	if popovers:
-commands.lsrk	55	1	!=	==	refused	4	let popovers=stack!=0
-commands.lsrk	58	1	popovers	true	refused	6	if popovers:
-commands.lsrk	58	1	popovers	false	refused	2	if popovers:
-commands.lsrk	64	1	popovers	false	refused	3	if popovers:
-commands.lsrk	67	1	popovers	true	refused	3	if popovers:
-commands.lsrk	70	1	popovers	true	refused	3	if popovers:
+commands.lsrk	28	1	==	!=	refused	2	if step==2:
+commands.lsrk	40	1	==	!=	refused	3	if step==5:
+commands.lsrk	42	1	step==6	false	refused	2	if step==6:
+commands.lsrk	42	1	==	!=	refused	2	if step==6:
+commands.lsrk	47	1	popovers	true	refused	2	if popovers:
+commands.lsrk	55	1	!=	==	refused	2	let popovers=stack!=0
+commands.lsrk	58	1	popovers	true	refused	2	if popovers:
+commands.lsrk	58	1	popovers	false	refused	3	if popovers:
+commands.lsrk	64	1	popovers	false	refused	2	if popovers:
+commands.lsrk	67	1	popovers	true	refused	2	if popovers:
+commands.lsrk	70	1	popovers	true	refused	2	if popovers:
 commands.lsrk	70	1	popovers	false	refused	3	if popovers:
-commands.lsrk	80	1	base_validate(runtime)!=as_u64(runtime.len)	false	refused	3	if base_validate(runtime)!=as_u64(runtime.len): return -2
-commands.lsrk	81	1	!=	==	refused	3	let scoped=(flags&1)!=0
-commands.lsrk	87	1	scoped or ordered	false	refused	3	if scoped or ordered:
+commands.lsrk	80	1	base_validate(runtime)!=as_u64(runtime.len)	false	refused	2	if base_validate(runtime)!=as_u64(runtime.len): return -2
+commands.lsrk	81	1	!=	==	refused	2	let scoped=(flags&1)!=0
+commands.lsrk	87	1	scoped or ordered	false	refused	2	if scoped or ordered:
 commands.lsrk	87	1	or	and	refused	4	if scoped or ordered:
-commands.lsrk	89	1	!=	==	refused	3	if (bits&4)!=0:
+commands.lsrk	89	1	!=	==	refused	2	if (bits&4)!=0:
 commands.lsrk	92	1	scoped	false	refused	3	if scoped:
-commands.lsrk	92	1	scoped	true	refused	3	if scoped:
-commands.lsrk	95	1	scoped	true	refused	3	if scoped:
+commands.lsrk	92	1	scoped	true	refused	2	if scoped:
+commands.lsrk	95	1	scoped	true	refused	2	if scoped:
 commands.lsrk	95	1	scoped	false	refused	2	if scoped:
-commands.lsrk	101	1	!=	==	refused	4	if (bits&4)!=0:
-commands.lsrk	101	1	(bits&4)!=0	true	refused	4	if (bits&4)!=0:
+commands.lsrk	101	1	!=	==	refused	2	if (bits&4)!=0:
+commands.lsrk	101	1	(bits&4)!=0	true	refused	3	if (bits&4)!=0:
 commands.lsrk	106	1	(bits&4)!=0	true	refused	2	if (bits&4)!=0:
-commands.lsrk	109	1	and	or	refused	3	if scoped and not ordered and (flags&12)!=0:
-commands.lsrk	109	1	!=	==	refused	3	if scoped and not ordered and (flags&12)!=0:
-commands.lsrk	109	1	scoped and not ordered and (flags&12)!=0	true	refused	5	if scoped and not ordered and (flags&12)!=0:
-commands.lsrk	119	1	(bits&4096)!=0	true	refused	3	if (bits&4096)!=0:
-commands.lsrk	121	1	(bits&256)!=0	true	refused	3	if (bits&256)!=0:
-commands.lsrk	125	1	module_data	false	refused	3	if module_data:
+commands.lsrk	109	1	and	or	refused	2	if scoped and not ordered and (flags&12)!=0:
+commands.lsrk	109	1	!=	==	refused	2	if scoped and not ordered and (flags&12)!=0:
+commands.lsrk	109	1	scoped and not ordered and (flags&12)!=0	true	refused	3	if scoped and not ordered and (flags&12)!=0:
+commands.lsrk	119	1	(bits&4096)!=0	true	refused	2	if (bits&4096)!=0:
+commands.lsrk	121	1	(bits&256)!=0	true	refused	2	if (bits&256)!=0:
+commands.lsrk	125	1	module_data	false	refused	2	if module_data:

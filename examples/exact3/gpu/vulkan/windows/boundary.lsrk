@@ -1,0 +1,162 @@
+// Retain a chain-specific invalidation across subsequent scripted calls.
+// Inputs: immediate, previous result, injected result. Output: returned result.
+@export_abi
+pub fn gv_windows_status(edit q: Slice[u64]) -> u32:
+	if q.len<4: return 3
+	let code=as_i32(as_u32(q[2]))
+	q[3]=q[2]
+	if q[0]==0:
+		if q[1]!=0: q[3]=q[1]
+		else if code==-1000001004 or code==-1000000000: q[1]=q[2]
+	return 0
+
+// Pending, signalled, uncertain, unarmed or absent. A completed submission
+// alone never covers a fence. Tail pairs are (event tag, serial) after arm.
+@export_abi
+pub fn gv_windows_wait(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<6 or (q.len&1)!=0: return 3
+	if q[0]==4: return 4
+	if q[5]==1:
+		if q[0]==0: q[4]+=1
+		q[0]=4
+		return 0
+	if q[0]==1: return 0
+	if q[0]==3: q[4]+=1
+	if q[0]==0:
+		if q[2]==0:
+			for i in 0..<(q.len-6)/2:
+				let at=6+i*2
+				if q[at]==15 and q[at+1]>=q[1]:
+					q[0]=1
+					return 0
+		else if q[3]!=0 and q[2]!=4294967295: q[2]-=1
+	return 2
+
+fn gv_windows_queued(code: i32) -> bool:
+	return code==0 or code==1000001003 or code==-1000001004 or code==-1000000000 or code==-1000255000 or code==-1000208000
+
+// Event tag and four arguments, then three private words per row. The
+// private words hold live flags, render serial and pending fence target.
+// A submit has one row per wait. Unbounded history uses the caller's span.
+// Flags 1 live, 2 front, 4 pending, 8 fence, 16 retired, 32 render, 64 wait.
+fn gv_windows_history(edit q: Slice[u64], n: u32) -> u32:
+	facets fuel
+	var done: u64=0
+	var lost=false
+	for i in 0..<n:
+		let p=1+i*8
+		let t=q[p]
+		var c=q[p+1]
+		let b=q[p+2]
+		let f=q[p+3]
+		let d=q[p+4]
+		let code=as_i32(as_u32(d))
+		let queued=gv_windows_queued(code:)
+		var flags: u64=0
+		var serial: u64=0
+		var fence: u64=0
+		if t==0 or t==15:
+			if c>done: done=c
+		if t==16: lost=true
+		if t==3:
+			for k in 0..<i:
+				let a=1+k*8
+				if (q[a+5]&64)!=0 and q[a+3]==b: c=q[a+1]
+			q[p+7]=c
+			q[p+6]=q[p+1]
+		for j in 0..<i:
+			let a=1+j*8
+			let kind=q[a]
+			let mask=q[a+5]
+			if t==15 and (mask&4)!=0 and q[a+6]<=c: q[a+5]=mask-4
+			if (mask&8)!=0:
+				if t==11 and q[a+3]==c:
+					q[a+5]=0
+					if kind==10 and q[a+4]!=0 and q[a+7]!=0:
+						let slot=as_u32(q[a+7])+5
+						q[slot]=q[slot]&251
+				if (t==9 or t==10 or t==12) and q[a+3]==f: q[a+5]=0
+			if t==7 and d==0 and (mask&1)!=0 and q[a+2]==b: return 2
+			if (mask&32)!=0 and q[a+7]==c:
+				serial=q[a+6]
+				if t==3 or t==17: q[a+5]=0
+			if q[a+1]!=c: continue
+			flags=flags|mask
+			if t==17 and (mask&32)==0: q[a+5]=mask&64
+			if t==6 and queued:
+				if (mask&2)!=0 and (code==0 or code==1000001003): q[a+5]=q[a+5]-2
+				if (mask&4)!=0 and q[a+2]==b: q[a+5]=q[a+5]-4
+			if t==9 or t==10:
+				if q[a+2]==b:
+					if t==9 and q[0]!=0 and (mask&2)!=0: return 3
+					if (mask&4)!=0: fence=as_u64(a)
+		if t==2: q[p+5]=64
+		if t==3: q[p+5]=32
+		if t==6:
+			if queued:
+				q[p+5]=4
+				if code==0 or code==1000001003: q[p+5]=6
+				q[p+6]=serial
+			else if code==-1 or code==-2: q[p+5]=64
+		if t==7: q[p+5]=1
+		if t==8:
+			if (flags&16)!=0: return 1
+			q[p+5]=16
+		if t==9 or t==10 or t==12:
+			if t==9 and (flags&16)!=0: return 4
+			q[p+5]=8
+			if t==10: q[p+5]=136
+			q[p+7]=fence
+		if t==17:
+			if (flags&1)==0: return 5
+			if b==0: return 6
+			if not lost and serial>done: return 7
+			if b==3:
+				if not lost: return 8
+			else if (flags&4)!=0: return 8
+			if not lost and (flags&128)!=0: return 9
+			if not lost and (flags&8)!=0: return 10
+	return 0
+
+@export_abi
+pub fn gv_windows_release(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len==0 or (q.len-1)%8!=0: return 11
+	let n=(q.len-1)/8
+	for i in 0..<n:
+		let p=1+i*8
+		q[p+5]=0
+		q[p+6]=0
+		q[p+7]=0
+	let status=gv_windows_history(edit q:, n:)
+	for i in 0..<n:
+		let p=1+i*8
+		q[p+5]=0
+		q[p+6]=0
+		q[p+7]=0
+	return status
+
+// Build the simulated fence directly from the present result and prior
+// submits. A timeout keeps the stall budget when the fence is not armed.
+@export_abi
+pub fn gv_windows_arm(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<10: return 3
+	let code=as_i32(as_u32(q[0]))
+	let armed=gv_windows_queued(code:)
+	if armed: q[4]+=1
+	if q[1]==0 and (q[2]==0 or code!=-13): return 0
+	if armed:
+		q[5]+=1
+		q[6]=0
+		q[7]=q[4]
+		q[8]=0
+		for i in 10..<q.len:
+			q[8]=q[i]
+		q[9]=0
+		if q[3]!=4294967296: q[9]=q[3]
+		q[3]=4294967296
+	else if code==-13: q[6]=2
+	else: q[6]=3
+	return 0

@@ -565,3 +565,89 @@ The staged repository gate passed after each implementation commit's
 changes. One final rerun hit the global 60-second budget during LLP
 metadata validation with "spawnSync python3 ETIMEDOUT" after all
 22 budget regressions and the issue check passed. Retried unchanged.
+
+## Audit of aa4e82d684
+
+The integrated k-only build reproduced the reported
+`AssertionError: vendor/shared/source_index.lsrk`. The lead had exported
+ses_component. I copied the shared file without edits. The byte check
+still runs. The six base files already matched snapshot 007.
+
+At a three-byte simulated loan limit the original change adapter panicked
+with "called Result::unwrap() on an Err value: OverflowTrap". A one-MiB
+window is now the ordinary crossover. K retains logical u64 offsets,
+walks the shared prefix and suffix, and rounds the old range at UTF-8
+boundaries. Only position counters wrap as in the optimized host. The
+K tests exercise exact capacities, short or wrong loans, an unknown
+phase, both kinds of counter wrap, and positions beyond 2^32. The host
+lent a repeated one-MiB page through 8,195 requests to scan a virtual
+4,294,967,297-byte edit. The mismatch after byte 2^32 yielded [1,1,1,2].
+This is a direct large K scan with an analytical expectation. The
+differential against unmodified Rust uses one million generated pairs,
+120 short boundary cases and a pair crossing the production window.
+The receipt, launch, edit, reuse, relaunch and change adapter entries
+are enumerated before the Rust substitution check. One-byte windows
+must preserve every native trace row. Skipping the initial window
+request or a later feed must affect the result independently.
+
+The prior ten samples had an incomplete input signature. After the
+shared source refresh and new test groups I used kmutate --fast with
+two workers on all 13 implementations. The targeted Wasm replays
+rejected 495 changes. The complete native and Pilot runner rejected
+another 16. The nine equivalents match mutation-survivors.tsv and no
+fault timed out. The next run read the pinned current-compiler samples
+from oracle/sweep-cache.json. The old SW_PRIOR_SAMPLES override is gone.
+The check changes each of nine inputs independently in scratch space
+and verifies that none retains the original signature.
+
+The full run on aa4e82d684 with these corrections completed all 100
+named refusals on the targeted stage and both equivalence controls.
+All 41 tests passed on optimized native, native sanitizers, Pilot and
+Wasm. The 392 vectors and 294 trace rows matched. Six linked tests
+passed and three bypasses failed. Lean approved 1,175 sites of 2,005.
+The receipt benchmark used the same join and pins. The median of 11
+pairs of 100,000 results was 3,454,375 ns for Rust and 2,928,334 ns
+through K. Output capacities remained 64, 64, 69 and 69 bytes in both
+arms, with 96 more bytes of staging in K.
+
+## Direct control replies
+
+The post-audit lib.rs pass removes construction of a Rust JSON tree on
+every successful read. The carrier retains the validated byte line until
+a nested host type or canonical error rendering actually needs it.
+The generated reply comparator includes the real adapter with a local
+serde_json::from_slice that panics if it is invoked. Each case starts
+from an empty SwPayload and an independent text buffer. The test checks
+the returned raw line, numeric fields, decoded spans and the three unit
+Answer variants against the normal K call and Rust reference. Complex
+Answer, Reopened, editReloaded and outgoing Record types still need
+host serialization. The checked web token policy returns a decision
+code but cannot create a checked publication. Both source rows remain
+partial. No K mutation input changed in this adapter-only pass.
+
+The first fresh checkout of 3f547fe049 failed while compiling the
+original units. Rust reported E0308 at tests/support/carrier.rs:196,
+"expected Value, found Vec<u8>". The raw test probe reads arbitrary
+JSON through Web::read. It keeps that private interface under cfg(test)
+and decodes the result of read_line_bytes, the same K-backed read used
+by all seven production calls. None of the Rust tests changed. A focused
+rerun compiled the 90 listed tests, passed six linked cases and saw the
+three expected failures with calls bypassed.
+
+A fresh local sparse checkout of e8c635a23c passed k-only with no Rust
+tree and empty build caches. With the lane's existing build caches and
+LANE_ROOT unset, the full check and benchmark passed. Only evidence.json
+and bench.json changed in the clone. All 1,000,000 generated direct
+reads passed, including 53,600 recognized unit answers. The run matched
+392 vectors and 294 adapter rows, passed 41 tests in each mode, refused
+all 100 named faults and passed both equivalence controls. It verified
+all 13 current-compiler sample receipts and rejected nine altered input
+manifests. Six original linked tests passed and the three bypasses
+failed as expected. The source digest, 1,175 approved sites and 830
+residual checks agree across runs. All 13 coverage paths occur once
+in the integrated port.
+
+The final receipt medians were 3,446,292 ns for Rust and 2,938,250 ns
+through K per 100,000 results in 11 pairs. Capacities and staging were
+unchanged. These timings vary with machine load. The full browser and
+dependent suites remain blocked by fixed /tmp paths and TCP listeners.

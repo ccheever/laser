@@ -1,0 +1,72 @@
+pub fn ks_wide_lookup(id: u32,captured: bool,view: KsValues,keys,handles: Slice[u32],slots: Slice[KsWideSlot]) -> u32:
+	if id>65535: return 0xffffffff
+	if captured:
+		let start=view.first
+		let n=view.count
+		if start>keys.len or n>keys.len-start: return 0xffffffff
+		if start>handles.len or n>handles.len-start: return 0xffffffff
+		let at=ks_values_find(keys: keys.tail(start).take(n),id:)
+		if at==n: return 0xffffffff
+		return handles[start+at]
+	let slot=id&4095
+	if slot>=slots.len: return 0xffffffff
+	let item=slots[slot]
+	if ks_wide_id(slot:,generation: item.generation)!=id: return 0xffffffff
+	return item.value
+
+// Append one distinct, still-live value to a retained paint snapshot.
+// The owner pins the referenced immutable objects for this view's life.
+pub fn ks_wide_capture(color: KsPackedColor,slots: Slice[KsWideSlot],edit view: KsValues,edit keys: Slice[u32],edit handles: Slice[u32]) -> u32:
+	if color.tag!=4: return 0
+	if color.bits>65535: return 2
+	let id=as_u32(color.bits)
+	let first=view.first
+	if first>keys.len or view.count>keys.len-first: return 3
+	if first>handles.len or view.count>handles.len-first: return 3
+	for j in 0..<view.count:
+		if keys[first+j]==id: return 0
+	let i=id&4095
+	if i>=slots.len: return 2
+	let item=slots[i]
+	if item.value==0xffffffff or ks_wide_id(slot: i,generation: item.generation)!=id: return 2
+	let at=first+view.count
+	if at==keys.len or at==handles.len: return 3
+	keys[at]=id
+	handles[at]=item.value
+	view.count+=1
+	return 1
+
+// Request the host's decision in authored order. Answers contain one
+// byte per completed query. A rejected light never requests the dark.
+pub fn ks_wide_available(limited: bool,v: KsWideValue,answers: Slice[u8]) -> u32:
+	if not limited: return 0
+	if answers.len==0: return 2
+	if answers[0]==0: return 1
+	if v.dark==0xffffffff: return 0
+	if answers.len==1: return 3
+	if answers[1]==0: return 1
+	return 0
+
+pub fn ks_wide_sample(v: KsWideValue,dark: bool) -> u32:
+	if ks_wide_half(dark:,hasDark: v.dark!=0xffffffff): return v.dark
+	return v.light
+
+// The five words at each offset hold the unrounded channels and
+// appearance metadata. A missing dark half leaves a fixed color.
+pub fn ks_wide_snapshot_clip(v: KsWideValue,words: Slice[u64]) -> KsPackedColor:
+	let bad=KsPackedColor(tag: 7,bits: 0)
+	if v.light>words.len or words.len-v.light<5: return bad
+	let light=as_u64(ks_wide_clip(words.tail(v.light)))
+	if v.dark==0xffffffff: return KsPackedColor(tag: 0,bits: light)
+	if v.dark>words.len or words.len-v.dark<5: return bad
+	let dark=as_u64(ks_wide_clip(words.tail(v.dark)))
+	return KsPackedColor(tag: 1,bits: light|(dark<<32))
+
+pub fn ks_wide_settle(rows: Slice[KsPaintRow],edit colors: Slice[KsPackedColor]) -> u32:
+	var changed: u32=0
+	for i in 0..<colors.len:
+		let c=colors[i]
+		if c.tag==4:
+			colors[i]=ks_color_fallback(v: c,rows:,neutral: false)
+			changed+=1
+	return changed

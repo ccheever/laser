@@ -1,34 +1,34 @@
-file	line	class	was	became	result	seconds	source
-admission.lsrk	48	1	not gm_eq(s:, r: c[2], t: b"cold")	true	refused	18	else if not gm_eq(s:, r: c[2], t: b"cold"):
-admission.lsrk	131	1	==	!=	refused	29	if line.n==0 or s[line.p]==35: continue
-admission.lsrk	247	1	n==GM_SHORT	false	SURVIVED	18	if n==GM_SHORT: return GM_SHORT
-cores.lsrk	50	1	<	<=	SURVIVED	59	if i<keys.len: keys[i]=v.x+1
-cores.lsrk	78	1	freq.x==0 or gm_eq(s:, r: words[4], t: b"-") or gm_eq(s:, r: words[6], t: b"-")	false	refused	52	if freq.x==0 or gm_eq(s:, r: words[4], t: b"-") or gm_eq(s:, r: words[6], t: b"-"): return gm_issue(1)
-cores.lsrk	114	1	best==0	false	refused	53	if best==0: return gm_detail(code: 33, a: core, b: 0, c: 0, e: 0)
-evidence.lsrk	57	1	true	false	SURVIVED	77	let index=gm_uint(s:, r: cells[first], plus: true)
-evidence.lsrk	112	1	proc.counters==0	false	refused	79	if proc.counters==0: return gm_issue(17)
-evidence.lsrk	134	1	!=	==	refused	63	if words.len<36 or base_validate(s)!=as_u64(s.len): return GM_SHORT
-frame_bar.lsrk	75	1	j>=3	true	SURVIVED	56	if j>=3: return GM_SHORT
-frame_bar.lsrk	140	1	not gm_starts(s:, r:, t: name)	true	refused	35	if not gm_starts(s:, r:, t: name): return gm_issue(1)
-frame_bar.lsrk	281	1	>	>=	refused	50	while j>0 and sorted[j-1]>count:
-manifests.lsrk	34	1	painter	true	refused	7	if painter:
-manifests.lsrk	49	1	from_pos!=libraries.len	true	refused	5	if from_pos!=libraries.len: return 0
-manifests.lsrk	53	1	r.err!=0 or seen.end!=p	false	SURVIVED	8	if r.err!=0 or seen.end!=p: return 0
-pipelines.lsrk	11	1	>=	>	refused	5	while v>=10:
-pipelines.lsrk	39	1	<	<=	refused	1	for i in 0..<24:
-pipelines.lsrk	50	1	<	<=	refused	1	for i in 0..<24:
-reasons.lsrk	13	1	code==5	true	refused	70	if code==5:
-reasons.lsrk	25	1	code==10	false	refused	58	if code==10:
-reasons.lsrk	29	1	==	!=	refused	61	if code==12:
-recordings.lsrk	10	1	<	<=	refused	6	if d.len<88: return 88
-recordings.lsrk	19	1	<	<=	refused	6	if d.len<52: return 52
-recordings.lsrk	39	1	>	>=	refused	5	if need>d.len: return need
-sessions.lsrk	117	1	==	!=	refused	6	if j.committed==0:
-sessions.lsrk	139	1	>=	>	refused	5	else if wall>=30000000000:
-sessions.lsrk	212	1	green!=3200	false	refused	5	if green!=3200: return 4
-text.lsrk	79	1	and	or	SURVIVED	42	if parsed.status!=0 or not (x>=0.0 and x<=1.7976931348623157e308): return -1.0
-text.lsrk	136	1	and	or	refused	29	if n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074:
-text.lsrk	170	1	==	!=	refused	37	if b==92 or b==34: p=gm_put(edit d:, p:, t: b"\x5c")
-wide.lsrk	11	1	!=	==	refused	10	return carry!=0
-wide.lsrk	19	1	checked and (f or g)	false	refused	9	if checked and (f or g): return 2
-wide.lsrk	85	1	a==0 and b==0 and c==0 and e==0	false	refused	9	if a==0 and b==0 and c==0 and e==0:
+file	line	class	was	became	result	seconds	source	row_sha256
+admission.lsrk	48	1	not gm_eq(s:, r: c[2], t: b"cold")	true	refused	18	else if not gm_eq(s:, r: c[2], t: b"cold"):	28268cfbb7ae56831ab8ccfb1e37805f5ec3e515dcc1ccd7d1c37e3c733b9104
+admission.lsrk	131	1	==	!=	refused	29	if line.n==0 or s[line.p]==35: continue	834188bbce98a9448c5144f1ec42b5184098e4683dfad5670a15575c93c51108
+admission.lsrk	247	1	n==GM_SHORT	false	SURVIVED	18	if n==GM_SHORT: return GM_SHORT	eedec534686a98f0b26968acd8f0ef3bb4b2e50a3704bd75dae200c8f2285047
+cores.lsrk	50	1	<	<=	SURVIVED	59	if i<keys.len: keys[i]=v.x+1	c9d3d8daf6ff971124cbf5d2dae00cf609afa0cd7de5a1335994de4cff00beda
+cores.lsrk	78	1	freq.x==0 or gm_eq(s:, r: words[4], t: b"-") or gm_eq(s:, r: words[6], t: b"-")	false	refused	52	if freq.x==0 or gm_eq(s:, r: words[4], t: b"-") or gm_eq(s:, r: words[6], t: b"-"): return gm_issue(1)	513ff0b5d8500d11a41f5b878f8b308b6becc48bc8604e340ef61143213dc13d
+cores.lsrk	114	1	best==0	false	refused	53	if best==0: return gm_detail(code: 33, a: core, b: 0, c: 0, e: 0)	39161d4748abfa9779a3ce65e47c9d014ee38c1786de8eebba3384b702958b49
+evidence.lsrk	57	1	true	false	SURVIVED	77	let index=gm_uint(s:, r: cells[first], plus: true)	62d1bef47bdc637ba2e96e13fc3ff163c7f6a465539d380ef489c91efb7c5729
+evidence.lsrk	112	1	proc.counters==0	false	refused	79	if proc.counters==0: return gm_issue(17)	09e0e79179b5e224fc8c8652758c3cdae6e7fe34ce81b6998b1b6d12f6c5f381
+evidence.lsrk	134	1	!=	==	refused	63	if words.len<36 or base_validate(s)!=as_u64(s.len): return GM_SHORT	cb5afd339efc701a655175f79651a06319d30d30d8595de8bc4b92f899afbb4c
+frame_bar.lsrk	75	1	j>=3	true	SURVIVED	56	if j>=3: return GM_SHORT	32a1a229204d4480fd538e9f29186b8aa2d42a7760229907479e6fad6ea8693e
+frame_bar.lsrk	140	1	not gm_starts(s:, r:, t: name)	true	refused	35	if not gm_starts(s:, r:, t: name): return gm_issue(1)	9edbfe8286212abf945820e42021b83ec1c7cc541e8b8c3e88d87e37138a3320
+frame_bar.lsrk	281	1	>	>=	refused	50	while j>0 and sorted[j-1]>count:	ef73f2e26b316a639b0a22f168a24d7d5985ccbcae23d2cdf7c962e9b61c1db7
+manifests.lsrk	34	1	painter	true	refused	7	if painter:	808383b3e82af67976e2cdeb2a9d862ba617f1e86306c844ddf3cfe6fb7754ce
+manifests.lsrk	49	1	from_pos!=libraries.len	true	refused	5	if from_pos!=libraries.len: return 0	18bc552c7ea46d2bb5f66ca47891c9fe8c962cedc7753c94ea8faa8b24b073d0
+manifests.lsrk	53	1	r.err!=0 or seen.end!=p	false	SURVIVED	8	if r.err!=0 or seen.end!=p: return 0	e6abbb7381f5de19745614544866bdf7c172816ae92ed92ad7dcc595829ec600
+pipelines.lsrk	11	1	>=	>	refused	5	while v>=10:	1b4084b1efd18eedc389e4e5efb4694e0a847cb78a425363a17c3550a64b0afe
+pipelines.lsrk	39	1	<	<=	refused	1	for i in 0..<24:	4327b69796efc639ee1327ca9dcf9060cb9b7f2619cc4ed8d3da6803e8a45e58
+pipelines.lsrk	50	1	<	<=	refused	1	for i in 0..<24:	0bba81fec54705b5e451f59a77d7558e9b784738d5ad31636e768189d6b2cc96
+reasons.lsrk	13	1	code==5	true	refused	70	if code==5:	c883f51ea12c378c4b72dcd607f590ad804e346d1d0f76416c1c06f7078be27e
+reasons.lsrk	25	1	code==10	false	refused	58	if code==10:	5f2acb89cbf6bacd8e364cd8452a63cb63a492aadfc03fd13a056b0f37cb7cfe
+reasons.lsrk	29	1	==	!=	refused	61	if code==12:	53d7aa06e26b30d6ebb28fdc1a668920a7a786ba5e9130a9633b05d63428b91a
+recordings.lsrk	10	1	<	<=	refused	6	if d.len<88: return 88	ba0d67bfa9af040195d671e2101d24183556a6a1eb170f07d528388bed453ea4
+recordings.lsrk	19	1	<	<=	refused	6	if d.len<52: return 52	63dd40becfc84357912a2a8f4ad925461c4836bbe1d4ca5ee2f59045be99a945
+recordings.lsrk	39	1	>	>=	refused	5	if need>d.len: return need	b7358dcfae169294c9404f5c1bcf5b4310bc7efd482e3d77bfb39490c19c6023
+sessions.lsrk	117	1	==	!=	refused	6	if j.committed==0:	6dce7bbbac634af0bfb987de29b99ba869bc3acf468757f507de2b051701b3d3
+sessions.lsrk	139	1	>=	>	refused	5	else if wall>=30000000000:	efbffe8bd5df3821c95be5c25e597fb37f145e26c67da72d1334f9261e7f243e
+sessions.lsrk	212	1	green!=3200	false	refused	5	if green!=3200: return 4	dcd5d5dae7bff73d0502bee0633ebd1b581a02f01f041f5450fdacffae392936
+text.lsrk	79	1	and	or	SURVIVED	42	if parsed.status!=0 or not (x>=0.0 and x<=1.7976931348623157e308): return -1.0	1cf3ba9026b4ee25c1c2dca2a68f5c354e77d6f944605d388ffb6cb633558726
+text.lsrk	136	1	and	or	refused	29	if n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074:	f6b3b3fa66246260701770eb7164e2f748966841417f21ad8a5be746f909ca65
+text.lsrk	170	1	==	!=	refused	37	if b==92 or b==34: p=gm_put(edit d:, p:, t: b"\x5c")	cfe3c8466b41f933a43f1584d1bca6d70a74546e0450654982da312a52216463
+wide.lsrk	11	1	!=	==	refused	10	return carry!=0	8efa087a112c2df1a0f3c755f84ffb5985d5214e6a69364fab150908327e59c9
+wide.lsrk	19	1	checked and (f or g)	false	refused	9	if checked and (f or g): return 2	c46266b1e7ecb0dfe7b46bf8c14c63230e9c24262be1b8cc0f597cc2eed8faf6
+wide.lsrk	85	1	a==0 and b==0 and c==0 and e==0	false	refused	9	if a==0 and b==0 and c==0 and e==0:	f9fef29cbd572a272a70c11e70f73104b2485880c4aa49cf96b73e9b64a6b1a9

@@ -50,6 +50,16 @@
     },
     {
       "rung": 2,
+      "command": "cargo metadata --format-version 1 --offline --locked",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "python3 $SRC/oracle/visit_names.py /home/ccheever/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wasmparser-0.228.0/src/binary_reader.rs /home/ccheever/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wasmparser-0.228.0/src/lib.rs",
+      "exit": 0
+    },
+    {
+      "rung": 2,
       "command": "rustc @link.args -O -o debug_table",
       "exit": 0,
       "source": "debug_table.rs",
@@ -514,7 +524,7 @@
     },
     {
       "rung": 3,
-      "command": "cargo build --offline --locked --release --target wasm32-unknown-unknown --manifest-path $WORK/tmpyagp9yp_/Cargo.toml",
+      "command": "cargo build --offline --locked --release --target wasm32-unknown-unknown --manifest-path $WORK/tmpavt_n3vw/Cargo.toml",
       "exit": 0
     },
     {
@@ -606,7 +616,7 @@
     "wasm": 2,
     "work": 16,
     "refusal": 20,
-    "vm": 129,
+    "vm": 136,
     "guest_traps": 9,
     "cli": 59,
     "unit": 3,
@@ -724,6 +734,10 @@
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "names_table": {
+    "wasmparser": "0.228.0",
+    "sha256": "b7301cf5a7f30b274428f3811e1d00d76882499df9aa3563b87cd37ef8a1e515"
+  },
   "generated": {
     "value": {
       "ok": 518659,
@@ -811,8 +825,8 @@
       "sha256": "2c9ae216afd404969fc20c9a4ae46e85f1c92f756878d2ea42df0aeffd26e8ca"
     },
     "modules": {
-      "count": 69,
-      "sha256": "e9fe25508d112040937b1c24aeba0c74af7e78a3a7548de7000a6687d74dc11a"
+      "count": 75,
+      "sha256": "1e70af7ff3eea8e8c3d936d58f2a77c45e085608e241c6a66c97805441d1b7e9"
     },
     "nan": {
       "count": 48,

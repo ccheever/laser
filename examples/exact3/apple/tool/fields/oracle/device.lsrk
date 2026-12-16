@@ -1,0 +1,37 @@
+// Check each stale path before launch, argv including the empty seed,
+// then the document handed to the tree reader. All buffers are private.
+fn at_fields_launch(mode: u32, seed, name, id, identifier, expected: Slice[u8]) -> bool:
+	facets fuel
+	var data: Arena[u8]=arena_new(0)
+	if not at_devices_allocate(n: expected.len, edit storage: data): return false
+	var pos: u32=0
+	for i in 0..<3:
+		let n=at_simulator_tree(name:, which: i, edit d: data.as_mut_slice().tail_mut(pos))
+		if n>=data.len-pos: return false
+		pos+=n
+		data[pos]=10
+		pos+=1
+	let n=at_simulator_launch(id:, identifier:, tree: name, request_tree: true, edit d: data.as_mut_slice().tail_mut(pos))
+	if n>data.len-pos: return false
+	pos+=n
+	var suffix: Arena[u8]=arena_new(0)
+	if not at_fields_append(edit buf: suffix, s: b"--notes-suite\x00"): return false
+	if mode==0:
+		if not at_fields_append(edit buf: suffix, s: b"--native-field-suite\x00"): return false
+	else if mode==1 or mode==3:
+		if not at_fields_append(edit buf: suffix, s: b"--applier-fixtures\x00"): return false
+	if mode!=3:
+		if not at_fields_append(edit buf: suffix, s: b"--applier-seed\x00") or not at_fields_append(edit buf: suffix, s: seed) or not suffix.push(0): return false
+	if not suffix.push(10) or not at_fields_append(edit buf: suffix, s: name): return false
+	if suffix.len!=expected.len-pos: return false
+	return expected.eq_at(0,data.as_slice().take(pos)) and expected.eq_at(pos,suffix.as_slice())
+
+// Field record flags are unchanged while introducing side rows. The
+// fourth revision restores the editor and removes all three overrides.
+fn at_fields_states(step: u32, flags, kind, font, light, dark, bg_light, bg_dark: u32, text, removals, category: Slice[u8]) -> bool:
+	facets fuel
+	if step==0: return flags==6 and kind==4 and at_devices_same(a: text, b: b"Field value")
+	if step==1: return flags==0 and font==23 and light==0xff0000ff and dark==0x00ff00ff and bg_light==0x334455ff and bg_dark==bg_light
+	if step==2: return kind==4 and flags==22
+	if step==3: return kind==4 and flags==6 and at_devices_same(a: removals, b: b"\x04\x08\x0a")
+	return step==4 and at_devices_same(a: category, b: b"UICTContentSizeCategoryXXL")

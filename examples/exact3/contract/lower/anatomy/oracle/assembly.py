@@ -4,6 +4,7 @@ src=Path(__file__).resolve().parent.parent
 root=src.parent
 sys.path.insert(0,str(root/'oracle'))
 import join
+from shared import stage_component_names, declarations
 sys.path.pop(0)
 
 def dependencies(roles=False):
@@ -43,8 +44,34 @@ def stage(work,body,roles=True):
         modules.append('occurrences.lsrk')
     for name in set(modules):
         (work/name).write_bytes((root/'shared'/name).read_bytes())
+    if 'component_names.lsrk' in modules:
+        (work/'text.lsrk').write_bytes((root/'vendor/base/text.lsrk').read_bytes())
+        stage_component_names(root, work)
     if 'expansion.lsrk' in modules:
         (work/'table.lsrk').write_bytes((root/'vendor/base/table.lsrk').read_bytes())
     imports=re.findall(r'^from .+',body,re.M)
     body=re.sub(r'^from .+','',body,flags=re.M)
-    return '\n'.join(imports)+'\n'+join.import_records(dependencies(roles)+body)
+    prefix=dependencies(roles)
+    if 'component_names.lsrk' in modules:
+        # Import the same declarations that the lead stages transitively.
+        # Keeping the flat exports too would produce two ABI symbols.
+        text=join.joined(root/'vendor/base/text.lsrk').expandtabs(2)
+        assert prefix.count(text)==1
+        # Foundation's no_alloc proofs need the text bodies in scope.
+        prefix=prefix.replace(text,text.replace('@export_abi\npub fn ','fn '))
+        for name in ('BaseCursor','base_append','base_reserve','cl_check_anatomy'):
+            fragment=declarations(prefix+body)[1].get(name)
+            if fragment:
+                if name=='cl_check_anatomy':
+                    body=body.replace(fragment,'')
+                else:
+                    prefix=prefix.replace(fragment,'')
+                if name in ('BaseCursor','base_append'): imports.append(f'from "component_name_ops.lsrk" import {name}')
+        # Test builds give the private flat helpers link-visible names.
+        # Qualify them only in this standalone join.
+        local=set(re.findall(r'^.*?fn (base_\w+)\(',text,re.M))
+        local.update(('cl_text','cl_put','base_claim','cl_anatomy_contains'))
+        symbols=re.compile(r'\b('+'|'.join(sorted(local))+r')\b')
+        prefix=symbols.sub(r'cl_anatomy_local_\1',prefix)
+        body=symbols.sub(r'cl_anatomy_local_\1',body)
+    return '\n'.join(imports)+'\n'+join.import_records(prefix+body)

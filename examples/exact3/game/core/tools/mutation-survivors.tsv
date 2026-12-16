@@ -1,0 +1,10 @@
+file	line	was	became	reason
+clip.lsrk	12	>	>=	At exactly 768 the proposed end is the input length. Flooring the end of a validated string returns that length.
+clip.lsrk	30	>	>=	At a common prefix of 64 the subtraction gives zero. The initial start and floor of zero agree.
+why.lsrk	33	<	<=	Choosing began instead of presented at equality returns the same revision.
+warn.lsrk	20	>	>=	At pos equal to length the second guard already refuses the zero remaining bytes.
+warn.lsrk	91	<	<=	Exactly 24 bytes fit the header alone. Every admitted sentence is nonempty and the zero tick refusal precedes this guard.
+warn.lsrk	94	label==GD_NONE	false	All sentence writers propagate an exhausted starting offset to GD_NONE. No header or prefix is published.
+warn.lsrk	96	end==GD_NONE	false	The returned end is still GD_NONE. A header can change in scratch beyond used. The observation contract discards that suffix on refusal.
+watch.lsrk	54	>=	>	The lookup returns a valid index strictly below the count or a sentinel at least 0xfffffffe. A six-word table cannot reach that count.
+watch.lsrk	123	>	>=	At used equal to length the remaining zero bytes already fail the 20-byte minimum.

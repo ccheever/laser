@@ -1,9 +1,0 @@
-file	line	class	was	became	result	seconds	source
-admission.lsrk	33	1	signed and v>=64 and shift<57	false	refused	5	if signed and v>=64 and shift<57: n=n|((~as_u64(0))<<(shift+7))
-admission.lsrk	57	1	base_validate(tail.take(len))!=as_u64(len)	true	refused	5	if base_validate(tail.take(len))!=as_u64(len):
-admission.lsrk	102	1	as_u64(s.len)>WB_VALUE	false	refused	5	if as_u64(s.len)>WB_VALUE: return 6
-admission.lsrk	114	1	==	!=	refused	5	if tag==2:
-admission.lsrk	117	1	==	!=	refused	4	if tag==8:
-admission.lsrk	126	1	==	!=	refused	6	let table=tag==4
-admission.lsrk	130	1	ty!=112 and ty!=111	true	refused	5	if ty!=112 and ty!=111: return 1
-admission.lsrk	147	1	tag>13	false	refused	5	if tag>13: return 1

@@ -199,3 +199,82 @@ pub fn original_index(keys: &[(&str, &Property)]) -> Vec<usize> {
     }
     map.into_values().collect()
 }
+
+pub fn page_cases() -> usize {
+    use crate::{adapter as a, computed as c};
+    use exact_layout::*;
+    let mut checked = 0;
+    let mut check = |equal: bool| {
+        assert!(equal, "page case {checked}");
+        checked += 1;
+    };
+    let mut tree = Node::default();
+    for i in 0..110 {
+        let mut child = Node::default().with(Property::Order(i));
+        if i % 2 == 0 {
+            child
+                .children
+                .push(Node::default().with(Property::Order(-i)));
+        }
+        tree.children.push(child);
+    }
+    let stock = engine_rows(&tree);
+    check(a::engine_rows(&tree) == stock);
+    check(a::tree_parts(&tree) == stock);
+    tree.text = "π".repeat(524289);
+    check(a::engine_rows(&tree) == engine_rows(&tree));
+    let p = Property::Order(1);
+    let common = "x".repeat(1048576);
+    let mut names: Vec<_> = (0..8300)
+        .rev()
+        .map(|n| format!("k{:05}", n % 5101))
+        .collect();
+    names.extend([common.clone(), format!("{common}a"), common.clone()]);
+    let entries: Vec<_> = names.iter().map(|s| (s.as_str(), &p)).collect();
+    check(a::declarations(&entries) == original_index(&entries));
+    let mut b = BoxStyle::default();
+    let t = TextStyle::default();
+    let pair = GridTrackSize::MinMax(Box::new((GridTrackSize::Auto, GridTrackSize::Fr(2.5))));
+    b.grid.columns = vec![pair.clone(); 513];
+    b.grid_container.auto_tracks[0] = vec![GridTrackSize::MaxContent; 513];
+    for at in [0, 150, 513, usize::MAX] {
+        b.grid_container.auto_repeat[0] = Some(GridAutoRepeat {
+            at,
+            fit: at % 2 == 0,
+            tracks: vec![pair.clone()],
+        });
+        check(a::engine(&b, &t) == c::engine(&b, &t));
+        check(a::row(49, &b, &t) == c::ROWS[49].1(&b, &t));
+    }
+    let value = "repeat(100000, minmax(0, 1fr))";
+    check(a::expand(value) == c::probe_expand(value));
+    let mut values = vec![None; 76];
+    values[49] = Some(value.into());
+    check(a::browser(&values) == c::browser(&values));
+    values[49] = Some(format!("{common}repeat(3, xy)"));
+    values[22] = Some(common.clone());
+    values[72] = Some("none".into());
+    check(a::browser(&values) == c::browser(&values));
+    let long = format!("1.{}1px", "0".repeat(1048576));
+    for (x, y) in [
+        (&long, "1px"),
+        (&common, "z"),
+        (&common, common.as_str()),
+        (&long, "1"),
+    ] {
+        check(a::agree(x, y) == c::agree(x, y));
+    }
+    let expected = format!("page box 0 width: engine {common}, browser other");
+    check(a::difference("page", 0, 8, &common, "other") == expected);
+    let mut left = vec![vec![String::new(); 72]];
+    let mut right = left.clone();
+    left[0][8] = common.clone();
+    right[0][8] = "other".into();
+    check(a::compare("page", &left, &right) == vec![expected]);
+    let data = [(29, format!("{common}é"))];
+    check(
+        a::percentage_failures(c::written_percentage, &data)
+            == c::percentage_failures(c::written_percentage, &data),
+    );
+    checked
+}

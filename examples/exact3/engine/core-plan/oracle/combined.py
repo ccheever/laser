@@ -149,13 +149,32 @@ def schema_projection(path, text):
     return text
 
 
+def evaluator_projection(text, native):
+    """Keep the native group's public libm declarations when they agree."""
+    pattern = r"^(?:pub )?(?:fn|record|const) ((?:base_|BaseMath|BASE_M_)\w+)[^\n]*(?:\n+[\t ]+[^\n]*)*"
+    supplied = {m[1]: m[0].removeprefix("pub ")
+                for m in re.finditer(pattern, native.read_text(), re.M)}
+
+    def shared(match):
+        if match[1] not in supplied:
+            return match[0]
+        if match[0].removeprefix("pub ") != supplied[match[1]]:
+            raise ValueError(f"{native}: different evaluator dependency {match[1]}")
+        return ""
+
+    return re.sub(pattern, shared, text, flags=re.M)
+
+
 def joined(landed):
     # The index join supplies types once plus the base UTF-8 functions.
     fragments = [("index", join())]
     if "session" in landed or "bytecode" in landed:
         sys.path.insert(0, str(Path.cwd()))
         from session.oracle.source import evaluator
-        fragments.append(("vendor/engine/core-eval", evaluator()))
+        evaluation = evaluator()
+        if "native" in landed:
+            evaluation = evaluator_projection(evaluation, Path("native/vendor/native0.lsrk"))
+        fragments.append(("vendor/engine/core-eval", evaluation))
     if "session" in landed:
         from session.oracle.source import region_declarations, data_declarations, frame_declarations, location_declarations
         fragments.extend(region_declarations())
@@ -199,6 +218,8 @@ def joined(landed):
     if {"sites", "native"}.intersection(landed):
         fragments.append(provider("kernel/schema/common", "SC_NONE sc_flag"))
     if "session" in landed:
+        path, hinge = provider("route/geometry", "route_hinge")
+        fragments.append((path, inline(path, hinge)))
         fragments.append(provider("base/text", "BASE_PAIRS BASE_CONTEXT base_word24 base_row "
                                   "base_kind base_follow base_emit base_case"))
     if {"native", "links", "display", "session"}.intersection(landed):
@@ -234,7 +255,24 @@ def joined(landed):
             fragments.append((str(path), text))
     body, spans = "", []
     symbols = {}
+    core = {}
+    pattern = r"^(?:pub )?(?:fn|record|const) ((?:CORE_|Core|core_)\w+)[^\n]*(?:\n+[\t ]+[^\n]*)*"
     for name, text in fragments:
+        # Standalone providers import overlapping projections of core.
+        # Compare whole bodies before using a single definition.
+        if (name.startswith(("vendor/engine/core/", "styles/vendor/core/", "admission/vendor/core/"))
+                or name == "admission/status.lsrk"):
+            def unique(match):
+                symbol = match[1]
+                declaration = match[0]
+                if symbol not in core:
+                    core[symbol] = declaration
+                    return declaration
+                if declaration != core[symbol]:
+                    raise ValueError(f"{name}: different core declaration {symbol}")
+                return ""
+
+            text = re.sub(pattern, unique, text, flags=re.M)
         # Duplicate constants can silently mask a different dependency snapshot.
         for symbol in re.findall(r"^(?:pub )?(?:fn|record|sum|const) (\w+)", text, re.M):
             if symbol in symbols:

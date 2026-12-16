@@ -1,0 +1,40 @@
+from "text.lsrk" import base_validate
+
+// An empty lookup is distinct from every u32 view ID.
+@export_abi
+pub fn cli_vnext_view_id(ids: Slice[u32]) -> i64:
+  if ids.len==0: return -1
+  return as_i64(ids[0])
+
+@export_abi
+pub fn cli_vnext_unavailable(source: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets no_gc, fuel
+  let prefix=b"unexpected source "
+  if base_validate(source)!=as_u64(source.len): return -2
+  if prefix.len>dst.len or source.len>dst.len-prefix.len: return -1
+  for i in 0..<prefix.len: dst[i]=prefix[i]
+  for i in 0..<source.len: dst[prefix.len+i]=source[i]
+  return as_i64(prefix.len+source.len)
+
+// The first pair refers to the node. Following pairs refer to its
+// immediate children in tree order. An absent property has no range.
+// A present but empty direct property still hides all child text.
+@export_abi
+pub fn cli_vnext_text(data: Slice[u8], ranges: Slice[u32], edit dst: Slice[u8]) -> i64:
+  facets no_gc, fuel
+  if ranges.len<2 or ranges.len%2!=0: return -2
+  var n: u32=0
+  for i in 0..<ranges.len/2:
+    let start=ranges[i*2]
+    if start==4294967295: continue
+    let end=ranges[i*2+1]
+    if start>end or end>data.len: return -2
+    let length=end-start
+    let field=data.tail(start).take(length)
+    if base_validate(field)!=as_u64(length): return -2
+    if length>dst.len-n: return -1
+    for j in 0..<length:
+      dst[n]=field[j]
+      n+=1
+    if i==0: break
+  return as_i64(n)

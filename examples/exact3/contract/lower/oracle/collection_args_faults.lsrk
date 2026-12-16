@@ -1,0 +1,48 @@
+from "types.lsrk" import ClDiagnostic
+from "messages.lsrk" import ClMessage
+from "collection_args.lsrk" import ClCollectionArgs, cl_collection_args, cl_collection_report
+
+@export_abi
+pub fn cl_collection_args_guard(op, value: u32) -> bool:
+  facets fuel
+  var args=cl_collection_args(generation: 1, result: as_u64(value), row: false, key: op, keep: 0)
+  var spans: FixedArray[u32,12]=fixed_new()
+  var scratch: FixedArray[u8,1]=fixed_new()
+  var rows: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  return cl_collection_report(edit args:, generation: 1, spans: spans.as_slice(), names: b"", ends: spans.as_slice().take(0), tag: b"", ty: b"", edit scratch: scratch.as_mut_slice(), edit rows:, edit data:)==4294967295
+
+@export_abi
+pub fn cl_collection_args_capacity() -> bool:
+  facets fuel
+  if not cl_collection_first(): return false
+  var args=cl_collection_args(generation: 8, result: 26, row: false, key: 0, keep: 0)
+  var spans: FixedArray[u32,18]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  var short: FixedArray[u8,1]=fixed_new()
+  var scratch: FixedArray[u8,128]=fixed_new()
+  var rows: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  if cl_collection_report(edit args:, generation: 8, spans: spans.as_slice(), names: b"", ends: ends.as_slice(), tag: b"", ty: b"", edit scratch: short.as_mut_slice(), edit rows:, edit data:)!=4294967295: return false
+  if args.code!=26 or rows.len!=0 or data.len!=0: return false
+  for i in 0..<4:
+    spans[12]=i+42
+    let index=cl_collection_report(edit args:, generation: 8, spans: spans.as_slice(), names: b"", ends: ends.as_slice(), tag: b"", ty: b"", edit scratch: scratch.as_mut_slice(), edit rows:, edit data:)
+    if i==3: return index==0 and rows.len==1 and args.code==0 and rows.at(0).origin==45
+    if index!=4294967295 or rows.len!=0 or data.len!=0 or args.code!=26: return false
+  return false
+
+fn cl_collection_first() -> bool:
+  facets fuel
+  var args=cl_collection_args(generation: 8, result: 4, row: false, key: 0, keep: 0)
+  var spans: FixedArray[u32,24]=fixed_new()
+  var ends: FixedArray[u32,2]=fixed_new()
+  ends[0]=5
+  ends[1]=7
+  spans[12]=11
+  spans[18]=12
+  var scratch: FixedArray[u8,256]=fixed_new()
+  var rows: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  if cl_collection_report(edit args:, generation: 8, spans: spans.as_slice(), names: b"widthid", ends: ends.as_slice(), tag: b"list", ty: b"", edit scratch: scratch.as_mut_slice(), edit rows:, edit data:)!=0: return false
+  return rows.at(0).origin==11 and scratch.as_slice().eq_at(0,b"`width` estimates the other axis; this list scrolls vertically")

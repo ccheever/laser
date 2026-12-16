@@ -187,12 +187,12 @@ Use a private function parameter for a named local predicate. A retained
 choice uses a tag with a match.
 
 Run `./check.sh rows` to reproduce the [mutable array trial](row-evidence.json).
-All 94 public records in the schema and 30 sibling modules work in
+All 103 public records in the schema and 32 sibling modules work in
 `FixedArray[Record,2]`. Import the declaration into both the caller and
 the writer. Pass `edit rows: rows.as_mut_slice()` to a sibling taking
 `edit rows: Slice[Record]`. No private copy of a type is needed. This
 also works for GvNativeOutcome with its nested GvError. The two-element
-trial checks 658 scalar leaves across 653 direct fields, rejects an
+trial checks 717 scalar leaves across 712 direct fields, rejects an
 out-of-range write and checks that the other row is unchanged.
 
 The standalone GvSlots owner now imports GvSlot from shared.lsrk.
@@ -206,17 +206,34 @@ the per-module native and wasm32 checks.
 
 Run `./check.sh build` for the fleet's joined build. Both native64 and
 wasm32 compile the same production graph with `--release --lean`.
-The graph consists of the frozen `shared.lsrk` schema, a sibling
-`interfaces.lsrk` containing the 30 published modules in SEAMS.tsv order
-and the `vulkan.lsrk` root. The root brings in just the names it uses.
-Putting public arena helpers in the root would expose them as unsupported
-Wasm exports. Each published file remains independently importable by
-groups. The join occurs only under `$CARGO_TARGET_DIR/vulkan_join`.
+Read GROUPS.tsv and each join.txt in order. Follow access/join.txt
+with access/owner/order.txt and admission/join.txt with admission/owner.txt.
+Hoist imports by module and symbol. Stage the original shared.lsrk and
+the published providers by name. In particular, shared/hazards.lsrk is
+an imported sibling and access/hazards.lsrk contributes root code.
+Append the remaining unreferenced helpers to the staged native_result
+sibling. This covers all 32 modules without adding public Arena functions
+to the Wasm ABI. Group sources and provider files stay unchanged.
 
-The build reads GROUPS.tsv and each group's join.txt in order. An
-empty manifest explicitly marks a group with no production K. A missing
-manifest or an omitted production source fails the build. The same
-compiler path supplies the full check's archive and Wasm replays.
+The workers manifest supplies six portable units. The compiler, handoff,
+warm_queue and compiler_owner sources are private in the production
+graph. Both targets check them with their callers. Only owner mode emits
+a persistent session. The full integration check separately runs the
+production recipe in workers/oracle/owner.py. Owner mode compiles Rust
+metadata internally, so keep it outside the fleet build. Link worker/libgvcompiler.a beside
+libvulkan.a and load worker/ownerabi/gvcompiler.rs as worker_bridge::compiler.
+The generated session keeps its own private copies of executable helper
+bodies. No Rust compiler runs in build mode.
+
+An empty manifest explicitly marks a group with no production K. A
+missing manifest or omitted source fails the build. The full check
+invokes the same build command with the Rust tree and lane paths unset.
+Require a fresh build.json recording exactly two K target builds.
+Before replay, compare its digest to the compiled root. Enumerate the K
+files in every group and its owner directory independently of join.txt.
+Check for a single entry in the report and one complete body in the root
+after import hoisting. Private units have no portable ABI to inspect.
+Replay the resulting artifacts directly under $CARGO_TARGET_DIR/vulkan_join.
 
 Run ./check.sh joined to check the shared rows and assemble the production
 archive without invoking each group's oracle. The default ./check.sh
@@ -243,7 +260,7 @@ The integrated queue and actual Vulkan host are still needed for that path.
 The root runs the thread tests twice, once with the worker library and
 once with libvulkan.a from the joint build. The latter run must reproduce
 the stock trace and pass the same number of thread tests. Where Android
-is installed the aggregate also checks the three worker adapters alongside
+is installed the aggregate also checks the five worker adapters alongside
 the core adapters and both dependent interfaces. No cross build counts as
 an executed Vulkan test.
 
@@ -279,7 +296,8 @@ The remaining two groups, walk and corpus, are test drivers. They use the
 present and commands implementations respectively and supply no duplicate
 production code. Admission uses vendor/device/types.lsrk unchanged in the
 standalone and combined builds. The root stages a single copy in the
-combined archive. No new shared record or private type fork was added.
+combined archive. The validation and flight companions use separate
+modules. Neither copies an upstream declaration.
 
 
 ## Adapter calls on Update 7

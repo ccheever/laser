@@ -4,13 +4,18 @@
 once, including inline tests with their source. It is in dependency order.
 The lead maintains this directory, the public map, [types.lsrk](types.lsrk)
 and [shared/](shared/README.md). The source files for fields,
-navigation and dialogs have passed verification. The separate fields
-lane can continue on the open group named lead. Device journeys,
+navigation, dialogs, motion, text, views and colours have passed
+verification. Effects has also published its deadline and clipboard
+owners. The separate fields lane can continue on the open group named lead. Device journeys,
 source checks and unreplayed integration tests keep their own lower
 coverage. After checking upstream at aa4e82d684 the lead claimed
 motion in fb89cd75ed. Motion feeds delta and JNI. No other branch
 had contributed motion files or left a request in that directory.
-The current state of each group is in GROUPS.tsv. The group named lead holds the field sources.
+The lead subsequently completed text, native views and colours.
+The delta group depends on the scene and feature providers. After confirming
+that every previous delta contribution came from this branch, the
+lead claimed it in 722a0e886b. GROUPS.tsv records current ownership.
+The group named lead holds the field sources.
 Its original ledger and harness remain in the parent directory.
 The fields lane can record stronger evidence in lead/coverage.csv.
 Each group lane edits its named subdirectory, including its own oracle,
@@ -21,11 +26,29 @@ recorded engine replies and the shared declarations. Downstream tests
 use the real providers before claiming integration. Keep test fixtures
 out of the release graph.
 
+## Joined build and verification
+
+After merging, use `./check.sh build` at the hybrid root for the
+fleet build. Keep group release inputs in `join.txt`, with each
+imported module available beside its consumer. The parent composes
+one `hybrid.lsrk` in scratch and builds it twice with
+`--release --lean`. The native archive and generated bindings go to
+`libfields.a` and `abi/`. The Wasm module goes to `fields.wasm`.
+All three paths are under `$CARGO_TARGET_DIR/android_hybrid/`.
+Both targets must succeed within twenty minutes in a clean clone.
+Keep tests and Rust compilation in the separate combined check.
+
+For development sweeps, select only files with changed K or vectors. Use `kmutate --fast` for the cheapest fixed-vector replay
+and `--run` for the surviving edits, with `--max 40 --jobs 2`.
+Check recorded input hashes before reusing a result. The full audit
+mode requests fresh sweeps and is separate from build verification.
+
 ## Common contract
 
 [types.lsrk](types.lsrk) is frozen. It defines the original records and sums.
 The later state owners have one defining module each under shared/.
-[EXPORTS.md](EXPORTS.md) lists the stable layouts and imports. Copy it unchanged into scratch beside consumers and
+[EXPORTS.md](EXPORTS.md) lists the stable layouts and imports. Copy
+`types.lsrk` unchanged into scratch beside consumers and
 import flat records by name, e.g. `from "types.lsrk" import AhSpan`.
 All fields are public fixed-width integers. Use raw IEEE bits for float
 payloads, u8 or u32 0/1 for flags, explicit presence for optional values,
@@ -34,7 +57,7 @@ invariants inside the writer. Use `Ah`, `ah_<module>_`, `AH_` prefixes
 and `test_ah_` in tests. See README for the public mapping.
 
 The cross-module probe passes all 31 records as typed arguments
-between two siblings. Each consumer imports the names it uses directly
+between two siblings on Update 7. Each consumer imports the names it uses directly
 from the unchanged types.lsrk. Keep scalar and slice exports for the Rust
 ABI. All four sums fail as imports with LSR0203. For a graph using a
 sum, join its consumers with the original declarations once in scratch.
@@ -95,8 +118,26 @@ and selected orders when applying the revision. Delta observes those
 values until the next take. The flight writer asks feature owners to
 reset their caches. It never writes their private tables directly.
 An unavailable dependency needs a named local K implementation, replaced
-with an unchanged vendor copy when available. The lead supplies the RGBA
-rotation until delta exports it.
+with an unchanged vendor copy when available. Delta now supplies the RGBA
+rotation to the field writer from `delta/rgba.lsrk`.
+
+The navigation manifest contributes `shared/visits_api.lsrk` to the
+joined build. After flight installs its adapter, the lead connects
+its snapshot publication and reset to `ah_popped_publish` and the
+entry encoder's input to `ah_popped_view`. K owns the published
+count and sequence. Session supplies the backing words and releases
+them at teardown.
+
+## Queue extensions
+
+The effects release uses the current contiguous stores. For the
+[segmented operations](EXPORTS.md#segmented-effects-queues), add the
+chunks, issue, dispatch, outbound and rollover API files after the
+existing active directory. Each is a single source. The root check
+builds the proposed composition separately in scratch and compares
+local-call output and HTTP unpacking against the existing release.
+The group can then migrate callers without changing the frozen
+record declarations or any other group's build order.
 
 ## Host protocol
 

@@ -1,0 +1,47 @@
+from "types.lsrk" import EaInventoryRow, EaFamily, EaSummary
+
+fn inventory_matches(text, name: Slice[u8], prefix: bool) -> bool:
+	facets no_gc, fuel
+	if text.len<name.len or (not prefix and text.len!=name.len): return false
+	for i in 0..<name.len:
+		if text[i]!=name[i]: return false
+	return true
+
+pub fn inventory_row(family: u32, id, status: Slice[u8], session, generation, owner, findings: u32) -> EaInventoryRow:
+	facets no_gc, fuel
+	var tag: u32=0
+	if inventory_matches(text: status, name: b"carried", prefix: false): tag=1
+	if inventory_matches(text: status, name: b"interface", prefix: false): tag=2
+	if inventory_matches(text: status, name: b"refused", prefix: false): tag=3
+	if inventory_matches(text: status, name: b"absent", prefix: false): tag=4
+	var native: u32=0
+	if inventory_matches(text: id, name: b"e-native-", prefix: true): native=findings
+	return EaInventoryRow(family:, status: tag, session:, generation:, owner:, findings:, native:)
+
+fn fully_compared(rows: Slice[EaInventoryRow], name: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let r=rows[i]
+		if r.family!=name: continue
+		if r.status!=1 or r.session==0 or r.generation==0 or r.owner==0: return false
+	return true
+
+pub fn inventory_summary(rows: Slice[EaInventoryRow], families: Slice[EaFamily]) -> EaSummary:
+	facets no_gc, fuel
+	var t=EaSummary(carried: 0, interface_count: 0, refused: 0, absent: 0, session: 0, generation: 0, owner: 0, findings: 0, native: 0, sites: 0)
+	for i in 0..<rows.len:
+		let r=rows[i]
+		t.findings+=as_u64(r.findings)
+		t.native+=as_u64(r.native)
+		if r.status==1:
+			t.carried+=1
+			if r.session!=0: t.session+=1
+			if r.generation!=0: t.generation+=1
+			if r.owner!=0: t.owner+=1
+		if r.status==2: t.interface_count+=1
+		if r.status==3: t.refused+=1
+		if r.status==4: t.absent+=1
+	for i in 0..<families.len:
+		let f=families[i]
+		if fully_compared(rows:, name: f.name): t.sites+=as_u64(f.sites)
+	return t

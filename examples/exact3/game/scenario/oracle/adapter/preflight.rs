@@ -13,31 +13,28 @@
             }
             if scenario_k::sc_view_index(&ids[..index],spec.data.id).unwrap()!=u32::MAX{out.push(run_text!(3,spec.data.id));}
         }
-        for (i,line) in scenario.lines.iter().enumerate(){
-            let pos=i+1;
-            let mut bound=true;
-            let mut action=None;
-            let mut id=0;
-            let mut coords=[0.;2];
-            let mut count=0;
-            let tag=match line{
-                Line::Step(step)=>{
-                    action=step.action();
-                    if let Some((p,a))=action{bound=start.players.iter().any(|v|v.player==p && v.has(a));}
-                    if let Step::Pointer{view,point,..}=step{id=*view;coords=*point;}
-                    if let Step::Wait{at_most,..}=step{count=*at_most;}
-                    step_tag(step)
+        let players=start.players.iter().map(|p|p.player.0 as u32).collect::<Vec<_>>();
+        for i in 0..scenario.lines.state[0]{
+            let pos=i as usize+1;
+            let (tag,[owner,view,x,y,count],action)=scenario.lines.preflight(i);
+            let id=view as u32;
+            let coords=[x as u32,y as u32].map(f32::from_bits);
+            let mut first=0;
+            let bound=if scenario_k::sc_action(tag).unwrap(){
+                loop {
+                    let index=scenario_k::sc_next_player(&players,owner as u32,first).unwrap();
+                    let Some(p)=start.players.get(index as usize) else{break false};
+                    if p.has(action){break true}
+                    first=index+1;
                 }
-                Line::Expect(Expect::Look(look))=>{id=look.view;15}
-                _=>continue
-            };
+            }else{true};
             let spec=self.view_index(id).map(|j|&self.specs[j]);
             let [w,h]=spec.map_or([0.;2],|v|v.size());
             let point=scenario_k::sc_point(spec.is_some(),coords[0].to_bits(),coords[1].to_bits(),w.to_bits(),h.to_bits()).unwrap();
             let code=scenario_k::sc_validate(tag,bound,spec.is_some(),point,count,false,false).unwrap();
             match code{
                 0=>{}
-                4=>{let (p,a)=action.unwrap();out.push(run_text!(4,pos,p.0,a));}
+                4=>{out.push(run_text!(4,pos,owner,action));}
                 5|6=>out.push(run_text!(code,pos,id)),
                 7=>out.push(run_text!(7,pos,coords[0],coords[1],id)),
                 8=>out.push(run_text!(8,pos)),

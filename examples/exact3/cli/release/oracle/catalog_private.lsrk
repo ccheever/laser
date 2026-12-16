@@ -1,0 +1,71 @@
+pub fn test_xcli_catalog_invalid() -> bool:
+	facets fuel
+	var d: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u8,1024]=fixed_new()
+	var s: FixedArray[u32,7]=fixed_new()
+	var v: FixedArray[u64,5]=fixed_new()
+	var r=XcliProviderSuccess(step: 0,result: 0,text: 0,head_age_warning: 0)
+	for i in 0..<10:
+		var step: u32=7
+		var op: u32=0
+		if i==0: step=6
+		if i==1: step=13
+		if i==2: op=1
+		if i==3: s[4]=7
+		if i==4: op=1
+		if i==5: op=2
+		if i==6: op=4
+		if i==7:
+			op=3
+			s[2]=1
+		if i==8:
+			op=3
+			s[2]=0
+			s[3]=1
+		if i==9:
+			op=1
+			s[2]=1
+		if xcli_catalog_append(op:,step:,count: 0,flag: false,present: false,a: b"",b: b"",c: b"",h: b"",v: v.as_slice(),edit state: s.as_mut_slice(),edit dst: d.as_mut_slice(),edit text: t.as_mut_slice(),edit reply: r) != -2: return false
+	return r.result==0
+
+pub fn test_xcli_catalog_loans() -> bool:
+	facets fuel
+	var d: FixedArray[u8,1024]=fixed_new()
+	var t: FixedArray[u8,1024]=fixed_new()
+	var s: FixedArray[u32,7]=fixed_new()
+	var v: FixedArray[u64,5]=fixed_new()
+	var r=XcliProviderSuccess(step: 0,result: 0,text: 0,head_age_warning: 0)
+	var hd: u32=0
+	var ht: u32=0
+	for i in 0..<7:
+		var n: u32=1024
+		var m: u32=1024
+		var op: u32=0
+		var expected: i32=0
+		if i==1:
+			n=hd-1
+			expected=-1
+		if i==2:
+			m=ht-1
+			expected=-1
+		if i==3:
+			n=hd
+			m=ht
+		if i>=4:
+			op=1
+			m=ht
+			expected=-1
+		if i==5: n=hd
+		if i==6:
+			n=hd-1
+			expected=-2
+		let status=xcli_catalog_append(op:,step: 7,count: 1,flag: true,present: true,a: b"a",b: b"b",c: b"c",h: b"h",v: v.as_slice(),edit state: s.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(n),edit text: t.as_mut_slice().take_mut(m),edit reply: r)
+		if status!=expected: return false
+		if i==0:
+			hd=s[0]
+			ht=s[1]
+			for j in 0..<7: s[j]=0
+		else if i<=2:
+			if s[0]!=0 or s[1]!=0 or s[4]!=0: return false
+		else if s[0]!=hd or s[1]!=ht or s[2]!=1: return false
+	return r.result==0

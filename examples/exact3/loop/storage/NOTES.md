@@ -1,9 +1,17 @@
 ## For the lead
 
-Retire the five storage rows in the parent ledger on integration. No
-changes to types.lsrk. Stage process.lsrk for lo_process_tail and text.lsrk
+Retire the five storage rows in the parent ledger on integration. Keep the
+frozen types.lsrk layout. Stage process.lsrk for lo_process_tail and text.lsrk
 for validated UTF-8. The record writer and subset stem belong to their
 existing modules.
+
+Please bind LoPruned.left and LoPruned.partial to the invocation's raw
+path span lists and LoPruned.work to the corresponding counters. Keep
+those lists alive after descriptor cleanup. For LoLogCapture, use spool
+as the shared file slot and bytes as the ID of the saved range or error
+row. A cloned command needs the same identity with release on the final
+drop. Bind the process capture callback, subset record_stem and write_json
+in the combined adapter. This group supplies no second shared declaration.
 
 In oracle/joined.py, group_source routes base_ symbols to base.lsrk.
 Please also redirect BaseJsonStep from fields.lsrk. For example, replace
@@ -93,3 +101,50 @@ when cloning a command. The word state travels with the clone. Reset on
 stage 111. A cancellation that arrives with the reply to stage 109 drops
 the consumed temporary slot. A successful stage 112 still counts as
 published on cancellation.
+
+## Planning cases in hourly_prune
+
+The disposable integration workspace now uses the lead's unit_load
+module via units/load.lsrk and the lead's unchanged load installer.
+The two planning-only tests consume K's table entries, file selection
+and checked unit names. Disabling lo_units_load_unit breaks both.
+The six storage jobs still use the storage archive. Dispatch itself
+is outside this group. The conditional alias case has an additional
+stock and adapter fixture that supplies a symlink when the host lacks
+a case alias. The original test and its volume guard stay intact.
+
+## Routing and prune reports
+
+Import LoSpan once from the shared types file. Hoist imports when staging
+the fragments. The native checker expects them before declarations.
+lo_storage_route returns Git arguments at 0, the lock name at 1 and
+label plus destination at 2 and above. The u64 result gives the required
+capacity. Zero ends the rows. K parses the destination table into an
+array of three LoSpan values. lo_storage_report appends the stage tag,
+raw path and NUL on 46, 47, 55 and 56. It commits the directory count
+and adds work on completion. The caller retains five words for byte
+length, directory count, listings, visits and unlinks. Debug mode 0
+renders Path bytes, 1 renders CStr bytes and 2 renders a list from the
+tagged stream. oracle/debug.rs regenerates the pinned Unicode escape
+ranges only to check the committed data.
+
+## Log iterator and capture windows
+
+Operation 6 accepts two more modes. Mode 2 supplies the kept names for
+removal. Mode 3 supplies the current record for pruning. Both use the
+same payload as their batched counterparts. At 122 or 127 read one
+entry from the open iterator and return its NUL-terminated name.
+Zero length means EOF. Keep only that entry for the following file type
+and modification time calls. Convert the duration relative to the Unix
+epoch with lo_storage_time, passing the sign separately. On 131 grow the
+word loan to word 5 words without repeating a read. The extra four words
+store a record's span and timestamp. Nested removal at 130 uses mode 2.
+
+For spool writes, pass the full byte count as u64 to lo_storage_segments.
+A result of 0 selects all the input. A result of 1 gives two offset and
+length pairs for the second call. A result of 2 gives prefix length,
+notice length and suffix offset. Supply those three byte spans in order
+to operation 4 under the same lock. Memory for the staged payload is
+bounded by 16 MiB plus the mode word. An invalid window returns 100.
+lo_storage_log_name yields the marker, lock, record basename and short
+read message for selectors 0 through 3.

@@ -24,35 +24,35 @@
   },
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "command": "bash check.sh",
-  "source_sha256": "f59c43e28fb8c0fbd2e2ae69adef48ebb229f92a7b0143bd900c0205fe1f2fba",
+  "source_sha256": "225f41ac61721303b5abb8d556fe2b809735883e5730c517176719cf4ca8c4a3",
   "types_sha256": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
-  "vectors_sha256": "4d7cde58f4b304921e45e11257a75336cfb9071d4c1574b912acf231f45d73ab",
+  "vectors_sha256": "972234f1a010d196e860767f9d10ca5dbfb268603f3da33e23f883685f89b83a",
   "bench": {
     "pairs": [
-      "0 0 18666043 300000",
-      "0 1 9497333 300000",
-      "1 1 7826867 300000",
-      "1 0 21097723 300000",
-      "2 0 20809821 300000",
-      "2 1 11073479 300000",
-      "3 1 8817022 300000",
-      "3 0 24619838 300000",
-      "4 0 29357979 300000",
-      "4 1 10888140 300000",
-      "5 1 8047818 300000",
-      "5 0 19387145 300000",
-      "6 0 26116495 300000",
-      "6 1 11251806 300000"
+      "0 0 14442558 300000",
+      "0 1 7722502 300000",
+      "1 1 3907265 300000",
+      "1 0 10450496 300000",
+      "2 0 6267568 300000",
+      "2 1 4451642 300000",
+      "3 1 5083590 300000",
+      "3 0 9421732 300000",
+      "4 0 9418877 300000",
+      "4 1 5274377 300000",
+      "5 1 5098973 300000",
+      "5 0 9609333 300000",
+      "6 0 9894661 300000",
+      "6 1 5103761 300000"
     ],
-    "peak_KiB": 50688.0
+    "peak_KiB": 50784.0
   },
   "rung1": {
     "commands": [
       "laser verify controls.lsrk --lean",
       "laser build controls.lsrk --release --lean --static-lib libcontrols.a --emit-abi abi"
     ],
-    "approved": 4572,
-    "residual": 2700
+    "approved": 4623,
+    "residual": 2802
   },
   "rung2": {
     "commands": [
@@ -65,11 +65,21 @@
       "./compare oracle/vectors.tsv",
       "laser test --json suite.lsrk --native-timeout-ms 3600000",
       "laser build portable.lsrk --target=wasm32 --release --lean with one --wasm-export per batch in oracle/portable.py",
-      "node oracle/wasm.js 99",
+      "node oracle/wasm.js 100",
       "laser run audit_baseline.lsrk --entry main",
       "laser run audit_m4.lsrk --entry main",
       "laser run audit_m6.lsrk --entry main",
+      "laser run audit_a2.lsrk --entry main",
+      "laser run audit_a4.lsrk --entry main",
       "laser run audit_m12.lsrk --entry main",
+      "laser run audit_a12_text.lsrk --entry main",
+      "laser run audit_a12_email.lsrk --entry main",
+      "laser run audit_a12_password.lsrk --entry main",
+      "laser run audit_a12_search.lsrk --entry main",
+      "laser run audit_a12_tel.lsrk --entry main",
+      "laser run audit_a12_url.lsrk --entry main",
+      "laser run audit_a12.lsrk --entry main",
+      "laser run audit_a6.lsrk --entry main",
       "laser run audit_m16.lsrk --entry main",
       "cargo rustc --offline --locked --release -- -L $WORK -l static=controls",
       "$CARGO_TARGET_DIR/release/controls-math",
@@ -78,32 +88,45 @@
       "$CARGO_TARGET_DIR/release/examples/controls_generated",
       "laser test fault.lsrk"
     ],
-    "vectors": 50341,
+    "vectors": 50626,
     "picker": 209,
-    "tests": 6312,
-    "wasm": 6312,
-    "wasm_batches": 99,
+    "tests": 6350,
+    "wasm": 6350,
+    "wasm_batches": 100,
     "generated": {
+      "private_stream_bytes": "4294967299",
       "seed": "1411247125",
       "scalars": "1112064",
+      "private_loans": "40000",
       "segmented_lists": "1000000",
       "segmented_media": "1000000",
       "op1": "1000000",
-      "op2": "1000000",
-      "op3": "1000000",
+      "op2": "1010000",
+      "op3": "1010000",
       "op11": "1000000",
       "op17": "1000000",
-      "op27": "1000000",
+      "op26": "1010000",
+      "op27": "1010000",
       "op35": "2000000",
       "op39": "1000517",
       "op40": "1000517"
     },
     "audit_mutations": {
-      "paired_vectors": 8,
+      "paired_vectors": 28,
       "refused": [
         "m4",
         "m6",
+        "a2",
+        "a4",
         "m12",
+        "a12_text",
+        "a12_email",
+        "a12_password",
+        "a12_search",
+        "a12_tel",
+        "a12_url",
+        "a12",
+        "a6",
         "m16"
       ]
     },
@@ -139,8 +162,14 @@
         "max_ulp": 0
       }
     },
-    "parity": "3-arm parity test suite.lsrk: 6312/6312 passed in 151692.446 ms",
+    "parity": "3-arm parity test suite.lsrk: 6350/6350 passed in 85604.025 ms",
     "mutations": {
+      "adapter_loans": {
+        "swept_now": false,
+        "seeded": 3,
+        "refused": 3,
+        "sha256": "370b3fff72333e2e67bb038f96d6defd59d95130702dba4d35ef51551dea5a64"
+      },
       "swept_now": [],
       "reused": [
         "picker",
@@ -165,18 +194,18 @@
       "wildcard": 1,
       "selectors": 38,
       "kmutate_seed": 41,
-      "seeded": 54,
-      "refused": 52,
+      "seeded": 69,
+      "refused": 67,
       "equivalent": 2,
-      "history_sha256": "f0643cf563b8f106cfe8da49951c94cb8d9709b4d0faa5c1452ca75f29c56917",
+      "history_sha256": "b9baa5d2e248984b20180c7b359ad7fe5e351f7c5e003a5795ea17d67299be8c",
       "seeded_and_refused_by_file": {
         "picker": [
           3,
           3
         ],
         "menus": [
-          3,
-          3
+          8,
+          8
         ],
         "tips": [
           3,
@@ -203,8 +232,8 @@
           3
         ],
         "headings": [
-          3,
-          3
+          8,
+          8
         ],
         "shapes": [
           3,
@@ -219,8 +248,8 @@
           3
         ],
         "fields": [
-          3,
-          2
+          8,
+          7
         ],
         "native_messages": [
           3,
@@ -252,7 +281,7 @@
     "packets_by_operation": {
       "1": 196,
       "2": 1914,
-      "3": 2316,
+      "3": 2456,
       "4": 1925,
       "5": 1913,
       "6": 1912,
@@ -275,8 +304,8 @@
       "23": 1848,
       "24": 256,
       "25": 256,
-      "26": 78,
-      "27": 1917,
+      "26": 208,
+      "27": 1932,
       "28": 1995,
       "29": 1920,
       "30": 2058,
@@ -292,7 +321,7 @@
     "refusals": {
       "lower-alert-part": 1,
       "lower-alertdialog": 58,
-      "lower-appearance": 74,
+      "lower-appearance": 83,
       "lower-attr-tag": 228,
       "lower-attr-value": 10,
       "lower-button-content": 83,
@@ -306,7 +335,7 @@
       "lower-input-type": 18,
       "lower-invoker-tag": 4,
       "lower-material-placement": 6,
-      "lower-menu-keys": 109,
+      "lower-menu-keys": 181,
       "lower-menu-placement": 176,
       "lower-menu-remove": 12,
       "lower-menu-status": 2,
@@ -530,7 +559,7 @@
           40,
           41
         ],
-        "calls": 6468
+        "calls": 6759
       },
       "substituted_operations": [
         1,
@@ -622,7 +651,7 @@
   },
   "supplement": {
     "command": "python3 -B oracle/supplement.py",
-    "diagnostics": "1493 changed replies from 96 distinct diagnostic sites",
+    "diagnostics": "1574 changed replies from 96 distinct diagnostic sites",
     "anatomy_three_arm": 1,
     "operand_command": "$OPERAND_LIMITS --ignored --test-threads=1",
     "operand_reference": 3,

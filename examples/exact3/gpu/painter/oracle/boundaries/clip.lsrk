@@ -45,7 +45,24 @@ pub fn test_gp_clip_limits() -> bool:
 	if gp_apply(shape: spans,pixels:,clip:,alpha:,mode: 2,r: gp_rect_bounds(x: 0,y: 0,right: 9,bottom: 9),edit spans: tiny,edit data:,edit stats:): return false
 	src[13]=1
 	if gp_unpack_mask(src: src.as_slice(),edit spans:,edit data:): return false
-	if gp_save(edit stack: src.as_mut_slice(),current: rect.as_slice().take(0)): return false
-	src[0]=2
-	src[2]=0
-	return gp_restore(edit stack: src.as_mut_slice(),edit dst: dst.as_mut_slice())==18446744073709551615
+	var depth: u64=0
+	var saved=gp_ClipFrame(tag: 9,x: 5,y: 7,w: 3,h: 2)
+	let bad: u64=18446744073709551615
+	if gp_restore(edit depth:)!=bad or depth!=0: return false
+	if gp_save(edit depth:,current: rect.as_slice().take(0),edit saved:)!=bad: return false
+	rect[0]=1
+	if gp_save(edit depth:,current: rect.as_slice(),edit saved:)!=bad: return false
+	rect[0]=3
+	if gp_save(edit depth:,current: rect.as_slice(),edit saved:)!=bad: return false
+	if saved.tag!=9 or depth!=0: return false
+	depth=4294967296
+	rect[0]=2
+	if gp_save(edit depth:,current: rect.as_slice().take(1),edit saved:)!=4294967296: return false
+	if saved.tag!=2 or saved.x!=0 or saved.y!=0 or saved.w!=0 or saved.h!=0: return false
+	if depth!=4294967297 or gp_restore(edit depth:)!=4294967296: return false
+	depth=bad-1
+	rect[0]=0
+	if gp_save(edit depth:,current: rect.as_slice().take(1),edit saved:)!=bad-1: return false
+	if depth!=bad or saved.tag!=0: return false
+	if gp_save(edit depth:,current: rect.as_slice().take(1),edit saved:)!=bad: return false
+	return depth==bad and gp_restore(edit depth:)==bad-1

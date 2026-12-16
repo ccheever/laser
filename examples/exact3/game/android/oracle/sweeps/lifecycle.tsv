@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lifecycle.lsrk	8	1	==	!=	refused	4	requires q.len==65
+lifecycle.lsrk	9	1	<=	<	refused	5	requires pending.n<=q.len
+lifecycle.lsrk	11	1	<=	<	refused	4	requires box.output.end<=rows.len
+lifecycle.lsrk	13	1	>	>=	refused	4	if s.destroyed or (kind>4 and kind!=8): return 0
+lifecycle.lsrk	13	1	or	and	refused	4	if s.destroyed or (kind>4 and kind!=8): return 0
+lifecycle.lsrk	13	1	and	or	refused	5	if s.destroyed or (kind>4 and kind!=8): return 0
+lifecycle.lsrk	13	1	!=	==	refused	6	if s.destroyed or (kind>4 and kind!=8): return 0
+lifecycle.lsrk	13	1	s.destroyed or (kind>4 and kind!=8)	true	refused	4	if s.destroyed or (kind>4 and kind!=8): return 0
+lifecycle.lsrk	14	1	==	!=	refused	4	let drain=kind==0 or kind==1 or kind==4 or kind==8
+lifecycle.lsrk	14	1	or	and	refused	5	let drain=kind==0 or kind==1 or kind==4 or kind==8
+lifecycle.lsrk	14	1	==	!=	refused	4	let drain=kind==0 or kind==1 or kind==4 or kind==8
+lifecycle.lsrk	14	1	or	and	refused	4	let drain=kind==0 or kind==1 or kind==4 or kind==8
+lifecycle.lsrk	14	1	==	!=	refused	5	let drain=kind==0 or kind==1 or kind==4 or kind==8
+lifecycle.lsrk	16	1	kind==0	true	refused	4	if kind==0: need=2
+lifecycle.lsrk	16	1	==	!=	refused	3	if kind==0: need=2
+lifecycle.lsrk	17	1	kind==8	false	refused	4	if kind==8: need=0
+lifecycle.lsrk	18	1	drain	true	refused	3	if drain:
+lifecycle.lsrk	18	1	drain	false	refused	4	if drain:
+lifecycle.lsrk	20	1	pending.waiting	true	refused	4	if pending.waiting: need+=1
+lifecycle.lsrk	21	1	need>rows.len-(box.output.end-box.output.first)	false	refused	6	if need>rows.len-(box.output.end-box.output.first): return ga_growth(rows.len)
+lifecycle.lsrk	21	1	need>rows.len-(box.output.end-box.output.first)	true	refused	4	if need>rows.len-(box.output.end-box.output.first): return ga_growth(rows.len)
+lifecycle.lsrk	21	1	>	>=	refused	4	if need>rows.len-(box.output.end-box.output.first): return ga_growth(rows.len)
+lifecycle.lsrk	24	1	drain	true	refused	8	if drain:
+lifecycle.lsrk	24	1	drain	false	refused	4	if drain:
+lifecycle.lsrk	26	1	<	<=	refused	1	for i in 0..<pending.n:
+lifecycle.lsrk	29	1	false	true	SURVIVED	28	let released=ga_focus(edit s: pending, edit q:, edit pads:, op: 4, on: false, time: 0, wall: 0)
+lifecycle.lsrk	30	1	kind==8	false	refused	4	if kind==8: return 0
+lifecycle.lsrk	30	1	kind==8	true	refused	4	if kind==8: return 0
+lifecycle.lsrk	33	1	kind==1	true	refused	4	if kind==1: row.op=4
+lifecycle.lsrk	33	1	kind==1	false	refused	5	if kind==1: row.op=4
+lifecycle.lsrk	34	1	==	!=	refused	4	if kind==4: row.op=6
+lifecycle.lsrk	34	1	kind==4	false	refused	4	if kind==4: row.op=6
+lifecycle.lsrk	34	1	kind==4	true	refused	4	if kind==4: row.op=6
+lifecycle.lsrk	36	1	kind!=0	false	refused	5	if kind!=0: return 0
+lifecycle.lsrk	36	1	!=	==	refused	4	if kind!=0: return 0
+lifecycle.lsrk	38	1	kind==2	true	refused	4	if kind==2: op=2
+lifecycle.lsrk	38	1	==	!=	refused	4	if kind==2: op=2
+lifecycle.lsrk	39	1	==	!=	refused	5	if kind==3: op=1
+lifecycle.lsrk	39	1	kind==3	false	refused	5	if kind==3: op=1
+lifecycle.lsrk	39	1	kind==3	true	refused	6	if kind==3: op=1

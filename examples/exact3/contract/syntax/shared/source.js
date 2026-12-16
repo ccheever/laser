@@ -1,7 +1,223 @@
 const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
+const sections = ['@header:\n      text "Title"', '@header', '@header:', '@header()', '@loading when busy',
+  '@grid(columns=2)', '@grid(columns=2, gap=8) when active:\n      div\n      div',
+  '@rows for item in rows key=item.id:\n      text item\n    div',
+  '@grid(columns=2) for item in rows key=item.id:\n      text item\n    @footer',
+  '@header:\n      @icon:\n        div\n    @footer', '@custom:\n      if ok:\n        div',
+  '@error when fail:\n      text error', '@sticky:\n      div\n    @sticky:\n      div',
+  '@header {\n      div\n    }'].map(body=>'component Foo:\n  view:\n    '+body+'\n')
 const cases = [
+  ...sections,
+  ...['', ' uses []', ' uses [storage,http("https://a.example/"),timers,routes,custom]',
+    ' uses [/- timers,storage,storage,/- http("a"),custom,]', ' uses [http("a"),http("b")]',
+    ' uses [storage,/- routes]', ' uses [/- storage]', ' uses [custom,custom]'].map(
+      caps=>'app Root'+caps+'\ncomponent Root:\n  view:\n    div\n'),
+  'app Root\n', 'app Root uses []\n', 'app Root uses [storage,http("https://a.example/"),timers,routes,custom]\n',
+  'app Root uses [/- timers,storage,storage,/- http("a"),custom,]\n',
+  'app A uses [routes]\ncomponent A:\n  view:\n    div\n',
+  'app Root uses [http("a"), http("b"),storage]\n',
+  '/- app Root uses [storage]\napp Other uses [routes]\n',
+  'app Root\napp Other\n', 'app Root\n/- app Other\n', 'app 1\n', 'app Root uses\n',
+  'app Root uses [http(unquoted)]\n', 'app Root uses [/- http(unquoted)]\n',
+  'app Root uses [http("origin"]\n', 'app Root uses [a b]\n', 'app Root uses [42]\n',
+  'app Root uses [storage\n', 'app Root uses [http]\n', 'app Root ignored\n',
+  'component Card(x: number = 1):\n  view:\n    text x\n',
+  'component Card(x: number = 2+3, @name, a: string = "title"):\n  view:\n    @name\n',
+  'component Card(x: string? = none):\n  view:\n    text x\n',
+  'component Card(x: number[] = []):\n  view:\n    text x\n',
+  'component Z(x: number = 3, y: string = "z"):\n  view:\n    div\ncomponent A(x: string = "a"):\n  view:\n    div\n',
+  '/- component Z(x: number = 3):\n  view:\n    div\ncomponent A(x: number = 5):\n  view:\n    div\n',
+  'component App:\n  view:\n    ?\n',
+  'component App:\n  view:\n    ?\n    div:\n      ?\n    ?\n',
+  'component App:\n  view:\n    text ?\n',
+  'component App:\n  state a = ?\n  view:\n    text ?\n    ?\n',
+  'component App:\n  /- state a = ?\n  view:\n    ?\n',
+  'component App:\n  state a = ?\n  derive b = ?\n  view:\n    div width=?\n',
+  'component Block:\n  slot header\n  view:\n    @header\n',
+  'component Block:\n  slot header\n  slot header\n  slot footer\n  view:\n    @header\n',
+  'component Block:\n  slot\n  slot footer\n  view:\n    children\n    @footer\n',
+  'component Block(@header: view):\n  view:\n    @header\n',
+  'component Block(@header?: view, @body, @footer?):\n  view:\n    @header\n    @body\n    @footer\n',
+  'component Block(a: string, @header: view, x: number):\n  slot footer\n  view:\n    @header\n',
+  'component Z(@z):\n  view:\n    @z\ncomponent A(@a):\n  view:\n    @a\n',
+  '/- component Z(@z):\n  view:\n    @z\ncomponent A(@a):\n  view:\n    @a\n',
+  "component App:\n  chrome:\n    title = \"Title\"\n  view:\n    div\n",
+  "component App:\n  chrome:\n    tab-bar = false\n  view:\n    div\n",
+  "component App:\n  chrome:\n    bar = \"none\"\n  view:\n    div\n",
+  "component App:\n  chrome:\n    scroll-edge = primary\n  view:\n    div\n",
+  "component App:\n  chrome:\n    title = x\n    title = y\n  view:\n    div\n",
+  "component App:\n  chrome:\n    title = \"Title\"\n    tab-bar = true\n    scroll-edge = primary\n  view:\n    div\n",
+  "component App:\n  chrome:\n    scroll-edge = other\n  view:\n    div\n",
+  "component App:\n  chrome:\n    unknown = x\n  view:\n    div\n",
+  "component App:\n  chrome:\n    title = \"Title\"\n    /- title = \"Other\"\n  view:\n    div\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    get \"/shop\"\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    post \"add\"\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    patch \"https://override.example/path\"\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    put \"info\"\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    delete \"item\"\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    pointer \"/items\"\n    retry 3\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    url \"https://local.example\"\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    method \"PATCH\"\n    header \"B\" \"3\"\n",
+  "api shopping:\n  url \"https://shop.example/\"\n  method \"GET\"\n  header \"A\" \"1\"\n  header \"A\" \"2\"\n  source fetch(id: Id<Key>) -> Item:\n    post name\n",
+  "api store:\n  source z() -> Item:\n    get \"lookup\"\n  url \"base\"\n  source a() as shape string:\n    pointer \"/a\"\n",
+  "api simple:\n  url \"http://example.test/\"\n  source fetch() -> Item\n",
+  "api Group:\n  source empty() -> Item\n",
+  "api Group:\n  source fetch() -> Item:\n    url \"x\"\ncomponent App:\n  resource r = Group.fetch()\n  view:\n    div\n",
+  "routes nav:\n  home \"/\" Home\n    when + else redirect login\n  login \"/login\"\n",
+  "component C(p: action):\n  view:\n    div\n",
+  "component C(p: action()):\n  view:\n    div\n",
+  "component C(p: action(string)):\n  view:\n    div\n",
+  "component C(p: action(number, string, bool)):\n  view:\n    div\n",
+  "component C(p: action(name: string, value: number)):\n  view:\n    div\n",
+  "component C(p: action(action(number), action(), number[3])):\n  view:\n    div\n",
+  "component C(p: action(option<string>, string?, number[], Id<Key>)):\n  view:\n    div\n",
+  "component C(p: action(enum<\"a\", \"b\">, action(number, action(bool)))):\n  view:\n    div\n",
+  "preview \"Panel\":\n  text 1\n",
+  "preview \"Panel\":\n  provide:\n    x = 1\n    y = true\n  text 1\n",
+  "preview \"Panel\":\n  provide:\n    /- x = 1\n    x = 2\n  text 1\n",
+  "preview \"Panel\"():\n  text 1\n",
+  "preview \"Panel\"():\n  provide:\n    x = 1\n    y = true\n  text 1\n",
+  "preview \"Panel\"():\n  provide:\n    /- x = 1\n    x = 2\n  text 1\n",
+  "preview \"Panel\"(width=80, height=40):\n  text 1\n",
+  "preview \"Panel\"(width=80, height=40):\n  provide:\n    x = 1\n    y = true\n  text 1\n",
+  "preview \"Panel\"(width=80, height=40):\n  provide:\n    /- x = 1\n    x = 2\n  text 1\n",
+  "preview \"Panel\"(scheme=\"dark\", text-scale=1.5):\n  text 1\n",
+  "preview \"Panel\"(scheme=\"dark\", text-scale=1.5):\n  provide:\n    x = 1\n    y = true\n  text 1\n",
+  "preview \"Panel\"(scheme=\"dark\", text-scale=1.5):\n  provide:\n    /- x = 1\n    x = 2\n  text 1\n",
+  "preview \"Title\":\n",
+  "preview \"Bad\":\n  provide:\n    x = 1\n    x = 2\n  div\n",
+  "preview name:\n  div\n",
+  "preview \"Empty\" {}\n",
+  "preview \"Small\":\n  div\npreview \"Big\":\n  text 2\n",
+  "component A:\n  view:\n    with style():\n      text \"child\"\n",
+  "component A:\n  view:\n    with style(color=\"red\"):\n      text \"child\"\n",
+  "component A:\n  view:\n    with style(color=\"#FFF\", color-scheme=\"dark\"):\n      text \"child\"\n",
+  'component Foo:\n  view:\n    let x = 1\n    text x\n',
+  'component Foo:\n  view:\n    let end = 2\n',
+  'component Foo:\n  view:\n    text "before"\n    let one = 1\n    let two = one + 1\n    text two\n',
+  'component Foo:\n  view:\n    column:\n      let a = 1\n      text a\n    text "outside"\n',
+  'component Foo:\n  view:\n    if ok:\n      let x = 2\n      text x\n    else:\n      text 0\n',
+  'component Foo:\n  view:\n    let name 1\n',
+  'component A:\n  view:\n    h1 "A" color="#f00"\n',
+  'component A:\n  view:\n    h2 "B"\n',
+  'component A:\n  view:\n    h3 "C"\n',
+  'component A:\n  view:\n    h4 "D"\n',
+  'component A:\n  view:\n    h5 "E"\n',
+  'component A:\n  view:\n    h6 "F"\n',
+  'component A:\n  view:\n    h7 "G"\n',
+  'component A:\n  view:\n    h2 role="note"\n',
+  'component A:\n  view:\n    h3 aria-level=4\n',
+  'component A:\n  view:\n    h5 id="x" aria-level=1 role="title"\n',
+  'component A:\n  view:\n    h3 role="heading" aria-level=3\n',
+  'component A:\n  view:\n    h1:\n      :hover:\n        color="#fff"\n      text "T"\n',
+  'component A:\n  view:\n    if first:\n      text 1\n    elif second:\n      text 2\n',
+  'component A:\n  view:\n    if first:\n      text 1\n    elif second:\n      text 2\n    else:\n      text 3\n',
+  'component A:\n  view:\n    if a:\n      div\n    elif b:\n      div\n    elif c:\n      div\n    else:\n      div\n    text "after"\n',
+  'component A:\n  view:\n    column:\n      if a:\n        text a\n      elif b:\n        text b\n      else:\n        text c\n',
+  'component A:\n  view:\n    if a:\n      if b:\n        text b\n      elif c:\n        text c\n    elif d:\n      text d\n    else:\n      div\n',
+  'component A:\n  view:\n    if a:\n      div\n    elif b:\n      div\n    else if c:\n      div\n',
+  'component A:\n  state saved = [] persist\n',
+  'component A:\n  state persona = "ada" persist\n',
+  'component A:\n  state count: number = 3 persist\n',
+  'component A:\n  state a = 0 persist\n  state b = 1\n  state c = 2 persist\n',
+  'component A:\n  /- state disabled = true persist\n  state live = false persist\n',
+  'component A:\n  derive x = some(2) persist\n',
+  'component A:\n  state x = 1\n  derive y = x persist\n',
+  'component Foo:\n  view:\n    h1 "Title"\n',
+  'component A:\n  action go:\n    if ok:\n      write notes.remove(1)\n',
+  'component A:\n  action go:\n    if ok:\n      write result = notes.put(1)\n    else:\n      write notes.remove(2)\n',
+  'component A:\n  action go:\n    if ok:\n      let x = 2\n      write notes.put(x)\n      write notes.add(3)\n    write notes.remove(1)\n',
+  'component A:\n  action go:\n    if ok:\n      write notes.set(key, title="hi")\n    elif good:\n      write notes.remove(key)\n    else:\n      write status = notes.put(1)\n',
+  'component A:\n  action go:\n    match x:\n      some(v):\n        write notes.put(v)\n      none:\n        write notes.remove(1)\n',
+  'component A:\n  action go:\n    match x:\n      none:\n        write notes.remove(1)\n      some(y):\n        if ok:\n          write notes.put(y)\n',
+  'component A:\n  action go:\n    if ok:\n      match x:\n        some(y):\n          write notes.put(y)\n        none:\n          write notes.remove(2)\n',
+  'component A:\n  action go:\n    match x:\n      Added(y):\n        write notes.add(y)\n      Removed(y):\n        write notes.remove(y)\n',
+  'component A:\n  action go:\n    if ok:\n      write notes.wrong(1)\n',
+  'component A:\n  action go:\n    if ok:\n      write result = notes.add(1)\n      /- write notes.remove(3)\n      write other.remove(1)\n',
+  'component A:\n  action go:\n    /- if ok:\n      write notes.add(1)\n    write notes.remove(2)\n',
+  'component A:\n  action go:\n    if ok:\n      write notes.add(1)\n    /- else:\n      write notes.put(3)\n    write notes.remove(2)\n',
+  'component A:\n  action go:\n    if ok:\n      send target = someFn(1)\n      write notes.remove(3)\n',
+  'component A:\n  action go:\n    if ok:\n      write notes.add(Note(title=draft))\n',
+  'component A:\n  action go:\n    if ok:\n      write notes.put(title.length())\n',
+  'component A:\n  action go:\n    if ok:\n      write notes.put(length(title))\n',
+  'component A:\n  action go:\n    if ok:\n      write notes.put\n\n',
+  'component A:\n  action go:\n    match x:\n      case Added(y):\n        write notes.add(y)\n      case _:\n        write notes.remove(1)\n',
+  'component A:\n  view:\n    div width=8px\n',
+  'component A:\n  view:\n    div height=50%\n',
+  'component A:\n  view:\n    match value:\n      some(x):\n        text x\n      none:\n        text "no"\n',
+  'component A:\n  view:\n    match value:\n      none:\n        text "none"\n      some(y):\n        text y\n        div\n',
+  'component A:\n  view:\n    match value:\n      case some(z):\n        text z\n',
+  'component A:\n  view:\n    match value:\n      some(x):\n      none:\n        text 0\n',
+  'component A:\n  view:\n    match value:\n      some(x):\n        match x:\n          some(y):\n            text y\n          none:\n            text "empty"\n    text "after"\n',
+  'component A:\n  view:\n    match o:\n      some(v):\n        button:\n          :hover:\n            width=1\n          text v\n      none:\n        text "none"\n',
+  'component A:\n  view:\n    column:\n      match o:\n        some(x):\n          text x\n        none:\n          div\n      text "next"\n',
+  'component A:\n  view:\n    match o:\n      none:\n        text 0\n',
+  'component A:\n  view:\n    match o:\n',
+  'component A:\n  view:\n    match o:\n      some(x):\n        text x\n      some(y):\n        text y\n',
+  'component A:\n  view:\n    match o:\n      none:\n        div\n      none:\n        div\n',
+  'component A:\n  view:\n    match o:\n      some(x) => text x\n',
+  'component A:\n  view:\n    match o:\n      none => div\n',
+  'component A:\n  view:\n    match o:\n      some(x:\n        text x\n',
+  'component A:\n  view:\n    match o:\n      some():\n        div\n',
+  'component A:\n  view:\n    match o:\n      some z:\n        div\n',
+  'component A:\n  view:\n    match state:\n      div\n',
+  'component A:\n  view:\n    match o { case some(x) => x }\n',
+  'component A:\n  view:\n    match tag:\n      Item(x):\n        text x\n      Other:\n        div\n',
+  'component A:\n  view:\n    match tag:\n      case Item(a,b):\n        text a\n        text b\n      case _:\n        div\n',
+  'component A:\n  view:\n    match tag:\n      Status.Busy:\n        div\n      Status.Done(v):\n        text v\n',
+  'component A:\n  view:\n    match tag:\n      "large" | "small":\n        div\n      _:\n        text "other"\n',
+  'component A:\n  view:\n    match tag:\n      Left(x):\n        text x\n      /- Right(y):\n        text y\n      _:\n        div\n',
+  'component A:\n  view:\n    match tag:\n      Item(x):\n        text x\n      Next(y):\n        match y:\n          some(v):\n            text v\n',
+  'component A:\n  view:\n    match tag:\n      _:\n        div\n    text "later"\n',
+  'component A:\n  view:\n    match tag:\n      Foo(x) => text x\n',
+  'component A:\n  view:\n    button:\n      :active:\n        scale=0.8\n',
+  'component A:\n  view:\n    button:\n      :hover:\n        height=4 width=8\n      testId="next"\n      text "child"\n',
+  'component A:\n  view:\n    input:\n      ::placeholder:\n        color="#eee"\n',
+  'component A:\n  view:\n    input:\n      :active::slider-thumb:\n        color="#f00"\n',
+  'component A:\n  view:\n    input:\n      :hover::slider-thumb:\n        width=10\n      ::slider-track:\n        height=1\n',
+  'component A:\n  view:\n    button width=1:\n      :active:\n        width=2\n        height=3\n      :checked:\n        width=3\n',
+  'component A:\n  view:\n    button:\n      :focus-visible:\n        margin=-8\n      :disabled:\n        opacity=0.1\n',
+  'component A:\n  view:\n    button:\n      :active:\n        /- opacity=0.5\n        width=4\n',
+  'component A:\n  view:\n    button:\n      :active:\n        scale=1\n      :active:\n        scale=2\n',
+  'component A:\n  view:\n    button:\n      :hover:active:\n        width=1\n',
+  'component A:\n  view:\n    button:\n      :focus:\n        height=2\n',
+  'component A:\n  view:\n    button:\n      :hover:\n',
+  'component A:\n  view:\n    button:\n      :hover:\n        :active:\n          width=1\n',
+  'component A:\n  view:\n    button:\n      :active:\n        text "no child"\n',
+  'component A:\n  view:\n    input:\n      ::before:\n        height=1\n',
+  'component A:\n  view:\n    input:\n      ::bad:\n        height=1\n',
+  'component A:\n  view:\n    input:\n      ::placeholder:\n',
+  'component A:\n  view:\n    input:\n      :disabled::slider-thumb:\n        height=1\n',
+  'component A:\n  view:\n    input:\n      ::placeholder:\n        width=2\n      ::placeholder:\n        width=1\n',
+  'component A:\n  view:\n    button:\n      :active:\n        width=1 width=2\n',
+  'component A:\n  view:\n    button:\n      width=1 width=2\n',
+  'component A:\n  view:\n    button width=1:\n      width=2\n',
+  'component A:\n  view:\n    button autofocus autofocus\n',
+  'component A:\n  view:\n    button:\n      width=1 "bad"\n',
+  'component A:\n  view:\n    button():\n      width=3\n      :disabled:\n        width=2\n',
+  'component A:\n  view:\n    button:\n      height=3\n      width=5\n      text "OK"\n',
+  'collection notes: Note key id origin:\n  order (id)\n',
+  'collection notes: Note key id origin\n  order (title desc)\n  partition account keep-sealed\n',
+  'collection notes: Note:\n  key id\n  order (title asc)\n',
+  'collection notes: Note key id origin:\n',
+  'collection notes: Note key id from feed():\n  order served\n  title from "/text"\n',
+  'collection notes: Note key (id, tag) from feed():\n  order (id, tag)\n',
+  'collection notes: Note key id from feed(1):\n  order (id)\n',
+  'collection notes: Note key id origin:\n  order (id)\ncomponent A:\n  action clear:\n    write notes.remove(1)\n  view:\n    for n in notes:\n      text n.title\n',
+  'component A:\n  view:\n    for n in notes:\n      text n.title\ncollection notes: Note key id origin:\n  order (id)\n',
+  'collection notes: Note key (id, tag) from feed():\n  order (id, tag)\ncomponent A:\n  view:\n    for n in notes:\n      text n.title\n',
+  'collection notes: Note key id origin:\n  order (id)\ncomponent A:\n  view:\n    for n in notes key=n.title:\n      text n.title\n',
+  '/- collection notes: Note key id origin:\n  order (id)\ncollection notes: Note key id origin:\n',
+  'collection notes: Note key id origin:\ncollection notes: Note key id origin:\n',
+  'collection notes: Note key id origin:\n  order (id down)\n',
+  'collection notes: Note key id from feed():\n',
+  'collection notes: Note key id origin:\n  order served\n',
+  'collection notes: Note key (id, tag) origin:\n',
+  'collection notes: Note key id:\n',
+  'collection notes: Note key id origin:\n  partition user ignore\n',
+  'collection notes: Note key id from feed():\n  title from "/text"\n',
   'component A:\n  action go:\n    /- write notes.remove(1)\n',
   'component A:\n  action go:\n    /- hide(1)\n    show(2)\n',
   'component A:\n  action go:\n    write notes.remove(1)\n',
@@ -293,73 +509,227 @@ for (let n=0;n<40;n++) {
   cases.push('use T'+n+' as Alias from "./x'+n+'.contract"\ntimeline t'+n+'\nsound "x'+n+'.wav"\n')
   cases.push('timeline t'+n+'\ntimeline t'+n+'\n')
 }
-// Exercise every small Contract file under the pinned consumer tree,
-// including CLI and corpus inputs. File selection is independent of
-// the parser result and uses only the source byte length.
+for (const input of [
+  'always "constants":\n  expect state flag == false\n  expect state v in none some "x" -0 true []',
+  'always "range":\n  expect state n <= -3.25\n  expect state m >= -0\n  expect state v stays []',
+  'after "tick" "deltas":\n  expect state n == old\n  expect state s == not old\n  expect state k == old - -0.5',
+  'after clock "tick":\n  command send -1.5 "X" true none []\n  only writes a b\n  writes none',
+  'always "calls":\n  expect foo(n)\n  expect bar(n) == n',
+  'after "x" "expr":\n  expect old(n) + 1 == n\n  expect state b whole\n  expect foo(n)',
+  'never refuses "bare":',
+  'always "wrong":\n  expect old(old(n))',
+  'always "wrong":\n  expect old()',
+  'always "bare name":\n  expect old == n',
+  'always "wrong":\n  expect foo(old(n))',
+  'always "wrong":\n  expect state n == old + 1',
+  'always "wrong":\n  expect state x == some',
+  'always "wrong":\n  writes none',
+  'always "wrong":\n  expect state n.other == 1',
+  'after "x" "wrong":\n  expect state n stays 1',
+  'after x "wrong":',
+  'never fails "wrong":',
+  'component A:\n  view:\n    div\nalways "misplaced":\n  expect state x whole\nnever refuses "two":',
+  '/- always "drop":\n  expect state x whole\ncomponent A:\n  view:\n    div',
+]) cases.push(input+"\n")
+for (const input of [
+  'theme:\n  red="#ff0000"\n  blue=("navy")',
+  'theme:\n  name="one"\n  name="two"',
+  'theme:\n  name="one"\ntheme:\n  other="two"',
+  'theme:\n  name="one"\n/- theme:\n  other="two"',
+  '/- theme:\n  off="grey"\ntheme:\n  on="pink"',
+  'theme:\n  bad=(2)',
+  'theme:\n  bad=foo(1)',
+  'theme:\n  bad 2',
+  'theme:',
+  'theme abc',
+  'color-profile --p3 src="x.icc" rendering-intent="relative-colorimetric"',
+  'color-profile --a\ncolor-profile --b src="a"',
+  'color-profile --a src="x"\ncolor-profile --a src="y"',
+  'color-profile --a src="x"\n/- color-profile --a src="y"',
+  'color-profile --x src="one" src="two"',
+  'color-profile wrong src="x"',
+  'color-profile --x src=foo(1)',
+  'color-profile --x bad',
+  'color-profile --x src: "url"',
+]) cases.push(input+"\n")
+for (const input of [
+  'style A:\n  color="black"\nstyle B = A with:\n  width=42',
+  'style Chip(active: bool, label: string):\n  color=(active ? "red" : "grey")\n  width=-4px height=2',
+  'style Chip(active: bool):\n  /- color="red"\n  color=(active ? "blue" : "pink")',
+  'style F():\n  color="red"; width=-0.5',
+  'style Dial:\n  transition="slow"\n  when env.reducedMotion:\n    transition="none"',
+  'style Dial:\n  /- when env.reducedMotion:\n    transition="none"\n  transition="slow"',
+  'style Dial:\n  x=1\n  when env.reducedMotion:\n    x=2\n  y=3\n  when env.reducedMotion:\n    y=4',
+  'style Dial:\n  when env.reducedMotion:\n    width=0',
+  'style Dial:\n  height=1\n  @media (prefers-reduced-motion: reduce):\n    height=2',
+  'style Dial:\n  when env.dark:\n    color="red"',
+  'style F(a: bool):\n  bad: "css"',
+  'style F(a: bool):\n  color="red" color="blue"',
+  'style F(a):\n  color="red"',
+  'style Missing = Base with:\n  color="red"',
+]) cases.push(input+"\n")
+for (const input of [
+  'assert true',
+  'assert 1 + 2 === 3',
+  'assert x == 1\nassert f(2) === 3',
+  'assert Point(x=7).x === 7',
+  'assert "a" === "a"\nassert ok',
+  '/- assert oldFlag\nassert newFlag',
+  'assert 1 === 2 === 3',
+  'assert 1 ===',
+  'assert',
+  'assert 1 2',
+  'data count: number = 42',
+  'data title: string from "./title.txt"',
+  'data values: number[] = [1, 2, 3]\nassert count(values) === 3',
+  'data a: number = -0.5\ndata b: string from "./b.txt"',
+  'data a: number = 1\ndata a: number = 2',
+  'data a: number = 1\n/- data a: number = 2',
+  '/- data a: number = 1\ndata a: number = 2',
+  'data a: string from name',
+  'data a: string',
+  'data a string = "value"',
+  'data x: number = 3 2',
+]) cases.push(input+"\n")
+for(const line of [
+  'home "/" render=build HomePage',
+  'home "/" render=build HomePage title="Title"',
+  'page "/page/:slug" render=build pages=articles.map(a => a.slug) ArticlePage',
+  'home "/" render=build lower',
+  'home "/" First render=build Second',
+  'home "/" render=build (HomePage)',
+  'home "/" render=build render=build',
+]) cases.push("routes nav:\n  "+line+"\n")
+// Select the full pinned Contract directory independently of the parser result.
 const path=require("node:path")
+// A guard expression error must survive a later missing redirect.
+for(const expr of ['+','when','false +','==','-','@','foo(,','(x','(x +','x |>','"a" +','1 ..','true ==','x ?','', '()','not', 'flag &&', 'flag && )']) {
+  for(const suffix of ['',' else redirect login',' xyz',' else',' else redirect']) {
+    cases.push('routes nav:\n  home "/" Home\n    when '+expr+suffix+'\n  login "/login"\n')
+  }
+}
+for(const body of ['div','text x','?','text ?','text unknown(1)','Item(title="hey")',
+  'div margin=-2','text margin-top=4 value','column:\n      text x\n      text ?',
+  'if enabled:\n      text x\n    else:\n      text y',
+  'for row in rows key=row.id:\n      text row.id','@header:\n      div',
+  'match value:\n      some(x):\n        text x\n      none:\n        text 0',
+  'column:\n      /- div\n      text x','/- text value','empty','children']) {
+  cases.push('component Card:\n  view:\n    div\n    /- '+body+'\n    text "after"\n')
+  cases.push('component Card:\n  view:\n    /- '+body+'\n')
+}
 const contract=path.join(process.env.RUST_TREE,"contract")
 const fixtures=fs.readdirSync(contract,{recursive:true}).filter(p=>p.endsWith(".contract"))
-  .map(p=>path.join(contract,p)).filter(p=>fs.statSync(p).size<=480).sort()
-assert.ok(fixtures.length>=60)
+  .map(p=>path.join(contract,p)).sort()
+assert.ok(fixtures.length>=210)
 for(const file of fixtures) cases.push(fs.readFileSync(file,"utf8"))
 console.log(fixtures.length,"pinned Contract files in source suite")
+const outside=[]
+for(const dir of ["android","apple","apps","diag","engine","explore-engine","host","js",
+                  "loader","painted","semantics","session","trials","vector","web"]) {
+  const base=path.join(process.env.RUST_TREE,dir)
+  for(const entry of fs.readdirSync(base,{recursive:true})) {
+    if(entry.endsWith(".contract")) outside.push(dir+"/"+entry)
+  }
+}
+assert.ok(outside.length>=933)
+const consumerStart=cases.length
+for(const name of outside.sort()) cases.push(fs.readFileSync(path.join(process.env.RUST_TREE,name),"utf8"))
+console.log(outside.length,"additional pinned files in Rust comparison")
 const expected=execFileSync("./oracle", {input:cases.join("\0")+"\0", encoding:"utf8"}).trimEnd().split("\n")
 assert.equal(expected.length,cases.length)
 const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("source_tests.wasm"))).exports
-const heap=api.memory.grow(8)*65536
+const heap=api.memory.grow(512)*65536
 const trace=[]
-function run(input,mode=0) {
+function run(input,mode=0,expandedLoan=false) {
   const b=Buffer.from(input)
   let data=Buffer.from(api.memory.buffer)
-  for(const [off,start,count] of [[0,512,b.length],[8,256,36],[16,4096,1024],[24,8192,32768],
-    [32,270336,4096],[40,286720,8192],[48,319488,4096],[56,335872,4096],
-    [64,368640,4096],[72,385024,4096]]) {
+  // Keep the original small capacities. Larger pinned files need
+  // separate token, expression, text and destination storage.
+  const small=[32768,4096,8192,4096,4096,4096,4096,
+    140,384,384,384,128,1024,1024,384,256,384,1024,384,512,384,1024]
+  const wide=[60000,...Array(6).fill(65536),...Array(15).fill(16384)]
+  const large=[524288,...Array(6).fill(262144),...Array(15).fill(65536)]
+  const widths=[8,4,4,4,8,4,8,4,4,4,4,4,1,1,4,1,4,1,4,1,4,1,1]
+  function loan(off,start,count) {
     data.writeUInt32LE(heap+start,heap+off)
     data.writeUInt32LE(count,heap+off+4)
+    return heap+off
   }
-  assert.ok(b.length<=4096-512)
+  loan(0,8192,b.length)
+  loan(8,256,36)
+  loan(16,4096,4096)
+  let pos=73728
+  const buffers=(b.length>3584?large:b.length>480||expandedLoan?wide:small).map((count,i)=>{
+    const arg=loan(24+8*i,pos,count)
+    pos+=widths[i]*count
+    return arg
+  })
+  assert.ok(heap+pos<=data.length)
+  assert.ok(b.length<=65536)
   data.fill(0xa5,heap+256,heap+256+36*4)
-  data.fill(0x5a,heap+4096,heap+4096+1024)
-  b.copy(data,heap+512)
-  assert.equal(api.laser_cs_probe_source(heap,mode,heap+8,heap+16,heap+24,heap+32,heap+40,heap+48,heap+56,heap+64,heap+72,heap+128),0,input.toString())
+  data.fill(0x5a,heap+4096,heap+4096+4096)
+  b.copy(data,heap+8192)
+  assert.equal(api.laser_cs_probe_source(heap,mode,heap+8,heap+16,...buffers,heap+208),0,input.toString())
   data=Buffer.from(api.memory.buffer)
-  const status=data.readUInt32LE(heap+128)
+  const status=data.readUInt32LE(heap+208)
   const header=Buffer.alloc(8)
-  header.writeUInt32LE(mode)
+  header.writeUInt32LE(mode+(expandedLoan?0x80000000:0))
   header.writeUInt32LE(b.length,4)
-  trace.push(header,b,Buffer.from(data.subarray(heap+128,heap+132)),
+  trace.push(header,b,Buffer.from(data.subarray(heap+208,heap+212)),
     Buffer.from(data.subarray(heap+256,heap+256+36*4)),
-    Buffer.from(data.subarray(heap+4096,heap+4096+1024)))
+    Buffer.from(data.subarray(heap+4096,heap+4096+4096)))
   const s=new Uint32Array(api.memory.buffer,heap+256,36)
   const word=(i,n)=>data.toString("utf8",heap+4096+i,heap+4096+i+n)
+  if(status===52) return [...s.slice(0,3)].join(" ")
+  if(status===47) return s[0]+" "+word(0,s[1])
   if(status===46) return [...s.slice(2,s[0]),word(0,s[1])].join(" ")
   if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
   if(status===44) return [...s.slice(0,7),word(0,s[7]),word(s[7],s[8])].join(" ")
   if(status===43) return [...s.slice(0,9),s[9]?word(0,s[9]):"-"].join(" ")
-  if(status===0) return [0,...[0,1,2,3,23,6,7,8,9,10,34,35,11,22,16,21,17,18,24,27,29,30,14,15,33,4,5,19,20].map(i=>s[i]),s[31]?word(0,s[31]):"-",s[32],s[25],s[28]?word(512,s[28]).replaceAll("\n","\\n"):"-"].join(" ")
+  if(status===0) return [0,...[0,1,2,3,23,6,7,8,9,10,34,35,11,22,16,21,17,18,24,27,29,30,14,15,12,33,4,5,19,20].map(i=>s[i]),s[31]?word(0,s[31]):"-",s[32],s[25],s[28]?word(512,s[28]).replaceAll("\n","\\n"):"-"].join(" ")
   if(status===1) return [1,...s.slice(0,4),word(0,s[4]),word(s[4],s[5]).replaceAll("\n","\\n")].join(" ")
   return [status,s[0],s[1]].join(" ")
 }
-let failures=0
 for(const [i,input] of cases.entries()) {
   const actual=run(input)
-  if(actual!==expected[i] && ++failures<10) console.error({input,actual,expected:expected[i]})
+  assert.equal(actual,expected[i],input)
 }
-assert.equal(failures,0)
+for(const name of ["apps/shop/app.contract","apps/shop/parts.contract","apps/shop/product.contract","apps/caltrain/widget.contract"]) {
+  const i=outside.indexOf(name)
+  assert.ok(i>=0)
+  assert.match(expected[consumerStart+i],/^0 /,name)
+}
 assert.match(run(Buffer.from([0xff])),/^3 /)
-assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 4163037119 0 1 0 0 0 0 - 0 0 -")
-assert.match(run('component Foo:\n  view:\n    match state:\n      div\n'),/^4 0 21$/)
+assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 4163037119 0 0 1 0 0 0 0 - 0 0 -")
+assert.equal(run('component Foo:\n  view:\n    match state:\n      div\n'), "1 4 7 10 47 syntax-expected a `match` case is `some(x)` or `none`, found `div`: `match` takes an option; to choose by a value, compare it: `if x == \"a\"` in a view or an action, `x == \"a\" ? a : b` in an expression")
+assert.match(run('component Foo:\n  view:\n    @header:\n      text "Title"\n'),/^0 /)
+for(let i=0;i<sections.length-1;i++) assert.match(expected[i],/^0 /,sections[i])
 assert.match(run('timeline t',1),/^2 /)
 assert.match(run('timeline t',2),/^2 /)
 assert.match(run('timeline t',3),/^3 /)
-console.log(cases.length,"Wasm source projections matched pinned Rust, 6 refusal and component checks passed")
+for(let mode=23;mode<=28;mode++) assert.match(run('component A:\n  view:\n    div width=8px\n',mode),/^2 /)
+// Exhaust the row loan on the first or second disabled input. The
+// member rollback must preserve the allocation failure in either case.
+for(const mode of [23,27]) assert.match(run('component A:\n  /- props:\n    prop0: string\n    prop1: string\n',mode),/^2 /)
+assert.match(run("",29),/^2 /)
+assert.match(run("",30),/^0 /)
+console.log(cases.length,"Wasm source projections matched pinned Rust, 17 refusal and component checks passed")
 
 const program='component App:\n  view:\n    Child()\ncomponent Child:\n  view:\n    column:\n      text "hey"\n'
 for(const mode of [4,5,6,7,8]) assert.match(run(program,mode),/^42 /)
 assert.match(run('component Foo:\n  view:\n    Foo()\n',4),/^4 /)
 console.log("6 source-to-expansion checks passed")
 
+const injectedLeaf='component Label:\n  inject:\n    title: string\n  view:\n    text title\n'
+const injectedRoot='component App:\n  provide:\n    title = outer\n  view:\n    Box()\n'
 const uses = [
+  'component App:\n  provide:\n    title = "value"\n  view:\n    Label()\n'+injectedLeaf,
+  injectedRoot+'component Box:\n  provide:\n    title = inner\n  view:\n    Label()\n'+injectedLeaf,
+  injectedRoot+'component Box:\n  view:\n    Label()\n'+injectedLeaf,
+  'component App:\n  provide:\n    title = outer\n  view:\n    Box():\n      Label()\ncomponent Box:\n  slot\n  provide:\n    title = inner\n  view:\n    children\n'+injectedLeaf,
+  'component App:\n  view:\n    Box(name=thing)\ncomponent Box(name: string):\n  provide:\n    title = name\n  view:\n    Label()\n'+injectedLeaf,
+  'component App:\n  view:\n    Item()\ncomponent Item(title: string = "fallback"):\n  view:\n    text title\n',
+  'component App:\n  view:\n    Item(title="caller")\ncomponent Item(title: string = "fallback"):\n  view:\n    text title\n',
   'component App:\n  view:\n    Item(title="hello")\ncomponent Item(title: string):\n  view:\n    text title\n',
   'component App:\n  view:\n    Item(title=old)\ncomponent Item(title: string):\n  view:\n    text title\n',
   'component App:\n  view:\n    Item(title="blue")\ncomponent Item(title: string):\n  view:\n    div color=title\n',
@@ -376,6 +746,19 @@ for(const [mode,kind] of [[9,"full"],[10,"typed"]]) {
 console.log(2*uses.length,"expanded operand paths, spellings and spans matched Rust")
 
 const refusals=[
+  "component App:\n  view:\n    Label()\n    div\n"+injectedLeaf,
+  "component App:\n  view:\n    Label()\n    Other()\ncomponent Label:\n  inject:\n    title: string\n    key: string\n  view:\n    text title\n",
+  "component App:\n  view:\n    Label()\ncomponent Label(a: number):\n  inject:\n    title: string\n  view:\n    text title\n",
+  "component App:\n  view:\n    Box():\n      Label()\ncomponent Box:\n  slot\n  provide:\n    title = inner\n  view:\n    children\n"+injectedLeaf,
+  "component App:\n  view:\n    Card()\n    div\ncomponent Card(title: string):\n  view:\n    text title\n",
+  "component App:\n  view:\n    Card()\n    Missing()\ncomponent Card(x: number, title: string, a: bool):\n  view:\n    text title\n",
+  "component App:\n  view:\n    Card(x=1)\ncomponent Card(x: number, title: string, a: bool = true):\n  view:\n    text title\n",
+  "component App:\n  view:\n    Card()\n    Card()\ncomponent Card(x: number = 8, y: number):\n  view:\n    text x + y\n",
+  "component App:\n  view:\n    @header\n    @footer\n",
+  "component App:\n  view:\n    Box():\n      @header:\n        Missing()\ncomponent Box:\n  slot\n  view:\n    @header\n    @header\n",
+  "component App:\n  view:\n    children\n",
+  "component App:\n  view:\n    Child():\n      div\n    text \"ok\"\ncomponent Child:\n  view:\n    div\n",
+  "component App:\n  view:\n    Child():\n      Missing()\n    Missing()\ncomponent Child:\n  view:\n    children\n",
   'component App:\n  view:\n    Unknown()\n    div\n    Other()\n',
   'component App:\n  view:\n    App()\n',
   'component App:\n  view:\n    Child()\n    Missing()\ncomponent Child:\n  view:\n    App()\n',
@@ -403,6 +786,35 @@ for(const [mode,kind] of [[20,"actions"],[21,"hygienic"]]) {
 console.log(2*programs.length,"expanded calls, parameters, locals and reads matched Rust")
 const leaf='component Leaf:\n  view:\n    text "ok"\n'
 const regionCases=[
+  'component App:\n  view:\n    match chosen:\n      some(x):\n        if x:\n          Leaf()\n      none:\n        div\n',
+  'component App:\n  view:\n    Choice(x=chosen)\ncomponent Choice(x: string?):\n  view:\n    match x:\n      some(x):\n        if x:\n          Leaf()\n      none:\n        if x:\n          div\n',
+  'component App:\n  view:\n    Choice(x=user)\ncomponent Choice(x: string?):\n  view:\n    match x:\n      none:\n        div\n      some(user):\n        if x:\n          Leaf()\n',
+  'component App:\n  view:\n    Choice()\ncomponent Choice:\n  view:\n    match active:\n      some(y):\n        match y:\n          some(z):\n            Leaf()\n          none:\n            div\n      none:\n        div\n',
+  'component App:\n  view:\n    Rows(data=source)\ncomponent Rows(data: number[]):\n  view:\n    for row in data key=row.id:\n      if row:\n        Leaf()\n',
+  'component App:\n  view:\n    Rows(data=source)\ncomponent Rows(data: number[]):\n  view:\n    for row, i in data key=row.id:\n      if i:\n        Leaf()\n',
+  'component App:\n  view:\n    Rows(data=row)\ncomponent Rows(data: number[]):\n  view:\n    for row in data key=row.id:\n      if data:\n        Leaf()\n',
+  'component App:\n  view:\n    Rows(data=source)\ncomponent Rows(data: number[]):\n  view:\n    for data in data key=data.id:\n      if data:\n        Leaf()\n',
+  'component App:\n  view:\n    Rows(data=one)\n    Rows(data=two)\ncomponent Rows(data: number[]):\n  view:\n    for row in data key=row.id:\n      Leaf()\n',
+  'component App:\n  view:\n    Rows(flag=ok)\ncomponent Rows(flag: bool):\n  view:\n    let show = flag\n    if show:\n      Leaf()\n',
+  'component App:\n  view:\n    Rows(flag=show)\ncomponent Rows(flag: bool):\n  view:\n    let show = flag\n    if flag:\n      Leaf()\n',
+  'component App:\n  view:\n    let active = ok\n    if active:\n      Leaf()\n',
+  'component App:\n  view:\n    Rows(data=one)\ncomponent Rows(data: number[]):\n  view:\n    Leaf()\n    for row in data key=row.id:\n      let useIt = row\n      if useIt:\n        Leaf()\n',
+  'component App:\n  view:\n    Rows(data=one)\ncomponent Rows(data: number[]):\n  view:\n    Box():\n      for row in data key=row.id:\n        if row:\n          Leaf()\ncomponent Box:\n  slot\n  view:\n    children\n',
+  'component App:\n  view:\n    Box():\n      @header:\n        Leaf()\ncomponent Box(@header?: view):\n  view:\n    @header\n',
+  'component App:\n  view:\n    Box():\n      @header:\n        Leaf()\ncomponent Box:\n  slot header\n  view:\n    @header\n',
+  "component App:\n  view:\n    Block():\n      @header:\n        Leaf()\n      Leaf()\ncomponent Block:\n  slot\n  view:\n    children\n    @header\n",
+  "component App:\n  view:\n    Block():\n      @header:\n        Leaf()\n      @header:\n        Leaf()\ncomponent Block:\n  slot\n  view:\n    @header\n    @header\n",
+  "component App:\n  view:\n    Block():\n      @header:\n        Missing()\n      Leaf()\ncomponent Block:\n  slot\n  view:\n    children\n    @footer\n",
+  "component App:\n  view:\n    Block():\n      @header:\n        Leaf()\ncomponent Block:\n  slot\n  view:\n    if gate:\n      @header\n    else:\n      @header\n",
+  "component App:\n  view:\n    Block():\n      @header:\n        Leaf()\ncomponent Block:\n  slot\n  view:\n    Inner():\n      @top:\n        @header\ncomponent Inner:\n  slot\n  view:\n    @top\n",
+  "component App:\n  view:\n    Block():\n      text \"child\"\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n",
+  "component App:\n  view:\n    Block():\n      Leaf()\n      Leaf()\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n",
+  "component App:\n  view:\n    Block()\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n",
+  "component App:\n  view:\n    Block():\n      Leaf()\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n      children\n",
+  "component App:\n  view:\n    Block():\n      Missing()\ncomponent Block:\n  slot\n  view:\n    div\n",
+  "component App:\n  view:\n    Outer():\n      Leaf()\ncomponent Outer:\n  slot\n  view:\n    Block():\n      children\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n",
+  "component App:\n  view:\n    Outer(flag=enabled)\ncomponent Outer(flag: bool):\n  view:\n    Block():\n      if flag:\n        Leaf()\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n",
+  "component App:\n  view:\n    Block():\n      Leaf()\ncomponent Block:\n  slot\n  view:\n    if gate:\n      children\n    else:\n      children\n",
   'component App:\n  view:\n    if flag:\n      Leaf()\n',
   'component App:\n  view:\n    if flag:\n      Leaf()\n    else:\n      Leaf()\n',
   'component App:\n  view:\n    for row in rows key=row.id:\n      Leaf()\n',
@@ -415,4 +827,153 @@ const regions=execFileSync("./oracle",["regions"],{input:regionCases.join("\0")+
 assert.equal(regions.length,regionCases.length)
 for(const [i,input] of regionCases.entries()) assert.equal(run(input,22),regions[i],input)
 console.log(regions.length,"expanded region visits, operands and instances matched Rust")
+const guardHead=expr=>'routes nav:\n  home "/" Home\n    when '+expr+' else redirect login\n  login "/login"\n'
+const guardRoot='component App:\n  resource zed = fetch() as shape Item\n  resource alpha = fetch() as shape Item\n  derive first = zed\n  derive second = first && alpha\n  derive cycle = other\n  derive other = cycle || zed\n  view:\n    div\n'
+const guards=['zed','first','second','cycle','other && alpha','missing','zed && zed',
+  'zed.active && alpha.ok','enabled(alpha, zed)','alpha(zed)','flag ? second : alpha',
+  '[zed,alpha].find(alpha => alpha)','items.find(zed => zed || alpha)',
+  'items.find(alpha => items.find(alpha => alpha)) || zed','!zed','some(alpha)','true',
+  'flag && !first || second','discarded','zed == alpha'].map(x=>guardHead(x)+guardRoot)
+guards.push(guardHead('alpha'),guardHead('alpha')+'component App:\n  view:\n    div\n',
+  guardHead('extra')+guardRoot+'component Elsewhere:\n  resource extra = fetch() as shape Item\n  view:\n    div\n')
+const guardAnswers=execFileSync("./oracle",["guards"],{input:guards.join("\0")+"\0",encoding:"utf8"}).split("\n")
+assert.equal(guardAnswers.pop(),"")
+assert.equal(guardAnswers.length,guards.length)
+for(const answer of guardAnswers) assert.match(answer,/^\d+ [a-z,]*$/)
+for(const [i,input] of guards.entries()) assert.equal(run(input,31),guardAnswers[i],input)
+for(const [i,mode] of [32,33,34,35,36,37].entries()) assert.equal(run(guards[2],mode).split(" ")[0],i===3||i===4?"2":"3")
+console.log(guards.length,"guard resource name lists matched Rust, 6 invalid input or capacity checks passed")
+const tableLeaf='component Card(x: number):\n  view:\n    text x\n'
+const tableCases=['1','value','value+1','1+2','flag ? a : b','compute(1)','row.value','-value','none','[]'].map(
+  e=>'component App:\n  view:\n    Card(x='+e+')\n'+tableLeaf)
+for(const body of ['if ok:\n      Card(x=a+1)\n    else:\n      Card(x=b+2)',
+  'for row in rows key=row.id:\n      Card(x=row.value)',
+  'Card(x=v*2)\n'.repeat(12).trimEnd().replaceAll('\n','\n    '),
+  'Card(x=0)\n    Card(x=v*2)']) tableCases.push('component App:\n  view:\n    '+body+'\n'+tableLeaf)
+tableCases.push('component App:\n  view:\n    Box(n=1+2)\ncomponent Box(n: number):\n  view:\n    Card(x=n)\n'+tableLeaf,
+  'component App:\n  view:\n    Box():\n      Card(x=1+2)\ncomponent Box:\n  slot\n  view:\n    if gate:\n      children\n'+tableLeaf)
+const stateLeaf='component Counter(x: number):\n  state a = b\n  state b = x\n  state c = a + b\n  view:\n    text c\n'
+for (const body of ['Counter(x=value)', 'Counter(x=2+3)', 'Counter(x=value)\n    Counter(x=2)',
+  'if ok:\n      Counter(x=value)\n    else:\n      Counter(x=alt)',
+  'for row in rows key=row.id:\n      Counter(x=row.value)',
+  'Counter(x=7)\n'.repeat(12).trimEnd().replaceAll('\n','\n    ')])
+  tableCases.push('component App:\n  state value = 2\n  view:\n    '+body+'\n'+stateLeaf)
+tableCases.push('component App:\n  view:\n    Box()\ncomponent Box:\n  state start = 1\n  view:\n    Counter(x=start)\n'+stateLeaf,
+  'component App:\n  view:\n    Box():\n      Counter(x=n)\ncomponent Box:\n  slot\n  view:\n    if gate:\n      children\n'+stateLeaf)
+for (const value of ['1','v','a+1','compute(3)','flag ? a : b']) {
+  const panel='component Panel(x: number = '+value+'):\n  view:\n    text x\n'
+  tableCases.push('component App:\n  view:\n    Panel()\n'+panel,'component App:\n  view:\n    Panel(x=other)\n'+panel)
+}
+for (const value of ['flag ? none : x','flag ? [] : xs','[none]','some([])']) {
+  tableCases.push('component App:\n  view:\n    Card(x='+value+')\n'+tableLeaf)
+}
+for(const value of ['name','"text"','fullName(user)','flag ? a : b','a+b']) {
+  tableCases.push('component App:\n  provide:\n    title = '+value+'\n  view:\n    Label()\n'+injectedLeaf)
+}
+tableCases.push('component App:\n  provide:\n    title = get(name)\n  view:\n    Box():\n      Label()\ncomponent Box:\n  slot\n  provide:\n    title = lower(user)\n  view:\n    Label()\n    children\n'+injectedLeaf,
+  'component App:\n  view:\n    Box(n=2+3)\ncomponent Box(n: number):\n  provide:\n    title = n\n  view:\n    Label()\n'+injectedLeaf)
+tableCases.push('component App:\n  view:\n    match chosen:\n      some(x):\n        Card(x=x+1)\n      none:\n        Card(x=b+2)\n'+tableLeaf)
+let tables=0
+let retries=0
+for(const [mode,kind] of [[38,"tables"],[39,"typed_tables"],[40,"selective_tables"]]) {
+  const values=execFileSync("./oracle",[kind],{input:tableCases.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+  assert.equal(values.length,tableCases.length)
+  for(const [i,input] of tableCases.entries()) {
+    assert.match(values[i],/^\d+ \d+ \d+$/,input)
+    let reply=run(input,mode)
+    if(reply==="2 0 4294967295") {
+      retries++
+      reply=run(input,mode,true)
+    }
+    assert.equal(reply,values[i],input)
+    tables++
+  }
+}
+console.log(tables,"instance and thunk tables matched Rust")
+assert.equal(retries,2)
+console.log(retries,"small expansion loans retried")
+const derived=[]
+const deriveHead='component App:\n  view:\n    Card(x=a)\n'
+const deriveChild='component Card(x: number):\n'
+const deriveTail='  view:\n    text label\n'
+for (const body of ['  derive label = x\n', '  derive label = x+1\n',
+  '  derive label = a\n  derive a = x\n', '  derive a = 1\n  derive label = x\n',
+  '  derive unused = x\n  derive label = 5\n', '  derive unused = x\n',
+  '  derive a = x\n  derive label = a + a\n',
+  '  state y = x\n  derive label = y\n', '  state y = label\n  derive label = x\n',
+  '  derive label = x\n  derive other = x+1\n'])
+  derived.push(deriveHead+deriveChild+body+deriveTail)
+derived.push(deriveHead+'    Card(x=b)\n'+deriveChild+'  derive label = x\n'+deriveTail,
+  'component App:\n  view:\n    if gate:\n      Card(x=v+1)\n    else:\n      Card(x=3)\n'+deriveChild+'  derive label = x\n'+deriveTail)
+for(const arg of ['v','1','a+1','a.member','v+a']) {
+  derived.push('component App:\n  view:\n    Card(x='+arg+')\n'+deriveChild+'  derive a = x\n  derive label = a + a\n'+deriveTail)
+}
+let dt=0
+for(const [mode,kind] of [[66,"tables"],[67,"typed_tables"],[68,"selective_tables"]]) {
+  const values=execFileSync("./oracle",[kind],{input:derived.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+  assert.equal(values.length,derived.length)
+  for(const [i,input] of derived.entries()) {
+    assert.match(values[i],/^\d+ \d+ \d+$/,input)
+    assert.equal(run(input,mode,true),values[i],input)
+    dt++
+  }
+}
+assert.match(run(derived[0],76),/^2 /)
+console.log(dt,"prepared derive tables matched Rust, 1 short scratch check passed")
+const loop=deriveChild+'  derive label = second\n  derive second = label\n'+deriveTail
+const badDerives=[deriveHead+loop,deriveHead+'    Missing()\n'+loop, deriveHead+'    Card(x=b)\n'+loop]
+const refusalsD=execFileSync("./oracle",["errors"],{input:badDerives.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(refusalsD.length,badDerives.length)
+let de=0
+for(const [i,input] of badDerives.entries()) {
+  assert.match(refusalsD[i],/type-derive-cycle/)
+  for(const [j,message] of refusalsD[i].split("|").entries()) {
+    assert.equal(run(input,69+j,true),message,input)
+    de++
+  }
+}
+console.log(de,"ordered derive refusals matched Rust")
+let resolved=0
+for(const [mode,kind] of [[41,"actions"],[42,"hygienic"]]) {
+  const values=execFileSync("./oracle",[kind],{input:programs.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+  assert.equal(values.length,programs.length)
+  for(const [i,input] of programs.entries()) {
+    assert.equal(run(input,mode),values[i],input)
+    resolved++
+  }
+}
+const cycles=[
+  "component App:\n  action loop:\n    loop()\n",
+  "component App:\n  action a:\n    b()\n  action b:\n    a()\n",
+  "component App:\n  action a:\n    if gate:\n      a()\n    else:\n      other()\n",
+  "component App:\n  action a:\n    a()\n  view:\n    Missing()\n    div\n",
+]
+const failures=execFileSync("./oracle",["errors"],{input:cycles.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(failures.length,cycles.length)
+for(const [i,input] of cycles.entries()) {
+  assert.match(failures[i],/syntax-call-cycle/)
+  for(const [j,message] of failures[i].split("|").entries()) {
+    assert.equal(run(input,43+j),message,input)
+    resolved++
+  }
+}
+console.log(resolved,"action roots and ordered cycle errors matched Rust")
+const graphs=[...programs]
+for(let i=0;i<6;i++) {
+  graphs.push("component App:\n  action start(x: number):\n    if gate:\n      middle(x)\n    else:\n      end(x)\n  action middle(y: number):\n    let t"+i+" = y\n    end(t"+i+")\n  action end(z: number):\n    total = z\n")
+}
+graphs.push("component App:\n  action store(x: number):\n    total = x\n",
+  "component App:\n  action start:\n    begin()\n    begin()\n  action begin:\n    end()\n  action end:\n    total = 1\n",
+  "component App:\n  action start(v: number):\n    mid(v)\n  action mid(value: number):\n    if gate:\n      done(value)\n  action done(result: number):\n    total = result\n")
+const both=execFileSync("./oracle",["roots"],{input:graphs.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(both.length,graphs.length)
+for(const [i,input] of graphs.entries()) {
+  assert.match(both[i],/^\d+ \d+ \d+$/,input)
+  assert.equal(run(input,60),both[i],input)
+}
+console.log(graphs.length,"checked and hygienic action graphs matched Rust")
+assert.match(run(graphs.at(-1),61),/^2 /)
+assert.match(run(graphs.at(-1),62),/^3 /)
+assert.match(run(graphs.at(-1),64),/^2 /)
+console.log("3 action capacity and stale view refusals passed")
 fs.writeFileSync("source.trace",Buffer.concat(trace))

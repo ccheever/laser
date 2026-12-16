@@ -1,8 +1,9 @@
 # Vulkan workers handoff
 
 The workers group has five complete source files and two fully replayed
-test files at rung 2. The two corpus test files are blocked. The lane
-claims no live device integration or independent review.
+test files at rung 2. An independent review confirmed those classifications.
+The two corpus test files remain blocked. See AUDIT-RESPONSE.md in
+the workers directory for the findings and regression checks.
 
 | Highest rung | Rust files | Rust lines |
 |---|---:|---:|
@@ -34,8 +35,11 @@ teardown. The driver comparisons use scripted responses.
 
 ## Checks
 
-* All 173 tests passed on native O3, native ASan/UBSan, Pilot and wasm32
-  with 1,391 observations. Lean approved 646 of 728 sites in the native
+The full differential check passed in a clean Linux clone. The K-only
+run passed without a Rust source tree. The repository checks passed.
+
+* All 176 tests passed on native O3, native ASan/UBSan, Pilot and wasm32
+  with 1,393 observations. Lean approved 647 of 729 sites in the native
   portable archive, leaving 82 residual. The native owner built with
   Lean without a site count.
 * All 35 adapter entries rejected both skipping K and substituting the
@@ -44,20 +48,34 @@ teardown. The driver comparisons use scripted responses.
   seal/open pairs, one million file reads and 78 reader fault cases.
   Four builds matched on 60 registration inputs each, including five
   matching panics in each overflow-checked build.
-* All 240 sampled mutations in six changed K files were refused. Four
-  unchanged campaigns retained 158 of 160 refusals on their original
-  pin. The two equivalent survivors are in mutation-survivors.tsv.
-* The joined native and wasm32 builds passed in scratch. The 31 shared
-  tests passed in all four executions. Another 32 native harness tests
-  passed against the joined archive and the separate compiler owner.
-  The committed captures matched. A cross-thread test dispatched 32
-  jobs, canceled 32 and rejected reuse of all 64 tickets.
+* The new retry vectors return -4 then 0 for kit loss and -4 twice
+  after loss in the compiler. The owner retained 1,025 outstanding
+  products and refused all second claims. A cross-thread test dispatched
+  32 jobs, canceled 32 and rejected reuse of all 64 tickets.
+* The ten sweeps on 3214567e refused 398 of 400 faults. Both changed
+  units refused 40 of 40. Four unchanged results come from the audit's
+  Darwin reruns and four from verified native campaigns. Both equivalent
+  survivors are documented in mutation-survivors.tsv.
+* The current 31 shared tests passed on all four targets. The current
+  combined checker stopped on five omitted admission units. A separate
+  run using the earlier lead tree at 5650b60823 and the updated workers
+  built the joined native and wasm32 libraries. All 33 native harness
+  tests passed against that archive and the separate compiler owner.
+  All captures matched.
+* The Python host fixtures passed on Linux. With Darwin selection
+  simulated, the strict integration gate returned 1 and reported all
+  eight invocations as not run. Native Darwin execution is unverified.
 * Seven pairs of 2,048 cache seal/open operations on 4,096-byte payloads
-  gave median times of 376.56 ms for Rust and 632.01 ms for K. Median
-  process peak RSS was 3,076 KiB and 3,052 KiB respectively. The shared
+  gave median times of 242.19 ms for Rust and 299.48 ms for K. Median
+  process peak RSS was 3,088 KiB for both implementations. The shared
   host was noisy. See baseline.json for individual samples.
 
 ## Blocking results and next check
+
+At 31a620780c the joined checker accepts the worker manifest and
+stops on the admission manifest. The lead has the file list in NOTES.md.
+
+    admission/join.txt omits ['admission/image.lsrk', 'admission/maps.lsrk', 'admission/property.lsrk', 'admission/select.lsrk', 'admission/stream.lsrk']
 
 The integrated gate exits 1. Both the unmodified and five-file overlay
 release suites returned the same failures. Each Vulkan run passed 166,

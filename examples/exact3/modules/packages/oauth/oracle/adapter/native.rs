@@ -32,16 +32,14 @@ impl OAuthCsprng for OsCsprng {
                     7 => match std::fs::File::open("/dev/urandom") {
                         Ok(handle) => file = Some(handle),
                         Err(e) => {
-                            failure = Some(OAuthError::Unavailable(format!(
-                                "OS CSPRNG /dev/urandom unavailable: {e}"
-                            )))
+                            failure =
+                                Some(OAuthError::Unavailable(super::message(2, &e.to_string())))
                         }
                     },
                     8 => {
                         if let Err(e) = file.as_mut().unwrap().read_exact(dest) {
-                            failure = Some(OAuthError::Unavailable(format!(
-                                "OS CSPRNG read failed: {e}"
-                            )));
+                            failure =
+                                Some(OAuthError::Unavailable(super::message(3, &e.to_string())));
                         }
                     }
                     9 => return Err(failure.unwrap()),

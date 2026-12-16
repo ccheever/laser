@@ -8,6 +8,7 @@ import shutil
 import shlex
 import subprocess
 import regions
+import host_provider
 
 
 def overlay(rust, dest, target):
@@ -107,6 +108,12 @@ def adapted_session(work, dest, env, records):
     from faults import check_boot, check_runs, check_style_calls, check_write_calls
     check_style_calls((work / "adapted-styles.log").read_text(), item)
     check_runs((work / "adapted-session.log").read_text(), item)
+    providers = re.findall(r"^K provider (\d+) (\d+) (\d+)$",
+                           (work / "adapted-session.log").read_text(), re.M)
+    custom = [(branch, flags, selected) for branch, flags, selected in providers if flags != "0"]
+    if custom != [("6", str(flag), "5") for flag in (1, 2, 3)]:
+        raise RuntimeError(f"lost a linked action provider {custom}")
+    item["custom_evaluators"] = custom
     from faults import check_mixed
     check_mixed((work / "adapted-mixed.log").read_text(), expected, item)
     from faults import check_scope
@@ -678,6 +685,13 @@ def adapted_session(work, dest, env, records):
     if running is not None or opened==0 or stored==0:
         raise RuntimeError("incomplete action history")
     item.update(invocations=opened, tracked_stores=stored)
+    oversized = re.findall(r"^K oversized start\n(.*?)^K oversized finish$", log, re.M | re.S)
+    if len(oversized)!=1 or oversized[0].count("K access 2 0\n")!=1:
+        raise RuntimeError("missing oversized command callback")
+    repeated = re.findall(r"^K repeated start\n(.*?)^K repeated finish$", log, re.M | re.S)
+    if len(repeated)!=1 or re.findall(r"^K value 0 40 1 (\[.*?\])$", repeated[0], re.M)!=[str([0,0,0,0,0,0,0,94,64])]:
+        raise RuntimeError("missing 40-read K value action or incorrect 120.0 result")
+    item["repeated_value_reads"]=40
     value_body = re.findall(r"^K value start\n(.*?)^K value finish$", log, re.M | re.S)
     if len(value_body)!=1:
         raise RuntimeError("missing value action range")
@@ -713,7 +727,7 @@ def adapted_session(work, dest, env, records):
                 raise RuntimeError("incomplete scalar store sequence")
             requested.extend((str(int(slot)&0xffffffff), "1") for slot in words[1::3])
     item["write_site_reads"] = len(sites)
-    if len(projected)!=168 or projected!=wanted_values or value_sites!=304 or value_commands!=6:
+    if len(projected)!=241 or projected!=wanted_values or value_sites!=443 or value_commands!=6:
         raise RuntimeError(f"unexpected value actions {len(projected)} or stores {value_sites}")
     item.update(value_actions=len(projected), value_stores=value_sites, value_commands=value_commands)
     if len(requested) != 116+value_sites or sites != requested:
@@ -754,6 +768,7 @@ def adapted_session(work, dest, env, records):
 def integrated(work, rust, target, records):
     dest = work / "overlay"
     overlay(rust, dest, target)
+    host_provider.install(dest)
     outcomes = {}
     totals = 0
     for mode, cwd in [("stock", rust), ("overlay", dest)]:
@@ -765,6 +780,7 @@ def integrated(work, rust, target, records):
         if mode == "overlay":
             env["CARGO_TARGET_DIR"] = str(target / "cp_integration")
             regions.configure(env, work / "regions_abi")
+            host_provider.configure(env, work / "regions_abi")
         census = work / (mode + ".tsv")
         env["EXACT_CORE_PLAN_CENSUS_OUTPUT"] = str(census)
         for package in ["exact-core-plan", "exact-core-cost"]:

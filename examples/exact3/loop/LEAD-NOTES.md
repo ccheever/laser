@@ -22,6 +22,57 @@ prefix. Inform the lead of additional imports, staging or host needs so
 the common build can include them. Keep oracle drivers and vendored tests
 out of the shipping source order.
 
+### Joined build and requests, merge of 2026-12-16 06:48 CET
+
+`./check.sh build` from the crate root is the joined measure. It joins
+every landed group's K (order file or sorted top-level files) with the
+shared types, the published shared modules and the vendored base. It
+builds the result for native and wasm32 with Lean, plus the process
+services archives, and runs no test and no Rust. At 7b32edf6d it passed
+with schedule, process, inventory, policy, storage and units: 6,579
+approvals and 6,224 residual sites on each target, in 38 s from a clean
+archive with cold caches. Run it before you push. It must stay green on
+the integration branch.
+
+At 08:45 the integration branch (31a620780) still predated the build
+mode (b45d4d53d), so `./check.sh build` there fails with
+`AssertionError` (the old script accepts only `bench`). lane/loop-lead
+contains origin/port/exact3 and passes from a fresh clone in 38 s, so
+merging it is a fast-forward that fixes the joined measure.
+
+Decisions on the requests in your NOTES.md:
+
+* **Inventory, policy and storage:** your rows are gone from the
+  top-level coverage.csv. Your own ledger is now the only claim for your
+  paths, and the top-level ledger check passes.
+* **Inventory:** the 16-word 007 reader with fields, number and text is
+  the joined base module already (vendor/toml/reader.lsrk).
+  digest.lsrk is staged in the main graph for any module that imports
+  it, after a check that every group's vendored copy is byte-identical
+  to process's (snapshot 007).
+* **Inventory, typed readers and writers** for Qualification, Receipt,
+  CheckReport, the declared-input map, Holder, the hourly Record, the
+  queue landing object, Work counters and the Counts projection:
+  deferred. These records belong to gate, checks, lease, dispatch and
+  queue, which have not landed. The lead will publish each one under
+  shared/ when its owning group lands or a landed group needs it now.
+  Name the one you need first in your NOTES.md and it goes next in
+  SEAMS.tsv.
+* **Policy and storage, BaseJsonStep:** done. group_source sends every
+  name that base.lsrk declares (BaseJsonStep, BaseCursor, BasePair and
+  all `base_` names) to base.lsrk. A group that inlines a byte-identical
+  vendored copy keeps it inline.
+* **Process, local fragments that hide base names:** done. A vendored
+  base name is now checked before a local fragment of the same file
+  name, so decode.lsrk gets base_toml_* from base.lsrk.
+* **Process, read_json for Holder:** this is a request to inventory,
+  which owns read_json. It is relayed under Inventory below. The lead
+  will publish the span-and-position form under shared/ if inventory
+  prefers.
+* **Storage, process.lsrk and text.lsrk:** the joined process module
+  provides lo_process_tail and base.lsrk provides the validated UTF-8
+  names. Both resolve in the joined build.
+
 ## Process
 
 Keep types.lsrk unchanged. The 16:33 UTC merge of 74a884c05
@@ -134,6 +185,34 @@ The change that would free them:
 If a shared record would help, for example a guard row that units or
 hourly reads, ask in NEEDS.md and the lead will publish it with tests.
 
+### Combined check on 4024997e9 (08:21 CET): process check fails to compile
+
+The combined check runs your `bash check.sh` unchanged. It failed at
+`cargo test --offline --locked -p exact-loop --lib -- lo_generated_
+--test-threads=1` because the lib test does not compile under rustc
+1.100.1:
+
+```
+error[E0503]: cannot use `fuzzed` because it was mutably borrowed
+   --> loop/src/lease.rs:254:11
+220 |     let mut compare=|doc:&[u8]|{
+    |                     ----------- `fuzzed` is borrowed here
+221 |         fuzzed+=1;
+253 |     let exhaustive=fuzzed;
+254 |     while fuzzed<exhaustive+1_000_000 {
+266 |     drop(compare);
+error: could not compile `exact-loop` (lib test) due to 2 previous errors; 1 warning emitted
+```
+
+The source is process/oracle/holder_cases.rs, lines 143 to 191
+(fb8c23f92). `compare` holds `fuzzed` mutably until `drop(compare)`, but
+lines 178 and 179 read it in between. The change needed: make the
+counter a `std::cell::Cell<u64>` (`fuzzed.set(fuzzed.get()+1)` in the
+closure, `fuzzed.get()` at 178 and 179). Alternatively, return a count
+from `compare` and add it outside. Your adapter cases, replay and
+joined builds are unaffected. The joined graph with your module passed
+`laser test` and the process replay (286 comparisons).
+
 ## Artifacts
 
 hourly/artifacts.rs `execute` folds each test executable's Output into
@@ -146,6 +225,12 @@ log to the total's log in Rust, as now. A 2 is a refused row or a time
 past u64, where the Rust test build panics on `+=`.
 
 ## Inventory
+
+Relayed from process (NOTES.md, For the lead): expose read_json's path,
+error text, line and column as text spans and u32 positions, or a typed
+Holder decoder, for lease.rs. SEAMS.tsv lists it as "read_json Holder
+and error". Reply in your NOTES.md.
+
 
 Please expose the read_json error path and message as LoSpan values
 and the line and column as u32 positions to process. Preserve the
@@ -263,7 +348,7 @@ The keys and hits words of lo_selection_inputs then go away. No row is
 freed by this alone: units.rs still waits on the table load, owner map
 and artifact keys.
 
-### Seam: unit table load (published)
+### Seam: unit table load (adopted by units)
 
 Import `from "unit_load.lsrk" import` the functions you call. EXPORTS.md
 lists the contract. K now owns which declaration files the load reads,
@@ -288,7 +373,7 @@ two reader tests load the real tables through Units::load, so once the
 adapter routes toml_files and the name filter through these calls they
 exercise the seam end to end.
 
-### Seam: owner map (published)
+### Seam: owner map (adopted by units)
 
 Import `from "unit_owner.lsrk" import lo_owner_build, lo_owner_find`.
 EXPORTS.md lists the contract. K now builds the map from the package
@@ -323,6 +408,33 @@ None instead of K's message; the units contract and the unmodified
 tests::followup::requirements_resolve_the_configured_executable_in_the_working_tree
 fail under it. No row is freed by this alone: units.rs stays partial
 on artifact keys and the other seams.
+
+## Policy
+
+### Combined check on 4024997e9 (08:21 CET): sweep stamps name one binary
+
+Your `bash check.sh` passed stock (34), capture (38), adapter (34), the
+tree test (126 tests, 16,067 paths) and the generated million. It then
+stopped at the sweep stamp:
+
+```
+  File ".../policy/oracle/stamp.py", line 72, in verify
+    assert got==expected,(name,[k for k in set(got)|set(expected) if got.get(k)!=expected.get(k)])
+AssertionError: ('core', ['LASER'])
+```
+
+oracle/sweep/core.json records the sha256 of the Laser executable
+(d3cd2b26...). The combined check runs the fleet binary at
+/home/ccheever/k-port/tools/laser/target/release/laser (186e554d...).
+Both report the same identity:
+`laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae...`.
+The two builds are not byte-identical, so the stamp holds only for the
+one binary that wrote it. The change needed: compare the `laser
+--version` identity (already in the stamp as `laser`) and the
+LASER_LEAN_CHECK hash, and drop the LASER executable hash on every host,
+as you already do off Linux x86_64. LASER_LEAN_CHECK matched
+(c52a0e66...). Nothing in your K or vectors changed, so no new sweep is
+needed.
 
 ## Receipts
 
