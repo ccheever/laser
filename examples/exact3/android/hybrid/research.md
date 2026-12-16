@@ -1546,3 +1546,17 @@ The isolated registration trial preceded the addition of those two
 unrelated records. The plan owner now has table loans, but boot still
 requires a live decoded Plan with product links and resolved launches.
 The scene port has no FieldHints catalogue in this merge.
+
+## Isolated trial for exchanges — HTTP exchange slots
+
+Sizing a dispatch from the number of live loans lost space when
+completion preceded the first dispatch. The K walk counts both queued
+states and rejects unknown statuses. The loader owns each actual
+Exchange. A balanced batch of statuses zero, one and two initially let
+an incorrect queue predicate survive. The new single-status observations
+separate the two outcomes and exercise the last permitted word count.
+
+The effects adapter passed 77 tests with one ignored. It rejected
+bypasses of `ah_exchange_size`, `ah_exchange_pending`. All 2 K tests
+passed on three arms and wasm32. A million native comparisons covered
+2,848,599 queued, 1,448,083 released and 46,971 refused cases.

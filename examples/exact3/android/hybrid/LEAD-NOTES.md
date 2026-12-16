@@ -966,3 +966,18 @@ including both siblings in join, the playback modules, the assembly
 recipe and the matching adapter. The commit and cue types used by
 shared/oracle/motiontype.py are unchanged. The motion group owns
 this refresh after handoff.
+
+## HTTP exchange slots
+
+### Effects
+
+Import `shared/exchanges_api.lsrk`. In http.rs replace the exchange map
+with `ah_slot_change` and `ah_slot_find` from `shared/active_api.lsrk`.
+Use `ah_exchange_size` to reserve the transport and
+`ah_exchange_pending` to allocate its dispatch output.
+
+### Session
+
+In lib.rs retain the transport until queued start notifications and
+aborts are both drained. A completed loader loan can be absent while the
+corresponding notification is still queued.

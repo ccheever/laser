@@ -114,3 +114,4 @@ shared/scripts.lsrk	9	<	<=	The public loop checks both capacities against the ad
 shared/scripts.lsrk	13	<	<=	The public loop checks both capacities against the admission length and advances at most one retirement per visit. Relaxing a private bound admits no additional public input.
 shared/scripts.lsrk	14	<	<=	The public loop checks both capacities against the admission length and advances at most one retirement per visit. Relaxing a private bound admits no additional public input.
 shared/scripts.lsrk	15	<	<=	The public loop checks both capacities against the admission length and advances at most one retirement per visit. Relaxing a private bound admits no additional public input.
+shared/exchanges.lsrk	19	0xfffffffc	0xfffffffd	The API bounds live rows by the slice length before the loop. Widening the private precondition by a word does not admit another row.

@@ -594,3 +594,16 @@ short loan.
 sequence check. One requests decode, two requests publication, three
 settles a refusal and four confirms acceptance. Use the actual model
 verdict as the publication reply.
+
+## HTTP exchange slots
+
+[shared/exchanges.lsrk](shared/exchanges.lsrk) defines
+`AhExchangeBuffer(words: u32, queued: u32)`. Its operations are
+`ah_exchanges_create`, `ah_exchanges_space`, `ah_exchanges_find`,
+`ah_exchanges_visit`.
+
+[shared/exchanges_api.lsrk](shared/exchanges_api.lsrk) exposes
+`ah_exchange_size`, `ah_exchange_pending`. Use the slot directory for
+opaque Exchange values. Size the transport in u64 words before enqueue.
+The pending count includes a completed request whose start notification
+has yet to be delivered. All ones indicates invalid input.

@@ -38,5 +38,5 @@ LocalCalls active	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.r
 LocalCalls continuations	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	published
 LocalCalls scripts	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	published
 LocalCalls sequences	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	published
-QueueTransport exchanges	map	android/hybrid/src/http.rs,android/hybrid/src/lib.rs	1091	open
+QueueTransport exchanges	map	android/hybrid/src/http.rs,android/hybrid/src/lib.rs	1091	published
 Tier2SessionOps	callback	android/hybrid/src/jni/tier2.rs,android/hybrid/src/tier2_text.rs	490	open
