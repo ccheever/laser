@@ -286,3 +286,35 @@ while K holds the attempt state. The fixture builder records every
 timeout and agent option from the original Rust method and supplies
 a scripted failure at each step. No HTTP server is needed for this
 comparison. The unchanged loopback test runs through the full adapter.
+
+## Interface and lifetimes
+
+All K names below have the `xtc_` prefix. The table includes crate-visible
+items. The public Rust value owns any returned String, Vec, map or File.
+Only terminal success transfers a result. The caller discards private
+buffers on failure, and a timed-out worker drops its own handle.
+
+| Rust interface | K counterpart | State owner and boundary |
+|---|---|---|
+| fetch Origin::{Directory, Url}, open | transport_policy, XtcOrigin, transport_route | K selects the route. Storage checks the location. The host keeps the Arc or URL loan. |
+| Directory, Download | transport_step, transport_url, transport_ca | K orders reads and chooses CA probes. Host supplies worker, clock, path and stream handles. |
+| Origin::{head, optional_trust, optional_catalog_page, record, archive} | transport_name, transport_route | K names, validates and bounds each object, including optional absence. |
+| Deadline(Instant), new, remaining, run | transport_timeout, transport_remaining, transport_step | K owns the schedule and result release. The host samples Instant and waits. |
+| http validate_origin_url | http_validate_origin_url | K trust validator borrows UTF-8. |
+| get_bounded, get_bounded_optional | http_attempt, roots_step, bundle_step, pem_certificates, http_step, http_error | K selects options, controls body offsets and refuses errors. Host holds the socket, TLS library and byte storage. |
+| release ReleaseHead, ReleaseReceipt | vendor API and release_verify_head | API reexports. K decodes head fields. Receipt storage belongs to the API consumer. |
+| HEAD_FILE, HEAD_LIMIT, RECORD_LIMIT, QUALIFICATION_LIMIT | transport_name, transport_route, publisher qualification limit | Rust constants remain public. K uses the corresponding file name and bounds. |
+| read, read_at, read_initial_root, read_record, read_blob | release_read_step, release_read_reason, transport_name | K orders bounded reads. Host supplies parent handles. Initial-root prefix stripping and record parent selection still use Rust. |
+| observe, trusted_key, unix_time | release_observe, release_pin, release_time | K selects probes, checks values and writes text. Host supplies environment, stderr and time. |
+| commit_path, commit_name, blob_path, blob_name | transport_name | K builds the bytes. Rust presents PathBuf. |
+| signature_hex, decode, signed_message, verify_head | release_signature_hex, release_decode, release_signed_message, release_verify_head | K writes and verifies the signed bytes. Caller keeps the result. |
+| CommitRecord, commit, parse, core_hash, core_bytes, target, tree, version, parts_map | release_parse_record, XtcCommit, XtcArchive | K decodes and validates. Retain the decoded spans and publish sorted slot IDs for archive traversal. Materialize the public map on request. |
+| VerifiedArchive::{hash, bytes, files}, CommitRecord::{verify_archives, verify_selected_archives} | release_archives_step | K selects parts and orders fetch, unpack and acceptance. Callback takes the verified values. |
+| is_valid_semver_label | release_is_valid_semver_label | K borrows the supplied label. |
+| staged_file, sync_after_replace | release_stage | K orders writes, permissions, sync and cleanup. Host owns the named temporary file primitive. |
+
+The initial scaffold has 3,644 oracle lines and 1,336 adapter lines
+by the lead's `oracle/lines.py` convention. Neither counts toward coverage.
+The baseline workload is a batch of release label validations, with
+alternating Rust and K order. Report paired elapsed times, result counts
+and process peak resident memory. No performance gate applies.
