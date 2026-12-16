@@ -40,7 +40,7 @@
     {
       "command": "$LASER test suite.lsrk --json",
       "exit": 0,
-      "passed": 32,
+      "passed": 44,
       "failed": 0
     },
     {
@@ -54,22 +54,46 @@
     {
       "command": "$LASER test fault0.lsrk --json",
       "exit": 1,
-      "passed": 31,
+      "passed": 43,
       "failed": 1
+    },
+    {
+      "command": "$LASER test fault1.lsrk --json",
+      "exit": 1,
+      "passed": 40,
+      "failed": 4
+    },
+    {
+      "command": "$LASER test fault2.lsrk --json",
+      "exit": 1,
+      "passed": 43,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault3.lsrk --json",
+      "exit": 1,
+      "passed": 43,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault4.lsrk --json",
+      "exit": 1,
+      "passed": 38,
+      "failed": 6
     }
   ],
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "ad0aca617c11233efc82da0e6fbb04fdbd4e852361bf0fb8684d3a8d27afc3de",
+  "source": "00cf3ba683b0218c6fb572aaa8a5e87d33692c9aa267933c3087a6fadeb7c92c",
   "lean": {
-    "approved": 3,
-    "residual": 1
+    "approved": 23,
+    "residual": 2
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "property_inputs": 1000000,
-  "vectors": "45b4cef948496a206f1510596058c65dbdf8e67b2fca0107e311565fa57d89d1",
-  "three_arm": 32,
-  "wasm": 32,
-  "mutations": 1,
+  "vectors": "e3f081e7d27953d2f6bcb8d27a7feccba3e98e14001062713d4640c1517b4051",
+  "three_arm": 44,
+  "wasm": 44,
+  "mutations": 5,
   "android": "Mock NDK only"
 }
