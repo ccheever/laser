@@ -49,6 +49,7 @@ fn main() {
     ];
     let attrs = [
         "",
+        "\x0cstyle='a:b'\x0cclass='z'", "\x0bstyle='a:b'",
         " style",
         " style='x'",
         " style=\"&#xD800;&amp;\"",

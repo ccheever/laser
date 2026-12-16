@@ -35,6 +35,8 @@ fn add_document(i: u64, seed: &mut u64, html: &str, src: &str,
         page.push_str(html);
     }
     let blocks = [
+        "<script data-src>x</script>", "<script data-src='x'>y</script>",
+        "<script\r>a</script>", "<script\x0b>b</script>",
         "<script>", "<script\t>", "<scriptx>", "<style\r>", "<script src='x'>",
         "<script type=\"application/json\">", "<script title='>'>", "<style>",
         "<script ", "</script>", "</style>", "<style\n>", "regions/a.js",
