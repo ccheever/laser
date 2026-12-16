@@ -82,7 +82,7 @@ No source generation from Rust is needed to compile K.
 
 The check writes [evidence.json](evidence.json) and returns nonzero on
 any failed stage. The optional `./check.sh bench` uses GNU time on
-Linux. The program under `$CARGO_TARGET_DIR/filesystem-work/filesystem`
+Linux or BSD time on macOS. The program under `$CARGO_TARGET_DIR/filesystem-work/filesystem`
 accepts newline-delimited JSON and `--serve-reads`. Run the check and
 benchmark separately because they share the overlay.
 
@@ -146,8 +146,10 @@ calls around the original Rust bodies and records the input, reply,
 prior image, resulting image and copy target. The test binary uses
 the original library. The [cases](oracle/cases.jsonl) normalize temporary
 root names and PIDs. The [payload table](oracle/payloads.json) interns repeated
-large Base64 strings. Every run regenerates these data from the pin
-and checks them before K execution. Five [first-request cases](oracle/fatal.jsonl)
+large Base64 strings. Every run verifies the same ordered inputs
+and payloads. Linux also checks its committed stock snapshots.
+The live oracle on each machine supplies the expected reply and
+directory images, including volume-specific name folding. Five [first-request cases](oracle/fatal.jsonl)
 compare exit status and both output streams. Trace rows and kernel-returned
 bytes are produced on this machine and replayed under laser test.
 The K workspace, decisions and reply are recomputed. The racing loop
@@ -201,7 +203,13 @@ edit outside a new sample is rebuilt in a separate copy. The integration link
 step, mode, capacity, name bound, completion and terminal diagnostic. [The negative control](oracle/bypass.py) injects early
 returns and also replaces the visitor with the reference implementation.
 That copy must pass the original tests and match the API trace, then
-fail only for missing K operation 14. A second copy reinstates the
+fail only for missing K operation 14. A second substitution calls
+K with a no-op callback and discards the result before executing the
+stock visitor. It must pass the ordinary comparisons with all entry
+numbers present. A [one-file challenge](oracle/challenge.rs) requires
+a changed callback path and error from the test link wrapper to reach
+the caller. That challenge rejects the second substitution.
+A further copy reinstates the
 old Rust name bound, buffer growth and completion loop, then uses stock serde_json
 on the malformed input. Its responses must still match and the gate
 must identify the four missing calls. The source is restored before
@@ -211,8 +219,8 @@ constructed test Values. The production adapter has no serde derives.
 ## Limits and accounting
 
 The K directory stream uses POSIX fdopendir, readdir and closedir with
-platform flags selected by K. Linux is exercised live. Darwin remains
-unverified. The NT backend and its tests remain untouched. Rust supplies
+platform flags selected by K. Linux is exercised live. The independent audit exercised
+the Darwin CLI. The revised full harness still needs a Darwin run. The NT backend and its tests remain untouched. Rust supplies
 kernel calls, ABI conversions, physical loans, callbacks and standard
 line I/O. Inventory hashes through the same 64 KiB window regardless
 of file length. Get expands Base64 backward in place. The input line,
@@ -232,8 +240,8 @@ and destination writes in copy can still replay earlier work. The
 read boundaries and a sparse file larger than 4 GiB. See
 [the response](AUDIT-RESPONSE.md) for measurements and limits.
 
-Local K sources contain 3,884 lines including 1,525 lines of tests.
+Local K sources contain 3,973 lines including 1,614 lines of tests.
 Excluded scaffolding comprises 634 Rust lines under oracle/adapter
-(286 library, 235 host, 96 private test bridge and 17 CLI), 2,229 lines
+(286 library, 235 host, 96 private test bridge and 17 CLI), 2,336 lines
 of harness code directly under oracle/ and 25 lines of check.sh.
 Vendor files, fixtures, compiler probes and bindings are separate.

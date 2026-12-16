@@ -1,0 +1,40 @@
+from "types.lsrk" import AtSpan
+from "swift_paths.lsrk" import at_swift_paths_index
+
+fn at_swift_paths_try(request: Slice[u64], data: Slice[u8], capacity: u32) -> bool:
+	facets fuel
+	var paths: Arena[AtSpan]=arena_new(0)
+	return at_swift_paths_index(edit paths:, generation: 4294967296, request:, data:, capacity:)
+
+@export_abi
+pub fn test_at_swift_paths() -> bool:
+	facets fuel
+	var req: FixedArray[u64,9]=fixed_new()
+	if at_swift_paths_try(request: req.as_slice().take(8), data: b"", capacity: 0): return false
+	req[0]=4294967296
+	if at_swift_paths_try(request: req.as_slice().take(7), data: b"", capacity: 0): return false
+	if at_swift_paths_try(request: req.as_slice(), data: b"", capacity: 0): return false
+	req[2]=1
+	if at_swift_paths_try(request: req.as_slice().take(8), data: b"", capacity: 0): return false
+	req[2]=0
+	req[7]=1
+	if at_swift_paths_try(request: req.as_slice().take(8), data: b"", capacity: 0): return false
+	req[7]=0
+	let request=req.as_slice().take(8)
+	if not at_swift_paths_try(request:, data: b"", capacity: 0): return false
+	var raw: FixedArray[u8,11]=fixed_new()
+	raw[0]=2
+	raw[4]=254
+	raw[5]=97
+	raw[6]=1
+	raw[10]=255
+	if at_swift_paths_try(request:, data: raw.as_slice().take(9), capacity: 2): return false
+	if at_swift_paths_try(request:, data: raw.as_slice().take(10), capacity: 2): return false
+	if at_swift_paths_try(request:, data: raw.as_slice(), capacity: 1): return false
+	var paths: Arena[AtSpan]=arena_new(0)
+	if not at_swift_paths_index(edit paths:, generation: 4294967296, request:, data: raw.as_slice(), capacity: 2): return false
+	if at_swift_paths_index(edit paths:, generation: 4294967296, request:, data: b"", capacity: 2): return false
+	if paths.len!=2 or paths.at(0).start!=4 or paths.at(0).length!=2: return false
+	if paths.at(1).start!=10 or paths.at(1).length!=1: return false
+	var empty: FixedArray[u8,4]=fixed_new()
+	return at_swift_paths_try(request:, data: empty.as_slice(), capacity: 1)

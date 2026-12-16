@@ -166,7 +166,7 @@ impl<T: LayoutTree> LayoutReleases<T> {
                         18 => arena.retire_column_record(),
                         19 => arena.retire_natural_flag(),
                         20 => job.tree.retire_slot(),
-                        21 => job.writes.pop_front().is_some(),
+                        21 => job.writes.discard_front(),
                         22 => arena.release_queue().is_empty(),
                         _ => unreachable!(),
                     }

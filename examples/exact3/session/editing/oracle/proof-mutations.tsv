@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+editing/proof.lsrk	7	1	op==0	false	refused	30	if op==0:
+editing/proof.lsrk	8	1	>	>=	refused	37	if first>end or end>original.len or first>candidate.len: return 0
+editing/proof.lsrk	8	1	or	and	refused	27	if first>end or end>original.len or first>candidate.len: return 0
+editing/proof.lsrk	8	1	first>end or end>original.len or first>candidate.len	true	refused	20	if first>end or end>original.len or first>candidate.len: return 0
+editing/proof.lsrk	9	1	not	(removed)	refused	34	if not candidate.eq_at(0,original.take(first)): return 0
+editing/proof.lsrk	9	1	not candidate.eq_at(0,original.take(first))	false	refused	24	if not candidate.eq_at(0,original.take(first)): return 0
+editing/proof.lsrk	12	1	not candidate.eq_at(candidate.len-suffix,original.tail(end))	true	refused	23	if not candidate.eq_at(candidate.len-suffix,original.tail(end)): return 0
+editing/proof.lsrk	15	1	present	false	refused	21	if present: return 2
+editing/proof.lsrk	17	1	==	!=	refused	19	if op==2:
+editing/proof.lsrk	17	1	op==2	true	refused	21	if op==2:
+editing/proof.lsrk	17	1	op==2	false	refused	25	if op==2:
+editing/proof.lsrk	18	1	!=	==	refused	22	if setting!=present: return 0
+editing/proof.lsrk	19	1	setting	false	refused	26	if setting:
+editing/proof.lsrk	20	1	>	>=	refused	21	if first>end or end>candidate.len or end-first!=literal.len: return 0
+editing/proof.lsrk	20	1	or	and	refused	25	if first>end or end>candidate.len or end-first!=literal.len: return 0
+editing/proof.lsrk	20	1	>	>=	refused	33	if first>end or end>candidate.len or end-first!=literal.len: return 0
+editing/proof.lsrk	21	1	not candidate.eq_at(first,literal)	false	refused	25	if not candidate.eq_at(first,literal): return 0
+editing/proof.lsrk	21	1	not	(removed)	refused	36	if not candidate.eq_at(first,literal): return 0
+editing/proof.lsrk	23	1	op==3	false	refused	23	if op==3:
+editing/proof.lsrk	23	1	==	!=	refused	23	if op==3:
+editing/proof.lsrk	24	1	not	(removed)	refused	27	if not present and not setting: return 0
+editing/proof.lsrk	24	1	not present and not setting	true	refused	32	if not present and not setting: return 0
+editing/proof.lsrk	24	1	not	(removed)	refused	39	if not present and not setting: return 0
+editing/proof.lsrk	26	1	op==4 and present	false	refused	28	if op==4 and present: return 5

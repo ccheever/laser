@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/fmt.rs,1220,src,untouched,0,,Interface only
-contract/syntax/src/fmt_slate.rs,1271,src,partial,1,format/tokens.lsrk format/lines.lsrk format/blocks.lsrk,Token and block conversion. Parser session pending
-contract/syntax/src/fmt_slate/origin.rs,96,src,partial,2,format/origin.lsrk,Two map composition implemented. Runtime integration pending
-contract/syntax/tests/it/fmt.rs,822,test,untouched,0,,Rust oracle
+contract/syntax/src/fmt.rs,1220,src,complete,3,format/layout.lsrk format/headers.lsrk format/file.lsrk format/session.lsrk format/equality.lsrk,Consumes parser replies and schedules caller checks
+contract/syntax/src/fmt_slate.rs,1271,src,complete,3,format/tokens.lsrk format/lines.lsrk format/blocks.lsrk format/session.lsrk,Legacy token and block passes with canonical parse and comparison requests
+contract/syntax/src/fmt_slate/origin.rs,96,src,complete,3,format/origin.lsrk format/blocks.lsrk,Authored UTF-8 error projection through both edit maps
+contract/syntax/tests/it/fmt.rs,822,test,replayed,3,format/tests.lsrk,27 fixture cases via unmodified Rust tests and harvested replay

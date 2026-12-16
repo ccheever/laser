@@ -240,3 +240,98 @@ def before_faults(work, dest, env, records):
              "state::work_tests::abort_before_settlement_keeps_the_staged_scene_and_slot_private",
              "CP_BEFORE_FAULT", dict(skip=reason, reply=reason),
              location="state_work_tests.rs")
+
+
+def install_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+             "CP_INSTALL_FAULT", dict(skip="left: Some(Number(13.0))"))
+
+
+def output_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+             "CP_OUTPUT_FAULT", dict(skip="left: Some(Number(13.0))", reply="left: Some(Number(0.0))"))
+
+
+def check_mixed(log, expected, item):
+    """Match marker dispatch and every extra payload against the stock hook."""
+    import json
+    modes = [int(line.split("\t")[6].split(",")[1]) for line in expected.splitlines()
+             if line.startswith("mixed_hook\t152\t")]
+    rows = [list(map(int, line.split("\t")[6].split(","))) for line in expected.splitlines()
+            if line.startswith("mixed_hook\t151\t")]
+    calls = re.findall(r"^K run ([67]) (\d+)$", log, re.M)
+    batches = re.findall(r"^K marked batch (\[.*\])$", log, re.M)
+    answers = re.findall(r"^K evaluated 4294967300 (\d+) (\d+)$", log, re.M)
+    if len(modes) != 40 or [(str(m), str((1 << 32) + (4 if m == 7 else 1))) for m in modes] != calls:
+        raise RuntimeError(f"mixed hook calls differ {calls}")
+    if answers != [("1", "4294967302"), ("0", "4294967303"), ("0", "4294967303")] * 8:
+        raise RuntimeError(f"marked completions differ {answers}")
+    if len(rows) != 16 or [json.loads(row) for row in batches] != rows:
+        raise RuntimeError(f"marked outputs differ {batches}")
+    item.update(marker_calls=len(calls), marked_publications=len(batches))
+
+
+def mixed_faults(work, env, records):
+    for variant, reason in [("control", None), ("skip", "marker query count"),
+                            ("reply", "wrong marked journal")]:
+        result = subprocess.run(["./harvest", "--mixed-check"], cwd=work / "adapted_session",
+                                env=dict(env, CP_MIXED_FAULT=variant), text=True, capture_output=True)
+        (work / f"CP_MIXED_FAULT-{variant}.log").write_text(result.stderr)
+        if reason is None:
+            ok = result.returncode == 0 and result.stdout.count("mixed_hook\t") == 56
+        else:
+            ok = result.returncode != 0 and reason in result.stderr
+        entry = dict(command="./harvest --mixed-check", fault_variable="CP_MIXED_FAULT", variant=variant,
+                     status=result.returncode, exit=int(not ok))
+        if reason is not None:
+            entry["mutation_refused"] = ok
+        records.append(entry)
+        print(entry, flush=True)
+        if not ok:
+            raise RuntimeError(f"mixed hook probe {variant} failed\n{result.stderr[-700:]}")
+
+
+def door_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::door_tests::every_capability_entry_refuses_misuse_and_leaves_every_record",
+             "CP_DOOR_FAULT", dict(skip="Err(MissingRouter)", reply="Err(Core(ResourceExhausted))"),
+             location="state/door_tests.rs")
+
+
+def finish_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+             "CP_FINISH_FAULT", dict(skip="Err` value: MissingRouter", reply="left: []"))
+
+
+def check_scope(log, expected, item):
+    """Match the actual mounted call sites, including usize::MAX."""
+    calls = re.findall(r"^K active 114 0 (\d+) 1 (\d+)$", log, re.M)
+    rows = [line.split("\t") for line in expected.splitlines() if line.startswith("hook_scope\t155\t")]
+    wanted = [(row[4].split(",")[1], row[6]) for row in rows]
+    if len(calls) != 32 or calls != wanted:
+        raise RuntimeError(f"mounted scope attribution differs {calls}")
+    item.update(hook_positions=len(calls), largest_hook_position=max(int(pc) for pc, _ in calls))
+
+
+def curry_faults(work, env, records):
+    """The framed action calls choose("bound", "beta") through its caller."""
+    for variant, reason in [("control", None), ("skip", "Malformed { pc: 0 }"),
+                            ("reply", 'Some("beta:bound")')]:
+        result = subprocess.run(["./harvest", "--curry-check"], cwd=work / "adapted_session",
+                                env=dict(env, CP_CURRY_FAULT=variant), text=True, capture_output=True)
+        (work / f"CP_CURRY_FAULT-{variant}.log").write_text(result.stderr)
+        if reason is None:
+            ok = result.returncode == 0 and result.stdout.count("forward_bound\t95\t") == 13
+        else:
+            ok = result.returncode != 0 and reason in result.stderr
+        entry = dict(command="./harvest --curry-check", fault_variable="CP_CURRY_FAULT", variant=variant,
+                     status=result.returncode, exit=int(not ok))
+        if reason is not None:
+            entry["mutation_refused"] = ok
+        records.append(entry)
+        print(entry, flush=True)
+        if not ok:
+            raise RuntimeError(f"curried argument probe {variant} failed\n{result.stderr[-700:]}")

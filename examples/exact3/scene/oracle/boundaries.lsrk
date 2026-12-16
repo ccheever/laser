@@ -173,3 +173,46 @@ fn test_scene_boundary_exgl() -> bool:
 	var small: FixedArray[u8, 39]=fixed_new()
 	if scene_decode_exgl(raw: b.as_slice(), edit dst: small.as_mut_slice())!=-1: return false
 	return scene_decode_exgl(raw: b.as_slice(), edit dst: full.as_mut_slice())==40
+
+@export_abi
+fn test_scene_boundary_pixel_grid() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u32, 5]=fixed_new()
+	var grid: FixedArray[f64, 15]=fixed_new()
+	var links: FixedArray[u32, 15]=fixed_new()
+	var xy: FixedArray[f64, 10]=fixed_new()
+	var stack: FixedArray[u32, 5]=fixed_new()
+	var changed: FixedArray[u32, 4]=fixed_new()
+	var ids: FixedArray[u32, 4]=fixed_new()
+	var coords: FixedArray[f64, 8]=fixed_new()
+	var forest: FixedArray[u32, 9]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	keys[0]=6
+	if scene_grid_slot(keys: keys.as_slice(), grid: grid.as_slice(), id: 0)!=0: return false
+	ids[0]=4294967295
+	ids[1]=7
+	ids[2]=0
+	ids[3]=3
+	forest[0]=4
+	for j in 0..<4:
+		forest[j+1]=ids[j]
+		coords[j*2]=i64_to_f64(as_i64(j))
+	var seeds: FixedArray[u32, 4]=fixed_new()
+	for pass in 0..<3:
+		if pass==1:
+			// Remove an interior key and reuse its origin slot.
+			keys[0]=0
+			scene_grid_swap(edit keys: keys.as_mut_slice(), edit grid: grid.as_mut_slice(), a: 1, b: 4)
+			empty[0]=7
+			ids[1]=1
+			forest[2]=1
+		let count=scene_sparse_update(edit keys: keys.as_mut_slice(), edit grid: grid.as_mut_slice(), ids: ids.as_slice(), forest: forest.as_slice(), coords: coords.as_slice(), whole: pass==0, scale: 1.5, dirty: ids.as_slice(), removed: empty.as_slice(), edit links: links.as_mut_slice(), edit xy: xy.as_mut_slice(), edit seeds: seeds.as_mut_slice(), edit stack: stack.as_mut_slice(), edit changed: changed.as_mut_slice())
+		if count!=0 or keys[0]!=5 or keys[1]!=0 or keys[4]!=4294967295: return false
+		for j in 0..<4:
+			let slot=scene_grid_slot(keys: keys.as_slice(), grid: grid.as_slice(), id: ids[j])
+			if slot==0 or grid[3*slot+1]!=coords[2*j]: return false
+		if scene_grid_slot(keys: keys.as_slice(), grid: grid.as_slice(), id: 2)!=0: return false
+	if keys[2]!=1 or keys[3]!=3: return false
+	if scene_grid_slot(keys: keys.as_slice(), grid: grid.as_slice(), id: 7)!=0: return false
+	grid[3]=0.0
+	return scene_grid_slot(keys: keys.as_slice(), grid: grid.as_slice(), id: 0)==0

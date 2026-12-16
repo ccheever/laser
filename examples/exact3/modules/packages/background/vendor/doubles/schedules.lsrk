@@ -1,6 +1,5 @@
 // Publish index rows, allowing an arbitrary element type at the boundary.
 // Each row starts with its length. The first one is always the original.
-const DB_MAX_REORDER: u32=2
 fn db_row(edit dst: Slice[u32], p, n, a, b: u32) -> u32:
   facets fuel
   let duplicate=a==b and a<n
@@ -22,21 +21,25 @@ fn db_row(edit dst: Slice[u32], p, n, a, b: u32) -> u32:
   return at
 
 @export_abi
-pub fn db_bounded_reorder_schedules(n, bound: u32, edit dst: Slice[u32]) -> i64:
+pub fn db_bounded_reorder_schedules(n: u32, bound: u64, checked: bool, edit dst: Slice[u32]) -> i64:
   facets fuel
+  // Rust computes (i + bound - 1) before clamping it to the last index.
+  // Report checked addition overflow or use the release wrapping result.
+  if checked and n>0 and bound>18446744073709551615-as_u64(n-1): return -2
   var p=db_row(edit dst:, p: 0, n:, a: n, b: n)
   if p==DB_FULL: return -1
   if bound==0: return as_i64(p)
   for i in 0..<n:
     var end=n
-    if bound<n-i: end=i+bound
+    let last=(as_u64(i)+%bound)-%1
+    if last<as_u64(n): end=as_u32(last)+1
     var j=i+1
     while j<end:
       p=db_row(edit dst:, p:, n:, a: i, b: j)
       if p==DB_FULL: return -1
       j=j+1
   for i in 0..<n:
-    if i>=bound: break
+    if as_u64(i)>=bound: break
     p=db_row(edit dst:, p:, n:, a: i, b: i)
     if p==DB_FULL: return -1
   return as_i64(p)
@@ -52,22 +55,54 @@ pub fn db_stream(times: Slice[u64], since, now: u64, edit indices: Slice[u32]) -
       n=n+1
   return as_i64(n)
 
-// Sort the due snapshot before issuing any callbacks. A timer may schedule
-// another timer for the same instant, which belongs to the next call.
+// Freeze due rows before the first callback. A callback can schedule
+// another timer at the same instant, which belongs to the next snapshot.
+record DbWake:
+  due: u64
+  id: u64
+  index: u32
+
+fn db_before(t1,id1,t2,id2: u64) -> bool:
+  return t1<t2 or (t1==t2 and id1<id2)
+
+fn db_sift(edit rows: Arena[DbWake], start,n: u32, before: fn(t1: u64, id1: u64, t2: u64, id2: u64) -> bool) -> u32:
+  facets fuel
+  var parent=start
+  let saved=rows.at(parent)
+  while parent<n/2:
+    var child=parent*2+1
+    var best=rows.at(child)
+    if child+1<n:
+      let other=rows.at(child+1)
+      if before(t1: best.due, id1: best.id, t2: other.due, id2: other.id):
+        child=child+1
+        best=other
+    if not before(t1: saved.due, id1: saved.id, t2: best.due, id2: best.id): break
+    rows[parent]=best
+    parent=child
+  rows[parent]=saved
+  return parent
+
 @export_abi
 pub fn db_due(ids, times: Slice[u64], now: u64, edit dst: Slice[u32]) -> i64:
   facets fuel
   if ids.len!=times.len: return -2
-  var n: u32=0
+  var rows: Arena[DbWake]=arena_new(0)
   for i in 0..<ids.len:
     if times[i]<=now:
-      if n>=dst.len: return -1
-      var j=n
-      while j>0:
-        let last=dst[j-1]
-        if times[last]<times[i] or (times[last]==times[i] and ids[last]<=ids[i]): break
-        dst[j]=last
-        j=j-1
-      dst[j]=i
-      n=n+1
-  return as_i64(n)
+      if rows.len>=dst.len: return -1
+      if not rows.push(DbWake(due: times[i], id: ids[i], index: i)): return -1
+  let count=rows.len
+  var root=count/2
+  while root>0:
+    root=root-1
+    let built=db_sift(edit rows:, start: root, n: count, before: db_before)
+  var end=count
+  while end>0:
+    end=end-1
+    dst[end]=rows.at(0).index
+    if end>0:
+      let last=rows.at(end)
+      rows[0]=last
+      let repaired=db_sift(edit rows:, start: 0, n: end, before: db_before)
+  return as_i64(count)

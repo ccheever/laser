@@ -1,0 +1,25 @@
+from "registered.lsrk" import RcRegistrationState, RcUniformState, rc_registration_has
+
+// Store a tag instead of a shader and writer function pair. A later plain
+// registration cannot revoke the first request for the displayed tick.
+sum RcUniformAction:
+	Plain
+	Timed
+
+@export_abi
+pub fn rc_uniform_new() -> RcUniformState:
+	return RcUniformState(mode: 0)
+
+@export_abi
+pub fn rc_uniform_publish(edit state: RcUniformState, row: RcRegistrationState, base: u32) -> u32:
+	requires base<=4294967279
+	if rc_registration_has(row:,field: 0): state.mode=1
+	if state.mode==1: return base+16
+	return base
+
+pub fn rc_uniform_timed(state: RcUniformState) -> bool:
+	var action=RcUniformAction.Plain
+	if state.mode==1: action=RcUniformAction.Timed
+	match action:
+		RcUniformAction.Plain: return false
+		RcUniformAction.Timed: return true

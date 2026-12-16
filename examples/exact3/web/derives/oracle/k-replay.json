@@ -1,0 +1,161 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/webderives.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebderives.a",
+      "$LASER build $TMPDIR/webderives.lsrk --release --lean --target=wasm32 -o $TMPDIR/webderives.wasm"
+    ],
+    "sha256": "1c957034f4282d60a7297b7846c18258fbbd59a61ce45d1ebe8b7f3ef4689cad",
+    "native": {
+      "approved": 636,
+      "residual": 405
+    },
+    "wasm32": {
+      "approved": 636,
+      "residual": 405
+    }
+  },
+  "rung2": {
+    "commands": [
+      "$LASER build $TMPDIR/refusal.lsrk --dev --lean --target=wasm32 -o $TMPDIR/refusal.wasm",
+      "node oracle/wasm.mjs $TMPDIR/refusal.wasm refusal",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "node oracle/wasm.mjs $TMPDIR/webderives.wasm",
+      "node oracle/wasm.mjs $TMPDIR/webderives.wasm skip"
+    ],
+    "refusal_calls": 65,
+    "test_report_version": 2,
+    "passed": 692,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "if scoped==1:",
+      "if journal==1:",
+      "if store[at]==0:",
+      "if roots[slot]==0:",
+      "if count!=0 and web_derives_sink_cmp",
+      "if used.at(id)==0: continue",
+      "if (flags&2)!=0: n=web_derives_changing",
+      "if autocomplete==0:",
+      "if copied or not leaf",
+      "if mode==2 and not boot:",
+      "b\"routeTop()\"",
+      "b\"=routeLocal(\"",
+      "while j>lo:",
+      "if op==43 or op==44:",
+      "if not address: value=frame",
+      "if not address: value=frame",
+      "if prop>=2:",
+      "if src==clean:"
+    ],
+    "wasm_calls": 13190,
+    "vectors": {
+      "runtime": 4,
+      "leaf": 131,
+      "field": 66,
+      "graph": 354,
+      "validation": 36,
+      "project": 16,
+      "call": 22,
+      "definition": 21,
+      "order": 4,
+      "sensitive": 6,
+      "resource": 24
+    },
+    "wasm_bypasses_refused": [
+      "web_derive_emit",
+      "web_derives_bounded",
+      "web_derives_call",
+      "web_derives_checks",
+      "web_derives_definition",
+      "web_derives_disjoint",
+      "web_derives_enabled",
+      "web_derives_excluded_indices",
+      "web_derives_field",
+      "web_derives_first_sensitive",
+      "web_derives_flat",
+      "web_derives_hook_error",
+      "web_derives_indices",
+      "web_derives_input",
+      "web_derives_inputs",
+      "web_derives_leaf_reads",
+      "web_derives_leaves",
+      "web_derives_length",
+      "web_derives_parameter",
+      "web_derives_pending",
+      "web_derives_project",
+      "web_derives_range",
+      "web_derives_resource",
+      "web_derives_seeds",
+      "web_derives_shape_code",
+      "web_derives_sinks",
+      "web_derives_standalone",
+      "web_derives_transaction",
+      "web_derives_validates",
+      "web_derives_validation",
+      "web_derives_view",
+      "web_derives_writes",
+      "web_leaf_updates_emit",
+      "web_visit_writes"
+    ]
+  },
+  "joined": {
+    "commands": [
+      "$LASER build $TMPDIR/combined/webjoined.lsrk --release --lean --emit-abi $TMPDIR/combined --static-lib $TMPDIR/combined/libwebjoined.a",
+      "$LASER build $TMPDIR/combined/webjoined.lsrk --release --lean --target=wasm32 -o $TMPDIR/combined/webjoined.wasm",
+      "node oracle/wasm.mjs $TMPDIR/combined/webjoined.wasm",
+      "node oracle/linked.mjs $TMPDIR/combined/webjoined.wasm"
+    ],
+    "native": {
+      "approved": 2409,
+      "residual": 1287
+    },
+    "wasm32": {
+      "approved": 2409,
+      "residual": 1287
+    },
+    "wasm_calls": 13190,
+    "shared_calls": {
+      "normal": 55,
+      "omitted": [
+        "resources",
+        "property",
+        "handler",
+        "frames",
+        "failure",
+        "children"
+      ],
+      "replaced": [
+        "resources",
+        "property",
+        "handler",
+        "frames",
+        "failure",
+        "children"
+      ]
+    }
+  }
+}

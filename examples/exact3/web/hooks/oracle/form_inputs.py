@@ -10,6 +10,7 @@ def collect(label):
     trace=work/(name+'.calls')
     trace.write_text('')
     output.unlink(missing_ok=True)
+    output.with_suffix(".retained").unlink(missing_ok=True)
     target=web/'tests/hooks_form_inputs.rs'
     source=Path(__file__).with_suffix('.rs')
     assert not target.exists() or target.read_bytes()==source.read_bytes()
@@ -23,7 +24,11 @@ def collect(label):
 def results():
     def read(label):
         path=work/(label+'-downstream-pages.json')
-        return json.loads(path.read_text()) if path.exists() else {}
+        pages=json.loads(path.read_text())
+        retained=json.loads(path.with_suffix('.retained').read_text())
+        assert set(retained)=={f'retained-{style}-{n}' for style in ['with','without'] for n in [8,64]}
+        assert not pages.keys()&retained.keys()
+        return {**pages,**retained}
     a,b=read('stock'),read('adapter')
     changed=sorted(k for k in a.keys()|b.keys() if a.get(k)!=b.get(k))
     calls=len((work/'adapter-downstream.calls').read_text().splitlines())
@@ -33,5 +38,6 @@ def results():
         result[label]['panics']=[line.split('panicked at ')[1] for line in log.splitlines() if 'panicked at ' in line]
     result.update(pages=len(a),changed=changed,calls=calls,
         sha256=sha256(json.dumps(a,sort_keys=True).encode()).hexdigest())
-    result['ok']=len(a)==16 and not changed and calls>0 and all(result[k]['exit']==0 for k in ('adapter','stock'))
+    result['same_pages']=len(a)==20 and not changed and calls>0
+    result['ok']=result['same_pages'] and all(result[k]['exit']==0 for k in ('adapter','stock'))
     return result

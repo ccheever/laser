@@ -1,0 +1,47 @@
+// Access denied by gc_resource_open. Supply the type name between
+// the two spans, except that sealed content uses the registered name.
+// Invalid combinations and insufficient space leave the loan alone.
+record GcResourceReason:
+	split: u32
+	written: u32
+
+@export_abi
+pub fn gc_resource_reason(status: u32, write: bool, edit text: Slice[u8]) -> GcResourceReason:
+	facets no_gc, fuel
+	let bad=GcResourceReason(split: 0, written: 0)
+	if text.len<128 or status==0 or status>4: return bad
+	if status>2 and not write: return bad
+	var p: u32=0
+	if status==4:
+		p=gd_copy(edit dst: text, at: p, src: b"the content resource `")
+	else:
+		p=gd_copy(edit dst: text, at: p, src: b"the resource `")
+	let split=p
+	if status==1:
+		p=gd_copy(edit dst: text, at: p, src: b"` is not set; `insert_resource` it in `setup`")
+	else if status==2:
+		if write:
+			p=gd_copy(edit dst: text, at: p, src: b"` is borrowed, so it cannot be written")
+		else:
+			p=gd_copy(edit dst: text, at: p, src: b"` is being written, so it cannot be read")
+	else if status==3:
+		p=gd_copy(edit dst: text, at: p, src: b"` cannot be written here: the world is read-only in `present` and `view`; change saved state in `tick`")
+	else:
+		p=gd_copy(edit dst: text, at: p, src: b"` is immutable; change the content the game is built with, not the running world")
+	return GcResourceReason(split:, written: p)
+
+// A missing list is different from an empty slot. The native diagnostic
+// uses the Rust type name. Data.shown omits it in release Wasm. Check
+// room before copying or adding the variable length to the prefix.
+@export_abi
+pub fn gc_resource_unlisted(name: Slice[u8], delivery: bool, edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let suffix=b"` belongs to a list this game does not register; add its crate's `list()` to the game's registration"
+	let fixed=1+suffix.len
+	if text.len<fixed: return 0
+	if not delivery and name.len>text.len-fixed: return 0
+	text[0]=96
+	var at: u32=1
+	if not delivery:
+		at=gd_copy(edit dst: text, at:, src: name)
+	return gd_copy(edit dst: text, at:, src: suffix)

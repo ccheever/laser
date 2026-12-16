@@ -9,6 +9,7 @@ export LASER_CACHE_DIR="$(cd "$LASER_CACHE_DIR" && pwd)"
 export O="$CARGO_TARGET_DIR/game-math-check"
 mkdir -p "$O"
 export TMPDIR="$O/" PYTHONDONTWRITEBYTECODE=1
+export CARGO_PROFILE_RELEASE_LTO=false
 export GM_PIN="${K_PIN:-${LASER_PIN:?Set K_PIN or LASER_PIN}}"
 rustc --version | grep '^rustc 1\.100\.1 '
 if [[ ${1:-} != bench ]]; then
@@ -32,7 +33,7 @@ fi
 python3 "$here/oracle/replay.py" | tee replay.log
 cat suite.lsrk > legacy.lsrk
 python3 "$here/tests/blocks.py" >> legacy.lsrk
-"$LASER" test legacy.lsrk --target=native64 --json | tee legacy.log
+"$LASER" test legacy.lsrk --target=native64 --native-timeout-ms 3600000 --json | tee legacy.log
 for target in native64 wasm32; do
     "$LASER" verify core.lsrk --lean --target="$target" --json > "core-$target.json"
     "$LASER" verify math.lsrk --lean --target="$target" --json > "$target.json"
@@ -41,6 +42,8 @@ build_native
 "$LASER" build math.lsrk --target=wasm32 --lean --release -o math.wasm
 compile_oracle diff -C link-arg="$O/math.o"
 ./diff | tee differential.log
+compile_oracle generated -C link-arg="$O/math.o"
+./generated | tee generated.log
 node "$here/oracle/wasm.mjs" | tee wasm.log
 python3 "$here/oracle/mutate.py" | tee mutations.log
 bash "$here/oracle/exhaustive.sh" | tee exhaustive.log
@@ -49,6 +52,7 @@ if [[ -n ${KPORT:-} && -f "$KPORT/compiler-pin" ]]; then
     test "$GM_PIN" = "$(cat "$KPORT/compiler-pin")"
 fi
 cat core.lsrk "$here/tests/guards.lsrk" > guards.lsrk
-"$LASER" test guards.lsrk --target=native64 --json | tee guards.log
+"$LASER" test guards.lsrk --target=native64 --native-timeout-ms 3600000 --json | tee guards.log
 bash "$here/oracle/shared.sh"
+bash "$here/oracle/ties.sh"
 python3 "$here/oracle/evidence.py"

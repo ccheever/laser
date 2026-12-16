@@ -72,6 +72,16 @@ pub fn gc_delivery_entries() {
     assert_eq!(state.digest, box1.digest());
     assert_eq!(&m[..state.message_end as usize], data::encode(&msg));
     assert_eq!(&c[..state.cue_end as usize], data::encode(&cue));
+    assert_eq!(
+        data::decode::<Message>(&m[..state.message_end as usize]),
+        Ok(msg.clone())
+    );
+    assert_eq!(
+        data::decode::<Cue>(&c[..state.cue_end as usize]),
+        Ok(cue.clone())
+    );
+    assert_eq!(data::decode::<CueKey>(&c[..29]), Ok(key));
+    assert_eq!(data::encode(&key), &c[..29]);
     let mut box2 = box1.clone();
     assert_eq!(box1, box2);
     box2.discard(3);

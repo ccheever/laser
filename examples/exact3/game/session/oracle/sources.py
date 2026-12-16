@@ -6,9 +6,10 @@ def joined(paths):
     sources=[]
     for path in paths:
         code=path.read_text()
-        if path.name=='number.lsrk' and 'base' in path.parts:
-            header='from "fields.lsrk" import base_Decimal, base_Width\n'
-            assert code.startswith(header) and path.with_name('fields.lsrk') in paths[:len(sources)]
+        header='from "fields.lsrk" import base_Decimal, base_Width\n'
+        # Snapshot 006 imports its records; input's newer copy declares them.
+        if path.name=='number.lsrk' and 'base' in path.parts and code.startswith(header):
+            assert path.with_name('fields.lsrk') in paths[:len(sources)]
             code=code[len(header):]
         sources.append(code)
     return '\n'.join(sources)

@@ -1,0 +1,23 @@
+
+fn test_checker_scope()->bool:
+  if ts_probe(b"..") or ts_probe(b"../app.ts") or ts_probe(b"/a//../b"): return false
+  if ts_probe(b"app.ts/..") or not ts_probe(b".../.hidden/..d.ts"): return false
+  if not ts_permit(file:b"a.ts",staged:true,library:false): return false
+  if not ts_permit(file:b"lib.es5.d.ts",staged:false,library:true): return false
+  if ts_permit(file:b"lib.es5.d.ts",staged:false,library:false): return false
+  if ts_permit(file:b"lib.a.ts",staged:false,library:true): return false
+  return not ts_permit(file:b"evil.d.ts",staged:false,library:true)
+
+fn test_given_export_ranges()->bool:
+  if not ts_range(actual:false,start:0,stop:0,given:false,left:0,right:0): return false
+  if ts_range(actual:false,start:0,stop:0,given:true,left:0,right:0): return false
+  if ts_range(actual:true,start:1,stop:14,given:false,left:1,right:14): return false
+  if ts_range(actual:true,start:1,stop:14,given:true,left:1,right:0x10000000e): return false
+  if ts_range(actual:true,start:1,stop:14,given:true,left:2,right:14): return false
+  return ts_range(actual:true,start:1,stop:14,given:true,left:1,right:14)
+
+fn test_error_capacity()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,8]=fixed_new()
+  if ts_invalid_input(name:b"",edit dst:dst.as_mut_slice())!= -1: return false
+  return ts_error(prelude:false,dep:false,symbol:b"x",reason:b"",bundle:1,located:false,file:b"",line:0,col:0,edit dst:dst.as_mut_slice())== -1

@@ -30,8 +30,8 @@ def replay(path):
             maxd=max(len(d) for d,_ in chunk)
             maxa=max(len(a) for _,a in chunk)
             result.extend([f'pub fn test_web_routespec_{path.stem}_{op}_{k}() -> bool:', '\tfacets no_gc, fuel',
-                           f'\tvar dst: FixedArray[u8,{max(maxa,1)}]=fixed_new()',
-                           f'\tvar tmp: FixedArray[u8,{maxa+maxd+1024 if op in (0,4,6) else 1}]=fixed_new()',
+                           f'\tvar dst: FixedArray[u8,{max(maxa*3+64 if op in (1,2,13,14) else maxa,1)}]=fixed_new()',
+                           f'\tvar tmp: FixedArray[u8,{maxa+maxd+1024 if op in (0,1,2,4,6,13,14) else 1}]=fixed_new()',
                            f'\tvar space: FixedArray[u32,{max(maxd*2,1024) if op==0 else 1}]=fixed_new()',
                            f'\treturn web_routespec_expect_all(op: {op}, data: {literal(data)}, edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit space: space.as_mut_slice())'])
     return ('\n'.join(result)+'\n').expandtabs(2)

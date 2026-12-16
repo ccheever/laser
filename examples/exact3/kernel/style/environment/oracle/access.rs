@@ -7,3 +7,10 @@ pub fn probe_named(name: &str, indices: &[&str]) -> Result<Dimension, EnvRefusal
 pub fn probe_decode(kind: u8, plus: f32, x: u8, y: u8) -> Option<Dimension> {
     env::decode(kind, plus, x, y)
 }
+#[doc(hidden)]
+pub fn probe_browser(text: &str) -> String {
+    let c = Comparison::substitution(text, StyleId::Width);
+    let mut dst = String::new();
+    env::browser_css(c, &mut dst);
+    dst
+}

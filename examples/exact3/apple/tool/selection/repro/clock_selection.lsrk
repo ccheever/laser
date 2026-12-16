@@ -1,0 +1,13 @@
+// clock_selection.rs:70-84, after filtering llvm-nm. Both archives
+// yielded [] in both host runs. A single qualified runner is required.
+fn clock_runner_admitted(count: u32, runner: Slice[u8]) -> bool:
+	facets fuel
+	return count==1 and base_find(s: runner, needle: b"CapturedInputs<false, true>", start: 0)>=0
+
+pub fn test_clock_archive_observations() -> bool:
+	facets fuel
+	let qualified=b"CapturedInputs<false, true>"
+	if clock_runner_admitted(count: 0, runner: b""): return false
+	if clock_runner_admitted(count: 2, runner: qualified): return false
+	if clock_runner_admitted(count: 1, runner: b"CapturedInputs<true, true>"): return false
+	return clock_runner_admitted(count: 1, runner: qualified)

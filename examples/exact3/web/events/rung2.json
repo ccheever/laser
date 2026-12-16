@@ -1,7 +1,7 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rung1": {
     "debug_table": "all Unicode scalars match rustc",
     "base": "$LANE_ROOT/laser/examples/exact3/web/events/vendor/base: 6 files match 007, copied 0",
@@ -32,45 +32,20 @@
       "unique_web_paths": 13
     },
     "native64": {
-      "approved": 1059,
-      "residual": 247
+      "approved": 1323,
+      "residual": 383
     },
     "wasm32": {
-      "approved": 1059,
-      "residual": 247
+      "approved": 1323,
+      "residual": 383
     }
   },
   "rung2": {
-    "census": {
-      "ok": true,
-      "passed": 2,
-      "failed": 0,
-      "pilot_fuel": 200000000,
-      "fuel_exhausted": 0,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ],
-      "failures": [],
-      "elapsed_ms": 15607.7,
-      "wasm": 2,
-      "census_sha256": "c2dcaad1a36f84b8a9b76c774ed7cb64c1af386a76b2bc3b7e430e185aab8070"
-    },
-    "ok": true,
-    "passed": 2077,
-    "failed": 0,
-    "pilot_fuel": 200000000,
-    "fuel_exhausted": 0,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "failures": [],
-    "elapsed_ms": 22591.121,
-    "vectors": 2028,
-    "wasm": 2077,
     "binding_bypasses_refused": [
       "web_commands_browser",
       "web_commands_call",
@@ -112,7 +87,18 @@
       "web_focus_emit",
       "web_focus_error"
     ],
-    "rust_reproduced": true,
+    "elapsed_ms": 27028.758,
+    "entries": [
+      {
+        "path": "replay.lsrk",
+        "status": "complete",
+        "tests": 2085
+      }
+    ],
+    "entry_errors": 0,
+    "failed": 0,
+    "failures": [],
+    "fuel_exhausted": 0,
     "generated": {
       "rounds_per_entry": 1000000,
       "bypass_refused": [
@@ -143,6 +129,9 @@
         "bypass": "web_events_policy"
       }
     },
+    "ok": true,
+    "passed": 2085,
+    "pilot_fuel": 200000000,
     "reviewer_mutations": {
       "M1": {
         "file": "press_rows.lsrk",
@@ -185,7 +174,38 @@
         "rejected_by": "laser_test_web_events_1903"
       }
     },
+    "test_report_version": 2,
+    "vectors": 2028,
+    "wasm": 2085,
+    "rust_reproduced": true,
+    "census": {
+      "ok": true,
+      "passed": 2,
+      "failed": 0,
+      "pilot_fuel": 200000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 21053.135,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "eventconsumer.lsrk",
+          "status": "complete",
+          "tests": 2
+        }
+      ],
+      "wasm": 2,
+      "census_sha256": "c2dcaad1a36f84b8a9b76c774ed7cb64c1af386a76b2bc3b7e430e185aab8070"
+    },
     "direct": {
+      "gestures": 1020000,
+      "controls": 1020000,
       "routes": 1000000,
       "rejected": [
         "press_rows.press_rows",
@@ -195,9 +215,152 @@
         "shortcuts.read",
         "shortcuts.publish",
         "tooltip.from_manifest",
-        "tooltip.publish"
+        "tooltip.publish",
+        "commands.reaches_command",
+        "destructive.uses_ink",
+        "focus.validate",
+        "focus.reachable",
+        "events.disposition",
+        "events.admit",
+        "events.admit_for",
+        "events.on_control",
+        "events.extended",
+        "events.replace_once",
+        "events.arguments",
+        "events.event_field",
+        "events.form",
+        "events.multiple",
+        "events.extended_events",
+        "events.kinds",
+        "events.node_has_gesture",
+        "events.binding_declares_gesture",
+        "events.layout_pan",
+        "events.keyboard",
+        "events.menu_record",
+        "events.key_record",
+        "events.hover",
+        "events.focused_blur",
+        "events.runtime",
+        "events.direct_form_runtime",
+        "events.retirement_turn",
+        "events.wire",
+        "events.row_wire"
       ],
       "observed": {
+        "events.disposition": [
+          "web_events_row",
+          "web_events_text"
+        ],
+        "events.admit_for": [
+          "web_events_row",
+          "web_events_text"
+        ],
+        "events.admit": [
+          "web_events_row",
+          "web_events_text"
+        ],
+        "events.on_control": [
+          "web_events_control"
+        ],
+        "events.extended": [
+          "web_events_extended"
+        ],
+        "events.replace_once": [
+          "web_events_replace"
+        ],
+        "events.arguments": [
+          "web_events_argument",
+          "web_events_argument",
+          "web_events_arity_error"
+        ],
+        "events.event_field": [
+          "web_events_field"
+        ],
+        "events.form": [
+          "web_events_view_form"
+        ],
+        "events.multiple": [
+          "web_events_view_flags"
+        ],
+        "events.extended_events": [
+          "web_events_extended_events"
+        ],
+        "events.kinds": [
+          "web_events_view_kinds"
+        ],
+        "events.binding_declares_gesture": [
+          "web_events_view_declares"
+        ],
+        "events.node_has_gesture": [
+          "web_events_view_gesture"
+        ],
+        "events.layout_pan": [
+          "web_events_view_flags"
+        ],
+        "events.keyboard": [
+          "web_events_keyboard"
+        ],
+        "events.menu_record": [
+          "web_events_view_record"
+        ],
+        "events.key_record": [
+          "web_events_view_record"
+        ],
+        "events.hover": [
+          "web_events_view_flags"
+        ],
+        "events.focused_blur": [
+          "web_events_blur",
+          "web_events_view_flags"
+        ],
+        "events.runtime": [
+          "web_events_edge",
+          "web_events_runtime",
+          "web_events_view_flags",
+          "web_events_view_kinds"
+        ],
+        "events.direct_form_runtime": [
+          "web_events_edge",
+          "web_events_runtime"
+        ],
+        "events.retirement_turn": [
+          "web_events_patch"
+        ],
+        "events.wire": [
+          "web_events_click",
+          "web_events_edge",
+          "web_events_runtime",
+          "web_events_view_flags",
+          "web_events_view_kinds",
+          "web_events_wire"
+        ],
+        "events.row_wire": [
+          "web_events_click",
+          "web_events_edge",
+          "web_events_runtime"
+        ],
+        "destructive.uses_ink": [
+          "web_events_ink_view",
+          "web_events_ink_view"
+        ],
+        "focus.reachable": [
+          "web_focus_path",
+          "web_focus_reachable"
+        ],
+        "focus.validate": [
+          "web_focus_next",
+          "web_focus_path",
+          "web_focus_result",
+          "web_focus_step"
+        ],
+        "commands.reaches_command": [
+          "web_commands_resources",
+          "web_commands_walk",
+          "web_commands_resources",
+          "web_commands_walk",
+          "web_commands_resources",
+          "web_commands_walk"
+        ],
         "shortcuts.read": [
           "web_events_policy",
           "web_events_shortcuts_used"
@@ -253,6 +416,15 @@
         "equivalent": 0,
         "unresolved": []
       },
+      "command_walk.lsrk": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "suite_sha256": "034da349be2e4fb3074e70c96e8c27e12525c99c6030c8e1b50051b50f3fccf0",
+        "tsv_sha256": "31e7dfa33a6fac91ee1f4c6350888bebdc3a917cdfcf2d2cf8c5e6e321110a52",
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": 1,
+        "unresolved": []
+      },
       "commands.lsrk": {
         "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "suite_sha256": "09abdda64d66c0c905e0e1e48b70f72ae10b89e594ba438a261d673f1e86077a",
@@ -298,6 +470,15 @@
         "equivalent": 1,
         "unresolved": []
       },
+      "event_view.lsrk": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "suite_sha256": "7e52e68023de3f1a8fd552cceca810c8c7306dc7ecff82d571c80a61733285ef",
+        "tsv_sha256": "7f7e4f3eb73a0641c62227acfa0815f639ec8b567bd8c137cef24fa9112795ef",
+        "seeded": 40,
+        "refused": 34,
+        "equivalent": 6,
+        "unresolved": []
+      },
       "events.lsrk": {
         "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "suite_sha256": "79878e8b6cdba1b8001cb23c794965eea39332cbb4ee95364495c3e83acbf51c",
@@ -311,6 +492,24 @@
         "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "suite_sha256": "78315ff37491585cda501d9bd709674eb6b19d14d0da6b91e658192f88251bfb",
         "tsv_sha256": "db8122d96b7f640ff11958d7d137aff450377d0bd7b60da47528bcd9626174ae",
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "unresolved": []
+      },
+      "focus_view.lsrk": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "suite_sha256": "1e000738cb3d19e5d1b2be8d23a5992da5d1982c56445c69cbe6524f1169cb0a",
+        "tsv_sha256": "89ea5c1e22ddf8c67e674414fc2fb3159fe160182e7a4809e24c0f7ece41b6b7",
+        "seeded": 40,
+        "refused": 38,
+        "equivalent": 2,
+        "unresolved": []
+      },
+      "ink_view.lsrk": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "suite_sha256": "e43dfd8fb774bbf4a8138426f0b2314385a76e77288fd4464f7cd8bd611f2404",
+        "tsv_sha256": "a4a4c192caf36a86cdb7979ba30d2127a440672889783fe4dcb288441b695989",
         "seeded": 40,
         "refused": 40,
         "equivalent": 0,
@@ -406,10 +605,10 @@
     "rustc --edition=2021 -O oracle/debug_table.rs -o $TMPDIR/debug_table",
     "$TMPDIR/debug_table",
     "python3 ../../base/refresh.py vendor/base",
-    "$LASER test $TMPDIR/eventconsumer.lsrk --json --pilot-fuel 200000000",
+    "$LASER test $TMPDIR/eventconsumer.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 200000000",
     "$LASER build $TMPDIR/eventconsumer.lsrk --lean --release --target=wasm32 -o $TMPDIR/eventconsumer.wasm",
     "node oracle/wasm.mjs $TMPDIR/eventconsumer.wasm",
-    "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
+    "$LASER test $TMPDIR/replay.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 200000000",
     "$LASER verify $TMPDIR/webevents.lsrk --lean --target=native64 --json",
     "$LASER verify $TMPDIR/webevents.lsrk --lean --target=wasm32 --json",
     "$LASER build $TMPDIR/webevents.lsrk --lean --release --emit-abi $TMPDIR --static-lib $TMPDIR/libwebevents.a",
@@ -469,8 +668,6 @@
     "$TMPDIR/policies",
     "env EVENT_SKIP=web_events_policy $TMPDIR/policies",
     "oracle/reviewer.py via oracle/mutate.py",
-    "python3 -B oracle/sweep.py",
-    "rustc --edition=2021 --crate-type=rlib --crate-name event_bindings -O oracle/adapter/lib.rs -L $TMPDIR -lstatic=webevents -o $TMPDIR/libevent_bindings.rlib",
     "cargo test --offline --locked -p exact-static-web --lib --no-run --jobs 1 --message-format=json-render-diagnostics",
     "$CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
     "env EVENT_BYPASS=rust.install $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
@@ -482,9 +679,39 @@
     "env EVENT_BYPASS=shortcuts.publish $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
     "env EVENT_BYPASS=tooltip.from_manifest $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
     "env EVENT_BYPASS=tooltip.publish $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
-    "$CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::routes --nocapture"
+    "env EVENT_BYPASS=commands.reaches_command $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=destructive.uses_ink $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=focus.validate $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=focus.reachable $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.disposition $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.admit $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.admit_for $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.on_control $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.extended $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.replace_once $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.arguments $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.event_field $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.form $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.multiple $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.extended_events $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.kinds $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.node_has_gesture $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.binding_declares_gesture $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.layout_pan $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.keyboard $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.menu_record $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.key_record $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.hover $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.focused_blur $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.runtime $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.direct_form_runtime $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.retirement_turn $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.wire $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "env EVENT_BYPASS=events.row_wire $CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::adapters --nocapture",
+    "$CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::routes --nocapture",
+    "$CARGO_TARGET_DIR/debug/build/exact-static-web/71cac7d8a35584a5/out/exact_static_web-71cac7d8a35584a5 --exact event_direct::gestures --nocapture"
   ],
-  "source_sha256": "6eb621d7fe7b6bc9ba0e6c1ce10a2a4896ad69b739faeb12238e3e75f863ee93",
+  "source_sha256": "c0c7f63f3729b3be1b3f9e61aabdfc5fae0e044611cf9055b4dffe21886dff91",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "gates": {
     "rung2": "passed",

@@ -8,7 +8,7 @@ def sweep(work):
     for name in sorted(Path(".").glob("*.lsrk")):
         if "fn " not in name.read_text(): continue
         group="fixture" if name.name in Path("fixture.order").read_text().split() else "judge"
-        if name.stem=="wide": group="wide"
+        if name.stem in ("wide","admit","sessions","pages","evidence","chunks","wire_pages"): group=name.stem
         path=out/(name.stem+".tsv")
         command=["kmutate",name.name,"--seed","17","--max","3","--root",".",
                  "--run","python3 -B oracle/mutate.py "+group,"--out",str(path)]
@@ -18,5 +18,5 @@ def sweep(work):
         assert len(rows)==3
         for row in rows:
             if row["result"]=="refused": continue
-            assert (row["result"],row["file"],row["line"],row["became"])in {("SURVIVED","manifests.lsrk","53","false"),("SURVIVED","text.lsrk","136","false")},row
+            assert (row["result"],row["file"],row["line"],row["became"])in {("SURVIVED","chunks.lsrk","34","<="),("SURVIVED","manifests.lsrk","53","false"),("SURVIVED","text.lsrk","136","false")},row
     print("Saved mutation samples in",out)

@@ -1335,7 +1335,7 @@ traced runs. They do not measure retained or peak memory.
 | Eight shadows | 1,140.95 | 5,564.78 | +383.32% | +375.07% to +391.77% | 27 / 2,587 | 103 / 10,001 |
 | Eight strings | 1,005.20 | 5,307.30 | +424.09% | +413.25% to +442.67% | 16 / 2,932 | 94 / 8,300 |
 | Five placeholders | 1,558.27 | 6,770.51 | +323.66% | +315.83% to +330.75% | 61 / 2,703 | 151 / 27,400 |
-| 32-action checker, ten lead replacements | 46,359.38 | 84,589.19 | +82.26% | +81.30% to +83.79% | 1,732 / 166,300 | 3,356 / 250,456 |
+| 32-state, 16-action checker, ten lead replacements | 46,359.38 | 84,589.19 | +82.26% | +81.30% to +83.79% | 1,732 / 166,300 | 3,356 / 250,456 |
 | Wide construction | 61,236.97 | 87,169.28 | +42.64% | +41.47% to +44.43% | 1,505 / 118,052 | 1,685 / 160,754 |
 | 129 field probes | 6,697.91 | 6,328.12 | +7.12% | +4.45% to +18.73% | 0 / 0 | 0 / 0 |
 
@@ -1368,7 +1368,7 @@ retains the Rust driver portions identified in driver/coverage.csv.
 
 | Workload | Rust ns per call | K ns per call | Paired change | 95% interval | Rust allocations / bytes | K allocations / bytes |
 |---|---:|---:|---:|---:|---:|---:|
-| 32 actions | 46,056.64 | 142,309.89 | +211.16% | +207.70% to +330.38% | 1,732 / 166,300 | 6,641 / 675,061 |
+| 32 states, 16 actions | 46,056.64 | 142,309.89 | +211.16% | +207.70% to +330.38% | 1,732 / 166,300 | 6,641 / 675,061 |
 | Hole checking | 20,641.92 | 58,784.52 | +193.68% | +189.54% to +199.77% | 3,108 / 189,864 per four calls | 9,860 / 842,860 per four calls |
 
 The duplicate Rust arm changed −0.84% (−2.62% to −0.28%) for
@@ -1436,3 +1436,263 @@ a new result for every read. This is a proposal only.
 The lane brief explicitly rules out reviewers and remote commands.
 The Astra, Fable and Neon seats remain open. No panel verdict or
 independent review is claimed.
+
+### Checker continuations and operator inference
+
+The syntax and declaration loans live in the adapter. A continuation
+in K selects each service and consumes its reply before advancing.
+The verification path retains sites and omits callers, an earlier
+refusal rules out selective expansion, and a collection placement
+failure releases the pending root while returning holes. A failed
+reply to a different operation leaves the pending service intact.
+The first two K tests cover 384 combinations of modes and replies
+plus invalid operations, short loans and terminal reads.
+
+For operator inference the context request precedes inference of
+either operand. This keeps enum literal comparisons and unquoted
+unary tokens in their original order. The next request uses the
+two actual type tags. The equality service still checks opaque
+IDs, held values and unification. Unknown arithmetic remains
+unknown until the next fixpoint pass. Unknown comparisons produce
+bool. K writes operand diagnostic bytes only after proving the
+entire output fits. Every one of the 2,535 operator and tag triples
+has a test, as do short buffers and the exact user-facing messages.
+
+Both services currently cross a Rust ABI for each request. A
+profile should separate time in the underlying checks from the
+number of calls and the allocation traffic in each projection.
+Fusion is worth testing only if it preserves refusal order,
+independent hole collection and the provenance flags.
+
+The [joined baseline](oracle/bench-producer-update7.txt) from
+c39ad7fc89 includes thin LTO, a duplicate stock arm and a separate
+allocation pass. Parsing is outside the publication workload.
+Both arms return identical ordered spans, optional display strings,
+purity and external call flags. Stock returns them directly. The
+mixed path also builds a reusable directory and reads it back.
+The latter cost matters for the first reader. This comparison
+says nothing about the break-even point over repeated reads.
+The 95% intervals for the stock controls include zero. The mixed
+action and publication medians regressed by 350.88% and 221.86%.
+The publication path requested 207,970 bytes against 44,230 for
+stock. Those are cumulative requested bytes, not peak live memory.
+Keep both Rust paths. A separate profiling pass should count the
+directory rebuilds, type encodings and display allocations per
+request before choosing an optimization.
+
+### Type and declaration checks in the driver
+
+A scalar cursor in [values.lsrk](shared/values.lsrk) counts borrowed
+children still needed for one answer. Unknown under a wildcard
+action is different from an unknown argument of a typed action.
+For an incomplete source argument, one typed leaf permits a later
+fixpoint pass. The traversal never has to flatten the tree. Rust
+currently carries borrowed siblings across calls. The type fit
+choice retains the original destination for a finite vocabulary
+or a list maximum.
+
+[declarations.lsrk](shared/declarations.lsrk) pairs a service number
+with the next declaration position. The service for function
+signatures finishes before any function body runs. A bad signature
+later in the file can therefore beat a bad body at position zero.
+The name index is a K frame over the original spelling bytes.
+Actions keep their first component. Function names check reserved
+records, data and then earlier declarations. The compiler builtin
+test uses the existing K record roster. Resolved Rust shapes and
+signature objects still live in the adapter.
+
+[expressions.lsrk](shared/expressions.lsrk) uses the syntax document
+variant order. Ordinary inference and the pointer-keyed ternary
+recorder share subject checks and branch messages. Rust still owns
+that pointer map and the recursion. [resolution.lsrk](shared/resolution.lsrk)
+requests scope, static data, collection, window and status probes
+only when needed. A hyphen suppresses the spelling service. Advice
+for a non-record receiver checks the whole method name, including
+case and length. The method-specific suggestion itself comes from
+the syntax crate.
+
+#### Proposal for the research LLP on borrowed traversal
+
+A typed cursor over a borrowed range could represent each pending
+argument without allocating an intermediate vector. Give it a
+bounded child iterator and prohibit mutation of the parent until
+that iterator is dropped. Lower a scalar match to the current tag
+and payload, then keep the child cursor in K across nested reads.
+Compare the generated checks and allocations with a hand-written
+Rust iterator and with the scalar requests in this experiment.
+Test wildcard and empty actions, nested unknowns, early refusal,
+a second borrowed reader and reuse of the input after release.
+A cursor that changes refusal order or can escape the owning file
+would fail the proposal.
+
+The [source signature workflow](shared/source_use.lsrk) consumes
+the vendored Plan predicate and recognizes the account reader by
+exact spelling. First-only sources ignore later arity differences.
+Other uses unify left to right and commit only after the return
+type agrees. A failed second parameter leaves an earlier unknown
+parameter unchanged. The tests compare the entire stored signature
+after every call, including the non-reader `exactSignOut`. The
+adapter still owns the map of Rust Ty payloads. K uses the base
+number module for decimal counts and argument positions.
+
+### Full expression and source signature baseline
+
+The [paired samples](oracle/bench-driver-update7.txt) include
+the current declaration, source, name and operand services.
+The 32-state, 16-action workload regressed 306.72% with a 95%
+interval from 259.78% to 320.09%. Publication of 13 expressions
+regressed 225.34% with an interval from 215.23% to 238.05%.
+Each workload rotates two optimized stock arms and one joined arm,
+discards three warmups and records 21 triples of 64 calls.
+Allocation traffic reached 687,559 and 208,121 bytes per check.
+The equivalent observations come from shipping Rust on both
+workloads. The measured K arms include Rust projections, so the
+measurements cannot isolate code generation costs.
+
+### Separate profile and buffer trial
+
+The [allocation profile](oracle/driver-allocations.txt) instruments
+named functions in a copy of the mixed checker. An inner scope
+charges its own allocations and restores the previous category
+on return. Totals matched all six uninstrumented counts and byte
+sums. Uninstrumented callees charge their nearest annotated caller.
+This measures allocation requests on one thread. It cannot identify
+peak resident storage, all copies, or time in a particular function.
+
+The call and component query helpers request a 64-word workspace
+and a 256-byte response on every call. They account for 269,312
+bytes of the checker and 58,880 of publication. The [trial](oracle/stack_trial.py)
+uses fixed arrays for the initial loans, copies only the used
+response prefix into the result, and doubles capacity on refusal.
+The retry copies the previous scratch state to preserve exactly
+what the heap version exposes to the next invocation. The arrays
+add 512 bytes of local storage per active initial request. The
+profile does not measure compiler stack layout or maximum depth.
+
+The [interleaved rerun](oracle/driver-stack-trial.txt) links both
+adapters over the same joined K archive. It checks the complete
+component comparison, two accepted and 16 refused refinement
+programs, and every ordered publication answer. Each row uses
+21 paired triples and 10,000 bootstrap resamples of the paired
+median. Intervals are 95%.
+
+| Workload | Current requests / bytes | Trial requests / bytes | Trial vs current | Trial vs Rust |
+|---|---:|---:|---:|---:|
+| 32 states, 16 actions | 7,662 / 687,559 | 6,664 / 423,465 | −4.94% [−11.81, +4.75] | +319.62% [+291.82, +388.97] |
+| 13 published expressions | 2,552 / 208,121 | 2,344 / 149,509 | −2.95% [−11.48, −1.19] | +205.49% [+198.85, +212.01] |
+
+Requested bytes fell 38.41% and 28.16%. Publication sped up
+relative to the current adapter. The checker comparison is
+inconclusive. Both remain substantially slower than shipping
+Rust. The trial is confined to the measurement harness. Adopting
+the optimization would also require the full group and joined
+gates on the alternative plus evidence about stack depth.
+
+#### Proposed language experiment on bounded response loans
+
+A caller should be able to lend a short fixed array for a
+non-escaping response and retry with a larger exclusive loan,
+without losing the used length or changing a refusal to a trap.
+Test the existing K slice API first. Compare the cost of copying
+the used prefix with a consumer that reads in place. Require the
+same output and refusal position across exact capacity, one byte
+short and repeated growth, including an empty successful reply.
+Check stack consumption over deeply nested calls before extending
+the size supported by local arrays. The results above isolate
+adapter storage only and cannot justify a language change alone.
+
+The [build comparison](oracle/driver-build.json) removed every
+Rust source file from an archive of `782c1f8dc1`. With a new
+target and compiler cache and no Rust tree environment, the
+assembled source, native archive, Wasm image and Rust declarations
+generated from the K ABI all had the same digests as the full run.
+This check covers source independence. It cannot demonstrate that
+K has replaced the remaining recursive Rust driver services.
+
+### Borrowing the route table and Plan signatures
+
+The [paired samples](oracle/bench-route-plan-update7.txt) use the
+same checker and publication workloads as the prior driver trial.
+The table was already validated before record construction. Keeping
+the checked region lets the adapter read parameter names without
+rebuilding a table. Each Plan signature still becomes Rust strings
+and a vector. Both are temporary costs worth isolating.
+
+| Workload | Rust ns | Rust repeat ns | Joined ns | Paired change, 95% interval | Rust requests and bytes | Joined requests and bytes |
+|---|---:|---:|---:|---|---:|---:|
+| 32 states, 16 actions | 42,091 | 40,376 | 182,410 | +325.17% [+288.48%, +350.27%] | 1,732 / 166,300 | 7,662 / 687,559 |
+| 13 published expressions | 20,711 | 20,876 | 66,908 | +221.46% [+220.05%, +223.95%] | 709 / 44,230 | 2,558 / 208,505 |
+
+These are medians per check over 21 rotating triples. The paired
+changes use the within-triple ratio to shipping Rust. The Rust
+repeat intervals included zero. Other lane work on this machine
+and the lack of a dedicated route-heavy case limit attribution.
+The timing includes the adapter and all previously installed
+groups. The allocation counts measure requests through the Rust
+allocator. A direct K consumer of checked table and signature
+loans could avoid more of these allocations. Keep Rust for both
+workloads. The provider gate is also missing full syntax recovery
+and hygiene. The reviewer seats remain open under the lane brief.
+
+#### Proposed experiment on call stack budgets
+
+Wasm rejected a 76,256-byte test frame. Transferring a fixed array
+to the caller brought the individual frames below the target limit
+but still trapped when running the chain. A caller-provided slice
+in linear memory passed all 15 tests. A language or tooling change
+could report the largest static call chain as well as the largest
+frame and distinguish recursive or indirect paths whose depth is
+unknown. Compare the predicted cost to the generated Wasm stack
+pointer at entry and after growth. Include a short loan, repeated
+children and nested component uses. Reject a diagnostic that
+claims bounded depth through an unknown call. Keep checked indexing,
+exclusive loans and the existing runtime guard.
+
+### Iterative nested inference
+
+Rust recursively checks a condition, then both arms in order. A
+child error leaves a parent absent from the caller's memo. An
+invalid condition or failed unification records an explicit failure
+on that ternary. The K continuation distinguishes those outcomes
+and requests scope changes on just one option arm or the body of
+a let. On an exhausted parent stack it returns a growth request
+before committing the descent. The same type, scope and expression
+objects remain borrowed by the adapter. An explicit Rust stack
+holding those loans is still part of the measured cost.
+
+The [second comparison](oracle/bench-branches-update7.txt) includes
+the provider changes and nested inference together. The first two
+columns use the same optimized shipping Rust. Each measurement is
+a median per operation across 21 rotating sets of 64 calls after
+three warm-ups. Changes are paired within each set, with a 95%
+bootstrap interval from 10,000 resamples. Memory runs separately.
+
+| Workload | Rust ns | Repeat ns | Joined ns | Paired change, interval | Rust requests / bytes | Joined requests / bytes |
+|---|---:|---:|---:|---|---:|---:|
+| 32 states and 16 actions | 46,729 | 47,257 | 194,215 | +329.39% [+273.23%, +358.33%] | 1,732 / 166,300 | 7,662 / 687,559 |
+| 128 nested ternaries | 10,351 | 10,322 | 29,430 | +185.54% [+180.61%, +186.96%] | 11 / 21,156 | 1,307 / 88,748 |
+| 13 published expressions | 22,098 | 22,461 | 91,494 | +331.53% [+232.68%, +369.01%] | 709 / 44,230 | 2,558 / 208,505 |
+
+The nested comparison builds the input once, checks a fresh
+pointer-keyed memo and validates all 128 entries on every arm.
+The Rust repeat was +0.39% [−1.41%, +0.62%]. The larger checker
+controls have wider intervals, particularly for publication.
+Those two workloads are regression controls, with no claim that
+either exercises this particular branch path. The new walk still
+crosses the ABI for each service and materializes types for
+unification. Measure reusable type rows and batched inference
+separately before attributing this gap to the language. No primary
+workload establishes parity. Keep Rust.
+
+#### Proposed experiment on resumable stack storage
+
+The parser already uses caller loans. The iterative checker
+uses two header words and one word per waiting parent. Test
+whether a typed growable stack with a checked push can express
+the same retry semantics without positional indices. The API
+must preserve the previous pending request on exhaustion and
+exclude aliased edits across growth. Compare with the current
+implementation at depths 0, 14, 15 and 128 and on failed child
+inference. Require the exact same memo, including absent parents,
+on both targets. A stack abstraction alone cannot recover the
+allocation cost of repeated type materialization.

@@ -217,3 +217,130 @@ fn del_surface_text(surface: DelSurface,packet: Slice[u8],edit dst: Slice[u8]) -
 pub fn del_surface(tag,offset: u32,packet: Slice[u8],edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   return del_surface_text(surface: DelSurface(tag:,offset:),packet:,edit dst:)
+
+// Debug formatting of valid Rust strings in malformed masks. The table
+// stores every transition between Unicode-escaped and other scalars.
+fn del_unicode_escape(c: u32) -> bool:
+  facets no_gc, fuel
+  var lo: u32=0
+  var hi=DEL_DEBUG_RANGES.len/4
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    if DEL_DEBUG_RANGES.read_u32_le(mid*4)<=c:
+      lo=mid+1
+    else:
+      hi=mid
+  return lo%2!=0
+
+// The caller reserves ten bytes for the longest scalar escape.
+fn del_escape(edit dst: Slice[u8],p,c: u32,bytes: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if c==0 or c==9 or c==10 or c==13 or c==34 or c==92:
+    dst[p]=92
+    var letter=as_u8(c)
+    if c==0: letter=48
+    if c==9: letter=116
+    if c==10: letter=110
+    if c==13: letter=114
+    dst[p+1]=letter
+    return p+2
+  if not del_unicode_escape(c:): return del_copy(edit dst:,pos: p,data: bytes)
+  let hex: Slice[u8]=b"0123456789abcdef"
+  dst[p]=92
+  dst[p+1]=117
+  dst[p+2]=123
+  var shift: u32=20
+  while shift>0 and (c>>shift)==0:
+    shift-=4
+  var at=p+3
+  while true:
+    dst[at]=hex[(c>>shift)&15]
+    at+=1
+    if shift==0: break
+    shift-=4
+  dst[at]=125
+  return at+1
+
+fn del_field(edit state: Slice[u32],phase,offset: u32,s: Slice[u8]) -> u32:
+  facets no_gc
+  state[0]=phase
+  state[1]=offset+4
+  state[2]=del_skip(s:,at: offset)
+  return phase
+
+// Emit a bounded loan at a time. State is phase, byte cursor and field end.
+// The source is the same immutable typed packet that del_plan just checked.
+@export_abi
+pub fn del_plan_text(s: Slice[u8],bundle,code,extra: u32,edit state: Slice[u32],edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if state.len!=3 or dst.len<64 or code>6 or code==0: return 0xffffffff
+  let phase=state[0]
+  if phase==0:
+    state[0]=9
+    if code==1:
+      var p=del_copy(edit dst:,pos: 0,data: b"plan format version ")
+      p=del_decimal(edit dst:,pos: p,v: as_u64(del_word(s:,i: bundle)))
+      p=del_copy(edit dst:,pos: p,data: b" != host ")
+      return del_decimal(edit dst:,pos: p,v: as_u64(del_word(s:,i: 0)))
+    if code==2:
+      let _=del_field(edit state:,phase: 2,offset: bundle+4,s:)
+      return del_copy(edit dst:,pos: 0,data: b"plan core digest ")
+    if code==3:
+      let _=del_field(edit state:,phase: 1,offset: del_skip(s:,at: 4),s:)
+      return del_copy(edit dst:,pos: 0,data: b"invalid host admitted_tables_mask \x22")
+    if code==4:
+      let _=del_field(edit state:,phase: 1,offset: del_skip(s:,at: bundle+4),s:)
+      return del_copy(edit dst:,pos: 0,data: b"invalid bundle required_tables_mask \x22")
+    if code==5:
+      let p=del_copy(edit dst:,pos: 0,data: b"unadmitted Format-7 table id ")
+      return del_decimal(edit dst:,pos: p,v: as_u64(extra))
+    let mask=del_skip(s:,at: bundle+4)
+    let count=del_skip(s:,at: mask)
+    if extra>=del_word(s:,i: count): return 0xffffffff
+    var key=count+4
+    for i in 0..<extra:
+      key=del_skip(s:,at: del_skip(s:,at: key))
+    let _=del_field(edit state:,phase: 4,offset: key,s:)
+    return del_copy(edit dst:,pos: 0,data: b"optional table ")
+  if phase==1:
+    var p: u32=0
+    var i=state[1]
+    while i<state[2]:
+      if dst.len-p<10:
+        state[1]=i
+        return p
+      let scalar=base_scalar(s:,at: i)
+      let end=as_u32(scalar>>32)
+      let rest=s.tail(i)
+      p=del_escape(edit dst:,p:,c: as_u32(scalar&0xffffffff),bytes: rest.take(end-i))
+      i=end
+    if p==dst.len:
+      state[1]=i
+      return p
+    dst[p]=34
+    state[0]=9
+    return p+1
+  if phase==6:
+    let _=del_field(edit state:,phase: 3,offset: 4,s:)
+    return del_copy(edit dst:,pos: 0,data: b" != host ")
+  if phase==7:
+    let value=state[2]
+    let _=del_field(edit state:,phase: 5,offset: value,s:)
+    return del_copy(edit dst:,pos: 0,data: b" digest mismatch (")
+  if phase==8:
+    dst[0]=41
+    state[0]=9
+    return 1
+  if phase>8: return 0xffffffff
+  let at=state[1]
+  var n=state[2]-at
+  if n>dst.len: n=dst.len
+  for i in 0..<n:
+    dst[i]=s[at+i]
+  state[1]=at+n
+  if state[1]==state[2]:
+    state[0]=9
+    if phase==2: state[0]=6
+    if phase==4: state[0]=7
+    if phase==5: state[0]=8
+  return n

@@ -1,0 +1,87 @@
+// A cursor on each open parent avoids recursion. next is the first
+// unvisited child. The region interval precedes the first later child.
+record CpTabsFrame:
+	node: u32
+	next: u32
+	insert: bool
+
+record CpTabsChildren:
+	first: u32
+	sibling: u32
+
+// Nodes are (declaration, parent declaration + 1 or zero, order).
+// Results pair each mounted index + 1 with its mounted parent + 1.
+// Zero in the first column requests insertion of the rendered forest.
+@export_abi
+pub fn cp_tabs_order(nodes, rendered: Slice[u32], parent, first: u32, edit steps: Slice[u32]) -> u32:
+	facets fuel
+	if nodes.len%3!=0: return 4294967295
+	let len=nodes.len/3
+	var links: Arena[CpTabsChildren]=arena_new(0)
+	for i in 0..<len:
+		let id=nodes[3*i]
+		if id==4294967295: return 4294967295
+		if i!=0 and nodes[3*(i-1)]>=id: return 4294967295
+		if not links.push(CpTabsChildren(first: 0, sibling: 0)): return 4294967295
+	for i in 0..<len:
+		let up=nodes[3*i+1]
+		if up==0 or cp_tabs_contains(ids: rendered, id: nodes[3*i]): continue
+		var lo: u32=0
+		var hi=len
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if nodes[3*mid]<up-1:
+				lo=mid+1
+			else:
+				hi=mid
+		if lo==len or nodes[3*lo]!=up-1: continue
+		if lo==i: return 4294967295
+		var root=links.at(lo)
+		var prev: u32=0
+		var j=root.first
+		while j!=0:
+			if nodes[3*(j-1)+2]>nodes[3*i+2]: break
+			prev=j
+			j=links.at(j-1).sibling
+		var child=links.at(i)
+		child.sibling=j
+		links[i]=child
+		if prev==0:
+			root.first=i+1
+			links[lo]=root
+		else:
+			var left=links.at(prev-1)
+			left.sibling=i+1
+			links[prev-1]=left
+	var stack: Arena[CpTabsFrame]=arena_new(0)
+	var count: u32=0
+	for i in 0..<len:
+		if nodes[3*i+1]!=0: continue
+		var current=i+1
+		while current!=0 or stack.len!=0:
+			if current!=0:
+				if count>=steps.len/2: return 4294967295
+				steps[2*count]=current
+				steps[2*count+1]=0
+				if stack.len!=0: steps[2*count+1]=stack.at(stack.len-1).node
+				count+=1
+				let f=CpTabsFrame(node: current, next: links.at(current-1).first, insert: nodes[3*(current-1)]==parent)
+				if not stack.push(f): return 4294967295
+				current=0
+			let top=stack.len-1
+			var frame=stack.at(top)
+			let next=frame.next
+			if frame.insert and (next==0 or nodes[3*(next-1)+2]>first):
+				if count>=steps.len/2: return 4294967295
+				steps[2*count]=0
+				steps[2*count+1]=frame.node
+				count+=1
+				frame.insert=false
+				stack[top]=frame
+			else if next==0:
+				stack.pop()
+			else:
+				frame.next=links.at(next-1).sibling
+				stack[top]=frame
+				current=next
+	return count

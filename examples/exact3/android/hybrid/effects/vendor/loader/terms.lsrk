@@ -1,0 +1,323 @@
+// Access only the validated Format 7 carrier from plan_adapter_decode.
+// The first 24 words include code and string ranges, followed by three
+// words per table. Payload holds string offsets followed by row cells.
+fn loader_pool(h, p: Slice[u64], id: u32) -> u32:
+	return as_u32(h[23])+as_u32(p[id])
+
+// t[0..4] = next node, instruction/node/text charges and next field.
+// Node slots are tag, three operands, kind, named, subtree nodes, bytes.
+// The three non-term stack states use 1 (router), 2 (entry), 3 (params).
+fn loader_make(edit t: Slice[u32], tag, a, b, c, kind, named, nodes, text: u32) -> u32:
+	let at=t[0]
+	t[0]=at+8
+	t[at]=tag
+	t[at+1]=a
+	t[at+2]=b
+	t[at+3]=c
+	t[at+4]=kind
+	t[at+5]=named
+	t[at+6]=nodes
+	t[at+7]=text
+	return at
+
+// There is one fixed stride per active fork or derive. The host can
+// retry a row with a larger loan. The reference charges 1024 instructions,
+// 256 constructed term nodes and 4096 bytes of text per resource.
+fn loader_return(edit t, edit w: Slice[u32], top: u32) -> u32:
+	facets no_gc, fuel
+	var f=t[13]
+	var item=top
+	while f!=0:
+		f-=2060
+		t[13]=f
+		let mode=w[f+5]
+		if mode==1:
+			w[f+10+w[f+3]]=item
+			w[f+3]+=1
+			item=0
+			break
+		if item<=3: return 0
+		if mode==2:
+			w[f+5]=3
+			w[f+7]=item
+			for i in 0..<5: w[f+2060+i]=w[f+i]
+			let saved_count=w[f+3]
+			for i in 0..<saved_count: w[f+2070+i]=w[f+10+i]
+			let saved_locals=w[f+4]
+			for i in 0..<saved_locals: w[f+3094+i]=w[f+1034+i]
+			f+=2060
+			t[13]=f
+			item=0
+			break
+		let gate=w[f+6]
+		let yes=w[f+7]
+		var branch=t[item+4]
+		if branch!=t[yes+4]: branch=5
+		var valid=t[item+5]&t[yes+5]
+		if branch==5: valid=0
+		t[2]+=1
+		if t[2]>256: return 0
+		let cnt=1+t[gate+6]+t[yes+6]+t[item+6]
+		let bytes=t[gate+7]+t[yes+7]+t[item+7]
+		item=loader_make(edit t:, tag: 15, a: gate, b: yes, c: item, kind: branch, named: valid, nodes: cnt, text: bytes)
+	if item==0: return 1
+	if item<=3: return 0
+	return item
+
+fn loader_fork(edit t, edit w: Slice[u32], n, pc, end: u32) -> u32:
+	facets no_gc, fuel
+	var f=t[13]
+	let stack=f+10
+	let locals=f+1034
+	var count=w[f+3]
+	let size=w[f+4]
+	if count==0: return 0
+	count-=1
+	let cond=w[stack+count]
+	if cond<=3: return 0
+	w[f+3]=count
+	if t[cond]==1 and t[cond+1]!=0: return 1
+	if n>=end-w[f+2]: return 0
+	w[f]=w[f+2]+n
+	if t[cond]==1: return 1
+	if w.len-f<4120:
+		t[12]=1
+		return 0
+	w[f+5]=2
+	w[f+6]=cond
+	let both=count+size
+	for i in 0..<both:
+		var pos=stack+i
+		if i>=count: pos=locals+(i-count)
+		let child=w[pos]&2147483647
+		if child>3:
+			t[2]+=t[child+6]
+			t[3]+=t[child+7]
+			if t[2]>256 or t[3]>4096: return 0
+		w[pos+2060]=w[pos]
+	f+=2060
+	t[13]=f
+	w[f]=pc
+	w[f+1]=end
+	w[f+2]=w[f-2058]
+	w[f+3]=count
+	w[f+4]=size
+	return 1
+
+fn loader_instruction(h, p: Slice[u64], s: Slice[u8], index: Slice[u32], edit t, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var f=t[13]
+	let code_base=as_u32(h[20])
+	t[1]+=1
+	var pc=w[f]
+	let end=w[f+1]
+	if pc>=end: return 0
+	let op=s[pc]
+	pc+=1
+	var n: u32=0
+	var hi: u32=0
+	if op==0:
+		if end-pc<8: return 0
+		n=s.read_u32_le(pc)
+		hi=s.read_u32_le(pc+4)
+		pc+=8
+	if op==1 or op==33:
+		if pc==end: return 0
+		n=as_u32(s[pc])
+		pc+=1
+	if op==12 or op==38:
+		if end-pc<2: return 0
+		n=as_u32(s.read_u16_le(pc))
+		pc+=2
+	if op==2 or op==6 or op==7 or op==13 or op==29 or op==30:
+		if end-pc<4: return 0
+		n=s.read_u32_le(pc)
+		pc+=4
+	w[f]=pc
+	let stack=f+10
+	let locals=f+1034
+	var count=w[f+3]
+	let size=w[f+4]
+	var item: u32=0
+	var tag: u32=0
+	var a=n
+	var b=hi
+	var c: u32=0
+	var kind: u32=0
+	var named: u32=1
+	var nodes: u32=1
+	var text: u32=0
+	var made: u32=1
+	if op==0: tag=2
+	if op==1:
+		tag=1
+		kind=1
+		if a!=0: a=1
+	if op==2:
+		if (index[4+n]&4)!=0: return 0
+		let pos=loader_pool(h:, p:, id: n)
+		text=s.read_u32_le(pos-4)
+		if text>4096-t[3]: return 0
+		t[3]+=text
+		tag=3
+		kind=2
+	if op==3:
+		tag=4
+		kind=4
+	if op==6:
+		if h[13]!=as_u64(n): return 0
+		item=1
+	if op==7:
+		let row=as_u32(h[46])+n*5
+		if p[row+3]!=4294967295: return 0
+		if w.len-f<4120:
+			t[12]=1
+			return 0
+		w[f+5]=1
+		f+=2060
+		t[13]=f
+		let body=p[row+2]
+		w[f]=code_base+as_u32(body)
+		w[f+1]=w[f]+as_u32(body>>32)
+		w[f+2]=w[f]
+		w[f+3]=0
+		w[f+4]=0
+		return 1
+	if op==37:
+		if count==0: return 0
+		w[locals+size]=w[stack+count-1]
+		w[f+3]=count-1
+		w[f+4]=size+1
+		return 1
+	if op==39:
+		if size>0: w[f+4]=size-1
+		return 1
+	if op==38:
+		if n>=size: return 0
+		let value=w[locals+n]
+		item=value&2147483647
+		if item>3:
+			t[2]+=t[item+6]
+			if value!=item: t[3]+=t[item+7]
+			w[locals+n]=item|2147483648
+	if op==13:
+		if as_u64(n)>=h[24]: return 0
+		let fields=p[as_u32(h[25])+n*4+2]
+		let len=as_u32(fields>>32)
+		if len>count: return 0
+		count-=len
+		a=t[4]
+		b=as_u32(fields)
+		c=len
+		tag=20
+		kind=3
+		for i in 0..<len:
+			let child=w[stack+count+i]
+			if child<=3: return 0
+			t[a+i]=child
+			let id=as_u32(p[as_u32(h[28])+2*(b+i)])
+			let pos=loader_pool(h:, p:, id:)
+			let bytes=s.read_u32_le(pos-4)
+			if bytes>4096-t[3]: return 0
+			t[3]+=bytes
+			text+=bytes+t[child+7]
+			nodes+=t[child+6]
+			named=named&t[child+5]
+		t[4]=a+len
+	if op==5 or op==12 or op==21 or op==22 or op==27 or op==33:
+		if count==0: return 0
+		count-=1
+		let y=w[stack+count]
+		if op==12:
+			kind=2
+			if y==2 and n==1: tag=10
+			if y==2 and n==4: item=3
+			if y==3: tag=11
+		if op==33:
+			if n==16 and y==1: item=2
+			if n==19 and y>3 and t[y]==3 and count!=0 and w[stack+count-1]==2:
+				count-=1
+				tag=12
+				a=t[y+1]
+				kind=2
+				text=t[y+7]
+		if op==5 or op==21 or op==22 or op==27:
+			if y<=3: return 0
+			a=y
+			nodes+=t[y+6]
+			text=t[y+7]
+			kind=1
+			named=0
+			if op==5:
+				tag=21
+				named=t[y+5]
+				kind=4
+			if op==27:
+				tag=14
+				if t[y]==1:
+					tag=1
+					a=1-t[y+1]
+					named=1
+					nodes=1
+					text=0
+			if op==21 or op==22:
+				if count==0: return 0
+				count-=1
+				let x=w[stack+count]
+				if x<=3 or t[x+4]==5 or t[x+4]!=t[y+4]: return 0
+				if op==22: made=2
+				if t[x]<=4 and t[y]<=4:
+					var same=t[x+1]==t[y+1] and t[x+2]==t[y+2]
+					if t[x]==2 and t[x+1]==0 and t[y+1]==0 and ((t[x+2]|t[y+2])&2147483647)==0: same=true
+					if t[x]==3:
+						let u=loader_pool(h:, p:, id: t[x+1])
+						let v=loader_pool(h:, p:, id: t[y+1])
+						same=loader_eq(s: s.tail(u).take(t[x+7]), pat: s.tail(v).take(t[y+7]))
+					tag=1
+					a=0
+					if same!=(op==22): a=1
+					named=1
+					nodes=1
+					text=0
+				else:
+					tag=13
+					a=x
+					b=y
+					nodes+=t[x+6]
+					text+=t[x+7]
+					if op==22:
+						let eq=loader_make(edit t:, tag:, a:, b:, c: 0, kind:, named:, nodes:, text:)
+						tag=14
+						a=eq
+						b=0
+						nodes+=1
+	if op==29:
+		if n>=end-w[f+2]: return 0
+		w[f]=w[f+2]+n
+		return 1
+	if op==30: return loader_fork(edit t:, edit w:, n:, pc:, end:)
+	if op==40:
+		if count==0: return 0
+		return loader_return(edit t:, edit w:, top: w[stack+count-1])
+	if tag!=0:
+		t[2]+=made
+		if t[2]>256: return 0
+		item=loader_make(edit t:, tag:, a:, b:, c:, kind:, named:, nodes:, text:)
+	if item==0 or t[2]>256 or t[3]>4096: return 0
+	w[stack+count]=item
+	w[f+3]=count+1
+	return 1
+
+fn loader_expression(h, p: Slice[u64], s: Slice[u8], index: Slice[u32], code: u64, edit t, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	t[13]=0
+	let code_base=as_u32(h[20])
+	w[0]=code_base+as_u32(code)
+	w[1]=w[0]+as_u32(code>>32)
+	w[2]=w[0]
+	w[3]=0
+	w[4]=0
+	while t[1]<1024:
+		let next=loader_instruction(h:, p:, s:, index:, edit t:, edit w:)
+		if next!=1: return next
+	return 0

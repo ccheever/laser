@@ -1,0 +1,346 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "laser verify port.lsrk --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "laser build port.lsrk --target=native64 --lean --release --emit-abi abi --static-lib libport.a",
+        "exit": 0
+      },
+      {
+        "command": "laser build port.lsrk --target=wasm32 --lean --release --wasm-export laser_ah_step -o port.wasm",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-core-products --test selection --no-run --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O $RUST_TREE/android/hello/build.rs -L dependency=deps -L native=. -lstatic=port --extern exact_core_link=$CARGO_TARGET_DIR/debug/build/exact-core-link/26abbda80a7e7d2b/out/libexact_core_link-26abbda80a7e7d2b.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/eed264d562aa2b31/out/libexact_plan-eed264d562aa2b31.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/d680e6de4a94c655/out/libexact_core_plan-d680e6de4a94c655.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out/libsha2-6bf984cf2725a36e.rlib -Copt-level=0 -o build_reference",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O $WORK/build_adapter.rs -L dependency=deps -L native=. -lstatic=port --extern exact_core_link=$CARGO_TARGET_DIR/debug/build/exact-core-link/26abbda80a7e7d2b/out/libexact_core_link-26abbda80a7e7d2b.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/eed264d562aa2b31/out/libexact_plan-eed264d562aa2b31.rlib -Copt-level=0 -o build_adapter",
+        "exit": 0
+      }
+    ],
+    "3": []
+  },
+  "base": {
+    "text.lsrk": "007",
+    "digest.lsrk": "007"
+  },
+  "lean": {
+    "approved": 224,
+    "residual": 63
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "outcomes": {
+    "adaptive-grid.plan": [
+      0,
+      7803
+    ],
+    "baked.plan": [
+      0,
+      1321
+    ],
+    "binding.plan": [
+      0,
+      3484
+    ],
+    "block-option.plan": [
+      0,
+      5342
+    ],
+    "block-region.plan": [
+      0,
+      4837
+    ],
+    "block-slot.plan": [
+      0,
+      4387
+    ],
+    "body.plan": [
+      0,
+      1475
+    ],
+    "borders.plan": [
+      0,
+      699
+    ],
+    "bound-block.plan": [
+      0,
+      4632
+    ],
+    "bound-box.plan": [
+      0,
+      6018
+    ],
+    "bound-overflow.plan": [
+      0,
+      6888
+    ],
+    "bound-paint.plan": [
+      0,
+      6018
+    ],
+    "bound-value.plan": [
+      0,
+      4831
+    ],
+    "button-frame.plan": [
+      0,
+      2989
+    ],
+    "call-send.plan": [
+      1,
+      0
+    ],
+    "caption.plan": [
+      0,
+      2225
+    ],
+    "clips.plan": [
+      0,
+      693
+    ],
+    "colour.plan": [
+      0,
+      4715
+    ],
+    "columns.plan": [
+      0,
+      1283
+    ],
+    "data.plan": [
+      1,
+      0
+    ],
+    "description-clear.plan": [
+      0,
+      5836
+    ],
+    "descriptions-between.plan": [
+      0,
+      6407
+    ],
+    "descriptions.plan": [
+      1,
+      0
+    ],
+    "display-empty.plan": [
+      0,
+      5088
+    ],
+    "display-fill.plan": [
+      0,
+      6327
+    ],
+    "display-first.plan": [
+      0,
+      6706
+    ],
+    "display-includes.plan": [
+      0,
+      6593
+    ],
+    "display-index-of.plan": [
+      0,
+      7460
+    ],
+    "display-length.plan": [
+      0,
+      6253
+    ],
+    "display-nested.plan": [
+      0,
+      10178
+    ],
+    "display-prefix-suffix.plan": [
+      0,
+      6173
+    ],
+    "display-toggle.plan": [
+      0,
+      3943
+    ],
+    "edge-binding.plan": [
+      0,
+      5509
+    ],
+    "fetch.plan": [
+      1,
+      0
+    ],
+    "fixed-paint.plan": [
+      0,
+      1321
+    ],
+    "flex.plan": [
+      0,
+      667
+    ],
+    "grid-between.plan": [
+      0,
+      8628
+    ],
+    "grid-choice-only.plan": [
+      0,
+      3443
+    ],
+    "grid-columns.plan": [
+      0,
+      6570
+    ],
+    "grid-lines.plan": [
+      0,
+      7609
+    ],
+    "grid-region.plan": [
+      0,
+      6124
+    ],
+    "grid.plan": [
+      0,
+      667
+    ],
+    "hello.plan": [
+      0,
+      588
+    ],
+    "hidden-text.plan": [
+      0,
+      675
+    ],
+    "kept.plan": [
+      0,
+      2119
+    ],
+    "list.plan": [
+      1,
+      0
+    ],
+    "lists.plan": [
+      1,
+      0
+    ],
+    "metric.plan": [
+      0,
+      2061
+    ],
+    "named.plan": [
+      0,
+      713
+    ],
+    "notice-inset.plan": [
+      0,
+      11259
+    ],
+    "offset-basis.plan": [
+      0,
+      6104
+    ],
+    "opacity-only.plan": [
+      0,
+      1234
+    ],
+    "optional-display.plan": [
+      0,
+      6802
+    ],
+    "paint.plan": [
+      0,
+      1194
+    ],
+    "photo-pull.plan": [
+      0,
+      8548
+    ],
+    "prefix-rows.plan": [
+      0,
+      6549
+    ],
+    "regions.plan": [
+      0,
+      1910
+    ],
+    "responsive-font.plan": [
+      0,
+      4737
+    ],
+    "responsive-leading.plan": [
+      0,
+      6650
+    ],
+    "root-font.plan": [
+      0,
+      3748
+    ],
+    "route-colour.plan": [
+      0,
+      6209
+    ],
+    "route-font.plan": [
+      0,
+      6442
+    ],
+    "route.plan": [
+      0,
+      1764
+    ],
+    "routes.plan": [
+      0,
+      1608
+    ],
+    "schedule.plan": [
+      1,
+      0
+    ],
+    "send.plan": [
+      1,
+      0
+    ],
+    "state.plan": [
+      0,
+      1049
+    ],
+    "style-value.plan": [
+      0,
+      1185
+    ],
+    "styles.plan": [
+      0,
+      669
+    ],
+    "theme.plan": [
+      0,
+      693
+    ],
+    "viewport-minima.plan": [
+      0,
+      677
+    ],
+    "words.plan": [
+      0,
+      1266
+    ],
+    "broken.bin": [
+      1,
+      0
+    ]
+  },
+  "matched": 73,
+  "admitted": 64,
+  "refused": 9
+}

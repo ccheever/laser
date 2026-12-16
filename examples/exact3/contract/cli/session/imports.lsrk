@@ -11,7 +11,10 @@ from "with_context.lsrk" import CliSessionCall, cli_call_new, cli_call_open, cli
 from "policy_config.lsrk" import cli_policy_find
 from "compile_call.lsrk" import CliCompileCall, CliRankedWarning, cli_compile_begin, cli_compile_resume, cli_compile_warnings
 from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
-from "retention.lsrk" import cli_retention_begin, cli_retention_try, cli_retention_save, cli_retention_paths, cli_retention_verify, cli_retention_refused, cli_retention_return, cli_retention_publish
+from "retention.lsrk" import cli_retention_begin, cli_retention_paths, cli_retention_verify, cli_retention_refused, cli_retention_return, cli_retention_publish
 from "shared.lsrk" import CliSessionCache, CliCachedFileUnit
 from "cache_tables.lsrk" import CliCacheValue, cli_cache_owner, cli_cache_file, cli_cache_handle, cli_cache_find, cli_cache_reserve, cli_cache_apply, cli_cache_release
 from "active_policy.lsrk" import CliReadAllowance, cli_policy_request, cli_policy_charge
+from "kept_rows.lsrk" import CliKeptCapture, cli_kept_capture, cli_kept_checked, cli_kept_save, cli_kept_reuse
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_ast_empty, cs_file_publish
+from "checked.lsrk" import ct_checked_create, ct_checked_seal, ct_checked_release

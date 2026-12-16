@@ -52,8 +52,28 @@ pub fn test_ce_data_landing() -> bool:
 	if ce_data_call_write(http: false,committed: true,member: false,paged: true,resource: true)!=0: return false
 	if ce_data_call_write(http: false,committed: true,member: false,paged: false,resource: false)!=0: return false
 	if ce_data_call_write(http: false,committed: true,member: false,paged: false,resource: true)!=1: return false
-	if ce_data_call_visits(visits: 1,settled: 4,keep: true)!=6 or ce_data_call_visits(visits: 1,settled: 4,keep: false)!=2: return false
 	if ce_data_routed(routes: false,router: true,written: true) or ce_data_routed(routes: true,router: false,written: true): return false
 	if ce_data_routed(routes: true,router: true,written: false) or not ce_data_routed(routes: true,router: true,written: true): return false
 	if ce_work_events(data: false,session: true) or ce_work_events(data: true,session: false): return false
 	return ce_work_events(data: true,session: true) and ce_released_calls(true) and not ce_released_calls(false)
+
+fn ce_data_counts_test(visits, settled: u64, keep, wide: bool, want, next: u64, status: u32) -> bool:
+	var words: FixedArray[u64,2]=fixed_new()
+	words[0]=visits
+	words[1]=settled
+	if ce_data_call_visits(edit counts: words.as_mut_slice(),keep:,wide:)!=status: return false
+	return words[0]==want and words[1]==next
+
+pub fn test_ce_visits_wrap() -> bool:
+	var short: FixedArray[u64,1]=fixed_new()
+	if ce_data_call_visits(edit counts: short.as_mut_slice(),keep: false,wide: true)!=4: return false
+	if not ce_data_counts_test(visits: 1,settled: 4,keep: true,wide: true,want: 6,next: 5,status: 0): return false
+	if not ce_data_counts_test(visits: 1,settled: 4,keep: false,wide: true,want: 2,next: 5,status: 0): return false
+	if not ce_data_counts_test(visits: 0xffffffffffffffff,settled: 0,keep: false,wide: true,want: 0,next: 1,status: 1): return false
+	if not ce_data_counts_test(visits: 0xffffffff,settled: 0,keep: false,wide: true,want: 4294967296,next: 1,status: 0): return false
+	if not ce_data_counts_test(visits: 0xfffffffe,settled: 0,keep: true,wide: false,want: 0xffffffff,next: 1,status: 0): return false
+	if not ce_data_counts_test(visits: 0xfffffffe,settled: 1,keep: true,wide: false,want: 0,next: 2,status: 1): return false
+	if not ce_data_counts_test(visits: 9,settled: 0xffffffff,keep: false,wide: false,want: 10,next: 0,status: 2): return false
+	if not ce_data_counts_test(visits: 9,settled: 0xffffffff,keep: true,wide: false,want: 9,next: 0,status: 3): return false
+	if not ce_data_counts_test(visits: 4294967296,settled: 1,keep: true,wide: false,want: 4294967296,next: 1,status: 4): return false
+	return ce_data_counts_test(visits: 1,settled: 4294967296,keep: true,wide: false,want: 1,next: 4294967296,status: 4)

@@ -1,0 +1,102 @@
+// Unbounded wire fields. The host supplies scalar-aligned pieces of a str.
+// A name longer than the vocabulary is already decided by its first piece.
+// Probe with level 1, then fold the real heading argument into the high byte.
+@export_abi
+pub fn md_name(name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if name.len>10: return 0
+	var w: FixedArray[u32,160]=fixed_new()
+	for i in 0..<name.len:
+		w[128+i]=as_u32(name[i])
+	w[144]=49
+	return md_command(a: 128, b: 128+name.len, x: 144, y: 145, edit w: w.as_mut_slice())
+
+@export_abi
+pub fn md_argument(state: u32, first: u32, last: u32, data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if (state&255)!=6: return state
+	var level=state>>8
+	for i in 0..<data.len:
+		let c=as_u32(data[i])
+		if i==0 and first!=0 and c==43: continue
+		if not md_digit(c:): return 0
+		level=level*10+c-48
+		if level>6: return 0
+	if last!=0 and level==0: return 0
+	return 6|(level<<8)
+
+// Each part expands at most sixfold. K owns both outer quotes, including
+// the empty input case. Return the number of bytes written or a retry.
+@export_abi
+pub fn md_json_part(first: u32, last: u32, data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if as_u64(data.len)*6+2>as_u64(dst.len): return 4294967295
+	var n: u32=0
+	if first!=0:
+		dst[n]=34
+		n+=1
+	for i in 0..<data.len:
+		let c=as_u32(data[i])
+		if c==34 or c==92:
+			dst[n]=92
+			dst[n+1]=as_u8(c)
+			n+=2
+		else if c==10:
+			dst[n]=92
+			dst[n+1]=110
+			n+=2
+		else if c<32:
+			dst[n]=92
+			dst[n+1]=117
+			dst[n+2]=48
+			dst[n+3]=48
+			dst[n+4]=as_u8(md_hex(c: c/16))
+			dst[n+5]=as_u8(md_hex(c: c%16))
+			n+=6
+		else:
+			dst[n]=as_u8(c)
+			n+=1
+	if last!=0:
+		dst[n]=34
+		n+=1
+	return n
+
+// Retain the last five bytes of the path across chunks. Bit 40 freezes
+// the suffix when '?' or '#' starts the query or fragment.
+@export_abi
+pub fn md_path(state: u64, data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if state>=0x10000000000: return state
+	var tail=state
+	for i in 0..<data.len:
+		let c=data[i]
+		if c==63 or c==35: return tail|0x10000000000
+		tail=((tail&0xffffffff)<<8)|as_u64(c)
+	return tail
+
+@export_abi
+pub fn md_suffix(state: u64) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,5]=fixed_new()
+	var v=state
+	for i in 0..<5:
+		buf[4-i]=as_u8(v&255)
+		v=v>>8
+	if buf[0]==46 and md_case(s: buf.as_slice(), a: 1, b: 5, pat: b"webm"): return 1
+	if buf[1]!=46: return 0
+	if md_case(s: buf.as_slice(), a: 2, b: 5, pat: b"mp4"): return 1
+	if md_case(s: buf.as_slice(), a: 2, b: 5, pat: b"mov"): return 1
+	if md_case(s: buf.as_slice(), a: 2, b: 5, pat: b"m4v"): return 1
+	return 0
+
+// Borrow a window of the logical input area. Count physical lines while
+// expanding bytes into the format used by the wide document parser.
+@export_abi
+pub fn md_stage(data: Slice[u8], edit dst: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if dst.len<data.len: return 0x100000000
+	var lines: u64=0
+	for i in 0..<data.len:
+		dst[i]=as_u64(data[i])
+		if data[i]==10: lines+=1
+	return lines

@@ -1,0 +1,51 @@
+// The API keeps the frame stack. The grid provider keeps its own slot.
+// Exercise both constructors on a real stack ticket and reuse that
+// continuation after the zero-credit yield. No Rust job is fabricated.
+fn grid_provider_case(mode: u32,cold: bool) -> bool:
+	facets fuel
+	var measured=gd_register_grid()
+	if mode==1: measured=gd_register_measured_grid()
+	var init: FixedArray[u32, 10]=fixed_new()
+	if gd_frame_new(measured:, edit dst: init.as_mut_slice())!=1: return false
+	if init[9]!=mode or init[0]!=0: return false
+	let frame=GdFrame(slot: 0, generation: 4, measured: as_u8(init[9]), question: 0, phase: init[0], pending: 0, refs: 0)
+	var rows: Arena[GdFrame]=arena_new(0)
+	if not rows.push(frame): return false
+	var owner=la_frame_owner(session: 8, generation: as_u64(frame.generation), job: 11, tree: 7, arena: 3)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var payload=la_frame_payload(node: 0x700000002, solver: LA_SOLVER_GRID, continuation: frame.slot, kind: frame.question)
+	if not la_frame_push(edit owner:, edit stack:, frame: payload): return false
+	var call=la_frame_blank()
+	var budget: FixedArray[u32, 1]=fixed_new()
+	var credit: FixedArray[u32, 2]=fixed_new()
+	var facts: FixedArray[i64, 12]=fixed_new()
+	for n in 0..<2:
+		budget[0]=n
+		if not la_frame_begin(edit owner:, stack:, waiting: false, recording: false, inline_cache: 0, remaining: n, edit call:): return false
+		let held=rows.at(call.frame.continuation)
+		if as_u64(held.generation)!=call.generation or call.frame.solver!=LA_SOLVER_GRID: return false
+		let blocked=la_solver_open(call:, mode: 2, allow: false, opt_in: cold)
+		if blocked.done!=1: return false
+		let allowed=la_solver_open(call:, mode: 2, allow: true, opt_in: cold)
+		if allowed.done!=0: return false
+		var turn=la_solver_open(call:, mode: 0, allow: false, opt_in: cold)
+		facts[0]=as_i64(held.phase)
+		facts[1]=as_i64(held.pending)
+		facts[2]=as_i64(turn.left)
+		credit[0]=turn.left
+		let action=gd_frame_charge(a: facts.as_slice(), edit credit: credit.as_mut_slice())
+		if action!=1+n or credit[0]!=0 or credit[1]!=n: return false
+		if n==0:
+			if la_solver_return(edit turn:, owner:, mode: 0, left: credit[0], reply: la_solver_reply(0))!=1: return false
+			if not la_frame_end(edit owner:, call:, left: turn.left, edit budget: budget.as_mut_slice()): return false
+			if la_frame_current(owner:, call:): return false
+		else:
+			if not la_frame_unwind(edit owner:, edit stack:, edit popped: payload): return false
+			if la_solver_return(edit turn:, owner:, mode: 0, left: credit[0], reply: la_solver_reply(0))!=0: return false
+			if owner.depth!=0 or payload.continuation!=held.slot or budget[0]!=1: return false
+	return true
+
+pub fn test_la_grid_provider_turn() -> bool:
+	facets fuel
+	let cold=gd_frame_allows_cold_inline_dispatch()!=0
+	return grid_provider_case(mode: 0,cold:) and grid_provider_case(mode: 1,cold:)

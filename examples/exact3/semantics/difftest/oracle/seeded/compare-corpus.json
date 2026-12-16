@@ -1,0 +1,175 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "scripts_and_vectors": {
+      "compare/check.sh": "96f701fc2a9c20779e3716b12896dfb0f33393e14962e9e058c7198ff8c0aa6c",
+      "compare/corpus.lsrk": "bc959a5c76628d7e2413110eaaafba4ec9f3e09693a4593e616faae7b1175ecb",
+      "compare/oracle/check.py": "5df9c9a933057e6207febf8b86c99ea461fc8bbc2b48613db27ed5b5d6c2179c",
+      "compare/oracle/corpus.hex": "89838688492c7e0af5507a39a4bdb9534d0f96adc47a9bca37e59f3cd55da99b",
+      "compare/oracle/corpus_replay.lsrk": "7976b99555004a0272bc857c9a2ce4b04c6159fece259a09edd6b7f2c02435ae",
+      "compare/oracle/directory_replay.lsrk": "d909d0f8f662a470586a11de0cc2488350d4de771b5024eec87b6d66623ee0a7",
+      "compare/oracle/harvest.py": "ca8cd3bdcc5c7d0083d0279d4337dcab86950ca09feaf98d73264dc674199b3f",
+      "compare/oracle/replay.py": "384b48ca5bf0771924a5aed96aa01eb9014b5369c0bae64ee74e2c5d5e14e638",
+      "compare/oracle/responses.py": "ba27bfc6ca5e123de0391ac6f3dc2eae4f3b6d738f48e0f798849f913c629cca",
+      "compare/oracle/stage.py": "8d3715e38a08c0036f00b2de1e6a7a237d164b3db0973e33818476a3add1d573",
+      "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
+      "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
+      "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a"
+    },
+    "staged": {
+      "replay.lsrk": "f3d3750d4dcecd8c3c72066995583de3a3399958cb6cb21a966127e18ba511c9",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "faults": [
+      [
+        "path.len>=14",
+        "path.len>14"
+      ],
+      [
+        "if gate: op=2",
+        "if not gate: op=2"
+      ],
+      [
+        "reply>=2 and job[2]==0",
+        "reply>=2"
+      ],
+      [
+        "if reply==1: op=6",
+        "if reply==1: op=5"
+      ],
+      [
+        "if decision==1: op=5",
+        "if decision==1: op=2"
+      ],
+      [
+        "if job[1]!=0:",
+        "if job[1]==0:"
+      ],
+      [
+        "path.len<=9",
+        "path.len<9"
+      ],
+      [
+        "if start==0:",
+        "if start>0:"
+      ],
+      [
+        "dst[n]=3",
+        "dst[n]=2"
+      ],
+      [
+        "reply==2: return 11",
+        "reply==2: return 6"
+      ],
+      [
+        "reply==1: return 7",
+        "reply==1: return 8"
+      ],
+      [
+        "line.len<6 or",
+        "line.len<=6 or"
+      ],
+      [
+        "n<=as_u64(dst.len)",
+        "true"
+      ],
+      [
+        "line.len<8 or not line.eq_at(0,b\"view \\\"\")",
+        "false"
+      ],
+      [
+        "if not passed: return 3",
+        "if passed: return 3"
+      ],
+      [
+        "tag>=3",
+        "tag>3"
+      ],
+      [
+        "tag==0: job[1]+=1",
+        "tag==2: job[1]+=1"
+      ],
+      [
+        "line.len-at==value.len",
+        "line.len-at>=value.len"
+      ],
+      [
+        "if tree: return present",
+        "if tree: return not present"
+      ],
+      [
+        "tree and not present",
+        "tree and present"
+      ],
+      [
+        "not prerendered and",
+        "prerendered and"
+      ],
+      [
+        "persist[i]!=0",
+        "persist[i]==0"
+      ],
+      [
+        "n<=as_u64(dst.len)",
+        "n<as_u64(dst.len)"
+      ],
+      [
+        "start: 6)>=0",
+        "start: 6)<0"
+      ],
+      [
+        "job[0]<2",
+        "job[0]<1"
+      ],
+      [
+        "job[3]=1000",
+        "job[3]=1001"
+      ],
+      [
+        "job[3]=60000",
+        "job[3]=60001"
+      ],
+      [
+        "path[path.len-10]==47",
+        "path[path.len-10]==46"
+      ],
+      [
+        "path.len>=14",
+        "path.len>=30"
+      ]
+    ]
+  },
+  "failures": [
+    "laser_test_dt_directory_bare_sidecar status=0 result=2",
+    "laser_test_dt_directory_gate status=0 result=1",
+    "laser_test_dt_directory_cancel status=0 result=100",
+    "laser_test_dt_directory_gate status=0 result=9",
+    "laser_test_dt_directory_cancel status=0 result=6",
+    "laser_test_dt_directory_error status=0 result=6",
+    "laser_test_dt_corpus_path_order status=2 result=4294967295",
+    "laser_test_dt_corpus_path_order status=0 result=2",
+    "laser_test_dt_corpus_path_order status=0 result=2",
+    "laser_test_dt_corpus_script_flow status=0 result=6",
+    "laser_test_dt_corpus_script_flow status=0 result=10",
+    "laser_test_dt_corpus_edges status=0 result=1",
+    "laser_test_dt_corpus_edges status=1 result=4294967295",
+    "laser_test_dt_corpus_edges status=0 result=4",
+    "laser_test_dt_corpus_items status=0 result=3",
+    "laser_test_dt_corpus_items status=0 result=7",
+    "laser_test_dt_corpus_items status=0 result=4",
+    "laser_test_dt_corpus_11 status=0 result=10",
+    "laser_test_dt_corpus_9 status=0 result=11",
+    "laser_test_dt_corpus_8 status=0 result=11",
+    "laser_test_dt_corpus_23 status=0 result=14",
+    "laser_test_dt_corpus_9 status=0 result=13",
+    "laser_test_dt_corpus_names status=0 result=2",
+    "laser_test_dt_corpus_9 status=0 result=4",
+    "laser_test_dt_corpus_8 status=0 result=7",
+    "laser_test_dt_corpus_8 status=0 result=7",
+    "laser_test_dt_corpus_8 status=0 result=8",
+    "laser_test_dt_corpus_2 status=0 result=2",
+    "laser_test_dt_directory_script status=0 result=6"
+  ],
+  "sha256": "0fe51e390d69640029ce6c2abd9bcb60763e4718a41726b262b0dc69b59779a9"
+}

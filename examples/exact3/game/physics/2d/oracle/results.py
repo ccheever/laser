@@ -75,6 +75,7 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
     assert (admitted/'p2.lsrk').read_text()==join(plan=True,admit=True)
     assert hashlib.sha256(join(plan=True,admit=True).encode()).hexdigest()==e['source_sha256']
     assert hashlib.sha256(Path('oracle/vectors.jsonl').read_bytes()).hexdigest()==e['vectors_sha256']
+    assert hashlib.sha256(Path('oracle/minimum.jsonl').read_bytes()).hexdigest()==e['minimum']['fixture_sha256']
     e['kmutate']=samples(sample_folder)
     baseline=stock_logs(stock.read_text())
     commands=['cargo test --offline --locked --no-fail-fast -p exact-game-physics-2d -p exact-game-wharf -- --test-threads=2',
@@ -121,6 +122,8 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
     if trace is not None:
         observed=json.loads((trace/'calls.json').read_text())
         assert observed['source_sha256']==e['source_sha256']
+        from calls import check_direct
+        check_direct(observed['bindings'])
         commands.append(observed['command'])
         rows=[]
         direct=set()
@@ -136,7 +139,7 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
         calls.write_text(''.join(json.dumps(row,separators=(',',':'))+'\n' for row in rows))
         traced=set(op for *_,ops in rows for op in ops)
         assert direct and traced==set(e['operations']),sorted(set(e['operations'])-traced)
-        e['trace']=dict(direct_abi=sorted(direct),only_via_k=sorted(traced-direct),
+        e['trace']=dict(direct_checks=json.loads(Path('oracle/direct.json').read_text()),direct_abi=sorted(direct),only_via_k=sorted(traced-direct),
             command=observed['command'],cases=len(rows),
             reached=sum(bool(row[-1]) for row in rows),operations=len(traced),
             unseen=sorted(set(e['operations'])-traced),

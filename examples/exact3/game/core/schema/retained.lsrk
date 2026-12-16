@@ -1,0 +1,118 @@
+// The retained and edited directories each refer to a page of canonical
+// spans in one immutable byte pool. Return the first different path.
+fn gc_schema_difference(graph: GdsGraph, words: Slice[u64], shape: u32, a, b: Slice[u8], edit keys: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var left=gds_read_begin(graph:, words:, shape:, start: 0)
+	var right=gds_read_begin(graph:, words:, shape:, start: 0)
+	var l: FixedArray[u32, 264]=fixed_new()
+	var r: FixedArray[u32, 264]=fixed_new()
+	var frames: FixedArray[u32, 198]=fixed_new()
+	var top: u32=0
+	var depth: u32=0
+	while true:
+		let x=gds_read_next(graph:, words:, edit c: left, src: a, edit stack: l.as_mut_slice())
+		let y=gds_read_next(graph:, words:, edit c: right, src: b, edit stack: r.as_mut_slice())
+		if x.kind==5 or y.kind!=x.kind: return 4294967295
+		if x.kind==0: return 4294967295
+		if x.kind==4:
+			if top==0: return 4294967295
+			top-=3
+			continue
+		if top!=0:
+			depth=frames[top-1]
+			let parent=frames[top-3]
+			if parent!=14:
+				if depth>=keys.len: return 4294967295
+				var tag=x.tag
+				if parent==12 or parent==13: tag=frames[top-2]
+				keys[depth]=tag
+				depth+=1
+			frames[top-2]+=1
+		if x.bits!=y.bits or x.len!=y.len or x.variant!=y.variant: return depth
+		if x.kind==2:
+			for i in 0..<x.len:
+				if a[x.at+4+i]!=b[y.at+4+i]: return depth
+		if x.kind==3:
+			if x.shape==17:
+				if depth>=keys.len: return 4294967295
+				keys[depth]=x.variant
+				depth+=1
+			if top>=198: return 4294967295
+			frames[top]=x.shape
+			frames[top+1]=0
+			frames[top+2]=depth
+			top+=3
+	return 4294967295
+
+@export_abi
+pub fn gc_schema_retained(wire, names, pool: Slice[u8], split: u32, edit words: Slice[u64], edit labels, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	if split>pool.len: return none
+	var graph=gds_graph()
+	var keys: FixedArray[u32, 132]=fixed_new()
+	var blank: FixedArray[u32, 1]=fixed_new()
+	let empty=blank.as_slice().take(0)
+	let shape=gds_shape_declare(edit graph:, edit words:, edit bytes: labels, wire:, names:, types: b"", defaults: b"", retired: empty, marks: empty)
+	if shape.code!=0: return none
+	let ty=gds_shape_read(graph:, words:, shape: shape.shape)
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var live=gs_capture_empty(schema: ty.id, components: 1)
+	live.len=1
+	live.count=1
+	live.held=1
+	var saved=gs_capture_empty(schema: ty.id, components: 1)
+	for i in 0..<2:
+		let id=gs_column_allocate(edit pages:, edit values:, column: 0, page: 0, rows: 64, kind: ty.id, version: as_u64(i), limit: 128)
+		if id!=i or not links.push(id): return none
+		var cell=gs_column_zero()
+		cell.present=1
+		cell.length=split
+		if i==1:
+			cell.start=split
+			cell.length=pool.len-split
+		if not gs_column_write(edit pages:, edit values:, id:, row: 0, value: cell): return none
+		if i==0:
+			saved=gs_capture_pin(source: live, edit links:, edit pages:, limit: 3)
+			if saved.held==0: return none
+	var candidate=live
+	candidate.first=2
+	if gs_capture_restore(edit live:, edit candidate:, edit links:, edit pages:)!=1: return none
+	if not gs_capture_release(edit state: candidate, edit links:, edit pages:): return none
+	let old=pages.at(links.at(saved.first))
+	let now=pages.at(links.at(live.first))
+	let prev=gs_column_run(page: old, edit values:, from_row: 0)
+	let next=gs_column_run(page: now, edit values:, from_row: 0)
+	if prev.count!=1 or next.count!=1: return none
+	let a=values.at(old.start+prev.first)
+	let b=values.at(now.start+next.first)
+	let depth=gc_schema_difference(graph:, words:, shape: shape.shape, a: pool.tail(a.start).take(a.length), b: pool.tail(b.start).take(b.length), edit keys: keys.as_mut_slice())
+	if not gs_capture_release(edit state: saved, edit links:, edit pages:): return none
+	if not gs_capture_release(edit state: live, edit links:, edit pages:): return none
+	if depth==none: return none
+	return gds_shape_path(graph:, words:, bytes: labels, shape: shape.shape, path: keys.as_slice().take(depth), edit dst:)
+
+// A record's field children are consecutive. Follow the selected
+// field through transparent hints and nested capped declarations.
+@export_abi
+pub fn gc_schema_caps(kinds, limits, children, counts: Slice[u32], field: u32, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=kinds.len
+	if n==0 or n!=limits.len or n!=children.len or n!=counts.len: return 4294967295
+	let root=gds_about(kind: kinds[0], name: 0, cap: limits[0], child: children[0], count: counts[0], hint: 0)
+	if root.kind==0: return 0
+	if root.kind!=4 or field>=root.count or root.child>=n or field>=n-root.child: return 4294967295
+	var index=root.child+field
+	var written: u32=0
+	for i in 0..<n:
+		if index>=n: return 4294967295
+		let item=gds_about(kind: kinds[index], name: index, cap: limits[index], child: children[index], count: counts[index], hint: index)
+		if item.kind==0 or item.kind>=4: return written
+		if item.kind==2:
+			if written>=dst.len: return 4294967295
+			dst[written]=item.cap
+			written+=1
+		index=item.child
+	return 4294967295

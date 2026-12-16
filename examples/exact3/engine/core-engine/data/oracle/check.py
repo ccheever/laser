@@ -21,7 +21,7 @@ def run(*args, cwd=tmp, fail=False):
 def samples():
     text=P('oracle/samples.tsv').read_text()
     table=dict(Accepted=0,AppRefused=16,OwnerGone=8,Dropped=4,CommitRefused=15,Cancelled=14)
-    out=['pub fn test_ce_data_samples() -> bool:', '\tvar a: FixedArray[u64,7]=fixed_new()']
+    out=['pub fn test_ce_data_samples() -> bool:', '\tvar a: FixedArray[u64,10]=fixed_new()']
     for row in text.splitlines():
         i,t,s,ok,m,v,ticket,seq,n=row.split()
         out.append(f'\tif not ce_data_replay_sample(edit rows: a.as_mut_slice(), i: {i}, t: {t}, s: {s}, ok: {ok}, mode: {m}, verdict: {table[v]}, ticket: {ticket}, seq: {seq}, changed: {n}): return false')
@@ -90,9 +90,7 @@ def build(body):
         report[arch]=dict(approved=b['lean_approved'],residual=b['lean_total']-b['lean_approved'])
     assert env['K_PIN'][:12] in (tmp/'abi/data.rs').read_text()
 
-def main():
-    subject=env.get('CE_SUBJECT') if 'mutant' in sys.argv else None
-    body=program(subject)
+def replays(subject):
     by_file={'subscriptions':P('oracle/sample_tests.lsrk').read_text()+'\n'+samples(),'ibex_carrier':traces.carrier(report)}
     for f in ('facts','kept','clock','replies','delivery','authority','visits','surface','conditional_map','paths','turns'):
         path=P('oracle/'+f+'_tests.lsrk')
@@ -101,11 +99,21 @@ def main():
         by_file[module]=P('oracle/headers_tests.lsrk').read_text()
     if subject:
         if subject=='facts': by_file[subject]+=live.tests(report).split('\tif not ce_data_replay_sample')[0]+'\treturn true\n'
+    return by_file
+
+def main():
+    subject=env.get('CE_SUBJECT') if 'mutant' in sys.argv else None
+    body=program(subject)
+    by_file=replays(subject)
+    if subject:
         probe(body+by_file[subject])
         return
     tests='\n'.join(dict.fromkeys(by_file.values()))+'\n'+live.tests(report)+P('oracle/header_tests.lsrk').read_text()+capture.tests(report)
     report['rustc']=run('rustc','--version').strip()
     build(body)
+    if 'k-only' in sys.argv:
+        print(report['native64'],report['wasm32'])
+        return
     for f in [src/'data/subscriptions.rs',P('oracle/samples.rs'),P('oracle/bench.rs')]:
         shutil.copy(f,tmp)
     if 'bench' in sys.argv:
@@ -141,9 +149,13 @@ def main():
     run(laser,'build','probe.lsrk','--lean','--release','--target=wasm32','-o','probe.wasm')
     report['wasm_tests']=int(run('node',P('../oracle/wasm_test.js').resolve(),'probe.wasm'))
     assert report['wasm_tests']==result['passed']
-    mutations.check(report,program,by_file,probe)
+    mutations.check(report,program,by_file,probe,replays)
+    print(report['replay'],report['native64'],report['wasm32'],report['generated'],flush=True)
     join.assemble(tmp,report,False)
+    report['integration_status']='running'
+    P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     integrate.exercise(tmp,rust,report)
+    report['integration_status']='complete'
     report['rung3']='blocked by stock contract, scene mirror and native development failures'
     print(report['rung3'])
     # Keep the independent results if another group blocks the full graph.

@@ -53,23 +53,29 @@ pub fn forma_edit_is_dial(kind: u32) -> bool:
 	return kind!=FORMA_SHORT
 
 @export_abi
-pub fn forma_edit_declare(name, value: Slice[u8], kind, ranged: u32, edit err: Slice[u8]) -> u32:
+// The value is lent by its first bytes and its length: only `inherit`
+// is read, and a value of any size reaches K.
+pub fn forma_edit_declare(name, head: Slice[u8], size: u64, kind, ranged: u32, edit err: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if not forma_edit_is_dial(kind): return 1
-	if ranged==0 and kind!=0 and not forma_equal(a: value, b: b"inherit"):
+	if ranged==0 and kind!=0 and not (size==7 and forma_equal(a: head, b: b"inherit")):
 		return forma_edit_error(edit err:, line: 1, a: b"`", b: name, c: b"` needs a closed range. Declare `in low..high` in app.forma before authoring this dial.")
 	return 0
 
-fn forma_edit_location(edit dst: Slice[u8], pos: u32, dial: bool, name: Slice[u8], line: u32) -> u32:
+fn forma_edit_location(edit err: Slice[u8], total: u64, dial: bool, name: Slice[u8], line: u32) -> u64:
 	facets no_gc, fuel
-	var n=pos
-	if dial: n=forma_add(edit dst:, pos: n, s: b"dial `dial:")
-	else: n=forma_add(edit dst:, pos: n, s: b"token `token:")
-	n=forma_add(edit dst:, pos: n, s: name)
-	n=forma_add(edit dst:, pos: n, s: b"` at line ")
-	return forma_edit_number(edit dst:, pos: n, value: line)
+	var n=total
+	if dial: n=forma_edit_keep(edit err:, total: n, s: b"dial `dial:")
+	else: n=forma_edit_keep(edit err:, total: n, s: b"token `token:")
+	n=forma_edit_keep(edit err:, total: n, s: name)
+	n=forma_edit_keep(edit err:, total: n, s: b"` at line ")
+	var digits: FixedArray[u8,20]=fixed_new()
+	let k=as_u32(base_digits(bits: as_u64(line), is_signed: false, edit dst: digits.as_mut_slice()))
+	return forma_edit_keep(edit err:, total: n, s: digits.as_slice().take(k))
 
 // Low word is a declaration ID on success. Errors carry the wire size.
+// A message keeps its first 1024 bytes, so `err` needs no more than
+// 1088 bytes whatever the design holds.
 @export_abi
 pub fn forma_edit_resolve(t, roles, name: Slice[u8], heads, rows: Slice[u32], edit err: Slice[u8]) -> u64:
 	facets no_gc, fuel
@@ -78,12 +84,13 @@ pub fn forma_edit_resolve(t, roles, name: Slice[u8], heads, rows: Slice[u32], ed
 	if name.len>=6 and name.eq_at(0,b"token:"): skip=6
 	let q=name.tail(skip)
 	let role=forma_edit_role(roles:, name: q)
+	var shown=name.len
+	if shown>1024: shown=1024
+	let head=name.take(shown)
+	let extra=as_u64(name.len-shown)
 	var count: u32=0
 	var first=FORMA_SHORT
-	var n=forma_open(edit dst: err, pos: 0, tag: 106, line: 1, col: 1)
-	n=forma_add(edit dst: err, pos: n, s: b"`")
-	n=forma_add(edit dst: err, pos: n, s: name)
-	n=forma_add(edit dst: err, pos: n, s: b"` is ambiguous between ")
+	var n=forma_edit_ambiguous(edit err:, head:, extra:)
 	for pass in 0..<2:
 		if (pass==0 and skip==6) or (pass==1 and skip==5): continue
 		var tag=pass+3
@@ -105,24 +112,31 @@ pub fn forma_edit_resolve(t, roles, name: Slice[u8], heads, rows: Slice[u32], ed
 				if rows[i+5]!=role: continue
 			else if not forma_equal(a: q, b: authored): continue
 			if count==0: first=i/8
-			else: n=forma_add(edit dst: err, pos: n, s: b" and ")
-			n=forma_edit_location(edit dst: err, pos: n, dial:, name: authored, line: rows[i+1])
+			else: n=forma_edit_keep(edit err:, total: n, s: b" and ")
+			n=forma_edit_location(edit err:, total: n, dial:, name: authored, line: rows[i+1])
 			count+=1
+	return forma_edit_resolved(edit err:, total: n, count:, first:, head:, extra:)
+
+// The start of an ambiguity: the name quoted, of which `head` is the
+// first bytes and `extra` the count of the rest.
+fn forma_edit_ambiguous(edit err: Slice[u8], head: Slice[u8], extra: u64) -> u64:
+	facets no_gc, fuel
+	if forma_open(edit dst: err, pos: 0, tag: 106, line: 1, col: 1)==FORMA_SHORT: return FORMA_EDIT_LOST
+	var n=forma_edit_keep(edit err:, total: 0, s: b"`")
+	n=forma_edit_keep(edit err:, total: n, s: head)
+	n=forma_edit_unseen(total: n, extra:)
+	return forma_edit_keep(edit err:, total: n, s: b"` is ambiguous between ")
+
+// One declaration answers. None is refused by name, several by the
+// list of their places, `total` bytes of words so far.
+fn forma_edit_resolved(edit err: Slice[u8], total: u64, count, first: u32, head: Slice[u8], extra: u64) -> u64:
+	facets no_gc, fuel
 	if count==1: return as_u64(first)
-	if count==0:
-		n=forma_edit_error(edit err:, line: 1, a: b"no token or dial `", b: name, c: b"`; use its declared name")
-	else:
-		n=forma_add(edit dst: err, pos: n, s: b". Use a qualified declaration name.")
-		if n!=FORMA_SHORT and n>1040:
-			var cut: u32=976
-			while cut>16 and (err[cut]&192)==128: cut-=1
-			let total=n-16
-			n=forma_add(edit dst: err, pos: cut, s: b"\xe2\x80\xa6 (")
-			n=forma_edit_number(edit dst: err, pos: n, value: total)
-			n=forma_add(edit dst: err, pos: n, s: b" bytes in all)")
-		let size=forma_write(edit dst: err, pos: 0, v: n)
-	if n==FORMA_SHORT: return 0x200000000
-	return 0x100000000|as_u64(n)
+	var end: u32=0
+	if count==0: end=forma_edit_wide_error(edit err:, a: FORMA_EDIT_NO_DECLARATION, b: head, extra:, c: FORMA_EDIT_DECLARED)
+	else: end=forma_edit_close(edit err:, total: forma_edit_keep(edit err:, total:, s: b". Use a qualified declaration name."))
+	if end==FORMA_SHORT: return 0x200000000
+	return 0x100000000|as_u64(end)
 
 // Import has a Design without source. It lends just its token names.
 @export_abi
@@ -139,4 +153,4 @@ pub fn forma_edit_lookup(names, roles, name: Slice[u8], edit err: Slice[u8]) -> 
 		i+=1
 		at+=s.len+4
 	if fallback!=FORMA_SHORT: return as_u64(fallback)
-	return 0x100000000|as_u64(forma_edit_error(edit err:, line: 1, a: b"no token `", b: name, c: b"`"))
+	return 0x100000000|as_u64(forma_edit_error(edit err:, line: 1, a: FORMA_EDIT_NO_TOKEN, b: name, c: b"`"))

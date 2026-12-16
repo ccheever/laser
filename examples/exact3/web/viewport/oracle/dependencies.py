@@ -4,9 +4,8 @@ from pathlib import Path
 
 def build(work):
     report={}
-    snapshot=json.loads(Path('vendor/inputs.json').read_text())
-    for path,expected in snapshot['sha256'].items():
-        assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==expected,path
+    from snapshot import snapshot as checked_snapshot
+    snapshot=checked_snapshot()
     web=Path('oracle/vendor/web')
     for name in ('analysis','eval','window','producers'):
         folder=Path('vendor')/name
@@ -14,11 +13,16 @@ def build(work):
         if name=='producers':
             # Shapes and wall time share the same base imports. Keep a
             # single ABI for the base symbols in the main archive.
-            source=web/'shapes'
-            paths=[source/'writer.lsrk']+sorted(Path(p) for p in snapshot['sha256']
-                if Path(p).parent==source and p.endswith('.lsrk') and Path(p).name!='writer.lsrk')
-            paths+=[web/'timers/writer.lsrk',web/'timers/wall_time.lsrk']
-            parts.append('from "types.lsrk" import WebSpan\nfrom "text.lsrk" import base_validate, base_find, base_compare, base_scalar, base_whitespace\nfrom "number.lsrk" import base_digits, base_display')
+            source=Path('../shapes')
+            paths=[source/'writer.lsrk']+sorted(p for p in source.glob('*.lsrk') if p.name!='writer.lsrk')
+            paths+=[Path('../timers/writer.lsrk'),Path('../timers/wall_time.lsrk')]
+            imports={}
+            for path in paths:
+                for line in path.read_text().splitlines():
+                    if line.startswith('from '):
+                        module,names=line.split(' import ')
+                        imports.setdefault(module,set()).update(x.strip() for x in names.split(','))
+            parts.extend(module+' import '+', '.join(sorted(names)) for module,names in imports.items())
             for path in paths:
                 parts.extend(l for l in path.read_text().splitlines() if not l.startswith('from '))
             files=[]

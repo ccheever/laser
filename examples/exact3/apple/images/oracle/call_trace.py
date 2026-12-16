@@ -24,6 +24,8 @@ fn aim_trace_call(name: &'static str) {
 # Apply one change to the *completed* reply per rerun. All calls still
 # execute. Only a consumer of the result can distinguish these reruns.
 replies={
+    'store.load':'if arg_bytes.starts_with(b"needle") {arg_bytes[0]=88;}',
+    'store.header':'if arg_w[7]==4 {arg_w[12]=0;}',
     'aim_read':'if data==[255] || data=="a😀".as_bytes() {dst[..7].copy_from_slice(b"changed"); out_ret=7;}',
     'aim_live':'if actual==5 && expected==3 {out_ret=!out_ret;}',
     'aim_dialog_list':'if let Some(flag)=flags.first_mut(){*flag^=1;}',
@@ -36,6 +38,8 @@ replies={
 # These completed replies are checked with the stock tests. Each tag
 # names the existing fixture also used by a pre-call bypass.
 stock={
+    'store.take_step':('finish_take','return Ok(0);'),
+    'store.flight_step':('ack','return Ok(13);'),
     'aim_exports':('export','out_ret |= 1u64<<32;'),
     'aim_finish_take':('finish_take','out_ret=0;'),
     'aim_finish_entry':('ack','if tag==1 {out_ret=5;}'),
@@ -52,6 +56,7 @@ stock={
 
 def instrument(work):
     controls={**replies,**{op:edit for op,(_,edit) in stock.items()}}
+    controls['store.pair_rows']='for row in arg_nodes.chunks_exact_mut(7) {row[0]=0;}'
     for key in ('AIM_ABI','AIM_STORE'):
         lines=Path(os.environ[key]).read_text().splitlines(True)
         new=[]
@@ -97,6 +102,7 @@ def verify(table):
             yield (config,suite,test),set(methods.split())-{'-'}
     expected=dict(rows(Path('oracle/calls.tsv').read_text()))
     actual=dict(rows(table))
+    assert expected.keys()==actual.keys(),expected.keys()^actual.keys()
     for key,calls in actual.items():
         missing=expected.get(key,set())-calls
         assert not missing,(key,missing)

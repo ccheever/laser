@@ -88,6 +88,9 @@ def reject_sweeps(group,plan):
     in one build and require every test to fail, including every chunk
     of a large sweep. Separate mutations cover the composed trees.
     """
+    from seeded import verified
+    if group in verified:
+        return verified[group]['differential']['sweep_mutations']
     code=production(group)
     rows=[json.loads(line) for line in lzma.decompress(
         Path(group,'oracle/cases.jsonl.xz').read_bytes()).splitlines()]

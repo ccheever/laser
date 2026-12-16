@@ -2,7 +2,7 @@ use crate::census_native as k;
 use crate::census_issue as bridge;
 
 fn issue_sample(index: u32) {
-    admission_sample(index,1,"a\nβ");
+    admission_sample(index,1,"a\nβ",&mut Comparisons::default());
     let mut original=Census::default();
     let message="a\n\"quoted\" β";
     let site="node:4294967295";
@@ -20,26 +20,40 @@ fn issue_sample(index: u32) {
 // Each negative run changes just one generated wrapper. The oracle above
 // compares content with an independent Rust result, including all fields.
 fn diagnostic_controls() {
-    issue_sample(u32::MAX);
+    let max = u32::MAX as usize;
+    for size in [0, 1, max / 2, max / 2 + 1, max - 1, max] {
+        assert_eq!(bridge::capacity(size), size);
+        assert_eq!(bridge::capacity(size*2), if size > max/2 {max} else {size*2});
+    }
+    println!("diagnostic_capacity ok");
+    k::capture();
+    binding_sample();
     let mut rejected=0;
-    for name in k::PROBES {
-        for fault in [1,2] {
-            k::fault(name,fault);
-            let failed=std::panic::catch_unwind(|| issue_sample(u32::MAX)).is_err();
-            k::fault(name,0);
-            assert!(failed,"unchecked result from {name}, fault {fault}");
+    for (i,name) in k::PROBES.into_iter().enumerate() {
+        for fault in [1,2,3] {
+            k::fault(i,fault);
+            let result=std::panic::catch_unwind(|| binding_sample());
+            if fault==3 {
+                // An equal Rust-side replay passes value comparison. The
+                // return path must still prove the current answer was used.
+                assert!(result.is_ok() && !k::forwarded(i),"bad replay control for {name}");
+            } else {
+                assert!(result.is_err(),"unchecked result from {name}, fault {fault}");
+            }
             rejected+=1;
         }
     }
-    issue_sample(u32::MAX);
-    println!("diagnostic_controls {rejected}");
+    k::fault(k::PROBES.len(),1);
+    binding_sample();
+    for i in 0..k::PROBES.len() { assert!(k::forwarded(i),"{}",k::PROBES[i]); }
+    k::fault(0,0);
+    println!("binding_controls {rejected}");
 }
 
 fn generated_diagnostics() {
-    diagnostic_controls();
+    let mut checks=Comparisons::default();
     let mut buf=[0;32];
     let mut state=0x91ca53f0u32;
-    let mut count=0;
     let mut nodes=vec![0;4096];
     let mut pool=vec![0;4096];
     let mut output=vec![0;4096];
@@ -50,20 +64,21 @@ fn generated_diagnostics() {
         let known=i%5!=0;
         let name=if known {format!("node:{id}")} else {"node".to_owned()};
         let n=k::web_census_unmapped(known,id,&mut buf).unwrap();
-        assert_eq!(&buf[..n as usize],name.as_bytes(),"{i}: {id}");
+        checked_eq!(checks.unmapped,&buf[..n as usize],name.as_bytes(),"{i}: {id}");
         let special=["","\n","\\","\"","ß水","\0","\t","\r","🦀","\u{001f}"][(i%10) as usize];
         let word=if i%29==0 {String::new()} else {format!("{special}{state}{special}")};
-        admission_sample(id,i,&word);
+        admission_sample(id,i,&word,&mut checks);
         let mut original=Census::default();
         original.refuse(&word,&name);
         let mut expected=original.refusals.into_values().next().unwrap();
         let actual=expected.actual.take().unwrap();
         let raw=bridge::issue(0,&name,"");
-        assert_eq!(raw,serde_json::to_vec(&expected).unwrap(),"{i}: {word:?}");
+        checked_eq!(checks.issue,raw,serde_json::to_vec(&expected).unwrap(),"{i}: {word:?}");
         let range=exact_diag::Range::in_text(&word,&word,id as usize,(id>>24) as usize);
         let location=serde_json::to_vec(&range).unwrap();
         let code=k::web_census_change(i%3,actual.as_bytes(),true,&location,true,&mut value).unwrap();
         assert!(code>0,"{i}: {word:?}");
+        checked_eq!(checks.change,code>>32,[30,33,36][i as usize%3],"{i}: {word:?}");
         let used=k::web_census_apply((code>>32) as u32,&raw,&value[..code as u32 as usize],
             &mut nodes,&mut pool,&mut output).unwrap();
         match i%3 {
@@ -74,28 +89,25 @@ fn generated_diagnostics() {
                 exact_diag::Applicability::None,["exact","--static-web","build","APP","--out","DIRECTORY"])),
         }
         assert!(used<=output.len() as u64,"{i}: {used} {word:?}");
-        assert_eq!(&output[..used as usize],serde_json::to_vec(&expected).unwrap(),"{i}: {word:?}");
+        checked_eq!(checks.apply,&output[..used as usize],serde_json::to_vec(&expected).unwrap(),"{i}: {word:?}");
         if i%4096==0 {
             assert_eq!(k::web_census_apply(33,&raw,b"\"x\"",&mut [],&mut pool,&mut output).unwrap(),u64::MAX);
             assert_eq!(k::web_census_apply(33,&raw,b"\"x\"",&mut nodes,&mut pool,&mut []).unwrap(),u64::MAX);
             assert_eq!(k::web_census_apply(33,&raw,b"\xff",&mut nodes,&mut pool,&mut output).unwrap(),1<<32);
         }
-        count+=1;
     }
-    for entry in ["issue","change","apply","unmapped","active_message","hatch_message","compiler","account_location"] {
-        println!("census_generated {entry} {count}");
-    }
+    report_checks!(checks,issue,change,apply,unmapped,active_message,hatch_message,compiler,account_location);
 }
 
-fn admission_sample(site:u32,i:u32,word:&str) {
+fn admission_sample(site:u32,i:u32,word:&str,checks:&mut Comparisons) {
     let mut dst=[0;2048];
     let mut name=[0;128];
     let mut row=[0;4];
     let n=k::web_census_active_message(site,&mut dst).unwrap();
-    assert_eq!(&dst[..n as usize],format!("Node {site} is an active site inside a repeated region").as_bytes(),"{i}");
+    checked_eq!(checks.active_message,&dst[..n as usize],format!("Node {site} is an active site inside a repeated region").as_bytes(),"{i}");
     let quoted=format!("{word:?}");
     let n=k::web_census_hatch_message(quoted.as_bytes(),word.as_bytes(),&mut dst).unwrap();
-    assert_eq!(&dst[..n as usize],format!("Hatch {quoted} declares adapters for {word}; the static web publisher has no web adapter").as_bytes(),"{i}");
+    checked_eq!(checks.hatch_message,&dst[..n as usize],format!("Hatch {quoted} declares adapters for {word}; the static web publisher has no web adapter").as_bytes(),"{i}");
     let line=i%4;
     let col=if i%97==0 {u32::MAX} else {site%9};
     let stop=site%13;
@@ -107,12 +119,12 @@ fn admission_sample(site:u32,i:u32,word:&str) {
     if read {
         assert_eq!(n,10,"{i}: {word:?}");
         assert_eq!(&name[..n as usize],expected.file.as_bytes(),"{i}");
-        assert_eq!(row,[expected.start as u64,expected.end as u64,expected.line as u64,expected.column as u64],"{i}: {word:?}");
-    } else { assert_eq!(n,-4,"{i}"); }
+        checked_eq!(checks.account_location,row,[expected.start as u64,expected.end as u64,expected.line as u64,expected.column as u64],"{i}: {word:?}");
+    } else { checked_eq!(checks.account_location,n,-4,"{i}"); }
     let mut original=crate::diagnostic::refusal(crate::diagnostic::INPUT,word,"Repair the Contract source at the compiler's range");
     original.range=read.then_some(expected);
     let n=k::web_census_compiler(b"lower",b"source",word.as_bytes(),b"/app",b"/app/a.contract",word.as_bytes(),read,line,col,stop,&mut name,&mut dst).unwrap();
-    assert_eq!(&dst[..n as usize],serde_json::to_vec(&original).unwrap(),"{i}: {word:?}");
+    checked_eq!(checks.compiler,&dst[..n as usize],serde_json::to_vec(&original).unwrap(),"{i}: {word:?}");
     if i%256==0 {
         assert_eq!(k::web_census_compiler(b"lower",b"id",b"\xff",b"",b"f",b"",false,1,1,1,&mut name,&mut dst).unwrap(),-2);
         assert_eq!(k::web_census_account_location(b"",b"f",b"\xff",true,1,1,1,&mut row,&mut name).unwrap(),-4);
