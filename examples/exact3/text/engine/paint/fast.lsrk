@@ -1,31 +1,40 @@
+pub record TePaintPair:
+	cluster: u32
+	advance: u32
+
 // Keep the exact addition order inside each cluster, even when the
 // clusters themselves must be visited in reverse order.
 @export_abi
-pub fn te_logical_pen(data: Slice[u32], origin: f64, rtl: bool) -> f64:
+pub fn te_logical_pen(data: Slice[TePaintPair], origin: f64, rtl: bool) -> f64:
 	facets no_gc, fuel
+	return te_paint_pen_prefix(data:, count: data.len, origin:, rtl:)
+
+fn te_paint_pen_prefix(data: Slice[TePaintPair], count: u32, origin: f64, rtl: bool) -> f64:
+	facets no_gc, fuel
+	requires count<=data.len
 	var pen=origin
-	var end=data.len/2
+	var end=count
 	if rtl:
 		while end>0:
 			var first=end-1
-			let key=data[first*2]
-			while first>0 and data[first*2-2]==key:
+			let key=data[first].cluster
+			while first>0 and data[first-1].cluster==key:
 				first-=1
 			var i=first
 			var delta: f64=0.0
 			while i<end:
-				delta=delta+f32_to_f64(f32_from_bits(data[i*2+1]))
+				delta=delta+f32_to_f64(f32_from_bits(data[i].advance))
 				i+=1
 			pen=pen+delta
 			end=first
 	else:
 		var i: u32=0
 		while i<end:
-			let key=data[i*2]
-			var delta=f32_to_f64(f32_from_bits(data[i*2+1]))
+			let key=data[i].cluster
+			var delta=f32_to_f64(f32_from_bits(data[i].advance))
 			i+=1
-			while i<end and data[i*2]==key:
-				delta=delta+f32_to_f64(f32_from_bits(data[i*2+1]))
+			while i<end and data[i].cluster==key:
+				delta=delta+f32_to_f64(f32_from_bits(data[i].advance))
 				i+=1
 			pen=pen+delta
 	return pen
@@ -104,6 +113,7 @@ pub record TePaintSpan:
 	hi: u32
 
 pub record TePaintCache:
+	head: TePaintSpan
 	covered: u32
 	last: u32
 	count: u32
@@ -113,15 +123,17 @@ pub record TePaintCache:
 	pen: f64
 
 @export_abi
-pub fn te_simple_accept(edit cache: TePaintCache, edit spans: Slice[TePaintSpan], run, first, end: u32, seg: TePaintSegment, above, below: f64) -> bool:
+pub fn te_simple_accept(arm: bool, edit cache: TePaintCache, edit spans: Slice[TePaintSpan], run, first, end: u32, seg: TePaintSegment, above, below: f64) -> bool:
 	if seg.valid==0 or seg.start!=cache.covered or seg.end<=seg.start or seg.end>cache.last: return false
-	if end<first or end-first>0xffffffff-cache.glyphs or cache.count>=spans.len: return false
-	spans[cache.count]=TePaintSpan(run:, first:, end:, lo: seg.start, hi: seg.end)
+	if end<first or end-first>0xffffffff-cache.glyphs or cache.count>spans.len or cache.count==0xffffffff: return false
+	let span=TePaintSpan(run:, first:, end:, lo: seg.start, hi: seg.end)
+	if cache.count==0: cache.head=span
+	else: spans[cache.count-1]=span
 	cache.count+=1
 	cache.covered=seg.end
 	cache.glyphs+=end-first
-	if above>cache.ascent: cache.ascent=above
-	if below>cache.descent: cache.descent=below
+	cache.ascent=te_paint_max(a: cache.ascent, b: above, arm:)
+	cache.descent=te_paint_max(a: cache.descent, b: below, arm:)
 	return true
 
 @export_abi
@@ -185,9 +197,9 @@ pub record TePaintPen:
 // each glyph advances its own inline origin. The next cluster starts at
 // pen + sum(advances), which can differ in the last bit.
 @export_abi
-pub fn te_simple_emit(edit pen: TePaintPen, cells: Slice[TePaintCell], data: Slice[u32], span: TePaintSpan, rtl: bool, edit dst: Slice[TePaintGlyph]) -> bool:
+pub fn te_simple_emit(edit pen: TePaintPen, cells: Slice[TePaintCell], data: Slice[TePaintPair], span: TePaintSpan, rtl: bool, edit dst: Slice[TePaintGlyph]) -> bool:
 	facets no_gc, fuel
-	if pen.cell>cells.len or data.len%2!=0 or dst.len!=data.len/2: return false
+	if pen.cell>cells.len or dst.len!=data.len: return false
 	var limit=pen.cell
 	if rtl:
 		while limit>0 and cells[limit-1].byte>=span.lo: limit-=1
@@ -198,9 +210,9 @@ pub fn te_simple_emit(edit pen: TePaintPen, cells: Slice[TePaintCell], data: Sli
 	var x=pen.x
 	var i: u32=0
 	while i<dst.len:
-		let cl=data[i*2]
+		let cl=data[i].cluster
 		var end=i+1
-		while end<dst.len and data[end*2]==cl: end+=1
+		while end<dst.len and data[end].cluster==cl: end+=1
 		if rtl:
 			while ci>limit and cells[ci-1].byte>=cl: ci-=1
 		else:
@@ -208,7 +220,7 @@ pub fn te_simple_emit(edit pen: TePaintPen, cells: Slice[TePaintCell], data: Sli
 			tail=limit
 			if end<dst.len:
 				tail=ci+1
-				while tail<limit and cells[tail].byte<data[end*2]: tail+=1
+				while tail<limit and cells[tail].byte<data[end].cluster: tail+=1
 		if ci>=tail or tail>cells.len: return false
 		let start=cells[ci].source_start
 		let stop=cells[tail-1].source_end
@@ -216,7 +228,7 @@ pub fn te_simple_emit(edit pen: TePaintPen, cells: Slice[TePaintCell], data: Sli
 		var at=x
 		while i<end:
 			dst[i]=TePaintGlyph(source_start: start, source_end: stop, inline_pos: te_paint_unit(px: at, mode: LU_TRUNC))
-			let advance=f32_to_f64(f32_from_bits(data[i*2+1]))
+			let advance=f32_to_f64(f32_from_bits(data[i].advance))
 			at=at+advance
 			delta=delta+advance
 			i+=1
@@ -248,3 +260,9 @@ pub fn te_simple_order(i, n, base: u32) -> u32:
 	requires i<n
 	if base==1: return n-1-i
 	return i
+
+@export_abi
+pub fn te_simple_span(cache: TePaintCache, tail: Slice[TePaintSpan], index: u32) -> TePaintSpan:
+	requires index<cache.count and index<=tail.len
+	if index==0: return cache.head
+	return tail[index-1]

@@ -60,3 +60,4 @@ te_ink_present
 te_ink_select
 te_ink_pop
 te_paint_width_open
+te_simple_span

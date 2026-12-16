@@ -15,11 +15,11 @@ fn te_check_align(row: Slice[u8]) -> bool:
 
 fn te_check_glyphs(row: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var data: FixedArray[u32,256]=fixed_new()
-	let n=(row.len-20)/4
+	var data: FixedArray[TePaintPair,128]=fixed_new()
+	let n=(row.len-20)/8
 	for i in 0..<n:
-		data[i]=row.read_u32_le(20+i*4)
-	let v=te_logical_pen(data: data.as_slice().take(n), origin: f64_from_bits(row.read_u64_le(4)), rtl: row.read_u32_le(0)==1)
+		data[i]=TePaintPair(cluster: row.read_u32_le(20+i*8), advance: row.read_u32_le(24+i*8))
+	let v=te_paint_pen_prefix(data: data.as_slice(), count: n, origin: f64_from_bits(row.read_u64_le(4)), rtl: row.read_u32_le(0)==1)
 	return f64_to_bits(v)==row.read_u64_le(12)
 
 fn te_check_pieces(row: Slice[u8]) -> bool:
@@ -225,21 +225,20 @@ fn te_check_cached(row: Slice[u8]) -> bool:
 	let last=row.read_u32_le(16)
 	let available=f64_from_bits(row.read_u64_le(36))
 	var cells: FixedArray[TePaintCell,5]=fixed_new()
-	var data: FixedArray[u32,10]=fixed_new()
+	var data: FixedArray[TePaintPair,5]=fixed_new()
 	var dst: FixedArray[TePaintGlyph,5]=fixed_new()
 	var spans: FixedArray[TePaintSpan,1]=fixed_new()
 	if n!=5 or g!=5: return false
 	for i in 0..<5:
 		let c=84+20*i
 		cells[i]=TePaintCell(byte: row.read_u32_le(c), packed: row.read_u32_le(c+4), source_start: row.read_u32_le(c+8), source_end: row.read_u32_le(c+12), level: row.read_u32_le(c+16))
-		data[2*i]=row.read_u32_le(c+100)
-		data[2*i+1]=row.read_u32_le(c+104)
+		data[i]=TePaintPair(cluster: row.read_u32_le(c+100), advance: row.read_u32_le(c+104))
 	if not te_simple_admit(length: n, sync: false, styles: 1, base:, features: 0, mode: 0, align:, kind: 3, letter: 0, word: 0): return false
 	if not te_check_simple_ltr(cells: cells.as_slice(), first: 0, fit: n, base:, mode: 0, terminal: true, newline: true): return false
 	let seg=te_simple_segment(lo: 0, hi: last, covered: 0, first: 0, last:, base:, level: base, previous: 0, head: 0, tail: 0, following: 0, joining: false)
 	let x=te_logical_pen(data: data.as_slice(), origin: 1.25, rtl: base==1)
-	var cache=TePaintCache(covered: 0, last:, count: 0, ascent: f64_from_bits(row.read_u64_le(44)), descent: f64_from_bits(row.read_u64_le(52)), glyphs: 0, pen: x)
-	if not te_simple_accept(edit cache:, edit spans: spans.as_mut_slice(), run: 0, first: 0, end: g, seg:, above: f64_from_bits(row.read_u64_le(60)), below: f64_from_bits(row.read_u64_le(68))): return false
+	var cache=TePaintCache(head: TePaintSpan(run: 0, first: 0, end: 0, lo: 0, hi: 0), covered: 0, last:, count: 0, ascent: f64_from_bits(row.read_u64_le(44)), descent: f64_from_bits(row.read_u64_le(52)), glyphs: 0, pen: x)
+	if not te_simple_accept(arm: false, edit cache:, edit spans: spans.as_mut_slice(), run: 0, first: 0, end: g, seg:, above: f64_from_bits(row.read_u64_le(60)), below: f64_from_bits(row.read_u64_le(68))): return false
 	let slice=te_simple_seal(cache:, fit: n, base:)
 	if slice.runs!=1 or slice.ink_end!=n or as_u32(slice.base)!=base: return false
 	let m=te_simple_range(cache:, origin: 1.25, available:, align:, base:)
@@ -247,7 +246,7 @@ fn te_check_cached(row: Slice[u8]) -> bool:
 	if as_u32(m.baseline)!=row.read_u32_le(28) or as_u32(m.height)!=row.read_u32_le(32): return false
 	if f64_to_bits(m.used)!=row.read_u64_le(76): return false
 	var pen=TePaintPen(cell: n*base, x: m.aligned)
-	if not te_simple_emit(edit pen:, cells: cells.as_slice(), data: data.as_slice(), span: spans[0], rtl: base==1, edit dst: dst.as_mut_slice()): return false
+	if not te_simple_emit(edit pen:, cells: cells.as_slice(), data: data.as_slice(), span: te_simple_span(cache:, tail: spans.as_slice(), index: 0), rtl: base==1, edit dst: dst.as_mut_slice()): return false
 	for i in 0..<5:
 		let pos=192+20*i
 		let v=dst[i]
@@ -352,11 +351,11 @@ fn test_te_paint_cache_refusals() -> bool:
 		if ok!=(i<=1): return false
 	let seg=te_simple_segment(lo: 0, hi: 4, covered: 1, first: 1, last: 3, base: 1, level: 1, previous: 0x621, head: 0x622, tail: 0x623, following: 32, joining: true)
 	if seg.edges!=1 or seg.start!=1 or seg.end!=3 or seg.valid!=1: return false
-	var cache=TePaintCache(covered: 1, last: 4, count: 0, ascent: 9.0, descent: 1.0, glyphs: 0, pen: 0.0)
-	if not te_simple_accept(edit cache:, edit spans: spans.as_mut_slice(), run: 0, first: 3, end: 5, seg:, above: 8.0, below: 2.0): return false
+	var cache=TePaintCache(head: TePaintSpan(run: 0, first: 0, end: 0, lo: 0, hi: 0), covered: 1, last: 4, count: 0, ascent: 9.0, descent: 1.0, glyphs: 0, pen: 0.0)
+	if not te_simple_accept(arm: false, edit cache:, edit spans: spans.as_mut_slice(), run: 0, first: 3, end: 5, seg:, above: 8.0, below: 2.0): return false
 	if cache.ascent!=9.0 or cache.descent!=2.0 or cache.glyphs!=2: return false
 	if te_simple_seal(cache:, fit: 4, base: 1).runs!=0: return false
-	return not te_simple_accept(edit cache:, edit spans: spans.as_mut_slice(), run: 1, first: 3, end: 5, seg:, above: 8.0, below: 2.0)
+	return not te_simple_accept(arm: false, edit cache:, edit spans: spans.as_mut_slice(), run: 1, first: 3, end: 5, seg:, above: 8.0, below: 2.0)
 
 @export_abi
 fn test_te_paint_cell_rules() -> bool:

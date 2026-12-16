@@ -202,3 +202,7 @@ counting pass and the per-cell reconstruction of that state are gone.
 The focused eight tests and 4,096 generated cases passed. All forty
 sampled owner mutations were refused after adding a partially drained
 chain followed by another append and a bad index case.
+
+## Cached lines after Update 7
+
+A typed TePaintPair replaces each pair of packed words, so the ABI can address one row per glyph. TePaintCache owns its first span inline. Extra spans still use caller backing. Both directions passed 4,096 generated comparisons and all eight paint tests.

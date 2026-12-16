@@ -123,8 +123,8 @@ mutations=[
  ("read","let read=active and paint","let read=active or paint"),
  ("empty","if fit==0: return 0","if fit==0: return 1"),
  ("rtl","if rtl:\n\t\twhile end>0","if not rtl:\n\t\twhile end>0"),
- ("reverse","data[first*2-2]==key","data[first*2-2]!=key"),
- ("forward","data[i*2]==key","data[i*2]!=key"),
+ ("reverse","data[first-1].cluster==key","data[first-1].cluster!=key"),
+ ("forward","data[i].cluster==key","data[i].cluster!=key"),
 ]
 mutations.extend([
     ("relative", "size/5+64", "size/4+64"),

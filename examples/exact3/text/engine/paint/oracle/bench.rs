@@ -12,10 +12,13 @@ struct Pair {
     cluster: u32,
     advance: f32,
 }
-fn pack(input: &[Glyph]) -> Vec<[u32; 2]> {
+fn pack(input: &[Glyph]) -> Vec<engine_k::TePaintPair> {
     input
         .iter()
-        .map(|g| [g.cluster, g.advance.to_bits()])
+        .map(|g| engine_k::TePaintPair {
+            cluster: g.cluster,
+            advance: g.advance.to_bits(),
+        })
         .collect()
 }
 fn main() {
@@ -54,12 +57,8 @@ fn main() {
                     let value = match col {
                         0 | 4 => stock(x, black_box(&input), rtl),
                         1 => packed(x, black_box(&pairs), rtl),
-                        2 => engine_k::te_logical_pen(black_box(data.as_flattened()), x, rtl)
-                            .unwrap(),
-                        _ => {
-                            engine_k::te_logical_pen(pack(black_box(&input)).as_flattened(), x, rtl)
-                                .unwrap()
-                        }
+                        2 => engine_k::te_logical_pen(black_box(&data), x, rtl).unwrap(),
+                        _ => engine_k::te_logical_pen(&pack(black_box(&input)), x, rtl).unwrap(),
                     };
                     assert_eq!(black_box(value).to_bits(), expected);
                 }
