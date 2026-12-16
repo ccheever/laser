@@ -38,3 +38,20 @@ The first seven paired batches in bench.csv favor Rust. Peak RSS includes
 the process launcher and runtime and does not resolve small allocation
 differences. K validates input and the host validates both outputs. Rust
 takes already validated Strings. These measurements include the boundary.
+
+## Warning and watch storage
+
+K appends variable size rows to lent storage. Exhaustion publishes no
+new suffix. A hit changes just the count, with saturation. K chooses
+the serial and lookup, maintains directory order across removal, and
+renders before and after directly into its detached suffix. A Rust
+mirror supports the reference API's borrowed typed slice and stores
+static source locations. Watch storage is separate from save state.
+The harness checks the intermediate values before drop and despawn
+by stepping another simulation with only the preceding events.
+
+The Data view needs the current u64 decimal signature. History still
+supplies a u32 version in the flat join. oracle/project.py isolates
+Data view and base shortest-decimal helpers under Tools names and
+reuses Core's reader and codec. The vendored originals are unchanged.
+The private projection is committed for Rust-free builds.

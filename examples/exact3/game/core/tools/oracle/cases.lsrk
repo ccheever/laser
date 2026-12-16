@@ -65,3 +65,161 @@ pub fn test_gc_tools_why_refusals() -> bool:
 	if gc_tools_since(began: 2, presented: 4, stale: true, walk: true, edit flags: flags.as_mut_slice())!=2 or flags[0]!=1: return false
 	if gc_tools_since(began: 2, presented: 4, stale: false, walk: false, edit flags: flags.as_mut_slice())!=4 or flags[0]!=0: return false
 	return gc_tools_since(began: 4, presented: 2, stale: true, walk: false, edit flags: flags.as_mut_slice())==2
+
+fn gc_tools_warn_case(kind: u32, at, name, detail: Slice[u8], a, b, count: u64, expected: Slice[u8]) -> bool:
+	var sites: FixedArray[u8,1024]=fixed_new()
+	var n: u32=0
+	var seen: u64=0
+	while seen<count:
+		n=gc_tools_note(edit sites: sites.as_mut_slice(), used: n, kind:, at:, name:, detail:, a:, b:)
+		if n==GD_NONE: return false
+		seen+=1
+	let row=gc_sim_warnings(sites: sites.as_slice(), pos: 0)
+	return row.kind==kind and row.count==count and row.end==n and row.end-row.text==expected.len and sites.as_slice().eq_at(row.text,expected)
+
+fn gc_tools_streak_case(size: u64, alternate: bool, expected: u64) -> bool:
+	var rows: FixedArray[u8,1]=fixed_new()
+	var count: u64=0
+	for i in 0..<40:
+		if gc_tools_streak(edit streaks: rows.as_mut_slice(), slot: 0, written: not alternate or i%2==0, located: true, paged: false):
+			if gc_tools_large(bytes: size): count+=1
+	return count==expected
+
+pub fn test_gc_tools_warning_limits() -> bool:
+	if gc_tools_large(65536) or not gc_tools_large(65537): return false
+	if gc_tools_outside(seen: false, previous: 2, tick: 3): return false
+	if gc_tools_outside(seen: true, previous: 2, tick: 4): return false
+	if not gc_tools_outside(seen: true, previous: 2, tick: 3): return false
+	var rows: FixedArray[u8,1]=fixed_new()
+	rows[0]=1
+	if gc_tools_streak(edit streaks: rows.as_mut_slice(), slot: 0, written: true, located: true, paged: true): return false
+	if gc_tools_streak(edit streaks: rows.as_mut_slice(), slot: 0, written: true, located: false, paged: false): return false
+	var sites: FixedArray[u8,512]=fixed_new()
+	let n=gc_tools_note(edit sites: sites.as_mut_slice(), used: 0, kind: 3, at: b"f", name: b"Body", detail: b"Read", a: 0, b: 0)
+	if n==GD_NONE: return false
+	let first=gc_sim_warnings(sites: sites.as_slice(), pos: 0)
+	if not sites.as_slice().eq_at(first.text,b"present reruns every scope on consecutive ticks after reading Body Read; read it inside the scopes that use it"): return false
+	let next=gc_tools_note(edit sites: sites.as_mut_slice(), used: n, kind: 3, at: b"f", name: b"Life", detail: b"Read", a: 0, b: 0)
+	if next<=n or next==GD_NONE: return false
+	let value=gd_put(edit dst: sites.as_mut_slice(), at: 4, kind: 4, bits: 0xffffffffffffffff)
+	let end=gc_tools_note(edit sites: sites.as_mut_slice(), used: next, kind: 3, at: b"f", name: b"Body", detail: b"B", a: 0, b: 0)
+	let hit=gc_sim_warnings(sites: sites.as_slice(), pos: 0)
+	if hit.count!=0xffffffffffffffff or end!=next or hit.end!=n: return false
+	let fail_at=gc_tools_note(edit sites: rows.as_mut_slice(), used: 0, kind: 0, at: b"", name: b"", detail: b"", a: 0, b: 0)
+	return fail_at==GD_NONE
+
+pub fn test_gc_tools_order_protocol() -> bool:
+	for i in 0..<4:
+		var step: u32=3
+		var tick: u64=1
+		var n: u64=1
+		if i==1: step=20
+		if i==2:
+			step=7
+			n=0
+		if i==3:
+			step=7
+			tick=0xffffffffffffffff
+		let r=gc_first_order_dependence(last: step, cursor: 1, events: 1, tick:, other: 1, remaining: n, accepted: true, skip: false, section: 0)
+		if r.command!=11: return false
+	return true
+
+pub fn test_gc_tools_clip_endpoints() -> bool:
+	if gc_tools_floor(text: b"", pos: 0)!=0: return false
+	if gc_tools_floor(text: b"a", pos: 1)!=1: return false
+	return gc_tools_floor(text: b"\xe2\x80\xa6", pos: 2)==0
+
+fn gc_tools_watch_case(shape: Slice[u8], tick: u64, how: u32, had, has: bool, a, b, x, y: Slice[u8]) -> bool:
+	var nodes: FixedArray[u64,24]=fixed_new()
+	var dst: FixedArray[u8,100]=fixed_new()
+	let labels=b"\x00\x00\x00\x00\x05\x00\x00\x00level\x04\x00\x00\x00peak"
+	let r=gc_tools_enter(shape:, names: labels, tick:, how:, had:, has:, before: a, after: b, edit nodes: nodes.as_mut_slice(), edit dst: dst.as_mut_slice(), used: 3)
+	if r.status!=0 or r.tick!=tick or r.how!=how or r.before!=23 or r.after-r.before!=x.len or r.end-r.after!=y.len: return false
+	let data=dst.as_slice()
+	if data.read_u64_le(3)!=tick or data[11]!=as_u8(how) or data[12]!=0 or data[13]!=as_u8(had) or data[14]!=as_u8(has): return false
+	if data.read_u32_le(15)!=x.len or data.read_u32_le(19)!=y.len: return false
+	return data.eq_at(r.before,x) and data.eq_at(r.after,y)
+
+pub fn test_gc_tools_watch_ids() -> bool:
+	var ids: FixedArray[u64,2]=fixed_new()
+	ids[0]=42
+	ids[1]=7
+	if gc_tools_watch_slot(alive: false, ids: ids.as_slice(), component: 42)!=0xfffffffe: return false
+	if gc_tools_watch_slot(alive: true, ids: ids.as_slice(), component: 43)!=GD_NONE: return false
+	if gc_tools_watch_slot(alive: true, ids: ids.as_slice(), component: 7)!=1: return false
+	var rows: FixedArray[u64,12]=fixed_new()
+	for i in 0..<5:
+		var serial=i
+		if i==3: serial=GD_NONE
+		let r=gc_sim_watch(edit rows: rows.as_mut_slice(), count: i, serial:, slot: 1, index: 20+i, component: 7, fallback: 0, alternate: 42, codec: i!=4)
+		if i<2 and (r.status!=0 or r.serial!=i or r.next!=i+1 or r.slot!=1): return false
+		if i==2 and r.status!=3: return false
+		if i==3 and r.status!=2: return false
+		if i==4 and r.status!=1: return false
+	if rows[1]!=1 or rows[4]!=0: return false
+	if gc_tools_match(rows: rows.as_slice(), i: 1, component: 7, index: 21)!=1: return false
+	if gc_tools_match(rows: rows.as_slice(), i: 1, component: 42, index: 21)!=2: return false
+	if gc_tools_match(rows: rows.as_slice(), i: 1, component: 42, index: 20)!=0: return false
+	if gc_tools_match(rows: rows.as_slice(), i: 1, component: 3, index: 21)!=0: return false
+	if gc_tools_match(rows: rows.as_slice(), i: 2, component: 7, index: 21)!=0: return false
+	if not gc_tools_accept(route: 1, own: true) or not gc_tools_accept(route: 2, own: false): return false
+	if gc_tools_accept(route: 0, own: false) or gc_tools_accept(route: 2, own: true): return false
+	if gc_sim_watched(rows: rows.as_slice(), same: false, foreign: true, serial: 1)!=1: return false
+	if gc_sim_unwatch(edit rows: rows.as_mut_slice(), same: false, foreign: false, serial: 0)!=0xfffffffe: return false
+	if gc_sim_unwatch(edit rows: rows.as_mut_slice(), same: true, foreign: false, serial: 0)!=0: return false
+	if rows[6]!=0 or rows[3]!=21 or rows[5]!=42: return false
+	let six=rows.as_slice().take(6)
+	if gc_sim_watched(rows: six, same: true, foreign: false, serial: 0)!=GD_NONE: return false
+	return gc_sim_watched(rows: six, same: true, foreign: false, serial: 1)==0
+
+pub fn test_gc_tools_restore() -> bool:
+	var flags: FixedArray[u8,2]=fixed_new()
+	flags[1]=1
+	if gc_tools_restored(edit streaks: flags.as_mut_slice(), forget: true) or flags[1]!=1: return false
+	if not gc_tools_restored(edit streaks: flags.as_mut_slice(), forget: false) or flags[1]!=0: return false
+	if gc_tools_began(old: 3, revision: 6, poisoned: true)!=3: return false
+	if gc_tools_began(old: 3, revision: 6, poisoned: false)!=6: return false
+	return gc_tools_tick(now: 6, ticked: false)==6 and gc_tools_tick(now: 6, ticked: true)==5
+
+pub fn test_gc_tools_why_parts() -> bool:
+	var a: FixedArray[u64,1]=fixed_new()
+	var n: FixedArray[u32,1]=fixed_new()
+	var t: FixedArray[u64,2]=fixed_new()
+	var p: FixedArray[u32,2]=fixed_new()
+	t[1]=7
+	let r=gc_sim_why_awake(marked: 0, running: 0, args: 0, ticks: t.as_slice(), arguments: b"\x00\x00", messages: t.as_slice(), cues: t.as_slice(), confirmed: 0, edit at: a.as_mut_slice(), edit counts: p.as_mut_slice())
+	if r.status!=1: return false
+	var big: FixedArray[u64,2]=fixed_new()
+	let s=gc_sim_why_awake(marked: 0, running: 0, args: 0, ticks: t.as_slice(), arguments: b"\x00\x00", messages: t.as_slice(), cues: t.as_slice(), confirmed: 0, edit at: big.as_mut_slice(), edit counts: n.as_mut_slice())
+	if s.status!=1: return false
+	let cut=gc_tools_wait(ticks: t.as_slice(), confirmed: 7)
+	if cut.untaken!=1 or cut.unconfirmed!=1: return false
+	var empty: FixedArray[u8,1]=fixed_new()
+	return gc_tools_since(began: 2, presented: 2, stale: true, walk: false, edit flags: empty.as_mut_slice().take_mut(0))==2
+
+pub fn test_gc_tools_warning_numbers() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if gc_tools_entity(edit dst: dst.as_mut_slice(), at: 0, entity: 0x300000005)!=3: return false
+	if not dst.as_slice().eq_at(0,b"5v3"): return false
+	if gc_tools_decimal(edit dst: dst.as_mut_slice(), at: 0, x: 0xffffffffffffffff)!=20: return false
+	return dst.as_slice().eq_at(0,b"18446744073709551615")
+
+pub fn test_gc_tools_warning_storage() -> bool:
+	var w: FixedArray[u8,512]=fixed_new()
+	if gc_tools_streak(edit streaks: w.as_mut_slice(), slot: 512, written: true, located: true, paged: false): return false
+	if gc_tools_note(edit sites: w.as_mut_slice(), used: 513, kind: 2, at: b"f", name: b"", detail: b"", a: 2, b: 5)!=GD_NONE: return false
+	if gc_tools_note(edit sites: w.as_mut_slice(), used: 0, kind: 4, at: b"f", name: b"", detail: b"", a: 2, b: 5)!=GD_NONE: return false
+	if gc_tools_note(edit sites: w.as_mut_slice(), used: 0, kind: 1, at: b"\x80", name: b"", detail: b"", a: 2, b: 5)!=GD_NONE: return false
+	if gc_tools_note(edit sites: w.as_mut_slice(), used: 0, kind: 1, at: b"", name: b"\x80", detail: b"", a: 2, b: 5)!=GD_NONE: return false
+	let blank=gc_sim_warnings(sites: w.as_slice().take(24), pos: 0)
+	if blank.end!=24: return false
+	let one=gc_tools_note(edit sites: w.as_mut_slice(), used: 0, kind: 0, at: b"f", name: b"", detail: b"key", a: 2, b: 5)
+	if gc_tools_note(edit sites: w.as_mut_slice().take_mut(one), used: one, kind: 0, at: b"f", name: b"", detail: b"x", a: 2, b: 5)!=one: return false
+	let two=gc_tools_note(edit sites: w.as_mut_slice(), used: one, kind: 3, at: b"f", name: b"", detail: b"Read", a: 0, b: 0)
+	if two<=one or two==GD_NONE: return false
+	let short=gc_sim_warnings(sites: w.as_slice().take(two-1), pos: one)
+	if short.end!=0: return false
+	for i in 24..<28:
+		let size=gc_tools_note(edit sites: w.as_mut_slice().take_mut(i), used: 0, kind: 0, at: b"f", name: b"x", detail: b"", a: 0, b: 0)
+		if size!=GD_NONE: return false
+	return gc_tools_note(edit sites: w.as_mut_slice().take_mut(24), used: 0, kind: 1, at: b"", name: b"", detail: b"", a: 0, b: 0)==0

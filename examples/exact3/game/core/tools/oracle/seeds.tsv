@@ -3,3 +3,8 @@ why.lsrk	counts[n-1]+=1	counts[n-1]+=2	input
 why.lsrk	ticks[i]<confirmed	ticks[i]>confirmed	waiting
 order.lsrk	section>=10	section>10	emissions
 order.lsrk	next.event=cursor+1	next.event=cursor+2	script
+warn.lsrk	bytes>65536	bytes>=65536	threshold
+warn.lsrk	row.count+1	row.count+2	warning
+watch.lsrk	route==1	route==0	routing
+watch.lsrk	serial+1	serial+2	issuance
+watch.lsrk	if forget:	if not forget:	restore

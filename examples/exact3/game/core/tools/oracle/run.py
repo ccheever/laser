@@ -29,7 +29,8 @@ def run(*args, cwd=None):
 
 
 def library():
-    files = [core/'vendor/game/data/current'/f for f in ('primitives.lsrk','text.lsrk')]
+    files = [core/'vendor/game/data/current'/f for f in ('primitives.lsrk','sip.lsrk','text.lsrk','digest.lsrk')]
+    files += [core/f for f in (core/'base/data.join').read_text().splitlines()]
     return '\n'.join(f.read_text() for f in files).replace('@export_abi\n','') + '\n' + '\n'.join(
         (home/f).read_text() for f in (home/'join').read_text().splitlines())
 
@@ -86,6 +87,9 @@ def tests():
 
 def replay(mutant=False):
     src = tests()
+    if mutant:
+        from filter import select
+        src=select(src,os.environ['SUBJECT'])
     count = src.count('pub fn test_gc_tools_')
     assert count>0
     if not mutant:
@@ -110,8 +114,10 @@ def seeds():
         file, old, new, family = line.split('\t')
         body = (home/file).read_text()
         assert body.count(old)==1, line
-        src = tests().replace(body, body.replace(old, new))
-        assert src!=tests()
+        from filter import select
+        base=select(tests(),file.split(".")[0])
+        src=base.replace(old,new)
+        assert src!=base
         Path('fault.lsrk').write_text(src)
         cmd = [laser,'test','fault.lsrk','--json']
         commands.append('laser test fault.lsrk --json ('+file+' '+family+')')
@@ -134,6 +140,7 @@ if mode=='bench':
     build()
     measure(run,oracle)
     sys.exit()
+if mode=='harvest': harvest()
 lean = build()
 if mode=='build':
     sys.exit()

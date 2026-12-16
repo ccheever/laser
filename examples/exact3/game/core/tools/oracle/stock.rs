@@ -13,6 +13,7 @@ fn main() {
     for n in [63,64,65,767,768,769,832,1600] {
         let prefix="a".repeat(n);
         clip(&prefix, &prefix);
+        if n==769 { clip(&prefix,&prefix[..768]); }
         clip(&prefix, &format!("{prefix}é{}", "β".repeat(400)));
     }
     let mut seed=57u32;

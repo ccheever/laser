@@ -1,0 +1,117 @@
+sum GcWarningKind:
+	Tie
+	ResourceWhole
+	HeldOnly
+	PresentOutside
+
+// A site has a 24-byte header followed by its location, name and
+// original sentence. Reads borrow the issued prefix only.
+record GcWarning:
+	kind: u32
+	count: u64
+	location: u32
+	name: u32
+	text: u32
+	end: u32
+
+@export_abi
+pub fn gc_sim_warnings(sites: Slice[u8], pos: u32) -> GcWarning:
+	let bad=GcWarning(kind: 0, count: 0, location: 0, name: 0, text: 0, end: 0)
+	if pos>sites.len or sites.len-pos<24: return bad
+	let at=pos+24
+	let first=sites.read_u32_le(pos+12)
+	let label=sites.read_u32_le(pos+16)
+	let size=sites.read_u32_le(pos+20)
+	if first>sites.len-at: return bad
+	let name=at+first
+	if label>sites.len-name: return bad
+	let text=name+label
+	if size>sites.len-text: return bad
+	return GcWarning(kind: sites.read_u32_le(pos), count: sites.read_u64_le(pos+4), location: at, name:, text:, end: text+size)
+
+fn gc_tools_sentence(kind: u32, at, name, detail: Slice[u8], a, b: u64, cursor: u32, edit dst: Slice[u8]) -> u32:
+	var n=cursor
+	if kind==0:
+		n=gd_copy(edit dst:, at: n, src: b"entities ")
+		n=gc_tools_entity(edit dst:, at: n, entity: a)
+		n=gd_copy(edit dst:, at: n, src: b" and ")
+		n=gc_tools_entity(edit dst:, at: n, entity: b)
+		n=gd_copy(edit dst:, at: n, src: b" both have the key ")
+		n=gd_text(edit dst:, at: n, part: detail)
+		n=gd_copy(edit dst:, at: n, src: b" in the reduction at ")
+		n=gd_copy(edit dst:, at: n, src: at)
+		return gd_copy(edit dst:, at: n, src: b", and the lower index was taken. If the choice matters, extend the key so that it decides")
+	if kind==1:
+		if a==0: return GD_NONE
+		n=gd_copy(edit dst:, at: n, src: b"the resource `")
+		n=gd_copy(edit dst:, at: n, src: name)
+		n=gd_copy(edit dst:, at: n, src: b"` is ")
+		n=gc_tools_decimal(edit dst:, at: n, x: b/1024)
+		n=gd_copy(edit dst:, at: n, src: b" KiB, and ticks ")
+		n=gc_tools_decimal(edit dst:, at: n, x: a-1)
+		n=gd_copy(edit dst:, at: n, src: b" and ")
+		n=gc_tools_decimal(edit dst:, at: n, x: a)
+		n=gd_copy(edit dst:, at: n, src: b" both wrote it, the second at ")
+		n=gd_copy(edit dst:, at: n, src: at)
+		return gd_copy(edit dst:, at: n, src: b". It is hashed and copied whole. Use PagedVec or PagedMap and declare the resource with Registration::paged")
+	if kind==2:
+		n=gd_copy(edit dst:, at: n, src: b"`held(")
+		var r=gd_reader()
+		r.written=n
+		if not gc_tools_gd_quoted(edit r:, src: detail, edit dst:): return GD_NONE
+		n=gd_copy(edit dst:, at: r.written, src: b")` at ")
+		n=gd_copy(edit dst:, at: n, src: at)
+		n=gd_copy(edit dst:, at: n, src: b" found the action up in tick ")
+		n=gc_tools_decimal(edit dst:, at: n, x: a)
+		n=gd_copy(edit dst:, at: n, src: b", but player ")
+		n=gc_tools_decimal(edit dst:, at: n, x: b)
+		return gd_copy(edit dst:, at: n, src: b" pressed and released it between ticks. Read `pressed` to see a tap shorter than a tick")
+	n=gd_copy(edit dst:, at: n, src: b"present reruns every scope on consecutive ticks after reading ")
+	n=gd_copy(edit dst:, at: n, src: name)
+	n=gd_copy(edit dst:, at: n, src: b" ")
+	n=gd_text(edit dst:, at: n, part: detail)
+	return gd_copy(edit dst:, at: n, src: b"; read it inside the scopes that use it")
+
+// The existing prefix cannot change on exhaustion. An existing site
+// needs no fresh space, even with a longer detail on the later hit.
+@export_abi
+pub fn gc_tools_note(edit sites: Slice[u8], used, kind: u32, at, name, detail: Slice[u8], a, b: u64) -> u32:
+	if used>sites.len or kind>3 or not gd_utf8(at) or not gd_utf8(name): return GD_NONE
+	if kind==1 and a==0: return 0
+	var pos: u32=0
+	while pos<used:
+		let row=gc_sim_warnings(sites: sites.take(used), pos:)
+		if row.end==0: return GD_NONE
+		if row.kind==kind and row.name-row.location==at.len and row.text-row.name==name.len:
+			if sites.eq_at(row.location,at) and sites.eq_at(row.name,name):
+				if row.count<0xffffffffffffffff:
+					let ok=gd_put(edit dst: sites, at: pos+4, kind: 4, bits: row.count+1)
+				return used
+		pos=row.end
+	if sites.len-used<24: return GD_NONE
+	let loc=gd_copy(edit dst: sites, at: used+24, src: at)
+	let label=gd_copy(edit dst: sites, at: loc, src: name)
+	if label==GD_NONE: return GD_NONE
+	let end=gc_tools_sentence(kind:, at:, name:, detail:, a:, b:, cursor: label, edit dst: sites)
+	if end==GD_NONE: return GD_NONE
+	let h=gd_put(edit dst: sites, at: used, kind: 3, bits: as_u64(kind))
+	let i=gd_put(edit dst: sites, at: h, kind: 4, bits: 1)
+	let j=gd_len(edit dst: sites, at: i, size: as_u64(at.len))
+	let k=gd_len(edit dst: sites, at: j, size: as_u64(name.len))
+	let l=gd_len(edit dst: sites, at: k, size: as_u64(end-label))
+	return end
+
+@export_abi
+pub fn gc_tools_streak(edit streaks: Slice[u8], slot: u32, written, located, paged: bool) -> bool:
+	if slot>=streaks.len: return false
+	let previous=streaks[slot]
+	streaks[slot]=as_u8(written)
+	return written and previous!=0 and located and not paged
+
+@export_abi
+pub fn gc_tools_large(bytes: u64) -> bool:
+	return bytes>65536
+
+@export_abi
+pub fn gc_tools_outside(seen: bool, previous, tick: u64) -> bool:
+	return seen and previous+1==tick

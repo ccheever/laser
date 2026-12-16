@@ -39,3 +39,14 @@ diff=replace(source('diff.rs'),'        const SIDE:', '    }\n\n    /// The diff
 (src/'diff.rs').write_text(diff)
 for path in (tree/'game/core/tests').rglob('*.rs'):
     assert (root/path.relative_to(tree)).read_bytes()==path.read_bytes()
+(src/'warn.rs').write_text(source('warn.rs').split('fn note(')[0]+body('warn'))
+watch=source('watch.rs').replace('Vec<crate::warn::Warning>','crate::warn::Sites').replace('streaks: Vec<bool>', 'streaks: Vec<u8>')
+(src/'watch.rs').write_text(watch)
+lib=src/'lib.rs'
+lib.write_text(lib.read_text().rstrip()[:-1]+body('labels')+'\n}\n')
+watch=watch.split('    struct Watch {')[0]+body('watch')
+watch=watch.replace('watches: Vec<Watch>,','watches: Vec<Watch>,\n        rows: Vec<u64>,')
+watch=watch.replace('use crate::data::{Reader, Shape};','')
+watch=watch.replace('self.tools.began = crate::engine::marks(&self.world, &self.world.key).revision();',
+    'self.tools.began = crate::Revision(crate::tools_k::ffi::gc_tools_began(self.tools.began.0,crate::engine::marks(&self.world,&self.world.key).revision().0,false).unwrap());')
+(src/'watch.rs').write_text(watch)

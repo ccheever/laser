@@ -1,0 +1,10 @@
+fn gc_tools_decimal(edit dst: Slice[u8], at: u32, x: u64) -> u32:
+	var digits: FixedArray[u8,20]=fixed_new()
+	let n=gd_decimal(edit dst: digits.as_mut_slice(), n: x)
+	let bytes=digits.as_slice()
+	return gd_copy(edit dst:, at:, src: bytes.take(n))
+
+fn gc_tools_entity(edit dst: Slice[u8], at: u32, entity: u64) -> u32:
+	let i=gc_tools_decimal(edit dst:, at:, x: entity&0xffffffff)
+	let v=gd_copy(edit dst:, at: i, src: b"v")
+	return gc_tools_decimal(edit dst:, at: v, x: entity>>32)
