@@ -58,7 +58,7 @@ limited direct tests. The adapter overlay only replaces named bodies.
 
 The fixed join uses API types and base 007 text validation. The scene
 and loader type declarations and worker sources are unchanged dependency
-snapshots. Only files listed in order are in the current K binary.
+snapshots. The main library includes the order list and the staged state modules.
 Apple session has no K sibling. The isolated Probe and SessionLoader
 in oracle/edge.rs provide deterministic completions only in the oracle.
 The crate still needs a real session, loader and worker for integration.
@@ -489,3 +489,43 @@ driver supplies Session operations and records event bytes, f64 bits,
 turns, settlement, callbacks and exact error text. Both clocks matched
 4,184 traces. Skipping each available entry changed its trace. The
 default Cargo build does not enable either canvas configuration.
+
+## Update 7 replay
+
+The previous compiler rejected a writable loan from a local record array.
+Compiler 3214567e accepts the same probe. The stamp test now passes an
+EaCapabilityInfo array directly to the actual admission and reply
+functions. It checks exact capacity, a rejected third start, removal,
+the surviving row and a non-consuming sample. The original Projection
+methods also supply the four committed module vectors. These comparisons
+and the typed native driver support rung 2 for this subset. No Swift
+provider or live mailbox is exercised by that driver.
+
+The first stamp sweep left four survivors. I added an exact three-word
+live loan and a byte comparison of the entire stamp buffer on refusal.
+The repeat caught the stronger bound and the missing early return. The
+two remaining mutations relax a redundant precondition or repeat an
+identity copy. In the map search a pivot one third of the way into the
+remaining interval yields the same lower bound. All six equivalences,
+including the three earlier parser and decimal cases, are recorded in
+mutation-survivors.tsv. The combined 19 reports cover 689 sites, of
+which 683 were refused. The 18 earlier reports retain their 335a4d45
+pin. The edited stamp replay ran on 3214567e.
+
+Both K libraries build without RUST_TREE. The main graph gained eight
+Lean approvals, from 276/446 to 284/446. Its root accounts for 269/422.
+The companion gained one in the shared text module, from 921/1597 to
+922/1597. Runtime checks remain at 162 and 675 sites. The test driver
+now requires version 2 JSON, successful exit, the exact entry path, a
+complete entry and all expected test results. It gives each native test
+executable one hour on the shared build host.
+
+The final stock and mixed runs on 3214567e matched 34 active inputs
+tests and 14 active dependent tests. Each package ignored two cases.
+The ordinary log plus the separate identity driver observed 59 local
+public functions. Thirty other public functions have no direct entry
+trace in those runs. Calls inside K and isolated canvas evidence are
+counted separately. The combined worker logged 23 operations. Both
+that run and the optional clipboard and haptics run passed 34 and
+ignored one. The generated documents, location, field, image, debug,
+identity, producer and poison counts matched the earlier audit.

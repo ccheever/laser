@@ -8,8 +8,8 @@ tests and mixed execution. None of these checks establishes full archive parity.
 
 Three source modules are complete at rung 3. The 16 cases in worker_tests.rs
 are replayed at rung 3. Four more source files have integrated evidence
-only for the subsets named in coverage.csv. One partial source has
-portable evidence and eight rows have no rung credit. The mixed run
+only for the subsets named in coverage.csv. The module projection has
+rung 2 evidence. Eight rows have no rung credit. The mixed run
 matched 34 enabled input and 14 enabled dependent tests. Two ignored
 tests in each remain ignored. Of those passing, 32 input and 13 dependent
 test threads reached K directly. The worker thread is tracked separately.
@@ -86,7 +86,9 @@ buffers. K stores each visited name, compares slots, IDs and UTF-8 spans
 and chooses whether the visible allocation and stamp are reusable. K
 also compacts the engine API's EaCapabilityInfo rows after replacing or
 removing module stamps. The host moves opaque notices and sends them to
-Swift. The carrier uses K-selected work and reply slots and a K abort
+Swift. The isolated Projection check uses four Rust-derived vectors
+on three native/interpreter arms and WebAssembly. It also runs a local
+record test and a native 100,000-step projection comparison. The carrier uses K-selected work and reply slots and a K abort
 cursor, advancing it before each callback.
 
 ### Publication and callbacks
@@ -155,7 +157,7 @@ The following table omits the exact_worker_ prefix on C exports.
 | fixtures, open, resize | ai_fixture, ai_location, ai_advance, ai_height | Worker consumes pending fixtures and kept seed once |
 | run, run_shown, shown_identity, press, text, back, dismiss_modal | ai_input | Mailbox owns accepted event, identity side queue rolls back on refusal |
 | error, url | ai_output | Consumer owns borrowed result until next output |
-| carrier_poll, carrier_release, carrier_deliver | ai_retire, ai_retry, ai_delivery | Consumer matches cancellations before callbacks, retains undelivered suffix |
+| carrier_poll, carrier_release, carrier_deliver | ai_route, ai_abort_next, ai_retry, ai_delivery | Consumer matches cancellations before callbacks, retains undelivered suffix |
 | carrier_ticket, carrier_url, carrier_method, carrier_request_body, carrier_header_count, carrier_header_name, carrier_header_value, carrier_request_debug | ai_request, ai_debug | Host borrows work fields or takes allocated JSON |
 | carrier_open_kept, carrier_take_kept | ai_kept | Consumer transfers kept bytes once |
 | live_clock, deadline, wake | ai_origin, ai_sample, ai_arm, ai_issue, ai_signal | Shared clock owns monotone time and epoch |
