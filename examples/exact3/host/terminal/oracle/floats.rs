@@ -45,6 +45,15 @@ struct Req {
 include!("float_reference.inc");
 
 fn main() {
+    for x in [0.0f32, -0.0] {
+        for y in [0.0f32, -0.0] {
+            let (content_h, ph) = std::hint::black_box((x, y));
+            let (rel_y, th, cur, block) = (1.0f32, 0.0f32, 0.0f32, "start");
+            let expected = include!("float_scroll.inc");
+            let got = k::term_host_scroll(rel_y, th, ph, cur, content_h, block.as_bytes()).unwrap();
+            assert_eq!(got.to_bits(), expected.to_bits());
+        }
+    }
     let edges = [
         0.,
         -0.,
@@ -75,7 +84,11 @@ fn main() {
         let block = ["start", "end", "center", "nearest"][i / 5 % 4];
         let rust = include!("float_scroll.inc");
         let got = k::term_host_scroll(rel_y, th, ph, cur, content_h, block.as_bytes()).unwrap();
-        assert_eq!(got.to_bits(), rust.to_bits(), "scroll {args:?} {block}");
+        if rust.is_nan() {
+            assert!(got.is_nan(), "scroll {args:?} {block}");
+        } else {
+            assert_eq!(got.to_bits(), rust.to_bits(), "scroll {args:?} {block}");
+        }
         let [x, y, w, h, _] = args;
         let mut dst = [0; 4];
         assert!(k::term_paint_snap_rect(x, y, w, h, &mut dst).unwrap());
@@ -110,6 +123,12 @@ fn main() {
         assert!(!pre);
         let expected = (1 << 32) | u64::from(u32::try_from(limit.unwrap()).unwrap_or(u32::MAX));
         assert_eq!(k::term_measure_offer(0, 2, px).unwrap(), expected);
+        let v = k::term_measure_offer(0, 2, px).unwrap();
+        let actual = (v & 0x100000000 != 0).then(|| match v as u32 {
+            u32::MAX => k::term_measure_columns(px).unwrap() as usize,
+            n => n as usize,
+        });
+        assert_eq!(actual, limit);
     }
     for name in ["scroll", "snap", "insets", "definite", "pixels"] {
         println!("{name} {n}");

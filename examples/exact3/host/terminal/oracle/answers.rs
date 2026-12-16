@@ -21,6 +21,20 @@ fn answers() {
     assert!(term_keys_interaction(&st).unwrap());
     assert_eq!(term_measure_natural("界".as_bytes()).unwrap(), 2);
     assert_eq!(term_measure_offer(0, 2, 40.).unwrap(), 0x100000005);
+    let mut ends = [0; 2];
+    assert_eq!(
+        term_measure_scan(b"ab", false, true, &mut [0; 6], &mut ends).unwrap(),
+        2
+    );
+    assert_eq!(ends, [1, 2]);
+    assert_eq!(term_measure_part(b"x", false, &mut [0; 4]).unwrap(), 1);
+    assert_eq!(
+        term_measure_flow(&[1, 1, 97], 1, true, false, true, &mut [0; 10], &mut [0; 3]).unwrap(),
+        1
+    );
+    let mut dims = [0.0; 3];
+    assert!(term_measure_totals(&[2], &mut [0; 2], &mut dims).unwrap());
+    assert_eq!(dims, [16.0, 16.0, 16.0]);
 
     let mut cells = [0; 8];
     assert!(term_paint_field(b"x", &[1], &[1], 2, false, false, &mut cells).unwrap());

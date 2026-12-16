@@ -1,5 +1,6 @@
 """Witness a successful ABI return once per function and Rust test thread."""
 import re
+from . import perturb
 import json
 import subprocess
 import os
@@ -8,7 +9,7 @@ from pathlib import Path
 def trace(bindings, work):
     src = Path(bindings).read_text()
     def insert(m):
-        return ('''
+        call=('''
     if std::env::var_os("TERM_SKIP").as_deref()==Some(std::ffi::OsStr::new("FUNCTION")) {
         // Mark the first bypass in this test process, including hot per-cell calls.
         static MARK: std::sync::Once = std::sync::Once::new();
@@ -29,10 +30,11 @@ def trace(bindings, work):
         }
     });
 ''').replace("FUNCTION",m[1])
+        return perturb.inject(src,m,call)
     instrumented,n = re.subn(r"let st = unsafe \{ laser_(term_\w+)\(.*\n    LaserError::from_status\(st\)\?;",insert,src)
     assert n and n==src.count("pub fn term_")
     output = work/"instrumented.rs"
-    output.write_text(instrumented)
+    output.write_text(instrumented+perturb.support)
     return str(output)
 
 def calls(log, witness):
@@ -95,6 +97,8 @@ def negative_controls(exercised, package, tree, work, run):
             if p.returncode: break
             # Sample a second caller when the first only observes the trace.
             if name!=candidates[0]: break
+        ordered=[results[fn]["test"]]+[t for t in candidates if t!=results[fn]["test"]]
+        results[fn]["perturbed"]=perturb.require_effect(fn,ordered,by_test,work)
     return results
 
 

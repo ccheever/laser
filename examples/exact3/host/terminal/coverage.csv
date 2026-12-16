@@ -11,7 +11,7 @@ host/terminal/src/inline.rs,394,src,partial,3,inline.lsrk,K printed ID storage a
 host/terminal/src/input.rs,442,src,partial,3,input.lsrk,K grapheme editing and arrow and Home and End movement and shortcuts and traversal and paste. Rust routes engine events and stores field text
 host/terminal/src/keys.rs,560,src,complete,3,keys.lsrk,K key and modifier chords and stream decoder with bounded paste and window lookahead. Parse covered by generated inputs. Rust lends storage and projects events
 host/terminal/src/lib.rs,60,src,partial,3,lib.lsrk,Only COLUMN and ROW constants supplied by K. Rust owns namespace and reexports
-host/terminal/src/measure.rs,278,src,complete,3,measure.lsrk,K Unicode boundaries and terminal widths and wrapping and glyph choices and metrics. Rust lends storage and projects results
+host/terminal/src/measure.rs,278,src,complete,3,measure.lsrk,K Unicode boundaries and widths across UTF-8 loans plus 64-bit wrap state and glyph choices and metrics. Rust lends buffers and projects spans
 host/terminal/src/paint.rs,1147,src,partial,3,paint.lsrk,K arena of field cells and viewport and hits and drawing requests plus geometry and colors. Rust scene traversal and Grid.put and markdown
 host/terminal/src/pointer.rs,63,src,complete,3,pointer.lsrk,K modal isolation and reverse selection with checked and wrapping edges. Adapter projects index to borrowed payload
 host/terminal/src/raster.rs,659,src,partial,3,raster.lsrk,K packed cell decoding and clipped blits and scalar sanitization and fitting and sextants. Rust dispatches PixelRasterOverride and certified C11 pixel kernel
