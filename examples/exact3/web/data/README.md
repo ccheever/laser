@@ -115,7 +115,13 @@ Wasm uses wasm-ld. The comparison builds an example in the disposable
 Cargo workspace and runs the executable identified by Cargo's JSON.
 It does not assume a dependency directory or choose libraries by glob.
 
-Each mutation run starts with a passing unchanged copy. The audit matches
+Each mutation run starts with a passing unchanged copy. kmutate uses
+oracle/fast.py to run the affected K cases. For a surviving edit
+oracle/million.py stages that copy through the web join, builds a
+fresh library and runs the generated Rust comparisons. The check
+reuses unchanged samples by their replay, compiler, implementation and
+dependency hashes. The retained samples from the audited revision name
+their original control counts and are marked legacy. The audit matches
 each edit to its own complete test report, including the names of failed
 tests. The scratch audit directory keeps the tool's raw output in
 *.raw.tsv and the checked decisions in *.tsv and audit.json. A build
@@ -123,11 +129,15 @@ failure, invalidated run or missing report cannot establish a refusal.
 
 The full check requires the pinned browser and TypeScript tools and
 the Rust wasm target. The captured failures are under oracle/failures.
-A failing test is never treated as an expected pass.
+The stock run uses a separate copy of the pinned workspace. The gate
+checks all target counts, filtered runs, fixture exports, the dependent
+and the exact failing names in each target. Regression checks can pass
+with stock failures. The raw Cargo results and the full-pass flag stay
+separate in evidence.json. Only a full pass can justify rung 3.
 
-The Rust adapter fragments under oracle/adapter total 700 lines.
-The other Rust harness files total 781 lines. The wasm runner is 14
-lines. The 1,188 lines of Python in .py files stage inputs, install the adapter, construct
+The Rust adapter fragments under oracle/adapter total 702 lines.
+The other Rust harness files total 873 lines. The wasm runner is 14
+lines. The 1,576 lines of Python in .py files stage inputs, install the adapter, construct
 test cases, invoke the tools and collect results. All are scaffolding.
 The generated Rust bindings stay in the target directory.
 
@@ -142,9 +152,9 @@ records a SHA-256 hash of the library for the integration run.
 
 For separate phases, run python3 -B oracle/harvest.py, ./check.sh vectors,
 python3 -B oracle/limits.py, python3 -B oracle/bypass.py,
-./check.sh mutations and python3 -B oracle/suite.py in that order. Run
-python3 -B oracle/reference.py for the stock authored-data and app-data
-comparisons.
+python3 -B oracle/review.py, ./check.sh mutations,
+python3 -B oracle/suite.py --stock and python3 -B oracle/suite.py.
+The stock run can also precede the other phases.
 ./check.sh collect combines the scratch phase reports into evidence.json.
 Use one unchanged checkout and one target directory for those phases.
 The benchmark has a separate scratch directory to preserve replay inputs.
@@ -153,5 +163,5 @@ tests. It always leaves full integration incomplete. The --resume option
 continues the remaining batches from an existing scratch suite.
 
 check.sh adds 27 shell lines and the Darwin driver adds eight Python
-lines. The private K tests currently have 714
+lines. The private K tests currently have 755
 lines. None of those files count toward source ownership.
