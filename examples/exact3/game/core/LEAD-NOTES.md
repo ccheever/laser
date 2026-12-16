@@ -4127,3 +4127,11 @@ gc_adopt_change to read the retained changes. When the result
 is refused, keep the original load or inspection site and reason.
 The Rust const label and game-specific loaders still need their
 own bindings.
+
+## All groups
+
+[PROVIDERS.md](PROVIDERS.md) lists the entry points for the 84 Core
+dependencies and four render-core requests. Use the consumer column
+to find the entries for your group. A linked operation implements
+the cases documented in EXPORTS.md. Keep any remaining typed game
+callbacks or host ownership explicit in the group ledger.

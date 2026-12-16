@@ -8,8 +8,9 @@ the K implementation.
 
 ## Shared providers
 
-[SEAMS.tsv](SEAMS.tsv) lists outstanding dependencies by affected
-lines. See [EXPORTS.md](EXPORTS.md) for the frozen K contracts and
+[PROVIDERS.md](PROVIDERS.md) maps each published Rust dependency to
+its K operations and waiting groups. [SEAMS.tsv](SEAMS.tsv) gives
+the paths and affected lines. See [EXPORTS.md](EXPORTS.md) for the frozen K contracts and
 [NEEDS.md](NEEDS.md) for outside providers. The combined build runs
 each imported test module on native and Wasm and links the same
 bodies into the production join. [World](world/dense/ordinary.lsrk)
@@ -1035,7 +1036,7 @@ The 10,716 lines of oracle/base code and 2,092 lines of oracle/adapter
 code are scaffolding, excluded from Rust coverage. Of the latter, 1,235
 lines bridge Rust calls, 108 exercise the adapter and 749 prepare
 and run the overlay and bypass checks.
-Another 894 lines in oracle/ build and diagnose the join, probe imports,
+Another 921 lines in oracle/ build and diagnose the join, probe imports,
 verify the tools and count scaffolding. The 175 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The
