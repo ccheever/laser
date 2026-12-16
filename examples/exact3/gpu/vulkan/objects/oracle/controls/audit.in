@@ -5,6 +5,7 @@ mod gv_objects_bridge {
     use super::*;
     use std::cell::Cell;
     thread_local! {
+        pub static WHICH:Cell<&'static str>=const {Cell::new("")};
         pub static TRACE:Cell<usize>=const {Cell::new(0)};
         pub static DAMAGE:Cell<bool>=const {Cell::new(false)};
     }
@@ -22,9 +23,10 @@ type Map=BTreeMap<usize,Entry<()>>;
 
 // definitions
 
-fn verify<T:std::fmt::Debug+PartialEq>(entry:&str,mut adapter:impl FnMut()->T,stock:impl Fn()->T) {
+fn verify<T:std::fmt::Debug+PartialEq>(entry:&'static str,mut adapter:impl FnMut()->T,stock:impl Fn()->T) {
     use gv_objects_bridge::{TRACE,DAMAGE};
     let mutant=std::env::args().nth(1).unwrap();
+    gv_objects_bridge::WHICH.set(entry);
     let expected=stock();
     for damaged in [false,true] {
         TRACE.set(0);
@@ -60,6 +62,8 @@ fn main(){
     check!("mip",dimensions);
     check!("feedback",flags);
     check!("layout",layout::layouts);
+    check!("transient.memory",transient_case::traces);
+    check!("transient.refusal",transient_case::traces);
     // more entries
     if which!="all" {return}
     let mut data=[0u8;64];

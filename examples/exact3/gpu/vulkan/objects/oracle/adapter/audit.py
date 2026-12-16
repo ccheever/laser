@@ -8,6 +8,29 @@ here=Path(__file__).parent
 control=here.parent/"controls"
 
 
+def transient(src):
+    setup=(here.parent/"memory.in").read_text().split("#[test]\nfn allocation_traces")[0]
+    setup=setup.replace('#[path="../src/native_result.rs"] mod native_result;', """
+    mod native_result {
+        #[derive(Debug)]
+        pub enum Error {Vulkan(ash::vk::Result),Refused(String)}
+        impl From<ash::vk::Result> for Error {
+            fn from(e:ash::vk::Result)->Self{Self::Vulkan(e)}
+        }
+        pub enum Point {CreateImage=1,Allocate=2,BindImage=3}
+    }""")
+    setup=setup.replace('fn inject(&self,_:Point)->Result<()> { Ok(()) }',"""
+    fn inject(&self,p:Point)->Result<()> {
+        self.raw.event([1547,0,p as u64,0]).unwrap();
+        if self.raw.input[1]==p as u64 {Err(vk::Result::ERROR_DEVICE_LOST)}else{Ok(())}
+    }""").replace("pub enum Point {","#[derive(Copy,Clone)] pub enum Point {")
+    body=(src/"ffi/transient.rs").read_text()
+    body=body[body.index("use super::*;"):body.index("#[cfg(test)]\nmod tests")]
+    return ("pub mod transient_case { use super::gv_objects_bridge;\n"+
+            setup.replace("// transient implementation",body)+
+            (control/"transient.in").read_text()+"}\n")
+
+
 def extract(src):
     res=(src/"resources.rs").read_text()
     legacy=(src/"legacy.rs").read_text()
@@ -18,13 +41,14 @@ def extract(src):
     mem=(src/"ffi/resources.rs").read_text()
     layout=before(mem,"    pub fn set_layout(","    pub fn descriptor_set(")
     return "".join([
+        transient(src),
         "pub mod layout { use super::gv_objects_bridge;\n",
         (control/"layout.in").read_text().replace("// layout body",layout),"}\n",
         "use super::*;\nstruct View {desc:Desc,base_mip:u32}\n",
         before(res,"#[derive(Default)]\npub(super) struct FxHasher","pub(super) type FxMap"),
         "impl View {\n",before(res,"    pub fn mip_size","pub(super) struct Sampler"),
         before(res,"#[derive(Clone, Copy, Default)]\nstruct Feedback","fn reads_constant"),
-        before(tr,"pub(crate) fn select_lazily","struct LazyMemory"),
+        before(tr,"pub(crate) fn select_lazily","\n}")+"\n}\n",
         before(legacy,"pub(super) const BOUND","/// A cached object"),
         before(legacy,"fn evict<","impl Cache {"),
         (control/"helpers.in").read_text(),
@@ -42,6 +66,8 @@ def audit(work,rust,overlay,run,entries,quick=False):
         "feedback":"q[1]^=1;",
         "mip":"q[3]^=1;",
         "create":"if result==0 { q[9]^=1; }",
+        "memory":'if WHICH.get()=="transient.memory" && result==0 && q[3]==1 {q[9]^=1;}',
+        "refusal":'if WHICH.get()=="transient.refusal" {q[1]^=1;}',
         "lazy":"return Ok(32);",
     }
     bridges=set(re.findall(r"gv_objects_bridge::gv_objects_(\w+)\(",definitions))

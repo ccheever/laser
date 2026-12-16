@@ -1,0 +1,24 @@
+impl Raw {
+    unsafe fn destroy_image(&self,h:vk::Image,_:Option<()>) {
+        self.event([1545,h.as_raw(),0,0]).unwrap()
+    }
+}
+
+pub fn traces()->Vec<(String,Vec<[u64;4]>)> {
+    let mut cases=Vec::new();
+    for fail in [0,1537,1541,1543,1,2,3] {
+        for mask in [1,2,3] {
+            for dedicated in [0,1] {
+                let input=[3,fail,dedicated,mask,0];
+                let raw=Rc::new(Raw{input,trace:RefCell::new(Vec::new())});
+                let cx=Rc::new(Context{raw:raw.clone(),instance:Instance{raw:raw.clone()},physical:vk::PhysicalDevice::null()});
+                let answer=cx.transient_image(&vk::ImageCreateInfo::default()).map(|image|image.raw().as_raw());
+                assert_eq!(Rc::strong_count(&cx),1);
+                let log=raw.trace.take();
+                assert_eq!(log.len()%4,0);
+                cases.push((format!("{answer:?}"),log.chunks_exact(4).map(|p|p.try_into().unwrap()).collect()));
+            }
+        }
+    }
+    cases
+}

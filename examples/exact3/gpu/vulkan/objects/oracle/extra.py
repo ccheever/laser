@@ -75,7 +75,11 @@ def unit(name):
         return "".join(i+"\n" for i in imports)+prefix+re.sub(r'^from .+$',"",text,flags=re.M)+"\n"+tail
     body = assembled(source)
     fixture = root/"oracle"/(name+".in")
-    (oracle/"case.in").write_bytes(fixture.read_bytes())
+    template=fixture.read_text()
+    if "// allocation fixture" in template:
+        setup=(root/"oracle/memory.in").read_text().split("#[test]\nfn allocation_traces")[0]
+        template=template.replace("// allocation fixture",setup)
+    (oracle/"case.in").write_text(template)
     (oracle/"stage.py").write_text((root/"oracle/extra_stage.py").read_text())
     guards = root/"oracle"/(name+"_tests.lsrk")
     (oracle/"guards.lsrk").write_bytes(guards.read_bytes())
