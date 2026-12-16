@@ -824,3 +824,27 @@ unchanged controls passed. Twenty-three changed programs failed
 assertions, including the fresh-capture test. One more removed
 the capture call and failed with LSR0202 for an unused import.
 The replay included both locations of a repeated comparison.
+
+### Clean verification of 8c1b440064
+
+The clean Git export passed check.sh on Linux x86-64 with compiler
+3214567e. The source hashes were unchanged. The [receipt](evidence.json)
+records 835 matching vectors and 189 checks on each of optimized
+native, ASan/UBSan, Pilot and wasm32. The imported graphs added one
+anchor, seven layer, ten snapshot and three Scene cases per path.
+All thirteen generated operations matched a million inputs each.
+The 1,024 frames matched the original crate byte for byte.
+
+All 42 registered sites returned. The harness rejected 39 entry
+skips, five individual site skips and 39 changed results. The
+discarded pixel result was caught in a separate build. The stock
+substitutions for all 39 entries were checked before compilation.
+Core passed 887 cases across ten suites with 19 ignored. Camera
+passed 147 across fourteen suites with none ignored. All 15 render
+traces reached K. Three reached Tree alone. The 166-row Core ledger
+accepted the individual Views receipt.
+
+The standalone build with RUST_TREE unset reproduced all thirteen
+artifacts. The 275-source Core join checked with zero diagnostics.
+The repository checks passed. The two remaining partial sources
+and the scope of the registered games are detailed in [NOTES.md](NOTES.md).
