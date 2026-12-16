@@ -7,3 +7,6 @@ gestures.lsrk
 layout_motion.lsrk
 reorder.lsrk
 tail.lsrk
+../shared/nodes_api.lsrk
+membership.lsrk
+outputs.lsrk

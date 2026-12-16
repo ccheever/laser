@@ -6,12 +6,25 @@ from pathlib import Path
 TARGETS=["--lib","--test","defect_quiet_scroll_wake"]
 
 def prepare(pkg,oracle):
+    shared=oracle.parents[1]/"shared/oracle"
+    live=(shared/"live.rs").read_text().replace("crate::ah_k", "k")
+    rows=(shared/"rows.rs").read_text().replace("use crate::ah_k as k;", "use super::k;")
+    styles=(oracle/"adapter/styles.rs").read_text().replace("crate::ah_rows::", "ah_rows::")
+    tail=(oracle/"adapter/tail.rs").read_text()
+    compare=(oracle/"compare_members.rs").read_text()
+    (pkg/"src/ah_members.rs").write_text(live+"\nmod ah_rows {\n"+rows+"\n}\n"+styles+"""
+fn replacement(buf:&mut Vec<u8>,whole:bool,removed:&[u32],gesture_updates:&[(u32,String)],
+               removed_gestures:&[u32],gesture_nodes:&mut Live,prev_gesture_styles:&mut Styles,
+               snapshot:&crate::Snapshot){
+"""+tail+"\n}\n"+compare)
     (pkg/"src/ah_decode.rs").write_text((oracle/"adapter/decode.rs").read_text())
     p=pkg/"src/gestures.rs"
     s=p.read_text().replace("fn decode_reorder_sync(","pub(crate) fn decode_reorder_sync(")
     s=s.replace("let Some((lists, handles)) = decode_reorder_sync(bytes)", """#[cfg(test)] crate::ah_trace::emit(1,bytes,&crate::ah_native::canonical(&decode_reorder_sync(bytes)));
         let Some((lists, handles)) = decode_reorder_sync(bytes)""")
-    p.write_text(observe(pkg,oracle,trace_tail(s))+"\n"+(oracle/"binding_test.rs").read_text()+(oracle/"cache_test.rs").read_text()+(oracle/"commit_test.rs").read_text()+(oracle/"haptic_test.rs").read_text())
+    controls=("binding_test.rs","cache_test.rs","commit_test.rs","haptic_test.rs","members_test.rs")
+    p.write_text(observe(pkg,oracle,trace_tail(s))+"\n"+
+                 "\n".join((oracle/file).read_text() for file in controls))
     return TARGETS
 
 def cut(s,a,b,new):
@@ -55,6 +68,21 @@ def install(pkg,oracle):
     s=cut(s,"        if !x.is_finite()", "        let t = now_s",adapt("style"))
     s=cut(s,"    pub fn take_commits","    pub fn sync_reorder_bytes",adapt("events"))
     s=cut(s,"        let mut bits = u32::from(claimed);","\n    }","""        k::ah_gestures_scroll_arbitration(claimed,self.runtime.reorder().is_active(),self.runtime.reorder().phase()==ReorderPhase::Dragging).unwrap()""")
+    s=cut(s,"        match res {","\n    }","        self.pointer_result(res.ok())")
+    s=cut(s,"        match self.runtime.advance(now_s,","\n    }","""        let events=self.runtime.advance(now_s,&mut self.engine);
+        self.pointer_result(events.ok())""")
+    s=cut(s,"        let slop = self","        let (claimed, evs)", "        let slop=self.reorder_slop();\n")
+    s=cut(s,"            [\n                v.origin_row_node","            [\n                v.origin_rect[0]",
+          "            Self::lift_ids(v.origin_row_node,v.origin_list_node,v.hidden_row_node,v.target_list_node),\n")
+    s=cut(s,"        let axes = match scroller_axes", "        let Some(d) =", "        let axes=Self::scroll_axes(scroller_axes);\n")
+    s=s.replace("self.runtime.next_deadline().unwrap_or(-1.0)", """let value=self.runtime.next_deadline();
+        f64::from_bits(k::ah_gesture_deadline(value.is_some(),value.unwrap_or_default().to_bits()).unwrap())""")
+    s=s.replace("Some([h.list_node as f64, f64::from(h.axis), h.velocity_dp_s])",
+                "Some(Self::hint_values(h.list_node,h.axis.into(),h.velocity_dp_s))")
+    s=cut(s,"        let rows = self.runtime.reorder().active_sibling_nodes();","\n    }",adapt("offsets"))
+    s=cut(s,"        let action = match kind {","        let Some(ev) =", """        let Some(action)=Self::reorder_command(kind,target_list_node) else {return false;};
+""")
+    s=s.replace("    fn record_events",adapt("output")+"    fn record_events")
     s=cut(s,"    fn record_events","\n}",adapt("record")+(oracle/"sample.rs").read_text())
     assert s.count("let _ = self.engine.frame();")==5
     s=cut(s,"                let _ = self.engine.advance(now);","            }\n        }\n        let spring", """                self.drive_frame(1,now,node,None,Some(Change{node,property:prop,value:val,velocity:None}));
@@ -73,6 +101,11 @@ def install(pkg,oracle):
     text=lib.read_text().replace("prev_gesture_styles: HashMap<u32, (u8, [u32; 6])>", "prev_gesture_styles: gestures::Styles")
     text=text.replace("prev_gesture_styles: HashMap::new()", "prev_gesture_styles: gestures::Styles::default()")
     assert text.count("prev_gesture_styles: gestures::Styles")==2
+    text=text.replace("gesture_nodes: BTreeSet<u32>", "gesture_nodes: gestures::Live")
+    text=text.replace("gesture_nodes: BTreeSet::new()", "gesture_nodes: gestures::Live::new()")
+    assert text.count("gesture_nodes: gestures::Live")==2
+    s=s.replace("gesture_nodes: &mut std::collections::BTreeSet<u32>", "gesture_nodes: &mut Live")
+    s+="\n"+(oracle.parents[1]/"shared/oracle/live.rs").read_text()
     lib.write_text(text+"\nmod ah_rows;\n")
     (pkg/"src/ah_rows.rs").write_text((oracle.parents[1]/"shared/oracle/rows.rs").read_text())
     s=s.replace("prev_gesture_styles: &mut std::collections::HashMap<u32, (u8, [u32; 6])>", "prev_gesture_styles: &mut Styles")
@@ -83,13 +116,31 @@ def install(pkg,oracle):
 def extra(pkg,oracle):
     host(pkg)
     with (pkg/"src/gestures.rs").open("a") as out:
+        out.write((oracle/"output_test.rs").read_text())
         out.write((oracle/"haptic_test.rs").read_text())
         out.write((oracle/"commit_test.rs").read_text())
         out.write((oracle/"binding_test.rs").read_text())
-        out.write((oracle/"cache_test.rs").read_text().replace(".copied()", ""))
+        for file in ("cache_test.rs", "members_test.rs"):
+            test=(oracle/file).read_text().replace(".copied()", "")
+            test=test.replace("std::collections::BTreeSet::new()", "Live::new()")
+            out.write(test.replace("live.contains(&","live.contains("))
         out.write((oracle/"extra.rs").read_text().replace("slop_trace!(slop, default, got);",""))
 
 FAULTS={key:(val,"exact_android",test) for key,val,test in [
+    ("ah_gesture_lifecycle","1","ah_motion_projection"),
+    ("ah_gesture_lift","false","ah_motion_projection"),
+    ("ah_gesture_slop","0","ah_motion_projection"),
+    ("ah_gesture_hint","false","ah_motion_projection"),
+    ("ah_gesture_offsets","0","ah_motion_projection"),
+    ("ah_gesture_deadline","0","ah_motion_projection"),
+    ("ah_gesture_axis","0","ah_motion_projection"),
+    ("ah_gesture_action","0","ah_motion_projection"),
+    ("ah_gesture_members","0","ah_gesture_membership"),
+    ("ah_gesture_section","0","ah_gesture_membership"),
+    ("ah_live_reset","false","ah_gesture_membership"),
+    ("ah_live_index","u64::MAX","ah_gesture_membership"),
+    ("ah_live_publish","false","ah_gesture_membership"),
+    ("ah_live_has","false","ah_gesture_membership"),
     ("ah_event_space","2","ah_cue_detach_order"),
     ("ah_cue_post","true","ah_cue_detach_order"),
     ("ah_cue_take","0","ah_cue_detach_order"),
@@ -198,6 +249,16 @@ def trace_tail(s):
     return s[:i]+body+s[j:]
 
 CHANGES=[
+    ("if accepted: return state", "if not accepted: return state"),
+    ("if present: dst[2]=hidden", "if not present: dst[2]=hidden"),
+    ("if present: return current", "if not present: return current"),
+    ("if running or settling:", "if running and settling:"),
+    ("if kind>2: return 0","if kind>=2: return 0"),
+    ("if code>3: return 0","if code>=3: return 0"),
+    ("if present: return seconds","if not present: return seconds"),
+    ("dst[2]=speed","dst[2]=0"),
+    ("if not whole: flags[at]=2","if not whole: flags[at]=0"),
+    ("if last==6 and wrote:","if last==6 and not wrote:"),
     ("if timed: return 1","if timed: return 2"),
     ("if op!=2 and (op!=1 or not ok)","if op!=2 and op!=1"),
     ("if curve==5: return 518","if curve==5: return 774"),
