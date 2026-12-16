@@ -494,3 +494,24 @@ to +20.72%, with Rust control changes from −19.12% to +131.92%.
 The shared machine was also running verification. This evidence
 cannot isolate the cost of each allocation, the extra copy on take
 or the owner binding. It establishes no performance parity.
+
+### Verification totals
+
+The [receipt](evidence.json) records 524 approvals of 860 portable
+sites on both targets, 235 of 390 for the owner entry and 789 of
+1,186 for the replay join. Before this change the portable join had
+522 of 858 and replay had 782 of 1,179. All remaining checks are
+retained. The standalone production build also passed without a
+Rust tree. The 61 portable replays, 15 owner cases and 25 base and
+Garden cases passed on all three native arms and Wasm. The release
+Wasm replay checked 129,318 distinct folds. All 63 targeted mutations
+and five directional compression controls were detected as expected.
+
+The integrated run passed 887 Core tests including 74 doctests, with
+19 ignored. Drift passed all 16 tests. All 15 assigned cases ran on
+both sides including the ignored cue measurement. Twelve traces matched
+byte for byte across 852 messages, 149,976 cues and 316 takes.
+The example compared 159 public outcomes and rejected 80 bypasses,
+including construction and all owner methods. The separate packed
+append probes compare canonical bytes and digest with the persistent
+session. These probes do not turn generic dispatch into a K operation.

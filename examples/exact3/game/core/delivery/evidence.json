@@ -12,7 +12,7 @@
     "bun": "1.4.5",
     "node": "v26.9.0"
   },
-  "join_sha256": "4c9f90612c3c4d19e9ce973216e190e89d52329aecd67644fbc30561b4718a0e",
+  "join_sha256": "23b27814d30bd38444e5fbb13c3fa0e6f5e61aab0848fbcca5c1a9c67121a9a6",
   "base": {
     "evidence": "../evidence.json",
     "rows": [
@@ -26,24 +26,32 @@
   "rungs": {
     "1": {
       "commands": [
+        "python3 oracle/owner.py $out (GcPending --owner --release --lean)",
         "laser verify gc.lsrk --lean --target={native64,wasm32} --json",
         "laser build gc.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libgc.a",
         "laser build gc.lsrk --lean --release --target=wasm32 -o gc.wasm",
         "laser verify tests.lsrk --lean --target=native64 --json"
       ],
+      "owner": {
+        "approved": 235,
+        "total": 390,
+        "residual": 155
+      },
+      "owner_source": "fe8043f1fd7e9c2b31e7c8413537492dff3eb60ae9f5112bffdfb0e0363e756e",
+      "owner_fields": "159fab95986336fac2a28fbe92cdc0b78621ba4edd5af527f3a6b81331b37520",
       "native64": {
-        "approved": 522,
-        "total": 858,
+        "approved": 524,
+        "total": 860,
         "residual": 336
       },
       "wasm32": {
-        "approved": 522,
-        "total": 858,
+        "approved": 524,
+        "total": 860,
         "residual": 336
       },
       "tests": {
-        "approved": 782,
-        "total": 1179,
+        "approved": 789,
+        "total": 1186,
         "residual": 397
       }
     },
@@ -53,6 +61,9 @@
         "./record > vectors.lsrk",
         "cmp vectors.lsrk and edges.lsrk with committed Rust answers",
         "bash oracle/grammar.sh $out",
+        "bash oracle/compare.sh $out",
+        "FAULT_NATIVE=1 bash delivery/oracle/fault.sh pending",
+        "bash delivery/oracle/fault.sh pending",
         "bash delivery/oracle/fault.sh garden (laser test)",
         "bash delivery/oracle/fault.sh base (Lean Wasm and Node)",
         "laser test replay.lsrk --target=native64",
@@ -62,6 +73,17 @@
         "bash delivery/oracle/fault.sh garden-wasm",
         "python3 oracle/mutate.py"
       ],
+      "owner_native": {
+        "clone": 7877,
+        "restore": 7763,
+        "take": 38841,
+        "discard": 31306,
+        "message": 156682,
+        "cue": 757531
+      },
+      "owner_seed": 4069567754721779739,
+      "owner_parity": 15,
+      "owner_wasm": 15,
       "generated_native": {
         "seed": 8332128805811602833,
         "inputs": {
@@ -120,7 +142,7 @@
       "base_wasm": 20,
       "with_garden_wasm": 25,
       "edges_sha256": "184999c096de84014cfac8f9926462d5eb6cbf2d3677f5dfcfbaba33290957e5",
-      "replay_tests": 60,
+      "replay_tests": 61,
       "vectors_sha256": "978e502b598ec6374eae9655639265183498a214b6e5f5d4a3f518347f47c580",
       "mixed_samples_sha256": "dbf62dddbb651db05884c813e3d2b2c37ff6690a6e6bcb1a080ac58ca0dfed5f",
       "fixture_tests": {
@@ -134,7 +156,7 @@
       },
       "fold_sha256": "c622744fdd9cc169c67fd6380ac64c74a206867e1cb2e529a134fecaf656f88f",
       "wasm": {
-        "tests": 60,
+        "tests": 61,
         "folds": 129318
       },
       "mutations_rejected": 63,
@@ -153,7 +175,7 @@
         "python3 oracle/adapter/skip.py $out $probe",
         "diff -qr stock-trace integrated-trace"
       ],
-      "public_comparisons": 131,
+      "public_comparisons": 159,
       "skipped_calls_rejected": [
         "gc_entity_words",
         "gc_roll_key_words_u64",
@@ -223,7 +245,18 @@
         "gc_outbox_open",
         "gc_delivery_plan",
         "gc_delivery_row:message",
-        "gc_delivery_row:cue"
+        "gc_delivery_row:cue",
+        "pending_create",
+        "pending_cue",
+        "pending_describe",
+        "pending_digest",
+        "pending_install:message",
+        "pending_install:cue",
+        "pending_message",
+        "pending_new",
+        "pending_read:message",
+        "pending_read:cue",
+        "pending_start"
       ],
       "one_sided_rust_controls": {
         "gc_delivery_loan:compress": "compress",
