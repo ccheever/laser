@@ -160,7 +160,8 @@ def overlay(s):
                 """let bytes = std::fs::read(&path);
             let file = resident_k::SesResidentFile {path: 1, opened: 1, written: 1, external: 0};
             if resident_k::ses_resident_preimage(file, true, bytes.is_ok(), &written, bytes.as_deref().unwrap_or_default()).unwrap() != 0 {""")
-    return storage(s, src)
+    from .registry import register
+    return register(storage(s, src), src, replace)
 
 
 def install(tree, dest):

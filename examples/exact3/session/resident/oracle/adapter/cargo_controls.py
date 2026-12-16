@@ -57,7 +57,7 @@ def controls(tree, dest, run, report, expected, cases):
         def reached():
             return {p.name for p in (dest/"hits").iterdir()}
         report["original_suite_hits"] = sorted(reached())
-        live = ["consume_drain","consume_lookup","resize_and_read","payload_ticket","wrong_session_precedes_owner"]
+        live = ["consume_drain","consume_lookup","resize_and_read","payload_ticket","wrong_session_precedes_owner","registry_lifecycle"]
         for name in live:
             p=invoke(name)
             assert p.returncode==0 and "1 passed" in p.stdout,(name,p.stdout,p.stderr)
@@ -72,12 +72,16 @@ def controls(tree, dest, run, report, expected, cases):
         def rejects(name,key,value,reason):
             p=invoke(name,{key:value})
             assert p.returncode and "1 failed" in p.stdout and reason in p.stdout+p.stderr, (name,key,value,p.stdout,p.stderr)
+        registry = set(re.findall(r"^pub fn (ses_resident_\w+)\(",Path("registry.lsrk").read_text(),re.M))
+        assert registry and registry <= expected
+        report["registry_lifecycle_bindings"] = sorted(registry)
         for mode in ("skip","change"):
             refused=[]
             for binding in sorted(expected):
                 name = "owner" if binding.startswith("tickets.") else "functions"
                 if mode=="change":
                     name={"ses_resident_may_drain":"consume_drain","tickets.lookup":"consume_lookup"}.get(binding,name)
+                if binding in registry: name="registry_lifecycle"
                 reason = "lookup result must select membership" if name=="consume_lookup" else "assertion"
                 rejects(name,"RESIDENT_FAULT",mode+"/"+binding,reason)
                 refused.append(binding)

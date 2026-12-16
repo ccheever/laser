@@ -126,6 +126,8 @@ fn main() {
     let mut reference=BTreeMap::new();
     let mut queue=ResidentQueue::default();
     let mut fifo=Vec::new();
+    let mut engines=resident_k::ses_resident_engines(17).unwrap();
+    let mut generation=1;
     let mut checked=0;
     let special=[0,0x80000000,0x7f800000,0xff800000,0x7fc01234,1,0x80000001,0x7f7fffff,0x3f800000];
     let mut floats=0;
@@ -133,6 +135,7 @@ fn main() {
         let word=random(&mut seed);
         bytes(i,if i%31==0 {0} else {word},&text_cases(i,word));
         scenes(i,word);
+        registry_trace(&mut engines,&mut generation,i,word);
         for axis in 0..3 {
             let mut f=[1f32.to_bits();3];
             f[axis]=if i<special.len(){special[i]}else{random(&mut seed) as u32};
@@ -173,4 +176,50 @@ fn main() {
     let large=vec![b'0';1<<20];
     bytes(checked,black_box(1),&large);
     println!("{} {} {}",checked, floats, large.len());
+}
+
+// A deterministic reference for the two-slot lifetime protocol. These
+// are generated host outcomes, not a million CoreEngine compilations.
+fn registry_trace(e: &mut resident_k::SesResidentEngines, generation: &mut u64,
+                  i: usize, word: u64) {
+    use resident_k::*;
+    let live = 2 - (*generation % 2) as u32;
+    let serial = 2*i as u64 + 1;
+    let post = ses_resident_post(e, 1).unwrap();
+    assert_eq!((post.epoch,post.serial,post.resource),(*generation, i as u64+1, live));
+    let verdict = (word as u32) | 1;
+    assert_eq!(ses_resident_posted(e, &post, verdict).unwrap(), verdict);
+    assert!(ses_resident_consumed(e, post.serial, verdict).unwrap());
+    let make = ses_resident_make(e, word as u32).unwrap();
+    assert_eq!((make.epoch,make.serial,make.payload),(*generation,serial,word as u32));
+    let made = word >> 61 != 0;
+    assert!(ses_resident_made(e,&make,made).unwrap());
+    if !made {
+        assert_eq!((e.registry.live,e.registry.next,e.registry.candidate),(live,serial+1,0));
+        return;
+    }
+    let left = word.to_le_bytes();
+    let mut right = left;
+    if word & 0x3000 == 0 {right[(word as usize >> 7) & 7] ^= 1;}
+    let typed = word & 0x30000 != 0;
+    let same = left == right && typed;
+    assert!(ses_resident_lend(e,serial).unwrap());
+    assert_eq!(ses_resident_compare_loan(e,serial,&left,&right,typed).unwrap(),same);
+    let ok = word & 0xc00 != 0;
+    let reset = word & 256 != 0;
+    let mut between = [SesResidentCall::default(); 2];
+    let decision = ses_resident_publish(e,serial,2,2,1,1,SesCheckpoint{turns:1,digest:word},
+        &SesRevisions{engine:1,applied:1,presented:1},ok,reset,&mut between).unwrap();
+    let accepted = same && ok;
+    assert_eq!(decision.code,if accepted {0} else {5});
+    let (retired,epoch) = if accepted {(live,*generation)} else {(3-live,*generation+1)};
+    assert_eq!((decision.release.resource,decision.release.epoch,decision.release.serial),(retired,epoch,serial+1));
+    if accepted {
+        *generation+=1;
+        assert_eq!(e.actor.state.between,1+u32::from(reset));
+        assert_eq!(e.actor.seen.presented,u64::from(!reset));
+        assert_eq!(e.actor.tip.digest,word);
+    }
+    assert_eq!((e.registry.live,e.registry.generation),(3-retired,*generation));
+    assert!(ses_resident_dropped(e,&decision.release).unwrap());
 }

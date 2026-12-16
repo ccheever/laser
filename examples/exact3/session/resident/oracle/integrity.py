@@ -22,6 +22,8 @@ def inputs(pin):
               "oracle/wasm.js","oracle/vectors.jsonl","sources.order","sweeps.tsv","mutation-survivors.tsv")]
     files += sorted(Path("mutations").glob("*.tsv"))
     return dict(compiler_pin=pin,shared_types=sha((session/"types.lsrk").read_bytes()),
+                registry=sha((session/"shared/engine_registry.lsrk").read_bytes()),
+                publication=sha((session/"registry_join.lsrk").read_bytes()),
                 rendered_suite=sha(replay().encode()),files={str(p):sha(p.read_bytes()) for p in files})
 
 

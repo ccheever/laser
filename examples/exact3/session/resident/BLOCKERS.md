@@ -9,20 +9,52 @@ selection and pending request checks now pass in the joined build.
 
 ### session/src/state.rs (1,492 lines)
 
-The missing capability is a repeatable, application-bound engine
-factory with a typed candidate lifetime. State::new accepts a boxed
-closure that can capture arbitrary Rust state and return either an E
-or a String. This is an open set of implementations. A named K
-operation can dispatch a known visitor. A numeric registration still
-needs the provider that owns the captured application, both engines
-and their drop operations.
+The lead's shared EngineRegistry now covers repeatable factory
+requests, lifetimes, comparison loans, atomic publication and Post
+verdict consumption. Reopen and Input use it in the live adapter.
+A failed creation spends a serial. A rejected candidate or a replaced
+live engine remains reserved until Rust drops the typed resource and
+K accepts its receipt. No resident copy of the shared type is needed.
 
-Running `python3 -B repro/run.py factory` exits 2 with
-`K line 4: expected one typed field per line`. Even a scalar function
-argument cannot be stored in a record. The desired interface is a
-reusable registration and a checked result loan for each invocation.
-The existing carrier launch and module factory records do not supply
-this State<E> registry. NOTES.md specifies the requested join.
+EngineRegistry describes a host slot. It cannot construct an E from
+the captured application or a mutable CompileSession, execute a typed
+engine method, produce the original String diagnostic, or release
+the live factory on State destruction. The Rust bridge still holds
+the repeatable closure and typed engine values. The private direct
+replay test asks for an independent E and never installs that engine
+into State. It shares the host replay code. NOTES.md lists the required
+provider and payload operations.
+
+The stored function reduction remains historical context. The
+command `python3 -B repro/run.py factory` reported exit 2 and
+`K line 4: expected one typed field per line`. A registry avoids the
+need to put a captured closure in a K record.
+
+### Combined build at integration 9103dc16d5
+
+`./check.sh joined` attempts all 16 groups. The unchanged lead build
+stops with `AssertionError: vendor/contract/syntax/members/test_steps.lsrk`
+because the published Contract file has changed. In an isolated
+copy, refreshing that input exposed
+`AssertionError: vendor/forma/edit/packet.lsrk`. The current Forma
+declarations also call helpers in edit/wide.lsrk.
+
+Further scratch trials hit `shared type SesHostOffer conflicts` in
+hosting and host_edits, then a duplicate CliRange. Qualifying the
+two hosting names and merging identical private closures exposed
+incompatible calls. The hosting caller passes SesAcceptedEdit and
+index to ses_host_argument while host_edits takes SesHostVisit and
+point. Origin passes six arguments to the two-argument ses_under_root.
+These changes require the affected owners. No other checkout files
+were changed.
+
+`./check.sh joined resident` keeps the previous 11 resident integration
+groups in the lead's order. It stages published Contract and Forma
+inputs under the build target and includes the private wide diagnostic
+helpers. joined.json identifies the exact scope and provider hashes.
+It exercises the lead's registry test along with the resident tests.
+The excluded groups in this focused run are host_edits, hosting,
+origin, driver and inspect.
 
 ### session/tests/fixtures.rs (446 lines)
 
@@ -43,7 +75,7 @@ Changing the fixture or installing a browser would change the control.
 
 ## Integrated behavior still in Rust
 
-At aa4e82d684 the joined graph includes waits, history and selection.
+The resident graph includes waits, history and selection.
 The following checks replace earlier reductions that stopped at
 missing provider functions. Each can also be run individually with
 `python3 -B repro/run.py` and the argument shown.
@@ -59,9 +91,9 @@ missing provider functions. Each can also be run individually with
   edits, source rebinding and Studio board changes still need
   epoch-scoped payload loans from the engine and editor.
 - `notes` covers the pending Post boundary in notes_slice.rs (74
-  lines). The request excludes Run until completion. K needs the
-  engine's typed verdict and effect result for that serial. Rust
-  still runs the Unix socket, reordering proxy and CoreEngine.
+  lines). The request excludes Run until completion. K consumes the
+  borrowed verdict handle before deciding to run a queued input.
+  Rust runs the Unix socket, reordering proxy and CoreEngine.
 
 These are focused checks. The separate case_hits in evidence.json
 record exactly which calls the original test bodies made in each

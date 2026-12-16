@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as temp:
         import run as audit
         audit.dest = dest
         source = audit.stage()
-        tests = replay()
+        tests = Path("oracle/registry_tests.lsrk").read_text() if name == "registry.lsrk" else replay()
     (dest/"fault.lsrk").write_text(source+"\n"+tests)
     subprocess.run([os.environ["LASER"],"build","fault.lsrk","--target=wasm32",
                     "--release","--lean","-o","fault.wasm"],cwd=dest,check=True)

@@ -1,4 +1,4 @@
-# Resident session audit
+# Resident session engine registry
 
 The five assigned files cover 3,698 Rust lines. Three test files now
 have per-case evidence of replay through K. The 1,492-line source
@@ -12,7 +12,22 @@ remains partial. No production file is complete.
 | 3 | 0 | 0 | Stock failures and Rust actor work remain |
 | 4 | 0 | 0 | Coordinator review only |
 
-## What changed after the audit
+## EngineRegistry adoption
+
+No row was raised. state.rs now uses the lead's shared registry
+and publication function on live rebuild and Post calls. K owns
+factory attempts, comparison loans, slot selection, publication,
+disposal acknowledgment and verdict lifetime. The host retains the
+typed values, captured factory and replay loop. NOTES.md records the
+remaining provider operations.
+
+The new live test retries a failed captured factory, reopens twice
+and posts an event. It passed cleanly and failed for every one of
+the ten registry entries when skipped or when its answer changed.
+The generated native trace checked a million registry transitions
+against an independent two-slot model.
+
+## Prior audit work
 
 The holder tape now protects the precedence of WrongSession over
 owner, kind and generation checks. An independent copy with the
@@ -32,12 +47,12 @@ the checks by finding and NOTES.md for the interfaces still needed.
 
 ## Checks on compiler 3214567e
 
-- The Rust harvest matched all 141 committed vectors. All 180 tests
+- The Rust harvest matched all 141 committed vectors. All 183 tests
   passed on native O3, ASan and UBSan, Pilot and wasm32. A copy with
-  the Rust source environment unset also passed all 180. Lean approved
-  158 sites and retained 167 checks on each target.
-- The 11-group build passed 183 tests on the same four modes and
-  49 record round trips. Lean approved 4,227 sites with 2,857 residual
+  the Rust source environment unset also passed all 183. Lean approved
+  162 sites and retained 168 checks on each target.
+- The focused 11-group build passed 187 tests on the same four modes and
+  49 record round trips. Lean approved 6,885 sites with 4,746 residual
   checks on each target. The four vendored base files matched 007.
 - The native differential ran one million iterations per listed
   entry, including the ticket trace and mount comparison, plus three
@@ -45,19 +60,19 @@ the checks by finding and NOTES.md for the interfaces still needed.
   a NaN and subnormals. The harness also checked a 1 MiB loan.
   research.md distinguishes the extracted Rust functions from the
   projected predicates.
-- The 55 targeted mutations and the additional holder reorder were
-  refused on wasm and in the Cargo-built controls. The refreshed
-  auth and ticket sweeps refused 77 of 80 changes. The eight unchanged
-  files retained 314 refusals in 319 changes. All eight equivalent
-  mutations are explained in mutation-survivors.tsv.
+- The 59 targeted mutations and the additional holder reorder were
+  refused on wasm and in the Cargo-built controls. Only the registry
+  sweep was new. It rejected 37 of 40 changes. Across eleven files
+  the sweeps rejected 428 of 439. The eleven equivalences are in
+  mutation-survivors.tsv.
 - Seven paired loops of 10,000 digests of 4 KiB agreed. Median times
-  were 41.797 ms in Rust and 41.818 ms in K, with no per-digest heap
+  were 42.638 ms in Rust and 47.393 ms in K, with no per-digest heap
   allocation. Descending insertion of 80,000 tickets and erasure of
-  the lowest half took 6.063 ms in K and 1.733 ms in Rust. Each K
+  the lowest half took 6.613 ms in K and 1.666 ms in Rust. Each K
   arena row takes 40 bytes and the high-water capacity persists after
   erase. The measurements exclude the engine and Rust payload pools.
 - The repository check passed 22 cap tests, issue formatting and LLP
-  validation with 2,371 references and no unchecked references.
+  validation with 2,475 references and no unchecked references.
 
 ## Comparison with the pinned Rust source
 
@@ -70,31 +85,38 @@ that the command refused the regression.
 
 | Assigned file | Passed | Failed | Ignored | Distinct K bindings per isolated case |
 |---|---:|---:|---:|---:|
-| src/state_tests.rs | 31 | 0 | 0 | 3–23 |
-| src/state_tests/audit_regressions.rs | 5 | 0 | 0 | 6–16 |
+| src/state_tests.rs | 31 | 0 | 0 | 4–31 |
+| src/state_tests/audit_regressions.rs | 5 | 0 | 0 | 7–23 |
 | tests/fixtures.rs | 7 | 1 | 1 | No replay claimed |
-| tests/notes_slice.rs | 2 | 0 | 0 | 16 |
+| tests/notes_slice.rs | 2 | 0 | 0 | 20 |
 
 All 47 assigned outcomes matched. Each of the 38 passing cases in
 the three replayed files ran again alone. Each reached at least
 one of the advance, checkpoint, holder or file checks in K. The gate
 also refused a simulated trace containing only the initial digest.
 
-The original suites reached 40 of 41 bindings. A supplementary
+The original suites reached 50 of 51 bindings. A supplementary
 resize and style read exercised the viewport check. The Cargo unit
-test executable refused 41 skipped calls, 41 altered answers and
+test executable refused 51 skipped calls, 51 altered answers and
 a mismatched payload key. Two original tests also failed as expected
 with both skip and result-change faults on drain and lookup. These
-controls are separate from the unfiltered totals. See evidence.json for individual traces, commands
-and the stock and linked failure output.
+controls are separate from the unfiltered totals. See evidence.json
+for individual traces, commands and the two sets of failure output.
+
+The original suites reached all ten registry entries. Of the 38
+isolated cases, 24 reached the shared publication path and seven
+received a Post completion, including both notes walks.
 
 ## Remaining limits
 
-- state.rs still needs a reusable captured engine factory and an
-  independently owned candidate. Rust retains the typed capabilities,
-  Seen, Reply, Entry and Between values, Debug bytes, the full Op
-  dispatcher, history and selection replay, engine and file effects.
-  The factory reduction exits 2 on a stored function field.
+- The full 16-group join fails at the checks vendor for Contract
+  test_steps. The 11-group run uses current Contract and Forma files
+  staged in scratch. BLOCKERS.md records the other integration errors.
+- Rust still holds the captured factory, CompileSession, typed engines
+  and capability, event, reply and journal values. It supplies typed
+  equality and Debug bytes, drives replay, executes engine and file
+  effects and closes the last engine and factory. No complete source
+  row or rung 3 is claimed.
 - The state tests, audit regressions and notes walks exercise the
   linked decisions. They still depend on the Rust engine, typed edits,
   boards, test hooks and socket transport. Their replay does not prove

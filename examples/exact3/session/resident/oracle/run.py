@@ -42,6 +42,7 @@ def run(*args, cwd=None, check=True, **kw):
 def stage():
     shared = Path(os.environ.get("RESIDENT_SESSION", "..")).resolve()
     shutil.copyfile(shared / "types.lsrk", dest / "types.lsrk")
+    shutil.copyfile(shared / "shared/engine_registry.lsrk", dest / "engine_registry.lsrk")
     imports = {}
     snapshot = max((shared.parent/"base/snapshot").glob("[0-9][0-9][0-9]"))
     for f in Path("vendor/base").glob("*.lsrk"):
@@ -52,7 +53,7 @@ def stage():
     assert condition == (shared / "waits/condition.lsrk").read_bytes()
     (dest/"waits.lsrk").write_bytes(b'from "text.lsrk" import base_validate\n' + condition)
     body = []
-    for path in Path("sources.order").read_text().split():
+    for path in [shared/"registry_join.lsrk", *Path("sources.order").read_text().split()]:
         for line in Path(path).read_text().splitlines():
             if line.startswith("from "):
                 provider, names = line.split(" import ")

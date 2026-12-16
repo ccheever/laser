@@ -46,3 +46,25 @@ fn wrong_session_precedes_owner() {
     let other = CapabilityInfo{session:8,owner:0,..held.clone()};
     assert_eq!(state.authorize(&other).err(),Some(Verdict::WrongSession));
 }
+
+#[test]
+fn registry_lifecycle() {
+    let fail = std::cell::Cell::new(true);
+    let factory = move || if fail.replace(false) { Err("factory unavailable".to_owned()) } else { make() };
+    let mut state = State::new(make().unwrap(), Box::new(factory), None, String::new());
+    let start = state.checkpoint();
+    assert!(state.handle(Op::Reopen(start.clone())).is_err());
+    assert_eq!(state.engines.registry.next, 2);
+    assert_eq!(state.checkpoint(), start);
+    assert!(matches!(state.handle(Op::Open("/".into())), Ok(Answer::Opened(Ok(_)))));
+    let point = state.checkpoint();
+    for slot in [2, 1] {
+        assert!(matches!(state.handle(Op::Reopen(point.clone())), Ok(Answer::Url(_))));
+        let r = state.engines.registry;
+        assert_eq!((r.live, r.retired, r.candidate, r.borrow), (slot, 0, 0, 0));
+        assert_eq!(state.checkpoint(), point);
+    }
+    assert!(matches!(state.handle(Op::Post(Event::Back)), Ok(Answer::Verdict(_))));
+    let r = state.engines.registry;
+    assert_eq!((r.generation, r.next, r.last_post, r.post, r.verdict), (3, 6, 1, 0, 0));
+}

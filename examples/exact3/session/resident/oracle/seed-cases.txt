@@ -53,3 +53,7 @@ test_ses_resident_mount_vectors
 test_ses_resident_mount_vectors
 test_ses_resident_mount_vectors
 test_ses_resident_mount_vectors
+test_ses_resident_factory
+test_ses_resident_factory
+test_ses_resident_post_loan
+test_ses_resident_factory

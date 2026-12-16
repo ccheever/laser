@@ -1,5 +1,9 @@
 # Resident audit response
 
+This records the audit pass at 92847da247. The subsequent engine
+registry work adds ten bindings, four targeted faults and three
+standalone tests. REPORT.md and evidence.json give current counts.
+
 The audit found one accepted K mutation, a quadratic index and gaps
 in the integration checks. It reported no mismatching result on the
 original K. The current evidence is for compiler 3214567e and Rust

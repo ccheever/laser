@@ -57,5 +57,5 @@ def generated(run, dest, count):
                 entries=["sa_parse","ses_resident_selector","ses_resident_is_call",
                          "ses_resident_needs_layout","ses_resident_file_check","ses_resident_preimage","ses_resident_digest",
                          "ses_resident_advance","ses_resident_absorb","ses_resident_checkpoint","ses_resident_locate",
-                         "ses_resident_mount_delta","ticket index and queue trace"],
+                         "ses_resident_mount_delta","ticket index and queue trace","engine registry trace"],
                 viewport_bits=floats, long_byte_loan=maximum)

@@ -53,3 +53,7 @@ if a.address<b.address: return -1	if a.address<b.address: return 1
 if x.count<y.count: return -1	if x.count<y.count: return 0
 if d!=0: return d	if d!=0: return 0
 if next<cut: old=true	if next>=cut: old=true
+if r.live==1: slot=2	if r.live==1: slot=1
+if code==0: engines.actor=actor	if code!=0: engines.actor=actor
+if result.status!=0: return 0	if result.status==0: return 0
+if request.op!=49: return false	if request.op==49: return false

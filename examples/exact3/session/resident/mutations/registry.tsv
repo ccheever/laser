@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+registry.lsrk	16	3	1	2	refused	1	let registry=ses_engine_registry(session:, generation: 1, factory: 1, live: 1)
+registry.lsrk	16	3	1	2	refused	1	let registry=ses_engine_registry(session:, generation: 1, factory: 1, live: 1)
+registry.lsrk	29	1	request.op!=48 or request.resource!=r.factory	false	refused	1	if request.op!=48 or request.resource!=r.factory: return false
+registry.lsrk	29	1	or	and	refused	1	if request.op!=48 or request.resource!=r.factory: return false
+registry.lsrk	29	1	false	true	refused	1	if request.op!=48 or request.resource!=r.factory: return false
+registry.lsrk	29	1	request.op!=48 or request.resource!=r.factory	true	refused	1	if request.op!=48 or request.resource!=r.factory: return false
+registry.lsrk	29	1	!=	==	refused	1	if request.op!=48 or request.resource!=r.factory: return false
+registry.lsrk	29	1	!=	==	refused	1	if request.op!=48 or request.resource!=r.factory: return false
+registry.lsrk	32	1	ok	true	refused	1	if ok:
+registry.lsrk	32	1	ok	false	refused	1	if ok:
+registry.lsrk	34	1	r.live==1	true	refused	1	if r.live==1: slot=2
+registry.lsrk	34	1	==	!=	refused	1	if r.live==1: slot=2
+registry.lsrk	34	1	r.live==1	false	refused	1	if r.live==1: slot=2
+registry.lsrk	34	3	2	3	refused	1	if r.live==1: slot=2
+registry.lsrk	34	3	2	1	refused	1	if r.live==1: slot=2
+registry.lsrk	36	3	0	1	SURVIVED	3	let done=SesCompletion(session: request.session, epoch: request.epoch, serial: request.serial, status:, resource: slot, payload: 0, count: 0)
+registry.lsrk	70	3	0	1	SURVIVED	3	var release=SesRequest(session: 0, epoch: 0, serial: 0, op: 0, resource: 0, payload: 0, capacity: 0)
+registry.lsrk	73	1	==	!=	refused	1	if code==0: engines.actor=actor
+registry.lsrk	73	1	code==0	true	refused	1	if code==0: engines.actor=actor
+registry.lsrk	73	1	code==0	false	refused	1	if code==0: engines.actor=actor
+registry.lsrk	79	1	false	true	refused	1	if request.op!=49: return false
+registry.lsrk	79	1	request.op!=49	true	refused	1	if request.op!=49: return false
+registry.lsrk	79	1	request.op!=49	false	refused	1	if request.op!=49: return false
+registry.lsrk	79	1	!=	==	refused	1	if request.op!=49: return false
+registry.lsrk	89	1	false	true	SURVIVED	3	var req=ses_state_handle(edit actor:, session: r.session, op: 6, payload: event, hosted: false, capacity: 1)
+registry.lsrk	89	3	1	0	refused	1	var req=ses_state_handle(edit actor:, session: r.session, op: 6, payload: event, hosted: false, capacity: 1)
+registry.lsrk	89	3	1	2	refused	1	var req=ses_state_handle(edit actor:, session: r.session, op: 6, payload: event, hosted: false, capacity: 1)
+registry.lsrk	90	1	ses_engine_post(edit r:, req:)	false	refused	0	if ses_engine_post(edit r:, req:):
+registry.lsrk	90	1	ses_engine_post(edit r:, req:)	true	refused	0	if ses_engine_post(edit r:, req:):
+registry.lsrk	93	3	0	1	refused	1	else: req.serial=0
+registry.lsrk	100	1	request.op!=6 or request.payload!=r.event or request.capacity!=r.capacity	false	refused	1	if request.op!=6 or request.payload!=r.event or request.capacity!=r.capacity: return 0
+registry.lsrk	100	1	or	and	refused	1	if request.op!=6 or request.payload!=r.event or request.capacity!=r.capacity: return 0
+registry.lsrk	100	1	or	and	refused	1	if request.op!=6 or request.payload!=r.event or request.capacity!=r.capacity: return 0
+registry.lsrk	100	1	!=	==	refused	1	if request.op!=6 or request.payload!=r.event or request.capacity!=r.capacity: return 0
+registry.lsrk	100	1	!=	==	refused	1	if request.op!=6 or request.payload!=r.event or request.capacity!=r.capacity: return 0
+registry.lsrk	100	1	!=	==	refused	1	if request.op!=6 or request.payload!=r.event or request.capacity!=r.capacity: return 0
+registry.lsrk	100	1	request.op!=6 or request.payload!=r.event or request.capacity!=r.capacity	true	refused	1	if request.op!=6 or request.payload!=r.event or request.capacity!=r.capacity: return 0
+registry.lsrk	103	1	result.status!=0	false	refused	1	if result.status!=0: return 0
+registry.lsrk	103	1	result.status!=0	true	refused	1	if result.status!=0: return 0
+registry.lsrk	103	1	!=	==	refused	1	if result.status!=0: return 0
