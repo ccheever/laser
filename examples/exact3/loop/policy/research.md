@@ -30,3 +30,24 @@ unchanged. The reference piece port reports incomplete syntax diagnostics.
 Splitting validation, counting and reporting into separate helpers cleared
 a Lean cutpoint failure. Wasm test builds use a 2 MiB stack after the
 default stack trapped in bt_path with the test arrays.
+
+## Owners and shared tables
+
+The TOML projection includes Owners and ownership Unit as schemas 6
+and 11. Reuse avoids a second schema interpreter. The adapter exposes
+Rust public fields and serde derives for compatibility. K parses the
+documents and checks owner paths. The invalid-path formatter currently
+escapes common controls, quotes and backslashes. It lacks Rust's entire
+Unicode debug table. Shared rows use the sorted TOML value renderer for
+identity and retain raw lines separately. The renderer is a proxy for
+Rust Debug. It needs additional evidence for unusual nested values,
+float spellings and date/time values. All successful raw text loans
+are discarded after conversion at the boundary.
+
+Both adapters passed all 34 selected Rust originals together. The test
+for an Apple scalar merge calls the Rust TOML reader directly. The
+other 23 growth tests reached policy. Their Git operations and the
+surrounding queue, admission, timing and gate implementations are still
+Rust. The thin adapter writes a per-entry trace and deliberately stops
+at each disabled entry in a separate run. A panic here detects reachability,
+while the vector mutations test sensitivity to wrong answers.

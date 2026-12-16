@@ -10,3 +10,16 @@ faults = {
     'public growth': ('if good and op==3:', 'if good and op==7:'),
     'revision reason': ('reason: pt_reason(message)', 'reason: false'),
 }
+faults.update({
+    'schema': ('schema: 6,', 'schema: 4,'),
+    'duplicate path': ('prev.count==v.len and', 'prev.count!=v.len and'),
+    'blank owner': ('var bad=pt_blank', 'var bad=not pt_blank'),
+    'coverage ordering': ('misses[count]=w.pos', 'misses[0]=w.pos'),
+    'shared pattern': ('pattern[i]!=42', 'pattern[i]==42'),
+    'shared order': ('if z<last:', 'if z>last:'),
+    'separator': ('if t[n+11]!=0:', 'if false:'),
+    'unit measurements': ('for i in 1..<10:', 'for i in 1..<5:'),
+    'package callback': ('as_u64(3+index)', 'as_u64(4+index)'),
+    'deduplication': ('if dedup and j>0', 'if false and j>0'),
+    'merged permissions': ('table: merged, text:', 'table: main, text:'),
+})

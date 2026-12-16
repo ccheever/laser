@@ -50,6 +50,14 @@ def rows():
     for row in map(json.loads,lines.splitlines()):
         for f in row.get('filenames',[]):
             if f.endswith(('.rlib','.so','.dylib')): libs[row['target']['name']]=Path(f)
+    if mode=='generate':
+        bounds=(tree/'loop/src/pieces.rs').read_text()
+        (work/'bounds.rs').write_text(bounds[bounds.index('pub(crate) const REPLAY_SECTIONS'):bounds.index('#[cfg(test)]\nmod tests;')])
+        run(['rustc','--edition=2021','-O','-Cpanic=abort',root/'oracle/generate.rs',
+            *['--extern='+name+'='+str(libs[name]) for name in ('exact_loop','toml','exact_piece_table')],
+            *['-Ldependency='+str(d) for d in set(p.parent for p in libs.values())],'-L.','-lstatic=policy'])
+        print(run(['./generate']))
+        return
     run(['rustc','--edition=2021','-O','-Cpanic=abort',root/'oracle/rows.rs','--extern','exact_loop='+str(libs['exact_loop']),
          *['-Ldependency='+str(d) for d in set(p.parent for p in libs.values())],'-L.','-lstatic=policy'])
     data=run(['./rows',mode])
@@ -97,6 +105,9 @@ def wasm(source,mutant=False):
         return
     return int(run(cmd))
 
+if mode=='generate':
+    rows()
+    sys.exit()
 source=stage()
 if mode=='fault':
     print(wasm(source))

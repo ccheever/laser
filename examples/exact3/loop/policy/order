@@ -12,3 +12,6 @@ vendor/piece_table/api.lsrk
 bounds.lsrk
 transition.lsrk
 owners.lsrk
+changes.lsrk
+unit.lsrk
+authorize.lsrk

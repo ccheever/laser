@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/owners.rs,252,src,partial,2,lookup.lsrk,Longest prefix over borrowed validated paths
+loop/src/owners.rs,252,src,partial,2,lookup.lsrk owners.lsrk authorize.lsrk changes.lsrk unit.lsrk,K policy and parsing. Serde traits and callback driver remain in adapter
 loop/src/pieces.rs,93,src,partial,2,transition.lsrk bounds.lsrk parse16.lsrk vendor/piece_table,Inventory prefetch and aggregate projection limits in research.md
 loop/src/pieces/tests.rs,147,test,replayed,2,transition.lsrk,All eight cases including retirement and count refusals
 loop/tests/pieces.rs,7,test,replayed,2,vendor/piece_table/api.lsrk,Both public calls
-loop/src/queue/owner_coverage_tests.rs,13,test,untouched,0,,Pending
-loop/src/queue/tests/growth.rs,671,test,untouched,0,,Pending
+loop/src/queue/owner_coverage_tests.rs,13,test,replayed,1,owners.lsrk lookup.lsrk,Indexed Rust test calls K at runtime
+loop/src/queue/tests/growth.rs,671,test,partial,1,authorize.lsrk transition.lsrk bounds.lsrk,23 cases reach K. Apple scalar test calls TOML directly

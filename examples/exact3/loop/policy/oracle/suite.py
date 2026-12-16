@@ -7,7 +7,7 @@ dest=base/'workspace'
 sources=dest/'loop/src'
 traces=base/'calls'
 args=['cargo','test','--offline','--locked','-p','exact-loop','--lib','--test','pieces','--',
-      'pieces::','queue::tests::growth::','queue::owner_coverage::','the_public_table_transition','--test-threads=1']
+      'pieces::','policy_owner_vectors','syntax_examples','queue::tests::growth::','queue::owner_coverage::','the_public_table_transition','--test-threads=1']
 
 def install(kind):
     if not (dest/'.git').is_dir():
@@ -20,6 +20,7 @@ def install(kind):
     if kind=='adapter': adapt()
     if kind=='capture':
         traces.write_text('')
+        with (sources/'owners.rs').open('a') as f: f.write('\n'+Path('oracle/owner_probes.rs').read_text())
         f=sources/'pieces.rs'
         f.write_text(f.read_text().replace('ceilings, transition, validate','ceilings, validate')
             .replace('fn check_transition_with_changed(','fn stock_transition(')
@@ -30,7 +31,7 @@ def install(kind):
 def suite(kind):
     install(kind)
     env=dict(os.environ,CARGO_PROFILE_TEST_DEBUG='0',CARGO_TARGET_DIR=str(base/'tests'))
-    if kind=='capture': env['LO_POLICY_RECORD']=str(traces)
+    if kind=='capture': env.update(LO_POLICY_RECORD=str(traces),LO_OWNER_RECORD=str(base/'owners'))
     if kind=='adapter':
         (base/'trace').write_text('')
         env['LO_POLICY_TRACE']=str(base/'trace')
@@ -48,6 +49,9 @@ if __name__=='__main__':
     suite('capture')
 
 def adapt():
+    path=sources/'owners.rs'
+    structs=path.read_text().split('impl Owners {')[0].split('use crate::{under, units::Unit, validate_path};')[1]
+    path.write_text(structs.replace('use std::collections::BTreeSet;','')+Path('oracle/adapter/owners.rs').read_text())
     src=(tree/'loop/src/pieces.rs').read_text()
     constants=src[src.index('pub(crate) const REPLAY:'):src.index('pub(crate) fn replay_bounds')]
     (sources/'pieces.rs').write_text(constants+Path('oracle/adapter/pieces.rs').read_text())
@@ -56,3 +60,55 @@ def adapt():
         println!("cargo:rustc-link-search=native={}",env!("POLICY_BUILD"));
         println!("cargo:rustc-link-lib=static=policy");
         println!("cargo:rerun-if-changed={}/libpolicy.a", env!("POLICY_BUILD"));'''))
+
+def bypass():
+    lines=(base/'adapter.log').read_text()
+    lib,public=re.findall(r'Running (?:unittests src/lib.rs|tests/pieces.rs) \((.*)\)',lines)
+    entries=set(re.findall(r'entered\("([^"]+)"\)', ''.join(
+        p.read_text() for p in Path('oracle/adapter').glob('*.rs'))))
+    hits={}
+    for line in (base/'trace').read_text().splitlines():
+        case,key=line.rsplit(' ',1)
+        if '::' in case or case.startswith('the_public'): hits.setdefault(key,[]).append(case)
+    assert entries==set(hits),(entries,hits.keys())
+    disabled={}
+    for key in sorted(entries):
+        case=hits[key][0]
+        binary=public if key=='public' else lib
+        res=subprocess.run([dest/binary,'--exact',case],cwd=dest,text=True,
+            env=dict(os.environ,LO_POLICY_DISABLE=key),stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        assert res.returncode and 'policy entry disabled '+key in res.stdout and ' ... FAILED' in res.stdout,res.stdout[-600:]
+        disabled[key]=case
+    growth={s for s in re.findall(r'^test (queue::tests::growth::\S+) \.\.\. ok',lines,re.M)}
+    return dict(calls={k:len(v) for k,v in hits.items()},bypasses=disabled,
+                without_policy=sorted(growth-set(sum(hits.values(),[]))))
+
+def compare():
+    tests=suite('stock')
+    captured=suite('capture')
+    assert all(v=='ok' and captured.get(k)==v for k,v in tests.items())
+    assert all(v=='ok' for v in captured.values())
+    assert (base/'owners').read_bytes()==Path('oracle/owners.jsonl').read_bytes()
+    assert sorted(set(traces.read_bytes().splitlines()))==Path('oracle/pieces.jsonl').read_bytes().splitlines()
+    adapted=suite('adapter')
+    assert tests==adapted
+    return dict(command=' '.join(args),stock=len(tests),capture=len(captured),adapter=len(adapted),
+                trace=bypass(),cases=sorted(tests))
+
+def complete():
+    cmd=['cargo','test','--offline','--locked','-p','exact-loop','--no-fail-fast','--','--test-threads=1']
+    env=dict(os.environ,CARGO_PROFILE_TEST_DEBUG='0',CARGO_TARGET_DIR=str(base/'tests'))
+    result={'command':' '.join(cmd)}
+    for kind in ['stock','adapter']:
+        install(kind)
+        log=base/(kind+'-full.log')
+        with log.open('w') as stream:
+            status=subprocess.run(cmd,cwd=dest,env=env,stdout=stream,stderr=subprocess.STDOUT)
+        data=log.read_text()
+        cases=re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)',data,re.M)
+        assert cases,data[-1200:]
+        result[kind]=dict(exit=status.returncode,pass_count=sum(v=='ok' for k,v in cases),
+            failures=[k for k,v in cases if v=='FAILED'],ignored=sum(v=='ignored' for k,v in cases))
+        print(kind,result[kind],flush=True)
+    (base/'full.json').write_text(json.dumps(result,indent=2)+'\n')
+    return result

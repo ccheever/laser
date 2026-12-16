@@ -40,3 +40,57 @@ pub fn test_lo_policy_capacity() -> bool:
 		let n=lo_policy_transition(plan: true, before: row, after: b"", message: b"", data: b"", files: files.as_slice(), changed: files.as_slice().take(0), edit selected: sel.as_mut_slice().take_mut(size), edit t: t.as_mut_slice().take_mut(words), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(bytes))
 		if n!=~as_u64(0): return false
 	return true
+
+fn lo_policy_test_call(main, merged: Slice[u64], text, file: Slice[u8], args: Slice[u64], data: Slice[u8], code: u64, expected: Slice[u32], value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,1024]=fixed_new()
+	var b: FixedArray[u8,2048]=fixed_new()
+	var events: FixedArray[u32,1024]=fixed_new()
+	var raw: FixedArray[u8,1024]=fixed_new()
+	var rows: FixedArray[u32,1024]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var records: FixedArray[u32,64]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let n=lo_policy_authorize(main:, merged:, text:, file:, args:, data:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice(), edit records: records.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=code or not dst.as_slice().eq_at(0,value): return false
+	for i in 0..<expected.len:
+		if records[i]!=expected[i]: return false
+	return true
+
+pub fn test_lo_policy_guards() -> bool:
+	facets no_gc, fuel
+	var specs: FixedArray[u64,1]=fixed_new()
+	if lo_policy_shared(specs: specs.as_slice(), text: b"", file: b"loop/tables/units/.toml")!=LO_POLICY_NONE: return false
+	if lo_policy_shared(specs: specs.as_slice().take(0), text: b"", file: b"loop/tables/units/\xff.toml")!=LO_POLICY_NONE: return false
+	if lo_policy_header(line: b"   [[copy]]  # row ", array: b"copy")!=1: return false
+	if lo_policy_header(line: b"[[copy.x]]", array: b"copy")!=0: return false
+	if lo_policy_header(line: b"[[copy]?", array: b"copy")!=2: return false
+	var events: FixedArray[u32,256]=fixed_new()
+	var raw: FixedArray[u8,128]=fixed_new()
+	var b: FixedArray[u8,1]=fixed_new()
+	var p=pt_state()
+	let n=base_toml_sorted(s: b"x=1", edit events: events.as_mut_slice(), edit text: raw.as_mut_slice())
+	if n<=0: return false
+	let r=lo_policy_render(edit p:, edit b: b.as_mut_slice(), events: events.as_slice(), text: raw.as_slice(), node: 0)
+	if p.err!=1: return false
+	var issue=pt_state()
+	let bad=pt_problem(edit p: issue, s: b"[", code: -2)
+	return issue.err==7
+
+pub fn test_lo_policy_projection_guards() -> bool:
+	facets no_gc, fuel
+	var records: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	var w=pt_writer()
+	var result=LoPolicyOutput(pos: 0, count: 0, last: 0)
+	if lo_policy_publish(edit result:, edit records: records.as_mut_slice(), dst: dst.as_slice(), w:, error: true, owner: 0, dedup: false): return false
+	var main: FixedArray[u64,2]=fixed_new()
+	var args: FixedArray[u64,10]=fixed_new()
+	let table=main.as_slice()
+	if not lo_policy_map(table:, text: b""): return false
+	if lo_policy_map(table: table.take(1), text: b""): return false
+	args[0]=2
+	if not lo_policy_test_call(main: table, merged: table, text: b"", file: b"x", args: args.as_slice(), data: b"", code: LO_POLICY_ERROR, expected: records.as_slice().take(0), value: b""): return false
+	args[0]=0
+	args[8]=3
+	return lo_policy_test_call(main: table, merged: table, text: b"", file: b"x", args: args.as_slice(), data: b"", code: LO_POLICY_ERROR, expected: records.as_slice().take(0), value: b"")

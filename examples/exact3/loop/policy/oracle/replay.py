@@ -62,3 +62,76 @@ def tests():
     for i,line in enumerate(Path('oracle/pieces.jsonl').read_text().splitlines()):
         row=json.loads(line)
         yield f'pub fn test_lo_policy_{row[0]}_{i}() -> bool:\n\tfacets no_gc, fuel\n'+piece(row)
+
+    for i,line in enumerate(Path('oracle/owners.jsonl').read_text().splitlines()):
+        row=json.loads(line)
+        yield f'pub fn test_lo_policy_{row[0]}_{i}() -> bool:\n\tfacets no_gc, fuel\n'+owner(row)
+
+def project(table,pool):
+    if not table: return []
+    owners=table['owner']
+    s=table['shared']
+    return [len(owners),len(s)]+[pool.put(o['path']) for o in owners]+[pool.put(o['owner']) for o in owners]+[
+        int(o.get('prose',False)) for o in owners]+[pool.put(row[k]) for row in s for k in ('file','array','key')]
+
+def owner(row):
+    op,table,*xs,answer=row
+    body=loans
+    if op=='parse':
+        body+='\tvar rows: FixedArray[u32,2048]=fixed_new()\n'
+        body+=f'\tlet n=lo_policy_parse(s: {lit(table)}, edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: b.as_mut_slice(), edit table: t.as_mut_slice(), {end})\n'
+        if 'Ok' in answer:
+            p=Pack()
+            v=project(answer['Ok'],p)
+            for i,x in enumerate(v):
+                if i<2 or 2+v[0]*2<=i<2+v[0]*3:
+                    body+=f'\tif t[{i}]!={x}: return false\n'
+                else:
+                    value=p.data[x>>32:(x>>32)+(x&0xffffffff)]
+                    body+=f'\tif as_u32(t[{i}])!={len(value)} or not raw.as_slice().eq_at(as_u32(t[{i}]>>32),{lit(value)}): return false\n'
+        return body+check(answer)
+    p=Pack()
+    v=project(table,p)
+    if op=='shared':
+        return array('spec',v[2+3*v[0]:])+f'\treturn (lo_policy_shared(specs: spec.as_slice(), text: {lit(p.data)}, file: {lit(xs[0])})!=LO_POLICY_NONE)=={str(answer).lower()}\n'
+    if op=='coverage':
+        names=[p.put(x) for x in xs[0]]
+        body+=array('paths',v[2:2+v[0]])+array('names',names)
+        body+=f'\tlet n=lo_policy_coverage(paths: paths.as_slice(), text: {lit(p.data)}, names: names.as_slice(), data: {lit(p.data)}, edit misses: events.as_mut_slice(), {end})\n'
+        msg=''
+        for i,s in enumerate(answer):
+            msg+=s
+            body+=f'\tif events[{i}]!={len(msg.encode())}: return false\n'
+        return body+f'\treturn n=={len(answer)} and dst.as_slice().eq_at(0,{lit(msg)})\n'
+    return auth(row)
+
+def auth(row):
+    _,main,merged,file,reads,asked,requests,reply=row
+    text,data=Pack(),Pack()
+    a=project(main,text)
+    z=project(merged,text)
+    body=array('a',a)+array('z',z)
+    args=[]
+    for v in reads:
+        args.extend([int('Err' in v),data.put(next(iter(v.values())))])
+    args.extend([2,0,2,0])
+    calls=[(2,'')] if asked else []
+    for name,old in requests:
+        op=3 if old else 4
+        calls.append((op,name))
+        args[2*op:2*op+2]=[int(name!='pkg'),data.put('leaf/' if old else 'leaf/n//')]
+    desc=[]
+    value=''
+    for r in reply:
+        x,y=r['Ok'] if 'Ok' in r else [r['Err'],'']
+        value+=x+y
+        desc.extend([int('Err' in r),len(x.encode()),len(y.encode())])
+    body+=array('args',args)+array('expected',desc,'u32')
+    for op in range(2,5):
+        body+=f'\targs[{2*op}]=2\n'
+    params=f'main: a.as_slice(), merged: z.as_slice().take({len(z)}), text: {lit(text.data)}, file: {lit(file)}, args: args.as_slice(), data: {lit(data.data)}'
+    for op,name in calls:
+        code=(op<<32)+len(name.encode())
+        body+=f'\tif not lo_policy_test_call({params}, code: {code}, expected: expected.as_slice().take(0), value: {lit(name)}): return false\n'
+        body+=f'\targs[{op*2}]={args[op*2]}\n'
+    return body+f'\treturn lo_policy_test_call({params}, code: {len(reply)}, expected: expected.as_slice().take({len(desc)}), value: {lit(value)})\n'
