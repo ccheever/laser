@@ -1,0 +1,23 @@
+// A new session cannot borrow the old frame. A whole revision may
+// reuse a matching document's since stamp but starts with an empty map.
+@export_abi
+pub fn ai_reader_previous(visible: bool, owner, session: u64, whole: bool) -> u32:
+	if not visible or session!=owner: return 0
+	if whole: return 1
+	return 2
+
+@export_abi
+pub fn ai_reader_removed(table, node, webview: u32) -> bool:
+	return table==node or table==webview
+
+@export_abi
+pub fn ai_reader_refresh(present: bool, previous, generation: u32) -> bool:
+	return present and previous!=generation
+
+@export_abi
+pub fn ai_reader_source(left, right: Slice[u8]) -> bool:
+	facets fuel
+	if left.len!=right.len: return false
+	for i in 0..<left.len:
+		if left[i]!=right[i]: return false
+	return true

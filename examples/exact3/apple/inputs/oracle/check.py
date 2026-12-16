@@ -1,4 +1,4 @@
-import canvas
+import canvas,readers
 import owned
 from audit import audit,parity,guard_cases
 import csv, json, os, platform, re, shutil, subprocess, sys, tempfile
@@ -146,6 +146,7 @@ def main():
     if mode in ('full','integrate'):
         diff['linked_rust']=linked.compare(run,tree,root)
         flags,libs=linked.libraries(run,tree,'exact-apple-inputs')
+        diff['reader_frames']=readers.compare(run,tree,root)
         diff['module_transitions']=owned.leases(tree,root,flags,libs,run)
         diff['canvas']=canvas.compare(run,tree,root,flags,libs)
         diff['generated']=fixture.compare(tree,root,run,flags,libs)

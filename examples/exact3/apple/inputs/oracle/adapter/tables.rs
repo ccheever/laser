@@ -1,5 +1,5 @@
 // K owns the row layout, ordering, lookup, overwrite, deletion and retention.
-// The Vec lends storage. Only exchange handles have Rust drop glue.
+// The Vec lends storage. The host retains typed payloads and drop glue.
 #[derive(Default,Clone)]
 struct InputRows(Vec<crate::k::AiRow>);
 impl InputRows {
@@ -24,18 +24,36 @@ impl InputRows {
     }
 }
 
-#[derive(Default)]
-struct InputExchanges(InputRows,Vec<Exchange>);
-impl InputExchanges {
-    fn insert(&mut self,key:u64,exchange:Exchange){
-        let at=self.0.put(key,0,0,0.,0.);
-        if at<0 {self.1[usize::try_from(-2-at).unwrap()]=exchange}
-        else {self.1.insert(usize::try_from(at).unwrap(),exchange)}
+// Exchanges, reader documents and list placements all follow K's
+// insertion, overwrite and removal indices. No host search structure.
+type InputExchanges=InputHandles<Exchange>;
+#[derive(Clone)]
+struct InputHandles<T>(InputRows,Vec<T>);
+impl<T> Default for InputHandles<T> {
+    fn default()->Self {Self(InputRows::default(),Vec::new())}
+}
+impl<T> InputHandles<T> {
+    fn insert(&mut self,key:impl Into<u64>,payload:T){
+        let at=self.0.put(key.into(),0,0,0.,0.);
+        if at<0 {self.1[usize::try_from(-2-at).unwrap()]=payload}
+        else {self.1.insert(usize::try_from(at).unwrap(),payload)}
     }
-    fn remove(&mut self,key:&u64)->Option<Exchange>{
-        let at=crate::k::ai_table_remove(&mut self.0.0,*key).unwrap();
+    fn remove<K:Copy+Into<u64>>(&mut self,key:&K)->Option<T>{
+        let at=crate::k::ai_table_remove(&mut self.0.0,(*key).into()).unwrap();
         let index=usize::try_from(at).ok()?;
         self.0.0.pop().unwrap();
         Some(self.1.remove(index))
+    }
+    fn get(&self,key:&u32)->Option<&T>{
+        let index=crate::k::ai_table_get(&self.0.0,u64::from(*key)).unwrap();
+        Some(&self.1[usize::try_from(index).ok()?])
+    }
+    fn is_empty(&self)->bool {self.0.is_empty()}
+}
+impl<T> FromIterator<(u32,T)> for InputHandles<T> {
+    fn from_iter<I:IntoIterator<Item=(u32,T)>>(rows:I)->Self {
+        let mut map=Self::default();
+        for (key,value) in rows {map.insert(key,value)}
+        map
     }
 }

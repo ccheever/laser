@@ -81,6 +81,16 @@ compares the same adapter with BTreeMap and the pinned SharedClock and
 arm implementations. Direct WebAssembly calls exercise short and full
 loans including the unchanged bytes on refusal.
 
+The reader and list-placement adapters lend K the same ordered index
+as the worker's live exchanges. K selects a prior frame, decides which
+removals and generation changes require work, and compares source bytes
+before retaining a document stamp. Rust holds the Arc and typed objects.
+The isolated comparison builds exact-scene with `--cfg exact_native` for
+its WebViewSource rows. The engine supplies scripted grants. The test
+compares requests, retained documents and lookup results on each update.
+It also compares collection of repeated placement keys against BTreeMap.
+The stock desktop suites do not contain a native AppKit reader.
+
 The frame adapter lends two AppleIdentifier arrays and separate byte
 buffers. K stores each visited name, compares slots, IDs and UTF-8 spans
 and chooses whether the visible allocation and stamp are reusable. K
@@ -164,7 +174,7 @@ The following table omits the exact_worker_ prefix on C exports.
 | image_sizes, image_sizes_try | ai_image | K validates source ranges before admission |
 | commands::exact_worker_take_clipboard, take_haptics | ai_commands, ai_progress, ai_woken, ai_batch, ai_next, ai_take, ai_haptics, ai_emit, ai_callback | K selects producers, controls FIFO transfers and chooses callbacks. The host lends byte and string storage. |
 | take_window_intent, text_scale, window_page, shortcut, take_window_updates, set_presented_dialogs, key_needs_wake | ai_window, ai_key | Worker owns pending window effects, keys and acknowledgements |
-| webview_policy, webview_sizes | ai_reader | Visible frame owns document identity and revision interval |
+| webview_policy, webview_sizes | ai_reader, ai_reader_previous, ai_reader_refresh, ai_reader_removed, ai_reader_since, ai_reader_source | K owns frame reuse and validity. Host retains document payloads and calls the engine |
 | font_ref, list_placement_v2, identifiers (also carrier fallback), field_settled, draft_ready | ai_store_name, ai_project_names, ai_identifiers, ai_field_settled, ai_pending_edits, ai_ready | Projection owns visible frame, pending edits and identifier rows |
 | mac_calls_pump, native, submit | ai_calls, ai_input | Worker owns leases and reply queue |
 | resize_with_insets, viewport_cover, frame_resized, scroll_clearance, update_owner | ai_window, ai_projection | K checks revision and admission before exposing geometry |
