@@ -1,0 +1,13 @@
+// Benchmark-only boundary for the window fragment inside at_swift_job.
+@export_abi
+pub fn at_swift_session_probe(splits: Slice[u32], routes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var flags: FixedArray[u8,121]=fixed_new()
+	var h=at_swift_read(flags.as_slice())
+	h.window_host=1
+	h.route_split=1
+	h.in_app_abi=1
+	h.in_app_styled=1
+	var n: u64=0
+	if not at_swift_session_window(h:, splits:, routes:, edit dst:, edit n:): return -4294967296
+	return at_swift_finish(n:, capacity: dst.len)
