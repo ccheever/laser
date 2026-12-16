@@ -2717,3 +2717,25 @@ extent overflow, reserve failure and publication with invalid state.
 The preceding joined check at 9225a147e2 covered 269 sources, 125
 shared tests and 39 clients. Both targets approved 8,548/15,650.
 The 592,838-byte Wasm module exposed 881 functions.
+
+### Sealed Blob claims on 3214567e
+
+The shared slot binds a pool claim and digest to the schema lifetime,
+resource ID and slot. The K reader exposes the sequence after its
+length prefix and resolves its current offset after compaction.
+The fixture uses the supplied game, registration, source, resolver
+and edit from tests/content_initialisers.rs unchanged. It observes
+Sim::inspect on actual saves and compares Rust pointer equality with
+slot and generation equality in K. The original snapshots remain
+alive while addresses are compared.
+
+Four Blob lengths and nine checkpoints, admissions, opens and restores
+per length produced 252 observations on each target. The test also
+checks exact claim counts, final retirement and unchanged revisions
+on identical restores. The first sweep left three edits. The revised
+tests include an exactly full pool and a malformed three-byte root.
+All 90 edits were refused with no timeouts. This specialization does
+not supply open game makers, custom drop behavior or a Rust borrow.
+
+All three tests passed on three native arms and Wasm. Both clients
+refused skip and replacement. Lean approved 134/205 on each target.

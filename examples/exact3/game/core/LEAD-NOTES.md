@@ -2806,3 +2806,30 @@ a set's u64 slot after committing Looks. Use gc_projection_copy and
 gc_projection_reserve on a private candidate, then gc_projection_publish
 for every pending row. Abort the candidate on refusal. Publish it with
 the rest of the prepared frame.
+
+## Sealed content roots
+
+### Content and World
+
+Use shared/seal.lsrk with shared/payload.lsrk and the generated
+seal_hash.lsrk for the supplied Blob specialization. One GcSealedSlot
+binds a World slot, resource ID and schema lifetime to a payload claim.
+Use gc_seal_blob after resolving the source. gc_seal_read lends the
+byte-vector contents to a typed K reader. Preserve the handle across
+compaction and resolve it again before reading. This specialization
+leaves arbitrary game makers and Rust references to the game binding.
+
+### History
+
+For checkpoints.rs and sim.rs capture both current and queued claims
+with gc_seal_capture. Use gc_seal_set on admission, gc_seal_restore
+for an existing slot and gc_seal_release when the capture retires.
+Finish the restore before releasing any displaced values. Reusing the
+same root on restore preserves its previous revision.
+
+### Saves
+
+For save.rs the digest travels with each captured GcSealedSlot.
+Write that digest and an empty body for a content entry. Resolve
+the source and check its canonical digest before installing a loaded
+root in a detached World. Hold older claims through the final commit.

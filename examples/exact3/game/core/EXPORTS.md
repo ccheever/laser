@@ -685,3 +685,26 @@ directory and log. The caller owns retirement of those table entries.
    the candidate only after all edits succeed. gc_projection_find
    returns the live index or u32::MAX. An update preserves the birth,
    a removal moves the last row and a later set starts a new birth.
+
+## Sealed resource slots
+
+Generate seal_hash.lsrk in scratch with
+`python3 "$core/oracle/base/seal_provider.py" "$core"`.
+Place [seal.lsrk](shared/seal.lsrk) and [payload.lsrk](shared/payload.lsrk)
+alongside it. The generator selects Content's canonical hash body.
+The complete join uses the original definition.
+
+Create a GcSealedSlot with gc_seal_empty and the schema lifetime,
+registration slot and resource ID. Each nonempty slot owns a claim
+in that schema's GcPayload pool. gc_seal_blob accepts the canonical
+Blob byte-vector wire after resolution. gc_seal_read returns a typed
+read loan that excludes the count. Keep the pool fixed during that
+read. Resolve the handle again after any release that compacts storage.
+
+gc_seal_capture retains a new claim and digest for a ResourceCapture
+or pending edit. gc_seal_set installs resolved content and marks its
+revision even for the same root. gc_seal_restore leaves the mark alone
+on identical roots (1) and returns the displaced value in held on
+replacement (2). Zero rejects the restore. Restore all slots before
+running gc_seal_release on held. Release each retired capture and
+queue claim once.

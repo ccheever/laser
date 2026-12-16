@@ -189,6 +189,10 @@ def shared_checks():
     assert digest(g/'oracle/base/columnkind-input.txt') == digest('columnkind-input.txt')
     verify_trace('parsed', 2, 'words', 312, 'parsed section observations')
     assert digest(g/'oracle/base/parsed-input.txt') == digest('parsed-input.txt')
+    verify_trace('seal', 3, 'words', 252, 'seal observations')
+    assert digest(g/'oracle/base/seal-input.txt') == digest('seal-input.txt')
+    from seal_provider import source as seal_source
+    assert Path('shared/seal_hash.lsrk').read_text() == seal_source(g)
     verify_trace('projection', 6, 'words', 264, 'projection observations')
     assert digest(g/'oracle/base/projection-input.txt') == digest('projection-input.txt')
     from projection_provider import source as projection_source
