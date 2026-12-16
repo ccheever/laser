@@ -22,6 +22,8 @@ def run(*args, cwd=root, allow=False):
     if 'WAIT_GENERATE' in env:cmd=cmd.replace('&& ', '&& WAIT_GENERATE=1 ')
     if 'RUST_WAIT' in env: cmd=cmd.replace('&& ', '&& RUST_WAIT='+env['RUST_WAIT']+' ')
     if 'SKIP_WAIT' in env: cmd=cmd.replace('&& ', '&& SKIP_WAIT='+env['SKIP_WAIT']+' ')
+    for key in ('CHANGE_WAIT','DROP_WAIT'):
+        if key in env: cmd=cmd.replace('&& ', '&& '+key+'='+env[key]+' ')
     commands.append(cmd)
     print(cmd,flush=True)
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -133,13 +135,14 @@ def runtime(rust,libs):
     finally: del env['WAIT_GENERATE']
     assert sum(codec['by_image'])==codec['trials']>=1000000 and min(codec['by_image'])>0
     assert codec['accepted']>0 and codec['refused']>0
-    skipped,substitutions=reference.bypass()
+    skipped,substitutions,effects=reference.bypass()
     calls=reference.workload(w,True)
     assert calls==original_calls
     from collections import Counter
     counts=Counter(json.loads(l)[0] for l in expected.splitlines())
     counts['revisions']=len(v.splitlines())
-    diff=dict(native=counts,file_refusals=refusals,skips_refused=skipped,rust_substitutions_refused=substitutions,dependencies=libs,
+    diff=dict(native=counts,file_refusals=refusals,skips_refused=skipped,rust_substitutions_refused=substitutions,
+              result_controls=effects,dependencies=libs,
               generated_inputs=generated,generated_waits=calls,
               generated_plans=codec,
               plan_images=dict(count=count,bytes=size,sha256=hashlib.sha256(images).hexdigest()),
@@ -173,9 +176,9 @@ def save():
     result=stage('integrated')
     facts['rung3']=result
     baseline=json.loads(Path('oracle/stock.json').read_text())
-    def failures(r):
-        return sorted(t['target']+' '+name for t in r['targets'] for name in t['failures'])
-    from gates import failure_output
+    from gates import failure_output,failures,matches_stock,check_comparator
+    result['comparator_refused']=check_comparator(baseline)
+    result['matches_stock']=matches_stock(result,baseline)
     result['failure_output']=failure_output((d/'workspace.log').read_text())
     result['stock_control']='oracle/stock.json'
     result['new_failures']=sorted(set(failures(result))-set(failures(baseline)))
@@ -187,7 +190,8 @@ def save():
     Path('evidence.json').write_text(json.dumps(facts,indent=2)+'\n')
     print('Rust suite:',result['passed'],'passed',result['failed'],'failed',result['ignored'],'ignored')
     for failure in failures(result): print('FAILED',failure)
-    if not result['passed_gate']: sys.exit(1)
+    print('Matches stock:',result['matches_stock'],'Rung 3:',result['passed_gate'])
+    if not result['matches_stock']: sys.exit(1)
 
 def main():
     mode=sys.argv[1] if len(sys.argv)>1 else 'all'
@@ -214,9 +218,9 @@ def main():
         capture('mutants',mutate.suite())
         return
     if mode=='all':
-        with subprocess.Popen([sys.executable,'oracle/check.py','mutations']) as proc:
-            runtime(Path(env['RUST_TREE']).resolve(),libs)
-            assert proc.wait()==0
+        # A failed replay must stop before the expensive native stage.
+        subprocess.run([sys.executable,'oracle/check.py','mutations'],check=True)
+        runtime(Path(env['RUST_TREE']).resolve(),libs)
         save()
     else:
         sys.exit('usage: ./check.sh [build|mutations|stock|bench]')

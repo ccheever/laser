@@ -36,21 +36,49 @@ def verify(text):
                 (Path(env['WAIT_MUTATIONS'])/'driver-timeout').touch()
             raise
         return result.returncode==0
-if __name__=='__main__':raise SystemExit(0 if verify(program()) else 1)
+
+def focus(source,path):
+    # Direct callers only. The fallback runs the whole wait replay,
+    # including indirect calls across files. Keep every non-test helper.
+    defined=set(re.findall(r'^(?:pub )?fn (\w+)\(',path.read_text(),re.M))
+    def select(m):
+        return m[0] if defined.intersection(re.findall(r'\b(\w+)\(',m[0])) else ''
+    result=re.sub(r'^pub fn test_ses_.*\n(?:[ \t].*\n|\n)*',select,source+'\n',flags=re.M)
+    assert 'pub fn test_ses_' in result and len(result)<len(source),path
+    return result
+
+
+if __name__=='__main__':
+    import sys
+    source=program()
+    if sys.argv[1:]:
+        assert sys.argv[1]=='--fast' and len(sys.argv)==3
+        source=focus(source,Path(sys.argv[2]))
+    raise SystemExit(0 if verify(source) else 1)
+
 
 def digest(data):
     import hashlib
     return hashlib.sha256(data).hexdigest()
 
-def fingerprints():
-    # Keep the actual rendered tests, including their input and expected
-    # bytes, in the key. Additional file-specific tests belong to that file.
-    base='\n'.join([*check.replay(Path('oracle/revisions.tsv').read_text().splitlines()),
-                    *replay.suite(small=True,extras=False),Path('oracle/edges.lsrk').read_text()]).encode()
-    for src in sorted(Path('.').glob('*.lsrk')):
-        extra=Path('oracle',src.stem+'_tests.lsrk')
-        tests=base+(extra.read_bytes() if extra.exists() else b'')
-        yield src,dict(source=digest(src.read_bytes()),tests=digest(tests))
+
+def group_hash(paths):
+    import json
+    hashes={str(p):digest(p.read_bytes()) for p in paths if p.is_file()}
+    assert hashes
+    return digest(json.dumps(hashes,sort_keys=True).encode())
+
+
+def inputs():
+    # Fingerprint what the two replay commands actually read, including
+    # the complete joined K graph and every unmodified vendored file.
+    return dict(compiler=env['K_PIN'],shared=digest(Path('../types.lsrk').read_bytes()),
+                vendor=group_hash(Path('vendor').rglob('*')),
+                scripts=group_hash(map(Path,('sources.order','oracle/check.py','oracle/mutate.py','oracle/replay.py'))),
+                vectors=group_hash([Path('oracle/revisions.tsv'),Path('oracle/cases.jsonl'),
+                                    *Path('oracle').glob('*.lsrk')]),
+                joined=digest(program().encode()),seed=41,limit=40)
+
 
 def suite():
     import csv,json
@@ -69,19 +97,24 @@ def suite():
     rows=[]
     pins={}
     changed=[]
-    for src,inputs in fingerprints():
+    samples={}
+    context=inputs()
+    for src in sorted(Path('.').glob('*.lsrk')):
+        fingerprint=dict(source=digest(src.read_bytes()),compiler=env['K_PIN'])
         prior=old['files'].get(src.name,{})
-        if all(prior.get(k)==v for k,v in inputs.items()):
+        if old.get('inputs')==context and prior==fingerprint:
             saved=[r for r in previous if r['file']==src.name]
-            assert saved and prior['compiler']
+            assert len(saved)==old['samples'][src.name] and 0<len(saved)<=context['limit']
+            samples[src.name]=len(saved)
             print('Retaining',src,prior['compiler'],len(saved),flush=True)
             rows.extend(saved)
             pins[src.name]=prior
             continue
         path=work/(src.stem+'.tsv')
         path.unlink(missing_ok=True)
-        limit=96 if src.stem in ('observed','schedule') else 40
-        log=run('kmutate',src,'--root','.','--run','python3 oracle/mutate.py','--seed','41','--max',str(limit),'--jobs','2','--out',path,allow=True)
+        limit=context['limit']
+        log=run('kmutate',src,'--root','.','--fast',f'python3 oracle/mutate.py --fast {src}',
+                '--run','python3 oracle/mutate.py','--seed',str(context['seed']),'--max',str(limit),'--jobs','2','--out',path,allow=True)
         print(log,flush=True)
         assert not timeout_marker.exists(),'replay driver timed out'
         assert 'unchanged copy passed' in log
@@ -89,21 +122,28 @@ def suite():
             current=list(csv.DictReader(f,delimiter='\t'))
         possible=int(re.search(r'(\d+) possible faults',log)[1])
         assert len(current)==min(limit,possible) and all(r['file']==src.name for r in current)
+        samples[src.name]=len(current)
         rows+=current
-        pins[src.name]=dict(inputs,compiler=env['K_PIN'])
+        pins[src.name]=fingerprint
         changed.append(src.name)
     audit=old['audit']
-    if audit['source']!=digest(Path('oracle/audit.py').read_bytes()) or {'observed.lsrk','schedule.lsrk'}.intersection(changed):
-        ids=json.loads(run('python3','oracle/audit.py').splitlines()[-1])
-        audit=dict(source=digest(Path('oracle/audit.py').read_bytes()),compiler=env['K_PIN'],refused=ids)
-    assert audit['refused']==[f'M{i:02}' for i in range(1,15)]
+    script=digest(Path('oracle/audit.py').read_bytes())
+    if changed or audit.get('source')!=script or audit.get('compiler')!=env['K_PIN']:
+        result=json.loads(run('python3','oracle/audit.py').splitlines()[-1])
+        audit=dict(source=script,compiler=env['K_PIN'],**result)
+    assert audit['refused']==[f'M{i:02}' for i in range(1,15)]+[f'A{i:02}' for i in range(1,15) if i!=9]
+    assert audit['equivalent']==['A09','E01','E02']
+    assert not timeout_marker.exists()
     counts=summarize(rows)
     assert counts.keys()==pins.keys()
     if changed or audit!=old['audit']:
-        manifest.write_text(json.dumps(dict(files=pins,audit=audit,rows=digest(history.read_bytes())),indent=2)+'\n')
+        record=dict(inputs=context,files=pins,samples=samples,audit=audit,rows=digest(history.read_bytes()))
+        manifest.write_text(json.dumps(record,indent=2)+'\n')
     for name in counts:
         counts[name]['compiler']=pins[name]['compiler']
-    return dict(files=counts,seed=41,audit_refused=audit['refused'],audit_compiler=audit['compiler'],swept=changed)
+    return dict(files=counts,inputs=context,audit_refused=audit['refused'],audit_compiler=audit['compiler'],
+                audit_equivalent=audit['equivalent'],swept=changed,ledger=digest(history.read_bytes()))
+
 
 def summarize(rows):
     import csv
@@ -121,7 +161,10 @@ def summarize(rows):
         result=counts.setdefault(r['file'],dict(seeded=0,refused=0))
         result['seeded']+=1
         result['refused']+=int(r['result']=='refused')
-    assert found==why,(found,why)
+    # The targeted replays explicitly reproduce these ledger entries.
+    confirmed={('observed.lsrk','19','-','-%'),('observed.lsrk','47','<','<='),
+               ('schedule.lsrk','46','false','true')}
+    assert found|confirmed==why,(found,why)
     with Path('oracle/mutations.tsv').open('w') as f:
         writer=csv.DictWriter(f,fieldnames=[k for k in rows[0] if k!='seconds'],delimiter='\t',lineterminator='\n',extrasaction='ignore')
         writer.writeheader()

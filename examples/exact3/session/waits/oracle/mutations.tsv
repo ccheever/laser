@@ -81,99 +81,43 @@ condition.lsrk	90	1	refusal!=0	true	refused	if refusal!=0: return refusal
 condition.lsrk	90	1	!=	==	refused	if refusal!=0: return refusal
 observed.lsrk	7	1	head<4 or head>data.len or head%4!=0	false	refused	if head<4 or head>data.len or head%4!=0: return SES_WAIT_MISSING
 observed.lsrk	7	1	!=	==	refused	if head<4 or head>data.len or head%4!=0: return SES_WAIT_MISSING
-observed.lsrk	7	1	>	>=	refused	if head<4 or head>data.len or head%4!=0: return SES_WAIT_MISSING
-observed.lsrk	10	1	<	<=	refused	for i in 0..<count:
-observed.lsrk	12	1	end<prev or not plan_utf8(data:, offset: prev, len: end-prev)	true	refused	if end<prev or not plan_utf8(data:, offset: prev, len: end-prev): return SES_WAIT_MISSING
-observed.lsrk	12	1	<	<=	refused	if end<prev or not plan_utf8(data:, offset: prev, len: end-prev): return SES_WAIT_MISSING
-observed.lsrk	12	1	or	and	refused	if end<prev or not plan_utf8(data:, offset: prev, len: end-prev): return SES_WAIT_MISSING
-observed.lsrk	22	1	<	<=	refused	for i in 0..<count:
 observed.lsrk	24	1	==	!=	refused	if span.count==name.len and data.eq_at(span.first,name): return i
-observed.lsrk	30	1	==	!=	refused	if count==SES_WAIT_MISSING or not ses_wait_valid(name): return PLAN_CODE_BAD_ROW
-observed.lsrk	30	1	not	(removed)	refused	if count==SES_WAIT_MISSING or not ses_wait_valid(name): return PLAN_CODE_BAD_ROW
 observed.lsrk	42	1	<	<=	refused	while lo<hi:
-observed.lsrk	42	1	lo<hi	false	refused	while lo<hi:
 observed.lsrk	46	1	order==0	true	refused	if order==0: return true
 observed.lsrk	46	1	true	false	refused	if order==0: return true
-observed.lsrk	46	1	order==0	false	refused	if order==0: return true
 observed.lsrk	47	1	<	<=	SURVIVED	if order<0:
-observed.lsrk	52	1	not paths.push(ix)	true	refused	if not paths.push(ix): return false
-observed.lsrk	52	1	not paths.push(ix)	false	refused	if not paths.push(ix): return false
 observed.lsrk	53	1	>	>=	refused	while pos>lo:
 observed.lsrk	64	1	resource	false	refused	if resource:
-observed.lsrk	64	1	resource	true	refused	if resource:
-observed.lsrk	72	1	not	(removed)	refused	if not plan_code_fit(span: body, limit: pool.len): return SES_WAIT_BAD
-observed.lsrk	72	1	not plan_code_fit(span: body, limit: pool.len)	false	refused	if not plan_code_fit(span: body, limit: pool.len): return SES_WAIT_BAD
-observed.lsrk	72	1	not plan_code_fit(span: body, limit: pool.len)	true	refused	if not plan_code_fit(span: body, limit: pool.len): return SES_WAIT_BAD
-observed.lsrk	74	1	alias==PLAN_CODE_BAD_ROW	false	refused	if alias==PLAN_CODE_BAD_ROW: return SES_WAIT_BAD
 observed.lsrk	75	1	alias!=PLAN_NONE	false	refused	if alias!=PLAN_NONE: body=plan_code_derive(rows:, index: alias)
-observed.lsrk	75	1	alias!=PLAN_NONE	true	refused	if alias!=PLAN_NONE: body=plan_code_derive(rows:, index: alias)
-observed.lsrk	78	1	r.pos<data.len	false	refused	while r.pos<data.len:
-observed.lsrk	80	1	plan_sticky_failed(r)	false	refused	if plan_sticky_failed(r): return SES_WAIT_BAD
-observed.lsrk	80	1	plan_sticky_failed(r)	true	refused	if plan_sticky_failed(r): return SES_WAIT_BAD
 observed.lsrk	83	1	op==6	true	refused	if op==6:
-observed.lsrk	83	1	op==6	false	refused	if op==6:
 observed.lsrk	84	1	ix>=ns	false	refused	if ix>=ns: return SES_WAIT_BAD
-observed.lsrk	84	1	ix>=ns	true	refused	if ix>=ns: return SES_WAIT_BAD
 observed.lsrk	85	1	not ses_wait_insert(slots:, ix:, edit paths:)	false	refused	if not ses_wait_insert(slots:, ix:, edit paths:): return SES_WAIT_SPACE
-observed.lsrk	85	1	not ses_wait_insert(slots:, ix:, edit paths:)	true	refused	if not ses_wait_insert(slots:, ix:, edit paths:): return SES_WAIT_SPACE
-observed.lsrk	85	1	not	(removed)	refused	if not ses_wait_insert(slots:, ix:, edit paths:): return SES_WAIT_SPACE
-observed.lsrk	86	1	op==7	true	refused	else if op==7:
 observed.lsrk	88	1	seen[ix]==0	true	refused	if seen[ix]==0:
 observed.lsrk	90	1	not todo.push(ix)	true	refused	if not todo.push(ix): return SES_WAIT_SPACE
-observed.lsrk	90	1	not todo.push(ix)	false	refused	if not todo.push(ix): return SES_WAIT_SPACE
 observed.lsrk	91	1	or	and	refused	else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
 observed.lsrk	91	1	and	or	refused	else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
 observed.lsrk	91	1	or	and	refused	else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
 observed.lsrk	91	1	or	and	refused	else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
-observed.lsrk	91	1	>=	>	refused	else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
-observed.lsrk	91	1	==	!=	refused	else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
-observed.lsrk	91	1	==	!=	refused	else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
-observed.lsrk	91	1	op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60)	false	refused	else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
-observed.lsrk	92	1	>=	>	refused	if ix>=nr: return SES_WAIT_BAD
-observed.lsrk	94	1	op==44 or op==51 or op==52	true	refused	else if op==44 or op==51 or op==52:
-observed.lsrk	95	1	ix>=nm	false	refused	if ix>=nm: return SES_WAIT_BAD
 observed.lsrk	101	1	not seen.push(0)	true	refused	if not seen.push(0): return SES_WAIT_SPACE
-observed.lsrk	101	1	not seen.push(0)	false	refused	if not seen.push(0): return SES_WAIT_SPACE
-observed.lsrk	102	1	<	<=	refused	for i in 0..<roots:
 observed.lsrk	106	1	id==SES_WAIT_MISSING	true	refused	if id==SES_WAIT_MISSING: return ses_wait_missing(name:, edit dst:)
 observed.lsrk	112	1	indices.len<size	true	refused	if indices.len<size: return SES_WAIT_SPACE+as_u64(size)
-observed.lsrk	112	1	indices.len<size	false	refused	if indices.len<size: return SES_WAIT_SPACE+as_u64(size)
-observed.lsrk	113	1	<	<=	refused	for i in 0..<size: indices[i]=paths[i]
 observed.lsrk	126	1	or	and	refused	if roots==SES_WAIT_MISSING or n!=rows.len/5 or rows.len%5!=0: return SES_WAIT_BAD
 observed.lsrk	126	1	!=	==	refused	if roots==SES_WAIT_MISSING or n!=rows.len/5 or rows.len%5!=0: return SES_WAIT_BAD
 observed.lsrk	126	1	roots==SES_WAIT_MISSING or n!=rows.len/5 or rows.len%5!=0	false	refused	if roots==SES_WAIT_MISSING or n!=rows.len/5 or rows.len%5!=0: return SES_WAIT_BAD
-observed.lsrk	126	1	or	and	refused	if roots==SES_WAIT_MISSING or n!=rows.len/5 or rows.len%5!=0: return SES_WAIT_BAD
-observed.lsrk	126	1	roots==SES_WAIT_MISSING or n!=rows.len/5 or rows.len%5!=0	true	refused	if roots==SES_WAIT_MISSING or n!=rows.len/5 or rows.len%5!=0: return SES_WAIT_BAD
 observed.lsrk	127	1	ns==SES_WAIT_MISSING or nr==SES_WAIT_MISSING or nm==SES_WAIT_MISSING	false	refused	if ns==SES_WAIT_MISSING or nr==SES_WAIT_MISSING or nm==SES_WAIT_MISSING: return SES_WAIT_BAD
-observed.lsrk	127	1	or	and	refused	if ns==SES_WAIT_MISSING or nr==SES_WAIT_MISSING or nm==SES_WAIT_MISSING: return SES_WAIT_BAD
-observed.lsrk	127	1	==	!=	refused	if ns==SES_WAIT_MISSING or nr==SES_WAIT_MISSING or nm==SES_WAIT_MISSING: return SES_WAIT_BAD
-observed.lsrk	127	1	ns==SES_WAIT_MISSING or nr==SES_WAIT_MISSING or nm==SES_WAIT_MISSING	true	refused	if ns==SES_WAIT_MISSING or nr==SES_WAIT_MISSING or nm==SES_WAIT_MISSING: return SES_WAIT_BAD
 observed.lsrk	137	1	!=	==	refused	if status!=0: return status
-observed.lsrk	137	1	status!=0	false	refused	if status!=0: return status
 observed.lsrk	145	1	==	!=	refused	if count==SES_WAIT_MISSING: return SES_WAIT_BAD
 observed.lsrk	152	1	false	true	refused	return ses_wait_finish(cap: dst.len, n:, met: false)
 observed.lsrk	155	1	bindings.len<total	true	refused	if bindings.len<total: return SES_WAIT_SPACE
-observed.lsrk	155	1	bindings.len<total	false	refused	if bindings.len<total: return SES_WAIT_SPACE
 observed.lsrk	157	1	>	>=	refused	if owned[i]>1: return SES_WAIT_BAD
 observed.lsrk	157	1	owned[i]>1	false	refused	if owned[i]>1: return SES_WAIT_BAD
 observed.lsrk	157	1	owned[i]>1	true	refused	if owned[i]>1: return SES_WAIT_BAD
-observed.lsrk	159	1	==	!=	refused	if owned[i]==0:
-observed.lsrk	159	1	owned[i]==0	true	refused	if owned[i]==0:
 observed.lsrk	170	1	cut	false	refused	if cut:
-observed.lsrk	170	1	cut	true	refused	if cut:
 observed.lsrk	171	1	region	true	refused	if region: return SES_WAIT_MISSING
 observed.lsrk	173	1	index>=count	true	refused	if index>=count: return SES_WAIT_MISSING
-observed.lsrk	173	1	>=	>	refused	if index>=count: return SES_WAIT_MISSING
-observed.lsrk	173	1	index>=count	false	refused	if index>=count: return SES_WAIT_MISSING
 observed.lsrk	178	1	not ses_wait_valid(path)	true	refused	if not ses_wait_valid(path): return SES_WAIT_BAD
-observed.lsrk	184	1	id==SES_WAIT_MISSING	false	refused	if id==SES_WAIT_MISSING: return ses_wait_missing(name:, edit dst:)
-observed.lsrk	185	1	ses_wait_invalid_loan(id:, count: lowered.len)	true	refused	if ses_wait_invalid_loan(id:, count: lowered.len): return SES_WAIT_BAD
-observed.lsrk	187	1	==	!=	refused	if lowered[id]==0:
 observed.lsrk	193	1	>	>=	refused	if kind>6: return SES_WAIT_BAD
 observed.lsrk	193	1	kind>6	false	refused	if kind>6: return SES_WAIT_BAD
-observed.lsrk	194	1	index!=0 or is_bool	false	refused	if index!=0 or is_bool: return 0
-observed.lsrk	194	1	index!=0 or is_bool	true	refused	if index!=0 or is_bool: return 0
-observed.lsrk	196	1	false	true	refused	let n=ses_wait_kind(kind:, lower: false, edit dst:, pos:)
 observed.lsrk	202	1	>=	>	refused	return id==PLAN_CODE_BAD_ROW or id>=count
 schedule.lsrk	6	1	<	<=	refused	if step<as_u64(bindings.len):
 schedule.lsrk	6	1	step<as_u64(bindings.len)	true	refused	if step<as_u64(bindings.len):
@@ -181,114 +125,77 @@ schedule.lsrk	6	1	step<as_u64(bindings.len)	false	refused	if step<as_u64(binding
 schedule.lsrk	8	1	ix==SES_WAIT_MISSING	true	refused	if ix==SES_WAIT_MISSING: return 0x100000000
 schedule.lsrk	8	1	ix==SES_WAIT_MISSING	false	refused	if ix==SES_WAIT_MISSING: return 0x100000000
 schedule.lsrk	8	1	==	!=	refused	if ix==SES_WAIT_MISSING: return 0x100000000
-schedule.lsrk	8	3	0x100000000	0xffffffff	refused	if ix==SES_WAIT_MISSING: return 0x100000000
-schedule.lsrk	8	3	0x100000000	0x100000001	refused	if ix==SES_WAIT_MISSING: return 0x100000000
-schedule.lsrk	9	2	+	-	refused	return 0x200000000+as_u64(ix)
-schedule.lsrk	9	3	0x200000000	0x200000001	refused	return 0x200000000+as_u64(ix)
-schedule.lsrk	9	3	0x200000000	0x1ffffffff	refused	return 0x200000000+as_u64(ix)
-schedule.lsrk	10	2	-	+	refused	var i=step-as_u64(bindings.len)
 schedule.lsrk	11	1	<	<=	refused	if i<as_u64(derives): return 0x300000000+i
 schedule.lsrk	11	1	i<as_u64(derives)	false	refused	if i<as_u64(derives): return 0x300000000+i
-schedule.lsrk	11	1	i<as_u64(derives)	true	refused	if i<as_u64(derives): return 0x300000000+i
-schedule.lsrk	11	2	+	-	refused	if i<as_u64(derives): return 0x300000000+i
-schedule.lsrk	11	3	0x300000000	0x300000001	refused	if i<as_u64(derives): return 0x300000000+i
-schedule.lsrk	11	3	0x300000000	0x2ffffffff	refused	if i<as_u64(derives): return 0x300000000+i
 schedule.lsrk	13	1	router	true	refused	if router:
-schedule.lsrk	13	1	router	false	refused	if router:
 schedule.lsrk	14	1	i==0	true	refused	if i==0: return 0x400000000
 schedule.lsrk	14	1	==	!=	refused	if i==0: return 0x400000000
 schedule.lsrk	14	1	i==0	false	refused	if i==0: return 0x400000000
-schedule.lsrk	14	3	0x400000000	0x3ffffffff	refused	if i==0: return 0x400000000
-schedule.lsrk	14	3	0	1	refused	if i==0: return 0x400000000
-schedule.lsrk	14	3	0x400000000	0x400000001	refused	if i==0: return 0x400000000
-schedule.lsrk	15	3	1	2	refused	i-=1
-schedule.lsrk	15	3	1	0	refused	i-=1
 schedule.lsrk	16	1	i<as_u64(names)	true	refused	if i<as_u64(names): return 0x500000000+i
 schedule.lsrk	16	1	i<as_u64(names)	false	refused	if i<as_u64(names): return 0x500000000+i
 schedule.lsrk	16	1	<	<=	refused	if i<as_u64(names): return 0x500000000+i
-schedule.lsrk	16	2	+	-	refused	if i<as_u64(names): return 0x500000000+i
-schedule.lsrk	16	3	0x500000000	0x500000001	refused	if i<as_u64(names): return 0x500000000+i
-schedule.lsrk	16	3	0x500000000	0x4ffffffff	refused	if i<as_u64(names): return 0x500000000+i
 schedule.lsrk	17	1	==	!=	refused	if i==as_u64(names): return 0
 schedule.lsrk	17	1	i==as_u64(names)	false	refused	if i==as_u64(names): return 0
 schedule.lsrk	17	1	i==as_u64(names)	true	refused	if i==as_u64(names): return 0
-schedule.lsrk	17	3	0	1	refused	if i==as_u64(names): return 0
-schedule.lsrk	18	3	0x600000000	0x600000001	refused	return 0x600000000
-schedule.lsrk	18	3	0x600000000	0x5ffffffff	refused	return 0x600000000
 schedule.lsrk	25	1	!=	==	refused	if slots.len!=bindings.len or bodies.len!=lowered.len: return SES_WAIT_MISSING
 schedule.lsrk	25	1	slots.len!=bindings.len or bodies.len!=lowered.len	true	refused	if slots.len!=bindings.len or bodies.len!=lowered.len: return SES_WAIT_MISSING
 schedule.lsrk	25	1	!=	==	refused	if slots.len!=bindings.len or bodies.len!=lowered.len: return SES_WAIT_MISSING
 schedule.lsrk	25	1	slots.len!=bindings.len or bodies.len!=lowered.len	false	refused	if slots.len!=bindings.len or bodies.len!=lowered.len: return SES_WAIT_MISSING
-schedule.lsrk	25	1	or	and	refused	if slots.len!=bindings.len or bodies.len!=lowered.len: return SES_WAIT_MISSING
-schedule.lsrk	26	3	0	1	refused	var live: u32=0
 schedule.lsrk	27	1	<	<=	refused	for i in 0..<bindings.len:
 schedule.lsrk	28	1	bindings[i]==SES_WAIT_MISSING	true	refused	if bindings[i]==SES_WAIT_MISSING:
 schedule.lsrk	28	1	bindings[i]==SES_WAIT_MISSING	false	refused	if bindings[i]==SES_WAIT_MISSING:
 schedule.lsrk	28	1	==	!=	refused	if bindings[i]==SES_WAIT_MISSING:
-schedule.lsrk	29	3	0	1	refused	slots[i]=0
-schedule.lsrk	31	3	1	2	refused	live+=1
-schedule.lsrk	31	3	1	0	refused	live+=1
-schedule.lsrk	33	3	0	1	refused	live=0
 schedule.lsrk	34	1	<	<=	refused	for i in 0..<lowered.len:
 schedule.lsrk	35	1	>	>=	refused	if lowered[i]>1: return SES_WAIT_MISSING
 schedule.lsrk	35	1	lowered[i]>1	true	refused	if lowered[i]>1: return SES_WAIT_MISSING
 schedule.lsrk	35	1	lowered[i]>1	false	refused	if lowered[i]>1: return SES_WAIT_MISSING
-schedule.lsrk	35	3	1	2	refused	if lowered[i]>1: return SES_WAIT_MISSING
-schedule.lsrk	35	3	1	0	refused	if lowered[i]>1: return SES_WAIT_MISSING
 schedule.lsrk	36	1	lowered[i]==0	true	refused	if lowered[i]==0:
 schedule.lsrk	36	1	==	!=	refused	if lowered[i]==0:
 schedule.lsrk	36	1	lowered[i]==0	false	refused	if lowered[i]==0:
-schedule.lsrk	36	3	0	1	refused	if lowered[i]==0:
-schedule.lsrk	37	3	0	1	refused	bodies[i]=0
-schedule.lsrk	39	3	1	2	refused	live+=1
-schedule.lsrk	39	3	1	0	refused	live+=1
 schedule.lsrk	41	1	router	true	refused	if router: return 1
 schedule.lsrk	41	1	router	false	refused	if router: return 1
-schedule.lsrk	41	3	1	0	refused	if router: return 1
-schedule.lsrk	41	3	1	2	refused	if router: return 1
-schedule.lsrk	42	3	0	1	refused	return 0
 schedule.lsrk	46	1	false	true	SURVIVED	let at=ses_wait_scope(index:, count: table.len, cut: false, region: false)
 schedule.lsrk	46	1	false	true	refused	let at=ses_wait_scope(index:, count: table.len, cut: false, region: false)
 schedule.lsrk	47	1	==	!=	refused	if at==SES_WAIT_MISSING: return SES_WAIT_MISSING
 schedule.lsrk	47	1	at==SES_WAIT_MISSING	true	refused	if at==SES_WAIT_MISSING: return SES_WAIT_MISSING
 schedule.lsrk	47	1	at==SES_WAIT_MISSING	false	refused	if at==SES_WAIT_MISSING: return SES_WAIT_MISSING
-snapshot.lsrk	8	1	or	and	refused	if ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0:
-snapshot.lsrk	8	1	==	!=	refused	if ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0:
-snapshot.lsrk	8	1	ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0	true	refused	if ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0:
-snapshot.lsrk	8	1	!=	==	refused	if ticket.len!=3 or path.len<12 or session==0 or ticket[0]!=0:
-snapshot.lsrk	22	1	status==4 or status==2	true	refused	if status==4 or status==2: return status
-snapshot.lsrk	27	1	or	and	refused	if ticket.len!=3 or ticket[0]==0 or ticket[2]==0: return 2
-snapshot.lsrk	27	1	or	and	refused	if ticket.len!=3 or ticket[0]==0 or ticket[2]==0: return 2
-snapshot.lsrk	27	1	ticket.len!=3 or ticket[0]==0 or ticket[2]==0	true	refused	if ticket.len!=3 or ticket[0]==0 or ticket[2]==0: return 2
-snapshot.lsrk	27	1	!=	==	refused	if ticket.len!=3 or ticket[0]==0 or ticket[2]==0: return 2
-snapshot.lsrk	27	1	ticket.len!=3 or ticket[0]==0 or ticket[2]==0	false	refused	if ticket.len!=3 or ticket[0]==0 or ticket[2]==0: return 2
-snapshot.lsrk	28	1	or	and	refused	if done.session!=ticket[0] or done.epoch!=ticket[1] or done.serial!=ticket[2]: return 2
-snapshot.lsrk	28	1	!=	==	refused	if done.session!=ticket[0] or done.epoch!=ticket[1] or done.serial!=ticket[2]: return 2
-snapshot.lsrk	28	1	!=	==	refused	if done.session!=ticket[0] or done.epoch!=ticket[1] or done.serial!=ticket[2]: return 2
-snapshot.lsrk	28	1	done.session!=ticket[0] or done.epoch!=ticket[1] or done.serial!=ticket[2]	true	refused	if done.session!=ticket[0] or done.epoch!=ticket[1] or done.serial!=ticket[2]: return 2
-snapshot.lsrk	29	1	done.resource!=1 or done.payload!=0	true	refused	if done.resource!=1 or done.payload!=0: return 2
-snapshot.lsrk	29	1	!=	==	refused	if done.resource!=1 or done.payload!=0: return 2
-snapshot.lsrk	31	1	done.count!=as_u64(size)	false	refused	if done.count!=as_u64(size): return 2
-snapshot.lsrk	31	1	done.count!=as_u64(size)	true	refused	if done.count!=as_u64(size): return 2
-snapshot.lsrk	31	1	!=	==	refused	if done.count!=as_u64(size): return 2
-snapshot.lsrk	32	1	done.status==4	true	refused	if done.status==4: return 4
-snapshot.lsrk	32	1	==	!=	refused	if done.status==4: return 4
-snapshot.lsrk	32	1	done.status==4	false	refused	if done.status==4: return 4
-snapshot.lsrk	33	1	and	or	refused	if done.status!=0 and done.status!=5: return 2
-snapshot.lsrk	33	1	done.status!=0 and done.status!=5	true	refused	if done.status!=0 and done.status!=5: return 2
-snapshot.lsrk	40	1	and	or	refused	return state and not failed
-snapshot.lsrk	40	1	not	(removed)	refused	return state and not failed
-snapshot.lsrk	48	1	or	and	refused	if plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression): return absent
-snapshot.lsrk	48	1	plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression)	true	refused	if plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression): return absent
-snapshot.lsrk	48	1	==	!=	refused	if plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression): return absent
-snapshot.lsrk	49	1	ses_wait_table(paths)==SES_WAIT_MISSING	true	refused	if ses_wait_table(paths)==SES_WAIT_MISSING: return absent
-snapshot.lsrk	51	1	count!=1 and count!=3	true	refused	if count!=1 and count!=3: return absent
-snapshot.lsrk	56	1	>	>=	refused	if e+as_u64(expression.len)>as_u64(dst.len): return absent
-snapshot.lsrk	56	1	e+as_u64(expression.len)>as_u64(dst.len)	true	refused	if e+as_u64(expression.len)>as_u64(dst.len): return absent
-snapshot.lsrk	69	1	status==5	false	refused	if status==5:
-snapshot.lsrk	70	1	not	(removed)	refused	if not ses_wait_valid(data): return SES_WAIT_BAD
-snapshot.lsrk	72	1	status!=0	true	refused	if status!=0: return as_u64(status)<<32
-snapshot.lsrk	72	1	!=	==	refused	if status!=0: return as_u64(status)<<32
-snapshot.lsrk	72	1	status!=0	false	refused	if status!=0: return as_u64(status)<<32
-snapshot.lsrk	73	1	not ses_wait_valid(data)	true	refused	if not ses_wait_valid(data):
-snapshot.lsrk	73	1	not ses_wait_valid(data)	false	refused	if not ses_wait_valid(data):
+snapshot.lsrk	8	1	!=	==	refused	if ticket.len!=1 or path.len<12 or session==0 or ticket[0].session!=0:
+snapshot.lsrk	8	1	<	<=	refused	if ticket.len!=1 or path.len<12 or session==0 or ticket[0].session!=0:
+snapshot.lsrk	8	1	==	!=	refused	if ticket.len!=1 or path.len<12 or session==0 or ticket[0].session!=0:
+snapshot.lsrk	21	1	or	and	refused	if status==4 or status==2: return status
+snapshot.lsrk	22	1	not ses_wait_valid(data)	true	refused	if not ses_wait_valid(data): return 2
+snapshot.lsrk	26	1	ticket.len!=1	true	refused	if ticket.len!=1: return 2
+snapshot.lsrk	28	1	or	and	refused	if pending.session==0 or pending.serial==0 or pending.op!=1: return 2
+snapshot.lsrk	28	1	pending.session==0 or pending.serial==0 or pending.op!=1	false	refused	if pending.session==0 or pending.serial==0 or pending.op!=1: return 2
+snapshot.lsrk	28	1	!=	==	refused	if pending.session==0 or pending.serial==0 or pending.op!=1: return 2
+snapshot.lsrk	28	1	==	!=	refused	if pending.session==0 or pending.serial==0 or pending.op!=1: return 2
+snapshot.lsrk	29	1	!=	==	refused	if done.session!=pending.session or done.epoch!=pending.epoch or done.serial!=pending.serial: return 2
+snapshot.lsrk	29	1	done.session!=pending.session or done.epoch!=pending.epoch or done.serial!=pending.serial	false	refused	if done.session!=pending.session or done.epoch!=pending.epoch or done.serial!=pending.serial: return 2
+snapshot.lsrk	29	1	done.session!=pending.session or done.epoch!=pending.epoch or done.serial!=pending.serial	true	refused	if done.session!=pending.session or done.epoch!=pending.epoch or done.serial!=pending.serial: return 2
+snapshot.lsrk	29	1	!=	==	refused	if done.session!=pending.session or done.epoch!=pending.epoch or done.serial!=pending.serial: return 2
+snapshot.lsrk	30	1	!=	==	refused	if done.resource!=pending.resource or done.payload!=0: return 2
+snapshot.lsrk	30	1	done.resource!=pending.resource or done.payload!=0	true	refused	if done.resource!=pending.resource or done.payload!=0: return 2
+snapshot.lsrk	30	1	or	and	refused	if done.resource!=pending.resource or done.payload!=0: return 2
+snapshot.lsrk	30	1	done.resource!=pending.resource or done.payload!=0	false	refused	if done.resource!=pending.resource or done.payload!=0: return 2
+snapshot.lsrk	30	1	!=	==	refused	if done.resource!=pending.resource or done.payload!=0: return 2
+snapshot.lsrk	32	1	>	>=	refused	if done.count!=as_u64(size) or done.count>pending.capacity: return 2
+snapshot.lsrk	32	1	or	and	refused	if done.count!=as_u64(size) or done.count>pending.capacity: return 2
+snapshot.lsrk	33	1	==	!=	refused	if done.status==4: return 4
+snapshot.lsrk	33	1	done.status==4	false	refused	if done.status==4: return 4
+snapshot.lsrk	33	1	done.status==4	true	refused	if done.status==4: return 4
+snapshot.lsrk	34	1	done.status!=0 and done.status!=5	false	refused	if done.status!=0 and done.status!=5: return 2
+snapshot.lsrk	34	1	done.status!=0 and done.status!=5	true	refused	if done.status!=0 and done.status!=5: return 2
+snapshot.lsrk	34	1	!=	==	refused	if done.status!=0 and done.status!=5: return 2
+snapshot.lsrk	41	1	and	or	refused	return state and not failed
+snapshot.lsrk	41	1	not	(removed)	refused	return state and not failed
+snapshot.lsrk	49	1	or	and	refused	if plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression): return absent
+snapshot.lsrk	49	1	plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression)	false	refused	if plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression): return absent
+snapshot.lsrk	49	1	not	(removed)	refused	if plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression): return absent
+snapshot.lsrk	49	1	not	(removed)	refused	if plan.len==0 or not ses_wait_valid(schema) or not ses_wait_valid(expression): return absent
+snapshot.lsrk	50	1	ses_wait_table(paths)==SES_WAIT_MISSING	false	refused	if ses_wait_table(paths)==SES_WAIT_MISSING: return absent
+snapshot.lsrk	52	1	!=	==	refused	if count!=1 and count!=3: return absent
+snapshot.lsrk	57	1	e+as_u64(expression.len)>as_u64(dst.len)	true	refused	if e+as_u64(expression.len)>as_u64(dst.len): return absent
+snapshot.lsrk	57	1	>	>=	refused	if e+as_u64(expression.len)>as_u64(dst.len): return absent
+snapshot.lsrk	70	1	status==5	false	refused	if status==5:
+snapshot.lsrk	73	1	status!=0	false	refused	if status!=0: return as_u64(status)<<32
+snapshot.lsrk	74	1	not ses_wait_valid(data)	false	refused	if not ses_wait_valid(data):

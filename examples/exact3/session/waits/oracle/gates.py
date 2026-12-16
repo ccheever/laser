@@ -45,3 +45,47 @@ def failure_output(log):
             if var in env:excerpt=excerpt.replace(env[var],'$'+var)
         failures[name]=excerpt
     return dict(sorted(failures.items()))
+
+
+def failures(result):
+    return sorted(t['target']+' '+name for t in result['targets'] for name in t['failures'])
+
+
+def matches_stock(result, stock):
+    # Include duplicate names (the zero-test doc targets) and refuse a
+    # truncated run even when all expected failures have already appeared.
+    def targets(run):
+        return sorted((t['target'],t['passed'],t['failed'],t['ignored'],sorted(t['failures']))
+                      for t in run['targets'])
+    def complete(run):
+        return (run['targets'] and run['exit']==(101 if run['failed'] else 0)
+                and all(t['failed']==len(t['failures']) for t in run['targets'])
+                and all(run[k]==sum(t[k] for t in run['targets']) for k in ('passed','failed','ignored')))
+    for run,reference in ((result,stock),(result['web'],stock['web'])):
+        if not complete(run) or not complete(reference) or targets(run)!=targets(reference):
+            return False
+    return (result['wait_units']==stock['wait_units']>0
+            and not result['web']['exit'] and result['web']['passed']>0
+            and all(any(t['target']==name and t['passed'] and not t['failed'] for t in result['targets'])
+                    for name in ('tests/wait_conditions.rs','exact_session_host_engine')))
+
+
+def check_comparator(stock):
+    from copy import deepcopy
+    assert matches_stock(stock,stock)
+    refused=[]
+    for fault in ('renamed_failure','missing_target','extra_failure','aborted','missing_unit','missing_web'):
+        run=deepcopy(stock)
+        t=next(t for t in run['targets'] if t['failures'])
+        if fault=='renamed_failure': t['failures'][0]+='_other'
+        if fault=='missing_target': run['targets'].pop()
+        if fault=='extra_failure':
+            t['failures'].append('unexpected')
+            t['failed']+=1
+            run['failed']+=1
+        if fault=='aborted': run['exit']=-9
+        if fault=='missing_unit': run['wait_units']-=1
+        if fault=='missing_web': run['web']['targets'].clear()
+        assert not matches_stock(run,stock),fault
+        refused.append(fault)
+    return refused
