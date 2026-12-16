@@ -1566,3 +1566,15 @@ five-word glyph and one-byte flag loans already used by the text
 group. These fields replace the host's input and reply directories.
 la_post_empty and la_post_failed construct the empty run and failure.
 Keep the backing loans until la_post_release returns 2.
+
+### graph
+
+Reproduced the adapter failure on 3214567e at e95c480ded. Both K
+targets reached 85 replay batches. The generated crate's cargo test
+--offline --locked -p exact-layout -- --include-ignored exits 101.
+E0425 reports missing crate::debug_sink at layout/api/src/child_list.rs
+410:41 and layout/api/src/lanes.rs 165:41. Install the attributed
+debug_sink definition from lists/oracle/adapter/private.rs in the
+generated lib.rs in graph/oracle/adapter/peers.py alongside list_wire.
+The Update 6 isolated trial above describes exactly what to copy.
+Please keep both call sites and repeat the full adapter gate.
