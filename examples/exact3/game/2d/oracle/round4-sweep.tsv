@@ -1,0 +1,81 @@
+file	line	class	was	became	result	seconds	source
+atlas.lsrk	3	1	and	or	refused	8	if checked and pixels>0x3fffffffffffffff: return 2
+atlas.lsrk	3	1	checked and pixels>0x3fffffffffffffff	false	refused	7	if checked and pixels>0x3fffffffffffffff: return 2
+atlas.lsrk	5	1	==	!=	refused	9	if cols==0 or rows==0: return 201
+atlas.lsrk	5	1	or	and	refused	9	if cols==0 or rows==0: return 201
+atlas.lsrk	5	1	cols==0 or rows==0	true	refused	9	if cols==0 or rows==0: return 201
+atlas.lsrk	6	1	or	and	refused	9	if w%cols!=0 or h%rows!=0: return 201
+atlas.lsrk	6	1	!=	==	refused	9	if w%cols!=0 or h%rows!=0: return 201
+atlas.lsrk	18	1	<	<=	refused	9	if columns==0 or cell==0 or size.len<3: return 200
+atlas.lsrk	21	1	>	>=	SURVIVED	9	if cell>0xffffffff/columns or cell>0xffffffff/rows: return 200
+atlas.lsrk	21	1	cell>0xffffffff/columns or cell>0xffffffff/rows	true	refused	8	if cell>0xffffffff/columns or cell>0xffffffff/rows: return 200
+atlas.lsrk	24	1	>	>=	refused	10	if w>0x3fffffff/h: return 200
+atlas.lsrk	24	1	w>0x3fffffff/h	true	refused	9	if w>0x3fffffff/h: return 200
+atlas.lsrk	38	1	not g2_flat_window(w:, h:, bytes: rgba.len)	false	refused	9	if not g2_flat_window(w:, h:, bytes: rgba.len): return false
+atlas.lsrk	38	1	not g2_flat_window(w:, h:, bytes: rgba.len)	true	refused	7	if not g2_flat_window(w:, h:, bytes: rgba.len): return false
+atlas.lsrk	40	1	and	or	refused	8	if supplied>count or (supplied<count and supplied<as_u64(columns)*%as_u64(size[2])): return false
+atlas.lsrk	49	1	true	false	refused	8	return true
+atlas.lsrk	58	1	true	false	refused	8	let admission=g2_atlas_admit(w: aw, h: ah, cols:, rows:, bytes: as_u64(rgba.len), checked: true)
+atlas.lsrk	59	1	admission!=0	true	refused	8	if admission!=0: return admission
+atlas.lsrk	64	1	kind==0	false	refused	8	if kind==0:
+atlas.lsrk	65	1	cell>=g2_cells(cols:, rows:)	false	refused	9	if cell>=g2_cells(cols:, rows:): return 202
+atlas.lsrk	65	1	>=	>	refused	8	if cell>=g2_cells(cols:, rows:): return 202
+atlas.lsrk	71	1	!=	==	refused	9	if kind!=1 or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 203
+atlas.lsrk	71	1	not	(removed)	refused	8	if kind!=1 or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 203
+atlas.lsrk	71	1	not	(removed)	refused	9	if kind!=1 or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 203
+atlas.lsrk	82	1	or	and	refused	7	if row.len!=18 or region.len!=7 or region[0]>3: return false
+atlas.lsrk	82	1	or	and	refused	9	if row.len!=18 or region.len!=7 or region[0]>3: return false
+atlas.lsrk	82	1	row.len!=18 or region.len!=7 or region[0]>3	false	refused	8	if row.len!=18 or region.len!=7 or region[0]>3: return false
+atlas.lsrk	103	1	>	>=	refused	8	if row.len!=18 or field>8: return false
+atlas.lsrk	103	1	!=	==	refused	8	if row.len!=18 or field>8: return false
+atlas.lsrk	103	1	false	true	refused	8	if row.len!=18 or field>8: return false
+atlas.lsrk	106	1	value.len!=1	false	refused	9	if value.len!=1: return false
+atlas.lsrk	107	1	row[0]==3	true	refused	10	if row[0]==3: row[3]=value[0]
+atlas.lsrk	111	1	false	true	refused	9	if value.len!=count: return false
+atlas.lsrk	114	1	true	false	refused	9	return true
+atlas.lsrk	128	1	columns==0	true	refused	8	if columns==0: return 1
+atlas.lsrk	134	1	!=	==	refused	8	if g2_flat_size(cell:, columns:, count: n, edit size: dims)!=0: return 2
+atlas.lsrk	134	1	g2_flat_size(cell:, columns:, count: n, edit size: dims)!=0	false	refused	10	if g2_flat_size(cell:, columns:, count: n, edit size: dims)!=0: return 2
+atlas.lsrk	143	1	false	true	refused	9	return g2_atlas_admit(w:, h:, cols: columns, rows:, bytes: (as_u64(w)*%as_u64(h))<<2, checked: false)
+atlas.lsrk	153	1	checked and y>0xffffffff	false	SURVIVED	9	if checked and y>0xffffffff: return 0xffffffffffffffff
+atlas.lsrk	164	1	==	!=	refused	9	return bytes==w*h*4
+examples.lsrk	11	1	false	true	refused	4	if dst.len<19: return false
+examples.lsrk	11	1	<	<=	refused	5	if dst.len<19: return false
+examples.lsrk	28	1	<	<=	refused	1	for i in 0..<4: dst[i]=as_u8(bytes.len>>(i*8))
+examples.lsrk	29	1	<	<=	refused	1	for i in 0..<bytes.len: dst[i+4]=bytes[i]
+examples.lsrk	37	1	and	or	refused	4	if op!=1 and op!=5 and op!=6 and op!=7 and op!=9: return 0
+examples.lsrk	37	1	!=	==	refused	5	if op!=1 and op!=5 and op!=6 and op!=7 and op!=9: return 0
+examples.lsrk	38	1	body>0xfffffffb	false	refused	7	if body>0xfffffffb: return 0
+examples.lsrk	46	1	entry==0	true	refused	6	if entry==0: request[1]=0
+examples.lsrk	46	1	==	!=	refused	5	if entry==0: request[1]=0
+examples.lsrk	46	1	entry==0	false	refused	6	if entry==0: request[1]=0
+examples.lsrk	52	1	request.len<2	false	refused	4	if request.len<2: return false
+examples.lsrk	55	1	hostile	true	refused	6	if hostile:
+examples.lsrk	62	1	false	true	refused	6	if request.len<3: return false
+examples.lsrk	62	1	request.len<3	true	refused	5	if request.len<3: return false
+examples.lsrk	71	1	true	false	refused	6	return true
+examples.lsrk	77	1	!=	==	refused	6	if spec.len!=11 or rgba.len!=16 or name.len!=7: return false
+examples.lsrk	77	1	false	true	refused	6	if spec.len!=11 or rgba.len!=16 or name.len!=7: return false
+examples.lsrk	77	1	spec.len!=11 or rgba.len!=16 or name.len!=7	true	refused	6	if spec.len!=11 or rgba.len!=16 or name.len!=7: return false
+examples.lsrk	89	1	<	<=	refused	1	for i in 0..<16: rgba[i]=as_u8(spec[9]>>((i%4)*8))
+examples.lsrk	91	1	<	<=	refused	1	for i in 0..<7: name[i]=label[i]
+examples.lsrk	99	1	not	(removed)	refused	4	if not ok or completed>=8: return 0
+examples.lsrk	99	1	not ok or completed>=8	false	refused	6	if not ok or completed>=8: return 0
+examples.lsrk	100	1	and	or	refused	6	if completed==2 and not waiting: return 4
+examples.lsrk	100	1	not	(removed)	refused	5	if completed==2 and not waiting: return 4
+examples.lsrk	105	1	!=	==	refused	4	if tint!=0xff3cb428: return 0
+examples.lsrk	114	1	op==0	true	refused	5	if op==0:
+examples.lsrk	119	1	op>3 or state[1]>pairs	false	refused	5	if op>3 or state[1]>pairs: return 0
+examples.lsrk	124	1	op==3	false	refused	5	if op==3:
+examples.lsrk	125	1	==	!=	refused	6	if state[1]==pairs: return 0
+examples.lsrk	125	1	state[1]==pairs	false	refused	5	if state[1]==pairs: return 0
+examples.lsrk	128	1	state[1]==pairs	true	refused	5	if state[1]==pairs: state[0]=9
+examples.lsrk	135	1	>	>=	refused	6	if end>0xfffffffb: return 0
+examples.lsrk	144	1	completed==0	false	refused	5	if completed==0: return 1
+examples.lsrk	145	1	completed==1	false	refused	6	if completed==1: return 2
+examples.lsrk	146	1	==	!=	refused	6	if completed==2: return 3
+examples.lsrk	147	1	==	!=	refused	5	if completed==3:
+examples.lsrk	150	1	(completed==4 and not waiting) or (completed==5 and waiting)	false	refused	6	if (completed==4 and not waiting) or (completed==5 and waiting): return 6
+examples.lsrk	150	1	and	or	refused	6	if (completed==4 and not waiting) or (completed==5 and waiting): return 6
+examples.lsrk	151	1	==	!=	refused	5	if completed==6: return 7
+examples.lsrk	152	1	==	!=	refused	6	if completed==7: return 8

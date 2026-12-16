@@ -1,0 +1,18 @@
+from "baseline.lsrk" import GdBaselineCell, gd_baseline_store, gd_baseline_find
+
+pub fn test_gd_bad_write() -> bool:
+	facets fuel
+	var rows: Arena[GdBaselineCell]=arena_new(0)
+	return gd_baseline_store(edit rows:,key: 4096,distance: 12)
+
+pub fn test_gd_bad_read() -> bool:
+	facets fuel
+	var rows: Arena[GdBaselineCell]=arena_new(0)
+	var dst: FixedArray[i64,1]=fixed_new()
+	return not gd_baseline_find(rows:,key: 4096,edit dst: dst.as_mut_slice())
+
+pub fn test_gd_bad_loan() -> bool:
+	facets fuel
+	var rows: Arena[GdBaselineCell]=arena_new(0)
+	var dst: FixedArray[i64,1]=fixed_new()
+	return not gd_baseline_find(rows:,key: 0,edit dst: dst.as_mut_slice().tail_mut(1))

@@ -26,11 +26,11 @@ fn cl_attributes_table_kind(tag: Slice[u8]) -> u32:
   if cl_tables_is_div(tag): return 11
   return 12
 
-fn cl_attributes_parent(tag,parent: Slice[u8],group: bool,t,p: u32,edit dst: Slice[u8]) -> u64:
+fn cl_attributes_parent(tag,parent: Slice[u8],present,group: bool,t,p: u32,edit dst: Slice[u8]) -> u64:
   if group:
     if t!=9 and t!=10:
       let msg=b"lower-dl-content\x00a `\x01` in a `dl` holds one group, `dt` then `dd`, not `\x02`"
-      if parent.len==0: return cl_attributes_diag(p:CL_NONE,fmt:msg,a:b"view",b:tag,c:b"",edit dst:)
+      if not present: return cl_attributes_diag(p:CL_NONE,fmt:msg,a:b"view",b:tag,c:b"",edit dst:)
       return cl_attributes_diag(p:CL_NONE,fmt:msg,a:parent,b:tag,c:b"",edit dst:)
   else:
     let fmt=b"lower-table-content\x00`\x01` belongs in \x02"
@@ -91,13 +91,14 @@ fn cl_attributes_dl(children: Slice[u8],split: bool,base: u32,edit dst: Slice[u8
   return 0
 
 @export_abi
-pub fn cl_tables(tag,parent: Slice[u8], group: bool, a,children: Slice[u8], edit dst: Slice[u8]) -> u64:
+pub fn cl_tables(tag,parent: Slice[u8], present,group: bool, a,children: Slice[u8], edit dst: Slice[u8]) -> u64:
   facets fuel
   if not cl_text(tag) or not cl_text(parent) or not cl_tags_valid(a) or not cl_tags_valid(children): return CL_TAGS_BAD
+  if not present and parent.len!=0: return CL_TAGS_BAD
   if children.len>CL_NONE-a.len: return CL_TAGS_BAD
   let t=cl_attributes_table_kind(tag)
   let parent_kind=cl_attributes_table_kind(parent)
-  let check=cl_attributes_parent(tag:,parent:,group:,t:,p:parent_kind,edit dst:)
+  let check=cl_attributes_parent(tag:,parent:,present:,group:,t:,p:parent_kind,edit dst:)
   if check!=0: return check
   var p: u32=0
   while p<a.len:

@@ -72,10 +72,16 @@
                     }
                     dst.resize(dst.len().checked_mul(2).unwrap(),0);
                 };
-                let id=match code {
-                    1=>"assert-budget",3|5|7|8=>"assert-eval",_=>"assert-state-failed"
-                };
-                return Err(assert_err(id,message,span))
+                let mut row=[0;6];
+                assert!(cli_k::cli_report(0,code,i as u32,0,1,&mut row).unwrap());
+                let (phase,id,text,at)=(
+                    ["","assert"][row[0] as usize],
+                    ["","assert-failed","assert-eval","assert-budget","assert-state-failed"][row[1] as usize],
+                    [message].into_iter().nth(row[2] as usize).unwrap(),
+                    match &sc.steps[row[3] as usize] {
+                        AssertStep::Do{span,..}|AssertStep::Expect{span,..}=>*span
+                    });
+                return Err(CompileError{pass:phase,id:id.into(),message:text,span:at,file:None,related:Box::new([])})
             }
             _=>panic!("turn request {op}")
         }

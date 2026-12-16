@@ -1,0 +1,149 @@
+// One row per page handle. Link zero means empty, leaving every
+// packed node key available. Free links are reused by the same job.
+pub record LaPatchRow:
+	node: u64
+	fragment: u32
+	head: u32
+	tail: u32
+	count: u32
+	live: u32
+
+pub record LaPatchLink:
+	node: u64
+	before: u32
+	after: u32
+
+pub record LaPatchPool:
+	free: u32
+
+pub fn la_patch_empty() -> LaPatchRow:
+	return LaPatchRow(node: 0, fragment: 0, head: 0, tail: 0, count: 0, live: 0)
+
+pub fn la_patch_reserve(edit rows: Arena[LaPatchRow]) -> bool:
+	return rows.push(la_patch_empty())
+
+pub fn la_patch_find(rows: Arena[LaPatchRow], slot: u32, node: u64) -> bool:
+	if slot>=rows.len: return false
+	let row=rows.at(slot)
+	return row.live==1 and row.node==node
+
+// Take the incoming fragment hold. Return 0 on refusal, 1 for a new
+// entry or 2 with the previous fragment in reply. Keep existing counts.
+pub fn la_patch_publish(edit rows: Arena[LaPatchRow], slot: u32, node: u64, fragment: u32, edit reply: Slice[u32]) -> u32:
+	requires reply.len>0
+	if slot>=rows.len: return 0
+	var row=rows.at(slot)
+	if row.live!=0 and row.node!=node: return 0
+	let code=row.live+1
+	reply[0]=row.fragment
+	row.node=node
+	row.fragment=fragment
+	row.live=1
+	rows[slot]=row
+	return code
+
+pub fn la_patch_forget(edit rows: Arena[LaPatchRow], slot: u32, node: u64, edit reply: Slice[u32]) -> bool:
+	requires reply.len>0
+	if not la_patch_find(rows:, slot:, node:): return false
+	let row=rows.at(slot)
+	if row.count!=0: return false
+	reply[0]=row.fragment
+	rows[slot]=la_patch_empty()
+	return true
+
+fn la_patch_attach(edit links: Arena[LaPatchLink], edit row: LaPatchRow, id: u32) -> void:
+	requires id>0
+	var cell=links.at(id-1)
+	cell.before=row.tail
+	cell.after=0
+	links[id-1]=cell
+	if row.tail==0: row.head=id
+	else:
+		var old=links.at(row.tail-1)
+		old.after=id
+		links[row.tail-1]=old
+	row.tail=id
+	row.count=row.count+1
+
+// Append the next parent before counting it. Pop that same parent on
+// counter refusal before yielding. The chain is always in walk order.
+pub fn la_patch_append(edit links: Arena[LaPatchLink], edit pool: LaPatchPool, edit rows: Arena[LaPatchRow], slot: u32, node,parent: u64) -> bool:
+	if not la_patch_find(rows:, slot:, node:): return false
+	var row=rows.at(slot)
+	let cell=LaPatchLink(node: parent, before: 0, after: 0)
+	var id=pool.free
+	if id==0:
+		if not links.push(cell): return false
+		id=links.len
+	else:
+		pool.free=links.at(id-1).after
+		links[id-1]=cell
+	la_patch_attach(edit links:, edit row:, id:)
+	rows[slot]=row
+	return true
+
+pub fn la_patch_pop(edit links: Arena[LaPatchLink], edit pool: LaPatchPool, edit rows: Arena[LaPatchRow], slot: u32, node,parent: u64) -> bool:
+	if not la_patch_find(rows:, slot:, node:): return false
+	var row=rows.at(slot)
+	let id=row.tail
+	if id==0: return false
+	let cell=links.at(id-1)
+	if cell.node!=parent: return false
+	row.tail=cell.before
+	row.count=row.count-1
+	if row.tail==0: row.head=0
+	else:
+		var prev=links.at(row.tail-1)
+		prev.after=0
+		links[row.tail-1]=prev
+	links[id-1]=LaPatchLink(node: 0, before: 0, after: pool.free)
+	pool.free=id
+	rows[slot]=row
+	return true
+
+// Move a counted prefix from the undo entry, one acknowledged parent
+// at a time. The saved row and the live row are distinct page handles.
+// This step allocates nothing and does not change the fragment hold.
+pub fn la_patch_restore(edit links: Arena[LaPatchLink], edit rows: Arena[LaPatchRow], saved,slot: u32, node,parent: u64) -> bool:
+	if saved==slot or not la_patch_find(rows:, slot:, node:) or not la_patch_find(rows:, slot: saved, node:): return false
+	var src=rows.at(saved)
+	var dst=rows.at(slot)
+	let id=src.head
+	if id==0 or src.fragment!=dst.fragment: return false
+	let cell=links.at(id-1)
+	if cell.node!=parent: return false
+	src.head=cell.after
+	src.count=src.count-1
+	if src.head==0: src.tail=0
+	else:
+		var next=links.at(src.head-1)
+		next.before=0
+		links[src.head-1]=next
+	la_patch_attach(edit links:, edit row: dst, id:)
+	rows[saved]=src
+	rows[slot]=dst
+	return true
+
+// The journal first acquires its own fragment hold. Duplicate the chain
+// into an unused slot without touching counts. On failure recycle every
+// copied link and let the caller give back the extra fragment hold.
+pub fn la_patch_snapshot(edit links: Arena[LaPatchLink], edit pool: LaPatchPool, edit rows: Arena[LaPatchRow], slot,saved: u32, node: u64) -> bool:
+	facets fuel
+	if not la_patch_find(rows:, slot:, node:) or saved>=rows.len or rows.at(saved).live!=0: return false
+	let src=rows.at(slot)
+	var dst=la_patch_empty()
+	dst.live=1
+	dst.node=node
+	dst.fragment=src.fragment
+	rows[saved]=dst
+	var id=src.head
+	for i in 0..<src.count:
+		let cell=links.at(id-1)
+		if not la_patch_append(edit links:, edit pool:, edit rows:, slot: saved, node:, parent: cell.node):
+			for j in 0..<i:
+				let parent=links.at(rows.at(saved).tail-1).node
+				let _=la_patch_pop(edit links:, edit pool:, edit rows:, slot: saved, node:, parent:)
+			rows[saved]=la_patch_empty()
+			return false
+		id=cell.after
+	return true

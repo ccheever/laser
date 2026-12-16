@@ -1,0 +1,87 @@
+fn obs_name(names: Slice[u8], off, len: u32, edit buf: Slice[u8], pos: u32) -> u32:
+	if off>names.len or len>names.len-off: return 0
+	if as_u64(pos)+8+as_u64(len)>as_u64(buf.len): return 0
+	for i in 0..<8: buf[pos+i]=as_u8(as_u64(len)>>as_u64(8*i))
+	for i in 0..<len: buf[pos+8+i]=names[off+i]
+	return pos+8+len
+
+// Each active type owns a suffix of buf. Collapse the suffix to its
+// digest on return. Check depth even when a memoized row can be reused.
+@export_abi
+pub fn obs_schema(types, fields, slots: Slice[u32], names: Slice[u8], edit buf: Slice[u8], edit memo: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let prefix=b"exact3/state-schema/v1\x00"
+	if buf.len<prefix.len or dst.len<64 or memo.len/33<types.len/7: return 0
+	if base_validate(names)!=as_u64(names.len): return 0
+	let nt=types.len/7
+	for i in 0..<nt: memo[33*i]=0
+	for i in 0..<prefix.len: buf[i]=prefix[i]
+	var pos=prefix.len
+	var ids: FixedArray[u32,66]=fixed_new()
+	var stages: FixedArray[u32,66]=fixed_new()
+	var starts: FixedArray[u32,66]=fixed_new()
+	var digest: FixedArray[u8,32]=fixed_new()
+	let ns=slots.len/4
+	for q in 0..<ns:
+		let slot=q*4
+		if slots[slot+3]!=0: continue
+		pos=obs_name(names:, off: slots[slot+1], len: slots[slot+2], edit buf:, pos:)
+		if pos==0: return 0
+		ids[0]=slots[slot]
+		stages[0]=0
+		var depth: u32=0
+		while true:
+			if depth>64: return 2
+			let ty=ids[depth]
+			if ty>=types.len/7: return 3
+			let t=ty*7
+			let m=ty*33
+			if stages[depth]==0 and memo[m]==0:
+				starts[depth]=pos
+				if buf.len-pos<2: return 0
+				buf[pos]=as_u8(types[t])
+				buf[pos+1]=0
+				let elem=types[t+1]
+				if elem!=OBS_NONE: buf[pos+1]=1
+				pos=obs_name(names:, off: types[t+5], len: types[t+6], edit buf:, pos: pos+2)
+				if pos==0: return 0
+				stages[depth]=1
+				if elem!=OBS_NONE:
+					depth+=1
+					ids[depth]=elem
+					stages[depth]=0
+					continue
+			if memo[m]==0:
+				let size=types[t+3]
+				if stages[depth]==1:
+					if buf.len-pos<4: return 0
+					for i in 0..<4: buf[pos+i]=as_u8(size>>(8*i))
+					pos+=4
+				let index=stages[depth]-1
+				if index<size:
+					if as_u64(types[t+2])+as_u64(index)>=as_u64(fields.len/3): return 3
+					let f=(types[t+2]+index)*3
+					pos=obs_name(names:, off: fields[f+1], len: fields[f+2], edit buf:, pos:)
+					if pos==0: return 0
+					stages[depth]+=1
+					depth+=1
+					ids[depth]=fields[f]
+					stages[depth]=0
+					continue
+				let start=starts[depth]
+				if true:
+					let block=buf.tail(start)
+					let status=base_sha256(s: block.take(pos-start), edit dst: digest.as_mut_slice())
+				pos=start
+				for j in 0..<32: memo[m+1+j]=digest[j]
+				memo[m]=1
+			if buf.len-pos<32: return 0
+			for j in 0..<32: buf[pos+j]=memo[m+1+j]
+			pos+=32
+			if depth==0: break
+			depth-=1
+	let hashed=base_sha256(s: buf.take(pos), edit dst: digest.as_mut_slice())
+	for i in 0..<32:
+		dst[2*i]=BASE_JSON_HEX[as_u32(digest[i])>>4]
+		dst[2*i+1]=BASE_JSON_HEX[as_u32(digest[i])&15]
+	return 1

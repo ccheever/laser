@@ -1,0 +1,5 @@
+// The framed-candidate walk needs the original component and attributed
+// view for the same generation as the checked action and prop types.
+from "syntax.lsrk" import CsComponent
+pub fn cl_components_repro_view(c: CsComponent) -> u32:
+  return c.view

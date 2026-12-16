@@ -332,6 +332,11 @@ fn main() {
         }
         check(tag, &a, &b, i % 4, i % 3 == 0);
     }
+    let mut grammar = Grammar(0x1dea5eedc0ffee);
+    for i in 0..BCP_CASES {
+        let tag = grammar.case(i);
+        check(&tag, "a2", "a10", 3, false);
+    }
     // Just beyond the former i32::MAX / 16 cutoff. A shared prefix
     // needs very little scratch even when the borrowed input is large.
     let large = "a".repeat((1 << 27) + 1);

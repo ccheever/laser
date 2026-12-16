@@ -21,3 +21,4 @@ mounted.lsrk	69	at==CR_NONE	false	The lookup to the leaf already traversed this 
 components.lsrk	116	>	>=	The extra assignment is 1 to a row already equal to 1. The use index is validated before either condition.
 components.lsrk	125	start>=rows.len	false	At or past the end the remaining half-open scan is empty. Both paths return zero.
 argument.lsrk	8	<=	<	base_json returns a negative status on failure. Successful rendering of a complete JSON value always writes at least one byte. Zero is unreachable.
+memo.lsrk	58	<	<=	The previous line returns on id equal to slot. Both tests select exactly the smaller remaining keys.

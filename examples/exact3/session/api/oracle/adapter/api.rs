@@ -7,10 +7,18 @@ impl Refused {
     pub fn new(code: Code, message: impl Into<String>) -> Self {
         let message = message.into();
         let mut bytes = vec![0; message.len()];
-        assert_eq!(
-            k::sa_refused(code as u32, message.as_bytes(), &mut bytes).unwrap(),
-            code as u32
-        );
+        let result = k::sa_refused(code as u32, message.as_bytes(), &mut bytes).unwrap();
+        let code = [
+            Code::Closed,
+            Code::OutOfOrder,
+            Code::Malformed,
+            Code::UnknownCheckpoint,
+            Code::NotReproduced,
+            Code::Missed,
+            Code::NoHost,
+            Code::Busy,
+            Code::EditRefused,
+        ][result as usize];
         Self {
             code,
             message: String::from_utf8(bytes).unwrap(),
@@ -128,12 +136,12 @@ pub fn receive<T: DeserializeOwned>(from: &mut impl BufRead) -> io::Result<Optio
         // Try its K schema before delegating foreign visitors and errors.
         -2 | 1 => match wire::<T>(&line) {
             Err(e) if status == -2 && e.kind() == io::ErrorKind::InvalidData => {
-                Ok(Some(serde_json::from_slice(&line)?))
+                read_original(&line)
             }
             Ok(bytes) => match serde_json::from_slice(&bytes) {
                 Ok(item) => Ok(Some(item)),
                 // Foreign visitors must report positions in the original frame.
-                Err(_) => Ok(Some(serde_json::from_slice(&line)?)),
+                Err(_) => read_original(&line),
             },
             Err(e) if e.kind() == io::ErrorKind::InvalidData => {
                 let _ = serde_json::from_slice::<T>(&line)?;
@@ -146,6 +154,13 @@ pub fn receive<T: DeserializeOwned>(from: &mut impl BufRead) -> io::Result<Optio
             "Host reply exceeds 16 MiB.",
         )),
     }
+}
+
+// Only a foreign visitor can give the original error location or accept
+// nested ignored fields. The installed check tracks each successful recovery.
+fn read_original<T: DeserializeOwned>(line: &[u8]) -> io::Result<Option<T>> {
+    let item = serde_json::from_slice(line)?;
+    Ok(Some(item))
 }
 
 // Convert the foreign Serde representation to the local record schema.
@@ -209,7 +224,7 @@ fn encode<T>(src: &[u8], outbound: bool) -> io::Result<Vec<u8>> {
         if n == -3 {
             let size = nodes
                 .len()
-                .max(128usize)
+                .max(256usize)
                 .checked_mul(2)
                 .filter(|n| u32::try_from(*n).is_ok())
                 .ok_or_else(|| io::Error::other("session scratch capacity"))?;

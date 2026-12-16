@@ -55,31 +55,24 @@ for the word-tape probe. The caller supplies that mutable slice.
 
 ## Test coverage
 
-Both blocked files need the Contract driver in the joined K program.
-These probes isolate the first missing operation in each case. The
-signatures illustrate the request and do not define a new driver ABI.
-They diagnose an absent producer in this join. The compiler is correct
-to reject each undeclared call.
-
-* **tests/it/typescript.rs** needs ordered source diagnostics from
-  compile_path_source_all. The unknown-handler case takes 21 of 415
-  lines (277–297, 5.1%). The static documentation case takes another
-  28 lines (70–97, 6.7%). It reads two include_str! files without
-  calling the emitter. The runtime check separately requires the complete
-  storage declaration in the emitted text. No claim of executing the
-  reference documentation through K. The eight direct cases have vectors.
-  The two CLI cases use the same CONTRACT input and run inside the
-  unmodified suite. The separate live check compares that input's
-  declaration with Rust. Argument errors, file publication and the build
-  command still belong to the command group.
+* **tests/it/typescript.rs** now runs the 21-line unknown-handler case
+  through a K contract overlay and ordered batch. A K replay reads the
+  declaration and reference text used by the 28-line docs test and checks
+  all sixteen predicates. The two subprocess tests (lines 99–141 and
+  299–341, 86 of 415 lines, 20.7%) reach the writer with the valid
+  CONTRACT fixture. Invalid arguments, --check, build and publication
+  still need the command group. See [the specific operations](NOTES.md).
+  This keeps the test row partial even with all tests passing.
 * **tests/it/typescript_refusals.rs** needs the compiler entry for
   all three cases, including the fixture helpers, 190 of 190 lines
   (100%). One success case also runs the resulting plan. These tests
   exercise no emitter, so the row stays at rung 0 even if Cargo passes.
 
 From this directory after `./check.sh build`, in the lane environment,
-run the following for the two [driver](repro/typescript.lsrk)
-[probes](repro/typescript_refusals.lsrk).
+run the following for the two [producer](repro/typescript.lsrk)
+[probes](repro/typescript_refusals.lsrk). The first probes the
+lowering body still owned by the driver. The emitter's K turn now
+accepts that body's result.
 
 ```sh
 work="$(dirname "$CARGO_TARGET_DIR")/emit"
@@ -116,3 +109,17 @@ Both arms kept all original assertions. These are Rust test failures
 outside the emitter. There is no missing K syntax to reproduce here.
 See [the paired suite logs](oracle/suite-output.txt.gz). Separate from
 the correctness gate, all three integrated median times exceed Rust. The intervals for Post and TypeScript are inconclusive.
+
+## Shared driver build friction
+
+At 3214567e the lead's imported arena functions and a custom Wasm stack
+cannot be used together. In the former trial build the flag
+`--wasm-ld-arg=-zstack-size=262144` produced the following message.
+
+    error: Wasm arena loans between modules exclude custom shims and linker arguments
+
+Without the flag, two replay frames reached 77,024 bytes against the
+65,536 byte limit. I wanted a supported way to select the stack size
+for the test harness. The mutation command uses laser test on all three
+builds. The production Wasm exports fit the default and run in Node.
+This costs no coverage lines.

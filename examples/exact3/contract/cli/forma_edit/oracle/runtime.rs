@@ -11,6 +11,10 @@ app.library.push(("p.contract#C".into(),"C".into(),contract_lower::anatomy::Desc
 let mut batch=parse_ops(&serde_json::json!([{"op":"set-param","name":"C.one","value":"8px"},{"op":"unset-param","name":"C.one"},{"op":"set-param","name":"unknown","value":"12px"}]),"d").unwrap();
 let status=param_names(&mut batch,&[],&app);
 out!(status,batch.iter().map(|(_,op)|match op{Op::SetParam{name,respell,..}|Op::UnsetParam{name,respell,..}=>(name,respell),_=>unreachable!()}).collect::<Vec<_>>());
+let token=app.tokens[0].token.clone();
+out!(app.shown(&token),app.shown(&format!("x {token} {token}")),app.shown("param.not-known"));
+app.tokens[0].identity="x.forma#C".to_owned();
+out!(params(&app,"x.forma").list[0].from_design);
 // MODULE param_lines
 let p=line_of(&serde_json::json!({"component":"C","name":"one","kind":"length","default":"0"})).unwrap();
 let t="component C\n  view\n    column\n";
@@ -18,7 +22,7 @@ out!(p,add(t,&p),remove(t,"C","one"));
 // MODULE contract
 let a="style S\n  color=\"red\"\n";
 let b="style S\n  color=\"blue\"\n";
-let op=ContractOp::SetState{style:"S".into(),state:"hover".into(),row:"opacity".into(),value:"0.5".into()};
+let op=split(&json!([{"op":"set-state","style":"S","state":"hover","row":"opacity","value":0.5}])).unwrap().1.remove(0).1;
 out!(string_literal("a\"b"),depth("a ( b ("),restore(b,&inverse(a,b)),file_diff("a",a,b));
 out!(split(&json!([{"op":"remove-param","component":"C","name":"x"}])),state_edit(a,&op));
 out!(file_of(None,&op,&[("f.contract".into(),a.into())]),files(vec![(None,op)],&[("f.contract".into(),a.into(),"hash".into())]));
@@ -31,11 +35,29 @@ let mut planned=exact_forma::Planned{files:vec![],changed:vec![],class:exact_for
 let files=vec![("x.contract".to_string(),b.into(),"digest".into()),("d.forma".into(),"".into(),"".into())];
 let restore_ops=vec![("x.contract".to_string(),inverse(a,b)),("skip".into(),inverse(a,b))];
 out!(plan(root,"d.forma",&files,&[],&restore_ops,true,&mut planned),planned);
-let set=ContractOp::SetState{style:"S".into(),state:"hover".into(),row:"opacity".into(),value:"0.5".into()};
+let set=split(&json!([{"op":"set-state","style":"S","state":"hover","row":"opacity","value":0.5}])).unwrap().1.remove(0).1;
 out!(plan(root,"d.forma",&files,&[("missing".into(),set.clone())],&[],true,&mut planned));
-let pos=crate::forma_rows::AtRow{line:2,col:3,sha256:contract::plan_digest(b.as_bytes()),
-    row:"color".into(),state:None,value:"\"green\"".into()};
-out!(plan(root,"d.forma",&files,&[("x.contract".into(),set),("x.contract".into(),ContractOp::SetRowAt(pos))],&[],true,&mut planned),planned);
+let pos=split(&json!([{"op":"set-row","file":"x.contract","at":{"line":2,"col":3},"sha256":contract::plan_digest(b.as_bytes()),"row":"color","value":"green"}])).unwrap().1.remove(0).1;
+out!(plan(root,"d.forma",&files,&[("x.contract".into(),set),("x.contract".into(),pos)],&[],true,&mut planned),planned);
+let dir=std::env::temp_dir().join(format!("fe-probe-{}",std::process::id()));
+std::fs::create_dir_all(&dir).unwrap();
+let file=dir.join("app.contract");
+std::fs::write(&file,"component App\n  view\n    column\n").unwrap();
+out!(contract::compile_path_source_all(&file,"component Snapshot\n  view\n    column\n",false).is_ok(),contract::compile_path_source_all(&file,"style S\n",false).is_err());
+out!(owned(&dir,&contract::source_graph(&file)));
+let loaded=contract::forma_params::params_of(&file);
+out!(loaded.failed,loaded.identities,loaded.library.len(),contract::forma_params::params_of(&dir.join("absent.contract")).failed);
+let mut session=contract::CompileSession::new();
+session.set_contract_overlay(file.clone(),"component Bad\n");
+session.set_contract_overlay(file.clone(),"component App\n  view\n    column\n");
+out!(session.contract_overlay(&file),session.compile_path_all(&file,false).is_ok());
+let bad=vec![("app.contract".to_string(),b.to_string(),"digest".to_string())];
+let bad_ops=vec![("app.contract".to_string(),inverse(a,b))];
+out!(plan(&dir,"d.forma",&bad,&[],&bad_ops,false,&mut planned));
+let first=contract::retention_build(&file,None);
+let second=contract::retention_build(&file,first.kept);
+out!(second.reused,second.stale,second.kept.is_some(),second.paths.len());
+std::fs::remove_dir_all(&dir).unwrap();
 // MODULE history
 let a="style S\n  :hover\n    opacity=0.3\n";
 let b="style S\n  :hover\n    opacity=0.7\n";

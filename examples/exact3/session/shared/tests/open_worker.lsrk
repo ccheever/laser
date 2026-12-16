@@ -1,0 +1,14 @@
+pub fn test_ses_open_worker() -> bool:
+	var a=ses_open_new(task: 1,host: 2,url: 3,directory: 4)
+	if a.task!=1 or a.host!=2 or a.url!=3 or a.directory!=4: return false
+	if ses_open_return(edit w: a,panicked: true,verdict: 1,checkpoint: 1)!=0: return false
+	if ses_open_stage(edit w: a,written: false)!=1 or ses_open_stage(edit w: a,written: true)!=0: return false
+	a=ses_open_new(task: 1,host: 2,url: 3,directory: 4)
+	if ses_open_stage(edit w: a,written: true)!=2: return false
+	if ses_open_return(edit w: a,panicked: false,verdict: 0,checkpoint: 7)!=0: return false
+	if ses_open_return(edit w: a,panicked: false,verdict: 5,checkpoint: 7)!=3 or a.outcome!=5: return false
+	if ses_open_return(edit w: a,panicked: true,verdict: 0,checkpoint: 7)!=0: return false
+	a=ses_open_new(task: 1,host: 2,url: 3,directory: 4)
+	if ses_open_stage(edit w: a,written: true)!=2: return false
+	if ses_open_return(edit w: a,panicked: true,verdict: 1,checkpoint: 0)!=0: return false
+	return ses_open_return(edit w: a,panicked: true,verdict: 1,checkpoint: 7)==4 and a.outcome==7

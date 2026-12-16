@@ -1,0 +1,92 @@
+// A scope is an index into the generation's append-only frame directory.
+// A child freezes its parent. Sibling frames may share any older parent.
+// Frame kinds are ordinary (0), region (1) and call (2).
+pub record CtResolution:
+	generation: u32
+	status: u32
+	scope: u32
+	frame: u32
+	kind: u32
+	index: u32
+	ty: u32
+
+pub fn ct_scope_create(edit scopes: Slice[u32], generation: u32) -> bool:
+	requires scopes.len>=7
+	if generation==4294967295: return false
+	scopes[0]=generation
+	scopes[1]=1
+	scopes[2]=0
+	scopes[3]=4294967295
+	scopes[4]=0
+	scopes[5]=0
+	scopes[6]=0
+	return true
+
+fn ct_lexical_valid(scopes: Slice[u32], generation: u32) -> bool:
+	return scopes.len>=7 and scopes[0]==generation and generation!=4294967295 and scopes[1]>0 and scopes[1]<=(scopes.len-3)/4
+
+pub fn ct_scope_child(edit scopes: Slice[u32], generation, parent, kind: u32) -> u32:
+	requires scopes.len>=7
+	if not ct_lexical_valid(scopes:, generation:) or parent>=scopes[1] or kind>2: return 4294967293
+	let id=scopes[1]
+	if id==(scopes.len-3)/4: return 4294967295
+	let at=3+4*id
+	scopes[at]=parent
+	scopes[at+1]=kind
+	scopes[at+2]=scopes[2]
+	scopes[at+3]=0
+	scopes[1]=id+1
+	return id
+
+// Only the newest frame can be changed. Position is relative to that
+// frame. Pass its current binding count to append a declaration.
+pub fn ct_scope_edit(edit scopes, edit bindings: Slice[u32], generation, scope, position, name, kind, index, ty: u32) -> bool:
+	requires scopes.len>=7
+	if not ct_lexical_valid(scopes:, generation:) or scope!=scopes[1]-1: return false
+	if name==4294967295 or kind>10 or ty>=4294967293: return false
+	let at=3+4*scope
+	let first=scopes[at+2]
+	let count=scopes[at+3]
+	if first>scopes[2] or count!=scopes[2]-first or position>count: return false
+	let slot=first+position
+	if slot>=bindings.len/4: return false
+	let base=4*slot
+	bindings[base]=name
+	bindings[base+1]=kind
+	bindings[base+2]=index
+	bindings[base+3]=ty
+	if position==count:
+		scopes[at+3]=count+1
+		scopes[2]+=1
+	return true
+
+fn ct_lexical_none(generation, scope, status: u32) -> CtResolution:
+	return CtResolution(generation:, status:, scope:, frame: 4294967295, kind: 4294967295, index: 4294967295, ty: 4294967295)
+
+pub fn ct_scope_resolve(scopes, bindings: Slice[u32], generation, scope, name: u32) -> CtResolution:
+	facets no_gc, fuel
+	requires scopes.len>=7
+	let invalid=ct_lexical_none(generation:, scope:, status: 3)
+	if not ct_lexical_valid(scopes:, generation:) or scope>=scopes[1] or scopes[2]>bindings.len/4: return invalid
+	var frame=scope
+	var depth: u32=0
+	// Every valid hop decreases the frame ID. Bound even an invalid chain.
+	let frames=scopes[1]
+	for hop in 0..<frames:
+		let at=3+4*frame
+		let first=scopes[at+2]
+		let count=scopes[at+3]
+		if first>scopes[2] or count>scopes[2]-first: return invalid
+		for i in 0..<count:
+			let slot=4*(first+i)
+			if bindings[slot]!=name: continue
+			let kind=bindings[slot+1]
+			var index=bindings[slot+2]
+			if kind>=7 and kind<=9: index=depth
+			return CtResolution(generation:, status: 2, scope:, frame:, kind:, index:, ty: bindings[slot+3])
+		if frame==0: break
+		let parent=scopes[at]
+		if parent>=frame: return invalid
+		if scopes[at+1]==1: depth+=1
+		frame=parent
+	return ct_lexical_none(generation:, scope:, status: 0)

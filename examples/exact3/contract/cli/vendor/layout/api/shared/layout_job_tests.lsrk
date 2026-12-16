@@ -1,0 +1,143 @@
+from "frames.lsrk" import LaFramePayload, LaFrameOwner, LaFrameCall, LaChildResult
+from "layout_walk.lsrk" import LaLayoutFragment, LaLayoutEdge, LaLayoutWalk, la_layout_place, la_layout_publish, la_layout_walk
+from "solvers.lsrk" import LaSolverReply, la_solver_reply
+from "layout_job.lsrk" import LaLayoutNode, LaLayoutJobState, LaLayoutOffer, la_layout_node, la_layout_has, la_layout_solver, la_layout_new, la_layout_start, la_layout_offer, la_layout_poll, la_layout_reply, la_layout_deliver, la_layout_borrow
+
+pub fn test_la_lowered_job() -> bool:
+	var nodes: Arena[LaLayoutNode]=arena_new(0)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	var edges: Arena[LaLayoutEdge]=arena_new(0)
+	var budget: FixedArray[u32, 1]=fixed_new()
+	let root: u64=0x200000000
+	let leaf: u64=0x300000001
+	var state: LaLayoutJobState=la_layout_new(session: 71, generation: 1, job: 11, tree: 5, arena: 3)
+	var offer: LaLayoutOffer=la_layout_offer()
+	var walk=la_layout_walk(session: 0, job: 0, root: 0)
+	if la_layout_node(edit nodes:, key: leaf, style: 1, display: 5, measured: false, source: 0): return false
+	if la_layout_node(edit nodes:, key: root, style: 1, display: 15, measured: false, source: 0): return false
+	if not la_layout_node(edit nodes:, key: root, style: 41, display: 5, measured: false, source: 0): return false
+	if not la_layout_node(edit nodes:, key: leaf, style: 42, display: 14, measured: true, source: 52): return false
+	if la_layout_has(nodes:, key: 0x300000000) or la_layout_has(nodes:, key: 2): return false
+	if la_layout_start(edit state:, nodes:, edit stack:, root: 0, space: 37): return false
+	if not la_layout_start(edit state:, nodes:, edit stack:, root:, space: 37): return false
+	if la_layout_start(edit state:, nodes:, edit stack:, root:, space: 37): return false
+	if state.phase!=1 or state.root!=0xffffffff or state.owner.depth!=1 or state.error.tag!=0: return false
+	if la_layout_borrow(state:, edit walk:): return false
+	if la_layout_poll(edit state:, nodes:, stack:, remaining: 0, edit offer:): return false
+	budget[0]=7
+	for i in 0..<5:
+		if not la_layout_poll(edit state:, nodes:, stack:, remaining: budget[0], edit offer:): return false
+		if la_layout_poll(edit state:, nodes:, stack:, remaining: budget[0], edit offer:): return false
+		var r: LaSolverReply=la_solver_reply(1)
+		if i==0 or i==2:
+			if offer.operation!=1 or offer.node.style!=41 or offer.call.frame.space!=37 or offer.node.key!=root: return false
+			if i==2 and (offer.call.child.tag!=2 or offer.call.child.maximum!=123 or offer.call.frame.continuation!=1): return false
+			r.solver=2
+			r.kind=2
+			r.question=27
+			if i==2: r.kind=1
+			if la_layout_reply(edit state:, nodes:, edit stack:, fragments:, offer:, reply: r, continuation: 0, left: budget[0], edit budget: budget.as_mut_slice()): return false
+			r.node=leaf
+		else:
+			if i!=4:
+				if offer.node.source!=52 or offer.operation!=3 or offer.call.frame.caller!=root or offer.call.frame.has_caller!=1 or offer.call.frame.caller_solver!=1: return false
+			r.tag=3
+			if i==1:
+				if offer.call.frame.intrinsic!=27 or offer.call.frame.kind!=2: return false
+				r.answer.tag=2
+				r.answer.maximum=123
+			else:
+				if i==3 and (offer.call.frame.kind!=1 or offer.call.frame.space!=27): return false
+				if i==4:
+					if offer.call.child.tag!=1 or offer.call.child.fragment!=0 or offer.call.child.proof!=2: return false
+					if not la_layout_place(edit edges:, fragment: 0, x: -128, y: 64): return false
+				r.answer.tag=1
+				r.answer.proof=2
+				if la_layout_reply(edit state:, nodes:, edit stack:, fragments:, offer:, reply: r, continuation: 0, left: budget[0], edit budget: budget.as_mut_slice()): return false
+				r.answer.fragment=la_layout_publish(edit fragments:, edges:, node: offer.node.key, width: 123, height: 456, first: 0, count: edges.len)
+		let left=budget[0]
+		if not la_layout_reply(edit state:, nodes:, edit stack:, fragments:, offer:, reply: r, continuation: i+1, left:, edit budget: budget.as_mut_slice()): return false
+		if la_layout_reply(edit state:, nodes:, edit stack:, fragments:, offer:, reply: r, continuation: i+1, left:, edit budget: budget.as_mut_slice()): return false
+	if budget[0]!=2 or state.phase!=2 or state.root!=1 or fragments.len!=2: return false
+	if not la_layout_borrow(state:, edit walk:): return false
+	return walk.root==1 and walk.job==11 and walk.session==71
+
+pub fn test_la_layout_shape_reply() -> bool:
+	for i in 0..<15:
+		let solver=la_layout_solver(i)
+		if i==5 or i==6:
+			if solver!=1: return false
+		else:
+			if i>=7 and i<=10:
+				if solver!=2: return false
+			else:
+				if solver!=0: return false
+	var nodes: Arena[LaLayoutNode]=arena_new(0)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	var budget: FixedArray[u32, 1]=fixed_new()
+	budget[0]=100000
+	var state=la_layout_new(session: 71, generation: 1, job: 11, tree: 5, arena: 3)
+	var offer=la_layout_offer()
+	if not la_layout_node(edit nodes:, key: 0, style: 1, display: 7, measured: false, source: 0): return false
+	if not la_layout_start(edit state:, nodes:, edit stack:, root: 0, space: 37): return false
+	if not la_layout_poll(edit state:, nodes:, stack:, remaining: 100000, edit offer:) or offer.operation!=2: return false
+	var reply=la_solver_reply(2)
+	reply.shape=0x200000003
+	if not la_layout_reply(edit state:, nodes:, edit stack:, fragments:, offer:, reply:, continuation: 33, left: 97, edit budget: budget.as_mut_slice()): return false
+	if state.phase!=4 or state.batch!=0x200000003 or budget[0]!=97: return false
+	if la_layout_poll(edit state:, nodes:, stack:, remaining: 97, edit offer:): return false
+	if la_layout_deliver(edit state:, edit stack:, session: 70, job: 11, ticket: 1, shaping: 0x200000005): return false
+	if la_layout_deliver(edit state:, edit stack:, session: 71, job: 10, ticket: 1, shaping: 0x200000005): return false
+	if la_layout_deliver(edit state:, edit stack:, session: 71, job: 11, ticket: 0, shaping: 0x200000005): return false
+	if la_layout_deliver(edit state:, edit stack:, session: 71, job: 11, ticket: 1, shaping: 0x100000005): return false
+	if not la_layout_deliver(edit state:, edit stack:, session: 71, job: 11, ticket: 1, shaping: 0x200000005): return false
+	if la_layout_deliver(edit state:, edit stack:, session: 71, job: 11, ticket: 1, shaping: 0x200000005): return false
+	if not la_layout_poll(edit state:, nodes:, stack:, remaining: 97, edit offer:) or state.batch!=0: return false
+	if offer.call.frame.shaping!=0x200000005 or offer.call.frame.continuation!=33: return false
+	reply.tag=4
+	reply.answer.tag=3
+	reply.answer.error=711
+	if not la_layout_reply(edit state:, nodes:, edit stack:, fragments:, offer:, reply:, continuation: 0, left: 97, edit budget: budget.as_mut_slice()): return false
+	return state.phase==3 and state.error.error==711 and state.root==0xffffffff
+
+pub fn la_layout_guard(edit budget: Slice[u32]) -> bool:
+	var state=la_layout_new(session: 1, generation: 1, job: 1, tree: 1, arena: 1)
+	var nodes: Arena[LaLayoutNode]=arena_new(0)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	return la_layout_reply(edit state:, nodes:, edit stack:, fragments:, offer: la_layout_offer(), reply: la_solver_reply(0), continuation: 0, left: 0, edit budget:)
+
+pub fn test_la_layout_stale_inputs() -> bool:
+	var nodes: Arena[LaLayoutNode]=arena_new(0)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	var budget: FixedArray[u32, 1]=fixed_new()
+	budget[0]=1
+	var state=la_layout_new(session: 1, generation: 1, job: 2, tree: 1, arena: 1)
+	var offer=la_layout_offer()
+	if not la_layout_node(edit nodes:, key: 0, style: 1, display: 2, measured: false, source: 0): return false
+	if not la_layout_start(edit state:, nodes:, edit stack:, root: 0, space: 37): return false
+	let stale: u64=0x100000000
+	let fresh: u64=0
+	let slot: u32=0
+	nodes[slot].key=stale
+	if la_layout_poll(edit state:, nodes:, stack:, remaining: 1, edit offer:) or state.owner.open!=0: return false
+	nodes[slot].key=fresh
+	if not la_layout_poll(edit state:, nodes:, stack:, remaining: 1, edit offer:): return false
+	let reply=la_solver_reply(0)
+	for i in 0..<4:
+		var changed=offer
+		if i==0: changed.call.frame.node=1
+		if i==1: changed.call.frame.kind=1
+		if i==2: changed.call.frame.solver=2
+		if i==3: changed.call.sequence=2
+		if la_layout_reply(edit state:, nodes:, edit stack:, fragments:, offer: changed, reply:, continuation: 0, left: 0, edit budget: budget.as_mut_slice()): return false
+	if budget[0]!=1 or state.owner.open!=1: return false
+	if not la_layout_reply(edit state:, nodes:, edit stack:, fragments:, offer:, reply:, continuation: 0, left: 0, edit budget: budget.as_mut_slice()): return false
+	state.phase=4
+	state.owner.depth=0
+	if la_layout_deliver(edit state:, edit stack:, session: 1, job: 2, ticket: 1, shaping: 0): return false
+	state.owner.depth=2
+	return not la_layout_deliver(edit state:, edit stack:, session: 1, job: 2, ticket: 1, shaping: 0)

@@ -9,10 +9,12 @@ mod original;
 include!("cases.inc");
 
 use std::sync::atomic::{AtomicUsize,Ordering};
+static DROP_REPLY:std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);
 static PLANS:AtomicUsize=AtomicUsize::new(0);
 static VISITS:AtomicUsize=AtomicUsize::new(0);
 fn main(){
     if std::env::args().any(|s|s=="--bounds"){ count_bounds::check();return }
+    DROP_REPLY.store(std::env::args().any(|s|s=="--replace-reply"),Ordering::Relaxed);
     let substitute=std::env::args().any(|s|s=="--substitute-rust");
     let base=contract_syntax::parse("component App:\n  view:\n    text \"x\"\n").unwrap();
     let mut c=contract_types::check(&base,contract_lower::tags::style).unwrap();
