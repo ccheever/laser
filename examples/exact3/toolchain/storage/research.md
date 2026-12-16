@@ -75,3 +75,13 @@ reject both changes, lending 8,194 words to test both sides of the limit.
 The first Wasm build reported `stack frame size (65792) exceeds limit
 (65536)`. The boundary build uses 131,072 bytes. The basic replay and
 production jobs retain the default.
+
+The exploratory long-path CLI run had 153 passed and 14 failed cases.
+Thirteen failure sections contained SUN_LEN. The other was
+every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs:237.
+The same exploratory run ended with `error: doctest failed` and
+`error[E0463]: can't find crate` for exact_static_web, exact_apple_tool,
+exact_apple_stamp, exact_delivery and exact_toolchain. That run overlapped
+a different Cargo workspace using the same target. Treat its cause as
+unconfirmed. The isolated check serializes its two workspaces, rejects
+build and doctest errors and compares the names of any failing tests.

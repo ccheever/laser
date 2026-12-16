@@ -318,7 +318,7 @@ explicitly. A stock test failure with the same name in both legs is
 recorded as a blocker. The differential can pass while the integrated
 suites are unqualified. See rungs.3.qualified in evidence.json.
 
-The parent oracle/lines.py convention counts 1,446 handwritten adapter
+The parent oracle/lines.py convention counts 1,454 handwritten adapter
 lines and 3,410 harness lines under storage/oracle. These include the
 K protocol tests and Python orchestration. No generated bindings,
 vectors, lock files or oracle code earn source credit.

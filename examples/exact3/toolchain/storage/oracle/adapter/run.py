@@ -82,6 +82,8 @@ def suite(work, tree, package, leg, env, fingerprint):
                 passed=sum(int(t[0]) for t in tests), failed=sum(int(t[1]) for t in tests),
                 ignored=sum(int(t[2]) for t in tests), failures=failures,
                 cases_sha256=hashlib.sha256('\n'.join(cases).encode()).hexdigest())
+    item['build_errors'] = [line[:300] for line in text.splitlines()
+                            if line.startswith(('error[E','error: doctest failed','error: could not compile'))]
     if result.returncode:
         lines = text.splitlines()
         item['output'] = [line[:500] for line in lines if any(s in line for s in
@@ -127,7 +129,7 @@ def run_suites(work, report):
         for package in ['exact-toolchain','exact-cli']:
             row = suite(work,tree,package,leg,env,fingerprint)
             report['commands'].append(row)
-            if not row['passed'] or len(row['failures'])!=row['failed'] or bool(row['exit'])!=bool(row['failed']):
+            if row['build_errors'] or not row['passed'] or len(row['failures'])!=row['failed'] or bool(row['exit'])!=bool(row['failed']):
                 raise RuntimeError(str(row.get('output','test accounting failure')))
             if leg=='stock':
                 original[package]=row
@@ -135,5 +137,11 @@ def run_suites(work, report):
                 assert row['symbols'], 'overlay ran without K'
                 for key in ('exit','passed','failed','ignored','failures','cases_sha256'):
                     assert original[package][key]==row[key], (package,key,original[package][key],row[key])
-    report['status'] = ('blocked by stock test failures' if any(r['exit'] for r in original.values())
-                        else 'Unix suites passed')
+    reached = {name for row in report['commands'] for name in row.get('symbols',{})}
+    report['unreached'] = sorted(ENTRIES-reached)
+    if any(r['exit'] for r in original.values()):
+        report['status'] = 'blocked by stock test failures'
+    elif report['unreached']:
+        report['status'] = 'unreached storage entries'
+    else:
+        report['status'] = 'Unix suites passed'
