@@ -102,3 +102,14 @@ with the printed run directory and one or more source files. The
 sweep needs kmutate on PATH. Its additional samples and limits are in
 [oracle/sweep.tsv](oracle/sweep.tsv) and [research.md](research.md).
 The ordinary check always runs its own targeted source faults.
+
+### Inline test replay
+
+The adapter compares inline/tests.rs byte for byte with the reference
+and records each test thread's operations in invocations. Operation
+numbers below 100 belong to cs_in_apply. Higher numbers are 100 plus
+the operation of a successful cs_su_run. The evidence script checks
+the full set of names against the test run and the source inventory.
+All four cases that bypass the view walker exercise the substitute
+entry. Skipping its expression, statement or sharing call must fail
+the corresponding original test.

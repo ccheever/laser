@@ -20,6 +20,8 @@ python3 -B "$group/oracle/adapter/install.py"
   reject_skip CS_INLINE_SKIP_EXPANSION=1 a_repeated_computed_prop_is_evaluated_once_per_binding expansion
   reject_skip CS_INLINE_SKIP_FILL=1 an_inject_read_twice_in_one_binding_is_evaluated_once fill
   reject_skip SU_SKIP=1 substitution_never_captures_a_replacements_free_name subst_expr
+  reject_skip SU_SKIP=1 a_renamed_expression_let_preserves_call_heads_and_renames_value_references subst_call
+  reject_skip SU_SKIP=7 shared_prop_reads_preserve_substitution_under_branches_and_binders share_props
   reject_skip SU_SKIP=2 a_statement_let_is_renamed_apart_from_a_replacement_for_the_rest_of_its_block subst_stmt
 ) >integrated.log 2>&1 || { tail -70 integrated.log; exit 1; }
 grep -E 'Running |test result:' integrated.log
