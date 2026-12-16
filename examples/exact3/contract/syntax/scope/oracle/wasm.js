@@ -2,7 +2,7 @@ const fs = require("node:fs")
 const assert = require("node:assert/strict")
 const k = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("scope.wasm"))).exports
 const heap = k.memory.grow(8)*65536
-let next,header,total=0
+let next,header,total=0,links=0
 function reset(){next=heap+512;header=heap+8}
 function slice(items,width=4,pad=0) {
   const pos=header
@@ -44,7 +44,20 @@ for (const line of fs.readFileSync("vectors.txt","utf8").trim().split("\n")){
   const meta=slice([r.length/2,b.length,0,0]),log=slice([],4,512)
   const tree=[rows,cells,ranges,edges,buf]
   function word(i){return [...get(buf,1).slice(get(ranges)[2*i],get(ranges)[2*i+1])]}
-  if(mode===4){assert.equal(run("implicit_notfound",id,...tree),answer[0]);continue}
+  if(mode===4){
+    const eligible=run("implicit_notfound",id,...tree)
+    assert.equal(eligible,answer.shift())
+    if(eligible){
+      const field=(row,index)=>Number(get(cells,8)[get(rows)[4*row+2]+index])
+      const component=get(edges)[get(ranges)[2*field(id,26)]]
+      const count=run("implicit_notfound_view",field(id,1),field(component,16),...tree,meta,log)
+      assert.equal(count,1)
+      assert.deepEqual(word(get(log)[2]),take(answer))
+      links++
+    }
+    assert.equal(answer.length,0)
+    continue
+  }
   if(mode<2){
     let n=run(mode?"scope_collect":"summary",id,...tree,log)
     const actual=[],expected=[]
@@ -67,4 +80,4 @@ for (const line of fs.readFileSync("vectors.txt","utf8").trim().split("\n")){
     assert.deepEqual(word(Number(get(cells,8)[get(rows)[4*row+2]])),take(answer))
   }
 }
-console.log("wasm",total)
+console.log("wasm",total-links,"links",links)

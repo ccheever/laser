@@ -1,0 +1,103 @@
+// One publication holds the parent lock through the final log. A
+// catalogue hit verifies the published copy and skips all local work.
+// phase 0 enter, 1 parent, 2 lock, 3 exists, 4 read hit, 5 jobs,
+// 6 report bypass, 7 open store, 8 report unavailable store,
+// 9 clear pending, 10 create pending, 11 reset scratch, 12 recipes,
+// 13 verify complete snapshot, 14 time, 15 stamp, 16 activate,
+// 17 list scratch, 18 next entry, 19 remove old, 20 report cleanup,
+// 21 report totals, 22 finish. Returns 30 propagate error, 31 lock
+// error, 32 scratch error. The request owner cleans up on every exit.
+@export_abi
+pub fn at_publish_next(phase, result: u32, bypass, local, handed: bool) -> u32:
+	if phase==0: return 1
+	if phase==18:
+		if result==0: return 21
+		if result==1: return 19
+		if result==2: return 18
+		return 0
+	if result>1: return 0
+	if phase==1 or phase==2:
+		if result==0: return 31
+		if phase==1: return 2
+		if bypass: return 5
+		return 3
+	if phase==3:
+		if result==1: return 4
+		return 5
+	if phase==4:
+		if result==0: return 30
+		return 22
+	if phase==5:
+		if result==0: return 30
+		if bypass: return 6
+		return 7
+	if phase==7 and result==0: return 8
+	if phase==6 or phase==7 or phase==8: return 9
+	if phase==11 and result==0: return 32
+	if phase>=9 and phase<=16:
+		if result==0: return 30
+		if phase==13 and (not local or handed): return 15
+		return phase+1
+	if phase==17:
+		if result==0: return 21
+		return 18
+	if phase==19:
+		if result==0: return 20
+		return 18
+	if phase==20: return 18
+	if phase==21: return 22
+	return 0
+
+// Each recipe first asks for a store restore or a private build.
+// A miss may invoke the build callback, which selects its own directory,
+// optional override and audit. Only a keyed miss can request commit.
+// 1 restore, 2 local, 3 verify archive, 4 commit, 5 complete. The
+// callback starts at 10 and requests 11 override, 12 compile, 13 audit,
+// 14 report local, 15 return archive. 30 propagates an existing error.
+@export_abi
+pub fn at_publish_recipe(phase: u32, store, bypass, ok, hit, unkeyable: bool) -> u32:
+	if phase==0:
+		if store: return 1
+		return 2
+	if phase==10:
+		if bypass: return 11
+		return 12
+	if phase==13:
+		if ok: return 15
+		return 14
+	if phase==14: return 15
+	if not ok: return 30
+	if phase==1:
+		let row=at_outcome_new(entry: 0, hit:, unkeyable:)
+		if at_outcome_verify(row:, store:): return 3
+		return 5
+	if phase==2 or phase==4: return 5
+	if phase==3: return 4
+	if phase==11: return 12
+	if phase==12:
+		if bypass: return 15
+		return 13
+	return 0
+
+// The caller supplies display bytes from path, clock and error objects.
+@export_abi
+pub fn at_publish_note(issue: u32, simulator: bool, first, second: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if issue==6: return at_audit_path_emit(a: b"Apple catalogue store bypassed: ", b: first, c: b"; using local builds", d: b"", edit dst:)
+	if issue==8: return at_audit_path_emit(a: b"Apple catalogue store is unavailable: ", b: first, c: b"; using local builds", d: b"", edit dst:)
+	if issue==10:
+		if simulator: return at_audit_path_emit(a: b"Apple simulator catalogue builds ", b: first, c: b"", d: b"", edit dst:)
+		return at_audit_path_emit(a: b"Apple device catalogue builds ", b: first, c: b"", d: b"", edit dst:)
+	if issue==14: return at_audit_path_emit(a: b"Apple catalogue archive ", b: first, c: b" stays local: ", d: second, edit dst:)
+	if issue==20: return at_audit_path_emit(a: b"cannot remove old Apple catalogue intermediates: ", b: first, c: b"", d: b"", edit dst:)
+	if issue==21:
+		if simulator: return at_audit_path_emit(a: b"Apple simulator catalogue restored ", b: first, c: b" archives", d: b"", edit dst:)
+		return at_audit_path_emit(a: b"Apple device catalogue restored ", b: first, c: b" archives", d: b"", edit dst:)
+	if issue==31:
+		if simulator: return at_audit_path_emit(a: b"lock simulator catalogue publication: ", b: first, c: b"", d: b"", edit dst:)
+		return at_audit_path_emit(a: b"lock device catalogue publication: ", b: first, c: b"", d: b"", edit dst:)
+	if issue==32: return at_audit_path_emit(a: b"reset Apple catalogue intermediates: ", b: first, c: b"", d: b"", edit dst:)
+	if issue==41: return at_audit_path_emit(a: b"archive recipe lacks its directory", b: b"", c: b"", d: b"", edit dst:)
+	if issue==42: return at_audit_path_emit(a: b"archive recipe lacks its name", b: b"", c: b"", d: b"", edit dst:)
+	if issue==43: return at_audit_path_emit(a: b"prefix not found", b: b"", c: b"", d: b"", edit dst:)
+	return 0

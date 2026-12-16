@@ -83,3 +83,16 @@ mutations += [
     ('injected_by','if mode==1: return cli_injected_by(keys:,links:,key:,edit dst:)>=0','if mode==1: return cli_injected_by(keys:,links:,key:,edit dst:)==0'),
     ('injector_edge','dst[n]=link.component','dst[n]=link.key'),
 ]
+mutations += [
+    ('bare_owner','if mode==0 or query.len<=owner.len:', 'if query.len<=owner.len:'),
+    ('separator','query[owner.len]!=46', 'query[owner.len]==47'),
+    ('credit_wrap','as_u64(total)+as_u64(count)', 'as_u64(total+%count)'),
+    ('sift','while i<n/2:\n\t\tvar j=', 'while i<(n-1)/2:\n\t\tvar j='),
+    ('last_lease','id>state[3]', 'id>=state[3]'),
+]
+# Imported providers are mutated only in the isolated replay copy.
+shared_mutations=[
+    ('replacement_byte','provenance.lsrk','dst[n+2]=189','dst[n+2]=188'),
+    ('trailing_component','provenance.lsrk','if part.start==part.end: break','if part.start==part.end: end=path.len'),
+    ('prefix_length','workspace_policy.lsrk','if n!=b.end-b.start:', 'if n>b.end-b.start:'),
+]

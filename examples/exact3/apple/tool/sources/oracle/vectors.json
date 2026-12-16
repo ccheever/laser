@@ -1,0 +1,9 @@
+{
+  "inputs": "00471618d9645bccd6b1b28e1ddc2fb63079f4e8d1841de5ac6f1b87adc6747e",
+  "results": "f4f2fb3c6ff2ae5fe2f6c07b788702eed69ab8676c1fd6ff18c98bf07494d0da",
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exit": 0,
+  "summary": [
+    "kmutate: vectors.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED"
+  ]
+}

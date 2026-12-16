@@ -5,11 +5,39 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
-The aggregate provider check at aa4e82d684 stops on shared/records.lsrk.
-Game Data appends GdsSort, GdsOrder, GdsField and GdsFields to the
-122-line Core snapshot. Please synchronize the provider copy. The
-GdsNotes and GdsFragment layouts used here match byte for byte.
+Checkpoints — Blob and the queued sealed edit now share immutable
+roots on capture and open. Seen clones on first write. The detached
+fixture uses the shared restore status to preserve unchanged revisions
+and undo acquisitions after a bad later slot. The live adapter still
+needs the producer's resolved token and tick in the actual input queue,
+a typed registry for the other resource bodies, and unwind completions
+for user clone and drop. A registration must identify the schema,
+slot and body together through the installed World and each capture.
 
+At 9103dc16d5 shared/lerp.lsrk differs from game/math/shared/lerp.lsrk.
+The independent oracle/build.sh also reports a stale resourcewire
+sweep for shared/data_codec.lsrk. Refresh both in Core.
+
+Simulation — Live deliver now borrows canonical Message and Cue streams
+and uses the shared cut and order in K. The ABI needs wide offsets and
+stream lengths to handle native vectors over u32. Rust still owns the
+typed vectors, cue count cache and allocation-free discard. K selects
+LoadHook routes and carries the preparation result. Saves must still
+supply typed migrations, defaults and load_ready for each game. K runs
+the registered computed and supplied Blob makers and admits the sealed
+edit. Other initialisers need a compiled body, typed arguments, source
+and resolver, and a queue binding to the producer's resolved token.
+
+Edges — The parsed directory now locates Blob in the resource namespace,
+validates its shape and decodes the present value. A detached copy uses
+clone_rc and its own canonical encoder. Ledger needs a Vec<u32> body
+with its throwing destructor, distinct from Table, Blob and Seen. Bell
+now drives named actions and canonical message and cue streams. Full
+Drift and Bell replays still need their component declarations, pose
+and interpolation hooks, typed adoption and schema migrations. The
+parser cannot check game-specific column contents or allocator claims.
+
+The records.lsrk mismatch from aa4e82d684 is resolved at 9103dc16d5.
 
 History supplies wire once before Saves. The tracked Game Data copy
 is vendor/game/data/current/wire.lsrk. The old path remains a generated

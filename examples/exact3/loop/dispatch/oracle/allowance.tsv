@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+allowance.lsrk	6	1	<	<=	refused	3	if dst.len<2: return 1
+allowance.lsrk	11	1	and	or	refused	3	if r.count==21 and text.eq_at(r.start,b"build:apple-catalogue"): catalogue=true
+allowance.lsrk	29	1	>	>=	refused	1	return extra>run or extra==run and more>nanos
+allowance.lsrk	36	1	source>2 or answer.len==0	true	refused	2	if source>2 or answer.len==0: return 3
+allowance.lsrk	37	1	==	!=	refused	2	if source==1: return 1
+allowance.lsrk	40	1	n!=0 and n<=maximum	true	refused	1	if n!=0 and n<=maximum:
+allowance.lsrk	44	1	==	!=	refused	2	if source==0:
+allowance.lsrk	44	1	source==0	true	refused	2	if source==0:

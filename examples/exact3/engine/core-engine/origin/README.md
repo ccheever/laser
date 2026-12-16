@@ -56,11 +56,11 @@ byte equality. The ABI is generated into scratch and excluded from counts.
 
 ## Current ownership
 
-The eight production files contain 1,026 K lines before shared and vendored
+The eight production files contain 1,032 K lines before shared and vendored
 dependencies. They supply 57 public method counterparts plus internal
 operations. K owns timer cutoff and retry decisions, refusal order, field
-selection, journal spans, queue filtering, geometry scratch allocation and
-parent lookup, preorder traversal with a visited set, and the pending
+selection, journal spans, queue filtering, in-place geometry and
+parent lookup, preorder traversal with active path links, and the pending
 field edit scan. It sorts and packs the typed companion catalogue, looks
 up prior metadata, selects modal actions, emits command names and controls
 both candidate slots and one-shot publication for reload. The shared engine
@@ -92,26 +92,54 @@ do not establish ownership of it. The bridge replaces the public methods
 in a scratch tree, leaving the original tests in place. It still has
 substantial Rust work. Never count the adapter as ported code.
 
+## Bounds and storage
+
+Mounted traversal uses a K stack of root and child keys and one path
+link per live row. Stale keys consume a stack entry. A completed branch
+releases its path links. A repeated key can therefore emit more output
+than there are rows. The caller grows the output on short writes and
+retries up to the u32 slice maximum. Cycles, invalid child spans and
+unordered or duplicate slots are malformed reader data. K discards
+both arenas at return. Geometry stores bucket heads and links inside
+the borrowed rows, with no fallible scratch allocation.
+
+K reads UTF-8 windows for the companion catalogue. The bridge preserves
+presence on every window and appends the pieces that K publishes.
+Oversized role tokens use overlapping windows and non-space guards on
+artificial edges. Canonical URL and action comparisons skip a window
+only after K reports equality. Public errors retain the prefix and
+suffix emitted by K once across all windows. The generator forces
+small windows to exercise these paths. Typed row counts, edge arrays
+and output counts must still fit a u32 slice.
+
 ## Evidence
 
 Run `./check.sh` for Lean, both targets, generated comparisons, stock
 capture, K replay, seeded faults and the adapter suites. A reproduced
 stock contract build failure leaves the overall evidence false and records
 the passing rungs separately. Other unexpected failures exit nonzero.
-Use `python3 -B oracle/sweep.py` from here for the longer mutation audit.
-This runs kmutate on each implementation with the same replay cases on
-Wasm. The resulting tables go under CARGO_TARGET_DIR/ce-origin/mutations.
-The ordinary driver also requires actual test failures for 38 specific
-faults on the three-arm runner. The tables in oracle/mutations ran on
-compiler 3214567e49a7. The shared interface pass reran access,
-terminal_companion and terminal_reload and retained the other five
-tables. See mutation-survivors.tsv for equivalent changes.
+For the external fixture error the runner executes the lead's generator
+in both disposable trees and compares case names, counts and fixture
+bytes by hash. These diagnostic runs do not earn rung 3.
+
+For a changed implementation or replay, run e.g.
+`python3 -B oracle/sweep.py mounted.lsrk` in the same environment.
+The fast command selects fixed Wasm cases by transitive function
+references. Survivors face the full Wasm replay. The driver writes
+40-fault tables and SHA-256 manifests to oracle/mutations. The ordinary
+check verifies their inputs and runs 40 targeted changes against
+passing focused programs, requiring a named failing K test each time.
+Four pre-audit tables are marked historical. See AUDIT-RESPONSE.md
+for provenance and mutation-survivors.tsv for equivalent changes.
 
 The stock and adapted engines must match on the captured fixture and
 boundary observations, including a separate native observation test.
 The supplemental target also exercises 512 generated append and forget
-cycles and a terminal without a data provider. Thirteen additional
-bindings must report a successful return in their intended tests.
+cycles, a terminal without a data provider and a press that measures a
+published view and issues a scheme command. The proof checks 13 shared
+and 23 secondary calls. The internal K open-carry refusal carries a
+temporary tag in that build. The outer binding consumes it before the
+adapter sees the action. The three audit bypasses must each fail.
 A disposable instrumented build checks each public method by switching
 its body back to Rust. The expected failure names the missing K call
 after a successful binding return. Another 30 early returns must alter
@@ -120,12 +148,13 @@ as the reason for failure. The generated numerical and text checks use
 Rust reference expressions and original constants or predicates. They
 are distinct from the calls to the unmodified engine.
 
-The oracle has 967 Rust lines for capture, generated comparisons and
-timing, 429 Python lines for build and replay, and 723 K test lines plus
-generated cases. The adapter directory has 1,746 Rust lines and 221
+The oracle has 1,042 Rust lines for capture, generated comparisons and
+timing, 599 Python lines for build and replay, 16 JavaScript lines for
+the empty-reader probe and 779 K test lines plus
+generated cases. The adapter directory has 1,862 Rust lines and 282
 Python lines, including the negative controls. These figures exclude the
-shell entry, dependency copies, generated bindings, data and the shared
-lead runner.
+shell entry, dependency copies, generated bindings, data, the optional
+66-line traversal reproducer and the shared lead runner.
 
 For the numerical comparison every finite result, signed zero, subnormal
 and infinity is compared by bits. Both NaN results must be NaN under

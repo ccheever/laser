@@ -1,0 +1,241 @@
+from "slate.lsrk" import cli_edits_ident, cli_edits_append, cli_edits_part, cli_edits_fix
+from "span.lsrk" import cli_span_byte_range
+from "raw.lsrk" import cli_edits_token
+from "text.lsrk" import base_validate, base_find, base_compare, base_scalar, base_whitespace
+from "number.lsrk" import base_digits
+
+const CLI_SUGGEST_SHORT: u32=4294967295
+
+fn cli_suggest_after(s, marker: Slice[u8], start: u32) -> u32:
+	let at=base_find(s:, needle: marker, start:)
+	if at<0: return CLI_SUGGEST_SHORT
+	return as_u32(at)+marker.len
+
+fn cli_suggest_until(s, marker: Slice[u8], start: u32) -> u32:
+	let at=base_find(s:, needle: marker, start:)
+	if at<0: return s.len
+	return as_u32(at)
+
+fn cli_suggest_trim(s: Slice[u8], edit a, edit b: u32) -> unit:
+	facets no_gc, fuel
+	var p=a
+	let last=b
+	a=b
+	while p<last and p<s.len:
+		let x=base_scalar(s:, at: p)
+		if not base_whitespace(as_u32(x)):
+			if a==last: a=p
+			b=as_u32(x>>32)
+		p=as_u32(x>>32)
+
+fn cli_suggest_comma(s: Slice[u8], edit stack: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	var p=s.len
+	while p>0 and (s[p-1]==32 or s[p-1]==9):
+		p-=1
+	if p==0: return 0
+	if s[p-1]==10 or s[p-1]==13:
+		var i: u32=0
+		p=0
+		while i<s.len:
+			let tok=cli_edits_token(src: s, pos: i, edit stack:)
+			let k=as_u32(tok>>32)
+			if k==CLI_SUGGEST_SHORT: return -1
+			if k<1 or k>3:
+				p=0
+				if as_u32(tok)==i+1: p=i+1
+			i=as_u32(tok)
+	if p>0 and (s[p-1]==44 or s[p-1]==40): return 1
+	return 0
+
+fn cli_suggest_title(a,b: u32, rep, prefix, word, suffix: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	var n=cli_edits_append(pos: 0, s: rep, edit dst:)
+	n=cli_edits_append(pos: n, s: prefix, edit dst:)
+	n=cli_edits_append(pos: n, s: word, edit dst:)
+	n=cli_edits_append(pos: n, s: suffix, edit dst:)
+	if n==CLI_SUGGEST_SHORT: return -1
+	meta[0]=a
+	meta[1]=b
+	meta[2]=rep.len
+	return as_i64(n)
+
+// This consumer only needs the single-candidate projection of HoleInfo.
+// The structured caller takes priority over the canonical message.
+fn cli_suggest_hole(msg: Slice[u8], a,b: u32, edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	let prefix=b"typed hole `?` ("
+	if msg.len<prefix.len or not msg.eq_at(0,prefix): return 0
+	let context=cli_suggest_after(s: msg, marker: b"): expected `", start: prefix.len)
+	if context==CLI_SUGGEST_SHORT: return 0
+	let start=cli_suggest_after(s: msg, marker: b"`; candidates: [", start: context)
+	if start==CLI_SUGGEST_SHORT: return 0
+	let last=cli_suggest_until(s: msg, marker: b"]; in scope: ", start:)
+	if last==msg.len or last==start: return 0
+	let cand=msg.tail(start).take(last-start)
+	if base_compare(a: cand, b: b"(none)")==0 or base_find(s: cand, needle: b", ", start: 0)>=0: return 0
+	return cli_suggest_title(a:, b:, rep: cand, prefix: b"Fill typed hole `?` with `", word: cand, suffix: b"`", edit meta:, edit dst:)
+
+fn cli_suggest_cap(src,msg: Slice[u8], edit meta: Slice[u32], edit dst, edit tmp: Slice[u8]) -> i64:
+	var start=cli_suggest_after(s: msg, marker: b"declare `", start: 0)
+	if start>=msg.len or msg[start]==96:
+		start=cli_suggest_after(s: msg, marker: b"add `", start: 0)
+	if start>=msg.len or msg[start]==96: return 0
+	let cap=msg.tail(start).take(cli_suggest_until(s: msg, marker: b"`", start:)-start)
+	let open=cli_suggest_after(s: src, marker: b"uses [", start: 0)
+	if open==CLI_SUGGEST_SHORT: return 0
+	let close=cli_suggest_until(s: src, marker: b"]", start: open)
+	if close==src.len: return 0
+	var first=open
+	var last=close
+	cli_suggest_trim(s: src, edit a: first, edit b: last)
+	var n: u32=0
+	if first!=last and src[last-1]!=91: n=cli_edits_append(pos: 0, s: b", ", edit dst: tmp)
+	n=cli_edits_append(pos: n, s: cap, edit dst: tmp)
+	if n==CLI_SUGGEST_SHORT: return -1
+	return cli_suggest_title(a: close, b: close, rep: tmp.take(n), prefix: b"Add `", word: cap, suffix: b"` to `app ... uses [...]`", edit meta:, edit dst:)
+
+fn cli_suggest_clamp(src,msg: Slice[u8], a,b: u32, edit meta: Slice[u32], edit dst, edit tmp: Slice[u8]) -> i64:
+	let start=cli_suggest_after(s: msg, marker: b"satisfies `", start: 0)
+	if start==CLI_SUGGEST_SHORT: return 0
+	let last=cli_suggest_until(s: msg, marker: b"`", start:)
+	let sep=cli_suggest_until(s: msg.take(last), marker: b"..", start:)
+	if sep==last: return 0
+	var lo=a
+	var hi=b
+	cli_suggest_trim(s: src, edit a: lo, edit b: hi)
+	if lo==hi: return 0
+	var n=cli_edits_append(pos: 0, s: b"max(", edit dst: tmp)
+	n=cli_edits_part(pos: n, s: msg, a: start, b: sep, edit dst: tmp)
+	n=cli_edits_append(pos: n, s: b", min(", edit dst: tmp)
+	n=cli_edits_part(pos: n, s: msg, a: sep+2, b: last, edit dst: tmp)
+	n=cli_edits_append(pos: n, s: b", ", edit dst: tmp)
+	n=cli_edits_part(pos: n, s: src, a: lo, b: hi, edit dst: tmp)
+	n=cli_edits_append(pos: n, s: b"))", edit dst: tmp)
+	if n==CLI_SUGGEST_SHORT: return -1
+	let rep=tmp.take(n)
+	return cli_suggest_title(a:, b:, rep:, prefix: b"Clamp expression with `", word: rep, suffix: b"`", edit meta:, edit dst:)
+
+fn cli_suggest_space(pos, count: u32, edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if as_u64(pos)+as_u64(count)>as_u64(tmp.len): return CLI_SUGGEST_SHORT
+	for i in 0..<count:
+		tmp[pos+i]=32
+	return pos+count
+
+fn cli_suggest_insert(src: Slice[u8], start, indent: u32, edit style: u32) -> u32:
+	facets no_gc, fuel
+	let last=cli_suggest_until(s: src, marker: b"\n", start:)
+	let body=cli_suggest_until(s: src.take(last), marker: b"{", start:)
+	if body<last:
+		var depth: u32=0
+		for i in body..<src.len:
+			if src[i]==123: depth+=1
+			if src[i]==125:
+				depth-=1
+				if depth==0:
+					style=1
+					if base_find(s: src.take(i), needle: b"=>", start:)>=0: style=2
+					return i
+		return CLI_SUGGEST_SHORT
+	if last==src.len: return last
+	var cursor=as_u64(last)+1
+	var at=last+1
+	while cursor<as_u64(src.len):
+		let p=as_u32(cursor)
+		let line=cli_suggest_until(s: src, marker: b"\n", start: p)
+		var a=p
+		var b=line
+		cli_suggest_trim(s: src, edit a:, edit b:)
+		if a!=b:
+			var q=p
+			while q<line and src[q]==32:
+				q+=1
+			if q-p<=indent: break
+			at=line
+			if at<src.len: at+=1
+		cursor=as_u64(line)+1
+	return at
+
+fn cli_suggest_match(src,msg: Slice[u8], start: u32, edit meta: Slice[u32], edit dst, edit tmp: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let p=cli_suggest_after(s: msg, marker: b"): ", start: 0)
+	if p==CLI_SUGGEST_SHORT: return 0
+	let end=cli_suggest_until(s: msg, marker: b"): ", start: p)
+	var first=start
+	while first>0 and src[first-1]!=10:
+		first-=1
+	var q=first
+	while q<start and src[q]==32:
+		q+=1
+	let indent=q-first
+	var style: u32=0
+	let at=cli_suggest_insert(src:, start:, indent:, edit style:)
+	if at==CLI_SUGGEST_SHORT: return 0
+	if indent>4294967291: return -3
+	var n: u32=0
+	var count: u32=0
+	var arm: u32=0
+	var stop: u32=0
+	var name: u32=0
+	var cursor=as_u64(p)
+	while cursor<as_u64(end):
+		let begin=cli_suggest_until(s: msg.take(end), marker: b"`", start: as_u32(cursor))
+		if begin==end: break
+		let finish=cli_suggest_until(s: msg.take(end), marker: b"`", start: begin+1)
+		cursor=as_u64(finish)+1
+		if finish==begin+1: continue
+		count+=1
+		n=cli_suggest_space(pos: n, count: indent+2, edit tmp:)
+		arm=n
+		if style!=0: n=cli_edits_append(pos: n, s: b"case ", edit dst: tmp)
+		n=cli_edits_part(pos: n, s: msg, a: begin+1, b: finish, edit dst: tmp)
+		name=n
+		if style==2: n=cli_edits_append(pos: n, s: b" => ?", edit dst: tmp)
+		else if style==1: n=cli_edits_append(pos: n, s: b" { ? }", edit dst: tmp)
+		else:
+			n=cli_edits_append(pos: n, s: b":\n", edit dst: tmp)
+			n=cli_suggest_space(pos: n, count: indent+4, edit tmp:)
+			n=cli_edits_append(pos: n, s: b"?", edit dst: tmp)
+		stop=n
+		n=cli_edits_append(pos: n, s: b"\n", edit dst: tmp)
+		if n==CLI_SUGGEST_SHORT: return -1
+	if count==0: return 0
+	let rep=tmp.take(n)
+	if count>1:
+		var digits: FixedArray[u8,10]=fixed_new()
+		let size=base_digits(bits: as_u64(count), is_signed: false, edit dst: digits.as_mut_slice())
+		return cli_suggest_title(a: at, b: at, rep:, prefix: b"Insert ", word: digits.as_slice().take(as_u32(size)), suffix: b" missing match arms", edit meta:, edit dst:)
+	let prefix=b"Insert missing arm `"
+	if style==0:
+		return cli_suggest_title(a: at, b: at, rep:, prefix:, word: rep.tail(arm).take(name-arm), suffix: b": ?`", edit meta:, edit dst:)
+	return cli_suggest_title(a: at, b: at, rep:, prefix:, word: rep.tail(arm).take(stop-arm), suffix: b"`", edit meta:, edit dst:)
+
+@export_abi
+pub fn cli_edits_suggest(id,src: Slice[u8], line,col,end_col: u32, msg: Slice[u8], candidates: u32, candidate: Slice[u8], edit stack, edit meta: Slice[u32], edit dst, edit tmp: Slice[u8]) -> i64:
+	if meta.len<3: return -1
+	if base_validate(id)!=as_u64(id.len) or base_validate(msg)!=as_u64(msg.len): return -2
+	var pair: FixedArray[u32,2]=fixed_new()
+	let status=cli_span_byte_range(src:, line:, col:, end_col:, edit pair: pair.as_mut_slice())
+	if status<0: return as_i64(status)
+	if base_compare(a: id, b: b"analyze-undeclared-capability")==0: return cli_suggest_cap(src:, msg:, edit meta:, edit dst:, edit tmp:)
+	if status==0: return 0
+	var a=pair[0]
+	var b=pair[1]
+	if base_compare(a: id, b: b"type-match-nonexhaustive")==0: return cli_suggest_match(src:, msg:, start: a, edit meta:, edit dst:, edit tmp:)
+	if base_compare(a: id, b: b"type-refinement-unproved")==0: return cli_suggest_clamp(src:, msg:, a:, b:, edit meta:, edit dst:, edit tmp:)
+	if base_compare(a: id, b: b"type-hole")==0:
+		if a==b and b<src.len: b+=1
+		if candidates==CLI_SUGGEST_SHORT: return cli_suggest_hole(msg:, a:, b:, edit meta:, edit dst:)
+		if candidates!=1: return 0
+		if base_validate(candidate)!=as_u64(candidate.len): return -2
+		return cli_suggest_title(a:, b:, rep: candidate, prefix: b"Fill typed hole `?` with `", word: candidate, suffix: b"`", edit meta:, edit dst:)
+	if base_compare(a: id, b: b"syntax-no-out-member")==0:
+		cli_edits_ident(src:, edit a:, edit b:)
+		if b-a!=3 or not src.eq_at(a,b"out"): return 0
+		return cli_edits_fix(a:, b:, rep: b"derive", title: b"Replace `out` with `derive`", edit meta:, edit dst:)
+	if base_compare(a: id, b: b"lower-level-without-heading")==0 and b-a==10 and src.eq_at(a,b"aria-level"):
+		let comma=cli_suggest_comma(s: src.take(a), edit stack:)
+		if comma<0: return -1
+		let title=b"Mark this element as a heading"
+		if comma==1: return cli_edits_fix(a:, b: a, rep: b"role=\"heading\", ", title:, edit meta:, edit dst:)
+		return cli_edits_fix(a:, b: a, rep: b"role=\"heading\" ", title:, edit meta:, edit dst:)
+	return 0

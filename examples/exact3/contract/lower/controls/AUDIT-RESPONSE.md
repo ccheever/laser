@@ -7,7 +7,41 @@ the policies, expanded their differential tests, and fixed the join.
 The nine source rows total 3,279 lines. Each has one owner and a
 runtime comparison through the K library.
 
-## Findings and checks
+## Second review of `31a620780c`
+
+The reviewer confirmed F-0 through F-6 and found three gaps in the
+witnesses. The new Rust capture adds **285** unique packets. It retains
+all 50,132 earlier packets. The unmodified K decisions agreed with Rust
+on the new inputs.
+
+| Finding | Paired Rust evidence | Refusal test |
+|---|---|---|
+| F-7, a2 | A root accepts `close-window=Meta+F12` and refuses `close-window=Meta+F123` with `lower-menu-keys`. | Allowing a fourth byte in the key changes the refusal. The 140 new shortcut packets also cover F0 through F40, longer numbers and different modifiers. |
+| F-7, a4 | `Meta+Alt+Space` is reserved and `Meta+Shift+Space` is allowed. | Removing the Alt arm fails the fixed replay without relying on the generator. |
+| F-8, a6 | A text heading at `3.5` requests title2, while `3` requests title3. | Accepting the whole interval from 3 up to 4 fails the first case. Fifteen new packets include the numbers immediately above 3 and below 4. |
+| F-9, a12 | With no style rows or appearance, `number`, `tel`, `email`, `url`, `password`, `text` and `search` return 01. Appending x to each name returns 02. | The replay removes each name separately. The 130 new field packets also cover case, whitespace, alternative types and explicit appearances. |
+| F-10 | The reviewer stopped the macOS run while harvesting. | No implementation change was requested. See REPORT.md for the clean Linux rerun and platform limits. |
+
+`oracle/audit_faults.py` checks all 28 original answers before seeding
+14 changes one at a time. Each run must produce exactly one differing
+answer at its expected position. The generated comparison also tests
+three-digit function keys, fractional levels and a million field cases.
+
+The extra heading sweep exposed a missing capacity test. The new
+`oracle/heading_limits.lsrk` exercises both sides of the guarded write
+for a nested conditional. It tries every size from zero to 13. The
+line 58 mutation from >= to > now fails.
+
+### Private syntax packet note
+
+Long fields for operations 2, 3, 26 and 27 are lent to K in parts.
+The new adapter export and its tests are in `oracle/adapter/loans.lsrk`,
+`oracle/loan_tests.lsrk` and `oracle/generated.rs`. The latter compares
+Rust with eight-byte loans and streams 4,294,967,299 bytes through the
+level reader. The general occurrence tree and the other operations
+still have a u32 limit. See BLOCKERS.md for the remaining scope.
+
+## First review findings and checks
 
 | Finding | Change | Check |
 |---|---|---|
@@ -16,13 +50,13 @@ runtime comparison through the K library.
 | F-2, m6 | Added every ASCII key from space through DEL under four modifier sets. | Rust reserves the Meta + backtick chord and permits Meta + right bracket. Stopping one byte early in the blocked list admits the reserved chord. |
 | F-3, m12 | Tried all twelve size names individually, plus unrelated names, on empty buttons, links and text. | A lone `min-height` supplies size and a lone `max-height` leaves an empty button unsized. Removing the former changes the accepted case. |
 | F-4, m16 | Added `commandfor` with allowed and disallowed literal commands, a dynamic expression, and both labeled and empty content. | A labeled native button accepts `toggle-popover` and refuses `hide-popover`. Removing the allowed command changes that success to a context refusal. |
-| F-5 | Recomputed the sweep on compiler Update 7. A clean target never loads results from the committed history. | The local cache checks the compiler identity, module, joined program, raw shared files, vendor files, schema, suite generator, tests, vectors, mutation tool, seed and sample size. Evidence distinguishes fresh sweeps from reuse. |
+| F-5 | Recomputed the sweep on compiler Update 7. The fleet now requires validating committed history on clean targets. | The sweep records identify the compiler identity, module, joined program, raw shared files, vendor files, schema, suite generator, tests, vectors, mutation tool, seed and sample size. Evidence distinguishes fresh sweeps from reuse. |
 | F-6 | Replaced the private motion math with the parent wrappers for the six shared libm functions. | `oracle/math` compares the linked motion exports with libm 0.2.16 and records host math differences separately. NaNs compare by class, all other results by bits. |
 
 The Rust capture added 138 placement, 375 shortcut, 48 size and 18
 native-button packets. All 579 are in `oracle/vectors.tsv`. Each
 full run of `oracle/audit_faults.py` within `check.sh` first requires
-the eight paired witnesses to pass. It then builds the four faults
+these eight witnesses and the 20 second-round cases to pass. It builds each fault
 individually and requires the exact mismatch bit for each. A compiler
 error, a trap, or a failure of a neighboring input cannot satisfy this
 test. The full K replay also consumes these vectors.
@@ -37,9 +71,7 @@ test. The full K replay also consumes these vectors.
 * Reply buffers grow up to the u32 ABI maximum. Public picker strings
   use bounded loans and retain byte counts in u64 across a token.
   Tests cross real 1 MiB boundaries, simulate counts at 2^32, and
-  compare the same adapter with Rust using eight-byte windows. Private
-  syntax packets are single u32-addressable typed trees. No test
-  allocates a 4 GiB tree.
+  compare the same adapter with Rust using eight-byte windows.
 * The adapter retains the caller services listed in the coverage
   ledger and README. No serde or platform I/O performs control policy.
   The reviewed functions have no target-specific f32 min/max ties or
@@ -50,13 +82,16 @@ test. The full K replay also consumes these vectors.
 
 ## Results on Update 7
 
-The standalone sweep ran `python3 -B oracle/faults.py` against all 18
-files on the new pin. Of 54 seeded faults, 52 were detected. The two
-equivalent guards remain explained in [mutation-survivors.tsv](mutation-survivors.tsv).
-The history in [oracle/mutations.json](oracle/mutations.json) contains
-each source line, changed expression, measured time and result. The
-subsequent archive run can reuse those local results after comparing
-the entire fingerprint. All four targeted faults run again regardless.
+The current 18 production records cover 69 seeded changes. Tests
+refuse 67. The two equivalent guards are explained in
+[mutation-survivors.tsv](mutation-survivors.tsv). Five families read
+the new vectors. Their sweeps used `--fast`, two jobs, seed 41, eight
+faults per policy and three each for the shared view and dispatch.
+The other 13 keep their verified original results, pin, tool digest
+and original suite digest. The new per-family digest covers exactly
+the selected lines in replay order. The extra adapter sweep refused
+all three changes. See [production history](oracle/mutations.json)
+and [adapter history](oracle/loan_mutations.json).
 
 All six motion operations matched all 16,404 libm cases per operation.
 The Linux host's corresponding functions differed from libm on 773
@@ -65,10 +100,5 @@ difference measured one ULP. This comparison checks the motion
 provider directly, independent of which spring properties a particular
 button reaches.
 
-Both the Rust-free and full runs passed in the exported tree at
-`7d396d9d15`. All 63,265 tracked files matched their Git blobs afterward.
-The parent join checked all 553 inputs without exclusions. The current
-[coverage ledger](coverage.csv) records controls.rs and menus.rs at
-rung 3 with the paired regression tests in place. The other seven files
-retain their confirmed rung. Detailed counts are in [REPORT.md](REPORT.md)
-and [evidence.json](evidence.json).
+See [REPORT.md](REPORT.md) and [evidence.json](evidence.json) for the
+archive checks and current counts.

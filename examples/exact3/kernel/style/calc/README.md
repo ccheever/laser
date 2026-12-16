@@ -1,10 +1,19 @@
 # Calculation trees and comparisons
 
-Run `./check.sh` here after loading the lane environment. In another
-checkout follow the [parent setup](../README.md) with RUST_TREE,
-CARGO_TARGET_DIR, LASER_CACHE_DIR, LASER, LASER_LEAN_CHECK,
-RUSTUP_TOOLCHAIN, EXACT3_PIN and K_PIN. The target directory is
-disposable. Use distinct target directories for concurrent builds.
+Run `./check.sh` with CARGO_TARGET_DIR, LASER_CACHE_DIR, LASER,
+LASER_LEAN_CHECK, RUSTUP_TOOLCHAIN, EXACT3_PIN and K_PIN exported.
+Set RUST_TREE to the pinned Exact3 root for comparisons and timings.
+Use absolute paths and separate disposable output directories for
+concurrent runs. Cargo runs offline with the committed lockfile.
+The script needs no Git metadata. It reads the compiler revision
+from K_PIN and records the binary SHA-256 and `rustc --version`.
+
+Reports go under `$CARGO_TARGET_DIR/ks-build/`. The normal check
+writes `calc-evidence.json`. The build, slice and benchmark modes
+write `calc-build.json`, `calc-slice.json` and `calc-baseline.json`.
+Review a successful report before copying it into the checkout.
+The lead runs KS_JOINED_CHECK=1 in its disposable group copy and
+reads the untracked joined.json there.
 
 * `./check.sh` verifies native and wasm32 with Lean, checks base
   bytes and compiler pins, rebuilds stock answers, runs O3, forced
@@ -12,8 +21,7 @@ disposable. Use distinct target directories for concurrent builds.
   examples and both Rust suites. It runs the generated parser and
   numerical jobs as part of the same check. See [evidence.json](evidence.json).
 * `./check.sh build` builds the production K without the Rust tree.
-  KS_JOINED_CHECK=1 runs the group's replay for the lead.
-  The slice mode replaces evidence with the shorter verification run.
+  The slice mode runs the stock and K replay stages only.
 * `./check.sh bench` rotates stock, integrated and control release
   executions. See [baseline.json](baseline.json) for raw timings and
   peak process RSS. Neither fault switch is in the timed build.
@@ -46,42 +54,49 @@ parser and wire files for the exact-schema digest.
 The harness uses the lead's unchanged base snapshot 007, num, shared
 comparison records, viewport, word and environment providers. The
 group's own production files are separate from all scaffolding.
-The Rust adapter uses 818 lines in bridge.rs, owner.rs and four
+The Rust adapter uses 857 lines in bridge.rs, owner.rs and four
 include files. The Rust observer, fixed and generated examples and
-benchmark use 1537 lines. The Python harness uses 624 lines including
+benchmark use 1,640 lines. The Python harness uses 790 lines including
 overlay.py with its inline Rust forwarding code. The K replay templates
-use 889 lines. The arithmetic comparison adds 252 Rust lines and
+use 943 lines. The arithmetic comparison adds 261 Rust lines and
 16 Python lines. Counts exclude build outputs and parent harnesses.
 The four intentional compiler diagnostics in repro/ are outside
 SOURCES.txt and all production joins.
 
 ## Reproducing the checks
 
-Positive tests always run. The [core receipts](oracle/controls.json)
-come from a full pre-edit run on the same compiler. They cover the
-[primary mutations](oracle/mutations.tsv) and six additional
-[boundary changes](oracle/boundaries/mutations.tsv). Each original
-negative report had a failed test and complete version-2 entries
-on all three arms. The check regenerates each changed primary source
-and verifies the digest against its original receipt. The core
-does not call actions.lsrk. The positive replays use the entire
-current production join.
+All positive replays compile the current sources. The
+[value sweep](oracle/value/sweep.json) covers the typed binary32
+zero in value.lsrk and the current join. The first pass missed an
+edit that read the lower clamp bound as the preferred operand.
+The new interior-value test detects it with both bounds and with
+only the lower bound. The [final sweep](oracle/value/sweep.tsv)
+refused all 40 sampled edits.
 
-The [combined-operation sweep](oracle/actions/sweep.json) has a
-separate digest including actions.lsrk, its replay and its driver.
-Both sets cover the compiler pin and binary, the source files, all
-vendored and shared K, fixtures, vector bytes and relevant scripts.
-A changed input invalidates the corresponding evidence. Rerun a
-changed combined-operation sweep from the parent directory.
+The [core controls](oracle/controls.json) and
+[combined-operation sweep](oracle/actions/sweep.json) are historical.
+Their replay fixtures and other implementation files are unchanged.
+The check reconstructs the earlier zero expression in memory solely
+to verify the old source hashes. It verifies the 112 original
+negative source digests, the six boundary control names and the
+saved action report. It reports those trials separately. The
+current sweep binds the entire new source and both historical
+records. All receipts retain the seed host's compiler digest and
+pin. The report states whether the local executable has the same
+digest. A new platform can have a different build of the same pin.
+
+To resample a changed value.lsrk or its tests, run the following
+from the style directory with the environment above.
 
 ```sh
-cmd='. "$LANE_ROOT/lane-env.sh" && python3 -B calc/oracle/actions/sweep.py'
-kmutate calc/actions.lsrk --root . --fast "$cmd --fast" --run "$cmd" --max 40 --jobs 2 --out "$CARGO_TARGET_DIR/actions.tsv"
+cmd='python3 -B calc/oracle/value/sweep.py'
+kmutate calc/value.lsrk --root . --fast "$cmd --fast" --run "$cmd" --max 40 --jobs 2 --out "$CARGO_TARGET_DIR/value.tsv"
 ```
 
-The fast stage runs just the focused Wasm tests. Survivors reach the
-native and interpreter tests. Each surviving change needs a test or
-a documented equivalence in [mutation-survivors.tsv](mutation-survivors.tsv).
+The fast stage runs Wasm against the literal, tree and dimension
+vectors and the numerical edge cases. Survivors reach the native
+and interpreter tests. Each survivor needs a test or a documented
+equivalence in [mutation-survivors.tsv](mutation-survivors.tsv).
 
 Each traced binding is challenged before calling K and after the
 real call with a default Rust return. An answer computed independently
@@ -89,7 +104,8 @@ of K would remain equal to the stock bytes under the challenge and
 fail the sensitivity check. The checks record the exit status and
 whether bytes changed for every binding.
 
-The arithmetic check compares raw bits, including NaNs. The tested
+The numerical oracle compares NaNs by class and every other result
+by raw bits, including both signs of zero. The tested
 host is Linux x86-64. CSS min/max explicitly order the two zeros.
 Viewport and container bases use the host Rust min/max policy checked
 on all four signed-zero pairs. AArch64 branches have synthetic cases
@@ -103,6 +119,21 @@ accepted tree and still be refused by the receiving row. The
 substitution count measures output availability before that row
 runs. The two owner modes compare canonical CSS because transient
 local-region and keyboard terms do not travel over the wire.
+
+The runtime inventory covers the adapter calls reached by the fixed
+examples. The files retain several earlier helpers for differential
+replay only. These are ks_calc_snapshot, ks_calc_sub_value,
+ks_calc_substitutes, ks_calc_unlink, ks_calc_fold and its private
+ks_calc_insert and ks_calc_merge. They have rung 2 evidence. The
+integrated calls use the held pool, dimension and owner operations,
+identity-checked retirement and the full simplifier respectively.
+
+The limits example compares decode positions and refusal details,
+tests linked and unlinked variables and exercises short, exact and
+surplus segment grids. Four separate synthetic length checks cover
+the u32 transport boundary without allocating a multi-GiB string.
+The handle probe uses an optimized unwinding build to catch the
+panic and compare the message, counter, poisoned lock and ID lookup.
 
 ## Interface and ownership
 
@@ -119,7 +150,7 @@ creates a persistent identity. A view expires on table edits.
 | Refused, parse, nonnegative_row, signed | ks_calc_parse, ks_style_calc_parse_nonnegative_row, ks_calc_signed | parser owns tokens, operator stack and refusal |
 | grid, font_length, names_math, is_env | ks_calc_build and ks_calc_top | parser |
 | substitutes, owner_expression, owner_tree | ks_calc_owner_decision and ks_calc_build | parser, temporary owner bindings |
-| simplify, negate, sort | ks_calc_simplify, ks_calc_fold | scratch node arena |
+| simplify, negate, sort | ks_calc_simplify | scratch node arena |
 | Comparison, Entry, intern, substitution, identity, node | KsComparisonPool and KsComparisonView, ks_comparison_find, ks_calc_next | comparison owner retains canonical bytes or authored text with row |
 | Comparison::from_css, encode, decode, decode_font | ks_calc_parse, ks_calc_limits, ks_calc_write, ks_calc_write_text, ks_calc_read, ks_calc_entry and ks_calc_wire_tree | codec cursor and staging tree |
 | Comparison::wide, value, undefined | ks_calc_hold, ks_calc_execute and ks_style_calc_narrow | immutable snapshot and evaluation stack |

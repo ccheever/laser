@@ -1,0 +1,417 @@
+fn cp_boot_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let flags=msg[0]
+	let refuse=msg[1]
+	let mode=msg[2]
+	var order: FixedArray[u64,4]=fixed_new()
+	order[1]=2
+	order[2]=3
+	order[3]=1
+	var width: u32=4
+	if mode==1:
+		width=2
+		order[1]=1
+	if mode==2: width=0
+	var cut: u64=0xffffffffffffffff
+	if (flags&1)!=0: cut=as_u64(width)/2
+	if mode==3:
+		if (flags&1)==0:
+			order[0]=3
+			order[1]=1
+			order[2]=0
+			order[3]=2
+		else:
+			order[2]=3
+			order[3]=1
+	var c: FixedArray[u64,4]=fixed_new()
+	var reply: u32=0
+	for i in 0..<5: msg[i]=0
+	for i in 0..<16:
+		let request=cp_session_boot_step(data: mode!=1, kept: (flags&2)!=0, carry: (flags&12)==12, derives: 2, cut:, order: order.as_slice().take(width), reply:, edit cursor: c.as_mut_slice())
+		let id=c[2]
+		if id>1: return 8
+		var event: u64=0
+		reply=1
+		if request==1: event=5
+		else if request==2: event=1+id
+		else if request==3:
+			event=3+id
+			if (flags&(as_u64(64)<<as_u32(id)))!=0: reply=2
+		else if request==4:
+			event=6+id
+			if (flags&16)!=0: reply=2
+		else if request==5: msg[2+as_u32(id)]=10+id
+		else if request==6:
+			event=8+id
+			if (flags&32)!=0: reply=2
+		else if request==7:
+			msg[2+as_u32(id)]=20+id
+			msg[4]+=1
+		else if request==9: return 0
+		else if request==10:
+			msg[0]=msg[1]&15
+			return 0
+		else: return 8
+		if event!=0:
+			msg[1]=msg[1]*16+event
+			if event==refuse: reply=3
+	return 8
+
+pub fn test_cp_boot_step_invalid() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,4]=fixed_new()
+	var one: FixedArray[u64,1]=fixed_new()
+	one[0]=0x100000003
+	if cp_session_boot_step(data: true, kept: false, carry: false, derives: 2, cut: 2, order: one.as_slice(), reply: 0, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_boot_step(data: true, kept: false, carry: false, derives: 2, cut: 1, order: one.as_slice(), reply: 0, edit cursor: c.as_mut_slice())!=3: return false
+	if c[2]!=0x100000001: return false
+	if cp_session_boot_step(data: true, kept: false, carry: false, derives: 2, cut: 1, order: one.as_slice(), reply: 1, edit cursor: c.as_mut_slice())!=1: return false
+	if cp_session_boot_step(data: true, kept: false, carry: false, derives: 2, cut: 1, order: one.as_slice(), reply: 2, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_boot_step(data: true, kept: false, carry: false, derives: 2, cut: 1, order: one.as_slice(), reply: 1, edit cursor: c.as_mut_slice())!=9: return false
+	return cp_session_boot_step(data: true, kept: false, carry: false, derives: 2, cut: 1, order: one.as_slice(), reply: 1, edit cursor: c.as_mut_slice())==8
+
+fn cp_refresh_batch_trace(key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var ends: FixedArray[u64,48]=fixed_new()
+	for i in 0..<args.len: ends[i]=args[i]
+	let sources=as_u32(msg[0])
+	let count=cp_session_refresh_batch(data: msg[1]!=0, sources:, text: key, edit ends: ends.as_mut_slice().take_mut(args.len))
+	if count>9: return 8
+	msg[0]=0
+	if count!=0: msg[0]=1
+	for i in 0..<as_u32(count): msg[i+1]=ends[sources+i]
+	return 0
+
+pub fn test_cp_refresh_batch_invalid() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u64,2]=fixed_new()
+	let invalid: u64=0xffffffffffffffff
+	if cp_session_refresh_batch(data: true, sources: 3, text: b"", edit ends: ends.as_mut_slice())!=invalid: return false
+	if cp_session_refresh_batch(data: true, sources: 0, text: b"x", edit ends: ends.as_mut_slice())!=invalid: return false
+	ends[0]=1
+	if cp_session_refresh_batch(data: false, sources: 1, text: b"x", edit ends: ends.as_mut_slice())!=invalid: return false
+	ends[1]=0x100000001
+	if cp_session_refresh_batch(data: true, sources: 0, text: b"x", edit ends: ends.as_mut_slice())!=invalid: return false
+	ends[1]=2
+	if cp_session_refresh_batch(data: true, sources: 0, text: b"q\xff", edit ends: ends.as_mut_slice())!=invalid: return false
+	if ends[0]!=1 or ends[1]!=2: return false
+	if cp_session_refresh_batch(data: true, sources: 1, text: b"\xc3\xa9", edit ends: ends.as_mut_slice())!=invalid: return false
+	return cp_session_refresh_batch(data: true, sources: 2, text: b"xy", edit ends: ends.as_mut_slice())==0
+
+pub fn test_cp_pane_bank_storage() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var w: Arena[u64]=arena_new(0)
+	var m: FixedArray[u64,10]=fixed_new()
+	var active: FixedArray[u64,1]=fixed_new()
+	if cp_table_panes(edit s:, edit walk: w, op: 200, args: active.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	s.ready=true
+	if cp_table_panes(edit s:, edit walk: w, op: 200, args: active.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	s.mounted=true
+	if cp_table_panes(edit s:, edit walk: w, op: 202, args: active.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	if not w.push(8) or not w.push(9) or not w.push(10) or not w.push(11): return false
+	s.guard_live=1
+	s.guard_work=1
+	s.agenda=2
+	m[0]=1
+	m[1]=1
+	m[2]=1
+	m[3]=0x3f800000
+	m[4]=0x40000000
+	if cp_table_panes(edit s:, edit walk: w, op: 199, args: active.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if s.agenda!=4 or w.len!=6 or w.at(2)!=8 or w.at(3)!=9: return false
+	if cp_table_panes(edit s:, edit walk: w, op: 200, args: active.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	m[0]=2
+	if cp_table_panes(edit s:, edit walk: w, op: 202, args: active.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0
+	if cp_table_panes(edit s:, edit walk: w, op: 202, args: active.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if s.agenda!=2 or w.len!=4 or w.at(0)!=8 or w.at(1)!=9 or w.at(2)!=10 or w.at(3)!=11: return false
+	m[0]=0x100000000
+	return cp_table_panes(edit s:, edit walk: w, op: 198, args: active.as_slice(), edit msg: m.as_mut_slice())==8
+
+pub fn test_cp_font_store_invalid() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var m: FixedArray[u64,3]=fixed_new()
+	m[0]=0x41000000
+	if cp_session_font_store(edit s:, op: 203, edit msg: m.as_mut_slice())!=8: return false
+	s.mounted=true
+	if cp_session_font_store(edit s:, op: 205, edit msg: m.as_mut_slice())!=8: return false
+	if cp_session_font_store(edit s:, op: 203, edit msg: m.as_mut_slice())!=0: return false
+	if cp_session_font_store(edit s:, op: 203, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=3
+	if cp_session_font_store(edit s:, op: 204, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0
+	m[1]=1
+	if cp_session_font_store(edit s:, op: 204, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=1
+	m[1]=0x100000000
+	if cp_session_font_store(edit s:, op: 204, edit msg: m.as_mut_slice())!=8: return false
+	m[1]=0
+	if cp_session_font_store(edit s:, op: 204, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=2
+	if cp_session_font_store(edit s:, op: 204, edit msg: m.as_mut_slice())!=8: return false
+	m[1]=0x7ff0000000000000
+	if cp_session_font_store(edit s:, op: 204, edit msg: m.as_mut_slice())!=8: return false
+	m[1]=0x41000000
+	if cp_session_font_store(edit s:, op: 206, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=1
+	m[1]=0x7fc00000
+	if cp_session_font_store(edit s:, op: 206, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0
+	if cp_session_font_store(edit s:, op: 207, edit msg: m.as_mut_slice())!=8: return false
+	return s.font_kind==0 and s.font_value==0 and s.font_host==0x41000000
+
+fn cp_font_cmd_trace(key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var decisions: FixedArray[u32,3]=fixed_new()
+	var pending: FixedArray[u64,3]=fixed_new()
+	let status=cp_styles_commands(pool: key, commands: args, host: as_u32(msg[0]), forward: msg[1]!=0, edit decisions: decisions.as_mut_slice(), edit pending: pending.as_mut_slice())
+	if status>1: return 8
+	msg[0]=as_u64(status)
+	msg[4]=0
+	msg[5]=0
+	for i in 0..<3:
+		msg[1+i]=pending[i]
+		msg[6+i]=as_u64(decisions[i])
+		if decisions[i]==2: msg[4]+=1
+		if decisions[i]==0: msg[5]+=1
+	return 0
+
+pub fn test_cp_font_cmd_invalid() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	var a: FixedArray[u64,20]=fixed_new()
+	if cp_font_cmd_trace(key: b"", args: a.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_font_cmd_trace(key: b"", args: a.as_slice().take(4), edit msg: msg.as_mut_slice())!=8: return false
+	a[0]=1
+	if cp_font_cmd_trace(key: b"", args: a.as_slice().take(5), edit msg: msg.as_mut_slice())!=8: return false
+	a[0]=1<<32
+	var bad: FixedArray[u8,1]=fixed_new()
+	bad[0]=255
+	if cp_font_cmd_trace(key: bad.as_slice(), args: a.as_slice().take(5), edit msg: msg.as_mut_slice())!=8: return false
+	a[0]=15<<32
+	a[1]=1
+	a[4]=16<<32
+	return cp_font_cmd_trace(key: b"setRootFontSize", args: a.as_slice().take(5), edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_pane_bank_edges() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var w: Arena[u64]=arena_new(0)
+	var short: FixedArray[u64,6]=fixed_new()
+	var m: FixedArray[u64,7]=fixed_new()
+	var a: FixedArray[u64,2]=fixed_new()
+	if cp_table_panes(edit s:, edit walk: w, op: 198, args: a.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	s.ready=true
+	s.mounted=true
+	if cp_table_panes(edit s:, edit walk: w, op: 198, args: a.as_slice(), edit msg: short.as_mut_slice())!=8: return false
+	m[1]=7
+	m[2]=9
+	if cp_table_panes(edit s:, edit walk: w, op: 198, args: a.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if m[1]!=0 or m[2]!=9: return false
+	m[0]=1
+	if cp_bank_reserve(edit s:, edit walk: w, pending: 0, words: 0xfffffffe, grow: true)!=6: return false
+	if s.pane_trial!=0xffffffff or w.len!=0: return false
+	if cp_table_panes(edit s:, edit walk: w, op: 202, args: a.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	m[0]=1
+	m[1]=1
+	m[2]=1
+	m[3]=0x41000000
+	m[4]=0x41000000
+	m[6]=12
+	if cp_table_panes(edit s:, edit walk: w, op: 199, args: a.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if m[5]!=1 or m[6]!=0: return false
+	if cp_table_panes(edit s:, edit walk: w, op: 202, args: a.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if not w.push(2) or not w.push(81) or not w.push(3) or not w.push(82): return false
+	s.pane_live=6
+	a[0]=1
+	a[1]=2
+	if cp_table_panes(edit s:, edit walk: w, op: 200, args: a.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if cp_table_panes(edit s:, edit walk: w, op: 201, args: a.as_slice(), edit msg: m.as_mut_slice())!=0: return false
+	if s.pane_trial!=4 or w.len!=10: return false
+	if w.at(6)!=2 or w.at(7)!=81 or w.at(8)!=3 or w.at(9)!=82: return false
+	a[0]=0xfffffffd
+	if not cp_bank_active(groups: a.as_slice(), group: 0xfffffffe): return false
+	a[0]=0xfffffffe
+	if cp_bank_active(groups: a.as_slice(), group: 0xfffffffe): return false
+	a[0]=0xffffffff
+	if cp_bank_active(groups: a.as_slice(), group: 1): return false
+	return cp_bank_active(groups: a.as_slice(), group: 0xffffffff)
+
+pub fn test_cp_pane_bank_truncated() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var w: Arena[u64]=arena_new(0)
+	var m: FixedArray[u64,7]=fixed_new()
+	var a: FixedArray[u64,1]=fixed_new()
+	s.ready=true
+	s.mounted=true
+	s.anchor_end=1
+	if cp_table_panes(edit s:, edit walk: w, op: 200, args: a.as_slice(), edit msg: m.as_mut_slice())!=6: return false
+	s.anchor_end=0
+	s.pane_live=2
+	s.pane_trial=0
+	m[0]=1
+	if cp_table_panes(edit s:, edit walk: w, op: 202, args: a.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	if s.pane_live!=2 or s.pane_trial!=0: return false
+	s.pane_live=0
+	s.pane_trial=2
+	if not w.push(17): return false
+	if cp_table_panes(edit s:, edit walk: w, op: 201, args: a.as_slice(), edit msg: m.as_mut_slice())!=8: return false
+	return s.pane_trial==2 and w.len==1 and w.at(0)==17
+
+fn cp_resize_reply_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	let pair=cp_session_points(width: cp_test_unit(as_u32(msg[0])), height: cp_test_unit(as_u32(msg[1])))
+	msg[0]=pair&0xffffffff
+	msg[1]=pair>>32
+	msg[2]=as_u64(cp_session_resize_reply(failed: msg[2]!=0, core: msg[3]!=0))
+	return 0
+
+pub fn test_cp_resize_reply_invalid() -> bool:
+	facets no_gc
+	return cp_session_resize_reply(failed: false, core: true)==8
+
+pub fn test_cp_split_store_invalid() -> bool:
+	facets no_gc
+	var s=cp_session_empty()
+	var m: FixedArray[u64,5]=fixed_new()
+	if cp_session_split_store(edit s:, op: 211, edit msg: m.as_mut_slice())!=8: return false
+	s.ready=true
+	if cp_session_split_store(edit s:, op: 210, edit msg: m.as_mut_slice())!=8: return false
+	s.mounted=true
+	if cp_session_split_store(edit s:, op: 213, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=1
+	if cp_session_split_store(edit s:, op: 210, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0x8000000400000000
+	if cp_session_split_store(edit s:, op: 210, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0x8000000000000001
+	m[1]=1
+	if cp_session_split_store(edit s:, op: 210, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0
+	if cp_session_split_store(edit s:, op: 210, edit msg: m.as_mut_slice())!=8: return false
+	m[1]=0
+	if cp_session_split_store(edit s:, op: 210, edit msg: m.as_mut_slice())!=0: return false
+	if cp_session_split_store(edit s:, op: 210, edit msg: m.as_mut_slice())!=8: return false
+	if cp_session_split_store(edit s:, op: 214, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0x8000000000000001
+	m[2]=1
+	if cp_session_split_store(edit s:, op: 212, edit msg: m.as_mut_slice())!=0: return false
+	m[0]=2
+	if cp_session_split_store(edit s:, op: 214, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=0x8000000000000002
+	if cp_session_split_store(edit s:, op: 212, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=1
+	if cp_session_split_store(edit s:, op: 214, edit msg: m.as_mut_slice())!=0: return false
+	return s.split_live==0x8000000000000001 and s.split_trial==0 and s.split_next==0
+
+fn cp_layout_step_trace(args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let headers=msg[0]!=0
+	let leaving=msg[1]
+	let entering=msg[2]
+	let stop=msg[3]
+	let mask=msg[4]
+	var cursor: FixedArray[u64,2]=fixed_new()
+	var reply: u32=0
+	for i in 0..<4: msg[i]=0
+	for step in 0..<16:
+		let request=cp_session_layout_step(headers:, leaving:, entering:, reply:, edit cursor: cursor.as_mut_slice())
+		if request==0: return 0
+		if request==7:
+			msg[0]=1
+			return 0
+		reply=1
+		let n=as_u32(msg[1])
+		if request==1:
+			msg[2]+=1
+			if n==args.len: reply=2
+			continue
+		if n>=6 or request<2 or request>4: return 8
+		var index=n
+		if request==3: index=as_u32(cursor[1])
+		if request==4: index=as_u32(leaving+cursor[1])
+		if index>=args.len: return 8
+		if request==4 or (request==2 and (mask&(as_u64(1)<<n))!=0): msg[3]=msg[3]|(as_u64(1)<<n)
+		msg[4+n]=args[index]
+		if msg[1]==stop: reply=3
+		msg[1]+=1
+	return 8
+
+pub fn test_cp_layout_step_invalid() -> bool:
+	facets no_gc
+	var c: FixedArray[u64,2]=fixed_new()
+	var a: FixedArray[u64,1]=fixed_new()
+	if cp_session_layout_step(headers: false, leaving: 0, entering: 0, reply: 0, edit cursor: a.as_mut_slice())!=8: return false
+	if cp_session_layout_step(headers: false, leaving: 0, entering: 0, reply: 1, edit cursor: c.as_mut_slice())!=8: return false
+	c[1]=1
+	if cp_session_layout_step(headers: true, leaving: 1, entering: 0, reply: 0, edit cursor: c.as_mut_slice())!=8: return false
+	c[0]=1
+	if cp_session_layout_step(headers: true, leaving: 1, entering: 0, reply: 1, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_layout_step(headers: false, leaving: 0, entering: 0, reply: 3, edit cursor: c.as_mut_slice())!=8: return false
+	c[0]=2
+	if cp_session_layout_step(headers: false, leaving: 0, entering: 0, reply: 2, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_layout_step(headers: true, leaving: 1, entering: 1, reply: 1, edit cursor: c.as_mut_slice())!=8: return false
+	c[0]=3
+	if cp_session_layout_step(headers: true, leaving: 1, entering: 1, reply: 1, edit cursor: c.as_mut_slice())!=8: return false
+	c[1]=0xfffffffffffffffe
+	if cp_session_layout_step(headers: true, leaving: 0xffffffffffffffff, entering: 1, reply: 1, edit cursor: c.as_mut_slice())!=4: return false
+	if c[1]!=0: return false
+	if cp_session_layout_step(headers: true, leaving: 0, entering: 0, reply: 1, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_layout_step(headers: true, leaving: 0, entering: 1, reply: 1, edit cursor: c.as_mut_slice())!=0: return false
+	return cp_session_layout_step(headers: true, leaving: 0, entering: 1, reply: 1, edit cursor: c.as_mut_slice())==8
+
+fn cp_event_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let mode=as_u32(msg[0])
+	let kind=as_u32(msg[1])
+	let bound=msg[2]
+	let declared=msg[3]
+	var offered=msg[4]
+	if mode>=3: offered=0
+	let stop=msg[5]
+	var cursor: FixedArray[u64,2]=fixed_new()
+	var reply: u32=0
+	for i in 0..<4: msg[i]=0
+	for step in 0..<3:
+		let request=cp_session_event_step(mode:, kind:, bound:, declared:, offered:, reply:, edit cursor: cursor.as_mut_slice())
+		reply=1
+		if request==1 or request==2:
+			msg[0]=1
+			if request==2: msg[1]=1
+			if stop==1: reply=2
+			if stop==2: reply=3
+		else if request==3:
+			msg[0]=msg[0]*10+2
+			for i in 0..<as_u32(bound): msg[2]=msg[2]*10+1
+			for i in 0..<as_u32(cursor[1]): msg[2]=msg[2]*10+2+as_u64(i)
+			if stop==3: reply=2
+			if stop==4: reply=3
+		else if request==4: return 0
+		else if request==5:
+			msg[3]=1
+			if stop==2: msg[3]=3
+			if stop==4: msg[3]=4
+			return 0
+		else if request==6:
+			msg[3]=2
+			return 0
+		else: return 8
+	return 8
+
+pub fn test_cp_event_step_invalid() -> bool:
+	facets no_gc
+	var c: FixedArray[u64,2]=fixed_new()
+	if cp_session_event_step(mode: 0, kind: 256, bound: 0, declared: 0, offered: 0, reply: 0, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_event_step(mode: 5, kind: 1, bound: 0, declared: 0, offered: 0, reply: 0, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_event_step(mode: 1, kind: 1, bound: 0, declared: 0, offered: 1, reply: 0, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_event_step(mode: 2, kind: 1, bound: 0, declared: 0, offered: 3, reply: 0, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_event_step(mode: 2, kind: 17, bound: 0, declared: 0, offered: 2, reply: 0, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_event_step(mode: 3, kind: 1, bound: 0, declared: 0, offered: 1, reply: 0, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_event_step(mode: 0, kind: 1, bound: 0, declared: 0, offered: 0, reply: 1, edit cursor: c.as_mut_slice())!=8: return false
+	c[0]=1
+	if cp_session_event_step(mode: 0, kind: 1, bound: 0, declared: 0x100000000, offered: 0, reply: 1, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_event_step(mode: 3, kind: 1, bound: 0, declared: 0, offered: 0, reply: 1, edit cursor: c.as_mut_slice())!=8: return false
+	c[0]=4
+	return cp_session_event_step(mode: 0, kind: 1, bound: 0, declared: 0, offered: 0, reply: 1, edit cursor: c.as_mut_slice())==8

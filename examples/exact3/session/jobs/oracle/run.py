@@ -22,16 +22,17 @@ report=dict(host=platform.platform(),compiler_pin=os.environ["K_PIN"],rust_pin=o
 phase="rung1"
 
 
-def run(*cmd,cwd=None,env=None,reject=False,raw=False):
+def run(*cmd,cwd=None,env=None,reject=False,raw=False,allow_failure=False):
     line=shlex.join(list(map(str,cmd))).replace(laser,"$LASER")
-    line=line.replace(str(dest),"$BUILD").replace(str(target),"$CARGO_TARGET_DIR")
+    line=line.replace("/usr/bin/time","time").replace(str(dest),"$BUILD").replace(str(target),"$CARGO_TARGET_DIR")
     if not reject:
         report.setdefault(phase,{}).setdefault("commands",[]).append(line)
     p=subprocess.run(cmd,cwd=cwd,env=env,capture_output=True,text=True)
     if reject:
         assert p.returncode==1 and complete(json.loads(p.stdout),cmd[2])["failed"],line
         return line
-    if p.returncode:
+    if p.returncode and not allow_failure:
+        (target/"jobs-last-error.log").write_text(p.stdout+p.stderr)
         print((p.stdout+p.stderr)[-3000:],flush=True)
         raise RuntimeError(line)
     return p if raw else p.stdout
@@ -39,11 +40,23 @@ def run(*cmd,cwd=None,env=None,reject=False,raw=False):
 
 def reference():
     from harvest import prepare
-    tree=prepare(target)
-    run("cargo","build","--release","--offline","--locked","-p",
-        "exact-session","--example","ses_jobs",cwd=tree)
-    actual=run(target/"release/examples/ses_jobs")
-    assert vectors.read_text()==actual,"stock job vectors changed"
+    tree=prepare(target,dest)
+    run("cargo","rustc","--offline","--locked","-p",
+        "exact-session","--example","ses_jobs","--",f"-Lnative={dest}","-lstatic=jobs",cwd=tree)
+    actual=run(target/"debug/examples/ses_jobs")
+    if actual!=vectors.read_text():
+        (target/"actual-vectors.jsonl").write_text(actual)
+        raise AssertionError("stock job vectors changed")
+    good,bad,hits,style,token,refused,found,missing,role_bytes=map(int,run(target/"debug/examples/ses_jobs","generated").split())
+    assert good==1_000_000 and bad and hits
+    assert style+token+refused==found+missing==1_000_000 and min(style,token,refused,found,missing,role_bytes)>0
+    report[phase]["records"]=dict(style=style,token=token,refused=refused,seed="0x70b5")
+    report[phase]["manifest"]=dict(found=found,missing=missing,role_bytes=role_bytes,seed="0x70b5")
+    print("Record and manifest comparisons",report[phase]["records"],report[phase]["manifest"],flush=True)
+    report[phase]["forma"]=dict(resolutions=good,refused_designs=bad,hits=hits,seed="0x70b5")
+    from harvest import restore
+    restore(tree)
+    report[phase]["stock_vectors"]=len(actual.splitlines())
     print(len(actual.splitlines()),"job vectors matched Rust",flush=True)
     return tree
 
@@ -63,16 +76,22 @@ def main():
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"jobs.wasm")
     phase="rung2"
     if mode=="all":
-        reference()
+        report.setdefault(phase,{})
+        tree=reference()
     if mode=="bench":
         phase="bench"
         from differential import bench
         report.setdefault(phase,{}).update(bench(run,dest))
         Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
         return
-    if mode=="all":
+    if mode in ("all","portable"):
         from differential import compare
-        report[phase].update(compare(run,dest))
+        import shutil
+        probe=dest/"probe_build"
+        probe.mkdir()
+        for name in ("libjobs.a","jobs.rs"):
+            shutil.copyfile(dest/name,probe/name)
+        report[phase].update(compare(run,probe))
     tests=replay()
     suite=dest/"replay.lsrk"
     suite.write_text(source+"\n"+tests)
@@ -89,26 +108,24 @@ def main():
                          sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
     if mode=="k-only":
         return
-    rejected=[]
-    mutants=[]
-    for i,seed in enumerate(Path("oracle/seeds.tsv").read_text().rstrip("\n").split("\n")):
-        old,new=seed.split("\t")
-        assert old in source,old
-        path=dest/f"mutant_{i}.lsrk"
-        path.write_text(source.replace(old,new,1)+"\n"+tests)
-        mutants.append((path,seed))
-    def reject(item):
-        path,seed=item
-        return run(laser,"test",path,"--json",reject=True),seed
-    for i,(command,seed) in enumerate(map(reject,mutants)):
-        report[phase]["commands"].append(command)
-        rejected.append(seed)
-        print("refused",i+1,seed.split("\t")[0],flush=True)
-    report[phase]["rejected"]=rejected
-    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    from sweep import sweep
+    from seeded import check
+    report[phase]["sweeps"]={n:sweep(n) for n in ("workers","registry","ingress","declarations","payloads","records","manifest","schema")}
+    report[phase]["seeded"]=check()
+    report[phase]["rejected"]=report[phase]["seeded"].pop("refused")
+    if mode=="all":
+        phase="rung3"
+        from integrated import integrated
+        try:
+            ok=integrated(run,tree,dest,report.setdefault(phase,{}))
+        finally:
+            Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        assert ok,"stock and adapter differ"
+    else:
+        (target/"jobs-portable.json").write_text(json.dumps(report,indent=2)+"\n")
 
 
 with tempfile.TemporaryDirectory(prefix="jobs_",dir=target) as scratch:
     dest=Path(scratch)
-    os.environ.update(TMPDIR=scratch,CARGO_PROFILE_RELEASE_LTO="off",CARGO_NET_OFFLINE="true")
+    os.environ.update(TMPDIR=scratch,CARGO_PROFILE_RELEASE_LTO="off",CARGO_NET_OFFLINE="true",CARGO_PROFILE_DEV_DEBUG="0",CARGO_PROFILE_TEST_DEBUG="0")
     main()

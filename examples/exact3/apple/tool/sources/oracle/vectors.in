@@ -1,0 +1,67 @@
+mod vector_provider {
+    use super::*;
+    use exact_apple_tool::strings;
+    use paths::source_paths;
+    fn root()->PathBuf {PathBuf::from("/workspace")}
+    mod paths {
+        use super::*;
+        include!("paths.in");
+    }
+    mod catalogue {
+        include!("target.in");
+    }
+    mod native_views {
+        pub mod reuse {
+            use super::super::*;
+            pub fn sdk_directory(out:&Path,name:&str,host:&mut Vec<String>)->Result<PathBuf> {
+                let p=out.join("HostSDK").join(name);
+                host.extend(["-I".into(),p.display().to_string()]);
+                Ok(p)
+            }
+            pub fn cache_flags(cache: &Path)->Result<Vec<String>> {
+                if cache==Path::new("empty") {return Ok(vec![])}
+                Ok(strings(&["-explicit-module-build","-cache-compile-job","-cas-path","cache dir"]))
+            }
+        }
+    }
+    // Capture the actual launch without invoking an SDK.
+    fn run_swift(args:&[String],_:&Path)->Result<String> {
+        Err(serde_json::to_string(args).unwrap().into())
+    }
+    #[path="../src/build/vectors.rs"]
+    pub mod vectors;
+
+    pub fn recipes(sim:bool)->Vec<Vec<String>> { vectors::archive_recipes(sim) }
+    pub fn record() {
+        for sim in [false,true] {
+            let rows=recipes(sim);
+            let mut bytes=vec![];
+            for row in rows {
+                for arg in row {bytes.extend(arg.as_bytes()); bytes.push(0);}
+                bytes.push(0);
+            }
+            println!("recipe {} {}",sim as u8,hex(&bytes));
+        }
+        for out in ["","/","relative/","output path/π","empty"] {
+            for dev in [false,true] {
+                for with_host in [false,true] {
+                    let mut host=vec![];
+                    let sdk="/sdk 27";
+                    let triple="arm64-apple-ios-simulator";
+                    let err=vectors::swift(Path::new(out),sdk,triple,dev,Path::new(if out=="empty" {"empty"} else {"cache"}),
+                        with_host.then_some(&mut host)).unwrap_err();
+                    let argv:Vec<String>=serde_json::from_str(&err.to_string()).unwrap();
+                    let module=host.get(1).cloned().unwrap_or_default();
+                    let flags=if with_host && out!="empty" {
+                        let mut value=native_views::reuse::cache_flags(Path::new("cache")).unwrap().join("\0");
+                        value.push('\0');
+                        value
+                    } else {String::new()};
+                    let bytes=argv.join("\0")+"\0";
+                    println!("swift {} {} {} {} {} {} {} {}",dev as u8,with_host as u8,hex(out.as_bytes()),
+                        hex(sdk.as_bytes()),hex(triple.as_bytes()),hex(module.as_bytes()),hex(flags.as_bytes()),hex(bytes.as_bytes()));
+                }
+            }
+        }
+    }
+}

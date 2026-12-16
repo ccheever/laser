@@ -1,0 +1,27 @@
+{
+  "inputs": {
+    "collection_test.lsrk": "841898a8b951e793c769672ac773cf3032ac989408ee1d334d5abe77de4d74bf",
+    "collection.lsrk": "47e28a967bddcc4dd09a7620ebb55febe3a2fd78566a50ec81869256838299ae",
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "collection/cases.tsv": "a6f25103b549b6536874945cb3c65294d27613614dd92f01e7f0e12da213f728",
+    "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "table": "823c0beaf34cc7025c3352696a397753d342cf91de9177427df87ce77e18da05",
+  "fast": false,
+  "step": {
+    "name": "audit_collection",
+    "cwd": "$WORK/audit",
+    "command": "kmutate collection.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/collection-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test collection_test.lsrk'",
+    "exit": 0,
+    "reused": true,
+    "inputs_sha256": "aabc510e10a626d55284b106f7e21bdd2e997f87a69e82682d4856d8bfb45e31",
+    "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "possible": 222,
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "timeouts": []
+  }
+}

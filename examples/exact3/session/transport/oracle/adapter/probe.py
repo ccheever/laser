@@ -32,16 +32,16 @@ def probe(run,work,target,dest):
     pattern=(r"^(?P<signature>(?P<indent> *)pub fn (?P<owner>r#)?(?P<name>\w+)\([^\n]*?\) -> Result<[^\n]*?> \{)"
              r"(?P<body>.*?)^(?P=indent)\}")
     def adapter_call(match):
-        if match["owner"] or match["name"].startswith("ses_"):
+        if match["owner"] or match["name"].startswith(("ses_","host_")):
             return inject(match)
         return match[0]
     lib=re.sub(pattern,adapter_call,(dest/"transport.rs").read_text(),flags=re.M|re.S)
-    assert set(functions)==set(re.findall(r"k::(ses_\w+)",adapters)) and functions
+    assert set(functions)==set(re.findall(r"k::((?:ses|host)_\w+)",adapters)) and functions
     assert methods and all(re.search(r"\."+name+r"\(",adapters) for name in methods)
     entries=[mode+"_"+name for mode in ("skip","replace") for name in functions+methods]
     (example/"ses_bindings.rs").write_text(lib+(src/"send.rs").read_text())
     run("cargo","rustc","--offline","--locked","-p","exact-session","--example","transport_probe","--",
-        f"-Lnative={dest}","-lstatic=transport","-lstatic=line",cwd=work)
+        f"-Lnative={dest}","-lstatic=transport","-lstatic=line","-lstatic=frame",cwd=work)
     exe=target/"debug/examples/transport_probe"
     expected=Path("oracle/lines.jsonl").read_text()
     assert run(exe).stdout==expected

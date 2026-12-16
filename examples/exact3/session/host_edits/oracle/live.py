@@ -81,7 +81,7 @@ def live(target,dest,run,report,save,steps):
             report["bypass"],report["trace"],report["original_methods"]=fault_checks(tree,dest,run)
             report["binding_entries"]=len(report["original_methods"])
             report["refused"]={key:sum(row[0]==key and row[-1] for row in report["bypass"])
-                               for key in ("SES_SKIP","SES_REPLACE","SES_ORIGINAL")}
+                               for key in ("SES_SKIP","SES_REPLACE","SES_ORIGINAL","SES_SITE")}
             report["trace_command"]="$TARGET/host_k/unit --exact <test> --nocapture with SES_TRACE=1"
             report["fault_command"]="$TARGET/host_k/unit <case> --nocapture --test-threads=1 with SES_TRACE=1 and the indicated override"
             save()

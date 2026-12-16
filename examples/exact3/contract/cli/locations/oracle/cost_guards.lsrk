@@ -1,0 +1,38 @@
+// Force failed binding, handler and look charges independently of the
+// rest of the Plan columns. Empty ranges never dereference their owner.
+pub fn test_cli_loc_failed_cost_charge() -> bool:
+	facets no_gc, fuel
+	var costs: Arena[CliLocCost]=arena_new(0)
+	var ids: Arena[u32]=arena_new(0)
+	var seen: Arena[u64]=arena_new(0)
+	var table: Arena[u32]=arena_new(0)
+	var nodes: FixedArray[u32,1]=fixed_new()
+	var plan: FixedArray[u64,3]=fixed_new()
+	plan[2]=4294967295
+	var args: FixedArray[u64,2]=fixed_new()
+	args[0]=4294967296
+	let empty=args.as_slice().take(0)
+	plan[0]=4294967296
+	if cli_loc_node_costs(edit costs:,ids:,edit seen:,edit table:,nodes: nodes.as_slice(),plan_nodes: plan.as_slice(),bindings: args.as_slice(),handlers: empty,args: empty,surfaces: empty,surface_args: empty,looks: empty): return false
+	plan[0]=0
+	plan[1]=4294967296
+	if cli_loc_node_costs(edit costs:,ids:,edit seen:,edit table:,nodes: nodes.as_slice(),plan_nodes: plan.as_slice(),bindings: empty,handlers: args.as_slice(),args: args.as_slice(),surfaces: empty,surface_args: empty,looks: empty): return false
+	plan[1]=0
+	plan[2]=0
+	if cli_loc_node_costs(edit costs:,ids:,edit seen:,edit table:,nodes: nodes.as_slice(),plan_nodes: plan.as_slice(),bindings: empty,handlers: empty,args: empty,surfaces: args.as_slice(),surface_args: args.as_slice(),looks: empty): return false
+	plan[2]=4294967295
+	var looks: FixedArray[u64,2]=fixed_new()
+	looks[0]=1
+	if cli_loc_node_costs(edit costs:,ids:,edit seen:,edit table:,nodes: nodes.as_slice(),plan_nodes: plan.as_slice(),bindings: empty,handlers: empty,args: empty,surfaces: empty,surface_args: empty,looks: looks.as_slice()): return false
+	looks[0]=0
+	looks[1]=4294967296
+	if cli_loc_node_costs(edit costs:,ids:,edit seen:,edit table:,nodes: nodes.as_slice(),plan_nodes: plan.as_slice(),bindings: empty,handlers: empty,args: empty,surfaces: empty,surface_args: empty,looks: looks.as_slice()): return false
+	return cli_loc_node_costs(edit costs:,ids:,edit seen:,edit table:,nodes: nodes.as_slice(),plan_nodes: plan.as_slice(),bindings: empty,handlers: empty,args: empty,surfaces: empty,surface_args: empty,looks: empty)
+
+pub fn test_cli_loc_truncated_instance() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u64,4]=fixed_new()
+	let empty=data.as_slice().take(0)
+	if cli_source_map_component_costs(names: b"",instances: data.as_slice().take(3),nodes: empty,edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_source_map_component_costs(names: b"",instances: empty,nodes: empty,edit dst: dst.as_mut_slice())==0

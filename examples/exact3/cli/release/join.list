@@ -13,3 +13,11 @@ sign.lsrk
 android.lsrk
 stderr.lsrk
 files.lsrk
+ios.lsrk
+macos.lsrk
+vendor/client/update.lsrk
+success.lsrk
+archive.lsrk
+catalog_writer.lsrk
+session_rows.lsrk
+build_record.lsrk

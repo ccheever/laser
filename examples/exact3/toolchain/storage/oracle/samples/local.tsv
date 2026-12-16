@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+storage/local.lsrk	11	1	not	(removed)	refused	1	if origin.len<4 or not xtc_storage_letter(origin[0]): return false
+storage/local.lsrk	12	1	<	<=	refused	0	for i in 1..<origin.len:
+storage/local.lsrk	14	1	>=	>	refused	1	if c==58: return origin.len-i>=3 and origin.eq_at(i,b"://")
+storage/local.lsrk	14	1	c==58	true	refused	1	if c==58: return origin.len-i>=3 and origin.eq_at(i,b"://")
+storage/local.lsrk	15	1	and	or	refused	1	if not xtc_storage_letter(c) and (c<48 or c>57) and c!=43 and c!=45 and c!=46: return false
+storage/local.lsrk	15	1	<	<=	refused	1	if not xtc_storage_letter(c) and (c<48 or c>57) and c!=43 and c!=45 and c!=46: return false
+storage/local.lsrk	15	1	>	>=	refused	1	if not xtc_storage_letter(c) and (c<48 or c>57) and c!=43 and c!=45 and c!=46: return false
+storage/local.lsrk	15	1	and	or	refused	1	if not xtc_storage_letter(c) and (c<48 or c>57) and c!=43 and c!=45 and c!=46: return false
+storage/local.lsrk	15	1	!=	==	refused	1	if not xtc_storage_letter(c) and (c<48 or c>57) and c!=43 and c!=45 and c!=46: return false
+storage/local.lsrk	21	1	debug or airgapped	false	refused	1	if debug or airgapped: return true
+storage/local.lsrk	22	1	and	or	refused	1	return base_validate(origin)==as_u64(origin.len) and xtc_local_located(origin)
+storage/local.lsrk	44	1	places.len%8!=0	false	refused	1	if places.len%8!=0: return 0xffffffffffffffff
+storage/local.lsrk	44	1	places.len%8!=0	true	refused	1	if places.len%8!=0: return 0xffffffffffffffff
+storage/local.lsrk	48	1	==	!=	refused	1	if places[base]==0: continue
+storage/local.lsrk	50	1	<	<=	refused	0	for b in 0..<count:
+storage/local.lsrk	51	1	==	!=	refused	1	if a==b or (a==outer_ok and b==inner_ok): continue
+storage/local.lsrk	51	1	==	!=	refused	1	if a==b or (a==outer_ok and b==inner_ok): continue
+storage/local.lsrk	53	1	a==0	true	refused	1	if a==0: row+=2
+storage/local.lsrk	56	1	>	>=	refused	1	if off>as_u64(ids.len) or n>(as_u64(ids.len)-off)/2: return 0xffffffffffffffff
+storage/local.lsrk	57	1	<	<=	refused	0	for i in 0..<as_u32(n):
+storage/local.lsrk	60	1	xtc_storage_same(a: id, b: at)	true	refused	1	if xtc_storage_same(a: id, b: at): return (as_u64(a)<<32)|as_u64(b+1)
+storage/local.lsrk	66	1	end<=as_u64(dst.len)	true	refused	1	if end<=as_u64(dst.len):
+storage/local.lsrk	74	1	false	true	SURVIVED	9	let len=base_padded(x: n, hex: false, upper: false, width: 1, at: 0, edit dst: buf.as_mut_slice())
+storage/local.lsrk	81	1	==	!=	refused	1	if tag==1: return xtc_storage_put(edit dst:, at:, text: b"confined path must not be empty")
+storage/local.lsrk	81	1	tag==1	false	refused	1	if tag==1: return xtc_storage_put(edit dst:, at:, text: b"confined path must not be empty")
+storage/local.lsrk	82	1	==	!=	refused	1	if tag==2: at=xtc_storage_put(edit dst:, at:, text: b"confined path must use normal segments only: ")
+storage/local.lsrk	82	1	tag==2	false	refused	1	if tag==2: at=xtc_storage_put(edit dst:, at:, text: b"confined path must use normal segments only: ")
+storage/local.lsrk	83	1	==	!=	refused	1	if tag==3: at=xtc_storage_put(edit dst:, at:, text: b"missing ")
+storage/local.lsrk	84	1	tag==5	true	refused	1	if tag==5: at=xtc_storage_put(edit dst:, at:, text: b"use a regular file for ")
+storage/local.lsrk	85	1	or	and	refused	1	if tag==2 or tag==3 or tag==5: return xtc_storage_put(edit dst:, at:, text: path)
+storage/local.lsrk	85	1	==	!=	refused	1	if tag==2 or tag==3 or tag==5: return xtc_storage_put(edit dst:, at:, text: path)
+storage/local.lsrk	85	1	tag==2 or tag==3 or tag==5	true	refused	1	if tag==2 or tag==3 or tag==5: return xtc_storage_put(edit dst:, at:, text: path)
+storage/local.lsrk	86	1	==	!=	refused	1	if tag==6 or tag==7:
+storage/local.lsrk	87	1	tag==6	true	refused	1	if tag==6: at=xtc_storage_put(edit dst:, at:, text: b"file exceeds ")
+storage/local.lsrk	91	1	==	!=	refused	1	if tag==8: return xtc_storage_put(edit dst:, at:, text: b"app.json must be within 1048576 bytes")
+storage/local.lsrk	92	1	tag==12	true	refused	1	if tag==12:
+storage/local.lsrk	96	1	==	!=	refused	1	if tag==13: return xtc_storage_put(edit dst:, at:, text: b"use an HTTPS origin, or trust a directory explicitly: exact-bootstrap APP DIRECTORY CACHE --airgapped-origin -- ARGS")
+storage/local.lsrk	96	1	tag==13	true	refused	1	if tag==13: return xtc_storage_put(edit dst:, at:, text: b"use an HTTPS origin, or trust a directory explicitly: exact-bootstrap APP DIRECTORY CACHE --airgapped-origin -- ARGS")
+storage/local.lsrk	97	1	tag==14	false	refused	1	if tag==14: return xtc_storage_put(edit dst:, at:, text: b"the cache directory disappeared")
+storage/local.lsrk	97	1	tag==14	true	refused	1	if tag==14: return xtc_storage_put(edit dst:, at:, text: b"the cache directory disappeared")

@@ -1,11 +1,5 @@
 // The same reader epoch supplies a row's parent, viewport, offsets and
 // identifier. A layout frame stays in place. Only children see scrolling.
-record CeOriginFrame:
-	key:u64
-	x:f64
-	y:f64
-	link:u32
-
 @export_abi
 pub fn ce_origin_geometry(opened,needed,shown,development:bool) -> u32:
 	if not opened or not needed: return 0
@@ -25,43 +19,42 @@ pub record CeOriginBox:
 	y:f64
 	width:f64
 	height:f64
+	// Hash bucket and previous row in this key's collision chain.
+	head:u32
+	link:u32
 
-// Allocate an index per visible row. Chained collisions keep generation
-// high in the key and support a repeated row with last-write precedence.
-// Allocation refusal discards the entire scratch projection.
+// Keep the index in the borrowed rows. A lookup can only reach a
+// previously laid-out row. Apply scrolling when reading its child origin.
 @export_abi
 pub fn ce_sync_geometry_frames(edit rows:Slice[CeOriginBox]) -> u32:
 	facets fuel
-	var heads:Arena[u32]=arena_new(0)
-	var frames:Arena[CeOriginFrame]=arena_new(0)
 	for i in 0..<rows.len:
-		if not heads.push(0): return 1
+		rows[i].head=0
 	for i in 0..<rows.len:
 		var r=rows[i]
 		var x:f64=0.0
 		var y:f64=0.0
 		if r.has_parent!=0:
-			var p=heads.at(as_u32(r.parent)%rows.len)
+			var p=rows[as_u32(r.parent)%rows.len].head
 			while p!=0:
-				let parent=frames.at(p-1)
+				let parent=rows[p-1]
 				if parent.key==r.parent:
 					x=parent.x
 					y=parent.y
+					if parent.scrolls!=0:
+						if parent.observed==0 and parent.offset!=0.0 and parent.horizontal!=0:
+							x-=parent.offset
+						else:
+							y-=parent.offset
 					break
 				p=parent.link
-		x+=r.x
-		y+=r.y
-		r.x=x
-		r.y=y
-		if r.scrolls!=0:
-			if r.observed==0 and r.offset!=0.0 and r.horizontal!=0:
-				x-=r.offset
-			else:
-				y-=r.offset
+		r.x=x+r.x
+		r.y=y+r.y
 		let at=as_u32(r.key)%rows.len
-		if not frames.push(CeOriginFrame(key:r.key,x:,y:,link:heads.at(at))): return 1
-		heads[at]=frames.len
+		r.link=rows[at].head
 		rows[i]=r
+		let n=i+1
+		rows[at].head=n
 	return 0
 
 // Each batch is in the reader's child order. Reserve before pushing any

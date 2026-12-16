@@ -1,0 +1,3 @@
+// Source admission needs a real File, including all helper bodies.
+pub fn cli_snapshot_repro_file(source: Slice[u8]) -> u32:
+	return cs_parse(source)

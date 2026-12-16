@@ -140,6 +140,21 @@ fn routespec_ancestors() {
     sample(&spec);
     spec.routes[1].tab = false;
     sample(&spec);
+    // The nearest tab ancestor is not a context (it has a path
+    // parameter); its own parent is, so Rust climbs past it.
+    let mut climb = spec.clone();
+    climb.routes[1].name = "w".into();
+    climb.routes[1].tab = true;
+    climb.routes[1].parent = Some(0);
+    climb.routes[3].parent = Some(1);
+    climb.has_splits = false;
+    sample(&climb);
+    // Without a parent above it the climb ends with no defaultContext.
+    climb.routes[1].parent = None;
+    sample(&climb);
+    // Segments the canonicalizer keeps raw ('[', ']', '!') or escapes.
+    climb.routes[2].pattern = "/a]b/[c/d!e f/g\"h/i\\j".into();
+    sample(&climb);
     for parent in [Some(3), Some(u32::MAX - 1), Some(u32::MAX)] {
         spec.routes[3].parent = parent;
         for split in [false, true] {
@@ -277,12 +292,16 @@ fn routespec_plan_variants() {
         };
         let target = raw.route_guards[0].redirect_to.0;
         if variant >= 2 {
+            // Remove every `next`: the target's own and the shared one.
             let renamed = text(&mut raw, "nextx");
             for p in raw.route_params.iter_mut() {
                 if p.route.0 == target {
                     p.name = renamed;
                 }
             }
+            let shared: Vec<_> = raw.query_params.iter().map(|q| raw.str(q.name) == "next").collect();
+            let mut keep = shared.iter().map(|n| !n);
+            raw.query_params.retain(|_| keep.next().unwrap());
         }
         if variant == 3 {
             let name = text(&mut raw, "next");

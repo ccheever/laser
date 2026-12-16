@@ -1,16 +1,19 @@
 const KS_APPLE_EXTENT: f32=1.5286648
 
 fn ks_outline_min(x,y: f32) -> f32:
-	if y<x or x!=x: return y
+	if y<=x or x!=x: return y
 	return x
 
 fn ks_outline_positive(x: f32) -> f32:
-	if x>=0.0: return x
+	if x>0.0: return x
 	return 0.0
 
 @export_abi
 fn ks_apple_radius_limit(width,height: u32) -> u32:
-	return f32_to_bits(ks_outline_min(x: f32_from_bits(width),y: f32_from_bits(height))/2.0/KS_APPLE_EXTENT)
+	let two: f32=2.0
+	let extent: f32=KS_APPLE_EXTENT
+	let half: f32=ks_outline_min(x: f32_from_bits(width),y: f32_from_bits(height))/two
+	return f32_to_bits(half/extent)
 
 fn ks_outline_steps(a,d: f32,apple: bool) -> u32:
 	facets no_gc, fuel
@@ -40,14 +43,17 @@ fn ks_apple_axis(i: u32) -> f32:
 	return KS_APPLE_EXTENT
 
 fn ks_apple_point(a,d: f32,j,n: u32) -> SvgPoint:
-	if j==0: return SvgPoint(x: 0.0,y: d*KS_APPLE_EXTENT)
+	let extent: f32=KS_APPLE_EXTENT
+	if j==0: return SvgPoint(x: 0.0,y: d*extent)
 	let segment=(j-1)/n
 	let k=segment*3
 	let t=f64_to_f32(u32_to_f64(j-segment*n))/f64_to_f32(u32_to_f64(n))
-	let u: f32=1.0-t
+	let one: f32=1.0
+	let three: f32=3.0
+	let u: f32=one-t
 	let b0=u*u*u
-	let b1: f32=3.0*u*u*t
-	let b2: f32=3.0*u*t*t
+	let b1: f32=three*u*u*t
+	let b2: f32=three*u*t*t
 	let b3=t*t*t
 	let x=b0*ks_apple_axis(k)+b1*ks_apple_axis(k+1)+b2*ks_apple_axis(k+2)+b3*ks_apple_axis(k+3)
 	let y=b0*ks_apple_axis(9-k)+b1*ks_apple_axis(8-k)+b2*ks_apple_axis(7-k)+b3*ks_apple_axis(6-k)
@@ -61,15 +67,18 @@ fn ks_corner_point(a,d: f32,code: u64,j,n: u32) -> SvgPoint:
 		if j==2: return SvgPoint(x: a,y: 0.0)
 		if code==0x7f800000: return SvgPoint(x: 0.0,y: 0.0)
 		return SvgPoint(x: a,y: d)
-	let exponent=base_m_f_powf(x: 2.0,y: f32_from_bits(as_u32(code)))
-	let inverse: f32=1.0/exponent
-	let diagonal=base_m_f_powf(x: 0.5,y: inverse)
-	var q: f32=1.0
-	if exponent<1.0: q=inverse
+	let one: f32=1.0
+	let two: f32=2.0
+	let half: f32=0.5
+	let exponent=base_m_f_powf(x: two,y: f32_from_bits(as_u32(code)))
+	let inverse: f32=one/exponent
+	let diagonal=base_m_f_powf(x: half,y: inverse)
+	var q: f32=one
+	if exponent<one: q=inverse
 	var i=j
 	if j>n: i=2*n-j
 	let x=diagonal*base_m_f_powf(x: f64_to_f32(u32_to_f64(i))/f64_to_f32(u32_to_f64(n)),y: q)
-	let inside=ks_outline_positive(1.0-base_m_f_powf(x:,y: exponent))
+	let inside=ks_outline_positive(one-base_m_f_powf(x:,y: exponent))
 	let y=base_m_f_powf(x: inside,y: inverse)
 	if j>n: return SvgPoint(x: a-a*x,y: d-d*y)
 	return SvgPoint(x: a-a*y,y: d-d*x)
@@ -80,6 +89,8 @@ fn ks_corner_point(a,d: f32,code: u64,j,n: u32) -> SvgPoint:
 fn ks_outline(data: Slice[u32],corners: Slice[u64],inner: bool,edit rows: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if data.len<16 or corners.len<4 or rows.len<2723: return 0
+	for j in 0..<4:
+		if corners[j]>KS_CORNER_APPLE: return 0
 	var x=f32_from_bits(data[0])
 	var y=f32_from_bits(data[1])
 	var w=f32_from_bits(data[2])
@@ -152,3 +163,30 @@ fn ks_outline(data: Slice[u32],corners: Slice[u64],inner: bool,edit rows: Slice[
 			used+=1
 	let closed=svg_store(edit rows:,i: used*7,v: svg_simple(kind: 4,x: 0.0,y: 0.0))
 	return used+1
+
+@export_abi
+fn ks_corner_apple_extent() -> u32:
+	return f32_to_bits(KS_APPLE_EXTENT)
+
+@export_abi
+fn ks_corner_apple_on_the_web() -> u64:
+	let exponent: f32=1.6
+	let scale: f32=1.52
+	return as_u64(f32_to_bits(exponent))|(as_u64(f32_to_bits(scale))<<32)
+
+@export_abi
+fn ks_corner_apple_radius_limit(width,height: u32,arm: bool) -> u32:
+	// On AArch64 numeric min selects -0 in either order. The sign of
+	// this limit matters to direct callers. Either zero collapses a path.
+	if arm and ((width|height)&0x7fffffff)==0: return width|height
+	return ks_apple_radius_limit(width:,height:)
+
+@export_abi
+fn ks_corner_outline(data: Slice[u32],corners: Slice[u64],edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return ks_outline(data:,corners:,inner: false,edit rows:)
+
+@export_abi
+fn ks_corner_inner_outline(data: Slice[u32],corners: Slice[u64],edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return ks_outline(data:,corners:,inner: true,edit rows:)

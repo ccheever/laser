@@ -1,0 +1,83 @@
+from "index_types.lsrk" import CpIndexDebug
+from "index_views.lsrk" import cp_index_debug, cp_index_debug_row, cp_index_ordered_key
+
+// Rust supplies its primitive Debug spellings for str and f64 only.
+// Use a counting pass with an empty destination before writing bytes.
+fn cp_debug_text(edit dst: Slice[u8], at: u64, text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let end=at+as_u64(text.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<text.len: dst[as_u32(at)+i]=text[i]
+	return end
+
+fn cp_debug_number(edit dst: Slice[u8], at, value: u64) -> u64:
+	facets no_gc, fuel
+	var rest=value
+	var digits: FixedArray[u8,20]=fixed_new()
+	var i: u32=20
+	while i>0:
+		i-=1
+		digits[i]=as_u8(48+rest%10)
+		rest=rest/10
+		if rest==0: break
+	return cp_debug_text(edit dst:, at:, text: digits.as_slice().tail(i))
+
+fn cp_debug_part(edit dst: Slice[u8], at: u64, data: Slice[u8], ends: Slice[u32], i: u32) -> u64:
+	facets no_gc, fuel
+	let span=cp_index_ordered_key(ends:, size: data.len, row: i)
+	return cp_debug_text(edit dst:, at:, text: data.tail(span.first).take(span.count))
+
+pub fn cp_index_render(words: Slice[u64], data: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var view=CpIndexDebug(rows: 0, base: 0, heights: 0, sums: 0, measured: 0, work: 0)
+	if not cp_index_debug(edit view:, words:): return 0
+	let n=view.rows
+	let size=view.base*2
+	if ends.len!=2*n+size: return 0
+	var last: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<=last: return 0
+		last=ends[i]
+	if last!=data.len: return 0
+	for i in 0..<n:
+		if words[3+i]>=as_u64(n): return 0
+	var at=cp_debug_text(edit dst:, at: 0, text: b"[")
+	for i in 0..<n:
+		if i!=0: at=cp_debug_text(edit dst:, at:, text: b", ")
+		at=cp_debug_part(edit dst:, at:, data:, ends:, i:)
+	at=cp_debug_text(edit dst:, at:, text: b"] {")
+	for i in 0..<n:
+		if i!=0: at=cp_debug_text(edit dst:, at:, text: b", ")
+		let pos=words[3+i]
+		at=cp_debug_part(edit dst:, at:, data:, ends:, i: as_u32(pos))
+		at=cp_debug_text(edit dst:, at:, text: b": ")
+		at=cp_debug_number(edit dst:, at:, value: pos)
+	at=cp_debug_text(edit dst:, at:, text: b"} [")
+	for i in 0..<n:
+		if i!=0: at=cp_debug_text(edit dst:, at:, text: b", ")
+		let row=cp_index_debug_row(view:, words:, row: i)
+		at=cp_debug_text(edit dst:, at:, text: b"RowHeight { height: ")
+		at=cp_debug_part(edit dst:, at:, data:, ends:, i: n+i)
+		at=cp_debug_text(edit dst:, at:, text: b", generation: ")
+		at=cp_debug_number(edit dst:, at:, value: row.generation)
+		at=cp_debug_text(edit dst:, at:, text: b", measured_epoch: ")
+		if row.measured_epoch==0:
+			at=cp_debug_text(edit dst:, at:, text: b"None")
+		else:
+			at=cp_debug_text(edit dst:, at:, text: b"Some(")
+			at=cp_debug_number(edit dst:, at:, value: row.measured_epoch)
+			at=cp_debug_text(edit dst:, at:, text: b")")
+		at=cp_debug_text(edit dst:, at:, text: b" }")
+	at=cp_debug_text(edit dst:, at:, text: b"] ")
+	at=cp_debug_number(edit dst:, at:, value: words[1])
+	at=cp_debug_text(edit dst:, at:, text: b" ")
+	at=cp_debug_number(edit dst:, at:, value: words[2])
+	at=cp_debug_text(edit dst:, at:, text: b" Entries([")
+	for i in 0..<size:
+		if i!=0: at=cp_debug_text(edit dst:, at:, text: b", ")
+		at=cp_debug_part(edit dst:, at:, data:, ends:, i: 2*n+i)
+	at=cp_debug_text(edit dst:, at:, text: b"]) Entries([")
+	for i in 0..<size:
+		if i!=0: at=cp_debug_text(edit dst:, at:, text: b", ")
+		at=cp_debug_number(edit dst:, at:, value: words[view.measured+i])
+	return cp_debug_text(edit dst:, at:, text: b"])")

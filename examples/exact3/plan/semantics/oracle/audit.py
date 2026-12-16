@@ -17,7 +17,7 @@ def tests(group):
     extra = oracle / ('guard_'+group+'.lsrk')
     return frozen + (extra.read_text() if extra.exists() else '')
 
-def main(group):
+def composition(group):
     lead = '../types ../entry ../vendor/base/text ../reader ../writer ../debug ../pool'
     rows = '../schema/wire ../schema/rows ../generated/constants ../generated/typed'
     if group in ('paths','sources'):
@@ -51,6 +51,10 @@ def main(group):
         if extra.exists() and group!='edits':
             vectors+=extra.read_text()
     code=re.sub(r'(?m)^from .*\n','',code)
+    return code,vectors
+
+def main(group):
+    code,vectors=composition(group)
     functions=re.findall(r'(?m)^pub fn (test_plan_\w+)\(',vectors)
     assert functions and len(set(functions))==len(functions)
     if group=='sources':
@@ -66,6 +70,8 @@ def main(group):
         if answer!='0':
             print(group,answer,functions[int(answer)-1])
             sys.exit(1)
+        if 'full' in sys.argv[2:]:
+            subprocess.run([os.environ['LASER'],'test',path,'--json'],check=True,cwd=tmp,stdout=subprocess.DEVNULL)
         print(group,len(functions),'passed')
 
 if __name__=='__main__':

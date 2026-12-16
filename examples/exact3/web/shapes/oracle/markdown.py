@@ -3,14 +3,18 @@ converts Piece rows only. Leave all other web groups on their own readers."""
 import os,sys
 from pathlib import Path
 
-def source():
+def source(joined=()):
     root=Path('../../markdown').resolve()
-    names='offsets video unicode base block dest inline url segment style json atoms pieces reply wire values edit newline selection stream entry'.split()
+    names='offsets video unicode base block dest inline url segment style json atoms pieces reply wire values edit newline selection stream entry fields'.split()
+    # Active already contributes a subset of Markdown. Skip a module
+    # only when the joiner consumed the very same dependency bytes.
+    staged={(Path('..')/p).read_bytes() for p in joined if '/vendor/markdown/' in p}
     parts=[]
     for name in names:
         text=Path('vendor/markdown/md_'+name+'.lsrk').read_text()
         assert text==(root/(name+'.lsrk')).read_text()
-        parts.append(text.expandtabs(2))
+        if text.encode() not in staged:
+            parts.append(text.expandtabs(2))
     return '\n'.join(parts)
 
 def library(work,run):

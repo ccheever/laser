@@ -36,20 +36,83 @@ fn result(n: i64, browser: bool, seed: u64, bytes: &[u8], dst: &[i32]) -> Result
     Err(String::from_utf8(message).unwrap())
 }
 
+fn batch(seed: u64, bytes: &[u8], ends: &[u32]) -> Result<Frames, String> {
+    let mut dst = vec![0; 6 + 17 * ends.len() + bytes.len()];
+    let n = k::lc_captures_parse_frames(bytes, ends, &mut dst).unwrap();
+    result(n, false, seed, bytes, &dst)
+}
+
+// The byte windows may end inside a scalar. Only K decides which bytes
+// make up an integer, a list, a field or the detail in an error.
+pub(crate) fn window(seed: u64, field: &str, width: usize) -> Result<Option<Frame>, String> {
+    let mut state = [0; 10];
+    let mut values = [0; 14];
+    let mut lists: [Vec<[i32; 4]>; 3] = Default::default();
+    let mut scratch = vec![0; 5 * (1 + width / 8)];
+    let mut chunks = field.as_bytes().chunks(width);
+    loop {
+        let bytes = chunks.next().unwrap_or_default();
+        let last = chunks.len() == 0;
+        let n = k::lc_captures_piece(bytes, last, &mut state, &mut values, &mut scratch).unwrap();
+        if n < 0 {
+            let mut prefix = [0; 128];
+            let size =
+                k::lc_captures_diagnostic(n, false, seed, &[], &[0, 0], &mut prefix).unwrap();
+            let mut err = String::from_utf8(prefix[..size as usize].to_vec()).unwrap();
+            if n == -7 || n == -8 {
+                err.push_str(&field[state[3] as usize..state[9] as usize]);
+            }
+            return Err(err);
+        }
+        for item in scratch[..n as usize].chunks_exact(5) {
+            lists[item[0] as usize].push(item[1..].try_into().unwrap());
+        }
+        if last {
+            break;
+        }
+    }
+    let flags = state[8];
+    let [t, i, c] = lists;
+    Ok((flags != 0).then(|| Frame {
+        rect: values[0..4].try_into().unwrap(),
+        scroll: values[4..6].try_into().unwrap(),
+        port: (flags & 2 != 0).then(|| values[6..10].try_into().unwrap()),
+        text: (flags & 4 != 0).then_some(t),
+        pieces: (flags & 8 != 0).then_some(i),
+        fragments: (flags & 16 != 0).then_some(c),
+    }))
+}
+
 pub fn parse_frames<'a>(
     seed: u64,
     fields: impl Iterator<Item = &'a str>,
 ) -> Result<Frames, String> {
+    const WINDOW: usize = 65536;
     let mut bytes = Vec::new();
-    let ends: Vec<_> = fields
-        .map(|f| {
-            bytes.extend_from_slice(f.as_bytes());
-            u32::try_from(bytes.len()).unwrap()
-        })
-        .collect();
-    let mut dst = vec![0; 2 + 17 * ends.len() + bytes.len() + 4];
-    let n = k::lc_captures_parse_frames(&bytes, &ends, &mut dst).unwrap();
-    result(n, false, seed, &bytes, &dst)
+    let mut ends = Vec::new();
+    let mut output = Vec::new();
+    for field in fields {
+        if ends.len() == 256 || field.len() > WINDOW - bytes.len() {
+            if !ends.is_empty() {
+                output.extend(batch(seed, &bytes, &ends)?);
+                ends.clear();
+                bytes.clear();
+            }
+            if field.len() > WINDOW {
+                output.push(window(seed, field, WINDOW)?);
+                continue;
+            }
+        }
+        bytes.extend_from_slice(field.as_bytes());
+        ends.push(bytes.len() as u32);
+    }
+    if output.is_empty() {
+        return batch(seed, &bytes, &ends);
+    }
+    if !ends.is_empty() {
+        output.extend(batch(seed, &bytes, &ends)?);
+    }
+    Ok(output)
 }
 
 pub fn frame(bytes: &[u8]) -> Result<Option<Frame>, String> {

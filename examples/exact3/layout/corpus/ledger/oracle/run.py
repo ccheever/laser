@@ -34,11 +34,8 @@ def suite(data):
             bits=sum(1<<j for j,v in enumerate(answer) if v)
             calls.append(f'lc_ledger_test_strata(nodes: {words(nodes)}, props: {words(p)}, extra: {words(x)}, bits: {bits})')
         elif tag=='shape':
-            nodes,p,x,node,edge,a,b,*answers=args
-            assert len(nodes)<=1024 and len(p)<=2048 and len(x)<=1024
-            for mode,answer in enumerate(answers):
-                assert len(answer.encode())<=8192
-                calls.append(f'lcl_test_shape(nodes: {words(nodes)}, props: {words(p)}, extra: {words(x)}, node: {node}, edge: {raw(edge)}, both: {flag(None not in [a,b])}, a: as_i32({(a or 0)%2**32}), b: as_i32({(b or 0)%2**32}), mode: {mode}, expected: {raw(answer)})')
+            from shape_vectors import shape_calls
+            calls.extend(shape_calls(args))
         elif tag=='matched':
             set_id,s,status,ids=args
             calls.append(f'lcl_test_matched(set_id: {set_id}, s: {raw(s)}, status: {status}, ids: {words(ids)})')
@@ -61,13 +58,20 @@ def suite(data):
 def extra():
     adapter=read('adapter').replace('let mut t = Tree::default();','if std::env::args().len()>1{return String::new()}let mut t = Tree::default();',1)
     assert 'args().len()' in adapter
-    exe=compile_oracle('ledger_native',dry()+'use adapter as lc_ledger; mod adapter {'+adapter+pack.replace('fn pack(', 'pub(super) fn pack(')+bridge()+read('report')+'}\n'+read('native')+read('grammar'),native_modules,['ledger'])
+    exe=compile_oracle('ledger_native',dry()+'use adapter as lc_ledger; mod adapter {'+adapter+pack.replace('fn pack(', 'pub(super) fn pack(')+bridge()+read('report')+'}\n'+read('native')+read('grammar')+read('vectors')[read('vectors').index('fn audit_shapes('):],native_modules,['ledger'])
     stats=json.loads(run(exe))
     assert b'shape bypass' in run(exe,'skip',failure=True)
     stats['bypass_refused']=True
     return stats
 
 faults={
+    'decl_refusal':('if not lcs_decl(p:, x:, i: 6*i, calc: false, edit dst:, edit pos:): return false', 'if not lcs_decl(p:, x:, i: 6*i, calc: false, edit dst:, edit pos:): return true'),
+    'matched_list':('seeds[n]=first+as_u64(i)','seeds[n]=first'),
+    'percent_width':('i: 6*i, calc: false, edit dst:', 'i: 6*i, calc: true, edit dst:'),
+    'zero_delta':('if delta>=0:', 'if delta>0:'),
+    'natural_image':('if e==3:\n\t\tlet _=lcl_add(s: b"@natural="','if e>=3:\n\t\tlet _=lcl_add(s: b"@natural="'),
+    'jump_depth':('or depth>opened:', 'or depth>opened+1:'),
+    'unsigned_node':('bits: node, is_signed: false','bits: node, is_signed: true'),
     'bad_floor':('b": invalid floor seed "','b": invalid seed "'),
     'quote':('if x==34 or x==92:', 'if x==34 and x==92:'),
     'temp':('b"tmp-"','b"tmp_"'),
@@ -141,10 +145,17 @@ elif sys.argv[1:]==['native']:
 elif sys.argv[1:]==['mutants']:
     challenge()
 else:
-    verify('ledger',modules,suite,{},extra,imports,support)
+    verify('ledger',modules,suite,{},extra,imports,support() if sys.argv[1:] in ([],['full']) else '')
     if sys.argv[1:] in ([],['full']):
         path=folder.parent/'evidence.json'
         report=json.loads(path.read_text())
+        assert report['differential']['row_scans_and_seeds']>=1_000_000
+        # Compare the committed Debug transitions with this exact toolchain.
+        ranges=OUT/'debug_ranges'
+        run('rustc','--edition=2024','-O',folder/'debug_ranges.rs','-o',ranges)
+        table=run(ranges).strip()
+        assert table in (folder.parent/'ledger_batch.lsrk').read_bytes().splitlines()
+        report['debug_table_sha256']=hashlib.sha256(table).hexdigest()
         report['mutations']=challenge()
         from vendor import check_base
         report['base']=check_base()

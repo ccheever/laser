@@ -30,6 +30,13 @@ def overlay(work, tree, rust, run):
     if Path('oracle/adapter/admission.rs').exists():
         from install import install
         install(admission, census)
+        cache=web/'src/activation_cache.rs'
+        before=cache.read_text()
+        for field in ['emitted','document_handlers']:
+            old=f"{field}: BTreeMap<String, BTreeSet<&'static str>>,"
+            assert before.count(old)==1
+            before=before.replace(old,f"{field}: Vec<(String, Vec<&'static str>)>,")
+        cache.write_text(before)
     trace = work/'calls.tsv'
     trace.write_text('')
     bindings = (work/'webcensus.rs').read_text()
@@ -60,20 +67,41 @@ fn observed(name: &'static str) {
 def suites(tree, run):
     manifest = json.loads(run('cargo','metadata','--offline','--locked','--no-deps',
                               '--format-version','1',cwd=tree))
-    targets = next(p['targets'] for p in manifest['packages'] if p['name']=='exact-static-web')
-    names = sorted(t['name'] for t in targets if t['kind']==['test'] and t['test'])
-    assert all(t['kind'] in [['test'],['lib']] for t in targets if t['test'])
+    def paths(package):
+        crate=next(p for p in manifest['packages'] if p['name']==package)
+        root=Path(crate['manifest_path']).parent
+        out={}
+        for t in crate['targets']:
+            if not t['test']: continue
+            assert t['kind'] in [['lib'],['test']]
+            prefix='Running unittests ' if t['kind']==['lib'] else 'Running '
+            src=Path(t['src_path']).relative_to(root).as_posix()
+            out[t['name']]=prefix+src
+        assert out and len(out)==len(set(out.values()))
+        return out
+    web='exact-static-web'
+    dep='exact-web-routes-check'
+    targets=paths(web)
+    lib=targets.pop('exact_static_web')
     own = ['package_admission','mechanism_matrix','duo_lab_publication']
     def flags(group):
         return [arg for name in group for arg in ('--test',name)]
-    rest = [name for name in names if name not in own]
-    assert len(rest)+len(own)==len(names)
-    yield 'assigned','exact-static-web',['--lib']+flags(own)
-    yield 'dependent','exact-web-routes-check',[]
+    rest=sorted(targets.keys()-set(own))
+    assert len(rest)+len(own)==len(targets)
+    yield 'assigned',web,['--lib']+flags(own),{lib,*(targets[n] for n in own)}
+    yield 'dependent',dep,[],set(paths(dep).values())
     # Each linked test image is about 160 MiB. Release batches as they finish.
     for i in range(0,len(rest),12):
-        yield 'web-%02d'%i,'exact-static-web',flags(rest[i:i+12])
-    yield 'docs','exact-static-web',['--doc']
+        batch=rest[i:i+12]
+        yield 'web-%02d'%i,web,flags(batch),{targets[n] for n in batch}
+    yield 'docs',web,['--doc'],{'Doc-tests exact_static_web'}
+
+
+def check_batch(entry, wanted, previous):
+    seen=entry['targets'].keys()-previous
+    if seen!=wanted:
+        entry.setdefault('incomplete',[]).extend(sorted(wanted-seen))
+        entry['incomplete'].extend('unexpected '+name for name in sorted(seen-wanted))
 
 
 def release_images(log):
@@ -143,10 +171,10 @@ def finish(stage):
     for name in ['exact-static-web','exact-web-routes-check']:
         suite = stage[name]
         required = {'web_census_'+suffix for suffix in
-                    ('admit','claims','finish','handler_count','record','plan','repeated','static','surface')}
+                    ('admit','claims','finish','handler_count','record','plan','repeated','static','surface','heads')}
         if name == 'exact-static-web':
             required.update('web_census_'+suffix for suffix in
-                            ('issue','apply','change','site','owner','refuse','hint','diagnostics','replacements','data','events','entries','delta'))
+                            ('issue','apply','change','site','owner','refuse','hint','diagnostics','replacements','data','events','entries','delta','quoted'))
         suite['missing_bindings'] = sorted(required-set(suite['observed']))
         comparison=suite['stock_comparison']
         if (suite['missing_bindings'] or suite.get('incomplete') or not suite['passed']
@@ -170,18 +198,15 @@ def integrate(work, rust, stage, run, clean):
     refresh(rust,tree)
     (tree/'target').mkdir(exist_ok=True)
     trace = overlay(work,tree,rust,run)
-    for label,package,extra in suites(tree,run):
+    for label,package,extra,wanted in suites(tree,run):
         trace.write_text('')
         cmd = command(package,extra)
         stage['commands'].append(clean(shlex.join(cmd)))
         print(stage['commands'][-1],flush=True)
         log,code = execute(work,tree,label,cmd)
+        previous=set(stage.get(package,{}).get('targets',{}))
         record(label,package,log,code,trace.read_text(),stage,clean)
-        if extra:
-            wanted=set('Running tests/'+extra[i+1]+'.rs' for i,v in enumerate(extra) if v=='--test')
-            if '--lib' in extra: wanted.add('Running unittests src/lib.rs')
-            missing=wanted-stage[package]['targets'].keys()
-            if missing: stage[package].setdefault('incomplete',[]).extend(sorted(missing))
+        check_batch(stage[package],wanted,previous)
         (work/'integration-progress.json').write_text(json.dumps(stage,indent=2)+'\n')
         if label == 'assigned' and stage[package]['passed']:
             from assigned import cases

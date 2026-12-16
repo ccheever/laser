@@ -17,10 +17,10 @@ def harvest(work,tree):
     path.unlink(missing_ok=True)
     os.environ['CAPTURE']=str(path)
     os.environ['CARGO_TARGET_DIR']=str(tree/'target')
-    os.environ['TMPDIR']=str(work.parent/'fixtures')
+    os.environ['TMPDIR']=str(work/'fixtures')
     subprocess.run(['cargo','test','--offline','--locked','-p','contract','--test','emit_capture','--','--test-threads=1'],cwd=tree,check=True)
     return path
 
 if __name__=='__main__':
-    work=Path(os.environ['CARGO_TARGET_DIR']).parent/'emit'
+    work=Path(os.environ['EMIT_WORK'])
     harvest(work,work/'tree')

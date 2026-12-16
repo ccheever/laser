@@ -1,0 +1,46 @@
+pub fn test_ses_jobs_generation() -> bool:
+	var cells: FixedArray[SesPermit,1]=fixed_new()
+	var empty: FixedArray[SesPermit,2]=fixed_new()
+	empty[0]=ses_jobs_permit(18446744073709551615)
+	if ses_jobs_claim(edit cells: empty.as_mut_slice(),generation: 0,request: 2): return false
+	cells[0]=ses_jobs_permit(8)
+	if cells[0].generation!=9 or cells[0].state!=0: return false
+	if ses_jobs_claim(edit cells: cells.as_mut_slice(),generation: 8,request: 4): return false
+	if not ses_jobs_claim(edit cells: cells.as_mut_slice(),generation: 9,request: 4): return false
+	if ses_jobs_claim(edit cells: cells.as_mut_slice(),generation: 9,request: 5): return false
+	if ses_jobs_claim(edit cells: cells.as_mut_slice(),generation: 8,request: 1): return false
+	if ses_jobs_claim(edit cells: cells.as_mut_slice(),generation: 9,request: 0): return false
+	if not ses_jobs_claim(edit cells: cells.as_mut_slice(),generation: 9,request: 2): return false
+	if ses_jobs_claim(edit cells: cells.as_mut_slice(),generation: 9,request: 1): return false
+	if ses_jobs_claim(edit cells: cells.as_mut_slice(),generation: 9,request: 0): return false
+	if not ses_jobs_claim(edit cells: cells.as_mut_slice(),generation: 9,request: 3): return false
+	if ses_jobs_claim(edit cells: cells.as_mut_slice(),generation: 9,request: 4): return false
+	if ses_jobs_claim(edit cells: cells.as_mut_slice(),generation: 9,request: 3): return false
+	cells[0]=ses_jobs_permit(18446744073709551615)
+	if not ses_jobs_claim(edit cells: cells.as_mut_slice(),generation: 0,request: 1): return false
+	if not ses_jobs_claim(edit cells: cells.as_mut_slice(),generation: 0,request: 0): return false
+	return not ses_jobs_claim(edit cells: cells.as_mut_slice(),generation: 0,request: 2)
+
+pub fn test_ses_jobs_capture() -> bool:
+	var a: FixedArray[SesDesign,1]=fixed_new()
+	var many: FixedArray[SesDesign,2]=fixed_new()
+	var b: FixedArray[u8,3]=fixed_new()
+	let path=ses_jobs_path(name: b"a\xffb",edit pool: b.as_mut_slice())
+	if path.start!=0 or path.size!=3 or not b.as_slice().eq_at(0,b"a\xffb"): return false
+	if ses_jobs_path(name: b"abcd",edit pool: b.as_mut_slice()).size!=0: return false
+	if ses_jobs_design(path: b"abcd",edit pool: b.as_mut_slice()).names!=0: return false
+	if ses_jobs_design(path: b"",edit pool: b.as_mut_slice()).names!=0: return false
+	let design=ses_jobs_design(path: b"abc",edit pool: b.as_mut_slice())
+	if design.path.start!=0 or design.path.size!=3 or design.names!=1 or design.host!=1: return false
+	if not b.as_slice().eq_at(0,b"abc"): return false
+	many[0]=design
+	if ses_jobs_cache(edit cache: many.as_mut_slice(),offer: 2,live: true)!=0: return false
+	for i in 0..<4:
+		a[0]=design
+		let slot=ses_jobs_cache(edit cache: a.as_mut_slice(),offer: i,live: true)
+		if i==2:
+			if slot!=1 or a[0].names!=1: return false
+		else:
+			if slot!=0 or a[0].names!=0 or a[0].path.size!=0: return false
+	a[0]=design
+	return ses_jobs_cache(edit cache: a.as_mut_slice(),offer: 2,live: false)==0 and a[0].names==0

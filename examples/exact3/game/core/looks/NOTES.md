@@ -26,11 +26,32 @@ row root. Call gc_looks_restart_step on begin, clear and restore.
 
 ## For the lead
 
-At aa4e82d684 the aggregate provider check stops at shared/records.lsrk.
-Please refresh the Core copies of game/data/shared/records.lsrk and
-shapes_test.lsrk, values_test.lsrk and diagnostics_test.lsrk. The Data
-files add 49, 112, 73 and 63 lines respectively. The three implementation
-files shapes.lsrk, values.lsrk and diagnostics.lsrk compare equal.
+At 9103dc16d5 the aggregate provider check reports
+`shared/lerp.lsrk differs from its provider`. Game Math added
+GM_RIGHT_TIE and signed-zero tie handling in gm_min and gm_max.
+Please refresh the Core copy. The independent build driver also
+reported `Stale sweep for resourcewire: ['shared/data_codec.lsrk']`.
+Please update that shared sweep with the current codec input.
+
+For src/publish.rs please supply a per-game immutable publication table
+with loans for the static name, Rc bytes, shape function and refusal.
+GcProjectionValue.value names the whole object. The current native
+bridge still has to retain the typed objects through the last log read,
+including for a proof clone. The table also needs dense IDs for every
+static name a game may first publish on a later frame. The adapter
+currently interns names on first use and retains the registration
+until the projection drops. A sealed name manifest would let the K
+owner reserve its final extent before opening any slot.
+
+The shared projection now drives the Rows lifecycle. For src/looks.rs
+we need to tie gc_projection_copy to the original game payload claims.
+GcProjectionValue.value is a u64 key. It cannot loan a Published stored
+in an arbitrary LookValue or retain its Rc bytes and refusal by itself.
+A withdrawal needs its name before retire and a set needs its value
+from the committed Looks slot. The native bridge still performs those
+typed conversions. gc_projection_begin uses wrapping addition on old
+serials. A checked failure at MAX would need an explicit overflow
+status if a producer could advance past the last checked Looks serial.
 
 The transitive record probe now accepts the GcStatus dependency.
 The production and replay joins use the new Game Data prelude.
@@ -92,8 +113,8 @@ the old spare fixture uses spare_index.lsrk and is replayed at rung 2.
 Keep the split cleanup functions and super::looks_skip qualification
 when collecting older snapshots.
 
-The native projection uses gc_looks_directory_project with a borrowed
-prior birth and u64 slot. The packed K projection uses
+The native owner uses gc_projection_publish, which calls
+gc_looks_directory_project with the prior birth and dense ordinal. The packed K projection uses
 gc_looks_projection_step with eight-word descriptors and a bounded
 text loan. It supports a compact birth table as well. A failed
 prepared edit abandons the candidate.
@@ -142,7 +163,7 @@ even if its scope is absent. K updates the GcLooksLife candidate on
 commit. The adapter installs it after the requested payload exchange,
 preserving the order around a seeded late clone failure.
 
-Begin each publication batch with an empty GcLooksBatch. Lend one
+The standalone batch ABI starts with an empty GcLooksBatch. Lend one
 initialized GcLooksPending per enqueue. Action 1 stores a value slot,
 action 2 indexes the separately retained static names. Feed successive
 windows of the same rows to gc_looks_dequeue with their absolute base.
@@ -203,3 +224,26 @@ the byte position in the upper half and a reason in the lower half
 (1 short input, 2 invalid bool, 3 trailing bytes, 4 invalid layout).
 Discard detached storage on failure. Only the concrete implementations
 in the scratch Data crate supply these conversion hooks.
+
+## Projection lifetime
+
+link.lsrk uses shared/projection.lsrk through the lead's source join.
+oracle/link.py obtains the directory sibling from projection_provider
+and generates native owner methods that lend the same two roots and
+cell arenas to those K functions. A preparation copies the committed
+root. Foreign look IDs never request an erased withdrawal. Pending
+sets carry u64 slots and resolve after the Looks rows commit. Reservation
+allows at most one new name per pending operation. A new prepare drops
+the interrupted attempt. Seal accepts only a drained candidate.
+
+The live adapter uses gc_looks_link_next to request the next name or
+committed slot. Change returns the counted directory operation and
+any moved name. Apply resolves one operation through the shared
+provider. Do not release the old immutable table during this loop.
+After draining the batch, call gc_looks_link_bind for consecutive
+ordinals until it returns 3. It returns 1 for a retained Publish and
+2 for a withdrawal. The new table holds the current values first and
+the two-present log next. Only exchange tables after a successful
+seal. Reads use gc_looks_link_find and gc_looks_link_range. A saved
+proof copy uses snapshot and restore with the u32 maximum for the
+header and ordinals below the returned extent for the committed cells.

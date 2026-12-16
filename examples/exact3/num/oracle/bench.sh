@@ -7,7 +7,7 @@ cd "$RUST_TREE"
 compile_benchmark() {
     rustc --edition 2021 -Clto=thin -Ccodegen-units=1 -Cpanic=abort -O "$@" \
         "$NUM_DIR/oracle/bench.rs" --extern num_k="$d/libnum_k.rlib" \
-        --extern exact_num="$d/stock-target/release/libexact_num.rlib" -o "$d/bench"
+        --extern exact_num="$(cat "$d/stock-rlib")" -o "$d/bench"
 }
 compile_benchmark
 "$d/bench"

@@ -339,19 +339,21 @@ survivor could not be explained:
   wrong. K matched once the oracle projected the tables.
 * The wasm replay gave K a frame large enough never to refuse, so no
   refusal path ran. It now starts each pass at 192 cells and doubles
-  on status 2, as the adapter does. On the committed plans that is
-  21,793 sites with 21,567 refusals recovered and the same answers.
+  on status 2, as the adapter does. In the recorded run, plans.gz and
+  generated.gz give 96,644 sites, with 184,992 refusals recovered and
+  the same answers.
 * The warning entry points ran only through the adapter. The replay now
   calls them directly. Before the change, an `append_warnings` that did
   nothing passed by leaving the previous call's rows in place.
 * The compiler's own warning path maps through an 18-directory span
   table: the source map, then the checked root. No replay built that
   table. Six faults in its lookup and validation survived stage 1 and
-  the 109 + 18 + 6 contract-lower tests of stage 2 (lane scratch
-  `probe2.log`). The recorder now lowers each mapped contract with
+  the contract-lower tests of stage 2 (lane scratch `probe2.log`). The recorder now lowers each mapped contract with
   diagnostics and records the compiler's termination warnings, with and
-  without a source map. K matched Rust on all 107 mapped and 25
-  unmapped lines at the first replay.
+  without a source map. K matched Rust on every such line
+  at its first replay. The recorded run has 910 of them: 884 with a
+  source map and 26 without, of which 128 carry compiler termination
+  warnings.
 * Collect-pass writer shapes, owned slots, match bounds and derive
   shapes did not change any committed answer, because no vector nested
   a list inside a slot or derive that a render loop reads. New contracts
@@ -386,3 +388,87 @@ investigate further, since the fault is refused either way.
 Language changes that would have removed survivors rather than
 explained them are in BLOCKERS.md under Friction: a propagating form
 for status results, and a record overlay on caller-provided scratch.
+
+[observed] The first full sweep under 3214567e (lane scratch
+`run2-inputs58.log`) seeded 486 faults over the 13 files. Stage 1
+refused 451, 3 timed out (2 in tables, 1 in graph), stage 2 refused 2
+(code 229 and 334, which change only the cfg(test) seeds), 29 matched
+mutation-survivors.tsv, and 1 was unexplained. Every line of the tsv
+was used. The unexplained fault, inputs.lsrk:58 (`p[at+2]!=0` to
+`false`), drops the prop-kind filter in the panel walk. kmutate had not
+selected it in the earlier sweeps. A computed border radius and width
+carry style ids 51, 52 and 44, the same numbers as navigationKey,
+navigationBack and id among props. The contract `tabs_style_ids` puts
+them on a tab panel's ancestors and refuses the fault. The check
+stopped before Rung 3, as designed, and was run again.
+
+### Admission baseline on 3214567e
+
+[observed] `./check.sh bench`, nine paired samples of 62 rows × 20,000
+loops (1.24 million calls each), both sides admitting 780,000 rows per
+sample:
+
+* Rust: median 592,458 ns (range 591,125 to 627,542).
+* K through the ABI: median 1,389,000 ns (range 1,291,166 to 1,428,916).
+* The combined process peaked at 7,667,712 bytes RSS.
+
+Another lane's check was running on the machine at the same time. The
+pairing alternates sides, but the absolute numbers carry that load.
+
+[inferred] As before, this measures the predicate and the call
+boundary, not whole-plan analysis: each K call crosses the generated
+ABI and returns a checked result. On this workload K is about 2.3×
+slower, so Rust stays the shipping predicate until a whole-plan
+comparison shows parity (PORTING rule). The earlier 2f0700f0 medians
+were 514,750 ns and 1,526,375 ns. The two runs used different machine
+load, so the change is not attributed to the compiler.
+
+## Warning delivery through the lead's shared emitter (3214567e)
+
+[observed] The lead published shared/term_emit.lsrk (cl_emit_warnings,
+ClTermFinding) and shared/messages.lsrk for the seam "Check::warnings
+emit" (SEAMS.tsv, 1,106 waiting lines, all of termination.rs). Before
+this change the adapter's `deliver` walked K's linked list in Rust:
+it read the site record, the warning kind and the packed message range,
+and it chose the span by offset. Now term/oracle/join.py joins both
+shared modules unchanged, except that it drops their imports and makes
+their helpers private. term/emit.lsrk (34 lines) adds
+cl_termination_emit, which calls cl_emit_warnings and flattens its
+arenas. The adapter only builds the six-word span rows and turns the
+flat answer into `Site` and `LowerError`.
+
+Friction:
+* The published entry has no host-callable form: its outputs are
+  arenas. Every consumer needs a flattening wrapper.
+* In Wasm the arena growth detaches the host's memory views, so
+  wasm.js now refreshes them after the call.
+* The row's expression word cannot be filled, because Span keeps it
+  private.
+* My first wrapper re-checked what cl_emit_warnings guarantees: the
+  payload cells exist and fit in u32, and the message index is valid.
+  kmutate left 8 survivors in those dead branches. Removing them, and
+  treating a cl_messages_write refusal as capacity (the only way it can
+  fail with one generation), left 0 survivors in 40 seeded mutants.
+
+Evidence (check.sh with TERM_MUTATE=emit.lsrk, Exact3 fa6a2bcc,
+evidence.json):
+* Lean: 1,479 approved, 1,671 residual.
+* Replays: native and Wasm replay 96,644 sites. The compiled-warning
+  vectors also pass through cl_termination_emit, which matches Rust's
+  bytes and spans.
+* Generated: the million-plan generator compares cl_termination_emit
+  with Rust on every list.
+* Parity: 238/238. The new test is test_cl_term_emit_flat (capacity,
+  refusal, handler and mapped span).
+* kmutate: emit.lsrk 40/40 refused. The other 13 files keep their
+  committed counts, 486 seeded at joined hash 599628e8. They are
+  recorded under mutations_carried.
+* Rung 3: lower 205 passed and 3 ignored, wide 3, origin 177 and 2
+  ignored, cli_lib 110, cli termination 12, supplemental 2. Rung 3
+  reached 17 K entries.
+* Skip faults: Q2a, which skips the emit call, fails 6 tests. Q1a–Q1e
+  hold as before.
+
+[inferred] Timing: delivery adds one arena-backed pass over at most a few
+findings per compile. No benchmark workload covers it, and none was
+measured.

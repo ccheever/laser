@@ -1,0 +1,10 @@
+{
+  "command": "kmutate diagnostics.lsrk --root . --max 40 --seed 173 --jobs 2 --fast python3 -B oracle/diagnostics.py fast --run python3 -B oracle/diagnostics.py test --out oracle/mutations/diagnostics.tsv",
+  "exit": 1,
+  "output": "kmutate: diagnostics.lsrk: 145 possible faults, trying 40; unchanged copy passed in 35 s\nkmutate: diagnostics.lsrk: 40 seeded, 37 refused, 0 timed out, 3 SURVIVED\nkmutate: diagnostics.lsrk: the fast command refused 37; the whole command ran on the other 3\n  SURVIVED diagnostics.lsrk:17  `>=` -> `>`   if src.len-at>=8 and src.eq_at(at,b\"color(--\"):\n  SURVIVED diagnostics.lsrk:48  `<` -> `<=`   if pos<0: return pos\n  SURVIVED diagnostics.lsrk:50  `<` -> `<=`   if n<0: return n\n",
+  "seeded": 40,
+  "refused": 37,
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "hash": "e921d59fc03a69b0816e34b0b5bd4f3b9d7ba8c60480cd6243f08f778966cf93",
+  "table_hash": "e55c0d22e4b355bde73a70dde72925e6025cc7b1d92a054e09b79ff1f56a77bd"
+}

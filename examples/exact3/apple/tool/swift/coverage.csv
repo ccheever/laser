@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/build/row_raster.rs,445,src,partial,2,headers.lsrk selection.lsrk row_raster.lsrk composite.lsrk windows.lsrk requests.lsrk,K selects OS requests and publishes flags and sources. Host calls var_os/read/is_file. A manifest over u32 needs a segmented parser
+apple/tool/src/build/sdui.rs,134,src,partial,2,selection.lsrk sdui.lsrk archives.lsrk requests.lsrk,K owns paths and Cargo requests and reply selection. Host runs Command. Oversized stdout and lossy UTF-8 expansion still need segmented decoding
+apple/tool/src/build/swift_hooks.rs,1499,src,partial,2,catalogue.lsrk launch.lsrk archives.lsrk hooks.lsrk features.lsrk acceptance.lsrk host.lsrk composite.lsrk headers.lsrk windows.lsrk,K constructs route tables and four window fragments from plan columns. Host runs Cargo and preserves rustc overflow behavior. Individual fields and output need to fit u32 loans
+apple/tool/src/build/swift_hooks_tests.rs,1500,test,replayed,2,composite.lsrk windows.lsrk oracle/fixtures.lsrk,All 38 cases indexed by captured inputs including SDK choice and inspector flags and source ordering. Other providers are tested only at those projections
+apple/tool/tests/row_raster_host_sim.rs,1098,test,replayed,2,windows.lsrk composite.lsrk,Entire true list generator input replayed in K. Both simulator builds lack bindLinkMenu before device access. No live UIKit claim
+apple/tool/tests/row_raster_link.rs,102,test,replayed,2,windows.lsrk composite.lsrk,Both list inputs replayed without Rust window fragments. Stock and linked compilation lack bindLinkMenu
+apple/tool/tests/row_raster_runtime.rs,423,test,untouched,0,,Swift shelf and painter fixture uses CoreGraphics and Dispatch directly with no ported Rust call

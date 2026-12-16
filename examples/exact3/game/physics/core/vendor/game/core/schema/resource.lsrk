@@ -1,0 +1,46 @@
+// Resolve a resource ordinal in the admitted descriptor stream. Kind is
+// the declared ID, independent of both roster order and arena allocation.
+record GcSchemaBinding:
+	list: u32
+	entry: u32
+	kind: u64
+
+@export_abi
+pub fn gc_schema_resource_slot(rows: Slice[u64], ordinal: u32) -> GcSchemaBinding:
+	facets no_gc, fuel
+	let missing=GcSchemaBinding(list: 4294967295, entry: 0, kind: 0)
+	var lists: u32=0
+	var local: u32=0
+	var count: u32=0
+	for i in 0..<rows.len/4:
+		let tag=rows[i*4]
+		if tag==0 or tag==7:
+			lists+=1
+			local=0
+		if tag==3:
+			if lists==0: return missing
+			if ordinal==count:
+				return GcSchemaBinding(list: lists-1, entry: local, kind: rows[i*4+1])
+			local+=1
+			count+=1
+	return missing
+
+// For the closed byte-backed family, the reader takes the entire value.
+// Check its registered type before touching the destination. A typed empty
+// root is absent, even when the requested value has zero bytes.
+fn gc_schema_resource_read(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], root: GcPayload, expected: u64, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let cell=gc_payload_find(edit cells:, root:)
+	if cell.claims==0 or cell.kind!=expected: return false
+	return gc_payload_read(edit cells:, edit bytes:, root:, edit dst:)
+
+@export_abi
+pub fn gc_schema_resource_value(kind, expected: u64, present: bool, value: Slice[u8], limit: u32, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pool=gc_payload_pool(limit)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var root=gc_payload_empty(kind)
+	if present:
+		if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:): return false
+	return gc_schema_resource_read(edit cells:, edit bytes:, root:, expected:, edit dst:)

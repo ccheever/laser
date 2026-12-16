@@ -3,5 +3,15 @@ schedule.lsrk	48	step==0 to false	The earlier start==target branch returns befor
 owned.lsrk	50	return false to return true	The changed statement is in a private test with fixed inputs. A one-frame mono block needs 556 bytes. Credit 8 always refuses before modifying the prefilled single byte. The branch cannot execute on the unchanged encoder. No production path changes.
 stream.lsrk	91	head==wanted to false	For equal tags both head<wanted and head>wanted are false. The read-only lookahead cannot change the queue, and the following else breaks without removing a slot.
 owned.lsrk	50	or to and	All three predicates in this fixed private test are false. The short-credit call returns error 7 without changing length 1 or byte 123. The edit never changes an encoder operation or a test result.
-track.lsrk	86	r.error!=0 to false	A rejected push leaves the cursor, committed tags, used length and samples unchanged. The bounded loop then retries the identical block and error until capacity iterations have elapsed. There is no callback or mutable source, so the same error, block and queue are returned. This edit wastes work.
+track.lsrk	83	r.error!=0 to false	A rejected push leaves the cursor, committed tags, used length and samples unchanged. The bounded loop then retries the identical block and error until capacity iterations have elapsed. There is no callback or mutable source, so the same error, block and queue are returned. This edit wastes work.
 schedule.lsrk	65	value>65536 to value>=65536	Both paths return 65536 at equality. The comparison is unchanged at all other values.
+layers.lsrk	152	delay<=MAX-now to <	At equality the computed sum and the saturating fallback both assign u64::MAX. Other delays take unchanged branches.
+track.lsrk	82	stale_fault false to true	The feeder always passes r.generation with q equal to r. The stale-generation comparison is false before consulting this flag.
+track.lsrk	108	a<b to a<=b	Equal lengths return the same u64 from either arm.
+exm1.lsrk	64	total<=base to total<base	At equality the unclamped difference is zero too.
+exm1.lsrk	88	x>=one to x>one	Exactly 1.0 times 32767 rounds to 32767.
+exm1.lsrk	218	predictor< -32768 to <=	Assigning -32768 to itself leaves the predictor unchanged.
+exm1.lsrk	314	dst.len<2 to false	The valid==0 exit and the earlier dst.len>=2*valid condition imply at least two writable samples.
+exm1.lsrk	323	offset>=src.len to >	Mono offsets are at most 4+511=515 and the earlier stride check requires 516 bytes.
+exm1.lsrk	328	out_l>=dst.len to >	For i<valid<=1024 both stereo output indices are below 2*valid, which already fits.
+exm1.lsrk	341	output pair guard to false	The earlier capacity check guarantees 2*i+1 < 2*valid <= dst.len without overflow.

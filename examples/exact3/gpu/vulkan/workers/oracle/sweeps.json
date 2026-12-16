@@ -1,0 +1,287 @@
+{
+  "thread_join": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "origin": "Independent audit G3, Darwin arm64",
+    "audit_sha256": "85c40438d4681f56e8e79b326d0f1c3563ab35457bca5ffc90c60b5b36108e4c",
+    "revision": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": [],
+    "files": {
+      "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "0bf42c34797d73ea6b23ef972d049c646254f9b96096d67a5a8225c5b3aaacb4",
+      "tests": "53a5ee33cc2cbcfe98e49c59e6d019c7d308f4c649a65e7eea211f5d281e0b8c"
+    },
+    "sha256": "012ffa9245c1751913dad46a3993f7285ace99e4cd086ea77166adef43e216e9"
+  },
+  "kept": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "origin": "Independent audit G3, Darwin arm64",
+    "audit_sha256": "85c40438d4681f56e8e79b326d0f1c3563ab35457bca5ffc90c60b5b36108e4c",
+    "revision": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": [],
+    "files": {
+      "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "a826780f33c128657f46e81b5bb373bec67870ce441962c77ebe397aa992d366",
+      "tests": "59653ca58c5d256f478cb027c7743f9ddc2f27f79ac5f04b6928cb6699afaa13"
+    },
+    "sha256": "8f8e70b9f863b70a76f71ac4a6fc65519badfcc421edd8f0a44ab62f4244a22a"
+  },
+  "cache": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "origin": "Independent audit G3, Darwin arm64",
+    "audit_sha256": "85c40438d4681f56e8e79b326d0f1c3563ab35457bca5ffc90c60b5b36108e4c",
+    "revision": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+    "seeded": 40,
+    "refused": 39,
+    "equivalent": [
+      [
+        "cache.lsrk",
+        "8",
+        "<",
+        "<=",
+        "SURVIVED",
+        "if limit<72: return 0"
+      ]
+    ],
+    "files": {
+      "messages.lsrk": "043e4529cde76a2915b74817291e6ef8ab4cb03bd4a10a1d898d4d8d62d5c6b1",
+      "prefix": "323e9f8cb0939efa3ae3cd0772332bc6b331bfa46a5824dac12a09dcec63a837",
+      "source": "889aad763d6fa2769761d5d0f317ebd6ea0e9d212a0cd7a0fc8156cc0ab09725",
+      "tests": "19434d04377fc8e3c6cd4c4af77af1593b436c8179a4df9e584cd0e96a8a9ea6"
+    },
+    "sha256": "b22ed89280f73ed784e2420869686039e7d4aaa0d158be0786ea8228354b3b6d"
+  },
+  "messages": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "origin": "Independent audit G3, Darwin arm64",
+    "audit_sha256": "85c40438d4681f56e8e79b326d0f1c3563ab35457bca5ffc90c60b5b36108e4c",
+    "revision": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+    "seeded": 40,
+    "refused": 39,
+    "equivalent": [
+      [
+        "messages.lsrk",
+        "61",
+        "<",
+        "<=",
+        "SURVIVED",
+        "if code<0:"
+      ]
+    ],
+    "files": {
+      "cache.lsrk": "889aad763d6fa2769761d5d0f317ebd6ea0e9d212a0cd7a0fc8156cc0ab09725",
+      "prefix": "323e9f8cb0939efa3ae3cd0772332bc6b331bfa46a5824dac12a09dcec63a837",
+      "source": "043e4529cde76a2915b74817291e6ef8ab4cb03bd4a10a1d898d4d8d62d5c6b1",
+      "tests": "19434d04377fc8e3c6cd4c4af77af1593b436c8179a4df9e584cd0e96a8a9ea6"
+    },
+    "sha256": "c2d0212f19a3fb3495bec3580a7e51d9025339e39034a86bca58f3bf6b889ee4"
+  },
+  "warm": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests": "d78483591b6dbb8d522dcbdab73b987bee3e33c5cb1d5d6d8cc0e921d4bd2fbf",
+      "warm.lsrk": "f0ac403e617bc3b25eeda6adb7470425a39ae80b56bf59df02142715e9d02c08",
+      "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+    },
+    "command": [
+      "kmutate",
+      "warm.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--fast",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix warm.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix warm.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "inputs_sha256": "64a1c017b7a18a7fcb1644cbfb60238b79c0820552fb6fdea78810600a3e882c",
+    "seeded": 40,
+    "refused": 40,
+    "fast_refused": 40,
+    "full_runs": 0,
+    "equivalent": [],
+    "sha256": "50a4cb1f5cb163e05450e2d16ccdfb29053c9cab8cc5dbb7c0c486539ba4cc85"
+  },
+  "pipelines": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": [],
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "cache_key": "gv-workers-50fb61cd084079dd9b992a0e170a646185155166b3051e123878f8acac72f0a2",
+    "origin": "Worker native replay, independently reproduced",
+    "revision": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+    "command": [
+      "kmutate",
+      "pipelines.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--timeout",
+      "120",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat pipelines.lsrk \"$S/pipelines.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json"
+    ],
+    "files": {
+      "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "10cf9dcdd770772c49f4bb459e3e245633a288de8c4204a8922a859b19ac1da3",
+      "tests": "ea1d7389b88dd18f4979eafe2e07bd75f921252c78cd239065cd37344ceeb61c"
+    },
+    "sha256": "5e5a43cd8fcf153a28d6a1c4a5d151581343987dbeb3568b1d01468d28516372"
+  },
+  "compiler": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": [],
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "cache_key": "gv-workers-e4d569354183b428acd30d29750a726b89aab9bf13b954c806a1b10e85d0ae9c",
+    "origin": "Worker native replay, independently reproduced",
+    "revision": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+    "command": [
+      "kmutate",
+      "compiler.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--timeout",
+      "120",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cp \"$S\"/shared.lsrk \"$S\"/context.lsrk \"$S\"/compile_turn.lsrk \"$S\"/native_result.lsrk \"$S\"/prepared.lsrk . && cat compiler.lsrk \"$S/compiler.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json"
+    ],
+    "files": {
+      "compile_turn.lsrk": "767081377a4d78138a2434431f0c2c9e7a8218a74baa940a120607e4f35ad8c9",
+      "context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
+      "native_result.lsrk": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
+      "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prepared.lsrk": "dd0cf8c3eab920fed618f334ac1c7072699e83d8c467d92f0c9a1884b96222bb",
+      "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+      "source": "7a6b0db7153b5c71f55a505d8b2dfef34f25f4b68db5746fb8f999953c723780",
+      "tests": "e3b98fab35f11acdcb8a92e7e17bdc70971f0e9d84cb93d4a591d848b0f2377a"
+    },
+    "sha256": "647cdd8d98f6a2aad63782c9634d77e02d6b06291c4cb20b5c3a078faf5b695d"
+  },
+  "handoff": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": [],
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "cache_key": "gv-workers-99015f2fd43b9027f6cbb43cd5033e57f41d1ad7a00002dc24ae13b099fe6a37",
+    "origin": "Worker native replay, independently reproduced",
+    "revision": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+    "command": [
+      "kmutate",
+      "handoff.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--timeout",
+      "120",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cp \"$S\"/shared.lsrk \"$S\"/context.lsrk \"$S\"/compile_turn.lsrk \"$S\"/native_result.lsrk \"$S\"/prepared.lsrk . && cat handoff.lsrk \"$S/handoff.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json"
+    ],
+    "files": {
+      "compile_turn.lsrk": "767081377a4d78138a2434431f0c2c9e7a8218a74baa940a120607e4f35ad8c9",
+      "context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
+      "native_result.lsrk": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
+      "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prepared.lsrk": "dd0cf8c3eab920fed618f334ac1c7072699e83d8c467d92f0c9a1884b96222bb",
+      "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+      "source": "cfbd82bd3496b2fdb071d0a3160463b7ba665ff02ff0d4f253aa7168d63678c5",
+      "tests": "44e55b32cecaa18d7bcc17b8dc3b5cb002a03f71d51dfc718e8b68eb4fbcd9cc"
+    },
+    "sha256": "eca8a6481c1e305025ebbdcd8e7a74a388a09ecd18b9e7b0eeb79f3898bd1f27"
+  },
+  "warm_queue": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": [],
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "cache_key": "gv-workers-d1d6d58a0285afde796fc1b0d6dbbbe093ea97d03d1add7ca44cd30c8530a39a",
+    "origin": "Worker native replay, independently reproduced",
+    "revision": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+    "command": [
+      "kmutate",
+      "warm_queue.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--timeout",
+      "120",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cp \"$S\"/shared.lsrk \"$S\"/context.lsrk \"$S\"/compile_turn.lsrk \"$S\"/native_result.lsrk \"$S\"/prepared.lsrk . && cat warm_queue.lsrk \"$S/warm_queue.tests\" > mutated.lsrk && \"$LASER\" test mutated.lsrk --json"
+    ],
+    "files": {
+      "compile_turn.lsrk": "767081377a4d78138a2434431f0c2c9e7a8218a74baa940a120607e4f35ad8c9",
+      "context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
+      "native_result.lsrk": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
+      "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prepared.lsrk": "dd0cf8c3eab920fed618f334ac1c7072699e83d8c467d92f0c9a1884b96222bb",
+      "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+      "source": "681acc7848ef19d1f843fdbb6247ea235e21649e49b5f1f9e16c6695ae688127",
+      "tests": "34af6df7c58c049e9093fa7ec1f137aedce7ac9cf41fbdcb5fc973a4528b02bd"
+    },
+    "sha256": "c9b6a9de7b8eaac53ab4a8f15984e969a2cc3e8f092ead21886d1d8247b1871d"
+  },
+  "compiler_owner": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "compile_turn.lsrk": "767081377a4d78138a2434431f0c2c9e7a8218a74baa940a120607e4f35ad8c9",
+      "compiler.lsrk": "7a6b0db7153b5c71f55a505d8b2dfef34f25f4b68db5746fb8f999953c723780",
+      "compiler_owner.lsrk": "bdafcd626a14670feb6e7cec51e3dd053a2f9442051d1610ed76c9be2d231f42",
+      "context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
+      "growth.in": "dfd739a8122efefa51b0c83f2013ec71823ae905f319a1a130e3ef176640bd24",
+      "handoff.lsrk": "cfbd82bd3496b2fdb071d0a3160463b7ba665ff02ff0d4f253aa7168d63678c5",
+      "initial.in": "60d06db3953bed493c15fb37284af898d241297ad913759172e06ca14f72a6fb",
+      "native_result.lsrk": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
+      "owner.py": "18562803d6f2bda5c8d0aff517c707a6111eee5a59e4a17790f43761d7ef9b5d",
+      "owner_check.rs": "18f264790f19b2fd6487aa66b305aebabce15011c076be4ca5a6d267f44c136c",
+      "owner_fast.c": "db7d9de03cdb21f959034804a625617739cff877e2f523b87e9f59216bd01a9d",
+      "prepared.lsrk": "dd0cf8c3eab920fed618f334ac1c7072699e83d8c467d92f0c9a1884b96222bb",
+      "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+      "warm_queue.lsrk": "681acc7848ef19d1f843fdbb6247ea235e21649e49b5f1f9e16c6695ae688127"
+    },
+    "command": [
+      "kmutate",
+      "compiler_owner.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--fast",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 owner.py fast",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; python3 owner.py",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "inputs_sha256": "f98c0382cc254bacc2f6115914baa45a668176d1081988b08305f1582ab2c9c1",
+    "seeded": 40,
+    "refused": 40,
+    "fast_refused": 3,
+    "full_runs": 37,
+    "equivalent": [],
+    "sha256": "bedfd0815aac1f0d5a95322962e1aea0044571fb3261f865ba841f4d9c5fd0b1"
+  }
+}

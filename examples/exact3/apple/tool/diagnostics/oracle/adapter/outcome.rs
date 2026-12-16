@@ -87,6 +87,28 @@ pub fn diag_envelope(
     result: Result<Outcome>,
 ) -> (Vec<u8>, String) {
     let o = result.unwrap_or_else(|e| e.outcome_of(argv.clone()));
+    let elapsed = DiagEffects::once(4, 25, || started.elapsed().as_millis() as u64);
+    let w = envelope_loan(verb, &o, &argv, elapsed);
+    // The tuple reader of mode 22 takes four u32 tape cells per byte, so
+    // K refuses an envelope whose text or tuple exceeds its limit.
+    let wire = match text_credit(w.text.len()) {
+        Some(refusal) => Err(refusal),
+        None => {
+            let wire = w.encode();
+            text_credit(wire.len()).map_or(Ok(wire), Err)
+        }
+    };
+    match wire {
+        Ok(wire) => (diag_bytes(22, &wire), o.text),
+        Err(refusal) => {
+            let o = Failure::Internal(refusal).outcome_of(argv.clone());
+            let wire = envelope_loan(verb, &o, &argv, elapsed).encode();
+            (diag_bytes(22, &wire), o.text)
+        }
+    }
+}
+
+fn envelope_loan(verb: &str, o: &Outcome, argv: &[String], elapsed: u64) -> Loan {
     let mut w = Loan::tuple(7);
     w.string(verb);
     w.value(&o.result);
@@ -95,11 +117,8 @@ pub fn diag_envelope(
     w.array(&o.next, Loan::next);
     w.array(&o.artifacts, Loan::artifact);
     w.row(6, 3);
-    w.strings(&argv);
+    w.strings(argv);
     w.string(env!("CARGO_PKG_VERSION"));
-    w.row(
-        2,
-        DiagEffects::once(4, 25, || started.elapsed().as_millis() as u64),
-    );
-    (diag_bytes(22, &w.encode()), o.text)
+    w.row(2, elapsed);
+    w
 }

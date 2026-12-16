@@ -1,0 +1,29 @@
+@export_abi
+pub fn test_sc_drive_items_projection() -> bool:
+	var rows: FixedArray[ScStored,2]=fixed_new()
+	var dst: FixedArray[ScDriveItem,1]=fixed_new()
+	var bad: FixedArray[ScDriveItem,2]=fixed_new()
+	if sc_drive_item(rows: rows.as_slice(),at: 2,edit dst: dst.as_mut_slice()): return false
+	if sc_drive_item(rows: rows.as_slice(),at: 1,edit dst: bad.as_mut_slice()): return false
+	let args=ScOperands(a: 18446744073709551615,b: 4294967296,c: 0,d: 0,e: 0,f: 0,g: 0,h: 0)
+	for tag in 0..<20:
+		let line=ScAuthored(tag:,key_end: 0,blob_end: 0,args:)
+		rows[1]=ScStored(line:,begin: 0,key_end: 0,end: 0)
+		let valid=sc_drive_item(rows: rows.as_slice(),at: 1,edit dst: dst.as_mut_slice())
+		if tag==19: return not valid
+		if not valid: return false
+		let item=dst[0]
+		if tag<12:
+			if item.op!=tag: return false
+		else if tag==17:
+			if item.op!=13: return false
+		else if item.op!=14: return false
+		if tag==2:
+			if item.ticks!=4294967296: return false
+		else if tag==6 or tag==8 or tag==9:
+			if item.ticks!=18446744073709551615: return false
+		else if item.ticks!=0: return false
+		if tag==9:
+			if item.inputs!=4294967296: return false
+		else if item.inputs!=0: return false
+	return false

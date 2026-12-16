@@ -10,7 +10,7 @@ def wasm(suite):
     f=work/"arm.lsrk"
     f.write_text(source)
     sp.run([laser,"build",f,"--lean","--dev" if "small" in sys.argv else "--release","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o",work/"arm.wasm"],check=True)
-    result=sp.check_output(["node","oracle/wasm.mjs",work/"arm.wasm","laser_test_"],text=True,timeout=30)
+    result=sp.check_output(["node","oracle/wasm.mjs",work/"arm.wasm","laser_test_"],text=True,stderr=sp.PIPE,timeout=30)
     assert result.strip()==f"wasm32 {len(tests)} passed",result
     print(result.strip())
     return len(tests)

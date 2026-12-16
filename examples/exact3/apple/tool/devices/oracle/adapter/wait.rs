@@ -1,20 +1,40 @@
+#[cfg(test)]
 fn wait_for_simctl(
     child: &mut Child,
     stage: &str,
     limit: Duration,
 ) -> Result<std::process::ExitStatus> {
+    wait_command(child, stage, limit, &mut [0; 27])
+}
+
+fn wait_command(
+    child: &mut Child,
+    stage: &str,
+    limit: Duration,
+    job: &mut [u64; 27],
+) -> Result<std::process::ExitStatus> {
     let start = Instant::now();
-    let mut job = [0u64; 18];
-    job[0] = 1;
-    job[12] = child.id().into();
-    job[17] = limit.as_nanos().try_into().unwrap();
+    assert!(device_ffi::at_devices_spawn(
+        job,
+        1,
+        0,
+        limit.as_nanos().try_into().unwrap(),
+        &[0, 1, 2, 3]
+    )
+    .unwrap());
     let mut done = Vec::new();
     let mut errors = [String::new(), String::new(), String::new()];
     let mut exited = None;
     loop {
         let now = start.elapsed().as_nanos().try_into().unwrap();
-        assert_eq!(device_ffi::at_simctl_wait(&mut job, &done, now).unwrap(), 0);
+        assert_eq!(device_ffi::at_simctl_wait(job, &done, now).unwrap(), 0);
         if job[8] != 0 {
+            let code = exited
+                .as_ref()
+                .and_then(std::process::ExitStatus::code)
+                .unwrap_or(-1);
+            let phase = device_ffi::at_devices_capture(job, 1, code, 0).unwrap();
+            assert_eq!(phase, if job[4] == 0 { 2 } else { 0 });
             return match job[4] {
                 0 => Ok(exited.unwrap()),
                 1 => Err(Failure::environment(message(

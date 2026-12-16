@@ -1,0 +1,132 @@
+// Exact3 gate.rs. The prefix includes the colon. Equality with three
+// measurements is still current, including a saturated threshold.
+const LO_GATE_BUILD_FILES: u32=40000
+
+fn lo_gate_triple(value: u64) -> u64:
+	if value>6148914691236517205: return 18446744073709551615
+	return value*3
+
+@export_abi
+pub fn lo_gate_stale(name: Slice[u8], observed, measured: u64) -> bool:
+	if name.len>=8 and name.eq_at(0,b"default:"): return false
+	return observed>lo_gate_triple(measured)
+
+@export_abi
+pub fn lo_gate_build_files() -> u32:
+	return LO_GATE_BUILD_FILES
+
+// Discovery clamps the duration without converting a large u64 second
+// count to nanoseconds. The result always fits in nanoseconds.
+@export_abi
+pub fn lo_gate_discovery(seconds: u64, nanos: u32) -> u64:
+	if seconds<30: return 30000000000
+	if seconds>=300: return 300000000000
+	return seconds*1000000000+as_u64(nanos)
+
+fn lo_gate_prefix(s, p: Slice[u8]) -> bool:
+	return s.len>=p.len and s.eq_at(0,p)
+
+@export_abi
+pub fn lo_gate_interrupted(reason: Slice[u8]) -> bool:
+	return lo_gate_prefix(s: reason, p: b"interrupted:")
+
+// 0 keeps the finding, 1 attributes a machine limit, 2 explains a
+// discovery timeout, 3 prefixes an unclassified failure.
+@export_abi
+pub fn lo_gate_reason(name, reason: Slice[u8], discovering: bool) -> u32:
+	if lo_gate_prefix(s: reason, p: b"machine-limit:"): return 1
+	if lo_gate_prefix(s: reason, p: b"budget-exceeded:"):
+		if discovering and lo_gate_eq(a: name, b: b"discovery"): return 2
+		if lo_gate_eq(a: name, b: b"revision:discovery"): return 2
+		return 0
+	if lo_gate_prefix(s: reason, p: b"unit-budget-exceeded:"): return 0
+	if lo_gate_prefix(s: reason, p: b"unit-failed:"): return 0
+	if lo_gate_prefix(s: reason, p: b"check-failed:"): return 0
+	if lo_gate_prefix(s: reason, p: b"table-schema:"): return 0
+	if lo_gate_interrupted(reason): return 0
+	return 3
+
+@export_abi
+pub fn lo_gate_passed(failed, not_run, integration, admission, refused, checked_all: bool) -> bool:
+	if failed: return false
+	if not not_run: return true
+	return integration and admission and not refused and checked_all
+
+@export_abi
+pub fn lo_gate_save(dry, integration, interrupted: bool) -> bool:
+	return not dry and not (integration and interrupted)
+
+@export_abi
+pub fn lo_gate_qualify(qualification, changed, stopped, indexed, failed, confirmed: bool) -> bool:
+	if changed or stopped or not qualification or not indexed: return false
+	return not failed or confirmed
+
+@export_abi
+pub fn lo_gate_keep(record_name: Slice[u8]) -> bool:
+	if record_name.len<10: return false
+	return record_name.eq_at(0,b"gate-") and record_name.eq_at(record_name.len-5,b".json")
+
+@export_abi
+pub fn lo_gate_evict(count: u64) -> u64:
+	if count<=7: return 0
+	return count-7
+
+// Return the action after receipt lookup. A stale or intentionally
+// remeasured row is a miss even if its stored hash differs.
+@export_abi
+pub fn lo_gate_receipt(completed, needs_tests, remeasure, matches: bool) -> u32:
+	if remeasure or (needs_tests and not completed): return 0
+	if matches: return 1
+	return 2
+
+@export_abi
+pub fn lo_gate_load(retained, awaiting: u64) -> bool:
+	return retained>3 and awaiting<=3
+
+fn lo_gate_float(value: u64) -> f64:
+	if value<=9223372036854775807: return i64_to_f64(as_i64(value))
+	return i64_to_f64(as_i64((value>>1)|(value&1)))*2.0
+
+// Three cost accumulators and the phase debit belong to the running
+// command. Slots 5 and 6 become the effective timeout and success.
+@export_abi
+pub fn lo_gate_charge(edit cost: Slice[u64], elapsed, cpu, budget_bits: u64, building, last, success, timed, late: bool) -> bool:
+	if cost.len!=7: return false
+	let charged=f64_from_bits(cost[0])+lo_gate_float(elapsed)/1000.0
+	var timeout=timed
+	if elapsed>cpu: cost[1]+=elapsed-cpu
+	if building:
+		if not last: cost[2]+=elapsed
+		if success and late: timeout=true
+	else:
+		cost[3]+=cpu
+		cost[4]+=elapsed
+		if charged>=f64_from_bits(budget_bits): timeout=true
+	cost[0]=f64_to_bits(charged)
+	cost[5]=0
+	cost[6]=0
+	if timeout: cost[5]=1
+	if success and cost[4]<=120000 and not timeout: cost[6]=1
+	return true
+
+// Low byte is the failure class: wall, build timeout, test timeout,
+// nonzero exit, failed processor confirmation. Upper bits request a
+// dependency count, a miss, a deferred retry, or the wall warning.
+@export_abi
+pub fn lo_gate_judge(cpu, wall, budget, price: u64, over, confirming, timed, building, success: bool) -> u32:
+	var result: u32=0
+	if wall>120000:
+		result=1
+	else if timed:
+		result=3
+		if building: result=2
+	else if not success:
+		result=4
+	else if confirming and over:
+		result=5
+	if confirming or over or wall>120000 or cpu>budget: result+=256
+	if not confirming:
+		if cpu>budget or cpu>lo_gate_triple(price) or over: result+=512
+		if over and wall<=120000 and not timed and success: result+=1024
+	if wall>120000 or (timed and not building): result+=2048
+	return result

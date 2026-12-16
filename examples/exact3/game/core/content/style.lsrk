@@ -1,0 +1,54 @@
+// A compiled Style has one u32 field. Its canonical wire is precisely
+// the field's wire. Materialize the sorted directory once, then lend it
+// to the same invalidation and search operations as other row types.
+@export_abi
+pub fn gc_content_style_rows(row: u64, sizes: Slice[u32], keys: Slice[u8], values: Slice[u32], edit rows: Slice[u64], edit data: Slice[u8]) -> u64:
+	facets fuel
+	if sizes.len!=values.len: return 18446744073709551615
+	var dir=gc_held_empty()
+	var held: Arena[GcHeldRow]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pos: u32=0
+	for i in 0..<sizes.len:
+		let n=sizes[i]
+		if n>keys.len-pos: return 18446744073709551615
+		if not gc_held_set(edit dir:, edit rows: held, edit bytes:, row:, token: 1, spelling: keys.tail(pos).take(n), value: values[i]): return 18446744073709551615
+		pos+=n
+	if pos!=keys.len or dir.count>rows.len/6: return 18446744073709551615
+	if dir.used>data.len or dir.count>(data.len-dir.used)/4: return 18446744073709551615
+	var graph=gds_graph()
+	var words: FixedArray[u64, 32]=fixed_new()
+	let s=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: b"\x03")
+	if s.code!=0: return 18446744073709551615
+	var stack: FixedArray[u32, 4]=fixed_new()
+	pos=0
+	for i in 0..<dir.count:
+		let item=held.at(i)
+		let p=i*6
+		rows[p]=item.row
+		rows[p+1]=item.key
+		rows[p+2]=as_u64(pos)
+		rows[p+3]=as_u64(item.size)
+		rows[p+4]=4
+		rows[p+5]=as_u64(i)
+		for j in 0..<item.size: data[pos+j]=bytes.at(item.start+j)
+		pos+=item.size
+		var writer=gds_write_begin(graph:, words: words.as_slice(), shape: s.shape, start: pos)
+		if not gds_write_number(graph:, words: words.as_slice(), edit w: writer, edit stack: stack.as_mut_slice(), edit dst: data, bits: as_u64(item.value)): return 18446744073709551615
+		pos=writer.pos
+	return (as_u64(dir.count)<<32)|as_u64(pos)
+
+// A successful read fits in the low word. End and trailing bytes
+// report Game Data's error tag in the high word and offset below.
+@export_abi
+pub fn gc_content_style_read(src: Slice[u8]) -> u64:
+	facets fuel
+	var graph=gds_graph()
+	var words: FixedArray[u64, 32]=fixed_new()
+	let s=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: b"\x03")
+	var c=gds_read_begin(graph:, words: words.as_slice(), shape: s.shape, start: 0)
+	var stack: FixedArray[u32, 4]=fixed_new()
+	let e=gds_read_next(graph:, words: words.as_slice(), edit c:, src:, edit stack: stack.as_mut_slice())
+	if c.code!=0: return (as_u64(c.code)<<32)|as_u64(c.at)
+	if c.pos!=src.len: return (as_u64(2)<<32)|as_u64(c.pos)
+	return e.bits
