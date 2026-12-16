@@ -255,8 +255,6 @@ def stage_route_lower(src, work):
     text=library()+'\n'+'\n'.join(joined(src/(key+'.lsrk')).expandtabs(2) for key in deps)
     ops=reachable(import_records(text+'\n'+typed),['ct_routes_expand_path','cl_compile_path',
                   'cl_routes_guard_chain','cl_routes_guard_row'])
-    # The guard ledger now validates its predicate via Plan's code span.
-    ops='from "records.lsrk" import PlanCode\n'+ops
     (work/'route_ops.lsrk').write_text(ops.replace('@export_abi\n',''))
 
 

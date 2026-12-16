@@ -2763,3 +2763,107 @@ IDs and use cs_expand_actions only for a supported view. Discard
 unsupported drafts. This covers the supported source paths with
 the existing document layout. It leaves the general expansion
 request open in NEEDS.md.
+
+## Decisions at 2eb275736a
+
+### assets, attributes, components, controls, design, design_rows, elements, entry and params
+
+The eight LSR0102 diagnostics and the two scale collisions reported on
+the bare assembly have a common fix. Use oracle/groups.py with
+production_source(work, *assemble()) or run ./check.sh build. The parent
+keeps the asset builder selection and applies collections/oracle/linked.py
+before importing records. It checks both scale closures for equality,
+then omits only ks_scale_column and ks_scale_evaluate from the generated
+API import. Keep types.lsrk and api.lsrk as siblings. Leave group names
+unchanged. All 720 inputs on the unmodified integration branch built
+with Lean on native and Wasm. Each group can keep its own small check.
+
+### anatomy, components, design, elements, entry, expressions and params
+
+Use the syntax owner's new expand_views, derive, action_roots and
+action_kernel under vendor/contract/syntax/shared. Keep document,
+expanded and calls with them. Begin with cs_prepare_derives before
+cs_expanded_begin. Supply that plan to cs_expand_prepared_tables,
+or use cs_expand_checked_tables when no derives need resolution.
+Read cs_expanded_thunk, cs_expanded_owner, the one-based region map
+and errors before cl_thunk_index. Use cs_expand_action_roots once on
+the sealed view. Read its errors again. Discard failed drafts. Preserve
+each lease and all six pools through the last occurrence, type or
+equality query. Retained calls expand children in their caller's scope.
+Remaining unsupported syntax is tracked in NEEDS.md.
+
+Keep cl_component_names_add, cl_component_package, cl_shape_classes
+and ClEquality. Accept anatomy's low-word component selection in
+cl_anatomy_provided. Associate each button choice with the authored
+mark and the expanded use and instance before dispatch. A package
+name alone cannot identify that decision. The callable provider must
+pass the original span, checked formal binding, argument index and
+lexical scope of each call. Keep cl_expr_fragment and the admitted
+body arenas live across expressions. No changes to frozen records.
+
+### entry and elements
+
+Both manifests are present. Start with cl_entry_open, use cl_nodes
+and ClElementsWalk for the active checked file and build the actual
+attribute and handler results at the requested occurrence. Preserve
+the inherited arm and assembler. Call cl_elements_attach and use the
+node ID from cl_elements_publish for the ClElementStep reply. Under
+cl_entry_enter visit the children with a fresh order counter. Restore
+with cl_entry_leave and unwind failures with cl_elements_abort. Finish
+with cl_entry_finish. Accept ClEntryMemo and ClEntryCapture as private
+sessions and the separate stop encodings. Keep expansion and builder
+generations together on fallback. The full caller is still missing.
+The retained row request in entry/repro/cx.lsrk is accepted. Keep
+empty context ranges and the default Left at zero and CL_NONE absent.
+
+### attributes and controls
+
+The joined builder supplies plan_builder_route, route_param, redirect,
+set_route_policy, set_route_presentation, route_guard_full and region
+with the same plan_builder_ prefix. Use cl_routes_expand with the
+original expression, ClRoutePiece arena and live inference and
+assembler. cl_guard_names accepts the original document loan and
+passes the name bytes to cl_routes_guard_row with the predicate
+offset and length. Keep region replies in this builder. Do not copy
+an occurrence or a builder index between expansions.
+
+### assets, design and design_rows
+
+Keep ClAssetCatalog, the interned key owner, ClResolved, ClTarget,
+used names, refusal lists and retained slots with the job. Reuse
+the catalog as cl_font_store_add appends. Keep original target
+ordinals. Use cl_theme_scan_fonts and cl_theme_scan_font_row with the
+same ClFonts through grouping. Supply the actual physical style IDs
+and ancestor order to cl_rows_ask. For operations 8 and 9 pass the
+requested use list or error to cl_assets_row_fonts. Resume the
+returned operation and call cl_row_check_publish on completion.
+An isolated font query has no row to publish. Keep ClAssetWindow
+for byte and row windows. Wide syntax and XML requests are in NEEDS.md.
+
+### params
+
+Use forma_materialize and forma_check_probe for each selected override.
+Inspect the error count before cl_folded_index and cl_folded_find.
+Only that checked generation can answer cl_range_next. ClCliFold alone
+describes the request. The source metadata and remaining probe inputs
+are tracked with Forma in NEEDS.md. Preserve the original value spans.
+
+### term
+
+Accepted cl_termination_emit over cl_emit_warnings and the live span
+table. All nine paths are complete or replayed. Keep the original
+span handle for a private expression ID and the two pinned static ID
+mappings in the Rust conversion. A shared ClTermFinding writer is
+appropriate beside cl_messages_write. The parent preserves the prior
+term campaign and requires a fresh external report. Please add a mode
+to reuse every unchanged mutation receipt. An empty TERM_MUTATE still
+selects the whole group. Use --fast, at most 40 faults and two jobs
+for each changed file.
+
+### vocabulary
+
+Keep cl_dataset_commit on the live builder and reserve cl_dataset_overlay
+for the Rust caller. Use cl_roles_words with the checked style bit, first
+with css false and then true. Use the actual profile table, overrides
+and design generation for color resolution. Keep tag projections with
+the adapter. The parent includes the motion and dataset entries.
