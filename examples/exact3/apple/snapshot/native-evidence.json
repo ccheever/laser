@@ -5,32 +5,42 @@
   "commands": [
     {
       "command": "rustc --version",
-      "seconds": 0.064,
+      "seconds": 0.344,
       "exit": 0
     },
     {
       "command": "$LASER --version",
-      "seconds": 0.016,
+      "seconds": 0.057,
       "exit": 0
     },
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 0.402,
+      "seconds": 3.387,
       "exit": 0
     },
     {
       "command": "rustc --version",
-      "seconds": 0.168,
+      "seconds": 0.408,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 53.154,
+      "seconds": 25.787,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-images --features gestures --test gesture_reorder_abi",
+      "seconds": 126.784,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 10.621,
+      "seconds": 26.114,
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-images --features gestures --test gesture_reorder_abi",
+      "seconds": 29.011,
       "exit": 0
     }
   ],
@@ -39,11 +49,11 @@
   "build": {
     "opt": "-O3",
     "verification_mode": "lean4",
-    "lean_approved": 886
+    "lean_approved": 1013
   },
   "lean": {
-    "approved": 886,
-    "residual": 960
+    "approved": 1013,
+    "residual": 1021
   },
   "rustflags": "--cfg exact_native --cfg exact_typography --cfg exact_scene_admission",
   "stock": [
@@ -59,6 +69,9 @@
     "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
     "tests::two_sessions_have_independent_owned_snapshots"
   ],
+  "stock_image": [
+    "image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated"
+  ],
   "adapted": [
     "snapshot::only_tied_active_titles_need_reading_order",
     "snapshot_tests::a_kind_or_role_uikit_does_not_present_is_refused_by_name",
@@ -71,5 +84,8 @@
     "snapshot_tests::session_snapshot_visit_reorders_syncs_empty_and_populated_scenes",
     "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
     "tests::two_sessions_have_independent_owned_snapshots"
+  ],
+  "adapted_image": [
+    "image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated"
   ]
 }

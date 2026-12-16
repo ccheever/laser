@@ -220,3 +220,9 @@ pub fn test_apple_entry_visibility() -> bool:
 	if not apple_snapshot_entries(rows: nodes.as_slice(), entries: data.as_slice().take(0), native: true, covers: native.as_slice(), edit order: order.as_mut_slice(), edit parts: parts.as_mut_slice(), edit effects: effects.as_mut_slice(), edit visible: vis.as_mut_slice()): return false
 	if vis[1]!=9: return false
 	return apple_snapshot_title(rows: nodes.as_slice(), titles: titles.as_slice().take(2), hidden: vis.as_slice(), order: none)==1
+
+@export_abi
+pub fn test_apple_half_open_hit() -> bool:
+	if not apple_snapshot_inside(x: 1.0, y: 2.0, left: 1.0, top: 2.0, width: 5.0, height: 6.0): return false
+	if apple_snapshot_inside(x: 6.0, y: 2.0, left: 1.0, top: 2.0, width: 5.0, height: 6.0): return false
+	return not apple_snapshot_inside(x: 1.0, y: 8.0, left: 1.0, top: 2.0, width: 5.0, height: 6.0)

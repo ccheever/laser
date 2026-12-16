@@ -5,6 +5,6 @@
             let hit=snapshot::k::apple_snapshot_hit(&held.shot.rows,&held.shot.geom,&offsets,
                 &sides,&paint,pair[0],pair[1],&mut path).unwrap();
             assert!(hit>=-1);
-            points.push(json!([f32::from_bits(pair[0]),f32::from_bits(pair[1]),u32::try_from(hit).ok()]));
+            points.extend([i64::from(pair[0]),i64::from(pair[1]),hit]);
         }
     }

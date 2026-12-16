@@ -6,7 +6,7 @@ def stage(work):
     for path in [Path('../types.lsrk'),Path('row.lsrk'),*[Path('../shared/'+n+'.lsrk') for n in ('hooks','reorder','revisions')],*Path('vendor/base').glob('*.lsrk')]:
         shutil.copyfile(path,work/path.name)
 
-def source():
+def source(document=True):
     def read(name): return Path(name+'.lsrk').read_text()
     def selected(name,names):
         parts=re.split(r'(?=^(?:pub )?fn )',read(name),flags=re.M)
@@ -23,8 +23,11 @@ def source():
     imports+='from "hooks.lsrk" import apple_shared_hook_reorder_visit, apple_shared_hook_begin, apple_shared_hook_finish\n'
     imports+='from "reorder.lsrk" import AppleVisited, apple_shared_reorder_collect, apple_shared_reorder_find, apple_shared_reorder_id, apple_shared_reorder_clear\n'
     imports+='from "revisions.lsrk" import apple_shared_held_install, apple_shared_revision_lend, apple_shared_revision_drop\n'
+    if document:
+        imports=imports.replace('import base_unquote','import base_unquote, base_quote')
+        imports+='from "number.lsrk" import base_digits, base_display\n'
     return imports+'\n'.join(p.replace('@export_abi\n','') for p in parts)+'\n'+read(provider+'pixel_grid')+'\n'+'\n'.join(
-        read(f) for f in ('admission','forest','geometry','observation','visitor','hit','offsets','held','handoff','visibility'))
+        read(f) for f in ('admission','forest','geometry','observation','visitor','hit','offsets','held','handoff','visibility'))+('\n'+read('document') if document else '')
 
 def verify_providers():
     scene=Path('../../scene')

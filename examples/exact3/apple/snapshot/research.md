@@ -127,3 +127,31 @@ a refused string collection, and malformed key digits. Added projected
 header and budget cases and a non-decimal collision. The first negative
 suite run also failed its own anchor check when offsets appeared in both
 probe and hit functions. Separate edits now address both.
+
+## Document output
+
+The observer widens f32 values to f64 before printing, as the Rust
+conversion through Value does. Direct f32 formatting would lose digits
+in 0.10000000149011612. K writes fields in sorted key order, preserves
+null parents and hit misses, converts role spellings to enum names,
+escapes text and labels and publishes the byte arena only if the whole
+destination fits. The stock byte vector uses a two-node tree, a Unicode
+label with quotes and a newline, hidden text, a parent at node zero and
+fractional coordinates. Seven further traces check 573 point pairs,
+hit IDs, output lengths and rolling digests. The snapshots still lend
+an opaque Sides field encoded by serde_json. The typed scene dependency
+blocks independent serialization of this field across catalogue variants.
+The shot adapter marshals loans and still allocates point triples and
+field spans. K allocates the complete document even for a length query,
+so peak memory includes both the staging arena and the caller's output.
+
+## Cross-crate and allocation checks
+
+The native image test compiled its own exported snapshot module from
+the adapted session source. Its scene uses the image ordinals. The
+gesture reorder ABI test passed with the stock producer and with K
+geometry and operation 310. The expanded writer sweep found four
+survivors on returns after allocation failure. The replay now lends
+short private arenas while writing the roots key, child count, kind
+and name. These failures are separate from the public short output
+case, which succeeds and reports required capacity.

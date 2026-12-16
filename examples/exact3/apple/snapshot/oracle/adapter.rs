@@ -105,9 +105,3 @@ fn uikit_presentation(r:&Revision) -> Result<(), String> {
     let name=name.unwrap_or("a value outside the scene's table");
     Err(format!("{host} does not present {name} (node {node}); see scene/tables/scene.json"))
 }
-
-impl Held {
-    pub(super) fn publish(&self, document:&[u8], dst:&mut [u8]) -> usize {
-        k::apple_snapshot_publish(document,dst).unwrap() as usize
-    }
-}

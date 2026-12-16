@@ -23,7 +23,7 @@ fn sample(turns:&[Revision],ids:&[u32]) {
             let error=exact_snapshot_error(h,&mut n);
             let reason=String::from_utf8_lossy(std::slice::from_raw_parts(error,n));
             let all=exact_snapshot_all(h,&mut n);
-            let all=std::slice::from_raw_parts(all,n);
+            let all=std::slice::from_raw_parts(all,n).to_vec();
             let mut observations=vec![];
             for &id in ids {
                 let mut x=0.0;
@@ -146,4 +146,6 @@ fn main(){
     geometry();
     for mode in 0..7 { points(mode); }
     retained();
+    document();
 }
+include!("shot_document.inc");

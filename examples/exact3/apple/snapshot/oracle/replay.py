@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 def tests(path):
-    vectors=[json.loads(line) for line in path.read_text().splitlines()]
+    vectors=[json.loads(line) for line in path.read_text().splitlines() if not line.startswith('["document"')]
     # Keep the original sequence identities for the seeded fault set.
     vectors.sort(key=lambda row: row[0]=='foreign')
     groups=[]

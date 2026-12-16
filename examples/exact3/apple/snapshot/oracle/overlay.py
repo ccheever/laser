@@ -93,12 +93,7 @@ def install(root,tree,work):
     path.write_text(s+f'\n#[path="{work}/abi/shot.rs"] mod shot;\n'+include('projection')+include('adapter')+include('adapter/held'))
     path=tree/'apple/src/observation.rs'
     s=path.read_text()
-    cut('    let offsets: Value', '    let nodes:Vec<_>',include('observe_inputs'))
-    cut('    for i in &tables.items {','    let ax: Vec<_>',include('points'))
-    cut('    if output.len() <= capacity', '\n}', """    let dst=if capacity==0 { &mut [][..] } else {
-        slice::from_raw_parts_mut(out,capacity.min(output.len()))
-    };
-    held.publish(output.as_bytes(),dst)""")
+    cut('    let offsets: Value', '\n}',include('observe_inputs')+'    let mut points=vec![];\n'+include('points')+include('adapter/document'))
     path.write_text(s)
     build=tree/'apple/build.rs'
     extra=f'    println!("cargo:rustc-link-search=native={work}");\n    println!("cargo:rustc-link-lib=static=shot");\n'
