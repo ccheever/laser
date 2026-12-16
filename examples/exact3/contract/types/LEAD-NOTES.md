@@ -610,3 +610,9 @@ action. Its member and receiver keep separate inferred types.
 All three new requests are now published. The 10,505 downstream
 lines count the rows waiting on these requests only. They do not
 change this crate's coverage or any consumer's status.
+
+The joined installer now replaces `Types::component_scope` for
+the checker and both tested dependents. The projection reuses
+the same [directory](oracle/producer/scopes.rs) and K declarations
+as the public lease. Its extra suppression test changes a successful
+slot row to a derive before the Rust frame reads it.

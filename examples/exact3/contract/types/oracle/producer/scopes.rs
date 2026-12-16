@@ -1,6 +1,6 @@
 use super::bridge::{reference, Publication, FAILED, NONE};
 use contract_syntax::{Component, EXACT_RM_RESOURCE, EXACT_RM_SHAPE};
-use contract_types::{Checked, Ref, Scope, Ty};
+use contract_types::{Checked, ComponentTypes, Ref, Scope, Shapes, Ty};
 use ct_ffi::ffi as k;
 
 #[derive(Default)]
@@ -30,8 +30,20 @@ impl Directory {
         index: usize,
         c: &Component,
     ) -> u32 {
-        let ct = &checked.types.components[index];
-        let h = &checked.types.shapes;
+        self.declarations(
+            p,
+            c,
+            &checked.types.components[index],
+            &checked.types.shapes,
+        )
+    }
+    pub fn declarations(
+        &mut self,
+        p: &mut Publication,
+        c: &Component,
+        ct: &ComponentTypes,
+        h: &Shapes,
+    ) -> u32 {
         let counts = [
             ct.props.len(),
             ct.slots.len(),

@@ -28,6 +28,8 @@ pub struct Publication {
     pub directory: super::scopes::Directory,
     pub header: [u32; 7],
     pub types: Vec<u32>,
+    // Only the mixed driver's materializer needs the typed Rust values.
+    pub mirror: Option<Vec<Ty>>,
     pub edges: Vec<u32>,
     pub ranges: Vec<u32>,
     pub pool: Vec<u8>,
@@ -101,7 +103,11 @@ impl Publication {
             Unknown => (12, 0, 0, vec![]),
         };
         let id = self.intern(tag, first, aux, &items);
-        if self.ranges[1] == id {
+        if let Some(types) = &mut self.mirror {
+            if id as usize == types.len() {
+                types.push(t.clone());
+            }
+        } else if self.ranges[1] == id {
             // Display delegates to the installed algebra formatter.
             let spelling = t.to_string();
             self.ranges.resize(self.ranges.len() + 2, 0);

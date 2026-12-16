@@ -20,6 +20,8 @@ def make(ctx,faults=False):
         for p in (ctx.root/"oracle/adapter").glob("*.rs"):
             if p.name!="constants.rs":
                 referenced.update(re.findall(r"::(ct_\w+)\b",p.read_text()))
+        referenced.update(("ct_publish_begin","ct_publish_type","ct_component_begin",
+                           "ct_component_scope","ct_component_find"))
         def early(m):
             name=m[1]
             if name not in referenced:return m[0]
@@ -35,6 +37,10 @@ def make(ctx,faults=False):
             input=input[:i]+(f'    if out_ret==4 && std::env::var("CT_SUPPRESS").as_deref()==Ok("{label}") '
                              '{ rows[0]=if rows[0]==6 {5} else {6}; }\n')+input[i:]
             names.append(label)
+        i=input.index("    Ok(out_ret)",input.index("pub fn ct_component_scope("))
+        input=input[:i]+('    if out_ret==1 && !bindings.is_empty() && std::env::var("CT_SUPPRESS").as_deref()==Ok("replace_scope_row") '
+                         '{ bindings[1]=if bindings[1]==0 {1} else {0}; }\n')+input[i:]
+        names.append("replace_scope_row")
     for m in modules:
         input+=f'\npub mod {m} {{ pub use crate::ffi; }}\n'
     lib=work/("libfaults.rlib" if faults else "libct_ffi.rlib")
@@ -54,7 +60,24 @@ def stage(ctx):
     edit="Arc::make_mut(&mut self.frames[0]).names[index].2 = t"
     assert component.read_text().count(edit)==1
     component.write_text(component.read_text().replace(edit,"Arc::make_mut(&mut self.frames[0]).retype(index,t)"))
+    install_scope(ctx,component.parent)
     return tree,lib
+
+def install_scope(ctx,src):
+    # The actual checker, lower and analyzer must read K component rows.
+    # Stage the same projection as the standalone publication fixture.
+    folder=src/"scope_publication"
+    folder.mkdir()
+    shutil.copy(ctx.root/"oracle/component_scope.rs",folder/"mod.rs")
+    for name in ("bridge.rs","scopes.rs","views.rs"):
+        code=(ctx.root/"oracle/producer"/name).read_text()
+        (folder/name).write_text(code.replace("use contract_types::","use crate::"))
+    lib=src/"lib.rs"
+    code=lib.read_text()
+    start=code.index("impl Types {\n    /// The component's declaration scope")
+    end=code.index("/// A source's argument.",start)
+    assert code[start:end].count("pub fn ")==1
+    lib.write_text(code[:start]+"#[allow(dead_code)]\nmod scope_publication;\n\n"+code[end:])
 
 def compare(ctx,tree,info):
     work=ctx.work
@@ -100,7 +123,7 @@ def compare(ctx,tree,info):
         if p.returncode==0 and p.stdout==stock:missed.append(name)
         info["calls"].append({"name":name,"exit":p.returncode})
     assert not missed,missed
-    print("Detected",len(names)-2,"suppressed lead bindings and two substituted type rows")
+    print("Detected",len(names)-3,"suppressed lead bindings and three substituted rows")
 
 def generated(ctx,tree,lib):
     info=ctx.step("generated")
