@@ -41,3 +41,23 @@ The [adapter](../oracle/adapter) has 109 lines of Rust and 122 of Python.
 These are scaffolding. Parsing, formatting, compilation, CLI routing, stdin
 and symbol production belong to other groups. Passing a test that never
 calls a render operation cannot establish its replay by this adapter alone.
+
+## Group fixtures
+
+[fixtures.py](oracle/fixtures.py) assembles the test inputs in scratch.
+[capture.rs](oracle/capture.rs) and [commands.rs](oracle/commands.rs) link the
+unmodified Rust library and run the original CLI executable. The harness
+checks a [digest for each case marker and vector](oracle/cases.sha256)
+before embedding the complete bytes in K. Inspect the raw records in
+`$CARGO_TARGET_DIR/contract-check/cases/cases_capture.log`. K compares the
+actual contents, lengths, status and order. [format.lsrk](oracle/format.lsrk)
+checks formatter output and publication. [editor.lsrk](oracle/editor.lsrk)
+uses the lead's context operations to select saved and unsaved text.
+The [study](research.md) describes the limits of this input replay.
+
+The additional group harness has 192 Rust lines, 274 Python lines and 120
+K test lines. The group integration driver has 148 Python lines. It reuses
+the lead's adapter on a disposable tree, retains every Cargo failure and
+runs cases left after an abort by exact name. The full check exits nonzero
+when either suite fails. `$WORK` means `$CARGO_TARGET_DIR/contract-check`,
+`$CASES` means its cases directory and `$CLI` is this group's parent.
