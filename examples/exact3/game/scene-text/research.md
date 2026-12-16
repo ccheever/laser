@@ -643,8 +643,9 @@ and these figures describe this machine and run only.
 
 [Round three](AUDIT-RESPONSE.md) covers the sibling refresh and parser
 limit at 370d749233. The baseline receipt for that run is in e375cddc60.
-The later implementation at 3dec0da205 extends the partial describe.rs
-row. The earlier run counts in this file refer to the named revisions.
+The implementation at 3dec0da205 extends the partial describe.rs
+row. Commit 22f9e9aef8 adds a separate witness for resident::q after
+the new K implementation displaced its last stock Rust caller. The earlier run counts in this file refer to the named revisions.
 The current receipts below refer to the extension.
 
 ### Traversal and formatting
@@ -710,3 +711,57 @@ was needed. Older per-file samples retain their original pins above.
 The samples mode reports the extra test in oracle/transport.lsrk as
 a change since seed 8. It also reports the older seed 7 differences.
 Neither table supplies credit to the current directed run.
+
+### Evidence for the extended implementation
+
+The full check ran unedited in a new local clone of 22f9e9aef8 on
+macOS arm64 with K 3214567e49a7c269f30b969994aa3e2fde1541a2 and
+rustc 1.100.1. The native build approved 2,035 of 3,296 sites, including
+providers, with 1,261 residual. The K-only run with RUST_TREE unset and
+the separate record run produced the same joined source. Its SHA-256 is
+`29934041a5154e90eee2987ad74c8395b2b08d31f5bf629bf542e3f22dfdecc3`.
+The Wasm module on this host occupied 301,460 bytes. All 903 returned
+paths matched the reference lengths and bytes.
+
+The separate record run at 3dec0da205 regenerated 10,295 rows in 20
+files. The five private integration tests are independent of this
+corpus. Both full and record runs passed 97 tests across optimized
+native, sanitized native and Pilot. The 16 generated families exercised
+16 million inputs. The [paired mutation run](oracle/seeded.json)
+executed all 85 faults and produced the same results as a standalone
+run. The supplemental iterator and lexer stress tests above are
+excluded from all those counts.
+
+The initial extended check reached both suites but stopped on the
+missing st_quote call. The previous Rust formatter used resident::q
+directly. The new K formatter quotes labels inside K. A private test now
+calls the original resident::opt and q entry points and exercises growth
+on control characters. The adapter grows output on an explicit short
+write and caps the loan at u32::MAX. All five private tests ran on
+both sides. The required-entry gate still checks every binding.
+
+The [full receipt](evidence.json) records 211 passing scene-text tests
+and two ignored measurements. The unchanged Rust control had the same
+counts on rerun. Lantern Isle passed 11 cases and reached 25 entries.
+Of the 213 stock scene-text cases, 196 reached K, including 14 isolated
+workers or subprocesses and both release cases. The stock trace reached
+93 bindings. Three more came from the private cases. All 96 had both a
+failed block and a failed answer substitution. The separate baked table
+consumer also passed. The receipt counts all 42 Rust files and 14,192
+lines. The 17 untraced cases are identified in its inventory.
+
+Both [release tests](oracle/measurements.json) passed on the first trial.
+Lantern Field took 73.375 µs, 1,250 entities took 3.9325 ms and 10,000
+took 26.904958 ms. The resident warm median was 219.125 µs for checking
+and 1.235042 ms for baking. These are mixed-build measurements. The
+one-minute load average was 90.17 at the end of the run.
+
+The [path benchmark](oracle/bench-final.csv) used seven alternating
+pairs of 400,000 operations. Each returned checksum 6,500,000.
+Medians include allocation and the process memory figure covers the
+entire executable.
+
+| Engine | Time in ms | Peak resident bytes |
+|---|---:|---:|
+| K | 21.173833 | 2,408,448 |
+| Rust | 65.110959 | 2,490,368 |

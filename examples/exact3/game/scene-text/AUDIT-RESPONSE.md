@@ -51,3 +51,24 @@ receipt covers the compiler, joined K, vendors, test sources, generators
 of the K harness and vector data. The Rust probes and adapter fragments
 outside vendor do not participate in the paired K run. The full check
 builds and exercises them anew regardless of the directed receipt.
+
+## Follow-up on the partial description row
+
+The K control iterator and metadata formatter changed the last stock
+caller of resident::q. The first extended check passed both stock
+suites but correctly failed the required-entry gate for st_quote.
+I retained that requirement and added a temporary private Rust consumer
+of opt and q. It distinguishes absent and empty strings and checks
+quotes, backslashes, Unicode, control escapes and buffer growth.
+A second private consumer checks which values of a nested record
+are authored and which come from a default. Both run against the
+original source and the mixed adapter. See [the follow-up](research.md#third-audit-and-the-description-controls)
+for the new vectors, the single sampled survivor and its refusing test.
+
+The unedited [final check](evidence.json) at 22f9e9aef8 passed with
+2,035 of 3,296 Lean sites approved, 903 matching Wasm answers, 16 million
+generated inputs, 10,295 saved rows, 97 three-arm tests and 85 directed
+refusals. The stock suites passed 211 and 11 cases. Both release tests
+passed on the first attempt. Five private cases passed before and after
+integration and all 96 bindings had both runtime controls. The original
+five complete claims stand. The additional describe.rs work remains partial.

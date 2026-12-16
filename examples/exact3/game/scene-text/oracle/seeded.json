@@ -1,12 +1,12 @@
 {
   "inputs": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "joined": "e810ac7594c2bb3265534d61acb267662f242f0df1dd1ceba53864e59ed6beee",
+    "joined": "29934041a5154e90eee2987ad74c8395b2b08d31f5bf629bf542e3f22dfdecc3",
     "files": {
-      "modules": "818655c380d7c8d32fbb1a893b09fe5573fc309b4104652d9841afb1d27a3684",
+      "modules": "296f0a615ced4af8179ddd6353d750ea2fadf9ee0c82c80e690bb87265b4061a",
       "oracle/audit.py": "1a59acc9664daad78ffb9e8a54e34c1bb3f19a606e04ee21a587027255a680d4",
       "oracle/bounds.hex": "f8a68a6701ea04b658ffad0bf2e83dc1103ef99b2ab909332486a6de0b41d5e4",
-      "oracle/check.py": "bf64a744e99bb4f3b13591a9e20b1ce5aac44c934cfe37d022b8fb38a969a84b",
+      "oracle/check.py": "dfb14ef7f5d5868a647faeb7eb0fafd6064005d5047421388a8ff2f4ca4ace2d",
       "oracle/colors.hex": "48229d7ca35fe587234b3fee41f6e326406819af13723a6e08de07d6d11c072c",
       "oracle/controls.hex": "f3c87f5eda6d8902424c5d86c2385f8014be6fc8a020e6f1e03dacd3697f2170",
       "oracle/cycles.hex": "5028fcf55521e3c1b63efccd6b4c6963e9a4ab0785930eb5116ed1f4457500c3",
@@ -18,7 +18,8 @@
       "oracle/keyed.hex": "c72001c9c1aa0e10df9efeeb0a088a88e98a5987ce0b25bbca7cc2f2b36851d3",
       "oracle/lex.hex": "8f514a4b800e04246898f09d2cd97abd99f97bc334011641b1ea5e010facc23c",
       "oracle/lex_limits.tsv": "f1e08e518678f687646e50700f3dbee1911b19a32748be74ad976e4efbb50e1d",
-      "oracle/mutate.py": "59707787dce9922c69f7913a3b422dd2e31d9e75e72fab881ebd12b1c488d539",
+      "oracle/meta.hex": "991ef666754ed37c1bea1aea01d1d326babbf24d54423d6af53c911c02ee66fc",
+      "oracle/mutate.py": "b813859bbed294d268e3b03436b3b6bc77308b71d07a5e660bf1def3aebb1aad",
       "oracle/near.hex": "bb53293e66e24d73386b008c6e3c04165a1cd84b32889798fc2470006977effa",
       "oracle/numbers.hex": "2bee36b945ce313fcc0c8fb18cf625f4933681d9b8ecfc1182a3a4683c181236",
       "oracle/panel.hex": "08a6db2b8b1b9680def94ddaaec2e7e5820ca85fd6cbd87c57c7a315d252c518",
@@ -31,7 +32,7 @@
       "oracle/seeded.py": "e5931f984e6607dc78999ef3173a46106f80f57e1a840df758704ebacd956cfa",
       "oracle/shapes.hex": "b5238d510c1f1c1e1f2e95564dcfdb9b3b776176d92e93fa8aae3856b0915cd9",
       "oracle/transport.hex": "0a8830535a8982e2da75d209bea114f4d58a45479cdfde02f3e4394a27fffceb",
-      "oracle/transport.lsrk": "946b5ae980a896b79575066729245d24de4527fbf63051b6d3eeac971ecf1b0b",
+      "oracle/transport.lsrk": "9af75f426fd4508ab91ecdab41b7b3f398e5e41981ee4fabbc78d978affd34a8",
       "oracle/types.hex": "9d4144a689fb9abf6c5ced9bc67b5e3a85ee26702e466af86533da22ad387098",
       "vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
       "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
@@ -151,6 +152,24 @@
       "change": "\t\tif start>=end or end>past or past>text.len: return -2",
       "failures": 1,
       "witness": "test_st_empty_edits"
+    },
+    "frame.source!=0 and raw": {
+      "family": "meta",
+      "change": "frame.source!=0 or raw",
+      "failures": 1,
+      "witness": "test_st_field_next"
+    },
+    "else if walk.step==3:": {
+      "family": "meta",
+      "change": "else if true:",
+      "failures": 1,
+      "witness": "test_st_field_next"
+    },
+    "if end<start or end>pool.len: return -2\n\t\tif i!=0 and not st_emit": {
+      "family": "meta",
+      "change": "if end<=start or end>pool.len: return -2\n\t\tif i!=0 and not st_emit",
+      "failures": 1,
+      "witness": "st_meta"
     },
     "return a<b\n\nfn st_sift": {
       "family": "keyed",

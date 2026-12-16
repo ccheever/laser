@@ -144,9 +144,11 @@ K's valid stream for empty input. See [the audit response](AUDIT-RESPONSE-6.md)
 for the original dropped-answer reproduction. A separate temporary consumer checks exact table bytes, nonzero work and the declared field shape. It runs after the unchanged suites and contributes no cases to their counts. Its successful run must fail independently for a changed st_table, st_work or st_display result.
 The checked-in required.txt and the binding calls in adapter source
 both set requirements for the trace. A temporary module in the scratch
-crate exercises st_is_ident, st_default and st_lex_page before and
+crate exercises st_is_ident, st_default, st_quote and st_lex_page before and
 after installing the adapter. It also checks a nested control with inherited
-and written values. The module is absent during stock tests.
+and written values. The quoting test distinguishes null from an empty
+string and exercises escaping across output retries. The module is
+absent during stock tests.
 See [round three](AUDIT-RESPONSE.md) for the dependency refresh and parser bound.
 See [round two](AUDIT-RESPONSE-7.md) for the large lexer
 vectors, edit generator, private controls and release timing policy.
@@ -166,7 +168,7 @@ ST_ABI="$BUILD/abi/st.rs" rustc --edition=2021 -O oracle/limits/traversal.rs -Ln
 The 5,921 lines of differential and build scaffolding include check.sh,
 the top-level Rust, Python, K and Node files under oracle. The optional
 checks under limits and samples add 119 and 38 lines respectively. Integration
-adds 3,051 lines in oracle/adapter including the required binding
+adds 3,069 lines in oracle/adapter including the required binding
 list and 162 lines of vendored core adapter source. These counts exclude
 generated bindings, vectors, logs, provider implementations and documents. None is credited as ported Rust.
 
