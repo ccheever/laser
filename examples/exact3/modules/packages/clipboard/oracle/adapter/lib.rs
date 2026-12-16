@@ -37,74 +37,82 @@ mod projection;
 pub use projection::schema;
 #[derive(Default)]
 pub struct ClipboardTempTracker {
-    rows: Vec<u64>,
-    handles: Vec<PathBuf>,
-}
-fn key(path: &Path) -> Vec<u8> {
-    use std::path::Component::*;
-    let mut v = Vec::new();
-    for c in path.components() {
-        v.push(match c {
-            Prefix(_) => 1,
-            RootDir => 2,
-            CurDir => 3,
-            ParentDir => 4,
-            Normal(_) => 5,
-        });
-        v.extend_from_slice(c.as_os_str().as_encoded_bytes());
-        v.push(0);
-    }
-    v
+    rows: Vec<u32>,
+    handles: Vec<Option<PathBuf>>,
 }
 impl ClipboardTempTracker {
     fn request(&mut self, op: u32, path: &Path, time: u64) -> (u32, usize) {
-        let mut keys = vec![];
-        if op <= 2 {
-            for h in &self.handles {
-                let k = key(h);
-                keys.extend(u32::try_from(k.len()).unwrap().to_le_bytes());
-                keys.extend(k);
-            }
-        }
+        let mut at = 0;
         loop {
-            let r = clip_tracker(&mut self.rows, &keys, &key(path), op, time).unwrap();
+            let current = if at == 0 {
+                &[][..]
+            } else {
+                self.handles[at as usize / 6]
+                    .as_ref()
+                    .unwrap()
+                    .as_os_str()
+                    .as_encoded_bytes()
+            };
+            let r = clip_tracker(
+                &mut self.rows,
+                at,
+                path.as_os_str().as_encoded_bytes(),
+                current,
+                op,
+                time,
+            )
+            .unwrap();
             match r >> 32 {
                 1 => self.rows.resize(grow(self.rows.len()), 0),
-                5 => unreachable!("invalid path framing"),
-                tag => {
-                    return (
-                        u32::try_from(tag).unwrap(),
-                        usize::try_from(r & u64::from(u32::MAX)).unwrap(),
-                    )
-                }
+                5 => at = r as u32,
+                tag => return (tag as u32, r as u32 as usize / 6),
             }
         }
     }
     pub fn track(&mut self, path: PathBuf, expires_at_ms: u64) {
         if let (2, i) = self.request(1, &path, expires_at_ms) {
-            self.handles.insert(i, path)
+            if self.handles.len() <= i {
+                self.handles.resize_with(i + 1, || None);
+            }
+            self.handles[i] = Some(path);
         }
     }
     pub fn paths(&self) -> Vec<PathBuf> {
-        let n = usize::try_from(clip_paths(&self.rows).unwrap()).unwrap();
-        self.handles[..n].to_vec()
+        let mut slots = vec![0; self.rows.get(3).copied().unwrap_or_default() as usize];
+        let count = clip_paths(&self.rows, &mut slots).unwrap() as usize;
+        slots[..count]
+            .iter()
+            .map(|&n| self.handles[n as usize / 6].as_ref().unwrap().clone())
+            .collect()
     }
-    fn cleanup(&mut self, op: u32, path: &Path, time: u64) -> usize {
+    fn detach(&mut self, slot: usize) -> PathBuf {
+        let swap = self.rows[4] as usize / 6;
+        if swap != 0 {
+            self.handles.swap(slot, swap);
+        }
+        self.handles[slot].take().unwrap()
+    }
+    fn cleanup(&mut self, op: u32, time: u64) -> usize {
         let mut count = 0;
-        while let (4, i) = self.request(op, path, time) {
-            let _ = std::fs::remove_file(self.handles.remove(i));
+        while let (4, i) = self.request(op, Path::new(""), time) {
+            let _ = std::fs::remove_file(self.detach(i));
             count += 1;
         }
         count
     }
     pub fn sweep_expired(&mut self, now: u64) -> usize {
-        self.cleanup(3, Path::new(""), now)
+        self.cleanup(3, now)
     }
     pub fn discard(&mut self, path: &Path) -> bool {
-        self.cleanup(2, path, 0) != 0
+        if let (4, i) = self.request(2, path, 0) {
+            self.detach(i);
+            let _ = std::fs::remove_file(path);
+            return true;
+        }
+        false
     }
     pub fn destroy(&mut self) -> usize {
-        self.cleanup(4, Path::new(""), 0)
+        self.cleanup(4, 0)
     }
 }
 
@@ -174,13 +182,14 @@ impl L1Reducer for ClipboardReducer {
         let result = loop {
             let mut clean = vec![0; cap];
             let mut plain = vec![0; cap];
+            let selected = clip_text_action(text.len() as u64, op).unwrap();
             let action = if let Some(code) = refusal {
                 code
-            } else if clip_text_action(text.len() as u64, op).unwrap() == 5 && matches!(op, 2 | 3) {
+            } else if selected == 5 {
                 5
             } else {
                 clip_reduce(
-                    op,
+                    selected,
                     text.as_bytes(),
                     array.is_some(),
                     &numbers,

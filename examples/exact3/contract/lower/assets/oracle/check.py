@@ -1,5 +1,5 @@
 from pathlib import Path
-import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
+import collections, csv, hashlib, json, os, platform, re, shutil, subprocess, sys
 oracle=Path(__file__).resolve().parent
 src=oracle.parent
 env=os.environ
@@ -11,13 +11,40 @@ work.mkdir(parents=True,exist_ok=True)
 env["TMPDIR"]=str(work)
 laser=env["LASER"]
 mode=sys.argv[1:]
+commands=[]
+def portable(arg):
+    s=str(arg)
+    for root,name in [(laser,"LASER"),(work,"WORK"),(target,"CARGO_TARGET_DIR"),(tree,"RUST_TREE"),(oracle,"ORACLE")]:
+        if root: s=s.replace(str(root),"$"+name)
+    return s
+
 def run(*args,log="check",cwd=work,fail=False,stdin=None):
     p=subprocess.run(args,cwd=cwd,input=(work/stdin).read_text() if stdin else None,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    cmd=dict(log=log,cwd=portable(cwd),argv=list(map(portable,args)),exit=p.returncode)
+    if stdin: cmd['stdin']=stdin
+    if env.get('ASSET_SKIP'): cmd['ASSET_SKIP']=env['ASSET_SKIP']
+    if env.get('ASSET_CORRUPT'): cmd['ASSET_CORRUPT']=env['ASSET_CORRUPT']
+    if env.get('ASSET_TRACE'): cmd['ASSET_TRACE']=portable(env['ASSET_TRACE'])
+    commands.append(cmd)
     (work/(log+".log")).write_text(p.stdout)
     if bool(p.returncode)!=fail:
         print(p.stdout[-3000:])
         sys.exit(f"{log} exit {p.returncode}")
     return p.stdout
+
+def ledger():
+    def rows(path):
+        with path.open() as f:
+            return list(csv.DictReader(f))
+    own=rows(src/'coverage.csv')
+    counted=collections.Counter(row.get('rust_path') for file in src.parent.rglob('coverage.csv') for row in rows(file))
+    lengths={}
+    for row in own:
+        path=row['rust_path']
+        assert counted[path]==1,(path,counted[path])
+        lengths[path]=(tree/path).read_bytes().count(b'\n')
+        assert lengths[path]==int(row['rust_lines']),path
+    return lengths
 
 def inputs():
     s=(lower/"font_axes.rs").read_text()
@@ -76,7 +103,8 @@ def replay(raw):
 from join import join
 from harvest import harvest
 from faults import reject
-from integrate import integrate
+from integrate import integrate,guard
+from generate import generate
 
 def main():
     if mode==['mutate']:
@@ -92,6 +120,9 @@ def main():
         (work/"suite.lsrk").write_text(source+replay(rawfile.read_text())[0])
         run(laser,'test','suite.lsrk',log='replay')
         return
+    if not mode:
+        guard(oracle)
+        lengths=ledger()
     if mode!=['k-only']: inputs()
     if mode not in (['bench'],['k-only']):
         run('rustc','--edition=2024','-O','axes.rs',log='compile')
@@ -129,21 +160,17 @@ def main():
         *[a for x in names for a in ('--wasm-export','laser_'+x)],log='wasm')
     print(run('node',oracle/'wasm.js',str(count),log='node'),flush=True)
     mutations=reject(source,tests,laser,work,run)
+    generated=generate(tree,work,oracle,run)
     integrated=integrate(tree,work,oracle,run)
     pins=dict(exact3=env["EXACT3_PIN"],laser=env.get("K_PIN") or env["LASER_PIN"])
     ev=dict(pins=pins,host=platform.platform(),rust=run('rustc','--version').strip(),
         k_sha256=hashlib.sha256(source.encode()).hexdigest(),
         suite_sha256=hashlib.sha256((source+tests).encode()).hexdigest(),
         vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
-        rung1=dict(commands=['laser verify assets.lsrk --lean','laser '+' '.join(build)],approved=n,residual=m-n),
+        commands=commands,physical_lines=lengths,
+        rung1=dict(approved=n,residual=m-n),
         rung3=integrated,
-        rung2=dict(commands=['rustc -O --edition=2024 axes.rs && ./axes',
-        'cargo build --offline --locked --message-format=json -p contract-lower',
-        'rustc --edition=2024 harvest.rs with Cargo artifacts && ./harvest <requests.tsv',
-        'rustc --edition=2024 --test svg.rs with Cargo artifacts && ./svg --nocapture --test-threads=1',
-        'rustc --edition=2024 --test confined.rs && ./confined --nocapture','laser test suite.lsrk',
-        'laser build suite.lsrk --target=wasm32 --release --lean with each test exported','node wasm.js '+str(count),
-        'laser test mut.lsrk with independent copies of each changed function and its callers'],vectors=cases,total=sum(cases.values()),three_arm=count,wasm=count,refused=mutations))
+        rung2=dict(generated=generated,vectors=cases,total=sum(cases.values()),three_arm=count,wasm=count,refused=mutations))
     payload=json.dumps(ev,indent=2)+'\n'
     (work/'evidence.json').write_text(payload)
     # The lead's disposable staging directory starts without evidence.

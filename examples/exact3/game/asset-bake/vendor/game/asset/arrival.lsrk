@@ -31,26 +31,38 @@ pub fn ga_owners(shelf: Slice[u64], id: u64, all, writing: bool, edit list: Slic
 	return used
 
 @export_abi
-pub fn ga_find(cat: Slice[u8], shelf: Slice[u64], id: u64, frame: u32, array: bool, edit e: Slice[u64], edit r: Slice[u32]) -> bool:
-	if shelf[0]==0: return false
+// One when found, zero when not, three or four for Rust's multiply or add
+// panic. The
+// shelf reads its catalogue unseeded; only FrameUnchecked (tag 15) changes
+// the lookup.
+pub fn ga_find(cat: Slice[u8], shelf: Slice[u64], id: u64, frame: u32, array: bool, edit e: Slice[u64], edit r: Slice[u32]) -> u32:
+	if shelf[0]==0: return 0
 	var cost: FixedArray[u64,1]=fixed_new()
 	let i=ga_search(b: cat, handle: id, seed: 0, edit cost: cost.as_mut_slice())
-	if not ga_entry(b: cat, i:, edit e:): return false
-	if e[2]!=gd_fnv1a(b"start"): return false
+	if not ga_entry(b: cat, i:, edit e:): return 0
+	if e[2]!=gd_fnv1a(b"start"): return 0
+	var mode: u32=2
+	if shelf[1]==15: mode=3
+	let code=ga_rect(b: cat, base: 28+cat.read_u32_le(8)*64, available: cat.read_u32_le(12), e:, mode:, key: as_u64(frame), seed: 0, edit r:)
+	if code!=1: return code
 	if shelf[1]==19: e[5]=0
-	if array and e[5]>1: return false
-	return ga_rect(b: cat, base: 28+cat.read_u32_le(8)*64, available: cat.read_u32_le(12), e:, mode: 2, key: as_u64(frame), seed: as_u32(shelf[1]), edit r:)==1
+	if array and e[5]>1: return 0
+	return 1
 
 // State indices: mode, wanted count, cursor, row, bound, remaining,
 // rows, visits, seed, sealed, staging, pitch, largest, slot count,
 // pending transfer count, refused handle. A slot holds status followed
 // by twelve picture words. Slots never move when dependencies arrive.
 @export_abi
-pub fn ga_bound(edit s: Slice[u64], bound, seed: u32) -> u32:
+// Staging as Rust sizes it: a bound change gives the largest picture or
+// the bound (staging 0); seeding WrittenWhole gives the largest picture
+// (staging 1); any other seed keeps the staging there is (staging 2).
+pub fn ga_bound(edit s: Slice[u64], bound, seed, staging: u32) -> u32:
 	s[4]=as_u64(bound)
 	s[8]=as_u64(seed)
+	if staging==2: return as_u32(s[10])
 	s[10]=s[12]
-	if seed!=13 and s[10]>s[4]: s[10]=s[4]
+	if staging==0 and s[10]>s[4]: s[10]=s[4]
 	return as_u32(s[10])
 
 @export_abi
@@ -80,7 +92,7 @@ pub fn ga_begin(cat: Slice[u8], models: bool, group: u64, bound: u32, edit shelf
 		order[used]=i
 		used+=1
 	s[1]=as_u64(used)
-	let _=ga_bound(edit s:, bound:, seed: 0)
+	let _=ga_bound(edit s:, bound:, seed: 0, staging: 0)
 	return 0
 
 @export_abi

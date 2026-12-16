@@ -1,0 +1,87 @@
+{
+  "jobs": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "f558ff2249eb43d84d421e145c1e6b7098282b5d9e9ee916751bdddc6f150daf",
+    "rows": "97125d9095ddc9ab772549eb40a9f1d04289dd05bb411cf9d774261b0900e4bc"
+  },
+  "schedule": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "4052a625d464ce0f47b0c34414a721be35a04ada93c4cb260d10b0e6e8ca1375",
+    "rows": "677fa4ba4c54e9052324dd775071b69f7c6c2089e01c27a7628475899d1937e1"
+  },
+  "recipe": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "b7f1629fbb200188b9f73ae1203f7307851de250c744b30790088a21b7a21ecf",
+    "rows": "d8c9f439965d3a2655cdc9e588ad153ba344b7be33033ee832218a2ed951103c"
+  },
+  "archive": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "1655b8838aa3ebdaf321c4931df2b8f138a4617713b6c11c80e049e9cb6800c0",
+    "rows": "ad439afb7bae13dda19effb1c5d83fb9b18e6e290f1dcac8c60faad72f741429"
+  },
+  "output": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "2816808c598159ca1b613c8c4823c55dad582a4311c53dbcb34452c609551244",
+    "rows": "aa87ef31425a06f736489a23825f0556bc600054afe841d24f387a1d6c748aa1"
+  },
+  "inputs": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "c687cc5582411efa783449bf5634ead37d17449e86adbacd3af063b8ba9caf10",
+    "rows": "0ea1caad83a22b693d867ca8d8598173f51242be359876d3f827abe40a0eeb71"
+  },
+  "keys": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "0a932dbf2ef9ecbd7ce574c164860890840b169c5b8560d65590b48ef49467da",
+    "rows": "7fa4c4443e740e3dcbbfa8ede3b940792acb186d1446dc510026af2d1383ac82"
+  },
+  "loader": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "9f9b8e08957f42b72bda153cc3892f97ae798f92b43d38abd69ff17f9d2f3f89",
+    "rows": "c5e5567af661e29cbe4ad69c149d2d064715e61e2e73f3ec7bb10fbc2ef1ee58"
+  },
+  "scope": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "8af128e93aeb39e04a3d39945abcfa32a57daa374cc613934431bf6ba847f4f4",
+    "rows": "3d22fd522a4c1629939f3cb835cc3d2fd317761b411091e3a2dc03af028ccb6f"
+  },
+  "cargo_config": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "c437c6089c464070a26e3ed684248386fd3260877e1a1130dd178c608110c053",
+    "rows": "baec4dfc744a2e3f6522a9a39c1ab38f9accaeca38ee20934926dcfaccb81d23"
+  },
+  "stream": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "4527ed3e8d925f5945f1cfd733235bd40a244766b576019486cf3b515c9a0e39",
+    "rows": "d5a14084aa32aa4285a1c5ca4c032c9a7017b3c554c233bdcbe8ef4aa79a3e81"
+  },
+  "watch": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "fd983a2a467ecf3061aa3aa79213cca0b04c175d34adf7b1e09c6b6743c3f45b",
+    "rows": "4e0c3ca848a169b05eb998ea879e6828bb165e46450b0221a5c00313fe24ff64"
+  },
+  "graph": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "7abf3509cada696834fe06a089cf1450a1dd9ca9b89b978548d172f45f031fdb",
+    "rows": "4ad7e8d7a8a96b92e82557fe9efb37d8edac36037791f7dc48794b46d02ed7b3"
+  },
+  "publish": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "918d257f13283c08b2d7a042dd3364491fedbd958448afa7f4e3bb5a9046d54d",
+    "rows": "c6bee8ab4718365e08ef5fb2dcfc84a45da5b92533be3117f8b5a9f89eeb022b"
+  },
+  "command": {
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "dccac3a4b2b7364e0c143c204248b292d83c6d0819ca995c254d0c634407c6eb",
+    "rows": "3f30a96c64c454a064155da3b5f84eb0c5202a19a353bbd2189151b846be8787"
+  },
+  "batch": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "f755be0ed78a07a865ef181e72299b41c2f36880b411545ca304ace6424eb492",
+    "rows": "b1c52585ed078289702cc56a3eba6cb6a57fc966cc790e448b8b5574ae6f482d"
+  },
+  "handoff": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "e9994c31a4e79a40cd2b6e55c24aa6c1ec03f6294aef283153de1628ba54772b",
+    "rows": "c990cf1da92c90fc5627095492a32c86ec6f49c0f658e3436afaf7c21ce85bb0"
+  }
+}

@@ -19,8 +19,15 @@ def harvest():
     if overlay.exists():
         shutil.rmtree(overlay)
     def ignore(path, files):
-        return {n for n in files if n==".git" or (n=="target" and Path(path)==rust)
-                or (Path(path)/n).resolve()==work}
+        # Both roots are canonical and copytree preserves symlinks.
+        # Exclude the output tree without resolving every source file.
+        skipped = {".git"}
+        directory = Path(path)
+        if directory == rust:
+            skipped.add("target")
+        if directory == work.parent:
+            skipped.add(work.name)
+        return skipped
     shutil.copytree(rust,overlay,symlinks=True,ignore=ignore)
     reset()
     inputs = (src / "wire/string_tests.rs").read_text()
@@ -44,8 +51,10 @@ def link(abi):
     with (src / 'lib.rs').open('a') as f:
         print(f'#[path="{abi}/ibx.rs"] mod k;', file=f)
         print(f'#[link(name="ibx",kind="static")] unsafe extern "C" {{}}', file=f)
+    os.environ["IBX_LINK_DIR"]=str(abi)
     (src.parent / "build.rs").write_text(
-        'fn main() {println!("cargo:rustc-link-search=native=' + str(abi) + '");}\n')
+        'fn main() {println!("cargo:rerun-if-env-changed=IBX_LINK_DIR");'
+        'println!("cargo:rustc-link-search=native={}",std::env::var("IBX_LINK_DIR").unwrap());}\n')
 
 
 def adapt(abi):
@@ -53,18 +62,25 @@ def adapt(abi):
     link(abi)
     shutil.copy('oracle/adapter/strings.rs', src / 'wire/strings.rs')
     replace_bodies('wire')
+    name_storage()
+    budget_storage()
     change('wire',[(expr+'.min(RESERVE)','crate::k::ibx_reserve('+expr+' as u64).unwrap() as usize')
                    for expr in ['items.len()','fields.len()','count']])
+    replace_bodies('reader')
+    with (src/'wire.rs').open('a') as f:
+        print(Path('oracle/adapter/read_helper.rs').read_text(),file=f)
     replace_bodies('typed')
     replace_bodies('response')
     engine()
     hosts()
+    prelude_names()
     dispatch()
+    source_parameters()
 
 
 def replace_bodies(stem):
     import re
-    path = src / {'typed':'wire.rs','response':'capsec_carriers.rs'}.get(stem,stem+'.rs')
+    path = src / {'reader':'wire.rs','typed':'wire.rs','response':'capsec_carriers.rs'}.get(stem,stem+'.rs')
     code = path.read_text()
     patch = Path('oracle/adapter',stem+'.rs').read_text()
     for fn in re.finditer(r'^fn (\w+)\(.*?^}',patch,re.S|re.M):
@@ -80,6 +96,31 @@ def replace_bodies(stem):
 def extra_harvest(names):
     for name in names:
         extra = Path('oracle',name+'.rs').read_text()
+        if name=='payloads':
+            with (src/'carrier/local.rs').open('a') as f:
+                print('#[cfg(test)] mod payload_harvest {',extra,'}',file=f)
+            continue
+        if name=='methods':
+            with (src/'capsec_carriers.rs').open('a') as f:
+                print('#[cfg(test)] mod methods_harvest {',extra,'}',file=f)
+            continue
+        if name=='bindings':
+            extra=extra.replace('// INSERT_BINDING_TABLES',binding_vectors())
+            with (src/'web_events.rs').open('a') as f:
+                print('#[cfg(test)] mod bindings_harvest {',extra,'}',file=f)
+            continue
+        if name=='telemetry':
+            with (src/'lib.rs').open('a') as f:
+                print('#[cfg(test)] mod meter_harvest {',extra,'}',file=f)
+            continue
+        if name=='reader':
+            with (src/'wire.rs').open('a') as f:
+                print('#[cfg(test)] mod reader_harvest {',extra,'}',file=f)
+            continue
+        if name=='names':
+            with (src/'lib.rs').open('a') as f:
+                print('#[cfg(test)] mod names {mod harvest {',extra,'}}',file=f)
+            continue
         if name=='origins':
             with (src/'actor.rs').open('a') as f:
                 print('#[cfg(test)] mod origins {use super::*; mod harvest {',extra,'}}',file=f)
@@ -122,7 +163,15 @@ def change(stem, edits):
 def engine():
     replace_bodies('actor')
     replace_bodies('lib')
+    change('lib', [
+        ('let end = ibc_end(&view).ok_or_else(|| invalid("unbounded last section".into()))?;',
+         '''let end = ibc_end(&view).unwrap_or_default();
+    let extra = k::ibx_trailing(bytes.len() as u64,end as u64).unwrap();
+    if extra == u64::MAX {return Err(invalid("unbounded last section".into()))}'''),
+        ('if end != bytes.len() {', 'if extra != u64::MAX-1 {'),
+        ('bytes.len().saturating_sub(end)', 'extra')])
     cache_projection()
+    meter_storage()
     change('lib',[('(self.config.max_stack_bytes / 256).clamp(8, 4_096)',
                    'k::ibx_frames(self.config.max_stack_bytes as u64).unwrap() as usize')])
     with (src/'lib.rs').open('a') as f:
@@ -134,7 +183,8 @@ def engine():
     keys: Vec<u8>,
     clock: [u64; 6],
     slots: Vec<u64>,
-    labels: Vec<Option<String>>,""")
+    labels: Vec<crate::k::IbxLabel>,
+    label_bytes: Vec<u8>,""")
     path.write_text(code+Path("oracle/adapter/origins.rs").read_text())
     change('actor',[('if self.state != ActorState::Running {',
                    'let gate=crate::k::ibx_can_turn(&self.clock,epoch).unwrap(); if gate==1 {'),
@@ -160,8 +210,18 @@ def hosts():
         ('''if state.session_epoch != self.session_epoch {
             return;
         }''','let current=state.session_epoch;'),
-                      ('acc.in_flight.saturating_sub(1)',
-                       'crate::k::ibx_release(self.session_epoch,current,self.holding_concurrency,acc.in_flight).unwrap()')])
+        ("""struct BudgetUsage {
+    calls: u64,
+    request_bytes: u64,
+    response_bytes: u64,
+    bytes_out: u64,
+    in_flight: u32,
+}""", "struct BudgetUsage([u64;5]);"),
+        ('acc.in_flight = acc.in_flight.saturating_sub(1);',
+         'assert!(crate::k::ibx_drop_lease(&mut acc.0,self.session_epoch,current,self.holding_concurrency).unwrap());'),
+        ('|acc| acc.in_flight','|acc| u32::try_from(acc.0[4]).expect("bounded K gauge")')])
+    change('capsec_carriers',[
+        ('k.eq_ignore_ascii_case(name)', 'if name == "location" {u32::try_from(k.len()).is_ok() && crate::k::ibx_location(k.as_bytes()).unwrap()} else {k.eq_ignore_ascii_case(name)}')])
     change('host',[
         ('agent: Option<AgentStream>', 'agent: Option<[u32;33]>'),
         ('AgentStream::new(seed, "typescript")','ibx_agent(seed,false)'),
@@ -206,6 +266,7 @@ def dispatch():
         print(Path("oracle/adapter/turn_helper.rs").read_text(),file=f)
     replace_bodies('intl')
     option_projection()
+    intl_bindings()
     change('intl',[('if min > max {','if !crate::k::ibx_digits(min.into(),max.into()).unwrap() {')])
     replace_bodies('runtime')
     replace_bodies('carrier')
@@ -215,6 +276,7 @@ def dispatch():
         '''if !crate::k::ibx_app_source(name.as_bytes(),plan.module_named(name).is_some(),
                 plan.fetch_named(name).is_some()).unwrap()''')])
     change('carrier/local', [
+        ('format!("{package}#{operation}")','ibx_request_key(package,operation)'),
         ('''!package.starts_with("local/") || !row.send || operation.contains('.')''',
          '''!crate::k::ibx_local_allowed(package.as_bytes(),operation.as_bytes(),row.send).unwrap()'''),
         ('''        if op == "poll" {
@@ -243,7 +305,8 @@ def dispatch():
             _ => unreachable!(),
         };
         let (_,result)=spec.unwrap();
-        let (package,operation)=op.split_once('#').unwrap();''')])
+        let next=crate::k::ibx_parts(op.as_bytes()).unwrap() as usize;
+        let (package,operation)=(&op[..next-1],&op[next..]);''')])
     change('intl',[
         ('!(code.len() == 3 && code.bytes().all(|b| b.is_ascii_alphabetic()))',
          '!crate::k::ibx_currency(code.as_bytes()).unwrap()'),
@@ -251,7 +314,12 @@ def dispatch():
          'let digits=crate::k::ibx_fraction(n.to_bits()).unwrap(); if digits==256 {'),
         ('Ok(Some(n as u8))','Ok(Some(u8::try_from(digits).expect("validated fraction digits")))')])
     replace_bodies('web_events')
+    event_receivers()
+    with (src/'web_events.rs').open('a') as f:
+        print(Path('oracle/adapter/visit.rs').read_text(),file=f)
     change('web_events',[
+        ('(FIRST_LISTENER..stored_array_len(vm, list)).enumerate()', 'ibx_visit(FIRST_LISTENER,stored_array_len(vm,list)).enumerate()'),
+        ('(snap_base..snap_end).enumerate()', 'ibx_visit(snap_base,snap_end).enumerate()'),
         ('array_len(vm, arr_ptr).min(backing)',
          'crate::k::ibx_stored(u32::try_from(array_len(vm, arr_ptr)).expect("guest array length"),u32::try_from(backing).expect("guest backing length")).unwrap() as usize'),
         ('if (step & 63) == 0 {','let charge=crate::k::ibx_poll(step as u64).unwrap(); if charge!=0 {'),
@@ -343,6 +411,7 @@ def generated(abi):
     """Leave all Rust bodies in place and attach private differential tests."""
     reset()
     link(abi)
+    attach_table()
     with (src/"carrier/local.rs").open("a") as f:
         print('\n#[cfg(test)] mod differential {',Path("oracle/generated_local.rs").read_text(),'}',file=f)
     with (src/"capsec_carriers.rs").open("a") as f:
@@ -353,8 +422,19 @@ pub(crate) fn ibx_stripped(name: &str) -> bool {
     strip_cross_origin_credentials(&mut headers);
     headers.is_empty()
 }
+#[cfg(test)]
+pub(crate) fn ibx_has_location(name: &str) -> bool {
+    find_header(&[(name.into(),String::new())], "location").is_some()
+}
 """,file=f)
+    with (src/'web_events.rs').open('a') as f:
+        predicate = "kinds.iter().any(|&kind| f64::from(kind) == k)"
+        assert predicate in (src/'web_events.rs').read_text()
+        print("#[cfg(test)] pub(crate) fn ibx_stock_receiver(group:u32,k:f64)->bool {",
+              "let kinds:&[i32]=match group {1=>&[KIND_TARGET,KIND_SIGNAL],2=>&[KIND_SIGNAL],3=>&[KIND_CONTROLLER],_=>unreachable!()};",
+              predicate, "}",file=f)
     wire=Path('oracle/adapter/wire.rs').read_text().split('\nfn charge(')[0]
+    wire+=Path('oracle/adapter/read_helper.rs').read_text().split("impl PlanBytesReader")[0]
     typed=Path('oracle/adapter/typed.rs').read_text().replace('fn validate_plan_args_bytes()', 'fn validate_plan_args_bytes(bytes: &[u8],plan: &Plan,params: &[TypesId]) -> Result<(),RuntimeFault>')
     projections=(wire+typed).replace('fn validate_plan_', 'pub(super) fn validate_plan_')
     tests=(src.parent/'tests/ibc_fuzz.rs').read_text()
@@ -364,7 +444,11 @@ pub(crate) fn ibx_stripped(name: &str) -> bool {
         print('use ibex_bc::{Opcode, LineEntry, format::{FuncBuild, ModuleBuilder}};',file=f)
         print(fixtures,file=f)
         print('mod projection {use super::*;',projections,'}',file=f)
-        print(Path("oracle/generated.rs").read_text(),'}',file=f)
+        print(Path("oracle/reader.rs").read_text().split("use super::*;")[0],
+              Path("oracle/generated_reader.rs").read_text(),file=f)
+        print(Path("oracle/generated_numeric.rs").read_text(),file=f)
+        print(Path("oracle/generated_methods.rs").read_text(),file=f)
+        print(Path("oracle/generated.rs").read_text(), Path("oracle/generated_names.rs").read_text(),'}',file=f)
 
 
 def local_trace(adapted=False):
@@ -373,3 +457,160 @@ def local_trace(adapted=False):
         test = test.replace("host.next =", "host.ids[0] =")
     with (src/'carrier/local.rs').open("a") as f:
         print('\n#[cfg(test)] mod harvest_trace {',test,'}',file=f)
+
+
+def attach_table():
+    with (src/"lib.rs").open("a") as f:
+        print("mod ibx_names {", Path("oracle/adapter/names.rs").read_text(), "}", file=f)
+
+
+def name_storage():
+    attach_table()
+    change("carrier", [
+        ("sources: BTreeMap<String, SourceSpec>", "sources: crate::ibx_names::Names<SourceSpec>"),
+        ("let mut sources = BTreeMap::new();", "let mut sources = crate::ibx_names::Names::default();"),
+        ("            );\n        }\n        let engine =", "            )?;\n        }\n        let engine ="),
+        (".sources.keys().cloned()", ".sources.keys().map(str::to_owned)"),
+        ("self.sources.keys().map(String::as_str)", "self.sources.keys()")])
+    change("carrier/local", [
+        ("allowed: BTreeMap<String, (Option<Shape>, Shape)>", "allowed: crate::ibx_names::Names<(Option<Shape>, Shape)>"),
+        ("            );\n        }\n        Ok(host)", "            )?;\n        }\n        Ok(host)")])
+
+
+def meter_storage():
+    path = src/'lib.rs'
+    s = path.read_text()
+    a = s.index("    template_resets: u64,")
+    b = s.index("    fixed_now_ms:",a)
+    s = s[:a]+"    meter: k::IbxMeter,\n"+s[b:]
+    a = s.index("            template_resets: 0,")
+    b = s.index("            fixed_now_ms:",a)
+    s = s[:a]+"            meter: k::IbxMeter::default(),\n"+s[b:]
+    path.write_text(s)
+    change('lib', [
+        ("    last_pumps: u64,",""), ("            last_pumps: 0,",""),
+        ("self.template_captures += 1;", "self.meter = k::ibx_meter(&self.meter,1,0,0).unwrap();"),
+        ("self.template_resets += 1;\n            self.last_used_template = true;",
+         "self.meter = k::ibx_meter(&self.meter,2,0,0).unwrap();"),
+        ("self.fresh_fallbacks += 1;\n        self.last_used_template = false;",
+         "self.meter = k::ibx_meter(&self.meter,3,0,0).unwrap();"),
+        ("self.last_pumps = 0;", "self.meter = k::ibx_meter(&self.meter,4,0,0).unwrap();"),
+        ("self.last_pumps = pumps;", "self.meter = k::ibx_meter(&self.meter,5,pumps,0).unwrap();"),
+        ("self.last_fuel_spent = vm.fuel_spent();\n            self.last_charged_bytes = vm.heap.charged_bytes();",
+         "self.meter = k::ibx_meter(&self.meter,6,vm.fuel_spent(),vm.heap.charged_bytes() as u64).unwrap();"),
+        ("self.template_captures\n", "self.meter.captures\n"),
+        ("self.template_resets\n", "self.meter.resets\n"),
+        ("self.fresh_fallbacks\n", "self.meter.fallbacks\n"),
+        ("self.last_used_template\n", "self.meter.reused != 0\n"),
+        ("self.last_pumps\n", "self.meter.pumps\n"),
+        ("self.last_fuel_spent\n", "self.meter.fuel\n"),
+        ("self.last_charged_bytes\n", "self.meter.charged as usize\n")])
+
+
+
+def budget_storage():
+    # App families and each principal's families have independent K
+    # indexes. No delimiter encoding or temporary concatenated key.
+    change('capsec', [
+        ("app_accounts: BTreeMap<String, BudgetUsage>",
+         "app_accounts: crate::ibx_names::Names<BudgetUsage>"),
+        ("pkg_accounts: BTreeMap<(String, String), BudgetUsage>",
+         "pkg_accounts: crate::ibx_names::Names<crate::ibx_names::Names<BudgetUsage>>"),
+        ("app_accounts: BTreeMap::new()", "app_accounts: Default::default()"),
+        ("pkg_accounts: BTreeMap::new()", "pkg_accounts: Default::default()"),
+        (".get_mut(&(self.principal.clone(), self.family.clone()))",
+         ".get_mut(&self.principal).and_then(|group|group.get_mut(&self.family))"),
+        (".get(&(principal.to_string(), family.to_string()))",
+         ".get(principal).and_then(|group|group.get(family))"),
+        (".entry(family.to_string())\n                        .or_default()", ".account(family)"),
+        (".entry((principal.to_string(), family.to_string()))\n                            .or_default()",
+         ".account(principal).account(family)")])
+
+
+def event_receivers():
+    change('web_events',[
+        ('kinds: &[i32], what: &str','group: u32, what: &str'),
+        ('&[KIND_TARGET, KIND_SIGNAL], "EventTarget"', '1, "EventTarget"'),
+        ('&[KIND_SIGNAL], "AbortSignal"', '2, "AbortSignal"'),
+        ('&[KIND_CONTROLLER], "AbortController"', '3, "AbortController"'),
+        ('kinds.iter().any(|&kind| f64::from(kind) == k)',
+         'crate::k::ibx_receiver(group,k.to_bits()).unwrap()'),
+        ('if stored_array_len(vm, list) >= 1_000_000 {',
+         '''let size=stored_array_len(vm,list) as u64;
+    if crate::k::ibx_registration(size,false,false).unwrap()==0 {'''),
+        ('if find_listener(vm, list, &ev_type, vm.root_at(r_a1))?.is_some() {',
+         '''let duplicate=find_listener(vm, list, &ev_type, vm.root_at(r_a1))?.is_some();
+    if crate::k::ibx_registration(size,true,duplicate).unwrap()==2 {''')])
+
+
+
+def intl_bindings():
+    p=src/'intl.rs'
+    s=p.read_text()
+    a=s.index('    vec![',s.index('pub(crate) fn build_intl_callbacks('))
+    b=s.index('\n}',a)
+    s=s[:a]+'''    slots.iter().enumerate().map(|(i,slot)| {
+        (*slot, ibx_intl_entry(&IntlMode::Live(provider),i).1)
+    }).collect()'''+s[b:]
+    a=s.index('    let names = [',s.index('pub(crate) fn install_intl_globals('))
+    b=s.index('    let mut scope',a)
+    s=s[:a]+'''    let (names,cbs):(Vec<_>,Vec<_>)=(0..INTL_CAP_COUNT)
+        .map(|i|ibx_intl_entry(&mode,i)).unzip();
+'''+s[b:]
+    a=s.index('    let cbs: [CapCallback; INTL_CAP_COUNT]')
+    b=s.index('    for (name, cb)',a)
+    p.write_text(s[:a]+s[b:]+Path('oracle/adapter/intl_binding.rs').read_text())
+
+
+def binding_vectors():
+    # Extract the exact static tables from the pinned functions for
+    # the private stock fixture. Production consumes only K literals.
+    code=(rust_tree()/'js/ibex/src/intl.rs').read_text()
+    a=code.index('    let names = [',code.index('fn install_intl_globals('))
+    b=code.index('];',a)+2
+    host=(rust_tree()/'js/ibex/src/host.rs').read_text()
+    c=host.index('    let names = [',host.index('fn install_prelude_globals('))
+    d=host.index('];',c)+2
+    return host[c:d]+'write_names(&mut f,"host",&names,255);'+code[a:b]+'''
+    write_names(&mut f,"intl",&names,255);'''
+
+
+def prelude_names():
+    path=src/'host.rs'
+    s=path.read_text()
+    a=s.index('    let names = [',s.index('fn install_prelude_globals('))
+    b=s.index('    let mut scope',a)
+    path.write_text(s[:a]+'''    let probe=matches!(&mode,PreludeMode::Probe(_));
+    let names:[String;PRELUDE_CAP_COUNT]=std::array::from_fn(|i|ibx_prelude_name(i,probe));
+'''+s[b:])
+    change('host', [
+        ('names.into_iter().enumerate()', 'names.iter().enumerate()'),
+        ('["log", "info", "warn", "error"].iter().enumerate()', 'names[..4].iter().enumerate()'),
+        ('atoms.intern("digest")', 'atoms.intern(&names[6])'),
+        ('atoms.intern("getRandomValues")', 'atoms.intern(&names[4])'),
+        ('atoms.intern("randomUUID")', 'atoms.intern(&names[5])'),
+        ("level: &'static str) -> CapCallback", "level: String) -> CapCallback"),
+        ('record_console(level, &msg)', 'record_console(&level, &msg)')])
+
+
+def source_parameters():
+    path=src/'carrier.rs'
+    s=path.read_text().replace("params: Vec<TypesId>,", "params: crate::k::IbxParams,")
+    a=s.index("            let start = row.params.start")
+    b=s.index("                .collect::<Result<Vec<_>, _>>()?;",a)
+    s=s[:a]+'''            let params = crate::k::ibx_params(row.params.start,row.params.len,
+                plan.source_params.len() as u64).unwrap();
+            if params.valid == 0 {
+                return Err("app.ts source parameters run past the plan table. Rebuild the app.".into());
+            }
+            let args = plan.source_params[params.begin as usize..params.stop as usize]
+                .iter()
+                .map(|param| shapes.shape(param.ty))
+'''+s[b:]
+    path.write_text(s)
+    change('wire',[
+        ("params: &[TypesId],","params: &crate::k::IbxParams,"),
+        ("let arity = u32::try_from(params.len()).map_err(|_| framing())?;", "let arity = params.count;"),
+        ("3 => params[index],", "3 => plan.source_params[params.begin as usize + index].ty,"),
+        ('format!("pass one plan list with {} arguments", params.len())',
+         'format!("pass one plan list with {} arguments", params.count)')])

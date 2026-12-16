@@ -8,6 +8,9 @@ src=crate/'src'
 def base():
     if not stage.exists():
         shutil.copytree(tree,stage,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    plan=Path('plan/src/collection.rs')
+    if (stage/plan).read_bytes()!=(tree/plan).read_bytes():
+        shutil.copyfile(tree/plan,stage/plan)
     for name in 'lib links hook served paged styled development catalog'.split():
         shutil.copyfile(tree/f'engine/origin/src/{name}.rs',src/f'{name}.rs')
     for f in ['build.rs','src/probe.rs','src/wire.rs','tests/eo_endpoints.rs']:

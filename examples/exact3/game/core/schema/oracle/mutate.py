@@ -100,8 +100,8 @@ seed("refs", "gc_schema_retain", "generation!=gen", "generation==gen")
 for i, token in enumerate(["the list", "have one id", "names nothing", "reads 0x",
                            "counted from zero", "content resource", "registration is refused", "pause field"]):
     seed(132+i, "gc_schema_message", token, token+"!")
-seed(140, "gd_skip", "if least==0: n=0", "if least==0: return gd_error(edit r:, code: 2, at: 0, why: 6)")
-seed(141, "gd_skip", "if least==0: n=0", "if least==0: return gd_error(edit r:, code: 2, at: 0, why: 6)")
+seed(151, "gd_skip", "if least==0: n=0", "if least==0: return gd_error(edit r:, code: 2, at: 0, why: 6)")
+seed(152, "gd_skip", "if least==0: n=0", "if least==0: return gd_error(edit r:, code: 2, at: 0, why: 6)")
 seed("messages", "gc_schema_message", "not gd_utf8(name)", "false")
 seed("scratch", read, "why: 8", "why: 0")
 seed("scratch", read, "code: 8", "code: 7")
@@ -137,13 +137,13 @@ seed("refs", "gc_schema_retain", "root.refs==0", "root.refs==1")
 seed("doors", "gc_engine_marks_activity", "and live", "and true")
 
 
-seed(142, "gc_content_hash", "final_rounds: 3", "final_rounds: 2")
-seed(143, "gc_content_node", "node[1]", "node[2]")
-seed(154, "gc_engine_denial", "hierarchy", "owner")
-seed(155, "gc_engine_denial", "only the key", "the key")
-seed(156, "gc_engine_marks_changed_pages", "run[2]=row+1", "run[2]=row")
-seed(157, "gc_engine_activity_step", "if event==4: state[1]=1", "if event==4: state[1]=2")
-seed(158, "gc_engine_denial", "no key writes", "a key writes")
+seed(153, "gc_content_hash", "final_rounds: 3", "final_rounds: 2")
+seed(154, "gc_content_node", "node[1]", "node[2]")
+seed(165, "gc_engine_denial", "hierarchy", "owner")
+seed(166, "gc_engine_denial", "only the key", "the key")
+seed(167, "gc_engine_marks_changed_pages", "run[2]=row+1", "run[2]=row")
+seed(168, "gc_engine_activity_step", "if event==4: state[1]=1", "if event==4: state[1]=2")
+seed(169, "gc_engine_denial", "no key writes", "a key writes")
 seed("append", "gc_schema_append", "r.hook=makers", "r.hook=lists")
 seed("append", "gc_registration_settings", "if change_hz", "if not change_hz")
 seed("kinds", "gc_schema_kinds", "columns+=1", "columns+=2")
@@ -171,6 +171,17 @@ seed("run_plan", "gc_registration_plan_rows", "if budget.code!=0:", "if budget.c
 
 seed("stop_bad_container", "gc_schema_value", "if r.code!=0: return false\n\t\t\tn=as_u32(nodes[p+2])", "if r.code!=0: return true\n\t\t\tn=as_u32(nodes[p+2])")
 seed("stop_bad_container", "gc_schema_value", "if r.code!=0: return false\n\t\t\tif not gc_schema_cap", "if r.code!=0: return true\n\t\t\tif not gc_schema_cap")
+
+# The second review's N1 to N5 and N7. N6 has identical outcomes.
+seed("store_limits", "gc_schema_run_budget", "64+1)*4", "64+2)*4")
+for case in [140, 143, 147, 148]:
+    seed(case, "gc_schema_cap", "length<=cap", "length<cap")
+seed("shape_slot", "gc_schema_row_shape", "nodes.len/8+1", "nodes.len/8")
+seed("store_limits", "gc_schema_run_budget", "count>remaining", "count>=remaining")
+seed(70, "gc_schema_next_value", "outer>=15", "outer>15")
+seed("doors", "gc_schema_owner", "return 0", "return GC_SCHEMA_NONE")
+
+
 def clone(index, test, target, old, new):
     # Clone precisely the call paths that this substitution affects.
     changed = {target}

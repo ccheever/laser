@@ -1,0 +1,55 @@
+fn cli_loc_hello(plan,text,expected,verified,selection: Slice[u8],line,col,last,right: u32,calls,bytes,pool,expr: u64) -> bool:
+	facets no_gc, fuel
+	let home=b"app.contract"
+	var data: FixedArray[u8,1024]=fixed_new()
+	let h=cli_loc_copy(edit dst: data.as_mut_slice(),pos: 0,src: home)
+	let end=cli_loc_copy(edit dst: data.as_mut_slice(),pos: h,src: text)
+	var meta: FixedArray[u32,4]=fixed_new()
+	meta[1]=h
+	meta[2]=h
+	meta[3]=text.len
+	var sites: FixedArray[u64,7]=fixed_new()
+	sites[3]=as_u64(line)
+	sites[4]=as_u64(col)
+	sites[5]=as_u64(last)
+	sites[6]=as_u64(right)
+	var files: FixedArray[u8,1024]=fixed_new()
+	let a=cli_loc_word(edit dst: files.as_mut_slice(),pos: 0,value: h)
+	let b=cli_loc_copy(edit dst: files.as_mut_slice(),pos: a,src: home)
+	let c=cli_loc_word(edit dst: files.as_mut_slice(),pos: b,value: text.len)
+	let d=cli_loc_copy(edit dst: files.as_mut_slice(),pos: c,src: text)
+	var dst: FixedArray[u8,512]=fixed_new()
+	let input=data.as_slice().take(end)
+	let rev=files.as_slice().take(d)
+	if cli_source_map_development_table(plan:,data: input,sources: meta.as_slice(),sites: sites.as_slice(),files: rev,edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if cli_source_map_verification_table(plan:,data: input,sources: meta.as_slice(),sites: sites.as_slice(),edit dst: dst.as_mut_slice())!=as_i64(verified.len): return false
+	if not dst.as_slice().eq_at(0,verified): return false
+	if cli_source_map_selection_table(table: expected,selections: b"",edit dst: dst.as_mut_slice())!=as_i64(selection.len): return false
+	if not dst.as_slice().eq_at(0,selection): return false
+	if cli_source_map_development_table(plan:,data: input,sources: meta.as_slice(),sites: sites.as_slice(),files: rev,edit dst: dst.as_mut_slice().take_mut(85))!=-1: return false
+	var kind: FixedArray[u32,4]=fixed_new()
+	kind[0]=4
+	kind[1]=8
+	kind[3]=1
+	if cli_loc_snapshot(plan:,data: input,sources: meta.as_slice(),meta: kind.as_slice(),sites: sites.as_slice(),uses: true,revision: true,edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	kind[2]=1
+	if cli_loc_snapshot(plan:,data: input,sources: meta.as_slice(),meta: kind.as_slice(),sites: sites.as_slice(),uses: true,revision: true,edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
+	if dst.as_slice().eq_at(0,expected): return false
+	meta[0]=end
+	meta[1]=0
+	if cli_source_map_development_table(plan:,data: input,sources: meta.as_slice(),sites: sites.as_slice(),files: rev,edit dst: dst.as_mut_slice())!=-8: return false
+	var instances: FixedArray[u32,3]=fixed_new()
+	instances[1]=5
+	instances[2]=CLI_LOC_NONE
+	var rows: FixedArray[u64,3]=fixed_new()
+	rows[0]=4294967296
+	rows[2]=4294967295
+	var codes: FixedArray[u64,1]=fixed_new()
+	codes[0]=expr
+	let empty=rows.as_slice().take(0)
+	let none=instances.as_slice().take(0)
+	var result: FixedArray[u64,4]=fixed_new()
+	let n=cli_source_map_component_code_costs(names: b"Hello",instances: instances.as_slice(),nodes: instances.as_slice().take(1),plan_nodes: rows.as_slice(),bindings: codes.as_slice(),handlers: empty,args: empty,surfaces: empty,surface_args: empty,looks: empty,slots: none,actions: none,derives: none,regions: none,inits: empty,bodies: empty,computed: empty,resources: empty,subjects: empty,pool:,edit dst: result.as_mut_slice())
+	return n==1 and result[0]==0 and result[1]==5 and result[2]==calls and result[3]==bytes

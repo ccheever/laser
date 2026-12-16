@@ -1,13 +1,13 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "compiler": {
-    "environment": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-    "sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4"
+    "environment": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "k_sha256": "8f34f4fc7f0c2337ad22bad7f266065d0d3776ea401ef2808973d81de8d07560",
+  "k_sha256": "b4df668ce2dd873c4d4b8aa53d58c2f20d21c4b85633531fa05df5d4b2e6f3b6",
   "rungs": {
     "1": {
       "commands": [
@@ -21,90 +21,109 @@
         "laser verify cl.lsrk --target=native64 --lean",
         "laser verify cl.lsrk --target=wasm32 --lean",
         "laser build cl.lsrk --target=native64 --release --lean --emit-abi abi --static-lib abi/libcl.a",
-        "rustc --edition 2021 -O --crate-type rlib --crate-name cl_abi abi/cl.rs -Lnative=abi -lstatic=cl --out-dir abi"
+        "laser check section.lsrk",
+        "laser build linemap.lsrk --owner ClLines --release --lean --emit-abi abi --static-lib abi/liblines.a",
+        "laser build sizes.lsrk --owner ClSizes --release --lean --emit-abi abi --static-lib abi/libsizes.a",
+        "rustc --edition 2021 -O --crate-type rlib --crate-name cl_abi abi/cl.rs -Lnative=abi -lstatic=cl -lstatic=lines -lstatic=sizes --out-dir abi"
       ],
       "lean": {
         "native64": {
-          "approved": 408,
-          "residual": 418
+          "approved": 468,
+          "residual": 459
         },
         "wasm32": {
-          "approved": 408,
-          "residual": 418
+          "approved": 468,
+          "residual": 459
         }
       },
       "base": {
         "vendor/base/text.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/binary.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/cube.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/elementary.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/fused.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/integral.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/libm-LICENSE.txt": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/logarithm.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/power.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/remainder.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/roots.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/selection.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/single.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/lengths/vendor/base/libm/trig.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/text/vendor/base/text.lsrk": [
           "005",
-          "006"
+          "006",
+          "007"
         ],
         "vendor/layout/api/vendor/base/table.lsrk": [
           "003",
           "004",
           "005",
-          "006"
+          "006",
+          "007"
         ]
       },
       "dependencies": [
-        "check jobs.lsrk: OK (14599.80 ms, 0 diags, 1709/8790 checks deleted)",
+        "check jobs.lsrk: OK (14927.69 ms, 0 diags, 1709/8790 checks deleted)",
         "11 typed job calls check with the published layout join",
-        "check terminal.lsrk: FAILED (2.01 ms, 1 diags, 0/0 checks deleted)",
+        "check terminal.lsrk: FAILED (1.45 ms, 1 diags, 0/0 checks deleted)",
         "  [LSR0102] Error line 941:2 (20071..20147): unknown K function `core_layout_driver_flush_sync`",
         "    hint: Declare the function or import it from its defining module."
       ]
@@ -115,6 +134,7 @@
         "$CARGO_TARGET_DIR/release/record generated": 1,
         "$CARGO_TARGET_DIR/release/record": 1,
         "python3 oracle/integrate.py bridge": 1,
+        "python3 oracle/inline_cases.py": 1,
         "laser test replay.lsrk --target=native64 --json": 1,
         "laser build replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o replay.wasm": 1,
         "node ./oracle/wasm.cjs replay.wasm": 1,
@@ -152,7 +172,7 @@
       "native_rows": 883,
       "tests": {
         "ok": true,
-        "passed": 924,
+        "passed": 959,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -163,11 +183,19 @@
         ],
         "failures": []
       },
-      "wasm": 924,
+      "wasm": 959,
+      "inline": {
+        "cases": 12,
+        "routing": 312,
+        "transitions": 202
+      },
       "generated": {
         "seed": "d05f134c27a89eb1",
         "per_entry": 1000000,
         "extra_invalid": 716928,
+        "size_operations": 1000000,
+        "section_orders": 4096,
+        "line_operations": 1000000,
         "index_operations": 1000000,
         "index_bytes": 1572864,
         "tables": 4096,
@@ -203,11 +231,14 @@
           "cl_interior",
           "cl_keyboard_depth",
           "cl_leaf_sizing",
+          "cl_lines",
           "cl_measured",
           "cl_natural_final",
           "cl_option_labels",
+          "cl_order",
           "cl_orphans",
           "cl_overflow",
+          "cl_paragraph",
           "cl_place",
           "cl_quantize_terminal_style",
           "cl_res_change",
@@ -218,6 +249,7 @@
           "cl_select_measure",
           "cl_select_refresh",
           "cl_shift",
+          "cl_sizes",
           "cl_summary",
           "cl_terminal_kind",
           "cl_text_work",
@@ -242,11 +274,14 @@
           "cl_interior": -6,
           "cl_keyboard_depth": -6,
           "cl_leaf_sizing": -6,
+          "cl_lines": -6,
           "cl_measured": -6,
           "cl_natural_final": -6,
           "cl_option_labels": -6,
+          "cl_order": -6,
           "cl_orphans": -6,
           "cl_overflow": -6,
+          "cl_paragraph": -6,
           "cl_place": -6,
           "cl_quantize_terminal_style": -6,
           "cl_res_change": -6,
@@ -258,6 +293,7 @@
           "cl_select_measure": -6,
           "cl_select_refresh": -6,
           "cl_shift": -6,
+          "cl_sizes": -6,
           "cl_summary": -6,
           "cl_terminal_kind": -6,
           "cl_text_work": -6,
@@ -312,6 +348,9 @@
           "cl_leaf_sizing": {
             "exit": -6
           },
+          "cl_lines": {
+            "exit": -6
+          },
           "cl_measured": {
             "different_rows": 40
           },
@@ -321,10 +360,16 @@
           "cl_option_labels": {
             "different_rows": 36
           },
+          "cl_order": {
+            "exit": -6
+          },
           "cl_orphans": {
             "different_rows": 5
           },
           "cl_overflow": {
+            "exit": -6
+          },
+          "cl_paragraph": {
             "exit": -6
           },
           "cl_place": {
@@ -360,6 +405,9 @@
           "cl_shift": {
             "different_rows": 16
           },
+          "cl_sizes": {
+            "exit": -6
+          },
           "cl_summary": {
             "exit": -6
           },
@@ -383,7 +431,7 @@
           }
         }
       },
-      "replay_sha256": "07bee4c42ac9d0422d37e68310f98c15429595e1c0e0ce34e90c181487d444a2",
+      "replay_sha256": "e81b6f3016635044363df154bad0e5c5f2a6738a8ededccb4a8a6a0b4858ad70",
       "equivalent_F11": 89,
       "rejected_mutations": [
         "rem",
@@ -638,33 +686,14 @@
         "interior omitted"
       ],
       "kmutate": {
-        "commands": [
-          "MAX_FAULTS=40 ./oracle/audit.sh convert.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh flush.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh inline.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh leaf.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh lib.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh math.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh modal.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh observations.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh state.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh table.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh templates.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh terminal.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh text_edit.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh undo.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh unmount.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh windows.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh leaf/reservation.lsrk",
-          "MAX_FAULTS=40 ./oracle/audit.sh leaf/select.lsrk"
-        ],
+        "commands": [],
         "counts": {
           "convert.lsrk": {
             "refused": 40
           },
           "flush.lsrk": {
-            "refused": 35,
-            "SURVIVED": 3
+            "SURVIVED": 3,
+            "refused": 35
           },
           "inline.lsrk": {
             "refused": 40
@@ -673,46 +702,58 @@
             "refused": 40
           },
           "lib.lsrk": {
-            "refused": 30,
-            "SURVIVED": 1
+            "SURVIVED": 1,
+            "refused": 30
+          },
+          "linemap.lsrk": {
+            "refused": 40
           },
           "math.lsrk": {
-            "refused": 38,
-            "SURVIVED": 2
+            "SURVIVED": 2,
+            "refused": 38
           },
           "modal.lsrk": {
-            "refused": 37,
-            "SURVIVED": 3
+            "SURVIVED": 3,
+            "refused": 37
           },
           "observations.lsrk": {
-            "refused": 19,
-            "SURVIVED": 3
+            "SURVIVED": 3,
+            "refused": 19
+          },
+          "paragraph.lsrk": {
+            "refused": 21
+          },
+          "section.lsrk": {
+            "refused": 40
+          },
+          "sizes.lsrk": {
+            "refused": 40
           },
           "state.lsrk": {
-            "refused": 29,
-            "SURVIVED": 1
+            "SURVIVED": 1,
+            "refused": 29
           },
           "table.lsrk": {
-            "refused": 37,
-            "SURVIVED": 3
+            "SURVIVED": 3,
+            "refused": 37
           },
           "templates.lsrk": {
             "refused": 40
           },
           "terminal.lsrk": {
-            "refused": 36,
-            "SURVIVED": 4
+            "SURVIVED": 4,
+            "refused": 36
           },
           "text_edit.lsrk": {
-            "refused": 39,
-            "SURVIVED": 1
+            "SURVIVED": 1,
+            "refused": 39
           },
           "undo.lsrk": {
             "refused": 40
           },
           "unmount.lsrk": {
-            "refused": 9,
-            "SURVIVED": 2
+            "SURVIVED": 2,
+            "refused": 9
           },
           "windows.lsrk": {
             "refused": 40
@@ -724,6 +765,54 @@
             "refused": 40
           }
         },
+        "pins": {
+          "convert.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "flush.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "inline.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "leaf.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "lib.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "linemap.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "math.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "modal.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "observations.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "paragraph.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "section.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "sizes.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "state.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "table.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "templates.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "terminal.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "text_edit.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "undo.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "unmount.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "windows.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "leaf/reservation.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+          "leaf/select.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
+        },
+        "reused": [
+          "convert.lsrk",
+          "flush.lsrk",
+          "inline.lsrk",
+          "leaf.lsrk",
+          "lib.lsrk",
+          "linemap.lsrk",
+          "math.lsrk",
+          "modal.lsrk",
+          "observations.lsrk",
+          "paragraph.lsrk",
+          "section.lsrk",
+          "sizes.lsrk",
+          "state.lsrk",
+          "table.lsrk",
+          "templates.lsrk",
+          "terminal.lsrk",
+          "text_edit.lsrk",
+          "undo.lsrk",
+          "unmount.lsrk",
+          "windows.lsrk",
+          "leaf/reservation.lsrk",
+          "leaf/select.lsrk"
+        ],
         "equivalent": 23
       }
     },

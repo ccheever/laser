@@ -1,0 +1,47 @@
+pub record TuiBuildOptsRow:
+	owner: u64
+	token: u64
+	dev: u32
+	dev_args: u32
+	contract: u32
+	ts: u32
+	output: u32
+	mode: u32
+	profile: u32
+	target: u32
+	bundler: u32
+	stub: u32
+	embeds: u32
+	dts: u32
+	snapshot: u32
+	gzip: u32
+	minify: u32
+	no_lockdown: u32
+	debounce: u64
+	auto_reload: u32
+	overlay: u32
+	watch: u32
+	extra_paths: u32
+	kernels: u32
+
+pub fn tui_build_opts_create(edit rows: Arena[TuiBuildOptsRow],item: TuiBuildOptsRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_build_opts_find(rows: Arena[TuiBuildOptsRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_build_opts_edit(edit rows: Arena[TuiBuildOptsRow],slot: u32,item: TuiBuildOptsRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

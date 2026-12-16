@@ -1,0 +1,4 @@
+// Requires the measured leaf installed on the same job that issued the request.
+fn cl_probe_measure(source: LaMeasureLeaf, known: LaBasis, reply: LaLeafReply) -> LaLeafReply:
+	facets fuel
+	return la_measure_leaf_measure(source:, known:, reply:)

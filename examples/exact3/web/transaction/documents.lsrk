@@ -1,0 +1,30 @@
+// Both input sequences come from ordered UTF-8 keys. Emit an increasing
+// gather list, skipping absent documents without inspecting asset payloads.
+@export_abi
+pub fn web_transaction_documents(names: Slice[u8], ends: Slice[u32], count: u32, edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if count>ends.len or base_validate(names)!=as_u64(names.len): return -3
+	var previous: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<previous or ends[i]>names.len: return -3
+		previous=ends[i]
+	if previous!=names.len: return -3
+	var file=count
+	var n: u32=0
+	var a: u32=0
+	var b: u32=0
+	if count>0: b=ends[count-1]
+	for i in 0..<count:
+		let name=names.tail(a).take(ends[i]-a)
+		a=ends[i]
+		while file<ends.len:
+			let cmp=base_compare(a: names.tail(b).take(ends[file]-b), b: name)
+			if cmp>0: break
+			b=ends[file]
+			file+=1
+			if cmp==0:
+				if n==ids.len: return -1
+				ids[n]=file-count-1
+				n+=1
+				break
+	return as_i64(n)

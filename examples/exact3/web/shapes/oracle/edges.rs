@@ -141,14 +141,32 @@ fn style(printer: Printer, prop: &str, value: &str) -> String {
 mod layout { include!("def-cases.rs"); }
 fn main() {
     layout::run();
+    let last=u32::MAX as usize;
+    for base in [last-3,last-2,last-1,last,last+1,(1usize<<45)+7] {
+        for kind in [RegionKind::Each,RegionKind::Match,RegionKind::When] {
+            let scope=expr::Scope::default();
+            let mut census=census::Census::default();
+            census.view_functions.base=base as usize;
+            census.data_regions=true;
+            let mut branches=vec![(Some("x".to_string()),scope.clone())];
+            if !matches!(kind,RegionKind::Each) {
+                branches.push((Some("y".to_string()),scope.clone()));
+            }
+            arms::emit(&plan::Plan::default(),&mut census,&scope,7,kind,"s",
+                |_|Ok("v.id".to_string()),"v",None,&branches,None).unwrap();
+        }
+    }
     for n in 0..4 {
         for total in 0..5 {
             curried(total, n);
+            for caller_action_idx in [0, 11] {
+                forwarded(total, n, caller_action_idx);
+            }
         }
     }
     for flat in [false, true] {
         for filled in [false, true] {
-            slot_case(filled, flat).unwrap();
+            for base in [0, u32::MAX as usize, 1usize<<32, (1usize<<45)+13] { slot_case(filled, flat, base).unwrap(); }
         }
     }
     for (i, printer) in [
@@ -226,7 +244,7 @@ fn main() {
 struct Frame {
     slot_arm: Option<u32>,
 }
-fn slot_case(filled: bool, flat: bool) -> Result<(), String> {
+fn slot_case(filled: bool, flat: bool, base: usize) -> Result<(), String> {
     let frame = Frame {
         slot_arm: filled.then_some(2),
     };
@@ -239,6 +257,7 @@ fn slot_case(filled: bool, flat: bool) -> Result<(), String> {
     };
     let census = &mut census::Census::default();
     let split = false;
+    census.view_functions.base=base;
     let factory = "_c1";
     let has_slot = true;
     let mut call_args = vec!["k+':u7'".to_owned()];
@@ -258,7 +277,7 @@ fn slot_case(filled: bool, flat: bool) -> Result<(), String> {
     };
     observe::record(
         23,
-        &[1, 7, 0, 0, 0, 1, filled as u32, flat as u32, 0, 0, 0],
+        &[1, 7, 0, 0, 0, 1, filled as u32, flat as u32 | (((base>>32) as u32)<<1), base as u32, 0, 0],
         &fields,
         &answer,
     );
@@ -271,4 +290,14 @@ fn curried(total_params: usize, curried_count: usize) {
     let mut fields = vec!["call();"];
     fields.extend(vec!["v"; curried_count]);
     observe::record(21, &[total_params as u32, 0, 0], &fields, &out);
+}
+
+// Keep the real saturating subtraction, passed identifiers and wrapper
+// construction. Supply only the lowered argument values and caller index.
+fn forwarded(total_params: usize, curried_count: usize, caller_action_idx: u32) {
+    let mut fields = vec![""];
+    fields.extend_from_slice(&["a", "b", "c"][..curried_count]);
+    let curried_vals: Vec<String> = fields[1..].iter().map(|v| v.to_string()).collect();
+    let result = include!("forward.rs");
+    observe::record(21, &[total_params as u32, 1, caller_action_idx], &fields, &result);
 }

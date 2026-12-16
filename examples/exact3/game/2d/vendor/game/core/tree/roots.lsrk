@@ -24,8 +24,11 @@ pub fn gc_tree_begin(edit state: Slice[u64], faults: u64) -> bool:
 // The spread of possible ancestors is unknown on entry. Status 1 requests
 // the parent and local presence of one handle. Status 2 needs more scratch
 // and resumes at exactly the same observation, before charging it.
+// some: bit 0 previous, bit 1 parent. A forged parent is an ancestor
+// like any other: charged, searched, then asked for its own parent. The
+// above value is a live handle, none or covered, never a forged one.
 @export_abi
-pub fn gc_tree_root(set: Slice[u32], edit state: Slice[u64], edit nodes: Slice[u64], edit path: Slice[u64], previous, parent: u64, has_local, posed: bool, faults: u64) -> GcTreeRoot:
+pub fn gc_tree_root(set: Slice[u32], edit state: Slice[u64], edit nodes: Slice[u64], edit path: Slice[u64], previous, parent: u64, some: u32, has_local, posed: bool, faults: u64) -> GcTreeRoot:
 	facets fuel
 	let none=GC_TREE_NONE
 	let shortfall=GcTreeRoot(above: none, request: previous, status: 2)
@@ -38,13 +41,13 @@ pub fn gc_tree_root(set: Slice[u32], edit state: Slice[u64], edit nodes: Slice[u
 	t.used=t.len*6
 	var depth=as_u32(state[2])
 	if depth>=path.len/2 or t.len+depth>=t.limit: return shortfall
-	if previous!=none:
+	if (some&1)!=0:
 		path[depth*2]=previous
 		path[depth*2+1]=0
 		if has_local: path[depth*2+1]=1
 		depth+=1
 	var above=none
-	if parent!=none:
+	if (some&2)!=0:
 		state[3]+=1
 		let key=as_u32(parent)
 		if gc_tree_contains(set:, key:):

@@ -1,0 +1,179 @@
+// Launch fixture documents. Each value occupies one row. A container
+// owns all following rows up to stop. Only decoded UTF-8 reaches users.
+record AtOrderingNode:
+	tag: u32
+	start: u32
+	end: u32
+	stop: u32
+
+fn at_ordering_document(s: Slice[u8], edit rows: Arena[AtOrderingNode], edit pool: Arena[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var open: FixedArray[u32,128]=fixed_new()
+	var scalar: FixedArray[u8,4]=fixed_new()
+	while true:
+		let tag=base_pull(s:, edit state: state.as_mut_slice())
+		if tag==0: return rows.len>0
+		if tag>=16: return false
+		if tag==2 or tag==4:
+			let k=open[state[1]]
+			var container=rows.at(k)
+			container.stop=rows.len
+			rows[k]=container
+			continue
+		if tag==1 or tag==3: open[state[1]-1]=rows.len
+		let start=pool.len
+		if tag==5 or tag==6:
+			var at=state[3]+1
+			while at<state[4]-1:
+				let item=base_unit(s:, at:)
+				if as_u32(item)==0: return false
+				let n=base_encode_scalar(x: as_u32(item)-1, at: 0, edit dst: scalar.as_mut_slice())
+				if n<0 or not at_ordering_put(edit buf: pool, s: scalar.as_slice().take(as_u32(n))): return false
+				at=as_u32(item>>32)
+		let node=AtOrderingNode(tag:, start:, end: pool.len, stop: rows.len+1)
+		if not rows.push(node): return false
+	return false
+
+fn at_ordering_member(rows: Arena[AtOrderingNode], pool: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	if obj>=rows.len or rows.at(obj).tag!=3: return rows.len
+	var i=obj+1
+	while i<rows.at(obj).stop:
+		let k=rows.at(i)
+		if sc_eq(a: pool.take(k.end).tail(k.start), b: key): return i+1
+		i=rows.at(i+1).stop
+	return rows.len
+
+fn at_ordering_field_is(rows: Arena[AtOrderingNode], pool: Slice[u8], obj: u32, key, value: Slice[u8]) -> bool:
+	facets fuel
+	let i=at_ordering_member(rows:, pool:, obj:, key:)
+	if i>=rows.len: return false
+	let v=rows.at(i)
+	return v.tag==6 and sc_eq(a: pool.take(v.end).tail(v.start), b: value)
+
+fn at_ordering_launch_value(rows: Arena[AtOrderingNode], pool: Slice[u8]) -> u32:
+	facets fuel
+	let apple=at_ordering_member(rows:, pool:, obj: 0, key: b"apple")
+	if apple==rows.len: return 1
+	if rows.at(apple).tag!=3: return 2
+	let link=at_ordering_member(rows:, pool:, obj: apple, key: b"launchLink")
+	if link==rows.len: return 1
+	let tag=rows.at(link).tag
+	if tag==8: return 1
+	if tag==12: return 0
+	return 3
+
+fn at_ordering_manifest(s: Slice[u8], expected: u32, message: Slice[u8]) -> bool:
+	facets fuel
+	var rows: Arena[AtOrderingNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	if not at_ordering_document(s:, edit rows:, edit pool:): return false
+	let value=at_ordering_launch_value(rows:, pool: pool.as_slice())
+	if value!=expected: return false
+	if value==2: return sc_eq(a: message, b: b"apple must be an object; use {\"launchLink\": false} to opt out")
+	if value==3: return sc_eq(a: message, b: b"apple.launchLink must be true or false; use false to opt out")
+	return message.len==0
+
+// The two asserted schema facts determine the early refusal. No
+// request for the missing contract is legal on an ill-typed link.
+@export_abi
+pub fn at_ordering_schema_contract(s: Slice[u8]) -> bool:
+	facets fuel
+	var rows: Arena[AtOrderingNode]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	if not at_ordering_document(s:, edit rows:, edit pool: data): return false
+	let pool=data.as_slice()
+	let props=at_ordering_member(rows:, pool:, obj: 0, key: b"properties")
+	let apple=at_ordering_member(rows:, pool:, obj: props, key: b"apple")
+	let nested=at_ordering_member(rows:, pool:, obj: apple, key: b"properties")
+	let link=at_ordering_member(rows:, pool:, obj: nested, key: b"launchLink")
+	let fallback=at_ordering_member(rows:, pool:, obj: link, key: b"default")
+	let worlds=at_ordering_member(rows:, pool:, obj: props, key: b"worlds")
+	if fallback>=rows.len or rows.at(fallback).tag!=8: return false
+	if not at_ordering_field_is(rows:, pool:, obj: link, key: b"type", value: b"boolean"): return false
+	return at_ordering_field_is(rows:, pool:, obj: worlds, key: b"type", value: b"object")
+
+fn at_ordering_preflight(schema, manifest: Slice[u8], edit result_buf: Arena[u8]) -> u32:
+	facets fuel
+	if not at_ordering_schema_contract(schema): return 0
+	var rows: Arena[AtOrderingNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	if not at_ordering_document(s: manifest, edit rows:, edit pool:): return 0
+	let code=at_ordering_launch_value(rows:, pool: pool.as_slice())
+	if code<2: return 1
+	if code==2:
+		if not at_ordering_put(edit buf: result_buf, s: b"/apple\nWrite a value of type \"object\"."): return 0
+	else:
+		if not at_ordering_put(edit buf: result_buf, s: b"/apple/launchLink\nWrite a value of type \"boolean\"."): return 0
+	return 2
+
+fn at_ordering_before_compile(schema, manifest, observed: Slice[u8], compile_request: bool) -> bool:
+	facets fuel
+	var result_buf: Arena[u8]=arena_new(0)
+	let result=at_ordering_preflight(schema:, manifest:, edit result_buf:)
+	return result!=0 and (result==1)==compile_request and sc_eq(a: result_buf.as_slice(), b: observed)
+
+fn at_ordering_word(edit buf: Arena[u8], n: u32) -> bool:
+	for i in 0..<4:
+		if not buf.push(as_u8(n>>(8*i))): return false
+	return true
+
+fn at_ordering_field(edit buf: Arena[u8], tag: u8, text: Slice[u8]) -> bool:
+	return buf.push(tag) and at_ordering_word(edit buf:, n: text.len) and at_ordering_put(edit buf:, s: text)
+
+// Select by decoded key. Input maps are serde_json values serialized by
+// the oracle. World rows carry both names, sorted as Rust's BTreeMap.
+fn at_ordering_world_map(rows: Arena[AtOrderingNode], pool: Slice[u8], edit result_buf: Arena[u8], edit error: Arena[u8]) -> i32:
+	facets fuel
+	let worlds=at_ordering_member(rows:, pool:, obj: 0, key: b"worlds")
+	if worlds==rows.len: return 0
+	if rows.at(worlds).tag!=3:
+		if not at_ordering_put(edit buf: error, s: b"worlds must be an object mapping canvas surface names to world package names"): return -2
+		return -1
+	var keys: Arena[u32]=arena_new(0)
+	var i=worlds+1
+	while i<rows.at(worlds).stop:
+		let k=rows.at(i)
+		let name=pool.take(k.end).tail(k.start)
+		var index=keys.len
+		if not keys.push(i): return -2
+		while index>0:
+			let prev=keys.at(index-1)
+			let p=rows.at(prev)
+			if base_compare(a: pool.take(p.end).tail(p.start), b: name)<=0: break
+			keys[index]=prev
+			index-=1
+		keys[index]=i
+		i=rows.at(i+1).stop
+	var count: i32=0
+	for pos in 0..<keys.len:
+		let j=keys.at(pos)
+		let k=rows.at(j)
+		let v=rows.at(j+1)
+		let name=pool.take(k.end).tail(k.start)
+		let value=pool.take(v.end).tail(v.start)
+		let surface=at_ordering_trim(s: name, lo: 0, hi: name.len)
+		if surface.start==surface.end:
+			if not at_ordering_put(edit buf: error, s: b"worlds surface name must not be empty"): return -2
+			return -1
+		let pkg=at_ordering_trim(s: value, lo: 0, hi: value.len)
+		if v.tag!=6 or pkg.start==pkg.end:
+			if not at_ordering_put(edit buf: error, s: b"worlds.") or not at_ordering_put(edit buf: error, s: name): return -2
+			if not at_ordering_put(edit buf: error, s: b" must be a non-empty world package name"): return -2
+			return -1
+		if not at_ordering_field(edit buf: result_buf, tag: 1, text: name) or not at_ordering_field(edit buf: result_buf, tag: 2, text: value): return -2
+		count+=1
+	return count
+
+fn at_ordering_worlds(s: Slice[u8], expected: i32, data: Slice[u8]) -> bool:
+	facets fuel
+	var rows: Arena[AtOrderingNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var result_buf: Arena[u8]=arena_new(0)
+	var error: Arena[u8]=arena_new(0)
+	if not at_ordering_document(s:, edit rows:, edit pool:): return false
+	let result=at_ordering_world_map(rows:, pool: pool.as_slice(), edit result_buf:, edit error:)
+	if result!=expected: return false
+	if result<0: return sc_eq(a: error.as_slice(), b: data)
+	return sc_eq(a: result_buf.as_slice(), b: data)

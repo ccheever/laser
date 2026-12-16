@@ -1,7 +1,7 @@
 // Compare the public writers on generated ASTs and both byte readers
 // on mixed valid and malformed inputs. Seed, index and bytes identify
 // the first disagreement without retaining the entire stream.
-use crate::{resolved_use::ffi, tests_json};
+use crate::resolved_use::ffi;
 use contract_syntax::*;
 use exact_plan::{Code, NodesId};
 
@@ -94,16 +94,8 @@ pub fn run() {
                 form: PropertyForm::Expr(Expr::Str(text.clone(), span)),
             }],
         }];
-        assert_eq!(
-            reference::tests_json(&t),
-            tests_json::tests_json(&t),
-            "test {i} {t:?}"
-        );
-        assert_eq!(
-            reference::authored_json(&t, &a),
-            tests_json::authored_json(&t, &a),
-            "properties {i} {a:?}"
-        );
+        crate::writers::check(&t, None);
+        crate::writers::check(&t, Some(&a));
 
         // The result of a raw expression may be non-finite. Compare
         // numeric NaNs by class, all other wire payloads byte for byte.
@@ -159,5 +151,72 @@ pub fn run() {
         }
         count += 1;
     }
+    assert_eq!(crate::writers::counts(), (count, count));
     println!("seed 51dea571 cases {count} invalid {invalid} unknown {unknown}");
+}
+
+// Keep a valid plan owner while varying argument spelling, mounted use,
+// operand size, terminator and every opcode byte.
+pub fn mounts() {
+    use exact_plan::ComponentUsesId;
+    use reference::{ComponentTier, compile_at_tier};
+    let mut p = compile_at_tier(include_str!("badge.contract"), ComponentTier::Defs).unwrap();
+    let prop = p.component_defs[0].props.start;
+    let name = p.derives[prop as usize].name.0 as usize;
+    let site = reference::resolved_use::UseViews::new(&p)
+        .nodes()
+        .find(|n| n.use_id.is_some())
+        .unwrap()
+        .node;
+    let offset = p.code.len() as u32;
+    let mut state = 0xbb7b5482_u32;
+    let mut count = 0;
+    let mut hits = 0;
+    for i in 0..1_000_000u32 {
+        state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+        let label = match i % 8 {
+            0 => String::new(),
+            1 => "one:colon".into(),
+            2 => "::".into(),
+            3 => format!("m::q::🐦:{state}"),
+            _ => format!("p::{state}"),
+        };
+        p.strings.set(name, &label);
+        let bytes = p.code.to_mut();
+        bytes.truncate(offset as usize);
+        bytes.push(if i % 4 == 0 { (i >> 2) as u8 } else { 7 });
+        bytes.extend(prop.to_le_bytes());
+        if i % 4 == 1 {
+            bytes.truncate(offset as usize + (state >> 29).min(5) as usize)
+        }
+        if i % 4 == 2 {
+            bytes.push((state >> 24) as u8)
+        }
+        if state >> 31 != 0 {
+            bytes.push(40)
+        }
+        let code = Code {
+            offset,
+            len: bytes.len() as u32 - offset,
+        };
+        let call = Some(ComponentUsesId((state >> 24) & 1));
+        let a = reference::resolved_use::UseViews::new(&p);
+        let b = crate::resolved_use::UseViews::new(&p);
+        let n = a.resolve(site, call).unwrap();
+        let k = b.resolve(site, call).unwrap();
+        let want = n.argument_alias(code);
+        let got = k.argument_alias(code);
+        assert_eq!(want, got, "alias {i} {label:?} {:?}", p.code(code));
+        assert_eq!(
+            n.argument_alias_in(code, None),
+            k.argument_alias_in(code, None),
+            "scope {i} {label:?} {:?}",
+            p.code(code)
+        );
+        assert_eq!(n.argument(prop), k.argument(prop), "argument {i} {label:?}");
+        assert_eq!(n.test_id(), k.test_id(), "id {i} {label:?}");
+        hits += usize::from(want.is_some());
+        count += 1;
+    }
+    println!("seed bb7b5482 cases {count} aliases {hits}");
 }

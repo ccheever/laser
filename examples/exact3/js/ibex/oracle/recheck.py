@@ -21,6 +21,10 @@ def key(row):
 def change(text, row):
     lines = text.splitlines(keepends=True)
     i, j = int(row["line"])-1, int(row["column"])-1
+    if lines[i].strip() != row["source"]:
+        # A historical helper lost its export attribute on update 6.
+        # Only relocate an exact source line with one unique match.
+        i, = [n for n,line in enumerate(lines) if line.strip()==row["source"]]
     line = lines[i]
     assert line.strip() == row["source"] and line.startswith(row["was"], j)
     after = j + len(row["was"])
@@ -45,15 +49,28 @@ def check(name, program, temp):
             raise RuntimeError(run.stderr[-1000:])
         return failed[1]
     assert int(run.stdout.split()[-1]) == count
+    if name == "payloads":
+        labels = subprocess.run(["node","oracle/label_rows.js",wasm],capture_output=True,text=True,timeout=60)
+        if labels.returncode:
+            if "Error: laser_test_ibx_label_rows" in labels.stderr:
+                return "laser_test_ibx_label_rows"
+            raise RuntimeError(labels.stderr[-1000:])
+    if name == "wire":
+        limit = subprocess.run(["node","oracle/wire_limit.js",wasm],capture_output=True,text=True,timeout=60)
+        if limit.returncode:
+            if "Error: laser_test_ibx_list_count_limit" in limit.stderr:
+                return "laser_test_ibx_list_count_limit"
+            raise RuntimeError(limit.stderr[-1000:])
     if name == "strings":
         subprocess.run(["node","oracle/text_limit.js",wasm],check=True)
     return None
 
 
 def main():
-    rows = read("oracle/kmutate.tsv")
+    samples = ["oracle/kmutate.tsv","oracle/audit-sample.tsv","oracle/storage-sample.tsv"]
+    rows = [row for file in samples for row in read(file)]
     reasons = {key(row) for row in read("mutation-survivors.tsv") if row["reason"].strip()}
-    survivors = [row for row in rows if row["result"] == "SURVIVED"]
+    survivors = list({key(row):row for row in rows if row["result"] == "SURVIVED"}.values())
     assert reasons <= {key(row) for row in survivors}
     targets = set(sys.argv[1:]) or {Path(r["file"]).stem for r in survivors}
     work = Path(os.environ["CARGO_TARGET_DIR"])

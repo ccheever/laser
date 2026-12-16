@@ -5,6 +5,7 @@ fn main() {
     wire_cases();
     cli_cases();
     traces();
+    survivors();
     let _config = IdpConfig::default();
     let test = include_str!("../tests/protocol.rs");
     let verifier = test
@@ -84,7 +85,7 @@ impl Trace {
         }
         let owner = protocol::Provider::new(config, ISSUER.into()).unwrap();
         // Large traces lend heap workspaces sized for id_space.
-        let buffers = if index >= LARGE {
+        let buffers = if (LARGE..LARGE + 2).contains(&index) {
             "\tvar d: Arena[u8]=arena_new(0)\n\tvar outbuf: Arena[u8]=arena_new(0)\n\tvar saved: Arena[u8]=arena_new(0)\n\tfor i in 0..<2000000:\n\t\tif not d.push(0) or not outbuf.push(0): return false\n\tfor i in 0..<262144:\n\t\tif not saved.push(0): return false".to_string()
         } else {
             "\tvar d: FixedArray[u8, 32768]=fixed_new()\n\tvar outbuf: FixedArray[u8, 32768]=fixed_new()\n\tvar saved: FixedArray[u8, 4096]=fixed_new()".to_string()
@@ -569,6 +570,39 @@ fn traces() {
     }
 }
 const LARGE: usize = 58;
+// Inputs behind the K replay's private mutation tests, checked here by Rust.
+fn survivors() {
+    for (i, uri) in ["notes://[:11:2]/", "notes://[::11:2]/", "notes://[1::2]/", "notes:/cb?a'b",
+        "http://127.0.0.1%fz/", "http://127.0.0.1%2z/"].into_iter().enumerate() {
+        let mut t=Trace::new(60+i, Default::default(),0);
+        t.authorize(uri,Some("alice"));
+        t.end();
+    }
+    // Empty pairs are skipped by form_urlencoded, alone or in a run.
+    let mut t=Trace::new(66, Default::default(),0);
+    let target=auth(CALLBACK,Some("alice"),None);
+    t.get(&target.replacen('?',"?&",1).replacen('&',"&&&",2));
+    t.get(&format!("{target}&"));
+    t.end();    // Scheme characters, userinfo on a native scheme and a bad first hex digit.
+    let mut t=Trace::new(68, Default::default(),0);
+    for uri in ["http://127.0.0.1%z1/", "http://127.0.0.%z1/", "no_tes:/cb", "n!x:/cb", "notes://u@h/cb",
+        "notes://:p@h/cb", "notes://u:@h/cb", "notes://:@h/cb"] {
+        t.authorize(uri,Some("alice"));
+    }
+    t.end();
+    let native=IdpConfig { allowed_callback_schemes: vec!["no_tes".into(), "a-b.c+d".into()], ..Default::default() };
+    let mut t=Trace::new(69, native,0);
+    for uri in ["no_tes:/cb", "a-b.c+d:/cb", "A-B.C+D:/cb"] {
+        t.authorize(uri,Some("alice"));
+    }
+    t.end();
+    // Only POST /oauth/token reaches the token grant.
+    let mut t=Trace::new(67, Default::default(),0);
+    t.step("POST","/other",Some("grant_type=refresh_token"),"");
+    t.step("GET","/oauth/token",None,"");
+    t.step("PUT","/oauth/token",Some("grant_type=refresh_token"),"");
+    t.end();
+}
 
 fn streams() -> (std::net::TcpStream, std::net::TcpStream) {
     let socket = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
@@ -599,7 +633,8 @@ fn wire_cases() {
         "GET / HTTP/1.1\r\nContent-Type: text/plain\r\nContent-Type: application/x-www-form-urlencoded\r\n\r\n",
         "GET / HTTP/1.1\r\nContent-Length: 1\r\nTransfer-Encoding: chunked\r\n\r\nx",
         "GET /\x7f HTTP/1.1\r\n\r\n","GET  HTTP/1.1\r\n\r\n","G@T / HTTP/1.1\r\n\r\n",
-        "GET / HTTP/1.1z\r\n\r\n","GET / HTTP/1.1\r\nHost: x\r\n\r\n"
+        "GET / HTTP/1.1z\r\n\r\n","GET / HTTP/1.1\r\nHost: x\r\n\r\n",
+        "\nGET / HTTP/1.1\r\n\r\n","\n\r\nGET / HTTP/1.1\r\n\r\n"
     ] { requests.push(req.into()); }
     for count in [32, 33] {
         requests.push(format!(

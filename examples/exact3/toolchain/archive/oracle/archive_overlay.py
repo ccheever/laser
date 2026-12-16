@@ -51,6 +51,17 @@ def install_archive(base,replace):
     main=src/'main.rs'
     main.write_text(bootstrap(main.read_text()))
 
+    # The archive test launches the pinned Python suite as a child.
+    # Replace only the retention body in its scratch implementation.
+    here=Path(__file__).parent
+    shutil.copyfile(here/'retention.rs',src/'xtc_retention.rs')
+    pack=base/'pack.py'
+    text=pack.read_text()
+    start=text.index('def retain(origin, keep):')
+    end=text.index('def parse_cli(argv):',start)
+    body=(here/'retention_driver.py').read_text()
+    pack.write_text(text[:start]+body[body.index('def retain('):]+'\n'+text[end:])
+
 def bootstrap(code):
     # Preserve the original command bodies and side effects. Replace the
     # selectors, flags, argument indices and deferred update refusal.

@@ -124,7 +124,20 @@ fn record(name: &str, p: &Plan) {
     }));
 }
 
+include!("at_app_inputs.in");
+
 fn main() {
+    for (slot, &name) in views::STYLE_LABELS.iter().enumerate() {
+        let (original,_,_,_)=exact_scene_images::uikit_style(slot as u32).unwrap();
+        assert_eq!(original,name);
+        println!("{}",json!({"label_id":slot,"slot":slot,"label":original}));
+    }
+    for (id,slot,name) in [(65536,256,"pan"),(65611,257,"heightDragFor"),(65612,258,"transformDragFor")] {
+        println!("{}",json!({"label_id":id,"slot":slot,"label":name}));
+    }
+    for (name, plan) in control_apps() {
+        record(&format!("scene-{name}"), &plan);
+    }
     let (bound, submitted, pad_without_handler, pad_with_handler, no_fields) = include!("at_inputs.in");
     for (name, plan) in [("bound", &bound), ("submitted", &submitted), ("pad", &pad_without_handler),
                          ("pad-submit", &pad_with_handler), ("no-fields", &no_fields)] {

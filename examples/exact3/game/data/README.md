@@ -27,8 +27,8 @@ job and its uncommitted storage. No charge is known on that path.
 | Str::{new,default,as_str}, Seq::{new,default,push,pop,clear,Deref}, Shared::{new,clone,Deref} | fixed_str, seq, capacity, seq_op, push, pop, clear, shared, retain, release | K fixed buffer owns defaults and active prefix, shared pool owns immutable values and counts |
 | Shape, Record, Field, Retired, Enum, Variant, Planned, Cap::NONE, Printed::PRINTS, NESTING | shape_decode nodes, name and default sidecars, retired pairs, static trait constants remain Rust | K schema buffers and caller-supplied declarations |
 | variant_id, variant_fingerprint | same names | local Sip and FNV |
-| Shape::{encode,decode,evolved,skip,least,render,first_difference,path_names} | shape_encode, shape_decode, evolved, wire_plan, skip, measure, view (render or compare), path_names | K traversal frames own nesting, path and hollow work credit |
-| Hole, Bytes::{Write,Locate,Filled}, Placed, Shape::{convert,locate} | convert with modes Write, Locate and Filled | K conversion owns offsets, reconstruction and order |
+| Shape::{encode,decode,evolved,skip,least,render,first_difference,path_names} | shape_encode, shape_decode, evolved, plan_order, wire_plan, skip, measure, view (render or compare), path_names | K traversal frames own nesting, path and hollow work credit; evolved names the nearest record or variant for Reshaped and keys retired tags by current node |
+| Hole, Bytes::{Write,Locate,Filled}, Placed, Shape::{convert,locate} | convert with modes Write, Locate and Filled | K conversion owns offsets, reconstruction and order; a failure inside a reordered record leaves output and placements as before it |
 | Slot, Alt, Step, skip, fields, variants, repeat, step, step_variant | schema ranges, slot_next, repeat, alt and decode, caller supplies typed operations | K schema and reader |
 | Cursor::{default,plan,field,or_default,finish} | slot_next, cursor_read, cursor_end, decode, plan_needed, seek and default | K plan owns declaration offsets, next index and end position |
 | Migration::{source,destination,shapes,is_typed,rewrite}, migrate, dropped, renamed, record_id | Migration, migration, apply, header, dropped, renamed, identity | K descriptor and byte publication, caller supplies typed transform |
@@ -56,6 +56,23 @@ Publish only the returned prefix on success.
   absolute within that slice. Codes 1 through 7 follow the table's
   DecodeError order. Code 8 means insufficient workspace. A byte writer returns its next
   offset or `GD_NONE` (u32 maximum). A tree can also refuse with 12.
+- Limit above 4 GiB. K slices and indices are u32. Positions that
+  Rust keeps as `usize` are u64 in K: the reader's absolute offset,
+  `gd_advance`, and the positions taken and returned by slot_next,
+  cursor_read and cursor_end. So `step`, `rewrite`, `Cursor` and
+  `take` give Rust's answer at any position. The overlay lends K a
+  window of the input, never the whole slice. A window longer than
+  `u32::MAX` is refused with
+  `DecodeError::TooLong{capacity: u32::MAX, len}`, a value of Rust's
+  own error type. Rust itself answers there (for example `len()` on
+  zeroed bytes returns `Ok(0)`). It applies when more than
+  4 GiB remain after the reader's position and the call lends them
+  all to K: `len`, `count`, `bytes`, `str`, `section`,
+  `decode_list`, `Shape::decode` and value `skip`. Rust answers
+  those calls, and the overlay refuses them. No path traps. The same
+  limit is in the notes of the codec, slots and migration rows.
+  `oracle/adapter/wide.rs` compares both builds across 2^32 and
+  asserts the refusal on each side of the boundary.
 - Schema nodes take eight u64 words in preorder. The words hold kind,
   id, count, tag, subtree end, minimum bytes, parent, and capacity.
   Offsets are word indices. Keep declaration-only capacities, names
@@ -74,7 +91,11 @@ Publish only the returned prefix on success.
   cursor_end chooses the final offset. Application code supplies the
   codec and default functions. A migration request similarly tells
   the caller when to decode, transform or encode a typed row.
-- Conversion receives sorted non-overlapping holes. Each triple gives
+- Conversion receives sorted non-overlapping holes. A declaration
+  built in memory may repeat a field tag. Write mode then uses the
+  first saved field with that tag and refuses a current field that no
+  saved field reached, as Rust does. Locate and Filled modes walk the
+  declaration's own fields in order. Each triple gives
   an id, path length and step offset. The placement slice holds a count
   then five words per hole. The workspace needs four words per current
   node plus the largest reordered record's byte count and five words
@@ -106,9 +127,30 @@ Publish only the returned prefix on success.
   refusal chunks and sorting to generated bindings. The overlay
   compares both test trees with the originals before running Cargo.
   Rust still handles const expressions, trait constraints, generic
-  ownership and panic semantics. The original map implementations,
-  shape conversion and diagnostic views also remain in that overlay.
+  ownership and panic semantics. path_names runs through K. The
+  original map implementations, shape conversion, render and
+  first_difference remain in that overlay. K's view walker keeps 66
+  frames in a fixed array, while Rust's recursion is unbounded.
   Direct K comparisons exercise the ported portions separately.
+
+## Shared modules for other crates
+
+[EXPORTS.md](EXPORTS.md) publishes three K interfaces that game/core
+asked for in its NEEDS.md, largest first. They are a retained shape
+graph with equality, evolution, ordering, evolving reads and
+conversion; typed value reads and writes, with caller refusals at a
+byte position; and owned diagnostics. [SEAMS.tsv](SEAMS.tsv) lists
+them. shared/vendor.py writes each module from its hand-written API in
+shared/api, followed by private copies of the crate declarations it
+reaches. The check regenerates the modules, byte-compares them, runs
+the three importing clients and replays 2,048 Rust vectors through the
+public API. The replay suite also joins the crate, so a private copy
+that clashed with a public `gd_` name would fail to build. Of those
+vectors, 1,171 come from new families (equality of declared shapes,
+derived typed decodes, fragments and DecodeError text). The other 877
+reuse the crate's schema, evolution, conversion, path and slot answers.
+The shared check also verifies Lean on both targets and runs the
+clients and the replay on Wasm.
 
 ## Accounting
 
@@ -118,14 +160,21 @@ at rung 3. The other 4,256 belong to eight partial files at rung 2.
 Those counts describe file scope. They do not credit every line in a
 partial file.
 
-Local production K totals 2,889 lines including the escape table.
-The private K tests add 638. Snapshot 006 supplies three unchanged
+Local production K totals 2,979 lines including the escape table.
+The private K tests add 1,485. Snapshot 006 supplies three unchanged
 files under vendor/base, with 28 lines of fields, 539 of number and
 229 of text. The build selects the definitions it uses. The oracle
-excluding the adapter has 3,947 lines including 2,626 Rust and 780 K,
-plus 991 committed Rust answers. The adapter has 1,206 lines including
-813 Rust. The runner has 46 lines. Generated bindings, scratch
+excluding the adapter has 4,894 lines including 3,184 Rust and 975 K,
+plus 1,643 committed Rust answers. The adapter has 1,488 lines including
+1,025 Rust. The runner has 51 lines. Generated bindings, scratch
 fixtures and generated replay pages are excluded.
+
+The shared modules have 800 lines of hand-written K API and 122
+lines of published records. Their clients add 337 lines of K tests,
+the shared replay adds 431 lines of K and 87 of Python, the vector
+writer oracle/shared.rs adds 481 lines of Rust, and the generator and
+check add 90 more. The generated modules total 2,367 lines, of which
+the private crate copies account for all but the API.
 
 ## Measurement
 
@@ -133,6 +182,14 @@ Run `./check.sh bench` for digest-16MiB. The optimized Rust and K
 entry points share a prebuilt byte slice and alternate first position
 across three paired samples. The harness checks equality and prints
 raw nanoseconds. Darwin also reports combined process memory.
+
+On 335a4d45 (Darwin arm64, shared host) the paired samples in ns
+were Rust-first (3822375, 3968417), K-first (4842959, 4890417) and
+Rust-first (10090750, 3943666), with Rust listed first in each pair.
+Both digests were 6f75c818f992c56b. Peak resident size was
+18,808,832 bytes for the combined process. K was slower in two pairs,
+and the third Rust sample is an outlier. The result is inconclusive,
+and no Rust is replaced on it.
 
 ## Running the checks
 
@@ -170,18 +227,22 @@ float payloads and receipt bytes are exact byte contracts.
 The same Rust client runs against the original and the disposable
 overlay. The check also bypasses every generated K call listed in
 oracle/adapter/required.txt individually. Each bypass must be reached
-and cause client failure. In the K mutation suite each change must
+and cause client failure. A second control, GD_SPOIL, lets K answer
+and then spoils each field of that answer: a bool is negated and an
+integer is xored with 1. The probe or a dependent test must then fail
+or print something different, so an adapter that calls K and returns
+Rust's own answer fails the check. In the K mutation suite each change must
 cause a test failure. A compiler rejection alone earns no credit.
 
-To repeat the separate kmutate sample, set GD_UNITS to the absolute
-path of this unmodified directory. Run from here with a writable
-TMPDIR and the same tools in PATH.
+To repeat a kmutate sample, set GD_UNITS to the absolute path of
+this unmodified directory. Run from here with a writable TMPDIR and
+the same tools in PATH. The second sample used `--max 40 --seed 7`.
 
 ```bash
 export GD_UNITS="$PWD" PYTHONDONTWRITEBYTECODE=1
 for f in $(cat modules); do
-    kmutate "$f" --root "$PWD" --max 12 --seed 1 --jobs 2 \
-        --timeout 100 --run "python3 oracle/fault.py $f" \
+    kmutate "$f" --root "$PWD" --max 40 --seed 7 --jobs 2 \
+        --timeout 200 --run "python3 oracle/fault.py $f" \
         --out "$TMPDIR/$f.tsv"
 done
 ```
@@ -189,7 +250,19 @@ done
 The runner joins the copy with private tests and committed Rust
 answers, then keeps callers that can reach the affected code. The
 full comparison rechecks those answers against fresh Rust output.
-The sample counts in oracle/mutation-sample.tsv describe the first
-run, before adding the regressions. Line numbers in
-mutation-survivors.tsv refer to that sample. Source edits can change
-the sites a given seed selects.
+oracle/mutation-sample.tsv counts the first sample (seed 1, 12 per
+file). oracle/mutation-sample-7.tsv counts the second (seed 7, 40
+per file, 560 mutants). That sample left 123 survivors. New vectors
+or K tests now refuse 88 of them. 32 are listed as equivalent in
+mutation-survivors.tsv. Two sat on lines that were later rewritten,
+and fresh mutants of the new lines are refused. One makes the
+conversion walker loop where Rust refuses. The files edited after
+that sample were swept again: slots, convert and view at seed 11 and
+convert at seed 13, 30 mutants each. Hand-written mutants also cover
+each new function. oracle/mutation-resweep.tsv counts these runs.
+Each survivor is now refused or listed as equivalent. The refused
+mutants are in oracle/regressions.json (199 pairs), so the check
+itself requires each refusal from a K test or a replayed vector in
+the control subset. Float diagnostics replay as their own family,
+debugview, so adding view cases does not shift that subset. Line numbers in mutation-survivors.tsv refer to the current
+source.

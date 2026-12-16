@@ -1,73 +1,57 @@
 from "cold.lsrk" import web_regions_chunk, web_regions_map
 from "text.lsrk" import base_find
 
-// Each candidate is a route name and a module. Return representative
-// indices in route order, dropping every route with conflicting bodies.
+// Sort first, then reduce an entire route at once. A disagreement is
+// permanent even if a later candidate matches the first one.
 @export_abi
 pub fn web_split_group(store: Slice[u8], rows: Slice[u32], edit order: Slice[u32]) -> i64:
 	facets no_gc, fuel
 	if rows.len%4!=0: return -3
-	if order.len<rows.len/4: return -1
-	var count: u32=0
-	for i in 0..<rows.len/4:
-		let p=i*4
-		if not web_split_span(store:, start: rows[p], count: rows[p+1]): return -2
-		if not web_split_span(store:, start: rows[p+2], count: rows[p+3]): return -2
-		let name=store.tail(rows[p]).take(rows[p+1])
-		var lo: u32=0
-		var hi=count
-		while lo<hi:
-			let mid=lo+(hi-lo)/2
-			let q=(order[mid]&2147483647)*4
-			let cmp=base_compare(a: name, b: store.tail(rows[q]).take(rows[q+1]))
-			if cmp>0: lo=mid+1
-			else: hi=mid
-		if lo<count:
-			let q=(order[lo]&2147483647)*4
-			if rows[q+1]==name.len and store.eq_at(rows[q],name):
-				if rows[q+3]!=rows[p+3] or not store.eq_at(rows[q+2],store.tail(rows[p+2]).take(rows[p+3])):
-					order[lo]=order[lo]|2147483648
-				continue
-		var j=count
-		while j>lo:
-			order[j]=order[j-1]
-			j=j-1
-		order[lo]=i
-		count+=1
+	let n=rows.len/4
+	if order.len<n: return -1
+	if not web_split_valid_pairs(store:, rows:): return -2
+	web_split_sort(store:, rows:, first: 0, edit order: order.take_mut(n))
 	var kept: u32=0
-	for i in 0..<count:
-		if order[i]<2147483648:
-			order[kept]=order[i]
-			kept+=1
+	var first: u32=0
+	var agrees=true
+	for i in 0..<n:
+		let p=order[i]
+		if i==0 or web_split_key_cmp(store:, rows:, a: first, b: p)!=0:
+			if i!=0 and agrees:
+				order[kept]=first/4
+				kept+=1
+			first=p
+			agrees=true
+		else if rows[first+3]!=rows[p+3] or not store.eq_at(rows[first+2],store.tail(rows[p+2]).take(rows[p+3])):
+			agrees=false
+	if n>0 and agrees:
+		order[kept]=first/4
+		kept+=1
 	return as_i64(kept)
 
 const WEB_SPLIT_PATH: u32=54
 
-// Each path is regions/ + 43 URL-safe digest bytes + .js. Keep one
-// integrity entry for a chunk shared by multiple authored routes.
-fn web_split_sort_paths(paths: Slice[u8], count: u32, omit: u8, edit order: Slice[u32]) -> u32:
+// The integrity writer reuses the span table after sorting. Only the
+// key fields are read by the sorter. Repeated chunk paths share one row.
+fn web_split_sort_paths(paths: Slice[u8], count: u32, omit: u8, edit order: Slice[u32], edit pairs: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	for i in 0..<count:
+		pairs[i*4]=i*WEB_SPLIT_PATH
+		pairs[i*4+1]=WEB_SPLIT_PATH
+	web_split_sort(store: paths, rows: pairs, first: 0, edit order: order.take_mut(count))
 	var kept: u32=0
 	for i in 0..<count:
-		let path=paths.tail(i*WEB_SPLIT_PATH).take(WEB_SPLIT_PATH)
+		let id=order[i]/4
+		let path=paths.tail(id*WEB_SPLIT_PATH).take(WEB_SPLIT_PATH)
 		if omit==1 and paths.eq_at(0,path): continue
-		var j=kept
-		while j>0:
-			let prev=order[j-1]*WEB_SPLIT_PATH
-			if base_compare(a: paths.tail(prev).take(WEB_SPLIT_PATH), b: path)<=0: break
-			j=j-1
-		if j>0 and paths.eq_at(order[j-1]*WEB_SPLIT_PATH,path): continue
-		var k=kept
-		while k>j:
-			order[k]=order[k-1]
-			k=k-1
-		order[j]=i
+		if kept>0 and paths.eq_at(order[kept-1]*WEB_SPLIT_PATH,path): continue
+		order[kept]=id
 		kept+=1
 	return kept
 
 fn web_split_integrity(paths: Slice[u8], count: u32, omit: u8, edit order: Slice[u32], edit pairs: Slice[u32], edit dst: Slice[u8], edit digest: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	let n=web_split_sort_paths(paths:, count:, omit:, edit order:)
+	let n=web_split_sort_paths(paths:, count:, omit:, edit order:, edit pairs:)
 	var bytes: Arena[u8]=arena_new(0)
 	for i in 0..<n:
 		let p=i*4

@@ -1,0 +1,4 @@
+file	line	was	became
+instances.lsrk	87	not	(removed)
+instances.lsrk	105	==	!=
+instances.lsrk	130	decl.hint.changed or seed==3	true

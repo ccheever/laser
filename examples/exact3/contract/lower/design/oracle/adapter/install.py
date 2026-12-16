@@ -1,0 +1,104 @@
+"""Replace only the bodies under test in a disposable lower package."""
+from pathlib import Path
+import re, os
+here=Path(__file__).resolve().parent
+
+def patch(path,example):
+    source=path.read_text()
+    for replacement in re.split(r'\n\n(?=(?:pub[^ ]* )?fn )',(here/example).read_text().strip()):
+        name=re.search(r'fn (\w+)\(',replacement)[1]
+        pattern=r'^(?:pub[^ ]* )?fn '+name+r'\(.*?^}'
+        source,hits=re.subn(pattern,lambda _:replacement,source,flags=re.M|re.S)
+        assert hits==1,(name,hits)
+    path.write_text(source)
+
+def install(lower,work):
+    src=lower/'src'
+    patch(src/'theme/packages.rs','packages.rs')
+    package=src/'theme/packages.rs'
+    original=package.read_text()
+    a=original.index('    let own: Vec<String>')
+    b=original.index('    for (k, source)',a)
+    original=original[:a]+'''    let pack=|dst:&mut Vec<u8>,kind:u8,s:&str|{
+        dst.push(kind);
+        dst.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
+        dst.extend(s.as_bytes());
+    };
+    let mut app=Vec::new();
+    for t in &merged.tokens {pack(&mut app,4,&t.name.value);}
+    for t in &merged.icons {pack(&mut app,5,&t.name.value);}
+'''+original[b:]
+    a=original.index('        if k as u32 >=')
+    b=original.index('    }\n    (Some(merged)',a)
+    original=original[:a].replace('        let ns = namespace(package);','')+(here/'merge.inc').read_text()+original[b:]
+    original=original.replace('BASE.contains(&word)','crate::ffi::cl_theme_packages_base(word.as_bytes()).unwrap()')
+    from . import references
+    package.write_text(references.apply(original))
+    patch(src/'theme/scan.rs','scan.rs')
+    scan=src/'theme/scan.rs'
+    original=scan.read_text()+'\n'+(here/'literals.inc').read_text()
+    a=original.index("fn expressions<'t>")
+    b=original.index('/// Whether `word` is a dotted',a)
+    original=original[:a]+(here/'expressions.inc').read_text()+original[b:]
+    old='''        let mut seen = std::collections::HashSet::new();
+        literals.retain(|(text, _, strict)| seen.insert((text.clone(), *strict)));'''
+    assert original.count(old)==2
+    original=original.replace(old, '        let literals=design_unique(literals);')
+    a=original.index('        let declared: Vec<&str> = design',original.index('pub(crate) fn bind(&self'))
+    b=original.index('        said\n',a)
+    scan.write_text(original[:a]+(here/'select.inc').read_text()+original[b:])
+    patch(src/'theme/retained.rs','retained.rs')
+    patch(src/'theme.rs','theme.rs')
+    theme=src/'theme.rs'
+    original=theme.read_text()
+    a=original.index('    cx.measures = folding')
+    b=original.index('    let inherited = folding',a)
+    original=original[:a]+(here/'lint.inc').read_text()+original[b:]
+    a=original.index('    match v {',original.index("fn leaves<'e>"))
+    b=original.index('/// Whether every string',a)
+    theme.write_text(original[:a]+(here/'leaves.inc').read_text()+original[b:])
+    patch(src/'theme/bind.rs','bind.rs')
+    scheme=src/'theme/scheme.rs'
+    original=scheme.read_text().split('    // A token fixed,')[0]
+    scheme.write_text(original.replace('use std::collections::{HashMap, HashSet};','')+(here/'scheme.inc').read_text())
+    import shutil
+    shutil.copyfile(here/'projection.rs',src/'theme/design_packet.rs')
+    with (src/'theme.rs').open('a') as f: f.write('\nmod design_packet;\n')
+    from . import binder
+    binder.install(src)
+    from . import origins
+    origins.install(src)
+    link(src,work,True)
+
+def link(src,work,observe=False):
+    bindings=(work/'abi/design.rs').read_text()
+    def trace(match):
+        assert 'laser_'+match[1]+'(' in match[2]
+        # A zero kept count asks the fold caller to retry forever on
+        # an invalid design. Use its terminal no-retry answer instead.
+        skipped='u64::from(u32::MAX)' if match[1]=='cl_theme_fold' else 'Default::default()'
+        return match[0][:-len(match[2])]+f"""
+    static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *SKIP.get_or_init(|| std::env::var("DESIGN_SKIP").as_deref()==Ok("{match[1]}")) {{
+        let marker=std::env::var_os("DESIGN_BYPASS_MARKER").unwrap();
+        std::fs::write(marker,b"{match[1]}").unwrap();
+        return Ok({skipped});
+    }}
+{match[2]}
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {{
+        if let Some(dir)=std::env::var_os("DESIGN_TRACE") {{
+            let info = format!("{{}}\\n{{}}", std::env::current_exe().unwrap().display(), std::thread::current().name().unwrap_or(""));
+            std::fs::write(std::path::Path::new(&dir).join("{match[1]}"), info).unwrap();
+        }}
+    }});
+"""
+    if observe: bindings=re.sub(r'pub fn (cl_\w+)\([^\n]*\{([\s\S]*?LaserError::from_status\(st\)\?;)',trace,bindings)
+    import subprocess
+    (work/'observed.rs').write_text(bindings)
+    subprocess.run(['rustc','--crate-type=rlib','--crate-name','design_ffi','--edition=2021','-O',
+                    'observed.rs','-L','.','-lstatic=design','-o','libdesign_ffi.rlib'],cwd=work,check=True)
+    with (src/'lib.rs').open('a') as f:
+        f.write('\nuse design_ffi::ffi;\n')
+    os.environ.update(DESIGN_LIB=str(work),RUSTC_WRAPPER=str(here/'wrapper.py'),
+        CARGO_ENCODED_RUSTDOCFLAGS='\x1f'.join(['-L',f'dependency={work}','--extern',f'design_ffi={work}/libdesign_ffi.rlib']))

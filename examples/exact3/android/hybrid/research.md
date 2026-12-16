@@ -63,7 +63,7 @@ unchanged. The delta group now supplies the shared colour rotation
 ah_delta_rgba_to_argb. The probe covered actual search, decimal,
 captured-submit and reveal/conceal plans plus a recoloured scene
 through Producer::walked. Rust still constructs the scene and owns the
-unported Session. Projecting the whole table per node in the adapter
+session object. Projecting the whole table per node in the adapter
 can cost quadratic work per frame. A production integration should
 lend a single retained row array per revision.
 
@@ -529,3 +529,440 @@ The output occupies 43 bytes. Each side reuses 256 bytes with
 no allocation during a write. K writes the four-byte length and
 then copies the bytes in a loop. The raw sample in
 `delta/oracle/bench.tsv` records whole batches in nanoseconds.
+
+The motion flag for a second curve requires both support and the
+row bit. A mutation replacing the conjunction with disjunction
+survived until the replay tried each input alone. The motion
+binary search has one equivalent comparator edit recorded in
+`delta/mutation-survivors.tsv`. The tree cases include a missing
+root, a repeated child, a full work stack and exact output space.
+An absent clip with nonzero unused coordinates tests the reuse
+of a stale record, which the Rust projection normally clears.
+
+## Flight
+
+A single transition function owns one publication at a time.
+The replay supplies recorded completions one at a time, verifies
+every intermediate request number, then compares the result and
+all twelve persistent words. A take that observes an existing loan
+requests no work. When an engine refuses an acknowledgement the
+same loan is retained. The next publication after a local refusal
+uses the current snapshot and receives a fresh identity. The
+adapter never retains a pointer across an engine call.
+
+The first input corpus covered every real effect except 22 through
+24. Those are the disabled-colour branch and failing snapshot
+application. Private K cases drive these paths to the retry limit.
+The inactive Rust enum stores no payload. A private test dirties
+the hidden sequence word to catch a read after retirement. The
+single exported ABI can also be disabled for individual operations
+by the test package. The normal joined package has no such switch.
+
+The sequence lookup baseline alternates native Rust and the K ABI.
+Nine batches of one million queries after warmup measured medians
+of 5.37 and 13.46 ns per call respectively. K borrowed the same
+two 104-byte arrays every time. Neither side allocates per call.
+The checksums and paired times are in `flight/oracle/bench.tsv`.
+
+## Session
+
+The scene port supplies the eight-word header, numeric lookup,
+revision and generation test and input flags. The adapter lends
+one requested slot, the original revision, effect interactivity
+and inherited inert. It uses the native snapshot's exception path
+for chrome. The core-link colour predicates consume high and low
+halves of every binding word. Rust still provides the role bit,
+engine, plan decoder, bytecode, app state
+and general loader. K chooses the next action after post and drain,
+including whether to pump as an activation.
+
+The first timing run compared a ready record to a full snapshot
+lookup. A second run timed the projection as well. The median for
+the Rust call was 144.36 ns. The K ABI took 15.20 ns with a prepared
+record and 137.54 ns including projection. The measurement rotates
+three arms in nine batches of 200,000 after warmup. The fixture
+is one live input on a small tree. The 64-byte row loan and 72-byte
+metadata loan are on the stack. The comparison excludes boot and
+does not measure an entire input turn. See
+[session measurements](session/oracle/bench.tsv).
+
+## Window
+
+A mechanical change to the maximum comparison exposed a real
+difference between the first K version and the pinned Rust binary.
+For opposite signed zeros, Rust selected the second operand on
+this host in debug and release. The revised tests send both
+orders to resize and compare the raw padding bits. The maximum
+also handles a NaN on either side. The two surviving naming edits
+use the scalar path for some or all of an already validated repeated
+byte. That optimization only runs after the 65th scheme byte.
+
+[Window measurements](window/oracle/bench.tsv) use the Rust
+function from the pin, the generated ABI and that ABI followed
+by constructing the same owned string. Median times were 78.18,
+21.95 and 57.68 ns. The final run compiled the extracted original
+function and window/oracle/native.rs together with rustc --test -O,
+linking the same release archive as the comparison. The check's
+bench mode builds that driver in the full package. Nine rotated
+batches of 200,000 calls after warmup cycle four short inputs.
+The K name buffer is 65 bytes independent of input length. A
+four-megabyte scheme is covered by replay, outside the timing set.
+The Rust call still owns the public error string and formatting.
+
+## Window integration and JNI
+
+The joined native and Wasm build through window approved 3,481
+of 6,116 sites on each target. The check exposed JNI on Linux in a
+test-only build of the scratch package. The function table tests
+can observe the exact UTF-16 units and the bytes passed to ThrowNew.
+They leave Android reference lifetime, object identity, pending
+thread exceptions and activity delivery unverified. The two
+platform-only files forward clipboard and palette operations to
+existing session work. The group has no independent copy of the
+session, scene or application registry.
+
+A byte literal needs a named slice before indexing. A field
+replacement in the first Rust probe also matched loader_now_ms.
+The probe now replaces the longer name first. Mechanical testing
+found missing short-output cases for the count-only first chunk
+and the second scalar on a partly filled string loan.
+
+[JNI measurements](jni/oracle/bench.tsv) use the optimized test
+driver for 200,000 calls per batch across nine rotated batches
+after warmup. The median original UTF-16 conversion was 303.35 ns,
+the K conversion into a prepared byte slice 188.33 ns and the
+adapter 385.76 ns. The replacement spends additional time allocating
+and collecting 16-bit words. Its temporary byte allocation is at
+most 128 KiB per chunk in addition to the owned result. The sample
+includes embedded NUL, supplementary scalars and bidirectional text.
+It excludes calls to ART. No whole-session speed gain follows from
+these measurements.
+
+## Compiler update 6 and retained storage
+
+Each of the 14 groups now has a standalone coverage ledger and
+a check. The compiler changed during two overlapping comparisons
+on 2026-12-15. The partial aggregate logs and the two queued runs
+from update 5 are excluded from the final counts. A later launch
+overlapped the installation of the scope table and stopped before
+the adapter phase. The new aggregate copies all group sources before
+starting workers. Two checks may overlap the K-only phases. The
+existing package lease keeps the Rust captures and replacements
+exclusive through the end of each suite.
+
+The shared AhScopeKey record now crosses the K module boundary
+for a session-owned table. A binary radix tree replaces the
+material adapter's persistent HashMap. K owns lookup, insertion,
+overwrite, deletion, recycling and reset, plus the sets used when
+walking a changed scope. A four-word header and two six-word slots
+per key suffice, with the last internal slot unused. The caller
+retains a zero-extended bank and grows it only after an unsuccessful
+insert. There is no scan of prior scene IDs on insertion. On one
+million generated operations K matched the reference, including
+106,223 successful removals and ten growths. The table carries
+IDs 0 and u32::MAX as ordinary keys. A separate three-arm sequence
+covers shared prefixes, overwrites, reuse and reset. The tests
+also exercise exact and one-word-short banks.
+
+The compiler's borrowed arenas end at the invocation boundary.
+The native owner ABI needs one root and fixed initial storage.
+Neither makes Android VM pointers, Plan or a Rust Snapshot usable
+as K values. The session lends compact data to the existing K
+owners. Retained values are represented by offsets or IDs. Keeping
+the host's objects and effects outside the K release remains a
+limitation of these partial rows.
+
+## Combined results on compiler update 6
+
+The full check passed on Linux x86_64 with glibc 2.39 and Rust
+1.100.1. The pins are Laser `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`
+and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`. The [root
+evidence](evidence.json) records the manifest order and exit codes.
+Each group's evidence contains its own commands and samples. All
+134 vendored K files matched blobs in the merged Exact3 port at
+b6a8643bd7. Every copy from base matched snapshot 006.
+
+The joined library built for native and wasm32. Lean approved 3,545
+sites on each target and left 2,703 residual. The shared declaration
+probe covered 31 imported records and four locally joined sums.
+The lead reference selection passed 47 tests. With the replacements
+installed together, the unchanged host suite passed 178 and ignored
+12. The alternate tab configuration passed 12 and ignored one.
+The latter overlaps the main suite.
+
+| Group | Three-arm tests | Vectors | Native cases | Directed faults caught | Mechanical edits refused | Edits tried | Bypasses caught |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| lead | 9 | 768 | 4,000,000 | 23 | 569 | 577 | 15 |
+| effects | 13 | 385 | 4,000,000 | 12 | 158 | 160 | 30 |
+| text | 12 | 277 | 2,000,000 | 8 | 126 | 128 | 9 |
+| motion | 10 | 125 | 1,000,000 | 12 | 102 | 106 | 11 |
+| colours | 16 | 507 | 3,000,000 | 21 | 108 | 110 | 16 |
+| media | 15 | 386 | 4,000,000 | 14 | 124 | 128 | 8 |
+| views | 9 | 236 | 2,000,000 | 12 | 93 | 96 | 7 |
+| navigation | 13 | 586 | 1,000,000 | 14 | 128 | 128 | 0 |
+| dialogs | 15 | 338 | 2,000,000 | 18 | 142 | 144 | 21 |
+| delta | 16 | 2,579 | 2,000,000 | 20 | 129 | 130 | 19 |
+| flight | 7 | 293 | 1,000,000 | 16 | 88 | 88 | 21 |
+| session | 7 | 255 | 1,000,000 | 18 | 85 | 86 | 10 |
+| window | 8 | 64 | 1,000,000 | 16 | 80 | 82 | 9 |
+| jni | 6 | 82 | 4,000,000 | 20 | 90 | 90 | 13 |
+| Total | 156 | 6,881 | 32,000,000 | 224 | 2,022 | 2,053 | 189 |
+
+Each vector count is the number of Rust observations replayed in K.
+The three arms are native optimized, forced checks with sanitizers
+and Pilot. The Wasm replay matched the vector count in every group.
+Native counts add the primary generated comparisons by entry point.
+The same input can exercise several entries. The separate platform
+math comparisons are excluded.
+
+The lead's 15 bypasses include all seven navigation calls. The other
+groups ran their own bypass checks. Directed edits were executed
+again. The standard check reviewed the recorded mechanical samples
+against the source. Of 2,053 sampled edits, 31 survived. Each has
+an equivalence argument in the corresponding mutation-survivors.tsv.
+Run `./check.sh audit` to generate fresh samples.
+
+The 36 files with differential evidence contain 15,209 physical
+Rust lines. Of the 30 source rows, 24 still have Rust or host work.
+Only six test files have full input replay. The remaining 38 files
+account for 24,524 lines. Two are the JNI clipboard and palette
+bridges. The other 36 contain platform, source, feature, engine or
+other tests without complete replay. Passing a Rust suite alone
+cannot promote those files. The workspace has no dependent of
+exact-android, so none of the rows reaches rung 3.
+
+### Field packing on the joined release
+
+The [nine measured pairs](oracle/bench-335a4d45.tsv) use the same
+field packer protocol as the original baseline. The median for a
+million calls was 3.008 ms in Rust (1.735 to 6.251 ms) and 16.115 ms
+through the K ABI (12.292 to 17.336 ms). K was slower in every pair.
+Checksums were 262143508704 throughout. The Rust allocator counted
+zero bytes in both loops. The earlier limitations apply. This was
+a shared host during another build. The timings include ABI overhead
+and say little about the cost of a complete Android frame.
+
+### Disabled Back control
+
+The optional predictive Back fixture has an incompatible expectation
+at the Rust pin. The disabled-guard-top case in
+`tests/predictive_back/jvm.rs` sets up a disabled Back button, expects
+an accepted turn at line 75 and then expects the top visit to change.
+The stock engine's `dispatch_dialog_back` drops this event. The session
+returns false. Both the unmodified package and the adapter fail before
+invoking Kotlin. A diagnostic in a separate scratch package identified
+the fifth case. No test or reference behavior was changed for the run.
+
+The engine's expected behavior is covered in
+`engine/core-engine/tests/audit_p2p3_regressions.rs`. Its regression
+passed when run from the reference root with the pinned Rust compiler.
+
+```sh
+RUSTFLAGS="--cfg exact_native" cargo test --offline --locked \
+  -p exact-core-engine --test audit_p2p3_regressions -- \
+  disabled_back_keeps_the_editor_until_its_own_control_is_enabled --exact
+```
+
+### Host suites run separately
+
+With the final 14-group library, the optional `./check.sh jvm`
+ran four ignored tests. Pointer occlusion, the full and stub Kotlin
+hosts and native views passed. Predictive Back failed at the same
+Rust assertion as the stock package. The command exited 1. Eight
+other ignored tests require installing and driving Android APKs.
+
+A separate run of the stock Rust package with the same build flags
+and package configuration as the adapter matched all 190 test names
+and outcomes, including the 12 ignored cases. The alternate tab build
+matched all 13, including its one ignored case. The ordinary root
+check runs the 47-case lead reference selection and each group's own
+captures before recording the joined replacement suite.
+
+## Moving retained membership into K
+
+The original adapters made a BTreeSet from live and changed IDs and
+a second set from the returned live bits. A missed Rust insertion
+could corrupt the next frame even when every EXVD byte compared
+equal on this frame. The main cost was also paid before the K call.
+The new [ordered set](EXPORTS.md) gives K both operations. Registration
+and an engine refusal initialize or clear the retained bank through
+the same K call. Bank size may grow, but previous contents remain
+intact until the next publication. IDs zero and u32::MAX carry their
+ordinary meaning.
+
+The index uses the unchanged base permutation sort. K merges the
+ordered input with old membership, removes duplicates and returns
+both the union and the previous IDs. It then uses a named operation
+to interpret the live bit and commits the ordered selection in a
+second pass. An invalid order, mismatched lengths or a short bank
+leaves the previous header and payload unchanged. Space is one word
+plus capacity for retained keys, one word per candidate in the
+permutation, and at most one word per candidate plus twice the
+old count in the merge draft. This can temporarily exceed the cost
+of a tree when most input keys repeat.
+
+Only the reference capture uses a BTreeSet for these three tails.
+The media adapter forwards IDs from the scene and looks up the
+typed values requested by K. The scene object itself is borrowed
+from its own crate. The video and vector writers and readers own
+their tables, sorting, traversal, refusal and publication in K.
+The href path in transforms.rs still crosses the engine boundary.
+
+The first short-loan tests tried a zero-length FixedArray (LSR0102),
+a mutable tail (LSR0105) and an Arena of u32 (LSR0107). Explicit
+empty slice descriptors in Wasm and native empty slices exercise
+this edge without changing the boundary. Initial mutation results
+led to a nine-key binary search, duplicate and descending first
+pair cases, and a one-word empty bank. A missing publish call
+removed the expected EXVD retirement in the original video test.
+
+The separate shared run matched one million native transitions
+including 25,322 refused short publications, 7,875 resets and 13
+growths. The seven K tests passed on three arms and on Wasm.
+The harness had 203 approved and 82 residual sites per target.
+The sweep rejected 137 of 145 body edits and all 53 ABI edits.
+The [eight equivalent edits](shared/mutation-survivors.tsv)
+affect the valid input domain only through an alternative midpoint,
+tie order, an overwritten initializer or a redundant comparison.
+The remaining edits relax preconditions outside that domain.
+The media check passed 61 capture and 61 adapter tests, 386 fixed
+vectors, 15 three-arm tests, 12 bypasses and 14 directed edits.
+The shared storage change preserves the four million media comparisons.
+
+### Combined verification after node membership
+
+The combined run passed all 14 groups. Each joined target had
+3,574 sites approved and 2,724 residual. All 178 hostless cases
+passed with 12 ignored, plus 12 passed and one ignored under
+the alternate tab policy. The 15 lead and navigation bypasses
+and 193 group bypasses failed their paired Rust tests. The
+group totals were 156 three-arm tests, 6,881 vectors replayed
+through wasm32, 32 million primary native comparisons and 224
+directed changes. The unchanged mechanical reports account
+for 2,022 refused edits out of 2,053. The shared harness adds
+seven tests, one million comparisons and 190 of 198 rejected edits.
+Two of the ten source files in the membership inventory moved to
+complete, video.rs with 165 lines and vectors.rs with 308.
+They remain at rung 2. Totals across the 74 paths are eight
+complete, six replayed, 42 partial and 18 untouched.
+
+## Session frame storage on compiler update 6
+
+The retained delta_buf now consists of a raw loan and an
+[AhFrameStore](EXPORTS.md#frame-bytes) header. The first adapter
+substitution missed the tier2 writer because the pattern excluded
+digits. The installer checks that all nine delegated writers receive
+an independent section. Those temporary buffers introduce an extra
+allocation and copy for nonempty tails. Direct wire writers borrow
+the exact range reserved by K and report how many bytes they filled.
+Flight reads only the length returned by K. The scene and change
+caches still keep delta.rs partial. No row gained a rung.
+
+The isolated adapter passed 52 tests with one ignored and refused
+all 24 bypasses. Five new bypasses cover reset, reservation, direct
+completion, section copy and readback. The storage harness passed
+five tests in all three modes and on wasm32. Lean approved 110 of
+120 sites on each target. One million native transitions agreed
+with Rust including 76,619 excessive completions, 59,154 cancelled
+writes, 52,772 duplicate reservation attempts and seven growths.
+Of 157 edits, 154 were rejected. Changing the growth comparison on
+equality assigns the same value. Two weakened private preconditions
+have no effect after their callers reject headers under three words.
+
+### Joined verification for frame
+
+The full check passed all 14 groups. All standalone groups ran afresh.
+Native and wasm32 each approved 3,598 of 6,332 sites with 2,734 residual.
+The joined Rust adapter passed 178 with 12 ignored. The alternate tab
+suite passed 12 with 1 ignored. The lead refused 15 bypasses and the
+groups refused 198. The groups covered 156 three-arm tests, 6,881 wasm32
+vectors, 32,000,000 primary native comparisons and 224 directed edits.
+Their archives contain 2,022 refusals in 2,053 trials. Shared stores and
+callbacks added 12 three-arm and wasm32 tests, 2,000,000 comparisons
+and 344 refusals in 355 trials.
+No additional file changed status or rung.
+
+## Session diagnostics on compiler update 6
+
+The model and location crates own the verdict and reason labels.
+The release joins the unchanged model tag constant, the location
+literal allocator and the reason function using a common indentation
+style. The first direct join failed on mixed indentation. All
+vendored files remain byte identical to the provider sources.
+The K sum selects the appropriate prefix, validates the provider
+code and computes the required capacity before the first write.
+The caller lends only the existing URL scheme description. The
+full URL never enters this writer.
+
+The first window adapter build had E0599 at window.rs:941 because
+the extra fixture calls clear. The corrected adapter clears by
+publishing an empty engine message. It passed 92 tests with two
+ignored. The deadline adapter passed 76 with one ignored. Each
+rejected a missing write and a missing view in an original test.
+The seven shared tests passed three-arm parity and wasm32. The
+two builds each had 86 approved and 40 residual sites. A million
+native comparisons used the variant names at the Rust pin across
+all 79 source and code combinations. There were 74,872 short loans.
+The final sweep rejected 125 of 133 faults. The eight equivalent
+edits concern a checked tag, an overwritten initializer, spare
+provider storage and unused fields during readback. The deadline,
+window and flight rows still require independent state or engine work.
+
+The optional incremental command writes successful standalone
+group runs under the scratch target. A key covers the reference
+tree, compiler and host, common oracle, pinned snapshots, group
+files, joined standalone source and imported modules, vendored
+inputs and the shared adapter code in use. The combined evidence
+identifies every group with its input digest and a reuse flag.
+An invalid digest or an absent record reruns the group. The
+default command and audit mode always run every group. A local
+check computed matching digests twice for each of the 13 groups,
+changed an imported frame function and observed a different key,
+and confirmed that corrupted results were rejected.
+
+### Diagnostic integration across the compiler rollout
+
+All 14 groups passed the combined check with the shared message
+writer. Every group ran afresh. The joined adapter passed 178
+tests with 12 ignored and the alternate tab suite passed 12 with
+one ignored. The writer passed seven tests on all three arms
+and wasm32, one million native comparisons and 125 of 133 edits.
+No additional path changed status or rung.
+
+The run began on compiler 335a4d45 and the machine switched to
+3214567e before it finished. The process retained the original
+environment. This establishes integration across the rollout
+but cannot supply a consistent pin for Lean totals. The mixed
+receipts were excluded from the published evidence. A new
+combined run with the next store includes the writer again
+and recomputes all groups under the new pin.
+
+## Ordered gesture style cache on compiler update 6
+
+The gesture cache uses a shared directory of increasing node IDs
+and cumulative value ends. The payload bank packs each style as
+the mask followed by six unchanged f32 bit patterns. A binary
+lower bound determines the row or insertion point. K moves the
+suffix in the appropriate direction before committing the new
+end positions. Lookup is logarithmic. A change in length can
+move the entire remaining bank. No row lookup retains a pointer
+across a mutation. The smoke fixture removes one gesture, checks
+the untouched bit patterns of a second and clears the whole cache.
+
+A first attempt used a division in a cross-file precondition
+and a checked directory access in a local contract. They produced
+LSR0203 and LSR0107. The public precondition now requires a
+count word and the body checks pair capacity. Names for both
+the header and returned range must be imported. The second sweep
+caught 288 of 299 faults. The eleven equivalent edits are listed
+with the other shared reviews. The initial Rust adapter passed
+45 tests with one ignored and rejected all three cache bypasses.
+One million native edits matched a BTreeMap, including 99,557
+successful deletions, 9,906 resets, 109 growth requests and 61,401
+writes of present empty values. The host still lends gesture
+payloads and the motion engine. No new complete row is claimed.
+
+The joined build first reported LSR0102 when the row module
+shared a filename with the delta encoder. The published module
+uses rows_store.lsrk. The fresh sweep on both renamed inputs
+confirmed the same 288 refusals and eleven equivalent changes.

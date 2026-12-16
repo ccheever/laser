@@ -59,21 +59,24 @@ test inputs and copies of the original test files.
 
 | Harness | Rust oracle | Rust adapter | K tests | JavaScript | Python |
 |---|---:|---:|---:|---:|---:|
-| Root and rotation | 506 | 160 | 115 | 45 | 1042 |
-| Mesh | 559 | 148 | 252 | 80 | 296 |
+| Root and rotation | 506 | 160 | 147 | 83 | 1446 |
+| Mesh | 559 | 148 | 252 | 80 | 301 |
 | Convex | 708 | 465 | 358 | 0 | 92 |
-| Geometry | 625 | 413 | 511 | 0 | 130 |
-| Bodies | 310 | 189 | 193 | 0 | 47 |
-| Broad | 225 | 138 | 161 | 0 | 80 |
-| Terrain | 367 | 180 | 315 | 0 | 67 |
+| Geometry | 627 | 387 | 557 | 0 | 134 |
+| Bodies | 343 | 219 | 222 | 0 | 52 |
+| Broad | 270 | 147 | 177 | 0 | 91 |
+| Terrain | 405 | 188 | 374 | 0 | 77 |
 | Search | 245 | 123 | 139 | 0 | 70 |
 | Scalar rows | 247 | 354 | 108 | 0 | 30 |
 | Packs | 250 | 446 | 183 | 0 | 41 |
+| Step | 103 | 64 | 78 | 0 | 81 |
+| Commit | 106 | 65 | 57 | 0 | 60 |
 | Solver | 68 | 81 | 70 | 0 | 41 |
 | Drift | 93 | 36 | 61 | 0 | 98 |
+| Shared modules | 0 | 0 | 582 | 0 | 0 |
 
 Run `./GROUP/check.sh integrated` for each of convex, mesh, geometry,
-bodies, broad, terrain, rows, packs, search, drift and solver to run
+bodies, broad, terrain, rows, packs, search, drift, solver, commit and step to run
 the projection checks and selected original suites. Each group also
 supports `cases` for three-arm replay and `audit` for mutation sweeps.
 
@@ -117,7 +120,10 @@ order, builds one release module for native and Wasm, tests every
 importable declaration across module boundaries, then runs the rotation
 suite and each landed group's check.sh. A failed group keeps its exit
 status and diagnostic tail in combined.json. Other groups still run.
-A directory missing its production join or check is reported.
+The root requires one coverage row for every assigned Rust path. It
+checks line counts, status, file kind and references to K source files.
+In an interrupted run the pending list names the groups without an exit
+status. Only a finished check with all groups passing can report success.
 
 `./check.sh joined` runs the same build and group checks with just the
 differential stage for rotation. The independent build and interface
@@ -125,3 +131,38 @@ experiments are available as `./check.sh build-joined` and
 `./check.sh imports`. See [PLAN](PLAN.md) for the integer-only recipe
 and [LEAD-NOTES](LEAD-NOTES.md) for group decisions. These scripts
 do not alter assignments or substitute implementations for absent groups.
+
+## Evidence inventory
+
+Run `./check.sh inventory` to validate pins, source closures, fixture
+hashes, per-target Lean counts and coverage. The inventory uses matching
+evidence.json or verification.json in each group and writes inventory.json.
+The verify mode covers the two targets and the replay tests. It gives
+no credit for a mutation or an integration run. Use `./mesh/check.sh verify`
+to refresh the mesh verification including the million generated codec
+inputs. The full check retains its mutation and integration stages.
+
+The allocator control in solver/allocation.json uses the same Rust
+retained_allocation binary source on both sides. Run
+`cargo test --release --offline --locked -p exact-game-physics-3d --test retained_allocation -- --test-threads=1 --nocapture heap::a_window_of_scattered_impulses`
+from the pinned game tree and the solver projection in
+`$P3_BUILD/integrated/game`. In the projection use the same RUSTFLAGS
+and RUSTDOCFLAGS as oracle/projected.py. The ordinary solver group
+also exercises the ignored case under the debug allocator.
+
+## Cross-file checks on compiler update 6
+
+SEAMS.tsv ranks the original partial rows. A seam marked adopted has
+a checked consumer. A file can still wait on several other seams.
+EXPORTS.md records the public module signatures and NEEDS.md tracks
+foreign owners. Run `./shared/check.sh` for the native and wasm32
+module tests including invalid calls. `./check.sh build-joined` checks
+both the direct imports and the release join.
+
+The targeted fault check gives each changed function and its callers
+a separate entry in a Wasm module. Each replay starts in a fresh
+instance. The original entry must pass in the same build. A change
+outside one reachable function runs as a standalone mutation.
+The check can reuse recorded rejections only for matching K, fixture,
+replay and mutation digests. The separate kmutate records retain the
+compiler that ran them.

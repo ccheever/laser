@@ -18,15 +18,21 @@ def prepare():
     text=path.read_text().replace("budget.remaining.saturating_sub(1)","jobs_k::ffi::la_jobs_offer(budget.remaining).unwrap()")
     text=text.replace("budget.remaining += withheld;","budget.remaining=jobs_k::ffi::la_jobs_credit(budget.remaining,withheld).unwrap();")
     from scheduler import install
-    text=install(text)
+    text=install(text).replace("pub trait SolverFrame {","pub trait SolverFrame { fn jobs_provider(&self)->&'static str {core::any::type_name::<Self>()}")
+    text+="\n"+(here/"providers.rs").read_text()
+    import receipt
+    text=receipt.install(src,text)
     text=text.replace("writes: VecDeque<Write<T>>","writes: JobQueue<Write<T>>").replace("writes: VecDeque::new()","writes: JobQueue::new()")
     text=text.replace("use crate::no_std_collections::HashMap;","").replace("collections::{BTreeMap, LinkedList, VecDeque}","collections::LinkedList")
     text=text.replace("BTreeMap<ShapeTicket, (usize, ShapeInput)>","Vec<(ShapeTicket, (usize, ShapeInput))>")
     text=text.replace("stack: Vec<ActiveFrame>","stack: FrameStack")
     path.write_text(text+"\n"+(here/"writes.rs").read_text()+"\n"+(here/"stack.rs").read_text())
     import cold
+    cold.views(src)
     path=src/"job/cold.rs"
     path.write_text(cold.install(path.read_text()))
+    import pages
+    pages.install(src,api)
     import shape
     shape.install(src)
     for package in ("api","columns"):
@@ -44,8 +50,33 @@ def prepare():
             std::fs::write(std::path::Path::new(&dir).join("EXPORT"),b"").unwrap();
         }
     });""".replace("EXPORT",match[1])
-    source,n=re.subn(r"(?ms)^pub fn (la_jobs_\w+)\((?:(?!^\}).)*?LaserError::from_status\(st\)\?;",record,source)
-    assert n==len(re.findall(r"^pub fn la_jobs_",source,re.M))>0
+    source,n=re.subn(r"(?ms)^pub fn (la_(?:jobs_\w+|accepted_read|accepted_change|counter_change|table_change))\((?:(?!^\}).)*?LaserError::from_status\(st\)\?;",record,source)
+    assert n==len(re.findall(r"^pub fn la_(?:jobs_\w+|accepted_read|accepted_change|counter_change|table_change)\(",source,re.M))>0
+    # Only fault runs set this selector. Each rerun must fail a named
+    # behavioural assertion, not merely lose an export marker.
+    def seed(name,where,mode,answer):
+        nonlocal source
+        start=source.index("pub fn "+name+"(")
+        pos=source.index(where,start)
+        assert pos < source.index("\n}",start)
+        source=source[:pos]+f'    if std::env::var("LA_JOBS_SEED").as_deref()==Ok("{mode}") {{return Ok({answer})}}\n'+source[pos:]
+    seed("la_jobs_compare","    let st =", "skip-compare","0")
+    seed("la_jobs_compare","    Ok(out_ret)", "discard-compare","0")
+    seed("la_jobs_poll_release","    let st =", "skip-release","25")
+    seed("la_jobs_poll_release","    Ok(out_ret)", "discard-release","25")
+    for which in ("begin","end"):
+        name="la_jobs_"+which+"_call"
+        answer="false" if which=="begin" else "0"
+        seed(name,"    let st =", "skip-"+which,answer)
+        seed(name,"    Ok(out_ret)", "discard-"+which,answer)
+    for label,name,answer in [("view","la_jobs_overlay_view","false"),("mark","la_jobs_bookmark","false"),("inline","la_jobs_inline","0")]:
+        seed(name,"    let st =", "skip-"+label,answer)
+        seed(name,"    Ok(out_ret)", "discard-"+label,answer)
+    seed("la_jobs_text_frame","    let st =", "skip-text","0")
+    seed("la_jobs_text_frame","    Ok(out_ret)", "discard-text","0")
+    for label,name in [("root","la_accepted_read"),("nested","la_jobs_nested"),("diff","la_jobs_diff")]:
+        seed(name,"    let st =", "skip-"+label,"0")
+        seed(name,"    Ok(out_ret)", "discard-"+label,"0")
     traced=out/"jobs_traced.rs"
     traced.write_text(source)
     digest=hashlib.sha256((out/"libjobs.a").read_bytes()+traced.read_bytes()).hexdigest()
@@ -64,18 +95,68 @@ def integrated():
             report["runtime_calls"]=sorted(p.name for p in Path(hits).iterdir())
             assert {"la_jobs_open","la_jobs_enter","la_jobs_action","la_jobs_poll_release"}<=set(report["runtime_calls"])
             reports.append(report)
-    return reports, probes(work,env)
+    reports.append(fixtures(work,env))
+    extra=probes(work,env)
+    return reports, extra, fault_checks(work,env)
+
+def fixtures(work,env):
+    with tempfile.TemporaryDirectory(dir=out) as hits:
+        report=suite(work,"exact-layout","--test","jobs","--test","frame_stack","--","--test-threads=1",
+            env={**env,"LA_JOBS_HITS":hits,"LA_JOBS_FIXTURES":"1"},label="providers")
+        report["runtime_calls"]=sorted(p.name for p in Path(hits).iterdir())
+        report["providers"]="K fixture solvers"
+        assert report["passed"]==19 and {"la_jobs_text_frame","la_jobs_nested","la_jobs_diff","la_jobs_end_call"}<=set(report["runtime_calls"])
+        return report
+
+def fault_checks(work,env):
+    from workspace import OUT
+    checks=[]
+    for label,name,test,reason in [
+        ("root","la_accepted_read","accepted_root_moves","accepted root missing"),
+        ("nested","la_jobs_nested","nested_questions_propagate_estimates_and_replay_the_final_child_proof","invalid nested continuation"),
+        ("diff","la_jobs_diff","nested_questions_propagate_estimates_and_replay_the_final_child_proof","missing receipt hold"),
+        ("text","la_jobs_text_frame","failure_delivers_provisional_geometry_and_retries_the_next_layout","invalid text continuation"),
+        ("view","la_jobs_overlay_view","cold_attempt_and_bookmark","ordered overlay required"),
+        ("mark","la_jobs_bookmark","cold_attempt_and_bookmark","matched bookmark required"),
+        ("inline","la_jobs_inline","cold_attempt_and_bookmark","invalid inline reply"),
+        ("begin","la_jobs_begin_call","frame_loan","frame loan rejected"),
+        ("end","la_jobs_end_call","frame_loan","invalid frame reply"),
+        ("compare","la_jobs_compare","reuse_equal_allocations","equal allocation must reuse the checked shape"),
+        ("release","la_jobs_poll_release","release_requires_credit","waiting release requires credit")]:
+        for kind in ("skip","discard"):
+            seed=kind+"-"+label
+            cmd=["cargo","test","--offline","--locked","--release","-p","exact-layout","--lib","jobs_audit::"+test,"--","--test-threads=1"]
+            if label in ("nested","diff"): cmd[7:9]=["--test","frame_stack",test]
+            if label=="text": cmd[7:9]=["--test","jobs",test]
+            with tempfile.TemporaryDirectory(dir=out) as hits:
+                run=subprocess.run(cmd,cwd=work,env={**os.environ,**env,"LA_JOBS_HITS":hits,
+                     "LA_JOBS_SEED":seed,"LA_JOBS_FIXTURES":"1","CARGO_TARGET_DIR":str(OUT/("target-"+work.name))},
+                     stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+                (out/(seed+".log")).write_text(run.stdout)
+                called=(Path(hits)/name).exists()
+                assert run.returncode==101 and reason in run.stdout and "1 failed" in run.stdout, (seed,run.stdout[-1500:])
+                assert called==(kind=="discard"), (seed,called)
+                checks.append(dict(seed=seed,command=" ".join(cmd),called=called,refused=True,assertion=reason))
+    print("Integrated faults refused",len(checks))
+    return checks
 
 def probes(work,env):
     results=[]
     for role,target,flags in [("control",mirror("jobs_control"),{}),("adapter",work,env)]:
         path=target/"layout/api/src/job/cold.rs"
         with path.open("a") as f:
-            f.write("\n"+(here/"probes.rs").read_text())
+            source=(here/"probes.rs").read_text()
+            if role=="adapter":
+                source=source.replace("*counts.get_or_insert_with(n, || 0) += 1;", "counts.add(n);")
+                source=source.replace("// CHECK_RELEASE_SIZE","assert_eq!(owner.jobs_storage(),(2,6));")
+                source=source.replace("// CHECK_TICKET_SIZE","""let t=j.state.shaping.as_ref().unwrap().tables();
+                assert_eq!((t.directory[0],t.directory[2],t.pending.len()),(8,0,15));""")
+            f.write("\n"+source)
         with tempfile.TemporaryDirectory(dir=out) as hits:
             result=suite(target,"exact-layout","--lib","jobs_audit::","--","--test-threads=1",
                          env={**flags,"LA_JOBS_HITS":hits},label="audit")
-            assert result["passed"]==5
+            assert result["passed"]>0 and result["ignored"]==0
+            if results: assert result["passed"]==results[0]["passed"]
             result["role"]=role
             result["runtime_calls"]=sorted(p.name for p in Path(hits).iterdir())
             results.append(result)

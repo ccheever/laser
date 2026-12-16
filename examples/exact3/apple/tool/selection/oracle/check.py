@@ -14,6 +14,8 @@ from replay import replay, rows, source, tests
 root = Path.cwd().parent
 sys.path.append(str(root / "oracle"))
 from optimized import optimized
+import compiler_guard
+import native_report
 
 work = Path(os.environ["AT_WORK"]).resolve()
 folder = work / "selection"
@@ -33,6 +35,8 @@ def compile_k(name, extra):
 def generated():
     command, binary = optimized("generated", "selection", "selection")
     counts = json.loads(subprocess.check_output([binary], cwd=work / "exact3", text=True))
+    if counts["svg_limits"] != 6:
+        raise RuntimeError(counts)
     if counts["rosters"] != 2197 or not 0 < counts["roster_errors"] < counts["rosters"]:
         raise RuntimeError(counts)
     if counts["role_cases"] < 1_000_000 or not all(0 < n < counts["role_cases"] for n in counts["role_hits"]):
@@ -59,15 +63,12 @@ def mutations(program, data):
         if fragment not in program:
             raise ValueError(fragment)
         (folder / "seed.lsrk").write_text(program.replace(fragment, changed, 1) + "\n" + tests(data))
-        result = subprocess.run([laser, "test", "seed.lsrk"], cwd=folder, env=env,
-                                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        (folder / f"seed-{name}.log").write_text(result.stdout)
-        counts[name] = result.stdout.count("FAIL test_at_selection_")
-        if not result.returncode or not counts[name]:
-            raise RuntimeError(f"seed {name} " + result.stdout[:560])
+        counts[name] = native_report.run(folder, env, "seed.lsrk", seed="test_at_selection_",
+                                         log=f"seed-{name}.log")
     return counts
 
 def main():
+    toolchain = compiler_guard.identity()
     if sys.argv[1:] not in ([], ["build"]):
         raise SystemExit("usage: ./check.sh [build]")
     folder.mkdir(parents=True, exist_ok=True)
@@ -84,6 +85,7 @@ def main():
     wasm = compile_k("selection_wasm.lsrk", ["--target=wasm32",
                       "--wasm-ld-arg=-zstack-size=131072", "-o", "selection.wasm"])
     subprocess.run(["node", root / "oracle/wasm.js", folder / "selection.wasm", str(count)], check=True)
+    compiler_guard.verify(toolchain)
     if sys.argv[1:]:
         return
     cmd, actual = harvest(work, root)
@@ -92,11 +94,12 @@ def main():
     comparison = generated()
     faults = mutations(program, data)
     matrix = sweep()
-    evidence = dict(exact3_pin=os.environ["EXACT3_PIN"], compiler_pin=os.environ["K_PIN"],
+    compiler_guard.verify(toolchain)
+    evidence = dict(exact3_pin=os.environ["EXACT3_PIN"], **toolchain,
         rustc=subprocess.check_output(["rustc","--version"], text=True).strip(), host=platform.platform(),
         rung1=dict(library=native, wasm_tests=wasm), rung2=dict(commands=[cmd,
-            "cmp actual.jsonl oracle/vectors.jsonl", "laser test selection_test.lsrk",
-            "node ../oracle/wasm.js selection.wasm " + str(count), "laser test seed.lsrk", "python3 -B oracle/matrix.py"],
+            "cmp actual.jsonl oracle/vectors.jsonl", native_report.command("selection_test.lsrk"),
+            "node ../oracle/wasm.js selection.wasm " + str(count), native_report.command("seed.lsrk"), "python3 -B oracle/matrix.py"],
             vectors=len(data), private_checks=count-len(data), native=count, wasm=count, refused=faults, kmutate=matrix, generated=comparison), rung3=dict(claimed=False))
     Path("evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
     print("Selection vectors", count, "rejected mutations", len(faults))

@@ -132,6 +132,8 @@ fn markers(case: u32) {
 pub fn run() {
     lists();
     hints();
+    navigations();
+    address_cases();
     plan_cases();
     guard_cases();
     for i in 0..8 {
@@ -730,4 +732,471 @@ fn hints() {
             "resources":resources,"routes":table,"code":code,"text":text,"want":want})
         );
     }
+}
+
+const NAV_SOURCE: &str = r#"routes nav:
+  home "/" render=build
+  about "/about" render=build
+  notfound render=build
+
+component App:
+  state count = 1
+  action follow(url: string):
+    nav = push(nav, url)
+  action other(url: string):
+    nav = go(nav, url)
+  action inc:
+    count = count + 1
+  action counted(url: string):
+    nav = push(nav, url)
+    count = count + 1
+  view:
+    column navigationKey=`${top(nav).id}` navigate=follow testId="navigator":
+      link href=path("about") press=follow(path("about")) testId="match":
+        text "About"
+      link href=path("about") press=follow(path("home")) testId="mismatch":
+        text "Mismatch"
+      link href=path("about") press=other(path("about")) testId="go":
+        text "Go"
+      button press=follow(path("about")) testId="plain":
+        text "Plain"
+      button press=inc testId="inc":
+        text `${count}`
+      link testId="late" aria-label="Late" href=path("home") press=follow(path("home")):
+        text "Late"
+      link href=path("about") press=counted(path("about")) testId="counted":
+        text "Counted"
+"#;
+
+fn nav_sources() -> Vec<(String, std::path::PathBuf)> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut found = Vec::new();
+    let mut stack = vec![root.join("tests")];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.extension().is_some_and(|e| e == "contract") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                if text.contains("href=") || text.contains("navigate=") {
+                    found.push((path.strip_prefix(root).unwrap().display().to_string(), path));
+                }
+            }
+        }
+    }
+    found.sort();
+    let synthetic = std::path::PathBuf::from(std::env::var("TMPDIR").unwrap()).join("nav-app.contract");
+    std::fs::write(&synthetic, NAV_SOURCE).unwrap();
+    found.insert(0, ("synthetic".into(), synthetic));
+    found
+}
+
+// snapshot::navigation over every node, with and without anchor, under no
+// route inputs and under the release's lowered inputs.
+fn navigations() {
+    use std::collections::HashMap;
+    assert_eq!(
+        [exact_plan::EventKind::Press as u32, exact_plan::EventKind::Navigate as u32, exact_kernel_style::PropId::Href as u32],
+        [0, 13, 14]
+    );
+    for (name, path) in nav_sources() {
+        let mut census = crate::census::Census::default();
+        let (compiled, _) = match crate::build_entry::compile_publication(&path, &mut census) {
+            Ok(x) => x,
+            Err(e) => {
+                eprintln!("navigation case {name} does not compile: {e:?}");
+                continue;
+            }
+        };
+        payload_row(&compiled, &name);
+        let base = crate::plan::Plan::new(&compiled);
+        let lowered = crate::routes::lowered_inputs(&base, false);
+        let mut variants = vec![std::collections::BTreeSet::new()];
+        if !lowered.is_empty() {
+            variants.push(lowered);
+        }
+        for inputs in variants {
+            let mut plan = crate::plan::Plan::new(&compiled);
+            plan.facts.route_inputs = inputs.clone();
+            let mut code: Vec<u8> = Vec::new();
+            let mut seen: HashMap<Vec<u8>, [u32; 2]> = HashMap::new();
+            let mut span = |data: &[u8]| {
+                *seen.entry(data.to_vec()).or_insert_with(|| {
+                    let at = code.len() as u32;
+                    code.extend(data);
+                    [at, data.len() as u32]
+                })
+            };
+            let mut nodes = Vec::new();
+            for n in plan.nodes.iter() {
+                nodes.extend([n.handlers.start, n.handlers.len, n.bindings.start, n.bindings.len]);
+            }
+            let mut handlers = Vec::new();
+            for h in plan.handlers.iter() {
+                handlers.extend([h.event as u32, h.action.0, h.args.start, h.args.len]);
+            }
+            let mut bindings = Vec::new();
+            for i in 0..plan.bindings.len() {
+                let b = plan.binding(exact_plan::BindingsId(i as u32));
+                let kind = if b.kind == exact_plan::BindingKind::Prop { 0 } else { 1 };
+                bindings.extend([kind, b.id as u32]);
+                bindings.extend(span(plan.code(b.expr)));
+            }
+            let mut args = Vec::new();
+            for a in plan.args.iter() {
+                args.extend(span(plan.code(a.expr)));
+            }
+            let mut actions = Vec::new();
+            for a in plan.actions.iter() {
+                actions.extend(span(plan.code(a.body)));
+            }
+            let router = plan.router.map_or(u32::MAX, |r| r.0);
+            let mut want = Vec::new();
+            for i in 0..plan.nodes.len() {
+                for anchor in [false, true] {
+                    want.push(crate::snapshot::navigation(&plan, exact_plan::NodesId(i as u32), anchor) as u32);
+                }
+            }
+            let inputs: Vec<u32> = inputs.iter().map(|&i| i as u32).collect();
+            println!(
+                "{}",
+                json!({"op":"navigation","name":name,"router":router,"nodes":nodes,"handlers":handlers,
+                "bindings":bindings,"args":args,"actions":actions,"inputs":inputs,"code":code,"want":want})
+            );
+        }
+    }
+}
+
+const ADDRESS_EXTRA: &[&str] = &[r#"routes nav:
+  home "/":
+    item "/items/:id"
+component App:
+  state draft = ""
+  state open = true
+  state shown = true
+  action edit(value: string):
+    draft = value
+  action search(value: string):
+    nav = push(nav, path("item", "search") + `?q=${value}`)
+  action next:
+    nav = push(nav, path("item", "ordinary"))
+  view:
+    column:
+      text top(nav).url
+      column input=search:
+        if open:
+          if shown:
+            input type="password" value=draft input=edit aria-label="Nested"
+      button press=next:
+        text "Next"
+"#, r#"component App:
+  state draft = ""
+  state checked = false
+  action edit(value: string):
+    draft = value
+  action keep(value: bool):
+    checked = value
+  view:
+    column:
+      input type="password" value=draft input=edit aria-label="Secret"
+      input type="checkbox" checked=checked input=keep aria-label="Check"
+"#, r#"component App:
+  state draft = ""
+  action edit(value: string):
+    draft = value
+  view:
+    column:
+      input type="password" value=draft change=edit aria-label="Changed"
+"#, r#"component App:
+  state draft = ""
+  state carried = "unset"
+  action edit(value: string):
+    draft = value
+  action carry(x: number, y: number, e: ScrollEvent):
+    match e.firstVisibleKey:
+      some(key):
+        carried = key
+      none:
+        carried = "missing"
+  view:
+    column:
+      input type="password" value=draft input=edit aria-label="Password"
+      scroll height=120 overflow-y="auto" scroll=carry:
+        for i in range(3) key=`${draft}-${i}`:
+          row height=80:
+            text `Row ${i}`
+"#];
+
+thread_local! {
+    static ADDRESS_SOURCES: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+pub(crate) fn address_case(source: &str) {
+    ADDRESS_SOURCES.with(|s| s.borrow_mut().push(source.to_string()));
+}
+
+fn address_text(text: &mut Vec<u8>, s: &str) -> [u32; 2] {
+    let at = text.len() as u32;
+    text.extend(s.as_bytes());
+    [at, s.len() as u32]
+}
+
+// url_arguments tables: fetches (source name, url span, first part, part
+// count), parts (name span). want is the flattened map or the error.
+fn url_rows(plan: &exact_plan::Plan, name: &str) {
+    let web = crate::plan::Plan::new(plan);
+    let mut text = Vec::new();
+    let mut fetches = Vec::new();
+    let mut parts = Vec::new();
+    for f in plan.fetches.iter() {
+        fetches.push(plan.sources[f.source.0 as usize].name.0);
+        fetches.extend(address_text(&mut text, plan.str(f.url)));
+        fetches.extend([parts.len() as u32 / 2, f.params.len]);
+        for (n, _) in plan.fetch_parts(f.params) {
+            parts.extend(address_text(&mut text, n));
+        }
+    }
+    let mut names = Vec::new();
+    for f in plan.fetches.iter() {
+        names.extend(address_text(&mut text, plan.str(plan.sources[f.source.0 as usize].name)));
+    }
+    let (want, error) = match crate::address_check::url_arguments(&web) {
+        Ok(map) => {
+            let mut words = Vec::new();
+            for (source, positions) in map {
+                words.extend([source.0, positions.len() as u32]);
+                words.extend(positions.iter().map(|&p| p as u32));
+            }
+            (words, String::new())
+        }
+        Err(e) => (Vec::new(), e),
+    };
+    println!(
+        "{}",
+        json!({"op":"urls","name":name,"fetches":fetches,"parts":parts,"names":names,"text":text,"want":want,"error":error})
+    );
+}
+
+fn url_cases() {
+    // (source, url, params) per fetch.
+    let cases: &[(&str, &[(usize, &str, &[&str])])] = &[
+        ("plain", &[(0, "https://a.example/x", &["q"])]),
+        ("one", &[(0, "https://a.example/{q}", &["q"])]),
+        ("order", &[(0, "/{b}/{a}/{b}", &["a", "b", "c"])]),
+        ("secret", &[(0, "/{secret:key}/{q}", &["q"])]),
+        ("only secret", &[(0, "/{secret:q}", &["q"])]),
+        ("duplicate name", &[(0, "/{q}", &["q", "r", "q"])]),
+        ("undeclared", &[(0, "/{missing}", &["q"])]),
+        ("unclosed", &[(0, "/{q", &["q"])]),
+        ("stray close", &[(0, "/}{q}}", &["q"])]),
+        ("open inside", &[(0, "/{{q}", &["q", "{q"])]),
+        ("empty part", &[(0, "/{}", &["q"])]),
+        ("empty name", &[(0, "/{}", &["q", ""])]),
+        ("later replaces", &[(0, "/{a}", &["a", "b"]), (0, "/{b}", &["a", "b"])]),
+        ("later empty keeps", &[(0, "/{a}", &["a", "b"]), (0, "/plain", &["a", "b"])]),
+        ("two sources", &[(1, "/{x}", &["x"]), (0, "/{y}/{z}", &["y", "z"])]),
+        ("second refused", &[(0, "/{a}", &["a"]), (1, "/{b", &["b"])]),
+        ("first refused", &[(1, "/{nope}", &["b"]), (0, "/{a", &["a"])]),
+        ("utf8", &[(0, "/\u{e9}/{caf\u{e9}}", &["caf\u{e9}"])]),
+        ("secret prefix only", &[(0, "/{secret:}", &["q"])]),
+        ("secret colon", &[(0, "/{secret}", &["secret"])]),
+    ];
+    for (name, fetches) in cases {
+        let mut b = PlanBuilder::new(0, 0);
+        let ty = b.primitive(TypeKind::String);
+        let sources = [b.source("beta", &[], ty), b.source("alpha", &[], ty)];
+        for (source, url, params) in fetches.iter() {
+            b.fetch(sources[*source], "GET", url, "", params, &[], "", "", "");
+        }
+        match b.finish() {
+            Ok(plan) => url_rows(&plan, name),
+            Err(e) => eprintln!("url case {name} is refused by the plan: {e:?}"),
+        }
+    }
+}
+
+// carries over every Stdlib ordinal, PROPERTIES with names, url_arguments
+// on built and harvested plans, and every credential finding of the
+// sources web/tests/routes/address_refusal.rs publishes.
+fn address_cases() {
+    use exact_plan::Stdlib;
+    let carries: Vec<u32> = Stdlib::ALL
+        .iter()
+        .enumerate()
+        .map(|(i, f)| {
+            assert_eq!(*f as usize, i);
+            crate::address_check::carries(*f) as u32
+        })
+        .collect();
+    println!("{}", json!({"op":"carries","want":carries}));
+    let ids: Vec<u32> = crate::address_check::PROPERTIES.iter().map(|p| *p as u32).collect();
+    let names: Vec<&str> = crate::address_check::PROPERTIES.iter().map(|p| p.name()).collect();
+    println!("{}", json!({"op":"properties","ids":ids,"names":names}));
+    url_cases();
+    crate::address_refusal_cases::all();
+    // Beyond the test file: a field two regions deep under a delegating
+    // column, so the container walk follows arms through regions with no
+    // parent node.
+    for source in ADDRESS_EXTRA {
+        address_case(source);
+    }
+    let mut sources = ADDRESS_SOURCES.with(|s| s.borrow().clone());
+    let mut seen = std::collections::BTreeSet::new();
+    sources.retain(|s| seen.insert(s.clone()));
+    let root = std::path::PathBuf::from(std::env::var("TMPDIR").unwrap()).join("address-apps");
+    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/routes/history-app.json");
+    for (i, source) in sources.iter().enumerate() {
+        let app = root.join(i.to_string()).join("app");
+        let _ = std::fs::remove_dir_all(&app);
+        std::fs::create_dir_all(&app).unwrap();
+        std::fs::copy(&manifest, app.join("app.json")).unwrap();
+        std::fs::write(app.join("app.contract"), source).unwrap();
+        let mut census = crate::census::Census::default();
+        let (compiled, map) = match crate::build_entry::compile_publication(&app.join("app.contract"), &mut census) {
+            Ok(x) => x,
+            Err(e) => {
+                eprintln!("address case {i} does not compile: {e:?}");
+                continue;
+            }
+        };
+        if !compiled.fetches.is_empty() {
+            url_rows(&compiled, &format!("address case {i}"));
+        }
+        let findings = match crate::address_check::diagnostics(&compiled, &map, &app) {
+            Ok(f) => f,
+            Err(e) => {
+                eprintln!("address case {i} refuses: {e}");
+                continue;
+            }
+        };
+        payload_row(&compiled, &format!("address case {i}"));
+        let leaks = crate::visit_writes::addresses(&compiled).unwrap();
+        let plan = crate::plan::Plan::new(&compiled);
+        let mut text = Vec::new();
+        let mut rows = Vec::new();
+        let mut words = Vec::new();
+        for (field, sink) in &leaks {
+            use crate::address_check::Sink;
+            let s = |id: exact_plan::StrId| compiled.str(id).to_string();
+            let (kind, mutation, source, property, a, b, c) = match *sink {
+                Sink::Route { action, .. } => (0, 0, 0, 0, s(compiled.actions[action].name), String::new(), String::new()),
+                Sink::Resource(id) => (1, 0, 0, 0, s(compiled.resources[id].name), s(compiled.resources[id].source), String::new()),
+                Sink::Mutation { action, mutation, source } => {
+                    (2, mutation as u32, source.0, 0, s(compiled.mutations[mutation].name), s(source), s(compiled.actions[action].name))
+                }
+                Sink::Property { property, .. } => (3, 0, 0, property as u32, String::new(), String::new(), String::new()),
+            };
+            rows.extend([*field as u32, kind, mutation, source]);
+            let range = crate::provenance::range(&map, *field, &app).ok();
+            let label = crate::projection::props::literal(&plan, *field, exact_kernel_style::PropId::AccessibilityLabel)
+                .map(|l| format!("{l:?}"));
+            words.push(property);
+            for t in [&a, &b, &c] {
+                words.extend(address_text(&mut text, t));
+            }
+            match &range {
+                Some(r) => {
+                    words.extend(address_text(&mut text, &r.file));
+                    words.extend([r.line as u32, r.column as u32, 1]);
+                }
+                None => words.extend([0, 0, 0, 0, 0]),
+            }
+            match &label {
+                Some(l) => {
+                    words.extend(address_text(&mut text, l));
+                    words.push(1);
+                }
+                None => words.extend([0, 0, 0]),
+            }
+            words.push(*field as u32);
+        }
+        let messages: Vec<&str> = findings.iter().map(|f| f.message.as_str()).collect();
+        let hints: Vec<&str> = findings.iter().flat_map(|f| f.fixes.iter().map(|x| x.title.as_str())).collect();
+        println!(
+            "{}",
+            json!({"op":"findings","name":format!("address case {i}"),"leaks":rows,"words":words,"text":text,"want":messages,"hints":hints})
+        );
+    }
+}
+
+#[derive(Default, Clone)]
+struct PayloadLog {
+    credential: Vec<bool>,
+    fields: Vec<Vec<usize>>,
+    seeds: Vec<Vec<(usize, Vec<(usize, usize)>)>>,
+    requests: Vec<[u32; 6]>,
+}
+
+thread_local! {
+    static PAYLOADS: std::cell::RefCell<PayloadLog> = std::cell::RefCell::new(PayloadLog::default());
+}
+
+pub(crate) fn payload_credential(answer: bool) {
+    PAYLOADS.with(|p| p.borrow_mut().credential.push(answer));
+}
+
+pub(crate) fn payload_fields(fields: &[usize]) {
+    PAYLOADS.with(|p| p.borrow_mut().fields.push(fields.to_vec()));
+}
+
+pub(crate) fn payload_seeds(seeds: &[(usize, Vec<(usize, usize)>)]) {
+    PAYLOADS.with(|p| p.borrow_mut().seeds.push(seeds.to_vec()));
+}
+
+pub(crate) fn payload_request(request: [u32; 6]) {
+    PAYLOADS.with(|p| p.borrow_mut().requests.push(request));
+}
+
+// One address_payloads row: the plan tables web_address_seeds and
+// web_address_attach read, and what the Rust pass recorded while
+// visit_writes::addresses ran once.
+fn payload_row(compiled: &exact_plan::Plan, name: &str) {
+    use exact_plan::{EventKind, NodesId};
+    PAYLOADS.with(|p| *p.borrow_mut() = PayloadLog::default());
+    let result = crate::visit_writes::addresses(compiled);
+    let log = PAYLOADS.with(|p| p.borrow().clone());
+    let plan = crate::plan::Plan::new(compiled);
+    let mut events = Vec::new();
+    for (i, kind) in EventKind::ALL.iter().enumerate() {
+        assert_eq!(*kind as usize, i);
+        match crate::events::disposition(*kind) {
+            crate::events::Disposition::Lowered(row) => events.extend([1, row.carried as u32]),
+            _ => events.extend([0, 0]),
+        }
+    }
+    // The shared plan view (shared/plan_view.lsrk) of the compiled plan.
+    let view = crate::shared_plan_view::view(compiled);
+    let handlers = view.handlers.clone();
+    let actions = view.actions.clone();
+    let credential = log.credential.first().copied();
+    let Some(fields) = log.fields.first() else {
+        println!("{}", json!({"op":"credential","name":name,"handlers":handlers,"actions":actions,"events":events,"want":credential}));
+        return;
+    };
+    let windowed: Vec<u32> = (0..plan.nodes.len())
+        .map(|i| crate::list_window::pitch(&plan, NodesId(i as u32)).is_some_and(|w| w.scroll) as u32)
+        .collect();
+    let baked = crate::shared_plan_view::baked(plan.regions.len(), plan.baked_arms().iter().map(|(r, &i)| (r.0 as usize, i)));
+    let component: Vec<u8> = (0..plan.regions.len())
+        .map(|i| compiled.is_component_region(exact_plan::RegionsId(i as u32)) as u8)
+        .collect();
+    let inputs: Vec<u32> = plan.facts.route_inputs.iter().map(|&i| i as u32).collect();
+    let mut seeds = Vec::new();
+    for (site, pairs) in log.seeds.first().into_iter().flatten() {
+        seeds.extend([*site as u32, pairs.len() as u32]);
+        for (a, p) in pairs {
+            seeds.extend([*a as u32, *p as u32]);
+        }
+    }
+    let requests: Vec<u32> = log.requests.iter().flatten().copied().collect();
+    let attached = log.seeds.first().is_some_and(|s| !s.is_empty());
+    let error = result.err().unwrap_or_default();
+    println!(
+        "{}",
+        json!({"op":"payloads","name":name,"nodes":view.nodes,"regions":view.regions,"arms":view.arms,"bindings":view.bindings,
+        "handlers":handlers,"actions":actions,"strs":view.strs,"code":compiled.code.to_vec(),"text":view.text,
+        "events":events,"inputs":inputs,"windowed":windowed,"baked":baked,"component":component,
+        "credential":credential,"fields":fields,"seeds":seeds,"attached":attached,"requests":requests,"error":error})
+    );
 }

@@ -184,3 +184,24 @@ pub fn ea_ticket_request(session, generation, stamp, asked, candidate, token, ti
 	let code=ea_preflight(epoch:, session:, cap:, durable:)
 	if code!=EA_ACCEPTED: return code
 	return 256
+
+// A ReplyStamp is a transparent nonzero integer. Zero is never minted.
+@export_abi
+pub fn ea_stamp_read(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var state: FixedArray[u32,8]=fixed_new()
+	let start=base_space(s:, start: 0)
+	if base_read_number(s:, start:, edit state: state.as_mut_slice())!=9: return 0
+	if base_space(s:, start: state[0])!=s.len: return 0
+	return as_u64(state[5])|(as_u64(state[6])<<32)
+
+@export_abi
+pub fn ea_stamp_write(stamp: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if stamp==0: return -2
+	return base_digits(bits: stamp, is_signed: false, edit dst:)
+
+@export_abi
+pub fn ea_stamp_valid(value: u64) -> bool:
+	facets no_gc
+	return value!=0

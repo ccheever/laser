@@ -61,6 +61,17 @@ Rust stores and drops the opaque callback in each slot. A capacity
 refusal leaves the old table and byte count unchanged. The host may
 grow both buffers and retry. See research.md for codec limits.
 
+The timing check also runs the unmodified web token_edit_publications
+test with EXACT_WEB_EDIT_TIMING set in a private workspace. It compares
+the full stage and work sequence with stock, checks each pair of clock
+readings and requires that skipping either K timing call removes the trace.
+The Rust side lends clocks, environment, file effects and typed Value
+tags. K chooses failure messages and writes the work and timing JSON.
+
+The K interface uses u32 lengths for each loan. The bridge checks
+conversions and can panic on a larger input or output. The comparison
+does not establish parity beyond that limit.
+
 ## Independent audit
 
 Use the pinned compiler and Lean checker from LASER and LASER_LEAN_CHECK.
@@ -71,7 +82,7 @@ Set K_PIN to the compiler revision and EXACT3_PIN to the Rust workspace revision
 Run ./check.sh k-only to build and verify K without the reference.
 Run ./check.sh for the full audit and ./check.sh bench for the baseline.
 The scratch copy is recreated for each Rust run. The Wasm test stack
-is explicitly set to 1 MiB. Snapshot 006 supplies the unchanged base files.
+is explicitly set to 1 MiB. Snapshot 007 supplies the vendored base files.
 
 Each check runs refresh.py against the checkout's shared base directory.
 For a standalone copy, set EXACT3_BASE_K to that directory. Each check
@@ -89,6 +100,11 @@ new report under \`$CARGO_TARGET_DIR/exact3-proofs/host/\`. The committed
 CARGO_TARGET_DIR the driver creates a private temporary directory.
 The K-only path needs no rustc or reference tree.
 
+To check runtime entry coverage, set CARGO_TARGET_DIR and run
+`python3 -B oracle/trace.py`. The probe instruments a disposable Wasm
+copy, runs all committed tests, and fails if a local implementation
+function was never entered. The release build has no instrumentation.
+
 Use kmutate for each implementation file in this directory.
 
     kmutate FILE.lsrk --root . --jobs 2 --seed 1 --max 40 --run 'python3 -B oracle/replay.py'
@@ -97,27 +113,33 @@ The probe joins the copied sources, runs the committed vectors and private
 tests in Wasm and checks the number called. See oracle/kmutate for the
 raw runs and oracle/mutations.tsv for the separate three-arm fault suite.
 
+The raw runs predate some guard tests. In oracle/rechecks.tsv each
+surviving change is paired with the test that subsequently caught it or
+a reference to mutation-survivors.tsv. A repeated operator can occur at
+several positions on one line. Each matching position was checked.
+
 ## Scaffolding
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generator, excluding bench | 1348 |
+| Rust oracle and generator, excluding bench | 1486 |
 | Benchmark | 39 |
 | Rust adapter | 679 |
-| Python adapter including embedded Rust | 354 |
-| Python harness and replay | 251 |
-| Wasm runner | 11 |
-| K replay and private checks | 459 |
+| Python adapter including embedded Rust | 391 |
+| Python harness, replay and entry probe | 359 |
+| Wasm runners | 27 |
+| K replay and private checks | 665 |
 
 ## Recorded run
 
-Compiler 91ed8193ec878057442a32463ff2c33e4a7b57be
+Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The check replayed 288 Rust vectors and
-17 private cases through all three test arms
-and Wasm. All 102 hand-selected faults were refused.
-The separate kmutate runs refused 80 of 80 changes.
+The check replayed 315 Rust vectors and
+49 private cases through all three test arms
+and Wasm. All 109 hand-selected faults were refused.
+The separate kmutate runs refused 357 of 400 changes initially.
+Follow-up tests caught 36 more. The remaining 7 are equivalent.
 The negative controls detected 8 adapter bypasses.
 
 | Generated comparison | Inputs |
@@ -130,3 +152,12 @@ The negative controls detected 8 adapter bypasses.
 | splice | 1,000,000 |
 | read_reply | 1,000,000 |
 | work | 1,000,000 |
+| timing_json | 1,000,000 |
+
+The mutation samples for edit_timing.lsrk used the compiler above.
+The unchanged implementations retain their samples from
+91ed8193ec878057442a32463ff2c33e4a7b57be. The full hand-selected
+mutation suite ran with the current compiler.
+The independent Wasm mutation replay also runs one supplemental check in
+oracle/guards.lsrk. The three-arm count excludes this probe.
+Stock and overlay token_edit_publications matched on 1,139 timing rows. Neither bypass produced a row.

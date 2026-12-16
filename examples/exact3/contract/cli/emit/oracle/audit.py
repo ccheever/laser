@@ -1,7 +1,7 @@
 from pathlib import Path
 import os,sys,shutil,subprocess,gzip
 from join import assemble
-from vectors import diagnostics, tests,read,invalid
+from vectors import diagnostics, replay_tests, read
 
 def stage(work,folder):
     d=work/folder
@@ -13,19 +13,19 @@ def stage(work,folder):
     (d/'order').write_text(' '.join(files))
     cases=read(gzip.decompress(Path('oracle/vectors.jsonl.gz').read_bytes()))
     cases.extend(diagnostics())
-    (d/'tests').write_text(Path('oracle/protocol.lsrk').read_text()+''.join(tests(cases))+''.join(invalid(cases)))
+    (d/'tests').write_text(replay_tests(cases))
     return d,files
 
 if __name__=='__main__':
     work=Path(os.environ['CARGO_TARGET_DIR']).parent/'emit'
     d,files=stage(work,'audit_retry' if sys.argv[1:] else 'audit')
     if sys.argv[1:]: files=sys.argv[1:]
-    cmd='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat header $(cat order) tests > trial.lsrk && "$LASER" test trial.lsrk --pilot-fuel 20000000 --json'
+    cmd='if [ -n "${EMIT_SHELL_INIT:-}" ]; then . "$EMIT_SHELL_INIT"; fi; cat header $(cat order) tests > trial.lsrk && "$LASER" test trial.lsrk --json --pilot-fuel 20000000'
     for f in files:
         if f in ('declarations.lsrk','escapes.lsrk'): continue
         dest=work/(f+'.tsv')
         dest.unlink(missing_ok=True)
-        args=['kmutate',f,'--root','.','--max','2','--run',cmd,'--out',str(dest)]
+        args=['kmutate',f,'--root','.','--max','10','--seed','7','--run',cmd,'--out',str(dest)]
         print(' '.join(args),flush=True)
         result=subprocess.run(args,cwd=d)
         print(f,result.returncode,flush=True)

@@ -122,7 +122,7 @@ fn gc_looks_publication_change(log: Slice[u64], index: u32) -> GcPublishPublicat
 
 fn gc_looks_publication(edit names: Slice[u64], edit text: Slice[u8], name: Slice[u8]) -> u32:
 	let status=gc_publish_names_get(edit s: names, edit bytes: text, name:)
-	if status==1: return as_u32(names[5])
+	if status==1 and names[5]<4294967295: return as_u32(names[5])
 	return GC_LOOKS_NONE
 
 fn gc_looks_has_publication(edit names: Slice[u64], edit text: Slice[u8], name: Slice[u8]) -> bool:
@@ -149,6 +149,65 @@ fn gc_looks_projection_begin(edit p: GcLooksProjection, edit log: Slice[u64], se
 	p.serial=serial
 	return true
 
+// The same transition maintains the packed descriptor table and a host
+// view whose only borrowed field is birth. Action 0 records an absent
+// withdrawal, 1 appends, 2 replaces, 3 pops and 4 moves the last row.
+record GcLooksProjectionEdit:
+	status: u32
+	action: u32
+	slot: u32
+	born: u64
+
+@export_abi
+pub fn gc_looks_projection_step(edit names: Slice[u64], edit text: Slice[u8], edit data: Slice[u64], compact: bool, name, last: Slice[u8], live: u32, serial: u64, stated: bool) -> GcLooksProjectionEdit:
+	var result=GcLooksProjectionEdit(status: 3, action: 0, slot: 0, born: 0)
+	var stride: u32=8
+	var offset: u32=3
+	if compact:
+		stride=1
+		offset=0
+	if serial==0 or live>data.len/stride: return result
+	if stated:
+		let got=gc_publish_names_get(edit s: names, edit bytes: text, name:)
+		if got>1:
+			result.status=got
+			return result
+		if got==1:
+			if names[5]>=as_u64(live): return result
+			result.slot=as_u32(names[5])
+			result.born=data[result.slot*stride+offset]
+			result.action=2
+		else:
+			result.status=2
+			if live>=data.len/stride: return result
+			let put=gc_publish_names_insert(edit s: names, edit bytes: text, name:, value: as_u64(live))
+			if put!=1:
+				result.status=put
+				return result
+			result.slot=live
+			result.born=serial
+			result.action=1
+			data[live*stride+offset]=serial
+	else:
+		let removed=gc_publish_names_remove(edit s: names, edit bytes: text, name:)
+		if removed>1:
+			result.status=removed
+			return result
+		if removed==1:
+			if names[5]>=as_u64(live): return result
+			let slot=as_u32(names[5])
+			result.slot=slot
+			result.action=3
+			if slot!=live-1:
+				let put=gc_publish_names_insert(edit s: names, edit bytes: text, name: last, value: as_u64(slot))
+				if put!=1:
+					result.status=put
+					return result
+				data[slot*stride+offset]=data[(live-1)*stride+offset]
+				result.action=4
+	result.status=0
+	return result
+
 // This operation uses the unpublished projection. On refusal abandon the
 // candidate as a unit with the rest of the pending frame.
 fn gc_looks_project(edit p: GcLooksProjection, edit names: Slice[u64], edit text: Slice[u8], edit data: Slice[u64], edit log: Slice[u64], blob: Slice[u8], change: GcPublishPublicationChange) -> u32:
@@ -159,33 +218,22 @@ fn gc_looks_project(edit p: GcLooksProjection, edit names: Slice[u64], edit text
 	if not gc_span_fits(span:, limit: blob.len) or v.refusal.unit_code>4: return 3
 	let rest=blob.tail(span.first)
 	let name=rest.take(span.count)
+	var other=GcSpan(first: 0, count: 0)
+	if not change.stated and p.live!=0:
+		other=gc_looks_publications(data:, index: p.live-1).declaration.name
+		if not gc_span_fits(span: other, limit: blob.len): return 3
+	let tail=blob.tail(other.first)
+	let step=gc_looks_projection_step(edit names:, edit text:, edit data:, compact: false, name:, last: tail.take(other.count), live: p.live, serial: p.serial, stated: change.stated)
+	if step.status!=0: return step.status
 	if change.stated:
-		let got=gc_publish_names_get(edit s: names, edit bytes: text, name:)
-		if got>1: return got
-		var pos=p.live
-		if got==1:
-			pos=as_u32(names[5])
-			v.born=data[pos*8+3]
-		else:
-			if p.live>=data.len/8: return 2
-			let put=gc_publish_names_insert(edit s: names, edit bytes: text, name:, value: as_u64(pos))
-			if put!=1: return put
-			p.live=p.live+1
-			v.born=p.serial
-		let _=gc_looks_write_publish(edit data:, at: pos*8, v:)
+		v.born=step.born
+		if step.action==1: p.live=p.live+1
+		let _=gc_looks_write_publish(edit data:, at: step.slot*8, v:)
 	else:
-		let removed=gc_publish_names_remove(edit s: names, edit bytes: text, name:)
-		if removed>1: return removed
-		if removed==1:
-			let slot=as_u32(names[5])
-			p.live=p.live-1
-			if slot!=p.live:
-				let moved=gc_looks_publications(data:, index: p.live)
-				let other=moved.declaration.name
-				let tail=blob.tail(other.first)
-				let put=gc_publish_names_insert(edit s: names, edit bytes: text, name: tail.take(other.count), value: as_u64(slot))
-				if put!=1: return put
-				let _=gc_looks_write_publish(edit data:, at: slot*8, v: moved)
+		if step.action!=0: p.live=p.live-1
+		if step.action==4:
+			let moved=gc_looks_publications(data:, index: p.live)
+			let _=gc_looks_write_publish(edit data:, at: step.slot*8, v: moved)
 	let saved=gc_looks_write_publish(edit data: log, at: p.logged*9, v:)
 	log[p.logged*9+8]=p.serial
 	p.logged=p.logged+1

@@ -1,8 +1,8 @@
 # Contract syntax lane plan
 
 Pin Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. Join at build time
-in the order below. K sibling imports support flat integer records. The shared rows also
-use nested records and sum tags, so the join is still necessary.
+in the order below. Sibling modules share all the numbered records. The private
+operations, constants and sum declarations still use a source join.
 The lead alone writes the frozen `shared.lsrk`, plus the root README, coverage table and research. Each group
 has one writer under its own named directory, including its own tests,
 oracle cases, evidence and coverage rows. Per R6 the root coverage.csv
@@ -14,16 +14,20 @@ the order is interface availability, with mutually recursive productions
 resolved in the final join. Use work stacks for recursive descent where
 K disallows recursion. No placeholder behavior counts toward coverage.
 
-With compiler 2f0700f0 the production build uses two modules.
+With compiler 335a4d45 the production build uses two modules.
 Run ./check.sh build to generate graph.lsrk and syntax_fields.lsrk
-under the printed scratch directory. The latter holds the 100 of
-123 records that passed oracle/imports.py unchanged. The graph imports
-only referenced records, since importing an unused declaration fails
-LSR0202. A three-module experiment passed both record arguments and
-results, including native64 and wasm32 builds. Twenty records with
-boolean fields and three with nested fields still need local
-declarations. Sum imports fail LSR0203. Keep these declarations and
-the consuming functions together in graph.lsrk.
+under the printed scratch directory. The latter holds all 123
+numbered records, including the 20 with booleans and the three
+with nested fields. Every name, field and type ID is unchanged.
+The graph imports its 17 referenced records, including the types
+of the nested fields. The full check tests every record separately
+and then builds a single reader of all records on both targets.
+
+The 48 sums stay local. Sum imports fail LSR0203. The compiler
+accepts a boolean field in a record passed by value but refuses
+a slice of those records with LSR1003. Keep the existing flat
+loans for bulk transfers. Keep mutually dependent functions in the
+executable module along with their private constants.
 
 A group can run python3 ../oracle/join.py "$work" lex tree from
 its directory, replacing tree with its prerequisites and its own
@@ -456,6 +460,13 @@ Keep word 1 of the element argument frame intact across a child
 reply. Continuation 8 identifies shorthand, while 3 can select a
 style list for explicit non-text assignments. For cs_ex_suffix
 pass the numeric tag as a boolean before the value bits.
+
+Use cs_p_action for a fresh statement, including nested conditional
+chains and option or pattern matches. It owns the suspended parent
+arena, body lists and rollback. A collection write at any depth
+returns 201 with tag 11 and the original state. Keep cs_p_action_line
+for callers that already supply their own control drivers. Both use
+the same 24-word state described in the cursor README.
 
 A declaration request at status 402 holds its own construction loan.
 Cache each child reply as operation, start token, end token and handle,

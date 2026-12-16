@@ -1,0 +1,21 @@
+// Called separately with an inverted cursor, never from a valid K test.
+// A success means an imported contract was weakened or bypassed.
+pub fn dt_strings_invalid(op: u32) -> u32:
+	var bytes: FixedArray[u8,4]=fixed_new()
+	var rows=DtStrings(start: 1, end: 0)
+	if op==0: return dt_strings_next(data: bytes.as_slice(), edit rows:).start
+	if op==1: return dt_strings_find(data: bytes.as_slice(), rows:, value: b"")
+	if op==2:
+		if dt_strings_push(edit data: bytes.as_mut_slice(), edit rows:, value: b""): return 1
+		return 0
+	if op==3:
+		if dt_strings_include(edit data: bytes.as_mut_slice(), edit rows:, value: b""): return 1
+		return 0
+	var ok=dt_strings_new(0)
+	if op==4:
+		if dt_strings_close(edit data: bytes.as_mut_slice(), edit rows:, inner: ok): return 1
+		return 0
+	if op==5:
+		if dt_strings_close(edit data: bytes.as_mut_slice(), edit rows: ok, inner: rows): return 1
+		return 0
+	return 1

@@ -7,6 +7,37 @@ from pathlib import Path
 from join import manifest
 
 
+def audit_seams(rows, combined, joined):
+    by_path = {r['rust_path']: r for r in rows if r['kind']=='src'}
+    with Path('SEAMS.tsv').open() as stream:
+        entries = list(csv.DictReader(stream, delimiter='\t'))
+    prior = sum(int(r['rust_lines']) for r in by_path.values())
+    seen, waiting = set(), set()
+    for entry in entries:
+        name = entry['seam']
+        assert name and name not in seen, name
+        seen.add(name)
+        assert entry['kind'] in {'storage','payload','map','object','callback'}
+        assert entry['state'] in {'open','published','adopted'}
+        paths = entry['rows waiting'].split(',')
+        assert len(paths)==len(set(paths))
+        count = sum(int(by_path[path]['rust_lines']) for path in paths)
+        assert prior >= count == int(entry['lines waiting']), name
+        prior = count
+        waiting.update(paths)
+    assert {k for k,v in by_path.items() if v['status']=='partial'} <= waiting
+    proof = joined['shared']
+    assert proof['native'] == proof['wasm'] and proof['native']>0
+    assert proof['native_arms']==3
+    if by_path['game/render-core/src/time.rs']['status']=='complete':
+        calls = {'rc_registration_set','rc_registration_has','rc_uniform_publish',
+                 'rc_displayed_tick','rc_splice_time'}
+        assert calls <= combined['refused_bypasses'].keys()
+        assert calls <= set(combined['refused_replacements'])
+        assert 'time.rs' in combined['files']
+    print('Seams',dict(Counter(e['state'] for e in entries)))
+
+
 def summary():
     groups, counts = manifest()
     root = json.loads(Path('evidence.json').read_text())
@@ -56,6 +87,7 @@ def summary():
         totals.update(rows=inputs, tests=native, directed=refused)
         print(group, inputs, native, refused)
     assert len(rows) == sum(v['src']+v['test'] for v in counts.values())
+    audit_seams(rows,combined,joined)
     samples, survivors = Counter(), Counter()
     sites = {}
     for path in Path('.').rglob('kmutate.tsv'):

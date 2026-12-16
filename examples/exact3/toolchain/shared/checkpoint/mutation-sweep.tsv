@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/checkpoint/xtc_checkpoint.lsrk	10	1	and	or	refused	1	requires values.len==4 and (hashes.len==64 or hashes.len==96)
+shared/checkpoint/xtc_checkpoint.lsrk	10	1	==	!=	refused	1	requires values.len==4 and (hashes.len==64 or hashes.len==96)
+shared/checkpoint/xtc_checkpoint.lsrk	33	1	<	<=	refused	1	requires index<3
+shared/checkpoint/xtc_checkpoint.lsrk	35	1	index==0	false	refused	1	if index==0: return row.root_sha256
+shared/checkpoint/xtc_checkpoint.lsrk	35	1	index==0	true	refused	1	if index==0: return row.root_sha256
+shared/checkpoint/xtc_checkpoint.lsrk	36	1	index==1	true	refused	1	if index==1: return row.targets_sha256

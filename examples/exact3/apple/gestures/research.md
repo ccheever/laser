@@ -31,11 +31,11 @@ are unchanged. The motion archive has the applemotion prefix.
 
 The oracle compiles the reference gesture module with the original C
 row declarations and stock exact-motion. It appends a probe for private
-state. The adapted oracle substitutes the three facade files and the K
+state. The adapted oracle substitutes the four facade files and the K
 motion library. The same driver runs both. Raw output includes the
 lifecycle order, partial haptic drains, both remaining queues, commit
 wire IDs, caps, errors and raw floating bits. Queue inputs use an LCG
-seeded with 0x69a41b2d. The 179 rows break down as follows.
+seeded with 0x69a41b2d. The 184 rows break down as follows.
 
 | Input | Count |
 |---|---:|
@@ -44,6 +44,7 @@ seeded with 0x69a41b2d. The 179 rows break down as follows.
 | Nine-component viewport checks | 63 |
 | Reorder payload limits | 6 |
 | Style updates | 21 |
+| Idle target comparison | 5 |
 | Scroll arbitration | 25 |
 
 A portable replay starts at the observed motion batch for pointer cases.
@@ -70,11 +71,11 @@ invalid geometry, callback ordering and private projections.
 * Cargo emits hashed rlib paths. Using the directories from the build
   messages fixed an initial E0463. The motion crate forbids unsafe code.
   Its generated FFI bindings have to be compiled as their own rlib.
-* The checks sample faults with seed 19. Three per file cannot establish
+* The checks sample faults with seed 19. Twelve per file cannot establish
   complete boundary coverage. Handoff, registration failure and the full
   drag and spring sequence have more native than portable coverage.
-* The header, slot indices and transfer plans live in K operations over
-  lent storage. Rust still owns typed backing allocations and parts of
+* The header and transfer plans use lent scratch space. Persistent queue
+  data lives in K arenas. Rust still owns the typed event batch and parts of
   the invocation sequence. The host also holds string and event objects
   across a borrowed call, maps typed errors, and drops the two opaque
   owners. The Rust adapter is substantial and stays outside port totals.
@@ -84,29 +85,161 @@ invalid geometry, callback ordering and private projections.
 The motion build on 91ed8193 failed Lean certification for base_cbrt,
 base_m_f_large_angle and the decimal readers and their callers. A seven
 line function with a loop ending at a fresh local unsigned remainder
-reproduced the cutpoint error. The temporary join now expands just five
+reproduced the cutpoint error. The temporary join expands just five
 bindings at this pin. For unsigned x and positive n, floor(x/n) times n
 cannot exceed x. Subtracting that product returns exactly x modulo n.
 The release build passed the same Lean gate. The committed vendor copy
-was left intact.
+was left intact. On 335a4d45 the original join verifies without this
+workaround. The same pin accepts the K owner with a shared type import.
 
-## Timing and memory
+## Changes after the audit
 
-The stock and adapted executables register a detent DSL, perform down,
-move, move and up, drain both queues, and drop the session 1,000 times.
-Every pair produced checksum 27,000. Both builds use the pinned rustc.
-The stock motion crate is built in release mode and the adapted side
-links both Lean release archives. The Rust drivers use optimization,
-abort-on-panic and one codegen unit. The measured interval covers the
-transactions. Peak RSS comes from the whole process.
+The old adapter compared x and y when deciding whether a target was
+already current. The stock engine also compares z, w and the colour
+space. Five new Rust observations isolate those fields and signed zero.
+The first benchmark started before this edit linked a stale API and
+failed with E0425 for apple_gesture_target_equal. The first full check
+was interrupted for the fix. Both were restarted from the K build.
 
-| Median of seven on 91ed8193 | Time, ns | Peak RSS, bytes |
+A complete C trace is compared to the stock executable. For each of 23
+entries a separate process returns early from that entry. A counter in
+the test copy of the generated binding advances only after successful K
+calls. This detects missing calls even when the default answer equals
+the real result. It establishes entry coverage for the exercised paths,
+not exclusive K ownership of their implementations.
+
+The generated driver builds a stream from DSL templates and raw bytes.
+The stock executable emits one program ID per input. The paired process
+compares each ID, UTF-8 validity, split and staged bytes. This checks the
+Apple registration result, not every internal AST or error message.
+The normal replay separately compares errors and public output.
+
+The queues now store numeric haptic columns and tagged commit rows.
+K owns byte offsets, optional-key presence, term selection and refusal.
+The remaining borrowed getter affects the field, initialization, getter
+and publish at lines 40, 59, 257–259 and 282 (6/1500). The reproducer
+under repro/ fails even for a batch of u64 values. The host still lends
+storage and projects the borrowed typed slice. This count measures the
+direct loan sites only. It is not a completion percentage.
+
+
+## Persistent storage
+
+The owner uses separate haptic and commit lifetimes. The output indices
+for retained commits are strictly increasing, so each destination lies
+at or before the corresponding source. A left-to-right copy preserves
+unread bytes even when a survivor is larger than the removed prefix.
+The test removes a one-byte item before a four-byte item and checks both
+remaining payloads. It also checks a short byte grant and a stale index.
+
+A direct drain on the owner's u64 arenas produced LSR0107 for
+`as_mut_slice`. The adapter lends temporary columns to the K drain and
+saves the live prefix back to the K owner. The host never stores a
+pending typed commit or haptic across calls. The store uses u32 element
+counts and at most 2^32−1 bytes in the compacted pool. The generated
+owner binding also refuses slice arguments over i32::MAX. The native Rust
+projection expects those grants to succeed. Exhaustion can fail an
+assertion in the adapter. The unbounded Rust API does not promise this
+limit, so giant allocations remain outside the comparison.
+
+The first fault pass exposed masked comparisons in the style guard, short
+queue headers, overlong haptic grants, UTF-8 checks for non-leading
+fields, positive completion statuses, hidden rows and bounded overlay
+outputs. Two further faults exposed the full-pool refusal and reuse of a
+compacted descriptor. The append method accepts a byte limit. The native
+adapter supplies u32::MAX and the test fills a six-byte grant exactly,
+rejects an overrun and reads the replaced descriptor.
+
+After moving the queues the first skip run reported
+`missing K completion take_commits` on the unmodified trace. It observed
+only the scalar API. The K owner has a separate generated status decoder.
+The test now observes both after success, requires instrumentation of
+each generated method and still injects an early return into each C entry.
+The run was restarted with those changes.
+
+## Timing and memory on 335a4d45
+
+The stock and adapted drivers each register a detent DSL, send down,
+move, move and up, drain both queues and drop the session 1,000 times.
+Each process reported checksum 27,000. Both drivers use optimized rustc,
+abort-on-panic and one codegen unit. Stock motion uses the release
+profile. The adapted driver links both Lean release archives. The timed
+interval covers the transactions. Peak RSS covers the whole process.
+
+| Median of seven pairs | Time in ns | Peak RSS in bytes |
 |---|---:|---:|
-| Stock | 533930250 | 2818048 |
-| K with typed adapters | 1320521541 | 2965504 |
+| Stock Rust | 281306625 | 2785280 |
+| K and typed adapters | 646281459 | 3014656 |
 
-One warmup pair preceded seven alternating pairs. The shared host was
-heavily loaded. The K path took about 2.47 times as long and used 147,456
-additional bytes at the median. The driver includes facade construction
-and temporary event copies. The experiment cannot attribute their cost
-separately. The raw observations are in baseline.json.
+One warmup pair preceded the seven alternating pairs in baseline.json.
+The measured K path took 2.30 times as long and used 229,376 additional
+bytes at the median. The host was shared and busy. The driver includes
+FFI calls, owner creation and temporary column copies. This experiment
+does not separate those costs.
+
+## Private Rust test access
+
+The first focused build after the storage change stopped with E0609.
+The unchanged test at gestures.rs:1101 reads
+`session.pending_commits.iter()` to compare node IDs before detach.
+The owner binding now has that field name. Under cfg(test) its iterator
+projects a node at a time by calling read_commit with an empty byte grant.
+It stops at the owner's first invalid index. It neither maintains a
+mirror nor consumes a pending row. The three gesture tests and the
+foreign visitor passed in the focused native driver after this fix.
+
+## Measured differential coverage
+
+The 335a4d45 gesture join had 210 approved and 107 residual sites under
+Lean. The native owner build reported the same 210 of 317 sites. Each of
+native O3, native ASan/UBSan, Pilot and Wasm passed 200 cases. The Wasm
+release replay was 59,446 bytes with 1,122 approved and 177 residual
+sites. All 184 adapted rows agreed with the Rust reference at fa6a2bcc,
+built with rustc 1.100.1. All 23 entry skips were rejected.
+
+Of one million registration inputs covering all 256 byte values,
+730,480 were UTF-8 and 168,477 returned nonzero program IDs. The same
+one million strings passed the byte-split comparison. Every mutated
+copy ran the join and committed reference replay in Wasm. Seed 19 gave
+12 refusals in each of bridge, queues, snapshot, reorder, payload and
+store. These 72 samples do not constitute exhaustive mutation coverage.
+
+The joined sources had no duplicate declarations, dynamic eq_at needles
+or signed i64 slices. The gesture implementation had no f32 use and no
+fixed local arrays. The largest replay array was 324 bytes. Motion uses
+typed f32 arithmetic and its largest local was 3,264 bytes. The audit
+also checked all 13 vendored base files against published snapshot 006.
+
+## Integration and failures
+
+The first check on 91ed8193 was stopped after discovering the target
+comparison bug. The replacement was superseded by the new pin. On
+335a4d45 the owner instrumentation and then the private-field test
+needed the changes above. The final full check exited 1 on integration
+alone. The initial and final sweeps used the same compiler, K inputs,
+vectors and portable tests. After the compiler guidance changed, the
+final invocation reused the 72 matching samples. A further call to
+the mutation stage checked every row against the previous result and
+added its pin and hash metadata. A clean output tree runs the samples.
+
+The isolated session driver passed five cases and the isolated image
+consumer passed one. Cargo passed the image gesture consumer on its own.
+The combined session and inputs run passed 138, failed two and ignored
+two. Of these, inputs passed 58 and ignored two. Session passed 80
+including all 47 unit tests. No test source was changed. These counts
+overlap the focused cases and are not additive.
+
+The image lib tests stopped with six E0308 errors at input_order_tests.rs
+lines 105, 194, 252, 336, 420 and 498 (None passed to a bool parameter)
+and E0502 at navigation_tests.rs line 127 (revision read during a
+mutable borrow). The Swift source tests reported “Swift has 23066 lines,
+ceiling 23000” and “ModuleCarrier.swift contains process state: static
+var”. The same two tests failed on unmodified Rust. The full diagnostics
+and exits are in evidence.json.
+
+The default Node repository gate ran out of time after 61.86 seconds.
+Node 24.18.0 passed budgets, timed out on the budget tests, issues and
+LLP references, then reported “Gate exceeded its 60-second budget” and
+four failures in 61.61 seconds. Separate checks passed seven budget
+categories, 22 regression tests, issue format and 2,169 references in
+328 LLP documents with zero errors or unchecked references.

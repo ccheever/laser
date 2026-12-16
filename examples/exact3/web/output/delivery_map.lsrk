@@ -1,0 +1,69 @@
+// The caller borrows a sorted BTreeMap. K merges the two immutable
+// delivery keys, replacing either earlier value. Tags 0 and 1 denote
+// the config and the script. The remaining tags are file offsets plus 2.
+fn web_output_delivery_key(tag: u32) -> u32:
+	if tag==1: return 0
+	return 2
+
+@export_abi
+pub fn web_output_delivery_order(names: Slice[u8], ends: Slice[u32], edit order: Slice[u32]) -> i64:
+	facets fuel, no_gc
+	if ends.len>4294967293: return -3
+	var at: u32=0
+	var n: u32=0
+	var tag: u32=1
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<at or stop>names.len: return -3
+		let key=names.tail(at).take(stop-at)
+		if base_validate(key)!=as_u64(key.len): return -2
+		if i!=0:
+			let prev=web_output_start(ends:, i: i-1)
+			if not web_output_less(a: names.tail(prev).take(at-prev), b: key): return -3
+		at=stop
+		var replaced=false
+		for j in 0..<2:
+			if tag==2: break
+			let config=b"delivery.json"
+			let candidate=config.take(13-2*tag)
+			if web_output_less(a: key, b: candidate): break
+			if n==order.len: return -1
+			order[n]=tag
+			n+=1
+			tag=web_output_delivery_key(tag)
+			if not web_output_less(a: candidate, b: key):
+				replaced=true
+				break
+		if not replaced:
+			if n==order.len: return -1
+			order[n]=i+2
+			n+=1
+	if at!=names.len: return -3
+	for j in 0..<2:
+		if tag==2: break
+		if n==order.len: return -1
+		order[n]=tag
+		n+=1
+		tag=web_output_delivery_key(tag)
+	return as_i64(n)
+
+@export_abi
+pub fn web_output_delivery_entry(tag: u32, name, data, canonical: Slice[u8], edit length: Slice[u32], edit key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if length.len==0: return -1
+	length[0]=name.len
+	if tag<2:
+		length[0]=13-2*tag
+		return web_output_delivery_file(index: tag, canonical:, edit key:, edit dst:)
+	if web_output_put(edit dst: key, pos: 0, s: name)<0: return -1
+	return web_delivery_attach_prepared(name:, data:, edit dst:)
+
+@export_abi
+pub fn web_output_delivery_error(read, help: bool, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(detail)!=as_u64(detail.len): return -2
+	if help:
+		if read: return web_output_put(edit dst:, pos: 0, s: b"Provide a readable UTF-8 delivery.json or remove it to disable web delivery")
+		return web_output_put(edit dst:, pos: 0, s: b"Fix delivery.json fields or signed root_text (exact-trust-v1:root)")
+	var n: i64=0
+	if read: n=web_output_put(edit dst:, pos: 0, s: b"Cannot read delivery.json: ")
+	else: n=web_output_put(edit dst:, pos: 0, s: b"Invalid delivery.json: ")
+	return web_output_put(edit dst:, pos: n, s: detail)

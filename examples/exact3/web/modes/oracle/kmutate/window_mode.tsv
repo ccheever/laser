@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-window_mode.lsrk	21	1	pairs.len-pos<4	true	refused	5	if pairs.len-pos<4: return -3
-window_mode.lsrk	26	1	not	(removed)	refused	4	if not web_modes_valid(s): return -2
-window_mode.lsrk	27	1	i!=0	false	refused	6	if i!=0: web_modes_put(edit dst:, edit p:, s:b"=")
-window_mode.lsrk	34	1	>	>=	refused	6	return enabled!=0 and axes>1
+window_mode.lsrk	3	1	!=	==	refused	6	return window!=0
+window_mode.lsrk	18	1	<	<=	refused	5	while pos<pairs.len:
+window_mode.lsrk	19	1	pos!=0	false	refused	5	if pos!=0: web_modes_put(edit dst:, edit p:, s:b" ")
+window_mode.lsrk	27	1	i!=0	true	refused	5	if i!=0: web_modes_put(edit dst:, edit p:, s:b"=")
 window_mode.lsrk	46	1	==	!=	refused	5	if enabled==0 or changing==0: return false
-window_mode.lsrk	46	1	enabled==0 or changing==0	true	refused	5	if enabled==0 or changing==0: return false
-window_mode.lsrk	47	1	effects!=0	false	refused	6	if effects!=0: return true
-window_mode.lsrk	78	1	<	<=	SURVIVED	4	if a<0: return KH_NO
-window_mode.lsrk	78	1	a<0	true	refused	5	if a<0: return KH_NO
-window_mode.lsrk	80	1	not kh_is(p:plan,a:name,text:dst.take(as_u32(a)))	true	refused	5	if not kh_is(p:plan,a:name,text:dst.take(as_u32(a))): return KH_NO
-window_mode.lsrk	82	1	v<0	false	refused	5	if v<0: return KH_NO
-window_mode.lsrk	82	1	<	<=	SURVIVED	5	if v<0: return KH_NO
+window_mode.lsrk	47	1	true	false	refused	5	if effects!=0: return true
+window_mode.lsrk	54	1	==	!=	refused	6	return axes==1 and development==0 and effects==0 and managed==0
+window_mode.lsrk	61	1	and	or	refused	5	if c!=32 and c!=9 and c!=10 and c!=13: break
+window_mode.lsrk	70	1	<	<=	refused	6	if n<0: return n
+window_mode.lsrk	78	1	<	<=	refused	6	if a<0: return KH_NO
+window_mode.lsrk	80	1	not kh_is(p:plan,a:name,text:dst.take(as_u32(a)))	true	refused	6	if not kh_is(p:plan,a:name,text:dst.take(as_u32(a))): return KH_NO
+window_mode.lsrk	82	1	v<0	true	refused	6	if v<0: return KH_NO
 window_mode.lsrk	88	1	not	(removed)	refused	5	if not web_modes_valid(axis) or not web_modes_valid(value): return -2
-window_mode.lsrk	88	1	not web_modes_valid(axis) or not web_modes_valid(value)	true	refused	5	if not web_modes_valid(axis) or not web_modes_valid(value): return -2
-window_mode.lsrk	91	1	tuple==KH_NO	true	refused	5	if tuple==KH_NO:
-window_mode.lsrk	99	1	==	!=	refused	4	if simple==0: web_modes_put(edit dst:, edit p:, s:b"[")
-window_mode.lsrk	99	1	simple==0	true	refused	5	if simple==0: web_modes_put(edit dst:, edit p:, s:b"[")
-window_mode.lsrk	101	1	simple==0	true	refused	4	if simple==0: web_modes_put(edit dst:, edit p:, s:b"]")
-window_mode.lsrk	109	1	==	!=	refused	5	if enabled==0: return 0
-window_mode.lsrk	112	1	validate!=0 or floating or fragment!=0	false	refused	6	if validate!=0 or floating or fragment!=0:
-window_mode.lsrk	116	1	p<0	false	SURVIVED	5	if p<0: return -1
-window_mode.lsrk	120	1	fragment!=0	true	refused	5	if fragment!=0:
-window_mode.lsrk	127	1	simple!=0	false	refused	5	if simple!=0:
-window_mode.lsrk	127	1	!=	==	refused	5	if simple!=0:
-window_mode.lsrk	138	1	pins!=0	false	refused	5	if pins!=0:
-window_mode.lsrk	139	1	floating	false	refused	5	if floating:
-window_mode.lsrk	145	1	pins!=0	true	refused	5	if pins!=0: web_modes_put(edit dst:, edit p:, s:b"paintPins(changed?modePins.keys():dirty,word);")
-window_mode.lsrk	145	1	!=	==	refused	5	if pins!=0: web_modes_put(edit dst:, edit p:, s:b"paintPins(changed?modePins.keys():dirty,word);")
-window_mode.lsrk	147	1	!=	==	refused	5	if development!=0: web_modes_put(edit dst:, edit p:, s:b"if(p.present&&mode.present)p.present=mode.present;")
-window_mode.lsrk	157	1	and	or	refused	5	return axes==1 and router==0 and handlers==1 and regions==0 and live==0 and pins==0
-window_mode.lsrk	175	1	op==40	false	refused	5	if op==40: continue
-window_mode.lsrk	176	1	<	<=	refused	5	if n<2:
-window_mode.lsrk	177	1	!=	==	refused	6	if op!=2: return false
-window_mode.lsrk	177	1	op!=2	false	refused	5	if op!=2: return false
-window_mode.lsrk	179	1	!=	==	refused	5	if n!=2 or op!=35 or ops[i*3+2]!=2: return false
-window_mode.lsrk	187	1	!=	==	refused	5	if not gr_eq(a:command,b:b"setMode") or ink!=0: return KH_NO
-window_mode.lsrk	199	1	not	(removed)	refused	4	if not word.push(0): return -1
-window_mode.lsrk	203	1	!=	==	refused	5	if outside!=0:
-window_mode.lsrk	216	1	==	!=	refused	4	return script.len!=0 and script[0]==115
-window_mode.lsrk	223	1	==	!=	refused	5	if ops[i]==34: mask=mask|1
+window_mode.lsrk	88	1	not web_modes_valid(axis) or not web_modes_valid(value)	false	refused	6	if not web_modes_valid(axis) or not web_modes_valid(value): return -2
+window_mode.lsrk	99	1	==	!=	refused	5	if simple==0: web_modes_put(edit dst:, edit p:, s:b"[")
+window_mode.lsrk	101	1	simple==0	true	refused	5	if simple==0: web_modes_put(edit dst:, edit p:, s:b"]")
+window_mode.lsrk	109	1	==	!=	refused	6	if enabled==0: return 0
+window_mode.lsrk	112	1	or	and	refused	5	if validate!=0 or floating or fragment!=0:
+window_mode.lsrk	115	1	>	>=	refused	5	if product>4294967295: return -3
+window_mode.lsrk	115	1	product>4294967295	false	refused	6	if product>4294967295: return -3
+window_mode.lsrk	118	1	p<0	false	refused	12	if p<0: return -1
+window_mode.lsrk	122	1	fragment!=0	true	refused	5	if fragment!=0:
+window_mode.lsrk	127	1	validate!=0	true	refused	5	if validate!=0:
+window_mode.lsrk	129	1	!=	==	refused	7	if simple!=0:
+window_mode.lsrk	147	1	pins!=0	true	refused	5	if pins!=0: web_modes_put(edit dst:, edit p:, s:b"paintPins(changed?modePins.keys():dirty,word);")
+window_mode.lsrk	147	1	!=	==	refused	6	if pins!=0: web_modes_put(edit dst:, edit p:, s:b"paintPins(changed?modePins.keys():dirty,word);")
+window_mode.lsrk	149	1	!=	==	refused	6	if development!=0: web_modes_put(edit dst:, edit p:, s:b"if(p.present&&mode.present)p.present=mode.present;")
+window_mode.lsrk	151	1	!=	==	refused	6	if development!=0: web_modes_put(edit dst:, edit p:, s:b"mode.present?.(committed);")
+window_mode.lsrk	164	1	or	and	refused	6	if event!=0 or args!=0: return KH_NO
+window_mode.lsrk	172	1	not gr_eq(a:tag,b:b"button") or ids.len<3 or ops.len%3!=0	false	refused	5	if not gr_eq(a:tag,b:b"button") or ids.len<3 or ops.len%3!=0: return false
+window_mode.lsrk	179	1	op!=2	false	refused	4	if op!=2: return false
+window_mode.lsrk	181	1	!=	==	refused	4	if n!=2 or op!=35 or ops[i*3+2]!=2: return false
+window_mode.lsrk	181	1	false	true	refused	6	if n!=2 or op!=35 or ops[i*3+2]!=2: return false
+window_mode.lsrk	189	1	!=	==	refused	6	if not gr_eq(a:command,b:b"setMode") or ink!=0: return KH_NO
+window_mode.lsrk	203	1	and	or	refused	4	if size==as_i64(initial.len) and gr_eq(a:word.as_slice(),b:initial): return 0
+window_mode.lsrk	205	1	outside!=0	true	refused	4	if outside!=0:
+window_mode.lsrk	205	1	!=	==	refused	6	if outside!=0:
+window_mode.lsrk	207	1	true	false	refused	6	web_modes_tuple(edit dst:, edit p:, plan:, tuple:, quoted:true)
+window_mode.lsrk	218	1	!=	==	refused	5	return script.len!=0 and script[0]==115
+window_mode.lsrk	218	1	==	!=	refused	6	return script.len!=0 and script[0]==115

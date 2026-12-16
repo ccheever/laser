@@ -1,0 +1,130 @@
+error[E0425]: cannot find function `missing_file_key` in module `crate::cx`
+   --> contract/cli/src/resolve.rs:223:24
+    |
+223 |             crate::cx::missing_file_key(path).filter(|key| {
+    |                        ^^^^^^^^^^^^^^^^ not found in `crate::cx`
+
+error[E0425]: cannot find function `missing_file_key` in module `crate::cx`
+   --> contract/cli/src/sources/uses.rs:306:36
+    |
+306 |             .or_else(|| crate::cx::missing_file_key(importer))?;
+    |                                    ^^^^^^^^^^^^^^^^ not found in `crate::cx`
+
+   Compiling exact-scene v0.1.0 ($LANE_ROOT/scratch/target/contract-session/integrated/scene)
+error[E0277]: the trait bound `CachedFileUnit: std::default::Default` is not satisfied
+   --> contract/cli/src/cache.rs:106:5
+    |
+103 | #[derive(Default)]
+    |          ------- in this derive macro expansion
+...
+106 |     files: Loan<CachedFileUnit>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `CachedFileUnit`
+    |
+help: the trait `std::default::Default` is conditionally implemented for `Loan<V>`
+   --> contract/cli/src/cache.rs:45:10
+    |
+ 45 | #[derive(Default)]
+    |          ^^^^^^^
+ 46 | struct Loan<V> {
+    |             - unsatisfied requirement introduced here: `CachedFileUnit: std::default::Default`
+note: required for `Loan<CachedFileUnit>` to implement `std::default::Default`
+   --> contract/cli/src/cache.rs:46:8
+    |
+ 45 | #[derive(Default)]
+    |          ------- in this derive macro expansion
+ 46 | struct Loan<V> {
+    |        ^^^^ - type parameter would need to implement `std::default::Default`
+    = help: consider manually implementing `std::default::Default` to avoid undesired bounds caused by "imperfect derives"
+    = note: to learn more, visit <https://github.com/rust-lang/rust/issues/26925>
+help: consider annotating `CachedFileUnit` with `#[derive(Default)]`
+    |
+ 25 + #[derive(Default)]
+ 26 | pub(crate) struct CachedFileUnit {
+    |
+
+Some errors have detailed explanations: E0277, E0425.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `contract` (lib) due to 3 previous errors
+warning: build failed, waiting for other jobs to finish...
+
+unittests src/lib.rs ($LANE_ROOT/scratch/target/contract-session/tests/debug/build/contract/b64f99e638a3de02/out/contract-b64f99e638a3de02)
+test sources::preflight::tests::admitting_named_declarations_refuses_a_seeded_extra_open ... FAILED
+test sources::preflight::tests::published_builds_open_only_each_named_declaration ... FAILED
+
+failures:
+
+---- sources::preflight::tests::admitting_named_declarations_refuses_a_seeded_extra_open stdout ----
+0 names, 0 opens, 981.584µs
+
+thread 'sources::preflight::tests::admitting_named_declarations_refuses_a_seeded_extra_open' (1026239206) panicked at contract/cli/src/sources/preflight.rs:1043:18:
+called `Result::unwrap()` on an `Err` value: Custom { kind: Other, error: "keep the declaration inside its authorized root" }
+
+---- sources::preflight::tests::published_builds_open_only_each_named_declaration stdout ----
+apps/hello: 0 declaration opens, 9.781542ms
+
+thread 'sources::preflight::tests::published_builds_open_only_each_named_declaration' (1026239217) panicked at contract/cli/src/sources/preflight.rs:981:45:
+called `Result::unwrap()` on an `Err` value: [CompileError { pass: "use", id: "contract-use-package-outside", message: "`use startAudioRecording, takePhoto from \"@exact/media\"`: `@exact/media` resolves outside the app and pinned declarations; install it inside the app or use the pinned declaration.", span: Span { line: 1, col: 1, end_col: 4, source_id: 1 }, file: Some("$LANE_ROOT/rust/contract/cli/tests/fixtures/preflight/recorder.contract"), related: [] }, CompileError { pass: "use", id: "contract-use-package-outside", message: "`use dismiss from \"@exact/keyboard\"`: `@exact/keyboard` resolves outside the app and pinned declarations; install it inside the app or use the pinned declaration.", span: Span { line: 2, col: 1, end_col: 4, source_id: 0 }, file: Some("$LANE_ROOT/scratch/target/contract-session/integrated/contract/cli/../../contract/cli/tests/fixtures/preflight/app.contract"), related: [] }, CompileError { pass: "use", id: "contract-use-package-outside", message: "`use signInWithApple, SignInCredential from \"@exact/sign-in\"`: `@exact/sign-in` resolves outside the app and pinned declarations; install it inside the app or use the pinned declaration.", span: Span { line: 3, col: 1, end_col: 4, source_id: 0 }, file: Some("$LANE_ROOT/scratch/target/contract-session/integrated/contract/cli/../../contract/cli/tests/fixtures/preflight/app.contract"), related: [] }]
+
+
+failures:
+    sources::preflight::tests::admitting_named_declarations_refuses_a_seeded_extra_open
+    sources::preflight::tests::published_builds_open_only_each_named_declaration
+
+test result: FAILED. 108 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.09s
+
+error: test failed, to rerun pass `-p contract --lib`
+
+tests/compile_cost.rs ($LANE_ROOT/scratch/target/contract-session/tests/debug/build/contract/a98f750bedd699f8/out/compile_cost-a98f750bedd699f8)
+test compile_cost ... FAILED
+
+failures:
+
+---- compile_cost stdout ----
+seed=false apps/web-fixture/article.contract: instructions=[53954261, 53241114, 53006857, 52144630, 52591431], wall_us=[15078, 12487, 10164, 4879, 13631], ceiling=52692809
+seed=false apps/notes/app.contract: instructions=[44791283, 44054616, 42612657, 44608561, 44405052], wall_us=[22633, 11764, 5425, 19350, 28702], ceiling=33762858
+seed=false apps/caltrain/app.contract: instructions=[538860406, 537621052, 537526629, 534838558, 537900761], wall_us=[101232, 50673, 171391, 45435, 261757], ceiling=823761669
+seed=false apps/duo-lab/app.contract: instructions=[735151057, 735138313, 734446351, 735799855, 733008704], wall_us=[202761, 93892, 120757, 159621, 97172], ceiling=1117463847
+
+thread 'compile_cost' (1026276829) panicked at contract/cli/tests/compile_cost.rs:87:23:
+called `Result::unwrap()` on an `Err` value: "apps/notes/app.contract: 42612657 instructions exceed 33762858; reduce compile work"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    compile_cost
+
+test result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.26s
+
+error: test failed, to rerun pass `-p contract --test compile_cost`
+
+tests/it/main.rs ($LANE_ROOT/scratch/target/contract-session/tests/debug/build/contract/a490f702eb5d30b4/out/it-a490f702eb5d30b4)
+test alert_parts::a_shape_the_source_does_not_prove_stays_as_written ... FAILED
+test alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions ... FAILED
+test baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same ... FAILED
+test borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row ... FAILED
+test borders::a_longhand_list_is_not_split_and_keywords_ignore_case ... FAILED
+test borders::an_empty_font_family_keeps_its_written_bit ... FAILED
+test borders::two_value_shorthands_split_into_their_rows ... FAILED
+test branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers ... FAILED
+test child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere ... FAILED
+test child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state ... FAILED
+test child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder ... FAILED
+test child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row ... FAILED
+test color_scheme::a_bound_normal_follows_the_surrounding_scheme ... FAILED
+test compose::a_view_when_and_a_state_as_name_the_contract_form ... FAILED
+test current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is ... FAILED
+test current::a_refresh_and_a_with_value_leave_it_current ... FAILED
+test current::new_arguments_are_not_current_until_their_answer_lands ... FAILED
+test current::the_placeholder_is_not_current_and_the_answer_is ... FAILED
+test diagnostics::authored::authored_refusals_name_the_fix ... FAILED
+test button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete ... FAILED
+test diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct ... FAILED
+test diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order ... FAILED
+test diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names ... FAILED
+test diagnostics::unknown_types_list_named_choices_at_the_original_import ... FAILED
+test document::heads_take_no_space_and_the_agent_reports_the_active_one ... FAILED
+test document::routes_declare_their_render_and_activation_policies ... FAILED
+test document::scroll_document_marks_the_page_scroller_and_nothing_else ... FAILED
+test document::the_innermost_active_head_wins_field_by_field ... FAILED
+test forma_icons::a_grouped_row_carries_an_svg_only_icon ... FAILED
+Superseded staging stopped before suite completion. No assertion details were printed.

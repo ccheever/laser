@@ -6,3 +6,5 @@ generator/legacy.lsrk	161	false	true	The only caller of lcg_template discards th
 captures/browser.lsrk	27	or	and	The only public caller has already run base_index on the entire input. In lcc_units the skip loop runs only inside an already validated nested value. The same base_pull cannot report an error or end of input before that value closes. Neither side of the disjunction can hold.
 computed/observe.lsrk	10	false	true	The index is u32 widened to u64. Its sign bit at position 63 is always zero. base_digits therefore emits identical bytes in either mode.
 grid/grid_static_rtl.lsrk	90	<	<=	At exactly zero free space both free and free/2 are zero. Assigning zero again cannot change child geometry.
+shared/readers.lsrk	7	<	<=	The only caller of the private lcsr_field iterates 0..<72. Permitting index 72 changes no reachable call. The replay checks all 72 outputs.
+shared/readers.lsrk	14	<	<=	Only index 4 can differ. The caller assigns index 4 to Text for unicode-bidi, so the Box branch cannot see that index.

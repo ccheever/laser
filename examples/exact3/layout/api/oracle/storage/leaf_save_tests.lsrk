@@ -1,0 +1,42 @@
+// Exercise the leaf writer's actual undo index. The K source reference
+// and table membership have independent lifetimes through a replacement.
+pub fn test_la_shared_leaf_save() -> bool:
+	facets fuel
+	var meta: FixedArray[u64, 128]=fixed_new()
+	var pool: FixedArray[u64, 1024]=fixed_new()
+	var links: FixedArray[u64, 6]=fixed_new()
+	var undo: FixedArray[u64, 3]=fixed_new()
+	var result: FixedArray[u64, 3]=fixed_new()
+	var refs: FixedArray[u32, 2]=fixed_new()
+	let node: u64=0x100000000
+	var current=la_source_empty()
+	for i in 0..<3:
+		var saved=la_source_blank()
+		if i!=0:
+			var op: u32=LA_LEAF_AWAIT
+			current=LaLeafValue(state: 1, source: 0)
+			if i==2:
+				op=LA_LEAF_SET
+				current.state=3
+				refs[0]=1
+			if la_leaf_table_edit(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), op:, index: 0, generation: 1, keep: 0)!=0: return false
+		let before=as_u32(links[2])
+		if la_leaf_table_edit(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), op: LA_LEAF_SAVE, index: 0, generation: 1, keep: 0)!=0: return false
+		if not la_source_save(tree: 91, node:, depth: before, value: current, edit refs: refs.as_mut_slice(), edit saved:): return false
+		if (result[0]!=0)!=(saved.value.state!=0) or result[1]!=as_u64(saved.depth): return false
+		if i==2:
+			if refs[0]!=2: return false
+			refs[0]=refs[0]-1
+		if la_leaf_table_edit(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), op: LA_LEAF_SET, index: 0, generation: 1, keep: 0)!=0: return false
+		current=LaLeafValue(state: 2, source: 1)
+		refs[1]=1
+		let depth=as_u32(links[2])
+		let action=la_source_action(saved:, tree: 91, node:, depth:, retire: false)
+		if la_leaf_table_edit(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), op: action, index: 0, generation: 1, keep: 0)!=0: return false
+		if not la_source_finish(edit saved:, tree: 91, node:, depth:, retire: false, edit current:, edit refs: refs.as_mut_slice()): return false
+		if links[2]!=0 or saved.live!=0 or refs[1]!=0 or current.source!=0: return false
+		let member=la_simple_tree_measured_leaf(meta: meta.as_slice(), pool: pool.as_slice(), links: links.as_slice(), index: 0, generation: 1)
+		if i==0 and (member!=0 or current.state!=0): return false
+		if i==1 and (member!=LA_LEAF_AWAITING or current.state!=1): return false
+		if i==2 and (member!=LA_PAGE_SOME or current.state!=3 or refs[0]!=1): return false
+	return true

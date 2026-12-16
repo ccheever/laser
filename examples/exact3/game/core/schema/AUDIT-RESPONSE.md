@@ -6,6 +6,133 @@ and Rust versions, measured counts and input hashes in [evidence.json](evidence.
 The [reproduction instructions](README.md#reproduction) also cover the
 separate Rust-free build and the independent mutation sample.
 
+## Review of 549c1a092f
+
+### H1. Use one reader layout throughout the private replay
+
+I reproduced LSR0106 at line 3102 and the three LSR0104 errors at
+3275, 3308 and 3319. The live wire and view helpers expected an
+absolute cursor absent from Delivery's GDReader. The replay now reads
+[fixed inputs](oracle/vendor/README.md) from the last compatible
+evidence revision, verifies each SHA-256, and takes the Base helpers
+from snapshot 007. The current prelude already supplies scalar and
+digits. Older integration revisions obtain them from the snapshot.
+No private test reads the live Game Data or Content lanes.
+
+With only this fixture repair overlaid on 549c1a092f and the live
+Game Data directory removed, the three-arm replay passed 199/199.
+The full current check also runs without that directory. The reviewer
+found no differing Rust result. R3 is the already recorded equivalent
+saturation change in [rows.lsrk](mutation-survivors.tsv). The private
+saturation test covers the limit and its two neighbors. A distinguishing
+count fails the page budget before the ratio test can observe it.
+
+### Clean check after H1
+
+The complete check passed from an export of 0fc31172cc on compiler
+3214567e with KPORT and LANE_ROOT unset. Both live sibling directories
+were absent. The lead supplies the library and published shared types.
+Each of the eight private inputs failed its checksum after a one-byte
+change. The [receipt](evidence.json) records 202 native and Wasm
+replays plus Camp, nine million generated comparisons, 160 targeted
+mutations and eight Camp mutations refused, 887 original core tests
+passed with 19 ignored and 16 Drift tests passed. The separate
+Rust-free and combined builds also passed. This run used Linux x86-64.
+
+### Payload follow-up
+
+The integrated schema now selects resource slots through K. A separate
+closed specialization uses the published payload records, validates
+kind and generation before reads and distinguishes absence from empty
+values. The check compares a million ordinal lookups and a million
+payload cases against Rust, including unmodified output on refusal.
+The open typed factory, reader and live World are still Rust. Coverage
+remains partial for registry.rs.
+
+The first sample found a missing assertion on the absent binding's
+fields. The strengthened test checks all three. An exhaustive rerun
+refused 61 of 62 changes. The only surviving initialization is overwritten
+before any read, as recorded in mutation-survivors.tsv. The six older
+files retain their previous 235 refusals and five equivalent changes
+under 91ed8193. The new sweep ran under 3214567e. The [combined log](oracle/kmutate.tsv)
+keeps the individual results.
+
+## Review of 513a16a27
+
+The second reviewer confirmed the six rows. The earlier cases remain
+in the check. I used the Update 5 compiler and Lean checker
+for this rerun. The earlier reviews below refer to their own runs.
+
+### G1. Check the planner before the store
+
+The [registry row](coverage.csv) now explicitly says that Rust
+repeats the budget check and can hide a K decision to allow too much.
+The [control](oracle/adapter/calls.py) records the return code, offset,
+reason and bytes written directly at the generated K binding. The
+[runner](oracle/adapter/test.py) compares them with the stock public
+API for both accepted and refused runs. The budget witnesses include
+64 and 65 pairs of empty bounded strings and a table over 16 MiB.
+
+A second run reports zero payload to K for multirow calls only.
+The original typed layout still goes to Rust. The control requires
+the same final Rust output and a mismatch at the K boundary on every
+oversized table. [The receipt](evidence.json) keeps these observations
+under `rung3.calls.budget`. Rust still owns the scratch store, custom
+typed readers and canonical re-encoding.
+
+### G2. Keep the requested compiler and link on the host
+
+[Tool selection](oracle/toolchain.py) now prefers the explicit compiler
+and Exact3 pins from the environment, with pin files as a fallback.
+The runner hashes both executable files and checks them again after
+building and before writing evidence. A Rust-free build with a stale
+compiler-pin file and the selected current compiler passed both targets.
+
+On Darwin the runner tries a small Clang link using the same lld
+selection as Laser. If that fails, it asks xcrun for the SDK linker,
+sets up a local ld64.lld alias for this run and requires a successful
+retry. The same K source and tests run in either case. I exercised
+the three control paths with simulated linker results on Linux.
+A real macOS link remains unverified here.
+
+### G3. Verify the bytes in the Camp comparison
+
+[The comparator](oracle/camp_history.lsrk) now checks each byte of
+the encoded prefix after checking its length. [The replay](oracle/camp_replay.py)
+also flips the first and last bytes of an otherwise correct resource
+without changing the length. The mutation gate disables the byte check
+or changes the Pack label by one byte. Both must fail independently.
+
+### G4. Exercise equality at capacity
+
+The audit's N2 mutation passed all 186 previous cases on all three
+native arms. I added eleven [Rust-derived vectors](oracle/values.rs)
+for Str with capacities 0 and 4 and Seq with capacity 2, using both
+zero-width and one-byte items. They cover equality and one past the
+limit, and one below where possible. The four-byte scalar is U+10FFFF.
+All 199 expanded cases pass unmodified. N2 now fails rows 140, 143,
+147 and 148 on each native arm.
+
+N3 also changes an observable result. A two-node option shape fits
+exactly in sixteen words. With eight words the full reader reports
+the short workspace at byte 1 after consuming the child. If the child
+is missing, it reports end of input at 1. Dropping the last iteration
+loses those details. [The private tests](oracle/private.lsrk) cover
+these cases and the u32 saturation boundary. N6 is equivalent for
+the reason in [the ledger](mutation-survivors.tsv). [The mutation
+gate](oracle/mutate.py) seeds N1 through N5 and N7, in addition to
+the existing M3 through M5.
+
+### Further registry work
+
+The live `Registration::supplied_ids` iterator now calls K to find
+each supplied entry, including after a computed initializer. The
+[example](oracle/effects.rs) supplies two resources with a computed
+resource in between. The return control forces the first search
+to return no slot. The core suite separately exercises the iterator
+through its original content initializers. Rust holds the typed
+initializers and the iterator's descriptor buffer.
+
 ## Review of d3a131274
 
 This review found an incorrect replacement of a registered decoder
@@ -64,7 +191,7 @@ count immediately leaves that parent, so wrapping and checked subtraction
 have identical results. [The equivalence ledger](mutation-survivors.tsv)
 records this separately from [the kmutate sample](oracle/kmutate.tsv).
 
-The current six-file kmutate run rejected 235 of 240 substitutions,
+The earlier six-file kmutate run rejected 235 of 240 substitutions,
 with zero timeouts. The five survivors are the three earlier truncated
 layout checks and two redundant error checks at rows.lsrk lines 75
 and 86. The ledger also keeps A11 and the previous sample's unreachable

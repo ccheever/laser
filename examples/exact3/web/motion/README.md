@@ -52,6 +52,9 @@ Run python3 -B oracle/join.py to emit the module from committed sources.
 The join reads no Rust files. It puts the shared motion types and the
 reachable numeric, color, libm, engine, parser, program and arena functions
 before the web functions. The module builds on native64 and wasm32.
+The shared motion runtime computes paired gesture changes. The web
+module projects that state into its slots and applies the returned
+presentation and hold updates only while the matching serial is live.
 
 wm_call uses a padded request of at least 17 u64 words. For timed calls the
 first three are operation, node or serial, and time in binary64 bits. Text is a
@@ -77,10 +80,14 @@ See oracle/adapter/program.rs and programs.lsrk for the matching layouts.
 | 22 and 23 | value and spring descriptor for private test queries |
 | 30 through 37 | typed registration, DSL, touch action, pointer, advance, deadline, unregister, detach |
 
-session.lsrk keeps a 128-word header, 2,016 words per sorted node and 288
-words per active program. The shared motion arena follows these rows.
-Its live extent travels with it when K inserts or removes a row.
-K uses binary search and reuses retired program storage.
+session.lsrk keeps a 128-word header, 736 words per node and 288
+words per active program. K appends nodes and indexes them by unsigned ID
+in a binary radix tree. Leaves and branches share the node headers.
+A node with custom linear stops also has two 736-word pages for its
+declarations and running curves until removal. These pages follow the
+node rows. Programs and the live gesture arena occupy the suffix.
+Removing a node can relocate a leaf, a branch and curve pages. K updates
+their links, moves the suffix and reuses retired storage.
 The header stores clocks and the serial cursor. K assigns serials
 and checks exhaustion. The Rust test host serializes access across
 instances with a mutex and returns the shared cursor to K on each call.
@@ -112,6 +119,11 @@ LASER_CACHE_DIR for reusable output and cache locations. If omitted, the
 driver creates temporary output and a cache beneath it. The full check
 needs the wasm32-unknown-unknown target, Python 3, Node, Bun, a native
 toolchain and the Laser Wasm toolchain. Cargo runs offline and locked.
+Release builds disable Cargo LTO for standalone rustc linkage. On
+Darwin the native laser test arms use clang's system linker. The same
+K source, sanitizer options and Wasm build run on both hosts.
+The gate compares both vendored base directories with the published
+snapshots. The nested index is checked against the latest snapshot.
 
 - `./check.sh k` builds and verifies the committed K for both targets
   without consulting a Rust source tree. It writes k-only.json.
@@ -121,6 +133,9 @@ toolchain and the Laser Wasm toolchain. Cargo runs offline and locked.
 - `./check.sh bench` alternates optimized implementations of the
   six-sample pan release after warmup. It compares output bits on every
   pair and writes raw times, a Rust control and sizes to baseline.json.
+  This mode and the full gate also compare shuffled insertions, second
+  observations, lowering and reuse up to 16,000 nodes. scale.json records
+  the timings and peak resident memory.
 
 Cargo writes to CARGO_TARGET_DIR. Harness outputs go in its wm subdirectory.
 The JSON files committed here are snapshots copied after successful runs.
@@ -131,11 +146,24 @@ drives one million comparisons each for node decoding, hit chains,
 transitions and gesture DSL registration. Both Wasm text exports also
 receive the original byte streams, including invalid UTF-8.
 
+The numeric comparison uses the libm 0.2.16 dependency from the
+locked build. It checks ten outputs and a 2,000-step rotation against
+libm-linked Rust. The evidence records platform differences separately.
+The gate rebuilds the twelve edits in oracle/audit.tsv individually.
+For example, after a full run, set TMPDIR to the wm directory and run
+`python3 -B oracle/native_replay.py --browser A1` to check the hold
+clock guard. See AUDIT-RESPONSE.md for the other witnesses.
+
 The Rust package has no Cargo dependents. The dependent here is
 web/src/motion-runtime.js with web/tests/motion-gesture-e2e.test.mjs.
 Its prebuilt path points only at the K Wasm module. The gate separately
 disables each of the session, codec and Wasm adapters and requires the
-corresponding tests to fail.
+corresponding tests to fail. The native control intercepts the
+generated bindings. Each public Motion method must complete the expected
+operation inside K. A scratch build replacing both pan methods with their
+original Rust bodies must fail that check. Each codec function is also disabled individually.
+A scratch build using the original Rust codec must still pass with
+all K codec bindings disabled.
 
 ## Additional mutation audit
 
@@ -151,34 +179,34 @@ the real answers back across separate Wasm memories.
 ```sh
 export TMPDIR="$CARGO_TARGET_DIR/wm"
 kmutate codec.lsrk --root . --run 'python3 -B oracle/codec_replay.py' --jobs 2 --max 40 --out "$TMPDIR/codec.tsv"
-kmutate lib.lsrk --root . --run 'python3 -B oracle/native_replay.py --browser' --jobs 1 --max 40 --out "$TMPDIR/lib.tsv"
+kmutate lib.lsrk --root . --run 'python3 -B oracle/native_replay.py --browser' --jobs 2 --max 40 --out "$TMPDIR/lib.tsv"
 kmutate abi.lsrk --root . --run 'python3 -B oracle/abi_bridge.py' --jobs 2 --max 40 --out "$TMPDIR/abi.tsv"
 ```
 
-For the eleven supporting modules the additional audit uses two faults
+For the eleven supporting modules the additional audit uses six faults
 per file and a native archive containing both traces. Each module also
 runs as part of the complete joined session.
 
 ```sh
 for f in contacts diagnostics engine gesture holds programs recognizers relations session spring transitions
 do
-  kmutate "$f.lsrk" --root . --run 'python3 -B oracle/native_replay.py --browser' --jobs 1 --max 2 --out "$TMPDIR/$f.tsv"
+  kmutate "$f.lsrk" --root . --run 'python3 -B oracle/native_replay.py --browser' --jobs 2 --max 6 --out "$TMPDIR/$f.tsv"
 done
 ```
 
 ## Size accounting
 
-There are 1,777 local K lines including the web-facing motion runtime.
-The vendored K files contain another 14,935 lines before the join
+There are 1,928 local K lines including the web-facing motion runtime.
+The vendored K files contain another 16,678 lines before the join
 selects reachable declarations. Rust coverage is counted separately.
 
 | Excluded scaffolding | Lines |
 |---|---:|
-| Rust harvest, comparisons, additional cases and benchmark in oracle | 1,247 |
-| K replay and private checks in oracle | 360 |
-| JavaScript Wasm comparison and packing | 508 |
-| Python build, joining and verification | 574 |
-| check.sh | 16 |
+| Rust harvest, comparisons, additional cases and benchmark in oracle | 1,863 |
+| K replay and private checks in oracle | 527 |
+| JavaScript Wasm comparison and packing | 515 |
+| Python build, joining and verification | 845 |
+| check.sh | 23 |
 | Rust test adapter including shared event projection | 698 |
 | C Wasm ABI shim | 78 |
 

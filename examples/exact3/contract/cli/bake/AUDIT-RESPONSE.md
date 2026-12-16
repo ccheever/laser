@@ -1,5 +1,9 @@
 # Bake audit response
 
+This response records the campaign on 91ed8193. See [the current
+report](REPORT.md) for the subsequent compiler run and [the per-file
+table](oracle/mutation-files.tsv) for changes to the mutation results.
+
 The independent audit confirmed four complete source files at rung 2.
 Three partial sources still depend on Rust for live evaluation, style
 publication and the layout job. Three Rust test files have incomplete
@@ -85,3 +89,55 @@ only. K implementations and vendored declarations are checked in.
 The K build needs no generated Rust data. The check scripts take
 their paths from the environment, and verify that vendor/base/text.lsrk
 equals the newest base snapshot, 006. The stale list has no bake entry.
+
+## Verification on 91ed8193
+
+The full run harvested 1,455 Rust answers at fa6a2bcc. All 1,529
+cases (including 74 K guards) agreed on optimized native, sanitized
+native and Pilot. Wasm replayed all 1,455. Both optimized builds
+reported 878 approved sites and 668 residual sites. All 21 bypasses
+of the K entry points failed the replay and all 31 [named K changes](oracle/mutations.tsv)
+failed their selected tests. The native generator compared 25,000,000
+results in 1,000,000 rounds. These are calls, including repeated inputs.
+
+### Mutation audit
+
+I ran kmutate with seed 2 and 40 changes per implementation file.
+[The original logs](oracle/response-seeds.tsv) cover all 18 files.
+The first nine used the 1,116-vector corpus from e095dd738. They were
+midi, activities, layout, tree, settle, frames, dimension, scope and
+resource. The other nine used the 1,455-vector corpus from d105bf59d.
+The target files were byte-identical to their final versions.
+All copies joined the local K, built with Lean for wasm32 and ran
+the committed Rust vectors and the available guard tests.
+
+Of 720 changes, 689 failed immediately. [Rechecking all 31 survivors](oracle/response-recheck.tsv)
+with the final vectors and tests rejected 22 more on Wasm. They cover
+exact-fit tables and strings, the u32 output limit, clock instruction
+decoding, the source name, missing surface fields at depths 32 and 33,
+unused tables, cross-source fact names, empty records, invalid UTF-8
+and page loans, lint ancestry and properties, integer formatting,
+multi-round scheduling, nested count overflow and empty arm selection.
+
+The remaining nine include eight equivalent changes explained in
+[mutation-survivors.tsv](mutation-survivors.tsv), which also retains
+the equivalences from prior runs. The ninth drops the output-size
+guard at resource.lsrk line 34. A near-4-GiB input cannot fit with
+the Wasm descriptors. The [native test](oracle/limits.c) maps zero
+pages and calls the real writer. For 4,294,967,290 bytes both builds
+report short output. At one more byte K returns -3 and the changed
+writer traps with status 2. Thus 712 changes are refused and eight
+preserve the result. [Native results](oracle/limits.json) include the
+compiler pin. Rerun with `./check.sh limits`, or use `./check.sh audit`
+for both the Wasm and native campaigns.
+
+### Integration limit
+
+The full check exited 1. Stock and adapted contract runs both passed
+2,275, failed the same 116 tests and ignored four. The dependent
+exact-agent-mcp passed all 19 tests twice. The six runner failures in
+scope have matching normalized output. No row advances to rung 3.
+The full run used d105bf59d. Expanded Wasm guards and native size
+tests passed separately against the same implementation. See the
+[report](REPORT.md), [recorded results](evidence.json) and
+[remaining dependencies](BLOCKERS.md).

@@ -1,0 +1,23 @@
+from "placements.lsrk" import TePlacement, TePlacementSpan, te_placements_open, te_place, te_placements_seal, te_placement
+
+@export_abi
+fn test_te_placements() -> bool:
+	var rows: Arena[TePlacement]=arena_new(0)
+	var span=te_placements_open(rows)
+	var stale=span
+	if te_place(edit rows:, edit span:, tag: 0, payload: 0xffffffff, start: 1, end: 1, pen: 0, baseline: 3): return false
+	if te_place(edit rows:, edit span:, tag: 0, payload: 2, start: 2, end: 1, pen: 0, baseline: 3): return false
+	if not te_place(edit rows:, edit span:, tag: 0, payload: 2, start: 1, end: 2, pen: -1, baseline: 3): return false
+	if te_placement(rows:, span:, index: 0)!=1: return false
+	if te_place(edit rows:, edit span: stale, tag: 0, payload: 0, start: 0, end: 2, pen: 1, baseline: 0): return false
+	if not te_placements_seal(edit span:) or te_placements_seal(edit span:): return false
+	if te_place(edit rows:, edit span:, tag: 1, payload: 4, start: 1, end: 2, pen: 0, baseline: 1): return false
+	if te_placement(rows:, span:, index: 0)!=0: return false
+	span=te_placements_open(rows)
+	if not te_place(edit rows:, edit span:, tag: 2, payload: 3, start: 1, end: 1, pen: 4, baseline: 6): return false
+	if not te_placements_seal(edit span:): return false
+	if rows.len<2: return false
+	if rows.at(0).pen!= -1 or rows.at(1).tag!=2 or rows.at(1).baseline!=6: return false
+	if te_placement(rows:, span:, index: 0)!=1 or te_placement(rows:, span:, index: 1)!=2: return false
+	span.first=3
+	return te_placement(rows:, span:, index: 0)==2

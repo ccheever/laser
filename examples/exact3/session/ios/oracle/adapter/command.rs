@@ -2,6 +2,7 @@ pub fn leases_main() -> Result<String,String> {
     let args=std::env::args().skip(1).take(3).collect::<Vec<_>>();
     let verb=args.first().map_or("",String::as_str);
     let mut step=0;
+    let mut job=[0u64;18];
     let mut listing=None;
     let mut path=PathBuf::new();
     let mut value=vec![];
@@ -11,7 +12,7 @@ pub fn leases_main() -> Result<String,String> {
     let mut at=0;
     let mut failure=None;
     loop {
-        step=k::ios_main(step,verb.as_bytes(),args.len() as u32,failure.is_none(),present).unwrap();
+        step=k::ios_main(&mut job,step,verb.as_bytes(),args.len() as u32,failure.is_none(),present).unwrap();
         match step {
             1=>match fs::read_dir(&args[1]){
                 Ok(entries)=>listing=Some(entries),
@@ -28,9 +29,8 @@ pub fn leases_main() -> Result<String,String> {
                 Err(e)=>failure=Some(e.to_string())
             }
             5|6=>{
-                let mut tape=vec![0;value.len()];
                 loop {
-                    let n=k::ios_lease_json(&value,at,step==6,&mut tape,&mut dst,&mut error).unwrap();
+                    let n=k::ios_lease_json(&value,at,step==6,&mut dst,&mut error).unwrap();
                     if n == -1 { dst.resize(dst.len()*2,0); continue }
                     if n<0 {
                         failure=Some(String::from_utf8(error[..(-n-2) as usize].to_vec()).unwrap());

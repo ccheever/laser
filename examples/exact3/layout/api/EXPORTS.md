@@ -1,0 +1,327 @@
+# Stable K modules for layout API consumers
+
+Copy each module and its named imports as siblings. Import the records
+you name directly from their defining file. A changed record layout will
+get a new name. The files ending in `_tests.lsrk` are consumers only.
+
+## LayoutJob for contract/cli
+
+Vendor `shared/layout_job.lsrk`, `shared/layout_walk.lsrk`,
+`shared/frames.lsrk` and `shared/solvers.lsrk` as siblings of the K
+entry. Include `shared/layout_callbacks.lsrk` in the entry that defines
+`cli_layout_measure`. The current compiler specializes a named function
+parameter in the module that defines its targets. The private callback
+helper therefore travels as source. See the imports in
+`shared/layout_job_tests.lsrk` and the executable consumer in
+`oracle/storage/layout_cli_tests.lsrk`.
+
+| K file | Stable records and operations |
+| --- | --- |
+| `layout_job.lsrk` | `LaLayoutJobState`, `LaLayoutNode`, `LaLayoutOffer`. Create with `la_layout_new`. Add lowered rows with `la_layout_node` in slot order and validate a packed key with `la_layout_has`. `la_layout_start` uses `la_layout_solver` to select the root provider. |
+| `layout_job.lsrk` | Initialize `la_layout_offer`, then use `la_layout_poll`, `la_layout_reply` and `la_layout_deliver` for one outstanding step or shaping batch. `la_layout_borrow` opens a walk only on an accepted root. |
+| `layout_callbacks.lsrk` | `LaLayoutMeasure`, `la_layout_measure_blank` and `la_layout_measure_with`. Pass the CLI's 40-byte request and a named operation with signature `fn(s: Slice[u8], edit d: Slice[u8]) -> i64`. Only a complete 44-byte result with valid sizes, constraints, contributions and ratio replaces the previous measurement. |
+| `layout_walk.lsrk` | `LaLayoutEdge`, `LaLayoutFragment`, `LaLayoutWalk`, `LaLayoutVisit`. Append child placements with `la_layout_place` and publish a completed fragment with `la_layout_publish`. Initialize `la_layout_walk` and `la_layout_visit`. Advance with `la_layout_next`. |
+
+A session and job serial identify one run. Keep one arena each of
+LaLayoutNode, LaFramePayload, LaLayoutFragment and LaLayoutEdge with it.
+Node keys are generation above index. Keep lowered style, space,
+measurement source and continuation indices stable in their own K
+tables. Initial space and questions use the caller's normalized handles.
+Offer operations 0, 1, 2 and 3 select block, flex, grid and measured leaf.
+The originating crate supplies each concrete solver. Set the answer
+proof to one plus the HeightProof tag. Fragment ID zero is valid.
+The publish failure sentinel is u32::MAX.
+
+Phases are 0 new, 1 running, 2 accepted, 3 refused and 4 needs shaping.
+A zero budget yields before opening a loan. After polling, call
+`la_layout_reply` with that offer, the provider's LaSolverReply,
+continuation index and remaining units. On Shape, keep the request
+batch and result ranges as count above start. Deliver the results in
+order against the session, job and issued ticket. On refusal inspect
+the retained LaChildResult. The caller owns all of the run's arenas
+until the last walk finishes.
+
+Keep fragments and edges immutable during a walk. Supply a separate
+Arena[LaLayoutVisit] per walk. Return 1 lends one preorder visit, 2
+ends it and 0 rejects a stale or invalid loan. Width, height and edge
+offsets enter as signed raw 1/64 units. Visits give absolute f32
+coordinates in points, rounded at each edge. Map the full node key to
+the view in the consumer. Repeated edges produce repeated visits.
+
+## shared/pages.lsrk
+
+`LaPageSlot(lo: u64, hi: u64, start: u32, width: u32, live: u32)`
+owns a range in a second K arena of u64 words. Start both arenas empty.
+Keep one pair per value type and use it within one invocation. The
+page directory selects a zero-based slot. Its key is the full 128-bit
+PageKey, with generation above index in the low word for NodeKey.
+
+| Operation | Contract |
+| --- | --- |
+| `la_value_grow(edit slots:, edit words:, width:)` | Reserve one more slot before changing the directory. Use one fixed positive width in words. A failed growth may leave zeroed spare words for retry. |
+| `la_value_find(slots:, slot:, lo:, hi:)` | Check presence and both halves of the key. An out-of-range slot misses. |
+| `la_value_read(slots:, words:, slot:, lo:, hi:, edit dst:)` | Copy into a nonempty exact-width loan. False leaves the loan alone. The read acquires no references. |
+| `la_value_exchange(edit slots:, edit words:, slot:, lo:, hi:, take:, edit value:)` | Supply a nonempty exact-width loan. Zero refuses without editing. One inserts into a free slot and returns zero words. Two transfers the old payload on replacement or removal. Use take for removal. |
+
+Keep both arenas together. Hold the old directory token through a
+removal and finish the transfer before recycling it. Nested allocations
+belong to their own K owners. The slot stores a payload or their handles.
+A borrowed arena cannot be held across separate host calls.
+
+## shared/bookmarks.lsrk
+
+Copy pages.lsrk alongside it. `LaSavedBookmark(fragment: u32,
+serial: u64, first: u64, end: u64, overlay: u32)` holds a non-owning
+fragment, its run, two dirty endpoints and an owning overlay token.
+Zero means no overlay. Keep one five-word page table per job.
+
+| Operation | Contract |
+| --- | --- |
+| `la_saved_new` | Start at (u64::MAX, 0) with no overlay. |
+| `la_saved_reserve` | Reserve a slot with la_value_grow. |
+| `la_saved_find` | Copy a borrowed snapshot only for a live slot matching the packed node and generation. |
+| `la_saved_exchange` | Use the page exchange result codes. On two the caller now owns the displaced overlay. On zero the original mark remains with the caller. |
+| `la_saved_changed`, `la_saved_dirty` | Union endpoints independently, on a private record or in a live slot respectively. A dirty edit preserves the overlay hold. |
+
+`LaOverlayCursor(next: u64, child: u64, done: u32)` borrows the
+observe radix index. Start with `la_overlay_begin()`. Pass the result
+of `la_obs_lower_leaf(t: index, key: cursor.next)` to `la_overlay_next`.
+A result of two supplies child, including u64::MAX, one ends iteration
+and zero refuses a malformed or backwards leaf. Stop after the last
+child if done is set. Keep the index unchanged during the borrow.
+
+## shared/cache.lsrk
+
+Use alongside pages.lsrk. Keep the corresponding page pair and
+`LaCacheClock(session: u64, generation: u64, serial: u64)` together for
+the job. `LaCacheLease(session: u64, generation: u64, node: u64,
+slot: u32, version: u64, observed: u32)` identifies a particular
+incarnation and marks whether an observation is present.
+
+* Start with `la_cache_clock` and `la_cache_reserve`. Each reservation
+  adds one page payload with a four-word header, 132 graph words and
+  74 observation words. Keep the two loans at these exact lengths.
+* `la_cache_lease` gives a fresh lookup or insert request. On a hit,
+  `la_cache_find` returns the version and copies both loans. A subsequent
+  lookup with that lease requires the same incarnation. Copies are borrows.
+* `la_cache_exchange` installs a draft whose references the caller has
+  acquired, or takes a row back. Zero refuses without publication.
+  One installs a new value. Two and three return the displaced graph
+  without and with an observation respectively. The caller must release
+  those prior holds. A take consumes the lease. A version at the u64
+  limit still permits removal. Never restart a clock over a live table.
+
+## shared/patches.lsrk
+
+`LaPatchRow(node: u64, fragment: u32, head: u32, tail: u32,
+count: u32, live: u32)` owns the chain at a page handle.
+`LaPatchLink(node: u64, before: u32, after: u32)` uses one-based
+links. `LaPatchPool(free: u32)` starts at zero and belongs to the job.
+Keep the row and link arenas together until job retirement.
+
+* `la_patch_empty` makes a vacant row. `la_patch_reserve` allocates
+  one. `la_patch_find` checks the slot and the packed key.
+* `la_patch_publish` takes a fragment hold. Zero refuses, one inserts,
+  two preserves the existing chain and returns the displaced fragment.
+  `la_patch_forget` returns the old fragment only after the chain is
+  empty. Pass a nonempty reply loan to both calls.
+* `la_patch_append` adds a parent at the tail. `la_patch_pop` checks
+  the tail's key before removing and recycling the link.
+* `la_patch_snapshot` duplicates the chain into a reserved, vacant
+  journal slot. Acquire its fragment hold first. On refusal give back
+  that hold. `la_patch_restore` moves the oldest remaining parent from
+  that slot to a matching live slot. It allocates no links and changes
+  no fragment holds. Keep a hold per live row until forget.
+
+Use the transaction owner's 64-level charge schedule. Only yield after
+a parent and its counter agree. Store the number of parents still
+counted in the live row and the number left to restore in the saved row.
+
+## shared/tree.lsrk
+
+`LaTreeSlot(identity: u64, turn: u64, index: u32, generation: u32,
+grew: u32)` addresses the existing tree/job_tree.lsrk layout. The
+first 24 u64s are the header. Each slot spans 56 u64s. A key grants
+access only while its tree, turn, slot, live bit and generation agree.
+It cannot grant write access to an anonymous text node.
+
+| Function | What it transfers |
+| --- | --- |
+| `la_slot_key`, `la_slot_writable` | Bind an ordinary key to its tree and turn, then check it against the current image. |
+| `la_slot_insert` | Move a staged 56-word row into the next free slot or grow the directory. Fill the returned key, including whether the directory grew. |
+| `la_slot_take` | Detach into an empty 56-word journal row. Normal removal advances generation. For undo of an insertion supply the original returned key to restore the previous free list and generation. |
+| `la_slot_restore` | Move the journal row into the most recently freed slot, checking both generations. |
+
+The tree controls parent edges, sibling order, heap holds, leaf saves
+and ancestor updates. Reserve these before committing a slot operation.
+A failed operation leaves both row loans and all directory words alone.
+
+## shared/memos.lsrk
+
+`LaMemoHeight(height: i32, baseline: i32, cap: i32)` stores a measured
+height with its baseline and block limit. `LaMemoCell(node: u64,
+epoch: u64, env: u64, minimum: i32, maximum: i32, natural: LaMemoHeight,
+width: i32, last: LaMemoHeight, live: u32)` holds both measured sizes.
+The cached hints own no fragment references.
+
+Use `la_memo_new` to initialize the LeafMemo sentinels, and
+`la_memo_reserve` before assigning a new page handle. `la_memo_find`
+requires a matching node, epoch and environment. `la_memo_exchange`
+checks node generation even on invalidation, which ignores the epoch.
+One inserts, two displaces or takes and zero refuses without editing.
+
+## shared/frames.lsrk
+
+* `LaFrameOwner` binds a session, generation, job, tree and arena to a
+  stack depth, call sequence and owned `LaChildResult`. Construct it
+  with `la_frame_owner`. Child tags are 0 empty, 1 layout, 2 intrinsic,
+  3 refusal. Proof is optional and uses one plus the HeightProof tag.
+* `LaFramePayload` holds the packed key, solver, provider continuation,
+  question kind and space or intrinsic handle, epoch, run, caller,
+  shaping range and revision. Fill `la_frame_payload` before
+  `la_frame_push`. The provider owns the continuation at that index.
+* `LaFrameCall` is a one-step loan, initialized by `la_frame_blank`.
+  `la_frame_begin` binds the child and budget to a live call.
+  `la_frame_current` checks the ticket. `la_frame_end` closes it and
+  debits a nonempty budget even when the provider charged nothing.
+* `la_child_empty`, `la_child_supply` and `la_child_take` move answers
+  through one slot. `la_frame_finish` pops the active frame, carries
+  the maximum revision to the parent and transfers the answer.
+  `la_frame_unwind` invalidates the ticket and returns one frame for
+  retirement. Drain any answer separately. A layout carries one hold.
+
+## shared/solvers.lsrk
+
+Use `LaSolverTurn` from `la_solver_open` on a live LaFrameCall.
+Modes are 0 step, 1 inline and 2 cold. A direct cold call needs both
+caller permission and provider opt-in. If the returned turn is already
+done, skip the provider. `LaSolverReply` from `la_solver_reply` uses tags
+0 Continue, 1 Ask, 2 Shape, 3 Finish, 4 Refuse and 5 decline. Include
+the question handle or shape span, or a full LaChildResult.
+`la_solver_return` checks the open ticket, operation, result and debit.
+Zero refuses without editing, one completes and two requests the cold
+operation after an inline decline. Continue with the remaining budget.
+
+## shared/styles.lsrk
+
+`LaStyleHold` owns the three immutable blocks referenced by one tree
+row. It contains the tree key, box and text style IDs, the byte block,
+length, version, text class and a retirement flag. A zero box ID
+indicates an empty hold. Use `la_style_empty` then `la_style_capture`
+to retain all three from a live node. `la_style_exchange` swaps them
+together with the live row, moving the displaced references to the
+hold. Use `la_style_retire` until it returns zero, sending each
+nonzero result once to the tree heap's drop operation. A partially
+retired hold can only be drained. Keep a single owner of each hold.
+
+## shared/factories.lsrk
+
+Use an `Arena[LaFactoryBinding]` indexed by the existing jobs registry's
+handles. `la_factory_binding` stores a named operation ID and a K service
+index. Missing is `la_factory_absent`. `la_factory_store` and
+`la_factory_load` support handle zero and distinguish missing entries.
+`la_factory_default` permits fast paths in the absence of an active
+override. `la_factory_begin` starts a `LaFactoryCall` with stages 0
+unlinked, 1 configured, 2 ordinary and 3 measured leaf. Use
+`la_factory_answer` with 0 for a configured decline, 1 for a created
+continuation, or 2 for a refusal handle. Stage 4 transfers the frame
+and stage 5 reports a refusal. Unlinked errors use the solver index
+or 8 for a measured leaf.
+
+## shared/receipts.lsrk
+
+`LaDiffOwner` binds a session, job and fragment arena to the base,
+root, acquisition phase and outstanding cursor. `la_diff_new` uses
+u32::MAX for a missing base. Reserve the paired Arena[u64] with
+`la_diff_reserve`. `la_diff_effect` returns the fragment in the low
+word and the phase in the high word. Retain for phases 1 and 2,
+release for 4 and 5, and call `la_diff_ack` only after success.
+Phase 3 allows `la_diff_begin` with a 25-word scene image. Persist
+with `la_diff_save` on that same owner and store, using the returned
+ticket. `la_diff_close` cancels outstanding loans and schedules the
+acquired references for release. Phase 6 ends ownership.
+
+## shared/leaves.lsrk
+
+`LaLeafValue` stores state 0 absent, 1 awaiting, 2 posted or 3 final
+and a source ID. `LaLeafSave` records tree, packed node, pre-save depth,
+value and liveness. Use `la_source_empty`, `la_source_blank` and
+`la_source_save` with the source table's reference counts. Query
+`la_source_action` with the current depth for the corresponding leaf
+table operation. Zero is invalid, 2 removes, 4 restores, 5 retires and
+6 discards an absent ticket locally. After a successful table edit call
+`la_source_finish` with that pre-edit depth to consume the ticket.
+
+## shared/fields.lsrk
+
+Vendor with tree.lsrk and styles.lsrk. Keep the tree identity and
+transaction turn fixed while holding a journal entry. Import LaTreeSlot
+and LaStyleHold from their defining files.
+
+| Record | Operations |
+| --- | --- |
+| `LaFieldSave` | `la_fields_blank`, `la_fields_capture`, `la_fields_restore` |
+| `LaRemovedSave` | `la_removed_blank`, `la_removed_bind`, `la_removed_child`, `la_removed_take` |
+
+Capture owns the box, text style and bytes, leaf membership and source
+index, height flag, paragraph limit, refusal and both epochs. The leaf
+undo table holds the source itself. Restore updates the local refusal
+count and moves the displaced styles into the saved entry. Retire
+those holds with la_style_retire and la_tree_drop. Do the same for
+the original holds if committing the edit without restoring it.
+
+Bind transfers the removed tree row and its child journal. Preserve
+the original ordinal and parent epoch through reattachment. Each
+successful child operation advances once, or rewinds once in restore
+mode. Stop after 64 children per batch. Only a drained restore or a
+complete removal can take the row back. Zero means no transfer.
+The caller still owns parent repair and heap disposal.
+
+## shared/constructors.lsrk
+
+Include in the consuming entry with the named operations. Import
+`LaPageSlot`, `la_value_find` and `la_value_exchange` from pages.lsrk.
+After reserving the directory handle and a matching fixed-width slot,
+call `la_page_make_with` with that slot, the full key, fresh flag,
+mutable state and exact-width staging loan. The operation has signature
+`fn(lo: u64, hi: u64, edit env: Slice[u64], edit value: Slice[u64]) -> bool`.
+
+| Code | Effect |
+| --- | --- |
+| 0 | No value published. Undo a newly reserved directory entry. A refusing operation must release any partial holds. |
+| 1 | Constructed once and transferred into an empty slot. |
+| 2 | Fresh replacement. The staging loan now owns the displaced value. |
+| 3 | Existing key on get-or-insert. State and staging loan unchanged. |
+
+Read or edit the live key through the slot operations. The state and
+staging loans may change during an attempted construction. No callback
+or mutable reference escapes.
+
+## shared/entries.lsrk
+
+Include the source in the entry that defines the named operations,
+alongside core/map.lsrk and vendor/base/table.lsrk. Include each
+file once. Start with zeroed metadata of 3*(capacity+1) u64 words,
+4*capacity zeroed bucket words and one empty Arena[LaMapEntry].
+Keys and values are scalar u64s or handles into the owner's K tables.
+Using a dummy value implements a set. Hash and equality must agree
+for the lifetime of every key.
+
+* `la_key_with` calls `fn(key: u64, context: Slice[u64]) -> u64`
+  and returns a `LaHashedKey` pairing the original key with its hash.
+* `la_entry_with` takes that query, `LaMapEntry` as a value loan,
+  the same context and `fn(left: u64, right: u64, context: Slice[u64]) -> bool`.
+  Operations 0, 1, 2 and 3 read, upsert, insert if absent and remove.
+  The query supplies the key. An upsert on a hit preserves the stored key.
+* `la_entry_blank` starts an empty loan. `la_entry_next` borrows the
+  next live pair after the supplied token. Start at zero and end at zero.
+  Keep the table unchanged until the walk ends.
+
+The high result word is 0 for a miss, 1 for an existing key, 2 for
+an insertion, 3 to request growth and 4 for refusal. On a hit the
+pair receives the stored key and previous value. Replacement transfers
+the old value, removal transfers both fields, and reads only borrow.
+Return 2 transfers the query key and input value to the table. The
+low word is the one-based token on 1 or 2 and requested capacity on
+3. Keep the entries arena, extend the metadata with zeros and call
+la_map_rebuild with new zeroed buckets before retrying.

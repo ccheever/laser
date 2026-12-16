@@ -12,4 +12,24 @@ def apply(path):
                 }
 '''+s[b:]
     s=s.replace('            let scope = Scope::default();\n            for region in &plan.regions {','            for region in &plan.regions {',1)
+    a=s.index('    let mut values = BTreeSet::new();',s.index('fn version_inputs('))
+    b=s.index('    let mut values: Vec<_> = values.into_iter().collect();',a)
+    c=s.index('\n}',b)
+    walk=s[a:b].replace('let mut values = BTreeSet::new();','let mut values = Vec::new();').replace('values.insert(', 'values.push(')
+    s=s[:a]+walk+'    Ok(finish_versions(values, router))'+s[c:]
+    s+='\n'+Path('oracle/adapter/versions.rs').read_text()
+    a=s.index('    let mut excluded = BTreeMap')
+    b=s.index('    Ok(deps)',a)
+    s=s[:a]+'''    let mut loans=VisitLoans::default();
+    loans.group(resources);
+    let count=deps.values.len();
+    loans.group(deps.values.drain(..));
+    for (name,codes) in members::visit_codes(plan,node,visit) {
+        let active=version_inputs(plan,codes,scope,Version::Resource,false)?.values;
+        loans.group(std::iter::once(name.to_owned()).chain(active));
+    }
+    deps.values.resize_with(count,String::new);
+    if loans.apply(&item,&mut deps.values) {plan.facts.visit_resource_inputs.set(true);}
+'''+s[b:]
+    s+='\n'+Path('oracle/adapter/exclusions.rs').read_text()
     path.write_text(s+'\n'+Path("oracle/adapter/selection.rs").read_text())

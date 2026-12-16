@@ -22,3 +22,12 @@ fn particle_page() {
         assert_eq!(particle_report_count(),u32::try_from(renderer.report(&sim,&view,0.5).seen.len()).unwrap());
     }
 }
+
+#[cfg(exact_particles_arrival)]
+#[test]
+fn stationary_arrivals() {
+    let expected = arrivals::reference_packet();
+    let handle = arrivals::particle_arrivals();
+    assert_eq!(handle, 1);
+    assert_eq!(OUTPUT.take().unwrap(), expected);
+}

@@ -74,10 +74,12 @@ impl Target {
         }
         let args = if resource { &args[1..] } else { args };
         let path = Path::new(crate::first_positional(args).ok_or("expected source file")?);
-        if !matches!(
+        // @ref LLP 0043.026.000#final-contract — the test driver diagnoses
+        // each entry in order, including a bad path before a valid one.
+        if command != "test" && (!matches!(
             path.extension().and_then(|v| v.to_str()),
             Some("lsrk" | "lsr")
-        ) || path.is_dir()
+        ) || path.is_dir())
         {
             return Err("--target requires a K or Beam entry file");
         }

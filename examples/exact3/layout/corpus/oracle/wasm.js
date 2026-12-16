@@ -8,6 +8,8 @@ for (const name of tests) {
   const dst = new DataView(api.memory.buffer)
   dst.setUint8(result, 0)
   const status = api[name](result)
-  if (status || dst.getUint8(result) !== 1) throw Error(name + " failed with " + status)
+  // Growing Wasm memory during a case detaches the pre-call buffer.
+  const reply = new DataView(api.memory.buffer)
+  if (status || reply.getUint8(result) !== 1) throw Error(name + " failed with " + status)
 }
 console.log(tests.length)

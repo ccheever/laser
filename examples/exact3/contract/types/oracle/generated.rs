@@ -1,8 +1,90 @@
-// The two stock modules are copied directly from the reference tree.
+// The stock modules are copied directly from the reference tree.
 // Instrument only this caller. Print the initial seed and first difference.
 use crate::{literals, stock_literals as orig, stock_url, url};
 use contract_syntax::{Expr, Span, UnOp};
 use ct_ffi::ffi;
+
+// Let the original module implement the methods of two local fixtures.
+use crate::Ty;
+mod stock_surface;
+#[derive(Default)]
+struct Sink {
+    surfaces: Option<stock_surface::SurfaceArguments>,
+}
+struct ComponentTypes {
+    surfaces: stock_surface::SurfaceArguments,
+}
+fn stock_values(i: u32, span: Span, values: Vec<Ty>) -> Vec<Ty> {
+    let mut s = Sink {
+        surfaces: Some(Default::default()),
+    };
+    s.surface_arguments(i, span, values);
+    let c = ComponentTypes {
+        surfaces: s.surfaces.unwrap(),
+    };
+    c.surface_arguments(i, span).unwrap().to_owned()
+}
+
+fn diagnostic(i: u32, name: &str, value: &str) {
+    use crate::{holes::HoleInfo, TypeError};
+    let site = Span::at(i % 11, i % 29, i % 29 + 1, i);
+    let id = [
+        "type-hole",
+        "syntax-missing-prop",
+        "type-missing-prop",
+        "type-unknown-component",
+        "syntax-unknown-component",
+        "other",
+    ][(i % 6) as usize];
+    let error = TypeError {
+        id,
+        message: name.to_owned(),
+        span: site,
+    };
+    let mut stock = crate::stock_sink::Sink::default();
+    let mut actual = crate::sink::Sink::default();
+    macro_rules! both {
+        ($x:ident) => {{
+            $x.push(error.clone());
+            $x.keep_unit(Err(TypeError {
+                id: "syntax-missing-prop",
+                message: value.to_owned(),
+                span: site,
+            }));
+            let ty = $x.keep(Err(TypeError {
+                id: "other",
+                message: "`?`".into(),
+                span: site,
+            }));
+            $x.errors.push(error.clone());
+            $x.errors.retain(|e| e.id != "type-hole");
+            let tail = $x.errors.split_off(i as usize % ($x.errors.len() + 1));
+            let hole = HoleInfo {
+                context: name.to_owned(),
+                expected: value.to_owned(),
+                in_scope: vec![(value.to_owned(), name.to_owned())],
+                candidates: vec![String::new(), name.to_owned()],
+            };
+            $x.holes.insert(site, hole.clone());
+            $x.holes.insert(Span::point(0, i), hole.clone());
+            $x.holes.insert(
+                site,
+                HoleInfo {
+                    candidates: vec![],
+                    ..hole
+                },
+            );
+            (ty, tail, $x.holes.contains_key(&site))
+        }};
+    }
+    assert_eq!(both!(stock), both!(actual), "sink {i} {name:?}");
+    assert_eq!(
+        stock.errors,
+        actual.errors.into_vec(),
+        "errors {i} {name:?}"
+    );
+    assert_eq!(stock.holes, actual.holes.into_map(), "holes {i} {name:?}");
+}
 
 pub fn run() {
     let mut seed = 0x7209dadc6b44ab29u64;
@@ -200,6 +282,52 @@ pub fn run() {
             assert_eq!(dst, [0xac; 64]);
             invalid += 1;
         }
+        use crate::{ComponentTypes, Sink, Ty};
+        let leaf = match i % 8 {
+            0 => Ty::Id(custom.clone(), contract_syntax::IdCarrier::Number),
+            1 => Ty::Id(custom.clone(), contract_syntax::IdCarrier::String),
+            2 => Ty::Enum(vec![custom.clone(), scalar.clone(), String::new()]),
+            3 => Ty::TaggedEnum(custom.clone()),
+            4 => Ty::Record(custom.clone()),
+            5 => Ty::Unknown,
+            6 => Ty::Action(Some(vec![Ty::Bool, Ty::String])),
+            _ => Ty::Unit,
+        };
+        let values = vec![
+            Ty::Action(None),
+            Ty::Action(Some(vec![
+                Ty::Option(Box::new(leaf)),
+                Ty::BoundedList(Box::new(Ty::List(Box::new(Ty::Number))), i as u32),
+            ])),
+        ];
+        // Read the initial binding, then edit a cloned frame. The
+        // stock public field and K projection must agree after both.
+        diagnostic(i as u32, &custom, &scalar);
+        let name = custom.clone();
+        let entries = vec![(name.clone(), crate::Ref::Slot(i as u32), values[0].clone())];
+        let region = i % 2 == 0;
+        let stock = crate::stock_frame::Frame::new(entries.clone(), region);
+        let frame = crate::frame::Frame::new(entries, region);
+        assert_eq!(frame.find(&name), stock.find(&name), "find {i} {name:?}");
+        assert_eq!(frame.names, stock.names, "first {i} {name:?}");
+        let mut changed = frame.clone();
+        let mut expected = stock.clone();
+        changed.retype(0, values[1].clone());
+        expected.names[0].2 = values[1].clone();
+        assert_eq!(changed.names, expected.names, "edit {i} {name:?}");
+        assert_eq!(frame.names, stock.names, "shared {i} {name:?}");
+        let mut state = Sink::default();
+        state.surfaces = Some(Default::default());
+        state.surface_arguments(i as u32, span, values.clone());
+        let checked = ComponentTypes {
+            surfaces: state.surfaces.unwrap(),
+            ..Default::default()
+        };
+        assert_eq!(
+            checked.surface_arguments(i as u32, span),
+            Some(stock_values(i as u32, span, values).as_slice()),
+            "case {i}"
+        );
         count += 1;
     }
     println!("{count} {invalid}");

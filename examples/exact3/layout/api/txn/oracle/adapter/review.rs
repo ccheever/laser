@@ -1,4 +1,16 @@
 impl LayoutJob {
+    fn txn_view(&self,node:NodeKey)->(u32,[u64;5]) {
+        let root=self.state.accepted_roots.get(&node).map(|(s,k,f)|[s.0 as u64,k as u64,f.0 as u64]);
+        let patch=self.state.patched_live.get(&node).map(|v|[v.0.0 as u64]);
+        let obs=self.state.caches.observation(&node).map(|o|super::obs_wire::row(Some(o)));
+        let mut view=[0;5];
+        let flags=txn_k::la_txn_review_view(self.state.session,self.state.generation,super::obs_wire::key(node),
+            root.as_ref().map_or(&[][..],|v|v.as_slice()),obs.as_ref().map_or(&[][..],|v|v.as_slice()),
+            patch.as_ref().map_or(&[][..],|v|v.as_slice()),&mut view).unwrap();
+        assert_ne!(flags&1,0);
+        (flags,view)
+    }
+
     async fn txn_review(&mut self, roots: &[(NodeKey,ConstraintSpace,Solver)], slices: &LayoutCheckpoints)
         -> Result<RevalidationResult,LayoutRefusal> {
         let keys:Vec<_>=roots.iter().map(|(k,..)| (u64::from(k.index)<<32)|u64::from(k.generation)).collect();
@@ -23,9 +35,9 @@ impl LayoutJob {
                     if !self.tree.contains(r) {continue;}
                     space.layout_root=true;
                     let id=self.state.arena.intern_space_for(&space,self.tree.deps(r),self.tree.hints(r));
-                    let old=self.state.accepted_roots.get(&r);
-                    let changed=txn_k::la_txn_changed(old.is_some(),old.map_or(0,|x|x.0.0),id.0,
-                        old.map_or(0,|x|x.1 as u32),solver as u32).unwrap();
+                    let (flags,view)=self.txn_view(r);
+                    let changed=txn_k::la_txn_changed(flags&2!=0,view[0] as u32,id.0,
+                        view[1] as u32,solver as u32).unwrap();
                     self.state.arena.release_space(id);
                     if changed {self.state.txn.mark_dirty(r);}
                 }
@@ -76,11 +88,10 @@ impl LayoutJob {
         -> Result<(),LayoutRefusal> {
         let root=roots.get(txn_k::la_txn_find_root(keys,node.index,node.generation).unwrap() as usize);
         let live=self.tree.contains(node);
-        let obs=self.state.caches.observation(&node);
-        let parent=obs.and_then(|o|o.parent);
+        let (flags,view)=self.txn_view(node);
+        let parent=(flags&8!=0).then_some(NodeKey{index:view[3] as u32,generation:(view[3]>>32) as u32});
         let possible=live && root.is_none() && parent.is_some_and(|p| {
-            let o=obs.unwrap();
-            txn_k::la_txn_candidate(o.ineligible,o.questions.is_empty(),self.tree.contains(p),
+            txn_k::la_txn_candidate(flags&16!=0,flags&32!=0,self.tree.contains(p),
                 self.tree.style(node).display==Display::None,marks.queued.contains(&p),
                 self.tree.has_unread_keywords(node)).unwrap()
         });
@@ -95,7 +106,7 @@ impl LayoutJob {
             self.touch_local_with_undo(node);
             let (_,mut space,solver)=root.unwrap().clone();
             space.layout_root=true;
-            let old=self.state.accepted_roots.get(&node).map(|x|x.2);
+            let old=(flags&2!=0).then_some(FragmentId(view[2] as u32));
             assert_eq!(txn_k::la_txn_review_begin(&mut row,1,true).unwrap(),1);
             let result=self.run_isolated(node,solver,QuestionKind::Layout(space.clone()),slices,out).await;
             let answer=match result {
@@ -196,7 +207,7 @@ impl LayoutJob {
                     (Some(r),c)
                 } else {(None,Vec::new())};
                 let mut ops=txn_k::la_txn_publication(false,false,action==2,receipt.as_ref().is_some_and(|r|!r.ops.is_empty()),
-                    !consumed.is_empty(),self.state.patched_live.contains_key(&node),self.tree.has_measured_leaf(node)).unwrap();
+                    !consumed.is_empty(),self.txn_view(node).0&4!=0,self.tree.has_measured_leaf(node)).unwrap();
                 while ops!=0 {
                     match ops&255 {
                         1=>self.consume_patched_live(core::mem::take(&mut consumed),slices).await,

@@ -1,0 +1,42 @@
+from "types.lsrk" import AtInputs, AtSettings
+from "input_rows.lsrk" import at_inputs_new, at_inputs_bypassed, at_inputs_refuse, at_inputs_resolved, at_inputs_publish, at_inputs_get
+
+fn at_input_fixture(reason: u32) -> AtInputs:
+	let settings=AtSettings(hash: 0, bypass: reason, wrapper: 2, sysroot: 3, host: 4)
+	return at_inputs_new(settings:, snapshot: 4294967294, loader: 5, packages: 6, covered: 7, common_files: 8, shared_watch: 9, exempt: 10, targets: 11, source_roots: 12, source_owners: 13)
+
+@export_abi
+pub fn test_at_inputs_early_bypass() -> bool:
+	facets fuel
+	var rows: Arena[AtInputs]=arena_new(0)
+	var initial=at_input_fixture(reason: 0)
+	if not at_inputs_bypassed(inputs: initial): return false
+	if at_inputs_refuse(edit inputs: initial, reason: 4294967294): return false
+	if not at_inputs_publish(edit rows:, inputs: initial): return false
+	let saved=at_inputs_get(rows:, index: 0)
+	if saved.bypass!=0 or saved.common!=0 or saved.host_library_directory!=4294967295: return false
+	if saved.snapshot!=4294967294 or saved.loader!=5 or saved.wrapper!=2: return false
+	if saved.packages!=6 or saved.covered!=7 or saved.common_files!=8: return false
+	if saved.shared_watch!=9 or saved.exempt!=10 or saved.targets!=11: return false
+	return saved.source_roots==12 and saved.source_owners==13
+
+@export_abi
+pub fn test_at_inputs_resolution() -> bool:
+	facets fuel
+	var rows: Arena[AtInputs]=arena_new(0)
+	var small: Arena[AtInputs]=arena_new(1)
+	var good=at_input_fixture(reason: 4294967295)
+	if at_inputs_bypassed(inputs: good): return false
+	if at_inputs_publish(edit rows:, inputs: good) or rows.len!=0: return false
+	at_inputs_resolved(edit inputs: good, digest: 47, host: 4294967294)
+	if at_inputs_publish(edit rows: small, inputs: good): return false
+	if not at_inputs_publish(edit rows:, inputs: good): return false
+	var late=at_input_fixture(reason: 4294967295)
+	if not at_inputs_refuse(edit inputs: late, reason: 4294967294): return false
+	if at_inputs_refuse(edit inputs: late, reason: 123): return false
+	at_inputs_resolved(edit inputs: late, digest: 17, host: 0)
+	if not at_inputs_publish(edit rows:, inputs: late): return false
+	let a=at_inputs_get(rows:, index: 0)
+	let b=at_inputs_get(rows:, index: 1)
+	if a.common!=47 or a.host_library_directory!=4294967294 or a.bypass!=4294967295: return false
+	return rows.len==2 and b.common==17 and b.host_library_directory==0 and b.bypass==4294967294

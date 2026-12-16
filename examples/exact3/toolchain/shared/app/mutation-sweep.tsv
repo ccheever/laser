@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/app/xtc_app.lsrk	30	1	false	true	refused	4	if base_unquote(s:,start: row.pin,edit next: next.as_mut_slice(),edit dst: text.as_mut_slice())!=71: return false
+shared/app/xtc_app.lsrk	31	1	not text.as_slice().eq_at(0,b"sha256:")	false	refused	4	if not text.as_slice().eq_at(0,b"sha256:"): return false
+shared/app/xtc_app.lsrk	34	1	and	or	refused	5	if not ((c>=48 and c<=57) or (c>=97 and c<=102)): return false
+shared/app/xtc_app.lsrk	47	1	true	false	refused	4	while true:
+shared/app/xtc_app.lsrk	50	1	==	!=	refused	4	if tag==0: break
+shared/app/xtc_app.lsrk	75	1	!=	==	refused	4	if row.pin==0 or s[row.close]!=125: return -2

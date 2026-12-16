@@ -1,0 +1,162 @@
+// Code ranges pack offset in the high word and byte length in the low word.
+// The worklist grows up from zero. Seen ranges grow down from the end.
+// A range is marked at pop time because moving it ahead of another root
+// changes instruction order even when the final set is the same.
+fn web_active_push(code: u64, limit: u32, edit stack: Slice[u64], edit top: u32) -> bool:
+	if top==limit: return false
+	stack[top]=code
+	top+=1
+	return true
+
+fn web_active_insert(value: u64, edit dst: Slice[u64], edit used: u32) -> i64:
+	facets fuel
+	var lo: u32=0
+	var hi=used
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if dst[mid]<value: lo=mid+1
+		else: hi=mid
+	if lo<used and dst[lo]==value: return 0
+	if used==dst.len: return -1
+	var i=used
+	while i>lo:
+		dst[i]=dst[i-1]
+		i-=1
+	dst[lo]=value
+	used+=1
+	return 1
+
+// A resource row is the name ID and three start/count pairs for arguments,
+// gate and each. A page has name ID, query expression and next expression.
+@export_abi
+pub fn web_active_resource_inputs(row: Slice[u32], args, pages: Slice[u64], edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if row.len!=7 or pages.len%3!=0: return -3
+	var n: u32=0
+	for i in 0..<3:
+		let start=row[1+2*i]
+		let len=row[2+2*i]
+		if len==0: continue
+		if start>args.len or len>args.len-start: return -3
+		if len>dst.len-n: return -1
+		for j in 0..<len: dst[n+j]=args[start+j]
+		n+=len
+	for i in 0..<pages.len/3:
+		if pages[i*3]!=as_u64(row[0]): continue
+		if dst.len-n<2: return -1
+		dst[n]=pages[i*3+1]
+		dst[n+1]=pages[i*3+2]
+		n+=2
+		break
+	return as_i64(n)
+
+@export_abi
+pub fn web_active_handler_codes(body: u64, args: Slice[u64], edit dst: Slice[u64]) -> i64:
+	if args.len>=dst.len: return -1
+	dst[0]=body
+	for j in 0..<args.len: dst[j+1]=args[j]
+	return as_i64(args.len)+1
+
+// Mode 0 publishes instructions as pc, op, args[3], number bits.
+// Mode 1 publishes the ordered first operands of the requested opcode.
+// Mode 2 follows slot initializers and removes the router only after closure.
+@export_abi
+pub fn web_active_walk(mode, wanted, router: u32, data: Slice[u8], roots, derives, resources: Slice[u64], ends: Slice[u32], init: Slice[u64], seeds: Slice[u32], edit stack, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if mode>2 or wanted>60: return -3
+	if roots.len>stack.len: return -1
+	var top=roots.len
+	var limit=stack.len
+	var used: u32=0
+	for i in 0..<roots.len: stack[i]=roots[i]
+	if mode==2:
+		for i in 0..<seeds.len:
+			let id=seeds[i]
+			if id>=init.len: return -3
+			let fresh=web_active_insert(value: as_u64(id), edit dst:, edit used:)
+			if fresh<0: return -1
+			if fresh==1 and not web_active_push(code: init[id], limit:, edit stack:, edit top:): return -1
+	while top>0:
+		top-=1
+		let code=stack[top]
+		if web_active_visited(stack:, limit:, code:): continue
+		limit-=1
+		stack[limit]=code
+		let offset=as_u32(code>>32)
+		let size=as_u32(code)
+		if offset>data.len or size>data.len-offset: return -3
+		var r=plan_reader_new()
+		while r.pos<size:
+			let ins=plan_bytecode_instructions(edit r:, data: data.tail(offset).take(size))
+			if plan_sticky_failed(r): return -3
+			let op=as_u32(ins.op)
+			let id=as_u32(ins.arg0)
+			if op==7:
+				if id>=derives.len: return -3
+				if not web_active_push(code: derives[id], limit:, edit stack:, edit top:): return -1
+			// Every idx:resources in this roster is the first operand.
+			if op==8 or op==42 or op==43 or op==45 or op==50 or (op>=53 and op<=60):
+				let err=web_active_extend(id:, ends:, resources:, limit:, edit stack:, edit top:)
+				if err<0: return err
+			if mode==0:
+				if dst.len-used<6: return -1
+				dst[used]=as_u64(ins.pc)
+				dst[used+1]=as_u64(ins.op)
+				dst[used+2]=ins.arg0
+				dst[used+3]=ins.arg1
+				dst[used+4]=ins.arg2
+				dst[used+5]=ins.number
+				used+=6
+			else if (mode==1 and op==wanted) or (mode==2 and op==6):
+				let fresh=web_active_insert(value: as_u64(id), edit dst:, edit used:)
+				if fresh<0: return -1
+				if mode==2 and fresh==1:
+					if id>=init.len: return -3
+					if not web_active_push(code: init[id], limit:, edit stack:, edit top:): return -1
+	if mode==2 and router!=0:
+		var outsize: u32=0
+		let count=used
+		for i in 0..<count:
+			if dst[i]==as_u64(router-1): continue
+			dst[outsize]=dst[i]
+			outsize+=1
+		return as_i64(outsize)
+	return as_i64(used)
+
+@export_abi
+pub fn web_active_depends(reads, writes: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<reads.len:
+		if web_active_index(ids: writes, key: reads[i])>=0: return true
+	return false
+
+@export_abi
+pub fn web_active_reads_state(reads: Slice[u32], router: u32) -> bool:
+	for i in 0..<reads.len:
+		if router==0 or reads[i]!=router-1: return true
+	return false
+
+@export_abi
+pub fn web_active_changing_regions(baked, router: u32, reads, fixed: Slice[u32]) -> bool:
+	facets fuel
+	if baked==0: return false
+	for i in 0..<reads.len:
+		if router!=0 and reads[i]==router-1: continue
+		if web_active_index(ids: fixed, key: reads[i])<0: return true
+	return false
+
+fn web_active_visited(stack: Slice[u64], limit: u32, code: u64) -> bool:
+	for i in limit..<stack.len:
+		if stack[i]==code: return true
+	return false
+
+fn web_active_extend(id: u32, ends: Slice[u32], resources: Slice[u64], limit: u32, edit stack: Slice[u64], edit top: u32) -> i64:
+	facets fuel
+	if id>=ends.len: return -3
+	var start: u32=0
+	if id!=0: start=ends[id-1]
+	let end=ends[id]
+	if start>end or end>resources.len: return -3
+	for j in start..<end:
+		if not web_active_push(code: resources[j], limit:, edit stack:, edit top:): return -1
+	return 0

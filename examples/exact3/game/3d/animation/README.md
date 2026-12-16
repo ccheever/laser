@@ -1,20 +1,19 @@
 # Animation ownership
 
 The lead reserved the sixteen paths in [coverage.csv](coverage.csv).
-This is the interface plan. The ledger records the strongest evidence
-for each path. The shared records live in [types.lsrk](../types.lsrk).
+The ledger records the strongest evidence for each path. The shared records live in [types.lsrk](../types.lsrk).
 
 | Rust surface | K entry and lifetime |
 |---|---|
 | Animate and From<&FrameClips> | G3Animate names an immutable playback row retained until its last owner and both clock references have gone. |
 | ClockPair | g3_clock_pair_new, set and turn replace a G3ClockPair value. States, active, moving, at and phase_key query the bracketing rows. A repeated tick preserves the earlier endpoint. |
 | AnimationState and Solids::animated_models | g3_animation_build reserves an animation session, catalogue, owner slots, pose rows, per-view staging and weight storage before attaching the animated producer. Last release retires the generation. |
-| AnimationState::assets, node | g3_animation_assets returns the retained model handle. g3_animation_node resolves an owner, samples if needed and returns one matrix without scheduling a device upload. |
-| AnimationWork, work, clear_work and socket_retained | g3_animation_work and g3_animation_clear_work read and clear development counters. Socket retention reports the storage still owned by the session. |
+| AnimationState::assets, node | G3AnimationState.assets names the retained model handle. The adapter lends the typed reference. g3_animation_node resolves an owner, samples if needed and returns one matrix without scheduling a device upload. |
+| AnimationWork, work, clear_work and socket_retained | g3_animation_work computes the pose and upload deltas. g3_motion_note accumulates them in G3MotionBook. g3_motion_retained publishes the live sizes. g3_motion_clear clears counters without losing those sizes. |
 | Motion and animated sync | g3_animation_sync assigns slots and clip indices, records refusals and updates playing and dirty lists. g3_animation_frame evaluates each sample key once, then stages world and skinning rows. |
 | Palette bytes and upload | g3_palette_encode writes twelve little-endian f32 words per complete matrix. g3_palette_stage merges adjacent writes and returns ranges into retained staging. Only the renderer consumes those bytes. |
-| Animated drawing | g3_animation_draw maps the animated pipeline, joint weights, attachments and instance records to renderer commands. Socket owners share node samples but own their own attachment state. |
-| lit3d_frames, animation_cpu, palette_stage | The browser frame stream uses the GPU wire provider. The animated scene and palette workload consume the same state transitions and buffers as native tests. |
+| Animated drawing | g3_animation_pipeline selects the pipeline. g3_animation_bind prepares joint weights, g3_model_draw issues part commands and g3_animation_report projects the result. Socket owners share node samples but own their own attachment state. |
+| lit3d_frames, animation_cpu, palette_stage | g3_model_frames uses the GPU wire provider. g3_animation_cpu and g3_palette_work return workload counts. The animated scene and palette workload consume the same state transitions and buffers as native tests. |
 
 ## Sampling and staging
 
@@ -71,7 +70,12 @@ all slots are occupied, K returns the model's rest row and queues a
 retry in key order. Playback inserts, replacements, removal and global
 or per-view deadlines all use the same key ordering.
 
-The active list and deadline buffers are separate. Adding a new scope
+The [active index](../shared/playing_slots.lsrk) publishes the lengths of
+the active list and deadline buffers together. The adapter lends a
+spare slot and a spare pair. g3_animation_active writes the edits and
+g3_playing_publish validates the resulting counts. Socket callbacks
+query membership with g3_playing_find. A read cannot see stale rows
+past the published prefix. Adding a new scope
 checks both capacities before shifting either buffer. The observer
 calls the crate's original active method for 192 changes, including
 duplicates and the maximum view ID. The replay compares every occupied
@@ -108,3 +112,22 @@ The component registry uses `g3_animation_name` and `g3_animation_list`
 for the published label and the Animate look. Both IDs are compared
 with the original registration. The adapter emits the corresponding
 static Rust declarations in the disposable crate.
+
+## Browser workload
+
+The animation Wasm replay also runs oracle/workload.mjs. It lends
+the six output buffers directly in Wasm memory so an undersized
+buffer can be tested independently of the other five. It uses the
+committed crowd and arm vectors. The second crowd sample supplies
+the world and palette words at the half-time position. The client
+checks all 64 owners, socket transforms and all 65 upload commands,
+including the zero padding in each 64-byte socket write. These are
+supplementary comparisons. The native test still runs the original
+palette_work::run for up to 1,000 frames.
+
+The Node client runs the unmodified Wasm workload, then a separate
+test-only copy of stage one with stale output written before each
+compose. Otherwise a skipped call can return the correct warm-up
+values. Scaling the first inverse bind also makes a mistaken world
+read distinguishable from a palette read in the checksum. Both
+checks use the same matrices and count as the ordinary replay.

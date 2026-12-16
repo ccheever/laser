@@ -48,28 +48,43 @@ def verify():
         rulings=rulings[:i]+"""        let answers=selection::stamp_answers(p,&v,&jobs);
         for j in jobs.chunks_exact(3) {
             let b=p.bindings.get(j[1] as usize).unwrap();
-            let name=views::STYLE_LABELS[b.id as usize];
+            let name=selection::style_label(b.id as u32);
 """+rulings[j:].replace("            answers.push(u8::from(ok));","")
+        first=rulings.index("        names.extend([")
+        last=rulings.index(";",first)+1
+        rulings=rulings[:first]+"""        for id in [65536,65611,65612] {
+            names.insert(selection::style_label(id),id);
+        }"""+rulings[last:]
         (scratch / "at_rulings.in").write_text(rulings)
         hints=(parent / "hints.rs").read_text().replace("exact_core_link::plan_uses_foreground_blur(p)", "selection::foreground_blur(p)")
         (scratch / "at_hints.in").write_text(hints)
         (scratch / "at_tabs.contract").write_bytes((overlay.tool / "tests/navigation/tab_roots.contract").read_bytes())
-        (scratch / "at_tier.in").write_bytes((parent / "tier.rs").read_bytes())
+        (scratch / "at_tier.in").write_text((parent / "tier.rs").read_text()+"\n"+(parent/"svg.rs").read_text())
         (scratch / "at_kinds.in").write_bytes((parent / "kinds.rs").read_bytes())
         generated = (lib / "abi/apple_join.rs").read_text()
         # Trace the successful return from the K function, not Rust wrapper entry.
         instrumented = re.sub(r"(let st = unsafe \{ laser_(at_selection_\w+)\(.*?;)",
                               lambda m: m[1] + ' eprintln!("K ' + m[2] + '");', generated)
+        marker = "pub fn at_selection_code_pairs("
+        start = instrumented.index("{", instrumented.index(marker)) + 1
+        instrumented = instrumented[:start] + """
+    if std::env::var("AT_BYPASS").as_deref() == Ok("selection_code_pairs") {
+        dst.fill(0);
+        return Ok(columns.len() as u32);
+    }
+""" + instrumented[start:]
         (scratch / "at_bridge.rs").write_text(instrumented)
         roster = (parent / "roster.rs").read_text()
         start = roster.index("    let out = serde_json::from_slice")
         end = roster.index(".map(|rows| rows.into_iter()",start)
         roster = roster[:start] + "    let error = drawer_error(bytes);\n    let rows = drawer_roster(bytes)" + roster[end:]
         (scratch / "at_roster.in").write_text((parent / "adapter/roster.rs").read_text() + roster)
-        names = ["selection_wire_origin","selection_origin_kind","selection_origin_recipe","selection_origin_check","selection_origin_suffix","selection_canvas_entry", "selection_drawer_roster", "selection_drawer_error", "selection_canvas_selection", "selection_canvas_fetch", "selection_canvas"]
+        names = ["selection_code_pairs","selection_wire_origin","selection_origin_facts","selection_origin_kind","selection_origin_recipe","selection_origin_arguments","selection_origin_check","selection_origin_suffix","selection_canvas_entry", "selection_drawer_roster", "selection_drawer_error", "selection_canvas_selection", "selection_canvas_fetch", "selection_canvas"]
         for unit in ["fields", "queries", "canvas"]:
             src = (parent / f"adapter/{unit}.rs").read_text()
             if unit == "queries":
+                src += "\n" + (parent / "adapter/svg.rs").read_text()
+                src += "\n" + (parent / "adapter/typed.rs").read_text()
                 src += "\n" + (parent / "adapter/conflicts.rs").read_text()
                 src += "\n" + (parent / "adapter/blur.rs").read_text()
                 src = src.replace("fn gesture_carried_style(", "pub(super) fn gesture_carried_style(")
@@ -82,9 +97,10 @@ def verify():
                 src = src.replace("fn theme_words(", "pub(super) fn theme_words(")
                 src = src.replace("fn presentation_flags(", "pub(super) fn presentation_flags(")
                 src = src.replace("fn stamp_answers(", "pub(super) fn stamp_answers(")
+                src = src.replace("fn style_label(", "pub(super) fn style_label(")
                 src = src.replace("fn style_jobs(", "pub(super) fn style_jobs(")
                 src = src.replace("fn pan_conflict(", "pub(super) fn pan_conflict(")
-                src = "use super::{at_views, KindRefusal, RequestFlag, ListFlag, RequiredLinks, NAMES, ClockEntries, Registry};\n" + src
+                src = "use super::{at_views, KindRefusal, RequestFlag, ListFlag, RequiredLinks, ClockEntries, Registry};\n" + src
                 src = src.replace("fn foreground_blur(", "pub(super) fn foreground_blur(")
                 src = src.replace("fn authored_native_hints(", "pub(super) fn authored_native_hints(")
                 src = src.replace("fn registry(", "pub(super) fn registry(")
@@ -97,19 +113,35 @@ def verify():
                 src = src.replace("fn check_canvas_colour(", "pub(super) fn check_canvas_colour(")
             for name in re.findall(r"\bfn (\w+)\(",src):
                 # Trace the ABI entry actually called by this adapter.
-                entry = {"swift_registry":"wire_registry", "required_links": "wire_links", "app_sources": "wire_sources", "style_jobs": "style_requests", "invalid_handle_codes": "invalid_handles",
+                entry = {"style_reads":"style_visit", "swift_origin_registry":"wire_origin_registry", "swift_registry":"wire_registry", "required_links": "wire_links", "app_sources": "wire_sources", "style_jobs": "style_requests", "invalid_handle_codes": "invalid_handles",
                          "style_refusals_for_product": "style_rows"}.get(name, name)
                 key = "selection_" + entry
                 names.append(key)
+                if name=="opener":
+                    names.append("selection_opener_text")
+                    needle="    let n=crate::at_bridge::at_selection_opener_text("
+                    assert src.count(needle)==1
+                    src=src.replace(needle,'    if std::env::var("AT_BYPASS").as_deref()==Ok("selection_opener_text"){return "";}\n'+needle)
+                if name=="required_rows":
+                    names.append("selection_link_keys")
+                    needle="    let used=crate::at_bridge::at_selection_link_keys("
+                    assert src.count(needle)==1
+                    src=src.replace(needle,'    if std::env::var("AT_BYPASS").as_deref()==Ok("selection_link_keys"){return vec![];}\n'+needle)
                 if name=="app_sources":
                     names.append("selection_wire_diagnostic")
                     src=src.replace("let mut text=Vec::new();", 'if std::env::var("AT_BYPASS").as_deref()==Ok("selection_wire_diagnostic") { return Err("disabled".into()); } let mut text=Vec::new();')
-                result = {"style_catalogue":"vec![0;jobs.len()/3]","theme_words":"vec![0;plan.strings.len()]","presentation_flags":"vec![0;catalogue.len()]","stamp_answers":"vec![0;jobs.len()/3]","invalid_handle_codes":"vec![]","style_jobs":"vec![]","style_refusals_for_product":"vec![]","invalid_handles":"vec![]", "style_scope":"vec![0;plan.nodes.len()]", "pan_conflict":"0", "drawing_worker":'Err("bypassed".into())', "vector_sites":"std::collections::BTreeSet::new()", "tier2_text_promotions":"Vec::new()", "kind_refusals":"Vec::new()", "app_sources":"Ok(Vec::new())","required_links":'Err("link disabled".into())',"swift_registry":'Err("registry disabled".into())', "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
+                result = {"typed_links":"RequiredLinks::default()", "svg_roots":"Vec::new()","clock_entries":"0", "swift_origin_registry":'Err("origin registry disabled".into())',"style_catalogue":"vec![0;jobs.len()/3]","theme_words":"vec![0;plan.strings.len()]","presentation_flags":"vec![0;catalogue.len()]","stamp_answers":"vec![0;jobs.len()/3]","invalid_handle_codes":"vec![]","style_jobs":"vec![]","style_refusals_for_product":"vec![]","invalid_handles":"vec![]", "style_scope":"vec![0;plan.nodes.len()]", "pan_conflict":"0", "drawing_worker":'Err("bypassed".into())', "vector_sites":"std::collections::BTreeSet::new()", "tier2_text_promotions":"Vec::new()", "kind_refusals":"Vec::new()", "app_sources":"Ok(Vec::new())","required_links":'Err("link disabled".into())',"swift_registry":'Err("registry disabled".into())', "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
+                if name=="style_label":
+                    result='Box::leak(format!("disabled-{}",id).into_boxed_str())'
                 pos = src.index("{", src.index("fn " + name + "(")) + 1
                 change = f'\n    if std::env::var("AT_BYPASS").as_deref() == Ok("{key}") {{ return {result}; }}'
                 src = src[:pos] + change + src[pos:]
+            if unit == "queries":
+                src += "\n" + (parent / "adapter/link_value.rs").read_text()
             (scratch / f"{unit}.rs").write_text(src)
         original = (parent / "reference.rs").read_text()
+        original = original.replace('include!("at_app_inputs.in");',
+                                    f'include!("{examples}/at_app_inputs.in");')
         inputs = (overlay.tool / "src/selection_tests.rs").read_text()
         first = inputs.index("    let field =", inputs.index("fn field_submit_is_selected_only"))
         end = inputs.index("    assert!", first)
@@ -123,7 +155,7 @@ use at_views as views;
 #[path="{scratch}/at_bridge.rs"] mod at_bridge;
 #[path="{scratch}/queries.rs"] mod selection;
 use selection::{{literal_string, native_property, image_control_hit, native, control_kind,
-                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, swift_registry, required_links, app_sources, press_haptics, kind_refusals, uses_box_transforms, gesture_carried_style, pan_conflict, style_scope, style_jobs, presentation_flags, style_refusals_for_product}};
+                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, svg_roots, classify_account, clock_entries, typed_links, swift_origin_registry, swift_registry, required_links, app_sources, press_haptics, kind_refusals, uses_box_transforms, gesture_carried_style, pan_conflict, style_scope, style_jobs, presentation_flags, style_refusals_for_product}};
 #[path="{scratch}/fields.rs"] mod fields;
 #[path="{scratch}/canvas.rs"] mod canvas;
 use canvas::{{app_drawers_requested, check_canvas_colour}};
@@ -132,6 +164,11 @@ use exact_engine_origin::ClockEntries;
 include!("at_catalogue.in");
 ''' + original[original.index("use exact_plan::"):]
         source += '\nfn invalid_handles(p:&exact_plan::Plan)->Vec<(u32,&\'static str)> {\n    selection::invalid_handle_codes(p).chunks_exact(2).map(|r|(r[0],match r[1] {\n        75=>"heightDragFor",76=>"transformDragFor",_=>unreachable!()\n    })).collect()\n}\n'
+        first=source.index("    for (slot, &name) in views::STYLE_LABELS")
+        last=source.index("\n    }",source.index("    for (id,slot,name) in [",first))+6
+        source=source[:first]+"""    for (slot,id) in (0u32..256).chain([65536,65611,65612]).enumerate() {
+        println!("{}",json!({"label_id":id,"slot":slot,"label":selection::style_label(id)}));
+    }"""+source[last:]
         source = source.replace('#[path = "at_views.in"]\nmod views;', '')
         source = source.replace('include!("at_', f'include!("{scratch}/at_')
         file = examples / "at_field_probe.rs"
@@ -149,7 +186,8 @@ include!("at_catalogue.in");
                        and m["target"]["name"]=="at_field_probe"]
             counts = bypass.verify(binary, (parent / "vectors.jsonl").read_bytes(), names,
                                    ("selection_native", "selection_image_control_hit"),
-                                   {"selection_wire_registry":b'left: "registry disabled"',
+                                   {"selection_clock":b"at_clock_1/app.contract\n  left: false\n right: true",
+                                    "selection_wire_registry":b'left: "registry disabled"',
                                     "selection_wire_links":b'left: "link disabled"',
                                     "selection_wire_sources":b'left: "unexpected acceptance []"',
                                     "selection_wire_diagnostic":b'left: "disabled"'})

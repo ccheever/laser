@@ -1,13 +1,9 @@
 file	line	class	was	became	result	seconds	source
-surface.lsrk	5	1	s[i]!=32 and s[i]!=9 and s[i]!=13 and s[i]!=10	true	refused	3	if s[i]!=32 and s[i]!=9 and s[i]!=13 and s[i]!=10: return i
-surface.lsrk	52	1	!=	==	refused	3	if start>=s.len or s[start]!=34: return CD_NONE
-surface.lsrk	52	1	or	and	refused	3	if start>=s.len or s[start]!=34: return CD_NONE
-surface.lsrk	63	1	s[x]!=34 and s[y]!=34	false	refused	3	while s[x]!=34 and s[y]!=34:
-surface.lsrk	146	1	==	!=	refused	3	if c==123 or c==91:
-surface.lsrk	226	1	not tasks.push(CdDecode(ty: root, node: start, depth: 0))	true	refused	3	if not tasks.push(CdDecode(ty: root, node: start, depth: 0)): return 0
-surface.lsrk	233	1	task.ty>=types.len/6	true	refused	2	if task.ty>=types.len/6: return 0
-surface.lsrk	271	1	not	(removed)	refused	3	if not allowed or not cd_emit_text(s:, at: row.start, edit dst:, edit w:): return cd_write_failure(w)
-surface.lsrk	273	1	not ce_byte(edit dst:, edit w:, b: 3)	false	SURVIVED	3	if not ce_byte(edit dst:, edit w:, b: 3): return cd_write_failure(w)
-surface.lsrk	302	1	task.node==0 and overlay!=CD_NONE	false	refused	3	if task.node==0 and overlay!=CD_NONE:
-surface.lsrk	341	1	not	(removed)	refused	3	if names.read_u32_le(source)!=12 or not names.eq_at(source+4, b"exactSurface"): return false
-surface.lsrk	380	1	==	!=	refused	3	return cd_validate_surface_status(selectors:, strings:, types:, fields:, names:, code:, name:, text:, edit scratch:)==1
+surface.lsrk	35	1	high<55296 or high>=56320	true	refused	6	if high<55296 or high>=56320: return high
+surface.lsrk	130	1	>=	>	refused	5	while p<s.len and s[p]>=48 and s[p]<=57:
+surface.lsrk	155	1	false	true	refused	5	var complete=false
+surface.lsrk	167	1	object and container.count>1	true	refused	8	if object and container.count>1:
+surface.lsrk	312	1	not	(removed)	refused	8	if not cd_str(edit dst:, edit w:, text:): return cd_write_failure(w)
+surface.lsrk	354	1	absent_node	true	refused	4	if absent_node: depth=0
+surface.lsrk	386	1	selectors[p+1]!=0	true	refused	6	if selectors[p+1]!=0: return false
+surface.lsrk	394	1	false	true	refused	6	if id>=strings.len: return false

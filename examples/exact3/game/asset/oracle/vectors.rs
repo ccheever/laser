@@ -30,6 +30,9 @@ fn main() {
     bundle_edges();
     model_arrivals();
     third_audit();
+    shelf_frames();
+    fourth_round();
+    rect_writer();
     for bytes in [models::triangle(),models::animated_triangle()] {
         let owner=exact_game_asset::animation::OwnedAnimatedModel::read(bytes).unwrap();
         let start=owner.view().geometry.vertices().as_ptr() as usize-owner.bytes().as_ptr() as usize;

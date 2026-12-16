@@ -1,0 +1,111 @@
+# Stable Android hybrid K interfaces
+
+Copy the named siblings unchanged and import each type from its
+defining file. Keep the existing root types.lsrk layouts. A later
+layout will get a new name. No interface retains a borrowed pointer.
+
+## Ordered node membership
+
+The module [shared/nodes.lsrk](shared/nodes.lsrk) defines
+`AhNodeSet(count: u32)`. Retain one word bank per set, with room for
+the count followed by that many strictly increasing IDs. All u32
+keys are valid. K owns the header, order, indexing and membership.
+Grow a loan by preserving its words. Only the returned prefix of
+a draft is readable. Never lend the same bytes as input and output.
+
+| Function | Contract |
+|---|---|
+| `ah_nodes_create` | Lend at least one writable word. Clear the set and return the new header. |
+| `ah_nodes_find` | Pass the returned header and bank. A hit returns its one-based slot. Zero means absent. |
+| `ah_nodes_merge` | Supply the permutation from base_sort32 over event keys. Merge live and event IDs into a new sorted unique draft followed by the old IDs. Returns the union length or u32::MAX. Reserve keys.len + 2 × count words. |
+| `ah_nodes_commit` | Edit the header and bank together. Pass strictly increasing IDs and one flag per ID. Bit zero keeps a member. A false result leaves the previous set unchanged. |
+
+[shared/nodes_api.lsrk](shared/nodes_api.lsrk) imports this module
+and the unchanged [order.lsrk](vendor/base/order.lsrk) from base 006.
+The ABI exposes `ah_live_reset`, `ah_live_has`, `ah_live_index` and
+`ah_live_publish`. The index takes a permutation loan of keys.len
+words and packs union count above old count in a u64. All ones
+indicates rejection. Initialize the bank before first use. Discard
+scratch on refusal and retry with larger loans. Release the bank
+with its session.
+
+Run `./shared/check.sh` to check the sibling calls in optimized,
+sanitized and Pilot execution and on wasm32, compare native results
+with Rust and review the recorded mutations. The combined check
+embeds the report in evidence.json under combined.seams.
+
+## Frame bytes
+
+[shared/frame_store.lsrk](shared/frame_store.lsrk) defines
+`AhFrameStore(used: u32, limit: u32, pending: u32)`. Retain one header
+and a distinct byte bank per session. A pending extent prevents a
+second reservation and hides the frame from readers. No pointer
+survives a call. Grow only in response to a request and preserve
+the published prefix.
+
+| Function | Contract |
+|---|---|
+| `ah_frame_create` | Start an empty draft. Both lengths and the pending bit start at zero. |
+| `ah_frame_find` | Check a start and length against the committed prefix. Only expose the prefix when pending is zero. |
+| `ah_frame_request` | Lend at least used bytes. A low word gives the write offset. A nonzero high word requests total capacity and a retry. All ones refuses overflow or a second outstanding writer. |
+| `ah_frame_complete` | Report the number written within the reserved extent. Success commits exactly that count. A valid cancellation leaves the old prefix intact. Excess length leaves the reservation pending. |
+| `ah_frame_copy` | Copy an independent byte slice into the reservation and commit its exact length. Supply a destination through limit. |
+
+[shared/frame_api.lsrk](shared/frame_api.lsrk) exports the same
+operations on three words in field order. Call `ah_buffer_begin`,
+then `ah_buffer_reserve` and either `ah_buffer_finish` for direct
+writes or `ah_buffer_write` for a separate section. The readable
+suffix length comes from `ah_buffer_view`. All ones rejects an
+invalid offset, a short loan or an unfinished frame. Release both
+loans on session drop.
+
+## Session diagnostics
+
+[shared/error.lsrk](shared/error.lsrk) exports
+`AhDiagnostic(source: u32, code: u32, used: u32)`. Create with
+`ah_diagnostic_create`, publish a completed message with
+`ah_diagnostic_publish` and get its readable length with
+`ah_diagnostic_find`. Keep one byte loan for the session.
+
+[shared/error_api.lsrk](shared/error_api.lsrk) supplies
+`ah_message_write` and `ah_message_view` on three words in field
+order. Join the model and location providers with the writer using
+[the label selector](shared/oracle/labels.py). Write returns the
+required length. On a short loan, grow and retry. A bad source,
+unknown provider code or overflow returns all ones. Either failure
+leaves the previous message untouched. Lend UTF-8 bytes for text
+and repair. Only pass the scheme description produced by
+`ah_window_url_named` for a refused URL.
+
+| Source | Code | Text | Repair |
+|---|---|---|---|
+| 0 | 0 | Engine message or empty to clear | Unused |
+| 1 | Model verdict ordinal | Pre-wake refusal, no input | Unused |
+| 2 | Model verdict ordinal | Post refusal, no input | Unused |
+| 3 | Model verdict ordinal | Wake refusal, no input | Unused |
+| 4 | 0 | Missing colour support, no input | Unused |
+| 5 | One-based location reason | Scheme description | Provider fix |
+
+## Node values
+
+[shared/rows_store.lsrk](shared/rows_store.lsrk) defines
+`AhNodeRows(count: u32, used: u32)` and
+`AhNodeRange(rank: u32, first: u32, after: u32, found: bool)`.
+Retain a directory containing a count followed by sorted
+(key, cumulative end) pairs and a second bank of packed value words.
+Keep the directory private. Reallocation preserves both prefixes.
+An empty value is present and occupies no words.
+
+| Function | Contract |
+|---|---|
+| `ah_rows_create` | Lend at least a count word. Reset both lengths and return the header. |
+| `ah_rows_find` | Lend the matching directory. Return the lower-bound rank, the half-open value range and a hit bit. |
+| `ah_rows_need`, `ah_rows_fits` | Compute and test packed directory and body lengths. All ones is reserved for refusal. |
+| `ah_rows_edit` | Supply both retained banks and an independent replacement slice. Erase ignores the slice. Zero means committed. Otherwise preserve both banks and retry with the requested lengths, unless all ones signals refusal. |
+
+[shared/rows_api.lsrk](shared/rows_api.lsrk) exports
+`ah_index_reset`, `ah_index_count`, `ah_index_key`,
+`ah_index_get` and `ah_index_set`. Key lookup takes a zero-based
+rank. Value lookup returns offset above length, with all ones for
+absence or an invalid range. The growth result places directory
+words above body words. Release both banks with the session.

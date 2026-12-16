@@ -1,4 +1,5 @@
 gd_added
+gd_advance
 gd_alt
 gd_append
 gd_apply
@@ -33,6 +34,8 @@ gd_keyed
 gd_limit
 gd_measure
 gd_migration
+gd_path_names
+gd_plan_order
 gd_put
 gd_removed_fields
 gd_repeat
@@ -47,7 +50,6 @@ gd_slot_next
 gd_sort_step
 gd_swap_next
 gd_text
-gd_variant_id
 gd_wire_add
 gd_wire_lookup
 gd_wire_plan

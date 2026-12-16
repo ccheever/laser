@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+driver_state.lsrk	16	1	rows.push(item)	true	refused
+driver_state.lsrk	16	1	rows.push(item)	false	refused
+driver_state.lsrk	17	3	0xffffffff	0x100000000	refused
+driver_state.lsrk	17	3	0xffffffff	0xfffffffe	refused
+driver_state.lsrk	22	1	i!=0	false	refused
+driver_state.lsrk	22	1	!=	==	refused
+driver_state.lsrk	22	3	0	1	refused
+driver_state.lsrk	23	3	1	0	refused
+driver_state.lsrk	23	3	1	2	refused
+driver_state.lsrk	25	1	r.owner==owner and r.token==token	false	refused
+driver_state.lsrk	25	1	==	!=	refused
+driver_state.lsrk	25	1	r.owner==owner and r.token==token	true	refused
+driver_state.lsrk	25	1	and	or	refused
+driver_state.lsrk	25	1	==	!=	refused
+driver_state.lsrk	26	3	0xffffffff	0xfffffffe	refused
+driver_state.lsrk	26	3	0xffffffff	0x100000000	refused
+driver_state.lsrk	29	1	<	<=	SURVIVED
+driver_state.lsrk	31	1	r.owner!=item.owner or r.token!=item.token	true	refused
+driver_state.lsrk	31	1	false	true	refused
+driver_state.lsrk	31	1	!=	==	refused
+driver_state.lsrk	31	1	or	and	refused
+driver_state.lsrk	31	1	r.owner!=item.owner or r.token!=item.token	false	refused
+driver_state.lsrk	31	1	!=	==	refused
+driver_state.lsrk	33	1	true	false	refused

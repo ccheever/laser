@@ -11,26 +11,20 @@ pub fn sc_record(edit log: Slice[u64], n: u32, cause,tick: u64, value: u32, even
 	log[at+2]=tag
 	return n+1
 
-// Emit event ids in insertion order and their channel sets in enum order.
-// Each channel appears once. Subtract only after testing the lower bound.
+// Read only the bucket selected by the cause tree. Return its event id
+// and channel mask. Subtraction after the lower bound avoids a tick wrap.
 @export_abi
-pub fn sc_feedback(log: Slice[u64], n: u32, window: u64, edit answers: Slice[u32]) -> u32:
-	if n>log.len/3: return SC_NONE
-	var count: u32=0
-	for i in 0..<n:
-		let at=i*3
-		if log[at+2]<0x8000000000000000: continue
-		if count>=answers.len/2: return SC_NONE
-		var mask: u32=0
-		for j in 0..<n:
-			let p=j*3
-			if log[p]!=log[at] or log[p+2]>=4: continue
-			if log[p+1]>=log[at+1] and log[p+1]-log[at+1]<=window:
-				mask=mask|(as_u32(1)<<as_u32(log[p+2]))
-		answers[2*count]=as_u32(log[at+2])
-		answers[2*count+1]=mask
-		count+=1
-	return count
+pub fn sc_feedback(event,log: Slice[u64], n: u32, window: u64, edit answers: Slice[u32]) -> u32:
+	if event.len!=3 or event[2]<0x8000000000000000 or n>log.len/3 or answers.len<2: return SC_NONE
+	var mask: u32=0
+	for j in 0..<n:
+		let p=j*3
+		if log[p]!=event[0] or log[p+2]>=4: continue
+		if log[p+1]>=event[1] and log[p+1]-event[1]<=window:
+			mask=mask|(as_u32(1)<<as_u32(log[p+2]))
+	answers[0]=as_u32(event[2])
+	answers[1]=mask
+	return 1
 
 @export_abi
 pub fn sc_missing(mask: u32, explicit: bool, named,fallback: Slice[u8], edit dst: Slice[u8]) -> u32:
@@ -50,15 +44,111 @@ pub fn sc_missing(mask: u32, explicit: bool, named,fallback: Slice[u8], edit dst
 			count+=1
 	return count
 
-// The open Cause type supplies only comparisons. K chooses the first
-// matching slot or allocates the next one. Index n means insertion.
+// AVL nodes are left, right, parent, height. Node zero holds the root
+// in its left link and has height zero. Rotations keep bucket ids stable.
+// The caller lends only the Ord comparison for the requested opaque key.
 @export_abi
-pub fn sc_cause(n: u32, equal: Slice[u8]) -> u32:
-	if equal.len!=n: return SC_NONE
-	for i in 0..<n:
-		if equal[i]==1: return i
-		if equal[i]!=0: return SC_NONE
-	return n
+pub fn sc_cause(tree: Slice[u32], node,order: u32) -> u32:
+	if tree.len<4 or tree.len%4!=0 or node>=tree.len/4: return SC_NONE
+	if node==0:
+		if order!=3: return SC_NONE
+		return tree[0]
+	if order==1: return node|0x80000000
+	if order==0: return tree[4*node]
+	if order==2: return tree[4*node+1]
+	return SC_NONE
+
+fn sc_height(edit t: Slice[u32], x: u32) -> u32:
+	let i=x*4
+	let a=t[4*t[i]+3]
+	let b=t[4*t[i+1]+3]
+	var h=a+1
+	if a<b: h=b+1
+	t[i+3]=h
+	return h
+
+// Lift the child on side d. The former inner subtree changes parent.
+fn sc_rotate(edit t: Slice[u32], x,d: u32) -> u32:
+	let i=4*x
+	let y=t[i+d]
+	let j=4*y
+	let p=t[i+2]
+	let inner=t[j+1-d]
+	var edge=4*p
+	if p!=0 and t[edge+1]==x: edge+=1
+	t[edge]=y
+	t[j+2]=p
+	t[i+d]=inner
+	if inner!=0: t[4*inner+2]=x
+	t[j+1-d]=x
+	t[i+2]=y
+	let _=sc_height(edit t:,x:)
+	let _=sc_height(edit t:,x: y)
+	return y
+
+// Append one node at the empty edge returned by the comparison walk.
+// Every prior node belongs to a tree published by this operation.
+@export_abi
+pub fn sc_insert(edit t: Slice[u32], parent,order: u32) -> u32:
+	if t.len<8 or t.len%4!=0: return SC_NONE
+	let id=t.len/4-1
+	if parent>=id: return SC_NONE
+	var side: u32=0
+	if parent==0:
+		if id!=1 or order!=3: return SC_NONE
+	else:
+		if order!=0 and order!=2: return SC_NONE
+		if order==2: side=1
+	let edge=4*parent+side
+	if t[edge]!=0: return SC_NONE
+	t[4*id]=0
+	t[4*id+1]=0
+	t[4*id+2]=parent
+	t[4*id+3]=1
+	t[edge]=id
+	var x=parent
+	while x!=0:
+		let i=4*x
+		let left=t[4*t[i]+3]
+		let right=t[4*t[i+1]+3]
+		if left>right+1 or right>left+1:
+			var d: u32=0
+			if right>left: d=1
+			let child=t[i+d]
+			let outer=t[4*child+d]
+			let inner=t[4*child+1-d]
+			if t[4*inner+3]>t[4*outer+3]:
+				let _=sc_rotate(edit t:,x: child,d: 1-d)
+			let _=sc_rotate(edit t:,x:,d:)
+			break
+		let before=t[i+3]
+		if sc_height(edit t:,x:)==before: break
+		x=t[i+2]
+	return id
+
+// Debug presents the public field names and the responses in key order.
+// The host Formatter handles arbitrary Debug values and pretty printing.
+@export_abi
+pub fn sc_feedback_debug(tree: Slice[u32], edit ids: Slice[u32], edit names: Slice[u8]) -> u32:
+	if tree.len<4 or tree.len%4!=0 or ids.len!=tree.len/4-1 or names.len<31: return SC_NONE
+	let _=gd_copy(edit dst: names,at: 0,src: b"FeedbackCoverageeventsresponses")
+	var node=tree[0]
+	var depth: u32=0
+	var used: u32=0
+	while node!=0 or depth!=0:
+		if node!=0:
+			if node>ids.len or depth>=ids.len-used: return SC_NONE
+			depth+=1
+			ids[ids.len-depth]=node
+			node=tree[4*node]
+		else:
+			let next=ids[ids.len-depth]
+			depth-=1
+			ids[used]=next-1
+			used+=1
+			node=tree[4*next+1]
+	if used!=ids.len: return SC_NONE
+	return used
 
 // Each policy row holds a UTF-8 name and an ordered vector of channels,
 // both length-prefixed. An explicit empty row suppresses the wildcard.

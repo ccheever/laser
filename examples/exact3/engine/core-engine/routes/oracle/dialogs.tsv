@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+dialogs.lsrk	5	1	name.len==9 and name.eq_at(0,b"showModal")	false	refused	1	if name.len==9 and name.eq_at(0,b"showModal"): return 3
+dialogs.lsrk	5	1	and	or	refused	1	if name.len==9 and name.eq_at(0,b"showModal"): return 3
+dialogs.lsrk	6	1	name.len==5 and name.eq_at(0,b"close")	true	refused	1	if name.len==5 and name.eq_at(0,b"close"): return 4
+dialogs.lsrk	6	1	name.len==5 and name.eq_at(0,b"close")	false	refused	1	if name.len==5 and name.eq_at(0,b"close"): return 4
+dialogs.lsrk	13	1	required	true	refused	1	if required:
+dialogs.lsrk	15	1	session	false	refused	1	if session: actions=actions|4
+dialogs.lsrk	34	1	op==0	true	refused	1	if op==0: return as_u64(names)+as_u64(count)
+dialogs.lsrk	36	1	count!=0 or (op==1 and names!=0)	false	refused	1	if count!=0 or (op==1 and names!=0): return 1
+dialogs.lsrk	36	1	count!=0 or (op==1 and names!=0)	true	refused	1	if count!=0 or (op==1 and names!=0): return 1
+dialogs.lsrk	47	1	false	true	refused	1	if open.len>stack.len: return false
+dialogs.lsrk	47	1	open.len>stack.len	true	refused	1	if open.len>stack.len: return false
+dialogs.lsrk	57	1	not	(removed)	refused	1	if not accepted: return 0
+dialogs.lsrk	57	1	not accepted	true	refused	1	if not accepted: return 0
+dialogs.lsrk	58	1	flight and session==other and revision==serial and generation==epoch	true	refused	1	if flight and session==other and revision==serial and generation==epoch: return 2
+dialogs.lsrk	58	1	==	!=	refused	1	if flight and session==other and revision==serial and generation==epoch: return 2
+dialogs.lsrk	58	1	flight and session==other and revision==serial and generation==epoch	false	refused	1	if flight and session==other and revision==serial and generation==epoch: return 2
+dialogs.lsrk	71	1	first>children.len or count>children.len-first	false	refused	1	if first>children.len or count>children.len-first: return 4294967295
+dialogs.lsrk	72	1	>	>=	refused	1	if size>stack.len or count>stack.len-size: return 4294967295
+dialogs.lsrk	72	1	size>stack.len or count>stack.len-size	true	refused	1	if size>stack.len or count>stack.len-size: return 4294967295
+dialogs.lsrk	80	1	!=	==	refused	1	if rows.len%8!=0 or found.len<commands.len: return false
+dialogs.lsrk	84	1	!=	==	refused	1	while size!=0:
+dialogs.lsrk	85	1	>	>=	refused	1	if size>stack.len or left==0: return false
+dialogs.lsrk	85	1	==	!=	refused	2	if size>stack.len or left==0: return false
+dialogs.lsrk	85	1	or	and	refused	1	if size>stack.len or left==0: return false
+dialogs.lsrk	88	1	==	!=	refused	1	if pos==0 or pos>rows.len/8: continue
+dialogs.lsrk	88	1	pos==0 or pos>rows.len/8	false	refused	1	if pos==0 or pos>rows.len/8: continue
+dialogs.lsrk	92	1	!=	==	refused	1	if id!=0 and (rows[at+6]&64)!=0:
+dialogs.lsrk	92	1	!=	==	refused	1	if id!=0 and (rows[at+6]&64)!=0:
+dialogs.lsrk	94	1	as_u32(commands[i])==id	false	refused	1	if as_u32(commands[i])==id: found[i]=pos
+dialogs.lsrk	98	1	!=	==	refused	1	if pos!=0: commands[i]=(commands[i]&0xffffffff00000000)|as_u64(rows[(pos-1)*8+7])
+dialogs.lsrk	103	1	n>0	false	refused	1	while n>0:
+dialogs.lsrk	105	1	!=	==	refused	1	if as_u32(pending[n])==target: return (pending[n]>>32)!=4
+dialogs.lsrk	107	1	true	false	refused	1	if presented[i]==target: return true
+dialogs.lsrk	108	1	false	true	refused	1	return false
+dialogs.lsrk	115	1	prior>pending.len or commands.len>pending.len-prior or commands.len!=found.len	false	refused	1	if prior>pending.len or commands.len>pending.len-prior or commands.len!=found.len: return 4294967295
+dialogs.lsrk	115	1	>	>=	refused	1	if prior>pending.len or commands.len>pending.len-prior or commands.len!=found.len: return 4294967295
+dialogs.lsrk	120	1	i<prior	false	refused	1	if i<prior: cmd=pending[i]
+dialogs.lsrk	120	1	i<prior	true	refused	1	if i<prior: cmd=pending[i]
+dialogs.lsrk	124	1	(cmd>>32)==4 and not ce_routes_open(target: as_u32(cmd), presented:, pending:, count:)	true	refused	1	if (cmd>>32)==4 and not ce_routes_open(target: as_u32(cmd), presented:, pending:, count:): continue
+dialogs.lsrk	124	1	==	!=	refused	1	if (cmd>>32)==4 and not ce_routes_open(target: as_u32(cmd), presented:, pending:, count:): continue

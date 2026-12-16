@@ -194,3 +194,24 @@ pub fn oa_redact(tag: u32, edit dst: Slice[u8]) -> i64:
   let prefix=oa_append(edit dst:, p: oa_begin(p), value: b"OAuth operation failed with ")
   let end=oa_append(edit dst:, p: prefix, value:)
   return oa_size(oa_end(edit dst:, mark: p, p: end))
+
+// The caller carries an opaque copy until finish. The live copy stays in
+// the host image, so a foreign finish can return the original ticket intact.
+record OaFlight:
+  session: u64
+  generation: u64
+  request: u64
+  serial: u64
+  epoch: u64
+
+@export_abi
+pub fn oa_issue_refresh(edit state: Slice[u64], session, generation, request: u64, edit ticket: Slice[u64]) -> bool:
+  if state.len<13 or ticket.len!=5: return false
+  let serial=oa_begin_refresh(edit state:, session:, generation:, request:)
+  let issued=OaFlight(session:, generation:, request:, serial:, epoch: state[0])
+  ticket[0]=issued.session
+  ticket[1]=issued.generation
+  ticket[2]=issued.request
+  ticket[3]=issued.serial
+  ticket[4]=issued.epoch
+  return true

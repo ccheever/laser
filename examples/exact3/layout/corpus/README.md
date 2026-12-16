@@ -3,7 +3,8 @@
 This binary exposes commands and internal modules. The table includes public,
 crate-visible and parent-visible declarations, including the generated quantity
 and property interfaces. [PLAN.md](PLAN.md) assigns a single publisher and
-release point to each group. Records are defined once in [shared.lsrk](shared.lsrk).
+release point to each group. The frozen exchange records are in [shared.lsrk](shared.lsrk).
+[EXPORTS.md](EXPORTS.md) lists the shared operations and additional record layouts.
 The names below are the interface design. Only [coverage.csv](coverage.csv) and
 each group's own coverage table claim implementations. See [scope.tsv](scope.tsv)
 for all 102 files, including those containing only private helpers and tests.
@@ -40,7 +41,20 @@ selects the system linker for native tests.
   CARGO_TARGET_DIR/layout-corpus/audit. See mutation-survivors.tsv for
   unchanged semantics. The gate uses separate deterministic faults.
 
-* `./check.sh joined` stages and checks all 28 sibling records and builds
+* `./shared/check.sh` calls the [shared operations](EXPORTS.md) through
+  sibling imports on three K arms and Wasm. `./shared/check.sh replay cases`
+  runs the case module alone. For the seeded sample use
+  `LC_SAMPLE=3 ./shared/mutate.sh cases` with the changed module name.
+  The initial property sample used four changes. [The gate log](shared/gates.tsv)
+  records every publication. See [SEAMS.tsv](SEAMS.tsv) for adoption,
+  [LEAD-NOTES.md](LEAD-NOTES.md) for clients and [NEEDS.md](NEEDS.md) for
+  requirements on other crates. After updating shared/catalog.tsv and
+  SEAMS.tsv, run `python3 -B oracle/interfaces.py` to regenerate the handoff.
+* `./check.sh providers` borrows the [layout API modules](vendor/layout/api/shared)
+  with the corpus job controller. Both the full and joined commands include
+  the two protocol tests. [The evidence](providers.json) records all source
+  digests and the native and Wasm builds.
+* `./check.sh joined` stages the sibling tests, probes all 28 frozen records and builds
   the portable library in manifest order. The full command runs every
   landed group script and stores the aggregate in [combined.json](combined.json).
 * [Inline](inline/README.md) has a separate [coverage table](inline/coverage.csv)
@@ -56,7 +70,7 @@ selects the system linker for native tests.
   Each group keeps its local coverage, evidence and research beside the
   launcher. Optional `replay` uses the committed inputs only.
 * After the full run, `python3 -B oracle/results.py` reconciles coverage,
-  compiler pins, hashes, per-group test counts and mutation samples. It
+  compiler pins, hashes, per-group test counts and [mutation samples](mutation-pins.tsv). It
   checks the recorded results, including a matched failure. Read the
   root exit code and `rung3` for the integration verdict.
 
@@ -161,14 +175,15 @@ K compares packed frames and reports the first differing box and field.
 ## Scaffolding
 
 Physical lines under each oracle directory and its launcher follow. The
-frames scripts include the root driver. Shared Rust packing code is counted
-once with the bridge. Scripts include inline Rust probe strings. Generated
+frames scripts include the root driver. The shared row counts sibling
+tests and both shared launchers. Rust packing code is counted once with
+the bridge. Scripts include inline Rust probe strings. Generated
 bindings and vector data are excluded. No harness lines earn port credit.
 Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 370 | 1,557 |
+| frames | 579 | 752 | 443 | 1,914 |
 | styles | 312 | 182 | 62 | 68 |
 | generator | 522 | 200 | 59 | 59 |
 | engine | 261 | 332 | 143 | 187 |
@@ -177,13 +192,14 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 | ledger | 154 | 521 | 113 | 216 |
 | controls | 178 | 330 | 71 | 189 |
 | inline | 652 | 286 | 263 | 570 |
-| blocks | 0 | 39 | 21 | 189 |
+| blocks | 21 | 39 | 42 | 217 |
 | columns | 0 | 1 | 0 | 150 |
 | grid | 0 | 1 | 22 | 146 |
-| flex | 48 | 124 | 44 | 342 |
+| flex | 62 | 124 | 67 | 372 |
 | position | 12 | 29 | 29 | 156 |
 | replaced | 20 | 22 | 0 | 128 |
 | equivalence | 59 | 233 | 80 | 157 |
+| shared | 0 | 0 | 817 | 22 |
 
 The full command also runs the debug-only
 `scrollbar_measurement_observes_each_scroller_once_per_round` test after

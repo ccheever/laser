@@ -8,7 +8,7 @@ fn policy_and_short_reads() {
         let policy: FileStoragePolicy = serde_json::from_slice(&bytes[..n as usize]).unwrap();
         assert_eq!(policy.ios_protection as u32, tag);
         assert_eq!(
-            k::doc_parse_policy(&serde_json::to_vec(&policy).unwrap()).unwrap(),
+            k::doc_parse_policy(&serde_json::to_vec(&policy).unwrap(), &mut [0; 128]).unwrap(),
             tag + 4
         );
     }

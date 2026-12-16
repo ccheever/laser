@@ -109,19 +109,19 @@ pub fn test_cd_finite_4() -> bool:
 pub fn test_cd_finite_5() -> bool:
 	return cd_finite(b"\x07\x02\x00\x00\x00\x02\x03\x00\x00\x00\x61\x62\x63\x06\x02\x00\x00\x00\x01\x01\x05\x00\x00\x00\x00\x00\x00\x00\xf0\xff")==false
 pub fn test_cd_cell_0() -> bool:
-	return cd_resource_at(slots: 1, cell: 0)==4294967295 and cd_length_index(has_field: true, field: 0)==1
+	return cd_resource_at(slots: 1, cell: 0)==18446744073709551615 and cd_length_index(has_field: true, field: 0)==1
 pub fn test_cd_cell_1() -> bool:
 	return cd_resource_at(slots: 1, cell: 1)==0 and cd_length_index(has_field: true, field: 1)==2
 pub fn test_cd_cell_2() -> bool:
-	return cd_resource_at(slots: 1, cell: 2)==4294967295 and cd_length_index(has_field: true, field: 2)==3
+	return cd_resource_at(slots: 1, cell: 2)==18446744073709551615 and cd_length_index(has_field: true, field: 2)==3
 pub fn test_cd_cell_3() -> bool:
-	return cd_resource_at(slots: 1, cell: 4)==4294967295 and cd_length_index(has_field: true, field: 4)==5
+	return cd_resource_at(slots: 1, cell: 4)==18446744073709551615 and cd_length_index(has_field: true, field: 4)==5
 pub fn test_cd_cell_4() -> bool:
 	return cd_resource_at(slots: 1, cell: 5)==1 and cd_length_index(has_field: true, field: 5)==6
 pub fn test_cd_cell_5() -> bool:
 	return cd_resource_at(slots: 1, cell: 9)==2 and cd_length_index(has_field: true, field: 9)==10
 pub fn test_cd_cell_6() -> bool:
-	return cd_resource_at(slots: 1, cell: 20)==4294967295 and cd_length_index(has_field: true, field: 20)==21
+	return cd_resource_at(slots: 1, cell: 20)==18446744073709551615 and cd_length_index(has_field: true, field: 20)==21
 pub fn test_cd_default_0() -> bool:
 	var dst: FixedArray[u8, 512]=fixed_new()
 	let n=cd_terminal_default(schema: b"\x06\x00\x00\x00\x02\x04\x00\x00\x00\x6d\x6f\x64\x65\x00\x00\x00\x00\x00\x03\x00\x00\x00\x6c\x6f\x67\x00\x00\x00\x00\x02\x06\x00\x00\x00\x69\x6d\x61\x67\x65\x73\x00\x00\x00\x00\x00\x06\x00\x00\x00\x63\x6f\x6c\x6f\x72\x73\x00\x00\x00\x00\x02\x07\x00\x00\x00\x70\x72\x69\x6e\x74\x65\x64\x00\x00\x00\x00\x00\x03\x00\x00\x00\x73\x65\x71\x00\x00\x00\x00", edit dst: dst.as_mut_slice())

@@ -2,11 +2,12 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "base": {
-    "vendor/base/digest.lsrk": "006",
-    "vendor/base/text.lsrk": "006"
+    "vendor/base/digest.lsrk": "007",
+    "vendor/base/text.lsrk": "007"
   },
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "wasm_linker": "Homebrew LLD 22.1.8",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "scope": "Only the K paths named in coverage.csv",
   "rung1": {
@@ -16,18 +17,18 @@
       "$LASER build $CARGO_TARGET_DIR/ibx-check/ibx.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ibx-check/native --static-lib $CARGO_TARGET_DIR/ibx-check/native/libibx.a"
     ],
     "audit": {
-      "names": 234,
-      "call_names": 229,
+      "names": 273,
+      "call_names": 269,
       "max_local_array_bytes": 16000
     },
-    "sha256": "5f53634f85e54b67798639a13f76d689c2c0e4d5304275f06736e9ff5fb177cf",
+    "sha256": "76b5f31b432ea15403abb8019fd0902b934bd9aae0c1da62fe5c45690f7d8346",
     "native64": {
-      "approved": 1102,
-      "residual": 578
+      "approved": 1218,
+      "residual": 628
     },
     "wasm32": {
-      "approved": 1102,
-      "residual": 578
+      "approved": 1218,
+      "residual": 628
     }
   },
   "rung2": {
@@ -39,187 +40,105 @@
       "$LASER build $CARGO_TARGET_DIR/ibx-check/text.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/text.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/text.wasm",
       "node oracle/text_limit.js $CARGO_TARGET_DIR/ibx-check/text.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/textmut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/textmut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/textmut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/textmut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/textmut4.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/text_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/wire.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/wire.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/wire.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/wire.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/wiremut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/wiremut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/wiremut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/wiremut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/wiremut4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/wiremut5.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/wiremut6.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/wiremut7.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/wiremut8.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/wiremut9.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/wiremut10.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/wiremut11.lsrk --json",
+      "node oracle/wire_limit.js $CARGO_TARGET_DIR/ibx-check/wire.wasm",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/wire_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/actor.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/actor.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/actor.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/actor.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/actormut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/actormut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/actormut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/actormut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/actormut4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/actormut5.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/actormut6.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/actormut7.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/actor_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/lib.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/lib.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/lib.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/lib.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/libmut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/libmut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/libmut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/libmut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/libmut4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/libmut5.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/libmut6.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/libmut7.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/libmut8.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/libmut9.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/lib_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/host.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/host.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/host.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/host.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/hostmut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/hostmut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/hostmut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/hostmut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/hostmut4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/hostmut5.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/hostmut6.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/hostmut7.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/hostmut8.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/host_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/capsec.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/capsec.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/capsec.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsecmut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsecmut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsecmut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsecmut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsecmut4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsecmut5.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsecmut6.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsecmut7.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsecmut8.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_carriers.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/capsec_carriers.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/capsec_carriers.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/capsec_carriers.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_carriersmut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_carriersmut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_carriersmut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_carriersmut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_carriersmut4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_carriersmut5.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_carriersmut6.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_carriersmut7.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/capsec_carriers_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_host.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/turn_host.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/turn_host.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/turn_host.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_hostmut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_hostmut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_hostmut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_hostmut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_hostmut4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_hostmut5.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_hostmut6.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_hostmut7.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_hostmut8.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_hostmut9.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_hostmut10.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_hostmut11.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/turn_host_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/runtime.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/runtime.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/runtime.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/runtime.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/runtimemut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/runtimemut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/runtimemut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/runtimemut3.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/runtime_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/carrier.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/carrier.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/carrier.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/carrier.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/carriermut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/carriermut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/carriermut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/carriermut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/carriermut4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/carriermut5.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/carriermut6.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/carriermut7.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/carrier_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/local.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/local.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/local.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/local.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/localmut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/localmut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/localmut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/localmut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/localmut4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/localmut5.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/localmut6.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/localmut7.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/local_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/intl.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/intl.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/intl.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/intl.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/intlmut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/intlmut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/intlmut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/intlmut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/intlmut4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/intlmut5.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/intlmut6.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/intlmut7.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/intlmut8.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/intlmut9.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/intl_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/web_events.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/web_events.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/web_events.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/web_events.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/web_eventsmut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/web_eventsmut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/web_eventsmut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/web_eventsmut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/web_eventsmut4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/web_eventsmut5.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/web_eventsmut6.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/web_eventsmut7.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/web_events_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/typed.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/typed.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/typed.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/typed.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/typedmut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/typedmut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/typedmut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/typedmut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/typedmut4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/typedmut5.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/typedmut6.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/typed_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/response.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/response.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/response.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/response.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/responsemut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/responsemut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/responsemut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/responsemut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/responsemut4.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/response_mutants.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ibx-check/origins.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/ibx-check/origins.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/origins.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/origins.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/originsmut0.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/originsmut1.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/originsmut2.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/originsmut3.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/originsmut4.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/originsmut5.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/origins_mutants.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/names.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/ibx-check/names.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/names.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/names.wasm",
+      "node oracle/name_rows.js $CARGO_TARGET_DIR/ibx-check/names.wasm",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/names_mutants.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/reader.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/ibx-check/reader.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/reader.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/reader.wasm",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/reader_mutants.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/telemetry.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/ibx-check/telemetry.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/telemetry.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/telemetry.wasm",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/telemetry_mutants.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/bindings.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/ibx-check/bindings.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/bindings.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/bindings.wasm",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/bindings_mutants.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/methods.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/ibx-check/methods.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/methods.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/methods.wasm",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/methods_mutants.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/payloads.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/ibx-check/payloads.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/payloads.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/payloads.wasm",
+      "node oracle/label_rows.js $CARGO_TARGET_DIR/ibx-check/payloads.wasm",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/payloads_mutants.lsrk --json"
     ],
     "rust_only_rejected": {
       "stock_passes": 5,
       "observed_calls": 0
     },
     "differential": {
-      "tests": 7,
+      "utf16_blocks": {
+        "success": 2358,
+        "refused": 1179
+      },
+      "tests": 12,
       "comparisons": {
         "local_op": {
           "success": 477413,
@@ -233,6 +152,10 @@
           "success": 411461,
           "refused": 588539
         },
+        "location": {
+          "success": 203104,
+          "refused": 796896
+        },
         "message": {
           "success": 1112064,
           "refused": 0
@@ -240,6 +163,14 @@
         "reply_fault": {
           "success": 1112064,
           "refused": 0
+        },
+        "method": {
+          "success": 335932,
+          "refused": 664068
+        },
+        "name_table": {
+          "success": 447404,
+          "refused": 552596
         },
         "sensitive": {
           "success": 287278,
@@ -252,6 +183,38 @@
         "signature": {
           "success": 594529,
           "refused": 405471
+        },
+        "receiver": {
+          "success": 46382,
+          "refused": 953618
+        },
+        "fraction_digits": {
+          "success": 334269,
+          "refused": 665731
+        },
+        "read_byte": {
+          "success": 979470,
+          "refused": 20530
+        },
+        "read_count": {
+          "success": 510122,
+          "refused": 489878
+        },
+        "read_number": {
+          "success": 836888,
+          "refused": 163112
+        },
+        "read_str": {
+          "success": 247063,
+          "refused": 752937
+        },
+        "read_list": {
+          "success": 427890,
+          "refused": 572110
+        },
+        "read_tag": {
+          "success": 645642,
+          "refused": 354358
         },
         "section_end": {
           "success": 1000000,
@@ -275,17 +238,21 @@
         "denied": 997186
       },
       "header_refusals_before_k": 472692,
-      "generator_sha256": "57c0946843f18f6adfe3490cd71b2c272c9ae08d7abd5f9d45fd5e7a5cd19536",
+      "generator_sha256": "edd9f9deefb823ded1c598c26135ee93efe1d473f3316f93d507c241a402f4dd",
+      "method_generator_sha256": "bb132864aa5e0f34d0023a2abbe293a44444e075e2e2bcda417588de9069542c",
+      "numeric_generator_sha256": "2c66a077dd3d34f39b4b704d526767515fd955d3b06e88dbea042243411c6330",
+      "reader_generator_sha256": "82c262da9563e1d3477c30b36bca39f848679961398f27f449edd37aef18fd33",
+      "name_generator_sha256": "e2ad28498dd1c5a5cb6dbef11dcc8139101031b05e281cd8c75c50e8f52bc71d",
       "local_generator_sha256": "22e4c37c9a008548b70946d3a2350dca17235eb986596ab9f54c71e68bde2b7c"
     },
     "writer_inputs": 149,
     "writer_limits": 447,
-    "rust_tests": 22,
+    "rust_tests": 30,
     "vectors_sha256": "df99a86b035df5a89901e838a60e7f01d076449d296bbb6c630517a53e7572a1",
     "text": {
       "audit": {
-        "names": 167,
-        "call_names": 173,
+        "names": 168,
+        "call_names": 175,
         "max_local_array_bytes": 194437
       },
       "arms": [
@@ -293,10 +260,14 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 153,
-      "wasm_passed": 153,
-      "replay_sha256": "c760f2d8830190a24a352224eb6d73afc77efb28d4ec53d409db9147f10d79cc",
+      "passed": 154,
+      "wasm_passed": 154,
+      "replay_sha256": "71c6825dcd55942eb76eab75795e9731315242df45c23c839109cbcac18b4693",
       "rejected": [
+        [
+          "0xff80ff80ff80ff80",
+          "0xff00ff00ff00ff00"
+        ],
         [
           "return 0xfffd",
           "return 0xfffc"
@@ -317,12 +288,21 @@
           "if not wide: return as_u32(raw[i])",
           "if not wide: return as_u32(raw[i])&127"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_ascii_block",
+        "test_m1_ibx_text_83",
+        "test_m2_ibx_latin_blocks",
+        "test_m3_ibx_latin_blocks",
+        "test_m4_ibx_text_75",
+        "test_m5_ibx_stack_edge"
+      ],
+      "mutant_sha256": "3e1dd03cbc20bed1ba49c258d1430d6d2718e691f8fcf24b21c6703a5aaab4f0"
     },
     "wire": {
       "audit": {
-        "names": 132,
-        "call_names": 139,
+        "names": 136,
+        "call_names": 144,
         "max_local_array_bytes": 260
       },
       "arms": [
@@ -330,9 +310,9 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 83,
-      "wasm_passed": 83,
-      "replay_sha256": "eeef0525c4dbe6dfdf05ae75f67a21cb1cba65843b4befe21987791854819896",
+      "passed": 85,
+      "wasm_passed": 85,
+      "replay_sha256": "ee881992a0655142d2fa37223665319490da82be51c2c46d901995199e3ab5d5",
       "rejected": [
         [
           "if d==0: break",
@@ -349,6 +329,14 @@
         [
           "count>67108864",
           "count>=67108864"
+        ],
+        [
+          "count<=IBX_MAX",
+          "count<IBX_MAX"
+        ],
+        [
+          "!=2047",
+          "!=2046"
         ],
         [
           "if target>limit: return limit",
@@ -382,12 +370,29 @@
           "count>1024: return 1024",
           "count>1024: return 1025"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_frame_69",
+        "test_m1_ibx_empty_at_depth_limit",
+        "test_m2_ibx_frame_15",
+        "test_m3_ibx_limits",
+        "test_m4_ibx_guest_reader",
+        "test_m5_ibx_guest_reader",
+        "test_m6_ibx_limits",
+        "test_m7_ibx_meter_true",
+        "test_m8_ibx_limits",
+        "test_m9_ibx_root_0",
+        "test_m10_ibx_root_0",
+        "test_m11_ibx_root_3",
+        "test_m12_ibx_minimums",
+        "test_m13_ibx_minimums"
+      ],
+      "mutant_sha256": "fafc01d2bc41db77c539c4759eade3cb1070fa4f474d64d9ff811e4b2b7ee5ac"
     },
     "actor": {
       "audit": {
-        "names": 67,
-        "call_names": 73,
+        "names": 74,
+        "call_names": 80,
         "max_local_array_bytes": 608
       },
       "arms": [
@@ -395,9 +400,9 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 7,
-      "wasm_passed": 7,
-      "replay_sha256": "641b200a0fa54bb49a2376044c8661f26c2d32d0f630156a37e006bdd7c89180",
+      "passed": 10,
+      "wasm_passed": 10,
+      "replay_sha256": "98faf74e6b718ba412107338bd398a84b1f0d6bdd06ff0b2102c403694b6d35b",
       "rejected": [
         [
           "if period>1:",
@@ -430,13 +435,29 @@
         [
           "state[4]=2",
           "state[4]=1"
+        ],
+        [
+          "if due[3]!=0: keep=1",
+          "if due[3]==0: keep=1"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_timer_0",
+        "test_m1_ibx_actor_publication",
+        "test_m2_ibx_actor_lease",
+        "test_m3_ibx_actor_lease",
+        "test_m4_ibx_reuse_and_cancel_zero",
+        "test_m5_ibx_actor_lease",
+        "test_m6_ibx_timer_3",
+        "test_m7_ibx_timer_0",
+        "test_m8_ibx_delivery_row"
+      ],
+      "mutant_sha256": "ac3ca4475691410b358722ffa8657bc0614df2ba4a0802a606883acc7a8dc3d1"
     },
     "lib": {
       "audit": {
-        "names": 49,
-        "call_names": 56,
+        "names": 52,
+        "call_names": 59,
         "max_local_array_bytes": 485
       },
       "arms": [
@@ -444,9 +465,9 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 15,
-      "wasm_passed": 15,
-      "replay_sha256": "cf5def7a82deecd4f19ee1b23e7232e4b669574aeba95c1cd3a02c34c5860424",
+      "passed": 17,
+      "wasm_passed": 17,
+      "replay_sha256": "2d3704f99f3a40c793336d05f6a5ac7402738422abab09d58ce38a6a6c5663ac",
       "rejected": [
         [
           "if timeout==0:",
@@ -487,13 +508,31 @@
         [
           "if end+8>size: return 0",
           "if end+8>=size: return 0"
+        ],
+        [
+          "if size<end: return 0",
+          "if size<end: return 1"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_engine",
+        "test_m1_ibx_engine",
+        "test_m2_ibx_engine",
+        "test_m3_ibx_end_0",
+        "test_m4_ibx_message_true",
+        "test_m5_ibx_init_errors",
+        "test_m6_ibx_cache_3",
+        "test_m7_ibx_cache_1",
+        "test_m8_ibx_settle",
+        "test_m9_ibx_debug_header_boundary",
+        "test_m10_ibx_trailing_bytes"
+      ],
+      "mutant_sha256": "6b99fc42ecf8aebad77e865a9728a2a12a9d0c20e73af33a66d7050ef132a805"
     },
     "host": {
       "audit": {
-        "names": 96,
-        "call_names": 100,
+        "names": 101,
+        "call_names": 105,
         "max_local_array_bytes": 131205
       },
       "arms": [
@@ -501,9 +540,9 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 11,
-      "wasm_passed": 11,
-      "replay_sha256": "e6e1a2df549abd28160165f24dee7fb39c86ebe4f6f7f643ab2d9347e3bfa9a9",
+      "passed": 13,
+      "wasm_passed": 13,
+      "replay_sha256": "927966048bfebc3cf2a442a0bed70c4920cc755cd8deaedc55fb00c1ad333eeb",
       "rejected": [
         [
           "label: b\"typescript\"",
@@ -540,13 +579,30 @@
         [
           "if probe: return 8",
           "if probe: return 7"
+        ],
+        [
+          "dst[level.len+1]=93",
+          "dst[level.len+1]=94"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_seed_false",
+        "test_m1_ibx_console",
+        "test_m2_ibx_console",
+        "test_m3_ibx_hash_384",
+        "test_m4_ibx_draw_requests",
+        "test_m5_ibx_draw_requests",
+        "test_m6_ibx_entropy_limits",
+        "test_m7_ibx_host_tags",
+        "test_m8_ibx_host_tags",
+        "test_m9_ibx_console_line"
+      ],
+      "mutant_sha256": "06b3c858d7e5fceb0dbfaf67c679511c0b09ff194eede04c082fc7286e8e2854"
     },
     "capsec": {
       "audit": {
-        "names": 72,
-        "call_names": 79,
+        "names": 77,
+        "call_names": 84,
         "max_local_array_bytes": 260
       },
       "arms": [
@@ -554,9 +610,9 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 16,
-      "wasm_passed": 16,
-      "replay_sha256": "d09d5bb01022eb06116fac8139850ff60a9f89a9536ed0feeb953f318a5fcfc6",
+      "passed": 18,
+      "wasm_passed": 18,
+      "replay_sha256": "a1a113e38c40f27c1998beca17dc3bafa5fa926647d2e621d5b5e2bebd2852b1",
       "rejected": [
         [
           "usage[4]<limits[4]",
@@ -593,8 +649,25 @@
         [
           "usage[4]<4294967295",
           "usage[4]<=4294967295"
+        ],
+        [
+          "usage[4]>4294967295",
+          "usage[4]>=4294967295"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_budget_1",
+        "test_m1_ibx_budget_0",
+        "test_m2_ibx_budget_1",
+        "test_m3_ibx_live_lease",
+        "test_m4_ibx_epochs_0",
+        "test_m5_ibx_epochs_0",
+        "test_m6_ibx_atomic",
+        "test_m7_ibx_atomic",
+        "test_m8_ibx_concurrency_cap",
+        "test_m9_ibx_live_lease"
+      ],
+      "mutant_sha256": "9318c7a3af483d0997f570dbcbaab6bc09e43a5780ff2f8fcd7fe353d34da665"
     },
     "capsec_carriers": {
       "audit": {
@@ -643,22 +716,33 @@
           "post and status<=302",
           "post and status<302"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_carriers",
+        "test_m1_ibx_carriers",
+        "test_m2_ibx_carriers",
+        "test_m3_ibx_carriers",
+        "test_m4_ibx_network",
+        "test_m5_ibx_network",
+        "test_m6_ibx_network",
+        "test_m7_ibx_network"
+      ],
+      "mutant_sha256": "0585267e4eefc698b55b7e3f91bcb55b5d1f11efdb8d2d71ca9fdeeeb9c095b3"
     },
     "turn_host": {
       "audit": {
-        "names": 24,
-        "call_names": 28,
-        "max_local_array_bytes": 96
+        "names": 27,
+        "call_names": 31,
+        "max_local_array_bytes": 128
       },
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 12,
-      "wasm_passed": 12,
-      "replay_sha256": "2be56479ad49ed99567bc703cfb215172d2b5098387808d18761d3146a6a61d3",
+      "passed": 14,
+      "wasm_passed": 14,
+      "replay_sha256": "f59515ef216fb914c6a48a07cb4ed2ba284b1a2eb6b57c336f5b2ffaf172f2f7",
       "rejected": [
         [
           "steps[1]=steps[1]+1",
@@ -707,13 +791,33 @@
         [
           "b\"this call has",
           "b\"that call has"
+        ],
+        [
+          "count<2 or not op",
+          "count<1 or not op"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_pump_2",
+        "test_m1_ibx_pump_1",
+        "test_m2_ibx_pump_4",
+        "test_m3_ibx_callback_0",
+        "test_m4_ibx_callback_1",
+        "test_m5_ibx_install_cleanup",
+        "test_m6_ibx_install_cleanup",
+        "test_m7_ibx_callback_0",
+        "test_m8_ibx_stop",
+        "test_m9_ibx_callback_2",
+        "test_m10_ibx_install_cleanup",
+        "test_m11_ibx_callback_0",
+        "test_m12_ibx_turn_args"
+      ],
+      "mutant_sha256": "0e5be3b459c5561fc1ad16269e4d1ef26754b2699e0869acac354a14b4763043"
     },
     "runtime": {
       "audit": {
-        "names": 40,
-        "call_names": 43,
+        "names": 42,
+        "call_names": 45,
         "max_local_array_bytes": 24
       },
       "arms": [
@@ -721,9 +825,9 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 11,
-      "wasm_passed": 11,
-      "replay_sha256": "649c3a9dfe8840205e6cd6c5c54b3cfa631a01a52189985c25ef880a65780953",
+      "passed": 12,
+      "wasm_passed": 12,
+      "replay_sha256": "7c45b026a2c4b4d213642306ceaea97428e535d9f4ff79f52483f4b0473e5dbb",
       "rejected": [
         [
           "name.len<5",
@@ -740,8 +844,20 @@
         [
           "kind==1 and decoded",
           "kind==1 and not decoded"
+        ],
+        [
+          "if at>=available",
+          "if at>available"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_signature_2",
+        "test_m1_ibx_plan_rows",
+        "test_m2_ibx_row_errors",
+        "test_m3_ibx_row_errors",
+        "test_m4_ibx_parameter_span"
+      ],
+      "mutant_sha256": "f0635962b6d0c4926ede173724f78e9316e69ea8c4ef74c083ebdbac5fbcae14"
     },
     "carrier": {
       "audit": {
@@ -790,12 +906,23 @@
           "replaced and counter[0]==18446744073709551615",
           "replaced and counter[0]==18446744073709551614"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_source_5",
+        "test_m1_ibx_source_15",
+        "test_m2_ibx_source_15",
+        "test_m3_ibx_invocation",
+        "test_m4_ibx_invocation",
+        "test_m5_ibx_worker",
+        "test_m6_ibx_live_worker_reuse",
+        "test_m7_ibx_replacement_limit"
+      ],
+      "mutant_sha256": "b1fa0be2ca7b176627c686b0a275b7ec2cf343a4cab27340e98da019e24b64c9"
     },
     "local": {
       "audit": {
-        "names": 69,
-        "call_names": 77,
+        "names": 71,
+        "call_names": 79,
         "max_local_array_bytes": 260
       },
       "arms": [
@@ -805,7 +932,7 @@
       ],
       "passed": 13,
       "wasm_passed": 13,
-      "replay_sha256": "253304c3375f05c47f9b35be42b494290f3fba67fff92198feea6603c9fb7482",
+      "replay_sha256": "96cb310a673b0ab2f4aa42a00f7e135f55f597eb128c442f866750715b9977ef",
       "rejected": [
         [
           "op[j]==46",
@@ -839,12 +966,23 @@
           "if ok: dst[n+1]=43",
           "if ok: dst[n+1]=45"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_allowed_3",
+        "test_m1_ibx_allowed_0",
+        "test_m2_ibx_op_0",
+        "test_m3_ibx_op_3",
+        "test_m4_ibx_ticket",
+        "test_m5_ibx_ticket",
+        "test_m6_ibx_local_storage",
+        "test_m7_ibx_local_storage"
+      ],
+      "mutant_sha256": "e0994ae4522ac4297a628bfd0a64289681e386cc9896080992dcc27b01f320d2"
     },
     "intl": {
       "audit": {
-        "names": 77,
-        "call_names": 79,
+        "names": 80,
+        "call_names": 82,
         "max_local_array_bytes": 0
       },
       "arms": [
@@ -852,9 +990,9 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 45,
-      "wasm_passed": 45,
-      "replay_sha256": "4c532d13360efe7220f6816e3c0e6f3cfbd872b4e3701f3a8b53ae79461299b9",
+      "passed": 47,
+      "wasm_passed": 47,
+      "replay_sha256": "0e2e14a71c544c6d1d962f6e717a603d5a74ade2a6ca56d4d4646f81ddba1235",
       "rejected": [
         [
           "b\"medium\"",
@@ -895,23 +1033,41 @@
         [
           "if group==4:",
           "if true:"
+        ],
+        [
+          "if not retry and object",
+          "if retry and object"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_style_2",
+        "test_m1_ibx_currency_2",
+        "test_m2_ibx_fraction_2",
+        "test_m3_ibx_pair_3",
+        "test_m4_ibx_truth_2",
+        "test_m5_ibx_opt_8",
+        "test_m6_ibx_options",
+        "test_m7_ibx_options",
+        "test_m8_ibx_options",
+        "test_m9_ibx_display_namespace",
+        "test_m10_ibx_locale_order"
+      ],
+      "mutant_sha256": "4af9dce87731912da30ea3423279571e86164f68996e0230bd84ca1ac5fcd497"
     },
     "web_events": {
       "audit": {
-        "names": 22,
-        "call_names": 22,
-        "max_local_array_bytes": 0
+        "names": 24,
+        "call_names": 26,
+        "max_local_array_bytes": 24
       },
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 17,
-      "wasm_passed": 17,
-      "replay_sha256": "fc3934d9a7c25138f8f87858f8bd798ba9453e4be5ca4a500509bfe9c1d8100a",
+      "passed": 18,
+      "wasm_passed": 18,
+      "replay_sha256": "d285613ee6c3fd2752b8210a4e1e4522930ef2a4bcb915954b22b08d58387947",
       "rejected": [
         [
           "step&63",
@@ -944,8 +1100,24 @@
         [
           "if done==6: return 7",
           "if done==6: return 8"
+        ],
+        [
+          "cursor[0]>=end-base",
+          "cursor[0]>end-base"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_poll_64",
+        "test_m1_ibx_fault_1",
+        "test_m2_ibx_listener_0",
+        "test_m3_ibx_listener_2",
+        "test_m4_ibx_storage",
+        "test_m5_ibx_abort",
+        "test_m6_ibx_abort",
+        "test_m7_ibx_abort",
+        "test_m8_ibx_visit_roots"
+      ],
+      "mutant_sha256": "6014bfb89996e3467f33d110ad3597addb426badf8eed625499be10ea8b71d7d"
     },
     "typed": {
       "audit": {
@@ -990,12 +1162,22 @@
           "if tag>7: return 1",
           "if tag>7: return 2"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_typed_0_11",
+        "test_m1_ibx_typed_0_0",
+        "test_m2_ibx_typed_0_1",
+        "test_m3_ibx_typed_63_0",
+        "test_m4_ibx_typed_0_10",
+        "test_m5_ibx_typed_0_11",
+        "test_m6_ibx_typed_0_17"
+      ],
+      "mutant_sha256": "9943ab0a4162b84c54e714ceb646468da4753fb890800b14848342c849e59363"
     },
     "response": {
       "audit": {
-        "names": 12,
-        "call_names": 17,
+        "names": 14,
+        "call_names": 19,
         "max_local_array_bytes": 8250
       },
       "arms": [
@@ -1003,9 +1185,9 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 11,
-      "wasm_passed": 11,
-      "replay_sha256": "9447c59f51dffd6b05d8a3c6240e8262c94c44f5ce60c67887a92c9dada31a77",
+      "passed": 12,
+      "wasm_passed": 12,
+      "replay_sha256": "50f2b34461ec49ea1e6f57073fe833eb184d8f2f097117449435f8a87d87ef62",
       "rejected": [
         [
           "state[2]>headroom-state[1]",
@@ -1026,8 +1208,21 @@
         [
           "next=8",
           "next=4"
+        ],
+        [
+          "let word=b\"location\"",
+          "let word=b\"locatioo\""
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_receive_0",
+        "test_m1_ibx_receive_2",
+        "test_m2_ibx_receive_5",
+        "test_m3_ibx_receive_1",
+        "test_m4_ibx_unavailable_tail",
+        "test_m5_ibx_location"
+      ],
+      "mutant_sha256": "dcf3640863fa569371576466700574753d5d7157918e3f9d50ac4faaeb2bc1c6"
     },
     "origins": {
       "audit": {
@@ -1068,14 +1263,373 @@
           "n>keys.len-pos",
           "false"
         ]
-      ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_origin_8",
+        "test_m1_ibx_grant_ranges",
+        "test_m2_ibx_origin_0",
+        "test_m3_ibx_origin_1",
+        "test_m4_ibx_grant_ranges",
+        "test_m5_ibx_grant_ranges"
+      ],
+      "mutant_sha256": "5d97f5d00edb0dfd811c889d0b4070c96ad0a2704105e23704e6a856ed9aaa13"
+    },
+    "names": {
+      "audit": {
+        "names": 32,
+        "call_names": 38,
+        "max_local_array_bytes": 36
+      },
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 2,
+      "wasm_passed": 2,
+      "replay_sha256": "62304ede9b4aa3296092a9e3f50cdf8f174d384003ec9088ef7e33e78505312a",
+      "rejected": [
+        [
+          "return 4294967296+as_u64(row.slot)",
+          "return 4294967295+as_u64(row.slot)"
+        ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_name_order"
+      ],
+      "mutant_sha256": "91483c86d4b3b472e732a083d16b0e014fb91fbef071f73639166916d4605826"
+    },
+    "reader": {
+      "audit": {
+        "names": 82,
+        "call_names": 90,
+        "max_local_array_bytes": 260
+      },
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 26,
+      "wasm_passed": 26,
+      "replay_sha256": "43b09582c548f934700b21060a9c628fe575ae1e238b0c665742a6e722bf412f",
+      "rejected": [
+        [
+          "at<4: return IbxRead",
+          "at<=4: return IbxRead"
+        ],
+        [
+          "s.len==0: return IbxRead",
+          "s.len==1: return IbxRead"
+        ],
+        [
+          "s.len<8: return IbxRead",
+          "s.len<=8: return IbxRead"
+        ],
+        [
+          "s[0]!=6: return IbxRead",
+          "s[0]!=5: return IbxRead"
+        ],
+        [
+          "depth>64",
+          "depth>=64"
+        ],
+        [
+          "op==1 or count.fault",
+          "op==3 or count.fault"
+        ],
+        [
+          "!=count.value",
+          "==count.value"
+        ],
+        [
+          "if dst.len<size: return 0",
+          "if dst.len<=size: return 0"
+        ],
+        [
+          "b\"trailing \"",
+          "b\"trailing!\""
+        ],
+        [
+          "used: 8,fault: 3",
+          "used: 0,fault: 3"
+        ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_read_10",
+        "test_m1_ibx_read_0",
+        "test_m2_ibx_read_18",
+        "test_m3_ibx_read_3",
+        "test_m4_ibx_read_0",
+        "test_m5_ibx_read_12",
+        "test_m6_ibx_read_10",
+        "test_m7_ibx_reader_guards",
+        "test_m8_ibx_reader_guards",
+        "test_m9_ibx_read_20"
+      ],
+      "mutant_sha256": "29e58c57e0520de18920c9cd9bb48088baba3466b1e75531207bf819d974f8a2"
+    },
+    "telemetry": {
+      "audit": {
+        "names": 5,
+        "call_names": 5,
+        "max_local_array_bytes": 0
+      },
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 3,
+      "wasm_passed": 3,
+      "replay_sha256": "952e09b67da52502e3261cff32fe16ca525229bbac3f28f4ab45b0e034b50bd6",
+      "rejected": [
+        [
+          "event==1",
+          "event==2"
+        ],
+        [
+          "after.resets+1",
+          "after.resets+0"
+        ],
+        [
+          "after.fallbacks+1",
+          "after.fallbacks+0"
+        ],
+        [
+          "after.reused=0",
+          "after.reused=1"
+        ],
+        [
+          "after.pumps=0",
+          "after.pumps=a"
+        ],
+        [
+          "after.pumps=a",
+          "after.pumps=b"
+        ],
+        [
+          "after.charged=b",
+          "after.charged=a"
+        ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_meter_0",
+        "test_m1_ibx_meter_0",
+        "test_m2_ibx_meter_1",
+        "test_m3_ibx_meter_1",
+        "test_m4_ibx_meter_events",
+        "test_m5_ibx_meter_events",
+        "test_m6_ibx_meter_0"
+      ],
+      "mutant_sha256": "0cd29ef7e176a15eb45f128790655c07bb4aada7b1f0c9a16ba2255edbb37930"
+    },
+    "bindings": {
+      "audit": {
+        "names": 31,
+        "call_names": 36,
+        "max_local_array_bytes": 35
+      },
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 26,
+      "wasm_passed": 26,
+      "replay_sha256": "c2b2d6a5becfb019fdb3700c14d1e33e83a7b2f4b9db09cc5ab68ba150ed5e5e",
+      "rejected": [
+        [
+          "k==0.0",
+          "k==2.0"
+        ],
+        [
+          "k==1.0",
+          "k==0.0"
+        ],
+        [
+          "group==2",
+          "group==3"
+        ],
+        [
+          "group==3",
+          "group==4"
+        ],
+        [
+          "size>=1000000",
+          "size>1000000"
+        ],
+        [
+          "not searched",
+          "searched"
+        ],
+        [
+          "if found",
+          "if not found"
+        ],
+        [
+          "dst.len<s.len",
+          "dst.len<=s.len"
+        ],
+        [
+          "s.len*256+255",
+          "s.len*256+254"
+        ],
+        [
+          "tag: 4,probe",
+          "tag: 5,probe"
+        ],
+        [
+          "PluralRules",
+          "PluralRuleX"
+        ],
+        [
+          "getRandomValues",
+          "getRandomValueX"
+        ],
+        [
+          "randomUUID",
+          "randomUUId"
+        ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_receiver_0",
+        "test_m1_ibx_receiver_2",
+        "test_m2_ibx_receiver_2",
+        "test_m3_ibx_receiver_3",
+        "test_m4_ibx_register_listener",
+        "test_m5_ibx_register_listener",
+        "test_m6_ibx_register_listener",
+        "test_m7_ibx_host_binding_limits",
+        "test_m8_ibx_host_binding_0",
+        "test_m9_ibx_intl_binding_3",
+        "test_m10_ibx_intl_binding_2",
+        "test_m11_ibx_host_binding_4",
+        "test_m12_ibx_host_binding_5"
+      ],
+      "mutant_sha256": "f2bcc26ad146d9212b3e74302b837e5cc2d3a68616331d0635f65c4e4955cd8f"
+    },
+    "methods": {
+      "audit": {
+        "names": 24,
+        "call_names": 24,
+        "max_local_array_bytes": 0
+      },
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 20,
+      "wasm_passed": 20,
+      "replay_sha256": "d42c783e3641bb437212297aafd0d674578bf70c33da82544a0ad1c0c3646e1d",
+      "rejected": [
+        [
+          "token.len<3",
+          "token.len<=3"
+        ],
+        [
+          "token.len>7",
+          "token.len>=7"
+        ],
+        [
+          "return gr_method(token)",
+          "return 1"
+        ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_http_method_12",
+        "test_m1_ibx_http_method_18",
+        "test_m2_ibx_http_method_10"
+      ],
+      "mutant_sha256": "5a10c35f59c37bffda30cc349679cf313005dbace3952f7edb87d29af56366f3"
+    },
+    "payloads": {
+      "audit": {
+        "names": 33,
+        "call_names": 39,
+        "max_local_array_bytes": 96
+      },
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 11,
+      "wasm_passed": 11,
+      "replay_sha256": "602c11aff8934a540c30d51bdb81fe7ae67185a095ed46f0c024cd5231e6729b",
+      "rejected": [
+        [
+          "total>as_u64(dst.len)",
+          "total>=as_u64(dst.len)"
+        ],
+        [
+          "b\"#\"",
+          "b\":\""
+        ],
+        [
+          "key[j]==35",
+          "key[j]==34"
+        ],
+        [
+          "return j+1",
+          "return j"
+        ],
+        [
+          "stop>available",
+          "stop>=available"
+        ],
+        [
+          "begin+as_u64(count)",
+          "begin+as_u64(first)"
+        ],
+        [
+          "pool[j+old.size]",
+          "pool[j]"
+        ],
+        [
+          "text.len>pool.len-append",
+          "text.len>=pool.len-append"
+        ],
+        [
+          "ok: live==1",
+          "ok: live==0"
+        ],
+        [
+          "if kind==8:",
+          "if kind==9:"
+        ],
+        [
+          ": param shape:",
+          ": param shapo:"
+        ],
+        [
+          ": return shape:",
+          ": return shapX:"
+        ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_composite_keys",
+        "test_m1_ibx_composite_keys",
+        "test_m2_ibx_composite_keys",
+        "test_m3_ibx_composite_keys",
+        "test_m4_ibx_source_limits",
+        "test_m5_ibx_source_limits",
+        "test_m6_ibx_replace_label",
+        "test_m7_ibx_replace_label",
+        "test_m8_ibx_host_entry",
+        "test_m9_ibx_pump_diagnostic",
+        "test_m10_ibx_shape_diagnostic",
+        "test_m11_ibx_shape_diagnostic"
+      ],
+      "mutant_sha256": "d18b42094e4f926e612b1cadbce4a71d6b3f4d7bffcc1543abd39dc6bbb75972"
     }
   },
   "rung3": {
     "commands": [
       "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --no-fail-fast --all-features)",
       "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-android-session --no-fail-fast --features ibex-carrier,delivery)",
-      "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --all-features --lib harvest -- --test-threads=1)"
+      "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --all-features --lib harvest -- --nocapture --test-threads=1)"
     ],
     "exact-js-ibex": {
       "passed": 170,
@@ -1098,6 +1652,7 @@
       "ibx_app_source",
       "ibx_apply",
       "ibx_args",
+      "ibx_arguments",
       "ibx_binding",
       "ibx_cache",
       "ibx_callback",
@@ -1108,9 +1663,12 @@
       "ibx_commit",
       "ibx_console",
       "ibx_currency",
+      "ibx_delivery",
+      "ibx_diagnostic",
       "ibx_digest",
       "ibx_digits",
       "ibx_draw",
+      "ibx_drop_lease",
       "ibx_element_width",
       "ibx_entropy",
       "ibx_epoch",
@@ -1120,21 +1678,33 @@
       "ibx_fraction",
       "ibx_frames",
       "ibx_grant",
+      "ibx_host_binding",
       "ibx_http_step",
       "ibx_ibc_end",
       "ibx_index",
       "ibx_insert_origin",
       "ibx_install",
+      "ibx_intl_binding",
       "ibx_invoke",
       "ibx_ipv4",
       "ibx_ipv6",
+      "ibx_line",
       "ibx_list",
       "ibx_listener",
       "ibx_live",
+      "ibx_locale",
+      "ibx_location",
       "ibx_message",
+      "ibx_meter",
+      "ibx_method",
+      "ibx_name_add",
+      "ibx_name_find",
       "ibx_open_actor",
+      "ibx_open_call",
       "ibx_option",
       "ibx_origin",
+      "ibx_param",
+      "ibx_params",
       "ibx_pending",
       "ibx_poll",
       "ibx_prelude",
@@ -1142,9 +1712,12 @@
       "ibx_propagate",
       "ibx_pump",
       "ibx_pump_charge",
+      "ibx_read",
+      "ibx_read_error",
       "ibx_receive",
+      "ibx_receiver",
       "ibx_refilled",
-      "ibx_release",
+      "ibx_registration",
       "ibx_reservation",
       "ibx_reserve",
       "ibx_room",
@@ -1152,25 +1725,44 @@
       "ibx_schedule",
       "ibx_seed",
       "ibx_sensitive",
+      "ibx_set_label",
       "ibx_shutdown",
       "ibx_signature",
       "ibx_stored",
       "ibx_string",
       "ibx_style",
+      "ibx_trailing",
       "ibx_turn_fuel",
       "ibx_turn_reset",
       "ibx_turn_text",
       "ibx_typed",
       "ibx_view",
+      "ibx_visit",
       "ibx_worker"
     ],
+    "reader_probes": 3,
+    "storage_probes": [
+      "actor",
+      "diagnostic",
+      "host",
+      "intl",
+      "local",
+      "lookup",
+      "meter"
+    ],
+    "publication": {
+      "matched": 12,
+      "discarded_rejected": 8,
+      "traps_exposed": 4
+    },
     "supplemental": {
       "modules": [
         "intl",
         "capsec_carriers",
+        "runtime",
         "local_trace"
       ],
-      "passed": 3,
+      "passed": 16,
       "local_trace_sha256": "7f7c53ef29a14b8336a8df0b3f2c8c27af09b42ede3dacae47cda47c60bc0e2c"
     },
     "all_calls": [
@@ -1186,6 +1778,7 @@
       "ibx_app_source",
       "ibx_apply",
       "ibx_args",
+      "ibx_arguments",
       "ibx_binding",
       "ibx_cache",
       "ibx_callback",
@@ -1196,9 +1789,12 @@
       "ibx_commit",
       "ibx_console",
       "ibx_currency",
+      "ibx_delivery",
+      "ibx_diagnostic",
       "ibx_digest",
       "ibx_digits",
       "ibx_draw",
+      "ibx_drop_lease",
       "ibx_element_width",
       "ibx_entropy",
       "ibx_epoch",
@@ -1208,26 +1804,40 @@
       "ibx_fraction",
       "ibx_frames",
       "ibx_grant",
+      "ibx_host_binding",
       "ibx_http_step",
       "ibx_ibc_end",
       "ibx_index",
       "ibx_insert_origin",
       "ibx_install",
+      "ibx_intl_binding",
       "ibx_invoke",
       "ibx_ipv4",
       "ibx_ipv6",
+      "ibx_line",
       "ibx_list",
       "ibx_listener",
       "ibx_live",
       "ibx_local_allowed",
+      "ibx_local_key",
       "ibx_local_op",
       "ibx_local_reply",
       "ibx_local_ticket",
       "ibx_local_wait",
+      "ibx_locale",
+      "ibx_location",
       "ibx_message",
+      "ibx_meter",
+      "ibx_method",
+      "ibx_name_add",
+      "ibx_name_find",
       "ibx_open_actor",
+      "ibx_open_call",
       "ibx_option",
       "ibx_origin",
+      "ibx_param",
+      "ibx_params",
+      "ibx_parts",
       "ibx_pending",
       "ibx_poll",
       "ibx_prelude",
@@ -1235,10 +1845,13 @@
       "ibx_propagate",
       "ibx_pump",
       "ibx_pump_charge",
+      "ibx_read",
+      "ibx_read_error",
       "ibx_receive",
+      "ibx_receiver",
       "ibx_redirect",
       "ibx_refilled",
-      "ibx_release",
+      "ibx_registration",
       "ibx_reservation",
       "ibx_reserve",
       "ibx_room",
@@ -1246,25 +1859,28 @@
       "ibx_schedule",
       "ibx_seed",
       "ibx_sensitive",
+      "ibx_set_label",
       "ibx_shutdown",
       "ibx_signature",
       "ibx_stored",
       "ibx_string",
       "ibx_style",
+      "ibx_trailing",
       "ibx_truth",
       "ibx_turn_fuel",
       "ibx_turn_reset",
       "ibx_turn_text",
       "ibx_typed",
       "ibx_view",
+      "ibx_visit",
       "ibx_worker"
     ],
-    "negative_controls": 84,
+    "negative_controls": 108,
     "coverage": {
       "rows": 31,
       "lines": 19104,
       "unchanged_test_files": 18
     },
-    "manifest_sha256": "bbca1e33f8b03a117ccf67825cbd1985648200e1f3b30eb6be531704669d606e"
+    "manifest_sha256": "34ccf8618a06a2ade91e4b066ae8d953afd588fecaa68daec7f6bc6d0470404f"
   }
 }

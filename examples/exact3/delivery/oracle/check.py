@@ -12,6 +12,25 @@ if entry[:1] in (["bench"],["k"]):
     work.mkdir(exist_ok=True)
 evidence = dict(host=platform.platform(), modules={}, setup=[], rung3={})
 commands = evidence["setup"]
+def verify_vendor():
+    std=Path(os.environ["LASER_STD"]) if "LASER_STD" in os.environ else root.parents[2]/"std"
+    ports=std.resolve().parent/"examples/exact3"
+    versions=sorted(p for p in (ports/"base/snapshot").iterdir() if p.name.isdigit())
+    copies={}
+    for path in sorted(Path("vendor").rglob("*.lsrk")):
+        data=path.read_bytes()
+        if path.parts[1]=="base":
+            matches=[p.name for p in versions if (p/path.name).is_file() and (p/path.name).read_bytes()==data]
+            print(path,"matches snapshots",matches,flush=True)
+            assert matches and matches[-1]==versions[-1].name, path
+            copies[str(path)]=matches
+        else:
+            peer=ports/{"trust":"trust","crypto":"data/crypto"}[path.parts[1]]/path.name
+            assert data==peer.read_bytes(),path
+            copies[str(path)]=hashlib.sha256(data).hexdigest()
+    return copies
+
+evidence["vendor"]=verify_vendor()
 profile = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "release"
 
 
@@ -44,6 +63,19 @@ def native(src, name):
     (work/(name+".rs")).write_bytes((abi/(name+".rs")).read_bytes())
 
 
+def check_calls(name,text):
+    # Both raw K and lowered Beam can otherwise compile an undefined
+    # initializer as an operation with no effect. Scan the actual join,
+    # including std definitions after lowering and all test helpers.
+    code=re.sub(r'//[^\n]*|b?"(?:[^"\\]|\\.)*"',"",text)
+    calls=set(re.findall(r"(?<!\.)\b(\w+)\s*\(",code))
+    definitions=set(re.findall(r"\b(?:fn|record) (\w+)",code))
+    builtins={"if","and","or","return","while","not","fixed_new","arena_new",
+              "as_u8","as_u32","as_u64","as_i64","v128_all_ascii","v128_load_u","v128_or"}
+    missing=calls-definitions-builtins
+    assert not missing,(name,"undefined calls",sorted(missing))
+
+
 def materialize(name,stem,text):
     if name=="faults": text=text.expandtabs(2)
     names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",text,re.M)
@@ -55,6 +87,7 @@ def materialize(name,stem,text):
         src=src.with_suffix(".lsr")
         std=Path(os.environ["LASER_STD"]) if "LASER_STD" in os.environ else root.parents[2]/"std"
         src.write_text((std/"sha256.lsr").read_text()+"\n"+((std/"utf8.lsr").read_text() if name=="trust" else "")+"\n"+beam)
+    check_calls(name,src.read_text())
     return src
 
 
@@ -65,7 +98,19 @@ def suite_tests(name,vectors):
     helpers = root / "oracle" / (name+".lsrk")
     if helpers.exists():
         tests = "\n"+helpers.read_text()+tests
+    if name in ("transfer","trust"):
+        tests="\n"+Path("oracle/sha.lsrk").read_text()+tests
     return tests
+
+
+def test_report(src,mutant=False):
+    report=json.loads(run(laser,"test",src,"--json",mutant=mutant))
+    assert report["test_report_version"]==2 and report["entry_errors"]==0,report
+    item,=report["entries"]
+    assert item["status"]=="complete" and Path(item["path"]).resolve()==src.resolve(),item
+    assert item["tests"] and all(t["status"] in ("passed","failed") for t in item["tests"])
+    assert report["ok"] == (not mutant) and bool(report["failed"])==mutant
+    return report
 
 
 def check(name, sources):
@@ -94,7 +139,7 @@ def check(name, sources):
     checks = vectors.splitlines()
     tests = suite_tests(name,vectors)
     suite = source(name+"_suite",raw+tests)
-    verdict = json.loads(run(laser, "test", suite, "--json"))
+    verdict = test_report(suite)
     assert verdict["ok"] and verdict["passed"] == tests.count("pub fn test_del_") + {"trust":2,"transfer":1}.get(name,0) and checks
     assert set(verdict["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
     diff.update(vectors=len(checks),tests=verdict["passed"], arms=verdict["arms"],
@@ -105,7 +150,7 @@ def check(name, sources):
             continue
         assert old in raw or (name=="trust" and old in tests), old
         mutated = source(name+"_mutant",(raw+tests).replace(old,new,1))
-        answer = json.loads(run(laser, "test", mutated, "--json", mutant=True))
+        answer = test_report(mutated,mutant=True)
         assert answer["failed"]
         diff["rejected"].append([old,new,answer["failed"]])
     assert diff["rejected"]
@@ -117,8 +162,8 @@ def check(name, sources):
           "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
 
 
-modules = {"faults": ["vendor/base/001/text","wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
-    "handoff":["wire","handoff"],"lifecycle":["lifecycle"],"startup":["startup"],"files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519","vendor/trust/threshold","vendor/trust/epoch","vendor/trust/release","vendor/trust/verify"],
+modules = {"faults": ["vendor/base/007/text","wire","faults"], "evolution":["wire","evolution"], "transfer":["vendor/crypto/sha256","vendor/trust/lib","transfer"], "record":["record"],"store":["store"], "boot":["boot"], "collection":["directory","collection"],
+    "handoff":["wire","handoff"],"lifecycle":["lifecycle"],"startup":["startup"],"files":["files"],"boot_bytes":["wire","boot_bytes"],"manifest":["wire","manifest"],"assets":["assets"],"host":["wire","host"],"trust":["vendor/crypto/sha256","vendor/trust/lib","vendor/trust/origin","vendor/trust/parse","vendor/trust/serialize","vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519","vendor/trust/threshold","vendor/trust/epoch","vendor/trust/release","vendor/trust/verify"],
     "signature":["vendor/crypto/sha512","vendor/trust/field","vendor/trust/ed25519"]}
 if entry[:1] in (["replay"],["sample"],["k"]):
     # This path deliberately needs neither an Exact3 checkout nor Cargo.
@@ -142,7 +187,7 @@ if entry[:1] in (["replay"],["sample"],["k"]):
                 assert count==suite_tests(name,vectors).count("pub fn test_del_") and count>0
                 print(name,count)
                 continue
-            result=json.loads(run(laser,"test",src,"--json"))
+            result=test_report(src)
             assert result["ok"] and result["passed"]>=len(vectors.splitlines())>0
             print(name,result["passed"])
     sys.exit(0)
@@ -197,7 +242,10 @@ else:
     (work/"directory_probe.rs").write_text(directory)
     if sys.platform=="darwin":
         evidence["not_run"]=["non-UTF8 directory entry disk round-trip (APFS)"]
-    compile_rs("vectors",*libs,env=dict(os.environ,DIRECTORY=str(work/"directory_probe.rs"),MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
+    collection=(rust/"delivery/src/collection.rs").read_text()
+    start=collection.index("fn digest_name(")
+    (work/"digest_name.rs").write_text(collection[start:collection.index("\n}",start)+2])
+    compile_rs("vectors",*libs,env=dict(os.environ,DIGEST_NAME=str(work/"digest_name.rs"),DIRECTORY=str(work/"directory_probe.rs"),MAX_BOOT=str(work/"max_boot.rs"),FAULT_CASES=str(work/"fault_cases.rs"),EVOLUTION_CASES=str(work / "evo.rs"),
                                        COMMON=str(rust / "delivery/tests/common/mod.rs")))
     # Only a full check creates proof data. Retain the completed module
     # run for diagnosing a failure in the later native integration.

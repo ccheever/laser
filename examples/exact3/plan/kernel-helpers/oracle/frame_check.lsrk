@@ -20,3 +20,64 @@ fn kh_compare_frames(exp: Slice[u8], pos: u32, frames,values: Slice[f64], meta: 
 				if f64_to_bits(values[v+lane+1])!=exp.read_u64_le(j+4+8*lane): return KH_NO
 			j+=40
 	return j
+
+// Test only: submit a walk transcript one reply at a time, as a host
+// does, reusing the same scratch so that each submission resumes.
+fn kh_resubmit(mode: u32, p: Slice[u8], edit q: Slice[u32], edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	var len=4+p.read_u32_le(0)*4
+	while len<=p.len:
+		let r=kh_walk(mode:,p:p.take(len),edit q:,edit dst:)
+		let kind=as_u32(r>>32)
+		// A request leaves the step's mark; a finished walk clears it.
+		if dst.len>=32:
+			if kind==0 and dst[16]!=0: return 0x800000000
+			if kind>=1 and kind<=3 and (dst[16]!=KH_CHECK+mode or dst[17]!=q.len/10): return 0x800000000
+		if kind<1 or kind>3 or len==p.len: return r
+		let next=p.read_u32_le(len+8)
+		if next<=len or next>p.len: return 0x400000000
+		len=next
+	return 0x400000000
+
+// Test only: base_accept and kh_json accept the same document.
+fn kh_same_accept(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u32,1600]=fixed_new()
+	var d: FixedArray[u8,400]=fixed_new()
+	var doc=gr_doc()
+	let root=kh_json(s:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice(),edit doc:)
+	return base_accept(s)==(root!=0)
+
+// Test only: kh_json and the grants gr_json write the same result, the
+// same diagnostic and storage use, and the same reachable nodes.
+fn kh_same_json(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var j1: FixedArray[u32,1536]=fixed_new()
+	var j2: FixedArray[u32,1536]=fixed_new()
+	var d1: FixedArray[u8,128]=fixed_new()
+	var d2: FixedArray[u8,128]=fixed_new()
+	var doc1=gr_doc()
+	var doc2=gr_doc()
+	let a=gr_json(s:,edit j:j1.as_mut_slice(),edit d:d1.as_mut_slice(),edit doc:doc1)
+	let b=kh_json(s:,edit j:j2.as_mut_slice(),edit d:d2.as_mut_slice(),edit doc:doc2)
+	if a!=b or doc1.syntax!=doc2.syntax or doc1.line!=doc2.line or doc1.column!=doc2.column: return false
+	if doc1.next!=doc2.next or doc1.used!=doc2.used: return false
+	if a==0: return true
+	let used=doc1.used
+	for i in 0..<used:
+		if d1[i]!=d2[i]: return false
+	var stack: FixedArray[u32,128]=fixed_new()
+	stack[0]=a
+	var top: u32=1
+	while top>0:
+		top-=1
+		let n=stack[top]
+		for k in 0..<12:
+			if j1[n+k]!=j2[n+k]: return false
+		var c=j1[n+2]
+		while c!=0:
+			if top==128: return false
+			stack[top]=c
+			top+=1
+			c=j1[c+3]
+	return true

@@ -1,0 +1,6 @@
+// The size request needs an actual resized session with a new revision.
+pub fn test_repro_geometry() -> bool:
+	facets fuel
+	var d: FixedArray[u8,96]=fixed_new()
+	let n=at_devices_geometry(s: b"{}", edit d: d.as_mut_slice())
+	return n==34 and d.as_slice().eq_at(0,b"the resize applied no new revision")

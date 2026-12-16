@@ -1,0 +1,41 @@
+# Contract type driver
+
+The driver closes the crate graph. Scope queries borrow the frame
+indices, one first-match row per frame. K selects the innermost
+match, rebases item, index and bound references across region frames
+and preserves other local indices. Ordered write records carry all
+four span coordinates and the local id. The latest matching write
+wins even if its id is the largest u32. K also filters generated
+names and actions before the syntax suggestion service runs.
+
+A branch retains a reference to its immutable component label and
+its borrowed frame handles. Push and pop requests publish K's frame
+kind and length. Adding a name selects the mutable frame, where the
+frame service copies shared payloads before publication. Callers
+retain result handles through the check and release them together.
+
+[The test ledger](oracle/test-replay.json) records all 29 scope
+tests and the three page cases. The driver and joined gates check
+file bytes and each outcome against the unmodified Cargo run.
+These are replay claims. The driver still uses Rust to populate
+shapes and to infer and publish expression types.
+
+Run `./check.sh bench` for a cloned branch with outer and inner
+writes, local and region lookups and an action. The same invocation
+compares a full component check with the two K driver operations
+installed. Both workloads include a second stock arm for noise
+and a separate allocation pass.
+
+## Scaffolding
+
+These line counts exclude generated bindings and the parent runner.
+
+| Source | Lines |
+|---|---:|
+| Rust oracle and generators | 216 |
+| Rust projections | 63 |
+| Rust adapter | 165 |
+| Rust benchmarks | 77 |
+| Python | 431 |
+| K private probes | 10 |
+| Shell | 24 |

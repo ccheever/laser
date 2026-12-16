@@ -1,0 +1,19 @@
+@export_abi
+pub fn test_ibx_reader_guards() -> bool:
+	facets no_gc, fuel
+	var small: FixedArray[u8,19]=fixed_new()
+	var exact: FixedArray[u8,35]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	small[0]=73
+	if ibx_read_error(fault: 1,n: 0,edit dst: small.as_mut_slice())!=0 or small[0]!=73: return false
+	if ibx_read_error(fault: 0,n: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if ibx_read_error(fault: 4,n: 255,edit dst: dst.as_mut_slice())!=30: return false
+	if not dst.as_slice().eq_at(0,b"unknown argument value tag 255"): return false
+	if ibx_read_error(fault: 8,n: 100,edit dst: exact.as_mut_slice())!=35: return false
+	if not exact.as_slice().eq_at(0,b"trailing 100 bytes in argument list"): return false
+	if ibx_read_error(fault: 8,n: 18446744073709551615,edit dst: dst.as_mut_slice())!=52: return false
+	if not dst.as_slice().eq_at(0,b"trailing 18446744073709551615 bytes in argument list"): return false
+	let invalid=ibx_read(s: b"x",op: 6,depth: 0)
+	if invalid.fault!=9 or invalid.used!=0: return false
+	let byte=ibx_read(s: b"a",op: 0,depth: 65)
+	return byte.value==97 and byte.fault==0

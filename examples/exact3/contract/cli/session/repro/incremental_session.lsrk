@@ -1,0 +1,4 @@
+// PLAN's driver entry is needed for the original application workloads.
+from "driver.lsrk" import cli_compile_path_all_in
+pub fn cli_incremental_replay(app: u32) -> u32:
+	return cli_compile_path_all_in(app)

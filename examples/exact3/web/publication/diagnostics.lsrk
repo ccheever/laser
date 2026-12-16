@@ -1,0 +1,111 @@
+from "text.lsrk" import base_compare, base_validate
+from "number.lsrk" import base_digits
+
+fn web_publication_number(edit dst: Slice[u8], edit pos: u32, x: u64) -> bool:
+	facets no_gc, fuel
+	let n=base_digits(bits: x, is_signed: false, edit dst: dst.tail_mut(pos))
+	if n<0: return false
+	pos+=as_u32(n)
+	return true
+
+@export_abi
+pub fn web_publication_layout_warning(file, id, message: Slice[u8], line, column: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(file)!=as_u64(file.len) or base_validate(id)!=as_u64(id.len) or base_validate(message)!=as_u64(message.len): return -2
+	if not web_publication_equal(a: id, b: b"lower-width-padding"): return 0
+	var pos: u32=0
+	if file.len==0:
+		if not web_publication_put(edit dst:, edit pos:, text: b"app.contract"): return -1
+	else:
+		if not web_publication_put(edit dst:, edit pos:, text: file): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b":"): return -1
+	if not web_publication_number(edit dst:, edit pos:, x: line): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b":"): return -1
+	if not web_publication_number(edit dst:, edit pos:, x: column): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: b": [lower-width-padding] "): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: message): return -1
+	return as_i64(pos)
+
+fn web_publication_id_start(ends: Slice[u32], i: u32) -> u32:
+	if i==0: return 0
+	return ends[i-1]
+
+fn web_publication_id_cmp(ids: Slice[u8], ends: Slice[u32], a, b: u32) -> i32:
+	facets no_gc, fuel
+	let left=web_publication_id_start(ends:, i: a)
+	let right=web_publication_id_start(ends:, i: b)
+	return base_compare(a: ids.tail(left).take(ends[a]-left), b: ids.tail(right).take(ends[b]-right))
+
+// Merge consecutive runs of indices. Subtract before adding so that even
+// the last partial run of a u32-sized table has a representable end.
+fn web_publication_merge_ids(ids: Slice[u8], ends: Slice[u32], src: Arena[u32], width: u32, edit dst: Arena[u32]) -> unit:
+	facets no_gc, fuel
+	var lo: u32=0
+	while lo<src.len:
+		var mid=src.len
+		if width<src.len-lo: mid=lo+width
+		var hi=src.len
+		if width<src.len-mid: hi=mid+width
+		var a=lo
+		var b=mid
+		for i in lo..<hi:
+			if b==hi or (a<mid and web_publication_id_cmp(ids:, ends:, a: src.at(a), b: src.at(b))<0):
+				dst[i]=src.at(a)
+				a+=1
+			else:
+				dst[i]=src.at(b)
+				b+=1
+		lo=hi
+	return
+
+fn web_publication_runs(ids: Slice[u8], ends: Slice[u32], order: Arena[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	var i: u32=0
+	while i<order.len:
+		let key=order.at(i)
+		var next=i+1
+		while next<order.len and web_publication_id_cmp(ids:, ends:, a: key, b: order.at(next))==0:
+			next+=1
+		if i!=0:
+			if not web_publication_put(edit dst:, edit pos:, text: b"; "): return -1
+		let start=web_publication_id_start(ends:, i: key)
+		if not web_publication_put(edit dst:, edit pos:, text: ids.tail(start).take(ends[key]-start)): return -1
+		if not web_publication_put(edit dst:, edit pos:, text: b": "): return -1
+		if not web_publication_number(edit dst:, edit pos:, x: as_u64(next-i)): return -1
+		i=next
+	return as_i64(pos)
+
+// Count all findings if any is an error. Keep the original rows intact
+// and alternate two K-owned index arrays, then count adjacent equal keys.
+@export_abi
+pub fn web_publication_summary(ids: Slice[u8], ends: Slice[u32], errors: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if errors.len!=ends.len: return -3
+	var start: u32=0
+	var replace=false
+	for i in 0..<ends.len:
+		if errors[i]>1 or ends[i]<start or ends[i]>ids.len: return -3
+		if errors[i]==1: replace=true
+		let id=ids.tail(start).take(ends[i]-start)
+		if base_validate(id)!=as_u64(id.len): return -2
+		start=ends[i]
+	if start!=ids.len: return -3
+	if not replace: return 0
+	var order: Arena[u32]=arena_new(0)
+	var scratch: Arena[u32]=arena_new(0)
+	let n=ends.len
+	if not order.fill(n,0) or not scratch.fill(n,0): return -1
+	for i in 0..<n: order[i]=i
+	var width: u32=1
+	var first=true
+	while width<n:
+		if first:
+			web_publication_merge_ids(ids:, ends:, src: order, width:, edit dst: scratch)
+		else:
+			web_publication_merge_ids(ids:, ends:, src: scratch, width:, edit dst: order)
+		first=not first
+		if width>=n-width: break
+		width=width*2
+	if first: return web_publication_runs(ids:, ends:, order: order, edit dst:)
+	return web_publication_runs(ids:, ends:, order: scratch, edit dst:)

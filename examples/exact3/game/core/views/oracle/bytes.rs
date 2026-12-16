@@ -8,6 +8,8 @@ fn next(seed: &mut u32) -> u32 {
     *seed
 }
 
+include!("float.rs");
+
 fn check(i: u32, seed: &mut u32) {
     // All byte values, complete and truncated scalars, empty parts,
     // combining forms, interior NUL and mixed control characters.
@@ -61,18 +63,51 @@ fn check(i: u32, seed: &mut u32) {
     table[1] = 2;
     let fits = i % 5 != 0 || n == 0;
     let cap = 2 + n - (!fits as usize);
-    let coord = f32::from_bits(match i % 16 {
-        0 => 0xffffffff,
-        1 => 0x7f800001,
-        2 => 0x7fa00000,
-        3 => 0xff800001,
-        4 => 0x7fc00001,
-        5 => 0x80000000,
-        _ => *seed,
-    });
-    let status =
-        k::gc_views_anchor_store(&mut table, &mut stored[..cap], 1, 2, input, coord, 2., 3., 4.)
-            .unwrap();
+    let rect = floats(i, seed);
+    let coords = [rect.x, rect.y, rect.width, rect.height];
+    let status = k::gc_views_anchor_store(
+        &mut table,
+        &mut stored[..cap],
+        1,
+        2,
+        input,
+        rect.x,
+        rect.y,
+        rect.width,
+        rect.height,
+    )
+    .unwrap();
+    let mut page = k::GcViewsPage {
+        rows: 1,
+        used: 2,
+        ..Default::default()
+    };
+    let mut arena = [0u8; 66];
+    arena[..2].copy_from_slice(b"ok");
+    let mut rows = [k::GcViewsAnchorRow::default(); 2];
+    rows[0].count = 2;
+    let admitted = k::gc_views_page_store(
+        &mut page,
+        &mut rows[1],
+        &mut arena[..cap],
+        input,
+        false,
+        false,
+        rect,
+    )
+    .unwrap();
+    assert_eq!(
+        admitted,
+        if !valid {
+            3
+        } else if fits {
+            0
+        } else {
+            2
+        },
+        "page {i} {input:?}"
+    );
+    assert_eq!(arena, stored, "bytes {i}");
     assert_eq!(
         status,
         if !valid {
@@ -85,10 +120,13 @@ fn check(i: u32, seed: &mut u32) {
         "store {i} {input:?}"
     );
     if status == 0 {
-        if coord.is_nan() {
-            assert!(f32::from_bits(table[8]).is_nan(), "anchor NaN {i}");
-        } else {
-            assert_eq!(table[8], coord.to_bits(), "anchor x {i}");
+        let row = rows[1];
+        for (index, word) in [row.x, row.y, row.width, row.height]
+            .into_iter()
+            .enumerate()
+        {
+            same(f32::from_bits(word), coords[index], i);
+            same(f32::from_bits(table[8 + index]), coords[index], i);
         }
         assert_eq!(&stored[2..2 + n], input, "{i} {input:?}");
     } else {
@@ -111,6 +149,17 @@ fn check(i: u32, seed: &mut u32) {
         k::gc_views_anchor_find(&table, &stored, 1 + u32::from(status == 0), used, word).unwrap(),
         want,
         "find {i} {input:?} {word:?}"
+    );
+    let mut scan = k::GcViewsScan::default();
+    let found = k::gc_views_page_find(&mut scan, page, &rows, &arena, word, false).unwrap();
+    assert_eq!(
+        found,
+        match want {
+            0 => 2,
+            6 => 3,
+            _ => 0,
+        },
+        "page find {i} {input:?} {word:?}"
     );
     let other = if i % 7 == 0 { &word[..n / 2] } else { word };
     assert_eq!(
@@ -163,9 +212,18 @@ fn check(i: u32, seed: &mut u32) {
 fn main() {
     let mut seed = 0x9be49172;
     let mut checked = 0;
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if let Some(text) = info.payload().downcast_ref::<String>() {
+            if text.starts_with("lens ") {
+                return;
+            }
+        }
+        hook(info);
+    }));
     for i in 0..1_000_000 {
         check(i, &mut seed);
         checked += 1;
     }
-    println!("{checked} anchor_store anchor_find same_save ordered_instance look_name");
+    println!("{checked} anchor_store anchor_find same_save ordered_instance look_name page_store page_find extent pixels lens live_project");
 }

@@ -16,22 +16,18 @@ pub(crate) fn source_contact(end:Option<usize>,a:&Part,b:&Part,(last,slop):(V,f3
         side:kv(s.side.unwrap_or_default()),has_side:s.side.is_some(),
         travel:kg::P3GeoTravel::default(),seed,
     };
-    loop{
-        let r=kg::p3_source_contact(reverse,&k_frame(mesh.0),k_store(mesh.0),&k_frame(other.0),k_store(other.0),&request,
-            &mut s.k_poly,&mut s.k_buffer,&mut s.k_hits).unwrap();
-        if r.status==8{
-            let n=(s.k_poly.len()/3*2).max(8);
-            s.k_poly.resize(n*3,0);
-            s.k_buffer.resize(n*3,0);
-            s.k_hits.resize(n*8,0);
-            continue;
-        }
-        assert_eq!(r.status,0);
-        #[cfg(test)]
-        {
-            s.node_visits+=u64::from(r.visits);
-            s.triangle_tests+=u64::from(r.tests);
-        }
-        return poly::patch(r.patch)
+    let mut scratch=kg::p3_scratch_create(0,536870911).unwrap();
+    #[cfg(test)]
+    {
+        scratch.nodes=s.node_visits;
+        scratch.triangles=s.triangle_tests;
     }
+    let result=kg::p3_owned_source_contact(reverse,&k_frame(mesh.0),k_store(mesh.0),&k_frame(other.0),k_store(other.0),&request,&mut scratch).unwrap();
+    assert_eq!(result.status,0);
+    #[cfg(test)]
+    {
+        s.node_visits=scratch.nodes;
+        s.triangle_tests=scratch.triangles;
+    }
+    poly::patch(result.patch)
 }

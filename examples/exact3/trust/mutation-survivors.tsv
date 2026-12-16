@@ -1,0 +1,64 @@
+file	line	was	became	why the changed program is the same program
+origin.lsrk	22	while i<end and trust_digit(x: s[i]):	while i<=end and ...	trust_ipv4 is only called inside brackets, where `end` is the index of `]`; s[end] is `]`, never a digit, and is inside the slice.
+origin.lsrk	37	if i==end: return false	if false: return false	An empty bracket host reads s[end] (`]`), which is not `:`; no group is read and `words==8` is false, so the answer is false either way.
+origin.lsrk	39	if end-i<2 or s[i+1]!=58	if end+i<2 or ...	With one byte left that byte is `:` and s[i+1] is the closing `]`, which is not `:`, so the second test refuses whatever the first does.
+origin.lsrk	39	if end-i<2 or s[i+1]!=58	if end-i<1 or ...	As above: s[i+1] is `]` when one byte is left.
+origin.lsrk	44	while i<end and trust_hexdigit(x: s[i]):	while i<=end and ...	s[end] is `]`, not a hex digit.
+origin.lsrk	47	if i<end and s[i]==46:	if i<=end and ...	s[end] is `]`, not `.`.
+origin.lsrk	66	if last>start and s[last-1]==46	if last>=start and ...	`end==start` is refused before the host is read, so last>start whenever this line runs.
+origin.lsrk	110	if s.len>=7 and s.eq_at(0,b"http://")	if s.len>7 and ...	A 7-byte `http://` has an empty authority; it is refused on the http branch and, by the mutant, on the https branch (s.len<8). Vectors `http://` with allow 0 and 1 pin the answer.
+origin.lsrk	110	if s.len>=7 and s.eq_at(0,b"http://")	if s.len>=8 and ...	As above.
+origin.lsrk	113	else if s.len<8 or not s.eq_at(0,b"https://")	else if s.len<=8 or ...	An 8-byte `https://` has an empty authority and is refused at `end==start`; the mutant refuses it here. Vector `https://` pins it.
+origin.lsrk	113	else if s.len<8 or not s.eq_at(0,b"https://")	else if s.len<9 or ...	As above.
+origin.lsrk	131	if end==start: return false	if false: return false	An empty host after a port reaches trust_dns with start==end, which refuses it (`last==start`), or the http branch, whose literal hosts are nonempty. The http branch compares a 9- or 5-byte host and so refuses an empty one. Vector `https://:443` pins the answer.
+lib.lsrk	4	const TRUST_MAX_ROLE_KEYS: u32=8	9 or 7	The constant is not used: parse.lsrk writes the cap as the literal 8 (`m[slot+1]>8`), which the 8- and 9-key roots in `case bounds` guard.
+lib.lsrk	28	if dst.len>2147483647 or ...	>= or 2147483646 or 2147483648	Guards the doubling `dst.len*2` against u32 overflow; differs only for a destination of 2^31-1 or 2^31 bytes. Every caller decodes 32 or 64 bytes (parse.lsrk, threshold.lsrk); the adapter calls trust_decode for key IDs only.
+serialize.lsrk	3	const TRUST_FULL: u32=4294967295	4294967294	The sentinel only has to exceed every real position; positions stay below the 16,384-byte documents and 2^32-2.
+serialize.lsrk	7	p>dst.len (and at>src.len)	>=	Differs only for a zero-byte copy that starts exactly at the end of the destination or source. A zero-byte copy at the end of the destination is always followed by a nonempty write, which the original refuses as well; one at the end of the source is the empty label at the end of the text, which the doc replay accepts (refuses the `at>src.len` form).
+serialize.lsrk	19	var temp: FixedArray[u8,20]	FixedArray[u8,21]	The digits start at index 20 (`start`), so a 21st byte is never written or read.
+serialize.lsrk	22	while start>0:	while start>=0:	A u64 has at most 20 decimal digits; the loop leaves by `x==0` after the 20th, before start would reach 0 with digits left.
+serialize.lsrk	32	pos>dst.len or ... at>bin.len	>=	With n>0 (every hash written is 32 or 64 bytes) pos==dst.len fails `n>(dst.len-pos)/2` and at==bin.len fails `n>bin.len-at`, so the answer is the same.
+serialize.lsrk	39	m[slot]>4294967295 or m[slot+1]>4294967295	>= or 4294967294	A label start or length of 2^32-1 also passes the u32 check but then fails `at>s.len` or `n>s.len-at` (texts are below 16,384 bytes), so the refusal is the same.
+serialize.lsrk	42	n>s.len-at	n>s.len+at	validate_utf8_range refuses end>bytes.len (std/utf8.lsr:18), so an overlong label is refused on the next test.
+serialize.lsrk	66	at>rows.len or rows.len-at<4	at>=rows.len, <=4, <5	With at==rows.len or exactly four bytes left, a row has no room for its 32- or 64-byte key or signature, which trust_write_hash refuses; the answer is TRUST_FULL either way.
+serialize.lsrk	69	size>rows.len-at	size>=rows.len-at, size>rows.len+at	A row whose ID takes every remaining byte leaves no key, which trust_write_hash refuses; an overlong ID is refused by validate_utf8_range (end>bytes.len).
+serialize.lsrk	77	if pos==TRUST_FULL: return TRUST_FULL	if false: ...	After TRUST_FULL every later trust_put and trust_copy returns TRUST_FULL (`p>dst.len`), so the entries return TRUST_FULL anyway.
+serialize.lsrk	85	m[slot+1]>4294967295	>= or 4294967294	A key count of 2^32-1 is refused next: by `count>8` with the bank, or by running out of rows.
+serialize.lsrk	90	m[26+role]>4294967295	>= or 4294967294	A rows start of 2^32-1 is past every rows bank and refused by trust_write_entries.
+serialize.lsrk	146	count>16	count>17	Entry 16 would start at bank byte 3168, the end of the bank, and trust_write_hash refuses it; 17 entries are refused either way.
+serialize.lsrk	162	var err: u32=0	var err: u32=1	Every branch below assigns err before it is read.
+parse.lsrk	5	trust_equal range guard	and/+/true/false	Every caller passes ranges inside both slices: the header after `end==header.len`, key hashes inside the 3168-byte bank, payload and envelope bytes after trust_open's bounds; the guard never fires, so changing it changes nothing.
+parse.lsrk	13	return a[x+i]<a[y+i] (inside if a[x+i]!=a[y+i])	<=	The two bytes differ, so < and <= agree.
+parse.lsrk	63	if p<s.len: p+=1	<= or true	p is the loop variable of `while p<s.len`; stepping it past s.len ends the loop the same way.
+parse.lsrk	88	if i<end and s[i]==43	i<=end	A decimal field runs to its line end, so s[end] is a line feed, never `+`.
+parse.lsrk	153	trust_less(..., n: 32)	n: 31 or 33	IDs are checked to equal sha256(key) just before (code 25), so two IDs equal in 31 bytes are the same ID; comparing 33 bytes reaches the key only for equal IDs, which are refused either way.
+parse.lsrk	163	n>=10 and s.eq_at(p,b"automated:")	n>=9	The tenth byte of a 9-byte value is its line feed, never `:`.
+parse.lsrk	167	n>=12 and s.eq_at(p,b"signed-head:")	n>=11	As above for the twelfth byte.
+parse.lsrk	202	end-p>=12 and s.eq_at(p,b"core_sha256 ")	end+p, >=11	An 11-byte line is followed by its line feed, not the space eq_at needs; eq_at is false past the slice.
+parse.lsrk	206	end-p>=21 and s.eq_at(p,b"qualification_sha256 ")	end+p, >=20	As above.
+parse.lsrk	218	trust_find(s:,start: 0,...)	start: 1	If byte 0 is a line feed the original refuses (end 0) and the mutant compares the header against a text that starts with a line feed, which also refuses (code 11).
+parse.lsrk	231	var err: u32=0	var err: u32=1	Every branch assigns err before it is read.
+parse.lsrk	241	for i in 26..<32: m[i]=0	26..<31	Nothing in parse.lsrk writes m[31]; the doc replay checks that a caller's word 31 reads 0 after a parse.
+threshold.lsrk	5	r[0]=as_u64(code)	r[1]=as_u64(code)	trust_fail's r[0] is a dead store: trust_fail returns the code, trust_publish writes r[0]=status before any reply word is copied, and the next line overwrites r[1].
+threshold.lsrk	38	if p>answers.len or ...	if p>=answers.len or ...	p==answers.len returns 98 two lines above, so p>=answers.len and p>answers.len agree wherever this line runs.
+threshold.lsrk	38	answers.len-p<97+msg.len	answers.len+p<97+msg.len	Only lets through records shorter than 97+msg.len bytes; the three trust_equal calls after it check their ranges and return false on such a record, so the answer is 99 either way (the transcript tests with one byte missing pass under both).
+threshold.lsrk	38	answers.len-p<97+msg.len	answers.len-p<96+msg.len	As above: a record one byte short fails the message trust_equal's range check, 99 either way.
+threshold.lsrk	56	if active>=16: return false	if active>16 / if false / return true / >=17	Unreachable condition: an envelope holds at most 16 entries and each active key holds an entry with its own label (line 54 keeps one index per label), so with 16 keys active no entry is left for another key. The reachable bound, 16 to 15, is refused by verify_4690 (16 caller keys).
+threshold.lsrk	96	if active>16: return 99	if false / >17 / return 98 / return 100	trust_queues returns at most 16 (line 56 and the 16-entry cap), so this defensive check never fires.
+threshold.lsrk	97	var depth: u32=0	var depth: u32=1	With no active key the round loop has no key to visit; with any active key depth is at least 1 already.
+threshold.lsrk	99	if lengths[i]>depth	if lengths[i]>=depth	Same maximum.
+threshold.lsrk	114	if verdict>1: return verdict	if verdict>2: return verdict	trust_candidate returns 0, 1, 98 or 99, never 2.
+threshold.lsrk	116	lengths[j]=0	lengths[j]=1	Clearing a verified key's queue skips it in later rounds; a length of 1 does the same, because every later round is at least 1.
+epoch.lsrk	16	return data[x+i]<data[y+i]	return data[x+i]<=data[y+i]	Inside `if data[x+i]!=data[y+i]`: the two bytes differ, so < and <= agree.
+epoch.lsrk	17	return n<m	return n<=m	Differs only for two equal labels (same length, same bytes), where the insertion sort then swaps equal labels: the published bytes are the same.
+epoch.lsrk	23	(data.len-start)/4 ... return 0	(data.len+start)/4, /3, return 1	A count above (data.len-start)/4 cannot be read: each label needs 4 bytes, so line 27 or 30 refuses it in the loop. Returning 1 instead of 0 hands the caller offset 1, after which the chain parse does not end at the request's end and dispatch returns 99, as for 0. The truncating bound (if false) and /5 are refused by abi_4730_1 and verify_4772.
+epoch.lsrk	27	if data.len-p<4: return 0	return 1	As for line 23: offset 1 leads to 99 at the end-of-request check. The bound itself is refused by abi_4730_3 (row in oracle/mutations.txt).
+epoch.lsrk	30	n>data.len-p ... return 0	n>data.len+p, return 1	With n past the request end, validate_utf8_range(start: p,end: p+n) refuses the range itself, so the label is refused either way; return 1 as for line 23. The UTF-8 refusal is refused by abi_4731_4.
+epoch.lsrk	39	var other: u64=0	var other: u64=1	Both branches assign `other` before it is read.
+epoch.lsrk	64	if i+1<count: p+=n+gap	if true / <= / i<count	Only skips advancing p after the last key; p is not read after the loop.
+epoch.lsrk	81	if i+1<count: p+=n+gap	if true / <= / i<count	As line 64.
+epoch.lsrk	88	while j>0 and trust_label_less(...)	while j>=0 and ...	At j==0 it compares r[24] with r[23], which is always 0 (never written), an empty label; no label is less than the empty label, so the loop stops as before.
+epoch.lsrk	105	for j in 0..<4:	for j in 0..<3:	Leaves the high byte of a label length unwritten; differs only for an epoch label of 2^24 bytes (16 MiB) or more. Not the same program for such labels, and not tested: a replay request that large is beyond the Pilot arm's budget. 0..<5 is refused by the bounds10 replay (it writes past an exactly sized reply).
+epoch.lsrk	114	if now<t: t=now	if now<=t: t=now	Equal values: same t.
+epoch.lsrk	115	if t<floor: return floor	if t<=floor: return floor	Equal values: same result.
+epoch.lsrk	120	issued>now and issued-now>SKEW	issued>=now and ...	issued==now gives issued-now=0, not above the skew; the result is false either way.

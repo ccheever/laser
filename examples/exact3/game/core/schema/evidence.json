@@ -1,9 +1,13 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "binaries": {
+    "LASER": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+    "LASER_LEAN_CHECK": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea"
+  },
   "library_scan": {
-    "names": 259,
+    "names": 282,
     "largest_local_arrays": 16384,
     "function": "gc_lz_compress"
   },
@@ -14,18 +18,24 @@
     ],
     "sites": {
       "native64": {
-        "approved": 593,
-        "residual": 409
+        "approved": 646,
+        "residual": 468
       },
       "wasm32": {
-        "approved": 593,
-        "residual": 409
+        "approved": 646,
+        "residual": 468
       }
     }
   },
+  "native_linker": "default",
+  "payload_import": {
+    "native": 3,
+    "wasm_build": true,
+    "sha256": "1ef58638be35e798a3a48a2960d994a198fae78427f61943268d1fa69a63ee90"
+  },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "replay_scan": {
-    "names": 527,
+    "names": 564,
     "largest_local_arrays": 16384,
     "function": "gc_lz_compress"
   },
@@ -35,16 +45,16 @@
       "rustc oracle/harvest.rs and rustc --test cases.rs, compare oracle/vectors.txt",
       "laser test replay.lsrk --target=native64",
       "laser build portable.lsrk --lean --target=wasm32 --release -o replay.wasm",
-      "node oracle/wasm.mjs 186",
+      "node oracle/wasm.mjs 202",
       "laser test mutants_N.lsrk --target=native64",
       "python3 oracle/fuzz.py",
       "rustc oracle/limits.rs with stock and schema_compare"
     ],
-    "vectors": 159,
-    "private": 27,
-    "three_arm": 186,
-    "wasm": 186,
-    "cases": "test result: ok. 19 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out;",
+    "vectors": 170,
+    "private": 32,
+    "three_arm": 202,
+    "wasm": 202,
+    "cases": "test result: ok. 20 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out;",
     "by_operation": {
       "activity": 1,
       "admit": 11,
@@ -64,12 +74,12 @@
       "pages": 1,
       "path": 10,
       "policy": 10,
-      "rows": 59,
+      "rows": 70,
       "write": 7
     },
     "mutations": {
-      "seeded": 151,
-      "refused": 151
+      "seeded": 160,
+      "refused": 160
     },
     "generated": {
       "data": {
@@ -95,6 +105,14 @@
       "denials": {
         "accepted": 470930,
         "refused": 529070
+      },
+      "payload": {
+        "accepted": 264828,
+        "refused": 735172
+      },
+      "slots": {
+        "accepted": 604503,
+        "refused": 395497
       }
     },
     "limits": [
@@ -111,6 +129,7 @@
       "custom [1000] Ok(4) [99, 232, 3, 0, 0]",
       "custom [7, 1001] Err(Invalid { at: 16, what: \"a limit of at most 1000\" }) [99]",
       "custom [1001, 7, 6] Err(Invalid { at: 12, what: \"a limit of at most 1000\" }) [99]",
+      "64 512 Ok(512)",
       "65 520 Err(Invalid { at: 12, what: \"table allocation exceeds remaining input budget\" })",
       "16448 16842752 Err(Invalid { at: 12, what: \"table allocation exceeds remaining input budget\" })",
       "1 65 Ok(65)",
@@ -126,7 +145,7 @@
   },
   "camp_history": {
     "command": "python3 oracle/camp_replay.py",
-    "mutations_refused": 6,
+    "mutations_refused": 8,
     "transitions": 9,
     "three_arm": 1,
     "wasm": 1,
@@ -172,20 +191,23 @@
           "gc_registration_new",
           "gc_registration_saved_slot",
           "gc_registration_settings",
+          "gc_registration_supplied_ids",
           "gc_schema_check_layouts",
           "gc_schema_has_cue",
           "gc_schema_kinds",
           "gc_schema_message",
           "gc_schema_name",
           "gc_schema_new",
-          "gc_schema_owner"
+          "gc_schema_owner",
+          "gc_schema_resource_slot"
         ],
         "exact-game-drift": [
           "gc_registration_append",
           "gc_registration_new",
           "gc_schema_check_layouts",
           "gc_schema_kinds",
-          "gc_schema_new"
+          "gc_schema_new",
+          "gc_schema_resource_slot"
         ]
       },
       "refused": {
@@ -195,7 +217,7 @@
           "gc_registration_saved_slot"
         ],
         "rows_only": "No K return for gc_registration_plan_rows",
-        "stock_rust": "No K return for gc_engine_activity_step, gc_engine_denial, gc_engine_derived_capability_invalidate, gc_engine_marks_changed, gc_engine_marks_changed_pages, gc_engine_write, gc_registration_append, gc_registration_new, gc_registration_plan_rows, gc_registration_saved_slot, gc_registration_settings, gc_schema_check_layouts, gc_schema_has_cue, gc_schema_kinds, gc_schema_message, gc_schema_name, gc_schema_new, gc_schema_owner",
+        "stock_rust": "No K return for gc_engine_activity_step, gc_engine_denial, gc_engine_derived_capability_invalidate, gc_engine_marks_changed, gc_engine_marks_changed_pages, gc_engine_write, gc_registration_append, gc_registration_new, gc_registration_plan_rows, gc_registration_saved_slot, gc_registration_settings, gc_registration_supplied_ids, gc_schema_check_layouts, gc_schema_has_cue, gc_schema_kinds, gc_schema_message, gc_schema_name, gc_schema_new, gc_schema_owner, gc_schema_resource_slot",
         "exact-game-core": [
           "gc_engine_activity_step",
           "gc_engine_denial",
@@ -205,13 +227,15 @@
           "gc_registration_append",
           "gc_registration_new",
           "gc_registration_settings",
+          "gc_registration_supplied_ids",
           "gc_schema_check_layouts",
           "gc_schema_has_cue",
           "gc_schema_kinds",
           "gc_schema_message",
           "gc_schema_name",
           "gc_schema_new",
-          "gc_schema_owner"
+          "gc_schema_owner",
+          "gc_schema_resource_slot"
         ],
         "exact-game-drift": [
           "gc_schema_new"
@@ -263,6 +287,10 @@
             "settings 31",
             "settings 41"
           ],
+          "gc_registration_supplied_ids": [
+            "supplied [1134746331002594312, 6864522905279127704]",
+            "supplied []"
+          ],
           "gc_schema_check_layouts": [
             "layout Ok(())",
             "layout Err(DuplicateId { name: \"Transform\", other: \"Transform\" })"
@@ -290,13 +318,66 @@
           "gc_schema_owner": [
             "owner true",
             "owner false"
+          ],
+          "gc_schema_resource_slot": [
+            "schema ok",
+            "schema Shape { what: \"resource binding kind mismatch\" }"
+          ],
+          "gc_schema_resource_value": [
+            "resource true [0, 255, 31, 1]",
+            "resource false [0, 255, 31, 1]"
           ]
         },
+        "closed_skipped": [
+          "gc_schema_resource_value"
+        ],
         "discard_refused": "Unused K answer for gc_registration_plan_rows: rows Some(Ok(4)) [7, 0, 0, 0]"
       },
       "custom": {
         "accepted": 593787,
         "refused": 406213
+      },
+      "budget": {
+        "before_store": {
+          "64 512": [
+            0,
+            0,
+            0,
+            12
+          ],
+          "65 520": [
+            2,
+            12,
+            10,
+            0
+          ],
+          "16448 16842752": [
+            2,
+            12,
+            10,
+            0
+          ],
+          "1 65": [
+            0,
+            0,
+            0,
+            12
+          ]
+        },
+        "masked_by_store": {
+          "65 520": [
+            0,
+            0,
+            0,
+            12
+          ],
+          "16448 16842752": [
+            0,
+            0,
+            0,
+            12
+          ]
+        }
       }
     },
     "row_entry_tests": {
@@ -319,10 +400,10 @@
     }
   },
   "sha256": {
-    "schema.lsrk": "fc7431f294ad320092701dcb01620eaa35c502b57a2a5b6ed5f56e50e4c4994a",
-    "replay.lsrk": "5473ad1053c39575ec29cd74f69eb665b6b8f3540aac020e9b44b8be80acaa4e",
-    "vectors.txt": "22eb065ddea15595e0db9b7cbf817ad3fc3fb59bed1ae3fda44716ccc5018082",
+    "schema.lsrk": "7b17eafd37945a03d07d789d40c3d696f37c6f2cf12cff753a4e9b67f0a439dd",
+    "replay.lsrk": "f47984f2891d949c7fcddd49946778a0d58d7c293c44944c0eede54b718ddcd7",
+    "vectors.txt": "bd15b4f72d096f3c92759ff075b49732b1cf234b46f5bea32c052065e319ca52",
     "trace.txt": "dbfca0a4bf77deab36ae26c04413c51cce22f1fdd0643a78f3aef0f32a52c0f0",
-    "camp_test.lsrk": "96682e99eb18e8850ea176e89b7505d0b8c2de416d662e98e30841b1181fcad4"
+    "camp_test.lsrk": "e71ad4ec600b9274fcddbba9df0d3adbe3ef5a386c4d9252ddf347bb2341b53e"
   }
 }

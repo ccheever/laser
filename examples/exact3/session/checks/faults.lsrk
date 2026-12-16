@@ -222,7 +222,7 @@ pub fn ses_fault_word(op: u32, name: Slice[u8], kind: u32, bounded: bool, times:
 		return as_u32(at)+n
 	return cs_failure_line(step: op, text: name, kind:, counted: bounded, times:, edit dst:)
 
-// The caller keeps opaque Work and Reply projections keyed by this slot.
+// The run owns the response rows and bytes behind this slot.
 @export_abi
 pub fn ses_fault_slot(t: Slice[u32], p: u32) -> u32:
 	return t[p+7]

@@ -41,7 +41,7 @@ fn effect(
                 }
                 r as i64
             }
-            6 => libc::mkdirat(fd, path(a), q.b) as i64,
+            6 => libc::mkdirat(fd, path(a), q.b as libc::mode_t) as i64,
             7 => libc::fcntl(fd, libc::F_DUPFD_CLOEXEC, 0) as i64,
             8 => libc::read(fd, bytes[a..a + b].as_mut_ptr().cast(), b) as i64,
             9 => libc::unlinkat(fd, path(a), b as i32) as i64,
@@ -121,8 +121,11 @@ pub fn run(
             .unwrap()
     });
     let mut stream: *mut libc::DIR = std::ptr::null_mut();
+    let mut pending = None;
     loop {
-        let q = step(&log, bytes).expect("K trap, discard session");
+        let q = pending
+            .take()
+            .unwrap_or_else(|| step(&log, bytes).expect("K trap, discard session"));
         assert_eq!(q.pos as usize, log.len(), "unconsumed effect");
         if q.op == 0 {
             assert!(stream.is_null());
@@ -134,17 +137,15 @@ pub fn run(
         assert_eq!(q.err, 10000);
         if q.op == 1 {
             assert!(q.a as usize > bytes.len());
-            bytes.resize(
-                (q.a as usize)
-                    .max(bytes.len().saturating_mul(2))
-                    .min(u32::MAX as usize),
-                0,
-            );
+            let capacity = ffi::fs_capacity(bytes.len() as u32, q.a).expect("K capacity");
+            bytes.resize(capacity as usize, 0);
             continue;
         }
         let row = effect(&mut stream, q, bytes, callback);
         if let Some(t) = trace.as_mut() {
-            t.write_all(&[q.op as u8]).unwrap();
+            // Mark reads into the reusable inventory window for replay.
+            let tag = if q.op == 8 && q.c == 1 { 24 } else { q.op as u8 };
+            t.write_all(&[tag]).unwrap();
             for x in row {
                 t.write_all(&x.to_le_bytes()).unwrap();
             }
@@ -155,6 +156,12 @@ pub fn run(
             }
         }
         log.extend_from_slice(&row);
+        if matches!(q.op, 8 | 12) {
+            let next = ffi::fs_pump(&q, row[0] as u32, row[1] as u32, bytes).expect("K pump");
+            if next.op != 0 {
+                pending = Some(next);
+            }
+        }
     }
 }
 

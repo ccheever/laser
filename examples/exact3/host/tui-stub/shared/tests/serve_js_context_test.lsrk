@@ -1,0 +1,26 @@
+from "serve_js_context.lsrk" import TuiServeJsContextRow, tui_serve_js_context_create, tui_serve_js_context_find, tui_serve_js_context_edit
+
+pub fn test_tui_serve_js_context_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiServeJsContextRow]=arena_new(0)
+	var full: Arena[TuiServeJsContextRow]=arena_new(1)
+	var item=TuiServeJsContextRow(owner: 1, token: 1, runtime: 1, event_tx: 1, event_rx: 1, wake: 1, next_server: 1, next_socket: 1, next_request: 1, generation: 1, staging: 1, servers: 1, pending: 1, sockets: 1, handlers: 1, headers: 1)
+	if tui_serve_js_context_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_serve_js_context_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_serve_js_context_create(edit rows:,item:)!=0: return false
+	if tui_serve_js_context_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_serve_js_context_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_serve_js_context_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.runtime=2
+	item.owner=2
+	if tui_serve_js_context_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_serve_js_context_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).runtime!=1: return false
+	if tui_serve_js_context_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_serve_js_context_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).runtime!=2: return false
+	if tui_serve_js_context_create(edit rows:,item:)!=2: return false
+	return tui_serve_js_context_find(rows:,owner: 1,token: 1)==2 and tui_serve_js_context_find(rows:,owner: 1,token: 2)==1

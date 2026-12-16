@@ -65,7 +65,7 @@ fn svg_check_decl(buf: Slice[u8],decl: Slice[u32],i: u32,want: Slice[u8],edit p:
 
 fn svg_css_case(s,tag,id,classes: Slice[u8],start,code,work: u32,left: u64,want: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var buf: FixedArray[u8,256]=fixed_new()
+	var buf: FixedArray[u8,320]=fixed_new()
 	var rules: FixedArray[u32,96]=fixed_new()
 	var decl: FixedArray[u32,96]=fixed_new()
 	var m: FixedArray[u32,10]=fixed_new()
@@ -83,7 +83,7 @@ fn svg_css_case(s,tag,id,classes: Slice[u8],start,code,work: u32,left: u64,want:
 	var info: FixedArray[u32,2]=fixed_new()
 	var buckets: FixedArray[u32,160]=fixed_new()
 	var links: FixedArray[u32,24]=fixed_new()
-	var lookup: FixedArray[u32,96]=fixed_new()
+	var lookup: FixedArray[u32,520]=fixed_new()
 	if not svg_index(buf: buf.as_slice(),rules: rules.as_slice().take(m[2]),edit buckets: buckets.as_mut_slice(),edit links: links.as_mut_slice()): return false
 	info[0]=start
 	let status=svg_match(buf: buf.as_slice(),rules: rules.as_slice().take(m[2]),buckets: buckets.as_slice(),links: links.as_slice(),tag:,id:,classes:,edit lookup: lookup.as_mut_slice(),edit keys: keys.as_mut_slice(),edit offsets: offsets.as_mut_slice(),edit order: order.as_mut_slice(),edit hits: hits.as_mut_slice(),edit info: info.as_mut_slice())
@@ -607,3 +607,53 @@ pub fn test_svg_css_buckets() -> bool:
 	buckets[0]=2
 	rules[0]=256
 	return svg_candidates(buf: b"x",rules: rules.as_slice(),buckets: buckets.as_slice(),links: links.as_slice(),tag: b"",id: b"x",classes: b"",lookup: lookup.as_slice(),edit keys: keys.as_mut_slice(),edit offsets: offsets.as_mut_slice(),edit progress:)==5
+
+@export_abi
+pub fn test_svg_size_pairs() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,9]=fixed_new()
+	if svg_read_attr(name: b"x",raw: b"",prior: 0,edit dst: dst.as_mut_slice().take_mut(8))!=SVG_NONE: return false
+	if svg_read_attr(name: b"\xff",raw: b"4",prior: 0,edit dst: dst.as_mut_slice())!=SVG_NONE: return false
+	if svg_read_attr(name: b"width",raw: b"\xff",prior: 0,edit dst: dst.as_mut_slice())!=SVG_NONE: return false
+	let a=svg_read_attr(name: b"width",raw: b"0",prior: 0,edit dst: dst.as_mut_slice())
+	if a!=1 or dst[0]!=0: return false
+	let b=svg_read_attr(name: b"height",raw: b"2",prior: a,edit dst: dst.as_mut_slice())
+	if b!=3 or dst[0]!=2 or dst[2]!=1073741824: return false
+	let c=svg_read_attr(name: b"viewBox",raw: b"0 0 10 20",prior: b,edit dst: dst.as_mut_slice())
+	if c!=7 or dst[0]!=6: return false
+	if svg_read_attr(name: b"width",raw: b"2",prior: c,edit dst: dst.as_mut_slice())!=7: return false
+	if svg_read_attr(name: b"viewBox",raw: b"0 0 30 40",prior: c,edit dst: dst.as_mut_slice())!=7: return false
+	return dst[0]==6 and dst[5]==1092616192 and dst[6]==1101004800
+
+@export_abi
+pub fn test_svg_size_spans() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,9]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	// Empty fields are valid. A span that splits a valid scalar is not.
+	if not svg_read(s: b"",data: b"",rows: rows.as_slice(),edit dst: dst.as_mut_slice()): return false
+	rows[3]=5
+	if not svg_read(s: b"width",data: b"",rows: rows.as_slice(),edit dst: dst.as_mut_slice()): return false
+	rows[5]=1
+	if svg_read(s: b"width",data: b"\xc2\xa0",rows: rows.as_slice(),edit dst: dst.as_mut_slice()): return false
+	rows[3]=1
+	if svg_read(s: b"\xc2\xa0",data: b"1",rows: rows.as_slice(),edit dst: dst.as_mut_slice()): return false
+	return svg_view_box(s: b"0 0 10 20 bad",edit dst: dst.as_mut_slice()) and dst[6]==1101004800
+
+@export_abi
+pub fn test_svg_xml_diagnostic_length() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if svg_diagnostic_len(len: 4294967294,edit dst: dst.as_mut_slice())!=4294967294: return false
+	if svg_diagnostic_len(len: 4294967295,edit dst: dst.as_mut_slice())!=4294967295: return false
+	let n=svg_diagnostic_len(len: 4294967296,edit dst: dst.as_mut_slice())
+	return svg_eq(s: dst.as_slice().take(as_u32(n)),t: b"SVG diagnostic exceeds the u32 buffer range")
+
+@export_abi
+pub fn test_svg_xml_entity_range() -> bool:
+	facets no_gc, fuel
+	if svg_entity(b"#1114111")!=1114111: return false
+	if svg_entity(b"#1114112")!=SVG_NONE: return false
+	// A later digit would overflow the accumulator without the early guard.
+	if svg_entity(b"#4294967361")!=SVG_NONE: return false
+	return svg_entity(b"#x100000041")==SVG_NONE
