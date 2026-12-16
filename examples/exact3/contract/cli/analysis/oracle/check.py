@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'oracle'))
 from group_runner import (audit, evidence, finish, laser, oracle, repo, run,
                           rust, wasm_replay, work)
 
-modules = ['termination','collection','build_advice']
+modules = ['termination','collection','build_advice','lowered']
 
 
 def boundaries():
@@ -90,6 +90,12 @@ pub fn test_cli_advice_result_{i}() -> bool:
     if cli_advice_publish(compiled: {errors},surfaces: {surfaces%2**32},clocks: {clocks},syntax: false,ranks: b"{data}",edit ids: ids.as_mut_slice(),edit result: result.as_mut_slice())!=0: return false
     return {' and '.join(conditions)}
 '''.replace('    ','\t'))
+    digest=run(2,'paging_vector',['./harvest','paging']).strip()
+    assert digest==(oracle/'lowered/paging.tsv').read_text().strip()
+    data=''.join(r'\x%02x'%b for b in int(digest).to_bytes(8,'little'))
+    with (work/'lowered_test.lsrk').open('a') as stream:
+        stream.write(f'\npub fn test_cli_original_digest() -> bool:\n\treturn cli_analysis_envelope(account: false,changed: true,original: b"frme{data}",digest: {digest})==2\n')
+    evidence['rungs']['2'][-1]['cases']=1
     return rows
 
 

@@ -47,9 +47,8 @@ pub fn cli_advice_resume(kind, op, failed: u32, collection, syntax, terminal: bo
 		if collection: return 32
 		if syntax: return 33
 		return 28
-	if op==28 or op==29:
-		if kind>=2: return 0
-		if op==28: return 29
+	if kind>=2: return 0
+	if op==28: return 29
 	if op==31: return 0
 	if terminal and not collection and op!=30: return 30
 	return 31

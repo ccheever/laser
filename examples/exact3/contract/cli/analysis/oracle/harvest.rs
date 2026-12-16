@@ -9,6 +9,10 @@ include!("collection.rs");
 include!("advice.rs");
 
 fn main() {
+    if std::env::args().nth(1).as_deref()==Some("paging") {
+        println!("{}",exact_plan::collection::SERVED_PAGED_DIGEST);
+        return;
+    }
     let path = Path::new("fixture/app.contract");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     if std::env::args().nth(1).as_deref() == Some("advice") {

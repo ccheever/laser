@@ -60,3 +60,35 @@ the variant. Rust still supplies lowered objects and the app root.
 [inferred] Repeated conversions at the handle boundary could dominate
 this small operation. The termination baseline says nothing about that
 cost. No syntax change proposed.
+
+## Advice and lowering
+
+[observed] The graph directory still contains only a ledger at the
+integration merge. The providers in assertions and locations remain
+partial. The profiles group has local manifest and terminal checks, with
+their own projected input shapes. This lane uses the group's documented
+completion boundary. The actual checkers, source graph, AST, retained
+expansion, symbol hints, source maps and envelope codecs are external
+Rust producers in the scratch comparison. No shared type is forked.
+The shared compile_call and diagnostics operations are staged unchanged.
+The local lowering policy accepts the exact-plan paging digest as a
+parameter. No generated schema transcription is required to build K.
+
+[observed] The advice machine separates preflight, load, syntax and
+independent advice. It omits surface and clock calls for a collection
+even during syntax recovery. The rank permutation borrows the lead's
+stable sort, keeps a private arena and publishes IDs only after success.
+All five original build-advice inputs happened to return empty lowering
+warnings. Clock advice fired once. The synthetic tie case therefore
+matters. The first sweep found a condition around standalone advice
+completion that had no effect on reachable histories. Removed it.
+The later surviving mapped flag is irrelevant to the sort.
+
+[observed] The lowered pass supplies capture and path policies, manifest
+and route decisions, view gather, evaluation order and lowering selection.
+The Rust bridge still materializes the BTreeMaps, handles diagnostic
+translation, finalization and retention, and calls the providers.
+The joined build tests enumerate 32 flag combinations for each phase.
+The digest vector checks format selection. It does not compare the
+contents of a newly encoded envelope. No independent performance claim
+for these operations. No proposed language change.
