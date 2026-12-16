@@ -17,3 +17,4 @@ style_hosts.lsrk
 build.lsrk
 bindings.lsrk
 dataset_job.lsrk
+seams.lsrk

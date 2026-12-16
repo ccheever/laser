@@ -1,0 +1,168 @@
+// The string "a" is already interned. "b" is new after a value that
+// owns the next string. Both keys must keep the provider's absolute PCs.
+pub fn test_cl_vocabulary_service_dataset() -> bool:
+  facets fuel
+  var order: FixedArray[u32,6]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  var types: FixedArray[u32,11]=fixed_new()
+  var ends: FixedArray[u32,3]=fixed_new()
+  var loans: FixedArray[u32,6]=fixed_new()
+  var dst: FixedArray[u8,20]=fixed_new()
+  var row: FixedArray[u32,5]=fixed_new()
+  order[1]=1
+  order[2]=9
+  order[3]=1
+  order[4]=2
+  order[5]=5
+  meta[0]=2
+  meta[1]=1
+  meta[2]=9
+  types[0]=1
+  types[1]=2
+  types[3]=5
+  types[7]=9
+  let src=b"\x02\x00\x00\x00\x00\x01\x01\x02\x02\x00\x00\x00\x01\x00("
+  let expected=b"\x02\x00\x00\x00\x00\x01\x01\x02\x02\x00\x00\x00\x01\x00.\x02\x00\x00\x00("
+  for i in 0..<19:
+    ends[0]=1
+    ends[1]=2
+    ends[2]=3
+    loans[0]=1
+    loans[1]=7
+    loans[3]=2
+    loans[4]=14
+    loans[5]=0
+    meta[1]=1
+    var n: u32=20
+    var m: u32=5
+    var k: u32=15
+    var q: u32=6
+    if i==1: n=19
+    if i==2: m=4
+    if i==3: k=14
+    if i==4: k=0
+    if i==5: loans[0]=4
+    if i==6: loans[3]=0
+    if i==7: loans[4]=15
+    if i==8: ends[1]=0
+    if i==9: ends[1]=4
+    if i==10: loans[1]=5
+    if i==11: loans[4]=13
+    if i==12: loans[5]=1
+    if i==13: q=5
+    if i==14: meta[1]=2
+    if i==15: loans[3]=1
+    if i==16: ends[0]=0
+    if i==17: loans[0]=0
+    if i==18: ends[1]=1
+    let ok=cl_dataset_write_project(keys: b"ab", order: order.as_slice(), meta: meta.as_slice(), strings: b"axb", ends: ends.as_slice(), loans: loans.as_slice().take(q), types: types.as_slice(), prefix: src.take(k), edit dst: dst.as_mut_slice().take_mut(n), edit row: row.as_mut_slice().take_mut(m))
+    if ok!=(i==0 or i>=17): return false
+    if ok:
+      if not dst.as_slice().eq_at(0,expected): return false
+      if row[0]!=0 or row[1]!=219 or row[2]!=0 or row[3]!=20 or row[4]!=1: return false
+  return true
+
+pub fn test_cl_vocabulary_service_editor() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var handles: FixedArray[u32,5]=fixed_new()
+  var messages: FixedArray[u32,2]=fixed_new()
+  var ids: FixedArray[u32,2]=fixed_new()
+  messages[0]=42
+  messages[1]=31
+  let empty=messages.as_slice().take(0)
+  if cl_editor_grammar_job(root: none, handles: handles.as_slice(), errors: empty, edit diagnostics: ids.as_mut_slice())!=none: return false
+  if cl_editor_grammar_job(root: none, handles: handles.as_slice().take(0), errors: messages.as_slice(), edit diagnostics: ids.as_mut_slice())!=none: return false
+  for i in 0..<5:
+    if cl_editor_grammar_job(root: 1, handles: handles.as_slice().take(i), errors: empty, edit diagnostics: ids.as_mut_slice())!=i: return false
+    if i==4: break
+    handles[i]=none
+    if cl_editor_grammar_job(root: none, handles: handles.as_slice().take(i+1), errors: empty, edit diagnostics: ids.as_mut_slice())!=none: return false
+    var count: u32=1
+    if i==3: count=2
+    let errors=messages.as_slice().take(count)
+    if cl_editor_grammar_job(root: none, handles: handles.as_slice().take(i+1), errors:, edit diagnostics: ids.as_mut_slice().take_mut(count-1))!=none: return false
+    if cl_editor_grammar_job(root: none, handles: handles.as_slice().take(i+1), errors:, edit diagnostics: ids.as_mut_slice().take_mut(count))!=5: return false
+    if ids[0]!=42: return false
+    handles[i]=i
+  return ids[1]==31
+
+pub fn test_cl_vocabulary_service_targets() -> bool:
+  facets fuel
+  var ends: FixedArray[u32,2]=fixed_new()
+  var shipped: FixedArray[u32,3]=fixed_new()
+  var tmp: FixedArray[u8,120]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  var targets: FixedArray[u32,4]=fixed_new()
+  let a=b"the `linux/` crate"
+  let names=b"linuxthe `linux/` crateapp.json `deploy.store.linux`"
+  let expected=b"linuxlinux (the `linux/` crate, app.json `deploy.store.linux`)"
+  let none: u32=4294967295
+  for i in 0..<11:
+    shipped[0]=0
+    shipped[1]=5
+    shipped[2]=2
+    ends[0]=5+a.len
+    ends[1]=names.len
+    var available: u32=120
+    var words: u32=3
+    if i==1: words=2
+    if i==2: shipped[0]=6
+    if i==3: shipped[1]=names.len+1
+    if i==4: shipped[2]=0
+    if i==5: shipped[2]=3
+    if i==6: ends[0]=4
+    if i==7: ends[1]=names.len+1
+    if i==8: ends[1]=names.len-1
+    if i==9: available=1
+    if i==10: shipped[2]=1
+    let n=cl_style_hosts_targets(names:, ends: ends.as_slice(), edit shipped: shipped.as_mut_slice().take_mut(words), edit origins: tmp.as_mut_slice().take_mut(available), edit text: dst.as_mut_slice(), edit targets: targets.as_mut_slice())
+    if i==0:
+      if n!=expected.len or not dst.as_slice().eq_at(0,expected) or shipped[2]!=5: return false
+    else if n!=none: return false
+  return true
+
+pub fn test_cl_vocabulary_service_walk() -> bool:
+  facets fuel
+  let bad: u64=0xffffffffffffffff
+  var lists: FixedArray[u32,3]=fixed_new()
+  var widths: FixedArray[u32,4]=fixed_new()
+  var elements: FixedArray[u32,12]=fixed_new()
+  var index: FixedArray[u32,8]=fixed_new()
+  var ids: FixedArray[u32,1]=fixed_new()
+  var nodes: FixedArray[u32,15]=fixed_new()
+  var projected: FixedArray[u32,1]=fixed_new()
+  var svg: FixedArray[u8,3]=fixed_new()
+  elements[1]=3
+  elements[8]=3
+  elements[9]=6
+  var blank: FixedArray[u32,1]=fixed_new()
+  for i in 0..<10:
+    lists[0]=1
+    lists[1]=3
+    lists[2]=4
+    widths[0]=1
+    widths[2]=1
+    widths[3]=0
+    var roots: u32=1
+    var n: u32=12
+    var m: u32=4
+    if i==1: roots=0
+    if i==2: roots=2
+    if i==3: n=11
+    if i==4: n=8
+    if i==5: lists[1]=0
+    if i==6: lists[0]=2
+    if i==7: lists[2]=5
+    if i==8: widths[3]=1
+    if i==9:
+      lists[1]=2
+      lists[2]=3
+      widths[1]=1
+      widths[2]=0
+    let zero=blank.as_slice().take(0)
+    let result=cl_style_hosts_walk(roots:, lists: lists.as_slice(), widths: widths.as_slice().take(m), text: b"svgbox", elements: elements.as_slice().take(n), attrs: zero, expr: zero, classes: zero, details: zero, edit index: index.as_mut_slice(), edit ids: ids.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit projected: projected.as_mut_slice(), edit svg: svg.as_mut_slice())
+    if i==0:
+      if result!=0x300000000 or nodes[0]!=4294967295 or nodes[5]!=0 or nodes[10]!=1 or svg[2]!=1: return false
+    else if result!=bad: return false
+  return true

@@ -1,0 +1,184 @@
+from "views.lsrk" import ClViewRow, cl_view_add, cl_view_find, cl_view_next
+from "host_rows.lsrk" import cl_host_walk, cl_host_targets
+from "host_ops.lsrk" import cl_assets_origin
+from "vocabulary_job.lsrk" import ClEditorJob, cl_editor_begin, cl_editor_reply
+from "dataset_writer.lsrk" import ClDatasetWriter, cl_dataset_write_begin, cl_dataset_write_key, cl_dataset_write_reply, cl_dataset_write_finish
+from "records.lsrk" import PlanSession, PlanText, PlanCodePatch, PlanTable, PlanAsm, PlanCode, PlanStrings
+from "dataset_plan.lsrk" import plan_strings_new, plan_builder_str
+from "bindings.lsrk" import ClBindingBatch, cl_bind_begin, cl_bind_read
+from "admission.lsrk" import cl_admit_bindings
+
+// The standalone expression provider needs the absolute PC of each
+// value. Its prefix reserves each Str instruction, followed by the
+// compiled expression with all absolute jumps patched. Rebuild every
+// key on the shared writer. Copy only the expression after each key.
+// Each loan gives the string count before the key, body end and type ID.
+@export_abi
+pub fn cl_dataset_write_project(keys: Slice[u8], order, meta: Slice[u32], strings: Slice[u8], ends, loans, types: Slice[u32], prefix: Slice[u8], edit dst: Slice[u8], edit row: Slice[u32]) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  if row.len<5 or prefix.len==0 or prefix[prefix.len-1]!=40: return false
+  var w=cl_dataset_write_begin(generation: 1, revision: 1, builder: 0, scope: 0, order:, meta:)
+  if w.phase==0 or loans.len!=w.count*3: return false
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  var body: Arena[u8]=arena_new(0)
+  var labels: Arena[u64]=arena_new(0)
+  var patches: Arena[PlanCodePatch]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var bodies: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  var batch=cl_bind_begin(generation: 1)
+  var cells: Arena[u64]=arena_new(0)
+  var p: u32=0
+  while p<loans.len:
+    let before=loans[p]
+    let stop=loans[p+1]
+    if before<pool.count or before>ends.len or stop>=prefix.len: return false
+    if not cl_dataset_import_strings(before:, strings:, ends:, edit pool:, edit spans:, edit text:, edit index:): return false
+    let start=body.len
+    let attr=cl_dataset_write_key(edit w:, generation: 1, builder: 0, scope: 0, keys:, order:, edit pool:, edit spans:, edit text:, edit index:, edit body:)
+    if attr==none or body.len>=stop: return false
+    if not cl_dataset_expression(edit body:, prefix:, start:, stop:): return false
+    let status=cl_dataset_write_reply(edit w:, generation: 1, builder: 0, scope: 0, attr:, ty: loans[p+2], ok: true, body:, order:, types:)
+    if status!=0 and status!=3: return false
+    p+=3
+  if body.len!=prefix.len-1: return false
+  let value=cl_dataset_write_finish(edit w:, generation: 1, builder: 0, scope: 0, edit body:, labels:, patches:, edit code:, edit bodies:, edit links:, edit batch:, edit cells:, limit: 4)
+  if value.offset==none or value.len>dst.len: return false
+  return cl_dataset_written(batch:, cells:, code:, value:, edit row:, edit dst:)
+
+fn cl_dataset_written(batch: ClBindingBatch, cells: Arena[u64], code: Arena[u8], value: PlanCode, edit row: Slice[u32], edit dst: Slice[u8]) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var tables: Arena[PlanTable]=arena_new(0)
+  var target: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  var b=plan_builder_empty()
+  var header=plan_codec_empty_header()
+  if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells: target, edit capacity:, kernel_schema_digest: 0, compiler_identity: 0): return false
+  let part=cl_admit_bindings(batch:, source: cells, generation: 1, code:, edit tables:, edit cells: target, edit capacity:)
+  if part.start==none or part.len!=1: return false
+  let item=plan_bindings_read(t: tables.at(PLAN_TABLE_BINDINGS), cells: target, data: b"", id: part.start)
+  row[0]=as_u32(item.kind.wire)
+  row[1]=item.id
+  row[2]=item.expr.offset
+  row[3]=item.expr.len
+  row[4]=as_u32(item.written)
+  for i in 0..<value.len: dst[i]=code.at(value.offset+i)
+  return true
+
+fn cl_dataset_expression(edit body: Arena[u8], prefix: Slice[u8], start, stop: u32) -> bool:
+  facets fuel
+  if start>body.len or body.len>=stop or stop>prefix.len: return false
+  var j=start
+  while j<body.len:
+    if body.at(j)!=prefix[j]: return false
+    j+=1
+  while j<stop:
+    if not body.push(prefix[j]): return false
+    j+=1
+  return true
+
+fn cl_dataset_import_strings(before: u32, strings: Slice[u8], ends: Slice[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32]) -> bool:
+  facets fuel
+  if before>ends.len: return false
+  var id=pool.count
+  while id<before:
+    var a: u32=0
+    if id>0: a=ends[id-1]
+    let b=ends[id]
+    if a>b or b>strings.len: return false
+    if plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: strings.take(b).tail(a))!=id: return false
+    id+=1
+  return true
+
+// Replies refer to live parse, check, analysis and lowered handles in
+// one host invocation. No provider is called twice. The short replay
+// reinstates the job across a slice-only ABI, including all diagnostics.
+@export_abi
+pub fn cl_editor_grammar_job(root: u32, handles, errors: Slice[u32], edit diagnostics: Slice[u32]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if handles.len>4: return none
+  var job=cl_editor_begin(generation: 1, source: 0, root:)
+  var messages: Arena[u32]=arena_new(0)
+  for i in 0..<handles.len:
+    var n: u32=0
+    if i+1==handles.len: n=errors.len
+    let stage=job.stage
+    if not cl_editor_reply(edit job:, generation: 1, source: 0, stage:, handle: handles[i], messages: errors.take(n), edit diagnostics: messages): return none
+  if job.stage==5:
+    if job.count>diagnostics.len: return none
+    for i in 0..<job.count:
+      diagnostics[i]=messages.at(job.first+i)
+  else if errors.len!=0: return none
+  return job.stage
+
+// A non-element lends every child list separately. elements has one
+// tag and attribute range per preorder item, with zero tag width on
+// branches. The lease owns list boundaries and parent links.
+@export_abi
+pub fn cl_style_hosts_walk(roots: u32, lists, widths: Slice[u32], text: Slice[u8], elements, attrs, expr, classes, details: Slice[u32], edit index: Slice[u32], edit ids: Slice[u32], edit nodes: Slice[u32], edit projected: Slice[u32], edit svg: Slice[u8]) -> u64:
+  facets fuel
+  let bad: u64=0xffffffffffffffff
+  let none: u32=4294967295
+  if elements.len%4!=0 or elements.len/4!=lists.len: return bad
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if cl_view_add(edit rows:, generation: 1, source: 0, scope: 0, kind: 13, width: roots)!=0: return bad
+  var node: u32=0
+  while true:
+    let pending=rows.at(rows.len-1).pending
+    if pending==none: break
+    let head=rows.at(pending)
+    if head.kind==13:
+      if node>=lists.len: return bad
+      let stop=lists[node]
+      var start: u32=0
+      if node>0: start=lists[node-1]
+      if start>stop or stop>widths.len: return bad
+      var kind: u32=6
+      if elements[node*4]!=elements[node*4+1]:
+        if stop-start!=1: return bad
+        kind=0
+      if cl_view_add(edit rows:, generation: 1, source: node, scope: 0, kind:, width: stop-start)==none: return bad
+      node+=1
+    else:
+      let child=lists[head.source]-head.arity+head.count
+      if cl_view_add(edit rows:, generation: 1, source: child, scope: 0, kind: 13, width: widths[child])==none: return bad
+  if node!=lists.len or rows.len-1-node!=widths.len: return bad
+  return cl_host_walk(rows:, generation: 1, component: 0, text:, elements:, attrs:, expr:, classes:, details:, edit index:, edit ids:, edit nodes:, edit projected:, edit svg:)
+
+// The Rust provider exposes name and origin strings. Recover the same
+// source mask as cl_icons_targets without parsing English in the adapter.
+@export_abi
+pub fn cl_style_hosts_targets(names: Slice[u8], ends: Slice[u32], edit shipped: Slice[u32], edit origins: Slice[u8], edit text: Slice[u8], edit targets: Slice[u32]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if shipped.len%3!=0: return none
+  var at: u32=0
+  for i in 0..<shipped.len/3:
+    let p=i*3
+    let stop=shipped[p+2]
+    if shipped[p]>shipped[p+1] or shipped[p+1]>names.len or at>=stop or stop>ends.len: return none
+    let name=names.take(shipped[p+1]).tail(shipped[p])
+    var mask: u32=0
+    var start=shipped[p+1]
+    for j in 0..<4:
+      if at==stop: break
+      let end=ends[at]
+      if end<start or end>names.len: return none
+      let bit=as_u32(1)<<j
+      let size=cl_assets_origin(name:, bit:, edit dst: origins)
+      if size==none: return none
+      if size==end-start and names.eq_at(start,origins.take(size)):
+        mask=mask|bit
+        at+=1
+        start=end
+    if at!=stop: return none
+    shipped[p+2]=mask
+  if at!=ends.len: return none
+  return cl_host_targets(names:, shipped:, start: 0, edit origins:, edit text:, edit targets:)

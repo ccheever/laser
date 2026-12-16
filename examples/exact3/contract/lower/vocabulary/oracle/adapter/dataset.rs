@@ -201,7 +201,8 @@ impl Lowerer<'_> {
         let mut meta = [0; 4];
         let mut asm = Asm::new();
         let mut depth = locals;
-        let mut at = Span::default();
+        let mut types = vec![1, 0, 0];
+        let mut loans = Vec::new();
         let mut status = crate::cl_ffi::cl_dataset_bindings(
             &text,
             &rows,
@@ -212,6 +213,7 @@ impl Lowerer<'_> {
             &mut meta,
         )
         .unwrap();
+        let initial = meta;
         while status != 0 {
             assert!(
                 matches!(status, 1 | 3),
@@ -226,27 +228,35 @@ impl Lowerer<'_> {
                 _ => panic!("invalid bindings projection {status}"),
             }
             let offset = meta[3] as usize * 3;
-            at = a.span;
+            let before = u32::try_from(self.b.plan().strings.len()).unwrap();
             let key =
                 std::str::from_utf8(&keys[order[offset] as usize..order[offset + 1] as usize])
                     .unwrap();
             asm.str(self.b.str(key));
             let ty = crate::expr::compile(self, &mut asm, &a.value, scope, &mut depth)?;
-            let mut types = vec![1, 0, 0];
             let id = project_type(&ty, &mut types);
+            loans.extend([before, asm.position(), id]);
             status =
                 crate::cl_ffi::cl_dataset_typed_resume(&order, &types, 1, id, &mut meta).unwrap();
         }
-        asm.native_props(crate::expr::members(meta[0] as usize, at)?);
-        let code = self.b.code(asm);
+        // The expression compiler needs the live string IDs and absolute
+        // jump positions. Project its resolved ranges into the shared writer.
+        let mut strings = Vec::new();
+        let mut ends = Vec::new();
+        for value in self.b.plan().strings.iter() {
+            strings.extend_from_slice(value.as_bytes());
+            ends.push(u32::try_from(strings.len()).unwrap());
+        }
+        let prefix = asm.finish();
+        let mut body = vec![0; prefix.len() + 5];
         let mut row = [0; 5];
-        assert!(crate::cl_ffi::cl_dataset_overlay(
-            self.b.plan().code(code),
-            code.offset,
-            meta[1],
-            &mut row,
+        assert!(crate::cl_ffi::cl_dataset_write_project(
+            &keys, &order, &initial, &strings, &ends, &loans, &types, &prefix, &mut body, &mut row,
         )
         .unwrap());
+        let local = &body[row[2] as usize..][..row[3] as usize];
+        let code = self.b.code(as_asm(local));
+        assert_eq!(self.b.plan().code(code), local);
         bindings.push(BindingsRow {
             kind: match row[0] {
                 0 => exact_plan::BindingKind::Prop,
@@ -254,10 +264,7 @@ impl Lowerer<'_> {
                 _ => panic!("bad binding kind"),
             },
             id: u16::try_from(row[1]).unwrap(),
-            expr: exact_plan::Code {
-                offset: row[2],
-                len: row[3],
-            },
+            expr: code,
             written: row[4] != 0,
         });
         Ok(())
@@ -290,4 +297,32 @@ fn project_type(ty: &Ty, types: &mut Vec<u32>) -> u32 {
     types[1] += 1;
     types.extend([tag, first, 0, 0]);
     id
+}
+
+// PlanBuilder accepts only Asm. Convert the writer's typed operands
+// verbatim, including resolved absolute PCs. Asm supplies the final Return.
+fn as_asm(body: &[u8]) -> Asm {
+    use exact_plan::{asm::Arg, bytecode::instructions, Opcode, Operand, StrId};
+    let (&last, bytes) = body.split_last().unwrap();
+    assert_eq!(last, Opcode::Return as u8);
+    let mut asm = Asm::new();
+    for instruction in instructions(bytes) {
+        let i = instruction.unwrap();
+        let args: Vec<_> =
+            i.op.operands()
+                .iter()
+                .zip(i.args)
+                .map(|(kind, v)| match kind {
+                    Operand::U8 => Arg::U8(v as u8),
+                    Operand::U16 => Arg::U16(v as u16),
+                    Operand::U32 => Arg::U32(v as u32),
+                    Operand::F64 => Arg::F64(i.number),
+                    Operand::Enum(_) => Arg::Enum(v as u8),
+                    Operand::Idx(_) => Arg::Idx(v as u32),
+                    Operand::Str => Arg::Str(StrId(v as u32)),
+                })
+                .collect();
+        asm.op(i.op, &args);
+    }
+    asm
 }

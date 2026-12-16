@@ -78,7 +78,7 @@ def install(lower):
         let names=std::str::from_utf8(&buf[..n as usize]).unwrap();
         names.split_terminator(char::from(0)).map(|word| {{
             let id=crate::cl_ffi::cl_tags_{target}(word.as_bytes()).unwrap();
-            let (name,data)=descriptor(word,id);
+            let (name,data)=descriptor(word,id,{str(target=='tag').lower()});
             (name,{conversion})
         }}).collect()'''
         if name=='attrs_ref':
@@ -95,7 +95,11 @@ def install(lower):
     v.write_text(extras['bypass'](extras['constants'](text,constant),replace)+'\n'+bridge(group.parent))
     projection=(group.parent/'tags/oracle/adapter/valued.rs').read_text()
     projection=projection[projection.index('pub(crate) fn project('):projection.index('pub(crate) fn requires_authored_value(')]
-    (lower/'style_hosts.rs').write_text((here/'style_hosts.rs').read_text()+projection)
+    design=(group.parent/'design_rows/oracle/adapter/view.rs').read_text()
+    helpers=design[design.index('    fn word('):design.index('    pub fn attributes(')]
+    host=(here/'style_hosts.rs').read_text()
+    assert host.count('    fn attributes(')==1
+    (lower/'style_hosts.rs').write_text(host.replace('    fn attributes(',helpers+'    fn attributes(')+projection)
     text=replace(d.read_text(),'pub fn data_words(','attr_words(file, false)')
     text=replace(text,'pub fn hatch_words(','attr_words(file, true)')
     a=text.index('fn attr_words(')

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from join_group import assemble, wasm_join, modules
 from vocabulary_cases import tests
+from services import examples, expose_predicates
 from tool_identity import identity, require_unchanged
 from base_snapshots import audit_base
 from inputs import generated
@@ -76,7 +77,7 @@ def rust():
     args = ['rustc','--edition=2021','-O','-C','panic=abort']
     for folder in sorted(search):
         args.extend(['-L',f'dependency={folder}'])
-    for name in ['contract_lower','exact_kernel_style','exact_motion']:
+    for name in ['contract_lower','exact_kernel_style','exact_motion','contract_syntax']:
         args.extend(['--extern',f'{name}={libs[name]}'])
     return args
 
@@ -114,7 +115,7 @@ if mode=='k':
     build()
     sys.exit(0)
 raw=vectors.read_text()
-cases=tests(raw)+'\n'+Path('oracle/boundaries.lsrk').read_text()+'\n'+Path('oracle/job_tests.lsrk').read_text()
+cases=tests(raw)+'\n'+Path('oracle/boundaries.lsrk').read_text()+'\n'+Path('oracle/job_tests.lsrk').read_text()+'\n'+Path('oracle/service_tests.lsrk').read_text()+'\n'+examples()
 names=re.findall(r'^pub fn (test_cl_vocabulary_\w+)\(',cases,re.M)
 assert len(names)>1
 test=work/'parity.lsrk'
@@ -127,6 +128,7 @@ if mode not in ('replay','integrate'):
     generate(work,Path(env['RUST_TREE']).resolve(),abi)
     def declarations(p):
         return [l for l in p.read_text().splitlines() if l.startswith('pub')]
+    assert constants.read_bytes()==(work/'vocab.rs').read_bytes(), 'complete generated source drifted'
     assert len(declarations(constants))==7 and declarations(constants)==declarations(work/'vocab.rs')
 if mode!='integrate':
     if mode!='replay':
@@ -165,12 +167,14 @@ if mode!='integrate':
            ('style_hosts.lsrk','b"tvos"','b"xvos"'),('bindings.lsrk','if cmp==0','if cmp!=0'),
            ('build.lsrk','if tok.kind!=256','if tok.kind==256'),
            ('motion.lsrk','scratch[0]==22.0','scratch[0]==23.0'),
-           ('dataset_job.lsrk','if written>1','if written>=1')]
+           ('dataset_job.lsrk','if written>1','if written>=1'),
+           ('seams.lsrk','if attr==none','if attr!=none')]
     mutant=work/'mutated.lsrk'
     # A single suite exposes independent faults in disjoint test groups.
     changed=source
     for file,before,after in seeds:
         original=''.join(line for line in Path(file).read_text().splitlines(True) if not line.startswith('from '))
+        if file=='style_hosts.lsrk': original=expose_predicates(original)
         assert original in changed and before in original
         changed=changed.replace(original,original.replace(before,after,1))
     mutant.write_text(changed+'\n'+cases)
@@ -179,7 +183,7 @@ if mode!='integrate':
     failures,changed_tests=completed(bad.stdout,mutant)
     assert bad.returncode==1 and not failures['ok'] and failures['failed']>0
     assert changed_tests.keys()==results.keys()
-    for tag in ['word','colors','treesitter','default','hosts','bindings','scan','motion','job']:
+    for tag in ['word','colors','treesitter','default','hosts','bindings','scan','motion','job','service_dataset']:
         assert any(name.startswith('test_cl_vocabulary_'+tag) and value=='failed' for name,value in changed_tests.items()),tag
     report=dict(**initial,job_sweep=job_sweep,laser_version=version,base=group_files,
                 modules={p:hashlib.sha256((work/p).read_bytes()).hexdigest()
@@ -190,9 +194,9 @@ if mode!='integrate':
                 vectors_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),
                 rung1=dict(commands=['laser build --release --lean --static-lib --emit-abi'],
                            approved=approved,residual=total-approved),
-                rung2=dict(commands=['cargo build --release --offline --locked -p contract-lower',
+                rung2=dict(rendered_bytes=constants.stat().st_size,rendered_sha256=hashlib.sha256(constants.read_bytes()).hexdigest(),commands=['cargo build --release --offline --locked -p contract-lower',
                                      'rustc -O oracle/scan.rs','rustc -O oracle/generated.rs',
-                                     'rustc -O oracle/reference.rs','rustc -O oracle/job_cases.rs','laser test parity.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json',
+                                     'rustc -O oracle/reference.rs','rustc -O oracle/job_cases.rs','rustc -O oracle/host_cases.rs','laser test parity.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json',
                                      'laser build suite.lsrk --release --lean --target=wasm32',
                                      'node oracle/wasm.js','laser test mutated.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json'],
                            declarations=len(declarations(constants)),passed=passed,vectors=len(raw.splitlines()),

@@ -1,14 +1,75 @@
 ## For the lead
 
-The production manifest now uses cl_dataset_commit with the lead's
-cl_admit_bindings, the active code pool, Plan tables, cells and capacity.
-Call it once after expression admission with the node's existing batch,
-generation and matching source cells. The result includes earlier
-bindings and the appended dataset row. Attach this range once. Discard
-both stores on failure. The standalone bridge in oracle/overlay.lsrk
-receives just one Code and projects the binding back into Rust. Keep
-that private builder separate from the live job. Include the overlay
-and plan_builder_new in the standalone ABI only.
+### Style hosts after 2eb275736a
+
+The adapter lends the original declaration rows, design expression
+triples and tag-expression word ranges to shared/host_rows.lsrk. The
+two projections share the original attribute index, coordinates and
+written flag. The K walk uses one list per branch, even when empty.
+Each element owns one child list. All other node kinds are represented
+by a list-bearing branch because this pass only inherits SVG scope.
+For a native K job use cl_host_walk on the original sealed component
+and cl_host_targets directly with the name bounds and masks from
+cl_icons_targets. Only the Rust projection needs to recover the mask
+from the ordered origin strings supplied by icons::shipped.
+No additional shared record is needed by this pass.
+
+### Editor checks after 2eb275736a
+
+cl_editor_grammar_job reinstates ClEditorJob from the bounded provider
+handle stream and returns the next stage or the ordered error IDs.
+No parse, type, analysis or lower_all call is repeated. The missing
+operations are the entry job's conversions from source plus asset
+root to a live File, Checked and Analysis and their complete displayed
+diagnostics. The adapter retains each handle and the corresponding
+message text. The published record alone cannot generate the replies.
+TextMate's serde_json::Value conversion is also still host-side.
+
+### Build rule rendering after 2eb275736a
+
+Use cl_render_vocabulary from shared/vocabulary_job.lsrk. Cargo reads
+tags.rs and persists only the returned prefix. The scanner high word
+gives a line and the low word a reason. There is no lookup name on
+failure. A replacement kernel/tables/schema.json still needs a fresh
+kernel ROM or a schema parameter accepted by sc_group and sc_row.
+The pinned renderer has no such input and does not preserve the build
+script's malformed-schema panic diagnostics. Keep this row partial.
+
+### Shared vocabulary lookups after 2eb275736a
+
+The adapter calls cl_hint_open, cl_hint_refusal and cl_hint_tag from
+shared/hints.lsrk. The module test, synthetic occurrence, lint calls,
+message IDs and duplicate removal are all in K. Rust still projects
+typed Tag and AttrTarget references, including attrs_ref's static
+slice and the static schema spelling pool. The published byte ranges
+do not carry Rust lifetimes. To remove those last caches, supply a
+caller interface that borrows ordinal ranges from one schema instance
+instead of returning &'static [(&str, AttrTarget)] and &'static str.
+The previous requests for lint and module replies are resolved.
+
+### Dataset writer after 2eb275736a
+
+The standalone projection uses shared/dataset_writer.lsrk from the
+parent join. The provider still needs a way for expr::compile to take
+the writer's PlanAsm, body, labels and patches at the active scope and
+VM depth. Rust's PlanBuilder accepts only an Asm and has private code
+and string indexes. cl_dataset_write_project takes the resolved
+expression prefixes and Plan strings, replays key interning and writes
+the body, NativeProps, Return and property 219. Its row belongs to a
+private Plan. The Rust adapter converts K's bytes back to operands to
+enter the original pool. It keeps a Rust key reservation for each live
+expression's IDs and absolute PCs. This projection costs a string pool
+copy per dataset. Do not append that private batch in the live K job.
+
+In the live build use cl_dataset_write_finish on the element's batch
+then cl_admit_bindings and plan_builder_node_attached once. The missing
+owners are the typed expression emitter, origin writer and node writer.
+The motion provider is shared with the parent. The shadow reader still
+requests light-dark and fixed-color admission for each range.
+
+For an already assembled code range cl_dataset_commit remains
+available. It attaches the final row and admits the entire batch.
+Use it only if the shared writer has not already attached the row.
 
 Repeated source attributes remain distinct visits in cl_occ_add.
 For equal keys the stable merge selects the final occurrence. Keep the
@@ -22,24 +83,6 @@ reply is no longer required. cl_dataset_numbers takes the f64 bits,
 base text length and id triples with a nonzero second word on numeric
 attributes. On success, the second and third words give absolute byte
 bounds in the supplied document plus the rendered suffix.
-
-### Vocabulary diagnostics
-
-cl_vocab_hint_request owns the synthetic Boolean occurrence, tag,
-spelling, value and written bit. The diagnostics group still needs to
-accept that request and a span, returning its unknown_attr and
-unknown_tag messages. The module predicate comes from native. A
-ClOccurrence holds no tag descriptor payload or static Rust borrow.
-See the open LowerCx vocabulary and tag naming seams in SEAMS.tsv.
-
-### Style host visits
-
-In cl_style_hosts_undrawn pass a slice of span coordinates after exprs.
-Rows are source ID, line, column and end column. Use an empty slice for
-canonical span IDs. Repeated attributes lend separate expression offsets
-and K compares the coordinates independently of visit identity. The group
-still needs the class-expanded child list and icons target descriptions
-as generation-local projections. Neither is present in ClOccurrence.
 
 ### Role lookup
 
@@ -75,26 +118,6 @@ Expr.expression_id are private in the Rust provider. Neither dataset
 nor part colors resolves fields directly. cl_walk_resolve and
 cl_facts_field need the expression provider's actual name and entity IDs.
 
-### Vocabulary messages
-
-cl_vocab_hints accepts both lint ID/message pairs and five span words.
-It stages both via cl_messages_add and calls cl_messages_write once.
-There is no third diagnostic ID for vocab::refusal, which returns String.
-The synthetic Boolean attribute uses cs_attr_read and cs_expr_read.
-Still needed are unknown_tag and unknown_attr providers taking this
-attribute and a native module predicate. The Rust-facing tag conversion
-uses the descriptor ordinal and payload from tags plus static typed
-borrows. Only the Rust overlay needs those borrows.
-
-### View projection
-
-cl_style_hosts_parents derives the parent words from a checked
-ClViewRow forest. The standalone adapter lends raw preorder widths
-from Node::walk. Supply class-expanded Rows::of in declaration order
-and icons::shipped descriptions in target order. cl_view_next
-has no class or host payload. The empty-tag branch rows concatenate
-child lists since each inherits the same SVG scope.
-
 ### Part color style service
 
 cl_part_colors_style opens ClStyleCheck with the caller's ClTyping
@@ -109,8 +132,8 @@ A combined K job should supply those replies from the same generation.
 ### Integration
 
 No record changes requested for visits or batches. Use sources.txt with the shared lexical
-tables and tags. Keep entry, diagnostic hints, class expansion and
-expression providers explicit. The oracle adapter install(lower) takes
+tables and tags. Use the lead’s assembly for the host, hint, writer and editor services.
+Keep entry and expression providers explicit. The oracle adapter install(lower) takes
 the scratch contract/lower/src directory and expects crate::cl_ffi.
 The schema paths match styles. Use bytes for the output of cl_vocab_tags,
 cl_vocab_attrs, cl_vocab_renamed and cl_vocab_html_tags, each a sequence
@@ -124,10 +147,11 @@ standalone order see oracle/join_group.py. Before import_records append
 the result of vocabulary/oracle/motion.py's provider(group_path, base)
 to the joined source. It skips declarations already present by name.
 Compare the versions before doing so if the parent adds motion separately.
-For the standalone ABI, include oracle/overlay.lsrk with the Plan
-builder initialization helpers selected by oracle/job.py. The aggregate
-uses cl_dataset_commit on its live builder. The host adapter needs the
-separate cl_dataset_overlay ABI to project back to Rust. It also needs
+The isolated
+ABI selects whole service declarations from the production join through
+oracle/services.py. Export cl_render_vocabulary and the three cl_hint
+functions there. Supply cl_dataset_write_project and cl_editor_grammar_job
+from seams.lsrk. The earlier cl_dataset_overlay is a test entry only. It also needs
 the typed tag projections from tags/oracle/adapter. The ABI must
 include motion_dsl_capacity, cl_dataset_gesture,
 cl_dataset_shadow and cl_dataset_transition. The production sources.txt
@@ -146,9 +170,8 @@ typed result, analysis and lower_all result until check_source returns.
 Use one expression generation throughout a binding batch. Discard the
 private assembler on any refusal. Keep parser and values replies tied to
 the same attribute occurrence and preserve the first error. The caller
-projects class-expanded rows in preorder and lends shipped target names
-and descriptions. Supply both hint IDs and messages to cl_vocab_hints and
-the native module flag to cl_vocab_open_set.
+lends raw node, class and target inputs. The K diagnostic service
+constructs both hints and resolves the native module predicate.
 
 ## Borrowed projections
 

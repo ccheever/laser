@@ -1,4 +1,5 @@
 fn main() {
+    println!("cargo:rerun-if-changed=src/tags.rs");
     let dir = std::env::var("OUT_DIR").unwrap();
     let bindings = std::env::var("CL_VOCAB_BINDINGS").unwrap();
     let lib = std::env::var("CL_VOCAB_DIR").unwrap();

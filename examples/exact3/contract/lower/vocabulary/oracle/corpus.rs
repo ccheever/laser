@@ -147,6 +147,13 @@ fn main() {
         "page-break-after",
         "div",
         "colum",
+        "app-grid",
+        "writing-mode",
+        "-exact-press-scale",
+        "placeholder-color",
+        "widht",
+        "vieu",
+        "qqqqzzzzxxx",
         "className",
         "view",
     ] {
@@ -193,6 +200,22 @@ fn main() {
         println!("detents {values} {:?}", vocab::detent_out_of_order(&words));
     }
     let root = env::var("VOCAB_FIXTURE").unwrap();
+    for class in ["Card", "(active ? Card : Plain)"] {
+        let source = format!("style Card\n  mix-blend-mode=\"multiply\"\nstyle Plain\n  mix-blend-mode=\"normal\"\ncomponent App\n  state active = false\n  view\n    column class={class}\n      column class=Card\n");
+        let file = contract_syntax::parse(&source).unwrap();
+        let checked = contract_types::check(&file, contract_lower::tags::style).unwrap();
+        let analysis = contract_analyze::check(&checked).unwrap();
+        let mut warnings = Vec::new();
+        let result = contract_lower::lower_all(
+            &checked,
+            &analysis,
+            Some(Path::new(&root)),
+            false,
+            Profile::Web,
+            Some(&mut warnings),
+        );
+        println!("class-host {class} {:?} {warnings:?}", result.map(|_| ()));
+    }
     for body in [
         "column data-z=\"Z\" data-a=\"A\" hatch=\"card\"\n      text \"one\" data-t=\"T\"",
         "input type=\"range\" aria-label=\"Size\"\n      ::slider-thumb\n        width=24",

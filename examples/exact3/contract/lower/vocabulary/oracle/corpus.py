@@ -38,6 +38,8 @@ def compare(work,tree,abi,records):
     assert '[lower-appearance] `background-color`' in expected
     rows=expected.splitlines()
     assert sum(line.startswith('paint ') for line in rows)==13
+    classes=[line for line in rows if line.startswith('class-host ')]
+    assert len(classes)==2 and all('style-undrawn' in line and 'set at line 2' in line for line in classes),classes
     sliders=[line for line in rows if line.startswith('slider ')]
     assert len(sliders)==4 and sum(line.endswith('Ok(())') for line in sliders)==2
     assert sum('[lower-attr-tag]' in line for line in sliders)==2
