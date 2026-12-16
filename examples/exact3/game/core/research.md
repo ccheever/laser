@@ -3385,3 +3385,28 @@ with 19 ignored and Drift passed 16. The replay recorded 30,982
 events per arm and 1,024 rejected edits. The adapter refused 98
 bypasses. Five more test paths have replay evidence. Their 1,417
 lines leave 40 partial paths with 21,233 lines in the aggregate.
+
+## Integration at 9103dc16d5
+
+At the 05:21 UTC merge oracle/providers.py stopped on Math's lerp.
+Field width propagation, sort refusal checks and both Data tests
+also changed. Refreshing those five copies restored exact equality.
+The provider check includes all 64 renderer declarations. The field,
+sort and lerp clients passed 3, 4 and 4 tests on native and Wasm.
+The 360 Rust track observations still match. Data's 243 new controls
+now appear in its own golden file with the same digest as the local
+expanded set.
+
+The first shared receipt check rejected the old pagehash_ops sibling.
+Regenerating each projection found two changed siblings. Pages added
+the loan serial guard and History supplied the wide Data formatter.
+The argwire, capwire, resourcewire, prepare and pagehash clients were
+rebuilt on both targets and the 64-client receipt check passed.
+Among the archived sweeps only pagehash, prepare and resourcewire
+read either changed file. New 40-fault passes refused 40, 39 and 40.
+The remaining prepare edit is the recorded width equivalence.
+
+The waiting ledger adds five operations requested by Events, Views,
+Saves, Schema and Frames. The published arena, one-piece payload,
+closed capability, flat capture and exact search remain available.
+Their additional loans and cursor operations are separate open rows.

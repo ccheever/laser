@@ -272,7 +272,7 @@ def shared_checks():
                               ('fetch', 3), ('effective', 2), ('meter', 3)]:
         assert reports[provider]['three_arm'] >= minimum
     for provider, minimum in [('shapes', 8), ('values', 6), ('diagnostics', 3),
-                              ('fields', 2), ('sort', 3)]:
+                              ('fields', 3), ('sort', 4)]:
         assert reports[provider]['three_arm'] >= minimum
     assert reports['loan']['three_arm'] >= 3
     assert reports['slot']['three_arm'] >= 4

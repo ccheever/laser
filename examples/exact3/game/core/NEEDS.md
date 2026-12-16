@@ -9,7 +9,7 @@ The paths below are relative to the Exact3 root.
 ## game/store · `PreparedMap<K,V>`
 
 Store published [banks.lsrk](shared/banks.lsrk). Use both reservation banks through commit or abort, then settle the spare bank. Pin key tails and game-specific typed values through settlement.
-No additional Store operation is requested for this interface.
+No additional Store operation is requested for this interface. Frames and Looks also need lower-bound seek with predecessor and successor, stable comparison counts, and reservation of every typed staging and release bank before publication.
 
 4,197 lines across the following rows.
 
@@ -23,7 +23,7 @@ No additional Store operation is requested for this interface.
 ## game/store · `Staged / Kind`
 
 Store published [detached.lsrk](shared/detached.lsrk). Use with kind.lsrk and versions.lsrk for detached decode, validation and install. Open codecs and type-specific destruction stay with the game.
-No additional Store operation is requested for this interface.
+No additional Store operation is requested for this interface. Saves and Schema need typed install against the live allocator generation, unwinding retirement and a retained write loan through the last Mut or Pages borrow.
 
 2,829 lines across the following rows.
 
@@ -49,7 +49,7 @@ No additional Store operation is requested for this interface.
 ## game/store · `Marks / ChangedPages`
 
 Store published [effective.lsrk](shared/effective.lsrk). Pass both primary and fallback stamps, presence and membership to the scan. Count the visited words before filtering.
-No additional Store operation is requested for this interface.
+No additional Store operation is requested for this interface. Supply lower-bound page positioning with separate entity-life marks and seek charges. Lend the actual stamp windows and live masks for the captured World revision.
 
 1,692 lines across the following rows.
 
@@ -73,7 +73,7 @@ No additional Store operation is requested for this interface.
 ## game/store · `Work / PresentWork`
 
 Store published [meter.lsrk](shared/meter.lsrk). Charge each operation at the site doing the work and snapshot the same meter on entry and return.
-No additional Store operation is requested for this interface.
+No additional Store operation is requested for this interface. Report allocations, builds and retained byte capacities per run for nested read, key, reverse and deadline storage, including canceled staging and an index cleared before reset.
 
 1,731 lines across the following rows.
 
@@ -99,7 +99,7 @@ Game Data published this provider. Use the retained shape graph, declarations, d
 
 ## game/data · `Data::encode / decode`
 
-Game Data published this provider. Use [values.lsrk](shared/values.lsrk) with records.lsrk and shapes.lsrk for typed events, writes and custom failures. Each game still has to apply its own effects.
+Game Data published this provider. Use [values.lsrk](shared/values.lsrk) with records.lsrk and shapes.lsrk for typed events, writes and custom failures. Each game still has to apply its own effects. Delivery needs recoverable nested reader state after an arbitrary custom rejection, including readers with no usable shape. Preserve the result lifetime without imposing a static bound.
 
 4,187 lines across the following rows.
 
@@ -113,7 +113,7 @@ Game Data published this provider. Use [values.lsrk](shared/values.lsrk) with re
 
 ## game/data · `Fragment / DecodeError`
 
-Game Data published this provider. Use [diagnostics.lsrk](shared/diagnostics.lsrk) with records.lsrk. Keep the immutable notes bytes live with every fragment through scope and load errors.
+Game Data published this provider. Use [diagnostics.lsrk](shared/diagnostics.lsrk) with records.lsrk. Keep the immutable notes bytes live with every fragment through scope and load errors. Saves needs a retained failure site and path, original message and immutable notes, including non-five-byte custom codes.
 
 1,526 lines across the following rows.
 
@@ -126,7 +126,7 @@ Game Data published this provider. Use [diagnostics.lsrk](shared/diagnostics.lsr
 
 ## game/derive · `Data derive`
 
-Generate fixed K game descriptors and operations for fields, tags, defaults, owned values and checked construction. Preserve type-specific implementations. Select a custom decoder by the concrete game type even when its declared shape is scalar. Delivery needs to construct the result and restore the specified reader state after a rejected field. Saves needs the same binding for evolution and queued arguments. Keep authoring names, hints and defaults alongside the wire shape.
+Generate fixed K game descriptors and operations for fields, tags, defaults, owned values and checked construction. Preserve type-specific implementations. Select a custom decoder by the concrete game type even when its declared shape is scalar. Delivery needs to construct the result and restore the specified reader state after a rejected field. Saves needs the same binding for evolution and queued arguments. Keep authoring names, hints and defaults alongside the wire shape. Schema, Looks and Saves need paired accessors and constructors for owned fields, custom codecs, defaults evaluated on demand and rollback after partial construction. Include stable codec identity, typed clone and drop, and the original failure location.
 
 4,212 lines across the following rows.
 

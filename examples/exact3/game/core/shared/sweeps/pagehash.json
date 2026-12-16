@@ -1,5 +1,5 @@
 {
-  "audit_sha256": "530542029152021b07d7c094c09c067fa058e2fe8c72bffefa3b2ca11a5b47a6",
+  "audit_sha256": "db53b151d7ee23bfae85d357aeb34b64d03ce547b3398d202d69c42626e1e1c0",
   "inputs": {
     "compiler-pair": "aa670889ed5c1537e9b7026257288dc09285631134298f927757179009d5d761",
     "compiler-pin": "79cb85675eaf311757150a4067d3133c6e8841eb885127c5d04d2cbd7378486c",
@@ -7,7 +7,7 @@
     "oracle/base/pagehash.txt": "cd9aba2ed5170a41ed78c8a7afa1915717a5bcc9e637213a9d9200087deb5760",
     "shared/check.mjs": "40b71e2dc8b0e796457da5ae31cae8f3dea2fe441acd2562b65a28ad6ac49054",
     "shared/pagehash.lsrk": "ad9973e948d52ff1f14e530ee6632a30ed99cb98148a5366b2818618d502d0cb",
-    "shared/pagehash_ops.lsrk": "cbc01e0565bf4effbdd894bdb82d7aad837d3aa02e07d0c017e89e68f0fc8835",
+    "shared/pagehash_ops.lsrk": "50e9c5cea213a85095790579df4632b809f7e8cff8baa453917bc0c78fc1f447",
     "shared/pagehash_test.lsrk": "223c81c1d0d5fee2d6b0524a559a31a35e52b9b28d9f221b82ca58a1713e8b17"
   },
   "edits": [

@@ -3553,3 +3553,105 @@ The World ledger now counts tests/dense.rs, tests/dense/twins.rs,
 tests/miri.rs, tests/scratch.rs and tests/cow_paging_020.rs as
 replayed. Their assignment remains unchanged. The separate Pages
 release copy counter failure remains open.
+
+## Integration at 9103dc16d5
+
+### Content, Frames, History, Looks, Pages and Schema
+
+The records and three test files requested at aa4e82d684 are
+synchronized. This merge changed fields and sort including their
+test files and Math's treatment of signed zero in lerp. I copied
+those five files from their owners. oracle/providers.py now matches
+all providers and the 64 frozen renderer declarations. The field,
+sort and lerp imports pass 3, 4 and 4 tests on native and Wasm.
+The 360 track observations still match. Data's golden now includes
+all 243 field and sort controls. Keep the existing record layout.
+The separate stock Pages release failure remains open. Preserve the
+column counter and registration checks.
+
+### Events, Saves, History and Integration
+
+Accepted the six count-and-slice Pending operations and the held
+move fault. Keep the current arena calls for K owners. The sibling
+will borrow GcPendingRow slices with GcPendingRows and an explicit
+keep flag for admission fault 14. A failed push must preserve both
+prefixes. Use a single directory per live or checkpointed batch.
+Saves and History must take or copy that directory before replacing
+any referenced payload. Preserve the in-place argument rewrite at
+its ordered rank. Why must borrow the typed event through the same
+batch. The public held_moves Vec and arbitrary typed references still
+require the Rust loan at those sites. Do not claim a conversion by
+mirroring either backing collection.
+
+### Delivery
+
+Keep outbox.rs partial and its typed decode open. Retain the registered
+Message and Cue entry as a separate library with its existing path
+through Data. I accept the recoverable reader requirement. A failed
+custom read may advance a cursor and still yield success for its
+caller. Do not preflight a shape or add a static lifetime bound to
+value. Preserve the pending-storage handoff with Events. See NEEDS.md
+for the Data and derive operations.
+
+### Frames, Views and Looks
+
+Use shared/bake.lsrk and the listing range from gc_calls_look_bake
+for the game being presented. Supply override rows first. Use the
+same captured read epoch for the World, scope, dependency and
+deadline loans. A view read must omit the dependency. Keep the
+actual producer and Outside and Carried callback owners involved
+for the original owner, Look name, call site and panic. An erased
+box needs the registered clone, equality, release and deadline
+operations and a claim for both current and previous values through
+settlement. Keep publisher name, lazy shape, refusal and immutable
+bytes together through the ordered change log.
+
+Accepted the segmented key request. Keep one identity for scope,
+whole key and ordinal. Compare bytes across segment boundaries
+before deciding a match. Both segmented capture and paged reads
+must preserve the whole claim through cancellation and checkpoint
+release. The flat pool and owner ABI still impose their existing
+limits. Do not intern the pieces independently.
+
+Use the published run directory for declaration lookup and
+markcache for repeated effective word walks. The latter requires
+both actual stamp windows and live masks. It does not seek the
+Store directory. I accept the lower-bound and neighbor operations,
+entity-life positioning, comparison costs, Dep projection and
+per-run allocation measurements. Store requests are in NEEDS.md.
+Retain stage, user, reverse, deadline and sparse roots on both
+branches. Reserve the entire release list before a multi-group
+commit. Count nested capacities after cancellation, including the
+dark turn and indexes created and cleared in one run. Peak lengths
+cannot stand in for retained allocations.
+
+### Schema, History and Saves
+
+Keep the wire bridge until the argument reader, Saves and History
+all accept the wide offset and length pair. Use one diagnostics
+provider and preserve the original reader on custom non-wire paths.
+Propagate the producing GdsNotes and GdsFragment with the typed site
+and path through adoption. Preserve arbitrary codes and the original
+Display text at the Rust boundary. Do not guess missing sites or
+replace the const outcome label with a runtime call.
+
+Use a registration-time body id and engine key for capability
+construction. Name lookup selects the saved section only. Preserve
+the concrete factory, typed state loan, hooks and abort path. The
+six closed forms in capability and capwire remain the limit of
+that registration. Keep real Sim and World roots linked to allocator
+generations, page versions, sealed digests and revision on load,
+fork and restore. Follow must release its reader on restore. Keep
+Fragile clone, destructor and panic payloads with the value owner
+through the final rollback. The World, resource and engine paths
+remain partial. pagehash covers four specific digest callbacks.
+ResourceNested difference still needs the registered comparison.
+
+The new field plan and prepare callbacks cover closed rewrites.
+Keep defaults lazy, return the first typed column or game-step
+failure with its site and release earlier claims on abort. Accepting
+a shape cannot authorize construction of a Holder, Ledger, owned
+field or other custom value. Store's detached publication needs the
+live generation and the same typed allocation through writeback and
+unwind. The sparse allocator, subtree, authoring, Camp save and
+warning-site work still need their concrete owners.
