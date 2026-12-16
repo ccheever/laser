@@ -1,3 +1,9 @@
+// The binding length is u32. A power-of-two staging buffer gets one
+// final, non-doubling attempt before reporting exhaustion.
+fn at_packages_grow(cap: u32) -> u32:
+	if cap>0x7fffffff: return 0xffffffff
+	return cap*2
+
 // A validated schema loan from the module schema owner is accompanied
 // by core, module and stem text rows. Never publish a speculative field.
 fn at_packages_emit(s: Slice[u8], views: bool, edit dst: Slice[u8]) -> i64:
@@ -23,8 +29,8 @@ fn at_packages_emit(s: Slice[u8], views: bool, edit dst: Slice[u8]) -> i64:
 		if ok:
 			if n>dst.len: return -as_i64(n)
 			return as_i64(at_packages_put(s: stage.as_slice().take(n), pos: 0, edit dst:))
-		if cap>0x7fffffff: return AT_PACKAGES_INVALID
-		cap=cap*2
+		if cap==0xffffffff: return AT_PACKAGES_INVALID
+		cap=at_packages_grow(cap: cap)
 	return AT_PACKAGES_INVALID
 
 @export_abi

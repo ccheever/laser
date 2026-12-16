@@ -17,10 +17,10 @@ fn next_path<'a>(s:&mut &'a [u8])->&'a Path{
     Path::new(std::ffi::OsStr::from_bytes(super::bridge::take(s)))
 }
 fn graph_step(mode:u8,input:&[u8])->Vec<u8>{
-    super::bridge::write(|dst|super::bridge::ffi::at_packages_sdk_store(mode,input,dst))
+    super::bridge::validated(|dst|super::bridge::ffi::at_packages_sdk_store(mode,input,dst))
 }
 fn swiftpm(mode:u8,input:&[u8])->Vec<u8>{
-    super::bridge::write(|dst|super::bridge::ffi::at_packages_swiftpm(mode,input,dst))
+    super::bridge::validated(|dst|super::bridge::ffi::at_packages_swiftpm(mode,input,dst))
 }
 fn sdk_path(mode:u8,parent:&Path)->PathBuf{
     use std::os::unix::ffi::OsStringExt;

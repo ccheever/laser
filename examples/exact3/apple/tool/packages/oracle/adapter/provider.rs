@@ -6,7 +6,7 @@
             }else{
                 super::bridge::ffi::at_packages_resolve(target as u8,&s,dst)
             }
-        });
+        })?;
         let mut bindings=codegen::generate_swift6(&schema,"core","ExactModules")?.content;
         result.views|=data[0]!=0;
         result.calls|=data[1]!=0;

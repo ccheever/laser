@@ -7,7 +7,7 @@ fn provider_job(mode:u8,prefix:&[u8],rows:&[u8])->Vec<u8>{
     let mut request=Vec::new();
     provider_bytes(&mut request,prefix);
     request.extend_from_slice(rows);
-    super::bridge::write(|dst|super::bridge::ffi::at_packages_providers(mode,&request,dst))
+    super::bridge::validated(|dst|super::bridge::ffi::at_packages_providers(mode,&request,dst))
 }
 
 fn provider_bytes(dst:&mut Vec<u8>,data:&[u8]){

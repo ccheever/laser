@@ -21,7 +21,7 @@ fn stage_images(root:&Path,images:&[u8])->Result<(),String>{
     let mut data=u32::try_from(dir.len()).unwrap().to_le_bytes().to_vec();
     data.extend(dir);
     data.extend(images);
-    let commands=bridge::write(|dst|ffi::at_packages_stage(0,&data,dst));
+    let commands=bridge::write(|dst|ffi::at_packages_stage(0,&data,dst))?;
     let mut s=commands.as_slice();
     while let Some((&op,rest))=s.split_first(){
         s=rest;

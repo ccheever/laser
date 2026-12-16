@@ -144,8 +144,8 @@ pub fn at_packages_resolve(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
 		if at_packages_surface(s:, target: as_u32(mode), id:, module:, stem:, grants:, files:, edit dst: stage.as_mut_slice(), edit n:):
 			if dst.len<n: return -as_i64(n)
 			return as_i64(at_packages_put(s: stage.as_slice().take(n), pos: 0, edit dst:))
-		if size>0x7fffffff: return AT_PACKAGES_INVALID
-		size=size*2
+		if size==0xffffffff: return AT_PACKAGES_INVALID
+		size=at_packages_grow(cap: size)
 	return AT_PACKAGES_INVALID
 
 @export_abi

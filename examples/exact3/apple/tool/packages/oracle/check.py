@@ -5,7 +5,7 @@ from reference import extract
 work = Path(os.environ["TMPDIR"]).resolve()
 laser = os.environ["LASER"]
 mode = sys.argv[1:]
-if mode not in ([],["verify"],["replay"],["bench"]):
+if mode not in ([],["verify"],["replay"],["fast"],["bench"]):
     raise SystemExit("usage: ./check.sh [verify|replay|bench|extended CASE]")
 native = os.environ.copy()
 if "AT_SDKROOT" in native:
@@ -134,7 +134,10 @@ def bench():
 
 def main():
     base=Path('../../../base/snapshot')
-    if mode!=['replay']:
+    apple=sys.platform=='darwin'
+    if not apple and not mode:
+        evidence['not_run']=['original macOS and iOS Cargo harvest, linked Apple tool and exact-macos tests, fixture plans and ABI runtime audit require Xcode']
+    if mode not in (['replay'],['fast']):
         latest=max(x for x in base.iterdir() if x.is_dir() and x.name.isdigit())
         snapshots={}
         for f in sorted(Path("vendor/base").rglob("*.lsrk")):
@@ -153,7 +156,7 @@ def main():
     evidence["vectors_sha256"]=hashlib.sha256(vectors).hexdigest()
     evidence['compiler']=run([laser,'--version']).strip()
     evidence['rustc']=run(['rustc','--version']).strip()
-    if mode!=['replay']:
+    if mode not in (['replay'],['fast']):
         log=run([laser,'build','packages.lsrk','--release','--lean','--static-lib','libpackages.a','--emit-abi','abi'])
         a,t=map(int,re.search(r'(\d+)/(\d+) CheckIr',log).groups())
         evidence['lean']=dict(approved=a,residual=t-a)
@@ -170,6 +173,8 @@ def main():
         print(generated,flush=True)
         evidence['generated']={k:int(n) for k,n in (line.split() for line in generated.splitlines())}
         assert all(v>=1000000 for v in evidence['generated'].values()) and evidence['generated']
+        import scale
+        evidence["scale"]=scale.measure(work,run)
         from interfaces import extract_driver, extract_stage
         extract_driver(work)
         run(['rustc','--edition=2021','-O','driver.rs'])
@@ -185,7 +190,7 @@ def main():
         extract_images(work)
         run(['rustc','--edition=2021','-O','images.rs'])
         assert Path('oracle/images.tsv').read_text()==run(['./images'])
-        if not mode:
+        if not mode and apple:
             import integration
             evidence['oracle']=integration.collect()
             assert (work/'vectors.tsv').read_bytes()==Path('oracle/vectors.tsv').read_bytes()
@@ -209,7 +214,13 @@ def main():
     names.append("private")
     tests.append(Path("oracle/sdk_bounds.lsrk").read_text())
     names.append("private")
+    tests.append(Path("oracle/live_bounds.lsrk").read_text())
+    names.append("private")
     evidence["vectors"]={n:names.count(n) for n in sorted(set(names)) if n!="private"}
+    import samples
+    if mode==['fast']: return samples.fast(source,tests,names,work,laser,run)
+    if not mode and Path('oracle/audit-samples.json').exists():
+        evidence['mutation_samples']=samples.verify()
     replay=chr(10).join(tests)
     (work/'test.lsrk').write_text(source+'\n'+replay)
     log=run([laser,'test','test.lsrk','--json','--native-timeout-ms','3600000'])
@@ -227,7 +238,7 @@ def main():
         import linked
         evidence['linked']=linked.build(work,laser,run)
         print('Linked',evidence['linked']['approved'],'approved',flush=True)
-        if not serial:
+        if apple and not serial:
             from concurrent.futures import ThreadPoolExecutor
             pool=ThreadPoolExecutor(max_workers=1)
             future=pool.submit(integration.integrated)
@@ -241,7 +252,7 @@ def main():
         run([laser,'test','bad.lsrk','--json','--native-timeout-ms','3600000'],True)
         evidence['refused'].append(name)
         print("refused",name,flush=True)
-    if not mode:
+    if not mode and apple:
         if serial:
             evidence['integration']=integration.integrated()
         else:
@@ -251,7 +262,7 @@ def main():
     Path("evidence.json" if not mode else work/"differential.json").write_text(json.dumps(evidence,indent=2)+'\n')
 
     if any(x['exit'] for x in evidence.get('integration',[])): raise SystemExit(1)
-    if not mode:
+    if not mode and apple:
         import tracking, fixture_plans
         evidence["fixture_plans"]=fixture_plans.verify(integration)
         evidence['adapter']=tracking.verify(integration)

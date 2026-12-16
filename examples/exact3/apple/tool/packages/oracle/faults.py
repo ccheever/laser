@@ -52,4 +52,9 @@ faults = [
     ("audit_m7",' and at_packages_word(s: help, needle: b"-pch-output-dir")',"","driver"),
     ("audit_m8","end-name==10","end-name>=10","walk"),
     ("audit_m10","level<maxdepth","level<=maxdepth","adapter"),
+    ("json_controls",'if c==9: return at_packages_append','if c==8: return at_packages_append',"route_source"),
+    ("live_top","if at_packages_framework_dir(s:, path:, top:): return 6","if not at_packages_framework_dir(s:, path:, top:): return 6","private"),
+    ("stream_equal","not data.eq_at(0,data.tail(n))","data.eq_at(0,data.tail(n))","private"),
+    ("index_collision","if path.len==prior.len and path.eq_at(0,prior): return 1","if path.len==prior.len: return 1","private"),
+    ("capacity_growth","if cap>0x7fffffff: return 0xffffffff","if cap>=0x7fffffff: return 0xffffffff","private"),
 ]

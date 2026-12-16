@@ -257,7 +257,7 @@ def install():
     a=txt.index('        let dependencies = tool')
     b=txt.index('        let plist = path',a)
     txt=txt[:a]+"""        let output=tool(&["otool","-arch",arch,"-L",input])?;
-        let dependencies=super::bridge::write(|dst|
+        let dependencies=super::bridge::validated(|dst|
             super::bridge::ffi::at_packages_image(2,output.as_bytes(),dst));
 """+txt[b:]
     a=txt.index('        let (base, rpath)')

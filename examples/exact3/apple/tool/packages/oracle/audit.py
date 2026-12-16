@@ -33,7 +33,7 @@ def check():
         'sdk.rs':(['fn unique(map: &mut BTreeMap','let mut dependencies =','packages: Inputs','--disable-automatic-resolution','target = bundle.join('],['at_packages_sdk_store','at_packages_sdk_build','at_packages_link','at_packages_swiftpm']),
         'frameworks.rs':(['part.parse()', 'struct Framework', 'dynamic.push(', 'fn stage(&self'],['at_sign_frameworks','at_packages_version','at_packages_image','at_packages_stage']),
         'reuse.rs':(['it.next_if(','fs::read(&dest)','-fdepscan=inline'],['at_host_object','at_packages_sdk_directory','at_packages_driver','at_packages_artifact','at_packages_tool_args','at_packages_reuse']),
-        'bridge.rs':([],['at_discover_swift_sources','at_packages_entries','at_packages_interfaces']),
+        'bridge.rs':([],['at_discover_swift_sources','at_packages_entries','at_packages_visit','at_packages_order','at_packages_interfaces']),
     }
     for file,(absent,present) in replaced.items():
         body=(i.src/file).read_text().split('#[cfg(test)]\nmod tests',1)[0]

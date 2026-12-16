@@ -9,7 +9,7 @@ fn mapper(paths:&BTreeMap<String,String>, callbacks:&BTreeSet<String>, separate:
 impl Packages {
     pub fn url_schemes(&self)->Vec<String>{
         let s=bridge::routes(&self.routes,&self.callbacks);
-        bridge::strings(&bridge::write(|dst| ffi::at_packages_url_schemes(&s,dst)))
+        bridge::strings(&bridge::validated(|dst| ffi::at_packages_url_schemes(&s,dst)))
     }
 
     pub(super) fn route_source(&self,mac:bool,registration:Option<&mut String>)->Option<String>{

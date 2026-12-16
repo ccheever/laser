@@ -19,7 +19,7 @@ fn harvest_packages(){
         emit("fragment",i as u8,&[],s.as_bytes());
     }
     let mut seed=1024u32;
-    for case in 0..8 {
+    for case in 0..9 {
         let mut p=Packages::default();
         if case==1 || case==2 {
             p.routes.insert("sample".into(),"/p?url=%s".into());
@@ -33,6 +33,9 @@ fn harvest_packages(){
                 if j%3==1 {p.callbacks.insert(k.clone());}
                 p.routes.insert(k,format!("/é/\"{j}/%s"));
             }
+        }
+        if case==8 {
+            p.routes.insert("controls".into(),(0u8..32).map(char::from).collect());
         }
         let data=routes(&p.routes,&p.callbacks);
         let mut schemes=vec![];

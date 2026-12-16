@@ -188,6 +188,6 @@ pub fn at_packages_sdk_build(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 		if at_packages_manifest(s:, os:, end:, packages:, ios:, edit dst: stage.as_mut_slice(), edit n:):
 			if dst.len<n: return -as_i64(n)
 			return as_i64(at_packages_put(s: stage.as_slice().take(n), pos: 0, edit dst:))
-		if cap>0x7fffffff: return AT_PACKAGES_INVALID
-		cap=cap*2
+		if cap==0xffffffff: return AT_PACKAGES_INVALID
+		cap=at_packages_grow(cap: cap)
 	return AT_PACKAGES_INVALID
