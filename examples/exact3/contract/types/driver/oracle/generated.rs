@@ -56,6 +56,7 @@ macro_rules! exercise {
 }
 pub fn run() {
     let mut seed = 0x73ae943du32;
+    let mut compared = 0u32;
     for i in 0..1_000_000u32 {
         seed ^= seed << 13;
         seed ^= seed >> 17;
@@ -67,6 +68,7 @@ pub fn run() {
             crate::dr::k::missing().is_empty(),
             "uncalled export in case {i}"
         );
+        compared += 1;
     }
-    println!("1000000");
+    println!("{compared}");
 }

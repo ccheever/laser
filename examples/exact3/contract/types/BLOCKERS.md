@@ -730,3 +730,31 @@ the checked syntax lifetime, scope and recursive type objects,
 parts of expression inference and the public ternary pointer map.
 Keep the Rust implementation. Integrated performance regressed
 and no independent reviews ran under this lane's brief.
+
+### Driver frame index conversion on a 64-bit host (resolved)
+
+In the disposable type checker, append a name to an invalid frame
+after pushing a single empty frame. [The probe](driver/oracle/frame_index.rs)
+runs inside the crate because the method is crate-visible.
+
+```rust
+let mut scope = Scope::default();
+scope.push(vec![]);
+scope.push_name_at(1usize << 32, ("late".into(), Ref::Slot(7), Ty::String));
+```
+
+At 9dfb3af0f6 the Rust reference panicked with
+`index out of bounds: the len is 1 but the index is 4294967296`.
+The adapter passed `at as u32`, added a name in frame zero and
+returned `Some((Slot(7), String))` on lookup. At one the adapter
+panicked with `invalid frame` instead of the original bounds text.
+Run `./driver/check.sh skip` to compare those calls directly.
+
+The adapter now reserves the largest u32 for an unrepresentable
+index. K already rejects any index at or above the frame count.
+The Rust projection keeps the wide index for the panic, before
+modifying or detaching a frame. This fixes invalid host indices.
+It does not establish support for storing more than a u32 count
+of frames or passing a larger-than-u32 loan. The driver stays
+partial. The expansion failures above remain reproducible with
+`./check.sh expansion`.

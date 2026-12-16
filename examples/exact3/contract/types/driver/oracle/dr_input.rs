@@ -54,7 +54,8 @@ pub(crate) fn frame_rows(s: &Scope, key: Option<&str>) -> Vec<u32> {
     for f in &s.frames {
         let x = key.and_then(|name| f.find(name));
         let (k, i) = x.map(|j| reference(f.names[j].1)).unwrap_or_default();
-        p.extend([f.region as u32, x.map_or(0, |n| n as u32 + 1), k, i]);
+        let row = x.map_or(0, |n| u32::try_from(n + 1).expect("binding exceeds K range"));
+        p.extend([f.region as u32, row, k, i]);
     }
     p
 }

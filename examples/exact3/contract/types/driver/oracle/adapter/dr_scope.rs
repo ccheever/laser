@@ -84,14 +84,20 @@ impl Scope {
         contract_syntax::suggestion(key, names)
     }
     pub(crate) fn push_name_at(&mut self, at: usize, entry: (String, Ref, Ty)) {
-        let slot = dr::stack(&[7, self.frames.len() as u32, at as u32]);
-        let i = slot.checked_sub(1).expect("invalid frame");
+        // MAX is outside every representable frame range. Preserve the
+        // original host index for the panic before detaching a shared frame.
+        let count = u32::try_from(self.frames.len()).expect("frame count exceeds K range");
+        let index = u32::try_from(at).unwrap_or(u32::MAX);
+        let slot = dr::stack(&[7, count, index]);
+        let Some(i) = slot.checked_sub(1) else {
+            panic!("index out of bounds: the len is {count} but the index is {at}");
+        };
         Arc::make_mut(&mut self.frames[i as usize]).push_name(entry)
     }
     /// Drop the innermost frame, if present.
     pub fn pop(&mut self) {
-        self.frames
-            .truncate(dr::stack(&[3, self.frames.len() as u32]) as usize)
+        let count = u32::try_from(self.frames.len()).expect("frame count exceeds K range");
+        self.frames.truncate(dr::stack(&[3, count]) as usize)
     }
     /// Number of live region frames.
     pub fn region_depth(&self) -> u32 {

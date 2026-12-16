@@ -2322,3 +2322,34 @@ replayed 29 scope and three page tests. The four input audit
 keys verified again. No production K or fixed vectors changed.
 The scratch `joined-evidence.json` has SHA-256
 `f18cfb229e3e5f3d88b2dab6ffe8e90185968a78300003a48f39ccc35b4a1eff`.
+
+### Driver audit after the 21:10 Pacific instruction
+
+The instruction names update 4 (9d7587d8). The environment and
+compiler-pin both select 3214567e, and Git confirms that update 4
+is an ancestor. The local integration head remained aa4e82d684f.
+No group was open. Twelve were done and the driver was already
+assigned to this lane. The group file assignments are unchanged.
+The current checkout matched snapshot 007 on all nine base copies,
+including the three entries flagged by the older STALE-BASE list.
+
+The new per-method control for the driver detected all 14 returns
+of the original Rust answer by checking which K calls disappeared.
+The first index probe failed at one with `invalid frame` instead
+of the Rust bounds panic. At 4,294,967,296 the adapter succeeded
+and put the binding in frame zero. See [the reproducer](BLOCKERS.md#driver-frame-index-conversion-on-a-64-bit-host-resolved).
+The corrected adapter matched the valid case and all five panics.
+The driver generator now reports the number of completed comparisons.
+
+I stopped the pre-fix check of 9dfb3af0f6 during the provider step
+(`Terminated: 15`, exit 143) and stopped the old provider timing
+at the same point. The already completed lead-only comparison uses
+the ten lead replacements and does not install the driver. The
+earlier driver timings are excluded from the new comparison.
+
+The corrected [driver check](driver/evidence.json) passed 966
+vectors, 161 tests per arm and Wasm, 28 rejected directed changes,
+two suppressed exports, 14 method substitutions covering 1,066 K
+calls and 1,000,000 generated branches. It matched 78 type tests
+and two analyzer tests, including all 29 scope and three page cases
+in the type suite. No driver K or fixed comparison vector changed.
