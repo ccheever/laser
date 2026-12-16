@@ -896,3 +896,23 @@ Catalog can import shared/page and the original XtcCatalogPage from
 types.lsrk. Keep the 16-signature limit before the loop. Role key
 slots 1 through 8 must be stable and unique by key ID. The callback
 still needs actual Ed25519 verification.
+
+## Publish typed update results and optional release receipts
+
+Client can import shared/update and XtcUpdate from types.lsrk.
+Use the release slots in update.rs with xtc_update_receipt. Preserve a
+missing signed time separately from a zero signed time. The constructors
+take decoded values and do not deserialize the app.
+
+## Publish a checked sibling stack for ordered payload traversal
+
+Payload can import XtcDirectoryEntries from shared/entries. Use job
+words 23 and 22 for the floor and top. Retain the original byte loan
+while a parent or child still references a name.
+
+## Publish exchange journal records and single use enrollment time
+
+Client can import shared/journal and XtcIdentity from types.lsrk.
+In app_exchange.rs and trust_bridge.rs keep the journal alive through
+recovery. Compare resolved identities, never just table positions.
+Sample the clock once during enrollment before verification.

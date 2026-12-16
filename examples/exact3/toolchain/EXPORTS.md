@@ -507,3 +507,35 @@ signature in order, `xtc_catalog_request` returns 0 for an unknown
 key, 1 to verify, 2 for a duplicate or 255 for an invalid role slot.
 Feed the verification result to `xtc_catalog_reply` only on 1.
 Call `xtc_catalog_pass` after all signatures.
+
+## shared/update/xtc_update.lsrk
+
+Build XtcUpdate with `xtc_update_make`. Status 0 means current,
+1 available and 2 updated. `xtc_update_time` replaces both unsigned
+differences and the three-day warning. `xtc_update_applied` moves
+available to updated once. For `xtc_saved_release_make`, zero denotes
+an absent receipt. `xtc_saved_slot` selects applied or verified.
+`xtc_saved_receipt_make` retains the original hash slot and separate
+presence flag for signed time. Validate the saved hash before use.
+
+## shared/entries/xtc_entries.lsrk
+
+`xtc_directory_entries_make` takes a nonzero stack floor and top
+for one directory. `xtc_entries_push` checks the incoming length and
+each inspected descriptor before shifting anything. Offsets identify
+length-prefixed byte names. The comparison uses raw bytes including
+non-UTF-8. The greatest offset in the active stack by position holds
+the next name in ascending order. Pop before entering a child frame.
+
+## shared/journal/xtc_journal.lsrk
+
+Use `xtc_identity_make` for widened device and inode numbers.
+`xtc_recorded_make` retains identity and digest slots. After a regular
+file read, `xtc_recorded_matches` compares held and named identities,
+mode, declared and actual byte counts and both raw digests.
+`xtc_app_checkpoint_make` binds the directory identity to recorded
+state. `xtc_app_pending_make` attaches that optional checkpoint to
+the original and staged rows. `xtc_trust_update_make` retains an
+optional timestamp, targets and verified outcome. Zero means absent.
+Start `xtc_enrollment_clock_make` at state 0. `xtc_clock_complete`
+accepts one reply, state 1 for a time or 2 to forward the clock error.

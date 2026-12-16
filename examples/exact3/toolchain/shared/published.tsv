@@ -10,3 +10,14 @@ publish::Pending	pending
 StagedAt	staged_at
 CatalogPage	page
 catalog::verifier	page
+Update	update
+Status	update
+SavedReceipt	update
+SavedRelease	update
+payload::directory_entries	entries
+app_exchange::Identity	journal
+app_exchange::Checkpoint	journal
+app_exchange::Recorded	journal
+app_exchange::Pending	journal
+PreparedTrustUpdate	journal
+trust_bridge::clock	journal
