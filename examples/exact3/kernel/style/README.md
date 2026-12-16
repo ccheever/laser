@@ -573,17 +573,33 @@ Rust entry point with instrumented I/O for order and failure traces.
 
 ## Mutation sweeps
 
-For a single file use `kmutate ratio.lsrk --root . --run 'python3 -B
-oracle/mutate.py ratio'` from this directory with the compiler and
-cache variables set. Substitute the implementation file name and stem
-for each sweep. The harness assembles the affected K tests and reads
-the committed vectors. [Equivalent changes](mutation-survivors.tsv)
-are listed with their reasons. The [initial sweep counts](oracle/sweeps.tsv)
-distinguish timeouts from refusals. The normal check additionally
-reruns the deterministic faults in oracle/mutations.tsv. Each focused
-test gets a passing control, the entire implementation file and the
-functions used by the original and changed expressions. All positive
-vectors still run together in the complete module.
+For a changed public module run the following from this directory in
+the lane environment with `out` set to a scratch directory. Substitute
+its selector for paint. The first stage uses the committed Rust answers
+and exits on a native failure. Only surviving changes run the Wasm arm.
+
+```sh
+init='source "$LANE_ROOT/lane-env.sh" &&'
+client='python3 -B shared/oracle/check_module.py paint'
+kmutate shared/linked/paint.lsrk --root . --max 40 --jobs 2 --timeout 180 \
+    --fast "$init KS_SWEEP_FAST=1 $client" --run "$init $client" --out "$out/sweep.tsv"
+```
+
+The default check verifies the [recorded sweeps](shared/oracle/sweeps/)
+against the compiler, vendor tree, module source, linked declarations,
+scripts, vectors and generated client. The [historical counts](oracle/sweeps.tsv)
+distinguish timeouts from refusals. [Equivalent changes](mutation-survivors.tsv)
+include their reasons.
+
+The root and group checks rebuild their focused positive controls every
+time. For the deterministic faults, [the refusal archive](oracle/refusals.json)
+names the clean run and hashes each set of complete controls and mutants,
+including the implementation and all K test code. The check also compares
+the tests and vectors on disk, verification code, compiler pin, executable,
+three test arms and every vendored file. A difference runs the affected
+negative tests again. The evidence records reused sets under verified_from
+and lists only freshly executed commands. Set `KS_FORCE_FAULTS=1` for a full
+rerun. All positive vectors still run together in the complete module.
 
 ## Patch and copy operations
 

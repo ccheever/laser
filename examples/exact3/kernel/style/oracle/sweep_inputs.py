@@ -22,10 +22,21 @@ def toolchain():
 def inputs(key,api,client):
     scripts=[Path('shared/vendor.py'),Path('shared/oracle/check_module.py'),
              Path('shared/oracle/clients.py'),Path('oracle/wasm.mjs')]
-    scripts.extend(Path('oracle')/f for f in ['check.py','focus.py','groups.py','schema.py','writers.py'])
+    scripts.extend(Path('oracle')/f for f in ['focus.py','groups.py','schema.py'])
     scripts.extend(Path('.').glob('*/oracle/provider.py'))
     vectors=[Path('shared/oracle')/(key+s) for s in ('_tests.lsrk','.txt','.rs')]
-    return dict(**toolchain(),scripts=files(scripts),vectors=files(vectors),
+    # Hash the production builder, independently of unrelated changes in
+    # the Rust harness or the deterministic refusal scheduler in these files.
+    import ast
+    builder=[]
+    for path,names in [('oracle/check.py',('source','production')),('oracle/writers.py',('entries',))]:
+        src=Path(path).read_text()
+        functions=[ast.get_source_segment(src,n) for n in ast.parse(src).body
+                   if getattr(n,'name','') in names]
+        assert len(functions)==len(names)
+        builder.extend(functions)
+    return dict(**toolchain(),scripts=files(scripts),builder=digest('\n'.join(builder).encode()),
+                vectors=files(vectors),
                 source=files([Path('shared/linked')/(key+'.lsrk')]),
                 records=files([Path('shared/types.lsrk'),Path('shared/records.lsrk')]),
                 module=digest(api.encode()),client=digest(client.encode()))

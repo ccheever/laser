@@ -125,5 +125,7 @@ def mutation_pass(directory,body,fixture,run,laser,arms,work):
             mutant=work/("fault_"+name+".lsrk")
             mutant.write_text(body.replace(a,b)+"\n"+fixture)
             jobs.append((name,mutant))
-    results=refuse(jobs,run,laser,arms)
-    return dict(tests=control["passed"],arms=control["arms"],refused=results)
+    from refusals import negative
+    result=dict(tests=control["passed"],arms=control["arms"])
+    result["refused"]=negative(directory.parent.name,work,jobs,run,laser,arms,result)
+    return result

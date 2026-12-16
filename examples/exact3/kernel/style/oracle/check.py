@@ -169,7 +169,10 @@ def replay(body, cases):
             assert passed["ok"] and passed["arms"]==arms and passed["passed"]>0
         mutant.write_text(focused[group].replace(original,changed)+fixture)
         jobs.append((group+"/"+name,mutant))
-    stage["refused"]=writers.refuse(jobs,run,laser,arms)
+    from refusals import negative
+    for group in focused:
+        subset=[job for job in jobs if job[0].startswith(group+"/")]
+        stage["refused"].extend(negative("root/"+group,work,subset,run,laser,arms,stage))
     print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
 
 
