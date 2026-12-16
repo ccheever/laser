@@ -5,6 +5,12 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
+The aggregate provider check at aa4e82d684 stops on shared/records.lsrk.
+Game Data appends GdsSort, GdsOrder, GdsField and GdsFields to the
+122-line Core snapshot. Please synchronize the provider copy. The
+GdsNotes and GdsFragment layouts used here match byte for byte.
+
+
 History supplies wire once before Saves. The tracked Game Data copy
 is vendor/game/data/current/wire.lsrk. The old path remains a generated
 bridge because oracle/base/wire_provider.py extracts gd_number and
