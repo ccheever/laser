@@ -215,6 +215,14 @@ input. The emitter still needs checked terms and its record cache.
 
 ## forma_edit
 
+For src/forma_history.rs import `shared/history_read.lsrk`. In
+read begin each file with `cli_history_read`. Call
+`cli_history_note` for literals from the syntax owner and each
+spread key. Use `cli_history_find` with spread=true for edit
+refusals and false for the first literal. Reuse cli_fe_border for the
+border bit and intern both zero spellings to the same numeric value.
+Retain each read's rest handle for the code comparison.
+
 For src/forma_param_lines.rs and src/forma_contract.rs import
 `shared/param_lines.lsrk`. Replace word and ParamLine construction
 with `cli_param_word` and `cli_param_line_add`. Build attrs via
@@ -867,4 +875,7 @@ The `bake_catalog.lsrk` join on 3214567e passed 92 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
 
 The `builder_ops.lsrk` join on 3214567e passed 94 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `history_read.lsrk` join on 3214567e passed 95 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.

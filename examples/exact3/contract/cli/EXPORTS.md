@@ -600,3 +600,17 @@ output or -2 for invalid tags. The unchanged consumer module in
 shared/oracle/providers/style_tree.lsrk was generated at e8e8008207 by
 running `python3 -B shared/vendor.py DEST tree` under kernel/style.
 Stage it as style_tree.lsrk alongside this file.
+
+## Contract history reads
+
+[history_read.lsrk](shared/history_read.lsrk) uses `CliHistoryKey`
+(u32 style, state and row), `CliHistoryItem` (key, u32 literal, bool
+spread and border) and `CliHistoryRead` (u32 first, count and rest).
+Intern keys and typed literal values across both files. Use state zero
+for style rows, the absent sentinel for a spread-only key and the same
+numeric ID for equal positive and negative zero.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_history_read`, `cli_history_note` | Begin a file at the arena tail and append in source order. Rest names the non-row text. |
+| `cli_history_same`, `cli_history_find` | Compare complete keys and return the first literal or first spread position independently. |
