@@ -9,7 +9,7 @@ the existing implementation and its coverage table. Follow the handoff
 under your group name below. Keep paths and dependencies fixed. Your
 `NOTES.md` section headed `## For the lead` is the request queue.
 
-The 22:29 Pacific fetch was current at 31a620780c. The corpus has
+The 23:25 Pacific fetch was current at 31a620780c. The corpus has
 the same integration tree as 9103dc16d5. The [build replay](research.md#first-broken-integration-merge)
 isolated the first failure to 6b25f51216. Ledger merge 4be39f6400
 added the LcCounts diagnostic. The lead fixed the root source list.

@@ -759,3 +759,27 @@ The working tree stayed clean. All three fixed builds passed the
 to copies of the output, covering four missing definitions with a
 recomputed source hash, an omitted group, an omitted shared module,
 each missing target command and a test command in the build log.
+
+### Checking the contents of every joined source
+
+At 23:25 Pacific on December 15 the integration branch was still at
+31a620780c. A fresh clone failed in 0.89 seconds with the same missing
+definitions. I fast-forwarded the disposable copy to 0189ea2d7a and
+cloned its port/exact3 branch again. With RUST_TREE pointing to an
+absent directory, the five Lean builds took 47.67 seconds wall time,
+28.65 user and 1.10 system. The checkout remained clean. The manifest,
+K and Wasm were byte-identical to the 8089894bc7 results.
+
+In scratch I changed the output of that build and recomputed the source
+hash after each change. The original offline check accepted four wrong
+units. I changed the selector branch in inline/selector.lsrk, changed
+the initial matched count in shared/summaries.lsrk, removed the selector
+and duplicated it. Checking declaration names and the recorded hash
+left the function bodies unverified.
+
+The [offline verifier](oracle/verify_build.py) now reads each listed
+file directly. It accounts for removed imports, internal shared functions
+and indentation, then requires each body exactly once in order. It
+rejected all four cases, a swap of the last two inline entries and the
+nine earlier controls. It accepted the 190-source build and both patched
+189-source builds. This extra check runs outside the fleet build.

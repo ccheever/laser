@@ -98,6 +98,11 @@ rejected all nine deliberately damaged copies. The clean local integration
 checkout at 8089894bc7 rebuilt in 28.19 seconds. Its manifest, source
 and Wasm matched the 0376e23f04 run byte for byte.
 
+A further [clean local integration check](research.md#checking-the-contents-of-every-joined-source)
+at 0189ea2d7a passed in 47.67 seconds. The offline verifier now checks
+each source body and its position. All 14 negative controls were rejected.
+The 23:25 fetch still showed 31a620780c on the coordinator's branch.
+
 The native and Wasm targets compiled the same 190 portable sources.
 Both approved 11,120 of 15,154 sites and retained 4,034 runtime checks.
 The source, Wasm binary, module list and counts matched the independent
