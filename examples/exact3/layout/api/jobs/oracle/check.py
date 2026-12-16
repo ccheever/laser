@@ -173,6 +173,9 @@ def base_versions():
         assert latest.read_bytes()==data, (path,latest)
     return result
 
+def joined_tests():
+    return "\n".join(p.read_text() for p in (Path("oracle/dispatch.lsrk"),api/"shared/writes.lsrk",Path("oracle/frame_writes.lsrk")))
+
 def main():
     if not focus:
         base=base_versions()
@@ -189,7 +192,7 @@ def main():
     tests=Path("oracle/release.lsrk").read_text()+"\n"+Path("oracle/schedule.lsrk").read_text()+"\n"+Path("oracle/cold.lsrk").read_text()+"\n"+Path("oracle/shaping.lsrk").read_text()+"\n"+Path("oracle/native.lsrk").read_text()+"\n"+replay(lines)
     if focus in ("dispatch.lsrk","handoff.lsrk") or mode=="linked":
         from linked import reachable
-        suite=source+"\n"+Path("oracle/dispatch.lsrk").read_text()+"\n"+replay([l for l in lines if l.startswith("name ")])
+        suite=source+"\n"+joined_tests()+"\n"+replay([l for l in lines if l.startswith("name ")])
         print(test(suite))
         return
     if focus in consumers:
@@ -247,7 +250,7 @@ pub fn test_la_jobs_text_suspension() -> bool:
         # Include every producer and this group's complete production manifest.
         from joincheck import check
         joined,group=check(api,here,out,laser,run)
-        linked_tests=Path("oracle/dispatch.lsrk").read_text()
+        linked_tests=joined_tests()
         from linked import reachable
         names=lambda src:set(re.findall(r"^(?:pub )?fn (\w+)",src,re.M))
         impl=names("\n".join(Path(p).read_text() for p in Path("SOURCES").read_text().split()+consumers))

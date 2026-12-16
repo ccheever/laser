@@ -51,12 +51,20 @@ def verify(work,out,names):
     with Path(__file__).with_name("routes.tsv").open() as f:
         rows=list(csv.reader(f,delimiter="\t"))
     assert len(rows)==len(names) and {r[0] for r in rows}==names==set(cases)
+    # Challenge the actual unmodified write cases as well as the generic
+    # 65-edit probe. A change of downstream inputs alone is insufficient here.
+    write_cases=[
+        ("la_jobs_capture","fixtures","two_tree_stores_answer_the_same_documents_and_charge_the_same_work","1","2","0"),
+        ("la_jobs_take_capture","fixtures","nested_questions_propagate_estimates_and_replay_the_final_child_proof","1","0","1"),
+        ("la_jobs_capture","fixtures","a_write_at_each_checkpoint_restarts_to_the_same_final_tree","1","0","1"),
+        ("la_jobs_take_capture","fixtures","two_cancellations_hold_writes_only_during_solver_work","1","0","1"),
+    ]
     # The paired library probes have already run on the untouched Rust
     # bodies. Match every additional witness to the same stock test too.
     from workspace import OUT, suite
     control=OUT/"jobs_control"
     for package in ("exact-layout","exact-layout-columns"):
-        tests=sorted({test for _,role,test,*_ in rows if role==package or
+        tests=sorted({test for _,role,test,*_ in rows+write_cases if role==package or
                       (role=="fixtures" and package=="exact-layout")})
         if not tests: continue
         label="witness-"+package
@@ -64,7 +72,7 @@ def verify(work,out,names):
         log=(OUT/(control.name+"-"+label+".log")).read_text()
         assert rust["passed"]==len(tests) and all("test "+t+" ... ok" in log for t in tests)
     report={}
-    for name,role,test,n,v,answer in rows:
+    for name,role,test,n,v,answer in rows+write_cases:
         case,=[c for c in cases[name] if c[0]==role and c[2]==test]
         def invoke(mode):
             result=run(work,name,case,int(n),mode,v,answer)
@@ -83,8 +91,13 @@ def verify(work,out,names):
         masked=invoke("mask")
         refused=not changed(base,masked)
         assert masked==base and refused,(name,test,"unstable control")
-        report[name]=dict(suite=role,test=test,occurrence=int(n),skip=skip,discard=discard,
+        outcome=dict(suite=role,test=test,occurrence=int(n),skip=skip,discard=discard,
                           substitution="Rust cache rule" if name=="la_jobs_cache" else "recorded reply",
                           substitution_refused=refused)
+        if name in report:
+            assert skip==discard=="Rust test failure", (name,test,skip,discard)
+            report[name].setdefault("write_cases",[]).append(outcome)
+        else:
+            report[name]=outcome
     print("Adapter controls",len(report),"skips, discarded replies and masked substitutions refused")
     return report
