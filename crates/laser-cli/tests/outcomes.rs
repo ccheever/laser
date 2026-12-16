@@ -47,6 +47,8 @@ mod reports;
 mod resources;
 #[path = "outcomes/direct.rs"]
 mod direct;
+#[path = "outcomes/record_control.rs"]
+mod record_control;
 #[path = "outcomes/vx.rs"]
 mod vx;
 #[path = "outcomes/roots.rs"]

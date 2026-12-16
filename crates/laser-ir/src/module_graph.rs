@@ -524,7 +524,7 @@ fn elaborate_one(
     interfaces: &BTreeMap<String, ModuleInterface>,
     k: bool,
     host: Option<&crate::k_program::HostScope>,
-    exclusion: impl Fn(&str, &str) -> Option<String>,
+    exclusion: impl Fn(&str, &str) -> Option<(String, &'static str)>,
 ) -> (IrModule, Vec<String>, Vec<Diagnostic>) {
     let mut imported_ifaces: Vec<(ModuleInterface, Vec<String>, Span)> = Vec::new();
     let mut dep_names = Vec::new();
@@ -546,13 +546,13 @@ fn elaborate_one(
                     if !exists {
                         // @ref LLP 0041.002#import-failures — rejected names
                         // are never admitted, so cannot also be unused.
-                        if let Some(why) = k.then(|| exclusion(dep, sym)).flatten() {
+                        if let Some((why, hint)) = k.then(|| exclusion(dep, sym)).flatten() {
                             import_errors.push(Diagnostic {
                                 code: "LSR0203",
                                 severity: Severity::Error,
                                 span: *sp,
                                 message: format!("public symbol {dep}.{sym} cannot be imported into K because {why}"),
-                                hint: Some("Keep the call in its defining module or expose a scalar result with scalar or slice arguments.".into()),
+                                hint: Some(hint.into()),
                             });
                             continue;
                         }

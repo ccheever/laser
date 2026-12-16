@@ -42,11 +42,15 @@ fn ends_before(next: Option<&&str>) -> bool {
     matches!(next, None | Some(&("and" | "or" | ":" | ")" | "]" | ",")))
 }
 
-fn membership<'a>(t: &[&'a str], out: &mut Vec<&'a str>) -> Result<usize> {
+fn membership<'a>(receiver: &[&'a str], t: &[&'a str], out: &mut Vec<&'a str>) -> Result<usize> {
     let end = 2 + close(&t[2..])?;
     let values: Vec<_> = t[3..end].split(|w| *w == ",").collect();
-    if !variable(t[0]) || !(2..=16).contains(&values.len()) || !ends_before(t.get(end + 1)) {
-        return Err("use a name in (a, b) with 2 to 16 alternatives".into());
+    if !variable(t[0])
+        || !variable(receiver[0])
+        || !(2..=16).contains(&values.len())
+        || !ends_before(t.get(end + 1))
+    {
+        return Err("use a name or name.field before in (a, b) with 2 to 16 alternatives".into());
     }
     out.push("(");
     for (i, value) in values.iter().enumerate() {
@@ -64,7 +68,8 @@ fn membership<'a>(t: &[&'a str], out: &mut Vec<&'a str>) -> Result<usize> {
         if i != 0 {
             out.push("or");
         }
-        out.extend([t[0], "==", *v]);
+        out.extend_from_slice(receiver);
+        out.extend(["==", *v]);
     }
     out.push(")");
     Ok(end + 1)
@@ -82,20 +87,32 @@ pub(super) fn expand(tokens: &mut Vec<&str>) -> Result<()> {
         }
         // Unary negation can wrap the predicate, but cannot start a
         // second comparison on the right of an unparenthesized one.
-        let mut prefix = &tokens[..i];
+        // @ref LLP 0045.001.000#revision — a single projection from
+        // a name is pure. Check the boundary before the whole receiver
+        // so we never duplicate a call, an indexed read or a partial sum.
+        let member = t[1..].starts_with(&["in", "("]);
+        // Expansion receives whole statements. An expression at
+        // offset zero has no introducing token. Let the statement
+        // parser diagnose that case just as it does for a bare name.
+        let start = if member && i >= 2 && tokens[i - 1] == "." {
+            i - 2
+        } else {
+            i
+        };
+        let mut prefix = &tokens[..start];
         while let Some(rest) = prefix.strip_suffix(&["not"]) {
             prefix = rest;
         }
         if !prefix.last().is_some_and(|prev| begins_after(prev)) {
-            if t[1..].starts_with(&["in", "("]) && tokens[i - 1] != "for" {
-                return Err("use a bare name before in, binding calls or reads first".into());
+            if member && tokens[..start].last().is_some_and(|&word| word != "for") {
+                return Err("use a bare name before in or one field of a name, binding calls or indexed reads first".into());
             }
             i += 1;
             continue;
         }
-        if t[1..].starts_with(&["in", "("]) {
-            out.extend_from_slice(&tokens[copied..i]);
-            i += membership(t, &mut out)?;
+        if member {
+            out.extend_from_slice(&tokens[copied..start]);
+            i += membership(&tokens[start..=i], t, &mut out)?;
             copied = i;
             continue;
         }

@@ -57,7 +57,7 @@ const FULL: u8=4
 
 // a..f follow DecodedOp declaration order with the target separated.
 // Signed immediates occupy all 32 bits of their slot. Absent slots are zero.
-record Instruction size 40 align 8:
+pub record Instruction size 40 align 8:
   pc: u64 at 0
   target: u64 at 8
   b: u32 at 16

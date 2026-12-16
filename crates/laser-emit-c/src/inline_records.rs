@@ -265,6 +265,19 @@ impl Budget {
 pub fn emit_named_record(
     m: &IrModule, name: &str, opts: EmitOptions,
 ) -> Result<EmittedBundle, String> {
+    let mut emitter = CEmitter::new(m, opts);
+    apply_named(&mut emitter, name)?;
+    emitter.try_finish(&[])
+}
+
+// @ref LLP 0046.021#revision — both paths use the same selection limits.
+// A native entry controls its placement through its own declaration.
+pub(crate) fn apply_named(emitter: &mut CEmitter<'_>, name: &str) -> Result<(), String> {
+    if emitter.asm_bodies.contains_key(name) {
+        return Err(format!("cannot apply --inline-record to assembly function {name}"));
+    }
+    let m = emitter.module;
+    let opts = &emitter.opts;
     if m.has_errors() || !opts.static_internal || opts.header_inline || opts.guard_sums
         || opts.guard_loops || !m.externs.is_empty() || !m.imported_fns.is_empty()
         || !m.imported_roms.is_empty()
@@ -296,8 +309,7 @@ pub fn emit_named_record(
             stack.extend_from_slice(&uses[i].callers);
         }
     }
-    let mut emitter = CEmitter::new(m, opts);
     emitter.inline_records.insert(f.id);
     emitter.c.push_str("#if !defined(__clang__) && !defined(__GNUC__)\n#error Named record inlining needs always_inline support\n#endif\n");
-    emitter.try_finish(&[])
+    Ok(())
 }

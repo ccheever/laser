@@ -1,0 +1,41 @@
+// @ref LLP 0045.001#experiment — the decoder still owns all errors.
+from "decode.lsrk" import Instruction, decode_inst
+
+record CacheUse:
+  pc: u32
+  status: u8
+  wire: u8
+  distinct: bool
+
+@export_abi
+pub fn cache_use(code: Slice[u8]) -> CacheUse:
+  facets no_gc, fuel
+  certify no_alloc
+  var seen: FixedArray[u8,256]=fixed_new()
+  var distinct=true
+  var pc:u32=0
+  for i in 0..<code.len:
+    if pc==code.len: break
+    let r=decode_inst(code:,pc:as_u64(pc))
+    if r.status!=0: return CacheUse(pc:,status:r.status,wire:r.wire,distinct:false)
+    let width=as_u32(r.width)
+    if width==0 or width>code.len-pc:
+      return CacheUse(pc:,status:5,wire:r.wire,distinct:false)
+    pc+=width
+    // All current cache operands are final bytes. The experiment
+    // checks membership and byte offsets against each wire spec.
+    if distinct and r.op in (0x42,0x43,0x44,0x45,0x5e,0x64,0x65):
+      let index=as_u32(code[pc-1])
+      if seen[index]!=0: distinct=false
+      seen[index]=1
+  return CacheUse(pc:,status:0,wire:0,distinct:)
+
+pub fn test_use() -> bool:
+  let unique=cache_use(code:b"\x81\x00\x00\xff\x81\x00\x00\x00")
+  let repeat=cache_use(code:b"\x81\x00\x00\xff\x81\x00\x00\xff")
+  let broken=cache_use(code:b"\x81\x00\x00\xff\x81\x00\x00\xff\xff")
+  let short=cache_use(code:b"\x81\x00\x00\xff\x81\x00\x00\xff\x09")
+  if unique.status!=0 or unique.pc!=8 or not unique.distinct: return false
+  if repeat.status!=0 or repeat.pc!=8 or repeat.distinct: return false
+  if short.status!=3 or short.pc!=8 or short.wire!=9: return false
+  return broken.status==2 and broken.pc==8 and broken.wire==255

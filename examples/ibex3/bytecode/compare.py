@@ -63,16 +63,13 @@ fn expand(r: k::Instruction) -> DecodedInst {
 """ % ("\n".join(encode), "\n".join(decode))
 
 
-def run(args, work):
-    engine = args.ibex.resolve()
+def fixtures(engine, ibex3c, work):
     crate = engine / "crates/ibex-bc"
-    ibex3c = args.ibex3c or engine / "target/release/ibex3c"
     apps = []
     for name in ("mini-react-runtime", "sloppy-react-dashboard"):
         output = work / f"{name}.ibc"
         subprocess.run([ibex3c, engine / f"bench/apps/{name}.tsx", "-o", output], check=True)
         apps.append(output)
-    laser = args.laser.resolve()
     source = HERE / "decode.lsrk"
     for path in (HERE / "layout.rs", crate / "src/opcode.rs", crate / "src/spec.rs"):
         shutil.copy(path, work)
@@ -86,6 +83,40 @@ def run(args, work):
             raise ValueError(f"K opcode table differs at row {i}")
     if not rows[32].startswith("const "):
         raise ValueError("unexpected rows after the opcode table")
+    return apps
+
+
+def manifest(work, crate, symbols):
+    (work / "Cargo.toml").write_text(f"""
+[workspace]
+[package]
+name = "compare"
+version = "0.0.0"
+edition = "2024"
+[[bin]]
+name = "compare"
+path = "main.rs"
+[dependencies]
+ibex-bc = {{ path = {json.dumps(str(crate))} }}
+[features]
+memory = []
+placement = []
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = {'"none"' if symbols else '"symbols"'}
+panic = "abort"
+""")
+
+
+def run(args, work):
+    engine = args.ibex.resolve()
+    crate = engine / "crates/ibex-bc"
+    ibex3c = args.ibex3c or engine / "target/release/ibex3c"
+    apps = fixtures(engine, ibex3c, work)
+    laser = args.laser.resolve()
+    source = HERE / "decode.lsrk"
     subprocess.run([laser, "test", source], check=True)
     if args.placement:
         import placement
@@ -120,27 +151,7 @@ def run(args, work):
             b"")
         print("normalized C", hashlib.sha256(normalized).hexdigest(), report["verification_mode"],
               "hints", hints, "mask", report["lean_ir"], flush=True)
-    (work / "Cargo.toml").write_text(f"""
-[workspace]
-[package]
-name = "compare"
-version = "0.0.0"
-edition = "2024"
-[[bin]]
-name = "compare"
-path = "main.rs"
-[dependencies]
-ibex-bc = {{ path = {json.dumps(str(crate))} }}
-[features]
-memory = []
-placement = []
-[profile.release]
-opt-level = 3
-lto = "fat"
-codegen-units = 1
-strip = {'"none"' if args.inline or args.placement or args.parts else '"symbols"'}
-panic = "abort"
-""")
+    manifest(work, crate, args.inline or args.placement or args.parts)
     (work / "build.rs").write_text("""
 fn main() {
     println!("cargo:rustc-link-search=native={}", env!("CARGO_MANIFEST_DIR"));

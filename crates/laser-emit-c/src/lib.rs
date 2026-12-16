@@ -7,7 +7,7 @@ mod assembly;
 mod machine;
 #[cfg(test)]
 mod assembly_tests;
-pub use assembly::emit_assembly;
+pub use assembly::{emit_assembly, emit_assembly_with_record};
 mod bounded_rem;
 mod checked_pair;
 mod guard_loop;

@@ -214,7 +214,7 @@ fn print_help() {
            laser bridge <out> --check <bundle-digest> [--json]\n\
            laser build <file.lsrk> --release --emit-object-listing <new-dir> [--lean|--tier1-only] [--static-lib <lib.a>] [--emit-abi <dir>] [--json] (standalone native, requires llvm-objdump)\n\
            laser build <file.lsrk> --release --prefix-output <function> [--guard-ranges] [--inline-records] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental checked output, Lean required)\n\
-           laser build <file.lsrk> --release --inline-record <function> --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental record hint)\n\
+           laser build <file.lsrk> --release --inline-record <function> [--asm|--check-asm] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental record hint)\n\
            laser build <file.lsrk> --release --inline-records --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental private loop hints, Lean required)\n\
            laser build <file.lsrk> --release --thin-lto --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--symbol-prefix <pfx>] [--json] (experimental, requires llvm-ar and an LTO linker)\n\
            laser build <file.lsrk> --asm|--check-asm --emit-abi <dir> [--static-lib <lib.a>] [--release] [--json]\n\

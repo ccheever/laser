@@ -218,7 +218,20 @@ pub fn emit_assembly(
     variants: &[AsmVariant],
     arch: &str,
     check: bool,
+    opts: EmitOptions,
+) -> Result<EmittedBundle, String> {
+    emit_assembly_with_record(m, variants, arch, check, opts, None)
+}
+
+/// Like emit_assembly, optionally requesting inlining for an ordinary
+/// K record function in the same module. The assembly policy is unchanged.
+pub fn emit_assembly_with_record(
+    m: &IrModule,
+    variants: &[AsmVariant],
+    arch: &str,
+    check: bool,
     mut opts: EmitOptions,
+    record: Option<&str>,
 ) -> Result<EmittedBundle, String> {
     let target = match arch {
         "arm64" => "__aarch64__",
@@ -301,7 +314,10 @@ pub fn emit_assembly(
         "{notice}#if !defined({target})\n#error Wrong architecture for K assembly\n#endif\n"
     )
     .unwrap();
-    let mut bundle = e.finish();
+    if let Some(name) = record {
+        crate::inline_records::apply_named(&mut e, name)?;
+    }
+    let mut bundle = e.try_finish(&[])?;
     bundle.c_header.insert_str(0, &notice);
     bundle.rust_ffi.insert_str(0, &notice);
     Ok(bundle)

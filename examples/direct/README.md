@@ -201,3 +201,21 @@ order and the proof input uses version 2. The driver separately queries
 the record layout at the same source revision. [The test driver](register_results.py)
 checks Rust comparisons, a wrong opcode, a changed result capture and
 the exact linked words. See [LLP 0046.020](../../llp/0046.020-register-results.rfc.md).
+
+## Inlining a caller of a register block
+
+A standalone release build can request one ordinary record function
+and select instructions in a separate helper. In this example
+`decode` returns the record and calls `parts`. The private block
+requests its own placement.
+
+```sh
+target/release/laser build examples/direct/results.lsrk --release \
+  --inline-record decode --check-asm --emit-abi /tmp/k-parts --json
+```
+
+The JSON reports both requests. Check the linked caller separately.
+The assembly build forces runtime checks, rejects certificates and
+does not reuse portable verification. The [Ibex trial](../ibex3/bytecode/cache_trial.py)
+tests a dynamic caller, including a wrong value in an unused field.
+Keep the portable certified build for the property cache walk.

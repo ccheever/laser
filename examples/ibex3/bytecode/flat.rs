@@ -48,7 +48,7 @@ pub fn boundaries<const WRITE: bool>(code: &[u8], dst: &mut [u32]) -> super::k::
 }
 
 #[inline(always)]
-fn read(code: &[u8], pc: usize) -> Instruction {
+pub(super) fn read(code: &[u8], pc: usize) -> Instruction {
     let wire = code[pc];
     let index = usize::from(wire) * 2;
     let n = usize::from(TABLE[index] & 15);

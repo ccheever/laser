@@ -636,11 +636,33 @@ fn predicate_sugar_preserves_guard_slots_and_loop_headers() {
     }
 }
 
+#[test]
+fn membership_of_a_field_has_the_explicit_equality_guards() {
+    for n in [2, 7, 16] {
+        let items = (1..=n).map(|i| i.to_string()).collect::<Vec<_>>();
+        let pred = format!("row.op in ({})", items.join(","));
+        let disjunction = items.iter().map(|i| format!("row.op=={i}")).collect::<Vec<_>>().join(" or ");
+        let src = format!("record Row:\n  op: u32\nfn consume(flag:bool)->bool:\n  return flag\nfn pick(row:Row,b:Slice[u8])->bool:\n  if not {pred} or b.len==0: return false\n  let flag=consume(flag:{pred})\n  return flag and consume(flag:{pred} and b[0]==1)\n");
+        let manual = src.replace(&pred, &format!("({disjunction})"));
+        let expected = lower(&manual).unwrap();
+        assert_eq!(lower(&src).unwrap(), expected);
+        for layout in [Layout::Compact, Layout::Spaces, Layout::Readable] {
+            let text = format(&src, layout).unwrap();
+            assert_eq!(format(&text, layout).unwrap(), text);
+            assert_eq!(lower(&text).unwrap(), expected);
+        }
+    }
+}
+
 // @ref LLP 0045.000.001#revision — avoid accidentally accepting a
 // fragment of a larger expression with different evaluation semantics.
 #[test]
 fn predicate_sugar_rejects_calls_and_partial_operands() {
-    for lhs in ["f(i)", "a[i]", "row.i"] {
+    for lhs in ["x", "x.y"] {
+        let src = format!("fn test(x:u32)->bool:\n  {lhs} in (1,2)\n  return true\n");
+        assert!(lower(&src).unwrap_err().contains("explicit return"));
+    }
+    for lhs in ["f(i)", "a[i]", "row.inner.i", "a[i].op", "f(i).op"] {
         let src = format!("fn test(i:u32)->bool:\n  return {lhs} in (0,1)\n");
         assert!(lower(&src).unwrap_err().contains("bare name before in"));
     }
@@ -653,7 +675,10 @@ fn predicate_sugar_rejects_calls_and_partial_operands() {
         "i in (1, f())",
         "i in (0,x+1)",
         "f() in (1,2)",
-        "a.i in (1,2)",
+        "a+i.op in (1,2)",
+        "ok == not i.op in (1,2)",
+        "i.op in (1,2)<3",
+        "0<i.op<3",
         "i in (1,2)==true",
         "i in (1,2)+3",
         "a+i in (1,2)",

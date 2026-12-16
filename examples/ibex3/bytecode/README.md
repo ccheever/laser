@@ -178,3 +178,56 @@ Rust time for each pair and take the median per process (`p0` through
 `p8`). The table gives their median and the second and eighth ordered
 ratios. See [the assessment](../../../llp/0046-direct-control.research.md#register-result-measurements)
 for the comparison boundaries.
+
+## Cache indices from bytes
+
+[The new consumer](cache_use.lsrk) imports the checked decoder. Its
+question is whether property cache indices are distinct in one
+function. It reads borrowed bytes and uses 256 bytes of private
+scratch. A later decode error takes priority over a duplicate.
+The interface requires a slice length representable as `u32`.
+A successful result has `status=0`, the final PC and a boolean.
+Status 5 means the decoder reported success with an invalid width.
+Treat that as an internal failure.
+
+From this directory on Darwin Arm64, use the same release build,
+Lean, LLVM 22 and Rust setup as the decoder. The Rust helper first
+appears in the second snapshot. The full run also does the checks.
+
+```sh
+../../../target/release/laser test cache_use.lsrk
+python3 -B cache_trial.py /path/to/3b2d0647 --check
+python3 -B cache_trial.py /path/to/3b2d0647 > /tmp/cache-run.log
+python3 -B -c 'from placement_summary import report; report("cache", 56)' \
+  3b2d0647=/tmp/cache-run.log > /tmp/cache.csv
+```
+
+[Measurements](cache.csv) use the ratio of right time to left time
+for each named pair. Timing is in ns per traversal. Take the median
+over 12 shuffled pairs in each process, then over nine processes.
+The limits are the percentiles from resampling those process ratios
+10,000 times, with a fixed seed. They describe one executable layout.
+
+| Label | Work |
+|---|---|
+| `shipping` | Rust decodes a fresh vector and calls the shipping predicate |
+| `ready` | Rust already has decoded rows and calls just that predicate |
+| `typed` | Rust decodes one typed instruction at a time |
+| `matched` | Rust uses the inlined full table reader |
+| `specialized` | Rust reads only the needed descriptor fields |
+| `ffi` | Rust calls the placed K decoder once per instruction |
+| `graph` | Portable K with the original two modules |
+| `lean` | Portable K with a named inlining request and the Lean mask |
+| `direct` | Portable K using just the needed descriptor fields |
+| `named` | Inlined portable helper, all checks forced |
+| `called` | Selected Arm64 helper, separate decoder call |
+| `placed` | Same helper, named decoder inlined |
+| `replay` | Like placed with a per-call comparison to K |
+
+Only `graph` uses separate modules. Other K cases combine temporary
+definitions. The final four omit certificate requests and retain
+every runtime check. For `wrong`, a check-only case, a changed
+instruction corrupts a field the consumer ignores. The experiment
+requires a failed comparison and preserved caller output.
+The [assessment](../../../llp/0045.001-cache-use.research.md#measurements)
+explains why this does not establish a production win.

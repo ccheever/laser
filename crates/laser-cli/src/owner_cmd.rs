@@ -20,6 +20,7 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
         let key = match a.as_str() {
             "--inline-export" => return Err("--inline-export is not supported".into()),
             "--release" | "--lean" | "--json" | "--force-all-checks" => a.as_str(),
+            "--asm" | "--check-asm" if flag == "--inline-record" => a.as_str(),
             "--inline-record" if flag == a => {
                 it.next().filter(|name| is_valid_symbol_prefix(name))
                     .ok_or("--inline-record requires a function name")?;
@@ -171,6 +172,7 @@ pub(crate) fn build(
                     a.as_str(),
                     "--asm"
                         | "--check-asm"
+                        | "--inline-record"
                         | "--emit-abi"
                         | "--static-lib"
                         | "--dev"
@@ -209,7 +211,7 @@ pub(crate) fn build(
     }
     let inline_records = args.iter().any(|a| a == "--inline-records");
     let named_record = value("--inline-record")?;
-    if named_record.is_some() && !variants.is_empty() {
+    if named_record.is_some() && !native && !variants.is_empty() {
         return Err("--inline-record excludes modules with assembly alternatives".into());
     }
     if inline_records && !variants.is_empty() {
@@ -341,6 +343,11 @@ pub(crate) fn build(
             clauses.extend(1..=f.ensures.len());
             if inline_records { record_hints = Some(hints); }
             bundle
+        } else if native {
+            // @ref LLP 0046.021#revision — never let a hint dispatch
+            // around the native validator or its all-checks policy.
+            record_hints = named_record.map(|name| vec![name.to_string()]);
+            laser_emit_c::emit_assembly_with_record(&m, &variants, arch, compare, opts, named_record)?
         } else if let Some(name) = named_record {
             record_hints = Some(vec![name.to_string()]);
             laser_emit_c::emit_named_record(&m, name, opts)?
@@ -348,8 +355,6 @@ pub(crate) fn build(
             let (bundle, hints) = laser_emit_c::emit_inline_records(&m, opts);
             record_hints = Some(hints);
             bundle
-        } else if native {
-            laser_emit_c::emit_assembly(&m, &variants, arch, compare, opts)?
         } else if let Some(schema) = schema {
             if paged {
                 laser_emit_c::emit_paged_owner(&m, &schema, opts)?

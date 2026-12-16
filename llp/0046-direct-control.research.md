@@ -137,6 +137,7 @@ them. Pull one P2 check forward to make exactness falsifiable.
 - P1 [Schedule a bounded set of reads](0046.017-read-windows.rfc.md)
 - P1 [Combine and reduce byte vectors](0046.018-byte-vectors.rfc.md)
 - P1 [Return several register values](0046.020-register-results.rfc.md)
+- P1 [Combine record inlining with exact blocks](0046.021-inline-with-registers.rfc.md)
 - P2 [Check exact words in the linked routine](0046.009-words.rfc.md)
 - P2 [Prove selected results against typed K](0046.019-machine-equivalence.rfc.md)
 
@@ -877,6 +878,38 @@ and keep the simpler decoder. The main unanswered question is how
 to consume typed instructions without a separate call and temporary
 record for each one. Test that boundary in the next experiment.
 Do not select the exact helpers or replace the Rust implementation.
+
+## Keeping an exact block inside a larger loop
+
+[observed] At 352a4058, asking for `--inline-record decode_inst` with
+`--check-asm` on [the descriptor trial](../examples/ibex3/bytecode/results.py)
+produces `unsupported option --check-asm for --inline-record`. Using
+the named portable path alone removes the local call. The assembly
+path alone pins the words inside the called decoder. An author
+cannot ask for both. The [timing gap](#register-result-measurements)
+between a separate and an inlined Rust reader makes this worth testing.
+
+[inferred] Keep two decisions independent. One selects instructions
+on a particular target. The other requests placement of the ordinary
+K computation containing them. Sharing the existing emitter and
+validation can preserve their individual checks. A linked witness
+should identify the block in the larger loop and the public entry.
+A caller consuming only a few fields tests whether the record has
+to survive across a call. Compare the emitted code with full-row
+materialization, and compare the consumer with an equally specialized
+Rust implementation. See [the proposal](0046.021-inline-with-registers.rfc.md)
+and [the Ibex experiment](0045.001-cache-use.research.md).
+
+[observed] [The assessment](0046.021-inline-with-registers.rfc.md#code-review-and-assessment)
+found the requested words in the larger loop and caught a mismatch
+in an unused result. Placement reduced time by about one fifth
+versus a separate call. The hand-chosen instructions offered no
+reliable advantage over portable extraction. Inlining with the Lean
+check mask preserved was substantially faster on both apps.
+
+[inferred] Keep the control experimental. Prioritize preserving
+proofs across real module boundaries. Making the low-level choice
+available is valuable even when a particular choice loses.
 
 ## Remaining work
 

@@ -187,3 +187,18 @@ control and retain the separately recorded earlier baseline.
 [inferred] Keep the experiments and Rust production. Investigate
 eliminating the per-instruction boundary on the typed walk and the
 40-byte materialization where a consumer does not need it.
+
+## Cache indices during decoding
+
+[observed] [The property consumer](0045.001-cache-use.research.md#measurements)
+matched the typed decoder on two real apps and on malformed streams.
+Lean-backed inlining in a combined module took 0.964× and 0.965×
+matched Rust time. Both intervals cross one. The separate modules
+took 1.722× and 1.654×. The late duplicate still lost even with
+specialized table reads. Reusing already decoded rows was cheaper.
+
+[inferred] Preserve the two modules as the authoring example and
+the combined copy as an experimental control. Carry forward
+[direct field membership](0045.001.000-field-membership.rfc.md)
+and the improved private record diagnostic. Keep the initializer in
+Rust. Measure its integrated work separately if its design changes.

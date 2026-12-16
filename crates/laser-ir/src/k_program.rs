@@ -442,26 +442,38 @@ fn excluded(ret: Ty, params: impl Iterator<Item = (Ty, bool)>) -> Option<String>
 
 // Consult source declarations only on the error path. ABI visibility
 // is independent of K visibility, even if the object is already cached.
-pub(crate) fn exclusion(module: &IrModule, name: &str, native_records: bool) -> Option<String> {
+pub(crate) fn exclusion(module: &IrModule, name: &str, native_records: bool) -> Option<(String, &'static str)> {
+    let default = |reason| (reason, "Keep the call in its defining module or expose a scalar result with scalar or slice arguments.");
     if let Some(f) = module.functions.iter().find(|f| f.is_pub && f.name == name) {
         if native_records {
             let params = || f.params.iter().map(|id| &f.locals[id.0 as usize]);
             let ready = crate::shared_records::admitted(module);
             let shared = |ty: Ty| ty.k_record_dependency().is_some_and(|id| ready.contains(&id));
+            // @ref LLP 0045.001#first-authoring-pass — explain the
+            // visibility boundary without exposing a private type name.
+            let private = |ty| matches!(ty, Ty::Record(id)
+                if module.records.get(id.0 as usize).is_some_and(|r| !r.is_pub));
+            let hint = "For a shareable Copy record, declare it with pub record and import both the record and the function.";
+            if private(f.ret_ty) {
+                return Some(("its record result is private".into(), hint));
+            }
+            if let Some(i) = params().position(|p| private(p.ty)) {
+                return Some((format!("argument {} is a private record", i + 1), hint));
+            }
             if shared(f.ret_ty) || params().any(|p| shared(p.ty) || matches!(p.ty, Ty::Arena(_) | Ty::ArenaScalar(_))) {
-                return Some("shared records and arenas support in or edit arguments, a scalar or shared Copy result and simple u32 or bool preconditions only".into());
+                return Some(default("shared records and arenas support in or edit arguments, a scalar or shared Copy result and simple u32 or bool preconditions only".into()));
             }
         }
         return excluded(f.ret_ty, f.params.iter().map(|id| {
             let p = &f.locals[id.0 as usize];
             (p.ty, p.is_project)
-        }));
+        })).map(default);
     }
     if module.sums.iter().any(|s| s.is_pub && s.name == name)
         || module.records.iter().any(|r| r.is_pub && r.name == name)
         || module.consts.iter().any(|c| c.is_pub && c.name == name)
     {
-        return Some("this declaration is outside the supported import surface".into());
+        return Some(default("this declaration is outside the supported import surface".into()));
     }
     None
 }
@@ -648,14 +660,16 @@ fn restricted_diagnostics_only_describe_public_functions() {
         format!("{:?}", check(&format!("@export_abi\n{private}")))
     );
     let result = "record Private:\n\tx: u32\npub fn see(x: Private) -> Private:\n\treturn x\n";
-    assert!(check(result).message.contains("result is not scalar"));
+    let d = check(result);
+    assert!(d.message.contains("record result is private"));
+    assert!(d.hint.unwrap().contains("import both the record and the function"));
     let param = "record Private:\n\tx: u32\npub fn see(x: u32, q: Private) -> u32:\n\treturn q.x\n";
-    assert!(check(param).message.contains("argument 2"));
+    assert!(check(param).message.contains("argument 2 is a private record"));
     assert_eq!(
         format!("{absent:?}"),
         format!("{:?}", check(&param.replace("pub fn see", "fn see")))
     );
-    assert!(check(param).message.contains("argument 2"));
+    assert!(check(param).hint.unwrap().contains("pub record"));
     assert_eq!(
         excluded(Ty::Scalar(crate::ScalarTy::Unit), std::iter::empty()),
         None
