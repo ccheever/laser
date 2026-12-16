@@ -1274,3 +1274,14 @@ the journal and reads on acceptance and supplies the typed payload
 to the requested provider. On publication error, pass the Links
 property mask during boot or the product mask during settlement to
 cp_session_property_error. True propagates the error.
+
+## Mounted action declarations
+
+Ops 173 through 176 hold the write ranges in one arena per session.
+A load names both counts and accepts consecutive pages of the two
+plan tables. An action can share a range with another action. Its
+scope keeps an action id instead of a copy of the slot ids. K checks
+the whole image before exposing a page or authorizing a store,
+send, command or demand. The scalar and value interpreters read
+their declaration prefixes from that same image. The provider
+retains the plan, typed parameters and general evaluator callbacks.

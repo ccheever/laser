@@ -16,7 +16,7 @@ def install(root):
     state = root / "src/state.rs"
     directory = state.with_suffix("")
     shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
-    for name in ("action_bridge.rs", "command_bridge.rs", "journal_bridge.rs", "settings_bridge.rs", "publication.rs"):
+    for name in ("declarations.rs", "action_bridge.rs", "command_bridge.rs", "journal_bridge.rs", "settings_bridge.rs", "publication.rs"):
         shutil.copyfile(Path(__file__).with_name(name), directory / name)
     shutil.copyfile(Path(__file__).with_name("params.rs"), directory / "params.rs")
     shutil.copyfile(Path(__file__).with_name("number_pages.rs"), directory / "number_pages.rs")
@@ -210,6 +210,8 @@ def install(root):
     install_agenda(directory / "settlement.rs")
     install_region_work(directory / "settlement.rs")
     install_intents(state)
+    replace(mount, "    for row in &p.actions {", "\n",
+            "    session.port.declarations(p)?;\n    for row in &p.actions {")
     install_live_time(root, state, directory / "turns.rs")
     install_viewport(directory)
     install_mount(mount)
@@ -800,13 +802,11 @@ def install_guard(path):
 
 
 def install_intents(state):
-    replace(state, "    allowed: Option<(&'a Plan, exact_plan::WritesRange)>,", "    sends:", """    allowed: Option<(&'a Plan, exact_plan::WritesRange)>,
-    declared: Vec<u64>,
+    replace(state, "    allowed: Option<(&'a Plan, exact_plan::WritesRange)>,", "    sends:", """    allowed: Option<(&'a Plan, ActionsId)>,
     writes: Vec<(SlotsId, Value)>,
     demands: Vec<(usize, Demand)>,
 """)
     replace(state, "            allowed: None,", "            sends:", """            allowed: None,
-            declared: Vec::new(),
             writes: Vec::new(),
             demands: Vec::new(),
 """)
@@ -814,25 +814,25 @@ def install_intents(state):
             """        let slot = if DATA && self.state.data.is_some() {
             self.allowed.map_or(0, |(plan, _)| plan.mutations[index].slot.0)
         } else { 0 };
-        if port::access(1, self.allowed.is_some(), DATA, self.state.data.is_some(), false, false,
-                        slot, &self.declared) != 0 {
+        if self.state.session_port.as_ref().unwrap().access(1, self.allowed.map(|a| a.1), DATA, self.state.data.is_some(), false, false,
+                        slot) != 0 {
             return Err(Trap::Malformed { pc });
         }
 """)
     replace(state, "        let Some((plan, _)) = self.allowed else {", "        self.commands.push(",
-            """        if port::access(2, self.allowed.is_some(), DATA, false, false, false, 0, &[]) != 0 {
+            """        if self.state.session_port.as_ref().unwrap().access(2, self.allowed.map(|a| a.1), DATA, false, false, false, 0) != 0 {
             return Err(Trap::Malformed { pc });
         }
         let plan = self.allowed.unwrap().0;
 """)
-    replace(state, "        if !DATA || self.allowed.is_none() {", "        Ok(())", """        if port::access(3, self.allowed.is_some(), DATA, false, false, false, 0, &[]) != 0 {
+    replace(state, "        if !DATA || self.allowed.is_none() {", "        Ok(())", """        if self.state.session_port.as_ref().unwrap().access(3, self.allowed.map(|a| a.1), DATA, false, false, false, 0) != 0 {
             return Err(Trap::Malformed { pc });
         }
         self.demands.push((index, demand));
 """)
     replace(state, "        if !self\n            .allowed", "        #[cfg(not(exact_core_no_std))]", """        let root = self.state.graph.slots.get(slot.0 as usize).is_some_and(|s| s.cell.is_some());
         let local = !root && self.context.owner_slot(slot.0).is_some();
-        match port::access(0, self.allowed.is_some(), DATA, false, root, local, slot.0, &self.declared) {
+        match self.state.session_port.as_ref().unwrap().access(0, self.allowed.map(|a| a.1), DATA, false, root, local, slot.0) {
             0 => (),
             13 => return Err(Trap::WriteNotDeclared { pc, slot: slot.0 }),
             19 => return Err(Trap::BadScope { pc, depth: 0 }),

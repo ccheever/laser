@@ -54,15 +54,7 @@ pub(super) fn fold(
     (slots, (status >> 32).checked_sub(1).map(|pos| pos as usize))
 }
 
-pub(super) fn access(kind: u32, allowed: bool, linked: bool, book: bool, root: bool, local: bool,
-                     slot: u32, fields: &[u64]) -> u32 {
-    let code = native::ffi::cp_session_access(kind, allowed, linked, book, root, local,
-                                              u64::from(slot), fields).unwrap();
-    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-        std::eprintln!("K access {kind} {code}");
-    }
-    code
-}
+include!("declarations.rs");
 
 fn demand_rows(rows: Vec<(usize, super::Demand)>) -> Vec<u64> {
     use super::Demand::*;

@@ -40,6 +40,7 @@ pub fn test_cp_mounted_protocol() -> bool:
 pub fn test_cp_mounted_gate() -> bool:
 	facets no_gc, fuel
 	var s=cp_session_empty()
+	var declarations: Arena[u64]=arena_new(0)
 	var derived: Arena[CpDerived]=arena_new(0)
 	var guard_flags: u32=0
 	var first_set: Arena[u64]=arena_new(0)
@@ -59,7 +60,7 @@ pub fn test_cp_mounted_gate() -> bool:
 		if i==2: op=137
 		if i==4: op=141
 		s.mounted=i>0
-		let status=cp_session_send_regions(edit derived:, edit guard_flags:, edit first_set:, edit second_set:, edit region:, edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())
+		let status=cp_session_send_regions(edit declarations:, edit derived:, edit guard_flags:, edit first_set:, edit second_set:, edit region:, edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())
 		if i==1:
 			if status!=137: return false
 		else if i<3:
@@ -143,3 +144,61 @@ pub fn test_cp_binding_invalid_target() -> bool:
 	if cp_session_binding(target: 4, tag: 0, kind: 0, status: 0, themed: false)!=0: return false
 	// A resource question cannot return an evaluator value.
 	return cp_session_binding(target: 3, tag: 0, kind: 0, status: 0, themed: true)==0
+
+pub fn test_cp_declaration_refusals() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(24)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var args: FixedArray[u64,3]=fixed_new()
+	var tiny: Arena[u64]=arena_new(7)
+	if cp_session_declarations(edit rows: tiny, op: 173, args: args.as_slice(), edit msg: msg.as_mut_slice())!=6: return false
+	for op in 173..<177:
+		if cp_session_declarations(edit rows:, op:, args: args.as_slice(), edit msg: msg.as_mut_slice().take_mut(3))!=8: return false
+		if op!=173 and cp_session_declarations(edit rows:, op:, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	for i in 0..<2:
+		msg[i]=0x100000000
+		if cp_session_declarations(edit rows:, op: 173, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+		msg[i]=0
+	msg[0]=1
+	msg[1]=0xfffffffe
+	if cp_session_declarations(edit rows:, op: 173, args: args.as_slice(), edit msg: msg.as_mut_slice())!=6: return false
+	msg[1]=2
+	if cp_session_declarations(edit rows:, op: 173, args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_declarations(edit rows:, op: 173, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_declarations_append(edit rows:, page: args.as_slice(), begin: 1)!=8: return false
+	if cp_declarations_append(edit rows:, page: args.as_slice().take(0), begin: 0)!=8: return false
+	args[0]=0x200000001
+	if cp_declarations_append(edit rows:, page: args.as_slice(), begin: 0)!=8: return false
+	args[0]=0x200000000
+	args[2]=0x100000000
+	if cp_declarations_append(edit rows:, page: args.as_slice(), begin: 0)!=8: return false
+	args[2]=2
+	if cp_declarations_append(edit rows:, page: args.as_slice(), begin: 0)!=6 or rows.len!=1: return false
+	if cp_declarations_append(edit rows:, page: args.as_slice().take(2), begin: 0)!=0: return false
+	if cp_declarations_append(edit rows:, page: args.as_slice().take(2), begin: 2)!=8: return false
+	msg[0]=0
+	for op in 175..<177:
+		if cp_session_declarations(edit rows:, op:, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	return rows.len==3
+
+pub fn test_cp_declaration_bad_query() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(0)
+	var msg: FixedArray[u64,4]=fixed_new()
+	var args: FixedArray[u64,1]=fixed_new()
+	msg[0]=1
+	if cp_session_declarations(edit rows:, op: 173, args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_declarations_append(edit rows:, page: args.as_slice(), begin: 0)!=0: return false
+	for i in 0..<4:
+		if i==0: msg[0]=1
+		if i==1: msg[1]=4
+		if i==2: msg[2]=16
+		if i==3: msg[3]=0x100000000
+		if cp_session_declarations(edit rows:, op: 175, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+		msg[i]=0
+	if cp_session_declarations(edit rows:, op: 177, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=1
+	if cp_session_declarations(edit rows:, op: 176, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=0
+	msg[0]=0xffffffffffffffff
+	return cp_session_declarations(edit rows:, op: 176, args: args.as_slice(), edit msg: msg.as_mut_slice())==8

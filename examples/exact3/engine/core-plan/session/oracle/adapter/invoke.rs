@@ -21,13 +21,11 @@ impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
         self.settle(&context, |plan, state| {
             let mut phase = call.reply(2, false);
             let id = call.id();
-            let row = &plan.actions[id.0 as usize];
             let snapshot = BTreeMap::new();
             let mut scope = Image::<DATA>::new(state, &snapshot);
             scope.context = context.clone();
             scope.params = params;
-            scope.allowed = Some((plan, row.writes));
-            scope.declared = row.writes.iter().map(|id| plan.write(id).slot.0.into()).collect();
+            scope.allowed = Some((plan, id));
             let mut refusal = None;
             let mut extras = port::HookOutput::default();
             loop {

@@ -32,6 +32,7 @@ run.lsrk
 hook_calls.lsrk
 bound.lsrk
 intents.lsrk
+declarations.lsrk
 write_calls.lsrk
 state_views.lsrk
 gate.lsrk

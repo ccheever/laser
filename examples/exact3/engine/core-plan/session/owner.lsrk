@@ -1,4 +1,5 @@
 owner CpSession:
+	declarations: Arena[u64]=arena_new(0)
 	derived: Arena[CpDerived]=arena_new(0)
 	guard_flags: u32=0
 	first_set: Arena[u64]=arena_new(0)
@@ -14,4 +15,4 @@ owner CpSession:
 
 	fn send(op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 		facets no_gc, fuel
-		return cp_session_send_regions(edit derived:, edit guard_flags:, edit first_set:, edit second_set:, edit region:, edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key:, args:, edit msg:)
+		return cp_session_send_regions(edit declarations:, edit derived:, edit guard_flags:, edit first_set:, edit second_set:, edit region:, edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key:, args:, edit msg:)

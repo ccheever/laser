@@ -862,3 +862,15 @@ and cell for the requested id. Op 169 takes a cursor starting at
 zero and returns the advanced cursor, presence and cell id. Keep
 the cursor between calls. Equal cell ids are independent retains.
 Stop on the first refusal from the graph.
+
+## Write declarations in CpSession
+
+Call op 173 with action and write counts. Op 174 takes the
+zero-based starting word and a page in args. Supply one word per
+action with start low and length high, then one slot id per write.
+Op 175 takes action or u64::MAX for absent, operation, flags and
+slot. Operations in order are store, send, command and demand.
+The low four flags in order are data enabled, data book present,
+root cell present and local owner present. On protocol success
+read the access status from word zero. Op 176 takes an action and
+a relative offset. Word zero gives the number of following ids.

@@ -2113,3 +2113,18 @@ fixtures. Its outcome includes whether the callback ran. It tests
 all 27 outer trap tags, skips impossible successful evaluation of
 a resource question and leaves actual style and graph work to
 the mounted comparison. Rust still supplies both providers.
+
+## Action write ranges
+
+A separate per-invocation vector had given the callback gate a
+copy of the plan's declarations. The K owner now validates the
+ranges and stores both tables once. A failed transfer truncates
+to the start of its page. Only the complete image grants access.
+The stock traces use both actions from the scalar swap fixture
+and nine WritesRange values sharing 60 WritesRow entries. The
+same extracted Rust callback branches check all four verbs, every
+combination of provider flags and declaration absence. The
+private tests also force a short arena and malformed transfers.
+Rust still projects at most 48 plan words per input call. Two
+existing journal mutation patterns gained adjacent context to
+distinguish their loops from the new table code.

@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,328 production K lines. The index handoff preserves 1,770
+with 4,395 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,578 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -1937,3 +1937,16 @@ The frozen 20-group join at 5b90e7a268 passed 126/126 commands,
 including 86 shared tests and the whole-archive link of all eight
 owners. LEAN certified 10,705/18,357 sites. The updated
 joined-evidence.json predates the binding publication work.
+
+## Action write declarations
+
+The K owner now holds the action ranges and writes table. The
+adapter dropped its per-invocation declaration vector. The first
+stock fixture had no actions. Using the scalar swap fixture gives
+two real ranges alongside the deliberately overlapping cases.
+The new stock harvest contains 27,405 default observations and 90
+AppKit observations, 1,442 more than before. Four focused checks
+passed and all eight seeded table changes failed their tests.
+The native owner and Rust metadata build passed with 15 warnings.
+Native three-arm and wasm32 each passed 499/499 checks. LEAN
+certified 8,429/11,481 wasm32 sites. No rung change.

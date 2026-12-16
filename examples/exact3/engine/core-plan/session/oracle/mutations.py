@@ -193,10 +193,10 @@ EDITS.update({
 
 EDITS.update({
     "lines_reserve": ("needed+=1+as_u64(cp_session_words(as_u32(lengths[i])))", "needed+=as_u64(cp_session_words(as_u32(lengths[i])))"),
-    "lines_restore_width": ("while rows.len>mark: rows.pop()", "if rows.len<mark: rows.pop()"),
+    "lines_restore_width": ("while rows.len>mark: rows.pop()\n\tmsg[0]=needed", "if rows.len<mark: rows.pop()\n\tmsg[0]=needed"),
     "lines_offset": ("rows.at(s.frame_end+offset+i)", "rows.at(s.frame_end+i)"),
     "lines_limit": ("if msg[0]>as_u64(total): return 8", "if msg[0]>=as_u64(total): return 8"),
-    "lines_page": ("if n>=msg.len: n=msg.len-1", "if n>=msg.len: n=0"),
+    "lines_page": ("var n=total-offset\n\tif n>=msg.len: n=msg.len-1", "var n=total-offset\n\tif n>=msg.len: n=0"),
 })
 
 EDITS.update({
@@ -479,7 +479,7 @@ EDITS.update({
     "intent_new_linked": ("if not linked: return 8", "if linked: return 8"),
     "intent_new_allowed": ("if not allowed or kind>3", "if kind>3"),
     "intent_new_declared": ("if slots[i]==id: return true", "if slots[i]!=id: return true"),
-    "intent_new_book": ("if not book or not cp_session_declares", "if not cp_session_declares"),
+    "intent_new_book": ("if not book or not declared", "if not declared"),
     "intent_new_scope": ("if not root and not local: return 19", "if not root or not local: return 19"),
     "intent_new_command": ("if kind==2: return 0\n\tif not linked", "if kind==2: return 8\n\tif not linked"),
     "intent_new_merge": ("tag=ce_merge(a: tag, b:", "tag=ce_merge(a: 0, b:"),
@@ -1001,4 +1001,16 @@ EDITS.update({
     "binding_reader": ("if status==26 or status==23: return 9", "if status==23: return 9"),
     "binding_theme": ("if themed: return 3", "if themed: return 1"),
     "binding_error": ("(mask&CP_LINKS_CONTROLS)==0 or not malformed_style", "(mask&CP_LINKS_CONTROLS)==0 and not malformed_style"),
+})
+
+EDITS.update({
+    "declaration_image": ("begin+as_u64(i)<actions:", "begin+as_u64(i)<=actions:"),
+    "declaration_id": ("rows.at(1+as_u32(msg[0]))", "rows.at(1)"),
+    "declaration_offset": ("start=1+actions+as_u32(row)", "start=1+actions"),
+    "declaration_slots": ("rows.at(start+i)==msg[3]", "rows.at(start+i)!=msg[3]"),
+    "declaration_context": ("root: (flags&4)!=0, local: (flags&8)!=0", "root: (flags&4)!=0, local: (flags&4)!=0"),
+    "declaration_page": ("msg[i+1]=rows.at(start+first+i)", "msg[i+1]=rows.at(start+i)"),
+    "declaration_width": ("var n=count-first\n\tif n>=msg.len: n=msg.len-1", "var n=count-first\n\tif n>=msg.len: n=msg.len-2"),
+    "declaration_short": ("while rows.len>mark: rows.pop()\n\t\t\treturn 6\n\treturn 0\n\nfn cp_session_declarations",
+                          "while rows.len>mark+1: rows.pop()\n\t\t\treturn 6\n\treturn 0\n\nfn cp_session_declarations"),
 })
