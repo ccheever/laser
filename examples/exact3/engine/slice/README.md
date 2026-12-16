@@ -41,9 +41,11 @@ values and invalid extensions. The typed Step conversion and the generic
 Engine capability bank remain Rust code. The dependent worker suite runs
 one test at a time because a wall-clock assertion can fail under load.
 
-The K interface uses u32 lengths for each loan. The bridge checks
-conversions and can panic on a larger input or output. The comparison
-does not establish parity beyond that limit.
+The K interface uses u32 lengths for each loan. Growth and expanded
+output estimates saturate at u32::MAX so a doubling step cannot request
+2^32 elements. The bridge still requires each packed loan to fit.
+Oversized fields would need streaming across calls. A conversion or
+allocation can fail for such data.
 
 ## Independent audit
 
@@ -67,7 +69,9 @@ diverge or an original assertion must fail. See evidence.json for the
 individual probes. Generated data and compiler bindings are excluded
 from the following counts.
 
-The drivers leave the checkout unchanged. They print the path of each
+Use separate CARGO_TARGET_DIR values for simultaneous checks of
+different packages. Cargo can replace a dependency while rustdoc from
+another workspace still needs it. The drivers leave the checkout unchanged. They print the path of each
 new report under \`$CARGO_TARGET_DIR/exact3-proofs/slice/\`. The committed
 \`evidence.json\` and \`bench.json\` record the reviewed run. Without
 CARGO_TARGET_DIR the driver creates a private temporary directory.

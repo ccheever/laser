@@ -28,8 +28,8 @@ private test test_slice_bad_pair_headers rejects truncated length words
 in either position and invalid and incomplete UTF-8 in the failure name.
 An initial check let the audit's greater-than mutation survive with an
 invalid lead alone. An incomplete sequence returns the valid prefix length
-without a high-word error length, so the test now uses both. The last three
-rows in oracle/mutations.tsv apply S3, S5 and S6 directly.
+without a high-word error length, so the test now uses both. The
+rows in oracle/mutations.tsv include S3, S5 and S6 directly.
 
 ## Remaining scope
 
