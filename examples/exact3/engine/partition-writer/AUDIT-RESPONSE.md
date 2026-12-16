@@ -109,3 +109,20 @@ mutant failed its new test in isolation. Both are now default seeds.
 The next integration merge also changed two engine API files outside
 the declarations selected by this crate. Both copies were refreshed
 and the joined writer source remained byte-identical.
+
+## Verification on Laser 3214567e
+
+The [results](evidence.json) cover 230 stock release cases, 236
+K-backed writer cases and 45 dependent cases. The gate rejected every
+early return and override across 76 entries. It also rejected the
+separate retained-call Rust answer for pw_count. Each of the 53 replay
+tests passed on native, sanitizer, Pilot and Wasm builds. All 24 targeted
+mutations failed a test. Of 360 sampled edits, 352 failed tests, five
+were malformed and three have [equivalence arguments](mutation-survivors.tsv).
+
+One device mutation run was invalidated. I reran that input and then
+the entire targeted set, retaining the completed release suites. The
+[run history](research.md) records the interruption, the hashes checked
+on resumption and the separate verification of all nine saved sample
+logs. This comparison ran on Linux x86-64. The updated macOS path has
+not been exercised here. No scoped row is partial or untouched.

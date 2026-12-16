@@ -1,15 +1,29 @@
 {
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "compiler_sha256": "06792bc5f2a78db8deb989e60d9c2e0445659e755d7ba5d032590d9f66befbfb",
-  "library_sha256": "d93e112a0c47892061a4752d5d5e9d9058d426961025594450799226c2b5bf6e",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "d3cd2b26cdc5a680f798b7be0c50a1786b1edcbeec1b2c78dc46846a81972414",
+  "vendor_sha256": {
+    "base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "engine/api/collections.lsrk": "114df8aa70b1f89b2a741db03bdef80d4e4a7f5540a35ba2ced368bffb7cbf4c",
+    "engine/api/types.lsrk": "53ecf37f95d1536d98fee74b7757e26111d5c2317410ca69907909f470bf8ef6",
+    "store/api/store.lsrk": "ca8c4209ae0bc8ce6ea44e19d8e376c1fdfac507c499ed11383fa56185cabd2d",
+    "store/collection/checkpoint.lsrk": "8448d76ea48c4340ff654d859b21ec3df87fa9786f038e2eab129395ca7d8785",
+    "store/collection/storage.lsrk": "415861eeb122f91631e2a36beaa4c28d73e2c7f8739e0a82588b2672aa540f71",
+    "store/collection/types.lsrk": "9b970f35df30bdb44ca135c64dab64f4d5a98714d2bbcbea5a4707f32d3d77b9",
+    "store/collection-api/digest.lsrk": "89298245891b5bd95fae9cac0e9b5bba0c5edd5cdfdee2acb1d4443f2f3775b1",
+    "store/collection-api/lib.lsrk": "948d97e2b92a7d6629a68ea92f03388af549137b81e8d967a038ab070cd3d5df",
+    "store/collection-api/types.lsrk": "a322bfcb9a67f79015d9b1d2d543c3968cbdf6eac746a2b2e0aa83878e80faef"
+  },
+  "library_sha256": "0f94daa59b244e5ef3311de11fd36eef8e403377efa0f4a43a7e17727bfc989e",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
-    "approved": 388,
-    "residual": 262,
+    "approved": 392,
+    "residual": 266,
     "commands": [
       "python3 ../../base/refresh.py vendor/base",
+      "$LASER --version",
       "$LASER build $BUILD/writer.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/libpw.a"
     ]
   },
@@ -18,28 +32,37 @@
       "cargo test --locked --offline --release -p exact-partition-writer --lib -- --include-ignored --test-threads=2",
       "cargo rustc --release --locked --offline -p exact-partition-writer --example pw_bytes -- -L $BUILD",
       "$CARGO_TARGET_DIR/release/examples/pw_bytes",
-      "$LASER test $BUILD/replay.lsrk",
+      "rustc --edition=2021 $BUILD/overflow.rs -C overflow-checks=yes -C debug-assertions=yes -L $BUILD -l static=pw -o $BUILD/overflow && $BUILD/overflow",
+      "rustc --edition=2021 $BUILD/overflow.rs -C overflow-checks=yes -C debug-assertions=no -L $BUILD -l static=pw -o $BUILD/overflow && $BUILD/overflow",
+      "rustc --edition=2021 $BUILD/overflow.rs -C overflow-checks=no -C debug-assertions=yes -L $BUILD -l static=pw -o $BUILD/overflow && $BUILD/overflow",
+      "rustc --edition=2021 $BUILD/overflow.rs -C overflow-checks=no -C debug-assertions=no -L $BUILD -l static=pw -o $BUILD/overflow && $BUILD/overflow",
+      "$LASER test $BUILD/replay.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/pw.wasm",
       "node oracle/wasm.js $BUILD/pw.wasm",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk",
-      "$LASER test $BUILD/fault.lsrk"
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $BUILD/fault.lsrk --json --native-timeout-ms 3600000"
     ],
     "rust": {
       "passed": 230,
@@ -59,6 +82,12 @@
         "pw_rows",
         "pw_feed"
       ]
+    },
+    "overflow": {
+      "-C overflow-checks=yes -C debug-assertions=yes": 37,
+      "-C overflow-checks=yes -C debug-assertions=no": 37,
+      "-C overflow-checks=no -C debug-assertions=yes": 37,
+      "-C overflow-checks=no -C debug-assertions=no": 37
     },
     "observed": {
       "load": 934,
@@ -84,9 +113,9 @@
       "message": 14,
       "misuse": 1
     },
-    "tests": 47,
-    "wasm": 47,
-    "refused": 19,
+    "tests": 53,
+    "wasm": 53,
+    "refused": 24,
     "changes": [
       [
         "id>1 and x[6]",
@@ -163,10 +192,30 @@
       [
         "completion==5: return 6",
         "completion==5: return 5"
+      ],
+      [
+        "seq==18446744073709551615: return 24",
+        "seq==18446744073709551614: return 24"
+      ],
+      [
+        "prior+%as_u64(wire.len)",
+        "prior+as_u64(wire.len)"
+      ],
+      [
+        "pw_idle(why==0 and more)",
+        "pw_idle(more)"
+      ],
+      [
+        "if failure==2 or failure==10: s[8]=0",
+        "if failure==2 and failure==10: s[8]=0"
+      ],
+      [
+        "if tag==0 and not names: return 29",
+        "if tag==0 or not names: return 29"
       ]
     ],
-    "wasm_approved": 911,
-    "wasm_residual": 436
+    "wasm_approved": 973,
+    "wasm_residual": 440
   },
   "rung3": {
     "unchanged_test_files": 22,
@@ -179,10 +228,10 @@
         3
       ],
       "linked_functions": {
-        "unittests src/lib.rs": 89,
-        "tests/device_host.rs": 89
+        "unittests src/lib.rs": 88,
+        "tests/device_host.rs": 88
       },
-      "runtime_entries": 73
+      "runtime_entries": 72
     },
     "exact-origin-start": {
       "passed": 45,
@@ -194,10 +243,10 @@
         0
       ],
       "linked_functions": {
-        "tests/flat_link.rs": 89,
-        "tests/start/main.rs": 89
+        "tests/flat_link.rs": 88,
+        "tests/start/main.rs": 88
       },
-      "runtime_entries": 60
+      "runtime_entries": 59
     },
     "platform_exclusions": [],
     "guard": "[Read(Err(NotOpen)), Opened(Ok(OriginHead { seq: 0, last_op: None })), Read(Err(InvalidWindow(Span))), Read(Err(Store(ReopenStore))), Paged(Err(Replace(Store(StatePrecondition)))), Replaced(Err(Store(WrongPage)))] [true, false]",
@@ -266,7 +315,6 @@
         "pw_recover",
         "pw_release",
         "pw_reopen",
-        "pw_report",
         "pw_rest",
         "pw_retired",
         "pw_run",
@@ -284,12 +332,121 @@
         "pw_wake",
         "pw_writer_epoch"
       ],
-      "early_returns_refused": 77
+      "consumers": {
+        "pw_access": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "pw_ack": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "pw_admission": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "pw_admit": "pw_public_consumers",
+        "pw_advance": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "pw_after": "pw_page_consumer",
+        "pw_batch": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "pw_batch_request": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_flat_epoch_on_memory",
+        "pw_cancel": "worker::pw_consumer::rest_after_waiting",
+        "pw_checked": "pw_public_consumers",
+        "pw_close": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_flat_epoch_on_memory",
+        "pw_closing": "worker::pw_consumer::rest_after_waiting",
+        "pw_collection": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "pw_committed": "paged::paged_tests::door_tests::a_paged_door_checks_the_open_and_waits_for_it",
+        "pw_confirm": "worker_tests::the_worker_tends_its_store_between_posts",
+        "pw_count": "pw_public_consumers",
+        "pw_device": "device_worker",
+        "pw_device_schema": "device_worker",
+        "pw_discarded": "close_tests::a_close_during_launch_keeps_admission_closed",
+        "pw_dispatch": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_flat_epoch_on_memory",
+        "pw_door": "paged::paged_tests::door_tests::a_paged_door_checks_the_open_and_waits_for_it",
+        "pw_ended": "worker::pw_consumer::ended",
+        "pw_epoch": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "pw_feed": "pw_page_consumer",
+        "pw_fenced": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_flat_epoch_on_memory",
+        "pw_find_source": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "pw_finish": "paged::paged_tests::epoch_tests::paged_launch_cannot_adopt_an_initialized_empty_origin",
+        "pw_finish_page": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "pw_first": "pw_page_consumer",
+        "pw_grant_number": "pw_public_consumers",
+        "pw_handoff": "worker::pw_consumer::transfer",
+        "pw_idle": "pw_page_consumer",
+        "pw_inbox": "close_tests::a_close_during_launch_keeps_admission_closed",
+        "pw_is_served": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_flat_epoch_on_memory",
+        "pw_join": "worker::pw_consumer::transfer",
+        "pw_kind": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_flat_epoch_on_memory",
+        "pw_launch": "pw_public_consumers",
+        "pw_layout": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_flat_epoch_on_memory",
+        "pw_limit": "paged::paged_tests::door_tests::the_durable_worker_carries_a_paged_load_to_the_paged_writer",
+        "pw_message": "paged::paged_tests::epoch_tests::removing_the_source_cannot_fence_the_paged_writer",
+        "pw_next": "worker::pw_consumer::transfer",
+        "pw_observers": "close_tests::a_panicking_close_observer_drops_its_payload_and_leaves_close_answered",
+        "pw_online": "close_tests::a_panicking_close_observer_drops_its_payload_and_leaves_close_answered",
+        "pw_open_error": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "pw_opened": "paged::paged_tests::door_tests::a_paged_door_checks_the_open_and_waits_for_it",
+        "pw_origin": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_flat_epoch_on_memory",
+        "pw_page_error": "pw_guard_probe",
+        "pw_pages": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "pw_park": "worker::pw_consumer::transfer",
+        "pw_passing": "pw_public_consumers",
+        "pw_place": "pw_page_consumer",
+        "pw_port": "paged::paged_tests::epoch_tests::damaged_checkpoint_is_reported_as_stored_damage",
+        "pw_positions": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_flat_epoch_on_memory",
+        "pw_post": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_flat_epoch_on_memory",
+        "pw_prepare": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "pw_ranked": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "pw_ranked_slot": "served_lost_tests::a_replace_counts_its_own_refusals_between_reads",
+        "pw_recover": "pw_page_consumer",
+        "pw_release": "worker::pw_consumer::transfer",
+        "pw_reopen": "repairs_tests::a_reopen_restores_the_open_origin",
+        "pw_rest": "worker::pw_consumer::transfer",
+        "pw_retired": "worker_tests::a_read_posted_while_one_runs_waits",
+        "pw_run": "worker::pw_consumer::transfer",
+        "pw_same": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_flat_epoch_on_memory",
+        "pw_select": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "pw_settle": "repairs_tests::worker_confirms_a_lost_result_before_answering",
+        "pw_slot": "worker::pw_consumer::transfer",
+        "pw_start": "seeds_tests::a_refused_partition_opens_no_directory",
+        "pw_step": "paged::paged_tests::epoch_tests::full_flat_layout_commit_leaves_the_previous_writer_current",
+        "pw_stopping": "worker::pw_consumer::transfer",
+        "pw_take": "pw_page_consumer",
+        "pw_terminate": "close_tests::a_close_during_launch_keeps_admission_closed",
+        "pw_view": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_flat_epoch_on_memory",
+        "pw_wait": "worker::pw_consumer::rest_after_waiting",
+        "pw_wake": "worker::pw_consumer::transfer",
+        "pw_writer_epoch": "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_flat_epoch_on_memory"
+      },
+      "rust_answer_refused": "pw_count: consumer still passed after K result changed",
+      "changed_refused": 76,
+      "early_returns_refused": 76,
+      "overrides_refused": 76,
+      "stock_cases": [
+        "close_tests::a_close_during_launch_keeps_admission_closed",
+        "close_tests::a_panicking_close_observer_drops_its_payload_and_leaves_close_answered",
+        "device_worker",
+        "paged::paged_tests::door_tests::a_paged_door_checks_the_open_and_waits_for_it",
+        "paged::paged_tests::door_tests::the_durable_worker_carries_a_paged_load_to_the_paged_writer",
+        "paged::paged_tests::epoch_tests::damaged_checkpoint_is_reported_as_stored_damage",
+        "paged::paged_tests::epoch_tests::full_flat_layout_commit_leaves_the_previous_writer_current",
+        "paged::paged_tests::epoch_tests::paged_launch_cannot_adopt_an_initialized_empty_origin",
+        "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_flat_epoch_on_memory",
+        "paged::paged_tests::epoch_tests::regression_refused_launch_preserves_paged_epoch_on_memory",
+        "paged::paged_tests::epoch_tests::removing_the_source_cannot_fence_the_paged_writer",
+        "pw_guard_probe",
+        "pw_page_consumer",
+        "pw_public_consumers",
+        "repairs_tests::a_reopen_restores_the_open_origin",
+        "repairs_tests::worker_confirms_a_lost_result_before_answering",
+        "seeds_tests::a_refused_partition_opens_no_directory",
+        "served_lost_tests::a_replace_counts_its_own_refusals_between_reads",
+        "worker::pw_consumer::ended",
+        "worker::pw_consumer::rest_after_waiting",
+        "worker::pw_consumer::transfer",
+        "worker_tests::a_read_posted_while_one_runs_waits",
+        "worker_tests::the_worker_tends_its_store_between_posts"
+      ]
     },
     "commands": [
       "cargo run --offline --locked -p exact-partition-writer --example device_worker -- $FRESH/notes",
       "cargo run --offline --locked -p exact-partition-writer --example device_worker --",
       "cargo test --locked --offline -p exact-partition-writer --lib -- --exact pw_guard_probe (stock)",
+      "cargo test --lib --no-run --locked --offline -p exact-partition-writer --message-format=json (stock consumers)",
+      "cargo build --example device_worker --locked --offline -p exact-partition-writer --message-format=json (stock consumers)",
+      "stock consumers from oracle/consumers.tsv (--exact or example)",
       "cargo test --locked --offline -p exact-partition-writer -- --test-threads=2",
       "nm -p <exact-partition-writer unittests src/lib.rs>",
       "nm -p <exact-partition-writer tests/device_host.rs>",
@@ -300,10 +457,11 @@
       "cargo run --offline --locked -p exact-partition-writer --example device_worker --",
       "cargo test --locked --offline -p exact-partition-writer --lib -- --exact pw_guard_probe (k)",
       "cargo test --locked --offline --release -p exact-partition-writer --lib -- --ignored --test-threads=2",
-      "rustc --edition=2021 --test $BUILD/normal/challenge.rs -L $BUILD -l static=pw -o $BUILD/normal/challenge",
-      "$BUILD/normal/challenge --test-threads=1",
-      "rustc --edition=2021 --test $BUILD/skipped/challenge.rs -L $BUILD -l static=pw -o $BUILD/skipped/challenge",
-      "$BUILD/skipped/challenge --test-threads=1"
+      "cargo test --lib --no-run --locked --offline -p exact-partition-writer --message-format=json (K consumers)",
+      "cargo build --example device_worker --locked --offline -p exact-partition-writer --message-format=json (K consumers)",
+      "oracle/consumers.tsv programs x baseline, changed, skip, override",
+      "cargo test --lib --no-run --locked --offline -p exact-partition-writer --message-format=json (K consumers)",
+      "cargo build --example device_worker --locked --offline -p exact-partition-writer --message-format=json (K consumers)"
     ]
   }
 }
