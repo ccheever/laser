@@ -132,6 +132,7 @@ def tests(code):
 
 def main():
     global phase
+    assert mode in ("all","replay","sweep","focus","freeze","bench","k-only"),mode
     code = stage()
     if mode in ("replay","sweep"):
         try:
@@ -186,13 +187,23 @@ def main():
         integration.probes(work,ws,run,report["rung3"])
         import substitute
         substitute.exercise(work,ws,run,report["rung3"],ws/"session/src/record.rs")
-    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
-    if mode=="all":
-        import audit
-        audit.audit()
+        from publication import negative_controls
+        report["publication_controls"]=negative_controls(report,publish)
+        publish(report)
         print("Stock parity passed",flush=True)
-    if mode=="all" and not report["rung3"]["ok"]:
-        raise SystemExit(1)
+
+
+def publish(data, path=Path("evidence.json")):
+    import audit
+    audit.audit(data)
+    data["parity"]=True
+    # Atomic replacement only after the complete evidence passes validation.
+    with tempfile.NamedTemporaryFile(mode="w",dir=path.parent,delete=False) as f:
+        json.dump(data,f,indent=2)
+        f.write("\n")
+    pending=Path(f.name)
+    pending.chmod(0o644)
+    pending.replace(path)
 
 
 if __name__=="__main__":
