@@ -139,3 +139,28 @@ toolchain tests and exited with `RuntimeError: joined check failed, see
 rung 3 for the Cargo outcomes`. The CLI had 166 passes and one failure.
 The new stock comparison keeps both test outcomes. No fixture or
 shipping Rust source was edited to remove a failure.
+
+## Mutations and stock fixtures
+
+The independent sweeps sampled six edits in each of the nine K files
+changed in this lane. The first deadline sample accepted a weakened
+operation guard. The first CA sample missed the last usable generation
+and repeated cancellation of a pending close. The stage sample accepted
+two edits to its start guard. An invalid object ordinal reached the
+name writer, and two archive edits admitted an unknown component or a
+corrupt phase. A second archive run still missed a changed phase guard
+until the test tried zero and a wide phase with the same low bits.
+The route sample admitted a bad location or cutoff. New private probes
+exercise each of these cases. The final 54 samples all failed replay.
+Among the 36 retained samples for unchanged files, the top-level
+mutation-survivors.tsv explains the one equivalent head decoder edit.
+
+The first stock comparison read the unindexed Rust export directly.
+The original pack_test.py:616 ran git ls-files and got exit 128 with
+`fatal: not a git repository (or any of the parent directories): .git`.
+Stock had 95 passes and failed hourly_origin_retains_complete_records_and_shared_parts.
+The overlay had 96 passes. I stopped that audit before running the CLI
+again, kept the differential running and repeated the integration
+stage with a scratch Git index. For a plain source export the check
+now builds the index in a temporary copy before invoking the lead's
+adapter. It does not change the source export, tests or expected output.

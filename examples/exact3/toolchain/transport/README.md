@@ -340,7 +340,7 @@ buffers on failure, and a timed-out worker drops its own handle.
 | is_valid_semver_label | release_is_valid_semver_label | K borrows the supplied label. |
 | staged_file, sync_after_replace | release_stage | K orders writes, permissions, sync and cleanup. Host owns the named temporary file primitive. |
 
-The scaffold has 4,160 oracle lines and 1,488 adapter lines
+The scaffold has 4,187 oracle lines and 1,488 adapter lines
 by the lead's `oracle/lines.py` convention. Neither counts toward coverage.
 The baseline workload is a batch of release label validations, with
 alternating Rust and K order. Report paired elapsed times, result counts
@@ -364,3 +364,12 @@ fresh comparison with Rust, `./check.sh replay` for committed vectors,
 `./check.sh controls` for one skip and one substitution per export,
 `./oracle/sweep.sh bundle roots stage archives wire route deadline record read` for the edited source samples
 and `./check.sh bench` for the label workload.
+
+
+Use `./check.sh integration` for the joined stage alone. It writes
+`$CARGO_TARGET_DIR/xtc/transport/join.json` and leaves the group
+receipt alone. If the stock tree has no index, the check indexes a
+temporary copy for the archive fixture. The default check runs each
+stage serially. With two Cargo jobs and no other workloads in the
+lane, XTC_PARALLEL_JOIN=1 runs the two Wasm workers and the joined
+comparison concurrently.

@@ -3,7 +3,10 @@ import json
 import os
 import re
 import subprocess
+import shutil
 import sys
+import tempfile
+from pathlib import Path
 
 from assembly import assemble
 
@@ -27,8 +30,21 @@ def joined(root, target, report, run, sha):
     env.setdefault('CARGO_PROFILE_DEV_DEBUG', '0')
     env.setdefault('CARGO_PROFILE_TEST_DEBUG', '0')
     adapter = root / 'oracle/adapter/run.py'
-    result = subprocess.run([sys.executable, '-B', adapter, 'exact-cli'], cwd=work,
-                            capture_output=True, text=True, env=env)
+    # The archive suite enumerates tracked inputs using git ls-files.
+    # An exported pin has no index. Supply the same scratch index as
+    # the overlay while keeping unmodified stock sources and bindings.
+    original = Path(env['RUST_TREE']).resolve()
+    with tempfile.TemporaryDirectory(dir=tmp) as folder:
+        third['scratch_index'] = not (original/'.git').exists()
+        if third['scratch_index']:
+            tree = Path(folder)/'stock'
+            shutil.copytree(original, tree, symlinks=True,
+                            ignore=shutil.ignore_patterns('.git', 'target', '__pycache__'))
+            run(3, ['git', 'init', '-q'], directory=tree)
+            run(3, ['git', 'add', '-f', '.'], directory=tree)
+            env['RUST_TREE'] = str(tree)
+        result = subprocess.run([sys.executable, '-B', adapter, 'exact-cli'], cwd=work,
+                                capture_output=True, text=True, env=env)
     third['commands'].append(dict(command='python3 -B $CRATE/oracle/adapter/run.py exact-cli',
                                   exit=result.returncode, adapter_sha256=sha(adapter.read_bytes())))
     exports = set(re.findall(r'@export_abi\s+pub fn (xtc_\w+)\(',
@@ -42,7 +58,7 @@ def joined(root, target, report, run, sha):
             'stock', 'matches_stock', 'failed_names')}
         item['transport_calls'] = symbols
         item['stock_call_bytes'] = (work / (crate + '.stock.symbols')).stat().st_size
-        if row['failed'] or not row['passed']:
+        if row['failed'] or not row['passed'] or not row['matches_stock']:
             for side in ('', '.stock'):
                 log = (work / (crate + side + '.log')).read_text(errors='replace')
                 details = re.findall(r'^---- .*? stdout ----\n(.*?)(?=^---- |^failures:|^test result:)',log,re.M|re.S)

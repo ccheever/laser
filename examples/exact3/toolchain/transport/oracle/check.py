@@ -11,8 +11,8 @@ from sdk import sdk
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc/transport'
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
-assert mode in ('build','harvest','full','mutate','replay','bench','native','controls')
-if mode in ('mutate','bench','native','controls'):
+assert mode in ('build','harvest','full','mutate','replay','bench','native','controls','integration')
+if mode in ('mutate','bench','native','controls','integration'):
     temp=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temp.name)
     (work/'tmp').mkdir()
@@ -96,6 +96,10 @@ if(failed)throw Error('transport assertion '+failed)
     run(2,['node','run.js'],refuse,directory,record)
 
 def check():
+    if mode=='integration':
+        from integration import joined
+        joined(root,target,report,run,sha)
+        return
     if mode not in ('mutate','replay'):
         version=run(1,[laser,'--version']).strip()
         assert 'git='+report['compiler'] in version,version
@@ -189,8 +193,10 @@ except BaseException as exc:
     report.update(passed=False,error=str(exc)[-1500:])
     raise
 finally:
-    if mode in ('full','controls'):
+    if mode in ('full','controls','integration'):
         data=json.dumps(report,indent=2)
         for val,key in [(str(work),'$WORK'),(str(target),'$CARGO_TARGET_DIR'),(laser,'$LASER'),(str(root),'$CRATE')]:
             data=data.replace(val,key)
-        (src/('evidence.json' if mode=='full' else 'oracle/impact.json')).write_text(data+'\n')
+        destination={'full':src/'evidence.json','controls':oracle/'impact.json',
+                     'integration':target/'xtc/transport/join.json'}[mode]
+        destination.write_text(data+'\n')

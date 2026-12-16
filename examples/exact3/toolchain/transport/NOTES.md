@@ -73,3 +73,7 @@ The shared directory read row settles the ticket. It cannot store a
 caller-supplied Send closure. The host still needs thread, channel, clock
 and kernel operations, Rust Arc and URL backing, and the public Instant
 representation used by callers and unmodified tests.
+
+The stock toolchain suite requires a Git index for pack_test.py:616.
+For an exported RUST_TREE use a scratch copy with git init and
+git add -f . before the stock run. The group check does this now.
