@@ -62,6 +62,7 @@ evidence['closed_import'] = imports(root,'closed',['registration.lsrk','rebuild.
 evidence['scalar_import'] = imports(root,'scalar',['argwire.lsrk'],'wire_provider.py')
 evidence['makers_import'] = imports(root,'makers',['capability.lsrk','boundary.lsrk','capwire.lsrk'],'wire_provider.py')
 evidence['declared_import'] = imports(root,'declared',['kind.lsrk','versions.lsrk','detached.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
+evidence['windows_import'] = imports(root,'windows',['versions.lsrk','fetch.lsrk','effective.lsrk','loan.lsrk','slot.lsrk'],None)
 game = Path(env['RUST_TREE'])/'game'
 evidence['rustc'] = run('rustc','--version',cwd=game).strip()
 assert evidence['rustc'].startswith('rustc 1.100.1 '), evidence['rustc']

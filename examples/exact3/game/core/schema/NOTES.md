@@ -36,6 +36,27 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+**Engine after the shared publication.** The marks adapter now passes
+both eight-word windows and the stamp arrays to gc_engine_window.
+K chooses sparse or full probes, tracks work, applies restore floors
+and merges both sides even when only one side changed. Rust iterates
+the result bits, maps live entities and owns the source side tables.
+Transport currently copies 64 Cell values per available word even
+when K probes fewer. The logical work counters omit this conversion.
+A million generated inputs compare all stamps with the sparse result,
+presence and work. A separate probe reads initialized bytes from
+Sample through gs_loan_open, a K byte slot and gs_fetch_open/find/close.
+
+For engine::get_mut and Marks::pages the public results are Mut<'w,C>
+and Pages<'w,C>, including writer exclusion until drop, lazy write
+marking and references into the same live table. Supply shared
+World-owned version handles and a typed view bridge tying a K hold
+to that lifetime and to detachment, release on unwind and writeback.
+gs_fetch_collect closes before delivery. A detached byte arena cannot
+expose that borrow. Insert/remove also require registered clone and
+drop semantics, allocator changes and the actual returned C. The
+allocator marks and hierarchy subtree owner remain separate.
+
 **Registry after the shared publication.** The live read_rows overlay
 now transports the Kind constructor's clone flag, drop flag, class,
 codec, layout and identity to gc_schema_kind. The budget consumes the

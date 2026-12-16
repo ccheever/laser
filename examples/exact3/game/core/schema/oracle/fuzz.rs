@@ -539,6 +539,7 @@ fn count(label: &str, n: u32) {
     println!("{label} {n} {}", CASES - n);
 }
 fn main() {
+    count("windows", windows(&mut Stream(0x71cf4552)));
     let mut r = Stream(0x20c3b10d);
     let [typed, stored] = rows(&mut r);
     count("data", typed);
@@ -1035,4 +1036,73 @@ fn digests(r: &mut Stream) {
         total += 1;
     }
     println!("digest {total} 0");
+}
+
+// Construct consistent recent masks from the actual row stamps. The
+// reference always checks every row independent of the sparse shortcut.
+fn windows(r: &mut Stream) -> u32 {
+    let mut positive = 0;
+    for i in 0..CASES {
+        let since = (r.pick(17) + 1) as u64;
+        let mut sides = [[0; 8]; 2];
+        let mut stamps = [[0; 64]; 2];
+        let mut changed = 0u64;
+        let mut pages = 0;
+        let mut probes = 0;
+        let first = i % 3 == 0;
+        let excess = i % 11 == 0;
+        let every = i % 23 == 0;
+        for (m, side) in sides.iter_mut().zip(stamps.iter_mut()) {
+            m[2] = if r.pick(20) == 0 { 14 } else { 0 };
+            m[3] = 11;
+            m[4] = 6;
+            m[7] = r.next();
+            let n = r.pick(65);
+            for _ in 0..n {
+                side[r.pick(64)] = r.next() % 17;
+            }
+            m[1] = m[2].max(*side.iter().max().unwrap());
+            m[0] = m[1].max(r.next() % 17);
+            for (j, &stamp) in side.iter().enumerate() {
+                if stamp > 11 {
+                    m[5] |= 1 << j;
+                } else if stamp > 6 {
+                    m[6] |= 1 << j;
+                }
+                if m[2].max(stamp) > since {
+                    changed |= 1 << j;
+                }
+            }
+            if first && m[0] > since {
+                pages += 1 + u64::from(excess);
+            }
+            if m[1] > since && m[2] <= since {
+                let n = side
+                    .iter()
+                    .filter(|&&s| s > 11 || (since < 11 && s > 6))
+                    .count();
+                probes += if n > 16 || every || since < 6 {
+                    64
+                } else {
+                    n as u64
+                };
+            }
+        }
+        let got = gc::gc_engine_window(
+            &sides[0], &sides[1], &stamps[0], &stamps[1], since, first, excess, every,
+        )
+        .unwrap();
+        assert_eq!(
+            (got.changed, got.present, got.pages, got.probes),
+            (
+                changed,
+                changed & (sides[0][7] | sides[1][7]),
+                pages,
+                probes
+            ),
+            "case {i}"
+        );
+        positive += u32::from(changed != 0);
+    }
+    positive
 }

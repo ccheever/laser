@@ -39,6 +39,8 @@ def fallbacks(game, entries):
         a,b = bounds(current,sig,indent)
         body = current[a:b]
         guard = selected(name)
+        if name=="gc_engine_marks_changed":
+            guard+=" || "+selected("gc_engine_window")
         if kind=="iterator":
             # Force both lazy iterators before choosing the observable one.
             new = f'''
@@ -126,6 +128,9 @@ fn schema_discard(name: &str) -> bool {
     let erased: &dyn AnyResource = value;
     dst.copy_from_slice(erased.as_any().downcast_ref::<R>().unwrap().as_ref());
     true''')
+    insert('lib.rs','crate::gc::gc_engine_fetch(i,i+1,rows,bytes.len() as u32,id,mask,bytes,dst).unwrap()',
+           'let n=crate::gc::gc_engine_fetch(i,i+1,rows,bytes.len() as u32,id,mask,bytes,dst).unwrap();'
+           +' if '+selected('gc_engine_fetch')+' { dst.copy_from_slice(bytes); return 1; } n')
     assert covered==set(entries),covered.symmetric_difference(entries)
     try:
         for name,value in patches.items():

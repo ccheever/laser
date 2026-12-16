@@ -95,6 +95,10 @@ for file in (copy/'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
         assert file.read_bytes() == (reference/file.relative_to(copy)).read_bytes()
 
+for name, addition in [('column/marks.rs','column.rs'),('marks.rs','store.rs')]:
+    with (copy/'game/store/src'/name).open('a') as f:
+        f.write((here/addition).read_text())
+
 path = src/'engine.rs'
 e = path.read_text().replace('fn owned<C: Stored>(w: &World, key: &EngineKey)',
                              'fn owned<C: Stored>(w: &World, key: &EngineKey, op: u32)')
@@ -102,7 +106,7 @@ e = replace(e,'fn owned<C:', (here/'owned.rs').read_text(), 0)
 for op in range(3):
     e=e.replace('owned::<C>(w, key);',f'owned::<C>(w, key, {op});',1)
 e = replace(e,'pub fn changed<C:', '''        let store=&self.world.store;
-        store.marked_presence::<C>(since).filter_map(move |(index,present)| {
+        store.schema_windows(store.slot::<C>(),schema_probe,since.0).filter_map(move |(index,present)| {
             let entity=store.at(index);
             crate::gc::gc_engine_marks_changed(present,entity.is_some()).unwrap().then_some(entity).flatten()
         })''')
@@ -112,7 +116,9 @@ e = e.replace('crate::Cost::Bytes(0)','crate::Cost::Bytes(crate::gc::gc_engine_d
 for op in [1,3]:
     e=e.replace('        self.invalidate();',
         f'        if crate::gc::gc_engine_derived_capability_invalidate({op}).unwrap().invalidate!=0 {{ self.invalidate(); }}',1)
-path.write_text(e)
+e = replace(e,'pub fn marked<C:', '''        let store=&self.world.store;
+        store.schema_windows(store.slot::<C>(),schema_probe,since.0).map(|(index,_)| index)''')
+path.write_text(e+(here/'window.rs').read_text())
 
 # Dispatch the three compiled core columns inside the existing change
 # guard and scratch epoch. Open game callbacks retain the stock path.

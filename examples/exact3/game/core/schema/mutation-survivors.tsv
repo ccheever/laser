@@ -20,3 +20,5 @@ declared.lsrk	24	false	true	Read events are exhaustively dispatched. Each nonter
 declared.lsrk	33	not ok	false	Identical registered graph and stack sizes plus full destination space guarantee each emitted event can be written.
 declared.lsrk	100	value.present==0 or value.start!=result.written	false	Install has already checked presence and installed in ordinal order on fresh pages. Offsets are the previous cursor.
 declared.lsrk	100	or	and	Each installed row is present with the preceding end offset on this private sequential run.
+windows.lsrk	53	true	false	The first true controls readonly. The only term has write zero and the local stack starts empty. Both modes admit that reader.
+windows.lsrk	61	not gs_fetch_close(edit scope:, edit stack:) or not ok	false	No intervening acquisition or user code and every requested row was installed. Close succeeds. Without close the private stack dies on this same return.
