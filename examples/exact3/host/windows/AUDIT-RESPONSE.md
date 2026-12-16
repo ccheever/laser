@@ -32,9 +32,10 @@ checks run in `./check.sh`.
 
 The four original window tests use the host display implementation.
 The simulated startup paths replace only the native launch. The
-pinned workspace has no dependent. The remaining platform file owns
-a system-ABI window procedure, OLE, the message pump, threading and
-GDI. The host-interface rule of PORTING.md keeps it untouched.
+pinned workspace has no dependent. At the time of this review the
+platform file was untouched. Update 7 moves its decisions into K.
+The system procedure now forwards to win_event, with native calls
+in the Windows adapter. See README.md for the platform controls.
 `repro/window_callback.lsrk` still fails with LSR0102 when used as
 a procedure pointer. No live Windows execution is claimed.
 

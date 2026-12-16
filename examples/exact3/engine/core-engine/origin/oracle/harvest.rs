@@ -11,6 +11,7 @@ fn harvest() {
     reload_vectors(&mut out);
     companions(&mut out);
     inspection(&mut out);
+    boundary_observations();
     let plan = compile(DRAFT);
     let mut engine = CoreEngine::new(&plan, 3, host()).unwrap();
     writeln!(

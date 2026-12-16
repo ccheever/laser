@@ -1,0 +1,94 @@
+from "solver_rows.lsrk" import P3SolverEntry, p3_entry_create, p3_entry_append, p3_entry_find, p3_entry_bucket, p3_entry_clear
+
+fn entry(tag: u32) -> P3SolverEntry:
+	return p3_entry_create(a: 1, b: 2, is_joint: tag, bucket_bits: 0x80000000, low: 12, high: 4294967296, parts: 8589934595, joint: 31)
+
+pub fn test_entry_lookup() -> bool:
+	facets fuel
+	var rows: Arena[P3SolverEntry]=arena_new(0)
+	let a=entry(0)
+	let b=entry(1)
+	if not p3_entry_append(edit rows:, row: a, bodies: 3): return false
+	if not p3_entry_append(edit rows:, row: b, bodies: 3): return false
+	if not p3_entry_append(edit rows:, row: a, bodies: 3): return false
+	if p3_entry_find(rows:, start: 0, key: a)!=0 or p3_entry_find(rows:, start: 1, key: a)!=2: return false
+	if p3_entry_find(rows:, start: 0, key: b)!=1 or p3_entry_find(rows:, start: 3, key: b)!=3: return false
+	var probe=a
+	probe.low=0
+	if p3_entry_find(rows:, start: 0, key: probe)!=3: return false
+	probe=a
+	probe.high=0
+	if p3_entry_find(rows:, start: 0, key: probe)!=3: return false
+	probe=a
+	probe.parts=0
+	if p3_entry_find(rows:, start: 0, key: probe)!=3: return false
+	probe=b
+	probe.low=0
+	if p3_entry_find(rows:, start: 0, key: probe)!=1: return false
+	probe.joint=32
+	return p3_entry_find(rows:, start: 0, key: probe)==3
+
+pub fn test_entry_update() -> bool:
+	facets fuel
+	var rows: Arena[P3SolverEntry]=arena_new(0)
+	if not p3_entry_append(edit rows:, row: entry(0), bodies: 3): return false
+	if p3_entry_bucket(edit rows:, slot: 0, bits: 0x80000000): return false
+	if not p3_entry_bucket(edit rows:, slot: 0, bits: 0x7fffffff): return false
+	let a=rows.at(0)
+	if a.a!=1 or a.b!=2 or a.is_joint!=0 or a.bucket_bits!=0x7fffffff: return false
+	if a.low!=12 or a.high!=4294967296 or a.parts!=8589934595 or a.joint!=31: return false
+	return p3_entry_clear(edit rows:)==1 and rows.len==0
+
+pub fn test_entry_refusal() -> bool:
+	facets fuel
+	var tiny: Arena[P3SolverEntry]=arena_new(1)
+	var rows: Arena[P3SolverEntry]=arena_new(0)
+	var e=entry(0)
+	if p3_entry_append(edit rows: tiny, row: e, bodies: 3): return false
+	if p3_entry_append(edit rows:, row: e, bodies: 2): return false
+	e.a=3
+	if p3_entry_append(edit rows:, row: e, bodies: 3): return false
+	return rows.len==0 and tiny.len==0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_entry_lookup(): return 1
+	if not test_entry_update(): return 2
+	if not test_entry_refusal(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_entry(tag: u32) -> u32:
+	return entry(tag).is_joint
+
+@export_abi
+pub fn p3_guard_entry_append(tag: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3SolverEntry]=arena_new(0)
+	var row=entry(0)
+	row.is_joint=tag
+	if p3_entry_append(edit rows:, row:, bodies: 3): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_entry_find(start: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3SolverEntry]=arena_new(0)
+	return p3_entry_find(rows:, start:, key: entry(1))
+
+@export_abi
+pub fn p3_guard_entry_tag(tag: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3SolverEntry]=arena_new(0)
+	var key=entry(1)
+	key.is_joint=tag
+	return p3_entry_find(rows:, start: 0, key:)
+
+@export_abi
+pub fn p3_guard_entry_slot(slot: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3SolverEntry]=arena_new(0)
+	if not p3_entry_append(edit rows:, row: entry(0), bodies: 3): return 2
+	if not p3_entry_bucket(edit rows:, slot:, bits: 0): return 1
+	return 0

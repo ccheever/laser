@@ -20,42 +20,6 @@ pub fn ce_released_http(forced, current, declared, conditional, etag, modified: 
 	if modified: mask=mask|2
 	return mask
 
-// Dense unordered table of ticket, resource and four opaque key words.
-// Only K chooses a slot. The count excludes reserved space in the loan.
-@export_abi
-pub fn ce_data_keep_bind(edit rows: Slice[u64], count: u32, ticket, resource: u64, key: Slice[u64]) -> u64:
-	facets no_gc, fuel
-	if count>rows.len/6 or key.len!=4: return 0xffffffffffffffff
-	var slot=count
-	for i in 0..<count:
-		if rows[i*6]==ticket:
-			slot=i
-			break
-	if slot>=rows.len/6: return (as_u64(count)+1)<<32
-	let p=slot*6
-	rows[p]=ticket
-	rows[p+1]=resource
-	for j in 0..<4:
-		rows[p+2+j]=key[j]
-	if slot==count: return as_u64(count)+1
-	return as_u64(count)
-
-@export_abi
-pub fn ce_cancelled_work(edit rows: Slice[u64], count: u32, ticket: u64, edit removed: Slice[u64]) -> u32:
-	facets no_gc, fuel
-	if count>rows.len/6 or removed.len<5: return 2
-	for i in 0..<count:
-		let p=i*6
-		if rows[p]==ticket:
-			for j in 0..<5:
-				removed[j]=rows[p+1+j]
-			let last=(count-1)*6
-			for j in 0..<6:
-				rows[p+j]=rows[last+j]
-				rows[last+j]=0
-			return 1
-	return 0
-
 @export_abi
 pub fn ce_data_revalidate(resource, expected: u64, key, saved: Slice[u8]) -> bool:
 	if resource!=expected or key.len!=32 or saved.len!=32: return false

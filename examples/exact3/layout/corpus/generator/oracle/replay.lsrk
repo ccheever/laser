@@ -57,3 +57,61 @@ pub fn test_lc_variety_trailing_bytes() -> bool:
 	var slots: FixedArray[u64, 4]=fixed_new()
 	ends[0]=1
 	return lc_generate_variety(keys: b"ab", ends: ends.as_slice(), edit slots: slots.as_mut_slice())== -2
+
+fn lcg_check_population(first: u64, size: u32, name,doc,shape,tree: Slice[u8], a,b,c: u32, expected: i32) -> bool:
+	facets fuel
+	var work: FixedArray[i32,4096]=fixed_new()
+	var tape: FixedArray[i32,2048]=fixed_new()
+	var nodes: FixedArray[i32,2048]=fixed_new()
+	var p: FixedArray[i32,4096]=fixed_new()
+	var x: FixedArray[i32,2048]=fixed_new()
+	var text: FixedArray[u8,2048]=fixed_new()
+	var entry: FixedArray[u8,8192]=fixed_new()
+	var pool: FixedArray[u8,24576]=fixed_new()
+	var html: FixedArray[u64,12]=fixed_new()
+	var shapes: FixedArray[u64,12]=fixed_new()
+	var trees: FixedArray[u64,12]=fixed_new()
+	var result: FixedArray[u32,3]=fixed_new()
+	result[0]=73
+	let code=lcg_population(first:, size:, edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit p: p.as_mut_slice(), edit x: x.as_mut_slice(), edit text: text.as_mut_slice(), edit entry: entry.as_mut_slice(), edit pool: pool.as_mut_slice(), edit html: html.as_mut_slice(), edit shapes: shapes.as_mut_slice(), edit trees: trees.as_mut_slice(), edit result: result.as_mut_slice())
+	if code!=expected: return false
+	if code!=0: return result[0]==73
+	if result[0]!=a or result[1]!=b or result[2]!=c: return false
+	if name.len==0: return true
+	let f=lc_generate_family(first)
+	if lc_generate_family_name(f:, edit dst: entry.as_mut_slice())!=as_i64(name.len): return false
+	if not entry.as_slice().eq_at(0,name): return false
+	if doc.len+shape.len+tree.len>pool.len: return false
+	if not pool.as_slice().eq_at(0,doc): return false
+	if not pool.as_slice().eq_at(doc.len,shape): return false
+	return pool.as_slice().eq_at(doc.len+shape.len,tree)
+
+pub fn test_lc_population_outside() -> bool:
+	facets fuel
+	return lcg_check_population(first: 18999, size: 2, name: b"", doc: b"", shape: b"", tree: b"", a: 0, b: 0, c: 0, expected: -2)
+
+pub fn test_lc_population_full_map() -> bool:
+	facets fuel
+	return lcg_check_population(first: 6000, size: 7, name: b"", doc: b"", shape: b"", tree: b"", a: 0, b: 0, c: 0, expected: -4)
+
+pub fn test_lc_population_duplicate() -> bool:
+	facets fuel
+	var slots: FixedArray[u64,2]=fixed_new()
+	var bytes: FixedArray[u8,4]=fixed_new()
+	var counts: FixedArray[u32,3]=fixed_new()
+	for i in 0..<4: bytes[i]=0
+	if lcg_remember(edit table: slots.as_mut_slice(), edit pool: bytes.as_mut_slice(), at: 0, key: b"ab", mode: 2, edit counts: counts.as_mut_slice())!=2: return false
+	if lcg_remember(edit table: slots.as_mut_slice(), edit pool: bytes.as_mut_slice(), at: 2, key: b"ab", mode: 2, edit counts: counts.as_mut_slice())!=2: return false
+	if lcg_remember(edit table: slots.as_mut_slice(), edit pool: bytes.as_mut_slice(), at: 2, key: b"abc", mode: 2, edit counts: counts.as_mut_slice())!= -3: return false
+	if lcg_remember(edit table: slots.as_mut_slice(), edit pool: bytes.as_mut_slice(), at: 2, key: b"ac", mode: 2, edit counts: counts.as_mut_slice())!= -4: return false
+	return counts[0]==0 and counts[1]==0 and counts[2]==1
+
+pub fn test_lc_population_labels() -> bool:
+	facets fuel
+	var name: FixedArray[u8,64]=fixed_new()
+	var tiny: FixedArray[u8,4]=fixed_new()
+	if lc_generate_family_name(f: 0, edit dst: tiny.as_mut_slice())!= -1: return false
+	if lc_generate_family_name(f: 19, edit dst: name.as_mut_slice())!= -2: return false
+	if lc_generate_label_at(f: 6, slot: 6, edit dst: name.as_mut_slice())!= -2: return false
+	if lc_generate_label_at(f: 6, slot: 0, edit dst: name.as_mut_slice())!=16: return false
+	return name.as_slice().eq_at(0,b"two to six lines")

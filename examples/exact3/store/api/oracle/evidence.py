@@ -40,6 +40,9 @@ diff=dict(commands=[
     native={arm:count(arm+'.count') for arm in ('debug','release')},
     wasm32={arm:count(arm+'.wasm-count') for arm in ('debug','release')} if wasm else 'skipped (no wasm-ld)',
     refused=len(mutations), mutations=mutations)
+if id=='sfl':
+    diff['commands'].append('python3 store/files/oracle/shared.py ' + sys.argv[-1])
+    diff['shared']=json.loads(read('shared.json'))
 if id=='gdur':
     diff['commands'].append('bash -eu -o pipefail game/durable/oracle/names.sh')
     archive=json.loads(read('archives.json'))

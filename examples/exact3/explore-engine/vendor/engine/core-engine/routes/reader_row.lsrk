@@ -1,0 +1,5 @@
+// One-based positions index the borrowed reader, not the sorted array.
+pub record CeRoutesSlot:
+	slot: u32
+	generation: u32
+	position: u32

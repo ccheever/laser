@@ -1,0 +1,55 @@
+file	line	class	was	became	result	seconds	source
+shared/loans_api.lsrk	4	1	>=	>	refused	1	requires st.len>=5
+shared/loans_api.lsrk	4	3	5	6	refused	1	requires st.len>=5
+shared/loans_api.lsrk	4	3	5	4	SURVIVED	3	requires st.len>=5
+shared/loans_api.lsrk	5	3	0	1	refused	1	st[0]=s.kind
+shared/loans_api.lsrk	6	3	1	0	refused	2	st[1]=s.step
+shared/loans_api.lsrk	6	3	1	2	refused	1	st[1]=s.step
+shared/loans_api.lsrk	7	3	2	3	refused	1	st[2]=s.size
+shared/loans_api.lsrk	7	3	2	1	refused	2	st[2]=s.size
+shared/loans_api.lsrk	8	3	3	2	refused	1	st[3]=s.expected
+shared/loans_api.lsrk	8	3	3	4	refused	2	st[3]=s.expected
+shared/loans_api.lsrk	9	3	4	5	refused	1	st[4]=s.index
+shared/loans_api.lsrk	9	3	4	3	refused	1	st[4]=s.index
+shared/loans_api.lsrk	14	1	>	>=	refused	1	if st.len<5 or tag>6: return 0
+shared/loans_api.lsrk	14	1	st.len<5 or tag>6	false	refused	2	if st.len<5 or tag>6: return 0
+shared/loans_api.lsrk	14	1	or	and	refused	1	if st.len<5 or tag>6: return 0
+shared/loans_api.lsrk	14	1	st.len<5 or tag>6	true	refused	1	if st.len<5 or tag>6: return 0
+shared/loans_api.lsrk	14	1	<	<=	refused	1	if st.len<5 or tag>6: return 0
+shared/loans_api.lsrk	14	3	5	6	refused	1	if st.len<5 or tag>6: return 0
+shared/loans_api.lsrk	14	3	0	1	refused	1	if st.len<5 or tag>6: return 0
+shared/loans_api.lsrk	14	3	6	7	refused	1	if st.len<5 or tag>6: return 0
+shared/loans_api.lsrk	14	3	5	4	refused	1	if st.len<5 or tag>6: return 0
+shared/loans_api.lsrk	14	3	6	5	refused	1	if st.len<5 or tag>6: return 0
+shared/loans_api.lsrk	20	1	or	and	refused	2	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	1	st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23	true	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	1	or	and	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	1	!=	==	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	1	<	<=	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	1	>	>=	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	1	or	and	refused	2	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	1	or	and	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	1	>	>=	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	1	st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23	false	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	1	<	<=	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	3	23	24	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	3	1	0	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	3	0	1	refused	2	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	3	6	7	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	3	6	5	refused	2	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	3	0	1	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	3	6	7	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	3	5	6	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	3	23	22	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	3	1	2	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	3	6	5	refused	1	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	20	3	5	4	refused	2	if st.len<5 or st[0]>6 or st[1]!=op or op<6 or op>23: return 0
+shared/loans_api.lsrk	21	3	2	3	refused	1	var s=AhVmLoan(kind:st[0],step:st[1],size:st[2],expected:st[3],index:st[4])
+shared/loans_api.lsrk	21	3	4	3	refused	1	var s=AhVmLoan(kind:st[0],step:st[1],size:st[2],expected:st[3],index:st[4])
+shared/loans_api.lsrk	21	3	3	2	refused	2	var s=AhVmLoan(kind:st[0],step:st[1],size:st[2],expected:st[3],index:st[4])
+shared/loans_api.lsrk	21	3	3	4	refused	1	var s=AhVmLoan(kind:st[0],step:st[1],size:st[2],expected:st[3],index:st[4])
+shared/loans_api.lsrk	21	3	1	2	refused	2	var s=AhVmLoan(kind:st[0],step:st[1],size:st[2],expected:st[3],index:st[4])
+shared/loans_api.lsrk	21	3	4	5	refused	1	var s=AhVmLoan(kind:st[0],step:st[1],size:st[2],expected:st[3],index:st[4])
+shared/loans_api.lsrk	21	3	2	1	refused	1	var s=AhVmLoan(kind:st[0],step:st[1],size:st[2],expected:st[3],index:st[4])
+shared/loans_api.lsrk	21	3	1	0	refused	1	var s=AhVmLoan(kind:st[0],step:st[1],size:st[2],expected:st[3],index:st[4])
+shared/loans_api.lsrk	21	3	0	1	refused	2	var s=AhVmLoan(kind:st[0],step:st[1],size:st[2],expected:st[3],index:st[4])

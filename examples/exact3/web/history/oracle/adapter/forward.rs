@@ -30,6 +30,8 @@ impl Input {
     pub fn bytes(&self,write:Writer,name:&str)->Vec<u8> {
         const PART:usize=1<<23;
         if self.data.len()>PART {
+            if name=="instance_edit" {return self.apply_passes(3,PART)}
+            if name=="keep_wire" {return self.apply_passes(4,PART)}
             let op=match name {
                 "persist_commit"=>Some(0),"persist_init"=>Some(1),
                 "fragment_href"=>Some(2),"tab_emit"=>Some(3),_=>None
@@ -89,5 +91,108 @@ impl Drop for HistoryTrace {
         }
         let mut file=std::fs::OpenOptions::new().create(true).append(true).open(&self.path).unwrap();
         file.write_all(&batch).unwrap();
+    }
+}
+
+impl Input {
+    fn edge(s:&str,start:usize,n:usize)->usize{
+        let mut end=(start+n).min(s.len());
+        while !s.is_char_boundary(end){end-=1}
+        end
+    }
+    // Each comparison and cursor advance comes from K. The caller holds
+    // the borrowed strings and copies only the ranges K selected.
+    fn ranges(s:&str,key:&str,code:bool,part:usize,mut hit:impl FnMut(usize)->bool){
+        let mut at=0;
+        let mut state=0;
+        let mut skip=0;
+        let mut response=[0;8];
+        let mut pair=Vec::new();
+        while at<s.len(){
+            let end=Self::edge(s,at,part);
+            let args=[0,code as u32,state,skip,key.as_bytes()[0] as u32];
+            assert_eq!(crate::history_ffi::ffi::web_script_part(&args,&s.as_bytes()[at..end],&mut response),Ok(8));
+            at+=u32::from_le_bytes(response[..4].try_into().unwrap()) as usize;
+            state=u32::from_le_bytes(response[4..].try_into().unwrap());
+            skip=0;
+            if state!=1024 {continue}
+            let mut pos=0;
+            loop {
+                let stop=Self::edge(key,pos,part);
+                pair.clear();
+                pair.extend_from_slice(&key.as_bytes()[pos..stop]);
+                pair.extend_from_slice(&s.as_bytes()[at+pos..(at+stop+4).min(s.len())]);
+                let args=[1,code as u32,(stop==key.len()) as u32,(stop-pos) as u32];
+                assert_eq!(crate::history_ffi::ffi::web_script_part(&args,&pair,&mut response),Ok(8));
+                let result=u32::from_le_bytes(response[4..].try_into().unwrap());
+                if result==1 {pos=stop;continue}
+                if result==0 {skip=1;state=0;}
+                else {
+                    state=result-2;
+                    if !hit(at){return}
+                    at+=key.len();
+                }
+                break
+            }
+        }
+    }
+    pub fn replace_parts(s:&str,key:&str,to:&str,code:bool,part:usize)->String{
+        let mut result=String::with_capacity(s.len());
+        let mut start=0;
+        Self::ranges(s,key,code,part,|at|{
+            result.push_str(&s[start..at]);result.push_str(to);
+            start=at+key.len();
+            true
+        });
+        result.push_str(&s[start..]);
+        Self::count("script_part");
+        result
+    }
+    pub fn hook_parts(mut s:String,key:&str,own:bool,part:usize)->Result<String,String>{
+        let mut count=0;
+        let mut point=0;
+        if key.is_empty(){count=if s.is_empty(){1}else{2};}
+        else{
+            Self::ranges(&s,key,false,part,|at|{
+                point=at+key.len();
+                count+=1;
+                count<2
+            });
+        }
+        let mut pos=0;
+        let mut error=String::new();
+        loop {
+            let end=Self::edge(key,pos,part);
+            let m=vec![2,(pos==0) as u32,(end==key.len()) as u32,own as u32,count];
+            let input=Input{m,data:key.as_bytes()[pos..end].to_vec()};
+            let answer=input.bytes(crate::history_ffi::ffi::web_script_part,"script_part");
+            let text=std::str::from_utf8(&answer[1..]).unwrap();
+            if answer[0]==0 {s.insert_str(point,text);return Ok(s)}
+            error.push_str(text);
+            if end==key.len(){return Err(error)}
+            pos=end;
+        }
+    }
+}
+
+impl Input {
+    pub fn apply_passes(&self,op:u32,part:usize)->Vec<u8>{
+        let mut args=vec![op];
+        args.extend_from_slice(&self.m);
+        let (prefix,text)=self.data.split_at(if op==4{12}else{0});
+        let request=Input{m:args,data:prefix.to_vec()};
+        let plan=request.bytes(crate::history_ffi::ffi::web_script_part,"script_part");
+        let mut fields=std::str::from_utf8(&plan).unwrap().split('\0');
+        let (start,end)=(fields.next().unwrap(),fields.next().unwrap());
+        let mut state=std::borrow::Cow::Borrowed(std::str::from_utf8(text).unwrap());
+        while let Some(old)=fields.next(){
+            let new=fields.next().unwrap();
+            state=std::borrow::Cow::Owned(Self::replace_parts(&state,old,new,false,part));
+        }
+        let mut result=Vec::with_capacity(start.len()+state.len()+end.len());
+        result.extend_from_slice(start.as_bytes());
+        result.extend_from_slice(state.as_bytes());
+        result.extend_from_slice(end.as_bytes());
+        result
     }
 }

@@ -4,6 +4,7 @@ use exact_pkg_keyboard::*;
 fn main() {
     println!("{}", serde_json::to_string(&schema()).unwrap());
     streams();
+    queued_dismiss();
     let env = StepEnv {
         now_ms: 0,
         target: Target::Ios,

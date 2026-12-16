@@ -229,11 +229,16 @@ def case(row):
                 for j,x in enumerate(answer):
                     check(f'order{term}[{j}]',len(ids)-1-ids[::-1].index(x))
             else: assert not all(responses)
-    elif op=='tracks':
+    elif op in ('tracks','template'):
         css,runs=args
         n=sum(count for _,count in runs) if runs is not None else 4097
         lines.append(f'var dst: FixedArray[u32, {max(5,n*5)}]=fixed_new()')
-        check(f'cl_tracks(s: {literal(css)}, edit dst: dst.as_mut_slice())',4294967295 if runs is None else n)
+        if op=='template':
+            lines.append('var ends: FixedArray[u32, 2]=fixed_new()')
+            check(f'cl_template_append(css: {literal(css)}, index: 0, edit ends: ends.as_mut_slice(), edit words: dst.as_mut_slice())',4294967295 if runs is None else 0)
+            check('ends[1]',0 if runs is None else 5*n)
+        else:
+            check(f'cl_tracks(s: {literal(css)}, edit dst: dst.as_mut_slice())',4294967295 if runs is None else n)
         at=0
         for row,count in (runs or []):
             lines.append(f'for k in {at}..<{at+count}:')
@@ -313,11 +318,16 @@ def case(row):
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'dimensions.lsrk':['dimension','table','font_eval'],'terminal.lsrk':['terminal'],'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports','box_lower'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'template_store.lsrk':['tracks'],'dimensions.lsrk':['dimension','table','font_eval'],'terminal.lsrk':['terminal'],'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports','box_lower'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev','dev_catalogue'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard','manifest'],'commands.lsrk':['command'],'paint_values.lsrk':['layers','blur']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
-        body='\n\t'.join(case(json.loads(line)))
-        tests.append(f'@export_abi\npub fn test_cl_{len(tests)}() -> bool:\n\t{body}\n')
+        row=json.loads(line)
+        variants=[] if only=='template_store.lsrk' else [row]
+        if row[0]=='tracks' and only in (None,'template_store.lsrk'):
+            variants.append(['template',*row[1:]])
+        for variant in variants:
+            body='\n\t'.join(case(variant))
+            tests.append(f'@export_abi\npub fn test_cl_{len(tests)}() -> bool:\n\t{body}\n')
     assert tests
     private=(root/'oracle/refusals.lsrk').read_text()
     if only:

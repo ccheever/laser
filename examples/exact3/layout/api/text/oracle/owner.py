@@ -70,6 +70,8 @@ def witnesses():
         (15, "la_text_offer(edit store:, data:, n: count, hash:, supplied:, edit s:)", "false", "reuse"),
         (16, "not la_line_valid(data:, count:)", "false", "limits"),
         (20, "header==0", "false", "limits"),
+        (22, "false", "true", "limits"),
+        (87, "pending!=0", "true", "finish"),
         (23, "<", "<=", "reuse"),
         (24, "false", "true", "exhaustion"),
         (33, "goal==0", "false", "limits"),

@@ -19,10 +19,30 @@ def probe(work,laser,raw,source,damaged=None):
         p.check_returncode()
         abi.compile_probe()
     os.chdir(cache)
-    try: abi.replay(raw,damaged)
+    try:
+        abi.replay(raw,damaged)
+        if os.environ.get('WN_MUTANT_FILE')=='tree.lsrk':
+            check_route_links(abi)
     except SystemExit:
         (work/'refused').write_text(key)
         raise
+
+def check_route_links(abi):
+    # The tag value can occur in a payload word. Only an aligned row
+    # of the right kind is a valid route reply.
+    c=abi.c
+    native=c.CDLL(str(Path('probe.so').resolve())).laser_cl_warnings_navigation
+    words=(c.c_uint32*36)()
+    words[12],words[13]=30,24
+    words[24],words[25],words[31]=78,36,78
+    buf=c.create_string_buffer(1)
+    empty=abi.Loan(c.addressof(buf),0)
+    for link,expected in ((24,0),(31,0xfffffffe),(12,0xfffffffe),(36,0xfffffffe)):
+        words[17]=link
+        result=c.c_uint32()
+        status=native(abi.Loan(c.addressof(words),len(words)),empty,11,empty,empty,c.byref(result))
+        if status or result.value!=expected:
+            sys.exit(f'route reply {link} returned {status}/{result.value}, expected 0/{expected}')
 
 def mutations(work,reuse=False):
     digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
@@ -38,6 +58,7 @@ def mutations(work,reuse=False):
         if reuse and digest(path)==previous.get('sha256'):
             result.append(dict(previous['result'],retained=True,laser=old['laser'],sha256=digest(path)))
             continue
+        env['WN_MUTANT_FILE']=path.name
         output=work/(path.stem+'.tsv')
         seed=1
         marker.unlink(missing_ok=True)

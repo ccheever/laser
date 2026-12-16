@@ -1041,3 +1041,83 @@ arm64 Mac. They do not time schema leasing or predict CLI performance.
 Raw pairs are in oracle/baseline.json. Filesystem operations remain
 in Rust for the same three partial rows. No independent review or
 other-platform result is claimed.
+
+## Apple local provider and typed readers
+
+The five requests in apple/tool/NEEDS.md overlap. They are consumer
+counts and do not add Rust rows to this port. The frozen lease stays
+unchanged. shared/provider.lsrk adds records whose offsets belong to
+the same immutable loan. They can travel with the lease alone. No
+Contract parser, code generator or Apple source is needed to import
+them. The kind and arity tables follow the typed schema rows. Missing
+offsets are distinct from the valid root offset zero. List, operation,
+published value, command and stream bindings all borrow the producer's
+bytes. A stream amount can occupy all 32 bits, even though a row offset
+cannot. An enum is a named type without a shape's field list.
+
+For discovery, join shared/local_build.lsrk after the complete schema
+implementation and provider reader. A host returns manifests, Contract
+text and filesystem observations. The K caller can repeatedly present
+the complete node list until the workspace resolves. It keeps the
+origins and view defaults through source attachment. Each source scan
+retains the receipt inputs, selects adapter paths, and distinguishes
+unavailable implementations from invalid scans. The existing K alias
+walker drives its own log. Validation and Apple grant checks precede
+registration. EXPORTS.md specifies the buffer lifetime, request format,
+status convention and order of calls.
+
+Two independent K units check their common bytes against the same Rust
+fixture. In one, the schema implementation builds the whole frame from
+Contract and app.json bytes, including imported Packet, its list and
+optional byte field, three stream policies, a view and a camera grant.
+In the other, apple/tool/packages consumes that frame with its own
+vendored schema readers. This avoids duplicating the Apple pump and
+recursive Swift layout logic or merging different base snapshots.
+The Swift references come from the pinned schema generator and the
+original Apple call and view writers. The tests also require the selected
+Swift source path. They do not execute an Xcode build, launch a simulator
+or claim that apple/tool has adopted the new files.
+
+The first standalone test had an unused import (LSR0202). The first
+build join used a reserved name, out (LSR0002). The pipeline template
+also needed the same two-space tab expansion as the implementation.
+The first consumer Wasm run reported “Error: laser_test_apple_rows_0”.
+The entry had returned status 0 and written 1. An arena grew memory
+and detached the JavaScript view, which then had byte length zero.
+The runner now reads from a new view after each call and reports the
+status and result on failure. The archived core Wasm tests were run
+again with this runner. All 2,019 and the sibling import passed.
+
+### Checking the five groups
+
+The clean provider run at cbc23130c4 and the separate named-fault
+run at cb5b827df9 use the same joined K and fixture bytes. The first
+named fault probe got 14 failures but failed its name-set assertion.
+Replacing calls after renaming a test produced test_fault_fault_schema_
+instead of test_fault_schema_. Changing the order fixed the generator.
+Each test calls a private copy with one altered expression. All 14
+expected names had status failed in a complete report with no entry
+errors or exhausted fuel. The independent samples changed a Boolean
+width check and disabled the scan-length rejection. They failed one
+of six and two of 100 tests respectively. Neither unchanged file
+failed. provider-evidence.json records the two runs together. The
+current check.sh providers command executes both groups in one run.
+
+The repository gate exceeded its 60-second budget twice on the shared
+machine. Both logs reported “4 check(s) failed in 60.20s” with ETIMEDOUT
+during caps tests, issues and reference checks. The seven budget
+categories passed. The remaining commands run separately passed 22/22
+cap tests, issue format and 2,305 references across 337 documents with
+zero errors and zero unchecked. The single timed gate did not pass.
+
+Across the 136 archived schema files all input hashes were unchanged.
+The Rust fixtures for iOS and macOS matched exactly. The standalone
+consumer passed six tests, the build join 100 (82 discovery, 16 alias
+and two local builds), and the Apple writers two, each on native O3,
+ASan/UBSan, Pilot and Wasm. Both the clean archive and a separate
+K-only run produced 37 schema_ bindings. Lean approved 6,641 of 9,849
+sites on each target, retaining 3,208 checks. The K-only command also
+matched the earlier core hash and proof counts. Core implementation,
+vector bytes, adapter and benchmark sources were unchanged from
+2b23005f9f. The earlier integrated and benchmark results remain the
+core evidence. No additional rung is claimed.

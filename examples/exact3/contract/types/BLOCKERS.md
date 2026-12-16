@@ -568,3 +568,24 @@ works, but flattening put them in the same namespace. The assembler
 now qualifies the reader's row only when flattening. I would like
 module-qualified imports in a joined build, checked against each
 defining record so the two layouts cannot be confused.
+
+### Update 7 adoption result
+
+The [joined measurements](oracle/bench-joined-update7.txt) for
+actions and typed holes both regress relative to the optimized
+shipping checker. See [research.md](research.md) for paired
+intervals and memory costs. These gaps block adoption. They do
+not block further experiments on the driver.
+
+### Checked publication and lexical projections
+
+The live checker can now publish a checked lease. General inference
+and expansion are still mixed. The local adapter borrows Rust
+syntax and checker types, and the caller must supply contextual
+bindings for callback operands. The pending upstream operations
+are in [NEEDS.md](NEEDS.md). These limits keep `lib.rs` partial.
+
+A parameter named `out` gave `LSR0002 expected parameter name`.
+The advice writer uses `answer`. Its five fields still travel
+through a word slice. A borrowed record result with the same
+length and generation checks would remove those positional reads.

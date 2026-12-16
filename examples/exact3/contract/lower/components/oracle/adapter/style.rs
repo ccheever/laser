@@ -149,13 +149,44 @@ pub(crate) fn bundled_family(
             2 => {
                 let style = |name: &str| {
                     let mut book = crate::components::Occurrences::default();
+                    let mut spans = crate::components::Occurrences::default();
+                    let mut ordinals = Vec::new();
                     for s in &file.styles {
                         book.add(s.name.as_bytes());
+                        spans.span(s.span);
+                        ordinals.extend(0..s.attrs.len() as u32);
                     }
-                    book.add(name.as_bytes());
-                    book.link(file.styles.len(), false)[0]
-                        .checked_sub(1)
-                        .map(|index| file.styles[index as usize].attrs.as_slice())
+                    let query = book.add(name.as_bytes());
+                    let names = book.resolve(false).0;
+                    let spans = spans.resolve(false).0;
+                    let mut end = 0;
+                    let declarations: Vec<_> = file
+                        .styles
+                        .iter()
+                        .enumerate()
+                        .flat_map(|(i, s)| {
+                            end += s.attrs.len() as u32;
+                            [names[i] + 1, spans[i], end]
+                        })
+                        .collect();
+                    let mut out = vec![0; 1 + ordinals.len()];
+                    let n = cl_ffi::ffi::cl_components_class_rows(
+                        0,
+                        names[query as usize] + 1,
+                        &declarations,
+                        &ordinals,
+                        &mut out,
+                    )
+                    .unwrap();
+                    assert_ne!(n, u32::MAX);
+                    if n == 0 {
+                        return None;
+                    }
+                    // The raw file provider keeps the full contiguous list.
+                    // Borrow that list for class::rows without cloning Attr.
+                    let picked = &out[1..n as usize];
+                    assert!(picked.iter().copied().eq(0..picked.len() as u32));
+                    Some(&file.styles[out[0] as usize].attrs[..picked.len()])
                 };
                 match crate::class::rows(attrs, &style, &[]) {
                     Ok(found) => {
