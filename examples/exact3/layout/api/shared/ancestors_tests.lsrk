@@ -1,0 +1,68 @@
+pub fn test_la_ancestors_resume() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 3776]=fixed_new()
+	var h: FixedArray[u64, 2]=fixed_new()
+	var saved: Arena[LaAncestorUndo]=arena_new(0)
+	var empty: Arena[LaAncestorUndo]=arena_new(0)
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 9): return false
+	m[0]=0x100000005
+	let fresh=la_ancestors_new(job: 13, tree: 9, turn: 0x100000005)
+	if not la_ancestors_current(owner: fresh, job: 13, m: m.as_slice().take(24)): return false
+	m[1]=67
+	for i in 0..<67:
+		let at=la_tree_row(i)
+		m[at]=3
+		m[at+1]=1
+		m[at+2]=as_u64(i)
+	m[la_tree_row(66)+30]=7
+	var owner=fresh
+	var walk=la_tree_idle()
+	if owner.closed or owner.boxed or owner.suspended: return false
+	if not la_ancestors_save(edit owner:, job: 13, m: m.as_slice(), edit saved:, edit walk:): return false
+	if not owner.suspended or owner.boxed or saved.len!=0: return false
+	if not la_ancestors_resume(edit owner:, job: 13, m: m.as_slice(), edit saved:, edit walk:): return false
+	walk=la_tree_child_walk(m: m.as_slice(), r: la_tree_row(66), parent: 66, b: la_tree_no_bits(), attach: true)
+	if not la_ancestor_undo_pending(walk) or walk.deps!=66: return false
+	if la_ancestors_finish(edit owner:, job: 13, m: m.as_slice(), walk:): return false
+	var cursor=la_layout_job_rollback_txn(1)
+	var budget=la_budget_new(1)
+	if la_ancestors_advance(owner:, job: 13, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit walk:, edit cursor:)!=0: return false
+	if la_txn_next(edit cursor:, edit budget:, pending: true, wide: false, retiring: false, removed: false, undo: true, dirty: false, saved: false, calc: false)!=LA_TXN_ADVANCE: return false
+	var wrong=cursor
+	wrong.commit=true
+	if la_ancestors_advance(owner:, job: 13, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit walk:, edit cursor: wrong)!=0: return false
+	if la_ancestors_advance(owner:, job: 14, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit walk:, edit cursor:)!=0: return false
+	if la_ancestors_advance(owner:, job: 13, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit walk:, edit cursor:)!=1: return false
+	if cursor.ancestors!=0 or cursor.records!=0 or walk.deps!=2 or budget.spent!=1 or m[11]!=0: return false
+	for i in 0..<66:
+		let value=m[la_tree_row(i)+30]
+		if i<2 and value!=0: return false
+		if i>=2 and value!=7: return false
+	if la_ancestors_save(edit owner:, job: 14, m: m.as_slice(), edit saved:, edit walk:): return false
+	if la_ancestors_save(edit owner:, job: 13, m: m.as_slice().take(3775), edit saved:, edit walk:): return false
+	if not la_ancestors_save(edit owner:, job: 13, m: m.as_slice(), edit saved:, edit walk:): return false
+	if not owner.boxed or saved.len!=1 or la_ancestor_undo_pending(walk) or saved.at(0).deps!=2: return false
+	var second=la_tree_child_walk(m: m.as_slice(), r: la_tree_row(66), parent: 66, b: la_tree_no_bits(), attach: true)
+	var other=fresh
+	if la_ancestors_save(edit owner: other, job: 13, m: m.as_slice(), edit saved:, edit walk: second): return false
+	if other.boxed or other.suspended or second.deps!=66 or saved.at(0).deps!=2: return false
+	if la_ancestors_save(edit owner:, job: 13, m: m.as_slice(), edit saved:, edit walk:): return false
+	if la_ancestors_resume(edit owner:, job: 13, m: m.as_slice(), edit saved: empty, edit walk:): return false
+	m[0]=5
+	if la_ancestors_resume(edit owner:, job: 13, m: m.as_slice(), edit saved:, edit walk:): return false
+	m[0]=owner.turn
+	m[4]=10
+	if la_ancestors_resume(edit owner:, job: 13, m: m.as_slice(), edit saved:, edit walk:): return false
+	m[4]=9
+	if not la_ancestors_resume(edit owner:, job: 13, m: m.as_slice(), edit saved:, edit walk:): return false
+	if walk.deps!=2 or la_ancestor_undo_pending(saved.at(0)) or owner.suspended: return false
+	budget=la_budget_new(1)
+	if la_txn_next(edit cursor:, edit budget:, pending: true, wide: true, retiring: false, removed: false, undo: true, dirty: false, saved: false, calc: false)!=LA_TXN_ADVANCE: return false
+	if la_ancestors_advance(owner:, job: 13, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit walk:, edit cursor:)!=2: return false
+	if cursor.ancestors!=62 or cursor.records!=32 or m[54]!=7 or m[110]!=7 or la_ancestor_undo_pending(walk): return false
+	if la_txn_next(edit cursor:, edit budget:, pending: false, wide: true, retiring: false, removed: false, undo: true, dirty: false, saved: false, calc: false)!=LA_TXN_YIELD: return false
+	if not la_ancestors_save(edit owner:, job: 13, m: m.as_slice(), edit saved:, edit walk:): return false
+	if not owner.boxed or saved.len!=1 or la_ancestors_finish(edit owner:, job: 13, m: m.as_slice(), walk:): return false
+	if not la_ancestors_resume(edit owner:, job: 13, m: m.as_slice(), edit saved:, edit walk:): return false
+	if not la_ancestors_finish(edit owner:, job: 13, m: m.as_slice(), walk:): return false
+	return owner.closed and not owner.boxed and not la_ancestors_finish(edit owner:, job: 13, m: m.as_slice(), walk:)

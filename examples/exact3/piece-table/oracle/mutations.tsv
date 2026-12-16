@@ -11,7 +11,7 @@ reason	b"Ceiling-Reason:"	b"ceiling-Reason:"
 retire	if pt_path_eq(b:, a: name, v: path): return true	if pt_path_eq(b:, a: name, v: path): return false
 datetime	if tag==7: kind=2	if tag==7 or tag==10: kind=2
 float	if tag==8 and (val<<1)==0:	if tag==8:
-overflow	b"\nu64 value was too large"	b"\nvalue was too large"
+overflow	b"u64 value was too large"	b"\nvalue was too large"
 dotted	if header==0: tag=3	if header==0: tag=5
 framing	if not w.framed: return pt_write	if w.framed: return pt_write
 scale	let scale=k-as_i64(length)	let scale=k+as_i64(length)
@@ -20,4 +20,4 @@ array	else if tag>=5: kind=3	else if tag>5: kind=3
 fold_base_gt	t[z+8]!=t[a+10]	t[z+8]>t[a+10]
 blank_cr	x>=9 and x<=13	x>=9 and x<13
 blank_hair	z<=138 or z==168	z<138 or z==168
-empty_radix	else if p.err==10:	else if p.err==11:
+empty_radix	if code==45: return base_toml_write	if code==46: return base_toml_write

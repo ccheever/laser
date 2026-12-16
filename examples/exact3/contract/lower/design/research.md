@@ -264,7 +264,7 @@ host and interleaving leave substantial uncertainty. There is no
 evidence of parity or a memory advantage. Keep Rust. No integrated
 performance comparison was attempted while the shared owners are open.
 
-## Shared design records on Laser 3214567e
+## Earlier shared design records at e8e8008207
 
 [observed] At e8e8008207 the four published modules can be imported
 together. The standalone driver stages the lead's files unchanged.
@@ -367,3 +367,128 @@ before timing. One RSS reading each gives little evidence about
 per-operation allocation. All 13 pairs favored Rust. These results
 measure package diagnostics alone. The integrated comparison awaits
 the shared owners and a separate profiling pass. Keep Rust in place.
+
+## Syntax and scan services at 03cc742837
+
+[observed] The standalone graph now has 17 sibling modules. The
+published classes, views, filters, syntax document, syntax index,
+measures and scan services work together with the earlier stores.
+The lead's selector keeps only the motion policy and reachable base
+helpers from params. In scratch the scan sibling imports our policy
+as cl_design_scan_policy to avoid exporting cl_theme_retained_scan
+twice. The aggregate build uses the original name. No shared record
+has a second declaration in design. Verify certified 799/1,432 root
+sites. The release library certified 1,146/2,107 across 18 modules.
+The respective residual counts are 633 and 961. This change in the
+graph also changes which sites get counted. The parent join built
+555 sources with 31,826/50,144 sites certified. That checks linkage
+and verification. It does not run the aggregate pipeline.
+
+[observed] The provider encodes node kinds and child widths in a
+queue. Rust's child_lists pads fixed variants with empty lists.
+The conversion drops padding while preserving every real empty arm.
+K computes the parentage, subtree limits, visit order and element
+subset. All three unscoped walk sites consume the resulting ordinals.
+A declaration matched by a class name uses the pre-bind filter.
+Two explicit copies of a name still suppress every matching row.
+Repeated survivors stay in order. The filter returns original indices,
+so no value or source span has to be rebuilt from the name. A class
+choice, a missing class and a scoped expansion still use Rust.
+
+[observed] The File projection passes the four relevant fields
+through cs_ast_open and the published syntax index. The inline
+theme consumes Attr and Expr views. The shadow set includes all
+names, including later names and skipped nonstrings. Output lines
+count skipped entries. K selects package source IDs and library
+membership and supplies the same source view to scheme and retention.
+The adapter still copies source text and constructs a short-lived
+document on each call. Its expression handles are local. The span
+projection lacks the original expression identity. Unsupported
+expressions become opaque nonstrings. Applying these handles to
+a checked expansion would produce a spurious match.
+
+[observed] The bind step stores CSS IDs in declaration order through
+cl_measures_add. The source pool must survive through Plan emission.
+For a full retained visit the host lends an old read or groups a new
+one. K checks the requested action against the three comparisons,
+requires a new binding and validates the publication slots through
+cl_scan_bind. A stopped visit publishes neither rows nor leftovers.
+The temporary owner is then released. In the pinned Rust scan the
+rows are copied before the infallible read binding. Here the adapter
+copies them after binding. Binding borrows only the read and design.
+The owner of live Rust payloads still controls their lifetime.
+
+[observed] Two isolated tests use K storage for a checked generation
+and declared font stack. Repeated visits to one node resolve through
+the local and lexical directories to the same inferred type. The
+checked region returns the actual scope for the capture. A stale
+generation cannot read that capture or the font pair. A released
+checked file fails the subsequent identity test. Both cases passed
+the three native arms and Node Wasm. The live caller cannot obtain
+the private file, scope and shape tables from rows::Typing and
+rows::Declared. These cases provide no integrated coverage.
+
+[observed] Four walks, four class inputs and five document cases
+raise the corpus to 100 public and 755 private answers. The first
+integrated trace check rejected a missing cl_theme_class_rows
+call even though the values matched. The harness had searched for
+a Rust signature without its lifetime. Selecting the adapted
+fixture explicitly fixes that error. Only the reference fixture
+retains the direct class::rows call.
+
+[observed] The four changed production files each refused four
+samples after adding checks for a short expansion index, malformed
+projection lengths, IDs equal to capacity, a stale syntax revision
+and a malformed library list. An extra list guard duplicated
+cs_ast_open's required field check and was removed. The other
+13 receipts match their implementation, vectors and selected test
+source. Seven date to 335a4d45 and six to 3214567e. The 68 samples
+leave the remaining candidate mutations untested.
+
+[observed] The complete run passed 896 native release, sanitizer,
+Pilot and Node Wasm tests per arm. The comparison with either live
+harvest matched 855 answers. Seed 1121 repeated one million generated
+cases and one million invalid byte trials over 256 distinct strings.
+The read results split into 998,216 ordinary matches and 1,784 Rust
+UTF-8 slicing panics at scan.rs line 1240. K returned the designated
+refusal in those cases. The generated sample covers scalar paths.
+The new document and traversal paths use the smaller fixtures above.
+
+[observed] The lower tests passed 205, ignored three and reached
+27 exports. The 25 passing exact-core-eval tests reached three,
+cl_declare_theme, cl_theme_design and cl_theme_document. The adapted
+harvest reached 43 including the class fixture. All 45 distinct
+exports were observed. A forced skip of each one failed the trace
+gate. In a separate suite all 45 inverted return bits were detected
+alongside two passing shared schema cases. Neither control proves
+consumption of every field. Only theme.rs keeps partial rung 3.
+The other five rows keep partial rung 2. The checked job and before
+generation remain the next integration step. See NOTES.md for each
+owner's required inputs.
+
+[proposal] The native linker rejected a public policy present in
+both a root and a sibling selected from the same group. A named
+module interface that distinguishes K visibility from native ABI
+visibility would avoid staging a qualified name. A test for such
+a change should link two importing siblings, require one exported
+ABI name and still reject a conflicting body. The existing imports
+and arenas suffice for the measured paths. No compiler change was
+made.
+
+[observed] The [paired package timings](oracle/bench-inputs.csv)
+cover 50,000 message rewrites per batch, including K's ABI call,
+destination allocation and String conversion. The same optimized
+shipping Rust function serves as the equivalent implementation and
+the repeat control. In 13 alternating pairs the median times were
+2,551,291 ns for Rust, 2,940,625 ns for K and 2,563,042 ns for the
+repeat. The paired K/Rust median was 1.152 with inclusive quartiles
+1.141 and 1.157 and range 1.115 to 1.400. Rust won every pair. The
+repeat ratio had median 1.003 and range 0.790 to 1.045. The first
+four batches were slower for both arms and were kept. Process peak
+RSS was 2,588,672 bytes for K and 2,637,824 for Rust. Each process
+checked both answers before timing. One observation per arm gives
+no reliable allocation comparison. This narrow baseline provides
+no integrated timing or evidence of parity. Keep shipping Rust.
+Profile the integrated job once the owners can provide the same
+generation throughout. Measure text copying and repeated document
+indexing separately before considering a cross-call index.

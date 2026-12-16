@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+grapheme.lsrk	2	1	or	and	refused	5	return g==TT_GCB_CR or g==TT_GCB_LF or g==TT_GCB_Control
+grapheme.lsrk	5	1	prev==TA_NONE	true	refused	6	if prev==TA_NONE: return true
+grapheme.lsrk	6	1	and	or	refused	5	if prev==TT_GCB_CR and current==TT_GCB_LF: return false
+grapheme.lsrk	6	1	==	!=	refused	4	if prev==TT_GCB_CR and current==TT_GCB_LF: return false
+grapheme.lsrk	7	1	or	and	refused	7	if ta_control(prev) or ta_control(current): return true
+grapheme.lsrk	7	1	true	false	refused	6	if ta_control(prev) or ta_control(current): return true
+grapheme.lsrk	8	1	==	!=	SURVIVED	7	if prev==TT_GCB_L and (current==TT_GCB_L or current==TT_GCB_V or current==TT_GCB_LV or current==TT_GCB_LVT): return false
+grapheme.lsrk	8	1	==	!=	SURVIVED	7	if prev==TT_GCB_L and (current==TT_GCB_L or current==TT_GCB_V or current==TT_GCB_LV or current==TT_GCB_LVT): return false
+grapheme.lsrk	8	1	==	!=	refused	7	if prev==TT_GCB_L and (current==TT_GCB_L or current==TT_GCB_V or current==TT_GCB_LV or current==TT_GCB_LVT): return false
+grapheme.lsrk	8	1	or	and	refused	4	if prev==TT_GCB_L and (current==TT_GCB_L or current==TT_GCB_V or current==TT_GCB_LV or current==TT_GCB_LVT): return false
+grapheme.lsrk	8	1	or	and	refused	4	if prev==TT_GCB_L and (current==TT_GCB_L or current==TT_GCB_V or current==TT_GCB_LV or current==TT_GCB_LVT): return false
+grapheme.lsrk	9	1	(prev==TT_GCB_LV or prev==TT_GCB_V) and (current==TT_GCB_V or current==TT_GCB_T)	true	refused	6	if (prev==TT_GCB_LV or prev==TT_GCB_V) and (current==TT_GCB_V or current==TT_GCB_T): return false
+grapheme.lsrk	10	1	false	true	refused	4	if (prev==TT_GCB_LVT or prev==TT_GCB_T) and current==TT_GCB_T: return false
+grapheme.lsrk	10	1	(prev==TT_GCB_LVT or prev==TT_GCB_T) and current==TT_GCB_T	false	refused	6	if (prev==TT_GCB_LVT or prev==TT_GCB_T) and current==TT_GCB_T: return false
+grapheme.lsrk	10	1	==	!=	refused	8	if (prev==TT_GCB_LVT or prev==TT_GCB_T) and current==TT_GCB_T: return false
+grapheme.lsrk	11	1	==	!=	refused	4	if current==TT_GCB_Extend or current==TT_GCB_ZWJ or current==TT_GCB_SpacingMark or prev==TT_GCB_Prepend: return false
+grapheme.lsrk	11	1	==	!=	refused	4	if current==TT_GCB_Extend or current==TT_GCB_ZWJ or current==TT_GCB_SpacingMark or prev==TT_GCB_Prepend: return false
+grapheme.lsrk	11	1	false	true	refused	6	if current==TT_GCB_Extend or current==TT_GCB_ZWJ or current==TT_GCB_SpacingMark or prev==TT_GCB_Prepend: return false
+grapheme.lsrk	11	1	or	and	refused	8	if current==TT_GCB_Extend or current==TT_GCB_ZWJ or current==TT_GCB_SpacingMark or prev==TT_GCB_Prepend: return false
+grapheme.lsrk	12	1	linker and indic==TT_INCB_Consonant	true	refused	7	if linker and indic==TT_INCB_Consonant: return false
+grapheme.lsrk	13	1	zwj and pict	false	refused	6	if zwj and pict: return false
+grapheme.lsrk	14	1	and	or	refused	6	return not (prev==TT_GCB_RegionalIndicator and current==TT_GCB_RegionalIndicator and odd)
+grapheme.lsrk	14	1	not	(removed)	refused	7	return not (prev==TT_GCB_RegionalIndicator and current==TT_GCB_RegionalIndicator and odd)
+grapheme.lsrk	23	1	false	true	SURVIVED	6	var pictographic=false
+grapheme.lsrk	24	1	false	true	SURVIVED	4	var zwj=false
+grapheme.lsrk	27	1	i<text.len	false	refused	6	while i<text.len:
+grapheme.lsrk	42	1	not snap.push(start)	true	refused	4	if not snap.push(start): return false
+grapheme.lsrk	48	1	v[0]==16	true	refused	4	if v[0]==16:
+grapheme.lsrk	48	1	v[0]==16	false	refused	5	if v[0]==16:
+grapheme.lsrk	49	1	not	(removed)	refused	5	if not reply.push(3): return false
+grapheme.lsrk	51	1	v[2]==0	false	refused	4	if v[2]==0: return reply.push(0)
+grapheme.lsrk	53	1	not	(removed)	refused	7	if not reply.push(4) or not reply.push(provider.len): return false
+grapheme.lsrk	53	1	false	true	SURVIVED	5	if not reply.push(4) or not reply.push(provider.len): return false
+grapheme.lsrk	55	1	not	(removed)	refused	4	if not reply.push(as_u32(provider[i])): return false
+grapheme.lsrk	57	1	<	<=	refused	1	for i in 0..<text.len:
+grapheme.lsrk	58	1	false	true	SURVIVED	5	if not marks.push(0): return false
+grapheme.lsrk	62	1	==	!=	refused	5	if index<=text.len and (index==text.len or (text[index]&192)!=128): marks[index]=1
+grapheme.lsrk	62	1	or	and	refused	7	if index<=text.len and (index==text.len or (text[index]&192)!=128): marks[index]=1
+grapheme.lsrk	64	1	marks[i]!=0 and not reply.push(i)	true	refused	5	if marks[i]!=0 and not reply.push(i): return false
+grapheme.lsrk	64	1	false	true	SURVIVED	8	if marks[i]!=0 and not reply.push(i): return false

@@ -33,7 +33,7 @@ pub(super) fn probe_proofs(out: &mut Vec<serde_json::Value>) {
         }
         cases.push(format!("{prefix}{SHEET}").replace(ASSIGN, &format!("{ASSIGN}{stores}")));
     }
-    for source in cases {
+    for (case, source) in cases.into_iter().enumerate() {
         let dir = tempfile::tempdir().unwrap();
         let entry = dir.path().join("app.contract");
         std::fs::write(&entry, source).unwrap();
@@ -49,6 +49,14 @@ pub(super) fn probe_proofs(out: &mut Vec<serde_json::Value>) {
             }
         }
         let slot = plan.slot(SlotsId(0));
+        if case == 0 {
+            let mut session = contract::CompileSession::new();
+            session.set_contract_overlays(map.compiled_sources().map(|(p,s)| (p.to_owned(),s.to_owned())).collect::<Vec<_>>());
+            let raw = session.symbols_json(&entry,None).unwrap().replace(dir.path().to_str().unwrap(),"/fixture");
+            let syms: Symbols = serde_json::from_str(&raw).unwrap();
+            let call = syms.references.iter().find(|r| r.kind=="fn").unwrap();
+            symbol_case(&raw, call.site.file.to_str().unwrap(),call.site.line,call.site.col,Some(out));
+        }
         let mut sources = Sources::new(&map, &entry);
         for delivery in [false, true] {
             for writes in [&stores[..], &[][..]] {

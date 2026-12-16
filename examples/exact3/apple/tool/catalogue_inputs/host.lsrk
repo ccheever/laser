@@ -1,0 +1,84 @@
+from "types.lsrk" import AtHostInputs, AtDeviceWrapper
+from "shared/host_inputs.lsrk" import AtHostArtifact, at_host_inputs_new, at_host_artifact, at_host_offer, at_host_record, at_host_missing, at_host_inputs_find, at_host_inputs_publish, at_host_error
+from "shared/archive_command.lsrk" import AtArchiveCommand, at_archive_command_new, at_archive_command_add, at_archive_command_find, at_archive_build_directory, at_archive_config
+from "catalogue/arguments.lsrk" import at_catalogue_arguments
+
+// Each decoded JSON row remains private until all its string fields
+// have arrived. Offer handles in stream order, even for ignored rows.
+@export_abi
+pub fn at_catalogue_host_begin(outputs: u32, edit job: Slice[AtHostInputs]) -> u32:
+	if job.len!=1: return 0
+	let inputs=at_host_inputs_new()
+	job[0]=inputs
+	if at_host_missing(inputs:,outputs:)==1: return 1
+	return 5
+
+@export_abi
+pub fn at_catalogue_host_row(stream: u32, reason, name, paths: Slice[u8], ends: Slice[u32], base: u32, executable: bool, edit job: Slice[AtHostInputs]) -> bool:
+	facets fuel
+	if job.len!=1 or stream==0 or stream>3 or ends.len>4294967295-base: return false
+	var row: AtHostArtifact=at_host_artifact(stream:,reason:,name:)
+	var start: u32=0
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<start or stop>paths.len: return false
+		let _=at_host_offer(edit row:,executable: executable and i==0,path: paths.tail(start).take(stop-start),handle: base+i)
+		start=stop
+	if start!=paths.len: return false
+	var inputs=job[0]
+	let _=at_host_record(edit inputs:,row:)
+	job[0]=inputs
+	return true
+
+@export_abi
+pub fn at_catalogue_host_finish(outputs: u32, edit job: Slice[AtHostInputs]) -> u32:
+	facets fuel
+	if job.len!=1: return 0
+	let inputs=job[0]
+	let missing=at_host_missing(inputs:,outputs:)
+	if missing!=0: return missing
+	var rows: Arena[AtHostInputs]=arena_new(0)
+	if not at_host_inputs_publish(edit rows:,inputs:,outputs:): return 0
+	let slot=at_host_inputs_find(rows:,check: inputs.check)
+	if slot>=rows.len: return 0
+	job[0]=rows.at(slot)
+	return 5
+
+@export_abi
+pub fn at_catalogue_host_error(code: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return at_host_error(code:,edit dst:)
+
+@export_abi
+pub fn at_catalogue_launch(args: Slice[u8], cuts: Slice[u32], mac: bool, edit words: Slice[u32], edit result: Slice[AtArchiveCommand]) -> u32:
+	facets fuel
+	if result.len!=1 or words.len<4: return 0
+	if at_catalogue_arguments(args:,cuts:,edit words:)<4: return 0
+	var selectors: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4: selectors[i]=words[i]
+	let target=selectors[2]
+	var start: u32=0
+	var size: u32=0
+	if target!=4294967295:
+		if target+1>=cuts.len: return 0
+		start=cuts[target]
+		size=cuts[target+1]-start
+	let wrapper=AtDeviceWrapper(path: 0,digest: 0)
+	let command=at_archive_command_new(recipe: 0,key: 0,wrapper:,selectors: selectors.as_slice(),target: args.tail(start).take(size),mac:)
+	if command.launcher==0: return 1
+	var rows: Arena[AtArchiveCommand]=arena_new(0)
+	if not at_archive_command_add(edit commands: rows,command:): return 0
+	let slot=at_archive_command_find(commands: rows,recipe: 0)
+	if slot>=rows.len: return 0
+	result[0]=rows.at(slot)
+	return 2
+
+@export_abi
+pub fn at_catalogue_directory_config(directory, key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return at_archive_build_directory(directory:,key:,edit dst:)
+
+@export_abi
+pub fn at_catalogue_assignment(wrapper: bool, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return at_archive_config(wrapper:,value:,edit dst:)

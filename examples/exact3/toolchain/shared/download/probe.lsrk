@@ -1,0 +1,105 @@
+from "xtc_download.lsrk" import XtcTransportPolicy, xtc_transport_policy_make, XtcDownload, xtc_download_make, XtcDirectory, xtc_directory_make, XtcTlsConfig, xtc_tls_config_make, XtcDirectoryRead, xtc_directory_read_make, xtc_download_config, xtc_read_resolve
+
+pub fn test_rows() -> bool:
+	facets no_gc, fuel
+	let high0=xtc_transport_policy_make(loopback: 1,dev_ca: 1)
+	if high0.loopback!=1: return false
+	let high1=xtc_transport_policy_make(loopback: 1,dev_ca: 1)
+	if high1.dev_ca!=1: return false
+	let rtransportpolicy=xtc_transport_policy_make(loopback: 1,dev_ca: 1)
+	if rtransportpolicy.loopback!=1 or rtransportpolicy.dev_ca!=1: return false
+	let edge2=xtc_download_make(base: 1,deadline: 3,policy: 4)
+	if edge2.base!=1: return false
+	let edge3=xtc_download_make(base: 2,deadline: 1,policy: 4)
+	if edge3.deadline!=1: return false
+	let edge4=xtc_download_make(base: 2,deadline: 3,policy: 1)
+	if edge4.policy!=1: return false
+	let rdownload=xtc_download_make(base: 2,deadline: 3,policy: 4)
+	if rdownload.base!=2 or rdownload.deadline!=3 or rdownload.policy!=4: return false
+	let edge5=xtc_directory_make(root: 1,deadline: 3)
+	if edge5.root!=1: return false
+	let edge6=xtc_directory_make(root: 2,deadline: 1)
+	if edge6.deadline!=1: return false
+	let rdirectory=xtc_directory_make(root: 2,deadline: 3)
+	if rdirectory.root!=2 or rdirectory.deadline!=3: return false
+	let high7=xtc_tls_config_make(roots: 2,bundle: 3,provider: 2)
+	if high7.provider!=2: return false
+	let rtlsconfig=xtc_tls_config_make(roots: 2,bundle: 3,provider: 2)
+	if rtlsconfig.roots!=2 or rtlsconfig.bundle!=3 or rtlsconfig.provider!=2: return false
+	let edge8=xtc_directory_read_make(directory: 1,object: 3,ticket: 0x100000003,state: 2)
+	if edge8.directory!=1: return false
+	let edge9=xtc_directory_read_make(directory: 2,object: 1,ticket: 0x100000003,state: 2)
+	if edge9.object!=1: return false
+	let high10=xtc_directory_read_make(directory: 2,object: 3,ticket: 0x100000003,state: 2)
+	if high10.state!=2: return false
+	let rdirectoryread=xtc_directory_read_make(directory: 2,object: 3,ticket: 0x100000003,state: 2)
+	if rdirectoryread.directory!=2 or rdirectoryread.object!=3 or rdirectoryread.ticket!=0x100000003 or rdirectoryread.state!=2: return false
+	return true
+
+pub fn test_transport() -> bool:
+	facets no_gc, fuel
+	for flags in 0..<32:
+		let p=xtc_transport_policy_make(loopback: 0,dev_ca: flags&1)
+		let c=xtc_download_config(policy: p,mac: (flags&2)!=0,exact: flags&4,curl: flags&8,ssl: flags&16)
+		var want: u32=0
+		var provider: u32=0
+		if (flags&18)==18:
+			want=16
+			provider=2
+		if (flags&9)==9:
+			want=8
+			provider=1
+		if (flags&5)==5:
+			want=4
+			provider=1
+		if c.bundle!=want or c.provider!=provider or c.roots!=0: return false
+		var r=xtc_directory_read_make(directory: 1,object: 2,ticket: 0x100000001,state: 0)
+		if xtc_read_resolve(edit row: r,ticket: 1,late: false): return false
+		if not xtc_read_resolve(edit row: r,ticket: 0x100000001,late: p.dev_ca==1): return false
+		if r.state!=1+p.dev_ca or xtc_read_resolve(edit row: r,ticket: 0x100000001,late: false): return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_rows(): return 1
+	if not test_transport(): return 2
+	return 0
+
+@export_abi
+pub fn xtc_download_contract(op,v: u32) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		let z=xtc_transport_policy_make(loopback: v,dev_ca: 1)
+		return z.loopback
+	if op==1:
+		let z=xtc_transport_policy_make(loopback: 1,dev_ca: v)
+		return z.dev_ca
+	if op==2:
+		let z=xtc_download_make(base: v,deadline: 3,policy: 4)
+		return z.base
+	if op==3:
+		let z=xtc_download_make(base: 2,deadline: v,policy: 4)
+		return z.deadline
+	if op==4:
+		let z=xtc_download_make(base: 2,deadline: 3,policy: v)
+		return z.policy
+	if op==5:
+		let z=xtc_directory_make(root: v,deadline: 3)
+		return z.root
+	if op==6:
+		let z=xtc_directory_make(root: 2,deadline: v)
+		return z.deadline
+	if op==7:
+		let z=xtc_tls_config_make(roots: 2,bundle: 3,provider: v)
+		return z.provider
+	if op==8:
+		let z=xtc_directory_read_make(directory: v,object: 3,ticket: 0x100000003,state: 2)
+		return z.directory
+	if op==9:
+		let z=xtc_directory_read_make(directory: 2,object: v,ticket: 0x100000003,state: 2)
+		return z.object
+	if op==10:
+		let z=xtc_directory_read_make(directory: 2,object: 3,ticket: 0x100000003,state: v)
+		return z.state
+	return 255

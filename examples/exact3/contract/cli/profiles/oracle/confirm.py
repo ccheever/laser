@@ -1,6 +1,7 @@
 """Retest exact surviving edits on the added boundary tests, on all three arms."""
 import csv, json, re, subprocess, sys
 from pathlib import Path
+import laser_test
 from audit import stage, work, laser, lit
 from guards import guards
 
@@ -55,13 +56,13 @@ def confirm(module):
                     chunks.append(rename(test).replace('test_cli_profiles_', 'test_cli_'+suffix+'_'))
             observations.append(dict(row=idx,offset=match.start(),key=suffix))
     (d/'repeat.lsrk').write_text('\n'.join(chunks))
-    answer=subprocess.run([laser,'test','repeat.lsrk'],cwd=d,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    answer=subprocess.run(laser_test.command(laser,'repeat.lsrk'),cwd=d,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     text=answer.stdout
-    (work/(module+'-confirmation.log')).write_text(text)
-    failed=re.findall(r'FAIL (test_cli_\w+): pilot=Ok\(0\) arm1=`\1 0 0` arm2=`\1 0 0`',text)
-    bounds=re.findall(r'FAIL (test_cli_\w+): pilot=Err\("Trap\(Bounds .*out of bounds .*"\) arm1=`\1 1 0` arm2=`\1 1 0`',text)
-    failed+=bounds
-    assert answer.returncode and '3-arm parity test repeat.lsrk:' in text and len(failed)==text.count('FAIL test_cli_') and all(t.startswith('test_cli_confirm') for t in failed),text[:600]
+    (work/(module+'-confirmation.log')).write_text(text+answer.stderr)
+    checked=laser_test.report(text,'repeat.lsrk',answer.returncode)
+    bounds=laser_test.witnesses(checked,bounds=True)
+    failed=laser_test.witnesses(checked)+bounds
+    assert failed and len(failed)==checked['failed'] and all(t.startswith('test_cli_confirm') for t in failed)
     for obs in observations:
         obs['witness']=next((t for t in failed if t.startswith('test_cli_'+obs['key']+'_')),None)
         if obs['witness'] in bounds: obs['mutant_trap']='Bounds'

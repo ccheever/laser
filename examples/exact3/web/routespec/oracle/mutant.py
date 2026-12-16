@@ -24,8 +24,14 @@ if original==copied:
     assert (root/name).read_bytes()==Path(name).read_bytes()
     target=joined/'vectors.wasm'
 else:
-    target=joined/'mutant.wasm'
-    program=joined/'mutant.lsrk'
+    # Keep concurrent mutant compilers isolated from one another.
+    import tempfile,shutil
+    scratch=tempfile.TemporaryDirectory(dir=joined)
+    folder=Path(scratch.name)
+    for dep in re.findall(r'^from "([^"]+)" import ',production,re.M):
+        shutil.copyfile(joined/dep,folder/dep)
+    target=folder/'mutant.wasm'
+    program=folder/'mutant.lsrk'
     program.write_text(src)
     subprocess.run([os.environ['LASER'],'build',program,'--dev','--lean','--target=wasm32','-o',target],check=True)
 subprocess.run(['node','oracle/wasm.mjs',target,str(src.count('pub fn test_web_routespec_'))],check=True)

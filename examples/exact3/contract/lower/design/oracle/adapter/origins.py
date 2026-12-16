@@ -1,6 +1,7 @@
 def install(src):
     p=src/'theme.rs'
-    s=p.read_text().replace('if let (Some(_), Some(theme)) = (&file.design, &file.theme) {','''let source=crate::ffi::cl_theme_design(file.design.is_some(),file.theme.is_some()).unwrap();
+    s=p.read_text().replace('if let (Some(_), Some(theme)) = (&file.design, &file.theme) {','''let packet=design_doc::sources(file);
+        let source=crate::ffi::cl_theme_design(packet[0]!=u32::MAX,packet[1]!=u32::MAX).unwrap();
         if source==3 {
             let theme=file.theme.as_ref().unwrap();''')
     i=s.index('        if let Some(d) = &file.design {',s.index('    fn app_design('))
@@ -9,6 +10,7 @@ def install(src):
         if source>=2 {
             let d=file.design.as_ref().unwrap();
 '''+s[j:]
+    s=s.replace('let origin = Origin::File(d.source_id);','let origin = Origin::File(packet[2]);')
     i=s.index('        let found = self.design(file).or_else(')
     j=s.index('        let Some((mut design, origin))',i)
     s=s[:i]+'''        let merged=self.design(file);
@@ -24,7 +26,8 @@ def install(src):
     s=p.read_text()
     i=s.index('    let design = match')
     j=s.index('    // Folded with',i)
-    p.write_text(s[:i]+'''    let design=match crate::ffi::cl_theme_design(file.design.is_some(),file.theme.is_some()).unwrap(){
+    p.write_text(s[:i]+'''    let packet=super::design_doc::sources(file);
+    let design=match crate::ffi::cl_theme_design(packet[0]!=u32::MAX,packet[1]!=u32::MAX).unwrap(){
         1=>inline_design(file.theme.as_ref().unwrap()),
         2|3=>match forma::parse(&file.design.as_ref().unwrap().text) {
             Ok(d)=>d,
