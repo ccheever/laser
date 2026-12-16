@@ -80,6 +80,8 @@ def verify():
         Path("benchmark.json").write_text(json.dumps(bench,indent=2)+"\n")
         return
     copy()
+    import sign_in
+    evidence["sign_in"]=sign_in.verify(root,work)
     shutil.copyfile("oracle/private.rs",tool/"examples/distribution_private.rs")
     recipe=(tool/"src/build/archive_recipes.rs").read_text()
     (tool/"examples/recipe.inc").write_text(recipe[recipe.index("fn rust_archive_in("):recipe.index("fn catalogue_flags(")])
