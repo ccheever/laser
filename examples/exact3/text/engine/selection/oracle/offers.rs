@@ -47,3 +47,11 @@ for (text, bidi, direction) in [
         }
     }
 }
+// A positive zero offer and a negative zero extension.
+let h=SpacedHyphen{cell:1,end:3,width:-0.,glyphs:shaping::empty_run(FontId(0)),following:Following::WithinText};
+let value=te_width(-0.,0.,&[0.,-0.,0.,0.],&[0.;4],&[0.;4],false,Some(&h)).unwrap();
+let mut row=vec![2,2];
+for v in [-0.,0.,0.,-0.,0.,0.,0.,0.,0.,-0.,value] {
+    row.extend([v.to_bits()as u32,(v.to_bits()>>32)as u32]);
+}
+emit(&row);

@@ -1,0 +1,174 @@
+from "shared.lsrk" import TeLineJob, TeMeasure
+
+// First request every style in order. The root's nondefault indent
+// needs the layout solver only after all styles have been admitted.
+@export_abi
+pub fn te_settings_admit(index, count: u32, rejected, properties, custom: bool) -> u32:
+	if rejected or index>count: return 3
+	if index<count:
+		if index==0: return 1
+		return 2
+	if properties and custom: return 4
+	return 0
+
+@export_abi
+pub fn te_selection_applies(rule, omitted: u32) -> bool:
+	return rule!=omitted
+
+@export_abi
+pub fn te_selection_height(has_height: bool, height: i32, ascent, descent, gap: f32) -> f64:
+	if has_height: return lu_pixels(height)
+	return f32_to_f64(ascent)+f32_to_f64(descent)+f32_to_f64(gap)
+
+@export_abi
+pub fn te_selection_fit(start, end, trimmed: u32) -> u32:
+	if end<start or trimmed>=end: return end
+	if trimmed<start: return start
+	return trimmed
+
+// Only settle a tab after the budget provider commits a charge.
+@export_abi
+pub fn te_measure_tab(edit m: TeMeasure, at, fit: u32, paid: bool, prefix, settled, left, right, interval, minimum: f64) -> u32:
+	if at>=fit: return 0
+	if not paid: return 1
+	if at<m.settled or m.next_tab==0xffffffff: return 3
+	let x=f64_from_bits(m.x_bits)+(prefix-settled+left)
+	let advance=te_tab_advance(x:, interval:, minimum:)
+	m.x_bits=f64_to_bits(x+(advance+right))
+	m.settled=at+1
+	m.next_tab+=1
+	return 2
+
+@export_abi
+pub fn te_selection_wrap(start, end: u32, applies, forced, kept, opens, blank, item, prior_kept: bool, prev, level: u32, used, right, left, width: f64) -> bool:
+	if end<start or end-start<3 or not applies: return false
+	if not forced or not kept or not opens or not blank or not item or not prior_kept or prev==level: return false
+	return lu_fits(used: used-(right-left), offer: width)
+
+@export_abi
+pub fn te_selection_closing(end, trim: u32, atomic: bool, edge: f64, blank, remove: bool, prev, level: u32, used, right, left, width: f64) -> bool:
+	if end<2 or trim!=end-1 or not atomic: return false
+	if edge<=0.0 or not blank or not remove or prev==level: return false
+	let through=used+(right-left)
+	return through-edge<=width and through>width
+
+// Zero skips, one measures normally, two requests the soft edge check.
+@export_abi
+pub fn te_selection_scan(kind, end, leading: u32, allowed: bool) -> u32:
+	if not allowed: return 0
+	if kind==0 or kind==2:
+		if end<=leading: return 0
+		return 2
+	return 1
+
+// The band provider returns intervals in discovery order. Geometry is
+// physical except for tab stops, which use the paragraph's inline start.
+pub record TeSelectionBand:
+	origin: f64
+	tab: f64
+	width: f64
+	span: f64
+	full: u32
+
+@export_abi
+pub fn te_selection_band(left, right, width: i32, indent: f64, tabs, rtl, applies, closed: bool) -> TeSelectionBand:
+	let origin=lu_pixels(left)+indent
+	var tab=origin
+	if tabs and rtl and applies: tab=lu_pixels(lu_sub(a: width, b: right))+indent
+	let span=lu_pixels(right)-lu_pixels(left)
+	var full: u32=0
+	if span>=lu_pixels(width): full=1
+	var available=span
+	if closed:
+		available=lu_pixels(lu_sub(a: right, b: left))
+		if available<0.0: available=0.0
+	return TeSelectionBand(origin:, tab:, width: available-indent, span:, full:)
+
+@export_abi
+pub fn te_selection_probe(strut: f64, previous: i32) -> i32:
+	let rounded=lu_saturating(px: strut, mode: LU_CEIL)
+	var result=rounded.raw
+	if result<1: result=1
+	if result<previous: result=previous
+	return result
+
+// Event 0 requests work. Event 1 commits the painted candidate or
+// repeats with a taller probe. Event 2 walks past an unavailable band.
+// Detail 0 end, 1 open, 2 scan, 3 render, 4 retry, 5 publish, 6 invalid.
+@export_abi
+pub fn te_line_job_next(edit job: TeLineJob, event, cells, end: u32, bands: bool, height: i32) -> u32:
+	if job.start>cells: return 6
+	if event==0:
+		if job.start==cells: return 0
+		if job.render!=0xffffffff: return 3
+		if job.scan!=0xffffffff: return 2
+		return 1
+	if event==2 and bands and job.probe_height>0:
+		job.block=lu_add(a: job.block, b: job.probe_height)
+		return 4
+	if event!=1 or end<=job.start or end>cells: return 6
+	job.scan=0xffffffff
+	job.render=0xffffffff
+	if bands and height>job.probe_height:
+		job.probe_height=height
+		return 4
+	job.probe_height=0
+	job.start=end
+	job.block=lu_add(a: job.block, b: height)
+	job.continuation=1
+	return 5
+
+pub record TeSelectionRefit:
+	phase: u32
+	index: u32
+	low: u32
+	high: u32
+	cached: u32
+
+// Last, Probe, Best are 0, 1, 2. A failed last attempt is excluded
+// from the next probe. Zero is the fallback if no probe fits.
+@export_abi
+pub fn te_selection_refit(count: u32) -> TeSelectionRefit:
+	requires count>0
+	return TeSelectionRefit(phase: 0, index: count-1, low: 0, high: count, cached: 0xffffffff)
+
+fn te_selection_bisect(edit s: TeSelectionRefit) -> unit:
+	if s.high-s.low>1:
+		s.phase=1
+		s.index=s.low+(s.high-s.low)/2
+	else:
+		s.phase=2
+		s.index=s.low
+	return
+
+// 1 retry, 2 retain this paint, 3 switch to earlier emergencies,
+// 4 publish current paint, 5 publish cached winner, 0 invalid.
+@export_abi
+pub fn te_selection_painted(edit s: TeSelectionRefit, earlier: u32, used, width: f64) -> u32:
+	if s.phase>2 or s.low>=s.high or s.index>=s.high: return 0
+	let fits=lu_fits(used:, offer: width)
+	if s.phase==0 and not fits and s.high>1:
+		s.high-=1
+		te_selection_bisect(edit s:)
+		return 1
+	if s.phase==1:
+		if s.index<=s.low: return 0
+		if fits:
+			s.cached=s.index
+			s.low=s.index
+		else: s.high=s.index
+		te_selection_bisect(edit s:)
+		if fits: return 2
+		return 1
+	if not fits and earlier!=0:
+		s.low=0
+		s.high=earlier
+		s.cached=0xffffffff
+		te_selection_bisect(edit s:)
+		return 3
+	s.phase=3
+	return 4
+
+@export_abi
+pub fn te_selection_cached(s: TeSelectionRefit) -> bool:
+	return s.phase==2 and s.cached==s.index

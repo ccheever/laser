@@ -3,13 +3,10 @@ pub struct BalancedLines {
     state: engine_k::TeSelectionBalance,
     greedy_job: LineJob,
     greedy: alloc::collections::VecDeque<Line>,
-    ends: Vec<u32>,
-    candidates: Vec<BreakPoint>,
-    bytes: Vec<u32>,
-    forced: Vec<u32>,
+    book: Option<Selection>,
     search: Option<Box<dyn BalanceSearch>>,
     paint: Option<PaintJob>,
-    output: Vec<usize>,
+
 }
 
 impl BalancedLines {
@@ -18,6 +15,13 @@ impl BalancedLines {
         policy: BalancePolicy, budget: &mut Budget,
     ) -> Poll<Option<Line>> {
         use engine_k as k;
+        let book = self.book.get_or_insert_with(selection_open);
+        fn point(book: &mut Selection, index:usize)->BreakPoint {
+            let mut row=[0;3];
+            assert!(book.read(0,index.try_into().unwrap(),&mut row).unwrap());
+            let kind=[BreakKind::Soft,BreakKind::Forced,BreakKind::Emergency,BreakKind::End][row[1] as usize];
+            BreakPoint::new(row[0] as usize,kind)
+        }
         let synchronous = self.greedy_job.synchronous;
         let step = |state: &mut k::TeSelectionBalance, event, end, height| {
             k::te_balanced_lines_next(state, event, policy.max_lines.min(u32::MAX as usize) as u32,
@@ -30,7 +34,7 @@ impl BalancedLines {
                     let event = match self.greedy_job.next(p, shaper, None, budget) {
                         Poll::Pending => return Poll::Pending,
                         Poll::Ready(Some(line)) => {
-                            self.ends.push(line.bytes.end.try_into().unwrap());
+                            assert!(book.line(0,line.bytes.end.try_into().unwrap()).unwrap());
                             self.greedy.push_back(line);
                             1
                         }
@@ -39,7 +43,7 @@ impl BalancedLines {
                     action = step(&mut self.state, event, 0, 0);
                     continue;
                 }
-                2 => self.ends.clear(),
+                2 => (),
                 11 => return Poll::Ready(Some(self.greedy.pop_front().unwrap())),
                 3 => return self.greedy_job.next(p, shaper, None, budget),
                 4 => {
@@ -48,32 +52,28 @@ impl BalancedLines {
                     continue;
                 }
                 5 => {
-                    if self.forced.is_empty() { self.forced.push(0); }
+
                     for &raw in &p.breaks[self.state.read as usize..self.state.limit as usize] {
                         let Some(b) = p.filter_break(raw, p.filter) else { continue; };
                         let byte = b.byte().try_into().unwrap();
-                        let greedy = k::te_selection_lookup(&self.ends, byte).unwrap();
-                        let code = k::te_balance_kind(b.kind as u32, p.allowed(&b), greedy != 0).unwrap();
-                        if code != 0 {
-                            self.bytes.push(byte);
-                            self.candidates.push(b);
-                            self.forced.push(self.forced.last().unwrap() + (code - 1));
-                        }
+                        assert!(book.candidate(0,byte,b.kind as u32,p.allowed(&b)).unwrap());
                     }
                 }
                 6 => {
                     let search = self.search.get_or_insert_with(|| {
-                        let ends: Vec<_> = self.ends.iter().map(|&b| {
-                            let idx = k::te_selection_lookup(&self.bytes, b).unwrap();
+                        let ends: Vec<_> = (0..self.state.greedy).map(|i| {
+                            let idx = book.endpoint(0,i).unwrap();
                             assert_ne!(idx, 0);
                             idx as usize
                         }).collect();
-                        (policy.select)(self.candidates.len()+1, &ends, p.settings.width, policy.max_lines)
+                        (policy.select)(book.count(0).unwrap() as usize+1, &ends, p.settings.width, policy.max_lines)
                     });
                     let result = search.poll(budget, &mut |i,j,budget| {
+                        let before=book.prefix(0,i as u32).unwrap();
+                        let after=book.prefix(0,(j-1)as u32).unwrap();
                         let pair = |state: &mut k::TeSelectionBalance, ready| {
                             k::te_selection_pair(state, i.try_into().unwrap(), j.try_into().unwrap(),
-                                self.forced[i], self.forced[j-1], ready).unwrap()
+                                before,after, ready).unwrap()
                         };
                         match pair(&mut self.state, false) {
                             2 => return Poll::Ready(f64::INFINITY),
@@ -82,8 +82,8 @@ impl BalancedLines {
                         }
                         let indent = k::te_selection_indent(i as u32,p.settings.indent.raw()).unwrap();
                         let job = self.paint.get_or_insert_with(|| {
-                            let start = i.checked_sub(1).map_or(0,|n| p.flow.index(self.bytes[n] as usize));
-                            let mut job = PaintJob::new(p.as_ref(),start,self.candidates[j-1],
+                            let start = i.checked_sub(1).map_or(0,|n| p.flow.index(point(book,n+1).byte()));
+                            let mut job = PaintJob::new(p.as_ref(),start,point(book,j),
                                 LayoutUnit::ZERO,indent,0.);
                             job.synchronous = synchronous;
                             job
@@ -97,16 +97,18 @@ impl BalancedLines {
                     });
                     let Poll::Ready(chosen) = result else { return Poll::Pending; };
                     let ids: Vec<_> = chosen.iter().map(|&n| n as u64).collect();
-                    assert!(k::te_balanced(&ids,self.state.greedy.into(),self.candidates.len() as u64).unwrap(),
+                    assert!(k::te_balanced(&ids,self.state.greedy.into(),book.count(0).unwrap() as u64).unwrap(),
                             "invalid balanced line selection");
                     self.search = None;
                     self.greedy.clear();
-                    self.output = chosen;
+                    for index in chosen { assert!(book.select(0,index.try_into().unwrap()).unwrap()); }
+                    assert!(book.valid(0).unwrap());
                     action = step(&mut self.state,4,0,0);
                     continue;
                 }
                 7 => {
-                    let b = self.candidates[self.output[self.state.output as usize]-1];
+                    let index=book.output(0,self.state.output).unwrap();
+                    let b=point(book,index as usize);
                     let job = self.paint.get_or_insert_with(|| {
                         let indent = k::te_selection_indent(self.state.start,p.settings.indent.raw()).unwrap();
                         let mut job = PaintJob::new(p.as_ref(),self.state.start as usize,b,

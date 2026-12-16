@@ -2,7 +2,7 @@ from pathlib import Path
 import struct
 folder=Path(__file__).parent
 support=["shared.lsrk","shared/flow.lsrk","vendor/base/007/text.lsrk","flow/whitespace.lsrk","vendor/base/007/libm/integral.lsrk","vendor/base/007/libm/remainder.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
-probes={"intrinsic":"lines.rs","offers":"lines.rs","choices":"lines/balance.rs","hyphens":"lines/hyphen.rs"}
+probes={"driver":"lines.rs","intrinsic":"lines.rs","offers":"lines.rs","choices":"lines/balance.rs","hyphens":"lines/hyphen.rs"}
 bypassed=["Intrinsic requests, glyph traversal, minimum width, paragraph direction, tab advance, candidate action, settled width with edge and discretionary contributions","Greedy fallback, candidate scheduling, pair resume, forced prefixes, choice validation and output progression","Soft hyphen scan, visibility, hidden piece, selection extension and displacement"]
 mutations=[]
 def slots(engine):
@@ -14,6 +14,12 @@ impl Cell {
 """)
 
 def observe(engine):
+    if engine.parents[2].name=="recording":
+        page=engine/"lines.rs"
+        before=page.read_bytes()
+        import runpy
+        try: runpy.run_path(str(folder/"harvest.py"))["harvest"](engine)
+        finally: page.write_bytes(before)
     slots(engine)
     p=engine/"lines.rs"
     manifest=engine.parent/"Cargo.toml"
@@ -94,6 +100,100 @@ def stage(engine):
             .map(LayoutUnit::from_raw).unwrap()""","fn minimum_segment_width")
     edit("lines","            let has_spacing =", "        }\n        Some(x - indent)",(adapter/"glyph.rs").read_text())
     edit("lines","        let fast_ok =", "\n    }",(adapter/"intrinsic.rs").read_text(),"fn intrinsic(")
+    def lines(a,b,value,anchor=""):
+        edit("lines",a,b,value,anchor)
+    def rust(name):
+        return (adapter/(name+".rs")).read_text()
+    lines("        #[cfg(debug_assertions)]","\n    }","""        #[cfg(debug_assertions)]
+        let omitted = self.omitted.map_or(u32::MAX,|v|v as u32);
+        #[cfg(not(debug_assertions))]
+        let omitted = u32::MAX;
+        engine_k::te_selection_applies(rule as u32,omitted).unwrap()""","fn applies(")
+    lines("        for (i, style)","\n    }","""        let mut i=0;
+        let count=styles.len().try_into().unwrap();
+        loop {
+            match engine_k::te_settings_admit(i,count,false,false,false).unwrap() {
+                0 => return self.resolve_indent(styles,basis,calc),
+                action @ (1|2) => self.admit_style(&styles[i as usize], action==1)?,
+                _ => unreachable!(),
+            }
+            i+=1;
+        }""","fn admit(")
+    lines("        if let Some(name)","\n        Ok(())","""        let error=style.properties.as_ref()
+            .and_then(|p|p.unsupported(style,root.then_some(writing)));
+        if engine_k::te_settings_admit(0,1,error.is_some(),false,false).unwrap()==3 {
+            return Err(LayoutRefusal::UnlinkedSolver(error.unwrap()));
+        }""","fn admit_style(")
+    lines("        if let Some(properties)","\n        Ok(())","""        let props=styles.first().and_then(|s|s.properties.as_ref());
+        let custom=props.is_some_and(|p|p.indent!=TextIndent::default());
+        if engine_k::te_settings_admit(0,0,false,props.is_some(),custom).unwrap()==4 {
+            self.indent=props.unwrap().resolve_indent(basis,calc)?;
+        }""","fn resolve_indent(")
+    lines("    s.used_line_height()", "\n}","""    let value=s.used_line_height();
+    engine_k::te_selection_height(value.is_some(),value.unwrap_or_default().raw(),
+        m.ascent,m.descent,m.line_gap).unwrap()""")
+    lines("        let mut fit_end =", "        let edge_prefix =",rust("measure"),"pub(super) fn through")
+    lines("    if end < start + 3","\n}","""    let newline=end.wrapping_sub(1);
+    let space=end.wrapping_sub(2);
+    let mode=|at:usize|p.flow.cells.get(at).is_some_and(|_|p.styles[p.flow.style(at)].white_space==WhiteSpace::BreakSpaces);
+    let c=p.flow.cells.get(newline);
+    engine_k::te_selection_wrap(start as u32,end as u32,p.settings.applies(PlaceRule::WrapBeforeNewline),
+        c.is_some_and(|v|v.is_forced_break()),mode(newline),c.is_some_and(|v|p.flow.opens_inline_at(v.byte())),
+        p.flow.cells.get(space).is_some_and(|v|v.ch()==' '),
+        p.break_space_items().binary_search_by_key(&newline,|v|v.end).is_ok(),mode(space),
+        p.bidi.level(space.wrapping_sub(1)).unwrap_or(255).into(),p.bidi.level(space).unwrap_or(255).into(),
+        used,p.prefix.get(newline).copied().unwrap_or_default(),p.prefix.get(space).copied().unwrap_or_default(),width).unwrap()""","fn wrap_before_newline")
+    lines("    if end < 2", "\n}","""    let i=end.wrapping_sub(1);
+    let c=p.flow.cells.get(i);
+    engine_k::te_selection_closing(end as u32,p.trim_end_at(end)as u32,
+        p.flow.cells.get(end).is_some_and(|v|v.is_atomic()),p.edge_width_at(i).1,
+        c.is_some_and(|v|v.ch()==' '),c.is_some_and(|_|whitespace::phase_two(p.styles[p.flow.style(i)].white_space)==whitespace::Trailing::Remove),
+        p.bidi.level(i.wrapping_sub(1)).unwrap_or(255).into(),p.bidi.level(i).unwrap_or(255).into(),
+        used,p.prefix[end],p.prefix.get(i).copied().unwrap_or_default(),width).unwrap()""","fn closing_edge_overflows_before_atomic")
+    lines("        loop {", "    fn candidate(",rust("events"),"fn next_ref(")
+    lines("        if self.start == p.flow.cells.len()", "        let byte =", """        match self.selection_event(p,0,0,bands.is_some(),LayoutUnit::ZERO) {
+            0 => return Poll::Ready(None),
+            3 => return self.render(p,shaper,budget),
+            1|2 => (),
+            _ => unreachable!(),
+        }
+""","fn candidate(")
+    lines("            let tab_origin =", "            let mut segment",rust("bands"))
+    lines("                let h = unit(height", "                self.probe_height =", """                let h=LayoutUnit::from_raw(engine_k::te_selection_probe(height(p.strut,&p.styles[0]),self.probe_height.raw()).unwrap());
+""")
+    lines("                    let width = right.to_f64()", "                }) {", """                    let band=geometry(left,right,false);
+                    band.full!=0 || engine_k::lu_fits(Measure::new(p,self.start,band.tab)
+                        .through(p,end,false,&mut Budget::new(u32::MAX)).unwrap()+indent,band.span).unwrap()
+""")
+    lines("                        let width = (right - left)", "                        let mut b =", """                        let band=geometry(left,right,true);
+                        let width=band.width;
+                        let origin=band.origin;
+""")
+    lines("                    self.block = self.block.add(h);","                    continue;", """                    assert_eq!(self.selection_event(p,2,0,true,h),4);
+""")
+    lines("                if (end <= scan.leading", "                    scan.next += 1;", """                if engine_k::te_selection_scan(b.kind as u32,end as u32,scan.leading as u32,
+                    p.allowed_with(&b,p.settings.joining)).unwrap()==0 {
+""")
+    lines("            let index = match render.attempt", "            let paint = render.paint",rust("render"))
+    lines("            let fits = fits(used, render.width);","struct Render {",rust("painted"))
+    lines("impl Render {","#[cfg(test)]\nmod scheduling_tests;", "")
+    page=engine/"lines.rs"
+    s=page.read_text()
+    for old,new in [
+        ("tab_origin(left, right) - origin","band.tab - origin"),
+        ("tab_origin(segment.0, segment.1)","geometry(segment.0,segment.1,false).tab"),
+        ("segment.0.to_f64() + indent","geometry(segment.0,segment.1,false).origin"),
+        ("segment.1.to_f64() - segment.0.to_f64() - indent","geometry(segment.0,segment.1,false).width"),
+        ("choices: vec![next],","choices: vec![next],"),
+        ("attempt: Attempt::Last,", "attempt: engine_k::te_selection_refit(1).unwrap(),"),
+        ("            choices,\n            earlier,\n            attempt: engine_k::te_selection_refit(1).unwrap(),",
+         "            attempt: engine_k::te_selection_refit(choices.len().try_into().unwrap()).unwrap(),\n            choices,\n            earlier,"),
+        ("attempt: Attempt,", "attempt: engine_k::TeSelectionRefit,"),
+        ("best_line: Option<(usize, Line)>","best_line: Option<Line>"),
+    ]:
+        assert old in s,old
+        s=s.replace(old,new)
+    page.write_text(s)
     edit("lines","        if self.flow.cells.is_empty()", "\n    }", """        let i = self.flow.index(line.bytes.start);
         if engine_k::te_line_direction(i.try_into().unwrap(),self.flow.cells.len().try_into().unwrap(),
             self.base_at(i) as u32,self.settings.direction==Direction::Rtl).unwrap() {
@@ -114,6 +214,9 @@ def stage(engine):
     edit("lines/hyphen","    cell + 1 < end", "\n}", """    let more=cell+1<end;
     let extra=if more{p.prefix[end]-p.prefix[cell+1]}else{0.};
     engine_k::te_displace(more,more&&p.flow.opens_inline_at(p.flow.byte(end)),word,extra,available).unwrap()""","fn decoration_displaces")
+
+    import runpy
+    runpy.run_path(str(folder/"storage.py"))["stage"](engine)
 
 mutations=[
  ("direction","index>=cells","index>cells"),

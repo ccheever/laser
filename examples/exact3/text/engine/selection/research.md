@@ -43,3 +43,17 @@ paragraph, including the two fractional widths from the CSS suite. It
 checks both the minimum width correction and the fast advance. The
 unmodified suite matched after substituting K. The host still clips
 runs, requests line sources, and lends glyphs and cells by index.
+
+The driver harvest logs publication, retries, settled tabs, tab origins
+and refit transitions at the Rust boundaries in a disposable copy.
+The tests and their fixtures stay unchanged. The first run observed
+1,332 events from four unit cases, 99 from eight place cases and 52,696
+from 17 CSS cases. Deduplication by the complete event and result left
+17,614 replay rows. The K driver matched all of them.
+
+The separate native owner follows the bidi build recipe. Replacing the
+two scan vectors, exclusion iterator, greedy index, candidate and forced
+tables and choice iterator preserved both suites and the private budget
+trace. This owner currently allocates fresh scan queues per line. The
+Rust implementation reuses their capacities. The offer timing does not
+measure this difference.

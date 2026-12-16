@@ -1,0 +1,70 @@
+from "balance_poll.lsrk" import TeSelectedEnd, te_choice_push, te_choice_valid
+from "bands.lsrk" import TeExclusionBand, TeBandProbe, te_band_add, te_band_probe, te_band_reply
+
+// Keep both queues until a painted regular break fits or all regular
+// candidates have failed. An emergency after the first regular is stale.
+record TeSelectionQueues:
+	mode: u32
+	earlier: u32
+	count: u32
+
+fn te_selection_lower(values: Arena[u32], key: u32) -> u32:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=values.len
+	while low<high:
+		let mid=low+(high-low)/2
+		if values.at(mid)<key: low=mid+1
+		else: high=mid
+	return low
+
+fn te_selection_push(edit values: Arena[u32], index: u32) -> bool:
+	if index==0xffffffff: return false
+	if values.len>0 and values.at(values.len-1)>=index: return false
+	return values.push(index)
+
+fn te_selection_seal(edit q: TeSelectionQueues, regular, emergency: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	if q.mode!=0: return 0
+	if regular.len!=0:
+		q.mode=1
+		q.count=regular.len
+		q.earlier=te_selection_lower(values: emergency, key: regular.at(0))
+	else if emergency.len!=0:
+		q.mode=2
+		q.count=emergency.len
+	return q.count
+
+fn te_selection_earlier(edit q: TeSelectionQueues) -> bool:
+	if q.mode!=1 or q.earlier==0: return false
+	q.mode=2
+	q.count=q.earlier
+	q.earlier=0
+	return true
+
+record TeSelectionPoint:
+	byte: u32
+	kind: u32
+	forced: u32
+
+fn te_selection_point(edit points: Arena[TeSelectionPoint], byte, kind, action: u32) -> bool:
+	if action==0 or action>2 or kind>3: return false
+	var forced: u32=0
+	if points.len!=0:
+		let last=points.at(points.len-1)
+		if last.byte>=byte: return false
+		forced=last.forced
+	if action==2: forced+=1
+	return points.push(TeSelectionPoint(byte:, kind:, forced:))
+
+fn te_selection_rank(points: Arena[TeSelectionPoint], key: u32) -> u32:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=points.len
+	while low<high:
+		let mid=low+(high-low)/2
+		let byte=points.at(mid).byte
+		if byte==key: return mid+1
+		if byte<key: low=mid+1
+		else: high=mid
+	return 0

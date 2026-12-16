@@ -12,7 +12,7 @@ def check(run,commands,staged,flags):
 fn selection_private() {
     let mut data=Vec::<u32>::new();
     let mut emit=|row:&[u32]|data.extend_from_slice(row);
-    for direction in '''+probe+(folder/'driver.rs').read_text()+'''
+    for direction in '''+probe+(folder/'private.rs').read_text()+'''
     std::fs::write("selection.data",format!("{data:?}")).unwrap();
 }
 '''

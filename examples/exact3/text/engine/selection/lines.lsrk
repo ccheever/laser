@@ -13,7 +13,7 @@ pub fn te_tab_advance(x, interval, minimum: f64) -> f64:
 
 // Skip and stop are 0 and 1. A push carries emergency, stop and wrap bits.
 @export_abi
-pub fn te_candidate(kind: u32, any, fits, hang, wrap: bool) -> u32:
+pub fn te_classify_candidate(kind: u32, any, fits, hang, wrap: bool) -> u32:
 	if not fits and any: return 1
 	if not fits and hang: return 0
 	var code: u32=2
