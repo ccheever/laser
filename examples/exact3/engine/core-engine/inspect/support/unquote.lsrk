@@ -1,0 +1,53 @@
+fn base_unit(s: Slice[u8], at: u32) -> u64:
+	if at>=s.len: return 0
+	let c=as_u32(s[at])
+	if c<32: return 0
+	if c==34: return as_u64(at+1)<<32
+	if c!=92:
+		let part=base_scalar(s:, at:)
+		if as_u32(part)==0xffffffff: return 0
+		return part+1
+	if s.len-at<2: return 0
+	let b=as_u32(s[at+1])
+	var end=at+2
+	var x=b
+	if b==117:
+		x=base_hex4_strict(s:, at: end)
+		if x>65535 or (x>=56320 and x<=57343): return 0
+		end+=4
+		if x>=55296 and x<56320:
+			if s.len-end<6 or s[end]!=92 or s[end+1]!=117: return 0
+			let y=base_hex4_strict(s:, at: end+2)
+			if y<56320 or y>57343: return 0
+			x=65536+(x-55296)*1024+(y-56320)
+			end+=6
+	else:
+		if b!=34 and b!=92 and b!=47:
+			if b!=98 and b!=116 and b!=110 and b!=102 and b!=114: return 0
+			if b==98: x=8
+			if b==116: x=9
+			if b==110: x=10
+			if b==102: x=12
+			if b==114: x=13
+	return (as_u64(end)<<32)|as_u64(x+1)
+
+// Escaping and UTF-8 emission share the same capacity check in both writers.
+@export_abi
+pub fn base_unquote(s: Slice[u8], start: u32, edit next: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if next.len==0: return -1
+	if start>=s.len or s[start]!=34: return -2
+	var at=start+1
+	var n: u32=0
+	while at<s.len:
+		let unit_value=base_unit(s:, at:)
+		if unit_value==0: return -2
+		at=as_u32(unit_value>>32)
+		let code=as_u32(unit_value)
+		if code==0:
+			next[0]=at
+			return as_i64(n)
+		let end=base_encode_scalar(x: code-1, at: n, edit dst:)
+		if end<0: return end
+		n=as_u32(end)
+	return -2

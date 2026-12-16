@@ -1,4 +1,5 @@
 """Audit individual production files with kmutate and the committed K replay."""
+import hashlib, loans
 import csv, json, os, re, signal, subprocess, sys, tempfile
 from pathlib import Path
 here=Path.cwd()
@@ -25,7 +26,7 @@ def focus(replay,before,after):
     users={}
     refs={}
     for name,body in decl.items():
-        refs[name]=set(re.findall(r"\w+",body)) & decl.keys()
+        refs[name]=set(re.findall(r"\w+",re.sub(r"//[^\n]*","",body))) & decl.keys()
         for word in refs[name]: users.setdefault(word,set()).add(name)
     def closure(seed,edges):
         todo=list(seed)
@@ -60,15 +61,15 @@ if os.environ.get("KMUTATE_ROOT"):
         original=Path(os.environ["TXN_ORIGINAL"])
         path=Path(os.environ["TXN_FILE"])
         replay=(out/"audit.lsrk").read_text()
-        before=(original/path).read_text()
+        before=loans.body((original/path).read_text())
         assert replay.count(before)==1,path
         try:
-            stages=list(focus(replay,before,path.read_text()))
+            stages=list(focus(replay,before,loans.body(path.read_text())))
         except Exception:
             (out/"selection-error.txt").write_text(str(path))
             raise
         for i,source in enumerate(stages):
-            test.write_text(source)
+            test.write_text(loans.focused(replay,source,Path(d),original.parent/"shared"))
             p=subprocess.Popen([os.environ["LASER"],"test",test,"--json"],
                                stdout=subprocess.PIPE,start_new_session=True)
             try:
@@ -78,6 +79,17 @@ if os.environ.get("KMUTATE_ROOT"):
                 p.wait()
                 (out/"timeout.txt").write_text(str(path))
                 sys.exit(124)
+            # A broken native invocation is never a killed mutant.
+            try:
+                result=json.loads(stdout)
+                entry,=result["entries"]
+                assert Path(entry["path"]).resolve()==test.resolve()
+                assert entry["status"] in ("complete","rejected")
+                if not p.returncode:
+                    assert result["ok"] and entry["status"]=="complete" and result["passed"]>0
+            except Exception:
+                (out/"invalidated.txt").write_bytes(stdout)
+                raise
             if i+1==len(stages):
                 sys.stdout.buffer.write(stdout)
                 sys.exit(p.returncode)
@@ -94,13 +106,22 @@ def accepted(row):
     if row["result"]=="refused": return True
     return row["result"]=="SURVIVED" and any(all(row[k]==entry[k] for k in ["file","line","was","became"]) for entry in exceptions)
 (out/"timeout.txt").unlink(missing_ok=True)
+(out/"invalidated.txt").unlink(missing_ok=True)
 (out/"selection-error.txt").unlink(missing_ok=True)
 report={}
 ok=True
 files=Path("SOURCES").read_text().split()
-for file in sys.argv[1:] or sorted(files,key=lambda f:f not in ("snapshot.lsrk","products.lsrk")):
+history=json.loads(Path("oracle/mutation-history.json").read_text())
+def digest(f): return hashlib.sha256(Path(f).read_bytes()).hexdigest()
+if not sys.argv[1:]:
+    if all(digest(f)==v for f,v in history["tests"].items()):
+        report={f:history["cases"][f] for f in files if digest(f)==history["source"].get(f)}
+        assert all(accepted(dict(row,file=f,line=str(row["line"]))) for f,rows in report.items() for row in rows)
+(out/"retained.json").write_text(json.dumps(dict(laser=history["laser"],files=sorted(report))))
+for file in sys.argv[1:] or [f for f in files+list(map(str,loans.paths())) if f not in report]:
     os.environ["TXN_FILE"]=file
     path=out/(file+".tsv")
+    path.parent.mkdir(exist_ok=True)
     path.unlink(missing_ok=True)
     limit=40 if file in ("products.lsrk","common.lsrk","undo.lsrk","rollback.lsrk","publication.lsrk") else 6
     process=subprocess.run(["kmutate",file,"--root",".","--jobs","2","--seed","1","--max",str(limit),
@@ -111,6 +132,7 @@ for file in sys.argv[1:] or sorted(files,key=lambda f:f not in ("snapshot.lsrk",
     report[file]=[dict(line=int(r["line"]),was=r["was"],became=r["became"],result=r["result"]) for r in rows]
     ok=ok and len(rows)==limit and all(accepted(row) for row in rows)
 (out/"mutation.json").write_text(json.dumps(report,indent=2))
+assert not (out/"invalidated.txt").exists(), "invalidated mutant trial"
 assert not (out/"timeout.txt").exists(), "nonterminating mutation"
 assert not (out/"selection-error.txt").exists(), "test selection failed"
 sys.exit(0 if ok else 1)

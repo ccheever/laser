@@ -57,6 +57,10 @@ program. Its last output is oracle/rechecked.tsv. A Node time limit
 refuses a nonterminating mutant. The vendored base, libm and Markdown
 files are shared copies and are not mutated here.
 
+All four samples and the recheck in oracle/rechecked.tsv ran under
+compiler 335a4d45. The first lib sample, under 91ed8193, was replaced
+after the view-size fix changed lib.lsrk.
+
 ## Archived checkout
 
 Set LASER_PIN or K_PIN from the compiler environment. Run `./check.sh`

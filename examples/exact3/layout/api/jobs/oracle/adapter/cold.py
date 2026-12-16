@@ -5,7 +5,10 @@ def install(s):
     s=s.replace("assert!(cur.remaining > 0,", "assert!(jobs_k::ffi::la_jobs_resume(cur.remaining).unwrap(),")
     s=s.replace("s.pass_serial.wrapping_add(1).max(1)","jobs_k::ffi::la_jobs_next_serial(s.pass_serial).unwrap()")
     s=s.replace("self.state.pass_serial.wrapping_add(1).max(1)","jobs_k::ffi::la_jobs_next_serial(self.state.pass_serial).unwrap()")
-    s=s.replace("(mark.fragment == prev)","jobs_k::ffi::la_jobs_bookmark(true,mark.fragment.0,prev.0).unwrap()")
+    s=s.replace("(mark.fragment == prev).then(|| mark.dirty_range())","mark.view(node,prev)")
+    s=s.replace("Option<&alloc::collections::BTreeSet<usize>>","Option<&[usize]>")
+    s=s.replace("(mark.fragment == prev).then_some(&mark.overlays)","mark.view(node,prev).map(|_|mark.overlays.ordered())")
+    s=inline(s)
     s=method(s,"can_memo_decline",body="""
         let (intrinsic,x,y)=match kind {
             QuestionKind::Layout(sp)|QuestionKind::Measure(sp)=>(false,sp.available[0]==Available::MinContent,sp.available[1]==Available::MinContent),
@@ -119,3 +122,35 @@ def install(s):
     s=s.replace("if budget.remaining > 1 {\n                    w.cold_declined.insert(top.node);",
                 "if jobs_k::ffi::la_jobs_root_ready(true,budget.remaining).unwrap() {\n                    w.cold_declined.insert(top.node);")
     return s
+
+def views(src):
+    from pathlib import Path
+    path=src/"incremental/children.rs"
+    s=path.read_text().replace("use alloc::collections::BTreeSet;", "")
+    s=s.replace("pub overlays: BTreeSet<usize>", "pub overlays: OverlayIndex")
+    s=s.replace("overlays: BTreeSet::new()", "overlays: OverlayIndex::default()")
+    s=method(s,"changed",body="""
+        let mut row=self.row();
+        jobs_k::ffi::la_jobs_changed(&mut row,first as u64,end as u64).unwrap();
+        (self.first,self.end)=(row[2] as usize,row[3] as usize);
+    """)
+    path.write_text(s+"\n"+Path(__file__).with_name("overlay.rs").read_text())
+
+
+def inline(s):
+    from pathlib import Path
+    first="let inline_res = frame.try_answer_inline(&q.kind, &ctx, budget).or_else(|| {"
+    assert s.count(first)==2 and s.count("if !allow_cold {")==2
+    s=s.replace("let allow_cold = allow_cold && frame.allows_cold_inline_dispatch();",
+                "let opt=allow_cold && frame.allows_cold_inline_dispatch(); let permitted=allow_cold; let allow_cold=opt;")
+    s=s.replace(first,"""let before=budget.remaining;
+        let offer=frame.try_answer_inline(&q.kind,&ctx,budget);
+        let action=inline_action(1,&q.kind,before,budget.remaining,&offer,permitted,opt);
+        let inline_res=offer.or_else(|| {""").replace("if !allow_cold {","if action!=2 {")
+    for op,kind in [("frame.try_answer_cold_inline(kind, ctx, self, budget);","kind"),
+                    ("frame.try_answer_cold_inline(&q.kind, &ctx, &mut cold, budget);","&q.kind"),
+                    ("top\n            .solver\n            .try_answer_cold_inline(&kind, &ctx, &mut cold, budget);","&kind")]:
+        old="let res = "+op
+        assert old in s
+        s=s.replace(old,"let before=budget.remaining; "+old+f"\n        assert_eq!(inline_action(2,{kind},before,budget.remaining,&res,true,true),1);")
+    return s+"\n"+Path(__file__).with_name("inline.rs").read_text()

@@ -70,13 +70,22 @@ def assembly(files):
     return body
 
 
+def combined(files):
+    # Public sibling APIs can have an external consumer before a local
+    # group depends on them. Include each production module exactly once.
+    siblings = sorted(p for p in (Path.cwd() / "shared").glob("*.lsrk")
+                      if not p.name.startswith("test_") and p not in files)
+    return assembly([*files, *siblings])
+
+
 def through(group):
     import csv
     with open("GROUPS.tsv") as f:
         order=[row["group"] for row in csv.DictReader(f,delimiter="\t")]
     if group=="core": return library()
     if group!="all": order=order[:order.index(group)+1]
-    return assembly([path for item in order[1:] for path in sources(item)])
+    paths = [path for item in order[1:] for path in sources(item)]
+    return combined(paths) if group=="all" else assembly(paths)
 
 
 if __name__ == "__main__":

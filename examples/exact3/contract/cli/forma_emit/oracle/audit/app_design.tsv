@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+app_design.lsrk	8	1	or	and	refused	37	if path==0xffffffff or status>3: return false
+app_design.lsrk	32	1	or	and	refused	29	if (flags&16)!=0 or params.packages==0:
+app_design.lsrk	36	1	((flags&2)!=0 or (flags&4)!=0) and params.packages!=0	false	refused	30	if ((flags&2)!=0 or (flags&4)!=0) and params.packages!=0:

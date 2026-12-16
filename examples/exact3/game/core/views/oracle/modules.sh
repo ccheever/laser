@@ -9,7 +9,7 @@ sys.path.insert(0,sys.argv[1])
 from imports import provider
 Path("fields.lsrk").write_text(provider(["GcRect"]))
 PY
-cp "$VIEWS/../vendor/game/data/text.lsrk" .
+cat "$VIEWS/../vendor/game/data/current/"{primitives,text}.lsrk > text.lsrk
 {
     echo 'from "fields.lsrk" import GcRect'
     echo 'from "text.lsrk" import gd_utf8'

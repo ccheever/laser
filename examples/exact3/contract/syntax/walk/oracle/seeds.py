@@ -36,6 +36,7 @@ seeds=[
  ("source_cmp","if cells[x]>cells[y]: return 1","if false: return 1"),
  ("source","cells[cs_walk_start(id: key, rows:)+3]","cells[cs_walk_start(id: key, rows:)+2]"),
  ("replies","replies.len%5!=0","replies.len%5==0"),
+ ("reply_surplus","replies.len/5!=requests.len","replies.len/5<requests.len"),
  ("list_exact","if len>stack.len-top:", "if len>=stack.len-top:"),
  ("list_full","if len>stack.len-top:", "if false:"),
  ("request_limit","n>=requests.len","n+1>=requests.len"),

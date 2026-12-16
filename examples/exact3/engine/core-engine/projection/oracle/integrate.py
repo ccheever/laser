@@ -17,6 +17,23 @@ def bridge():
         assert text.count(marker)==1
         path.write_text(text.replace(marker,
             'if std::env::var("CE_PROJECTION_SKIP").as_deref()==Ok("'+name+'"){'+early+'}\n        '+marker))
+    path=src/'publication.rs'
+    text=path.read_text()
+    needle='let count=ce_bindings::ce_projection_stage_edits'
+    assert text.count(needle)==1
+    path.write_text(text.replace(needle,'let count=if std::env::var("CE_PROJECTION_SKIP").as_deref()==Ok("stage"){0}else{ce_bindings::ce_projection_stage_edits')
+        .replace('(&pending,&mut output).unwrap();','(&pending,&mut output).unwrap()};'))
+    path=src/'image_sizes.rs'
+    text=path.read_text()
+    call='assert!(self.host.image_intrinsics.0.get_mut().commit(0,&loan,&update).unwrap());'
+    assert text.count(call)==1
+    path.write_text(text.replace(call,'if std::env::var("CE_PROJECTION_SKIP").as_deref()!=Ok("commit"){'+call+'}'))
+    path=src/'publication/structure.rs'
+    text=path.read_text()
+    call='let size=ce_bindings::ce_projection_schedule'
+    assert text.count(call)==1
+    path.write_text(text.replace(call,'let size=if std::env::var("CE_PROJECTION_SKIP").as_deref()==Ok("schedule"){0}else{ce_bindings::ce_projection_schedule')
+        .replace('&mut spans,&mut permutation,&mut visits).unwrap();','&mut spans,&mut permutation,&mut visits).unwrap()};'))
     for name in ('native_views','wave2_image_sizes'):
         rel='engine/core-engine/tests/'+name+'.rs'
         assert (tree/rel).read_bytes()==(P(env['RUST_TREE'])/rel).read_bytes()
@@ -35,6 +52,9 @@ def run(short=False):
         negative=[]
         for name,opts in [('image_sizes',['--test','wave2_image_sizes']),
                           ('publication',['--test','native_views']),
+                          ('commit',['--test','wave2_image_sizes']),
+                          ('schedule',['--lib','kept_tests::generated::']),
+                          ('stage',['--lib','a_moved_row_republishes_only']),
                           ('publication/structure',['--lib','splice_keeps_adjacent'])]:
             env['CE_PROJECTION_SKIP']=name
             key='skip_'+name.split('/')[-1]

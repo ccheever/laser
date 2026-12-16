@@ -1,0 +1,37 @@
+from "baseline.lsrk" import GdBaselineCell, gd_baseline_empty, gd_baseline_store, gd_baseline_find
+
+pub fn test_gd_baseline_gaps() -> bool:
+	facets fuel
+	var rows: Arena[GdBaselineCell]=arena_new(0)
+	var dst: FixedArray[i64,1]=fixed_new()
+	dst[0]=123
+	if gd_baseline_find(rows:,key: 0,edit dst: dst.as_mut_slice()) or dst[0]!=0: return false
+	if not gd_baseline_store(edit rows:,key: 4095,distance: -19): return false
+	if rows.len!=4096: return false
+	if not gd_baseline_find(rows:,key: 4095,edit dst: dst.as_mut_slice()) or dst[0]!= -19: return false
+	if gd_baseline_find(rows:,key: 4094,edit dst: dst.as_mut_slice()) or dst[0]!=0: return false
+	if not gd_baseline_store(edit rows:,key: 0,distance: 0): return false
+	return gd_baseline_find(rows:,key: 0,edit dst: dst.as_mut_slice()) and dst[0]==0
+
+pub fn test_gd_baseline_merge() -> bool:
+	facets fuel
+	var rows: Arena[GdBaselineCell]=arena_new(0)
+	var dst: FixedArray[i64,2]=fixed_new()
+	dst[1]=993
+	let gap=gd_baseline_empty()
+	if gap.present or gap.distance!=0: return false
+	if not gd_baseline_store(edit rows:,key: 1,distance: -33): return false
+	if not gd_baseline_store(edit rows:,key: 1,distance: -44): return false
+	if not gd_baseline_find(rows:,key: 1,edit dst: dst.as_mut_slice()) or dst[0]!= -33: return false
+	if not gd_baseline_store(edit rows:,key: 1,distance: -2): return false
+	if not gd_baseline_store(edit rows:,key: 0,distance: 9223372036854775807): return false
+	if not gd_baseline_find(rows:,key: 0,edit dst: dst.as_mut_slice()) or dst[0]!=9223372036854775807: return false
+	if not gd_baseline_store(edit rows:,key: 1,distance: 31): return false
+	if not gd_baseline_find(rows:,key: 1,edit dst: dst.as_mut_slice()) or dst[0]!=31: return false
+	return dst[1]==993 and rows.len==2
+
+pub fn test_gd_baseline_refuse_growth() -> bool:
+	facets fuel
+	var rows: Arena[GdBaselineCell]=arena_new(1)
+	if gd_baseline_store(edit rows:,key: 0,distance: -1): return false
+	return rows.len==0

@@ -48,6 +48,7 @@ pub(crate) fn check(
     let r = cl_ffi::cl_tables(
         tag.as_bytes(),
         parent.unwrap_or_default().as_bytes(),
+        parent.is_some(),
         group,
         &a.data,
         &ch.data,
@@ -57,6 +58,7 @@ pub(crate) fn check(
     if r == 0 {
         return Ok(());
     }
+    assert_ne!(r, u64::MAX, "invalid table projection");
     let pos = (r >> 32) as u32;
     let at = if pos == u32::MAX {
         span
@@ -65,7 +67,7 @@ pub(crate) fn check(
     } else {
         children[ch
             .offsets
-            .binary_search(&(pos - a.data.len() as u32))
+            .binary_search(&(pos - u32::try_from(a.data.len()).unwrap()))
             .unwrap()]
         .span()
     };

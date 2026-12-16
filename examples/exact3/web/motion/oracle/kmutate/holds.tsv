@@ -1,7 +1,7 @@
 file	line	class	was	became	result	seconds	source
-holds.lsrk	48	1	node==0 or p>4	false	refused	11	if node==0 or p>4: return 1
-holds.lsrk	51	1	!=	==	refused	10	if pair and (p!=0 or s[q+WM_SLOT]==0): return 1
-holds.lsrk	71	1	pair and (s[q+10]==0 or s[q+10]!=s[q+WM_SLOT+9])	true	refused	12	if pair and (s[q+10]==0 or s[q+10]!=s[q+WM_SLOT+9]): return 1
-holds.lsrk	79	1	begin and not motion_finite(now)	false	refused	10	if begin and not motion_finite(now):
-holds.lsrk	79	1	and	or	refused	8	if begin and not motion_finite(now):
-holds.lsrk	127	1	pair	false	refused	11	if pair:
+holds.lsrk	48	1	node==0 or p>4	false	refused	7	if node==0 or p>4: return 1
+holds.lsrk	51	1	!=	==	refused	6	if pair and (p!=0 or s[q+WM_SLOT]==0): return 1
+holds.lsrk	71	1	pair and (s[q+10]==0 or s[q+10]!=s[q+WM_SLOT+9])	true	refused	10	if pair and (s[q+10]==0 or s[q+10]!=s[q+WM_SLOT+9]): return 1
+holds.lsrk	79	1	begin and not motion_finite(now)	false	refused	6	if begin and not motion_finite(now):
+holds.lsrk	79	1	and	or	refused	6	if begin and not motion_finite(now):
+holds.lsrk	127	1	pair	false	refused	8	if pair:

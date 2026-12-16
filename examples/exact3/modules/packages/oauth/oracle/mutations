@@ -33,3 +33,4 @@ if (image[0]&1)==0: return -3|if (image[0]&1)!=0: return -3
 if completed==7: return 8|if completed==7: return 9
 b"RevocationFailed"|b"RevocationDenied"
 if port>65535: return -1|if port>65536: return -1
+bits: as_u64(expires), is_signed: true|bits: as_u64(expires), is_signed: false

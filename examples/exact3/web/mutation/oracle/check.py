@@ -88,11 +88,13 @@ def replay(source,extra=""):
     path = work/'replay.lsrk'
     cases = tests()+"\n"+extra
     path.write_text(source+'\n'+cases)
-    data=json.loads(run(laser,'test',path,'--json','--pilot-fuel','200000000'))
-    print(data,flush=True)
+    import test_report
+    data=json.loads(run(laser,'test',path,'--json','--pilot-fuel','200000000','--native-timeout-ms','3600000'))
+    test_report.complete(data,path)
+    print({k:v for k,v in data.items() if k!='entries'},flush=True)
     assert data['ok'] and data['passed']==cases.count('pub fn test_')
     assert data['arms']==['native-o3','native-asan-ubsan','pilot']
-    report['replay']=data
+    report['replay']=json.loads(json.dumps(data).replace(str(work),'$TMPDIR'))
 
 def build(path):
     # Keep the record module separate for both release targets. FixedArray
@@ -235,7 +237,8 @@ def main():
                 resume.seal(root,stamp)
                 reused=True
         if not reused: mutants.audit(source,cases,5)
-        report['mutation_inputs']=dict(reused=reused,extra_sweeps=rerun,pin=env['K_PIN'])
+        audit_pin=json.loads((root/'stamp.json').read_text())['inputs']['k']
+        report['mutation_inputs']=dict(reused=reused,extra_sweeps=rerun,pin=audit_pin)
         if reused and (root/'source_logs.json').exists():
             report['mutation_inputs']['samples']=json.loads((root/'source_logs.json').read_text())
         (work/'dep-retry.log').unlink(missing_ok=True)

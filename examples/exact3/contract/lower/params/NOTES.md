@@ -1,10 +1,53 @@
 # Joining the params group
 
 Use sources.txt, or append `python3 -B oracle/join.py --body` after the
-foundation and frozen records. Omit --body for a standalone module.
+foundation, frozen records, Forma records and the four shared
+modules design, occurrences, expansion and classes. Include base/table. Omit --body for a standalone module.
 Use the original numeric sources only once per aggregate.
 
 ## For the lead
+
+On 3214567e the params installer is callable with
+`runpy.run_path(str(adapter / "run.py"))["install"](lower, tree, overlay)`.
+It returns the required receipt map and ABI helper text. Replace the
+parent projection with this call so new sites stay synchronized.
+
+* params.rs uses shared/design.lsrk for each written_ranges probe.
+  cl_design_probe selects new params and token table handles. Please
+  supply access to the immutable Forma token/when and dial tables,
+  creation of replacement tables and a checked laid design with
+  profile stand-ins, tuple values and icons. The handles alone cannot
+  perform folded_in or materialize the replacement values.
+* var_tokens.rs now registers original and expanded visits in separate
+  scopes and owns the noted design cache and carried-row decisions.
+  The remaining inputs needed are an ordered Element/Attr visitor
+  over the original file and Checked expansion, the expression children
+  including let values, role and kind lookup, and an attribute writer
+  with fallback span storage. cl_expansion_carried consumes span IDs
+  after that traversal. It cannot acquire the original File or publish
+  a changed Checked root. Rust still supplies those projections and
+  holds the FileTokens buffers and per-file lazy initialization.
+* params/rewrite.rs uses the original class arena, first matching
+  spans, raw attribute occurrences and the file-wide sole-owner map.
+  Expression edges and staged callback ordinals now use ClOccurrence.
+  Please supply the checked File, Node, Attr and Expr child handles,
+  mutable string / template text ranges and the scoped naming and
+  diagnostic writer callbacks. The shared classes and occurrence
+  services hold IDs, without those source payloads or callbacks.
+* motion.rs uses the design request, completion and reuse service,
+  then a preorder occurrence arena with postorder publication.
+  Please supply the package merge and checked Forma folding with
+  timing token values, plus the keyframe, expression and style visitor
+  and Site payload storage. A fold handle lacks token names, CSS
+  and diagnostics. The current owner computes those and mutates the
+  assembled file after K supplies the order.
+
+
+At be6944e574 the whole-crate assembler raises
+`ValueError: unreviewed vendor difference` on controls/vendor/color/common.lsrk
+and vendor/color/common.lsrk. Their SHA-256 prefixes are 7b1893e2 and
+d123af91. Review these copies in the lead and controls groups.
+The params body strips its sibling imports before concatenation.
 
 R6 is resolved. The lead ledger now contains just the four foundation
 rows. The five assigned files each have one group row.
@@ -19,7 +62,7 @@ those slices for this call. Fewer than two markers need no scratch.
 CL_NONE means an invalid input or insufficient space. All existing
 call sites are in this group. The three tests named by the lead,
 test_cl_params_resolve_0, test_cl_params_shown_0 and test_cl_params_shown_8,
-pass in the current 146-test replay.
+pass in the current 159-test replay.
 
 cl_scale_plan issues four words per kernel fold, the original and
 rewritten half-open byte ranges. Supply one row for an ordinary
