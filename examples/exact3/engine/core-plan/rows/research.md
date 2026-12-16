@@ -129,3 +129,15 @@ contention. There is no independent noise control or integrated timing
 claim. The typed snapshot adapter performs extra row ID copies. The
 retained trie can cost many tree searches per long key. These need
 separate integrated measurements before any shipping change.
+
+## Joint build
+
+The parent oracle/ledger.py --all accepted the seven claims. Calling
+the parent combined.build with a new scratch directory, an empty
+result list and combined.groups() on the twelve-group checkout passed
+all 28 steps. The schema clients, loan tests, shared contracts and
+their Wasm checks passed. The joined library compiled, the external
+regions archive built, CpSizeIndex, CpRowsIndex and CpSession each
+built with separate prefixes, and the final link loaded every object.
+Joined verification approved 9,492 of 16,544 sites. This proves link
+compatibility only. The product test uses the isolated rows overlay.
