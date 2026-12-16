@@ -1,11 +1,41 @@
 file	line	class	was	became	result	seconds	source
-errors.lsrk	31	1	==	!=	refused	9	if code==-4: return web_design_reason(name:, reason: b": publication inputs changed; reopen the page before editing tokens", edit dst:)
-errors.lsrk	33	1	==	!=	refused	8	if code==-6: return web_design_reason(name:, reason: b": editing this token changes omitted style readers. Change the design and reopen the page.", edit dst:)
-errors.lsrk	36	1	code==-9	true	refused	15	if code==-9: return web_design_join_error(a: b"`", b: name, c: b"` changes the running page beyond its style table. Author the dial in the selected design and reopen the page.", d: b"", e: b"", edit dst:)
+errors.lsrk	6	1	size>as_u64(dst.len)	true	refused	7	if size>as_u64(dst.len): return -1
+errors.lsrk	26	1	base_validate(name)!=as_u64(name.len)	true	refused	0	if base_validate(name)!=as_u64(name.len): return -2
+errors.lsrk	26	1	!=	==	refused	4	if base_validate(name)!=as_u64(name.len): return -2
+errors.lsrk	27	1	family==0	true	refused	6	if family==0:
+errors.lsrk	31	1	==	!=	refused	10	if code==-4: return web_design_reason(name:, reason: b": publication inputs changed; reopen the page before editing tokens", edit dst:)
+errors.lsrk	31	1	code==-4	true	refused	7	if code==-4: return web_design_reason(name:, reason: b": publication inputs changed; reopen the page before editing tokens", edit dst:)
+errors.lsrk	32	1	==	!=	refused	8	if code==-5: return web_design_reason(name:, reason: b": editing this token changes a live mode rule; rebuild the page", edit dst:)
+errors.lsrk	33	1	==	!=	refused	11	if code==-6: return web_design_reason(name:, reason: b": editing this token changes omitted style readers. Change the design and reopen the page.", edit dst:)
+errors.lsrk	35	1	code==-8	true	refused	6	if code==-8: return web_design_reason(name:, reason: b": editing this token changes a live box-shadow; rebuild the page", edit dst:)
+errors.lsrk	36	1	code==-9	true	refused	5	if code==-9: return web_design_join_error(a: b"`", b: name, c: b"` changes the running page beyond its style table. Author the dial in the selected design and reopen the page.", d: b"", e: b"", edit dst:)
+errors.lsrk	36	1	==	!=	refused	8	if code==-9: return web_design_join_error(a: b"`", b: name, c: b"` changes the running page beyond its style table. Author the dial in the selected design and reopen the page.", d: b"", e: b"", edit dst:)
 errors.lsrk	37	1	==	!=	refused	11	if code==-10: return web_design_reason(name: b"", reason: b"The paired colour changes the scheme across documents; author it in Forma and reopen the page", edit dst:)
-errors.lsrk	42	1	code==-12	false	refused	12	if code==-12:
-errors.lsrk	44	1	kind==1	false	refused	9	if kind==1: return web_design_dial_reason(name:, reason: b"supply a closed range of length values, low first", edit dst:)
-errors.lsrk	50	1	==	!=	refused	12	if code==-14: return web_design_dial_reason(name:, reason: b"the supplied range or step differs from the declared range; keep its bounds and step", edit dst:)
-errors.lsrk	53	1	code==-17	false	refused	13	if code==-17: return web_design_dial_reason(name:, reason: b"the declaration moved; reopen before editing", edit dst:)
-errors.lsrk	63	1	==	!=	refused	11	if code==-4: return web_design_reason(name: b"", reason: b"The selected source is outside the published app; reopen the page", edit dst:)
-errors.lsrk	65	1	code==2	false	refused	12	if code==2: return web_design_reason(name:, reason: b" changed during preparation; reopen the page before editing", edit dst:)
+errors.lsrk	39	1	>	>=	refused	8	if kind>2: return -3
+errors.lsrk	39	1	kind>2	false	refused	5	if kind>2: return -3
+errors.lsrk	42	1	code==-12	false	refused	6	if code==-12:
+errors.lsrk	42	1	==	!=	refused	5	if code==-12:
+errors.lsrk	44	1	kind==1	false	refused	4	if kind==1: return web_design_dial_reason(name:, reason: b"supply a closed range of length values, low first", edit dst:)
+errors.lsrk	44	1	==	!=	refused	5	if kind==1: return web_design_dial_reason(name:, reason: b"supply a closed range of length values, low first", edit dst:)
+errors.lsrk	46	1	code==-13	false	refused	9	if code==-13:
+errors.lsrk	47	1	kind==0	true	refused	12	if kind==0: return web_design_dial_reason(name:, reason: b"supply a positive color step", edit dst:)
+errors.lsrk	47	1	kind==0	false	refused	6	if kind==0: return web_design_dial_reason(name:, reason: b"supply a positive color step", edit dst:)
+errors.lsrk	50	1	==	!=	refused	7	if code==-14: return web_design_dial_reason(name:, reason: b"the supplied range or step differs from the declared range; keep its bounds and step", edit dst:)
+errors.lsrk	51	1	code==-15	false	refused	5	if code==-15: return web_design_dial_reason(name:, reason: b"supply an authored value with --in", edit dst:)
+errors.lsrk	52	1	==	!=	refused	12	if code==-16: return web_design_dial_reason(name:, reason: b"keep the declared step", edit dst:)
+errors.lsrk	53	1	code==-17	false	refused	5	if code==-17: return web_design_dial_reason(name:, reason: b"the declaration moved; reopen before editing", edit dst:)
+errors.lsrk	53	1	code==-17	true	refused	6	if code==-17: return web_design_dial_reason(name:, reason: b"the declaration moved; reopen before editing", edit dst:)
+errors.lsrk	53	1	==	!=	refused	3	if code==-17: return web_design_dial_reason(name:, reason: b"the declaration moved; reopen before editing", edit dst:)
+errors.lsrk	54	1	family==2	false	refused	8	if family==2:
+errors.lsrk	54	1	==	!=	refused	4	if family==2:
+errors.lsrk	55	1	code==5	true	refused	3	if code==5: return web_design_reason(name: b"", reason: b"The prepared edit belongs to an older page revision; prepare it again", edit dst:)
+errors.lsrk	57	1	code==7	true	refused	3	if code==7: return web_design_reason(name: b"", reason: b"The replacement needs the current checked token edit; prepare it again", edit dst:)
+errors.lsrk	58	1	family==3	true	refused	5	if family==3:
+errors.lsrk	60	1	==	!=	refused	5	if code==2: return web_design_reason(name: b"", reason: b"The page\x27s selected design changed. Reopen it before editing.", edit dst:)
+errors.lsrk	61	1	code==3	true	refused	4	if code==3: return web_design_reason(name: b"", reason: b"The launched app did not load; repair its source before editing", edit dst:)
+errors.lsrk	62	1	family==4	true	refused	5	if family==4:
+errors.lsrk	63	1	==	!=	refused	6	if code==-4: return web_design_reason(name: b"", reason: b"The selected source is outside the published app; reopen the page", edit dst:)
+errors.lsrk	63	1	code==-4	true	refused	5	if code==-4: return web_design_reason(name: b"", reason: b"The selected source is outside the published app; reopen the page", edit dst:)
+errors.lsrk	65	1	code==2	false	refused	4	if code==2: return web_design_reason(name:, reason: b" changed during preparation; reopen the page before editing", edit dst:)
+errors.lsrk	65	1	code==2	true	refused	7	if code==2: return web_design_reason(name:, reason: b" changed during preparation; reopen the page before editing", edit dst:)
+errors.lsrk	65	1	==	!=	refused	9	if code==2: return web_design_reason(name:, reason: b" changed during preparation; reopen the page before editing", edit dst:)

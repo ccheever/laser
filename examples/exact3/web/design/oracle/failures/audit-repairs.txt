@@ -1,0 +1,21 @@
+Unchanged baseline before the 12-byte style budget fix
+kmutate: the command does not pass on the unchanged copy (exit 1 after 18 s); nothing was seeded
+
+Stylesheet test that stopped the unchanged baseline
+{"ok":false,"passed":291,"failed":1,"pilot_fuel":5000000,"fuel_exhausted":0,"arms":["native-o3","native-asan-ubsan","pilot"],"failures":[{"test":"test_web_design_style_row_budget","path":"tests.lsrk","pilot":"Ok(0)","native-o3":"test_web_design_style_row_budget 0 0","native-asan-ubsan":"test_web_design_style_row_budget 0 0","o3_success":true,"checked_success":true}],"elapsed_ms":16136.400,"test_report_version":2,"entry_errors":0,"entries":"omitted"}
+
+Clean Rust vector driver before staging the page include
+error: couldn't find file `pages.rs`
+
+Negative injection before restricting the match to scripts.lsrk
+AssertionError: N7
+
+Initial extended link with the previous Forma sources
+AssertionError: edit/roles.lsrk
+
+Independent scripts copy after repair, mutant flag followed by command and exit
+False ['python3', '-B', 'oracle/fast.py', 'scripts'] 0
+False ['./check.sh', 'replay'] 0
+True ['python3', '-B', 'oracle/fast.py', 'scripts'] 1
+True ['./check.sh', 'replay'] 1
+[('test_web_design_store_grow', None), ('test_web_design_store_shrink', None)]

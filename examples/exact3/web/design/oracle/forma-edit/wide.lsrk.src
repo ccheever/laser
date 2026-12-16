@@ -1,0 +1,250 @@
+// A name or value may be longer than one K slice (2^32 bytes). Such a
+// field reaches K in parts, in order, each with its offset `at` in the
+// field. K keeps what it has compared in a caller's state, one byte
+// per target: bit 0 is set once the field differs from the target read
+// from the field's byte 0, bits 1 and 2 once it differs from the
+// target read after a prefix. A zeroed state has seen no difference.
+// A refusal that names the field keeps the field's first bytes and its
+// length, as every diagnostic is cut past 1024 bytes.
+const FORMA_EDIT_NO_TOKEN: Slice[u8]=b"no token `"
+const FORMA_EDIT_NO_DECLARATION: Slice[u8]=b"no token or dial `"
+const FORMA_EDIT_DECLARED: Slice[u8]=b"`; use its declared name"
+
+// A diagnostic's words past 1024 bytes are cut, as Rust's
+// `bounded_words` cuts them. They are written from byte 16 of `err`
+// and only the first FORMA_EDIT_KEEP are kept; `total` counts all.
+const FORMA_EDIT_KEEP: u64=1024
+const FORMA_EDIT_LOST: u64=0xffffffffffffffff
+
+fn forma_edit_keep(edit err: Slice[u8], total: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if total==FORMA_EDIT_LOST: return total
+	if total<FORMA_EDIT_KEEP:
+		var k=s.len
+		if as_u64(k)>FORMA_EDIT_KEEP-total: k=as_u32(FORMA_EDIT_KEEP-total)
+		if forma_add(edit dst: err, pos: 16+as_u32(total), s: s.take(k))==FORMA_SHORT: return FORMA_EDIT_LOST
+	return total+as_u64(s.len)
+
+// Bytes of a field that only its first bytes reached. They lie past
+// the kept words, or those first bytes were too few.
+fn forma_edit_unseen(total, extra: u64) -> u64:
+	facets no_gc, fuel
+	if total==FORMA_EDIT_LOST or extra==0: return total
+	if total<FORMA_EDIT_KEEP: return FORMA_EDIT_LOST
+	return total+extra
+
+// Close the words: cut at the last scalar boundary at or before byte
+// 960 when they pass 1024, then store the wire size.
+fn forma_edit_close(edit err: Slice[u8], total: u64) -> u32:
+	facets no_gc, fuel
+	if total==FORMA_EDIT_LOST: return FORMA_SHORT
+	var end: u32=0
+	if total>FORMA_EDIT_KEEP:
+		var cut: u32=976
+		while cut>16 and (err[cut]&192)==128: cut-=1
+		end=forma_add(edit dst: err, pos: cut, s: b"\xe2\x80\xa6 (")
+		end=forma_edit_number(edit dst: err, pos: end, value: total)
+		end=forma_add(edit dst: err, pos: end, s: b" bytes in all)")
+	else: end=16+as_u32(total)
+	if end==FORMA_SHORT: return end
+	let size=forma_write(edit dst: err, pos: 0, v: end)
+	return end
+
+fn forma_edit_wide_error(edit err: Slice[u8], a, b: Slice[u8], extra: u64, c: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if forma_open(edit dst: err, pos: 0, tag: 106, line: 1, col: 1)==FORMA_SHORT: return FORMA_SHORT
+	var n=forma_edit_keep(edit err:, total: 0, s: a)
+	n=forma_edit_keep(edit err:, total: n, s: b)
+	n=forma_edit_unseen(total: n, extra:)
+	return forma_edit_close(edit err:, total: forma_edit_keep(edit err:, total: n, s: c))
+
+// Whether the field's bytes `part`, at offset `at`, agree with `target`
+// placed at field offset `from`. Bytes before `from` are not read. A
+// clipped target is a prefix: bytes past its end are not read either.
+fn forma_edit_agree(part: Slice[u8], at: u64, target: Slice[u8], from: u64, fold, clip: bool) -> bool:
+	facets no_gc, fuel
+	let end=at+as_u64(part.len)
+	let limit=from+as_u64(target.len)
+	if end>limit and not clip: return false
+	var i: u32=0
+	if from>at:
+		if from-at>=as_u64(part.len): return true
+		i=as_u32(from-at)
+	while i<part.len:
+		let k=at+as_u64(i)
+		if k>=limit: return true
+		var a=part[i]
+		var b=target[as_u32(k-from)]
+		if fold:
+			a=forma_edit_lower(a)
+			b=forma_edit_lower(b)
+		if a!=b: return false
+		i+=1
+	return true
+
+// The role a name spells, read in parts: state[0] bit 0 marks a name
+// that is not `-exact-…`, state[1+r] the role row r.
+@export_abi
+pub fn forma_edit_role_part(roles, part: Slice[u8], at: u64, edit state: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if state.len==0: return false
+	if not forma_edit_agree(part:, at:, target: b"-exact-", from: 0, fold: true, clip: true): state[0]=state[0]|1
+	var i: u32=0
+	var r: u32=1
+	while i<roles.len:
+		if roles.len-i<5 or r>=state.len: return false
+		let n=roles.read_u32_le(i+1)
+		if n>roles.len-i-5: return false
+		let role=roles.tail(i+5).take(n)
+		if not forma_edit_agree(part:, at:, target: role, from: 0, fold: true, clip: false): state[r]=state[r]|1
+		if not forma_edit_agree(part:, at:, target: role, from: 7, fold: true, clip: false): state[r]=state[r]|2
+		i+=n+5
+		r+=1
+	return true
+
+// The role of a name of `size` bytes after every part: as forma_edit_role.
+@export_abi
+pub fn forma_edit_role_done(roles: Slice[u8], size: u64, state: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len==0: return FORMA_SHORT
+	var start: u64=0
+	var bit: u8=1
+	if size>=7 and (state[0]&1)==0:
+		start=7
+		bit=2
+	var i: u32=0
+	var id: u32=0
+	var fallback=FORMA_SHORT
+	while i<roles.len:
+		if roles.len-i<5 or id+1>=state.len: return FORMA_SHORT
+		let n=roles.read_u32_le(i+1)
+		if n>roles.len-i-5: return FORMA_SHORT
+		if as_u64(n)+start==size and (state[id+1]&bit)==0:
+			let hit=forma_edit_role_hit(roles:, i:, id:, n:, exact: start!=0, fallback:)
+			if (hit>>32)!=0: return as_u32(hit)
+			fallback=as_u32(hit)
+		i+=n+5
+		id+=1
+	return fallback
+
+// A token's index by name, read in parts: state[j] for name j.
+@export_abi
+pub fn forma_edit_lookup_part(names, part: Slice[u8], at: u64, edit state: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	var j: u32=0
+	while pos<names.len:
+		if names.len-pos<4 or j>=state.len: return false
+		let n=names.read_u32_le(pos)
+		if n>names.len-pos-4: return false
+		if not forma_edit_agree(part:, at:, target: names.tail(pos+4).take(n), from: 0, fold: false, clip: false): state[j]=state[j]|1
+		pos+=n+4
+		j+=1
+	return true
+
+// After every part: the index, by name and then by the name's role
+// (`role`, from forma_edit_role_done), else a refusal naming `head`
+// and `size-head.len` bytes more, with its wire size above bit 32.
+@export_abi
+pub fn forma_edit_lookup_done(names, roles, head: Slice[u8], size: u64, role: u32, state: Slice[u8], edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if as_u64(head.len)>size: return 0x200000000
+	var fallback=FORMA_SHORT
+	var pos: u32=0
+	var j: u32=0
+	while pos<names.len:
+		if names.len-pos<4 or j>=state.len: return 0x200000000
+		let s=names.tail(pos+4).take(names.read_u32_le(pos))
+		if as_u64(s.len)==size and (state[j]&1)==0: return as_u64(j)
+		if role!=FORMA_SHORT and fallback==FORMA_SHORT and forma_edit_role(roles:, name: s)==role: fallback=j
+		pos+=s.len+4
+		j+=1
+	if fallback!=FORMA_SHORT: return as_u64(fallback)
+	let n=forma_edit_wide_error(edit err:, a: FORMA_EDIT_NO_TOKEN, b: head, extra: size-as_u64(head.len), c: b"`")
+	if n==FORMA_SHORT: return 0x200000000
+	return 0x100000000|as_u64(n)
+
+// A declaration by name, read in parts. flags[0] bit 0 marks a name
+// that is not `dial:…`, bit 1 one that is not `token:…`; flags[1+r]
+// compare row r's authored name from the field's bytes 0, 5 and 6.
+// `state` is the role matcher's.
+@export_abi
+pub fn forma_edit_resolve_part(t, roles, part: Slice[u8], at: u64, rows: Slice[u32], edit flags: Slice[u8], edit state: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if flags.len==0 or flags.len-1<rows.len/8: return false
+	if not forma_edit_agree(part:, at:, target: b"dial:", from: 0, fold: false, clip: true): flags[0]=flags[0]|1
+	if not forma_edit_agree(part:, at:, target: b"token:", from: 0, fold: false, clip: true): flags[0]=flags[0]|2
+	if not forma_edit_role_part(roles:, part:, at:, edit state:): return false
+	for r in 0..<rows.len/8:
+		let id=rows[8*r]
+		if id>t.len or t.len-id<4: return false
+		let size=t.read_u32_le(id)
+		if size>t.len-id-4: return false
+		let authored=t.tail(id+4).take(size)
+		if not forma_edit_agree(part:, at:, target: authored, from: 0, fold: false, clip: false): flags[r+1]=flags[r+1]|1
+		if not forma_edit_agree(part:, at:, target: authored, from: 5, fold: false, clip: false): flags[r+1]=flags[r+1]|2
+		if not forma_edit_agree(part:, at:, target: authored, from: 6, fold: false, clip: false): flags[r+1]=flags[r+1]|4
+	return true
+
+// After every part: as forma_edit_resolve, the rows walked in source
+// order, dials before tokens, in place of the hashed chains.
+@export_abi
+pub fn forma_edit_resolve_done(t, roles, head: Slice[u8], size: u64, rows: Slice[u32], flags, state: Slice[u8], edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if flags.len==0 or flags.len-1<rows.len/8 or as_u64(head.len)>size: return 0x200000000
+	var skip: u64=0
+	var bit: u8=1
+	if size>=5 and (flags[0]&1)==0:
+		skip=5
+		bit=2
+	if size>=6 and (flags[0]&2)==0:
+		skip=6
+		bit=4
+	var role=FORMA_SHORT
+	if skip==0: role=forma_edit_role_done(roles:, size:, state:)
+	var count: u32=0
+	var first=FORMA_SHORT
+	let extra=size-as_u64(head.len)
+	var n=forma_edit_ambiguous(edit err:, head:, extra:)
+	for pass in 0..<2:
+		if (pass==0 and skip==6) or (pass==1 and skip==5): continue
+		for r in 0..<rows.len/8:
+			let i=8*r
+			let dial=forma_edit_is_dial(rows[i+3])
+			if dial!=(pass==0): continue
+			let id=rows[i]
+			let authored=t.tail(id+4).take(t.read_u32_le(id))
+			var hit=as_u64(authored.len)+skip==size and (flags[r+1]&bit)==0
+			if pass==1 and skip==0 and role!=FORMA_SHORT: hit=rows[i+5]==role
+			if not hit: continue
+			if count==0: first=r
+			else: n=forma_edit_keep(edit err:, total: n, s: b" and ")
+			n=forma_edit_location(edit err:, total: n, dial:, name: authored, line: rows[i+1])
+			count+=1
+	return forma_edit_resolved(edit err:, total: n, count:, first:, head:, extra:)
+
+// Whether meta_word writes a value bare: every part's bytes are word
+// characters, `%` or `#`. `bare` carries the answer for earlier parts.
+@export_abi
+pub fn forma_edit_meta_bare(part: Slice[u8], bare: bool) -> bool:
+	facets no_gc, fuel
+	if not bare: return false
+	for i in 0..<part.len:
+		if not forma_edit_simple(part[i]): return false
+	return true
+
+// One piece of `key=value`: step 0 a part of the key, 1 the `=` and an
+// opening quote, 2 a part of the value, escaped when quoted, 3 the
+// closing quote.
+@export_abi
+pub fn forma_edit_meta_piece(part: Slice[u8], step: u32, bare: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if step==0 or (step==2 and bare): return forma_add(edit dst:, pos: 0, s: part)
+	if step==1:
+		let n=forma_add(edit dst:, pos: 0, s: b"=")
+		if bare: return n
+		return forma_add(edit dst:, pos: n, s: b"\"")
+	if step==2: return forma_edit_escape(value: part, edit dst:, pos: 0)
+	if step!=3: return FORMA_SHORT
+	if bare: return 0
+	return forma_add(edit dst:, pos: 0, s: b"\"")
