@@ -121,7 +121,7 @@ ok,n=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 ev['lean']=dict(approved=ok,residual=n-ok)
 run(laser,'build','scope.lsrk','--release','--lean','--target=native64','--emit-abi',work/'abi','--static-lib',work/'libscope.a',name='native.log')
 if not bench:
-    exports=['scope_literal_roles','rescope','implicit_notfound','resolve_clock_timelines','summary','scope_collect']
+    exports=['scope_literal_roles','rescope','implicit_notfound','implicit_notfound_view','resolve_clock_timelines','summary','scope_collect']
     wasm=run(laser,'build','scope.lsrk','--release','--lean','--target=wasm32',*[x for fn in exports for x in ('--wasm-export','laser_cs_'+fn)],name='wasm.log')
     run('python3','-B',src.parent/'oracle/join.py',work,'lex','tree','members','walk','scope')
     ev['graph']={}

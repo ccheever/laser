@@ -32,7 +32,9 @@ assert set(stats['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 assert stats['passed']==len(re.findall(r'^pub fn test_cs_',Path('cases.lsrk').read_text(),re.M))
 ev['three_arm']=stats['passed']
 ev['arms']=stats['arms']
-ev['wasm']=int(run('node',oracle/'wasm.js').split()[-1])
+out=run('node',oracle/'wasm.js')
+ev['wasm'],ev['wasm_links']=map(int,re.fullmatch(r'wasm (\d+) links (\d+)',out.strip()).groups())
+assert ev['wasm_links']
 assert ev['wasm']==ev['document_vectors']+ev['roles_vectors']
 stage='harvest'
 harvest=src.parent/'oracle/harvest.py'
