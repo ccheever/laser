@@ -136,6 +136,13 @@ fn backup(g: &mut Gen, i: usize) {
         let at = g.next() as usize % xml.len();
         xml[at] = (i / 7) as u8;
     }
+    if i % 17 == 1 {
+        let duplicate = g.choose(&["domain='file' domain='x' path='exact_secrets'",
+            "domain='x' domain='file' path='exact_secrets'",
+            "path='exact_secrets' path='x' domain='file'",
+            "path='x' path='exact_secrets' domain='sharedpref'"]);
+        xml = format!("<full-backup-content><exclude {duplicate}/></full-backup-content>").into_bytes();
+    }
     let got = k::sec_backup(&xml, &mut vec![0; xml.len()]).unwrap();
     let want = match std::str::from_utf8(&xml) {
         Err(_) => 3,
@@ -336,7 +343,7 @@ fn slot(g: &mut Gen, i: usize) {
     let mut entries = BTreeMap::new();
     let seq = if i % 33 == 0 { u64::MAX } else { g.next() };
     let key = format!("k{}", i % 73);
-    let v = g.choose(&["", "\"", "\\", "é🍇", "\x01", "\n", "a\rb", "x\t"]);
+    let v = g.choose(&["", "\"", "\\", "é🍇", "\x01", "\x1e", "\x1f", " ", "!", "\x1f \x7f", "\n", "a\rb", "x\t"]);
     entries.insert(key.clone(), format!("{i}{v}"));
     entries.insert("z".into(), v.to_owned());
     let rec = ChecksummedSlot::new(seq, entries);

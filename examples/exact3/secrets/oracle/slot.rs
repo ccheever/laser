@@ -8,14 +8,19 @@ pub fn emit() {
     let dir = tmp.path().join("slots");
     let fb = JournaledFileFallback::open(dir.clone()).unwrap();
     let mut prior = String::new();
+    let mut seventh = String::new();
     for (i, (key, value)) in [
         ("z", Some("v1")),
         ("k", Some("v2")),
         ("a", Some("é😀\n\t\0\u{b}")),
         ("z", Some("a\"\\b")),
         ("k", None),
-        ("no", None),
+        ("z", None),
         ("a", Some("")),
+        ("", Some("")),
+        ("a", Some("\0\x7f/\x1f\u{2028}😀")),
+        ("a", Some("\x1e\x1f !")),
+        ("no", None),
     ]
     .into_iter()
     .enumerate()
@@ -67,9 +72,11 @@ pub fn emit() {
             event.len(),
             bytes(event)
         );
+        if seq == 7 { seventh = slot.clone(); }
         prior = slot;
     }
     fs::remove_file(dir.join("secrets.slot0.json")).unwrap();
+    let prior = seventh;
     let path = dir.join("secrets.slot1.json");
     for (i, s) in [
         prior.replace("\"seq\":7", "\"seq\":6"),
