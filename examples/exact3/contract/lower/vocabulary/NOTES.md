@@ -1,20 +1,27 @@
 ## For the lead
 
-The dataset binding walk uses shared/occurrences.lsrk and the Plan
-batch staged by oracle/shared.py. Each projected slice has one lexical
-scope and an invocation-local arena. Repeated attribute IDs get distinct
-visits. The stable merge selects the last visit for equal key bytes.
-Keep the returned order with its cursor until all expressions have
-replied. cl_dataset_binding_resume consumes one reply per request.
-cl_dataset_attach accepts the job's own ClBindingBatch and cells.
-The standalone cl_dataset_publish returns its checked five-word row after
-the builder has admitted code. No cursor or arena escapes the call.
+The production manifest now uses cl_dataset_commit with the lead's
+cl_admit_bindings, the active code pool, Plan tables, cells and capacity.
+Call it once after expression admission with the node's existing batch,
+generation and matching source cells. The result includes earlier
+bindings and the appended dataset row. Attach this range once. Discard
+both stores on failure. The standalone bridge in oracle/overlay.lsrk
+receives just one Code and projects the binding back into Rust. Keep
+that private builder separate from the live job. Include the overlay
+and plan_builder_new in the standalone ABI only.
 
-The seam still needs a builder method accepting the completed batch
-range, an expression visitor returning the admitted code and typed
-payload, and numeric and color provider results. The binding service
-takes an admitted offset and length. It cannot intern strings, finish
-Asm, write the node's origin table or attach the row to a Plan.
+Repeated source attributes remain distinct visits in cl_occ_add.
+For equal keys the stable merge selects the final occurrence. Keep the
+order, scope and cursor together through cl_dataset_typed_resume.
+
+The expression seam still needs the active assembler and VM depth,
+interning of each key before compilation of its value, then NativeProps
+and the final admitted code. Provide the origin and node writer tied
+to this generation and resolve colors in the paint provider. A numeric
+reply is no longer required. cl_dataset_numbers takes the f64 bits,
+base text length and id triples with a nonzero second word on numeric
+attributes. On success, the second and third words give absolute byte
+bounds in the supplied document plus the rendered suffix.
 
 ### Vocabulary diagnostics
 
@@ -33,6 +40,15 @@ canonical span IDs. Repeated attributes lend separate expression offsets
 and K compares the coordinates independently of visit identity. The group
 still needs the class-expanded child list and icons target descriptions
 as generation-local projections. Neither is present in ClOccurrence.
+
+### Role lookup
+
+Use cl_roles_words with the checked style bit at the style consumer,
+first with css false and then true. This group provides the two
+unconditional cl_vocab_color_roles lists called by cl_roles_words.
+The public Rust color_roles takes no style argument. Named role
+resolution and overrides require the design generation at the value
+provider. The literal splitter has no design or scope store of its own.
 
 ### Color requests
 
@@ -67,7 +83,8 @@ There is no third diagnostic ID for vocab::refusal, which returns String.
 The synthetic Boolean attribute uses cs_attr_read and cs_expr_read.
 Still needed are unknown_tag and unknown_attr providers taking this
 attribute and a native module predicate. The Rust-facing tag conversion
-also needs a descriptor materializer for the K ordinals.
+uses the descriptor ordinal and payload from tags plus static typed
+borrows. Only the Rust overlay needs those borrows.
 
 ### View projection
 
@@ -107,7 +124,12 @@ standalone order see oracle/join_group.py. Before import_records append
 the result of vocabulary/oracle/motion.py's provider(group_path, base)
 to the joined source. It skips declarations already present by name.
 Compare the versions before doing so if the parent adds motion separately.
-The ABI must include motion_dsl_capacity, cl_dataset_gesture,
+For the standalone ABI, include oracle/overlay.lsrk with the Plan
+builder initialization helpers selected by oracle/job.py. The aggregate
+uses cl_dataset_commit on its live builder. The host adapter needs the
+separate cl_dataset_overlay ABI to project back to Rust. It also needs
+the typed tag projections from tags/oracle/adapter. The ABI must
+include motion_dsl_capacity, cl_dataset_gesture,
 cl_dataset_shadow and cl_dataset_transition. The production sources.txt
 alone supports explicit service replies without that adapter.
 
