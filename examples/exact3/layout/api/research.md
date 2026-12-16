@@ -2611,9 +2611,8 @@ The peer stage ran separately on the clean build's generated K and
 the decompressed oracle/vectors.xz input. It passed 84 tests on each
 of native O3, ASan/UBSan and Pilot. These include the six tree cases,
 41 private session tests, 24 host and forwarding batches and 13
-projection batches. The earlier joined run in evidence.json exercised
-one tree case. The additional replay records the expanded stage
-separately. No production K, group ledger or mutation inputs changed.
+projection batches. The earlier joined run at f594a2c1e6 exercised one
+tree case. The additional replay records the expanded stage separately. No production K, group ledger or mutation inputs changed.
 
 ### Shared negative controls
 
@@ -2675,3 +2674,33 @@ the overlay and once through the joined tree fixture. Both ran six
 cases per file, with zero ignored. The stock and overlay probes
 matched on 41 refusal observations and 1,048,576 opaque break tokens.
 The graph group's scripts still need these changes.
+
+### Clean merge and joined replay on 16 December
+
+The integration tip at 06:12 UTC was still 31a620780c. Merging
+a38ec2e9d7 in a clean local clone passed ./check.sh build in 185
+seconds with an empty compiler cache, no Rust tree and disabled
+cargo, rustc and node commands. The generated entry, both binaries
+and the entire build report matched the earlier isolated repair.
+The production check on each target approved 9,458 of 16,258 sites.
+The remaining 6,800 kept their checks.
+
+The archived sources at af36031305 passed ./check.sh joined in
+716 seconds. This revision supplied the same build inputs and
+produced identical binaries. It adds the paging tests and the
+expanded tree fixtures to the consumer replay. The consumer approved
+7,648 of 12,155 sites on each target, with 4,507 residual. All 129
+tests passed. The stock runs covered 822 page operations, 39
+calculations on both paths, 532 table entries, nine CLI frames and
+23 tree cases. The negative control run rejected all 39 substitutions.
+All 36 input hashes and the result checksum matched. A second lookup
+reused the result. The cache tests passed 11 of 11.
+
+The production Wasm exported 451 symbols with zero imports. It
+matched 66,112 wide products, 1,914 stock rows and 294 owner rows.
+Each of native O3, ASan/UBSan and Pilot ran 84 peer cases. They
+covered six tree fixtures, 41 private session tests, 24 batches
+for 1,024 host and 480 forwarded calls, and 13 batches for 205
+projection pairs. The evidence reports joined_passed only. The
+independent gate is still open for tree, txn and graph. The group
+coverage remains 35 complete, 15 partial and 11 replayed files.
