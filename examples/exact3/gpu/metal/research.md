@@ -739,3 +739,39 @@ contains operation. Replaying the inputs establishes test coverage for
 src/tests.rs. It makes no additional source claim for queue, transfer or
 validation. The extra device library is test scaffolding. The shipped
 Metal graph still uses the original 50 shared record layouts.
+
+The [complete repeat](oracle/requests-mutations.tsv) under 3214567e
+refused all 103 seeded changes with zero timeouts and zero survivors.
+A separate tamper check removed gm_queue_scan from the empty-frame log,
+truncated an anisotropic submission and omitted the nil validation child
+in three independent copies. The replay refused each. Substituting an
+invalidated entry, a rejected entry or a different path into the test
+report also failed the driver.
+
+An initial archive command from the crate subdirectory produced an
+empty export and the launcher reported `no such file or directory:
+./check.sh`. Repeating the export at the repository root with
+`git archive HEAD:examples/exact3/gpu/metal` supplied the whole subtree.
+Without a Rust source tree it passed build and replay on all 138 reports
+tests. The 46,115-byte wasm32 module matched the integrated build byte
+for byte and passed the joined call, 17 workgroup products, 85 SDK traces
+and three short loans.
+
+## Reports handoff result
+
+The combined check passed on compiler 3214567e with 34 production ABI
+modules and 175 unique exports. Lean approved 613 sites with 477 residual
+checks on both native and wasm32. Each native arm passed 552 group
+replays, 50 original layout tests, 141 shared tests and one joined test.
+The Rust harness passed nine tests, including the million counter inputs.
+The Metal suite passed 247 with five ignored and painter passed 60 with
+seven ignored. The 36 upstream Metal test and support files and all
+27 painter Rust files were byte-identical in the integrated copy.
+All 127 targeted K mutations and 77 adapter controls were rejected.
+
+Reports is done with four complete sources and two replayed test files,
+1,351 Rust lines in all. All ten open groups have directories from earlier
+work. The last-open-group rule therefore selects no new group. The
+aggregate evidence captures each group's Update 7 counts and hashes from
+the isolated checks. The group directories themselves stay with their
+respective writers.

@@ -1,6 +1,6 @@
 # Metal group handoff
 
-The lead is working on reports. The other ten groups are ready for
+Reports is done at rung 3. The other ten groups are ready for
 assignment in [GROUPS.tsv](GROUPS.tsv). Their existing directories contain
 partial implementations. Preserve these and run the group check before
 using the combined driver. The original inventory in [SEAMS.tsv](SEAMS.tsv)
