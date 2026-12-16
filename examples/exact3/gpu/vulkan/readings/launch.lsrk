@@ -1,0 +1,241 @@
+from "shared.lsrk" import GvRequest
+from "compile_turn.lsrk" import GvCompileTurn, gv_compile_turn_find, gv_compile_turn_store, gv_compile_turn_return
+from "saved_cache.lsrk" import GvCacheOpen, gv_saved_cache_find, gv_saved_cache_store, gv_saved_cache_flags, gv_saved_cache_mode
+
+// A test compiler can report a dealt batch at the first submission.
+// One row per return attempt: batch, ticket, turn, timer expired, decision.
+// Only a blocked second call may retry. No order is imposed on live drivers.
+@export_abi
+pub fn gv_readings_turns(edit q:Slice[u64]) -> u32:
+	facets fuel
+	if q.len%5!=0: return 3
+	var rows:Arena[GvCompileTurn]=arena_new(0)
+	var first=false
+	for i in 0..<(q.len/5):
+		let k=5*i
+		if q[k]!=q[0] or q[k+2]>2 or q[k+3]>1: return 4
+		let row=GvCompileTurn(batch:q[k],ticket:q[k+1],thread:0,nanos:0,from_cpu:0,to_cpu:0,beside:i,warm:0,fault:0,turn:as_u32(q[k+2]))
+		let prior=gv_compile_turn_find(rows:,batch:row.batch,ticket:row.ticket)
+		if prior!=rows.len:
+			let old=rows.at(prior)
+			if old.turn!=row.turn or q[old.beside*5+4]!=0: return 4
+		if not gv_compile_turn_store(edit rows:,item:row): return 3
+		let index=gv_compile_turn_find(rows:,batch:row.batch,ticket:row.ticket)
+		let action=gv_compile_turn_return(row:rows.at(index),first_back:first)
+		if action==0 and q[k+3]==1:
+			q[k+4]=3
+			return 2
+		q[k+4]=as_u64(action)
+		if action==2: first=true
+	return 0
+
+@export_abi
+pub fn gv_readings_cache_name(process:u64,edit dst:Slice[u8]) -> u32:
+	if process>=3: return 4
+	if dst.len<11: return 3
+	let name=b"cold0.cache"
+	for i in 0..<name.len:
+		dst[i]=name[i]
+	dst[4]=as_u8(process+48)
+	return 0
+
+// The directory operation is an entire private::directory call. Its
+// first request is mkdir for cold and open for warm. The parent token
+// remains borrowed across file reads and writes and their close.
+fn gv_readings_launch_open(edit q:Slice[u64], action:u32) -> bool:
+	facets fuel
+	var rows:Arena[GvCacheOpen]=arena_new(0)
+	var op:u32=1
+	if action==4 and q[3]==0: op=0
+	if action==5: op=3
+	if action==20: op=4
+	let item=GvCacheOpen(ticket:q[1],directory:q[14],path_start:0,path_count:1,file:q[15],operation:op)
+	if not gv_saved_cache_store(edit rows:,item:): return false
+	let row=rows.at(gv_saved_cache_find(rows:,ticket:q[1]))
+	q[16]=as_u64(row.operation)
+	q[17]=as_u64(gv_saved_cache_flags(row))
+	q[18]=as_u64(gv_saved_cache_mode(row))
+	q[19]=row.directory
+	return true
+
+
+// Platform tags are local to the examples. Both binaries have empty
+// entry points outside Linux and Android.
+@export_abi
+pub fn gv_readings_entry(platform: u32) -> bool:
+	return platform==1 or platform==2
+
+fn gv_readings_request(edit q: Slice[u64], action: u32) -> u32:
+	facets fuel
+	let req=GvRequest(generation:as_u32(q[0]), ticket:q[1]+1, operation:3616+action, target:q[3], first:q[4], second:0, start:0, count:0)
+	q[1]=req.ticket
+	q[2]=as_u64(req.operation)
+	if action==4 or action==5 or action==20:
+		if not gv_readings_launch_open(edit q:,action:): return 3
+	if action==6 or action==7 or action==21: q[19]=q[15]
+	if action==24: q[19]=q[14]
+	return 1
+
+fn gv_readings_stop(edit q: Slice[u64], code: u64) -> u32:
+	q[2]=3647
+	q[5]=code
+	if code==0: return 0
+	return 2
+
+// A launch can own one file, one device or adapter and one directory.
+// Acquisitions are acknowledged before checking cancellation.
+fn gv_readings_release(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if (q[6]&1)!=0: return gv_readings_request(edit q:, action:7)
+	if (q[6]&2)!=0: return gv_readings_request(edit q:, action:23)
+	if (q[6]&4)!=0: return gv_readings_request(edit q:, action:24)
+	if (q[6]&8)!=0: return gv_readings_request(edit q:, action:26)
+	return gv_readings_stop(edit q:, code:q[5])
+
+fn gv_readings_spent(mode:u64) -> u64:
+	if mode==0 or mode==2: return 79
+	return 77
+
+// Cold, warm, reference, native adapter, reference adapter, matched quad.
+// Op 3647 ends a generation. No call after it may consume a second reply.
+@export_abi
+pub fn gv_reading_step(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<20: return 3
+	if q[1]==18446744073709551615: return 4
+	let mode=q[3]
+	if q[0]>4294967295 or mode>5 or q[4]>=3: return 4
+	if q[2]==0:
+		if q[1]!=0: return 4
+		if q[11]!=0: return gv_readings_stop(edit q:, code:1)
+		if mode==5: return gv_readings_request(edit q:, action:12)
+		return gv_readings_request(edit q:, action:1)
+	if q[2]<=3616 or q[2]>=3647 or q[7]!=q[0] or q[8]!=q[1]: return 4
+	let op=as_u32(q[2])-3616
+	if op==22: return 4
+	let value=q[10]
+	if op==7:
+		q[6]=q[6]&14
+		q[15]=0
+	if op==23: q[6]=q[6]&13
+	if op==24:
+		q[6]=q[6]&11
+		q[14]=0
+	if op==26: q[6]=q[6]&7
+	if q[9]==0:
+		if op==4:
+			q[6]=q[6]|4
+			q[14]=value
+		if op==5 or op==20:
+			q[6]=q[6]|1
+			q[15]=value
+		if op==12 or op==13 or op==14: q[6]=q[6]|2
+		if op==25: q[6]=q[6]|8
+	if q[11]!=0 or q[9]!=0: q[5]=1
+	if q[5]!=0: return gv_readings_release(edit q:)
+	if op==1:
+		if value>=2:
+			if q[12]==0: q[5]=77
+			else: q[5]=gv_readings_spent(mode)
+			return gv_readings_release(edit q:)
+		if q[12]!=0: return gv_readings_request(edit q:, action:30)
+		if mode<2: return gv_readings_request(edit q:, action:2)
+		if mode==2: return gv_readings_request(edit q:, action:9)
+		return gv_readings_request(edit q:, action:10)
+	if op==2:
+		if mode==5: return gv_readings_request(edit q:, action:15)
+		return gv_readings_request(edit q:, action:3)
+	if op==3: return gv_readings_request(edit q:, action:4)
+	if op==4:
+		if mode==1: return gv_readings_request(edit q:, action:5)
+		return gv_readings_request(edit q:, action:8)
+	if op==5: return gv_readings_request(edit q:, action:6)
+	if op==6 or op==21: return gv_readings_request(edit q:, action:7)
+	if op==7:
+		if mode==0: return gv_readings_request(edit q:, action:23)
+		return gv_readings_request(edit q:, action:8)
+	if op==8: return gv_readings_request(edit q:, action:9)
+	if op==9 or op==11: return gv_readings_request(edit q:, action:10)
+	if op==10:
+		if f64_from_bits(value)>40.0:
+			if q[12]!=0:
+				q[5]=gv_readings_spent(mode)
+				return gv_readings_release(edit q:)
+			if q[13]!=0:
+				q[5]=77
+				return gv_readings_release(edit q:)
+			q[13]=1
+			return gv_readings_request(edit q:, action:11)
+		if q[12]!=0:
+			if mode<2: return gv_readings_request(edit q:, action:17)
+			if mode==2: return gv_readings_request(edit q:, action:23)
+			return gv_readings_request(edit q:, action:30)
+		if mode==3: return gv_readings_request(edit q:, action:25)
+		if mode==4: return gv_readings_request(edit q:, action:27)
+		return gv_readings_request(edit q:, action:12+as_u32(mode))
+	if op==12 or op==13:
+		if mode==5: return gv_readings_request(edit q:, action:2)
+		return gv_readings_request(edit q:, action:15)
+	if op==14: return gv_readings_request(edit q:, action:16)
+	if op==15:
+		if mode==5: return gv_readings_request(edit q:, action:29)
+		return gv_readings_request(edit q:, action:16)
+	if op==16 or op==26 or op==27:
+		q[12]=1
+		return gv_readings_request(edit q:, action:10)
+	if op==17:
+		if (value!=0)!=(mode==1):
+			q[5]=1
+			return gv_readings_release(edit q:)
+		return gv_readings_request(edit q:, action:18)
+	if op==18:
+		if mode==0: return gv_readings_request(edit q:, action:19)
+		if value!=0:
+			q[5]=78
+			return gv_readings_release(edit q:)
+		return gv_readings_request(edit q:, action:23)
+	if op==19: return gv_readings_request(edit q:, action:20)
+	if op==20: return gv_readings_request(edit q:, action:21)
+	if op==23:
+		if mode==5: return gv_readings_stop(edit q:, code:0)
+		if mode==2: return gv_readings_request(edit q:, action:1)
+		return gv_readings_request(edit q:, action:24)
+	if op==24: return gv_readings_request(edit q:, action:1)
+	if op==25: return gv_readings_request(edit q:, action:26)
+	if op==28: return gv_readings_request(edit q:, action:23)
+	if op==29: return gv_readings_request(edit q:, action:28)
+	return gv_readings_stop(edit q:, code:0)
+
+// Two high lengths are reserved for refusal and capacity.
+fn gv_readings_path_room(prefix,leaf,capacity:u32,slash:bool) -> bool:
+	var n=as_u64(prefix)+as_u64(leaf)
+	if slash: n+=1
+	return n<=4294967293 and n<=as_u64(capacity)
+
+// Unix OsStr is an opaque byte path, including non-UTF-8 names. Match
+// Path::join without normalizing duplicate slashes or dot components.
+// A missing argument returns the diagnostic as well as a refusal.
+@export_abi
+pub fn gv_readings_quad(present:bool, directory:Slice[u8], op:u32, edit dst:Slice[u8]) -> u32:
+	if not present:
+		if dst.len<17: return 4294967295
+		let reason=b"fixture directory"
+		for i in 0..<reason.len:
+			dst[i]=reason[i]
+		return 4294967294
+	if op!=3618 and op!=3645: return 4294967295
+	var n=directory.len
+	let slash=n!=0 and directory[n-1]!=47
+	var size:u32=8
+	if op==3645: size=11
+	if not gv_readings_path_room(prefix:n,leaf:size,capacity:dst.len,slash:): return 4294967295
+	if slash: n+=1
+	for i in 0..<directory.len:
+		dst[i]=directory[i]
+	if slash: dst[n-1]=47
+	let names=b"quad.exmquad.vulkan"
+	var offset:u32=0
+	if op==3645: offset=8
+	for i in 0..<size:
+		dst[n+i]=names[offset+i]
+	return n+size
