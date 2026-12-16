@@ -101,11 +101,11 @@ several positions on one line. Each matching position was checked.
 |---|---:|
 | Rust oracle and generator, excluding bench | 394 |
 | Benchmark | 44 |
-| Rust adapter | 422 |
-| Python adapter including embedded Rust | 165 |
-| Python harness, replay and entry probe | 353 |
+| Rust adapter | 426 |
+| Python adapter including embedded Rust | 226 |
+| Python harness, replay and entry probe | 376 |
 | Wasm runners | 27 |
-| K replay and private checks | 315 |
+| K replay and private checks | 325 |
 
 ## Recorded run
 
@@ -113,11 +113,11 @@ Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The check replayed 290 Rust vectors and
-19 private cases through all three test arms
-and Wasm. All 41 hand-selected faults were refused.
+20 private cases through all three test arms
+and Wasm. All 42 hand-selected faults were refused.
 The separate kmutate runs refused 149 of 200 changes initially.
 Follow-up tests caught 48 more. The remaining 3 are equivalent.
-The negative controls detected 4 adapter bypasses.
+The negative controls detected 4 early returns and the same number of stock-body substitutions.
 
 | Generated comparison | Inputs |
 |---|---:|

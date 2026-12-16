@@ -133,6 +133,6 @@ in mutation-survivors.tsv.
 680 residual and 955 on wasm32 with
 680 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-362,291 ns in Rust and 4,332,375 ns in K. The separate single-sided
+346,209 ns in Rust and 2,694,708 ns in K. The separate single-sided
 processes peaked at 1,966,080 and 1,982,464 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

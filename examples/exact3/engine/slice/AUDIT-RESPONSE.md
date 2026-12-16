@@ -74,3 +74,11 @@ inputs are in commit cdea6a9d7c. The new samples used the K and replay
 inputs in 22c45d9e45. Later tests of remaining changes are identified
 in oracle/rechecks.tsv. The check never uses cached samples to skip
 its own mutation list.
+
+## Results
+
+All 310 cases passed on each arm and Wasm. The 42 listed faults were
+refused, including SM4. The document comparison matched on 1,000,013
+inputs. The unchanged slice and worker suites passed 5 and 41 tests,
+and all four early returns and four stock-body substitutions were
+detected. The fresh outcome sweep rejected all 40 sampled mutations.
