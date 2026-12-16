@@ -2088,3 +2088,16 @@ The original expression pairs still go to contract-syntax. The service
 needs its real structural result even when span IDs match. Preserve the
 same document revision through publication. A duplicate in the same
 owner has no insertion. Another owner retains its own entry.
+
+## File component names
+
+### anatomy and components
+
+Import shared/component_names.lsrk with stage_component_names from
+oracle/shared.py, types.lsrk and vendor/base/text.lsrk. Build the
+ClComponentName arena once per file with cl_component_names_add. Use
+cl_component_package for the library_packages prefix walk in platform
+checks, including private components. Use the row flags for exported
+library checks, slots and parts, and cl_component_def_name for contextual
+definition spelling. Retain the checked order and canonical name table
+until release. See EXPORTS.md for sentinels and the context key.

@@ -99,6 +99,16 @@ def stage_inherit(src, work):
     (work/'inherit_ops.lsrk').write_text(reachable(import_records(text),['cl_theme_inherit_partition']))
 
 
+def stage_component_names(src, work):
+    files=['anatomy/snapshot','anatomy/component','components/names']
+    text=library()+'\n'+'\n'.join(joined(src/(key+'.lsrk')) for key in files)
+    _,parts=declarations(text)
+    text=text.replace(parts['base_validate'],'')
+    ops=reachable(import_records(text),['cl_check_anatomy','cl_components_def_name'])
+    imports='from "text.lsrk" import base_validate\n'
+    (work/'component_name_ops.lsrk').write_text(imports+ops.replace('@export_abi\n',''))
+
+
 def stage_equality(src, work):
     group=src/'components'
     thunks=(group/'thunks.lsrk').read_text()
@@ -178,6 +188,7 @@ def shared_checks(run, src, work, laser):
     stage_scan(src,work)
     stage_row_check(src,work)
     stage_equality(src,work)
+    stage_component_names(src,work)
     stage_forma(src,work)
     stage_style_check(src,work)
     stage_anatomy(src,work)

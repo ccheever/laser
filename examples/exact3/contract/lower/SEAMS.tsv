@@ -38,7 +38,7 @@ LowerCx role and vocabulary lookup	map	contract/lower/src/theme.rs,contract/lowe
 Lowerer row diagnostic and font checks	callback	contract/lower/src/fonts.rs,contract/lower/src/theme/rows.rs,contract/lower/src/theme/scan.rs	3040	published
 Lowerer shape and expression equality	callback	contract/lower/src/components.rs,contract/lower/src/components_frames.rs,contract/lower/src/sharing.rs	3033	published
 Theme role or color conversion	callback	contract/lower/src/theme.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/scan.rs	2989	open
-Lowerer package component naming	callback	contract/lower/src/anatomy.rs,contract/lower/src/anatomy/platform.rs,contract/lower/src/components.rs	2848	open
+Lowerer package component naming	callback	contract/lower/src/anatomy.rs,contract/lower/src/anatomy/platform.rs,contract/lower/src/components.rs	2848	published
 Asset byte and row windows	storage	contract/lower/src/bundled.rs,contract/lower/src/color_profile.rs,contract/lower/src/fonts.rs,contract/lower/src/icon_svg.rs,contract/lower/src/icons.rs,contract/lower/src/images.rs,contract/lower/src/sounds.rs	2655	open
 Lowerer declared icon and font identities	map	contract/lower/src/fonts.rs,contract/lower/src/icons.rs,contract/lower/src/theme/retained.rs,contract/lower/src/theme/rows.rs	2317	open
 rows::Row	payload	contract/cli/src/forma_rows.rs,contract/cli/tests/it/forma_rows_bound.rs,contract/cli/tests/it/forma_rows_check.rs,contract/cli/tests/it/forma_rows_shorthand.rs,contract/cli/tests/it/forma_rows_style.rs	2251	published

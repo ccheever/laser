@@ -52652,6 +52652,29 @@
         "4 wasm tests passed",
         "equality 2 contract refusals and capacity test passed"
       ]
+    },
+    "component_names": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "af3bbf9a0738ec08f331cb05317b096fb03e548b435875dcbc02f295520d9299",
+      "tests_sha256": "b7fc8e698c975820ebe0d40441f8052a6e892dd181f5cc7cdc771dd9e8f17d9f",
+      "seeded": 40,
+      "refused": 40,
+      "extra_refused": 0,
+      "equivalent": 0,
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 15,
+      "command": "kmutate component_names.lsrk with all direct Wasm tests in component_names_test.lsrk, then oracle/service_faults.py component_names on surviving variants",
+      "guard_refusals": [],
+      "guard_sha256": "fc6472fc50a1beadf26523b046ead55560a066f9d8c2d7066e340e0e37b80709",
+      "results": [
+        "3-arm parity test component_names_test.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 6055.86 ms",
+        "built suite (wasm32 freestanding, -O3, 13622 bytes, 1658.24 ms, elided=105, emitted=58, LEAN 157/217)",
+        "  wasm: suite.wasm",
+        "4 wasm tests passed",
+        "component_names 1 contract refusals and capacity test passed"
+      ]
     }
   },
   "foundation_3214567e": {

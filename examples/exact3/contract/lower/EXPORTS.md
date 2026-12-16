@@ -935,3 +935,23 @@ signature and thunk functions into `equality_ops.lsrk`.
   capacity and 5 means invalid input. Discard failed output.
   [The tests](shared/equality_test.lsrk) cover collisions, duplicate
   chains, distinct owners, empty signatures and stale answers.
+
+## Component identity and contextual naming
+
+Import [component_names](shared/component_names.lsrk) with
+`stage_component_names` from oracle/shared.py, shared types and
+vendor/base/text.lsrk. Keep the arena, canonical UTF-8 bytes, exclusive
+ends by ID, package order and export IDs together for one file generation.
+
+* Call `cl_component_names_add` in checked component order. Pass
+  4294967295 for a missing identity. Empty text has a real interned ID.
+  The result is the ordinal or 4294967295 on invalid input or allocation
+  failure. A successful row stores the exact anatomy flags from
+  `cl_check_anatomy` (1 library, 2 slot, 4 parts).
+* `cl_component_package` returns the first package ID whose bytes plus
+  slash prefix the identity. No match or a stale reference returns
+  4294967295. Package membership is independent of export status.
+* `cl_component_def_name` writes the base spelling with context bit 1
+  for a11y and bit 2 for popover. It returns the length or 4294967295
+  on failure. Discard a failed destination. The [tests](shared/component_names_test.lsrk)
+  include the component group's sixteen context vectors.
