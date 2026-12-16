@@ -1,4 +1,5 @@
 """Run the present owner's fixed corpus, the walk probes and a portable overlay."""
+import csv
 import json
 import os
 import platform
@@ -112,6 +113,31 @@ def standalone(data):
     (g.S / "k-only.json").write_text(json.dumps(data, indent=2)+"\n")
 
 
+def coverage():
+    vulkan = here.parent
+    groups = (vulkan / "GROUPS.tsv").read_text().splitlines()
+    paths = next(line.split("\t")[1].split(",") for line in groups if line.startswith("walk\t"))
+    with (here / "coverage.csv").open() as handle:
+        rows = list(csv.DictReader(handle))
+    assert sorted(row["rust_path"] for row in rows) == sorted(paths)
+    totals = {}
+    for row in rows:
+        path = row["rust_path"]
+        lines = (g.rust / path).read_bytes().count(b"\n")
+        assert lines == int(row["rust_lines"]) and row["kind"] == "test"
+        expected = "partial" if "/support/" in path else "replayed"
+        assert row["rung"] == "2" and row["status"] == expected
+        assert all((here / k).is_file() for k in row["k_paths"].split())
+        counts = totals.setdefault(expected, dict(files=0, lines=0))
+        counts["files"] += 1
+        counts["lines"] += lines
+    for ledger in vulkan.rglob("coverage.csv"):
+        if ledger.parent != here:
+            with ledger.open() as handle:
+                assert not any(row.get("rust_path") in paths for row in csv.DictReader(handle)), ledger
+    return totals
+
+
 def main():
     assert g.mode == "check"
     if bench:
@@ -125,6 +151,7 @@ def main():
         return standalone(data)
     data.update(exact3=os.environ["EXACT3_PIN"], rustc=g.run(["rustc","--version"], "rustc").strip())
     assert data["rustc"].split()[1] == os.environ["RUSTUP_TOOLCHAIN"]
+    data["rung2"] = coverage()
     present(data)
     os.chdir(here)
     data["model"] = model.run(g, here)

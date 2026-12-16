@@ -39,8 +39,8 @@ def driver(g, here):
     args = [binary, "--test-threads=1", "ffi::"]
     log = g.run(args + ["--nocapture"], "driver")
     assert "2 passed" in log and case in log and "ffi::walk_idle" in log
-    log = g.run(args, "driver-skip", (101,), {"GV_BYPASS": "gv_present_queued"})
-    assert "driver differential" in log
     vector = json.loads(log.split("walk-driver ", 1)[1].splitlines()[0])
     assert vector in map(json.loads, Path("oracle/vectors").read_text().splitlines())
+    log = g.run(args, "driver-skip", (101,), {"GV_BYPASS": "gv_present_queued"})
+    assert "driver differential" in log
     return dict(original=case, probe="walk_idle", refused="gv_present_queued", vector=vector)
