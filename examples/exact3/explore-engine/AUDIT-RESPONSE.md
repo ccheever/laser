@@ -19,7 +19,8 @@ The K test audit_wrap_counter starts at ee_expect_new and checks both
 values. audit_wrap_serial checks i64::MAX to i64::MIN and the bit
 pattern at -2, -1 and 0, including the issued timer row. The harvest
 calls the original Timer routine on the same serial inputs. The X1
-and X9 checked arithmetic edits are in oracle/mutations.tsv.
+and X9 checked arithmetic edits are in oracle/mutations.tsv. Each
+failed one test. X13 failed all four selected BFS tests.
 
 ## F2. Calls and discarded results
 
@@ -71,6 +72,15 @@ a header-only display directory, corrupt directory counts and a revision
 that grows by appending to an unchanged prefix. oracle/guards contains
 those cases, including exact and short loans. Equivalences are recorded
 individually in mutation-survivors.tsv.
+
+The final sweep refused 278 of 280 changes. One changes the upper-bound
+loop in ee_rank from < to <=. In report_order the empty search key is
+less than the first stored key. Once lo and hi reach 1 the changed loop
+reassigns hi to 1 forever. The fast Wasm runner has a 60-second execution
+limit. To make the refusal independent of that limit, oracle/rank.py
+also tests an empty table with a spare empty row. Both versions terminate.
+The original returns position 1 and the mutant returns 2. The completed
+three-arm trial reports one failure without fuel exhaustion.
 
 ## Other observations
 

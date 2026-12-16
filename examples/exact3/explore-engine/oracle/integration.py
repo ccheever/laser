@@ -68,6 +68,8 @@ def record(work,rust,stock,adapter):
     assert report['rung1']['fields_sha256']==hashlib.sha256(Path('fields.lsrk').read_bytes()).hexdigest()
     assert hashlib.sha256(join.cases().encode()).hexdigest()==report['oracle']['sha256']
     import sample
+    import rank
+    report['rung2']['rank_control']=rank.confirm(work)
     files=json.loads((work/'samples.json').read_text())
     assert files.keys()==sample.tests.keys()
     samples=[]
