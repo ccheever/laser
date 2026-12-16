@@ -232,7 +232,7 @@ From this crate run `python3 -B oracle/cli.py "$LANE_ROOT/scratch/lower-cli"`
 with a new destination directory. Vendor the resulting sibling files
 unchanged. All four services share the same frozen [types.lsrk](types.lsrk)
 and [fields.lsrk](vendor/base/fields.lsrk). Add `--check` to compile
-one consumer of all five CLI modules and run 24 direct tests plus
+one consumer of all six CLI modules and run 30 direct tests plus
 690 comparisons to Rust in 48 groups on native and Wasm. With
 this flag omit `suite.*` and build outputs when vendoring.
 The generator selects entire K declarations from the producing
@@ -241,7 +241,7 @@ into the aggregate lower build, which includes those bodies already.
 
 | Requested operation | Files beside types.lsrk and fields.lsrk | K entry points |
 |---|---|---|
-| Plan lowering | [shared/cli_plan.lsrk](shared/cli_plan.lsrk), [shared/cli_app.lsrk](shared/cli_app.lsrk), generated `lower_ops.lsrk` | `ClPlanLowering`, `ClCliApp`, `cl_cli_app_*`, `cl_cli_plan_begin`, `cl_cli_plan_reply`, `cl_cli_plan_finish`, `cl_cli_plan_find`, `cl_cli_plan_warnings`, `cl_cli_eval_*`, `cl_cli_routes`, `cl_cli_delete`, `cl_cli_row_identity` |
+| Plan lowering | [shared/cli_plan.lsrk](shared/cli_plan.lsrk), [shared/cli_app.lsrk](shared/cli_app.lsrk), [shared/cli_result.lsrk](shared/cli_result.lsrk), [checked.lsrk](vendor/contract/types/shared/checked.lsrk), [records.lsrk](vendor/plan/shared/records.lsrk), [builder.lsrk](vendor/plan/shared/builder.lsrk), generated `lower_ops.lsrk`, Sites siblings | `ClCliBuild`, `cl_cli_build_*`, `cl_cli_result_find`, `ClPlanLowering`, `ClCliApp`, `cl_cli_app_*`, `cl_cli_plan_begin`, `cl_cli_plan_reply`, `cl_cli_plan_finish`, `cl_cli_plan_find`, `cl_cli_plan_warnings`, `cl_cli_eval_*`, `cl_cli_routes`, `cl_cli_delete`, `cl_cli_row_identity` |
 | rows::Row | [shared/cli_rows.lsrk](shared/cli_rows.lsrk), generated `rows_ops.lsrk`, [table.lsrk](vendor/base/table.lsrk) | `ClRow`, `ClPlace`, `ClCliRowKey`, `ClCliRow`, `ClCliPlace`, `cl_cli_row_add`, `cl_cli_row_find`, `cl_cli_row_error`, `cl_cli_row_styles`, `cl_cli_row_controls` |
 | Sites | [shared/cli_sites.lsrk](shared/cli_sites.lsrk), generated `sites_ops.lsrk`, [document.lsrk](vendor/contract/syntax/shared/document.lsrk) | `ClCliSites`, `ClCliNode`, `ClCliStyle`, `ClCliLink`, `cl_cli_sites_begin`, `cl_cli_sites_node`, `cl_cli_sites_style`, `cl_cli_sites_link`, `cl_cli_sites_publish`, `cl_cli_sites_find`, `cl_cli_sites_lookup` |
 | params::Resolver | [shared/cli_params.lsrk](shared/cli_params.lsrk), generated `params_ops.lsrk` | `ClParamToken`, `ClCliResolver`, `ClCliFold`, `cl_cli_params_new`, `cl_cli_params_resolve`, `cl_cli_params_names`, `cl_cli_params_lines`, `cl_cli_params_fold` |
@@ -368,7 +368,9 @@ even for a source without a home path.
   Keep one link per kind, key and source. Both endpoints must belong
   to that source. The checked producer supplies the token traversal
   and folds. This map retains their locations and original order.
-* On an admitted mapped job pass the result of `cl_cli_plan_find`
+* The checked builder seals the private lease at phase 41. When using
+  the standalone Sites interface instead, pass the admitted result of
+  `cl_cli_plan_find`
   to `cl_cli_sites_publish` together with the generation, plan node,
   use and region counts and the recorded region owner count. Zero
   seals the lease. A positive diagnostic length comes from
@@ -398,9 +400,77 @@ entry with the first line for each token distinguished from duplicates
 and returns binary64 bound bits or the range diagnostic length. Status
 3 here means an absent attribute. See [the tests](shared/cli_params_test.lsrk).
 
+### Phase 13 with a checked file and a private Plan builder
+
+[The checked builder](shared/cli_result.lsrk) uses the same job for
+an app (0), scenario wrapper (1), assertions (2) or route pages (3).
+[The consumer](shared/cli_result_test.lsrk) shows the direct imports,
+storage, call order and failure checks. The provider owns the checked
+file and all its stores. Keep the builder, output tail, code ranges and
+optional sites lease private until the final lookup succeeds.
+
+1. Once the outer job reaches 13, call `cl_cli_build_begin` with its
+   current checked handle, the checked provider's u32 revision, its
+   sealed seven-word file, the private builder ID, kind, stop mode,
+   terminal flag and output arena. The revision is independent of the
+   job's u64 generation. A fallback can change the handle before this
+   call. Phase zero rejects the input. Only apps accept terminal output.
+2. With the same generation and builder, use `cl_cli_build_reply` for
+   each requested body operation in the table below. Supply the actual
+   operation's completion and error status. While lowering, use
+   `cl_cli_build_code` for a checked zero-local expression. It looks up
+   (occurrence, scope) in the checked entries and selects the typed
+   expansion, falling back to the authored occurrence if absent. Lend
+   the five-word postorder rows and edges from the expressions group
+   indexed in that domain. Keep the code pool, body index and links
+   with the builder. The returned ID indexes the private PlanCode
+   ranges, including when two expressions share one compiled body.
+3. For temporary plans first use `cl_cli_routes` where applicable and
+   `cl_cli_eval_begin` for the selection and shared function bodies.
+   Return absence for an empty selection. Use an unmapped web job with
+   ordinary stop mode. The first request is declaration of shapes (10).
+   At 11 call `cl_cli_build_eval` once with the selected items in order,
+   one right-side bit per item and four words per pair of sides. Each
+   side supplies the checked occurrence and either an earlier lowering
+   error ID or u32 max. Use zero right-side bits for pages. Supply three
+   output words and one error word per item. A positive return gives
+   the ordered error count. Zero leaves triples of selection ordinal,
+   left Code ID and optional right Code ID. Keep the route name, pattern
+   and span at the selected ordinal. Complete text baking (35) only if
+   requested. Temporary plans skip the app body, effects, surface and
+   selection program.
+4. At 37 call `cl_cli_build_admit` with the populated Plan builder and
+   its stores. It flushes delayed strings, validates the builder and
+   retains the first PlanError on refusal. Zero admits, 1 refuses and
+   5 signals a wrong job or store. The builder is consumed by finish.
+   For an app or wrapper, complete compiled effects (38) before encoding.
+5. At 39 call `cl_cli_build_encode`. It refreshes the Plan loan, sets
+   the app surface to gui or terminal, and writes the binary Plan.
+   A short output or loan returns 2 with both tails restored. Retry
+   with sufficient space. Status 5 rejects a mismatched job or store.
+   After zero, complete the selection program (40) when requested.
+6. At 41 call `cl_cli_build_publish` with the same checked file, output,
+   sites lease, owner count and diagnostic buffer. K checks the input
+   again and seals mapped sites against the actual Plan table counts.
+   A positive diagnostic length refuses the job. A reserved result
+   leaves the request pending. Return codes for a wrong lease or short
+   output are reserved. On success it answers the outer phase 13 and
+   leaves the result private. Never submit an additional phase-13 reply.
+7. Merge diagnostics with `cl_cli_plan_finish`. Only then call
+   `cl_cli_result_find`. Its high word is the Plan byte offset and its
+   low word the byte length. All ones means unavailable. Use the same
+   offset and generation for the Sites lookup. Discard the private
+   output and sites together on any failure, including late refusals.
+
+The checked producer must supply real expansion, type and expression
+rows. The callback owner still supplies the populated declaration and
+view builder, compiled effects and selection program. A reserved Code
+or evaluation result requires discarding the private attempt.
+
 ### Checked-app builder requests
 
-When the plan job asks for phase 13, create a private
+The checked builder drives this protocol internally. A caller that
+already owns the finish and encode operations can create a private
 [ClCliApp](shared/cli_app.lsrk) with `cl_cli_app_begin`. The stop
 mode is 0 for ordinary compilation, 1 for retention, 2 before the
 view, 3 on the first refusal. A phase of 0 rejects a mismatched job

@@ -42,13 +42,34 @@ def reachable(text, roots):
     return imports+body
 
 
+def normalized(body):
+    return re.sub(r'^ *//[^\n]*', '', re.sub(r'^pub ', '', body, flags=re.M), flags=re.M).strip()
+
+
+def plan_imports(module, text, records):
+    header,parts=declarations(text)
+    common=parts.keys() & records.keys()
+    for key in common:
+        if normalized(parts[key])!=normalized(records[key]):
+            raise ValueError(f'{module} differs from Plan record {key}')
+    body=''.join(v for k,v in parts.items() if k not in common)
+    used=set(re.findall(r'\bPlan\w+',body))
+    imports=''.join(f'from "records.lsrk" import {k}\n' for k in sorted(common & used))
+    return imports,header,body
+
+
 def stage_cli(src,work):
     # Private helpers in each vendor module share one namespace. Use
     # the dependency versions already selected by the producing group.
     fields=src/'vendor/base/fields.lsrk'
     shutil.copyfile(fields,work/fields.name)
     shutil.copyfile(src/'vendor/contract/syntax/shared/document.lsrk',work/'document.lsrk')
-    declarations=joined(fields).expandtabs(2)
+    shutil.copyfile(src/'vendor/contract/types/shared/checked.lsrk',work/'checked.lsrk')
+    for key in ('builder','records'):
+        name=key+'.lsrk'
+        shutil.copyfile(src/'vendor/plan/shared'/name,work/name)
+    records=declarations((work/'records.lsrk').read_text().expandtabs(2))[1]
+    base=joined(fields).expandtabs(2)
     for service,groups in (('plan',('tags','transforms','expressions')),
                            ('rows',('tags','design_rows')),('sites',('sites',)),('params',())):
         target='lower_ops.lsrk' if service=='plan' else service+'_ops.lsrk'
@@ -80,7 +101,8 @@ def stage_cli(src,work):
             # Consumers also need the named operations that implement
             # individual requests and turn the delete recipe into edits.
             roots.update(re.findall(r'^pub fn (cl_(?:chrome_|a11y_merge_|lower_chrome|lower_a11y_merge|swipe_rows_)\w*)\(',text,re.M))
-        (work/target).write_text(sibling_ops(text,declarations,roots))
+        body=sibling_ops(text,base,roots)
+        (work/target).write_text(''.join(plan_imports(target,body,records)))
 
 
 def sibling_ops(text,declarations,roots):
@@ -129,7 +151,7 @@ def check_consumer(src,work,source):
     assert '3-arm parity' in native and f'{len(names)}/{len(names)} passed' in native
     flags=[arg for name in names for arg in ('--wasm-export','laser_'+name)]
     build=run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*flags)
-    wasm=run('node',src/'styles/oracle/wasm.js',str(len(names)))
+    wasm=run('node',src/'oracle/shared_wasm.js',str(len(names)))
     assert f'{len(names)} wasm tests passed' in wasm
     return dict(tests=names, native=native.strip(), wasm=wasm.strip(), build=build.strip(),
                 sha256=hashlib.sha256((work/'suite.lsrk').read_bytes()).hexdigest())

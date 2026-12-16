@@ -2176,3 +2176,29 @@ ordered range diagnostics. EXPORTS.md gives the Forma probe and reply
 layouts. Folded override probes remain separate. Four native and Wasm
 tests passed. The contract check refused one more seeded change after
 38 direct refusals. The remaining boundary is equivalent.
+
+## Checked builder and mapped sites for contract/cli
+
+### contract/cli
+
+Stage all siblings together using oracle/cli.py in EXPORTS.md. Import
+ClCliBuild and cl_cli_build_* from shared/cli_result.lsrk beside the
+job, app and sites modules. The generated lower_ops now imports four
+Plan records from records.lsrk. Use the staged records and builder from
+the same revision. The checked provider is the unchanged types lease.
+
+For the 13,857 waiting Plan lines, cl_cli_build_begin checks the selected
+handle and file after any fallback. Use cl_cli_build_code with the
+original expression and scope, and cl_cli_build_eval for assertions and
+selected pages. Plan finish, the first validation error, surface bytes
+and publication are K operations. Use the returned handle only after the
+outer refusal merge. Keep your live builder across the body callbacks,
+including compiled effects and the mapped selection program. The
+standalone consumer exercises those completion boundaries with explicit
+replies. Full arbitrary-file lowering still needs their actual providers.
+
+For the 2,116 waiting Sites lines, shared/cli_sites.lsrk already carries
+origin IDs, source IDs, authored spans and folded token links of kind 10.
+Use the private lease at phase 41. Only read it once cl_cli_result_find
+succeeds, with the generation and high word it identifies. The builder
+reads node, use and region counts from the admitted Plan tables.

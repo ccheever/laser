@@ -3,7 +3,7 @@ import hashlib
 import re
 import runpy
 import shutil
-from cli import check_cli, declarations, reachable, stage_cli
+from cli import check_cli, declarations, normalized, plan_imports, reachable, stage_cli
 from parity_report import parity_report
 from linked_style import check_linked_style
 from join import import_records, joined, library
@@ -17,25 +17,14 @@ def private(body):
     return re.sub(r'^pub ', '', body, flags=re.M)
 
 
-def normalized(body):
-    return re.sub(r'^ *//[^\n]*', '', private(body), flags=re.M).strip()
-
-
 def stage_admission(work):
     """The assembler and row codec predate Plan's shared record module."""
     _,records=declarations((work/'records.lsrk').read_text().expandtabs(2))
     for module in ('expressions','bindings'):
         path=work/(module+'.lsrk')
-        header,parts=declarations(path.read_text())
-        common=parts.keys() & records.keys()
-        for key in common:
-            if normalized(parts[key])!=normalized(records[key]):
-                raise ValueError(f'{module} differs from Plan record {key}')
-        body=''.join(v for k,v in parts.items() if k not in common)
-        used=set(re.findall(r'\bPlan\w+',body))
-        imports=''.join(f'from "records.lsrk" import {k}\n' for k in sorted(common & used))
+        imports,header,body=plan_imports(module,path.read_text(),records)
         if module=='bindings':
-            layout=parts['PLAN_LAYOUT_BINDINGS'].splitlines()[0]
+            layout=declarations(body)[1]['PLAN_LAYOUT_BINDINGS'].splitlines()[0]
             assert layout in (work/'tables.lsrk').read_text().splitlines()
             imports=('from "records.lsrk" import PlanBytes, PlanTable, PlanBindingKind, PlanBindingsRow, PlanCode\n'
                      'from "rows.lsrk" import plan_rows_new, plan_rows_fits\n'
@@ -49,14 +38,16 @@ def builder_sources(src, source):
     modules=[src/'vendor/plan/shared'/(key+'.lsrk') for key in ('records','builder')]
     text='\n'.join(joined(path).expandtabs(2) for path in modules)
     roots=[]
-    for line in (src/'shared/admission.lsrk').read_text().splitlines():
-        if line.startswith('from "builder.lsrk" import '):
-            roots.extend(line.split(' import ')[1].split(', '))
+    for module in ('admission','cli_result'):
+        for line in (src/'shared'/(module+'.lsrk')).read_text().splitlines():
+            if line.startswith('from "builder.lsrk" import '):
+                roots.extend(line.split(' import ')[1].split(', '))
     assert roots
     _,active=declarations(source)
     _,selected=declarations(reachable(text,roots))
     for name in selected.keys() & active.keys():
-        if normalized(selected[name])!=normalized(active[name]):
+        # The joined base and Plan modules also expose host entry points.
+        if normalized(selected[name])!=normalized(active[name]).removeprefix('@export_abi\n'):
             raise ValueError(f'Plan builder disagrees with joined declaration {name}')
     suffix='\n'.join(private(body) for key,body in selected.items() if key not in active)
     return modules,suffix
@@ -263,6 +254,8 @@ def shared_checks(run, src, work, laser):
                            tests_sha256=hashlib.sha256(text.encode()).hexdigest())
         if name.startswith('cli_'):
             deps={'cli_plan':['lower_ops','types'], 'cli_app':['lower_ops','types','cli_plan'],
+                  'cli_result':['cli_plan','cli_app','cli_sites','types','lower_ops','sites_ops',
+                                'document','checked','builder','records'],
                   'cli_sites':['sites_ops','types','document'],
                   'cli_rows':['rows_ops','types','table'], 'cli_params':['params_ops','types']}[name]
             results[name]['siblings']={dep:hashlib.sha256((work/(dep+'.lsrk')).read_bytes()).hexdigest()
