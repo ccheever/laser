@@ -149,8 +149,9 @@ def skip_check(work, stock):
     generated=src/'generated.rs'
     saved[generated]=generated.read_text()
     implementation=saved[generated]
-    selectors=['0','1','2','3','4','span']
+    selectors=['0','1','2','3','4','span','scope']
     for operation,selector,poison in [
+        ('cp_scope','"scope".to_owned()','out_ret=0;'),
         ('cp_intern','"span".to_owned()','out_ret=0;'),
         ('cp_project','mode.to_string()', 'dst[0]=63; out_ret=1;'),
     ]:

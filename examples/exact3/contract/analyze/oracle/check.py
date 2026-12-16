@@ -66,6 +66,8 @@ else:
     stock=run(2,'cargo','test',*cargo,'-p','contract-analyze',cwd=d/'stock',log='stock.log')
     two['stock']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',stock)))
     vectors=run(2,'cargo','run',*cargo,'-p','ca-oracle',cwd=d/'stock',log='oracle.log')
+    scoped=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--scope',cwd=d/'stock')
+    assert scoped==(root/'oracle/scope.vec').read_text()
     projections=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--projection',cwd=d/'stock')
     assert projections==(root/'oracle/projection.vec').read_text()
     entry_docs=run(2,'cargo','run',*cargo,'-p','ca-oracle','--','--entry-docs',cwd=d/'stock',log='stock-entry.log')
@@ -107,6 +109,11 @@ two['loan_probes']=sum(op!='10' for op,x,y in cases)*3
 two['wasm']=len(cases)
 from sweep_inputs import confirm
 two["projection_sweep"]=confirm("projection",version)
+two["scope_sweep"]=confirm("scope",version)
+import scopes
+scopes.wasm(run,root,d,laser)
+scopes.check(run,root,d,laser)
+two['scope']=dict(native=30,wasm=30)
 import projection_native
 projection_native.wasm(run,root,d,laser)
 projection_native.check(run,root,d,laser)

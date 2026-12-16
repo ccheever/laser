@@ -7,6 +7,10 @@ def inputs(name,pin):
     if name=='projection':
         files=[s+'.lsrk' for s in shared+extra]
         files+=['oracle/'+s for s in ('projection.js','projection.vec','projections.py','projection_native.py','native.py')]
+    elif name=='scope':
+        from scopes import deps
+        files=[s+'.lsrk' for s in deps]
+        files+=['oracle/'+s for s in ('scope.js','scope.vec','scopes.py','native.py')]
     else:
         raise ValueError(name)
     files+= [name+'.lsrk','oracle/'+name+'-sweep.tsv']

@@ -86,7 +86,7 @@ impl Doc {
             }
             _ => self.open(T_EXPR, "", at),
         }
-        for (child, binds) in e.scoped_operands() {
+        for (child, binds) in super::scopes::operands(e) {
             if !binds.is_empty() {
                 self.open(T_SCOPE, "", at);
                 for n in binds.iter() {
@@ -187,7 +187,7 @@ impl Doc {
                     }
                     for arm in arms {
                         self.open(T_ARM, "", arm.span);
-                        for b in arm.pattern.bindings() {
+                        for b in super::scopes::bindings(&arm.pattern) {
                             self.leaf(T_BIND, &b, arm.span)
                         }
                         self.stmts(&arm.body);
@@ -302,7 +302,7 @@ impl Doc {
                     }
                     for arm in arms {
                         self.open(T_SCOPE, "", at);
-                        for b in arm.pattern.bindings() {
+                        for b in super::scopes::bindings(&arm.pattern) {
                             self.leaf(T_BIND, &b, at)
                         }
                         self.nodes(&arm.body);

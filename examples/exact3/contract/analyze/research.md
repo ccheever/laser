@@ -397,3 +397,22 @@ have a nonempty representation, so changing size<0 to size<=0 has
 no effect. The ledger and input hashes are in oracle/projection-*.
 These tests are independent of the original analysis module and vectors.
 The earlier campaigns keep their original pins.
+
+## Scoped operands
+
+scope.lsrk consumes shallow CsRow packets. The Rust adapter maps references
+to handles. K selects child order and binding names with cs_walk_next,
+cs_walk_arm and cs_binds_at. Standalone statement and view patterns use
+the same arm operation. Rust's scoped_operands and bindings remain only
+in the reference driver. 30 independent comparisons cover all 24 expression
+tags, three standalone patterns, template skips, empty and long lists and
+all three forms of optional outcome gate. Wasm exercises every shorter
+output loan as well. The integrated driver matched all 1,784 answers.
+
+    kmutate scope.lsrk --root . --max 40 --jobs 2 --timeout 65 --fast 'python3 -B oracle/scopes.py' --run 'python3 -B oracle/scopes.py native'
+
+The sweep rejected 39 faults at the fast stage. The sole survivor changes
+reverse at line 29. cs_scoped_operands always creates mode 3, whereas
+cs_walk_next reads reverse only in mode 0. No timeouts. See oracle/scope-*
+for the verdicts and locked inputs. Retained component action expansion
+still requires the full syntax expander.

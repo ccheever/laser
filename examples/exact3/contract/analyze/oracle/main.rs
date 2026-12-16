@@ -1,3 +1,5 @@
+mod scopes;
+#[path="adapter/shallow.rs"] mod shallow;
 mod projection;
 #[path="adapter/pack.rs"] mod pack;
 mod round5;
@@ -63,6 +65,7 @@ fn main() {
         Some("--write-urls")=>return generated::urls(false),
         Some("--compare-urls")=>return generated::urls(true),
         Some("--projection")=>return projection::cases(),
+        Some("--scope")=>return scopes::cases(),
         Some("--scale")=>return round4::scale(),
         Some("--spans")=>return generated::spans(),
         Some("--write-chords")=>return generated::run(false),

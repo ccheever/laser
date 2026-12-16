@@ -1,3 +1,5 @@
+mod scopes;
+mod shallow;
 mod pack;
 mod projection;
 mod generated;
