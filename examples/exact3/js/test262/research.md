@@ -60,3 +60,16 @@ million generated path/specifier pairs and sample-filter lines compare
 against Rust. The first development harness used an invalid Rust range
 arm (0..=>). Spacing the arrow fixed the compilation error. An early
 mutation driver had a NameError on focus before any test executed.
+
+## Reporting
+
+K sorts indices with an in-place heap before hashing passing names.
+Empty sets, duplicates, dangling quotes, 140 scalar truncation and
+all seven states have Rust answers. Table rounding inspects binary64
+bits to avoid rounding twice at half tenths. Rust still owns BTreeMap
+entries and their lifetimes, outer loops, area aggregation and the
+actual sort calling the K rank comparator. The native comparison
+checks both tables and ledger differences as a stream grows to 512
+items. All four unmodified integration binaries pass. The initial
+as_f64 spelling failed LSR0102, so the code widens high and low u32
+words separately before adding.

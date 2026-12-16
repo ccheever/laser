@@ -47,3 +47,5 @@ fn main() {
             'owed=crate::ffi::t262_sample_step(i as u32,owed,meta.negative.map_or(0,|n|n.phase as u32+1)).unwrap();')
     replace('suite','let ok = |t: &str|', '    let read =',
             'let ok=|t:&str| crate::ffi::t262_fits(t.as_bytes()).unwrap();')
+    replace('totals','use sha2::','use std::collections','')
+    replace('totals','pub fn directory',None,adapter('totals'))

@@ -994,6 +994,102 @@ pub fn test_judge_248() -> bool:
 	var d: FixedArray[u8,192]=fixed_new()
 	let n=t262_judge(phase:3,expect:b"E",raw:false,async_run:false,end:1,actual:1,named:true,name:b"E",detail:b"d",known:false,at:0,start:100,printed:false,log:b"",called:false,builtin:b"eval",offset:0,edit dst:d.as_mut_slice())
 	return n==8589934633 and d.as_slice().eq_at(0,b"Parse E outside the test's text (None): d")
+pub fn test_report_reason_0() -> bool:
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=t262_reason(tag:0,code:b"",text:b"",edit dst:d.as_mut_slice())
+	return n==-1 and d.as_slice().eq_at(0,b"")
+pub fn test_report_reason_1() -> bool:
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=t262_reason(tag:1,code:b"",text:b"",edit dst:d.as_mut_slice())
+	return n==-1 and d.as_slice().eq_at(0,b"")
+pub fn test_report_reason_2() -> bool:
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=t262_reason(tag:2,code:b"",text:b"123 4 'abc' N6",edit dst:d.as_mut_slice())
+	return n==19 and d.as_slice().eq_at(0,b"failed: N N '\xe2\x80\xa6' N")
+pub fn test_report_reason_3() -> bool:
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=t262_reason(tag:3,code:b"s2.unsupported",text:b"x 12 'abc'",edit dst:d.as_mut_slice())
+	return n==33 and d.as_slice().eq_at(0,b"refused s2.unsupported: x N '\xe2\x80\xa6'")
+pub fn test_report_reason_4() -> bool:
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=t262_reason(tag:4,code:b"",text:b"`foo` \x22xx\x22 \x0a\x00\x09why   ",edit dst:d.as_mut_slice())
+	return n==24 and d.as_slice().eq_at(0,b"trapped: `\xe2\x80\xa6` \x22\xe2\x80\xa6\x22 why")
+pub fn test_report_reason_5() -> bool:
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=t262_reason(tag:5,code:b"",text:b"",edit dst:d.as_mut_slice())
+	return n==9 and d.as_slice().eq_at(0,b"timed out")
+pub fn test_report_reason_6() -> bool:
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=t262_reason(tag:6,code:b"",text:b"Feature 123 \xe2\x80\x83",edit dst:d.as_mut_slice())
+	return n==24 and d.as_slice().eq_at(0,b"unsupported: Feature 123")
+pub fn test_report_reason_7() -> bool:
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=t262_reason(tag:2,code:b"",text:b"\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9",edit dst:d.as_mut_slice())
+	return n==272 and d.as_slice().eq_at(0,b"failed: \xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9")
+pub fn test_report_reason_8() -> bool:
+	var d: FixedArray[u8,512]=fixed_new()
+	let n=t262_reason(tag:2,code:b"",text:b"abc'xxx",edit dst:d.as_mut_slice())
+	return n==12 and d.as_slice().eq_at(0,b"failed: abc'")
+pub fn test_report_dir_0() -> bool:
+	let s=b"test/a/b/x.js"
+	let r=t262_directory(s)
+	return t262_eq(a:s.take(as_u32(r)).tail(as_u32(r>>32)),b:b"a/b")
+pub fn test_report_dir_1() -> bool:
+	let s=b"test/aa/zzz.js"
+	let r=t262_directory(s)
+	return t262_eq(a:s.take(as_u32(r)).tail(as_u32(r>>32)),b:b"aa")
+pub fn test_report_dir_2() -> bool:
+	let s=b"test/a/x.js/y"
+	let r=t262_directory(s)
+	return t262_eq(a:s.take(as_u32(r)).tail(as_u32(r>>32)),b:b"a")
+pub fn test_report_dir_3() -> bool:
+	let s=b"test/a/"
+	let r=t262_directory(s)
+	return t262_eq(a:s.take(as_u32(r)).tail(as_u32(r>>32)),b:b"a/")
+pub fn test_report_dir_4() -> bool:
+	let s=b"a/b/c"
+	let r=t262_directory(s)
+	return t262_eq(a:s.take(as_u32(r)).tail(as_u32(r>>32)),b:b"a/b")
+pub fn test_report_dir_5() -> bool:
+	let s=b"x.js"
+	let r=t262_directory(s)
+	return t262_eq(a:s.take(as_u32(r)).tail(as_u32(r>>32)),b:b"x.js")
+pub fn test_report_dir_6() -> bool:
+	let s=b"test/"
+	let r=t262_directory(s)
+	return t262_eq(a:s.take(as_u32(r)).tail(as_u32(r>>32)),b:b"")
+pub fn test_report_dir_7() -> bool:
+	let s=b"test//.js"
+	let r=t262_directory(s)
+	return t262_eq(a:s.take(as_u32(r)).tail(as_u32(r>>32)),b:b"")
+pub fn test_report_names_0() -> bool:
+	var d: FixedArray[u8,16]=fixed_new()
+	var h: FixedArray[u32,7]=fixed_new()
+	var ids: FixedArray[u32,7]=fixed_new()
+	var b: FixedArray[u8,32]=fixed_new()
+	if not t262_names_digest(data:b"",ends:h.as_slice().take(1),edit ids:ids.as_mut_slice(),edit buf:b.as_mut_slice(),edit dst:d.as_mut_slice()): return false
+	return d.as_slice().eq_at(0,b"e3b0c44298fc1c14")
+pub fn test_report_names_1() -> bool:
+	var d: FixedArray[u8,16]=fixed_new()
+	var h: FixedArray[u32,7]=fixed_new()
+	var ids: FixedArray[u32,7]=fixed_new()
+	var b: FixedArray[u8,32]=fixed_new()
+	h[1]=1
+	if not t262_names_digest(data:b"z",ends:h.as_slice().take(2),edit ids:ids.as_mut_slice(),edit buf:b.as_mut_slice(),edit dst:d.as_mut_slice()): return false
+	return d.as_slice().eq_at(0,b"c865f6c5ab8d1b0b")
+pub fn test_report_names_2() -> bool:
+	var d: FixedArray[u8,16]=fixed_new()
+	var h: FixedArray[u32,7]=fixed_new()
+	var ids: FixedArray[u32,7]=fixed_new()
+	var b: FixedArray[u8,32]=fixed_new()
+	h[1]=1
+	h[2]=2
+	h[3]=3
+	h[4]=4
+	h[5]=6
+	h[6]=6
+	if not t262_names_digest(data:b"cabaaa",ends:h.as_slice().take(7),edit ids:ids.as_mut_slice(),edit buf:b.as_mut_slice(),edit dst:d.as_mut_slice()): return false
+	return d.as_slice().eq_at(0,b"a58db388d837af2c")
 pub fn test_resolve_0() -> bool:
 	var d: FixedArray[u8,128]=fixed_new()
 	let n=t262_resolve(path:b"test/language/module-code/a.js",spec:b"./b_FIXTURE.js",edit dst:d.as_mut_slice())
