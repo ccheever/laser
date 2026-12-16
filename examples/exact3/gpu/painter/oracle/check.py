@@ -209,5 +209,5 @@ e["totals"] = dict(
     frames=sum(x["frames"] for x in e["frames"]),
     wire_bytes=sum(x["bytes"] for x in e["frames"]))
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
-if any(v["exit"] for v in e["integration"].values()):
+if not e["integration_match"]:
     sys.exit(1)
