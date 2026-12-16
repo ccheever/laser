@@ -12,6 +12,7 @@ mod reports;
 mod controls;
 mod projection;
 mod panel;
+mod edit_generated;
 mod edit_cases;
 mod exact;
 mod grammar;
@@ -151,6 +152,7 @@ fn main() {
     if mode=="projection" || mode=="genprojection" {return projection::run(mode=="projection")}
     if mode=="panel" || mode=="genpanel" {return panel::run(mode=="panel")}
     if mode == "reasons" {return edit_cases::record()}
+    if mode == "genedits" { return edit_generated::generate(); }
     if mode == "edits" {
         return grammar::edits();
     }

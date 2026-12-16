@@ -113,6 +113,17 @@ if mode!='replay':
     edit=(src/'edit.rs').read_text()
     private+='mod edits { use crate::{parse::{alone,parse,Kind,Name,Value,V},lex::lex,Seed,Seeds};use crate::reference::{Diagnostic,canonical_path};use exact_game_core::authoring::Role;use std::fmt;\n'
     private+=edit[edit.index('type Files'):edit.index('/// Validates a path')]+edit[edit.index('pub(crate) fn splice'):edit.index('/// A tuning path')]+edit[edit.index('fn find(files:'):edit.index('/// Parsed rows')]+edit[edit.index('fn locate('):edit.index('#[cfg(test)]')]+'}\n'
+    # Inside the reference edits module, share the exact result types.
+    # The checker callback is unreachable in draft mode.
+    driver=Path('oracle/adapter/find.rs').read_text()
+    driver=driver[driver.index('pub(crate) fn splice('):driver.index('fn role(')]
+    driver=driver.replace('crate::parse::place(', 'crate::grammar::decoded::place(')
+    driver=driver.replace('scene::check(desc.unwrap(), &after, Seeds::default())','crate::reference::check(desc.unwrap(), &after)')
+    private=private.rstrip()[:-1]+'''pub mod draft {
+        use super::{Files,Refusal,Rewritten,Unwritable,refusal};
+        use crate::{k as st_k,lex_limits::adapted::lex,reference::Desc,Seeds};
+        fn alone(s:&str)->bool {crate::grammar::decoded::parsed_value(s).is_some()}
+    '''+Path('oracle/adapter/edit.rs').read_text()+driver+'}}\n'
     private+='mod near {\n'+(src/'near.rs').read_text()+'\nimpl Near {pub fn balance(&self)->u64 { self.left.get() }} }\n'
     command=(src/'command.rs').read_text()
     private+='\nfn options(args:&[String])->u8{const USAGE:&str="";\n'+command[command.index('    let (mut out, mut looks'):command.index('    let (description, dir)')].replace('eprintln!("{USAGE}");','')+'0}\n'
@@ -200,6 +211,11 @@ if mode!='replay':
             assert len(check)==1
         print('\n'.join(rows))
         sys.exit(0)
+    edit_counts=dict(zip(('written','path','value','missing','left_out','grows','variant','step','insertions','replacements','second_file'),
+        map(int,run('./probe','genedits').split())))
+    assert len(edit_counts)==11 and min(edit_counts.values())>0
+    edit_total=sum(list(edit_counts.values())[:8])
+    assert edit_total>=1000000 and edit_counts['written']==edit_counts['insertions']+edit_counts['replacements']
     limits=run('./probe','lex-limits','rust')
     assert limits==run('./probe','lex-limits','adapter')
     large_lex=limits.splitlines()
@@ -365,6 +381,6 @@ integrated['inventory']=inventory(root,out/'tree',integrated)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),vendors=vendors,commands=commands,
     rungs={3:integrated,1:dict(wasm_paths=wasm_paths,wasm_artifact=wasm_artifact,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
-           2:dict(lexer_limits=dict(count=len(large_lex),runs=large_lex),generated_keys=keyed,colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+           2:dict(generated_edits=edit_total,edit_outcomes=edit_counts,lexer_limits=dict(count=len(large_lex),runs=large_lex),generated_keys=keyed,colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
 (out/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])
