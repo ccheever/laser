@@ -263,7 +263,7 @@ def check():
     probe = layout/"layout.lsrk"
     built = json.loads(run(laser,"build",probe,"--release","--lean","--static-lib",layout/"liblayout.a",
                            "--emit-abi",layout,"--json"))
-    assert built["ok"] and built["modules"]==4 and built["verification_mode"]=="lean4"
+    assert built["ok"] and built["modules"]==5 and built["verification_mode"]=="lean4"
     details = stage["layouts"] = dict(records=count,fields=fields,approved=built["lean_approved"],
                                       residual=built["lean_total"]-built["lean_approved"])
     layout_wasm = layout/"layout.wasm"

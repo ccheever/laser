@@ -1612,3 +1612,15 @@ Lean approved 19 sites and retained 7 checks on Wasm. These tests
 cover initialization, replacement and refusal at grid capacity,
 single-viewport reset, coordinate bounds and hostile dimensions.
 Keep the full file partial until its writer handles the other methods.
+
+The next publication lists 111 local type uses by waiting lines.
+The frozen 125 records remain unchanged. The declaration-only
+supplement holds the two comparison records and fourteen new owner
+and payload records. A five-module client on 3214567e passed 141
+records and 486 fields through imported typed calls. Native and
+Wasm Lean each approved 144 of 145 sites. Optimized native, ASan
+plus UBSan, Pilot and Node returned true. Separate changes to first,
+column and letter were each detected by all native arms. The ledger
+counts 114 published entries including three earlier callbacks.
+The waiting files remain partial until their owners replace their
+stand-ins and pass the applicable checks.

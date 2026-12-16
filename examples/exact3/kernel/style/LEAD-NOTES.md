@@ -368,3 +368,20 @@ KsEnv and KsRect from shared/types.lsrk with the operations from
 shared/environment.lsrk. Use ks_environment_new for defaults and
 ks_environment_grid to publish a held span. Do not reuse that range
 while a computed node, calculation or viewport still reads from it.
+
+## Importing group types
+
+The [group type index](EXPORTS.md#group-type-index) covers the
+style-owned data in the waiting ledger. Use each record from the
+file linked there. The layout client checks all fields across imports.
+The soft dependencies in GROUPS.tsv do not restrict independent builds.
+
+Storage and rows use KsRows for each separate retained block.
+Calc, grid, environment and lengths share KsRelativeEntry, KsEnvTerm
+and KsCalcNode. Colors and roles have separate tables for reported
+colors, wide slots and their holders. Keep thread identity at scope
+boundaries. Properties and text share KsPropList with tree. Keep
+KsDecorationSpan for named UTF-16 ranges and KsSpan for byte ranges.
+Shapes, timelines, svg, effects and gradients retain their own lists
+and their referenced records through serialization. Wire borrows all
+of these tables while its cursors run. Provider types remain in NEEDS.md.
