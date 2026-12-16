@@ -242,6 +242,48 @@ fn calendars() {
             DatetimeNamesMonthRocV1::INFO,
             DatetimeNamesYearRocV1::INFO,
         ),
+        (
+            "ko-u-ca-dangi",
+            DatetimePatternsDateDangiV1::INFO,
+            DatetimeNamesMonthDangiV1::INFO,
+            DatetimeNamesYearDangiV1::INFO,
+        ),
+        (
+            "ko-u-ca-chinese",
+            DatetimePatternsDateChineseV1::INFO,
+            DatetimeNamesMonthChineseV1::INFO,
+            DatetimeNamesYearChineseV1::INFO,
+        ),
+        (
+            "ja-u-ca-chinese",
+            DatetimePatternsDateChineseV1::INFO,
+            DatetimeNamesMonthChineseV1::INFO,
+            DatetimeNamesYearChineseV1::INFO,
+        ),
+        (
+            "en-u-ca-chinese",
+            DatetimePatternsDateChineseV1::INFO,
+            DatetimeNamesMonthChineseV1::INFO,
+            DatetimeNamesYearChineseV1::INFO,
+        ),
+        (
+            "en-u-ca-dangi",
+            DatetimePatternsDateDangiV1::INFO,
+            DatetimeNamesMonthDangiV1::INFO,
+            DatetimeNamesYearDangiV1::INFO,
+        ),
+        (
+            "en-u-ca-hebrew",
+            DatetimePatternsDateHebrewV1::INFO,
+            DatetimeNamesMonthHebrewV1::INFO,
+            DatetimeNamesYearHebrewV1::INFO,
+        ),
+        (
+            "ar-u-ca-hebrew",
+            DatetimePatternsDateHebrewV1::INFO,
+            DatetimeNamesMonthHebrewV1::INFO,
+            DatetimeNamesYearHebrewV1::INFO,
+        ),
     ]
     .into_iter()
     .enumerate()
@@ -313,6 +355,10 @@ fn calendars() {
             342835200000,
             4446835200000,
             7300022400000,
+            // A Chinese leap fourth month, Hebrew Adar I and Adar II.
+            1590969600000,
+            1708300800000,
+            1710892800000,
         ] {
             let want = cat.format_datetime(tag, &opts, epoch).unwrap();
             println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: {}, date: 2, time: 0, zoned: false, zone: b\"\", db:, epoch: {epoch}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false",lit(tag.as_bytes()),want.len());
@@ -320,6 +366,28 @@ fn calendars() {
                 "\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",
                 lit(want.as_bytes())
             );
+        }
+        println!("\treturn true");
+    }
+}
+
+// ICU's PluralOperands keep 18 fraction digits: f, t and w come from
+// those, with t and w dropping trailing zeros. Rules on them in these
+// locales see numbers whose 18th place is 0 or that run past it.
+fn plural_digits() {
+    let blob = pack_base(&PackFilter {
+        locales: Some(&["lv", "is", "mk", "hr", "sl", "da", "fil", "br"]),
+        calendars: Some(&["gregory"]),
+    })
+    .unwrap();
+    let mut cat = IntlCatalogue::from_postcard(&blob).unwrap();
+    for l in ["lv", "is", "mk", "hr", "sl", "da", "fil", "br"] {
+        start(&format!("plural_digits_{l}"));
+        println!("\tlet data: Slice[u8]={}", raw(&cat, PluralsCardinalV1::INFO, l, ""));
+        for v in [1.1e-19, 2.1e-19, 1.000001e-17, 1.000011e-17, 1.1e-17, 1.01e-16, 2.1e-18, 1.1e-18, 1e-18, 0.1, 1.21, 0.000000000000000011] {
+            let want = cat.select_plural(l, PluralKind::Cardinal, v).unwrap();
+            let id = ["zero", "one", "two", "few", "many", "other"].iter().position(|s| *s == want).unwrap();
+            println!("\tif intl_plural(data:, bits: {})!={id}: return false", f64::to_bits(v));
         }
         println!("\treturn true");
     }
@@ -880,6 +948,8 @@ fn main() {
             "\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false",
             lit(want.as_bytes())
         );
+        // Every shorter destination asks the host to grow it.
+        println!("\tfor k in 0..<{}:\n\t\tif intl_case(data:, locale: {}, text: {}, upper: {upper}, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(k))!= -1: return false", want.len(), lit(l.as_bytes()), lit(t.as_bytes()));
     }
     println!("\treturn true");
     // Exercise the public date entry on real patterns, names, UTC offsets
@@ -1015,7 +1085,27 @@ fn main() {
         );
     }
     println!("\treturn true");
+    // Fixed Etc zones, zero and fractional-hour offsets through the same
+    // English wire: localized offsets and the Etc/GMT id checks.
+    start("dates_zones");
+    println!("\tlet wire: Slice[u8]={}", lit(&wire));
+    println!("\tlet db: Slice[u8]={}", lit(&std::fs::read("zones.bin").unwrap()));
+    println!("\tvar index: FixedArray[u32, 64]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar work: FixedArray[u8, 1024]=fixed_new()\n\tvar aux: FixedArray[u8, 1024]=fixed_new()\n\tvar extra: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()");
+    println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+    for zone in ["Europe/London", "Etc/GMT", "Etc/GMT-1", "Etc/GMT-3", "Etc/GMT-14", "Etc/GMT+1", "Etc/GMT+5", "Etc/GMT+12", "Asia/Kathmandu"] {
+        // The wire packs the Long and Full time patterns.
+        for t in [Long, Full] {
+            for ms in [978307200000_i64, 1719792000000] {
+                let opts = DateTimeOptions { date_style: None, time_style: Some(t), time_zone: Some(zone.into()) };
+                let want = fresh.format_datetime("en", &opts, ms).unwrap();
+                println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: b\"en\", date: 0, time: {}, zoned: true, zone: {}, db:, epoch: {ms}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false", t as u32 + 1, lit(zone.as_bytes()), want.len());
+                println!("\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false", lit(want.as_bytes()));
+            }
+        }
+    }
+    println!("\treturn true");
     calendars();
+    plural_digits();
     locales();
     // Give Pilot a small independent blob of real root payloads. Query
     // Rust's full provider for the formatter results and eviction trace.
