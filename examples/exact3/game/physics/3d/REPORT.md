@@ -732,3 +732,11 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 22 sites and retained 7.
 Wasm rejected 3 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## Tree.overlapping.hit, Tree.overlaps publication
+
+`shared/overlaps.lsrk` covers Tree.overlapping.hit (2,514 lines), Tree.overlaps (2,514 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 12 sites and retained 0.
+Wasm rejected 3 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

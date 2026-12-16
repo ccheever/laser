@@ -834,3 +834,22 @@ For `src/geometry/mesh_window.rs` (40) and `src/mesh_windows.rs`
 In `src/geometry/source_mesh.rs` (157) and
 `src/source_geometry.rs` (131), use `p3_mesh_incident_at` with
 the stored local vertex id and the current incident position.
+
+## Tree.overlapping.hit and Tree.overlaps
+
+Import the ordered pair record and operations in `shared/overlaps.lsrk`.
+
+### broad
+
+For `src/tree.rs` (359), form a `p3_overlap` for every hit, then
+call `p3_overlap_emit` and `p3_overlap_cache` independently. A cache
+overflow must still deliver the current hit and every later hit.
+At exhaustion use `p3_overlap_finish` to determine whether the
+next query can replay the cache. In `src/broadphase.rs` (1,092),
+preserve the ordering of this list before the candidate test.
+
+### step
+
+For `src/step.rs` (1,063), pass the two current visiting bits to
+`p3_overlap_marked` before invoking candidate collection. A pair
+with two marked endpoints contributes once.

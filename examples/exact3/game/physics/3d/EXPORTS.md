@@ -320,3 +320,18 @@ is still responsible for topology and finite vertex checks.
 | `p3_mesh_bind(edit meshes, view)` | Require a successful open. Replace the ordinal or append. Return false on refusal. |
 | `p3_mesh_cluster_root(view, words, cluster)` | Borrow the same store with a valid view. Return the root word offset or the store length. |
 | `p3_mesh_incident_at(view, words, vertex, position)` | Borrow a valid view. Return the triangle ordinal or 0xffffffff outside the incident list. |
+
+## Overlap delivery and caching
+
+Import `P3Overlap` and the operations from `shared/overlaps.lsrk`.
+Keep the incoming orientation for both visitors. The destination is
+a flat loan of alternating first and second ids. The count is in pairs.
+
+| Operation | Contract |
+|---|---|
+| `p3_overlap(first, second)` | Preserve traversal order. |
+| `p3_overlap_find(rows, start, first, second)` | Start at or before the end. Return the first exact ordered match from there or the length. |
+| `p3_overlap_cache(edit rows, row, bound)` | Retain at most one pair past the bound. Refuse on allocation failure. Continue visiting after overflow. |
+| `p3_overlap_finish(edit rows, bound)` | Retain a fitting list and return true. Otherwise clear the list and return false. |
+| `p3_overlap_emit(row, kept, edit dst)` | Require an existing count that fits the loan. Return the new count or 0xffffffff if the next pair cannot fit. |
+| `p3_overlap_marked(row, left, right, kept, edit dst)` | Same count contract. Emit once if either endpoint is marked. |
