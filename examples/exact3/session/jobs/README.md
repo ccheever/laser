@@ -36,7 +36,7 @@ remains available to host_edits and has a direct ABI test.
 Use `./check.sh k-only` for both K targets or `./check.sh replay` for
 the three Laser test arms. The `portable` mode adds the native probe
 and mutation checks. The `bench` mode alternates Rust and K on the same
-host names. The harness has 1,209 lines of Rust and Python plus 256
+host names. The harness has 1,222 lines of Rust and Python plus 256
 lines of K test sources. The adapter directory has 1,021 lines including
 fault probes. None count as ported source.
 

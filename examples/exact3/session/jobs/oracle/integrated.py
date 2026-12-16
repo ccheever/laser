@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import re
 import runpy
+import secrets
 import shutil
 import sys
 import time
@@ -71,6 +72,18 @@ def suite(run,tree,dest,env,label):
 
 
 def integrated(run,tree,dest,report):
+    # Darwin allows 103 bytes. claim() appends a PID and nanoseconds.
+    short=tree.parent.parent/secrets.token_hex(3)
+    short.mkdir(mode=0o700)
+    try:
+        os.environ["TMPDIR"]=str(short)
+        return paired(run,tree,dest,report)
+    finally:
+        os.environ["TMPDIR"]=str(dest)
+        shutil.rmtree(short)
+
+
+def paired(run,tree,dest,report):
     env,browser=environment(tree)
     report["browser"]=browser
     report["stock"]=suite(run,tree,dest,env,"stock")
