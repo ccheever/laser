@@ -46,3 +46,8 @@ pub record CCPresentation:
 	recorded: u32
 	changes: u64
 	label: u32
+
+pub record CCHeld:
+	start: u32
+	end: u32
+	slot: u32

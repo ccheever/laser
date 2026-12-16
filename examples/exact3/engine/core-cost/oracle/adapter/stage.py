@@ -34,34 +34,10 @@ save("notes",block(read('notes'),'pub fn list','const ONE:', '''pub fn list(n:us
 w=Path(os.environ['CC_WORK'])
 (w/'klink.rs').write_text('#[link(name="ccost",kind="static")] unsafe extern "C" {}\n')
 n=block(read('notes'),'fn listed','pub fn compare',frag('notes'))
-n=n.replace('let Some(at) = self.held.iter().position(|(l, _)| l.ends_with(suffix)) else {','''let mut bytes=Vec::new();
-        let ends:Vec<_>=self.held.iter().map(|(s,_)|{bytes.extend_from_slice(s.as_bytes());u32::try_from(bytes.len()).unwrap()}).collect();
-        let slot=crate::k::cc_held(&bytes,&ends,suffix.as_bytes(),again).unwrap();
-        let at=slot as u32 as usize;
-        if slot==u64::MAX {''').replace('if !again {','if slot>>32==0 {')
-n=block(n,'fn settle(&mut self)','pub fn open','''fn settle(&mut self){
-        let (mut step,mut count,mut ok)=(0,0,true);
-        let mut r=None;
-        loop {
-            step=crate::k::cc_notes(step,count,ok).unwrap();
-            match step {
-                1=>{count+=1;r=match self.e.take_revision(){Ok(v)=>v,Err(why)=>{self.note(format!("take refused: {why}"));None}};ok=r.is_some();}
-                2=>if let Err(why)=self.scene.apply(r.as_ref().unwrap()){self.note(format!("scene refused: {why:?}"));ok=false;},
-                3=>{let h=r.take().unwrap().header;let v=self.e.acknowledge(Acknowledgement::new(h.session,h.revision,h.generation));
-                    if v!=Verdict::Accepted{self.note(format!("acknowledge: {v:?}"));}},
-                4=>self.run.frames.push((self.scene.tables(),self.e.url())),
-                5=>for w in self.e.take_work(){
-                    let label=format!("{} {}",w.method,w.url);
-                    self.note(format!("work {label} {}",String::from_utf8_lossy(&w.body)));
-                    self.held.push((label,w.capability));
-                },
-                6=>{let n=self.e.take_cancelled().len();if n>0 {self.note(format!("cancelled {n}"));}},
-                7=>self.note(format!("url {}",self.e.url())),
-                _=>break
-            }
-        }
-    }''')
-n=block(n,'fn event(', '/// Answers the oldest',frag('event'))
+n=n.replace('held: Vec<(String, E::Capability)>,','rows:Vec<crate::k::CCHeld>,labels:Vec<u8>,handles:Vec<E::Capability>,')
+n=n.replace('held: vec![],','rows:vec![], labels:vec![], handles:vec![],')
+n=block(n,'fn note(', '/// The visible texts',frag('driver')+frag('event')+frag('reply'))
+n=n.replace('self.note(format!("texts {texts:?}"));','self.note(Self::line(16,&format!("{texts:?}"),"","","",0));')
 save('notes',n)
 d=block(read('drive'),'pub fn rows_op_with','/// The offset the turn record')
 d=block(d,'pub fn repeat','fn finish')

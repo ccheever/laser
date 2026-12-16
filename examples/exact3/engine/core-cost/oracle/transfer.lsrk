@@ -34,6 +34,36 @@ pub fn test_cc_advance() -> bool:
 		if i==6 and (next!=0 or state[0].attempts!=2): return false
 	return totals[0]==42 and totals[2]==1
 
+pub fn test_cc_queue() -> bool:
+	facets fuel
+	var r: FixedArray[CCHeld, 3]=fixed_new()
+	var d: FixedArray[u8, 24]=fixed_new()
+	r[0].end=8
+	r[0].slot=0
+	r[1].start=8
+	r[1].end=16
+	r[1].slot=1
+	if ec_put(edit dst: d.as_mut_slice(),pos: 0,s: b"GET /abcGET /xyz")!=16: return false
+	if cc_enqueue(method: b"GET", url: b"/abc", edit rows: r.as_mut_slice(), edit labels: d.as_mut_slice())!=24: return false
+	if cc_oldest(rows: r.as_slice(), labels: d.as_slice(), suffix: b"/abc")!=0: return false
+	if cc_release(at: 0, again: true, edit rows: r.as_mut_slice(), edit labels: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if cc_release(at: 0, again: false, edit rows: r.as_mut_slice(), edit labels: d.as_mut_slice())!=68719476736: return false
+	if not d.as_slice().eq_at(0,b"GET /xyzGET /abc"): return false
+	if r[0].slot!=1 or r[1].slot!=0 or r[1].start!=8 or r[1].end!=16: return false
+	if cc_oldest(rows: r.as_slice(), labels: d.as_slice(), suffix: b"GET /xyz")!=0: return false
+	return cc_oldest(rows: r.as_slice(), labels: d.as_slice(), suffix: b"x")!=0
+
+pub fn test_cc_note_lines() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 128]=fixed_new()
+	if cc_note(tag: 17,a: b"",b: b"",c: b"",d: b"",number: 0,edit dst: d.as_mut_slice())!=16 or not d.as_slice().eq_at(0,b"schedule failure"): return false
+	if cc_note(tag: 14,a: b"GET /notes",b: b"",c: b"Accepted",d: b"",number: 12,edit dst: d.as_mut_slice())!=35: return false
+	if not d.as_slice().eq_at(0,b"reply GET /notes 12 bytes: Accepted"): return false
+	if cc_note(tag: 8,a: b"x",b: b"Queued",c: b"Accepted",d: b"Idle",number: 0,edit dst: d.as_mut_slice())!=29: return false
+	if not d.as_slice().eq_at(0,b"press x: Queued Accepted Idle"): return false
+	if cc_note(tag: 4,a: b"",b: b"",c: b"",d: b"",number: 0,edit dst: d.as_mut_slice())!=0: return false
+	return cc_note(tag: 4,a: b"",b: b"",c: b"",d: b"",number: 98,edit dst: d.as_mut_slice())==12 and d.as_slice().eq_at(0,b"cancelled 98")
+
 fn cc_check_route(family: u32, flags: bool, want: Slice[u8]) -> bool:
 	facets fuel
 	var r: FixedArray[CCRequest, 32]=fixed_new()

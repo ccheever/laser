@@ -148,6 +148,29 @@ fn text_inputs() {
             first as u64,
             "{vals:?}"
         );
+        let mut rows = [CCHeld::default(); 5];
+        let mut labels = vec![];
+        let mut handles = [0,1,2,3,4];
+        let mut expected = Vec::new();
+        for (i,v) in vals.iter().enumerate() {
+            labels.resize(labels.len()+4+v.len(),0);
+            let end=cc_enqueue(b"GET",v.as_bytes(),&mut rows[..=i],&mut labels).unwrap();
+            assert_eq!(end as usize,labels.len());
+            expected.push(format!("GET {v}"));
+        }
+        let index=cc_oldest(&rows,&labels,suffix.as_bytes()).unwrap();
+        assert_eq!(index as usize,first,"{vals:?}");
+        let kept=cc_release(index,true,&mut rows,&mut labels).unwrap();
+        assert_eq!(kept,u64::MAX);
+        let release=cc_release(index,false,&mut rows,&mut labels).unwrap();
+        handles.swap(release as u32 as usize,4);
+        labels.truncate((release>>32) as usize);
+        expected.remove(first);
+        assert_eq!(labels,expected.concat().as_bytes());
+        for (row,want) in rows.iter().zip(&expected) {
+            assert_eq!(&labels[row.start as usize..row.end as usize],want.as_bytes());
+            assert_eq!(vals[handles[row.slot as usize]],&want[4..]);
+        }
         let mut b = bytes.to_vec();
         let j = id as usize % 3;
         let end = offsets[j + 1] as usize;
