@@ -1,0 +1,11 @@
+pub fn test_ea_missing_field() -> bool:
+	facets no_gc, fuel
+	if ea_missing_field(schema: 0, seen: 127)!=0xffffffff: return false
+	if ea_missing_field(schema: 1, seen: 13)!=1: return false
+	if ea_missing_field(schema: 2, seen: 1)!=1: return false
+	if ea_missing_field(schema: 3, seen: 0)!=0xffffffff: return false
+	if ea_missing_field(schema: 4, seen: 2)!=0: return false
+	if ea_missing_field(schema: 5, seen: 0)!=0xffffffff: return false
+	for i in 0..<7:
+		if ea_missing_field(schema: 0, seen: (1<<i)-1)!=i: return false
+	return true

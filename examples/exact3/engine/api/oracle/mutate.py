@@ -7,6 +7,7 @@ scratch = Path(os.environ['EA_BUILD'])
 source = (scratch / 'api.lsrk').read_text()
 source += Path('oracle/replay.lsrk').read_text() + (scratch/'small.lsrk').read_text()
 mutants = [
+    ("first missing", "if (seen&(1<<i))==0: return i", "if (seen&(1<<i))!=0: return i"),
     ("Cargo unit byte order", "byte>>4)", "byte>>3)"),
     ("duplicate receiver", "if count!=1: errors+=1", "if count==0: errors+=1"),
     ("counter commit", "counter.value+=1", "counter.value+=2"),

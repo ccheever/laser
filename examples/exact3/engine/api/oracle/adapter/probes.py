@@ -34,10 +34,10 @@ def check(example, expected, methods, mode=None, stdin=b''):
 
 check('ea_calls',pick(b'collection',b'collection_id',b'reason',b'origin'),
       'collection_id collection_kind page_message origin_detail')
-check('ea_wire',pick(b'image_read'),'field_count field_name field_index seen_field fields_complete','EA_IMAGE_ONLY')
-check('ea_wire',pick(b'draw_wire'),'field_count field_name field_index seen_field fields_complete failure_shape','EA_DRAW_ONLY')
+check('ea_wire',pick(b'image_read'),'field_count field_name field_index seen_field fields_complete missing_field','EA_IMAGE_ONLY')
+check('ea_wire',pick(b'draw_wire'),'field_count field_name field_index seen_field fields_complete missing_field failure_shape','EA_DRAW_ONLY')
 check('ea_wire',pick(b'image_read',b'draw_wire'),
-      'field_count field_name field_index seen_field fields_complete failure_shape encode_image image_request image_sizes',
+      'field_count field_name field_index seen_field fields_complete missing_field failure_shape encode_image image_request image_sizes',
       stdin=(s/'batches').read_bytes())
 check('ea_probe',(s/'probe.stock').read_bytes(),"""
     clock_field clock_finish clock_emit field_index ack_words arrival_equal arrival_ms canvas_check capture_fields capture_policy checked_reading
