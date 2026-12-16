@@ -39,14 +39,25 @@ path = "lib.rs"
     import re
     generated=bindings/"lib.rs"
     def instrument(m):
-        return m[0]+"""
+        return """
+    static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *SKIP.get_or_init(||std::env::var("HISTORY_SKIP").as_deref()==Ok("NAME")) {
+        std::fs::write(std::env::var_os("HISTORY_SENTINEL").unwrap(),"NAME").unwrap();
+        return Err(LaserError::ContractViolation);
+    }
+""".replace("NAME",m[1])+m[0]+"""
     if st == 0 {
-        static HIT: std::sync::Once = std::sync::Once::new();
-        HIT.call_once(|| {
+        thread_local! { static HIT: std::sync::Once = std::sync::Once::new(); }
+        HIT.with(|hit| hit.call_once(|| {
             if let Some(dir)=std::env::var_os("HISTORY_HITS") {
-                std::fs::write(std::path::Path::new(&dir).join("NAME"), "").unwrap();
+                let dir=std::path::Path::new(&dir).join("NAME");
+                std::fs::create_dir_all(&dir).unwrap();
+                let t=std::thread::current();
+                if let Some(test)=t.name().filter(|n|n.contains("::") && n.len()<240 && !n.contains('/')) {
+                    std::fs::write(dir.join(test),"").unwrap();
+                }
             }
-        });
+        }));
     }""".replace("NAME",m[1])
     code,count=re.subn(r"(?m)^    let st = unsafe \{ laser_(ses_\w+)\(.*$",instrument,generated.read_text())
     assert count

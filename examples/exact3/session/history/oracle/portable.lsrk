@@ -1,0 +1,118 @@
+// Staging refuses short loans before touching the previous publication.
+pub fn test_ses_history_layout_failure() -> bool:
+	var n: FixedArray[u32,1]=fixed_new()
+	n[0]=55
+	let a=ses_history_find(edit nodes: n.as_mut_slice(), rank: 1, response: 0, node: 1)
+	let b=ses_history_find(edit nodes: n.as_mut_slice(), rank: 0, response: 2, node: 1)
+	if a.tag!=8 or a.payload!=1 or b.tag!=2 or b.payload!=0 or n[0]!=55: return false
+	var v: FixedArray[u64,1]=fixed_new()
+	v[0]=55
+	if ses_history_layout(edit values: v.as_mut_slice(),rank: 1,dimension: b"x",frame: true,covered: false,x: 0.0,y: 0.0,width: 0.0,height: 0.0,baseline: false,offset: 0.0)!=8: return false
+	if ses_history_layout(edit values: v.as_mut_slice(),rank: 0,dimension: b"x",frame: false,covered: true,x: 0.0,y: 0.0,width: 0.0,height: 0.0,baseline: false,offset: 0.0)!=4: return false
+	if ses_history_layout(edit values: v.as_mut_slice(),rank: 0,dimension: b"x",frame: true,covered: true,x: 0.0,y: 0.0,width: 0.0,height: 0.0,baseline: false,offset: 0.0)!=5: return false
+	if ses_history_layout(edit values: v.as_mut_slice(),rank: 0,dimension: b"\xff",frame: true,covered: false,x: 0.0,y: 0.0,width: 0.0,height: 0.0,baseline: false,offset: 0.0)!=9: return false
+	if v[0]!=55: return false
+	if ses_history_layout(edit values: v.as_mut_slice(),rank: 0,dimension: b"baseline",frame: true,covered: false,x: 0.0,y: 16777216.0,width: 3.0,height: 5.0,baseline: true,offset: 1.0)!=0: return false
+	return f64_from_bits(v[0])==16777217.0
+
+pub fn test_ses_history_landing() -> bool:
+	if ses_history_land(admitted: false,saved: true,next: 6,turns: 5)!=1: return false
+	if ses_history_land(admitted: false,saved: false,next: 5,turns: 5)!=0: return false
+	if ses_history_land(admitted: false,saved: false,next: 4,turns: 5)!=0: return false
+	if ses_history_land(admitted: true,saved: false,next: 6,turns: 5)!=3: return false
+	if ses_history_land(admitted: true,saved: true,next: 6,turns: 5)!=2: return false
+	if ses_history_answer(authorized: false,verdict: 8,owner: 1)!=0: return false
+	if ses_history_answer(authorized: false,verdict: 8,owner: 0)!=2: return false
+	if ses_history_answer(authorized: false,verdict: 7,owner: 0)!=0: return false
+	if ses_history_answer(authorized: false,verdict: 9,owner: 0)!=0: return false
+	if ses_history_match(ticket: 2,candidate: 1,delivery: true): return false
+	if ses_history_match(ticket: 2,candidate: 3,delivery: true): return false
+	if ses_history_match(ticket: 0,candidate: 0,delivery: false): return false
+	return ses_history_match(ticket: 2,candidate: 2,delivery: true)
+
+// Independent of the platform font backend. The reference's baseline
+// can be absent for every node on a host without typography.
+pub fn test_ses_history_frame_edges() -> bool:
+	var v: FixedArray[u64,1]=fixed_new()
+	if ses_history_layout(edit values: v.as_mut_slice(),rank: 0,dimension: b"left",frame: true,covered: false,x: -2.0,y: 3.0,width: 5.0,height: 7.0,baseline: false,offset: 0.0)!=0 or f64_from_bits(v[0])!=-2.0: return false
+	if ses_history_layout(edit values: v.as_mut_slice(),rank: 0,dimension: b"centerX",frame: true,covered: false,x: -2.0,y: 3.0,width: 5.0,height: 7.0,baseline: false,offset: 0.0)!=0 or f64_from_bits(v[0])!=0.5: return false
+	if ses_history_layout(edit values: v.as_mut_slice(),rank: 0,dimension: b"centerY",frame: true,covered: false,x: -2.0,y: 3.0,width: 5.0,height: 7.0,baseline: false,offset: 0.0)!=0 or f64_from_bits(v[0])!=6.5: return false
+	return ses_history_layout(edit values: v.as_mut_slice(),rank: 0,dimension: b"baseline",frame: true,covered: false,x: 0.0,y: 1.0,width: 2.0,height: 3.0,baseline: false,offset: 4.0)==6
+
+pub fn test_ses_history_prior_boundaries() -> bool:
+	var a: FixedArray[SesBetween,4]=fixed_new()
+	a[0]=ses_between_new(turn: 0,tag: 0,op: 1,arrival: 0,change: 0,source: 0)
+	a[1]=ses_between_new(turn: 1,tag: 0,op: 3,arrival: 0,change: 0,source: 0)
+	a[2]=ses_between_new(turn: 1,tag: 0,op: 4,arrival: 0,change: 0,source: 0)
+	a[3]=ses_between_new(turn: 2,tag: 0,op: 2,arrival: 0,change: 0,source: 0)
+	if ses_history_boundary(entries: a.as_slice(),count: 4,at: 1,inclusive: true)!=3: return false
+	if ses_history_boundary(entries: a.as_slice(),count: 4,at: 1,inclusive: false)!=1: return false
+	if ses_history_boundary(entries: a.as_slice(),count: 4,at: 0,inclusive: false)!=0: return false
+	if ses_history_boundary(entries: a.as_slice(),count: 4,at: 3,inclusive: false)!=4: return false
+	var r: FixedArray[SesHistoryRow,4]=fixed_new()
+	if ses_record(range: 2,n: 0,cursor: 0,length: 2,count: 4,entries: a.as_slice(),edit rows: r.as_mut_slice())!=-1: return false
+	if ses_record(range: 2,n: 1,cursor: 0,length: 2,count: 4,entries: a.as_slice(),edit rows: r.as_mut_slice())!=3: return false
+	if r[0].kind!=9 or r[0].cursor!=2 or r[1].rank!=1 or r[1].cursor!=3 or r[2].kind!=8: return false
+	if ses_record(range: 2,n: 0,cursor: 0,length: 1,count: 4,entries: a.as_slice(),edit rows: r.as_mut_slice())!=3: return false
+	if r[0].kind!=0 or r[1].rank!=0 or r[1].kind!=11 or r[1].cursor!=1: return false
+	if ses_record(range: 0,n: 1,cursor: 3,length: 1,count: 4,entries: a.as_slice(),edit rows: r.as_mut_slice())!=1 or r[0].kind!=9: return false
+	if ses_record(range: 1,n: 1,cursor: 3,length: 1,count: 4,entries: a.as_slice(),edit rows: r.as_mut_slice())!=1 or r[0].kind!=11: return false
+	if ses_record(range: 1,n: 0,cursor: 0,length: 1,count: 4,entries: a.as_slice(),edit rows: r.as_mut_slice())!=0: return false
+	if ses_record(range: 1,n: 2,cursor: 0,length: 1,count: 4,entries: a.as_slice(),edit rows: r.as_mut_slice())!=-2: return false
+	if ses_record(range: 3,n: 0,cursor: 0,length: 1,count: 4,entries: a.as_slice(),edit rows: r.as_mut_slice())!=-2: return false
+	return ses_record(range: 2,n: 0,cursor: 5,length: 1,count: 4,entries: a.as_slice(),edit rows: r.as_mut_slice())==-2
+
+pub fn test_ses_history_restore() -> bool:
+	var tickets: FixedArray[u64,3]=fixed_new()
+	var ranks: FixedArray[u32,3]=fixed_new()
+	tickets[0]=5
+	tickets[1]=7
+	tickets[2]=7
+	ranks[1]=2
+	ranks[2]=3
+	if ses_history_abandoned(ticket: 7,retained: true,released: tickets.as_slice(),ranks: ranks.as_slice())!=-1: return false
+	if ses_history_abandoned(ticket: 7,retained: false,released: tickets.as_slice(),ranks: ranks.as_slice())!=3: return false
+	if ses_history_abandoned(ticket: 5,retained: false,released: tickets.as_slice(),ranks: ranks.as_slice())!=1: return false
+	if ses_history_abandoned(ticket: 8,retained: false,released: tickets.as_slice(),ranks: ranks.as_slice())!=0: return false
+	if ses_history_abandoned(ticket: 8,retained: false,released: tickets.as_slice(),ranks: ranks.as_slice().take(2))!=-2: return false
+	let clock=ses_history_input(cause: 4,event: 0,action: true,held: true)
+	let lands=ses_history_input(cause: 2,event: 0,action: false,held: true)
+	if clock.tag!=2 or clock.payload!=3 or lands.tag!=7 or lands.payload!=1: return false
+	return ses_history_declared(true)==0 and ses_history_declared(false)==1
+
+pub fn test_ses_history_archive_precedence() -> bool:
+	let q=ses_why(name: b"s",subject: b"1@3")
+	let t=ses_why(name: b"s",subject: b"1")
+	if ses_history_route(q:,shown: true,archive: 4,current: false,issued: false,path: true)!=1: return false
+	if ses_history_route(q:,shown: false,archive: 4,current: true,issued: false,path: true)!=3: return false
+	if ses_history_route(q:,shown: false,archive: 0,current: false,issued: false,path: false)!=4: return false
+	if ses_history_route(q:,shown: false,archive: 1,current: false,issued: true,path: true)!=6: return false
+	if ses_history_route(q:,shown: false,archive: 2,current: false,issued: false,path: true)!=5: return false
+	if ses_history_route(q:,shown: false,archive: 2,current: true,issued: false,path: true)!=9: return false
+	if ses_history_route(q: t,shown: false,archive: 1,current: false,issued: false,path: false)!=6: return false
+	if ses_history_route(q: t,shown: false,archive: 1,current: true,issued: false,path: false)!=7: return false
+	if ses_history_route(q: t,shown: false,archive: 2,current: false,issued: true,path: false)!=7: return false
+	if ses_history_reference(current: true,found: true,collision: false)!=0: return false
+	if ses_history_reference(current: false,found: false,collision: false)!=0: return false
+	if ses_history_reference(current: false,found: true,collision: true)!=2: return false
+	return ses_history_reference(current: false,found: true,collision: false)==1
+
+pub fn test_ses_history_subject_loans() -> bool:
+	let a=ses_why(name: b"a",subject: b"\xc0")
+	let b=ses_why(name: b"\xff",subject: b"ok")
+	if a.tag!=4 or b.tag!=4: return false
+	if ses_history_shown(present: false,named: true,name: b"id",subject: b"id"): return false
+	if ses_history_shown(present: true,named: false,name: b"",subject: b""): return false
+	if not ses_history_shown(present: true,named: true,name: b"id",subject: b"id"): return false
+	if ses_history_shown(present: true,named: true,name: b"id2",subject: b"id"): return false
+	if ses_history_mount(turn: 4,mounted: 3,kind: 4): return false
+	if ses_history_mount(turn: 4,mounted: 4,kind: 0): return false
+	if ses_history_mount(turn: 4,mounted: 4,kind: 8): return false
+	if ses_history_mount(turn: 4,mounted: 4,kind: 9): return false
+	if not ses_history_mount(turn: 4,mounted: 4,kind: 7): return false
+	if ses_history_write(path: b"x",slot: b"y",old: true,previous: 0)!=0: return false
+	if ses_history_write(path: b"x",slot: b"x",old: true,previous: 0)!=1: return false
+	if ses_history_write(path: b"x",slot: b"x",old: false,previous: 0)!=2: return false
+	if ses_history_write(path: b"x",slot: b"x",old: true,previous: 1)!=3: return false
+	if ses_history_write(path: b"x",slot: b"x",old: false,previous: 1)!=0: return false
+	return ses_history_write(path: b"x",slot: b"x",old: true,previous: 2)==0

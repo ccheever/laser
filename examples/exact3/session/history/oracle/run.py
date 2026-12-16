@@ -10,7 +10,7 @@ work = target/"history"
 work.mkdir(exist_ok=True, parents=True)
 ws = work/"ws"
 mode = sys.argv[1] if len(sys.argv) > 1 else "all"
-build = Path(tempfile.mkdtemp(dir=work)) if mode == "replay" else work
+build = Path(tempfile.mkdtemp(dir=work)) if mode in ("replay","sweep") else work
 vectors = Path("oracle/vectors.jsonl")
 version = subprocess.check_output([laser, "--version"], text=True).strip()
 report = dict(host=platform.platform(), rust_pin=env["EXACT3_PIN"], compiler=version,
@@ -79,7 +79,7 @@ def harvest():
     original = src.read_text()
     env["HISTORY_ROWS"] = str(work/"rows.jsonl")
     try:
-        src.write_text(original+"\n#[cfg(test)] mod harvest {\n"+Path("oracle/harvest.rs").read_text()+"\n}\n")
+        src.write_text(original+"\n#[cfg(test)] mod harvest {\n"+(Path("oracle/harvest.rs").read_text().replace("    std::fs::write(", "    observe(&mut rows);\n    std::fs::write(")+Path("oracle/observe.rs").read_text()+Path("oracle/queries.rs").read_text())+"\n}\n")
         result = run("cargo","test","--offline","--locked","-p","exact-session","--lib",
                      "state::record::harvest::history_oracle","--","--exact",cwd=ws,log="harvest.log")
         assert "1 passed" in result.stdout
@@ -128,8 +128,15 @@ def tests(code):
 def main():
     global phase
     code = stage()
-    if mode=="replay":
+    if mode in ("replay","sweep"):
         try:
+            if mode=="sweep":
+                path=build/"mutant.lsrk"
+                cases=replay()
+                path.write_text(code+cases)
+                run(laser,"build",path,"--target=wasm32","--release","--lean","-o",build/"mutant.wasm")
+                assert int(run("node","oracle/wasm.js",build/"mutant.wasm").stdout)==cases.count("pub fn test_")>0
+                return
             tests(code)
         finally:
             shutil.rmtree(build)
@@ -146,7 +153,16 @@ def main():
         harvest()
     tests(code)
     if mode=="k-only": return
+    if mode=="all":
+        import integration
+        for phase in ["stock","rung3"]:
+            integration.suite(work,ws,run,report.setdefault(phase,{}),phase=="rung3")
+            integration.dialogs(work,ws,run,report[phase],phase=="rung3")
+        integration.compare(report)
+        integration.probes(work,ws,run,report["rung3"])
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    if mode=="all" and not report["rung3"]["ok"]:
+        raise SystemExit(1)
 
 
 if __name__=="__main__":
