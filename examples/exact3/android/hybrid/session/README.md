@@ -160,7 +160,7 @@ are physical lines including comments and blanks.
 | oracle/loan.rs used by both capture and adapter | 143 |
 | oracle/{native,pump,pump_bench,trace,unlinked}.rs | 323 |
 | oracle/replay.lsrk | 385 |
-| oracle/*.py including installation templates | 533 |
+| oracle/*.py including installation templates | 544 |
 | check.sh | 19 |
 | Lead's shared/oracle/{rows,retained}.rs | 68 |
 | Lead's shared/oracle/diagnostic.rs in the joined run | 42 |
@@ -177,7 +177,9 @@ target comparisons run only during capture.
 
 For a narrower rerun use `./check.sh variants` for the Ibex, plain
 and image-disabled cases or `./check.sh joined` for the full hostless
-suite beside effects, text and flight. In the image-disabled case
+suite beside effects, text and flight. The joined check also runs all
+three assigned test targets with Tier 2 enabled and requires the Shop
+glyph test by name. In the image-disabled case
 `oracle/no_images.py` strips the presenter flag for the Android
 library and apps test while leaving the engine build unchanged.
 The harness requires the conditional Shop test to run by name.

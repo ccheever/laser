@@ -21,6 +21,8 @@ def trial(g, label, groups, features, targets, reference=False):
          "--features",features,*targets]
     env=dict(os.environ,RUSTFLAGS=c.FLAGS,RUST_TEST_THREADS="1",
              AH_ABI=str(g.work/"abi"),AH_ADAPTER=str(g.work))
+    if label=="tier2":
+        env["RUSTFLAGS"]+=" --cfg exact_tier2_text"
     if label=="no_images":
         env["RUSTC_WRAPPER"]=str(g.oracle/"no_images.py")
     log=g.work/(prefix+"-"+label+".log")
@@ -31,6 +33,10 @@ def trial(g, label, groups, features, targets, reference=False):
     if label=="no_images":
         result["config"]="omit exact_canvas_images for exact_android and apps via oracle/no_images.py"
         assert "shop_is_refused_by_name_without_the_image_selection" in result["names"]
+    if label=="tier2":
+        result["rustflags"]=env["RUSTFLAGS"]
+        assert any(n.endswith("shop_boots_on_tier2_emitting_glyph_lines_on_balanced_headings_and_product_cards")
+                   for n in result["names"])
     assert len(result["names"])==result["passed"]
     return result
 
@@ -50,13 +56,18 @@ def variants(g):
     return reports
 
 
+def tier2(g, groups):
+    return compare(g,"tier2",groups,"ibex-carrier,inline-text,app-modules,tier2-text",
+                   ["--test","apps","--test","session","--test","ibex_carrier"])
+
+
 def joined(g):
     groups=["effects","text","flight","session"]
     assert [n for n in g.combined.groups() if n in groups]==groups
     inputs=g.combined.joined(g.work,groups)
     lean=g.build()
     result=compare(g,"joined",groups,"ibex-carrier,inline-text,app-modules",["--no-fail-fast"])
-    result.update(inputs=inputs,lean=lean)
+    result.update(inputs=inputs,lean=lean,tier2=tier2(g,groups))
     return result
 
 
