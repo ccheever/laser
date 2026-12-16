@@ -1,12 +1,22 @@
 // The vector is a storage loan. Its initialized length, keys, values,
 // replacement and pass invalidation belong to K.
-struct Table<const SPACE:u64>(std::cell::RefCell<Vec<u64>>);
+struct Table<const SPACE:u64>(std::cell::RefCell<Vec<Vec<u64>>>);
 impl<const SPACE:u64> Default for Table<SPACE>{
-    fn default()->Self {Self(std::cell::RefCell::new(vec![0;9]))}
+    fn default()->Self {Self(std::cell::RefCell::new(Vec::new()))}
 }
 impl<const SPACE:u64> Table<SPACE>{
+    fn page(&self,id:u32)->std::cell::RefMut<'_,Vec<u64>>{
+        let mut req=[SPACE,4,0,id as u64,0,0,0,0,0];
+        let index=crate::bridge::gv_admission_table(&mut req).unwrap() as usize;
+        std::cell::RefMut::map(self.0.borrow_mut(),|pages|{
+            if index>=pages.len(){pages.resize_with(index+1,Vec::new);}
+            let page=&mut pages[index];
+            if page.is_empty(){page.resize(9,0);}
+            page
+        })
+    }
     fn put(&self,id:u32,data:[u64;5])->bool {
-        let mut q=self.0.borrow_mut();
+        let mut q=self.page(id);
         q[0]=SPACE;
         q[1]=1;
         q[3]=id as u64;
@@ -24,7 +34,7 @@ impl<const SPACE:u64> Table<SPACE>{
         }
     }
     fn read(&self,id:u32)->Option<[u64;5]> {
-        let mut q=self.0.borrow_mut();
+        let mut q=self.page(id);
         q[0]=SPACE;
         q[1]=0;
         q[3]=id as u64;
@@ -46,15 +56,38 @@ fn key_words(key:&ShaderKey)->[u64;4] {
     std::array::from_fn(|i|u64::from_le_bytes(key.0[8*i..8*i+8].try_into().unwrap()))
 }
 fn registry<'a>(shaders:&'a BTreeMap<ShaderKey,Rc<Shader>>,key:&ShaderKey)->Option<(u64,&'a Shader)>{
-    let mut q=key_words(key).to_vec();
-    for k in shaders.keys(){q.extend(key_words(k));}
-    let pos=crate::bridge::gv_admission_registry(&mut q).unwrap();
-    pos.checked_sub(1).map(|n|(n as u64,shaders.values().nth(n as usize).unwrap().as_ref()))
+    let mut it=shaders.iter();
+    let mut start=0;
+    loop {
+        let mut q=key_words(key).to_vec();
+        let mut refs=vec![];
+        for (k,v) in it.by_ref().take(4096){q.extend(key_words(k));refs.push(v.as_ref());}
+        if refs.is_empty(){return None;}
+        let pos=crate::bridge::gv_admission_registry(&mut q).unwrap();
+        if let Some(i)=pos.checked_sub(1){return Some((start+i as u64,refs[i as usize]));}
+        start+=refs.len() as u64;
+    }
 }
 fn destination(surfaces:&BTreeMap<u32,present::Surface>,offscreen:&BTreeMap<u32,Size>,
     id:u32,size:Size,format:Format)->bool {
-    let mut q=vec![id as u64,size.width as u64,size.height as u64,format as u64,surfaces.len() as u64];
-    for (&k,s) in surfaces { q.extend([k as u64,s.size.width as u64,s.size.height as u64,s.format as u64]); }
-    for (&k,s) in offscreen { q.extend([k as u64,s.width as u64,s.height as u64]); }
-    crate::bridge::gv_admission_destination(&mut q).unwrap()==1
+    let mut q=vec![id as u64 | (1<<32),size.width as u64,size.height as u64,format as u64,0];
+    let mut live=surfaces.iter();
+    loop {
+        q.truncate(5);
+        for (&k,s) in live.by_ref().take(4096) { q.extend([k as u64,s.size.width as u64,s.size.height as u64,s.format as u64]); }
+        if q.len()==5 {break;}
+        q[4]=((q.len()-5)/4) as u64;
+        match crate::bridge::gv_admission_destination(&mut q).unwrap(){
+            0=>return false,1=>return true,2=>(),_=>unreachable!()
+        }
+    }
+    q[0]=id as u64;
+    q[4]=0;
+    let mut off=offscreen.iter();
+    loop {
+        q.truncate(5);
+        for (&k,s) in off.by_ref().take(4096) { q.extend([k as u64,s.width as u64,s.height as u64]); }
+        if q.len()==5{return false;}
+        if crate::bridge::gv_admission_destination(&mut q).unwrap()==1{return true;}
+    }
 }
