@@ -27,9 +27,12 @@ tables. Keep cs_norm_splits as the single split normalizer. The
 normalizer no longer exports its seven-field shortcut. Inline uses
 cs_in_row7 over cs_norm_new for the remaining seven-field work objects.
 
-Only the result and the tables that feed it have moved as part of the
-schema handoff. Rust still drives the entry modes, nested substitutions,
-caller and provider frames and the generated screen parser. The test
+K owns the result, its staging tables and the nested frames. Each
+CsFill captures its lexical path, provider depth, caller instance,
+outer fill, names and substitution. The current frame is restored
+when an expansion returns. Rust still schedules entry modes and
+nested peer calls, handles the resolved-derive cache and supplies
+the generated screen parser. The test
 dispatcher and lease probe in oracle/ stay outside the production join.
 
 

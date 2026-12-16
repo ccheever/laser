@@ -40,3 +40,5 @@ with open('private.rs','a') as f:
     f.write(main[main.index("enum AttrValue"):main.index('pub fn attribute_values(')].rstrip().rsplit('\n///',1)[0]+'\n')
     start=main.index('fn map_attr_value(')
     f.write(main[start:main.index('\n}',start)+2]+'\n')
+fill=v[v.index('fn an_inject_read_twice_in_one_binding_is_evaluated_once'):]
+Path('fill.txt').write_text(fill.split('r#"',1)[1].split('"#',1)[0])

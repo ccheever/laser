@@ -75,8 +75,9 @@ An extra visit variable is captured only for a route with data requests.
 The caller answers expression jobs and resumes K with the new next-tag
 value after a nested expansion. K selects props, closes action values
 over hidden parameters, checks shadowing and schedules sharing. The
-adapter still maintains the Rust substitution environment, provider
-and fill stack, derive cache and implicit not-found parser. Checked and mapped expansion are consequently
+K stack now captures lexical environments, providers and outer fills.
+Rust still marshals substitution environments to the peer, drives the
+continuations, caches derives and parses generated screens. Checked and mapped expansion are consequently
 not standalone K entries.
 
 The temporary normalizer object format let the group build against
@@ -136,7 +137,7 @@ pass used 40. Other samples use two to six. Rerun a file using the
 recipe in README.md with the indicated limit. Unchanged baselines
 passed before seeding. Every file had at least one rejected mutation.
 
-Of 108 sampled changes, 102 were refused, five preserved the logical
+Of 111 sampled changes, 105 were refused, five preserved the logical
 results for the reasons in mutation-survivors.tsv, and one hung.
 Changing the nonempty work-list check in cs_mounts to allow zero
 causes repeated pops from an empty list. It reached the 300-second
@@ -184,3 +185,9 @@ out-of-range root and wrong-kind cases rejected both. The Wasm probe
 first failed with "stack frame size (88352) exceeds limit (65536)".
 Halving its fixed test loans retained all cases. The production writer
 borrows caller-sized slices.
+
+The frame probe reads the wrapper and injected child source from the
+unchanged Rust test. It compares both instance parents and evaluated
+argument thunks. A mutation allowed popping the last frame. The probe
+now requests one more pop after the wrapper exits and verifies the
+same root is still active. The repeated sweep refused that mutation.

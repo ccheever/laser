@@ -1,6 +1,7 @@
 impl Doc {
     fn run(&mut self, op:u32, x:u64, y:u64, z:u64) -> u64 {
         if op==17 && std::env::var_os("CS_INLINE_BYPASS_OUTLET").is_some(){return 0;}
+        if op==87 && std::env::var_os("CS_INLINE_SKIP_FILL").is_some(){return 0;}
         trace(op);
         let mut size=self.0.len().checked_mul(2).unwrap()+256;
         loop {

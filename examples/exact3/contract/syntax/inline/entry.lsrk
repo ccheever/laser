@@ -79,5 +79,9 @@ pub fn cs_in_apply(op, x, y, z: u32, edit a: Slice[u64]) -> u32:
   else if op==81: result=cs_component_actions(edit a:, expanded: x)
   else if op==82: result=cs_in_stage(edit a:, plan: x, bodies: y, excluded: z)
   else if op==83: result=cs_in_record(edit a:, stage: x, event: y)
+  else if op==85: result=cs_in_frames(edit a:, name: x, provides: y)
+  else if op==86: result=cs_in_enter(edit a:, frames: x, child: y)
+  else if op==87: result=cs_in_enter_fill(edit a:, frames: x, site: y, errors: z)
+  else if op==88: result=cs_in_leave(edit a:, frames: x)
   if a[0]==0: return CS_NONE
   return result

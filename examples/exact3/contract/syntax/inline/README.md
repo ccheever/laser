@@ -71,6 +71,7 @@ published on either failure path.
 | 63–65 | Establish a visit scope, request substitutions and finish visit-keyed resource rows. |
 | 69–76 | Install derives, action scopes, state names, slot and navigation decisions. |
 | 80–83 | Assemble CsExpanded, pair actions with instances, initialize expansion tables and accumulate traversal events. |
+| 85–88 | Initialize the frame stack, enter a callee, enter the lexical scope of a fill and restore the caller. |
 
 The K stage owns child declarations and the maps and lists that feed
 the expansion result. The caller retains the loan during nested visits.
@@ -79,12 +80,11 @@ and anatomy, with the expansion through cs_norm_emit and cs_tree_put.
 It commits row, cell, range, edge and byte counts only on success.
 A shared document lease reads the result in the integrated adapter.
 
-The adapter switches the provider, path, caller and fill frames, resolves
-the implicit not-found screen through the Rust parser, and invokes K
+The K stack switches providers, paths, callers and fills. The adapter
+passes generated screens to the sibling Rust parser and invokes K
 for call expansion, substitution, derive resolution, sharing and hygiene.
 The K view walker requests substitutions and nested expansions at
-suspension points. The driver and the scoped child substitution remain
-partial. See [NOTES.md](NOTES.md) for the outstanding interfaces.
+suspension points. The root driver and child peer orchestration remain partial. See [NOTES.md](NOTES.md) for the outstanding interfaces.
 
 ## Reproduction
 

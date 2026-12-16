@@ -88,3 +88,19 @@ fn staged_case(ex:Expanded){
     let y=d.row(1,0,&events);
     check(84,d,x,y,view,ex);
 }
+
+fn frame_cases(){
+    let f=parse(include_str!(concat!(env!("here"),"/fill.txt"))).unwrap();
+    let (ex,errors)=inline::expand_checked(&f,true);
+    assert!(errors.is_empty());
+    for name in [None,Some("title".to_owned())]{
+        let mut d=Doc::new();
+        let x=d.put(&f);
+        let y=d.put(&name);
+        check(89,d,x,y,0,ex.thunks.clone());
+        let mut d=Doc::new();
+        let x=d.put(&f);
+        let y=d.put(&name);
+        check(90,d,x,y,0,ex.instances[2..].to_vec());
+    }
+}

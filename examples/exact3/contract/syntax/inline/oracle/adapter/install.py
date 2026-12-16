@@ -303,21 +303,9 @@ s=p.read_text()
 p.write_text(s[:s.index('/// Sharing stays')]+s[s.index('// The least fixed point'):])
 p=src/'inline/use_node.rs'
 s=p.read_text()
-i=s.index('    let mut child_subst:BTreeMap')
-j=s.index('    let called:',i)
-decls=s[i:j]
-s=s[:i]+s[j:]
 i=s.index('    // Visit-owned resources')
-j=s.index('    let resolve =',i)
-s=s[:i]+(here/'visits.rs').read_text()+decls+s[j:]
-p.write_text(s)
-p=src/'inline/use_node.rs'
-s=p.read_text()
-i=s.index('    let action_resource_lookups:')
-s=s[:i]+s[s.index('    let routed=',i):]
-i=s.index('    let mut child_subst:BTreeMap')
 j=s.index('    // Inlining can read',i)
-s=s[:i]+(here/'finish.rs').read_text()+s[j:]
+s=s[:i]+(here/'visits.rs').read_text()+(here/'finish.rs').read_text()+s[j:]
 i=s.index('    let mut body = body?;')
 j=s.index('\n}',i)
 s=s[:i]+'''    let body=body?;
@@ -334,15 +322,52 @@ s=s[:i]+'''    let body=body?;
 p.write_text(s)
 p=src/'inline.rs'
 s=p.read_text()
-i=s.index('        let msg = match slot_name')
-j=s.index('        return Ok(());',i)
-p.write_text(s[:i]+'''        let mut d=crate::inline_loan::Doc::new();
-        let x=d.put(&slot_name.map(str::to_owned));
-        let y=d.put(&span);
-        let z=d.list(&ctx.errors);
-        let p=d.run(75,x,y,z);
-        ctx.errors=d.get(p);
-'''+s[j:])
+i=s.index('    /// First-declared component index')
+j=s.index('    /// Per-component cached',i)
+s=s[:i]+"    output:&'a mut crate::inline_loan::Doc, stage:u64, frames:u64,\n"+s[j:]
+i=s.index('    depth: u32,',s.index("struct Ctx<'a>"))
+s=s[:i]+s[s.index('    /// Emitted view/',i):]
+i=s.index('    /// Provided bindings')
+s=s[:i]+s[s.index('    /// The region arms',i):]
+i=s.index('    /// The instantiation whose')
+s=s[:i]+s[s.index('    capture_callers: bool,',i):]
+i=s.index("/// A `slot` component's fill")
+s=s[:i]+(here/'frame.rs').read_text()+s[s.index("impl Ctx<'_>",i):]
+s=s.replace('stage, output:&mut d,','stage, frames:0, output:&mut d,')
+i=s.index('        depth: 0,')
+s=s[:i]+s[s.index('        site_depth: 0,',i):]
+s=s.replace('        provides: Vec::new(),\n        fill: None,','').replace('        instance: 0,\n        capture_callers,','        capture_callers,')
+i=s.index('    for b in &source.provides')
+s=s[:i]+'''    let providers=source.provides.iter().map(|b|(b.name.clone(),subst_expr(&b.expr,&mut subst))).collect::<Vec<_>>();
+    let root_name=ctx.output.at(root_id,0);
+    let values=ctx.output.list(&providers);
+    ctx.frames=ctx.output.run(85,root_name,values,0);
+'''+s[s.index('    // Expand declarative',i):]
+p.write_text(s)
+replace('','inline_fill','''let d=&mut ctx.output;
+let fields=[d.put(&slot_name.map(str::to_owned)),d.put(&span)];
+let site=d.row(0,0,&fields);
+let errors=d.list(&ctx.errors);
+let id=d.run(87,ctx.frames,site,errors);
+ctx.errors=d.get(errors);
+if id!=0 {
+    let nodes=d.get::<Vec<Node>>(id);
+    out.extend(ctx.nested(&nodes)?);
+}
+Ok(())''',False)
+p=src/'inline/use_node.rs'
+s=p.read_text().replace('fill: Option<Rc<Fill>>','fill: u64').replace('ctx.instance.into()','ctx.caller().into()')
+i=s.index('    let outer_fill =')
+s=s[:i]+'''    let output=&mut ctx.output;
+    let args=[output.text(name),prepared.instance.into(),output.list(&prepared.provides),prepared.fill,
+        output.list(&prepared.subst.into_iter().collect::<Vec<_>>()),
+        output.list(&prepared.value_only.into_iter().collect::<Vec<_>>()),
+        output.list(&prepared.resources.into_iter().collect::<Vec<_>>())];
+    let call=output.row(0,0,&args);
+    output.run(86,ctx.frames,call,0);
+    let body=ctx.nested(&prepared.view);
+'''+s[s.index('    let body=body?;',i):]
+p.write_text(s)
 replace('','component_actions','''let x=d.put(self);
 let pairs=d.run(81,x,0,0);
 let indices=d.fields(pairs).iter().map(|&p|(d.at(p,0) as usize,d.at(p,1) as usize)).collect::<Vec<_>>();

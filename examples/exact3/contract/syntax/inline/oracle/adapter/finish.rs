@@ -56,9 +56,8 @@
     let args=d.row(0,0,&slots);
     let slot=d.run(74,component,x,args);
     ctx.errors=d.get(slots[1]);
-    let fill=(slot!=0).then(||Rc::new(Fill{
-        nodes:d.get(d.at(slot,0)),
-        named:d.get::<Vec<(String,Vec<Node>)>>(d.at(slot,1)).into_iter().collect(),
-        subst:subst.map().clone(),value_only:subst.value_only.clone(),
-        provider_depth:ctx.provides.len(),outer:ctx.fill.clone(),instance:ctx.instance,path:ctx.path.clone()
-    }));
+    let fill=if slot==0{0}else{
+        let slots=[ctx.output.put(&d.get::<Vec<Node>>(d.at(slot,0))),
+            ctx.output.put(&d.get::<Vec<(String,Vec<Node>)>>(d.at(slot,1)))];
+        ctx.output.row(0,0,&slots)
+    };

@@ -5,7 +5,7 @@ let compiled=ctx.compiled.map(|s|s.iter().cloned().collect::<Vec<_>>());
 let force=vnext::FORCE_ALL_ARM_GATES.with(|f|f.get());
 #[cfg(not(test))]
 let force=false;
-let values=[ctx.instance.into(),ctx.next_tag.into(),ctx.capture_callers.into(),d.put(&compiled),d.put(&sites),force.into()];
+let values=[ctx.caller().into(),ctx.next_tag.into(),ctx.capture_callers.into(),d.put(&compiled),d.put(&sites),force.into()];
 let config=d.row(0,0,&values);
 let visit=ctx.route_entry.as_ref().map_or(0,|v|{
     let p=[d.text(&v.route),d.text(&v.entry),v.parent_instance.into(),v.depth as u64];

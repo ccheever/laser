@@ -20,7 +20,7 @@ def generate(internal):
     scalar={'bool','u32','u8','usize','f64','NonZeroU32'}
     for t in ['u32','u8','usize']:
         src.append('impl Wire for '+t+'{fn put(&self,_:&mut Doc)->u64{*self as u64} fn get(_:&Doc,id:u64)->Self{id.try_into().unwrap()}}')
-    for k,t in [(172,'Span'),(182,'Vec<Stmt>'),(185,'Vec<Node>'),(197,'String'),(194,'bool'),(203,'Vec<Instance>'),(205,'Owner'),(207,'u32')]:
+    for k,t in [(172,'Span'),(182,'Vec<Stmt>'),(185,'Vec<Node>'),(197,'String'),(194,'bool'),(0,'Expr'),(203,'Vec<Instance>'),(205,'Owner'),(207,'u32')]:
         left={205:'Expr',207:'Owner'}.get(k,'String')
         schema[f'{k}.0']=[True,k not in (194,207)]
         src.append(f'''impl Wire for ({left},{t}){{

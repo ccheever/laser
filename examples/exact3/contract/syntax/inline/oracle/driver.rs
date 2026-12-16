@@ -36,6 +36,7 @@ include!("root.rs");
 include!("prepare.rs");
 fn main(){
     fixtures();
+    frame_cases();
     requests();
     let s=Span::at(17,3,4,2);
     let id=|n:&str| Expr::Ident(n.into(),s);

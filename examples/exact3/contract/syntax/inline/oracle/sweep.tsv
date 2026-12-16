@@ -80,9 +80,6 @@ finish.lsrk	125	1	cs_in_key(a:, attrs:, name: b"navigationKey")	false	refused	10
 actions.lsrk	33	1	<	<=	refused	0
 actions.lsrk	66	1	index<=2 and cs_is_action(a:, ty: cs_in_second(a:, x: field))	false	refused	3
 actions.lsrk	108	1	not changed	true	refused	3
-entry.lsrk	16	1	op==3	false	refused	3
-entry.lsrk	27	1	==	!=	refused	3
-entry.lsrk	54	1	op==41	true	refused	3
 expansion.lsrk	35	1	or	and	refused	3
 expansion.lsrk	35	1	<	<=	refused	3
 expansion.lsrk	36	1	root>=as_u32(a[0]) or cs_norm_kind(a:, x: root)!=115	false	refused	3
@@ -107,3 +104,9 @@ staging.lsrk	46	1	==	!=	refused	3
 view.lsrk	101	1	t==5	false	refused	3
 view.lsrk	133	1	t==9	false	refused	3
 view.lsrk	163	1	t==2 or t==12 or (t==1 and not cs_in_compiled(a:, config: cs_in_first(a:, x: state), node: src))	true	refused	3
+entry.lsrk	41	1	op==29	true	refused	3
+entry.lsrk	54	1	==	!=	refused	3
+entry.lsrk	61	1	op==49	false	refused	3
+frames.lsrk	39	1	<	<=	refused	0
+frames.lsrk	49	1	fill==0	true	refused	3
+frames.lsrk	74	1	cs_norm_len(a:, x: frames)>1	true	refused	3

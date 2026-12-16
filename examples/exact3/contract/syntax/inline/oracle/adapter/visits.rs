@@ -44,6 +44,4 @@
     ctx.errors=d.get(errors);
     let owned:BTreeMap<String,String>=d.get::<Vec<(String,String)>>(d.at(visit_plan,0)).into_iter().collect();
     let lifted_resources:BTreeMap<String,String>=d.get::<Vec<(String,String)>>(d.at(visit_plan,1)).into_iter().collect();
-    let action_resource_lookups:Vec<(String,Expr)>=d.fields(d.at(visit_plan,2)).iter()
-        .map(|&p|(d.get(d.at(p,0)),d.get(d.at(p,1)))).collect();
     let routed=d.at(visit_plan,3)!=0;
