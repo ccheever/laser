@@ -3,7 +3,7 @@
             cell:self.cell.try_into().unwrap(), end:self.end.try_into().unwrap(),
             width_bits:self.width.to_bits(), glyphs:0, following:self.following as u32,
         };
-        let out = engine_k::te_extension(row, before, available,
+        let out = engine_k::te_extension(&row, before, available,
             p.prefix.get(space).copied().unwrap_or_default(),
             p.prefix.get(space+1).copied().unwrap_or_default(),
             p.base_at(self.cell) as u32,

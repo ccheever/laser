@@ -4,4 +4,5 @@ intrinsic.lsrk	33	>	>=	Assigning the i32 value zero to a typed width already equ
 intrinsic.lsrk	40	>	>=	Equal nonzero inputs have identical bits. Width starts at positive zero. The indent is positive zero or a nonzero layout unit. Adding the contribution cannot make negative zero on that path.
 driver.lsrk	51	<=	<	With zero edge the required comparisons through-edge<=width and through>width cannot both hold. NaN cannot satisfy them either.
 driver.lsrk	91	<	<=	Assigning one to an i32 already equal to one leaves the result unchanged.
+driver.lsrk	92	<	<=	Assigning the previous i32 height on equality leaves the same height.
 store.lsrk	68	<	<=	Equality returned the one-based rank in the preceding branch.

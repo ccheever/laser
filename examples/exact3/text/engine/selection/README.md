@@ -50,7 +50,7 @@ K allocates numeric queues, bands, greedy endpoints, candidate rows,
 forced prefixes and chosen ends in a native session. Its portable cursor
 decides whether to retry, resume or publish. Glyphs and other foreign
 payloads stay with their provider. The extension reads TeSpacedHyphen
-by value. Its glyph ID is local to the one borrowed run and is never
+as a borrowed row. Its glyph ID is local to the one borrowed run and is never
 dereferenced. The prepared table and the shaper own that run.
 
 Rust still reads the prepared flow, styles, filters, boxes, runs and

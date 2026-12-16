@@ -12,7 +12,7 @@ The parent inventory counts split-on-newline fields, including one
 terminal empty field per file. The brief counts physical lines. Both
 describe the same six paths.
 
-The initial settled-offer baseline in bench.json matched checksums on all
+The initial settled-offer baseline in first-bench.json matched checksums on all
 runs. The six pairs took 1.80–4.32 ms for Rust and 2.54–6.98 ms for K,
 including the native call on every offer. The Rust control varied from
 5.52 to 6.88 ms. Both paths had 1,654,784 bytes peak process RSS.
@@ -73,3 +73,59 @@ rerun. All surviving sampled edits are listed with their equivalences
 in mutation-survivors.tsv. The first early-return build was unable to
 find exact_text (E0463). Its dependency search path now uses the actual
 control libraries and the baseline must succeed before injecting a fault.
+
+## Boundary findings
+
+An initial replay with a soft hyphen followed by three pre-wrap spaces
+and an opening inline failed in test_te_hyphens_2. The middle space
+used a different style. Rust requires every space to match for
+WithinText but only the first and last for TrailingItem. The cursor
+now distinguishes a style that rejoins from a non-space that interrupts
+the range. The added probe runs under four whitespace modes. A second
+failure, E0308 at the native extension call, was a Rust binding error.
+The generated ABI borrows TeSpacedHyphen. The adapter now lends the row
+for the call and keeps its run alive.
+
+The break search starts from a cached index when in bounds. Adjacent
+byte loans detect an already correct hint. Otherwise the cursor narrows
+the interval until it finds the first strictly greater byte. Repeated
+bytes matter here. The Rust probe adds 250 search rows and 48 floating
+point examples to the recorded driver events. K retains the subtraction
+of origin after adding the prefix difference because large origins can
+lose low bits. The K driver also handles settings defaults and admission,
+unit conversion, plain measurement, and the indent applied to a balance
+measurement. Layout still resolves custom indent values.
+
+The engine's pinned vendor tree supplies layout units and snapshot 007
+of base, including ceil and the Euclidean remainder. There is no local
+transcription of a Rust table or platform math fallback. Comparing with
+Rust libm 0.2.16 was exact. The separate platform comparison observed zero
+differences on 648 ceil cases and 336 tab cases on macOS arm64. These
+counts apply only to these inputs.
+
+The original sample did not check a tab exactly at the settled position
+or a positive closed interval. Replaying a consecutive tab and a closed
+interval with a positive remainder now detects both faults. The seven
+per-file result tables in oracle/sweeps supersede mutation-sample.tsv.
+The sweeps use seed 1 and 40 edits per file. They are samples. The K
+tests check stale replies, malformed cursors, overflow boundaries and
+cancellation in addition to the recorded vectors.
+
+The second batch of six alternating pairs in bench.json measured
+1.79–3.53 ms in Rust (median 2.10) and 2.57–5.35 ms in K (median
+2.67). The Rust control took 1.89 and 1.83 ms. Peak RSS was 1,654,784
+bytes for K and 1,654,784–1,671,168 for Rust. All 14 checksums matched.
+This exercises two million settled offers per process. No timing claim
+extends to the fresh queue allocations or full line painting.
+
+## Link and ownership limits
+
+The full portable and native group join was also built directly in
+GROUPS.tsv order with the engine's groups.build helper. Native and
+Wasm each reported 1,782 approved sites and 1,101 residual sites.
+The separate inventory check still fails on src/bidi.rs before reaching
+selection. The six selection paths and their counts match independently.
+See NOTES.md for the producer lifetimes and pair helper requested from
+the lead. In particular, releasing an integer handle does not run the
+Rust FragmentArena destructor. That gap affects lines.rs. The selector
+and the greedy and pending paint objects still block lines/balance.rs.

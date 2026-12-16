@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 driver.lsrk	7	1	rejected or index>count	false	refused	2	if rejected or index>count: return 3
-driver.lsrk	9	1	index==0	false	refused	2	if index==0: return 1
+driver.lsrk	8	1	<	<=	refused	3	if index<count:
 driver.lsrk	11	1	properties and custom	true	refused	2	if properties and custom: return 4
-driver.lsrk	11	1	and	or	refused	2	if properties and custom: return 4
-driver.lsrk	34	1	at<m.settled or m.next_tab==0xffffffff	false	refused	2	if at<m.settled or m.next_tab==0xffffffff: return 3
-driver.lsrk	45	1	false	true	refused	2	if not forced or not kept or not opens or not blank or not item or not prior_kept or prev==level: return false
-driver.lsrk	45	1	not	(removed)	refused	2	if not forced or not kept or not opens or not blank or not item or not prior_kept or prev==level: return false
-driver.lsrk	45	1	or	and	refused	2	if not forced or not kept or not opens or not blank or not item or not prior_kept or prev==level: return false
-driver.lsrk	45	1	not	(removed)	refused	2	if not forced or not kept or not opens or not blank or not item or not prior_kept or prev==level: return false
-driver.lsrk	45	1	or	and	refused	2	if not forced or not kept or not opens or not blank or not item or not prior_kept or prev==level: return false
-driver.lsrk	50	1	!=	==	refused	2	if end<2 or trim!=end-1 or not atomic: return false
+driver.lsrk	32	1	>=	>	refused	2	if at>=fit: return 0
+driver.lsrk	34	1	<	<=	refused	2	if at<m.settled or m.next_tab==0xffffffff: return 3
+driver.lsrk	34	1	or	and	refused	2	if at<m.settled or m.next_tab==0xffffffff: return 3
+driver.lsrk	44	1	end<start or end-start<3 or not applies	false	refused	2	if end<start or end-start<3 or not applies: return false
 driver.lsrk	50	1	or	and	refused	2	if end<2 or trim!=end-1 or not atomic: return false
-driver.lsrk	50	1	end<2 or trim!=end-1 or not atomic	true	refused	2	if end<2 or trim!=end-1 or not atomic: return false
-driver.lsrk	51	1	edge<=0.0 or not blank or not remove or prev==level	true	refused	2	if edge<=0.0 or not blank or not remove or prev==level: return false
 driver.lsrk	51	1	<=	<	SURVIVED	2	if edge<=0.0 or not blank or not remove or prev==level: return false
-driver.lsrk	51	1	or	and	refused	3	if edge<=0.0 or not blank or not remove or prev==level: return false
-driver.lsrk	51	1	false	true	refused	2	if edge<=0.0 or not blank or not remove or prev==level: return false
-driver.lsrk	53	1	>	>=	refused	2	return through-edge<=width and through>width
+driver.lsrk	51	1	or	and	refused	2	if edge<=0.0 or not blank or not remove or prev==level: return false
+driver.lsrk	51	1	or	and	refused	2	if edge<=0.0 or not blank or not remove or prev==level: return false
+driver.lsrk	58	1	not	(removed)	refused	2	if not allowed: return 0
+driver.lsrk	59	1	kind==0 or kind==2	false	refused	2	if kind==0 or kind==2:
+driver.lsrk	60	1	end<=leading	true	refused	2	if end<=leading: return 0
+driver.lsrk	80	1	>=	>	refused	2	if span>=lu_pixels(width): full=1
+driver.lsrk	84	1	available<0.0	true	refused	2	if available<0.0: available=0.0
 driver.lsrk	91	1	<	<=	SURVIVED	2	if result<1: result=1
-driver.lsrk	92	1	result<previous	false	refused	2	if result<previous: result=previous
-driver.lsrk	100	1	>	>=	refused	2	if job.start>cells: return 6
-driver.lsrk	100	1	job.start>cells	false	refused	2	if job.start>cells: return 6
+driver.lsrk	92	1	<	<=	SURVIVED	2	if result<previous: result=previous
 driver.lsrk	101	1	event==0	false	refused	2	if event==0:
-driver.lsrk	102	1	job.start==cells	false	refused	2	if job.start==cells: return 0
+driver.lsrk	103	1	job.render!=0xffffffff	false	refused	3	if job.render!=0xffffffff: return 3
+driver.lsrk	103	1	job.render!=0xffffffff	true	refused	2	if job.render!=0xffffffff: return 3
 driver.lsrk	103	1	!=	==	refused	2	if job.render!=0xffffffff: return 3
-driver.lsrk	104	1	job.scan!=0xffffffff	true	refused	2	if job.scan!=0xffffffff: return 2
-driver.lsrk	104	1	job.scan!=0xffffffff	false	refused	2	if job.scan!=0xffffffff: return 2
-driver.lsrk	109	1	>	>=	refused	2	if event!=1 or end<=job.start or end>cells: return 6
-driver.lsrk	109	1	event!=1 or end<=job.start or end>cells	true	refused	2	if event!=1 or end<=job.start or end>cells: return 6
-driver.lsrk	148	1	or	and	refused	2	if s.phase>2 or s.low>=s.high or s.index>=s.high: return 0
-driver.lsrk	148	1	>=	>	refused	2	if s.phase>2 or s.low>=s.high or s.index>=s.high: return 0
-driver.lsrk	148	1	or	and	refused	2	if s.phase>2 or s.low>=s.high or s.index>=s.high: return 0
+driver.lsrk	106	1	event==2 and bands and job.probe_height>0	false	refused	2	if event==2 and bands and job.probe_height>0:
+driver.lsrk	109	1	!=	==	refused	2	if event!=1 or end<=job.start or end>cells: return 6
+driver.lsrk	148	1	s.phase>2 or s.low>=s.high or s.index>=s.high	true	refused	3	if s.phase>2 or s.low>=s.high or s.index>=s.high: return 0
+driver.lsrk	148	1	s.phase>2 or s.low>=s.high or s.index>=s.high	false	refused	2	if s.phase>2 or s.low>=s.high or s.index>=s.high: return 0
 driver.lsrk	150	1	==	!=	refused	2	if s.phase==0 and not fits and s.high>1:
-driver.lsrk	150	1	and	or	refused	2	if s.phase==0 and not fits and s.high>1:
-driver.lsrk	154	1	==	!=	refused	2	if s.phase==1:
-driver.lsrk	155	1	s.index<=s.low	true	refused	2	if s.index<=s.low: return 0
-driver.lsrk	161	1	fits	false	refused	2	if fits: return 2
-driver.lsrk	163	1	not fits and earlier!=0	false	refused	2	if not fits and earlier!=0:
-driver.lsrk	163	1	not	(removed)	refused	2	if not fits and earlier!=0:
-driver.lsrk	163	1	!=	==	refused	2	if not fits and earlier!=0:
+driver.lsrk	154	1	==	!=	refused	3	if s.phase==1:
+driver.lsrk	155	1	<=	<	refused	2	if s.index<=s.low: return 0
+driver.lsrk	156	1	fits	false	refused	3	if fits:
+driver.lsrk	161	1	fits	true	refused	2	if fits: return 2
+driver.lsrk	163	1	!=	==	refused	3	if not fits and earlier!=0:
+driver.lsrk	163	1	and	or	refused	2	if not fits and earlier!=0:
+driver.lsrk	174	1	==	!=	refused	2	return s.phase==2 and s.cached==s.index
+driver.lsrk	195	1	hint>=count	true	refused	2	if hint>=count: index=count/2
+driver.lsrk	195	1	>=	>	refused	2	if hint>=count: index=count/2
+driver.lsrk	200	1	>=	>	refused	3	if s.index<s.low or s.index>=s.high: return false
+driver.lsrk	200	1	<	<=	refused	2	if s.index<s.low or s.index>=s.high: return false
+driver.lsrk	210	1	not	(removed)	refused	2	return not (tabs or edges or hyphens or places or boxes)
+driver.lsrk	210	1	or	and	refused	2	return not (tabs or edges or hyphens or places or boxes)
