@@ -20,4 +20,3 @@ running 1 test
 test checks::tests::hourly_timings::replay_charges_the_larger_temperature_against_additive_time_ceilings ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 506 filtered out; finished in 21.19s
-
