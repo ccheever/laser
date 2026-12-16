@@ -64,3 +64,12 @@ before the alternate checkout can call K. The hourly capture has a
 separate destination contract. Leaving it unset skips work. A new
 commit of a copy would not have the oracle identity. The probe models
 the absent revision. The actual failure comes from git, not K.
+
+## swift_link_tests.rs
+
+The remaining composite SwiftHooks::emit implementation needs its Swift
+provider. The retired video tests and switch dispatch use that provider.
+Plan admission calls exact_core_link directly. The probe shows the absent
+K entry in a standalone link build. Its signature is illustrative until
+the provider lands. All nine unmodified tests passing with Rust providers
+does not establish nine K replays.
