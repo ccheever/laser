@@ -323,6 +323,17 @@ refusal replays the same pull reader from a fresh state. On validated
 strings and numbers the renderer uses the same grammar. A short buffer
 returns -1 and never reaches the error replay.
 
+The new Plan editor rejected 39 of 40 faults. The remaining change
+flipped the lent bit of the initial empty string. The provider creates
+a fresh candidate and replaces the view on success. A rejection
+returns immediately. Neither branch reads the initial bit. All eight
+current campaigns total 315 refusals and five equivalent changes. The
+full check and a background sweep initially overlapped while that
+last survivor was unclassified. I stopped the duplicate run, retained
+the completed campaign with its input hashes and restarted the check.
+A cache probe verified reuse for all eight inputs and invalidation on
+a changed compiler pin.
+
 ## Timing and memory
 
 Nine paired samples after warmup each made one million newest-source

@@ -20,7 +20,9 @@ have yet to supply their K compiler and command entry points.
 * The comparison used compiler 3214567e, its matching Lean checker and
   Rust 1.100.1 at Exact3 fa6a2bcc. The merged crates match the compiler
   pin. The standalone K check and native archive build passed with
-  RUST_TREE and EXACT3_BASE unset.
+  RUST_TREE and EXACT3_BASE unset for all four archives. The combined
+  JSON replay reported five complete files, 327 passes and no entry
+  errors or fuel exhaustion.
 * All 327 cases passed on optimized native, ASan/UBSan, Pilot and
   Node Wasm. The main 303 include 265 Rust observations. Separate
   files cover two surface boundaries, ten shared-record tests, six
@@ -43,9 +45,9 @@ have yet to supply their K compiler and command entry points.
 * All 35 skipped binding calls were refused. Reversing timestamp order
   broke 29 tests. The column and Cargo suffix controls both failed
   their named tests.
-* The combined repository gate timed out after 60 seconds. Each part
-  passed separately, including budgets, 22 regression tests, issue
-  format and 2,371 LLP references with zero errors.
+* The repository gate passed in 26.97 seconds, including budgets,
+  22 regression tests, issue format and 2,371 LLP references with
+  zero errors.
 * Nine paired million-comparison
   samples had medians of 32.282 ms for Rust and 9.492 ms for K.
   Combined peak RSS was 2,129,920 bytes. This measures the newest-source
@@ -53,7 +55,9 @@ have yet to supply their K compiler and command entry points.
 * All five requested sweeps ran on 3214567e. Four refused 40/40.
   Surface refused 37/40 after the new vectors. The two unchanged
   shared-record and store campaigns retained 39/40 and 40/40 on the
-  same pin. [The table](mutation-survivors.tsv) explains the survivors.
+  same pin. The new Plan editor refused 39/40. Together the eight
+  campaigns refused 315 of 320, with no timeouts.
+  [The table](mutation-survivors.tsv) explains the survivors.
   All 20 skip and ID faults were detected along with eight early
   returns, two pre-call reader replacements and eight Rust answers
   substituted after a successful K call.

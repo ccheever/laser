@@ -84,7 +84,8 @@ build directory use different filesystems, the harness stages the exact
 shared inputs on the target device before linking them into scratch.
 The eight base sources match snapshot 007.
 
-The shared Plan provider now owns the hatch, module substitute and tool
+The new Plan editor refused 39 of 40 mutations. The initial view flag
+is overwritten before any read. The shared Plan provider now owns the hatch, module substitute and tool
 face edits. The K replay checks complete images against pinned Rust
 edits. The adapter still supplies compiler objects, auth and native
 callbacks, the final app ID and conversion to the caller's Rust Plan.
