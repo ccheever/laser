@@ -26,6 +26,17 @@ lead inventory counts each terminal empty field too, giving 1,132 and
 The [main evidence](evidence.json) records both pins, host, commands,
 vector hashes, Lean sites and linked results. The [additional guards](guards.json)
 cover page boundaries, private failure paths and Unicode transitions.
+The final differential passed 238 tests per arm with 81 directed
+mutations refused. Wasm replay passed 34 exports. The extra guards
+passed six tests per arm and six Wasm exports. Lean reported 150
+approved and 73 residual sites per portable target, 334 and 203 for
+the paragraph owner and 262 and 100 for the item owner. The native
+checks include 9,668 byte queries, six retirement traces, eleven
+cancellations and 100 matching supplemental values. The release
+benchmark and generated comparison ran separately from the main
+differential during this handoff. The default command includes the
+generated check and private guards.
+
 The [generator](generated.json) compared one million valid cases with
 stock Rust and one million malformed sequences with Rust UTF-8
 validation. The same control binary rejected 59 skipped calls and
@@ -36,7 +47,10 @@ entry would always fail. The return audit independently rejects
 removal of each of the 31 portable call records.
 
 The [combined check](joined.json) exercises the lead's integrated
-adapters. The engine suite includes 81 passed and 7 ignored. Balance
+adapters. It built 1,431 symbols with 1,496 approved and 941 residual
+Lean sites per target. It matched 292 lead and 100 group probe values.
+The joint audit observed all 108 expected native returns and refused
+each single-return omission. The engine suite includes 81 passed and 7 ignored. Balance
 passed 3 and typeset 12. Three ignored engine cases ran separately in
 release. Four full Unicode conformance cases require external data
 absent from the lane. No full Unicode claim is made.
@@ -95,6 +109,22 @@ mutations initially required manual termination, on whitespace line
 61 and store line 37. Retesting under time bounds produced a nonzero
 whitespace exit and a store timeout. Neither manual interruption is
 counted as a directed test failure.
+
+## Repository checks
+
+The wrapper completed all seven budget categories, all 22 cap tests
+and the issue format check, then reported
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.00s.
+```
+
+All four commands then passed individually. Reference validation
+checked 337 LLP documents and 2,371 references in 66,372 files with
+zero errors and zero unchecked references. A full retry of
+`npm run check` passed in 38.01 seconds.
 
 ## Remaining requests
 
