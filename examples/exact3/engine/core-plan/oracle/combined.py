@@ -255,7 +255,24 @@ def joined(landed):
             fragments.append((str(path), text))
     body, spans = "", []
     symbols = {}
+    core = {}
+    pattern = r"^(?:pub )?(?:fn|record|const) ((?:CORE_|Core|core_)\w+)[^\n]*(?:\n+[\t ]+[^\n]*)*"
     for name, text in fragments:
+        # Standalone providers import overlapping projections of core.
+        # Compare whole bodies before using a single definition.
+        if (name.startswith(("vendor/engine/core/", "styles/vendor/core/", "admission/vendor/core/"))
+                or name == "admission/status.lsrk"):
+            def unique(match):
+                symbol = match[1]
+                declaration = match[0]
+                if symbol not in core:
+                    core[symbol] = declaration
+                    return declaration
+                if declaration != core[symbol]:
+                    raise ValueError(f"{name}: different core declaration {symbol}")
+                return ""
+
+            text = re.sub(pattern, unique, text, flags=re.M)
         # Duplicate constants can silently mask a different dependency snapshot.
         for symbol in re.findall(r"^(?:pub )?(?:fn|record|sum|const) (\w+)", text, re.M):
             if symbol in symbols:

@@ -1134,3 +1134,36 @@ bank replaces the Vec of independent Snapshot handles. The
 standalone clocks install_pages path can still use the compact
 interface. The two paths share cp_clocks_context_chunk and
 cp_clocks_stage_stream. Keep both inputs aligned at 65,536 bytes.
+
+## Integration at 9103dc16d5
+
+The ledger recognizes all sibling names from GROUPS.tsv. In
+particular, the two clocks claims on session/live_store.lsrk and
+related sources resolve from the crate root. All 115 paths validate.
+The join normalizes two-space sources such as admission/direct.lsrk
+and compares overlapping core declarations before selecting one.
+All 55 group base copies match snapshot 007.
+
+* Admission and styles now share core status values, CoreSpan and
+  core_admission_compare. Session cases can use cp_guard_calls and
+  cp_names_text_style from styles/computed.lsrk and translate.lsrk.
+  The closed-style admission and Rust-only size checks still need
+  independent evidence. Keep the existing shared records and the
+  same loan through both admission callbacks.
+* The data journal and both windows owners have distinct archive
+  prefixes. Rows readers and the original index helpers precede
+  windows. The typed graph, Book, row context, scroll and selection
+  loans in NEEDS.md remain open integration work. Use the same
+  candidate loan across refusal. Never synthesize a replacement
+  identity from its serialized bytes.
+* The tab commands, panel updates, rows and windows can keep the
+  existing presence and insertion encodings. Keep ColumnLink and
+  pane snapshots alive until the layout result. The host clock,
+  router and reader must all retain their previous values on refusal.
+* Region cases can keep using integrate.overlay with their own
+  evaluator facade and regions.configure. The additional core host
+  library is installed only by the lead's integrated run. Use the
+  original ValueError and acquire route loans only when requested.
+  Session cases should keep the regions table and verify cost and
+  census separately. The matching stock census failure still blocks
+  integrated credit.

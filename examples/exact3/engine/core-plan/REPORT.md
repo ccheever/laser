@@ -14,18 +14,18 @@ All 115 paths remain in their original groups. The lead keeps session
 with 5,014 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
-Eighteen collaborator directories have landed through aa4e82d684. The
+Eighteen collaborator directories have landed through 9103dc16d5. The
 lead answered their notes without changing the shared layout. All
-516 vendored K files and four bridge files match upstream. All
-53 group base copies match snapshot 007. See LEAD-NOTES.md.
+517 vendored K files and four bridge files match upstream. All
+55 group base copies match snapshot 007. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 52 | 27,483 | Untouched including 36 tests |
-| 1 | 7 | 3,930 | Seven partial |
-| 2 | 56 | 25,985 | 32 complete, 22 partial and two replayed test files |
+| 0 | 13 | 7,949 | Untouched test files |
+| 1 | 21 | 9,537 | 10 partial and 11 replayed test files |
+| 2 | 81 | 39,912 | 34 complete, 36 partial and 11 replayed test files |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | 32 complete files |
+| Total | 115 | 57,398 | 34 complete, 46 partial, 22 replayed and 13 untouched |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
@@ -2330,3 +2330,29 @@ block the focused run passed 9/9 and detected 6/6 seeded changes.
 The full trace passed 778/778 on native and wasm32 with 37,127
 default and 90 AppKit observations. LEAN approved 9,854/13,660
 wasm32 sites. Metadata compiled with 15 warnings.
+
+## Integrated host and candidate checks through 47b3fd05c1
+
+The overlay matched all 36,065 operations and 29 live observations.
+It caught all 40 injected faults. Both cost runs passed 25 and
+ignored six. The overlay held 154,556 bytes at one row, 81,682,732
+at 10,000 rows and 8,153 per added row. Both core-plan runs passed
+457 tests and failed only app_and_declared_fixture_plans at
+tests/census.rs:344. The diagnostic remained "census differs at
+line 1" and both files had the same SHA-256 as the previous run.
+The final error remained "2 integration runs failed or diverged."
+
+## Provider refresh through 9103dc16d5
+
+The local merge updated nine group directories. The two compiler
+notes copies were identical and laser still reports 3214567e49.
+The core-route order now uses vendor/base/007/text. The scratch
+copy script first failed with FileNotFoundError for base/007/text.lsrk.
+It now compares against base/snapshot/007/text.lsrk. All 517
+vendored K files and four provider adapter files match upstream.
+The aggregate has 30,297 physical lines in 46 partial files.
+The first new join hit duplicate CORE_OK. The join now requires
+identical declarations in the core projections. The first verification
+then reported LSR0102, unknown K function ce_site_debug at line 3574.
+The updated evaluator uses this extracted formatter. The selection
+now includes it. A fresh verification and replay are running.

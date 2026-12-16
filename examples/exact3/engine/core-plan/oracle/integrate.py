@@ -32,7 +32,6 @@ def overlay(rust, dest, target):
     from session.oracle.adapter.overlay import install
     install(dest / "engine/core-plan")
     regions.install(dest)
-    host_provider.install(dest)
     build = dest / "engine/core-plan/build.rs"
     source = build.read_text()
     assert source.count("fn main() {") == 1
@@ -769,6 +768,7 @@ def adapted_session(work, dest, env, records):
 def integrated(work, rust, target, records):
     dest = work / "overlay"
     overlay(rust, dest, target)
+    host_provider.install(dest)
     outcomes = {}
     totals = 0
     for mode, cwd in [("stock", rust), ("overlay", dest)]:

@@ -18,7 +18,7 @@ def evaluator():
         "locale": "ce_is ce_part ce_piece",
         "record": "ce_hex",
         "debug_ranges": "CE_DEBUG_RANGES",
-        "traps": "CE_QDEBUG CE_RDEBUG ce_debug_escape ce_debug_string ce_debug_leaf ce_debug_cause",
+        "traps": "CE_QDEBUG CE_RDEBUG ce_debug_escape ce_debug_string ce_debug_leaf ce_debug_cause ce_site_debug",
         "bounds": "ce_container ce_add ce_size ce_add_value",
         "wire": "CE_WIDTH CE_ARITY CE_OP_NAMES ce_name ce_named ce_roster ce_jump_op ce_instruction ce_failure ce_lower",
         "handles": "ce_alias",
