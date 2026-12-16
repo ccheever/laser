@@ -31,3 +31,15 @@ pub fn test_ses_launch_bad_scene() -> bool:
 	if ses_launch_resolved(node:1,property:b"row_gap",items:items.as_slice(),children:children.as_slice(),rows:rows.as_slice(),edit dst:dst.as_mut_slice())!= -2: return false
 	items[0]=SesLaunchItem(node:1,y:0,height:0,first:1,count:1)
 	return ses_launch_resolved(node:1,property:b"row_gap",items:items.as_slice(),children:children.as_slice(),rows:rows.as_slice(),edit dst:dst.as_mut_slice())== -2
+
+pub fn test_ses_launch_scene_child_limits() -> bool:
+	facets fuel
+	var items:FixedArray[SesLaunchItem,1]=fixed_new()
+	var rows:FixedArray[SesLaunchColour,1]=fixed_new()
+	var children:FixedArray[u32,1]=fixed_new()
+	var dst:FixedArray[u8,1]=fixed_new()
+	children[0]=1
+	for i in 0..<2:
+		items[0]=SesLaunchItem(node:1,y:0,height:0,first:i,count:1-i)
+		if ses_launch_resolved(node:1,property:b"row_gap",items:items.as_slice(),children:children.as_slice(),rows:rows.as_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	return true

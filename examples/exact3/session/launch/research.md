@@ -40,3 +40,43 @@ skips missing children and selects the first matching item. The
 projection copies all side colours, items and child indices into Rust
 loans. This may cost more than the original direct map lookup. The
 timing baseline covers only the digest.
+
+## Mutation findings
+
+The identity sample rejected 23 changes and actor rejected 40. The
+initial startup sample accepted a changed descriptor guard and a
+dispatch of terminal completions. The new invalid-plan case checks each
+bad field alone and then sends a well-formed completion after handoff.
+The initial close sample left a strict comparison at the write boundary
+undetected with excess capacity. The large replay buffer is now lent at
+the exact expected length. Each historical sample retains its original
+outcomes in oracle. The seeded replay is the check for those repairs.
+
+The first scene sample missed a legal end offset with zero children.
+The exact boundary now has its own case, including the count limit.
+The remaining equivalent change is in mutation-survivors.tsv.
+The queue sample missed an insufficient loan whose first row appeared
+live. The new sentinel distinguishes an invalid slot or short arena from
+a vacant row. Both disjunctions have individual seeded changes.
+
+## Allocation and time
+
+The actor now lends one row arena for each of the two queues. K chooses
+a new or recycled slot, links the tail, unlinks arbitrary completions
+and selects the first earliest deadline. Payload storage grows only on
+a short loan. The lists retain their high-water capacities until actor
+exit. The actor is single-threaded and does not admit more work while
+visiting a list. A stale index is invalid after release. It cannot be
+used as a public ticket. Loan growth and typed native payloads still
+depend on the adapter. The time bridge uses integer nanoseconds from a
+monotone actor origin. Its horizon is u64 nanoseconds. The implementation
+assumes a session lasts less than that and fewer than 2^32 simultaneous
+rows in each arena. The jobs worker's absolute deadline still enters
+the final comparison through the host.
+
+The numeric record slice needs u32 flags. The compiler rejected a
+boolean field on an editable slice, direct field assignment through
+an array index, and chaining take_mut on a record array loan. The
+tests use a second shorter arena. The linked list writes updated rows
+back in full. The nested compound assignment in the startup request
+likewise became a direct assignment from the saved request.

@@ -1,0 +1,25 @@
+"""Keep sampled sweeps distinct from the targeted regressions rerun each time."""
+import csv
+from pathlib import Path
+
+
+def sweeps():
+    results={}
+    for name in Path('sources.order').read_text().splitlines():
+        if name.startswith('vendor/'):
+            continue
+        tsv=Path('oracle')/(Path(name).stem+'.tsv')
+        with tsv.open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        assert rows and all(r['file']==name for r in rows)
+        source=Path(name).read_text().splitlines()
+        survived=[]
+        for r in rows:
+            assert source[int(r['line'])-1].strip()==r['source'].strip()
+            if r['result']=='SURVIVED':
+                survived.append(dict(line=int(r['line']),was=r['was'],change=r['became']))
+            else:
+                assert r['result']=='refused',r
+        results[name]=dict(sampled=len(rows),initially_refused=len(rows)-len(survived),
+                           initial_survivors=survived)
+    return results

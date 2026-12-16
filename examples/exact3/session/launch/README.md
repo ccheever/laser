@@ -35,3 +35,52 @@ Run ./check.sh with the environment in PORTING.md. The intended timing
 baseline pairs optimized Rust and K on a repeated digest of identical
 session bytes, checking each output, alternating first position and
 recording process peak memory. This excludes compilation and socket I/O.
+
+## What runs
+
+The six implementation files are listed in sources.order. The generated
+archive exports the launch entry points used in oracle/adapter. The
+adapter installs in a disposable copy under CARGO_TARGET_DIR. It adds a
+separate Cargo package for the generated unsafe bindings and links the
+archive by content hash. Neither original workspace is patched in place.
+
+* identity.lsrk computes FNV continuation and both odd session IDs.
+* close.lsrk renders the run result and the ordered warning spans.
+* resolved.lsrk searches the projected scene and writes colour, gap,
+  or the unsupported property diagnostic. Frame positions are f32 bits.
+* startup.lsrk owns the prepare and process continuations, plan tag,
+  cache policy, refusal routing and the order of launch requests.
+* actor.lsrk selects attachment, retries stale name claims, admits
+  connection sequences, routes job messages, decides when to probe and
+  release replies, and orders the actor drain and close.
+* queue.lsrk owns both FIFO lists, free lists, sequence numbers,
+  absolute deadlines, earliest wake lookup and first-probe state.
+  Each actor lends one arena per list. Reuse begins only after send
+  or cancellation, with no intervening admission while scanning.
+
+The interface table also includes targets still held in Rust. They
+include engine traits and maker closures, worker joins, host journal
+transport, physical files, the typed plan and suite storage, JSON
+envelopes, native inbox and sender ownership, opaque wait conditions and held results, scene projection and operations on the resident and hosts.
+A probe of the generated bindings detects early default returns.
+It does not show that every call site has switched to K.
+
+## Reproduction
+
+Use the pinned environment, set RUST_TREE to the original workspace,
+and keep the temporary directory short enough for Unix domain sockets.
+From this group run the following commands.
+
+| Command | Scope |
+|---|---|
+| `./check.sh` | Recreate stock examples, verify K, compare frozen answers, reject seeds and skipped bindings, run both Cargo packages on stock and linked copies. A failed stock or linked test makes the command fail after writing evidence.json. |
+| `./check.sh k-only` | Use frozen vectors, no Rust checkout, and execute the native, sanitizer, Pilot and wasm32 cases. |
+| `./check.sh joined` | Assemble the other groups in the lead's published order, append launch if needed and build the combined archive and Wasm file in scratch. Requires the full session directory. |
+| `./check.sh bench` | Print paired timings and write bench.json. |
+| `./oracle/sweep.sh identity close startup actor resolved queue` | Repeat the sampled kmutate sweeps. The initial sweep files preserve discoveries before test additions. |
+
+In a Darwin lane a Cargo runner limits writes to the lane. The unchanged
+test support helper uses a literal /tmp directory. The supplementary
+lane_fixture run points only that helper at TMPDIR. The six assigned test
+files stay unchanged. Submission to the lead requires the independent
+stock and linked results, including all failures.

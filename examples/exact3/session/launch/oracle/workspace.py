@@ -28,3 +28,17 @@ def private(run,dest):
     shutil.copyfile('oracle/private.rs',dest/'private.rs')
     run('rustc','--edition=2021','private.rs','-o','private',cwd=dest)
     return run(dest/'private').stdout
+
+
+def generated(run,dest):
+    example=tree/'session/examples/launch_generated.rs'
+    shutil.copyfile('oracle/generated.rs',example)
+    os.environ['LAUNCH_ABI']=str(dest/'session.rs')
+    try:
+        run('cargo','rustc','--offline','--locked','-p','exact-session','--example','launch_generated',
+            '--','-Copt-level=3',f'-Lnative={dest}','-lstatic=session',cwd=tree)
+        counts=list(map(int,run(target/'debug/examples/launch_generated').stdout.split()))
+        assert len(counts)==3 and min(counts)>0 and sum(counts)==1_000_000
+        return dict(absent=counts[0],values=counts[1],errors=counts[2])
+    finally:
+        example.unlink()

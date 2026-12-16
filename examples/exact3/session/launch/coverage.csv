@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 session/src/close_tests.rs,300,test,untouched,0,,Awaiting runtime comparison
-session/src/lib.rs,1325,src,partial,1,identity.lsrk close.lsrk actor.lsrk,Portable identity and end report and connection policies. Rust owns actor payloads and I/O.
-session/src/startup.rs,193,src,partial,1,startup.lsrk,Launch transitions verified. Provider payloads and calls remain Rust.
+session/src/lib.rs,1325,src,partial,2,identity.lsrk close.lsrk actor.lsrk queue.lsrk resolved.lsrk,Identity and end report and scene lookup and actor and queue policies. Rust owns typed payloads and I/O.
+session/src/startup.rs,193,src,partial,2,startup.lsrk,Launch transitions verified. Provider payloads and calls remain Rust.
 session/tests/notebook.rs,419,test,untouched,0,,Awaiting runtime comparison
 session/tests/origin_module.rs,803,test,untouched,0,,Awaiting runtime comparison
 session/tests/origin_plain.rs,121,test,untouched,0,,Awaiting runtime comparison

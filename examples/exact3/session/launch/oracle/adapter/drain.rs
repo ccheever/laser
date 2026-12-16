@@ -23,11 +23,11 @@
                 if let Some((dir,_))=&state.board_config {let _=std::fs::remove_dir(dir);}
             }
             4=>ended=Some(hosts.close()),
-            5=>for w in waiting.drain(..) {
-                let _=w.tell.send(refused(w.seq,Code::Closed,CLOSED));
+            5=>while let Some((seq,w))=waiting.pop() {
+                let _=w.tell.send(refused(seq,Code::Closed,CLOSED));
             },
-            6=>for h in held.drain(..) {
-                let _=h.tell.send(reply(state.checkpoint(),h.seq,h.result));
+            6=>while let Some((seq,h))=held.pop() {
+                let _=h.tell.send(reply(state.checkpoint(),seq,h.result));
             },
             7=>drop(carried.take()),
             8=>for stream in streams.values() {

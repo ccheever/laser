@@ -69,4 +69,10 @@ fn main() {
     );
     assert_eq!(ses_launch_drain(11, true).unwrap(), 12);
     assert!(ses_launch_resolved(1, b"unknown", &[], &[], &[], &mut text).unwrap() < -2);
+    let mut rows = [SesLaunchSlot::default(); 2];
+    let mut q = SesLaunchQueue::default();
+    assert_eq!(ses_launch_park(&mut q, &mut rows, 2, 8).unwrap(), 1);
+    assert_eq!(ses_launch_soonest(q, &rows).unwrap(), 1);
+    assert_eq!(ses_launch_scan(&mut rows[0], false, false, 3).unwrap(), 1);
+    assert!(ses_launch_take(&mut q, &mut rows, 1).unwrap());
 }

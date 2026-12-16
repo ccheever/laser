@@ -35,25 +35,10 @@ def overlay(s,splice):
         let write_bound=Duration::from_millis(duration);''')
     s=s.replace('CLOSE_WRITE_BOUND','write_bound')
     s=replace(s,'if result == Err(Woke::Timeout) {','if k::ses_launch_shutdown(result == Err(Woke::Timeout)).unwrap() {')
-    s=replace(s,'left if left.unsaved > 0 || left.unstored_replies > 0 || left.store_close.is_some()',
-              'left if k::ses_launch_end(left.unsaved as u64,left.unstored_replies as u64,left.store_close.is_some()).unwrap()')
-    s=replace(s,'const HOLD: Duration = Duration::from_secs(30);','')
     s=replace(s,'''                if host.is_none() && state.calling() {
                     let by = Instant::now() + HOLD;''','''                let hold=k::ses_launch_hold(host.is_some(),state.calling()).unwrap();
                 if hold!=0 {
                     let by = Instant::now() + Duration::from_millis(hold);''')
-    s=replace(s,'|h| quiet || h.by <= now','|h| k::ses_launch_release(quiet,h.by<=now).unwrap()')
-    s=splice(s,'                if let Some(host) = w.host.as_deref()', '                w.asked = true;', '''                let busy=w.host.as_deref().and_then(|host|handles.blocked_host(host));
-                match k::ses_launch_probe(busy.is_some(),w.asked,moved,w.by<=now).unwrap() {
-                    0=>return true,
-                    2=>{
-                        let checkpoint=hosts.checkpoint(w.host.as_deref().unwrap());
-                        let _=w.tell.send(reply(checkpoint,w.seq,Err(busy.unwrap())));
-                        return false;
-                    }
-                    1=>{},
-                    _=>unreachable!(),
-                }''')
     s=replace(s,'''                let by =
                     (within_ms <= api::LONGEST_WAIT_MS).then(|| Instant::now().checked_add(bound));''',
               '                let by=Instant::now().checked_add(bound);')
@@ -100,4 +85,5 @@ def overlay(s,splice):
         brace=s.rindex('=> {',start,pos)
         s=s[:brace]+f'if route=={slot} '+s[brace:]
     s=replace(s,'if handles.blocked(&op).is_some() =>','if route==13 =>')
-    return s
+    from .park import queues
+    return queues(s,part,splice,replace)

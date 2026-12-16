@@ -13,7 +13,11 @@ name = sys.argv[1]
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as directory:
     file = Path(directory)/'probe.lsrk'
     source = Path(name+'.lsrk').read_text().replace('../types.lsrk','types.lsrk')
-    if name in ('startup','actor'):
+    if name=='queue':
+        actor=Path('actor.lsrk').read_text()
+        source+=actor[actor.index('pub fn ses_launch_probe'):actor.index('@export_abi\npub fn ses_launch_hold')]
+        source+=Path('oracle/queue-tests.lsrk').read_text()
+    elif name in ('startup','actor'):
         shutil.copyfile(Path(os.environ['SESSION_TYPES']), file.parent/'types.lsrk')
         source += Path('oracle/'+name+'-tests.lsrk').read_text()
     else:

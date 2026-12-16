@@ -12,7 +12,7 @@ import sys
 
 from render import replay
 from replay_result import complete
-from workspace import target, tree, prepare, private
+from workspace import target, tree, prepare, private, generated
 
 root = Path.cwd()
 laser = os.environ['LASER']
@@ -97,6 +97,13 @@ def build(source):
 
 def main():
     global phase
+    if mode=='joined':
+        from join import joined
+        phase='joined'
+        report[phase]={}
+        report[phase].update(joined(run,target,laser))
+        Path('combined.json').write_text(json.dumps(report,indent=2)+'\n')
+        return
     source = stage()
     if mode=='replay':
         test(source,replay())
@@ -113,6 +120,7 @@ def main():
     if mode=='all':
         prepare()
         assert oracle() == frozen.read_text(), 'stock outputs differ from vectors'
+        report[phase]['generated']=generated(run,dest)
     portable(source)
     if mode=='k-only':
         print(json.dumps(report,indent=2))
@@ -165,6 +173,8 @@ def seeds(source):
     from probe import probes
     report['rung2']['binding_skips']=probes(run,dest)
     mutations(source)
+    from audit import sweeps
+    report["rung2"]["sweeps"]=sweeps()
 
 
 def mutations(source):
@@ -180,7 +190,9 @@ def mutations(source):
             stem='connection'
         elif 'sent:' in old:
             stem='closing'
-        elif 'ix==' in old:
+        elif old in Path('queue.lsrk').read_text():
+            stem='queue'
+        elif old in Path('resolved.lsrk').read_text():
             stem='scene_'
         elif 'plan.tag' in old or 'begun.' in old or 'q.op' in old:
             stem='invalid_plan'
@@ -198,8 +210,8 @@ def mutations(source):
 
 
 if __name__=='__main__':
-    if mode not in ('all','k-only','replay','bench'):
-        raise SystemExit('use ./check.sh [k-only|replay|bench]')
+    if mode not in ('all','k-only','replay','bench','joined'):
+        raise SystemExit('use ./check.sh [k-only|replay|bench|joined]')
     # The full private bind name includes the pid and subsecond suffix.
     base=target.parent
     if 'LANE_ROOT' in os.environ:

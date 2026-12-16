@@ -1,0 +1,2 @@
+file	line	was	became	reason
+resolved.lsrk	51	<	<=	base_display returns -1 or a positive byte count. base_render emits digits or a nonempty special value for every f32, including both zeros. No result is zero.

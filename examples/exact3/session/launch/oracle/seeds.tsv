@@ -10,3 +10,10 @@ if plan.tag>1 or plan.plan==0	if plan.tag>1 and plan.plan==0
 if plan.tag>1 or plan.plan==0 or begun.app==0	if plan.tag>1 or plan.plan==0 and begun.app==0
 or begun.app==0 or begun.mode>2	or begun.app==0 and begun.mode>2
 or begun.mode>2 or (plan.tag==0	or begun.mode>2 and (plan.tag==0
+if parent.first>children.len	if parent.first>=children.len
+or parent.count>children.len-parent.first	or parent.count>=children.len-parent.first
+rows[slot-1].due<rows[best-1].due	rows[slot-1].due<=rows[best-1].due
+queue.free=slot	queue.free=0
+row.due<=now	row.due<now
+if slot==0 or slot>queue.used	if slot==0 and slot>queue.used
+slot>queue.used or queue.used>rows.len	slot>queue.used and queue.used>rows.len

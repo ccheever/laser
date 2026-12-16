@@ -15,16 +15,19 @@
       "$LASER build $BUILD/session.lsrk --lean --release --target=wasm32 -o $BUILD/session.wasm"
     ],
     "native64": {
-      "approved": 66,
-      "residual": 26
+      "approved": 77,
+      "residual": 43
     },
     "wasm32": {
-      "approved": 66,
-      "residual": 26
+      "approved": 77,
+      "residual": 43
     }
   },
   "rung2": {
     "commands": [
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER build $BUILD/suite.lsrk --lean --release --target=wasm32 -o $BUILD/suite.wasm",
+      "node oracle/wasm.js $BUILD/suite.wasm",
       "rustc --edition=2021 probe.rs -Lnative=. -lstatic=session -o probe",
       "$BUILD/probe",
       "$BUILD/probe ses_after_close",
@@ -55,10 +58,37 @@
       "$BUILD/probe ses_launch_ask",
       "$BUILD/probe ses_launch_drain",
       "$BUILD/probe ses_launch_resolved",
+      "$BUILD/probe ses_launch_park",
+      "$BUILD/probe ses_launch_take",
+      "$BUILD/probe ses_launch_soonest",
+      "$BUILD/probe ses_launch_scan",
       "$LASER test $BUILD/suite.lsrk --json",
-      "$LASER build $BUILD/suite.lsrk --lean --release --target=wasm32 -o $BUILD/suite.wasm",
-      "node oracle/wasm.js $BUILD/suite.wasm"
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json",
+      "$LASER test $BUILD/suite.lsrk --json"
     ],
+    "passed": 112,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 112,
+    "vectors": 93,
+    "sha256": "9a95fe5ca341fea74ba90a52ce7dd76a8d25f3379bd70fecedad40fdd1092923",
     "binding_skips": [
       "ses_after_close",
       "ses_launch_digest",
@@ -87,16 +117,147 @@
       "ses_launch_release",
       "ses_launch_ask",
       "ses_launch_drain",
-      "ses_launch_resolved"
+      "ses_launch_resolved",
+      "ses_launch_park",
+      "ses_launch_take",
+      "ses_launch_soonest",
+      "ses_launch_scan"
     ],
-    "passed": 109,
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot"
+    "rejected": [
+      {
+        "change": "if not run_ok:\tif not closed_ok:",
+        "failed": 2
+      },
+      {
+        "change": "if left.within%1000==0:\tif left.within%1000!=0:",
+        "failed": 22
+      },
+      {
+        "change": "if seed==0:\tif seed!=0:",
+        "failed": 32
+      },
+      {
+        "change": "if q.op>=1 and q.op<=6:\tif true:",
+        "failed": 1
+      },
+      {
+        "change": "if seq!=next:\tif seq==next:",
+        "failed": 1
+      },
+      {
+        "change": "if sent: return 250\tif sent: return 251",
+        "failed": 1
+      },
+      {
+        "change": "if ix==items.len: continue\tif ix==items.len: return 0",
+        "failed": 6
+      },
+      {
+        "change": "if finish<=as_u64(dst.len):\tif finish<as_u64(dst.len):",
+        "failed": 37
+      },
+      {
+        "change": "if plan.tag>1 or plan.plan==0\tif plan.tag>1 and plan.plan==0",
+        "failed": 1
+      },
+      {
+        "change": "if plan.tag>1 or plan.plan==0 or begun.app==0\tif plan.tag>1 or plan.plan==0 and begun.app==0",
+        "failed": 1
+      },
+      {
+        "change": "or begun.app==0 or begun.mode>2\tor begun.app==0 and begun.mode>2",
+        "failed": 1
+      },
+      {
+        "change": "or begun.mode>2 or (plan.tag==0\tor begun.mode>2 and (plan.tag==0",
+        "failed": 1
+      },
+      {
+        "change": "if parent.first>children.len\tif parent.first>=children.len",
+        "failed": 1
+      },
+      {
+        "change": "or parent.count>children.len-parent.first\tor parent.count>=children.len-parent.first",
+        "failed": 2
+      },
+      {
+        "change": "rows[slot-1].due<rows[best-1].due\trows[slot-1].due<=rows[best-1].due",
+        "failed": 1
+      },
+      {
+        "change": "queue.free=slot\tqueue.free=0",
+        "failed": 1
+      },
+      {
+        "change": "row.due<=now\trow.due<now",
+        "failed": 1
+      }
     ],
-    "wasm": 109,
-    "vectors": 93,
-    "sha256": "9a95fe5ca341fea74ba90a52ce7dd76a8d25f3379bd70fecedad40fdd1092923"
+    "sweeps": {
+      "close.lsrk": {
+        "sampled": 40,
+        "initially_refused": 39,
+        "initial_survivors": [
+          {
+            "line": 21,
+            "was": "<=",
+            "change": "<"
+          }
+        ]
+      },
+      "identity.lsrk": {
+        "sampled": 23,
+        "initially_refused": 23,
+        "initial_survivors": []
+      },
+      "startup.lsrk": {
+        "sampled": 40,
+        "initially_refused": 38,
+        "initial_survivors": [
+          {
+            "line": 58,
+            "was": "or",
+            "change": "and"
+          },
+          {
+            "line": 121,
+            "was": "q.op>=1 and q.op<=6",
+            "change": "true"
+          }
+        ]
+      },
+      "actor.lsrk": {
+        "sampled": 40,
+        "initially_refused": 40,
+        "initial_survivors": []
+      },
+      "resolved.lsrk": {
+        "sampled": 40,
+        "initially_refused": 38,
+        "initial_survivors": [
+          {
+            "line": 39,
+            "was": ">",
+            "change": ">="
+          },
+          {
+            "line": 51,
+            "was": "<",
+            "change": "<="
+          }
+        ]
+      },
+      "queue.lsrk": {
+        "sampled": 40,
+        "initially_refused": 39,
+        "initial_survivors": [
+          {
+            "line": 44,
+            "was": "or",
+            "change": "and"
+          }
+        ]
+      }
+    }
   }
 }
