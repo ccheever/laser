@@ -9,9 +9,9 @@ source=Path(os.environ['RUST_TREE'])/'contract/cli/src/sources'
 dest=tree/'contract/cli/src/sources'
 here=Path(__file__).parent
 if len(sys.argv)==1:
-    (work/'combined.rs').write_text('include!("abi/imports.rs"); pub mod binding { include!("abi/binding.rs"); } pub mod fix_walk { include!("abi/fix_walk.rs"); } pub mod name_table { include!("abi/name_table.rs"); }')
+    (work/'combined.rs').write_text('include!("abi/imports.rs"); pub mod metadata { include!("abi/metadata.rs"); } pub mod manifest { include!("abi/manifest.rs"); } pub mod exports { include!("abi/exports.rs"); } pub mod binding { include!("abi/binding.rs"); } pub mod fix_walk { include!("abi/fix_walk.rs"); } pub mod name_table { include!("abi/name_table.rs"); }')
 subprocess.run(['rustc','--edition=2024','-O','--crate-name','cli_k','--crate-type','rlib',
-                (sys.argv[1] if len(sys.argv)>1 else 'combined.rs'),'-L','native=.','-l','static=imports','-l','static=binding','-l','static=fix_walk','-l','static=name_table','-o','libcli_k.rlib'],check=True)
+                (sys.argv[1] if len(sys.argv)>1 else 'combined.rs'),'-L','native=.','-l','static=imports','-l','static=exports','-l','static=manifest','-l','static=metadata','-l','static=binding','-l','static=fix_walk','-l','static=name_table','-o','libcli_k.rlib'],check=True)
 digest=hashlib.sha256((work/'libcli_k.rlib').read_bytes()).hexdigest()
 
 def original(name):
@@ -145,7 +145,7 @@ s=s.replace('let home = format!("{name}/{rest}");','let home = render(&name,&res
 s=s.replace('Some((rest, None))','Some((render("",&rest,false), None))')
 s=s.replace(r"""p.to_string_lossy().replace('\\', "/")""",'p.to_string_lossy().into_owned()',1)
 s+='''
-fn render(name:&str,rest:&str,named:bool)->String{
+pub(super) fn render(name:&str,rest:&str,named:bool)->String{
     let mut bytes=vec![0;name.len()+rest.len()+1];
     let n=cli_k::cli_home(name.as_bytes(),rest.as_bytes(),named,&mut bytes).unwrap();
     bytes.truncate(n.try_into().unwrap());
@@ -174,16 +174,19 @@ s=cut(s,'        let owner = self','        if owner !=',"""
 save('library',s)
 
 s=original('packages')
-s=cut(s,'    let mut seen = Vec','    (all, read)',"""
-    let mut pool=std::collections::HashMap::new();
-    let roots: Vec<_>=all.iter().map(|p|{
-        let next=pool.len() as u32;
-        *pool.entry(&p.root).or_insert(next)
-    }).collect();
-    let mut kept=vec![0;roots.len()];
-    let n=cli_k::cli_packages(&roots,&mut kept).unwrap();
-    let all=kept[..usize::try_from(n).unwrap()].iter().map(|&i|all[i as usize].clone()).collect();
+s=s.replace('if manifest.is_file() && !read.contains(&manifest)', 'if manifest.is_file()')
+s=s.replace('let Some(json) =','let Some((Some(name),version,_)) =')
+s=s.replace('serde_json::from_str::<serde_json::Value>(&t).ok()', 'import_metadata(&t)')
+s=cut(s,'            let Some(name) = json[','            let root = dir.canonicalize()','')
+s=cut(s,'            if !all.iter().any','            break;',"""
+            all.push(Package {
+                name,version:version.unwrap_or_default(),
+                manifest:root.join("package.json"),root,
+            });
 """)
+s=s.replace('.and_then(|m| m["version"].as_str().map(str::to_string))','.and_then(|m|m.1)')
+s=cut(s,'    let mut seen = Vec','    (all, read)',fragment('package_rows'))
+assert 'serde_json' not in s and 'all.iter().any' not in s
 s=cut(s,'        let optional_absent','            return Err(refusal(','''
         let root=package.root.as_os_str().as_encoded_bytes();
         let raw=path.as_os_str().as_encoded_bytes();
@@ -197,7 +200,11 @@ s=cut(s,'        let optional_absent','            return Err(refusal(','''
         if cli_k::cli_import_read(root,raw,target,design.named,file,exists,real.is_some()).unwrap()==2 {
 ''')
 s=s.replace('d.package.as_deref().map(namespace) == Some(ns)','d.package.as_ref().is_some_and(|s|cli_k::cli_import_namespace_conflict(s.as_bytes(),design.name.as_bytes()).unwrap())')
-save('packages',s)
+s=s.replace('namespace, package_design, Origin','Origin')
+s=s.replace('let ns = namespace(&design.name);','let ns=&design.name[usize::try_from(cli_k::exports::cli_namespace(design.name.as_bytes()).unwrap()).unwrap()..];')
+s=s.replace('home: format!("{}/{rest}", design.name),','home: super::home::render(&design.name,&rest,true),')
+s=s.replace(r"""p.to_string_lossy().replace('\\', "/")""",'p.to_string_lossy().into_owned()')
+save('packages',s+'\n'+'pub(super) '+fragment('metadata')+'\n'+fragment('design'))
 
 s=original('uses')
 s=cut(s,'pub(crate) fn apply','fn root_loader',fragment('apply')+'\n')

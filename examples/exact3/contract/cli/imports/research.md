@@ -221,3 +221,23 @@ There are no float parameters.
 and Wasm. The trace observed cli_import_ids in 34 assigned cases.
 [Whole-check totals](checks.csv) give per-arm results after each
 source change. Both suites had the same failures. No row advanced.
+
+## packages.rs on Update 7
+
+[observed] The Rust host still issues read_for_diagnostics and resolves
+directory identities. K decodes name and version with base_pull and
+base_unquote. Repeated keys replace earlier values even when the last
+value has the wrong type. Reading completes through EOF before any
+result is published. The paths group's cli_inspect_manifest selects
+the named or inferred design and cli_namespace selects the suffix.
+The adapter no longer carries a serde_json::Value or a root map here.
+It passes all candidates to the table and keeps the first occurrence
+of each path, preserving link order separately from read order.
+
+[observed] The live source table, digest, watcher and probe callback
+still belong to Rust. JSON and path loans are synchronous and must
+fit a u32, including the seven words per potential manifest node.
+Large manifests requiring segmented loans remain unresolved. No
+claim covers unsupported sizes. The metadata sample refused 36
+changes. Four preserve results for a validated token or persistent
+EOF or error state. The ledger gives their individual arguments.

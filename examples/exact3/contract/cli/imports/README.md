@@ -71,7 +71,7 @@ workspace path comparator. All libraries use the generated Rust ABI.
 | home | Package boundary, manifest containment, slash normalization and prefix | Ancestor enumeration, canonicalization, lossy conversion, JSON and linked-root identity |
 | library | Private design admission, self subpaths, relative eligibility and deepest owner | Parse cache, re-export recursion, alias search, ordering and publication |
 | members | Host grouping, name IDs, action membership, relative admission, owner errors, duplicate pair, shared names, listing map, splice order, eight splice lists, deferred actions and pathless refusal | Loader and resolution, collecting declarations, moving typed payloads and some diagnostic text |
-| packages | First-root retention, optional design and containment, namespace collision | Discovery, manifest data, reads, digesting, source IDs and watcher effects |
+| packages | JSON metadata, design selection, namespace, first root and manifest, containment | Ancestor discovery, host reads, digesting, source IDs and watcher effects |
 | refused | Message and declaration matching, interval, passed actions, suppression, phase order and hash-table deduplication | Rust owns Refused storage, string and path interning, single-error iteration over hidden declarations and payload transfer |
 | uses | Reached set, writable fixes, adjacency lists, iterative dependency order, collision policy, BOM and comment preserving edits | Declarations and maps, resolution, edge admission and diagnostics, scope insertion, fix grouping, directory search and retries |
 
@@ -83,8 +83,8 @@ stream fields beyond one u32 loan. This rules out production adoption.
 
 ## Evidence scope
 
-The test harness has 518 lines of Rust and 998 lines of Python outside
-the adapter. The adapter has 291 Rust lines and 248 Python lines,
+The test harness has 568 lines of Rust and 1158 lines of Python outside
+the adapter. The adapter has 334 Rust lines and 255 Python lines,
 including the replacement fragments embedded in install.py. These
 figures exclude generated bindings, vectors, shared CLI utilities,
 the shell entry point and all K. None count toward port coverage.
@@ -117,3 +117,12 @@ one first-equivalent index per input and the distinct first indices in
 ascending order. Mode false compares bytes, true compares Unix paths.
 Regenerate its sample with keys.sweep on the staged inputs. Keep the
 audit JSON and explain each surviving mutation in the ledger.
+
+The metadata reader stages snapshot files by content, then builds
+the paths group's manifest and exports roots unchanged. meta.sweep
+uses the staged folder and rust_args generated from the Contract
+Cargo artifacts. The JSON comparison selects the raw_value build.
+The check can reuse its scratch index only after restoring the eight
+source files, checking the archive inventory, file modes, symlinks
+and bytes, and verifying the complete index. A mismatch triggers
+the lead's fresh stock setup. Both Cargo suites run in either case.

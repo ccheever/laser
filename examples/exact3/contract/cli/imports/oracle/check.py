@@ -76,6 +76,8 @@ def core():
     graph_controls()
     from table_check import check as table_check
     table_check(1_000_000)
+    from meta_check import check as metadata_check
+    metadata_check(1_000_000)
     controls()
     diagnostic_controls()
 

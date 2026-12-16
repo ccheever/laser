@@ -1,0 +1,48 @@
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+
+// Select only the top-level package fields. An object or a non-string
+// clears an earlier duplicate value. An empty string is present.
+// The host supplies a buffer as large as the original JSON. Decoding
+// each selected token once never produces more bytes than its spelling.
+@export_abi
+pub fn cli_import_metadata(src: Slice[u8],edit buf: Slice[u8],edit fields: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if fields.len<5 or buf.len<src.len: return -1
+	var state: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var used: u32=0
+	var want: u32=5
+	fields[0]=4294967295
+	fields[1]=0
+	fields[2]=4294967295
+	fields[3]=0
+	fields[4]=0
+	// Each event before EOF consumes at least one source byte.
+	for i in 0..<src.len:
+		let tag=base_pull(s: src,edit state: state.as_mut_slice())
+		if tag>=16: return -2
+		if tag==0: return as_i64(used)
+		if tag==5 and state[1]==1:
+			let n=base_unquote(s: src,start: state[3],edit next: next.as_mut_slice(),edit dst: buf.tail_mut(used))
+			if n<0: return n
+			want=5
+			if n==4 and buf.eq_at(used,b"name"): want=0
+			if n==7 and buf.eq_at(used,b"version"): want=2
+			if n==7 and buf.eq_at(used,b"private"): want=4
+			continue
+		if want<4:
+			fields[want]=4294967295
+			fields[want+1]=0
+			if tag==6:
+				let n=base_unquote(s: src,start: state[3],edit next: next.as_mut_slice(),edit dst: buf.tail_mut(used))
+				if n<0: return n
+				fields[want]=used
+				fields[want+1]=as_u32(n)
+				used+=as_u32(n)
+		else if want==4:
+			fields[4]=0
+			if tag==8: fields[4]=1
+		want=5
+	if base_pull(s: src,edit state: state.as_mut_slice())==0: return as_i64(used)
+	return -2

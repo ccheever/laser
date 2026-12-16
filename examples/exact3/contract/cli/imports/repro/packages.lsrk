@@ -1,0 +1,5 @@
+from "shared.lsrk" import CliDesignPublication
+
+// Watchers must see consultations even when design loading fails.
+pub fn cli_repro_design_reads(state: CliDesignPublication) -> u32:
+	return state.consulted

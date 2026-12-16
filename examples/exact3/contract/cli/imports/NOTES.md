@@ -21,6 +21,12 @@ component IDs stable through share_members and splice_members, then
 permit one move of each member block. The block must not be consumed
 if any owner or duplicate check fails.
 
+For [packages](repro/packages.lsrk), the graph and watch owners
+need a CliDesignPublication with source_table, consulted, absent
+and digests as u32 store IDs. Please expose consulted as the mutable
+consultation list ID. Record each read and optional absence before
+a later failure. Publish source IDs and digests only on success.
+
 ## Join and remaining dependencies
 
 Import the packed input routines in [order](order) and the separate
