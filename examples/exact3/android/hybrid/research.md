@@ -1593,3 +1593,12 @@ added an absent target open and close. The turn sweep refused 101 of
 102 changes. The remaining edit only changes which equal timestamp is
 returned. The expanded stack sample refused 28 of 28. The unchanged
 reader, writer, root and command tests retain their existing archives.
+
+### Retaining every shared test result
+
+The first full standalone run executed all 36 modules, but the JSON
+contained 34 module objects. Two later comparison counters shadowed
+the results named faces and retained. The runner now stores the result
+at build time under its module key and checks every API filename against
+the report. It also checks the test counts and comparison count before
+writing. The first receipt is excluded from the totals.
