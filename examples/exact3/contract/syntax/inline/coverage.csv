@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/inline.rs,1466,src,partial,2,inline/names.lsrk,Lifted and hoisted names only
-contract/syntax/src/inline/owned.rs,297,src,untouched,0,,Interface only
-contract/syntax/src/inline/routes.rs,1180,src,untouched,0,,Interface only
-contract/syntax/src/inline/tests.rs,859,test,untouched,0,,17 stock cases
-contract/syntax/src/inline/use_node.rs,1166,src,untouched,0,,Interface only
-contract/syntax/src/inline/vnext.rs,505,src,untouched,0,,Interface only
+contract/syntax/src/inline.rs,1466,src,partial,1,inline/names.lsrk inline/inline.lsrk inline/entry.lsrk,Name generation and device and attribute and statement queries. Expansion driver remains Rust
+contract/syntax/src/inline/owned.rs,297,src,partial,1,inline/owned.lsrk,Request reads including item and page scopes. Lifting and early states remain Rust
+contract/syntax/src/inline/routes.rs,1180,src,partial,1,inline/routes.lsrk inline/outlets.lsrk inline/visits.lsrk normalize/splits.lsrk,All builders and queries replaced in scratch. Mutation verification pending
+contract/syntax/src/inline/tests.rs,859,test,untouched,0,,17 original integration cases. Substitute-only cases have no K replay yet
+contract/syntax/src/inline/use_node.rs,1166,src,partial,1,inline/use_node.lsrk,Slot liveness and partition plus rename preflight and computed query. Component preparation and sharing remain Rust
+contract/syntax/src/inline/vnext.rs,505,src,partial,1,inline/vnext.lsrk,Mount search and match gates and tab-panel detection. Recursive view expansion remains Rust

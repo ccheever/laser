@@ -20,21 +20,48 @@ assert approved+residual==total
 assert f'{approved}/{total} sites Lean-certified' in read('verify.log')
 assert f'LEAN {approved}/{total}' in read('wasm.log')
 seeds=[]
-for j,(before,after) in enumerate([('dst[name.len]=35','dst[name.len]=36'),('dst[name.len]=64','dst[name.len]=63')]):
-    src=read('cases.lsrk')
-    assert src.count(before)==1
+faults=[
+  ('dst[name.len]=35','dst[name.len]=36'),
+  ('dst[name.len]=64','dst[name.len]=63'),
+  ('if calls!=0 or not cs_norm_has','if calls!=0 or cs_norm_has'),
+  ('if each!=0:', 'if each==0:'),
+  ('b"exactViewport', 'b"exactViewporx'),
+  ('if t==2 and cs_norm_eq','if t==3 and cs_norm_eq'),
+  ('if t==14: return 2','if t==14: return 1'),
+  ('if old==cs_norm_len','if old!=cs_norm_len'),
+  ('if d>256:', 'if d>=256:'),
+  ('if i==shown: flag=1','if i!=shown: flag=1'),
+  ('if t==1 or t==2 or t==12: return true','if t==1 or t==2: return true'),
+  ('b"searchParam"', 'b"searchParams"'),
+  ('b"panel-"', 'b"pane-"'),
+  ('b"@hit"', 'b"@hat"'),
+  ('if carrier==1:', 'if carrier==0:'),
+]
+# Each source change must fail its own differential replay. Widen
+# only the comparison time allowance, never the expected answer.
+for j,(before,after) in enumerate(faults):
+    src=read('lib.lsrk')
+    assert before in src,before
     name=f'seed{j}'
     Path(name+'.lsrk').write_text(src.replace(before,after))
-    with open(name+'.json','w') as f:
-        p=subprocess.run([laser,'test',name+'.lsrk','--json'],stdout=f)
-    assert p.returncode==1
-    bad=json.loads(read(name+'.json'))
-    assert not bad['ok'] and bad['failed']>0 and bad['entries'][0]['status']=='complete'
-    seeds.append([before,after,bad['failed']])
+    subprocess.run([laser,'build',name+'.lsrk','--release','--lean','--target=wasm32',
+        '--wasm-export','laser_cs_lifted','--wasm-export','laser_cs_hoisted',
+        '--wasm-export','laser_cs_in_apply','-o','fault.wasm'],check=True,stdout=subprocess.DEVNULL)
+    with open(name+'.log','w') as f:
+        p=subprocess.run(['node',os.environ['group']+'/oracle/wasm.js','fault.wasm'],stdout=f,stderr=f)
+    assert p.returncode==1 and 'AssertionError' in read(name+'.log'),(before,read(name+'.log')[:200])
+    seeds.append([before,after])
+counts=[int(n) for n in re.findall(r'test result: ok. (\d+) passed',read('integrated.log'))]
+assert 'Running tests/allowlist_regressions.rs' in read('integrated.log') and counts[-3]>0
+inline=len(re.findall(r'^test inline::tests::.*? \.\.\. ok$',read('integrated.log'),re.M))
+assert inline==Path(os.environ['RUST_TREE'],'contract/syntax/src/inline/tests.rs').read_text().count('#[test]')
+wasm=list(map(int,read('wasm.count').split()))
+assert sum(wasm)==r['passed']
 data=dict(compiler=detected,exact3=os.environ['EXACT3_PIN'],rustc=output('rustc','--version'),
     host=[platform.system(),platform.release(),platform.machine()],
     source_sha256=hashlib.sha256(Path('lib.lsrk').read_bytes()).hexdigest(),
     rung1=dict(commands=['laser verify graph.lsrk --lean','laser verify lib.lsrk --lean','laser build lib.lsrk --release --lean --target=native64','laser build lib.lsrk --release --lean --target=wasm32'],approved=approved,total=total,residual=residual),
-    rung2=dict(commands=['python3 oracle/stock.py','laser test cases.lsrk --json','node oracle/wasm.js','laser test seedN.lsrk --json'],names=len(read('names.txt').splitlines()),passed=r['passed'],wasm=int(read('wasm.count')),seeds=seeds))
+    rung2=dict(commands=['python3 oracle/stock.py','laser test cases.lsrk --pilot-fuel 200000000 --json','node oracle/wasm.js','laser build seedN.lsrk --release --lean --target=wasm32 + node oracle/wasm.js'],names=len(read('names.txt').splitlines()),passed=r['passed'],queries=len(read('hashes.txt').splitlines()),wasm=sum(wasm),seeds=seeds),
+    rung3=dict(command='cargo test --offline --locked -p contract-syntax -p contract-validate',syntax=sum(counts[:-3]),inline=inline,dependent=counts[-3],binaries=counts))
 Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
 print(data)

@@ -13,3 +13,7 @@ driver('names')
 with open('names.txt','w') as f: run(['./names'],stdout=f)
 if os.environ.get('mode')=='bench':
     driver('bench',['--extern','inline_ffi=libinline_ffi.rlib','-L','.'])
+run(['python3',str(group/'oracle/adapter/codec.py')])
+run(['python3',str(group/'oracle/private.py')])
+driver('driver',['--extern','inline_ffi=libinline_ffi.rlib','-L','.'])
+with open('answers','w') as f: run(['./driver'],stdout=f)

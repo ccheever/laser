@@ -1,1 +1,9 @@
 names.lsrk
+inline.lsrk
+routes.lsrk
+owned.lsrk
+vnext.lsrk
+use_node.lsrk
+outlets.lsrk
+visits.lsrk
+entry.lsrk

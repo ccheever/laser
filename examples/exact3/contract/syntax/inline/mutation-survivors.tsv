@@ -1,0 +1,4 @@
+file	line	from	to	reason
+names.lsrk	8	9	10	After nine divisions even u32::MAX has one digit. The additional iteration breaks before changing digits.
+names.lsrk	12	>=	>	At equality dst.len-name.len is zero. The following >= check refuses every digit count.
+names.lsrk	25	>=	>	At equality dst.len-name.len is zero. The following >= check refuses even the empty component.
