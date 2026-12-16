@@ -27,6 +27,15 @@ diagnostic. The wire job requires six zeroed cells and a nonzero generation.
 Return job[1] and job[2] with the write error flag. Append the path named
 by job[3] only when nonzero. Handle 1 is EXGL, 2 shadow and 3 motion.
 
+On a malformed split row, the checked API refuses 0xffffffff before
+publication. If Rust would wrap, at_windows_split_mode with checked=false
+returns zero for that handle. The thin binding takes the overflow path
+only after K identifies the invalid ID. The normal API is unchanged.
+
+The test-only graphs join separately. They use the devices inventory
+reader and scene motion encoder. The host must supply an exclusive live
+simulator lease before the two ignored cases can run.
+
 ## For the lead
 
 No shared record change. region.lsrk contains three declarations selected

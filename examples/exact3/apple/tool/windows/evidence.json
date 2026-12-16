@@ -38,13 +38,110 @@
       "exit": 0
     },
     {
+      "cmd": "rustc --edition=2021 -Awarnings -O -C overflow-checks=yes -C debug-assertions=no overflow.rs -L . -l static=windows -o overflow",
+      "exit": 0
+    },
+    {
+      "cmd": "./overflow",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -Awarnings -O -C overflow-checks=no -C debug-assertions=yes overflow.rs -L . -l static=windows -o overflow",
+      "exit": 0
+    },
+    {
+      "cmd": "./overflow",
+      "exit": 0
+    },
+    {
       "cmd": "laser build joined.lsrk --release --lean --static-lib libjoined.a --emit-abi joined-abi",
+      "exit": 0
+    },
+    {
+      "cmd": "laser build fixtures.lsrk --release --lean --static-lib libfixtures.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Awarnings compare.rs -L . -l static=fixtures -o compare",
+      "exit": 0
+    },
+    {
+      "cmd": "./compare 1000000",
+      "exit": 0
+    },
+    {
+      "cmd": "laser test test.lsrk --json --pilot-fuel 60000000",
+      "exit": 0
+    },
+    {
+      "cmd": "laser build test.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o test.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "node ../oracle/wasm.js test.wasm 5",
+      "exit": 0
+    },
+    {
+      "cmd": "laser build host.lsrk --release --lean --static-lib libhost.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Awarnings compare.rs -L . -l static=host @deps -o compare",
+      "exit": 0
+    },
+    {
+      "cmd": "./compare 1000000",
+      "exit": 0
+    },
+    {
+      "cmd": "laser test test.lsrk --json",
+      "exit": 0
+    },
+    {
+      "cmd": "laser build test.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o test.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "node ../oracle/wasm.js test.wasm 4",
+      "exit": 0
+    },
+    {
+      "cmd": "laser build host.lsrk --release --lean --static-lib libhost.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Awarnings compare.rs -L . -l static=host -o compare",
+      "exit": 0
+    },
+    {
+      "cmd": "./compare 1000000",
+      "exit": 0
+    },
+    {
+      "cmd": "laser test test.lsrk --json",
+      "exit": 0
+    },
+    {
+      "cmd": "laser build test.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o test.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "node ../oracle/wasm.js test.wasm 2",
       "exit": 0
     }
   ],
-  "k_sha256": "1ac2eb47a4be97404a9927943f60779dda5747d7b5d1bbb1271231a138ae0b16",
+  "base": {
+    "oracle/host/vendor/base/json.lsrk": "007",
+    "oracle/host/vendor/base/pull.lsrk": "007",
+    "oracle/host/vendor/base/radix.lsrk": "007",
+    "oracle/probes/vendor/base/codec.lsrk": "007",
+    "vendor/base/fields.lsrk": "007",
+    "vendor/base/number.lsrk": "007",
+    "vendor/base/text.lsrk": "007"
+  },
+  "k_sha256": "4093f0aa4f55b98f72e0ea82053f71fa363f2267ff1d6f229ac4f197d12ca918",
   "lean": {
-    "approved": 659,
+    "approved": 660,
     "residual": 472
   },
   "observations": 681,
@@ -83,26 +180,49 @@
     "invalid_utf8": 52410,
     "accepted_expressions": 589039
   },
+  "route_overflow": [
+    {
+      "overflow_checks": "yes",
+      "debug_assertions": "no",
+      "panics": 1
+    },
+    {
+      "overflow_checks": "no",
+      "debug_assertions": "yes",
+      "panics": 0
+    }
+  ],
   "joined": {
     "files": 212,
-    "approved": 6593,
-    "residual": 4146
+    "approved": 6597,
+    "residual": 4149
   },
   "mutations": {
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sha256": "245c72b4846aa5082ad50324f879da636d72ecb938d21995579c48433dee960e",
+    "sha256": "ec8203018c77c412a0bb2bee5948d45aa83ff308fffd28b0b62c4d3bf21da39a",
     "targets": {
       "effects": "3f0bbf5e0d84967fd14f71f9c2e3691df6c83a471e2fa306f7eac67bdf622983",
       "motion": "439a2b5051d46d42f487ea174b980aed5f88c370395471c05ce6583345f73f6e",
       "sources": "9bef0a466283d4c9bbaf0c76e25dd15572877c2e6de077ab0e99193747a979fb",
       "app": "03eb9b4c078f202e94d5bc1cb2662b4cb524996941c30e5bd42bd056975d299c",
-      "routes": "fd606abf7711c34f2bf226f09dea6a06daf7fde13671ecac939924541cdbce0c",
+      "routes": "b8ca873c291d1cf6d55f88670616a6d6c35a6fa0e18834909fd3ea06999cfac8",
       "session": "723c0a2d63cc18065d79ca98f0d3376995fab5d1ae943c4e74c9b713e044e3ad",
       "owner": "b24e9c595837314c2cc2bcbc4b21b66777176fae86229acbed26c4f690e3a3fa",
       "policy": "a2f556d1a98898f4c02705b6808443dc1c0ba49af0f0ae5b7488f9a9683e8349",
       "region": "d7795cce37013a70383893e4186beeacd27983f7b390f07ef50e11dd8295299a"
     },
-    "command": "python3 -B oracle/sweep.py all",
+    "results": {
+      "effects": "e1941e6d1d757103b98602061b10667c0e000e9ce74ad2f0a2eabb2dc1909079",
+      "motion": "9fd69285c7156f6c57abdb12a49e3ac60dbe3825bb0461f77fd713e9c2e53a5a",
+      "sources": "b0bb515e8d895e1a9995381abd72345ba240a753950e020c2ba1a2b7f7fd9461",
+      "app": "fff73e63bd4bbb054dd752660dbd678e9077bc78a66e00aff14df5688f397731",
+      "routes": "b63710b5d613bd0be0d8396cbab9167981706cf33382d5fafd03210371e3c25d",
+      "session": "f1017335f16ce34c2b1d7dcf635af219e79ac8492015dae23a92ab82516eaa09",
+      "owner": "9aa49fa4ef13caa1f7245bdd8559ec23a5e1f4746bd3811a7543bc65c28e3d0c",
+      "policy": "9898710e6488ab76a3dfdffc3ac72585d4eda24a2c72803c323873b1290413d8",
+      "region": "fbc0b02da2578a7a1eeb9badada689640472c5100c13deab2aebb0a49f2000bb"
+    },
+    "command": "kmutate --fast Wasm --run Wasm+native --max 40 --jobs 2 for changed units",
     "per_file": {
       "effects": {
         "seeded": 34,
@@ -153,7 +273,101 @@
     "seeded": 354,
     "refused": 352
   },
+  "motion_fixtures": {
+    "lean": {
+      "approved": 400,
+      "residual": 270
+    },
+    "main_documents": 22,
+    "third_documents": 16,
+    "swift_bytes": 78839,
+    "generated": 1000000,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 5,
+    "wasm": 5,
+    "sha256": "08b73c25479b0ac4ad31ace6f6a2058dfad12326c269582de08e84c3b366931f"
+  },
+  "host_fixtures": {
+    "edge": {
+      "lean": {
+        "approved": 523,
+        "residual": 423
+      },
+      "generated": 1000000,
+      "selected": 330523,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 4,
+      "wasm": 4,
+      "sha256": "a5a3bd9943a05599a64fb807062348e9917e1ccf8d2ded19f50f9d07ee25fb16"
+    },
+    "ios": {
+      "lean": {
+        "approved": 228,
+        "residual": 184
+      },
+      "generated": 1000000,
+      "ordered": 53012,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 2,
+      "wasm": 2,
+      "sha256": "ce60db4242ca52ea8be83c8ecf9bd5bcefb51f1a5c50cc4095bb2d8d5a0cb4f9"
+    }
+  },
+  "fixture_mutations": {
+    "motion": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "0f5111c3aaa6f1a52f078c61ef715623728e4332a4684bd9d20678082d5bf070",
+      "tsv": "e93d7eee674ef28f6fd3bd32143876aa246c8c88aa32b369023f1ea8d6a57e51",
+      "seeded": 40,
+      "refused": 34,
+      "equivalent": 6
+    },
+    "round3": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "1326a5edd3e4e372fed515a7211a42b18762775d9702c96200d79c9609097552",
+      "tsv": "417b6971600d26a139fde965885509431e8bca6432842952bfb01459d7c47af8",
+      "seeded": 8,
+      "refused": 8,
+      "equivalent": 0
+    },
+    "edge": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "54b9f6265de81c89b39ad7aa14ce25003093022bad91fcbaf307326d5316b86c",
+      "tsv": "cf3f34df8a1c2215f852275dcf80ec930bc430816cd570007017a901e731416f",
+      "seeded": 40,
+      "refused": 37,
+      "equivalent": 3
+    },
+    "ios": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "6b18ee0b9f2cf5383596b61012280da13e4547635c881eb8bb5e438297a7593f",
+      "tsv": "f738a0c1f6f1600a6cda1cc97175a769921bbc0d54a56093b490a9f5cdbd9ba3",
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": 2
+    }
+  },
   "rung2": true,
+  "stock_products": {
+    "motion": 6,
+    "scroll": 4
+  },
+  "linked_products": {
+    "motion": 6,
+    "scroll": 4
+  },
   "integration": {
     "probes": {
       "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
@@ -175,7 +389,43 @@
         "route_detent_specs": 31,
         "route_split_specs": 30
       },
-      "refused": 16
+      "refused": 16,
+      "sensitive": [
+        "emit_wire_sources",
+        "select",
+        "emit_effect_hooks",
+        "select_menus",
+        "attach_effect_hosts",
+        "emit_viewport_hooks",
+        "emit_scroll_base",
+        "select_chrome_badges",
+        "emit_owner_hooks",
+        "owner_policy",
+        "emit_app_hooks",
+        "emit_session_hooks",
+        "attach_development_sources",
+        "attach_navigation_hosts",
+        "route_detent_specs",
+        "route_split_specs"
+      ],
+      "discard_refused": [
+        "emit_wire_sources",
+        "select",
+        "emit_effect_hooks",
+        "select_menus",
+        "attach_effect_hosts",
+        "emit_viewport_hooks",
+        "emit_scroll_base",
+        "select_chrome_badges",
+        "emit_owner_hooks",
+        "owner_policy",
+        "emit_app_hooks",
+        "emit_session_hooks",
+        "attach_development_sources",
+        "attach_navigation_hosts",
+        "route_detent_specs",
+        "route_split_specs"
+      ]
     },
     "stock": {
       "library": {
@@ -189,7 +439,7 @@
         "failed": 1,
         "ignored": 43,
         "filtered": 1,
-        "output": "ll_refused_by_name ... ok\ntest selection::tests::unused_appearance_is_absent_from_hello_and_reached_by_notes ... ok\ntest simulator::pin_tests::booted_override_requires_the_pinned_device_type ... ok\ntest simulator::pin_tests::missing_or_unavailable_runtime_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::missing_or_unsupported_device_type_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::selects_the_pinned_runtime_and_device_from_the_recorded_inventory ... ok\ntest simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (41531177) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 247.35s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+        "output": "ll_refused_by_name ... ok\ntest selection::tests::unused_appearance_is_absent_from_hello_and_reached_by_notes ... ok\ntest simulator::pin_tests::booted_override_requires_the_pinned_device_type ... ok\ntest simulator::pin_tests::missing_or_unavailable_runtime_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::missing_or_unsupported_device_type_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::selects_the_pinned_runtime_and_device_from_the_recorded_inventory ... ok\ntest simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (43254562) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 179.37s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
       },
       "dependent": {
         "cmd": "cargo test --offline --locked -p exact-macos -- --test-threads=1",
@@ -244,7 +494,7 @@
         "failed": 1,
         "ignored": 43,
         "filtered": 1,
-        "output": "ll_refused_by_name ... ok\ntest selection::tests::unused_appearance_is_absent_from_hello_and_reached_by_notes ... ok\ntest simulator::pin_tests::booted_override_requires_the_pinned_device_type ... ok\ntest simulator::pin_tests::missing_or_unavailable_runtime_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::missing_or_unsupported_device_type_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::selects_the_pinned_runtime_and_device_from_the_recorded_inventory ... ok\ntest simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (41305005) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 189.22s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+        "output": "ll_refused_by_name ... ok\ntest selection::tests::unused_appearance_is_absent_from_hello_and_reached_by_notes ... ok\ntest simulator::pin_tests::booted_override_requires_the_pinned_device_type ... ok\ntest simulator::pin_tests::missing_or_unavailable_runtime_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::missing_or_unsupported_device_type_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::selects_the_pinned_runtime_and_device_from_the_recorded_inventory ... ok\ntest simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (43467165) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 131.95s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
       },
       "dependent": {
         "cmd": "cargo test --offline --locked -p exact-macos -- --test-threads=1",
@@ -287,7 +537,7 @@
         "filtered": 3
       }
     },
-    "sha256": "ecaebccbcc8769c3f5bf34b68b5f9b5474c2d6eca47db3c93dd6071b2955b374",
+    "sha256": "8c5b4fd69a5723ed58ebe57e41df00c38768cdcac7215e98f71400c1e271d8c6",
     "fixture_count": 28,
     "provider_completions": 8,
     "group_passes": {
@@ -313,7 +563,7 @@
       ]
     },
     "failures_match": true,
-    "passed": false,
+    "parity": true,
     "host_compile_only": {
       "cmd": "cargo test --offline --locked -p exact-apple-tool --test windows_compile -- --test-threads=1",
       "exit": 0,
@@ -323,7 +573,8 @@
       "failed": 0,
       "ignored": 0,
       "filtered": 0
-    }
+    },
+    "passed": false
   },
   "rung3": false
 }

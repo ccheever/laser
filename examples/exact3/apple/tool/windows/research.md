@@ -16,7 +16,7 @@ with no inference about the time to compile a Swift product.
 
 The first extended replay reduced 594 Rust observations to 376 distinct
 calls and added two misuse checks. All 378 passed on the three native
-arms and Wasm. Coverage stays at rung 1 until mutation review. A Cargo
+arms and Wasm. That early stage stayed at rung 1 until mutation review. A Cargo
 oracle attempt got E0283 on two inferred conversions in the word table.
 Explicit u32 conversions resolved it. A source join that left an import
 mid-file failed with “imports require a native K project or a script entry”.
@@ -102,12 +102,41 @@ The exact-macos dependent passed 128 cases on each side. The active
 motion and scroll integration suites passed four and two tests on each
 side, including a real linked motion product and map inspection.
 
-The scroll P9 case passed on both builds when selected by exact name.
-It only builds and inspects the products. The other ignored tests directly
-spawn simulator executables. A separate scratch executable uses the original
-motion vectors including round three, asks the production adapter for the
-motion roster and wire path, checks the payload and compiles the Swift
-probe. It also compiles the original scroll harness with both the production
-host and the test's mutated host, using the K-produced scroll constant.
-Both compile-only checks passed. They establish no runtime observations,
-so all four files involving the simulator remain at zero.
+The separately selected scroll P9 gate passed on both builds. The first
+rerun on the updated checkout hit ENOSPC in six stock tests, including
+the Swift Launch compilation. The saved baseline distinguishes these
+failures from the source ratchet. The new check restores its single
+scratch tree after harvesting and reuses one Cargo target. The stock and
+linked suites still run independently.
+
+## Fixture work
+
+The main probe and round-three helper originally constructed their own
+wires on the Rust side of the extra host build. The oracle now captures
+the original input declarations in scene field order, with raw float
+bits. K constructs the span table, uses the scene encoder and base64
+writer, corrupts the eight negative controls and expands fixed Swift
+templates. The full return strings are compared byte for byte before
+compilation. The helper itself has no device operation. Its caller still
+needs UIKit on a leased simulator to evaluate the embedded Swift.
+
+The scroll inventory uses the devices token arena and a one-pass maximum
+over available runtime rows. Major version breaks ties within the generic
+and device-specific classes. Equal ranks preserve first occurrence.
+An early comparison trapped when a runtime name was shorter than the
+prefix. A length guard repaired this. The host build now consumes both
+K-generated Swift replacements. K separately checks the real symbol
+outputs on both builds.
+
+The route projection used to reject the maximum ID even in a wrapping
+Rust build. The adapter now lets Rust's actual overflow mode decide
+whether to panic before publication. K produces the wrapped row when
+that mode permits it. An optimized standalone comparison compiles the
+original function twice with opposite overflow and debug settings.
+
+The sensitivity check first substitutes each original body with no K
+call. It then changes a returned K byte or publication event, requires
+a different observation, and repeats with the K answer discarded and
+the Rust result substituted. The last case still traces a K call. It
+is distinguishable from the working adapter only by its insensitivity
+to the changed result. No substitution is present in the linked build.

@@ -19,7 +19,8 @@ report = dict(compiler_pin=pin, compiler=version, rust_pin=env['EXACT3_PIN'], ho
 def run(args, cwd=work, settings=native):
     print(' '.join(args), flush=True)
     p = subprocess.run(args,cwd=cwd,env=settings,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    report['commands'].append(dict(cmd=' '.join(args).replace(laser,'laser').replace(str(root)+'/',''),exit=p.returncode))
+    command=' '.join(args).replace(laser,'laser').replace(str(root)+'/','')
+    report['commands'].append(dict(cmd=command.replace(str(root.parent)+'/','../'),exit=p.returncode))
     if args[0]=='cargo': (work/'cargo.log').write_text(p.stdout)
     if 'test' in args and args[0]==laser: (work/'native.log').write_text(p.stdout)
     if p.returncode:

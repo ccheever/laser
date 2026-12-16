@@ -39,10 +39,11 @@ raw elapsed times and buffer capacity. Timing does not decide coverage.
 ## Running the checks
 
 Run `./check.sh` from this directory for the complete check. It creates
-separate Rust copies under CARGO_TARGET_DIR, re-harvests the oracle, tests
+a scratch Rust copy under CARGO_TARGET_DIR, restores it after harvesting, tests
 K, builds the combined graph, verifies mutation records and runs stock
-and linked suites. It writes `evidence.json` and fails on a failing stock
-or linked test. Cargo runs offline and locked. The unmodified suites skip
+and linked suites. It writes `evidence.json` and requires matching test names for failures,
+matching suite totals, complete execution and both extra host builds.
+An identical upstream failure still leaves rung 3 false. Cargo runs offline and locked. The unmodified suites skip
 the lead-excluded PID 1 case and preserve the original ignore attributes.
 The link-only scroll P9 check runs separately by its exact name. A separate
 compile test stops before any simulator operation. It cannot establish
@@ -62,7 +63,10 @@ CARGO_TARGET_DIR. The mutation command uses kmutate with at most 40
 faults per file and two workers. Each trial builds the affected functions
 with their reachable dependencies, fixed comparisons and relevant private
 tests. The check compares the hashes of the replay units before reusing
-a sweep. The two equivalent changes are in mutation-survivors.tsv.
+a sweep. The two production equivalents are in mutation-survivors.tsv.
+The extra probe and host checks use their own committed mutation tables.
+Each table binds the pin, fixed K replay, relevant provider sources and trial
+script to its recorded results.
 
 ## Boundary and inventory
 
@@ -75,9 +79,26 @@ performs the requested writes, reports errors and materializes the output
 types. Motion and scroll constants come from K at build time. Every
 nonconstant call in the two Rust modules reaches K at runtime.
 
-The 752 production K lines include the 22-line kernel style projection.
-The Rust adapter is 446 lines, plus 80 borrowed lines of selection views
-and 17 original layout lines. The Rust oracle and measurement drivers are
-815 lines. The private K checks and grammar driver are 107 lines.
-Python orchestration, generated bindings, tests and vendored providers
-are excluded from ported lines. See coverage.csv for the eight Rust rows.
+## Simulator test inputs
+
+| Rust test item | K counterpart | Ownership |
+| --- | --- | --- |
+| probe::run_ios_simulator_motion_host_probe | at_windows_probe_main, at_windows_motion_verdict | Typed spans, scene encoding, eight malformed buffers, Swift interpolation and marker check |
+| round3::swift_checks | at_windows_probe_third | All sixteen animation groups and the complete Swift return string |
+| motion_ios product assertions | at_windows_remove_order, at_windows_motion_symbols | Scoped Swift method order, pooled reset and separate object, executable and map conditions |
+| scroll_edge::boot_ios26_plus | at_windows_edge_runtime, at_windows_edge_next | JSON decoding, first phone, stable runtime preference and cleanup order |
+| scroll_edge fixtures and assertions | at_windows_edge_source, at_windows_edge_symbols, at_windows_edge_verdict | App entry removal, negative host, pre-strip and final product checks, paired status and markers |
+
+The host supplies file contents, the SDK, command execution and device
+ownership. The original Rust declarations are test inputs. The fixed K
+replays read committed answers. A separate host build uses the actual K
+output after a byte comparison against Rust. No device is created, booted
+or launched by this check. In particular, a matching Swift template says
+nothing about presentation layers on a running device.
+
+The production group has 757 K lines, including the 22-line kernel style
+projection. The Rust adapter has 456 lines plus the borrowed selection
+views and original layout. Rust oracle and measurement sources have
+1,063 lines. K test helpers, templates and checks are outside the production
+order. Python orchestration, bindings, tests and vendored providers do not
+count toward production lines. See coverage.csv for the eight Rust rows.
