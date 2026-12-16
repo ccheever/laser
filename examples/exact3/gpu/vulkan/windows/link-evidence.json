@@ -149,6 +149,7 @@
       "windows::rotations",
       "windows::selection",
       "windows::sticky_turn",
+      "windows::sync::calls",
       "windows::x_calls::xlib_protocol"
     ],
     "bypasses_refused": [
@@ -165,7 +166,7 @@
       "gv_windows_live",
       "gv_windows_parts"
     ],
-    "sha256": "59a63a238bd8c6dbb9fb9112091232d71d8eb0b26bbb68807bb553535d2c80ff",
+    "sha256": "2410987332e2676b74b7667fe80a5b836c12f6a7f4f9820091ce4619fc31bf52",
     "adapter_controls": [
       "windows::isolated::pre_transform_tests::pre_transform_admits_rotations_and_refuses_mirrors_and_unadvertised",
       "windows::isolated::present_rotation_maps_supported_transforms_and_refuses_mirrors"

@@ -25,6 +25,8 @@ def stage(crate):
     prefix=""
     body=body.replace("// ENUMERATE",swap[swap.index("fn enumerate<"):swap.index("#[cfg(test)]\nmod pre_transform_tests")])
     if "// ORIGINAL CHAIN" in body:
+        sync=swap[swap.index("    pub fn binary("):swap.index("    pub fn fixed_fifo(")].rsplit("#[cfg",1)[0]
+        body=body.replace("// SYNC METHODS",sync)
         bound=next(l.split("const ",1)[1] for l in (src.parent/"present.rs").read_text().splitlines() if "const BOUND:" in l)
         prefix="trait Mode {const PACED:bool;} mod present {use std::time::Duration; pub const "+bound+"}\n"
         methods=chain[chain.index("    pub fn acquire("):chain.index("    pub fn past_timing(")].rsplit("#[cfg",1)[0]

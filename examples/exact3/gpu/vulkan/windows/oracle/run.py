@@ -88,7 +88,7 @@ g.commands = []
 for name in ['stage.py','config.in','lifetime.in','timing.in']:
     shutil.copyfile('oracle/'+name, oracle/name)
 (oracle/'guards.lsrk').write_bytes(Path('oracle/guards.lsrk').read_bytes()+Path('oracle/extra.lsrk').read_bytes())
-sources = ['config','extra','chain','drawer','draw','xlib','fixtures','parts','adapter/rotation']
+sources = ['config','extra','chain','sync','drawer','draw','xlib','fixtures','parts','adapter/rotation']
 (oracle/'config.in').write_bytes(b''.join(Path('oracle',name+'.in').read_bytes() for name in sources))
 vectors = Path('oracle/extended.vectors')
 if vectors.exists():
