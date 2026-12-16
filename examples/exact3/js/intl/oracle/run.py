@@ -235,6 +235,7 @@ def pack():
                              sha256=hashlib.sha256(db).hexdigest())
     (data/'utc.bin').write_bytes(subset(db,{b'UTC'}))
     (data/'tiny.bin').write_bytes(subset(db,{b'UTC',b'America/Los_Angeles',b'Asia/Kolkata'}))
+    (data/'paris.bin').write_bytes(subset(db,{b'UTC',b'Europe/Paris'}))
     vectors=run('cargo','run',*cargo,'--manifest-path',data/'Cargo.toml','--example','render',cwd=data)
     vectors=compare_vectors('oracle/pack/vectors.txt',vectors)
     evidence['calendars_sha256']=hashlib.sha256((data/'calendars.bin').read_bytes()).hexdigest()
