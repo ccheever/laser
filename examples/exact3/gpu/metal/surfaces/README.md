@@ -73,7 +73,7 @@ On a trap abandon unpublished work and treat its charge as unknown.
 
 ## Scaffolding
 
-The group has 713 Rust oracle lines including the benchmark and snapshot
+The group has 735 Rust oracle lines including the benchmark and snapshot
 probe, 436 Rust adapter lines plus the Python overlay edits and the
 lead's shared retain and drawable projections. These lines earn no port
 credit. The public probe uses the unchanged Metal crate. The private

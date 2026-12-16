@@ -241,3 +241,38 @@ The gate run started before the merge was interrupted. After the merge
 the four gate components passed individually. Caps passed all 22
 regressions, issue format passed and ref-check reported 337 LLP documents,
 2371 references and 66377 files with zero errors and zero unchecked.
+
+## Shared slot mutation sweep
+
+Only the new implementation file was swept after the handoff. The
+40-fault samples for gm_surfaces and gm_view are previous measurements,
+with the original K, vectors and compiler. The surface driver changed
+in the merge. Its historical input hash includes the prior group.py
+at 03cc742837. The new check reports that identifier separately.
+
+```sh
+kmutate gm_surface_slots.lsrk --root .. --jobs 1 --max 40 --seed 1 \
+  --run 'export CARGO_TARGET_DIR="$KMUTATE_ROOT/work"; cd surfaces; ./check.sh slots-replay' \
+  --out "$TMPDIR/slots-mutations.tsv"
+```
+
+The first sweep reported the following.
+
+```
+40 seeded, 37 refused, 0 timed out, 3 SURVIVED
+83  < -> <=   requires log.count<=600 and log.head<600
+83  and -> or   requires log.count<=600 and log.head<600
+98  false -> true   if gm_surfaces_window(upgraded:,completed: false,failed: false)!=1: return false
+```
+
+The driver retains the raw TSV. The added native contract probe checks
+zero, the last valid head and full length, head at 600, count at 601
+and count at u32::MAX. A refusal must preserve the borrowed row. Both
+weakened contracts failed this test in independent native builds.
+The mutation log does not identify which of the three false literals
+on line 98 changed. Replaying each position separately gave 8/9, 9/9
+and 8/9 K tests. The second position is equivalent for both weak upgrade
+outcomes because the request is incomplete. See mutation-survivors.tsv.
+Thus 37 original refusals plus two targeted refusals and one equivalent
+account for the entire sample. The full sample was not repeated after
+adding the native probe. The check rebuilds the five targeted mutations.
