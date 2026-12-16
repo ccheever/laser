@@ -3,8 +3,7 @@
 **All seven rows remain at rung 2, and no row was raised.** The three
 source files are `partial` and the four test and fixture files are
 `replayed`. Each source row still names Rust that no published seam
-replaces yet; see "What still waits". The group lives in
-``; see [coverage](coverage.csv),
+replaces yet; see "What still waits". See [coverage](coverage.csv),
 [evidence](evidence.json) and the
 [audit response](AUDIT-RESPONSE.md).
 
