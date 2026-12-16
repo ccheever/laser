@@ -55,8 +55,8 @@ space. No exhaustive mutation result is claimed.
 ## Evidence and limits
 
 The audit replay contains 17 clock decisions, 105 packed document
-cases, 88 role cases and 56 private checks. Optimized
-native, ASan/UBSan with forced checks and Pilot passed the same 266
+cases, 88 role cases and 57 private checks. Optimized
+native, ASan/UBSan with forced checks and Pilot passed the same 267
 tests. Node replayed the 193 document and role cases through wasm32
 and compared the link targets for seven eligible screens.
 The standalone library has 1,288 Lean-approved and 541 residual sites.

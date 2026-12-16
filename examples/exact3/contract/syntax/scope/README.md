@@ -131,7 +131,7 @@ UTF-8 here.
 ## Accounting
 
 The ten production sources total 2,206 K lines, including 521 selected
-motion lines. The test harness has 2,045 source lines under oracle/ plus
+motion lines. The test harness has 2,070 source lines under oracle/ plus
 8 in check.sh. The separate adapter has 414 lines under oracle/adapter/,
 including its schema-driven generator. This excludes vectors, generated
 bindings and generated projections. Only the five Rust paths in the
