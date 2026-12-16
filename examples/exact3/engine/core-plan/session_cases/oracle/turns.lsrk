@@ -17,6 +17,8 @@ fn cp_session_cases_sample(before, present, now, tentative, accepted, after: u64
 
 // The observed write fixtures have primitive destinations. Their type
 // needs only its tag. Keep the proposed value in its original wire format.
+const CP_SESSION_CASES_WRITE: u32=1
+
 fn cp_session_cases_write(tag: u32, edit value: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var table: FixedArray[u32,5]=fixed_new()
@@ -24,4 +26,4 @@ fn cp_session_cases_write(tag: u32, edit value: Slice[u8]) -> u32:
 	var stack: FixedArray[u32,192]=fixed_new()
 	table[0]=tag
 	table[1]=0xffffffff
-	return cp_session_candidate(use_case: 1, ty: 0, rows: table.as_slice(), fields: aux.as_slice().take(0), names: b"", edit value:, edit stack: stack.as_mut_slice())
+	return cp_session_candidate(use_case: CP_SESSION_CASES_WRITE, ty: 0, rows: table.as_slice(), fields: aux.as_slice().take(0), names: b"", edit value:, edit stack: stack.as_mut_slice())

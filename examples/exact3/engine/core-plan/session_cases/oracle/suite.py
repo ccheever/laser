@@ -190,6 +190,8 @@ STORE_EDITS = [
 ]
 
 TURN_EDITS = [
+    ('text_limit', 's.read_u32_le(1)>67108864', 's.read_u32_le(1)>=67108864'),
+    ('write_kind', 'CP_SESSION_CASES_WRITE: u32=1', 'CP_SESSION_CASES_WRITE: u32=2'),
     ('mount', '(selection&4)!=0 and needs', '(selection&4)!=0 or needs'),
     ('arity', 'actual!=expected: return 11', 'actual==expected: return 11'),
     ('region', 'not windows or (selection&CP_LINKS_WINDOWS)==0', 'true or (selection&CP_LINKS_WINDOWS)==0'),

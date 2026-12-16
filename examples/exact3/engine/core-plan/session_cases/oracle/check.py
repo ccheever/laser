@@ -49,6 +49,9 @@ def run(rung, *args, cwd=WORK, wrapper=None, seed=None, **extra):
         if seed and passed < n and result.returncode == 1:
             entry.update(seed=seed, mutation_refused=True)
             return out
+    if seed == 'write_bypass' and result.returncode == 101 and 'length mismatch at ' in out:
+        entry.update(mutation=seed, mutation_refused=True, diagnostic=public(out[-600:]))
+        return out
     if result.returncode or seed:
         entry.update(output=public(out[-2000:]))
         raise RuntimeError(str(entry))
@@ -156,13 +159,17 @@ def portable():
     import bounds
     import route
     import suite
+    import values
     read = lambda name: (HERE / 'oracle' / name).read_text()
     clock(read("clock.tsv"))
     replay('bounds', suite.subset(['cp_session_preflight', 'cp_session_launchable', 'cp_session_boot_error', 'cp_session_advance']),
            bounds.tests(read('bounds.tsv')), bounds.EDITS)
     replay('store', suite.subset(suite.SETTINGS), suite.setting_tests(read('settings.tsv')), suite.STORE_EDITS)
     replay('forged', route.provider(), route.tests(read('route.tsv')), route.EDITS)
-    replay('turns', suite.provider(), suite.tests(suite.expand(read('calls.tsv'))), suite.TURN_EDITS)
+    tests = suite.tests(suite.expand(read('calls.tsv'))) + values.tests(read('writes.tsv'))
+    replay('turns', suite.provider(), tests, suite.TURN_EDITS)
+    if not PROBE:
+        values.build(run, WORK, LASER)
 
 
 def finish(stock, integrated):
@@ -192,6 +199,7 @@ def main():
     import native
     import route
     import suite
+    import values
     if REPLAY:
         portable()
         if PROBE:
@@ -205,6 +213,13 @@ def main():
     agree('route.tsv', route.harvest(run, RUST, WORK, dependencies(run, RUST, False)))
     agree('font.tsv', route.pending(run, RUST, WORK, dependencies(run, RUST, False)))
     portable()
+    writes = values.harvest(run, WORK, RUST, dependencies(run, RUST, False))
+    agree('writes.tsv', writes)
+    outcomes = list(map(int, writes.splitlines()[-1].split('\t')[1:]))
+    generated = sum(outcomes) - writes.count('length\t')
+    assert len(outcomes) == 4 and all(outcomes) and generated >= 1_000_000
+    report['writes.tsv'].update(generated=generated, statuses=outcomes)
+    print('Matched', generated, 'generated writes plus length boundaries', flush=True)
     for package in cases.PACKAGES:
         cases.execute(WORK, RUST, 'stock', package, ['--', '--test-threads=2'], report['rungs']['3'], public)
     native.build(WORK, run, LASER)
