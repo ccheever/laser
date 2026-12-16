@@ -1,95 +1,146 @@
-# Comparing computed values
+# Computed styles and observations
 
-The ABI keeps 72 comparison rows and four border styles in reference order.
-A name can occur twice and both indices matter. K compares words using the
-reference numeric prefix grammar and scaled tolerance. It expands counted
-grid tracks by scanning balanced parentheses and distinguishes the two
-panic messages. A short destination requests a retry. The Rust adapter
-allocates that storage and passes bytes and raw f32 or layout-unit bits.
-The generator for malformed inputs bounds multiplicities to avoid host
-exhaustion. No claim covers an allocation failure on an enormous repeat.
+## Scope and dependencies
 
-Run `./computed/check.sh` from corpus. A Rust fixture supplies browser
-responses to the original disagreement loop in the recording harness.
-The integrated workspace leaves all test bodies intact. The fixture
-does not validate Chrome. The differential run includes one million
-agreement pairs, repetitions, normalized rows, borders, binary percentages
-and UTF-8 suffix probes each. The bypass arm disables the agreement call.
-See evidence.json for the exact split and the faults refused.
+The reference is the test configuration of exact-layout-corpus at the
+pin in [evidence.json](evidence.json). I kept both source rows partial.
+The public K calls are listed in the [interface](README.md). K owns
+selection, serialization, normalization, comparison, observation order,
+tree construction for the controls and the decision to refuse or publish.
+A loan lasts one call. The caller allocates and releases backing arrays.
+A retry restarts with a new draft. The adapter retains the immutable
+property names for the lifetime of the static Rust callback table.
 
-The typed engine readers (including authored rational decimal selection)
-and the document arrangements and browser interactions remain Rust.
-The shared layout writer and browser prerequisites are recorded in the
-lane blocker log. The four base modules are unchanged snapshot 006 files.
+The lead's [provider inventory](../NEEDS.md) describes the missing live
+style interface. The available layout API holds IDs and byte blocks.
+The typed transport in oracle/fields.rs packs the real BoxStyle and
+TextStyle into two banks and a word tape. The Rust dependency still
+answers used_line_height. The ratio's Debug spelling is the input the
+reference itself uses. The adapter also reads the private percentage
+words by name from Debug and uses the public parser to construct the
+typed result. That dependency on the pin's Debug form is fragile. No
+layout-dependent pointer casts cross the ABI.
 
-The first fault run let an early return on count one through. The only
-single repetition in that replay had an empty body. The limits test now
-requires a single nonempty track to survive expansion exactly.
+The production join uses unmodified base snapshot 007 fields, cursor,
+number, text and libm/integral. The local helpers in decimal.lsrk,
+projection.lsrk and tracks.lsrk supply the subset of typed style reading
+absent from the shared layout API. The four corpus copies are styles'
+name table, the shared reader dispatch, generator arena and engine
+overflow primitives. The full gate compares them with their owners by
+content. The original Rust tests and JSON vector recorder stay in the
+harness. No production computation reads Rust sources at build time.
 
-The joined native and Wasm builds linked 58 distinct sources with 28
-shared record imports. A separate smoke run of the three original
-computed test bodies against the overlay passed. The root gate runs
-these same cases in their original crate together with the consumer.
+## How the read works
 
-## Authored percentage
+A row number identifies both a name and a reader. The two occurrences
+of align-items, for example, can read different fields. The 57 box and
+15 text IDs map to length-prefixed payloads. One callback can read
+display in a style with an unprintable width. The whole engine call
+must fail on that width. The same distinction applies to broken ratios
+and nested grid lengths.
 
-Rust parses a fixed decimal at each precision up to 17. Its parser
-eliminates trailing zeroes. A nonzero normalized coefficient therefore
-has a unique shortest spelling, and a coefficient divisible by ten
-cannot be reconstructed. K compares that spelling with the exact
-scaled significand at the required precision, including a half-unit
-tie. The comparison uses the base snapshot's multiword operations and
-integer power. The three-arm replay accepted 668 cases after adding
-24 Rust observations including unreachable spellings. The decimal
-words are transported by named Debug fields since the reference hides
-their representation. A refused spelling returns -7.
+A prefix encoding and a caller-lent pending-child stack replace recursion
+over minmax pairs. Explicit tracks precede repeated tracks in Rust's
+evaluation order, even when the repeat is printed first. The rendering
+loop defers the first repeat refusal until it has checked the explicit
+list. The native test checks the panic message for two malformed lengths
+in one template. The portable test checks both failing offsets. Counted
+repetition emits its first body separately so the remaining count fits
+u32 even at 2^32 empty bodies. The adapter caps doubling at u32::MAX.
+The checks avoid heap exhaustion on unbounded repeats. The ABI does
+not stream tapes larger than the slice limit.
 
-## Style projections
+Rust searches fixed decimals from zero to 17 places and parses each
+candidate. The parser normalizes trailing zeroes. This leaves one
+shortest spelling for a nonzero normalized coefficient. Additional
+places can only tighten the rounding interval. K compares that spelling
+against the scaled binary significand with multiword integers, including
+the half-unit tie and parity. It uses the base integer power operation.
+The width lookup, exact and binary payloads, and both ordered diagnostic
+forms are K operations. The caller invokes arbitrary test writers.
 
-The per-field replay covers 195 distinct rows from defaults, projected
-declaration samples and targeted styles, including nested minmax, both
-repeat forms, clamped insertions, the debug-form ratio scanner and
-signed lines. A second call lends one byte less than the recorded size.
-Thirty exact and binary percentage controls also compare error order.
-All 893 checks passed on three arms. The shared reader selects the
-57 box and 15 text offsets into a length-prefixed word tape. The direct
-field tests alone do not verify their assembly. Use the complete style
-differential before relying on the adapter.
+Browser batches lend spans with a sentinel length for a missing value.
+K reads each companion when the corresponding border is reached. A
+short batch reports the first missing index. Numeric agreement follows
+the reference's lowercase exponent grammar, UTF-8 whitespace and
+asymmetric tolerance. Repeat parsing distinguishes the two syntax
+panics and preserves nonnumeric counts.
 
-## Observation work
+## Observation boundaries
 
-K builds the one-property controls and automatic-scroll thresholds,
-orders the 32 flex overflow controls, and reduces captured rectangles
-to disagreement and reversal counts. The ordered style walk takes
-breadth-first child counts and schedules parent reads iteratively.
-Diagnostics use a common prefix of the two lists. The deterministic
-capture stand-in checks observations and the seeded rules on the same
-rectangles without asserting anything about Chrome. The stock check
-reported eight RTL BreakSpaces rows in the paragraph-edge fixture.
+A breadth-first list of child counts is enough for K to schedule the
+preorder walk and identify each parent. The overlay supplies the
+viewport and calls Node::computed for each scheduled pair. K renders
+the result and compares the common prefix of observed and rendered
+rows. The declaration control emits a root and empty child. The scroll
+controls cover both directions, reverse flows and wraps, both overflow
+policies and 44 threshold trees. The direction check accepts either a
+known rule or the bits from an arbitrary writer callback.
 
-## Timing rule
+The recorder gives a copy of the original observation functions a
+deterministic reply in place of Browser. The live overlay keeps its
+browser calls and test bodies. This checks normalization, tree order,
+diagnostics and extent arithmetic on supplied replies. It leaves all
+18 ignored browser cases unverified. The unmodified browser driver
+stopped at its missing pinned Ahem font prerequisite.
 
-Use the seven word pairs in the computed agreement test after repeat
-expansion. Count 15,000 agreements in 35,000 calls after one equally
-sized warmup. Report the median of seven alternating pairs and process
-peak RSS for each. The process includes the Rust caller in both runs.
-Compiler flags follow the corpus recorder. This baseline does not
-estimate allocations in isolation or establish performance parity.
+## Evidence and misses
 
-## Single reads and browser batches
+The 1,057 observations include 195 typed fields, 24 decimal cases,
+30 percentage controls, 86 declaration trees, 76 scroll trees, three
+direction rules, 144 diagnostics and the string and numeric probes.
+Eight additional K tests cover boundaries, ordering, misuse and failure.
+All 1,065 passed on optimized native, sanitizer, Pilot and Node Wasm.
+The native differential adds one million cases each for agreement,
+repeat expansion, browser values, aspect ratios, border measurements,
+binary percentages and UTF-8 suffix classification. Of 20,000 authored
+decimal probes, both sides refused 13,792. All 131,072 exact and
+binary u16 widths agreed. Complete row lists agreed on 1,771 generated
+nodes and 64 projected declaration samples.
 
-A single reader must succeed when a different row would panic. A separate
-entry now selects one offset and renders only that value. K walks all
-browser inputs in order and resolves style companions on demand. A short
-array reports the first missing index. The tests include an invalid width
-beside a valid display, short slices, missing and empty strings, invalid
-offsets and a final nonempty row. The three-arm and Wasm replays passed
-1,064 checks.
+The native check corrupts one generated binding result at a time,
+requires that the changed value reach the public adapter call, then
+requires failure when the call substitutes the unmodified Rust answer.
+All 16 entries refused the bypass. The first control corruption changed
+an unused payload and produced `assertion left != right failed: bypass
+control`. Targeting the display tag exercised a real output. An earlier
+declaration check stopped at `unknown fixed string` for the named grid
+`[edge] 24px [middle] 60px`. The overlay now lends the original static
+string and checks the published bytes before reconstructing the node.
 
-## Error priority
+The seeded suite requires an executed failing test for every mutation.
+An empty single repetition first let a count-one error through. A
+nonempty case now catches it. The additional [kmutate sample](oracle/mutation-sample.tsv)
+covers four sites per implementation file, rerunning affected files
+after changes. Survivors prompted checks for truncated fr payloads,
+both grid separators, invalid UTF-8 labels and invalid direction bits.
+The last missed capacity case has exactly 21 bytes for the prefix and
+first auto track. Its rerun refused all four track mutations.
+The sample uses the compiler and joined production source hashes in
+evidence.json. Its generated replay, including the expanded vectors,
+has SHA-256 `739dbfed668a2f68e3c35d676f7764f9e600398c0e68c1feccb5e3d67f098f8c`.
+The sole remaining [equivalent mutation](mutation-survivors.tsv)
+changes the upper coefficient comparison. These samples do not prove
+every branch. Lean retains 492 native and 529 Wasm checks.
 
-Two malformed authored percentages in one grid template exposed an order
-difference. Explicit tracks are evaluated before repeated tracks in Rust,
-even when the repeat is printed first. K now defers the first repeat
-refusal until the explicit list has finished. The native check compares the
-panic message and the K check compares both failing word offsets.
+The paired Cargo result in [the report](REPORT.md) blocks rung 3.
+The real consumer only includes the lead's box page. Joined native
+and Wasm builds used 157 distinct sources from 16 groups and imported
+all 28 shared records. This proves link compatibility and record access.
+It cannot validate browser I/O or live layout provider behavior.
+
+## Authoring and performance
+
+Each editable slice needs its own edit marker. Grouping stack and ends
+after one marker left ends read-only. A nested signed-to-unsigned cast
+of the literal -20 was rejected, so the boundary test uses its raw word
+0xffffffec. See the [blocker log](BLOCKERS.md) for reproductions.
+
+The workload takes seven agreement pairs from the reference test after
+repeat expansion. Each process warms up on 35,000 calls, then times the
+same count and checks 15,000 agreements. The [seven alternating pairs](bench.json)
+had medians of 20,547,712 ns for K and 17,886,118 ns for Rust. Both
+median peak resident sizes were 11,796,480 bytes. This includes process
+startup memory and the Rust caller. The shared machine produced a wide
+timing spread. This is a baseline for agreement only. I made no claim
+of allocation parity, end-to-end speed or readiness to replace Rust.

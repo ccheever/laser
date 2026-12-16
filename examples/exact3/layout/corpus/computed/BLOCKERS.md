@@ -1,0 +1,85 @@
+# Computed group blockers
+
+## Stock integration
+
+Both Cargo runs of exact-layout-corpus and exact-layout-parity exit 101.
+The failing corpus test is
+`controls::paragraph_edges::paragraph_edges_match_the_browser`.
+The unmodified reference produces the same eight RTL BreakSpaces differences
+as the overlay. See REPORT.md for the diagnostic. The lead directs groups
+to leave that fixture unchanged. The parity package includes box_page.rs.
+There is no Cargo dependent of this binary and parity never imports either
+test-only module. A successful parity run cannot establish rung 3 here.
+
+## Live observations
+
+All 18 observe.rs tests carry the pinned browser and font ignore marker.
+The browser-v2.mjs prerequisite check exits 1 with the following output.
+
+```text
+error: Set EXACT_WPT_DIR to the pinned web-platform-tests checkout
+```
+
+The default /tmp/wpt/fonts/Ahem.ttf is absent. The driver requires
+Google Chrome for Testing 156.0.8078.4. No chrome-headless-shell, chromium
+or google-chrome was on PATH. The font check stops before browser version
+validation. Fetching the assets or installing software is outside the brief.
+
+## External data ownership
+
+The layout API owner exposes style holds and raw blocks. There is no live
+K projection of BoxStyle and TextStyle that supplies the two field banks
+or reconstructs every private AuthoredPercentage from its words. See the
+corpus NEEDS.md and layout/api/EXPORTS.md. The overlay packs typed fields,
+asks the layout dependency for used_line_height, lends ratio Debug text
+and reconstructs exact widths through the public parse method. Live
+Node::computed and browser transport still come from the Rust providers.
+The bounded ABI accepts u32 slice lengths. No claim covers streaming a
+single larger tape or heap exhaustion on a huge repeat.
+
+## Friction
+
+The following two authoring errors were resolved in K. Neither needs
+a compiler patch to run the gate.
+
+### Editable slice groups
+
+The computed engine needs a scratch stack and a separate output directory.
+I wanted a single edit marker to apply to the whole group.
+
+```text
+pub fn write(edit stack, ends: Slice[u32]) -> bool:
+	ends[0]=0
+	return true
+
+[LSR1003] Error line 2:2 (53..62): cannot write to read-only slice parameter `ends`
+  hint: If mutation is intended, declare `edit ends`. Each parameter needs its own edit.
+```
+
+The working declaration spells both loans separately,
+`edit stack: Slice[u32], edit ends: Slice[u32]`.
+
+### Signed raw words
+
+The percentage refusal test needs the exponent -20 as a raw word.
+I wanted to express the signed value directly.
+
+```text
+pub fn encode(edit data: Slice[u32]) -> bool:
+	data[6]=as_u32(as_i32(-20))
+	return true
+
+[LSR0105] Error line 2:2 (47..74): integer literal -20 does not fit `u32`
+  hint: Use a signed type or an explicit wrapping subtraction.
+```
+
+The test writes `data[6]=0xffffffec`. The production codec casts an already
+typed i32.
+
+### Private fields and callbacks
+
+Rust's ROWS uses function pointers and static strings. The portable K
+interface uses lc_read_columns and row IDs and never stores pointers.
+The overlay builds a lazy table of forwarding functions for the original
+tests. A public typed style view from the provider would also eliminate
+the need to use named Debug fields for the hidden percentage words.
