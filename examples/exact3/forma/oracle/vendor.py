@@ -37,7 +37,7 @@ def stage(dst, tests=False):
     for path in Path("shared").glob("*.lsrk"):
         if tests or not path.name.startswith("test_"):
             shutil.copyfile(path, dst / path.name)
-    shutil.copyfile("vendor/base/digest.lsrk", dst / "digest.lsrk")
+    shutil.copyfile("shared/vendor/base/digest.lsrk", dst / "digest.lsrk")
     shutil.copyfile("types.lsrk", dst / "forma_types.lsrk")
     (dst / "forma_probe_kernel.lsrk").write_text(kernel())
     schema = Path("types.lsrk").read_text().replace("pub record", "record")
