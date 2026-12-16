@@ -37,7 +37,7 @@ order	if tag<=3: j=ks_calc_insert	if tag<3: j=ks_calc_insert
 payload	if s.len-p<8: return as_u64(p)	if s.len-p<=8: return as_u64(p)
 wireUnit	field>18 and field!=128	field>=18 and field!=128
 wireTerm	field>=40 or field==14	field>=39 or field==14
-present	if present!=1: return as_u64(p)	if present==1: return as_u64(p)
+present	if present!=1: return as_u64(reader.pos)	if present==1: return as_u64(reader.pos)
 level	depth>66 or n>=2112	depth>=66 or n>=2112
 maxNodes	depth>66 or n>=2112	depth>66 or n>2112
 authorValues	if values>32: return false	if values>=32: return false
@@ -62,7 +62,7 @@ tokenExponent	let exp=ks_calc_sign(s:,at: p+1)	let exp=ks_calc_sign(s:,at: p)
 compactZero	f64_from_bits(tree[3])==0.0	f64_from_bits(tree[3])!=0.0
 readViewport	t<=12: flags=flags|4	t<=12: flags=flags|8
 envTokenJoin	if t.end!=pos:	if t.end==pos:
-envTermDefinition	if t>=36: return ctx[3]!=0	if t>=36: return ctx[3]==0
+envTermDefinition	if term.tag==3: return env.titlebarArea!=0xffffffff	if term.tag==3: return env.titlebarArea==0xffffffff
 ownerRegion	t>=40: p=ks_calc_region	t>40: p=ks_calc_region
 oddTree	if tree.len==0 or (tree.len&1)!=0 or frames.len==0:	if false:
 badOperation	if tag>8 or (tag==8 and arg>7):	if false:

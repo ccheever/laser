@@ -2,6 +2,12 @@ use super::*;
 use crate::wire::codec::{Reader, Writer};
 use laser_style as k;
 
+pub(super) fn grow(length: usize) -> usize {
+    let next=length.saturating_mul(2).min(u32::MAX as usize);
+    assert!(length<next,"calculation exceeds one K slice");
+    next
+}
+
 fn tag(n: &Node) -> u64 {
     match n {
         Node::Value(_, u) => {
@@ -164,7 +170,7 @@ fn reduce(tree: &[u64]) -> Node {
         let mut dst = vec![0; capacity / 2];
         let count = k::ks_calc_simplify(&tree, &mut vec![0; capacity], &mut dst).unwrap();
         if count == u32::MAX {
-            capacity *= 2;
+            capacity=grow(capacity);
             continue;
         }
         let mut it = dst[..count as usize * 2].chunks_exact(2);
@@ -279,7 +285,7 @@ pub(super) fn parsed(text: &str, mode: u32, limited: bool) -> Result<Node, u32> 
     loop {
         let v = k::ks_calc_parse(text.as_bytes(), mode, limited, env::linked(), &mut tree).unwrap();
         if v == u32::MAX as u64 {
-            tree.resize(tree.len() * 2, 0);
+            tree.resize(grow(tree.len()), 0);
             continue;
         }
         if v >> 32 == 0 {

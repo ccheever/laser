@@ -1,3 +1,5 @@
+from "types.lsrk" import KsEnv, KsEnvTerm, KsCalcEntry, KsDimension
+
 fn ks_calc_closer(kind: u32) -> u32:
 	if kind==257 or kind==40: return 41
 	if kind==91: return 93
@@ -87,11 +89,11 @@ fn ks_calc_keyword(s,word: Slice[u8]) -> bool:
 	let t=ks_calc_next_token(s:,at: 0)
 	return t.kind==256 and ks_calc_word(s:,t:,word:) and ks_calc_next_token(s:,at: t.end).kind==0
 
-fn ks_calc_defined(arg: u32,ctx: Slice[u32]) -> bool:
-	let t=arg&255
-	if t>=36: return ctx[3]!=0
-	if t<8 or t>13: return true
-	return ks_env_segment(cols: ctx[0],rows: ctx[1],count: ctx[2],x: (arg>>8)&255,y: arg>>16)!=0xffffffff
+fn ks_calc_defined(arg: u32,env: KsEnv,count: u32) -> bool:
+	let term=ks_calc_term_at(arg)
+	if term.tag==3: return env.titlebarArea!=0xffffffff
+	if term.tag!=1: return term.tag<5
+	return ks_env_segment(cols: env.cols,rows: env.rows,count:,x: term.x,y: term.y)!=0xffffffff
 
 record KsCalcSink:
 	prev: u32
@@ -141,29 +143,33 @@ fn ks_calc_block_end(s: Slice[u8],start: u32) -> u32:
 // Fallback ranges are trimmed before walking. Defined terms are
 // canonicalized without evaluating unused fallback tokens.
 @export_abi
-fn ks_calc_substitute(s: Slice[u8],linked: bool,ctx: Slice[u32],edit dst: Slice[u8]) -> u64:
+fn ks_calc_substitute(s: Slice[u8],linked: bool,ctx: Slice[u32],edit frames: Slice[u32],edit dst: Slice[u8]) -> u64:
 	facets fuel
 	if ctx.len<4 or not num_utf8(s): return 0
+	var env=ks_environment_new(top: 0,right: 0,bottom: 0,left: 0)
+	env.cols=ctx[0]
+	env.rows=ctx[1]
+	if ctx[3]!=0: env.titlebarArea=0
 	let retry: u64=0x200000000
 	var sink=KsCalcSink(prev: 0,used: 0,white: 0)
-	var ends: FixedArray[u32,68]=fixed_new()
-	var resume: FixedArray[u32,68]=fixed_new()
-	var close: FixedArray[u32,68]=fixed_new()
+	let capacity=frames.len/3
+	if capacity==0: return 0x300000000
+	frames[capacity*2]=0
 	var temp: FixedArray[u8,80]=fixed_new()
 	var depth: u32=0
-	ends[0]=s.len
+	frames[0]=s.len
 	var p: u32=0
 	while true:
-		if p>=ends[depth] or (close[depth]!=0 and as_u32(s[p])==close[depth]):
+		if p>=frames[depth] or (frames[capacity*2+depth]!=0 and as_u32(s[p])==frames[capacity*2+depth]):
 			if depth==0: return 0x100000000|as_u64(sink.used)
-			if close[depth]==0: p=resume[depth]
+			if frames[capacity*2+depth]==0: p=frames[capacity+depth]
 			else:
-				temp[0]=as_u8(close[depth])
+				temp[0]=as_u8(frames[capacity*2+depth])
 				if not ks_calc_emit(token: temp.as_slice().take(1),white: false,edit sink:,edit dst:): return retry
-				if p<ends[depth]: p+=1
+				if p<frames[depth]: p+=1
 			depth-=1
 			continue
-		let t=ks_calc_token(s: s.take(ends[depth]),at: p)
+		let t=ks_calc_token(s: s.take(frames[depth]),at: p)
 		p=t.end
 		if t.kind==263: continue
 		if ks_calc_function(s:,t:)==9:
@@ -178,28 +184,29 @@ fn ks_calc_substitute(s: Slice[u8],linked: bool,ctx: Slice[u32],edit dst: Slice[
 				last=ks_calc_block_end(s:,start: p+1)
 			var after=last
 			if after<s.len: after+=1
-			if ks_calc_defined(arg: code>>8,ctx:):
+			if ks_calc_defined(arg: code>>8,env:,count: ctx[2]):
 				let n=as_u32(ks_calc_env_css(field: code>>8,pos: 0,edit dst: temp.as_mut_slice()))
 				if not ks_calc_emit(token: temp.as_slice().take(n),white: false,edit sink:,edit dst:): return retry
 				sink.prev=sink.used-1
 				p=after
 			else:
-				if not comma or depth>=67: return 0
+				if not comma: return 0
+				if depth+1>=capacity: return 0x300000000
 				p+=1
 				while p<last and ks_space(s[p]):
 					p+=1
 				while last>p and ks_space(s[last-1]):
 					last-=1
 				depth+=1
-				close[depth]=0
-				ends[depth]=last
-				resume[depth]=after
+				frames[capacity*2+depth]=0
+				frames[depth]=last
+				frames[capacity+depth]=after
 			continue
 		if not ks_calc_emit(token: s.tail(t.start).take(t.end-t.start),white: t.kind==32,edit sink:,edit dst:): return retry
 		let closer=ks_calc_closer(t.kind)
 		if closer!=0:
-			if depth>=67: return 0
-			ends[depth+1]=ends[depth]
+			if depth+1>=capacity: return 0x300000000
+			frames[depth+1]=frames[depth]
 			depth+=1
-			close[depth]=closer
+			frames[capacity*2+depth]=closer
 	return 0

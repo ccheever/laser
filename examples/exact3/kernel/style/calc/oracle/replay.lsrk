@@ -291,7 +291,8 @@ fn ks_ct_sub(s,t,w: Slice[u8]) -> bool:
 	var ctx: FixedArray[u32,4]=fixed_new()
 	ctx[0]=1
 	ctx[1]=1
-	let n=ks_calc_substitute(s:,linked: true,ctx: ctx.as_slice(),edit dst: dst.as_mut_slice())
+	var frames: FixedArray[u32,204]=fixed_new()
+	let n=ks_calc_substitute(s:,linked: true,ctx: ctx.as_slice(),edit frames: frames.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if (n>>32)!=w.read_u64_le(0) or as_u32(n)!=t.len: return false
 	if not dst.as_slice().eq_at(0,t): return false
 	let fallback=ks_calc_fallback(s:,linked: true)
@@ -581,3 +582,18 @@ fn ks_ct_convert(s,w: Slice[u8]) -> bool:
 	var count: u32=0
 	if s.len==3: count=1
 	return ks_calc_response(id: 0,rowTag: 28,relatives: count)==(w.read_u32_le(0)==1)
+
+@export_abi
+fn test_ks_calc_substitute_retry() -> bool:
+	facets fuel
+	var ctx: FixedArray[u32,4]=fixed_new()
+	var frames: FixedArray[u32,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var bytes: FixedArray[u8,160]=fixed_new()
+	for i in 0..<80:
+		bytes[i]=40
+		bytes[i+80]=41
+	if ks_calc_substitute(s: bytes.as_slice(),linked: false,ctx: ctx.as_slice(),edit frames: frames.as_mut_slice().take_mut(242),edit dst: dst.as_mut_slice())!=0x300000000: return false
+	if ks_calc_substitute(s: bytes.as_slice(),linked: false,ctx: ctx.as_slice(),edit frames: frames.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(159))!=0x200000000: return false
+	let n=ks_calc_substitute(s: bytes.as_slice(),linked: false,ctx: ctx.as_slice(),edit frames: frames.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n==0x1000000a0 and dst.as_slice().eq_at(0,bytes.as_slice())
