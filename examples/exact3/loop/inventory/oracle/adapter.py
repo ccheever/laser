@@ -10,10 +10,19 @@ def replace(path,name,body):
 def install(base,stage):
     src=base/'loop/src'
     build=base/'loop/build.rs'
-    build.write_text(build.read_text().replace('fn main() {','''fn main() {
+    build.write_text('''#[cfg(test)]
+pub fn implementation_key(root: &std::path::Path) -> String {
+    let output = std::process::Command::new(env!("LO_BUILD")).current_dir(root).output().unwrap();
+    assert!(output.status.success());
+    String::from_utf8(output.stdout).unwrap().trim_end().rsplit_once('=').unwrap().1.into()
+}
+fn main() {
     println!("cargo:rustc-link-search=native={}", std::env::var("LO_LIB").unwrap());
     println!("cargo:rustc-link-lib=static=inventory");
-'''))
+    let status=std::process::Command::new(std::env::var("LO_BUILD").unwrap()).status().unwrap();
+    assert!(status.success());
+}
+''')
     lib=src/'lib.rs'
     lib.write_text(lib.read_text()+'\nmod inventory;\n')
     bindings=(stage/'abi/inventory.rs').read_text()
@@ -32,17 +41,8 @@ def install(base,stage):
     body=path.read_text()
     body=body[:body.index("        let end = rest.iter")] + P('oracle/adapter/batch.rs').read_text() + body[body.index("        input\n            .bytes"): ]
     body=body[:body.index("pub(crate) fn stat_changes")] + P('oracle/adapter/tree.rs').read_text() + body[body.index("// Keep unchanged"):]
-    body=body[:body.index("        let (header, name)")] + """        let mut row=[0;5];
-        let tag=crate::inventory::lo_inventory_tree_entry(entry.as_bytes(),&mut row).unwrap();
-        if tag==1 {return Err("invalid tree entry".into())}
-        let header=&entry[..row[0] as usize];
-        let name=&entry[row[0] as usize+1..];
-        let oid=&entry[row[1] as usize..(row[1]+row[2]) as usize];
-        if tag!=0 {
-""" + body[body.index("            return Err(format!(\"{name}: gate inputs"):]
-    body=body.replace('fields[0] == "120000"', 'row[4]!=0').replace('fields[0] == "100755"', 'row[3]!=0').replace('fields[2].to_string()', 'oid.to_string()')
-    body=body.replace('!inputs.contains_key(relative)\n                && !inputs.keys().any(|p| p.starts_with(&format!("{relative}/")))','!inputs.keys().any(|p| crate::inventory::lo_inventory_tracked(p.as_bytes(),relative.as_bytes()).unwrap())')
-    body=body.replace('if input.executable { 0o755 } else { 0o644 }','crate::inventory::lo_inventory_snapshot(false,false,true,false,false,true,input.executable).unwrap()')
+    body=body[:body.index("    let files = work.listing")] + P('oracle/adapter/walk.rs').read_text() + body[body.index("\n}",body.index("    let files = work.listing")):]
+    body=body[:body.index('pub(crate) fn sync_snapshot')]+P('oracle/adapter/snapshot.rs').read_text()+body[body.index('fn lend('):]
     path.write_text(body)
     path=src/'work.rs'
     body=path.read_text().replace('std::collections::BTreeMap<String, String>','(Vec<u64>,Vec<u8>)')
@@ -65,17 +65,23 @@ def install(base,stage):
 
 def exercise(run,tree,overlay,work,stage,cargo):
     results={}
+    shutil.copy('oracle/adapter/build.rs',stage)
+    run(['rustc','--edition=2021','-O','build.rs','-L','.','-lstatic=inventory','-o','inventory_build'],stage)
+    builder=stage/'inventory_build'
     for kind in ['original','adapted']:
-        base=tree if kind=='original' else overlay(kind)
+        base=overlay(kind)
+        if kind=='original': (base/'loop/src/lib.rs').touch()
         if kind=='adapted': entries=install(base,stage)
         results[kind]={}
-        for tests in [['--lib','--','tests::lock::','tests::work_law::'],['--test','lockfiles','--']]:
+        for tests in [['--lib','--','tests::lock::','tests::work_law::','the_implementation_key_tracks_compiled_inputs'],['--test','lockfiles','--']]:
             cmd=cargo+tests+['--test-threads=2']
-            log=run(cmd,base,CARGO_TARGET_DIR=str(work/kind/'target'),LO_LIB=str(stage))
+            log=run(cmd,base,CARGO_TARGET_DIR=str(work/kind/'target'),LO_LIB=str(stage),LO_BUILD=str(builder))
             names=re.findall(r'^test (\S+) \.\.\. ok$',log,re.M)
             assert names and len(names)==int(re.search(r'test result: ok\. (\d+) passed',log)[1]), log
-            if kind=='adapted' and '--lib' in tests:
+            if '--lib' in tests:
                 binary=base/re.search(r'Running unittests src/lib.rs \((.+)\)',log)[1]
+                indexed(run,tree,base,binary)
+            if kind=='adapted' and '--lib' in tests:
                 args=[binary,'--exact','inventory_contract']
                 assert '1 passed' in run(args,base)
                 for entry in entries:
@@ -84,6 +90,30 @@ def exercise(run,tree,overlay,work,stage,cargo):
             results[kind][' '.join(cmd)]=sorted(names)
             print(kind,len(names),flush=True)
     assert results['original']==results['adapted']
+    stock=work/'original/target/debug/build/exact-loop'
+    original,=stock.glob('*/out/build_script_build')
+    directives=run([original],tree/'loop')
+    assert directives==run([builder],tree/'loop')
+    results['implementation_key']=directives.split('EXACT_LOOP_IMPLEMENTATION=')[1].strip()
+    results['ignored']='tests::work_law::real_repository_inventory_counts'
     results['contract']='inventory_contract'
     results['bypasses']=entries
     return results
+
+def indexed(run,tree,base,binary):
+    # The ignored test resolves its root from CARGO_MANIFEST_DIR. Both
+    # binaries must see only the exact pinned files, including all dotfiles.
+    saved=base.with_name(base.name+'-compiled')
+    rel=binary.resolve().relative_to(base)
+    base.rename(saved)
+    try:
+        shutil.copytree(tree,base,symlinks=True,ignore=lambda src,names: ['target','.git'] if P(src)==tree else [])
+        run(['git','init','-q'],base)
+        run(['git','add','-f','--all'],base)
+        case='tests::work_law::real_repository_inventory_counts'
+        log=run([saved/rel,'--ignored','--exact',case,'--nocapture'],base)
+        assert f'test {case} ... ok' in log and '1 passed' in log, log
+        print(log.split('main real inventory: ')[-1].splitlines()[0],flush=True)
+    finally:
+        if base.exists(): shutil.rmtree(base)
+        saved.rename(base)

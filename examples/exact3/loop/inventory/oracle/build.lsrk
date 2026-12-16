@@ -1,0 +1,55 @@
+fn lo_inventory_build_trace(key: Slice[u8], deny: u32) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var b: FixedArray[u8,512]=fixed_new()
+	var op=lo_inventory_step(action:0,operation:5,input:b"",edit state:s.as_mut_slice(),edit bytes:b.as_mut_slice(),reply:r.as_slice())
+	var count: u32=0
+	while op!=0:
+		count+=1
+		if count>5: return false
+		let at=s[9]
+		let path=as_u32(s[7])
+		var end=at
+		if count==1:
+			if op!=7 or not b.as_slice().eq_at(path,b"src"): return false
+			end=lo_inventory_put(edit dst:b.as_mut_slice(),pos:at,s:b"\x00src/a.z\x00\x01src/a\x00")
+		else if count==2:
+			if op!=7 or not b.as_slice().eq_at(path,b"src/a"): return false
+			end=lo_inventory_put(edit dst:b.as_mut_slice(),pos:at,s:b"\x00src/a/b\x00")
+		else if count==3:
+			if op!=3 or not b.as_slice().eq_at(path,b"Cargo.toml"): return false
+			end=lo_inventory_put(edit dst:b.as_mut_slice(),pos:at,s:b"manifest")
+		else if count==4:
+			if op!=3 or not b.as_slice().eq_at(path,b"src/a/b"): return false
+			end=lo_inventory_put(edit dst:b.as_mut_slice(),pos:at,s:b"y")
+		else:
+			if op!=3 or not b.as_slice().eq_at(path,b"src/a.z"): return false
+			end=lo_inventory_put(edit dst:b.as_mut_slice(),pos:at,s:b"xx")
+		r[0]=s[1]
+		r[4]=s[3]
+		r[5]=end-at
+		if count==deny: r[2]=1
+		op=lo_inventory_step(action:1,operation:5,input:b"",edit state:s.as_mut_slice(),edit bytes:b.as_mut_slice(),reply:r.as_slice())
+	if deny!=0: return count==deny and s[11]==1
+	let prefix=b"cargo:rerun-if-changed=src\ncargo:rerun-if-changed=Cargo.toml\ncargo:rustc-env=EXACT_LOOP_IMPLEMENTATION="
+	if count!=5 or s[11]!=0 or s[12]!=as_u64(prefix.len)+65: return false
+	return b.as_slice().eq_at(0,prefix) and b.as_slice().eq_at(prefix.len,key) and b[prefix.len+64]==10
+
+pub fn test_lo_inventory_build_failure() -> bool:
+	facets no_gc, fuel
+	return lo_inventory_build_trace(key:b"",deny:2) and lo_inventory_build_trace(key:b"",deny:5)
+
+pub fn test_lo_inventory_build_growth() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var b: FixedArray[u8,29]=fixed_new()
+	b[0]=97
+	b[9]=1
+	s[20]=1
+	s[19]=4294967286
+	if lo_inventory_build_drive(phase:53,edit s:s.as_mut_slice(),edit b:b.as_mut_slice())!=1 or s[6]!=0xffffffff: return false
+	s[19]=20
+	if lo_inventory_build_drive(phase:53,edit s:s.as_mut_slice(),edit b:b.as_mut_slice().take_mut(28))!=1 or s[6]!=29: return false
+	return lo_inventory_build_reply(edit s:s.as_mut_slice(),edit b:b.as_mut_slice(),r:r.as_slice())==3 and s[9]==29

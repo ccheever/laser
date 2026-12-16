@@ -61,3 +61,36 @@ it otherwise. Echo request sequence, handle and generation. Bytes at
 s[9] hold any failure message. The first failure survives cleanup.
 Word 25 is 1 on missing read, 2 on committed rename. A cancellation
 arriving with a successful rename leaves it committed.
+
+Operation 5 takes no input. Directory listing (7) supplies a sequence
+of entries, each a one-byte is_dir flag followed by the path relative to
+the crate root and a NUL. The check adapter uses the relative path that
+read_dir returns. K owns the pending directory stack and the file list.
+Read (3) returns file bytes and grow (1) preserves the previous contents.
+The final byte range is the three Cargo directives including final LF.
+
+## Inventory and snapshots
+
+All operations except the direct graph calls use 40 state words and
+six completion words. Start with zeroed state. Retain the entire byte
+loan for every result that refers to it, including earlier payloads.
+
+Operation 1 takes the root path as raw bytes. The Work owner binds the
+tree and deadline. Callback 20 returns the cached or captured Git listing.
+Readlink 19 and canonicalize 32 take repository-relative paths. Grow 1
+retains the old prefix. On success s[9] is the head of the ordered input
+chain. Each 108-byte node starts with eleven little-endian u32 values
+for next offset (zero ends the chain), name start and size, object ID
+start and size, executable, link flag, link bytes start and size,
+resolved relative path start and size. The last 64 bytes are the hex
+fingerprint. The links and spans are absolute offsets into the loan.
+
+Operation 2 handles one path bound by the caller. Supply four LE u64s
+for phase (0 root, 1 clean, 2 materialize), existing kind (0 file,
+1 directory, 2 link), desired kind (0 absent, 1 regular, 2 link)
+and executable flag. Stage 22 callback 20 walks children. Other callbacks
+return input bytes or the target of a link. List 7 reports nonempty in
+the result word. Unlink 9 at stages 21, 24 and 32 removes a subtree,
+file or empty directory respectively. Stat 6 does not follow links.
+Mkdir 18 creates the root at stage 20 or the parent at stage 27. Symlink
+33 takes the requested bytes as link target. Chmod 34 uses mode s[5].

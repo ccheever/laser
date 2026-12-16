@@ -91,3 +91,43 @@ cache.lsrk	55	1	==	!=	refused	3	if stage==62 and r[2]==0:
 cache.lsrk	58	1	==	!=	refused	4	if stage==65 and r[2]==0:
 cache.lsrk	72	1	==	!=	refused	4	if stage==60:
 cache.lsrk	73	1	<	<=	SURVIVED	4	if as_u64(b.len)<s[6]: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+build.lsrk	42	1	==	!=	refused	6	if phase==52:
+build.lsrk	43	1	<	<=	refused	6	while s[23]<s[24]:
+build.lsrk	49	1	>	>=	refused	8	if tag>1 or end==begin+1 or end==as_u32(s[24]): return lo_inventory_finish(edit s:,code:7,start:0,size:0)
+build.lsrk	51	1	!=	==	refused	7	if base_validate(b.tail(begin+1).take(len))!=as_u64(len): return lo_inventory_finish(edit s:,code:7,start:0,size:0)
+build.lsrk	75	1	>	>=	SURVIVED	6	if s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+build.lsrk	76	1	>	>=	SURVIVED	6	if s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:53,start:0,size:0)
+build.lsrk	76	1	s[6]>as_u64(b.len)	false	SURVIVED	6	if s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:53,start:0,size:0)
+build.lsrk	85	1	<	<=	SURVIVED	9	if as_u64(b.len)<s[6]: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+lockfiles.lsrk	15	1	!=	==	refused	8	if code!=0: s[11]=1
+lockfiles.lsrk	112	1	s[28]==3	true	refused	6	if s[28]==3: end=lo_inventory_put(edit dst:b,pos:end,s:LO_INVENTORY_CHANGED)
+lockfiles.lsrk	160	1	next==43	false	refused	7	if next==43:
+lockfiles.lsrk	182	1	stage==43 or stage==44	false	refused	7	if stage==43 or stage==44:
+lockfiles.lsrk	182	1	stage==43 or stage==44	true	refused	7	if stage==43 or stage==44:
+lockfiles.lsrk	229	1	>=	>	refused	7	requires state.len>=40
+lockfiles.lsrk	241	1	>	>=	SURVIVED	7	if state[9]>as_u64(bytes.len) or reply[5]>as_u64(bytes.len)-state[9]: return lo_inventory_finish(edit s:state,code:3,start:0,size:0)
+lockfiles.lsrk	243	1	==	!=	refused	6	if action==2: return lo_inventory_finish(edit s:state,code:5,start:0,size:0)
+inventory_walk.lsrk	33	1	next==0	true	SURVIVED	5	if next==0: s[21]=node
+inventory_walk.lsrk	49	1	other==0	false	refused	6	if other==0: return lo_inventory_finish(edit s:,code:14,start:lo_inventory_follow(b:,pos:row+4),size:lo_inventory_follow(b:,pos:row+8))
+inventory_walk.lsrk	59	1	==	!=	refused	5	if b[at]==0:
+inventory_walk.lsrk	63	1	!=	==	refused	5	while end<stop and b[end]!=0:
+inventory_walk.lsrk	66	1	or	and	refused	5	if code==1 or code==3: return lo_inventory_finish(edit s:,code:10,start:0,size:0)
+inventory_walk.lsrk	109	1	>	>=	SURVIVED	5	if s[6]>as_u64(b.len): return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+inventory_walk.lsrk	112	1	==	!=	refused	6	if s[4]==10:
+inventory_walk.lsrk	117	1	==	!=	refused	5	if s[4]==11:
+snapshot.lsrk	12	1	phase==0	true	refused	6	if phase==0: return lo_inventory_request(edit s:,op:18,stage:20,start:0,size:0)
+snapshot.lsrk	16	1	kind==1	true	refused	5	if kind==1:
+snapshot.lsrk	19	1	==	!=	refused	5	if wanted==2: return lo_inventory_request(edit s:,op:19,stage:23,start:0,size:0)
+snapshot.lsrk	20	1	and	or	refused	6	if wanted==1 and kind!=2: return lo_inventory_request(edit s:,op:3,stage:23,start:0,size:0)
+snapshot.lsrk	32	1	r[2]!=0	true	refused	5	if r[2]!=0: return lo_inventory_request(edit s:,op:9,stage:24,start:0,size:0)
+snapshot.lsrk	40	1	r[2]!=0	false	refused	6	if r[2]!=0: return lo_inventory_request(edit s:,op:18,stage:27,start:0,size:0)
+snapshot.lsrk	40	1	r[2]!=0	true	SURVIVED	6	if r[2]!=0: return lo_inventory_request(edit s:,op:18,stage:27,start:0,size:0)
+snapshot.lsrk	40	1	!=	==	refused	5	if r[2]!=0: return lo_inventory_request(edit s:,op:18,stage:27,start:0,size:0)
+lockfiles.lsrk	162	1	s[6]>0xffffffff	false	SURVIVED	6	if s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+lockfiles.lsrk	163	1	>	>=	SURVIVED	6	if s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:43,start:0,size:0)
+lockfiles.lsrk	169	1	next==46	false	refused	6	if next==46:
+lockfiles.lsrk	184	1	stage==43	false	SURVIVED	6	if stage==43: return lo_inventory_request(edit s:,op:6,stage:44,start:s[20],size:s[21])
+lockfiles.lsrk	229	1	>=	>	refused	6	requires state.len>=40
+lockfiles.lsrk	241	1	or	and	SURVIVED	5	if state[39]!=as_u64(operation) or state[0]==0 or action>2: return 0
+lockfiles.lsrk	243	1	>	>=	SURVIVED	6	if state[9]>as_u64(bytes.len) or reply[5]>as_u64(bytes.len)-state[9]: return lo_inventory_finish(edit s:state,code:3,start:0,size:0)
+lockfiles.lsrk	248	1	==	!=	refused	6	if operation==5: return lo_inventory_build_reply(edit s:state,edit b:bytes,r:reply)
