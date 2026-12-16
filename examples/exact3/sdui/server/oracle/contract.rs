@@ -28,10 +28,13 @@ fn plans() {
         "font-size=13 font-weight=599",
     ]
     .map(|binding| cases[1].replace("font-size=24", binding));
+    let gaps = [0, 1, 4, 5, 8, 9, 12, 13, 16, 17]
+        .map(|gap| cases[1].replace("gap=12", &format!("gap={gap}")));
     for (i, src) in cases
         .into_iter()
         .chain([cases[1], two.as_str(), cases[1]])
         .chain(emphasis.iter().map(String::as_str))
+        .chain(gaps.iter().map(String::as_str))
         .enumerate()
     {
         let path = std::path::PathBuf::from(std::env::var("ORACLE_WORK").unwrap())
