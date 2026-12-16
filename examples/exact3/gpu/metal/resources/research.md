@@ -124,7 +124,7 @@ linked. See [handoff](NOTES.md).
   The parent overlay driver changes the current directory. Both vector
   paths in the report now resolve from the saved group directory.
 
-## Limits on equivalence
+## Pre-adoption limits on equivalence
 
 The indirect command projector uses 256 stack entries. Rust still adds
 the partial counts and lends each selected command to K. The frozen
@@ -146,7 +146,7 @@ the hash trait, so those two controls use a separate reference test.
 The joined portable check runs without a GPU. Full SDK behavior is
 tested only on Apple hardware.
 
-## Results for the two providers
+## Results for the initial two providers
 
 The standalone release builds recorded 80 of 118 sites approved by Lean
 and 38 residual. The residual checks remain in the executable. A clean
@@ -255,3 +255,48 @@ result. The other two changes flip a flag which only matters for cache
 loading, outside either mutated call. The [effect sweep](oracle/effects-mutations.tsv)
 refused all 40 changes including edits to the selector packets. Both
 tables of raw results include syntax and contract rejections.
+
+## Combined run and coverage
+
+The final check passed on macOS arm64. The joined graph has 38 listed
+providers and 50 frozen records. Lean approved 729 of 1,258 sites across
+the graph on both native and wasm32. Imported modules overlap across
+the individual build reports, so their totals cannot be added. Release
+builds and all 138 tests also ran with RUST_TREE pointing at an absent
+directory. The live and scratch copies of all 24 Metal integration test
+files and all 27 painter Rust files matched byte for byte.
+
+All 1,211 vectors ran in 138 tests on O3, ASan/UBSan, Pilot and wasm32.
+The native generator ran nine sets of 1,000,000 comparisons, including
+both overflow modes. The 62 selected faults each failed a running test.
+The refreshed [table sweep](oracle/tables-mutations.tsv) including 40
+Rust lookup vectors again refused 39 of 40 changes. The remaining
+change alters the result only if gm_resources_bind returns false, which
+its equal-length contract and unconditional success exclude. The sweep
+exited 1. The combined five sweeps rejected 193 of 200. The seven
+survivors are listed individually in [the exception table](mutation-survivors.tsv).
+
+The complete Metal run passed 247 tests with five ignored, including
+the earlier deadline case and every indexed_indirect and spike test.
+The dependent exact-gpu-painter passed 60 with seven ignored. All 45
+distinct direct bindings failed their selected tests when disabled.
+The diagnostic control uses the original Rust text. The hash control
+uses the reference hasher. All other controls run upstream cases.
+
+The 192-line indirect.rs is complete at rung 3 under the Metal host
+boundary. K controls the transfer cursor, three-slot pool, cache, command
+count, encoder request order, early returns, both fixed errors, overflow
+policy and clamp arguments. The native group executes the SDK calls.
+Rust lends retained handles, projects commands, supplies hardware results
+and runs an overflow operation only at the boundary selected by K. The
+host skips the capacity query on an empty scan or bypass. Hardware testing
+of multi-billion-command passes remains impractical. The rollover tests
+start immediately before the boundary.
+
+The 570-line resources.rs stays partial at rung 3. K owns the ordered
+tables and decisions above. The adapter still projects the registry,
+calls upstream stage and layout methods, retains typed prepared values
+across driver completion and moves archive payloads. A combined key
+projection must fit one u32 slice. The [lead handoff](NOTES.md) details
+the missing operations. The two Rust test files remain replayed at rung
+3. No higher rung is claimed.
