@@ -30,6 +30,11 @@ mod jobs_runtime {
         let result = (first.superseded(), first.publish(), second.publish());
         eprintln!("ANSWER {result:?}");
         assert_eq!(result, (true, false, true));
+        {
+            let queue = q.queue.lock().unwrap();
+            eprintln!("RUST reads {}", queue.reads);
+            eprintln!("RUST record_action {}", 1 + queue.supersessions);
+        }
         q.barrier();
     }
 }

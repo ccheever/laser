@@ -8,3 +8,5 @@ declarations.lsrk	21	2048 to 2047	The Forma diagnostic keeps 1024 payload bytes 
 declarations.lsrk	21	2048 to 2049	The Forma diagnostic uses at most 1088 bytes. A larger array cannot affect the returned span.
 declarations.lsrk	23	>= to >	For a paired index, success is strictly below the declaration count. All error codes are at least 2^32, above any possible count.
 declarations.lsrk	23	8 to 7	The looser threshold is still above every successful index and below 2^32, the smallest error code. The stride for actual addressing stays eight.
+payloads.lsrk	52	< to <=	Seven bytes hold only the prefix. Both reject the call because at least one digit must follow. No buffer is published on failure.
+payloads.lsrk	56	< to <=	Unsigned base_digits returns -1 or a positive digit count. Zero cannot occur.

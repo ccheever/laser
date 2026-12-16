@@ -46,6 +46,12 @@ fn exercise() {
     assert!(k::ses_jobs_admit(&mut records, 1, 1, 0, 42).unwrap());
     assert_eq!(k::ses_jobs_complete(&mut records, 1, 9, 1, 0).unwrap(), 2);
     assert_eq!(k::ses_jobs_result(&records, 1, 0).unwrap(), 9);
+    let mut owners = [k::SesJobsPayload::default()];
+    assert!(k::ses_jobs_attach(&mut owners, &rows, 1).unwrap());
+    assert!(k::ses_jobs_store(&mut owners, 1, 3, 4294967300, 0, 17, b"hello", &mut data).unwrap());
+    assert_eq!(owners[0].stage.start, 4294967300);
+    assert_eq!(k::ses_jobs_directory(2, &mut data).unwrap(), 8);
+    assert_eq!(&data[..8], b"verify-2");
     let mut rights = [k::ses_jobs_sender(1, 3).unwrap()];
     assert_eq!(rights[0].sender, 3);
     assert_eq!(k::ses_jobs_take(&mut rights, 0, 4, true).unwrap(), 3);
@@ -184,6 +190,53 @@ fn measure(f: impl Fn(&str) -> bool) -> (u128, usize) {
     (start.elapsed().as_nanos(), black_box(found))
 }
 
+fn payloads(count: usize) {
+    let mut seed = 0x70b5u64;
+    let mut verified = 0;
+    for i in 0..count {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let t = (seed as u32).max(1);
+        let name = format!("verify-{t}");
+        let mut buf = [0; 17];
+        let n = k::ses_jobs_directory(t, &mut buf).unwrap();
+        assert_eq!(&buf[..n as usize], name.as_bytes(), "{t}");
+        let mut owners = [k::SesJobsPayload::default()];
+        let pos = seed >> 32;
+        let rows = [1, pos + 24, pos, 17, 7, 0, 0, 1];
+        assert!(k::ses_jobs_attach(&mut owners, &rows, 1).unwrap());
+        assert_eq!((owners[0].key.start, owners[0].host.start), (pos, pos + 17));
+        let field = (i % 5 + 1) as u32;
+        let offset = pos + (1 << 32);
+        let bytes = &seed.to_le_bytes();
+        let split = i % 9;
+        let mut dst = [0; 8];
+        for (start, end) in [(0, split), (split, 8)] {
+            assert!(
+                k::ses_jobs_store(
+                    &mut owners,
+                    1,
+                    field,
+                    offset + start as u64,
+                    start as u64,
+                    seed,
+                    &bytes[start..end],
+                    &mut dst[start..end]
+                )
+                .unwrap(),
+                "{i} {seed}"
+            );
+        }
+        assert_eq!(&dst, bytes, "{i}");
+        let r = owners[0];
+        let region = [r.directory, r.url, r.stage, r.text, r.checkpoint][field as usize - 1];
+        assert_eq!((region.start, region.size), (offset, 8), "{seed} {field}");
+        assert_eq!(r.observed, u32::from(field == 5));
+        assert_eq!(r.elapsed, if field == 3 { seed } else { 0 });
+        verified += 1;
+    }
+    println!("{verified}");
+}
+
 fn main() {
     match std::env::args().nth(1).as_deref() {
         Some("rust") | Some("k") => {
@@ -194,6 +247,7 @@ fn main() {
             };
             println!("{} {}", elapsed, hits);
         }
+        Some("payloads") => payloads(std::env::args().nth(2).unwrap().parse().unwrap()),
         Some("skip") => {
             exercise();
             std::panic::set_hook(Box::new(|_| {}));

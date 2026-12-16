@@ -20,11 +20,22 @@ Path("entry.lsrk").write_text("\\n".join(sorted(lines,key=lambda x:not x.startsw
 """
 
 
+fresh={"payloads"}
+full=shell+' && "$LASER" test entry.lsrk --json'
 def inputs(root,name):
-    stage(root,"replay",{},legacy=name in ("workers","registry"))
+    if name in fresh:
+        for f in Path("vendor/base").glob("*.lsrk"):
+            shutil.copyfile(f,root/f.name)
+        shutil.copyfile("jobs_rows.lsrk",root/"jobs_rows.lsrk")
+    else:
+        stage(root,"replay",{},legacy=name in ("workers","registry"),owners=False)
     files=[name+".lsrk"]
     shutil.copyfile(files[0],root/files[0])
-    if name in ("workers","registry"):
+    if name=="payloads":
+        tests=Path("oracle/payload_tests.lsrk").read_text()
+        (root/"helpers").write_text('from "number.lsrk" import base_digits\n')
+        files.insert(0,"helpers")
+    elif name in ("workers","registry"):
         tests=Path("oracle/worker_tests.lsrk").read_text()
         split=tests.index("pub fn test_ses_jobs_tickets")
         if name=="registry":
@@ -45,6 +56,7 @@ def inputs(root,name):
     (root/"join.py").write_text(join)
     shutil.copyfile("../checks/oracle/wasm.js",root/"wasm.js")
     digest=hashlib.sha256((os.environ["K_PIN"]+shell).encode())
+    if name in fresh: digest.update(full.encode())
     for f in sorted(root.iterdir()):
         digest.update(f.name.encode()+hashlib.sha256(f.read_bytes()).digest())
     return digest.hexdigest()
@@ -61,9 +73,10 @@ def sweep(name):
         if data.get("inputs")!=key:
             command=["kmutate",name+".lsrk","--root",".","--run",shell,"--jobs","2","--max","40",
                      "--out",str(results.resolve())]
+            command[command.index("--run"):command.index("--jobs")]=["--fast",shell,"--run",full]
             p=subprocess.run(command,cwd=d,env={**os.environ,"TMPDIR":str(target)})
             assert p.returncode in (0,1) and results.exists()
-            data={"inputs":key,"results":hashlib.sha256(results.read_bytes()).hexdigest(),
+            data={"compiler_pin":os.environ["K_PIN"],"inputs":key,"results":hashlib.sha256(results.read_bytes()).hexdigest(),
                   "command":command[:-1]+[str(results)]}
             cache.write_text(json.dumps(data,indent=2)+"\n")
         assert data["results"]==hashlib.sha256(results.read_bytes()).hexdigest()

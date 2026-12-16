@@ -22,6 +22,15 @@ path discovery and role enumeration still run in Rust. K parses the
 Forma bytes, builds the captured index and resolves names to spans.
 The iOS test creates and deletes dedicated simulators outside the lane.
 
+The private [payload record](jobs_rows.lsrk) borrows handle and host
+ranges from the admission index. The adapter lends initialized backing
+bytes. ses_jobs_attach binds these ranges once. ses_jobs_store accepts
+consecutive parts of a directory, URL, stage, verdict text or checkpoint,
+including a present empty checkpoint. It records stage time with the
+stage. ses_jobs_directory writes the verifier directory component.
+The record uses u64 offsets and lengths across u32 loans. The primary
+key index and actor ticket count still have u32 limits.
+
 ## Verification
 
 Run `./check.sh` from this directory with the lane environment and
@@ -36,8 +45,8 @@ remains available to host_edits and has a direct ABI test.
 Use `./check.sh k-only` for both K targets or `./check.sh replay` for
 the three Laser test arms. The `portable` mode adds the native probe
 and mutation checks. The `bench` mode alternates Rust and K on the same
-host names. The harness has 1,222 lines of Rust and Python plus 256
-lines of K test sources. The adapter directory has 1,024 lines including
+host names. The harness has 1,293 lines of Rust and Python plus 318
+lines of K test sources. The adapter directory has 1,165 lines including
 fault probes. None count as ported source.
 
 The key and wait loans use u32 lengths. An incomplete output string
@@ -63,7 +72,7 @@ The lead's [shared providers](../EXPORTS.md) define the layouts.
 |---|---|---|
 | Verify { app, dir, depth, states, merge }, Handles::verify | SesVerifyCall, ses_jobs_verify, ses_jobs_verified, ses_jobs_bounds | The worker receives a path and copied optional limits. The session keeps the directory. A missing verifier precedes a missing app. |
 | Handles::start | SesOpenWorker, ses_jobs_open, ses_jobs_opened | The detached task goes back to Running on stage failure or into the worker on success. A panic needs the task checkpoint. |
-| Handles, Work, Handles::finish, list | SesWorkRecord, ses_jobs_admit, ses_jobs_complete, ses_jobs_result | The actor retains one record at each ticket. The host lends directory and verdict slots until drop. |
+| Handles, Work, Handles::finish, list | SesWorkRecord, ses_jobs_admit, ses_jobs_complete, ses_jobs_result | The actor retains one record at each ticket. The row owns references into key and metadata bytes. Only JSON and diagnostic values remain foreign. |
 | Wait, Handles::wait, wake, Drop | SesWaitSender, ses_jobs_sender, ses_jobs_take | One send right per wait. Transfer on terminal decision before sending even if disconnected. Retain with parked rows. |
 | Handles::join | ses_jobs_join | Consume threads in launch order, including panicked workers. |
 | Permit, Permit::default, publish, superseded, Drop | SesPermit, ses_jobs_permit, ses_jobs_claim | A generation and the complete claim live under the same lock. A predecessor cannot revoke a published edit or claim a reused slot. |

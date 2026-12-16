@@ -4,3 +4,4 @@ workers.lsrk
 registry.lsrk
 ingress.lsrk
 declarations.lsrk
+payloads.lsrk

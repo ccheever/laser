@@ -15,12 +15,12 @@ still dependency boundaries as listed in NEEDS.md.
   published Arena functions with a transient prefix on append and a
   one-row view on completion and result. Add a fallible next-ticket
   allocation outside the active table before detaching a task.
-* The metadata references need a K payload owner for WorkHandle.url,
-  stage name and elapsed time, directory bytes, and OpenVerdict including
-  result, optional string checkpoint, findings and text. The current
-  session/api schema validates wire fields but retains foreign values.
-  A checked append/read by ticket and a release on session drop would
-  allow the adapter to stop retaining typed payloads.
+* Work metadata is now local to jobs. We still need a lossless K
+  session/api owner for the arbitrary JSON result and diagnostic list
+  inside OpenVerdict. Supply an append by ticket, a borrowed result
+  and finding visitor, and release on session close. The K wire schema
+  alone cannot retain these foreign subtrees. The directory, URL,
+  stage, elapsed time, text and string checkpoint now use K ranges.
 
 * The queue now uses the published design, Unix path and permit records.
   It needs the exact contract_lower::forma_vocab role rows (system flag

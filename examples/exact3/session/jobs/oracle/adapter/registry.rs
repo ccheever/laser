@@ -1,27 +1,24 @@
 use ses_bindings as k;
 
-// Foreign payloads selected by the directory and verdict slots in K.
-// No retained WorkHandle can diverge from the authoritative completion.
-struct Payload {
-    dir: PathBuf,
-    handle: String,
-    host: String,
-    url: String,
-    stage: String,
-    stage_elapsed_ms: u64,
-    verdict: Option<OpenVerdict>,
+use std::os::unix::ffi::OsStrExt;
+
+fn region(data: &[u8], r: k::SesJobsRange) -> &[u8] {
+    &data[r.start as usize..][..r.size as usize]
 }
 
 #[derive(Default)]
 struct Registry {
     rows: Vec<u64>,
     data: Vec<u8>,
-    slots: Vec<Payload>,
+    owners: Vec<k::SesJobsPayload>,
+    bytes: Vec<u8>,
+    // Only these two foreign types lack lossless typed session storage.
+    foreign: Vec<Option<(serde_json::Value, Vec<exact_diag::Diagnostic>)>>,
     records: Vec<k::SesWorkRecord>,
 }
 impl Registry {
     fn len(&self) -> usize {
-        self.slots.len()
+        self.owners.len()
     }
     fn key(&self, session: &str, verify: bool) -> String {
         let mut bytes = vec![0; session.len() + 18];
@@ -51,18 +48,63 @@ impl Registry {
             work.info.started_at_ms
         )
         .unwrap());
-        self.slots.push(Payload {
-            dir: work.dir,
-            handle: work.info.handle,
-            host: work.info.host,
-            url: work.info.url,
-            stage: work.info.stage,
-            stage_elapsed_ms: work.info.stage_elapsed_ms,
-            verdict: work.info.verdict,
-        });
+        self.owners.push(Default::default());
+        assert!(k::ses_jobs_attach(&mut self.owners, &self.rows, ticket).unwrap());
+        self.foreign.push(None);
+        self.store(ticket, 1, work.dir.as_os_str().as_bytes(), 0);
+        self.store(ticket, 2, work.info.url.as_bytes(), 0);
+        self.store(
+            ticket,
+            3,
+            work.info.stage.as_bytes(),
+            work.info.stage_elapsed_ms,
+        );
     }
-    fn get(&self, id: u32) -> &Payload {
-        &self.slots[(id - 1) as usize]
+    fn store(&mut self, ticket: u32, field: u32, bytes: &[u8], elapsed: u64) {
+        let mut offset = 0;
+        loop {
+            let part = &bytes[offset..][..(bytes.len() - offset).min(u32::MAX as usize)];
+            let at = self.bytes.len();
+            self.bytes.resize(at + part.len(), 0);
+            assert!(k::ses_jobs_store(
+                &mut self.owners,
+                ticket,
+                field,
+                at as u64,
+                offset as u64,
+                elapsed,
+                part,
+                &mut self.bytes[at..]
+            )
+            .unwrap());
+            offset += part.len();
+            if offset == bytes.len() {
+                break;
+            }
+        }
+    }
+    fn get(&self, id: u32) -> &k::SesJobsPayload {
+        &self.owners[(id - 1) as usize]
+    }
+    fn directory(&self, r: &k::SesJobsPayload) -> &std::path::Path {
+        std::path::Path::new(std::ffi::OsStr::from_bytes(region(
+            &self.bytes,
+            r.directory,
+        )))
+    }
+    fn key_text(&self, r: k::SesJobsRange) -> &str {
+        std::str::from_utf8(region(&self.data, r)).unwrap()
+    }
+    fn text(&self, r: k::SesJobsRange) -> &str {
+        std::str::from_utf8(region(&self.bytes, r)).unwrap()
+    }
+    fn verdict(&self, id: u32) -> Option<OpenVerdict> {
+        let (result, findings) = self.foreign[(id.checked_sub(1)?) as usize].as_ref()?;
+        Some(OpenVerdict {
+            result: result.clone(),
+            findings: findings.clone(),
+            text: self.text(self.get(id).text).into(),
+        })
     }
 }
 
@@ -106,7 +148,12 @@ impl Handles {
     }
     pub fn blocked_host(&self, host: &str) -> Option<Refused> {
         let id = k::ses_handle_blocked(&self.work.rows, &self.work.data, host.as_bytes()).unwrap();
-        (id != 0).then(|| Refused::new(Code::Busy, message(1, &self.work.get(id).handle, host, 0)))
+        (id != 0).then(|| {
+            Refused::new(
+                Code::Busy,
+                message(1, self.work.key_text(self.work.get(id).key), host, 0),
+            )
+        })
     }
     pub fn finish(&mut self, handle: &str, verdict: OpenVerdict, finished: Instant) {
         let at = self.tick(finished);
@@ -128,14 +175,24 @@ impl Handles {
         )
         .unwrap();
         let slot = self.work.records[(ticket - 1) as usize].work.directory;
-        let work = &mut self.work.slots[(slot - 1) as usize];
         assert_eq!(u64::from(state), code >> 32);
-        work.verdict = Some(verdict);
-        if let Ok(stage) = stage::read(&work.dir) {
-            work.stage = stage.name;
-            work.stage_elapsed_ms = elapsed(now_ms(), stage.started_at_ms);
+        let path = self.work.directory(self.work.get(slot));
+        let stage = stage::read(path);
+        let now = now_ms();
+        stage::remove(path);
+        if let Ok(stage) = stage {
+            self.work.store(
+                slot,
+                3,
+                stage.name.as_bytes(),
+                elapsed(now, stage.started_at_ms),
+            );
         }
-        stage::remove(&work.dir);
+        self.work.store(slot, 4, verdict.text.as_bytes(), 0);
+        if let Some(v) = verdict.result["checkpoint"].as_str() {
+            self.work.store(slot, 5, v.as_bytes(), 0);
+        }
+        self.work.foreign[(slot - 1) as usize] = Some((verdict.result, verdict.findings));
     }
     pub fn list(&self) -> Result<Vec<WorkHandle>, Refused> {
         (0..self.work.len())
@@ -144,12 +201,12 @@ impl Handles {
                 let record = self.work.records[(code as u32 - 1) as usize];
                 let work = self.work.get(record.work.directory);
                 let mut info = WorkHandle {
-                    handle: work.handle.clone(),
-                    host: work.host.clone(),
-                    url: work.url.clone(),
-                    stage: work.stage.clone(),
-                    stage_elapsed_ms: work.stage_elapsed_ms,
-                    verdict: work.verdict.clone(),
+                    handle: self.work.key_text(work.key).into(),
+                    host: self.work.key_text(work.host).into(),
+                    url: self.work.text(work.url).into(),
+                    stage: self.work.text(work.stage).into(),
+                    stage_elapsed_ms: work.elapsed,
+                    verdict: self.work.verdict(record.verdict),
                     started_at_ms: record.started_ms,
                     kind: match record.kind {
                         0 => "open",
@@ -166,8 +223,8 @@ impl Handles {
                     .into(),
                 };
                 if record.work.finished == 0 {
-                    let stage =
-                        stage::read(&work.dir).map_err(|e| Refused::new(Code::Malformed, e))?;
+                    let stage = stage::read(self.work.directory(work))
+                        .map_err(|e| Refused::new(Code::Malformed, e))?;
                     info.stage = stage.name;
                     info.stage_elapsed_ms = elapsed(now_ms(), stage.started_at_ms);
                 }
@@ -241,10 +298,7 @@ impl Handles {
                 self.waiting.push((right, tell));
                 continue;
             }
-            let observed = work
-                .verdict
-                .as_ref()
-                .and_then(|v| v.result["checkpoint"].as_str());
+            let observed = (work.observed != 0).then(|| self.work.text(work.checkpoint));
             assert_eq!(
                 k::ses_jobs_take(
                     std::slice::from_mut(&mut right),
@@ -259,24 +313,25 @@ impl Handles {
                 2 => {
                     let slot =
                         k::ses_jobs_result(&self.work.records, ticket as u32, u64::MAX).unwrap();
-                    Ok(Answer::OpenDone(
-                        self.work.get(slot).verdict.clone().unwrap(),
-                    ))
+                    Ok(Answer::OpenDone(self.work.verdict(slot).unwrap()))
                 }
                 3 | 4 => {
                     let last = if action == 3 {
-                        stage::read(&work.dir)
+                        stage::read(self.work.directory(work))
                     } else {
                         Ok(stage::Stage {
-                            name: work.stage.clone(),
-                            started_at_ms: elapsed(now_ms(), work.stage_elapsed_ms),
+                            name: self.work.text(work.stage).into(),
+                            started_at_ms: elapsed(now_ms(), work.elapsed),
                         })
                     };
                     let text = match last {
-                        Ok(s) => {
-                            message(3, &work.handle, &s.name, elapsed(now_ms(), s.started_at_ms))
-                        }
-                        Err(e) => message(4, &work.handle, &e, 0),
+                        Ok(s) => message(
+                            3,
+                            self.work.key_text(work.key),
+                            &s.name,
+                            elapsed(now_ms(), s.started_at_ms),
+                        ),
+                        Err(e) => message(4, self.work.key_text(work.key), &e, 0),
                     };
                     Err(Refused::new(Code::Missed, text))
                 }
@@ -304,8 +359,8 @@ impl Handles {
 
 impl Drop for Handles {
     fn drop(&mut self) {
-        for work in &self.work.slots {
-            stage::remove(&work.dir)
+        for work in &self.work.owners {
+            stage::remove(self.work.directory(work))
         }
         self.scan("", true);
     }

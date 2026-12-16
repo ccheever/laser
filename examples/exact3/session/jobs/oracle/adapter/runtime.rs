@@ -20,6 +20,12 @@ mod jobs_runtime {
             .unwrap()
             .message
             .contains(&open.handle));
+        eprintln!("RUST open_len {}", open.handle.len());
+        eprintln!("RUST open_id {}", open.handle.rsplit('-').next().unwrap());
+        eprintln!(
+            "RUST busy_len {}",
+            handles.blocked_host("web").unwrap().message.len()
+        );
         handles.join();
         let Msg::Opened(handle, _, verdict, at) = rx.try_recv().unwrap() else {
             panic!("opened")
@@ -47,6 +53,8 @@ mod jobs_runtime {
                 tx,
             )
             .unwrap();
+        eprintln!("RUST verify_id {}", info.handle.rsplit('-').next().unwrap());
+        eprintln!("RUST bounds_len {}", info.url.len());
         assert_eq!(info.url, "depth Some(0), states Some(3)");
         handles.join();
         let Msg::Verified(handle, verdict, at) = rx.try_recv().unwrap() else {
@@ -77,6 +85,7 @@ mod jobs_runtime {
                 &answer.checkpoint
             )
         );
+        eprintln!("RUST reply_seq {}", answer.seq);
         assert_eq!((answer.seq, answer.checkpoint), (42, "done".into()));
         assert!(matches!(answer.result,Ok(Answer::OpenDone(v)) if v.text=="answer"));
     }

@@ -141,3 +141,43 @@ differences. A segmented byte and row store would let the actor release
 payloads by ticket and the queue index sources beyond the single-loan
 bound. Keep these as library requests in [NOTES.md](NOTES.md). No
 language change or adoption is proposed.
+
+## Second worker pass
+
+[observed] Compiler 3214567e already ran the previous evidence. A fresh
+pre-change check reproduced its failure sets. This pass removes the
+adapter's Payload struct and the verifier directory formatter. Each
+ticket has one [K row](jobs_rows.lsrk). It reuses the key and host
+in the ordered index. Directory bytes, URL, stage, verdict text and the
+optional string checkpoint live in the session pool. Replacing a stage
+appends bytes and retains the old prefix until close. The measured cost
+of that retention is still unknown.
+
+[observed] The native control builds a private probe on original Rust
+and again on the adapter. It records the original bounds, ticket IDs,
+message lengths, delivery sequence, cache reads and supersession count.
+[The projections](oracle/adapter/projections.tsv) specify a matching
+call and a Rust answer for each live binding. For internal operations
+the answer includes the K representation of the observed decision.
+For the parser only the public success code is challenged. The opaque
+tape length is unchanged. A skip must fail. Corrupting a successful
+return must also fail. If restoring the Rust answer hides the fault
+and the original test passes, the dependency check rejects that
+substitution. These are separate process runs of compiled fault
+branches. The production adapter has no fault switches.
+
+[inferred] Nested record arrays make small boundary tests direct.
+Larger stores still need host loans. Keep the original shared Work
+provider and the local payload rows separate until session/api offers
+a typed owner for dynamic verdicts. No syntax change is proposed.
+
+[observed] The worker check matched 68 stock vectors and passed 83
+cases per arm. Each target had 179 approved and 138 residual sites.
+The new generator checked one million payloads. The two million
+predicate comparisons and one million Forma lookups still matched,
+with 33,310 additional refused designs. Direct controls caught 76 of
+76 changes. The 37 live bindings rejected 111 of 111 controls.
+Five samples rejected 191 of 200 faults and the 28 fixed seeds
+still failed. Both session runs passed 432, failed 11 and ignored
+76. Both verify runs passed 114, failed six and ignored 16. Failure
+names matched. Both browser runs passed. Keep rung 3 open.

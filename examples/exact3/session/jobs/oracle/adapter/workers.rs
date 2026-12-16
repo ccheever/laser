@@ -123,7 +123,9 @@ impl Handles {
         let states = (call.flags & 2 != 0).then_some(call.states);
         let merge = merge.filter(|_| call.merge != 0);
         let n = self.work.len() + 1;
-        let dir = session.join(format!("verify-{n}"));
+        let mut suffix = [0; 17];
+        let len = k::ses_jobs_directory(u32::try_from(n).unwrap(), &mut suffix).unwrap();
+        let dir = session.join(std::ffi::OsStr::from_bytes(&suffix[..len as usize]));
         stage::write(&dir, "walk").map_err(|e| Refused::new(Code::Malformed, e))?;
         let name = session.file_name().unwrap_or_default().to_string_lossy();
         let handle = self.work.key(&name, true);

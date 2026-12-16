@@ -38,10 +38,12 @@ def compare(run,dest):
     entries=compile_probe(run,dest,True)
     n=int(run(dest/"probe"))
     assert n==2_000_000
+    payloads=int(run(dest/"probe","payloads","1000000"))
+    assert payloads==1_000_000
     out=run(dest/"probe","skip").splitlines()
     assert out==entries*2
-    print(n,"generated comparisons,",len(out),"omitted bindings refused",flush=True)
-    return dict(generated=n,seed="0x70b5",skipped_bindings_rejected=entries,replaced_bindings_rejected=entries)
+    print(n,"generated comparisons,",payloads,"payload checks,",len(out),"binding controls refused",flush=True)
+    return dict(generated=n,payloads=payloads,seed="0x70b5",skipped_bindings_rejected=entries,replaced_bindings_rejected=entries)
 
 
 def bench(run,dest):

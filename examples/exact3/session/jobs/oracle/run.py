@@ -106,7 +106,7 @@ def main():
         return
     from sweep import sweep
     from seeded import check
-    report[phase]["sweeps"]={n:sweep(n) for n in ("workers","registry","ingress","declarations")}
+    report[phase]["sweeps"]={n:sweep(n) for n in ("workers","registry","ingress","declarations","payloads")}
     report[phase]["seeded"]=check()
     report[phase]["rejected"]=report[phase]["seeded"].pop("refused")
     if mode=="all":

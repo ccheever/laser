@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil
 
 
-def stage(dest,mode,report,legacy=False):
+def stage(dest,mode,report,legacy=False,owners=True):
     for f in sorted(Path("vendor/base").glob("*.lsrk")):
         if mode!="replay":
             snapshot=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
@@ -19,6 +19,8 @@ def stage(dest,mode,report,legacy=False):
         shared.extend(["source_path","design","permit"])
     for name in shared:
         shutil.copyfile(Path("../shared", name+".lsrk"), dest/(name+".lsrk"))
+    if owners and not legacy:
+        shutil.copyfile("jobs_rows.lsrk",dest/"jobs_rows.lsrk")
     lines="\n".join(Path(f).read_text() for f in files).splitlines()
     return "\n".join(sorted(lines, key=lambda line: not line.startswith("from ")))+"\n"
 
