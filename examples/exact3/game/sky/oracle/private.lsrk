@@ -1,0 +1,51 @@
+pub fn test_sky_lifecycle() -> bool:
+	let first=sky_sync(state:0,view:false,added:true,same:false,speed:-0.1,density:1.0)
+	if first!=2311 or sky_until(first&255)!=18446744073709551615: return false
+	if sky_sync(state:7,view:true,added:false,same:true,speed:0.0,density:0.0)!=7: return false
+	if sky_sync(state:7,view:false,added:false,same:false,speed:0.0,density:0.0)!=7: return false
+	if sky_sync(state:7,view:false,added:true,same:true,speed:0.0001,density:1.0)!=2563: return false
+	if sky_sync(state:7,view:false,added:true,same:false,speed:1.0,density:0.0001)!=3587: return false
+	if sky_sync(state:7,view:false,added:false,same:true,speed:0.0,density:0.0)!=4097: return false
+	for i in 0..<16:
+		if sky_draw(colour:(i&1)!=0,linear:(i&2)!=0,pipeline:(i&4)!=0,triangle:(i&8)!=0)!=(i==15): return false
+	return sky_until(3)==0
+
+pub fn test_sky_payload() -> bool:
+	var s:FixedArray[f32,37]=fixed_new()
+	var b:FixedArray[u8,256]=fixed_new()
+	s[29]=0.000001
+	s[33]=1.0
+	s[34]=0.5
+	s[35]=2.0
+	s[28]=1.5
+	s[31]=-1.0
+	s[32]=0.5
+	if sky_encode(s:s.as_slice(),edit payload:b.as_mut_slice().take_mut(255))!=9: return false
+	if sky_encode(s:s.as_slice(),edit payload:b.as_mut_slice())!=0: return false
+	if b.read_u32_le(0)!=0xbf4ccccd or b.read_u32_le(104)!=0x3f800000: return false
+	if b.read_u32_le(112)!=0x3f800000 or b.read_u32_le(124)!=0: return false
+	if b.read_u32_le(132)!=0x41200000 or b.read_u32_le(140)!=0x41a80000: return false
+	for i in 148..<256:
+		if b[i]!=0: return false
+	return true
+
+pub fn test_vortex_publication() -> bool:
+	var v:FixedArray[f32,32]=fixed_new()
+	var p:FixedArray[f32,32]=fixed_new()
+	if not sky_vortex_default(edit v:v.as_mut_slice()): return false
+	if sky_parameters(v:v.as_slice(),edit dst:p.as_mut_slice())!=0: return false
+	for i in 0..<32:
+		if v[i]!=p[i]: return false
+	v[3]=0.0
+	if sky_parameters(v:v.as_slice(),edit dst:p.as_mut_slice())!=2 or p[3]!=18.0: return false
+	return sky_vortex_validate(v.as_slice().take(31))==5
+
+pub fn test_shader_lengths() -> bool:
+	var b:FixedArray[u8,4]=fixed_new()
+	b[0]=88
+	if sky_shader(cloud:b"abcd",sky:b"",edit dst:b.as_mut_slice()): return false
+	if sky_shader(cloud:b"ab",sky:b"cd",edit dst:b.as_mut_slice()): return false
+	if sky_shader(cloud:b"a",sky:b"b",edit dst:b.as_mut_slice()): return false
+	if b[0]!=88: return false
+	if not sky_shader(cloud:b"ab",sky:b"c",edit dst:b.as_mut_slice()): return false
+	return b.as_slice().eq_at(0,b"ab\nc")

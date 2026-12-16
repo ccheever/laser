@@ -6,5 +6,5 @@ grid.lsrk	7	>	>=	At negative 2^52 units integer truncation is exact and the next
 grid.lsrk	11	<	<=	The preceding whole equality guard returns before this branch when equal
 sources.lsrk	17	>=	>	A second occurrence starts after the nonempty first anchor. The absolute index cannot be zero
 build.lsrk	35	name==EC_SHORT	false	All requested stems are valid. A failed stem means capacity below six bytes so writing at masked offset 255 also returns EC_SHORT
-launch.lsrk	21	step==0	false	For zero the final step plus one is exactly one and neither other guard applies
+launch.lsrk	22	step==0	false	For zero the final step plus one is exactly one and neither other guard applies
 rows.lsrk	82	pos==EC_SHORT	false	Short writes are sticky through ec_put and ec_uint. Remaining rows and the closing bracket keep EC_SHORT without writing bytes

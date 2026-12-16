@@ -1,0 +1,15 @@
+from "shared.lsrk" import LcCompletion, LcRequest
+from "session.lsrk" import lc_browser_session, lc_browser_ack
+
+// A failed spawn needs no close. A failed ready read must close a
+// started child. A single failure from start_for cannot select both.
+pub fn test_lc_distinct_failure_phases() -> bool:
+	var a=lc_browser_session(job: 1)
+	var b=lc_browser_session(job: 1)
+	let failed=LcCompletion(job: 1, sequence: 0, status: 1, first: 0, count: 0)
+	let started=LcCompletion(job: 1, sequence: 0, status: 0, first: 0, count: 0)
+	let unready=LcCompletion(job: 1, sequence: 1, status: 1, first: 0, count: 0)
+	if not lc_browser_ack(edit req: a, reply: failed): return false
+	if not lc_browser_ack(edit req: b, reply: started): return false
+	if not lc_browser_ack(edit req: b, reply: unready): return false
+	return a.op==8 and b.op==3

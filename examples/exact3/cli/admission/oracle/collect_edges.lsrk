@@ -1,0 +1,25 @@
+// Compare the packed keys and every set after each callback, including
+// retries with a short key or row loan. Rust emits one count per group.
+fn xcli_a_event(key: Slice[u8], tag,a,b: u32, expected,words: Slice[u8], edit s: XcliAdmissionSites, edit keys: Slice[u8], edit rows: Slice[u32]) -> bool:
+	facets fuel
+	let old=s
+	var groups=s.keys
+	if expected.len>s.bytes:
+		groups+=1
+		if xcli_site_add(edit s:,edit names: keys.take_mut(expected.len-1),edit rows:,key:,tag:,a:,b:): return false
+	let count=(words.len/4-groups)/3
+	if count>s.rows:
+		if xcli_site_add(edit s:,edit names: keys,edit rows: rows.take_mut(count*4-1),key:,tag:,a:,b:): return false
+	if old.bytes!=s.bytes or old.rows!=s.rows or old.keys!=s.keys: return false
+	if not xcli_site_add(edit s:,edit names: keys.take_mut(expected.len),edit rows: rows.take_mut(count*4),key:,tag:,a:,b:): return false
+	if s.bytes!=expected.len or s.rows!=count or s.keys!=groups or not keys.eq_at(0,expected): return false
+	var ids: FixedArray[u32,96]=fixed_new()
+	var pos: u32=0
+	for i in 0..<groups:
+		let n=words.read_u32_le(pos)
+		pos+=4
+		if xcli_site_ids(s:,rows:,group: i+1,edit ids: ids.as_mut_slice().take_mut(n))!=as_i64(n): return false
+		for j in 0..<n:
+			if ids[j]!=words.read_u32_le(pos): return false
+			pos+=4
+	return pos==words.len

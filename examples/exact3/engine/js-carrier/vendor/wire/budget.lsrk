@@ -1,0 +1,164 @@
+@export_abi
+fn wire_check(field: u32, value, remaining, limit: u64) -> WireResult:
+	var cap=limit
+	if field==3 and remaining<=0x3ffffffffffffff:
+		if remaining*64<cap: cap=remaining*64
+	if field==4 and remaining<cap: cap=remaining
+	if value>cap: return WireResult(code: field, value:, limit: cap)
+	return WireResult(code: 0, value: 0, limit: 0)
+
+pub fn test_wire_prefix() -> bool:
+	let bomb=wire_check(field: 3, value: 1073741824, remaining: 64, limit: 16777216)
+	let small=wire_check(field: 3, value: 4096, remaining: 1, limit: 16777216)
+	let fit=wire_check(field: 3, value: 64, remaining: 1, limit: 16777216)
+	return bomb.code==3 and small.code==3 and small.limit==64 and fit.code==0
+
+fn wire_limits(preset: u32) -> WireLimits:
+	if preset==1: return WireLimits(bytes: 131072, text: 1024, alloc: 262144, items: 512, depth: 16)
+	if preset==2: return WireLimits(bytes: 1048576, text: 16384, alloc: 2097152, items: 4096, depth: 32)
+	return WireLimits(bytes: 16777216, text: 4096, alloc: 16777216, items: 67108864, depth: 64)
+
+fn wire_track(limits: WireLimits, max_strings: u64) -> WireTracker:
+	return WireTracker(limits:, max_strings:, bytes: 0, alloc: 0, items: 0, strings: 0, depth: 0)
+
+fn wire_preset(preset: u32) -> WireTracker:
+	let limits=wire_limits(preset)
+	var cap=limits.alloc
+	if preset==1: cap=65536
+	if preset==2: cap=524288
+	return wire_track(limits:, max_strings: cap)
+
+fn wire_ok() -> WireResult:
+	return WireResult(code: 0, value: 0, limit: 0)
+
+fn wire_add(a,b: u64) -> u64:
+	if b>0xffffffffffffffff-a: return 0xffffffffffffffff
+	return a+b
+
+fn wire_charge(edit t: WireTracker, field: u32, n, remaining: u64) -> WireResult:
+	let b=t.limits
+	if field==1:
+		let next=wire_add(a: t.bytes, b: n)
+		if next>b.bytes: return WireResult(code: 1, value: next, limit: b.bytes)
+		t.bytes=next
+	if field==4:
+		let check=wire_check(field:, value: n, remaining:, limit: b.items)
+		if check.code!=0: return check
+		let total=wire_add(a: t.items, b: n)
+		if total>b.items: return WireResult(code: 4, value: total, limit: b.items)
+		t.items=total
+	if field==3 or field==6:
+		var strings=t.strings
+		if field==6:
+			if n>b.text: return WireResult(code: 2, value: n, limit: b.text)
+			strings=wire_add(a: strings, b: n)
+			if strings>t.max_strings: return WireResult(code: 6, value: strings, limit: t.max_strings)
+		let check=wire_check(field: 3, value: n, remaining:, limit: b.alloc)
+		if check.code!=0: return check
+		let total=wire_add(a: t.alloc, b: n)
+		if total>b.alloc: return WireResult(code: 3, value: total, limit: b.alloc)
+		t.alloc=total
+		t.strings=strings
+	if field==5:
+		let next=wire_add(a: t.depth, b: 1)
+		if next>b.depth: return WireResult(code: 5, value: next, limit: b.depth)
+		t.depth=next
+	if field==7 and t.depth>0: t.depth-=1
+	return wire_ok()
+
+@export_abi
+fn wire_trace(preset: u32, ops: Slice[u64], edit dst: Slice[u64]) -> u32:
+	var t=wire_preset(preset)
+	let count=ops.len/3
+	if ops.len%3!=0 or dst.len/8<count: return 0
+	for i in 0..<count:
+		let p=i*3
+		let field=ops[p]
+		if field==0 or field==2 or field>7: return i
+		let r=wire_charge(edit t:, field: as_u32(field), n: ops[p+1], remaining: ops[p+2])
+		let k=i*8
+		dst[k]=as_u64(r.code)
+		dst[k+1]=r.value
+		dst[k+2]=r.limit
+		dst[k+3]=t.alloc
+		dst[k+4]=t.items
+		dst[k+5]=t.strings
+		dst[k+6]=t.bytes
+		dst[k+7]=t.depth
+	return count
+
+pub fn test_wire_limits() -> bool:
+	let b=wire_limits(0)
+	let items=wire_check(field: 4, value: 1073741824, remaining: 64, limit: b.items)
+	let depth=wire_check(field: 5, value: 65, remaining: 0, limit: b.depth)
+	let text=wire_check(field: 2, value: 4097, remaining: 0, limit: b.text)
+	let bytes=wire_check(field: 1, value: 16777217, remaining: 0, limit: b.bytes)
+	return items.code==4 and depth.code==5 and text.code==2 and bytes.code==1
+
+pub fn test_wire_blowup() -> bool:
+	var t=wire_preset(1)
+	for i in 0..<256:
+		let r=wire_charge(edit t:, field: 3, n: 1024, remaining: 1024)
+		if r.code!=0: return false
+	let extra=wire_charge(edit t:, field: 3, n: 1, remaining: 1024)
+	if extra.code!=3: return false
+	t=wire_preset(1)
+	for i in 0..<64:
+		let r=wire_charge(edit t:, field: 6, n: 1024, remaining: 1024)
+		if r.code!=0: return false
+	let over=wire_charge(edit t:, field: 6, n: 1, remaining: 1024)
+	return over.code==6 and t.strings==65536 and t.alloc==65536
+
+pub fn test_wire_items_depth() -> bool:
+	var t=wire_preset(1)
+	for i in 0..<16:
+		let r=wire_charge(edit t:, field: 5, n: 0, remaining: 0)
+		if r.code!=0: return false
+	let full=wire_charge(edit t:, field: 5, n: 0, remaining: 0)
+	let leave=wire_charge(edit t:, field: 7, n: 0, remaining: 0)
+	let retry=wire_charge(edit t:, field: 5, n: 0, remaining: 0)
+	if full.code!=5 or leave.code!=0 or retry.code!=0: return false
+	for i in 0..<512:
+		let r=wire_charge(edit t:, field: 4, n: 1, remaining: 64)
+		if r.code!=0: return false
+	let more=wire_charge(edit t:, field: 4, n: 1, remaining: 64)
+	return more.code==4 and t.items==512
+
+pub fn test_wire_retry() -> bool:
+	let ratio=wire_check(field: 3, value: 128, remaining: 2, limit: 127)
+	let items=wire_check(field: 4, value: 2, remaining: 1, limit: 4)
+	if ratio.code!=3 or items.limit!=1: return false
+	var t=wire_preset(2)
+	let refused=wire_charge(edit t:, field: 6, n: 65, remaining: 1)
+	if refused.code!=3 or t.strings!=0 or t.alloc!=0: return false
+	let retry=wire_charge(edit t:, field: 6, n: 64, remaining: 1)
+	let bytes=wire_charge(edit t:, field: 1, n: 1048576, remaining: 1)
+	let more=wire_charge(edit t:, field: 1, n: 1, remaining: 1)
+	return retry.code==0 and t.strings==64 and bytes.code==0 and more.code==1 and t.bytes==1048576 and wire_add(a: 0xffffffffffffffff, b: 1)==0xffffffffffffffff
+
+// The native adapter holds a private, copyable tracker. Only K updates it.
+@export_abi
+fn wire_defaults(preset: u32) -> WireLimits:
+	return wire_limits(preset)
+
+@export_abi
+fn wire_string_limit(preset: u32) -> u64:
+	let t=wire_preset(preset)
+	return t.max_strings
+
+@export_abi
+fn wire_step(b: WireLimits, strings: u64, edit counters: Slice[u64], field: u32, n,remaining: u64) -> WireResult:
+	if counters.len!=5: return WireResult(code: 14, value: 5, limit: 0)
+	var t=wire_track(limits: b, max_strings: strings)
+	t.bytes=counters[0]
+	t.alloc=counters[1]
+	t.items=counters[2]
+	t.strings=counters[3]
+	t.depth=counters[4]
+	let r=wire_charge(edit t:, field:, n:, remaining:)
+	counters[0]=t.bytes
+	counters[1]=t.alloc
+	counters[2]=t.items
+	counters[3]=t.strings
+	counters[4]=t.depth
+	return r

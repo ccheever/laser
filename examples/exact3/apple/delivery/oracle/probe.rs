@@ -75,6 +75,9 @@ fn main() {
             assert_eq!(ad_file_error(b"x",b"e",&mut []).unwrap(),21);
             assert_eq!(ad_file(true, true).unwrap(), 106);
             assert_eq!(ad_finish(1, true, true, true).unwrap(), 2);
+            let mut state=AdPublication::default();
+            assert_eq!(ad_publish(&mut state,1,true,true,true,11,&mut [0;64]).unwrap(),2);
+            assert_eq!(state.reply,11);
             assert!(ad_handle(true, false, false).unwrap());
             assert!(ad_clock(true, 1).unwrap());
             let mut msg = [0; 64];

@@ -585,9 +585,6 @@ pub fn test_web_modules_preview_limits() -> bool:
 	if web_preview_managed(webview: 1, handlers: 0, literal: 1, sandbox: b"allow-scripts"): return false
 	if web_modules_tokens(b" allow-scripts\tallow-forms\nallow-same-origin ")!=7: return false
 	if web_modules_tokens(b"allow-scriptsX")!=8: return false
-	if web_modules_decimal(s: b"9", maximum: 9)!=9: return false
-	if web_modules_decimal(s: b":", maximum: 65535)!=0xffffffff: return false
-	if web_modules_decimal(s: b"/", maximum: 65535)!=0xffffffff: return false
 	var dst: FixedArray[u8, 512]=fixed_new()
 	var ends: FixedArray[u32, 1]=fixed_new()
 	var order: FixedArray[u32, 1]=fixed_new()

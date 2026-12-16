@@ -30,7 +30,10 @@ The table gives the target division of responsibilities. Read it alongside
 the current boundary above and the per-file notes in coverage.csv. K names
 omit the `del_` prefix unless qualified. Input packets come from typed Rust
 values and are private. Their offsets and slice lengths must fit in u32.
-The driver converts Debug, Display, Error and trait values at the boundary.
+K writes Format-7 refusal messages in chunks. The driver converts the
+remaining Debug, Display, Error and trait values at the boundary.
+Asset paths pass through path or successive path_window calls. A split
+between the bytes of a control character preserves the pending prefix.
 The original VersionRange predicates have const signatures. The overlay
 uses runtime K calls, so downstream const uses are unsupported.
 An unexpected trap discards the private working copy. A completed rename
@@ -47,7 +50,7 @@ remains visible and must be observed by reopening.
 | VerifiedRoot, VerifiedOutcome, verify_root_chain, verify_release | vendor/trust/verify.lsrk, trust_dispatch modes 1 and 2. Persist the authenticated root prefix even if a later step fails. |
 | validate_origin_url | trust_valid_origin_url with loopback enabled |
 | DeliveryBootstrap::parse_and_validate_at, parse_for_launch, parse_and_validate, into_host_config | bootstrap, host_config (Rust projection). K selects issue time or wall clock and checks origin, root and identity. Rust still builds the config and sets defaults. |
-| PlanFormatContract, PlanTableRequirements, check_plan_format_contract | plan, two-word masks, ordered digest entries and first mismatch |
+| PlanFormatContract, PlanTableRequirements, check_plan_format_contract | plan and plan_text. K checks two-word masks, merges ordered entries and renders each refusal, including Unicode escapes |
 | VersionRange::new, is_valid, reads | paired u32 fields, range_valid, range_reads |
 | CollectionEvolutionEntry, EvolutionManifest, OtaEvolutionVerdict, EvolutionRefusal, check_beta_ota_evolution, check_ga_ota_evolution | evolution. K validates ordered views, chooses recovery and names the first refused surface. |
 | RollbackEvent, RollbackReason, SafeModeRefusal::check_embedded | rollback payload, safe_mode. K checks readability and produces remediation. |
@@ -124,18 +127,19 @@ manifest uses a stable byte radix sort over borrowed row indices.
 ## Size and reproduction
 
 Run `python3 -B oracle/size.py` from this directory. Physical counts exclude
-generated bindings, data and the original source compiled by the overlay.
+generated bindings, non-K data and the original source compiled by the overlay.
 The adapter Python count includes inline Rust snippets. The [study](research.md)
 separates remaining stock source from the measured driver.
 
 | Component | Lines |
 | --- | ---: |
-| Local K | 2,634 |
+| Local K | 2,771 |
+| Generated K data | 1 constant containing 1,831 range boundaries |
 | Unchanged vendor K | 1,790 |
-| Driver Rust | 3,655 |
-| Driver Python | 642 |
-| Integration and timing helpers | 570 Rust and 480 Python |
-| Remaining oracle and runner | 1,153 Rust, 1,812 K, 505 Python, 11 JavaScript and 9 shell |
+| Driver Rust | 3,652 |
+| Driver Python | 655 |
+| Integration and timing helpers | 683 Rust and 534 Python |
+| Remaining oracle and runner | 1,224 Rust, 1,882 K, 573 Python, 11 JavaScript and 9 shell |
 
 ## Running
 
@@ -162,21 +166,25 @@ the Apple dependent, then compares signed journeys. A negative control
 substitutes the stock run for the adapter and must fail the call audit.
 The audit also drops each expected symbol from the observed set in turn
 and requires each omission to fail. The runner exercises six targeted
-reply inversions and nine additional probes after the ordinary suites.
+reply inversions and eleven additional probes after the ordinary suites.
 It also challenges every compiled adapter call listed in
 [consumers.tsv](oracle/adapter/consumers.tsv). Each row names the caller,
 the K function, the test and the change to make after K returns. The test
 must pass normally and fail when just that call returns a changed answer
-or writes a cleared output. Skips, timeouts and unobserved sites fail the
-check. See [the audit response](AUDIT-RESPONSE.md) for what this establishes.
+or writes a cleared output. In a third process Rust substitutes the
+recorded scalar and edited buffers at that site. The missing call must
+be detected even if the test passes. A timeout earns no credit. See [the audit response](AUDIT-RESPONSE.md) for what this establishes.
 Captured libtest output is checked against its summary counts.
 On macOS the Swift mutation subprocess driver runs and is recorded
 separately because it does not call K on its Rust test thread.
 The seeded native probe compares one million cases per operation with
-Rust across 14 operations, including prefix lookups and multi-batch unions. It prints the first mismatch. See oracle/adapter/generated.rs and oracle/adapter/audit.rs for
+Rust across 15 operations, including windowed paths, prefix lookups and
+multi-batch unions. A separate million seeks go through Asset::seek itself. It prints the first mismatch. See oracle/adapter/generated.rs and oracle/adapter/audit.rs for
 the generators and research.md for their reference boundaries.
-The native check also compares both case mappings of every Unicode scalar,
-and verifies growing indexes against Rust. The runner checks snapshot
+The native check also compares both case mappings and the exact Format-7
+error for every Unicode scalar, and verifies growing indexes against Rust.
+The full run rebuilds the escape table with the pinned Rust compiler and
+checks the bytes against [the committed data](tables/debug_ranges.lsrk). The runner checks snapshot
 identity before joining the K modules. To run a relocated crate copy,
 point LASER_STD at the matching Laser checkout’s std directory. Linux-only injection
 is marked unrun on other platforms. On macOS the original directory
@@ -196,7 +204,9 @@ Exact3 tree. `./check.sh replay` runs the three arms without building
 separate libraries. Supply module names to limit either run.
 
 [Mutation records](oracle/mutation-runs.tsv) identify the compiler and source
-hash for each file. For mutation sampling, set `LASER_STD` to the checkout's std directory
+hash for each file. The sample fingerprint includes the joined sources,
+replay tests, vectors, compiler, vendor inventory and mutation log. The
+full run checks retained samples separately from the fresh seeded tests. For mutation sampling, set `LASER_STD` to the checkout's std directory
 before copying the crate. The `sample` command joins files from that copy
 and runs the committed answers and private checks on Lean-checked Wasm
 with the development build profile. Use the filename stem as suite name

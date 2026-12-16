@@ -1,0 +1,2 @@
+Linked and stock suites differ: {'linked-web': ['passed', 'failed', 'failures']}
+check.sh report exit 1

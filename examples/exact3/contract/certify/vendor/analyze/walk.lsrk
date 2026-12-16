@@ -69,9 +69,7 @@ fn ca_bound(x: Slice[u8], i,stop,mode: u32) -> u32:
 fn ca_name(edit d: Slice[u8], p: u32, x: Slice[u8], i: u32) -> u32:
 	facets no_gc, fuel
 	if i==0: return p
-	let rest=x.tail(i+25)
-	let name=rest.take(ca_len(x:, i:))
-	return ca_text(edit d:, p:, s: name)
+	return ca_part(x:, a: i+25, b: ca_start(x:, i:), edit d:, p:)
 
 fn ca_shown(edit d: Slice[u8], pos: u32, x: Slice[u8], i: u32) -> u32:
 	facets no_gc, fuel
@@ -80,7 +78,7 @@ fn ca_shown(edit d: Slice[u8], pos: u32, x: Slice[u8], i: u32) -> u32:
 	for j in 0..<bound:
 		let v=x[i+25+j]
 		if v==35: break
-		p=ca_byte(edit d:, p:, v:)
+		p=ca_byte(edit d:, p:, v: ca_encoded(ch: v))
 	return p
 
 fn ca_num(edit d: Slice[u8], pos,n: u32) -> u32:

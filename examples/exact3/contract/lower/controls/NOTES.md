@@ -16,23 +16,14 @@ the only pending pair. The production library and pending lists stay with
 anatomy. None of the nine Rust modules independently walks those lists.
 
 The adapter exposes install(lower) where lower is the scratch src path.
-Set RUST_TREE to the pinned checkout. The generated crate needs the four
-runtime exports cl_controls_run, cl_fields_default,
-cl_controls_accept_tokens and cl_controls_media_accept. There is no separate runtime or shared layout
-request. The controls manifest uses the shared vendor paths, including
-motion and color. The lane check compares the unmodified stock suites
-separately from eight extra probes and 41 negative runs.
+Set RUST_TREE to the pinned checkout. The adapter needs cl_controls_run,
+cl_fields_default, cl_controls_accept_tokens, cl_controls_accept_part
+and cl_controls_media_accept. The new helper handles a fragment of a
+large picker list and carries u64 byte counts between calls. It does
+not change any shared record or packet schema.
 
-### Integration conflict at 549c1a092f
-
-The root assembler stops at groups/vendor/color/common.lsrk differs
-from shared warnings_content/vendor/color/common.lsrk. The controls and
-groups copies both match vendor/color/common.lsrk byte for byte. An
-exploratory scratch join selecting the root color files next reported
-duplicate MOTION_VELOCITY_WINDOW in graphics/vendor/motion/foundation/velocity.lsrk
-and groups/vendor/motion/velocity.lsrk. Please reconcile color revisions
-and motion paths in the parent assembly. These are outside this group.
-The diagnostic join with warnings_content and graphics omitted assembled
-410 files including the controls dependencies. The resulting two modules
-passed laser check with zero diagnostics. This is separate from the
-unaltered group checks in evidence.json.
+The stock suites run separately from the 12 probes and 82 negative runs.
+The controls manifest uses the current shared color and motion providers
+and the published base/libm files. The lead supplies libm/remainder.
+The previous color revision conflict and duplicate motion names are
+resolved at integration revision 03cc742837.

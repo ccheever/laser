@@ -1,0 +1,105 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "scripts_and_vectors": {
+      "compare/check.sh": "96f701fc2a9c20779e3716b12896dfb0f33393e14962e9e058c7198ff8c0aa6c",
+      "compare/compare.lsrk": "ddd455a4520129c7d048bcbef7cb0bece7bf6c57f78a7d95bccbe3586755aa2c",
+      "compare/oracle/check.py": "5df9c9a933057e6207febf8b86c99ea461fc8bbc2b48613db27ed5b5d6c2179c",
+      "compare/oracle/compare.hex": "42f5deafa63d1d7f671f690e84ebd76edadc3e9e9314b97b1b9bfcd3e80cdca4",
+      "compare/oracle/compare_replay.lsrk": "193afdf7767637d0a0acbf3e2c4998279bd338c478679127cc3952cf714190e9",
+      "compare/oracle/harvest.py": "ca8cd3bdcc5c7d0083d0279d4337dcab86950ca09feaf98d73264dc674199b3f",
+      "compare/oracle/replay.py": "384b48ca5bf0771924a5aed96aa01eb9014b5369c0bae64ee74e2c5d5e14e638",
+      "compare/oracle/responses.py": "ba27bfc6ca5e123de0391ac6f3dc2eae4f3b6d738f48e0f798849f913c629cca",
+      "compare/oracle/stage.py": "8d3715e38a08c0036f00b2de1e6a7a237d164b3db0973e33818476a3add1d573",
+      "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
+      "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
+      "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a"
+    },
+    "staged": {
+      "replay.lsrk": "2e70be3a874ae6f483781a711bec744ec873b3818dd621d9691d0adc02e7e612",
+      "shared.lsrk": "39321ca65f332809e260b9490e25610f7914e8adb316e49e75c6449ccec360c5",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "faults": [
+      [
+        "0xcbf29ce484222325",
+        "0xcbf29ce484222326"
+      ],
+      [
+        "line[i]==35: return 0xffffffffffffffff",
+        "line[i]==36: return 0xffffffffffffffff"
+      ],
+      [
+        "line[i]<48",
+        "line[i]<=48"
+      ],
+      [
+        "b\"# outside: a module's answer moved\"",
+        "b\"# outside: moved\""
+      ],
+      [
+        "end>start and text[end-1]==13",
+        "end>start and text[end-1]==12"
+      ],
+      [
+        "b\"trace disagrees\"",
+        "b\"trace disagreed\""
+      ],
+      [
+        "b\"# refused: the oracle has no answer\"",
+        "b\"# refused: no answer\""
+      ],
+      [
+        "as_u64(note[0])<=missing",
+        "as_u64(note[0])<missing"
+      ],
+      [
+        "at<as_u64(count) and omitted",
+        "at<=as_u64(count) and omitted"
+      ],
+      [
+        "not omitted:",
+        "omitted:"
+      ],
+      [
+        "adjacent and dt_census_reason",
+        "not adjacent and dt_census_reason"
+      ],
+      [
+        "b\" trapped \"",
+        "b\" trapped!\""
+      ],
+      [
+        "LLP 1090 D8",
+        "LLP 1090 D9"
+      ],
+      [
+        "not dt_census_has(s: line, word: b\"ran handler \")",
+        "false"
+      ],
+      [
+        "bytes.len>=suffix.len",
+        "true"
+      ]
+    ]
+  },
+  "failures": [
+    "laser_test_dt_cmp_32 status=0 result=16",
+    "laser_test_dt_cmp_32 status=0 result=17",
+    "laser_test_dt_cmp_44 status=0 result=19",
+    "laser_test_dt_cmp_11 status=0 result=14",
+    "laser_test_dt_cmp_1 status=0 result=15",
+    "laser_test_dt_cmp_23 status=0 result=14",
+    "laser_test_dt_cmp_29 status=0 result=14",
+    "laser_test_dt_cmp_11 status=0 result=14",
+    "laser_test_dt_cmp_10 status=0 result=3",
+    "laser_test_dt_cmp_4 status=0 result=14",
+    "laser_test_dt_cmp_7 status=0 result=5",
+    "laser_test_dt_cmp_4 status=0 result=14",
+    "laser_test_dt_cmp_4 status=0 result=7",
+    "laser_test_dt_cmp_non_handler status=0 result=1",
+    "laser_test_dt_cmp_short_suffix status=1 result=4294967295"
+  ],
+  "sha256": "945a2278d283a4bac7049d1688fc882c17db68edf7d0e91eabe99f52a3ef62e9"
+}

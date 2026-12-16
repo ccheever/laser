@@ -1,7 +1,8 @@
 # Core plan styles
 
-The seven rows in coverage.csv distinguish implemented behavior from this
-interface plan. All names below refer to the joined K graph. The lead owns
+The tables below are the interface plan. The implementation notes after
+the tables and coverage.csv distinguish the shipped pieces of this trial
+from requests still open with other owners. All names below refer to the joined K graph. The lead owns
 the definitions in types.lsrk and shared/. Session owns publication and
 retirement. A plan, its UTF-8 pool and provider dispatch table stay borrowed
 until the last mounted reader retires. An inactive link never grants a call.
@@ -35,7 +36,99 @@ until the last mounted reader retires. An inactive link never grants a call.
 | translate::linked_literal, linked_declaration, names_text_style | cp_linked_literal, cp_linked_declaration, cp_names_text_style | Inspection borrows plan and resolved declarations |
 | mount_order, schedule, scene, with_support | cp_mount_order, cp_styles_schedule, cp_styles_scene, cp_styles_with_support | Styles owns traversal, rule staging and wire buffer until success |
 
-Use `./check.sh` with LASER, LASER_LEAN_CHECK, RUST_TREE, CARGO_TARGET_DIR
-and LASER_CACHE_DIR set. The baseline workload will compare optimized
-fixed colour lookups on identical inputs in alternating order, recording
-all timings and scratch space. No performance threshold applies.
+## Implemented interfaces and ownership
+
+All seven rows are partial. The standalone source has 915 lines of local
+production K, excluding copies and projections under vendor. The oracle,
+test generator, check driver and K-only checks have 1,070 lines. The
+adapter and direct ABI probes have 635 lines, including the scalar wrapper for the lead's bound
+request. Neither count includes data tables, generated FFI or test vectors.
+There are no assigned test-file claims.
+
+* **Theme.** The token functions read eight u32 words per row. Three
+  start/end pairs address name, value and role in one borrowed UTF-8
+  buffer. Kind and slice count follow. A successful u64 span holds the
+  start in the low word and the exclusive end in the high word. A miss
+  returns 0xffffffff. The first matching row wins. Stack ends index a
+  flattened member vector. Values 0 through 7 denote generics, and 8 plus
+  the family index denotes a named face. K resolves quoted members,
+  composite matches and fallback order. cp_rows writes a pair for every
+  projected field. Zero keeps the original value, one selects a span,
+  and two selects a stack. Rust still enumerates the recursive keyed
+  nodes, supplies plan and bytecode facts, and holds ThemeLink.
+* **Computed.** K checks the supported property domain and CSS numbers,
+  parses translation axes, chooses environment errors, orders and
+  deduplicates projected forms and selects solver requirements. K uses
+  shared/bound for the request, answer and publication checks. The
+  standalone bridge uses the expression offset within one provider loan.
+  The session's own binding id must accompany a cross-site publication.
+  cp_bind_selected_style models the provider reply. The original
+  alternatives collector, dynamic parser, stored declarations,
+  BorderBinding, layout lookups and turn writes still require product
+  providers. The Rust display walker feeds the solver decisions.
+* **Field.** K selects all operand, unset, repeated-field and column
+  operations. K formats numeric value text and journal diagnostics and
+  chooses native dialog effects. The adapter converts enum tags, lends
+  buffers and invokes the requested provider. The journal, declaration
+  and names table are borrowed from the Rust turn. Native-only paths
+  have K checks but no native-product integration claim.
+* **Columns.** cp_session_relink_columns writes one mounted dispatch
+  identity and refuses an absent mount, sentinel id or short slot. The
+  test bridge uses a single-entry loan for the replacement. The static
+  callback and its allocation remain Rust-owned.
+* **Root font.** The batch input contains name span, argument count,
+  value kind, numeric bits and text span. K selects roots, evaluates
+  preferences, decides command retention and stages the last valid size.
+  Decision zero journals a refusal, one consumes and two forwards.
+  Size tags are host, fixed and share. A pending record is valid only
+  after acceptance. Rust owns the mounted state, command and journal
+  vectors, slot handles and the core turn. Session must commit a host
+  resize only after the layout succeeds.
+* **Splits.** K computes detent membership, scaled widths, owner geometry,
+  overlap, reach and restoration of eight pane property loans. Zero
+  denotes no operand. cp_styles_pane_apply returns the write mask and
+  updates a candidate, including recaptured reactive writes. The caller
+  discards a refused candidate. Rust still walks routes and layout
+  ancestors, projects operand equality, owns saved and modal maps and
+  drives placeholder activation and core publication.
+* **Translation.** K checks href, classifies projected link and support
+  outcomes, orders static mounts around a region interval, interns text
+  and emits LAY1 or LAY2 records with checked parent indices. The scene
+  result has the initialized length in the high word on success. Codes
+  10, 11 and 13 indicate bounds, capacity and invalid plan. Never publish
+  scratch bytes on any failure. Rust supplies ordered declaration facts,
+  property resolution, node kinds, text and encoded StyleIr. The
+  original expression decoder, rule selection and provider effects
+  remain in that graph.
+
+## Running the checks
+
+Use the environment from the brief and set RUST_TREE to the disposable
+pinned checkout, CARGO_TARGET_DIR and LASER_CACHE_DIR to writable build
+directories. The default `./check.sh` runs the comparison and integration
+arms. It writes evidence.json. An unmodified stock failure is recorded,
+and the comparison requires matching named cases, outcomes and census
+bytes. Only a fully green run can set integration_ok. A nonzero exit,
+a missing baseline, an unrelated failure or a changed census fails parity
+except for the paired stock census failure.
+
+| Command | Scope |
+|---|---|
+| `./check.sh build` | Standalone production native library and Lean, no Rust sources |
+| `./check.sh replay` | Committed data with optimized, sanitizer and Pilot tests |
+| `./check.sh harvest` | Explicitly refresh oracle/vectors.tsv from the pin |
+| `./check.sh generated` | Optimized generated comparisons |
+| `./check.sh differential` | Rebuild, compare, check wasm32 and seed faults |
+| `./check.sh probes` | Direct binding controls for calls outside passing Cargo tests |
+| `./check.sh integration` | Stock and isolated adapted Cargo tests, census, trace and bypass controls |
+| `./check.sh bench` | Alternating fixed colour lookups, one warm-up pair, nine measured pairs |
+
+The default check combines the integration, direct ABI and differential outputs.
+The differential, probes and integration subcommands also work independently. integration.json records
+the specific adapter run. probes.json records separate ABI checks. integration-initial.json preserves the first,
+narrower overlay. Failures and uncovered ABI calls stay in the reports.
+The stock arm uses the original checkout, the adapted arm a scratch copy
+and its own Cargo build directory. Do not set a shared build directory
+for both arms. K files in join.txt rely on the lead's providers, listed
+in NOTES.md. The standalone check uses local copies, without shared
+record imports at the Rust boundary.

@@ -1,22 +1,3 @@
-from "fields.lsrk" import LaFieldSave, LaRemovedSave, la_fields_blank, la_fields_capture, la_fields_restore, la_removed_blank, la_removed_bind, la_removed_child, la_removed_take
-
-// These two projections retain the existing transaction log layout.
-// A transaction has exclusive access to its directory and heap.
-fn la_tree_bind_removed(m,h: Slice[u64], key: LaNodeKey, row,ordinal: u32, parent_epoch: u64) -> LaRemovedNode:
-	var saved=la_removed_blank()
-	if not la_removed_bind(h:, key: la_tree_ticket(m:, key:), row:, ordinal:, parent_epoch:, edit saved:): return la_tree_no_removed(key)
-	return LaRemovedNode(key:, row: saved.row, ordinal: saved.ordinal, parent_epoch: saved.parent_epoch, progress: saved.progress, count: saved.count)
-
-fn la_tree_removed_ticket(saved: LaRemovedNode, identity,turn: u64) -> LaRemovedSave:
-	let key=la_slot_key(identity:, turn:, index: saved.key.index, generation: saved.key.generation)
-	return LaRemovedSave(key:, row: saved.row, ordinal: saved.ordinal, parent_epoch: saved.parent_epoch, count: saved.count, progress: saved.progress)
-
-fn la_tree_take_removed(edit saved: LaRemovedNode, identity: u64, restore: bool) -> u32:
-	var ticket=la_tree_removed_ticket(saved:, identity:, turn: 0)
-	let row=la_removed_take(edit saved: ticket, identity:, restore:)
-	saved.row=ticket.row
-	return row
-
 fn la_simple_tree_orphan_children(edit m: Slice[u64], edit h: Slice[u64], edit saved: LaRemovedNode) -> LaSpan:
 	facets fuel
 	let first=saved.progress
@@ -68,7 +49,13 @@ pub fn la_tree_remove_save(edit m: Slice[u64], edit h: Slice[u64], index,generat
 	facets fuel
 	if m.len<24 or h.len<68 or h[3]!=0 or count>(h.len-68)/5 or member>2: return false
 	let key=la_slot_key(identity: m[4], turn: m[0], index:, generation:)
-	if not la_slot_take(edit m:, key:, undo_insert: false, edit saved: h.tail_mut(10).take_mut(56)): return false
+	if m.len==80:
+		var header: FixedArray[u64, 24]=fixed_new()
+		for j in 0..<24: header[j]=m[j]
+		if not la_tree_page_take(edit header: header.as_mut_slice(), edit page: m.tail_mut(24), index:, generation:, undo: false, grew: false, edit saved: h.tail_mut(10).take_mut(56)): return false
+		m[2]=header[2]
+	else:
+		if not la_slot_take(edit m:, key:, undo_insert: false, edit saved: h.tail_mut(10).take_mut(56)): return false
 	let base=68+count*4
 	h[8]=as_u64(56+count*4)
 	h[9]=1
@@ -97,8 +84,12 @@ pub fn la_tree_remove_child(edit m: Slice[u64], edit h: Slice[u64], edit child: 
 	if i>=saved.count: return false
 	let at=as_u32(h[27])+i
 	let key=la_tree_unpack(child[0])
-	if not la_slot_writable(m:, key: la_tree_ticket(m:, key:)): return false
-	let r=la_tree_row(key.index)
+	var r: u32=24
+	if m.len==80:
+		if not la_tree_page_live(header: m.take(24), page: m.tail(24), index: key.index, generation: key.generation): return false
+	else:
+		if not la_slot_writable(m:, key: la_tree_ticket(m:, key:)): return false
+		r=la_tree_row(key.index)
 	if restore:
 		if h[at]!=child[0] or child[1]!=0: return false
 	else:
@@ -110,7 +101,16 @@ pub fn la_tree_remove_child(edit m: Slice[u64], edit h: Slice[u64], edit child: 
 		m[r+22+j]=child[3+j]
 	let current=m[0]
 	m[0]=saved.key.turn
+	let count=m[1]
+	let free=m[2]
+	if m.len==80:
+		h[at]=child[0]&0xffffffff00000000
+		m[1]=1
+		m[2]=0
 	let ok=la_removed_child(edit m:, edit h:, edit saved:, restore:)
+	h[at]=child[0]
+	m[1]=count
+	m[2]=free
 	m[0]=current
 	if not ok: return false
 	child[1]=m[r+2]
@@ -130,8 +130,15 @@ pub fn la_tree_remove_finish(edit m: Slice[u64], edit h: Slice[u64], edit heap: 
 	if row==0: return false
 	if restore:
 		if m.len<24 or m[4]!=identity or m[2]!=as_u64(key.index)+1: return false
-		if not la_tree_reinstate(edit m:, index: key.index, generation: key.generation, edit row: h.tail_mut(row).take_mut(56)): return false
-		let r=la_tree_row(key.index)
+		var r: u32=24
+		if m.len==80:
+			var header: FixedArray[u64, 24]=fixed_new()
+			for j in 0..<24: header[j]=m[j]
+			if not la_tree_page_restore(edit header: header.as_mut_slice(), edit page: m.tail_mut(24), index: key.index, generation: key.generation, edit saved: h.tail_mut(row).take_mut(56)): return false
+			m[2]=header[2]
+		else:
+			if not la_tree_reinstate(edit m:, index: key.index, generation: key.generation, edit row: h.tail_mut(row).take_mut(56)): return false
+			r=la_tree_row(key.index)
 		// The typed child view resumes its own loan after this transfer.
 		m[r+17]=0
 		m[r+18]=0

@@ -1,0 +1,69 @@
+
+// Axis values enter as raw f32 payloads. The schema writer converts them
+// through f64, as exact_schema does. Even eight 350-byte displays fit.
+fn apple_text_css(edit data: Arena[u8], edit words: Arena[u32], pairs: Slice[u32], axes: bool) -> bool:
+	facets fuel
+	var css: FixedArray[u8, 3000]=fixed_new()
+	let n=sc_font_css(pairs:, axes:, edit dst: css.as_mut_slice())
+	if n>css.len: return false
+	if not words.push(data.len): return false
+	if not words.push(n): return false
+	for i in 0..<n:
+		if not data.push(css[i]): return false
+	return true
+
+// A row is the twelve scalar style fields, pair counts, axes and features,
+// then (for a strut) the twelve paragraph fields. No string offsets enter.
+fn apple_text_row(edit request: AppleMeasure, edit spans: Arena[AppleSpan], edit data: Arena[u8], edit words: Arena[u32], text: Slice[u8], row: Slice[u32], strut: bool) -> bool:
+	facets fuel
+	if row.len<14 or row[12]>8 or row[13]>16: return false
+	let axis=2*row[12]
+	let features=2*row[13]
+	let end=14+axis+features
+	if strut:
+		if text.len!=0 or row.len!=end+12: return false
+		request.paragraph=words.len
+	else:
+		if row.len!=end or base_validate(text)!=as_u64(text.len): return false
+		if not apple_shared_measure_append(edit request:, edit spans:, edit bytes: data, text:): return false
+	for i in 0..<12:
+		if not words.push(row[i]): return false
+	if not apple_text_css(edit data:, edit words:, pairs: row.tail(14).take(axis), axes: true): return false
+	if not apple_text_css(edit data:, edit words:, pairs: row.tail(14+axis).take(features), axes: false): return false
+	if strut:
+		for i in end..<row.len:
+			if not words.push(row[i]): return false
+		return true
+	let span=spans.at(spans.len-1)
+	if not words.push(span.start): return false
+	return words.push(span.len)
+
+// Refusal leaves both the previous rows and the next insertion point live.
+fn apple_measure(edit request: AppleMeasure, edit spans: Arena[AppleSpan], edit data: Arena[u8], edit words: Arena[u32], text: Slice[u8], row: Slice[u32], strut: bool) -> bool:
+	facets fuel
+	let n=spans.len
+	let start=data.len
+	let pos=words.len
+	var next=request
+	if apple_text_row(edit request: next, edit spans:, edit data:, edit words:, text:, row:, strut:):
+		request=next
+		return true
+	while spans.len>n:
+		spans.pop()
+	while data.len>start:
+		data.pop()
+	while words.len>pos:
+		words.pop()
+	return false
+
+fn apple_text_publish(request: AppleMeasure, words: Arena[u32], data: Arena[u8], edit rows: Slice[u32], edit bytes: Slice[u8], edit metrics: Slice[u32]) -> bool:
+	facets fuel
+	if words.len>rows.len or data.len>bytes.len or metrics.len<3: return false
+	if request.paragraph>words.len or words.len-request.paragraph!=28: return false
+	for i in 0..<words.len:
+		rows[i]=words.at(i)
+	for i in 0..<data.len:
+		bytes[i]=data.at(i)
+	for i in 0..<3:
+		metrics[i]=0x7fc00000
+	return true

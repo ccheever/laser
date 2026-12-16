@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+authorize.lsrk	15	1	dedup and j>0 and records[j-3]==tag and records[j-1]==owner and result.pos-result.last==len	false	refused	23	if dedup and j>0 and records[j-3]==tag and records[j-1]==owner and result.pos-result.last==len:
+authorize.lsrk	15	1	dedup and j>0 and records[j-3]==tag and records[j-1]==owner and result.pos-result.last==len	true	refused	19	if dedup and j>0 and records[j-3]==tag and records[j-1]==owner and result.pos-result.last==len:
+authorize.lsrk	17	1	result.count>=records.len/3	false	refused	18	if result.count>=records.len/3: return false
+authorize.lsrk	24	1	true	false	refused	20	return true
+authorize.lsrk	64	1	>	>=	refused	19	if table.len<2 or table[0]>as_u64(table.len/3) or table[1]>as_u64(table.len/3): return false
+authorize.lsrk	64	1	table.len<2 or table[0]>as_u64(table.len/3) or table[1]>as_u64(table.len/3)	false	refused	19	if table.len<2 or table[0]>as_u64(table.len/3) or table[1]>as_u64(table.len/3): return false
+authorize.lsrk	79	1	not lo_policy_error(edit result:, edit records:, edit dst:, reason: data.tail(msg.start).take(msg.count), dedup: false)	false	refused	20	if not lo_policy_error(edit result:, edit records:, edit dst:, reason: data.tail(msg.start).take(msg.count), dedup: false): return ~0
+authorize.lsrk	98	1	not lo_policy_permission(edit result:, edit records:, edit dst:, table: main, text:, file:, array: b"", path: file, unit: false)	true	refused	18	if not lo_policy_permission(edit result:, edit records:, edit dst:, table: main, text:, file:, array: b"", path: file, unit: false): return ~0
+authorize.lsrk	108	1	or	and	refused	17	if args[2*i]>2 or not lo_policy_valid(data:, word: args[2*i+1]): return LO_POLICY_ERROR
+authorize.lsrk	109	1	or	and	refused	19	if args[0]>1 or args[2]>1: return LO_POLICY_ERROR

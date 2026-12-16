@@ -1,0 +1,25 @@
+pub fn test_cli_v_invalid_projections() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	if cli_vocab_names(call: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_vocab_names(call: b"`slice(1)`", edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_vocab_blocks(answer: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_vocab_blocks(answer: b"```contract\nx\n```", edit dst: dst.as_mut_slice())!=-1: return false
+	return true
+
+pub fn test_cli_v_unicode_fence_and_identifiers() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	if cli_vocab_blocks(answer: b" \t```contract\r\nA\r\n \t```  \r\n", edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"A\n\x00"): return false
+	if cli_vocab_names(call: b"`A0()` `Z9()` `_()` `a()` `z()` `@()` `[()` `/()` `:()` `{()` `x.length`", edit dst: dst.as_mut_slice())!=19: return false
+	return dst.as_slice().eq_at(0,b"A0\x00Z9\x00_\x00a\x00z\x00length\x00")
+
+pub fn test_cli_v_non_contract_fence() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if cli_vocab_blocks(answer: b"\n```js\nx\n```\n", edit dst: dst.as_mut_slice())!=0: return false
+	if cli_vocab_blocks(answer: b"```contract\nx\r", edit dst: dst.as_mut_slice())!=0: return false
+	if cli_vocab_names(call: b"`name` `plain.value` `(0)`", edit dst: dst.as_mut_slice())!=0: return false
+	if cli_vocab_names(call: b"`name(", edit dst: dst.as_mut_slice())!=5: return false
+	return dst.as_slice().eq_at(0,b"name\x00")

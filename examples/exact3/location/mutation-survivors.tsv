@@ -23,8 +23,10 @@ store.lsrk	63	7	<=	<	At equal bounds the general path allocates the same empty b
 vendor/base/text.lsrk	76	initial-22	<	<=	At end of input base_scalar returns 0xffffffff. The error arm then returns the current offset, equal to the successful length.
 codec.lsrk	169	initial-32	<	<=	The extra equality case assigns the same row handle to found.
 declared.lsrk	160	22	frag	true	loc_open(frag: false) rejects '#' with Syntax (a[2]==2) before loc_fallback is entered, so whenever frag is false cut equals loc_len(s) and loc_sub(s, 0, cut) equals s.
-model.lsrk	137	6	e!=0	false	Every reader of loc_pages checks membership or duplicate presence via linear scan regardless of order, so prepending instead of sorted insertion changes no observable result.
-model.lsrk	138	7	loc_less(a: a, s: k, t: loc_key(a: a, e: e))	false	Every reader of loc_pages checks membership or duplicate presence regardless of order, so insertion order changes no observable result.
-model.lsrk	193	10	loc_tag(a: a, e: d)!=5	false	For all non-Enum parameters loc_definitions stores variants=0, so falling through to the variant loop has x==0 and y==0 and returns true.
-model.lsrk	290	29	static_check	true	loc_check_patterns is only called from index.lsrk with static_check: true; non-static overlap is checked in loc_index_patterns.
-model.lsrk	293	30	loc_pages(a: a, row: x)==0 and loc_pages(a: a, row: y)==0 and loc_intersects(a: a, x: x, y: y, typed: true)	false	Unreachable else branch because loc_check_patterns is only called with static_check: true.
+interface.lsrk	20	3	loc_failed(a)	false	After a failed destination read, loc_destination runs on a zero or partial value. loc_refuse keeps the first refusal (store.lsrk:154), so the read refusal is the answer either way, and callers report the refusal in place of the reply.
+model.lsrk	121	1	false	true	The adapter frames each field with esc, which is K operation 73 (loc_encode mode 0): every byte other than letters, digits and -._~ is percent-encoded, so a framed field never holds a literal +. Decoding with or without plus-as-space is then identical.
+restore.lsrk	51	5	nodes==0	false	With a zero tree, loc_len reads 0 and loc_serialize emits a header for no nodes. Its callers pass a zero tree only after loc_open, loc_restore or the value read refused or ran out of capacity (inferred from the code, not proved), and the refusal is reported in place of the reply.
+restore.lsrk	144	21	loc_len(a: a, s: nodes)>=cap	false	loc_read_node counts every node it makes in a[13] (restore.lsrk:88), cap is at least a[13], and the walk adds each node once. The guard cannot fire.
+serde.lsrk	59	13	false	true	The index is code-1, at most 10. Signed and unsigned decimal agree below 2^63.
+serde.lsrk	73	18	bytes	true	Only operation 94 passes bytes=false, and the adapter sends it a Rust &str. On valid UTF-8, String::from_utf8_lossy returns the text unchanged.
+serde.lsrk	105	32	false	true	The same change at the call: operation 94 receives only valid UTF-8, where the lossy conversion is the identity.

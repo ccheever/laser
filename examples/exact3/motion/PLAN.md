@@ -12,7 +12,12 @@ Use [join](join) for the exact order. Read the vendored sources once, then types
 
 ## Shared record build
 
-The [join](join) manifest fixes the input order for [the build](oracle/check.py).
+The [join](join) manifest fixes the input order. Both `./check.sh build`
+and the [full check](oracle/check.py) use [one assembler](oracle/library.py).
+The build command runs only the two release builds with Lean. It requires
+a native64 archive containing the complete module graph and a wasm32
+module from the same sources. The full check also generates Rust bindings
+and runs the tests.
 [The splitter](oracle/schemas.py) publishes the 188 frozen records from
 types.lsrk as schema.lsrk. The 58 sums stay in the entry module.
 Motion imports the 34 referenced records including nested types. Each

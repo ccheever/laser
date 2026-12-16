@@ -1,4 +1,4 @@
-// Include with txn/owners/capture.lsrk and unwind.lsrk. Keep the
+// Include with txn/owners/capture.lsrk, nodes.lsrk and unwind.lsrk. Keep the
 // complete style and measured source tickets outside the 16-word
 // undo image. Its ordinal belongs to the same job and transaction.
 pub record LaNodeJournal:
@@ -46,15 +46,15 @@ fn la_node_journal_action(owner: LaNodeJournal, rows: Arena[LaNodeJournalRow], t
 	let row=rows.at(ticket.index)
 	if row.ticket.serial!=ticket.serial or row.ticket.ordinal!=ticket.ordinal: return 0
 	if row.ticket.job!=ticket.job or row.ticket.transaction!=ticket.transaction: return 0
-	let k=row.saved.style.key
+	let k=row.saved.fields.styles.key
 	if k.identity!=key.identity or k.turn!=key.turn or k.index!=key.index or k.generation!=key.generation: return 0
 	let node=(as_u64(k.generation)<<32)|as_u64(k.index)
 	return la_source_action(saved: row.saved.leaf, tree: k.identity, node:, depth:, retire:)
 
 // On success the caller keeps saved across any retry of the provider
-// and completes both la_txn_finish_leaf and la_txn_finish_style.
+// and completes both la_txn_finish_leaf and la_txn_finish_fields.
 fn la_node_journal_take(edit owner: LaNodeJournal, edit rows: Arena[LaNodeJournalRow], ticket: LaNodeTicket, key: LaTreeSlot, depth: u32, retire: bool, edit saved: LaTxnNodeSave) -> bool:
-	if saved.leaf.live!=0 or saved.style.box_id!=0: return false
+	if saved.leaf.live!=0 or saved.fields.live!=0 or saved.fields.styles.box_id!=0: return false
 	if la_node_journal_action(owner:, rows:, ticket:, key:, depth:, retire:)==0: return false
 	saved=rows.at(ticket.index).saved
 	rows[ticket.index]=LaNodeJournalRow(ticket: la_node_ticket_empty(), saved: la_txn_blank_node())

@@ -1,0 +1,30 @@
+// Retain offsets into a UTF-8 build-script record. Do not split on
+// spaces or equals signs in the path. The empty path denotes the
+// package directory. A short loan needs two words per directive.
+@export_abi
+pub fn at_audit_directives(data: Slice[u8], edit ranges: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let first=b"cargo:rerun-if-changed="
+	let second=b"cargo::rerun-if-changed="
+	var start: u32=0
+	var used: u32=0
+	for i in 0..<data.len:
+		var end=i
+		if data[i]==10:
+			if i>start and data[i-1]==13: end-=1
+		else:
+			if i+1!=data.len: continue
+			end=data.len
+		let line=data.tail(start).take(end-start)
+		let begin=start
+		start=i+1
+		var prefix: u32=0
+		if line.len>=first.len and line.eq_at(0,first): prefix=first.len
+		else if line.len>=second.len and line.eq_at(0,second): prefix=second.len
+		else: continue
+		if used+2<=ranges.len:
+			ranges[used]=begin+prefix
+			ranges[used+1]=end
+		used+=2
+	if used>ranges.len: return -as_i64(used)
+	return as_i64(used)

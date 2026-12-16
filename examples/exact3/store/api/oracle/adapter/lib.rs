@@ -110,9 +110,22 @@ pub fn validate_key(key: &[u8]) -> Result<(), Refusal> {
     assert_eq!(unsafe { laser_sapi_check(input(key), &mut s) }, 0);
     check(s, key.len() as u64)
 }
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Default, Eq, PartialEq)]
 pub struct Batch(Frozen);
-#[derive(Clone, Debug, Default)]
+// Stream the ordered K iterator into Rust's formatter, including pretty
+// and hexadecimal flags. Never format the arena handle.
+impl fmt::Debug for Batch {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        struct Entries<'a>(&'a Batch);
+        impl fmt::Debug for Entries<'_> {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.debug_map().entries(self.0.entries()).finish()
+            }
+        }
+        f.debug_tuple("Batch").field(&Entries(self)).finish()
+    }
+}
+#[derive(Clone, Default)]
 struct Frozen(std::sync::Arc<Backing>, usize);
 impl PartialEq for Frozen {
     fn eq(&self, other: &Self) -> bool {

@@ -116,12 +116,18 @@ another stage in that publication. See coverage.csv for each boundary.
   schema load, process invocation, Oxc import analysis, API object and
   lower-level expression collection remain in Rust. K chooses the package
   files, grant subset, export decisions, pin, call text and script bytes.
-- Preview handles numeric IPv4, percent escapes, Punycode, scalar mapping
-  and some compositions. The committed data in idna.lsrk comes from
-  oracle/idna.py with the Cargo artifacts recorded during harvest. Neither
-  Rust nor a table generator is part of the K build. RTL, contextual
-  joiners and general NFC remain unsupported. Run python3 -B oracle/origins.py
-  after the isolated check to see the external origin probe.
+- Preview takes Url::parse, the host and the ASCII origin from the grants
+  port of the WHATWG parser and UTS 46 (mapping, NFC, ContextJ, bidi and
+  Punycode). Nine unchanged grants files are joined, in the grants order,
+  into vendor/grants/web_modules_grants.lsrk, and the check verifies the join.
+  preview.lsrk keeps url_origin's own policy: credentials, scheme, the
+  loopback rule and the DNS label check. The grants data tables come from
+  the pinned ICU4X 2.4.0 and idna_adapter 1.2.2 through the grants check.
+- The origin answer is compared on the 13 probes in oracle/origins.tsv, the
+  harvested vectors and two generated streams of one million URLs each, one
+  of them composed from UTS 46 atoms (mapped, ignored, deviation and
+  disallowed scalars, marks, joiners, bidi letters and digits, full stops,
+  percent escapes, random scalars and Punycode labels).
 - K projects messages directly from immutable name, type and bridge tables.
   The K bridge reader canonicalizes inbound declarations. The adapter
   retains those bytes. K quotes and combines the surface names with the
@@ -153,9 +159,10 @@ sanitize. The pinned Rust checkout is only needed for oracle work.
 | Command | Work |
 |---|---|
 | ./check.sh k | Build and run the checked-in replay on native, sanitizer, Pilot and Wasm. Verify native and wasm32 release artifacts with Lean. |
-| ./check.sh recheck | Verify the pins and source hash, rerun the K suite, then repeat the seeded samples for files with unexplained survivors in oracle/publication-initial.tsv. Write oracle/publication-recheck.json. |
-| ./check.sh isolated | Reharvest and compare Rust answers, run the K checks, seed directed edits and sample 16 edits in publication.lsrk. Unchanged sources retain the earlier samples under their original pin. Write evidence.json. |
-| ./check.sh | Run isolated checks, generated comparisons, stock controls and full linked web and routes suites. Fail on any unresolved difference or failed suite. |
+| ./check.sh isolated | Reharvest and compare Rust answers, run the K checks and directed edits, and verify the committed exhaustive mutation record (oracle/sweep.py verify). Write evidence.json. |
+| ./check.sh | Run isolated checks, generated comparisons, the origin probe, stock controls and the full linked web and routes suites. Fail on any difference, on a linked failure set that differs from stock by test name, or on a stale or unexplained mutation record. |
+| python3 -B oracle/sweep.py run FILE... | Seed every kmutate fault of FILE into a copy and run the replay suite on wasm32. Record each row with the suite it ran under. Hours per file. |
+| python3 -B oracle/sweep.py recheck FILE... | Rerun the survivors of FILE under the current suite. |
 | ./check.sh message-bench | Compare successful and refused sends against the private Rust source with release dependencies. Write message-baseline.csv and oracle/message-bench.json. |
 | ./check.sh bench | Run the optimized enabled pagehide wiring workload and write raw pairs to baseline.csv. Compare packed and end-to-end file replacement in publication-baseline.csv. |
 

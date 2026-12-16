@@ -89,7 +89,7 @@ fn convert(mode: u32, input: &Value) -> Table {
             _ => cli_k::cli_to_json(mode - 4, &src, &data, &mut used, &mut rows, &mut buf).unwrap(),
         };
         if len == -1 {
-            cap *= 2;
+            cap = crate::agent_transport::grow(cap);
             continue;
         }
         rows.truncate(usize::try_from(len).unwrap());
@@ -113,7 +113,8 @@ pub(crate) fn compute_manifest_digest(m: &AgentManifest) -> String {
     let mut stack = vec![0; n * 4];
     let mut order = vec![0; n];
     let mut tmp = vec![0; n];
-    let mut bytes = vec![0; buf.len() + n * 12 + 32];
+    let cap = crate::agent_transport::digest_capacity(buf.len(), n.saturating_mul(12), 32);
+    let mut bytes = vec![0; cap];
     let mut dst = [0; 64];
     loop {
         let len = cli_k::cli_manifest_hash(
@@ -121,7 +122,7 @@ pub(crate) fn compute_manifest_digest(m: &AgentManifest) -> String {
         )
         .unwrap();
         if len == -1 {
-            bytes.resize(bytes.len() * 2, 0);
+            bytes.resize(crate::agent_transport::grow(bytes.len()), 0);
             continue;
         }
         return std::str::from_utf8(&dst[..usize::try_from(len).unwrap()])
@@ -153,10 +154,11 @@ pub fn project_android_appfunctions(m: &AgentManifest) -> Vec<Value> {
 pub fn public_web_manifest(m: &AgentManifest) -> AgentManifest {
     let (src, data) = pack(&manifest(m));
     let n = src.len() / 6;
-    let mut used = [0; 3];
+    // The subset fits in the original loans, including a blank digest.
     let mut rows = vec![0; src.len()];
     let mut buf = vec![0; data.len()];
-    let size = cli_k::cli_web_rows(
+    let mut used = [0; 3];
+    let size = cli_k::cli_web_manifest(
         &src,
         &data,
         &mut vec![0; n],
@@ -167,12 +169,16 @@ pub fn public_web_manifest(m: &AgentManifest) -> AgentManifest {
         &mut buf,
     )
     .unwrap();
-    let mut selected = unpack_manifest(unpack(
+    seal_manifest(unpack(
         &rows[..usize::try_from(size).unwrap()],
         &buf[..used[1] as usize],
-    ));
-    selected.manifest_digest = compute_manifest_digest(&selected);
-    selected
+    ))
+}
+
+fn seal_manifest(tree: Value) -> AgentManifest {
+    let mut result = unpack_manifest(tree);
+    result.manifest_digest = compute_manifest_digest(&result);
+    result
 }
 
 // Only the declared tuple layout is converted here. No names are

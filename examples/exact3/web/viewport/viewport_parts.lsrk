@@ -1,0 +1,68 @@
+// Wide topology output is a K-authored draft. NUL denotes the input,
+// 1 the interior of a quoted constant and 2 a field's comparison group.
+// Only K literals, numbers and placeholders enter the draft. Data bytes
+// supplied by the caller are never interpreted as placeholder bytes.
+@export_abi
+pub fn web_viewport_part(raw: Slice[u8], quoted: bool, edit state: Slice[u32], edit scratch, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not quoted:
+		if base_validate(raw)!=as_u64(raw.len): return -2
+		return web_viewport_put(edit dst:,p: 0,s: raw)
+	let n=base_quote(s: raw,edit dst: scratch)
+	if n<0: return n
+	// Keep the sanitizer's dash count across independently quoted parts.
+	return web_escape_inline_script_part(raw: scratch.take(as_u32(n)-1).tail(1),last: 1,edit state:,edit dst:)
+
+// Fold any number of blocks of whole comparison rows. Preserve the union
+// of differences from Fine even when the two bits occur in different blocks.
+@export_abi
+pub fn web_viewport_groups(meta: Slice[u32], edit state: Slice[u32]) -> i32:
+	facets fuel
+	if meta.len%6!=0 or state.len!=2: return -3
+	for j in 0..<meta.len/6:
+		let field=meta[j*6]
+		if field<8: state[0]=state[0]|(1<<field)
+	state[1]=state[1]|web_viewport_difference(mask: 256,whole: 0,meta:)
+	return 0
+
+@export_abi
+pub fn web_viewport_guard_draft(mask, whole: u32, state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len!=2: return -3
+	var pointer: FixedArray[u32,6]=fixed_new()
+	pointer[0]=8
+	pointer[5]=state[1]
+	return web_viewport_paint_guard(mask:,whole:,groups: state[0],indirect: true,text: b"",meta: pointer.as_slice(),edit dst:)
+
+// Field NONE is the standalone comparison. Otherwise render only a row
+// in the requested group, with the same operator, truth and error rules.
+@export_abi
+pub fn web_viewport_term(field, index: u32, first: bool, meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if meta.len!=6: return -3
+	let grouped=field!=web_view_none()
+	if grouped and field!=meta[0]: return 0
+	var row: FixedArray[u32,6]=fixed_new()
+	for i in 0..<6: row[i]=meta[i]
+	if row[2]==1:
+		row[3]=0
+		row[4]=0
+	var p: i64=0
+	if grouped:
+		if not first: p=web_viewport_put(edit dst:,p:,s: b"||")
+		p=web_viewport_put(edit dst:,p:,s: b"(")
+		if index>7: return -3
+		var input: FixedArray[u8,4]=fixed_new()
+		input[0]=118
+		input[1]=91
+		input[2]=as_u8(48+index)
+		input[3]=93
+		p=web_viewport_comparison(edit dst:,start: p,input: input.as_slice(),text: b"",row: row.as_slice())
+	else:
+		p=web_viewport_comparison(edit dst:,start: 0,input: b"\x00",text: b"",row: row.as_slice())
+	if p<0: return p
+	if row[2]==1: p=web_viewport_put(edit dst:,p: p-1,s: b"\x01\"")
+	if grouped:
+		if (row[5]&1)!=0: p=web_viewport_put(edit dst:,p:,s: b")!==true")
+		else: p=web_viewport_put(edit dst:,p:,s: b")!==false")
+	return p

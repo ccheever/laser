@@ -1,0 +1,197 @@
+from "shared.lsrk" import GvScope, GvBarrier, GvRequest, GvCompletion, GvQueryPool, GvChunk
+
+// Fixed masks 0..8 then device stage tags plus nine.
+fn gv_access_named(tag: u64) -> GvScope:
+	if tag==0: return GvScope(stages:4096,access:4096)
+	if tag==1: return GvScope(stages:4096,access:2048)
+	if tag==2: return GvScope(stages:16384,access:8192)
+	if tag==3: return GvScope(stages:136,access:4294967296)
+	if tag==4: return GvScope(stages:2048,access:4294967296)
+	if tag==5: return GvScope(stages:2048,access:17179869184)
+	if tag==6: return GvScope(stages:2048,access:25769803776)
+	if tag==7: return GvScope(stages:1024,access:384)
+	if tag==8: return GvScope(stages:768,access:1536)
+	if tag==9: return GvScope(stages:8,access:0)
+	if tag==10: return GvScope(stages:128,access:0)
+	if tag==11: return GvScope(stages:136,access:0)
+	return GvScope(stages:2048,access:0)
+
+@export_abi
+pub fn gv_access_scope(edit q: Slice[u64]) -> u32:
+	if q.len<3: return 3
+	if q[0]>12: return 2
+	let scope=gv_access_named(q[0])
+	q[1]=scope.stages
+	q[2]=scope.access
+	return 0
+
+// A recording works on a private snapshot of the queue's table. Its
+// backing loan can be swapped into the queue only on submission. Entries
+// have four key words followed by the 16 visibility words and undefined.
+// The event tail holds twelve words per barrier or zero-image request.
+const GV_ACCESS_HEADER: u32=21
+const GV_ACCESS_ROW: u32=21
+const GV_ACCESS_EVENT: u32=12
+
+fn gv_access_find(q: Slice[u64], mip, layer: u64) -> u32:
+	facets fuel
+	for i in 0..<as_u32(q[16]):
+		let r=GV_ACCESS_HEADER+i*GV_ACCESS_ROW
+		if q[r]==q[1] and q[r+1]==q[2] and q[r+2]==mip and q[r+3]==layer: return r
+	return 0
+
+fn gv_access_remove(edit q: Slice[u64]) -> unit:
+	facets fuel
+	var n:u32=0
+	for i in 0..<as_u32(q[16]):
+		let r=GV_ACCESS_HEADER+i*GV_ACCESS_ROW
+		let dst=GV_ACCESS_HEADER+n*GV_ACCESS_ROW
+		if q[r]==q[1] and q[r+1]==q[2]:
+			if q[1]!=1 or (q[r+2]<q[4] and q[r+3]<q[6]): continue
+		for j in 0..<GV_ACCESS_ROW:
+			q[dst+j]=q[r+j]
+		n+=1
+	for i in n..<as_u32(q[16]):
+		for j in 0..<GV_ACCESS_ROW:
+			q[GV_ACCESS_HEADER+i*GV_ACCESS_ROW+j]=0
+	q[16]=as_u64(n)
+
+fn gv_access_emit(edit q: Slice[u64], base:u32, b:GvBarrier) -> unit:
+	let p=base+as_u32(q[17])*GV_ACCESS_EVENT
+	q[p]=as_u64(b.kind)
+	q[p+1]=as_u64(b.index)
+	q[p+2]=as_u64(b.mip)
+	q[p+3]=as_u64(b.layer)
+	q[p+4]=as_u64(as_u32(b.before))
+	q[p+5]=as_u64(as_u32(b.after))
+	q[p+6]=b.src_stage
+	q[p+7]=b.src_access
+	q[p+8]=b.dst_stage
+	q[p+9]=b.dst_access
+	q[p+10]=q[13]
+	q[p+11]=q[14]
+	q[17]=q[17]+1
+
+fn gv_access_one(edit q: Slice[u64], base:u32, mip,layer:u64) -> unit:
+	facets fuel
+	let op=q[0]
+	let space=q[1]
+	var r=gv_access_find(q:,mip:,layer:)
+	let fresh=r==0
+	if fresh:
+		r=GV_ACCESS_HEADER+as_u32(q[16])*GV_ACCESS_ROW
+		q[16]=q[16]+1
+		q[r]=space
+		q[r+1]=q[2]
+		q[r+2]=mip
+		q[r+3]=layer
+	if fresh or op==1 or op==2:
+		for j in 4..<GV_ACCESS_ROW:
+			q[r+j]=0
+	if op==2: return
+	if op==3:
+		q[r+20]=1-q[11]
+		return
+	if op==4 and q[r+20]==0: return
+	var t:FixedArray[u64,23]=fixed_new()
+	for j in 0..<16:
+		t[j]=q[r+4+j]
+	t[16]=q[7]
+	t[17]=q[8]
+	t[18]=q[9]
+	t[19]=q[10]
+	if space==0: t[16]=0
+	if op==1 or op==4:
+		t[16]=7
+		t[19]=1
+	if op==4:
+		let scope=gv_access_named(0)
+		t[17]=scope.stages
+		t[18]=scope.access
+		q[r+20]=0
+	let needs=gv_access_enter(edit q: t.as_mut_slice())
+	for j in 0..<16:
+		q[r+4+j]=t[j]
+	var kind:u32=1
+	if space==0: kind=0
+	var m=as_u32(mip)
+	if space==2:
+		m=0
+		if t[20]==0 or t[20]==1000001002:
+			t[21]=4096
+			t[22]=0
+	if needs==1:
+		let b=GvBarrier(kind:,index:as_u32(q[2]),mip:m,layer:as_u32(layer),before:as_i32(as_u32(t[20])),after:as_i32(as_u32(t[16])),src_stage:t[21],src_access:t[22],dst_stage:t[17],dst_access:t[18])
+		gv_access_emit(edit q:,base:,b:)
+	if op==4:
+		let zero=GvBarrier(kind:2,index:as_u32(q[2]),mip:m,layer:as_u32(layer),before:0,after:0,src_stage:0,src_access:0,dst_stage:0,dst_access:0)
+		gv_access_emit(edit q:,base:,b:zero)
+
+// op, space, id, first mip, levels, first layer, layers, layout, stages,
+// access, write, kept, transient, handle, aspect, row capacity, row count,
+// event count, consumed events, buffer count and image count.
+// Ops: access, initialize, initialize transient, store, define, remove,
+// host read. Spaces: buffer, image, swap image (picture index in mip).
+@export_abi
+pub fn gv_access_table(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<GV_ACCESS_HEADER: return 3
+	if q[15]>as_u64((q.len-GV_ACCESS_HEADER)/GV_ACCESS_ROW) or q[16]>q[15]: return 3
+	let base=GV_ACCESS_HEADER+as_u32(q[15])*GV_ACCESS_ROW
+	let events=as_u64((q.len-base)/GV_ACCESS_EVENT)
+	if q[17]>events: return 3
+	let op=q[0]
+	if op>6 or q[1]>2 or q[11]>1: return 2
+	if op==5:
+		gv_access_remove(edit q:)
+		return 0
+	if op==6:
+		if q[17]==events: return 3
+		let src=gv_access_named(0)
+		let dst=gv_access_named(2)
+		let b=GvBarrier(kind:0,index:as_u32(q[2]),mip:0,layer:0,before:0,after:0,src_stage:src.stages,src_access:src.access,dst_stage:dst.stages,dst_access:dst.access)
+		gv_access_emit(edit q:,base:,b:)
+		return 0
+	if (op==3 or op==4) and q[12]!=0: return 0
+	if q[3]>4294967295 or q[5]>4294967295: return 2
+	if q[4]>4294967296-q[3] or q[6]>4294967296-q[5]: return 2
+	if q[4]==0 or q[6]==0: return 0
+	if q[4]>q[15] or q[6]>q[15] or q[4]*q[6]>q[15]: return 3
+	let levels=as_u32(q[4])
+	let layers=as_u32(q[6])
+	var added:u64=0
+	for i in 0..<levels:
+		for j in 0..<layers:
+			if gv_access_find(q:,mip:q[3]+as_u64(i),layer:q[5]+as_u64(j))==0: added+=1
+	if added>q[15]-q[16]: return 3
+	var reserve=q[4]*q[6]
+	if op==2 or op==3: reserve=0
+	if op==4: reserve=reserve*2
+	if reserve>events-q[17]: return 3
+	for i in 0..<levels:
+		for j in 0..<layers:
+			let mip=q[3]+as_u64(i)
+			let layer=q[5]+as_u64(j)
+			gv_access_one(edit q:,base:,mip:,layer:)
+	return 0
+
+// Consume one batch, stopping after the first clear. The caller emits
+// its barriers before the clear, then resumes at the published cursor.
+@export_abi
+pub fn gv_access_flush(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<GV_ACCESS_HEADER: return 3
+	if q[15]>as_u64((q.len-GV_ACCESS_HEADER)/GV_ACCESS_ROW): return 3
+	let base=GV_ACCESS_HEADER+as_u32(q[15])*GV_ACCESS_ROW
+	if q[17]>as_u64((q.len-base)/GV_ACCESS_EVENT) or q[18]>q[17]: return 3
+	q[19]=0
+	q[20]=0
+	if q[17]==q[18]: return 0
+	let start=as_u32(q[18])
+	for i in start..<as_u32(q[17]):
+		let kind=q[base+i*GV_ACCESS_EVENT]
+		q[18]=as_u64(i)+1
+		if kind==2: return 2
+		if kind==0: q[19]=q[19]+1
+		else: q[20]=q[20]+1
+	return 1
