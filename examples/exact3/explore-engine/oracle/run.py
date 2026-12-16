@@ -36,7 +36,7 @@ def run(*cmd, cwd=root, refuse=False):
 def library():
     run(laser,'build',source,'--release','--lean','--emit-abi',work,'--static-lib',work/'libee.a')
 
-def rustc(name):
+def rustc(name,checked=False):
     extra=[]
     if bench:
         extra=['-O','-Cpanic=abort','-L',work,'-lstatic=ee']
@@ -50,12 +50,12 @@ def rustc(name):
     deps=['exact_explore_engine','exact_explore','exact_model']
     if name=='grammar': deps.extend(['exact_plan','toml'])
     if name=='private':
-        extra=['-Coverflow-checks=off','-Cdebug-assertions=on']
+        extra=['-Coverflow-checks=on','-Cdebug-assertions=off'] if checked else ['-Coverflow-checks=off','-Cdebug-assertions=on']
         deps.extend('exact_plan contract_syntax contract_lower contract_types contract_analyze exact_core_engine exact_engine_api exact_scene exact_kernel_style toml'.split())
     for dep in deps:
         args.extend(['--extern',f'{dep}={rlibs[dep]}'])
     env['K_BINDINGS']=str(work/'ee.rs')
-    run('rustc','--edition=2024',(work/'private.rs' if name=='private' else root/f'oracle/{name}.rs'),'@'+str(response),*args,*extra,'-o',work/name,cwd=rust)
+    run('rustc','--edition=2024',(work/'private.rs' if name=='private' else root/f'oracle/{name}.rs'),'@'+str(response),*args,*extra,'-o',work/('checked' if checked else name),cwd=rust)
 
 raw=join.source()
 if bench:
@@ -85,8 +85,11 @@ if bench:
 run('rustc','--edition=2024',root/'oracle/capacity.rs','-o',work/'capacity',cwd=rust)
 run(work/'capacity')
 import harvest
-import mutate
+import targeted
 harvest.prepare(rust,work,root)
+rustc('private',checked=True)
+group['overflow_probe']=run(work/'checked','checked').strip()
+assert group['overflow_probe']=='checked multiplication panicked before publication'
 rustc('private')
 rustc('main')
 rustc('grammar')
@@ -107,13 +110,8 @@ grammar=json.loads(run(work/'grammar'))
 assert grammar['cases_per_entry']>=1000000
 print('Grammar',grammar,flush=True)
 group['grammar']=grammar
-# After both immutable snapshots agree, run the two unfiltered Cargo
-# suites serially alongside the K replays. Wait even on a replay failure.
-import atexit
-suites=sp.Popen([sys.executable,'oracle/integration.py','suites'])
-atexit.register(suites.wait)
-samples=sp.Popen([sys.executable,'oracle/sample.py','run'])
-atexit.register(samples.wait)
+# Avoid running Cargo concurrently with two mutation workers.
+sp.run([sys.executable,'oracle/integration.py','suites'],check=True)
 group=report['rung2']=dict(commands=[],mutations=[])
 tests=work/'vectors.lsrk'
 tests.write_text(raw+'\n'+vectors)
@@ -124,7 +122,7 @@ assert v['passed']==vectors.count('pub fn test_')>0
 assert [(e['path'],e['status']) for e in v['entries']]==[(str(tests),'complete')]
 print('Replays', v['passed'], v['arms'],flush=True)
 group.update(tests=v['passed'],arms=v['arms'])
-group['mutations']=mutate.run_all(laser,work,raw,vectors,run)
+group.update(targeted.run(laser,work,raw,vectors))
 group=report['wasm32']=dict(commands=[])
 run(laser,'build',tests,'--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=4194304','-o',work/'ee.wasm')
 group['passed']=int(run('node','oracle/wasm.js',work/'ee.wasm'))
@@ -132,6 +130,5 @@ assert group['passed']==v['passed']
 assert tools==identity()
 (work/'differential.json').write_text(json.dumps(report,indent=2)+'\n')
 print('Wasm32',group['passed'],flush=True)
-if samples.wait()!=0: raise RuntimeError('Unresolved kmutate sample')
-if suites.wait()!=0: raise RuntimeError('Cargo suite driver failed')
+sp.run([sys.executable,'oracle/sample.py','run'],check=True)
 assert tools==identity()

@@ -174,6 +174,17 @@ pub fn run() {
         counter.apply_action(4, &mut Default::default(), &mut vec![], &mut vec![]);
     }
     assert_eq!(counter.slot_i64("p0"), 2222222222222222222);
+    if std::env::args().nth(1).as_deref() == Some("checked") {
+        let mut writes = Default::default();
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            counter.apply_action(4, &mut writes, &mut vec![], &mut vec![]);
+        }));
+        assert!(result.is_err());
+        assert!(writes.is_empty());
+        assert_eq!(counter.slot_i64("p0"), 2222222222222222222);
+        println!("checked multiplication panicked before publication");
+        return;
+    }
     counter.apply_action(4, &mut Default::default(), &mut vec![], &mut vec![]);
     assert_eq!(counter.slot_i64("p0"), 3775478148512670606);
     let mut timer = FixtureOracle::new(Fixture::Timer, HostPolicy::Discard);

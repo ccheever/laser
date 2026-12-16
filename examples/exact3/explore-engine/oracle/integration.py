@@ -1,7 +1,7 @@
 """Compare the complete unfiltered stock and adapter test logs."""
 from pathlib import Path
 import hashlib
-import calls, public
+import calls, public, controls
 import join
 import json
 import os
@@ -52,6 +52,11 @@ def compare(stock,adapter):
 
 def record(work,rust,stock,adapter):
     guard=calls.audit(work)
+    controls.verify(controls.sources(),calls.REQUIRED)
+    guard['discard_rejected']=json.loads((work/'controls.json').read_text())
+    assert guard['discard_rejected']==sorted(calls.REQUIRED)
+    guard['entries']=len(calls.REQUIRED)
+    guard['display_canary']=True
     report=json.loads((work/'differential.json').read_text())
     assert hashlib.sha256((work/'ee.lsrk').read_bytes()).hexdigest()==report['rung1']['source_sha256']
     assert (work/'ee.lsrk').read_text()==join.source()
@@ -99,6 +104,7 @@ if __name__=='__main__':
     work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'ee_sessions'
     rust=Path(os.environ['RUST_TREE']).resolve()
     if 'suites' in sys.argv:
+        controls.verify(controls.sources(),calls.REQUIRED)
         os.environ.update(K_DIR=str(work),K_BINDINGS=str(calls.instrument(work)))
         sp.run([sys.executable,'oracle/adapter/install.py'],check=True)
         for path,name in [(rust,'reference'),(work/'workspace','adapter')]:
@@ -106,6 +112,8 @@ if __name__=='__main__':
             (work/(name+'.status')).write_text(str(status))
             print(name,'Cargo exit',status,flush=True)
         public.replay(work)
+        controls.probe(work,rust)
+        controls.build_controls(work,rust,calls.REQUIRED)
     else:
         rows=[summary(path,work/(name+'.log'),int((work/(name+'.status')).read_text()))
               for path,name in [(rust,'reference'),(work/'workspace','adapter')]]
