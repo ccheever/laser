@@ -312,7 +312,7 @@ def implementation():
     # The full join contains the data group. The session ABI needs
     # only its carry eligibility and structural type declarations.
     reload = (root.parent / "data/terminal_reload.lsrk").read_text()
-    for name in ("CP_DATA_NONE", "cp_data_types_compatible", "cp_session_data_snapshot", "cp_data_modals"):
+    for name in ("CP_DATA_NONE", "cp_data_types_compatible", "cp_session_data_snapshot", "cp_data_modals", "cp_data_match_resource"):
         block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", reload, re.M)
         chunks.append(block)
     # The complete graph already links the styles group. Session

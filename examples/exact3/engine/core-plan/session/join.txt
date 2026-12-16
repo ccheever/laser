@@ -74,6 +74,7 @@ seed_step.lsrk
 modal_step.lsrk
 rootderive_step.lsrk
 setup_step.lsrk
+resource_step.lsrk
 window.lsrk
 host_changes.lsrk
 url.lsrk

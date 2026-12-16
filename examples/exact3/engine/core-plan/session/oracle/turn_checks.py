@@ -65,6 +65,7 @@ CASES = {
     244: ("modal_step", ("modal_step_invalid",)),
     245: ("rootderive_step", ("rootderive_step_invalid",)),
     246: ("setup_step", ("setup_step_invalid",)),
+    247: ("resource_step", ("resource_step_invalid",)),
 }
 
 

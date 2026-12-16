@@ -1,0 +1,45 @@
+// Cursor holds request, row and argument. Rows with a different
+// source or arity never lend their arguments. The first equivalent
+// key ends the search even if the value cannot cross the type seam.
+pub fn cp_session_resource_step(present: bool, rows, argc, width: u64, query, source: Slice[u8], reply: bool, edit cursor: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if cursor.len<3 or cursor[0]>4: return 8
+	let phase=cursor[0]
+	if phase==0:
+		if reply or cursor[1]!=0 or cursor[2]!=0: return 8
+		if not present or rows==0: return 0
+		cursor[0]=1
+		return 1
+	if not present or cursor[1]>=rows: return 8
+	// Only the first phase borrows the source. Later requests prove
+	// that all previous checks passed, including earlier arguments.
+	var source_ok=true
+	if phase==1:
+		if reply or cursor[2]!=0: return 8
+		source_ok=query.len==source.len and query.eq_at(0,source)
+	if phase==2:
+		if cursor[2]>=argc: return 8
+		cursor[2]+=1
+	if phase>=3 and cursor[2]!=argc: return 8
+	let matched=cp_data_match_resource(same_source: source_ok, same_count: argc==width, equivalent: phase!=2 or reply, compatible: phase!=3 or reply, conforms: phase!=4 or reply)
+	if matched==2: return 0
+	if matched==1:
+		if phase==4: return 5
+		if phase==3:
+			cursor[0]=4
+			return 4
+		if cursor[2]<argc:
+			cursor[0]=2
+			return 2
+		cursor[0]=3
+		return 3
+	cursor[1]+=1
+	cursor[2]=0
+	if cursor[1]==rows: return 0
+	cursor[0]=1
+	return 1
+
+pub fn cp_session_resource_equal(edit left, edit right: Slice[u8]) -> bool:
+	facets fuel
+	if cp_session_retag(edit value: left)!=0 or cp_session_retag(edit value: right)!=0: return false
+	return ce_equal(a: left, b: right, bits: true)==1

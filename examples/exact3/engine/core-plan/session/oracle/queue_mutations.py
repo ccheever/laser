@@ -183,3 +183,14 @@ QUEUE_EDITS.update({
     "setup_step_baked": ("(selection&CP_LINKS_MOUNTED_STYLE)!=0: return 6", "(selection&CP_LINKS_MOUNTED_STYLE)==0: return 6"),
     "setup_step_name": ("if kinds[i]==0: return true", "if kinds[i]!=0: return true"),
 })
+
+QUEUE_EDITS.update({
+    "resource_step_width": ("same_count: argc==width", "same_count: argc!=width"),
+    "resource_step_source": ("query.eq_at(0,source)", "not query.eq_at(0,source)"),
+    "resource_step_equal": ("ce_equal(a: left, b: right, bits: true)==1", "ce_equal(a: left, b: right, bits: false)==1"),
+    "resource_step_types": ("compatible: phase!=3 or reply", "compatible: phase!=3 or not reply"),
+    "resource_step_first": ("if matched==2: return 0", "if matched==1: return 0"),
+    "resource_step_args": ("if cursor[2]<argc:", "if cursor[2]<=argc:"),
+    "resource_step_empty": ("if not present or rows==0:", "if not present and rows==0:"),
+    "resource_step_advance": ("cursor[1]+=1\n\tcursor[2]=0\n\tif cursor[1]==rows", "cursor[1]+=1\n\tcursor[2]=1\n\tif cursor[1]==rows"),
+})

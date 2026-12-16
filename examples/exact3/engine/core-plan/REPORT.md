@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 6,536 production K lines. The index handoff preserves 1,770
+with 6,581 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,845 production lines.
 Eighteen collaborator directories have landed through 6af607bf61. The
@@ -3138,3 +3138,11 @@ Native three-arm and wasm32 each passed 1/1 engine/store lifetime
 scenario, LEAN 183/267. This publishes the requested 1,424-line
 Apple settings interface. Host callbacks and reference destruction
 remain provider operations.
+
+### Carried resource selection
+
+Op 247 added 4,128 rows for 139,554 default and 90 AppKit observations.
+Focused tests passed 18/18 and killed 8/8 seeded faults. Native
+three-arm passed 1,643/1,643 in 200,755 ms and wasm32 passed
+1,643/1,643 after a 125,120 ms build, LEAN 12,520/17,354.
+Adapter metadata passed with 20 warnings. Integration is running.

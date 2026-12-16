@@ -36,9 +36,44 @@
                     else { unreachable!() };
                 matched = match request {
                     4 => kept_seed.unwrap().match_resource(p, index, args),
-                    _ => terminal_reload::match_carried_resource(
-                        carry.as_ref().unwrap().carry, p, index, args,
-                    ).cloned(),
+                    _ => {
+                        let seed=carry.as_ref().unwrap().carry;
+                        let rows=&seed.settled_resources;
+                        let row=p.resources.get(index);
+                        let query=row.map_or("",|r|p.str(r.source));
+                        let mut key="";
+                        let mut width=0;
+                        let mut answer=false;
+                        let mut scan=[0;3];
+                        loop {
+                            let next=port::native::ffi::cp_session_resource_step(
+                                row.is_some(),rows.len() as u64,args.len() as u64,width,
+                                query.as_bytes(),key.as_bytes(),answer,&mut scan,
+                            ).unwrap();
+                            let current=scan[1] as usize;
+                            match next {
+                                0=>break None,
+                                1=>{
+                                    key=&rows[current].0;
+                                    width=rows[current].1.len() as u64;
+                                    answer=false;
+                                }
+                                2=>{
+                                    let j=scan[2] as usize;
+                                    answer=port::native::ffi::cp_session_resource_equal(
+                                        &mut port::live_bytes(&rows[current].1[j]),
+                                        &mut port::live_bytes(&args[j]),
+                                    ).unwrap();
+                                }
+                                3=>answer=carried_types::types_compatible(
+                                    &seed.old_plan,rows[current].2,p,row.unwrap().ty,
+                                ),
+                                4=>answer=checker.check(p,2,row.unwrap().ty,&rows[current].3)==0,
+                                5=>break Some(rows[current].3.clone()),
+                                _=>panic!("invalid carry resource request {next}"),
+                            }
+                        }
+                    }
                 };
                 if matched.is_some() {
                     reply = 2;

@@ -1998,3 +1998,11 @@ cp_rows_lengths decides which step, slot and field to annotate. The
 adapter borrows the writer's projection and Step setter. These calls
 still materialize temporary row, code and type tables per request.
 The root alias and field binding use one definition of each K helper.
+
+## Match carried resources in K
+
+Op 247 requests names, argument loans, type compatibility and value
+validation in encounter order. The first equivalent key consumes the
+lookup even if the corresponding type or value cannot be carried.
+The existing evaluator compares numeric bits and nested value tags.
+The adapter supplies the selected typed object to the mounted graph.

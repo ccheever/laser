@@ -2854,3 +2854,11 @@ its own reference. The test replaces the admission reference between
 mounts and verifies the previous store still serves slot zero, rejects
 a reply from the new provider, suppresses failed saves and releases
 the two references separately.
+
+### Carried resource selection
+
+The stock iterator stops at the first key match before testing the
+payload. The comparison uses the extracted match_carried_resource and
+records the four callback counts as well as the chosen row. Include
+signed zero, NaN payloads, unequal UTF-8 bytes and names that are
+prefixes, absent rows and repeated matching keys.
