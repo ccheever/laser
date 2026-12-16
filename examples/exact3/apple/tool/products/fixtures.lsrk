@@ -1,0 +1,36 @@
+fn at_products_same(app, name: Slice[u8]) -> bool:
+	return app.len==name.len and app.eq_at(0,name)
+
+fn at_products_starts(app, prefix: Slice[u8]) -> bool:
+	return app.len>=prefix.len and app.eq_at(0,prefix)
+
+// App-name gates in build_at, in source order. Call after reference
+// substitution. Non-name conditions on image and vector hooks stay local
+// to their emitters.
+@export_abi
+pub fn at_products_fixtures(app: Slice[u8], simulator, development, resident: bool) -> u32:
+	facets no_gc, fuel
+	if base_validate(app)!=as_u64(app.len): return 0xffffffff
+	var flags: u32=0
+	let enabled=development or simulator
+	if enabled and at_products_same(app:, name: b"apple-appearance"): flags=flags|1
+	if at_products_same(app:, name: b"product-tabs") or at_products_same(app:, name: b"hidden-row-access"): flags=flags|2
+	if not resident:
+		if development and at_products_same(app:, name: b"notes"): flags=flags|4
+		let list=at_products_same(app:, name: b"apple-list-captured-inputs")
+		if simulator and (list or at_products_same(app:, name: b"apple-image-captured-inputs")): flags=flags|8
+		if list or (enabled and (at_products_same(app:, name: b"apple-list") or at_products_same(app:, name: b"apple-list-loopback"))): flags=flags|16
+	if simulator:
+		if at_products_same(app:, name: b"apple-navigation") or at_products_same(app:, name: b"navigation-inset-work") or at_products_starts(app:, prefix: b"navigation-late-scroll-"): flags=flags|32
+		if at_products_same(app:, name: b"scene-admission"): flags=flags|64
+		if at_products_same(app:, name: b"nested-paging") or at_products_same(app:, name: b"nested-paging-direct") or at_products_same(app:, name: b"nested-paging-placements"): flags=flags|128
+		if at_products_same(app:, name: b"dialog-access") or at_products_same(app:, name: b"sheet-access") or at_products_same(app:, name: b"nested-sheet-access"): flags=flags|256
+		if at_products_same(app:, name: b"phase-urls") or at_products_starts(app:, prefix: b"phase-urls-"): flags=flags|512
+		if at_products_same(app:, name: b"native-callbacks") or at_products_starts(app:, prefix: b"native-callbacks-"): flags=flags|1024
+	if development:
+		if at_products_same(app:, name: b"apple-tabs"): flags=flags|2048
+		if at_products_same(app:, name: b"apple-fields"): flags=flags|4096
+		if at_products_same(app:, name: b"apple-images"): flags=flags|8192
+		if at_products_starts(app:, prefix: b"apple-vectors"): flags=flags|16384
+	if enabled and at_products_same(app:, name: b"apple-alerts"): flags=flags|32768
+	return flags

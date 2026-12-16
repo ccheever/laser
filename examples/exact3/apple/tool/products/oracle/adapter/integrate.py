@@ -3,10 +3,15 @@ import os, re, shutil, subprocess, json, hashlib
 from collections import Counter
 
 def install(root, work):
+    from adapter import policy
+    policy.install(root)
     lib=root/'apple/tool'
     source=Path('oracle/adapter')
     shutil.copyfile(source/'build.rs',lib/'build.rs')
     shutil.copyfile(source/'products.rs',lib/'src/build/products.rs')
+    trace_bindings(work)
+
+def trace_bindings(work):
     # Collect calls at the generated binding after a successful K return.
     path=work/'abi/products.rs'
     text=path.read_text()
@@ -33,7 +38,7 @@ def run(work):
              EXACT_HOURLY_SHARED_PRODUCTS='', CARGO_NET_OFFLINE='true')
     suites=[['-p','exact-apple-tool','--test','origin_startup'],
             ['-p','exact-apple-tool','--lib','--','build::origin_tests::','build::origin_product_tests::','tests::build_request_checks_the_plan_before_prebuilding'],
-            ['-p','exact-session-ios','--lib','--','caltrain_tests::']]
+            ['-p','exact-session-ios','--lib','--','resident_tests::caltrain::']]
     results={}
     for mode in ['stock','linked']:
         lib=root/'apple/tool'

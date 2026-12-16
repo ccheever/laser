@@ -1,0 +1,31 @@
+fn at_products_name_case(bits: u32, app, suffix, session, probe, name, identifier: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	for k in 0..<2:
+		var n=name.len
+		if k==1: n=identifier.len
+		let sim=(bits&1)!=0
+		let dev=(bits&2)!=0
+		let origin=(bits&4)!=0
+		let resident=(bits&8)!=0
+		let probed=(bits&16)!=0
+		dst[0]=254
+		let short=at_products_identity(identifier: k==1, simulator: sim, development: dev, origin:, resident:, probed:, app:, suffix:, session:, probe:, edit dst: dst.as_mut_slice().take_mut(n-1))
+		if short!=0-as_i64(n) or dst[0]!=254: return false
+		let size=at_products_identity(identifier: k==1, simulator: sim, development: dev, origin:, resident:, probed:, app:, suffix:, session:, probe:, edit dst: dst.as_mut_slice().take_mut(n))
+		if size!=as_i64(n): return false
+		if k==0 and not dst.as_slice().eq_at(0,name): return false
+		if k==1 and not dst.as_slice().eq_at(0,identifier): return false
+	return true
+
+fn at_products_bad_identity(app, suffix, session, probe: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	return at_products_identity(identifier: true, simulator: true, development: false, origin: false, resident: true, probed: true, app:, suffix:, session:, probe:, edit dst: dst.as_mut_slice())== -9223372036854775807 and dst[0]==0
+
+pub fn test_at_products_bad_identity() -> bool:
+	facets no_gc, fuel
+	if not at_products_bad_identity(app: b"\xfe", suffix: b"", session: b"", probe: b""): return false
+	if not at_products_bad_identity(app: b"", suffix: b"\xfe", session: b"", probe: b""): return false
+	if not at_products_bad_identity(app: b"", suffix: b"", session: b"\xfe", probe: b""): return false
+	return at_products_bad_identity(app: b"", suffix: b"", session: b"", probe: b"\xfe")

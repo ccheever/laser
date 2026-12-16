@@ -50,3 +50,29 @@ the edge. K tests the action, optional arguments and success policy.
 storing a callback in K. This uses the same pattern as the other group
 handoffs. No new syntax is needed for this boundary. A scalar tag cannot
 prove the lifetime of a foreign payload. Keep the adapter experimental.
+
+## Build choices and product identity
+
+[observed] oracle/jobs.py takes the target, archive, fixture flags, names,
+identifier and preparation expressions directly from build.rs into a
+scratch Rust driver. The 1,290 answers cover 384 target combinations, 256
+archive decisions, 560 fixture rows, 84 pairs of names and identifiers,
+and six preparation observations. Probe names come from the startup
+and edit fixtures. This compares the input projection only. It gives no
+evidence for rendering the UI, staging the probe source or committing edits.
+The carrier probe records success order. Local tests cover prior failure,
+misuse, malformed text and the no-write guarantee for short windows.
+The policy truth tables are local tests, weaker than differential rows.
+
+[observed] The first matched integration sample in integration.json
+contains 29 passing tool library tests and four passing dependent tests
+in each arm. The origin suite had nine passes, one failure and two ignored
+in each. The after-call trace includes 28 build decisions and four dependent
+directory calls. An initial dependent filter selected zero tests and the
+driver rejected that result. The correct path is resident_tests::caltrain::.
+The SDK fixture compiler accepted the normal and seeded Swift sources.
+Neither compile executed a simulator.
+
+[inferred] Scratch Rust retains the manifest, plan and provider payloads.
+The observed tests stop mostly at admission. No integration or timing
+claim for a signed product follows from these results.

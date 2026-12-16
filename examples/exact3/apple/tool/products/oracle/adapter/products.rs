@@ -48,7 +48,7 @@ fn source(r: u32, app: &str) -> PathBuf {
     }))
 }
 
-fn default_app() -> String {
+pub(super) fn default_app() -> String {
     String::from_utf8(bytes(|dst| k::at_products_default(dst).unwrap())).unwrap()
 }
 

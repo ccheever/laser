@@ -1,5 +1,5 @@
 from pathlib import Path
-import dispatch
+import dispatch, jobs, verify, prelayout
 import hashlib, json, os, platform, re, subprocess, sys, tempfile
 
 env = os.environ
@@ -77,6 +77,9 @@ def harvest():
     tool = libs['exact_apple_tool']
     run(['rustc','--edition=2021',here/'oracle/paths.rs',*[f'-Ldependency={d}' for d in sorted(deps)],
          '--extern',f'exact_apple_tool={tool}','-o','paths'])
+    jobs_raw=jobs.harvest(tree,work,run)
+    if mode==['harvest']: Path('oracle/jobs.tsv').write_text(jobs_raw)
+    elif jobs_raw!=Path('oracle/jobs.tsv').read_text(): raise ValueError('build oracle changed')
     entries=dispatch.harvest(run,here)
     if mode==['harvest']: Path('oracle/entries.tsv').write_text(entries)
     elif entries!=Path('oracle/entries.tsv').read_text(): raise ValueError('entry oracle changed')
@@ -85,7 +88,25 @@ def harvest():
         Path('oracle/paths.tsv').write_text(vectors)
     elif vectors!=Path('oracle/paths.tsv').read_text():
         raise ValueError('unmodified crate path answers differ')
-    return [' '.join(cmd),'rustc --edition=2021 oracle/paths.rs with exact_apple_tool','./paths','rustc --edition=2021 oracle/entries.rs && ./entries <entry> <flags> <answer> <name>']
+    return [' '.join(cmd),'rustc --edition=2021 --cfg test jobs.rs && ./jobs <fixture names>','rustc --edition=2021 oracle/paths.rs with exact_apple_tool','./paths','rustc --edition=2021 oracle/entries.rs && ./entries <entry> <flags> <answer> <name>']
+
+def mutants():
+    from sweep import inputs
+    errors={}
+    seeds={
+        'build.lsrk':[('if action==5','if action==4'),('or own==3','or own==2'),('if file==2','if file==1')],
+        'fixtures.lsrk':[('flags=flags|8192','flags=flags|4096')],
+        'identity.lsrk':[('b"-origin"','b"-origim"'),('if identifier and resident:', 'if identifier or resident:')],
+        'directory.lsrk':[('present and not','present and'),('if need>','if need>='),('name[0]==47','name[0]!=47')],
+        'entries.lsrk':[('action: 8,','action: 1,'),('if linked:', 'if not linked:'),('if failed: return 2','if failed: return 0'),('if (request&1024)!=0','if (request&1024)==0')],
+    }
+    for file,pairs in seeds.items():
+        files,tests=inputs(file)
+        program='\n'.join(Path(f).read_text() for f in files)
+        for before,after in pairs:
+            if program.count(before)!=1: raise ValueError(before)
+            errors[file+' '+before]=test(program.replace(before,after)+'\n'+tests,tests.count('pub fn test_at_products_'),True)
+    return errors
 
 def main():
     src=source()
@@ -101,6 +122,8 @@ def main():
         if mode==['harvest']: return
     rows=Path('oracle/paths.tsv').read_text().splitlines()
     tests=paths(rows)+dispatch.tests(lit)
+    for file in ['build.lsrk','fixtures.lsrk','identity.lsrk']:
+        tests+=jobs.replay(file,lit)[1]
     n=tests.count('pub fn test_at_products_')
     if mode==['replay']:
         test(src+tests,n)
@@ -109,15 +132,18 @@ def main():
     test(src+tests,n)
     wasm=build(src+tests.replace('pub fn test_', '@export_abi\npub fn test_'),True)
     print(run(['node',here/'oracle/wasm.js','products.wasm',str(n)]))
-    faults={}
-    for a,b in [('present and not','present and'),('if need>','if need>='),('name[0]==47','name[0]!=47'),('action: 8,','action: 1,'),('if linked:', 'if not linked:'),('if failed: return 2','if failed: return 0'),('if (request&1024)!=0','if (request&1024)==0')]:
-        if src.count(a)!=1: raise ValueError(a)
-        faults[a]=test(src.replace(a,b)+tests,n,True)
+    faults=mutants()
+    surveys=verify.audit()
+    from collections import Counter
+    jobs_counts=Counter(s.split('\t')[0] for s in Path('oracle/jobs.tsv').read_text().splitlines())
+    from adapter import integrate
+    results=integrate.run(work)
+    device=prelayout.compile_pair(work,Path(env['RUST_TREE']),run)
     evidence=dict(compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'],rustc=run(['rustc','--version']).strip(),
         host=platform.platform(),source_sha256=hashlib.sha256(src.encode()).hexdigest(),
         rung1=[library,wasm],rung2=dict(commands=commands+['laser test replay.lsrk --json','node oracle/wasm.js products.wasm '+str(n)],
-        dispatch_vectors=len(Path('oracle/entries.tsv').read_text().splitlines()),directory_vectors=len(rows),passed_per_arm=n,arms=['optimized','sanitized','Pilot','Wasm32'],mutation_failures=faults),
-        rung3=dict(claimed=False))
+        surveys=surveys,build_vectors=jobs_counts,dispatch_vectors=len(Path('oracle/entries.tsv').read_text().splitlines()),directory_vectors=len(rows),passed_per_arm=n,arms=['optimized','sanitized','Pilot','Wasm32'],mutation_failures=faults),
+        rung3=dict(claimed=False,comparison=results,prelayout_compile_only=device))
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 if __name__=='__main__': main()
