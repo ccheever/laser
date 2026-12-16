@@ -10,6 +10,11 @@ fn test_ce_loan_tickets() -> bool:
 	var rows: FixedArray[CeConditional,3]=fixed_new()
 	var map=ce_conditional_new(image:9,rows:1)
 	var old=ce_loan_test_row(ticket:7,data:100)
+	if ce_conditional_bind(edit map:,edit rows:rows.as_mut_slice(),item:old)!=1: return false
+	if map.count!=1 or rows[0].ticket!=7 or rows[0].resource!=100: return false
+	if ce_conditional_consume(edit map:,edit rows:rows.as_mut_slice(),ticket:7,edit old:)!=1: return false
+	if map.count!=0 or old.resource!=100: return false
+	if ce_conditional_consume(edit map:,edit rows:rows.as_mut_slice(),ticket:7,edit old:)!=0: return false
 	if ce_conditional_consume(edit map:,edit rows:rows.as_mut_slice(),ticket:0,edit old:)!=0: return false
 	for i in 0..<3:
 		let item=ce_loan_test_row(ticket:as_u64(2-i),data:as_u64(i))
@@ -47,7 +52,8 @@ fn test_ce_loan_drawers() -> bool:
 	let pool=b"abcz"
 	for i in 0..<pool.len:
 		if not text.push(pool[i]): return false
-	for n in 0..<4:
+	if not names.push(CeSpan(first:pool.len,count:0)): return false
+	for n in 1..<4:
 		if not names.push(CeSpan(first:0,count:n)): return false
 	if not names.push(CeSpan(first:3,count:1)): return false
 	for n in 0..<4:

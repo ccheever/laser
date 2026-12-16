@@ -283,8 +283,15 @@ def group_checks(c, groups, result):
                                  env=env, pass_fds=(lock.fileno(),))
         info = group_result(name, run.returncode, evidence)
         if not info['passed']:
-            info.setdefault('error', log.read_text()[-2500:])
-            print(info['error'], flush=True)
+            tail = log.read_text(errors='replace')[-2500:]
+            if 'error' in info:
+                # Missing or incomplete evidence is often secondary to
+                # a failing compiler or fixture. Keep that diagnostic too.
+                info['log_tail'] = tail
+                print(info['error'], flush=True)
+            else:
+                info['error'] = tail
+            print(tail, flush=True)
         result[name] = info
         # Long group checks can span several coordinator merges.
         (c.scratch / 'group-results.json').write_text(json.dumps(result, indent=2) + '\n')
@@ -301,6 +308,8 @@ def check(c, full):
         result['sha256'] = hashlib.sha256(source.encode()).hexdigest()
         c.build('combined', source)
         result['shared'] = shared.probe(c)
+        import shared_sweeps
+        result['sweeps'] = shared_sweeps.verify()
         c.run('rustc', '--edition=2021', '-O', 'oracle/threshold.rs', '-o', c.scratch / 'threshold')
         table = c.scratch / 'srgb.bin'
         table.write_bytes(struct.pack('<256I', *json.loads(Path('oracle/srgb/words.json').read_text())))

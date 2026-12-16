@@ -51,7 +51,12 @@ def main(args):
             env['CE_BASE_SNAPSHOTS'] = str(snapshots)
         run = subprocess.run([sys.executable, '-B', 'oracle/check.py', *args], cwd=root, env=env)
         if file.exists():
-            result = json.loads(file.read_text())
+            try:
+                result = json.loads(file.read_text())
+            except (OSError, ValueError) as error:
+                print(f'Incomplete check evidence ({error}). See the preceding check output.',
+                      file=sys.stderr)
+                return run.returncode or 1
             result['snapshot_sha256'] = snapshot
             if references is not None:
                 result['references_sha256'] = references

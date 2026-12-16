@@ -370,9 +370,16 @@ the full result and its integration failures in evidence.json intact.
 Run `python3 -B oracle/seams.py` afterward to compare this evidence with
 the production file hashes, the mutation reports, the public names in
 [EXPORTS.md](EXPORTS.md) and the waiting paths in [SEAMS.tsv](SEAMS.tsv).
-For a changed shared module, run `shared/mutations.sh NAME` and copy
-NAME.tsv from the core-engine/shared-mutations directory under
-CARGO_TARGET_DIR to shared/NAME-mutations.tsv after reviewing survivors.
+For a changed shared module, run `shared/mutations.sh NAME`. It
+runs the sibling Wasm tests first, then the full module check on
+survivors. Review all survivors and copy NAME.tsv and NAME.json
+from the core-engine/shared-mutations directory under CARGO_TARGET_DIR
+to shared/NAME-mutations.tsv and shared/NAME-mutations.json. The latter
+binds the report to the compiler pin, scripts, tests and transitive
+sibling sources including generated files. The combined check verifies
+these inputs. Older reports without these hashes are historical.
+The current module check records the implementation and test digests
+separately.
 [LEAD-NOTES.md](LEAD-NOTES.md) gives the changes by consumer.
 [NEEDS.md](NEEDS.md) lists outstanding owner interfaces.
 

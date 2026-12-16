@@ -54,8 +54,8 @@ fn test_ce_headers_publish() -> bool:
 fn test_ce_headers_refusal() -> bool:
 	var a: FixedArray[u64,2]=fixed_new()
 	var b: FixedArray[u64,3]=fixed_new()
-	var left: FixedArray[u64,2]=fixed_new()
-	var joined: FixedArray[u64,2]=fixed_new()
+	var left: FixedArray[u64,3]=fixed_new()
+	var joined: FixedArray[u64,3]=fixed_new()
 	var set=CeCoveredSlots(count:3,leaving:1,entering:2)
 	if ce_headers_edit(edit set:,edit slots:a.as_mut_slice(),key:0,insert:true): return false
 	if ce_headers_contains(set:,edit slots:a.as_mut_slice(),key:0): return false
