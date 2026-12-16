@@ -346,9 +346,10 @@ picture read under IndexUnchecked, then given width 0, then
 
 ## Results of the final run
 
-The unedited `check.sh` ran from a clean clone of commit `173f2869f2` on
+The unedited `check.sh` ran from a clean clone of commit `6afb75df56` on
 2026-12-15 and passed in 143 minutes. Its `evidence.json` is committed
-with this file. Pins: compiler 3214567e, Exact3 fa6a2bcc, rustc 1.100.1,
+with this file. Later commits change only this file, `research.md` and
+`evidence.json`. Pins: compiler 3214567e, Exact3 fa6a2bcc, rustc 1.100.1,
 Linux x86-64.
 
 - Lean: `laser verify --lean` passes for native64 and wasm32. Each has
