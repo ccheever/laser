@@ -45,3 +45,13 @@ fn test_ks_hold_invalid() -> bool:
 	s[11]=2
 	if ks_wide_hold(event: 3,id: 0,thread: 0,mark: m.as_slice(),edit state: s.as_mut_slice(),edit rows: r.as_mut_slice())!=KS_BATCH_THREAD: return false
 	return s[5]==0 and s[6]==0 and s[10]==0
+
+@export_abi
+fn test_ks_holder_wrap() -> bool:
+	facets fuel
+	var s: FixedArray[u64,14]=fixed_new()
+	var rows: FixedArray[u64,67]=fixed_new()
+	var mark: FixedArray[u64,64]=fixed_new()
+	s[0]=0xffffffffffffffff
+	let id=ks_wide_hold(event: 3,id: 0,thread: 7,mark: mark.as_slice(),edit state: s.as_mut_slice(),edit rows: rows.as_mut_slice())
+	return id==1 and rows[2]==0

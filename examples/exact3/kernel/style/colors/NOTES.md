@@ -2,6 +2,22 @@
 
 ## For the lead
 
+At integration 2eb275736a, running shared/vendor.py with projection,
+paint, wide_values and borders hit `AssertionError: storage` at
+oracle/groups.py:25. GROUPS.tsv includes twelve paths absent from
+storage/coverage.csv. Reconcile the storage and root ledgers. The
+focused build reads the same manifests and calls the lead production
+join directly. The root ledger check remains separate and failing.
+
+For wide/reclaim.rs the shared types supply numeric positions but
+no owner for a foreign Arc, no mutex or TLS teardown operation and
+no mapping from a holder mark to its backing. This group uses a
+67-word row with mark first at row base plus three and count 64.
+Keep those units if consumers read this column. KsWideSlot.value is
+one-based here and the invalid handle is u32::MAX. Consumers using
+a parallel value array should reserve index zero.
+
+
 The unchanged color, num and SVG provider declarations are joined
 once. The provider selector in shapes reads colors/oracle/inputs.py
 for the additional entry points. Extend that list through the SVG
@@ -110,3 +126,33 @@ snapshot holds the underlying registry through its final visit.
 Invalid spans fail without publishing the staged mark. The
 composite Rust trait and its Option and slice implementations
 remain on the host. No new shared declaration is needed.
+
+## Typed publication and traversal
+
+The combined overlay uses ks_wide_room before lending mutable storage
+and ks_wide_publish to update the packed registry and KsWideSlot loans
+in one call. Honor release before install. KsWideSlot.value is a
+one-based handle. Zero means no root. ks_wide_reference checks the
+generation before returning a handle. Use ks_wide_status for live count,
+refusals and the needed predicate. ks_wide_message writes mark Debug,
+admission failure, stale journal or stale assertion text for kinds 0–3.
+
+ks_capture_add takes the packed color tag and key. Its sorted rows map
+a full key to the one-based capture ordinal. Return zero ignores a
+duplicate or a non-wide value. The two largest u32 results denote a
+stale key and insufficient backing, respectively. Other results name
+the live reference to retain. ks_capture_get returns the immutable
+capture ordinal. ks_wide_next requests lane 1 or 6, returns 3 to commit
+and 0 to reject. The predicate itself belongs to the platform.
+
+ks_declare consumes one tuple and the exact extended name, data and
+record loans. KsDeclared stores the next name offset, source and intent
+offsets and end. The TLS guard replaces the complete loans. A new
+ks_profile_publish result carries a KsProfiledValue projection of the
+immutable profile row and its byte endpoints. Only a new admission
+requests a foreign root. A hit returns the existing ID.
+
+ks_visit_schema builds the bitset and ordered list together from
+StyleCodec ordinals. ks_visit_rows accepts KsPackedColor values with
+tag 7 for absent payloads. ks_visit_settle needs the locked slot words.
+If it returns tag 7 release the lock and deliver a stale read.

@@ -23,7 +23,7 @@ sweep	minted[i]<=recent	minted[i]<recent
 span	if before<span	if before>span
 slot	(generation&15)<<12	(generation&15)<<11
 holder	if event==2: return 1	if event==3: return 1
-batch	state[6]+=1	state[6]+=2
+batch	state[6]=ks_wide_advance(value: state[6],checked:)	state[6]=ks_wide_advance(value: state[5],checked:)
 wake	state[1]>=KS_WIDE_SPAN	state[1]>KS_WIDE_SPAN
 refuse	if state[4]!=0: return 6	if state[4]==0: return 6
 free	if (arg&4)!=0: return 3	if (arg&4)==0: return 3
@@ -34,8 +34,8 @@ resolvedSource	named=as_u32(v[0])	named=0
 intentIdentity	pool.eq_at(offset+css.len+src.len,intent)	true
 storedAlpha	rows[j+4+i]=as_u32(v[i])	rows[j+4+i]=0
 threadEnd	if gone: rows[p+1]=0	if gone: rows[p+1]=thread
-cloneMark	if event==2: bits=rows[pos+3+i]	if event==2: bits=0
-batchStart	start=state[0]+1	start=state[0]
+cloneMark	if event==2: bits=rows[(copy.holder*KS_HOLD_WORDS)+3+i]	if event==2: bits=0
+batchStart	start=ks_wide_advance(value: state[0],checked: state.len>13 and state[13]!=0)	start=state[0]
 retire	state[11]-=1	state[11]-=0
 collision	link=as_u32(slots[p])	link=0
 generation	(slots[p+2]+1)&15	(slots[p+2]+2)&15

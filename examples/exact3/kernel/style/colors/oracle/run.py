@@ -17,15 +17,28 @@ def tests(pressure=False):
 
 def code():
     from focus import focus
-    import re,runpy
-    def source(files):
-        return '\n'.join(re.sub('^from .* import .*$', '', (root/(p+'.lsrk')).read_text(), flags=re.M) for p in files)+'\n'
-    snapshots=root/"vendor/base/snapshot"
-    base="vendor/base/snapshot/"+max((p.name for p in snapshots.iterdir() if p.name.isdecimal()),key=int)+"/"
-    body=source([base+"text",base+"libm/integral","types","shared/color","shared/props","shared/linked/shadows","words","ratio","shapes/corner","build_codec"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
-    body+=runpy.run_path(str(root/"shapes/oracle/provider.py"))["providers"](source)
-    main=source(["colors/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
-    return focus(body+main,main,tests())
+    import csv
+    # Use the same published modules as shared/vendor.py. Select inputs
+    # by the production manifest independently of other groups' ledgers.
+    before=Path.cwd()
+    args=sys.argv
+    try:
+        os.chdir(root)
+        sys.argv=[args[0],"build"]
+        import check as c
+        from groups import group_paths, declared
+        landed=[]
+        for row in csv.DictReader(Path("GROUPS.tsv").open(),delimiter="\t"):
+            folder=Path(row["group"])
+            if folder.name!="colors" and folder.is_dir():
+                landed.extend(str(p.with_suffix("")) for p in group_paths(folder))
+        main=c.source(["colors/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
+        body=focus(c.production(landed)+main,main,tests())
+        declared(body)
+        return body
+    finally:
+        sys.argv=args
+        os.chdir(before)
 
 if __name__=='__main__' and sys.argv[1:]==['--joined']:
     sys.argv.pop()

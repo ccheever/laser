@@ -35,6 +35,6 @@ fn ks_visit_rows(rows: Slice[KsPackedColor],edit mark: Slice[u64]) -> bool:
 @export_abi
 fn ks_visit_settle(c: KsPackedColor,slots: Slice[u64]) -> KsPackedColor:
 	if c.tag!=4: return c
-	let slot=ks_wide_lookup(id: as_u32(c.bits),slots:)
+	let slot=ks_wide_word_slot(id: as_u32(c.bits),slots:)
 	if slot==0xffffffff: return KsPackedColor(tag: 7,bits: c.bits)
 	return ks_wide_fallback(slots.tail((slot*KS_WIDE_ROW)+5).take(11))

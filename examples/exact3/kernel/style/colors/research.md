@@ -297,3 +297,23 @@ and all 1,651 fixed rows passed. The current reservation can include
 unselected source bytes. This over-allocation is an integrated cost
 to measure, especially with a large declaration set. The adapter still
 has to retain the public Arc roots.
+
+## Published registry contracts
+
+[observed] The shared live lookup takes a slot slice and a captured
+view. Renaming our word-offset lookup avoids a duplicate declaration.
+The shared vacancy is u32::MAX. The host now lends that value in
+unpublished rows. Shared holder, batch, keep and mark projections
+identify ranges in the dense backing. The reduced comparison matched
+1,651 rows, 4,096 generated inputs per parser, 4,128 linear pixels
+and 576 clips.
+
+[observed] A probe of tick at u64::MAX previously trapped in K in all
+builds. Rust wrapped with overflow checks off and panicked with them
+on, independently of debug assertions. The optional fourteenth state
+word selects checked arithmetic. A generation flag keeps a wrapped
+zero mint distinguishable from a vacant slot. The matrix copies the
+pinned tick body into a native test and checks the post-call count
+and stirred flag for 0, 1,023, MAX-1 and MAX under all four settings.
+It also rejected a mutant forcing unchecked arithmetic. We have not
+established token uniqueness through a complete 64-bit holder cycle.

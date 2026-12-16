@@ -1,4 +1,5 @@
-from "types.lsrk" import KsWideSlot
+from "types.lsrk" import KsWideSlot, KsValues
+from "api.lsrk" import ks_wide_lookup
 
 // A host lends zeroed backing. Only K selects the high-water marks.
 pub record KsWideRoom:
@@ -37,19 +38,21 @@ fn ks_wide_publish(css: Slice[u8],v: Slice[u64],thread: u64,edit state: Slice[u6
 	let release=as_u32(state[12])
 	for i in 0..<release:
 		let j=removed[i]
-		live[j]=KsWideSlot(value: 0,generation: as_u32(slots[(j*KS_WIDE_ROW)+2]),minted: 0)
+		live[j]=KsWideSlot(value: 0xffffffff,generation: as_u32(slots[(j*KS_WIDE_ROW)+2]),minted: 0)
 	let key=as_u32(id)
 	let at=key&4095
 	var install: u32=0
-	if live[at].value==0: install=at+1
+	if live[at].value==0 or live[at].value==0xffffffff: install=at+1
 	live[at]=KsWideSlot(value: at+1,generation: key>>12,minted: state[0])
 	return KsWideChange(id:,release:,install:)
 
 @export_abi
 fn ks_wide_reference(id: u32,live: Slice[KsWideSlot]) -> u32:
-	let at=id&4095
-	if at>=live.len or live[at].generation!=(id>>12): return 0
-	return live[at].value
+	var empty: FixedArray[u32,1]=fixed_new()
+	let view=KsValues(first: 0,count: 0)
+	let handle=ks_wide_lookup(id:,captured: false,view:,keys: empty.as_slice(),handles: empty.as_slice(),slots: live)
+	if handle==0xffffffff: return 0
+	return handle
 
 @export_abi
 fn ks_wide_status(query: u32,state: Slice[u64]) -> u64:

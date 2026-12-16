@@ -1,3 +1,9 @@
+// The fourteenth state word supplies the host overflow-check setting.
+// The compact seven-word transition API defaults to release arithmetic.
+fn ks_wide_advance(value: u64,checked: bool) -> u64:
+	if checked: return value+1
+	return value+%1
+
 // Seven persistent words under the host mutex. The fields count
 // interns, live slots, refusals, sweep requests, diagnostic state,
 // holder tokens and explicit batch tokens, respectively.
@@ -9,27 +15,29 @@
 @export_abi
 fn ks_wide_table(event,arg: u32,edit state: Slice[u64]) -> u64:
 	if state.len<7 or event>4: return 0
+	let checked=state.len>13 and state[13]!=0
 	if event==1:
 		if as_u64(arg)>state[1]: return 0
 		state[1]-=as_u64(arg)
 		return 1
 	if event==4:
-		state[6]+=1
+		state[6]=ks_wide_advance(value: state[6],checked:)
 		return state[6]
 	if event!=0:
 		state[3]=1
 		if event==2: return 1
-		state[5]+=1
+		state[5]=ks_wide_advance(value: state[5],checked:)
 		return state[5]
 	let hit=(arg&1)!=0
 	if not hit and (arg&2)!=0 and state[3]!=0 and state[1]>=KS_WIDE_SPAN:
 		state[3]=0
 		return 2
-	state[0]+=1
+	if not hit and state[1]==as_u64(KS_WIDE_CAP):
+		state[2]=ks_wide_advance(value: state[2],checked:)
+	state[0]=ks_wide_advance(value: state[0],checked:)
 	if state[0]%KS_WIDE_GRACE==0: state[3]=1
 	if hit: return 1
 	if state[1]==as_u64(KS_WIDE_CAP):
-		state[2]+=1
 		if state[4]!=0: return 6
 		state[4]=1
 		return 5

@@ -1,3 +1,13 @@
+from "types.lsrk" import KsHolder, KsBatch, KsKeep, KsWideMark
+
+// Foreign roots and typed projections share one dense backing loan.
+// Keep references are row indices only during a locked transition.
+fn ks_hold_row(p: u32,rows: Slice[u64]) -> KsHolder:
+	return KsHolder(id: rows[p],thread: rows[p+1],mark: p+3)
+
+fn ks_hold_mark(holder: KsHolder) -> KsWideMark:
+	return KsWideMark(first: holder.mark,count: 64)
+
 // A dense row holds token, creator, start and a mark. Creator zero
 // means an immutable keep or an orphaned holder. The reserved creator
 // marks explicit batches, whose tokens have their own namespace.
@@ -7,7 +17,8 @@ const KS_BATCH_THREAD: u64=0xffffffffffffffff
 fn ks_hold_find(rows: Slice[u64],n: u32,id: u64,batch: bool) -> u32:
 	for i in 0..<n:
 		let p=i*KS_HOLD_WORDS
-		if rows[p]==id and (rows[p+1]==KS_BATCH_THREAD)==batch: return p
+		let item=ks_hold_row(p:,rows:)
+		if item.id==id and (item.thread==KS_BATCH_THREAD)==batch: return p
 	return 0xffffffff
 
 // All holders on one thread carry the same start, so removing the
@@ -74,16 +85,19 @@ fn ks_wide_hold(event: u32,id,thread: u64,mark: Slice[u64],edit state: Slice[u64
 	if event==3:
 		op=4
 		creator=KS_BATCH_THREAD
-		start=state[0]+1
 	let token=ks_wide_table(event: op,arg: 0,edit state:)
-	rows[p]=token
-	rows[p+1]=creator
-	rows[p+2]=start
+	if event==3: start=ks_wide_advance(value: state[0],checked: state.len>13 and state[13]!=0)
+	let holder=KsHolder(id: token,thread: creator,mark: p+3)
+	let batch=KsBatch(id: token,start:)
+	rows[p]=holder.id
+	rows[p+1]=holder.thread
+	rows[p+2]=batch.start
+	let copy=KsKeep(holder: pos/KS_HOLD_WORDS)
 	for i in 0..<64:
 		var bits: u64=0
 		if event==1: bits=mark[i]
-		if event==2: bits=rows[pos+3+i]
-		rows[p+3+i]=bits
+		if event==2: bits=rows[(copy.holder*KS_HOLD_WORDS)+3+i]
+		rows[holder.mark+i]=bits
 	if event!=3: state[10]+=1
 	state[11]+=1
 	return token

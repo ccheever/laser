@@ -10,7 +10,7 @@ pub const GRACE: u64 = 1024;
 pub const SPAN: u64 = 3072;
 const WIDE_CAP: usize = super::WIDE_CAP;
 pub(in crate::style) struct Table {
-    state: [u64; 13],
+    state: [u64; 14],
     pub(super) slots: Vec<u64>,
     holds: Vec<u64>,
     heads: Vec<u32>,
@@ -21,7 +21,11 @@ pub(in crate::style) struct Table {
 }
 static TABLE: LazyLock<Mutex<Table>> = LazyLock::new(|| {
     Mutex::new(Table {
-        state: [0; 13],
+        state: {
+            let mut state = [0; 14];
+            state[13] = u64::from(option_env!("KS_OVERFLOW_CHECKS") == Some("yes"));
+            state
+        },
         slots: Vec::new(),
         holds: Vec::new(),
         heads: vec![0; WIDE_CAP],
@@ -64,7 +68,13 @@ impl Table {
         self.bytes
             .resize(room.bytes.min(u32::MAX.into()) as usize, 0);
         self.slots.resize(room.words as usize, 0);
-        self.live.resize(room.rows as usize, Default::default());
+        self.live.resize(
+            room.rows as usize,
+            k::KsWideSlot {
+                value: u32::MAX,
+                ..Default::default()
+            },
+        );
         self.handles.resize(room.rows as usize, None);
         let change = k::ks_wide_publish(
             text.as_bytes(),

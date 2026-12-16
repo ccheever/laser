@@ -6,7 +6,7 @@ import hashlib, json, os, re, shutil, subprocess, sys
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parents[1]/"oracle"))
 import check as c, bypass, writers
-import receipts, entry, state
+import receipts, entry, state, counters
 import run as replay
 from overlay import apply
 from generated import generated
@@ -152,6 +152,7 @@ def check():
         return
     c.stage=report["rung2"]
     compare("stock",None)
+    c.stage["overflow"]=counters.matrix(c)
     generated(c.cargo,ex,c.stage,env)
     tests=replay.tests(True)
     path=work/"replay.lsrk"

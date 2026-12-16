@@ -15,7 +15,15 @@ def assemble(unit,full=False):
     body=replay.code()
     original=stripped(root/"colors"/(unit+".lsrk"))
     assert body.count(original)==1
-    tests=Path("oracle/"+unit+"_tests.lsrk").read_text()
+    tests=Path("oracle/"+{"holders":"holder"}.get(unit,unit)+"_tests.lsrk").read_text()
+    if unit=="registry":tests+="\n"+Path("oracle/pressure.lsrk").read_text()
+    if unit=="table":
+        from focus import decl
+        text=Path("oracle/replay.lsrk").read_text()
+        spans=list(decl.finditer(text))
+        for i,m in enumerate(spans):
+            if m[1] in ("test_ks_wide_table_edges","test_ks_wide_batch_limits"):
+                tests+="\n"+text[m.start():spans[i+1].start() if i+1<len(spans) else len(text)]
     if full:
         tests=replay.tests(True)
     else:

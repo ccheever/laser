@@ -1,6 +1,10 @@
+from "color.lsrk" import ks_color_pack
+from "types.lsrk" import KsBatch
+
 // Each slot has one-based chain link, mint, generation, byte offset,
 // length and the eleven words returned by ks_wide_parse. Free slots
-// use the same link for a LIFO stack. Only a mint makes a slot live.
+// use the same link for a LIFO stack. Bit four of the generation
+// distinguishes a real wrapped zero mint from a vacancy.
 const KS_WIDE_ROW: u32=16
 
 fn ks_wide_bucket(css: Slice[u8],size: u32) -> u32:
@@ -10,11 +14,11 @@ fn ks_wide_bucket(css: Slice[u8],size: u32) -> u32:
 	return hash%size
 
 @export_abi
-fn ks_wide_lookup(id: u32,slots: Slice[u64]) -> u32:
+fn ks_wide_word_slot(id: u32,slots: Slice[u64]) -> u32:
 	let slot=(id&4095)
 	if slot>=slots.len/KS_WIDE_ROW: return 0xffffffff
 	let p=slot*KS_WIDE_ROW
-	if slots[p+1]==0 or slots[p+2]!=as_u64(id>>12): return 0xffffffff
+	if (slots[p+1]==0 and slots[p+2]<16) or (slots[p+2]&15)!=as_u64(id>>12): return 0xffffffff
 	return slot
 
 @export_abi
@@ -40,7 +44,7 @@ fn ks_wide_compact(edit state: Slice[u64],edit slots: Slice[u64],edit heads: Sli
 		let index=as_u32(pool[src])|(as_u32(pool[src+1])<<8)
 		let p=index*KS_WIDE_ROW
 		let len=as_u32(slots[p+4])+2
-		if slots[p+1]!=0:
+		if slots[p+1]!=0 or slots[p+2]>=16:
 			let h=ks_wide_bucket(css: pool.tail(src+2).take(len-2),size: heads.len)
 			slots[p]=as_u64(heads[h])
 			heads[h]=index+1
@@ -56,17 +60,25 @@ fn ks_wide_sweep(holds: Slice[u64],edit state: Slice[u64],edit slots: Slice[u64]
 	facets fuel
 	var held: FixedArray[u64,64]=fixed_new()
 	var earliest: FixedArray[u64,1]=fixed_new()
-	var stamps: FixedArray[u64,4096]=fixed_new()
 	let count=as_u32(state[11])
 	for i in 0..<count:
 		let pos=i*KS_HOLD_WORDS
-		let at=holds[pos+2]
+		let holder=ks_hold_row(p: pos,rows: holds)
+		let mark=ks_hold_mark(holder)
+		let batch=KsBatch(id: holder.id,start: holds[pos+2])
+		let at=batch.start
 		if at!=0 and (earliest[0]==0 or at<earliest[0]): earliest[0]=at
-		let ok=ks_wide_union(other: holds.tail(pos+3),edit mark: held.as_mut_slice())
+		let ok=ks_wide_union(other: holds.tail(mark.first).take(mark.count),edit mark: held.as_mut_slice())
 	let n=as_u32(state[7])
+	let recent=ks_wide_recent(interns: state[0],batches: earliest.as_slice())
+	var freed: u32=0
 	for i in 0..<n:
-		stamps[i]=slots[i*KS_WIDE_ROW+1]
-	let freed=ks_wide_reclaim(interns: state[0],batches: earliest.as_slice(),held: held.as_slice(),minted: stamps.as_slice().take(n),edit dst: removed)
+		let p=i*KS_WIDE_ROW
+		let stamp=slots[p+1]
+		if stamp==0 and slots[p+2]<16: continue
+		if stamp<=recent and not ks_wide_held(mark: held.as_slice(),i:):
+			removed[freed]=i
+			freed+=1
 	let applied=ks_wide_table(event: 1,arg: freed,edit state:)
 	state[12]=as_u64(freed)
 	if freed==0: return true
@@ -133,6 +145,8 @@ fn ks_wide_intern(css: Slice[u8],v: Slice[u64],thread: u64,edit state: Slice[u64
 		for j in 0..<11:
 			slots[p+5+j]=v[j]
 	slots[p+1]=state[0]
+	slots[p+2]=slots[p+2]&15
+	if state[0]==0: slots[p+2]=slots[p+2]|16
 	let start=ks_hold_thread(thread:,at: state[0],close: false,gone: false,n: as_u32(state[11]),edit rows: holds)
 	let id=ks_wide_id(slot:,generation: as_u32(slots[p+2]))
 	return as_i64(ks_color_pack(tag: 4,a: id,b: 0,c: 0,d: 0).bits)
