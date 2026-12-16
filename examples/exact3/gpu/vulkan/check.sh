@@ -25,11 +25,14 @@ case "${1:-check}" in
         python3 oracle/combined.py check
         python3 oracle/wasm_replay.py
         python3 oracle/seams.py
+        python3 oracle/row_arrays.py
         python3 oracle/targeted.py
         exec python3 oracle/linked.py ;;
     targeted) exec python3 oracle/targeted.py ;;
+    rows) exec python3 oracle/row_arrays.py ;;
     joined|seams)
         python3 oracle/combined.py joined
+        python3 oracle/row_arrays.py
         exec python3 oracle/seams.py ;;
     linked)
         python3 oracle/combined.py joined

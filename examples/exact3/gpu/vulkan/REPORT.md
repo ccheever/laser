@@ -86,8 +86,8 @@ context and adapter from that set. The first two have a complete consumer.
 | [readings](readings/coverage.csv) | 3 / 14 | 20 | 192 | Qualified live devices, fixtures and saved-record judge |
 
 The 653 original group tests, 67 [native result tests](adapter/native-evidence.json),
-744 new tests, 64 schema tests and 31 [shared tests](shared/evidence.json)
-give **1,559 passing tests on each of native O3, native ASan/UBSan, Pilot
+744 new tests, 64 schema tests, 31 [shared tests](shared/evidence.json)
+and 94 [editable row tests](row-evidence.json) give **1,653 passing tests on each of native O3, native ASan/UBSan, Pilot
 and Wasm32**. The [original Wasm replays](wasm-evidence.json) include
 the schema. The additional reports above record the new Wasm tests.
 The walk reuses present. The shared consumer also rejected 34 invalid
@@ -200,8 +200,9 @@ shared test consumer had 147 of 187 on Wasm.
   redundant saturation checks also survived. The final implementation
   tests the finite thresholds directly. The rerun rejected every seeded
   query pool change. No timeout counted as a refusal.
-* **Compiler and linker.** The standalone owner build joins the frozen
-  schema. The main ABI and replay use a sibling import. macOS SDK 27.2
+* **Compiler and linker.** The standalone owner imports the frozen
+  schema and joins its executable helpers. The main ABI and replay import
+  the same schema. macOS SDK 27.2
   produced an unknown arm64e.x1 target, so the check uses installed SDK
   26.5. Reproducers are in the lane blocker file.
 * **Repository gate.** Two runs on Update 7 passed all 22 cap cases

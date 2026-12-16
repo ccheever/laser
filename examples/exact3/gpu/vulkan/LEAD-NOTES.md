@@ -17,6 +17,13 @@ Requests for other owners are in [NEEDS.md](NEEDS.md).
 
 ## All groups
 
+The integration at 03cc742837 found no pending `## For the lead` requests.
+All 94 original and added records passed [the array trial](row-evidence.json).
+For ordinary modules, import the same type on both sides of a mutable
+slice call and pass `edit rows: rows.as_mut_slice()`. For a standalone
+owner, import the schema and join its executable helpers. The compiler
+accepts record-only dependencies for the owner. See [PLAN.md](PLAN.md).
+
 All 64 public exchange records (407 fields) pass a cross-module round trip
 under the schema introduced before Update 7. Copy the single schema into scratch beside consumers,
 import exactly the names used, and keep type layouts unchanged. Ordinary sibling

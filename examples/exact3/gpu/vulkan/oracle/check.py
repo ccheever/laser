@@ -185,7 +185,8 @@ def build():
     proof=proof or re.search(r"LEAN (\d+)/(\d+)",r)
     approved,total=map(int,proof.groups()) if proof else (0,0)
     assert proof or "Lean CheckIr (no sites)" in r
-    (S/"gvslots.lsrk").write_text("".join(Path(p).read_text() for p in ["shared.lsrk","core/slots.lsrk","oracle/adapter/slots_owner.lsrk"]))
+    owner = 'from "shared.lsrk" import GvSlot\n' + Path("core/slots.lsrk").read_text()
+    (S/"gvslots.lsrk").write_text(owner + Path("oracle/adapter/slots_owner.lsrk").read_text())
     run([laser,"build",S/"gvslots.lsrk","--owner","GvSlots","--release","--lean","--emit-abi",S/"slotabi","--static-lib",S/"libgvslots.a"],"owner.log")
     return dict(owner="GvSlots",approved=approved,total=total,unapproved=total-approved,checks_elided=elided,residual=emitted)
 

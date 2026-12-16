@@ -339,8 +339,16 @@ error, and the expected individual results on all three arms. A failed
 control must fail an actual test. An invalidated test cannot qualify
 either side. The worker runner's captured report is checked again by
 the lead. No previously skipped second test file was found. The
-compiler now accepts local arrays of nested records. The native helper
-still needs one joined standalone owner for its persisted slot arena.
+compiler now accepts local arrays of nested records. The standalone owner
+imports the shared GvSlot declaration and joins its executable helpers.
+
+The [array experiment](row-evidence.json) stages 31 original files and
+generates a separate writer and caller. Each of 94 tests edits one of
+two imported rows. Both rows are read back after an out-of-range refusal
+and a successful write. All 653 direct fields, including the nested
+GvError, gave the expected 658 leaf values per populated row set on
+all four arms. Both explicit targets approved 390 of 427 sites. This
+tests type interchange and adds no Rust coverage.
 
 The joined native and wasm32 libraries both approved 1,811 of 2,352
 sites. There are 541 unapproved sites and 540 emitted checks in the

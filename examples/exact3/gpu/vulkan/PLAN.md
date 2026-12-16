@@ -171,9 +171,24 @@ The old LSR0203 restriction on arena and record edits no longer applies
 to these ordinary imports. The calling K owner creates an arena, lends
 it to a sibling and retains its storage for the enclosing invocation.
 Use a private function parameter for a named local predicate. A retained
-choice uses a tag with a match. The existing standalone owner stays
-joined because executable helpers in sibling modules are unavailable in
-owner mode. See [the publication record](shared/checkpoints.tsv) for
+choice uses a tag with a match.
+
+Run `./check.sh rows` to reproduce the [mutable array trial](row-evidence.json).
+All 94 public records in the schema and 30 sibling modules work in
+`FixedArray[Record,2]`. Import the declaration into both the caller and
+the writer. Pass `edit rows: rows.as_mut_slice()` to a sibling taking
+`edit rows: Slice[Record]`. No private copy of a type is needed. This
+also works for GvNativeOutcome with its nested GvError. The two-element
+trial checks 658 scalar leaves across 653 direct fields, rejects an
+out-of-range write and checks that the other row is unchanged.
+
+The standalone GvSlots owner now imports GvSlot from shared.lsrk.
+Its executable slot methods must still precede the owner in that file.
+The compiler only accepts schema dependencies in owner mode. Ordinary
+consumers can import public operations. Join private implementations
+where another fragment calls them by name, or publish a public function
+for use across modules. A sibling's ABI is emitted in its own bindings.
+The combined harness retains one root binding for its callers. See [the publication record](shared/checkpoints.tsv) for
 the per-module native and wasm32 checks.
 
 Run ./check.sh joined to check the shared rows and assemble the production
