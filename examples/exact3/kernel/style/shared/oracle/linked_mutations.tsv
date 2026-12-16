@@ -12,3 +12,6 @@ projection	projected_handle	return KsRowValue(tag: item.tag,payload: item.handle
 paint	wire_mode	live: false,wire: true,pos: 0	live: false,wire: false,pos: 0
 calculation	public_grammar	ks_calc_build(s: text,mode: 5,linked:	ks_calc_build(s: text,mode: 0,linked:
 grid_wire	grid_last_enum	if id==36: return 4	if id==36: return 3
+insets	linked_owners	return ks_style_env_link(state)	return state
+role_sheet	selection_owner	if selection:	if not selection:
+validation	matrix_range	if data.len!=6: return false	if data.len==6: return false

@@ -7,7 +7,7 @@
 passed on native O3, ASan and UBSan, Pilot and Node Wasm. On
 each target Lean approved 7,194 checks and retained 3,074. The
 layout client covered 142 records and 488 fields. The source
-digest in [evidence](evidence.json) matches the current K input,
+digest in [evidence](evidence.json) matches that revision’s K input,
 the separate [benchmark](baseline.json) and the K-only build.
 
 Each of the 15 directory checks ran its own focused test and
@@ -1827,3 +1827,31 @@ ms in the control. Median peak RSS was 2,244,608, 2,260,992 and
 −23.70%. The first Rust sample took 33.905 ms on a shared host.
 This measurement covers only position-try and says nothing about
 the cost of copying a relative table or traversing a tree.
+
+## Callback consumers after the storage integration
+
+[observed] At 88467f33c8 the aggregate includes 16 groups. Four
+completed rows left the waiting ledger. The root evidence and timing
+above refer to the earlier 463ab86fdb tree. The current full check
+encountered both the environment zero Counter mismatch on Python 3.9.6
+and a calc input digest mismatch. See [group decisions](LEAD-NOTES.md).
+Neither group check has been skipped. This run cannot certify the crate.
+
+[observed] The inset consumer passed four tests on optimized native,
+ASan and UBSan, Pilot and Node after Lean verification. One of 40
+changes survived. An inset never executes the segment-only link check.
+A non-segment dimension in the CSS writer distinguishes the other
+initial survivor. The role consumer agrees with 48 live Rust results
+for the empty session, 44 single-role sessions and three combinations.
+A first sweep accepted printing wire text in place of a platform
+color's web appearance. A new case expects the web spelling. All 51
+tests passed through both targets and the selection fault failed 48.
+
+[observed] Six validation tests passed on the same targets. Reversing
+the six-component matrix guard failed one. The checks distinguish
+validity from finiteness. A negative animation duration returns status
+6 and is finite, even if a later keyframe contains infinity. Moving
+the infinity into a value in an otherwise valid animation returns
+status 24 and fails finiteness. This follows the validation order in
+the vendored motion functions. These import tests exercise the shared
+API. The group adapters still determine the per-path rung.

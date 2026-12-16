@@ -11,3 +11,4 @@ environment.lsrk	12	cols==0 or rows==0 becomes cols==0 and rows==0	A single zero
 environment.lsrk	21	first>arena.len becomes first>=arena.len	At equality no space remains. The available count must be positive to reach this test, so the following capacity comparison rejects the edit in both versions.
 environment.lsrk	38	env.segments>=arena.len becomes env.segments>arena.len	An admitted coordinate has two positive dimensions. At equality the remaining range is empty, so the following product check still refuses the read.
 linked/relative.lsrk	48	> becomes >=	The preceding branch already returned true for equal absent tags. Only tags below 8 or above 8 reach this comparison.
+linked/insets.lsrk	40	linked false becomes true	Only the segment branch (dimension tag 7) in ks_env_measure reads linked. This caller returns every tag except 5 and 6 before the call. Changing wide to true instead would write a different representation and the point tests refuse it.

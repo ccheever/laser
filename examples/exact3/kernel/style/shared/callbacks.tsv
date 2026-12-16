@@ -13,3 +13,12 @@ calc::substitution	calculation	ks_calc_substitution
 grid::Parsers	grid_wire	ks_grid_parsers
 calc::environment_lookup	calculation	ks_calc_environment_lookup
 calc::canonical_reparse	calculation	ks_calc_canonical_reparse
+Env::Hooks	insets	ks_env_hooks
+Env::region_substitution	insets	ks_env_region_substitution
+Env::root_font_readers	insets	ks_env_root_font_readers
+relative::unit_px	insets	ks_relative_unit_px
+metrics::override	insets	ks_metrics_override
+roles::theme_css	role_sheet	ks_roles_theme_css
+roles::unbound	role_sheet	ks_roles_unbound
+RowValue::nested_finite	validation	ks_rows_nested_finite
+wire::motion_validation	validation	ks_wire_motion_validation

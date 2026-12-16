@@ -764,3 +764,62 @@ and its scratch conventions in [calc/NOTES.md](calc/NOTES.md) and
   call `ks_grid_line_valid` on both edges and `ks_grid_placement_css` on
   their decoded names. The CSS token carrier and comparison registration
   still belong to the producer.
+
+## Environment and role sessions
+
+Use the `insets` module with the same rectangle arena that backs the
+current `KsEnv`. Call `ks_env_hooks` at link time and pass the returned
+state to `ks_env_hook_term`, `ks_env_hook_decode`, `ks_env_hook_css` and
+`ks_env_hook_resolve`. A missing segment preserves the caller's sample.
+Resolution writes the wide side value before applying any pixel offset.
+`ks_env_region_substitution` takes the region word pool and replaces
+inset tags 5 and 6 with points or an invalid dimension. Segment and
+other tags pass through. `ks_env_region_css` rewrites browser text
+with a scratch stack.
+
+`ks_env_root_font_readers` takes four mask words and 256 projected
+`KsRowValue` entries. For dimension tag 28 use the dimension kind in
+payload. For tags 28 and 33 use the two dependency bits in bits.
+Resolve arena handles before this call. Supply root, reference, device,
+sample and quantity as f32 words to `ks_relative_unit_px`. The caller
+supplies viewport or FontMath measurements. `ks_metrics_override`
+returns the length of a Mac role name only when the current paint rows
+override that role. Keep the measured value on zero.
+
+Use `role_sheet` with the captured paint rows and string pool.
+`ks_roles_theme_css` renders the whole rule set in schema order. Size
+it first with an empty destination. `ks_roles_unbound` takes the
+thread's live count, binding state and a file ID interned by content.
+Hold the diagnostic lock while passing the used length and editing
+the file and line keys. Bit 0 requests a write and commits one key,
+bit 1 requests a debug assertion and bit 2 asks for more space and a
+retry. `ks_roles_unbound_message` renders the file, line and column
+for either action. The caller owns locking and stderr.
+
+## Recursive checks for rows and wire
+
+Select `validation` once for both entry points. `ks_rows_nested_finite`
+uses the declaration ordinal and scalar bits from `KsRowValue`. The
+payload holds the child tag for line height and dimension, using the
+dimension wire numbering. Pass a dash slice in lanes, backdrop pairs
+or six computed SVG matrix components in data, and the timeline
+owner's five words for animation ranges and view insets. A transform
+origin packs x then y from low to high. Unused slices may be empty.
+
+For tracks, pass the grid event stream in words. Resolve each tag 7
+comparison to a high-word offset in pool. Store the word count at the
+offset followed by the original admitted preorder tree. Missing trees,
+viewport and container units and environment reads fail. Negative
+finite lengths are handled separately by structural validation.
+
+For motion rows, put one K result per item into words. Use
+`ks_wire_transition_check` with one transition parse row including
+the exact stop pairs. Use `ks_wire_animation_check` with the animation
+parse header, five-number frames, six-number values and the curve
+pool starting at the main easing. Offsets count numbers. Borrowed
+ranges must fit the supplied slices. Each low word is the motion
+validator status. All low bits set indicates a malformed projection.
+Bit 32 records finiteness, including the case of a finite negative
+duration that fails validation. `ks_wire_motion_validation` consumes
+these same results, checks the list limit before the first failure
+and returns zero on success. The wire reader still owns decoding.

@@ -1,0 +1,69 @@
+pub fn ks_roles_theme_css(rows: Slice[KsPaintRow],pool: Slice[u8],neutral,live: bool,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var pos: u64=0
+	var ink=false
+	var accent=false
+	var selection=false
+	for id in 0..<256:
+		let role=ks_paint_role(id)
+		if role==0: break
+		let v=ks_paint_override(rows:,id:)
+		if v.tag==7: continue
+		if pos==0: pos=num_bytes(edit dst:,pos:,s: b":root{")
+		let field=sc_child(p: role,i: 0)
+		let key=SC_ROM.tail(field+5).take(sc_len(field))
+		pos=ks_paint_property(key:,pos:,edit dst:)
+		pos=num_byte(edit dst:,pos:,c: 58)
+		pos=ks_paint_print(v:,rows:,pool:,neutral:,live:,wire: false,pos:,edit dst:)
+		pos=num_byte(edit dst:,pos:,c: 59)
+		if sc_is(p: field,s: b"CanvasText"):
+			ink=true
+			pos=num_bytes(edit dst:,pos:,s: b"color:var(--exact-canvas-text);--exact-scheme-color:var(--exact-canvas-text);")
+		if sc_is(p: field,s: b"Canvas"):
+			pos=num_bytes(edit dst:,pos:,s: b"background-color:var(--exact-canvas);")
+		if sc_is(p: field,s: b"AccentColor"):
+			accent=true
+			pos=num_bytes(edit dst:,pos:,s: b"--exact-accent-design:var(--exact-accent);--exact-accent-said:var(--exact-accent-design);")
+		if sc_is(p: field,s: b"system-red"):
+			pos=num_bytes(edit dst:,pos:,s: b"--exact-system-red-said:var(--exact-system-red);")
+		if sc_is(p: field,s: b"Highlight") or sc_is(p: field,s: b"HighlightText"): selection=true
+	if pos==0: return 0
+	pos=num_byte(edit dst:,pos:,c: 125)
+	if ink:
+		pos=num_bytes(edit dst:,pos:,s: b"#exact-root [style*=color-scheme]{color:var(--exact-scheme-color,currentcolor)}")
+	if accent:
+		pos=num_bytes(edit dst:,pos:,s: b"#exact-root#exact-root :where(:focus-visible:not([aria-invalid=true])),#exact-root#exact-root [navigationkey]>header::part(back):focus-visible{outline:2px solid var(--exact-accent)}#exact-root#exact-root :where(button[data-native]:is([data-button-style=filled],[data-button-style=bordered-prominent]):focus-visible){outline-offset:2px}")
+	if selection:
+		pos=num_bytes(edit dst:,pos:,s: b"#exact-root ::selection{background-color:var(--exact-highlight,Highlight);color:var(--exact-highlight-text,HighlightText)}")
+	return pos
+
+// The caller holds the diagnostic lock while inserting. Intern file names
+// by content across threads. A column belongs to the message, never the
+// once key. Low bits request a write and a debug assertion respectively.
+// Bit two asks for more space before committing the next file and line.
+pub fn ks_roles_unbound(bound: bool,live,file,line: u32,debug,locked: bool,used: u32,edit seen: Slice[u64]) -> u32:
+	if bound or live<2: return 0
+	var result: u32=0
+	if debug: result=2
+	if not locked: return result
+	if used>seen.len: return 4
+	let key=(as_u64(file)<<32)|as_u64(line)
+	for i in 0..<used:
+		if seen[i]==key: return result
+	if used==seen.len: return 4
+	seen[used]=key
+	return result|1
+
+pub fn ks_roles_unbound_message(file: Slice[u8],line,column: u32,debug: bool,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var n: u64=0
+	if not debug: n=num_bytes(edit dst:,pos: n,s: b"exact: ")
+	n=num_bytes(edit dst:,pos: n,s: b"a role resolved at ")
+	n=num_bytes(edit dst:,pos: n,s: file)
+	n=num_byte(edit dst:,pos: n,c: 58)
+	n=num_unsigned(edit dst:,pos: n,v: as_u64(line))
+	n=num_byte(edit dst:,pos: n,c: 58)
+	n=num_unsigned(edit dst:,pos: n,v: as_u64(column))
+	n=num_bytes(edit dst:,pos: n,s: b" with no session bound while several live on this thread")
+	if not debug: n=num_bytes(edit dst:,pos: n,s: b": the newest installed one's (LLP 1121 stage 5)")
+	return n

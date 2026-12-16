@@ -1,0 +1,198 @@
+from "api.lsrk" import KsRowValue, ks_rows_nested_finite, ks_wire_motion_validation, ks_wire_transition_check, ks_wire_animation_check
+
+fn ks_v_scalar(tag,child: u32,bits: u64) -> bool:
+	facets fuel
+	var a: FixedArray[f32,1]=fixed_new()
+	var b: FixedArray[u32,1]=fixed_new()
+	var w: FixedArray[u64,1]=fixed_new()
+	return ks_rows_nested_finite(row: KsRowValue(tag:,payload: child,bits:),lanes: a.as_slice().take(0),data: b.as_slice().take(0),words: w.as_slice().take(0),pool: w.as_slice().take(0))
+
+@export_abi
+pub fn test_validation_active_bits() -> bool:
+	facets fuel
+	if not ks_v_scalar(tag: 1,child: 5,bits: 0x7ff0000000000000): return false
+	if ks_v_scalar(tag: 37,child: 0,bits: 0): return false
+	if ks_v_scalar(tag: 29,child: 0,bits: 0xfff0000000000000): return false
+	if not ks_v_scalar(tag: 29,child: 0,bits: 0x7fefffffffffffff): return false
+	if not ks_v_scalar(tag: 0,child: 0,bits: 0x7fc00000): return false
+	if ks_v_scalar(tag: 0,child: 1,bits: 0x7fc00000): return false
+	if not ks_v_scalar(tag: 0,child: 2,bits: 0xbf800000): return false
+	if ks_v_scalar(tag: 0,child: 3,bits: 0): return false
+	if ks_v_scalar(tag: 28,child: 7,bits: 0x7f80000000000000): return false
+	if not ks_v_scalar(tag: 28,child: 2,bits: 0x7f80000000000000): return false
+	if ks_v_scalar(tag: 28,child: 1,bits: 0x7f800000): return false
+	if not ks_v_scalar(tag: 28,child: 24,bits: 0x7f800000): return false
+	for i in 0..<2:
+		var tag: u32=14
+		if i!=0: tag=31
+		if not ks_v_scalar(tag:,child: 0,bits: 0xff7fffff7f7fffff): return false
+		if ks_v_scalar(tag:,child: 0,bits: 0xff80000000000000): return false
+		if ks_v_scalar(tag:,child: 0,bits: 0x7fc00000): return false
+	return true
+
+fn ks_v_arrays(tag: u32,data: Slice[u32],lanes: Slice[f32]) -> bool:
+	facets fuel
+	var w: FixedArray[u64,1]=fixed_new()
+	return ks_rows_nested_finite(row: KsRowValue(tag:,payload: 0,bits: 0),lanes:,data:,words: w.as_slice(),pool: w.as_slice())
+
+@export_abi
+pub fn test_validation_matrix() -> bool:
+	facets fuel
+	var a: FixedArray[f32,3]=fixed_new()
+	var b: FixedArray[u32,6]=fixed_new()
+	if not ks_v_arrays(tag: 12,data: b.as_slice(),lanes: a.as_slice()): return false
+	a[2]=f32_from_bits(0xff800000)
+	if ks_v_arrays(tag: 12,data: b.as_slice(),lanes: a.as_slice()): return false
+	if not ks_v_arrays(tag: 13,data: b.as_slice(),lanes: a.as_slice()): return false
+	if ks_v_arrays(tag: 13,data: b.as_slice().take(5),lanes: a.as_slice()): return false
+	for i in 0..<6:
+		b[i]=0x7fc00000
+		if ks_v_arrays(tag: 13,data: b.as_slice(),lanes: a.as_slice()): return false
+		b[i]=0
+	if not ks_v_arrays(tag: 20,data: b.as_slice(),lanes: a.as_slice()): return false
+	if ks_v_arrays(tag: 20,data: b.as_slice().take(5),lanes: a.as_slice()): return false
+	b[5]=0xbf800000
+	return not ks_v_arrays(tag: 20,data: b.as_slice(),lanes: a.as_slice())
+
+fn ks_v_words(tag: u32,words,pool: Slice[u64]) -> bool:
+	facets fuel
+	var a: FixedArray[f32,1]=fixed_new()
+	var b: FixedArray[u32,1]=fixed_new()
+	return ks_rows_nested_finite(row: KsRowValue(tag:,payload: 0,bits: 0),lanes: a.as_slice(),data: b.as_slice(),words:,pool:)
+
+@export_abi
+pub fn test_validation_tracks() -> bool:
+	facets fuel
+	var w: FixedArray[u64,5]=fixed_new()
+	var p: FixedArray[u64,4]=fixed_new()
+	w[0]=11
+	w[1]=10
+	w[2]=0xbf80000000000001
+	w[3]=0x100000007
+	w[4]=12
+	p[1]=2
+	p[2]=32768
+	if not ks_v_words(tag: 33,words: w.as_slice(),pool: p.as_slice()): return false
+	for n in 0..<4:
+		if ks_v_words(tag: 33,words: w.as_slice(),pool: p.as_slice().take(n)): return false
+	for i in 0..<19:
+		p[2]=as_u64(i)<<8
+		if ks_v_words(tag: 33,words: w.as_slice(),pool: p.as_slice())!=(i<3): return false
+	p[2]=1
+	if ks_v_words(tag: 33,words: w.as_slice(),pool: p.as_slice()): return false
+	p[2]=0
+	p[1]=0
+	if ks_v_words(tag: 33,words: w.as_slice(),pool: p.as_slice()): return false
+	p[1]=1
+	if ks_v_words(tag: 33,words: w.as_slice(),pool: p.as_slice()): return false
+	p[1]=2
+	for j in 0..<15:
+		w[2]=0x7f80000000000000|as_u64(j)
+		let ok=(j>=4 and j<=6) or (j>=10 and j<=13)
+		if ks_v_words(tag: 33,words: w.as_slice(),pool: p.as_slice())!=ok: return false
+	return true
+
+@export_abi
+pub fn test_validation_ranges() -> bool:
+	facets fuel
+	var w: FixedArray[u64,5]=fixed_new()
+	for i in 0..<2:
+		let tag=7+3*i
+		if not ks_v_words(tag:,words: w.as_slice(),pool: w.as_slice()): return false
+		if ks_v_words(tag:,words: w.as_slice().take(4),pool: w.as_slice()): return false
+		w[3+i]=0x7f800000
+		if ks_v_words(tag:,words: w.as_slice(),pool: w.as_slice()): return false
+		w[3+i]=0
+	return true
+
+@export_abi
+pub fn test_validation_transitions() -> bool:
+	facets fuel
+	var r: FixedArray[f64,15]=fixed_new()
+	var w: FixedArray[u64,9]=fixed_new()
+	let bad: u64=0xffffffff
+	if ks_wire_transition_check(r.as_slice().take(10))!=bad: return false
+	if ks_wire_transition_check(r.as_slice().take(12))!=bad: return false
+	if ks_wire_transition_check(r.as_slice())!=bad: return false
+	r[3]=8.5
+	if ks_wire_transition_check(r.as_slice().take(11))!=bad: return false
+	r[3]=9.0
+	if ks_wire_transition_check(r.as_slice().take(11))!=bad: return false
+	r[3]=0.0
+	let ok=ks_wire_transition_check(r.as_slice().take(11))
+	if ok!=0x100000000: return false
+	for i in 0..<9: w[i]=ok
+	if ks_wire_motion_validation(animation: false,checks: w.as_slice())!=1: return false
+	if ks_wire_motion_validation(animation: false,checks: w.as_slice().take(8))!=0: return false
+	r[1]= -1.0
+	w[1]=ks_wire_transition_check(r.as_slice().take(11))
+	if w[1]!=0x100000004: return false
+	if not ks_v_words(tag: 35,words: w.as_slice(),pool: w.as_slice()): return false
+	r[1]=0.0
+	r[3]=7.0
+	r[10]=2.0
+	r[13]=1.0
+	r[14]=f64_from_bits(0x7ff0000000000000)
+	w[2]=ks_wire_transition_check(r.as_slice())
+	if w[2]!=11: return false
+	if ks_v_words(tag: 35,words: w.as_slice(),pool: w.as_slice()): return false
+	if ks_wire_motion_validation(animation: false,checks: w.as_slice().take(3))!=4: return false
+	r[3]=8.0
+	r[10]=0.0
+	r[6]=170.0
+	r[7]=26.0
+	r[8]=1.0
+	if ks_wire_transition_check(r.as_slice().take(11))!=ok: return false
+	r[2]=f64_from_bits(0x7ff0000000000000)
+	return ks_wire_transition_check(r.as_slice().take(11))==3
+
+@export_abi
+pub fn test_validation_animation() -> bool:
+	facets fuel
+	var r: FixedArray[f64,5]=fixed_new()
+	var f: FixedArray[f64,5]=fixed_new()
+	var v: FixedArray[f64,6]=fixed_new()
+	var c: FixedArray[f64,16]=fixed_new()
+	var w: FixedArray[u64,2]=fixed_new()
+	let bad: u64=0xffffffff
+	let ok: u64=0x100000000
+	let inf=f64_from_bits(0x7ff0000000000000)
+	r[4]=inf
+	f[1]=8.0
+	if ks_wire_animation_check(row: r.as_slice().take(4),frames: f.as_slice(),values: v.as_slice(),curves: c.as_slice())!=bad: return false
+	if ks_wire_animation_check(row: r.as_slice(),frames: f.as_slice().take(4),values: v.as_slice(),curves: c.as_slice())!=bad: return false
+	for i in 0..<16:
+		if ks_wire_animation_check(row: r.as_slice(),frames: f.as_slice(),values: v.as_slice(),curves: c.as_slice().take(i))!=bad: return false
+	if ks_wire_animation_check(row: r.as_slice(),frames: f.as_slice(),values: v.as_slice(),curves: c.as_slice())!=ok: return false
+	c[15]=1.0
+	if ks_wire_animation_check(row: r.as_slice(),frames: f.as_slice(),values: v.as_slice(),curves: c.as_slice())!=bad: return false
+	c[15]=0.0
+	for j in 1..<5:
+		f[j]=1.25
+		if ks_wire_animation_check(row: r.as_slice(),frames: f.as_slice(),values: v.as_slice(),curves: c.as_slice())!=bad: return false
+		f[j]=4294967296.0
+		if ks_wire_animation_check(row: r.as_slice(),frames: f.as_slice(),values: v.as_slice(),curves: c.as_slice())!=bad: return false
+		f[j]= -1.0
+		if ks_wire_animation_check(row: r.as_slice(),frames: f.as_slice(),values: v.as_slice(),curves: c.as_slice())!=bad: return false
+		f[j]=0.0
+	f[1]=20.0
+	if ks_wire_animation_check(row: r.as_slice(),frames: f.as_slice(),values: v.as_slice(),curves: c.as_slice())!=bad: return false
+	f[1]=0.0
+	f[2]=7.0
+	if ks_wire_animation_check(row: r.as_slice(),frames: f.as_slice(),values: v.as_slice(),curves: c.as_slice())!=bad: return false
+	f[2]=0.0
+	f[3]=2.0
+	if ks_wire_animation_check(row: r.as_slice(),frames: f.as_slice(),values: v.as_slice(),curves: c.as_slice())!=bad: return false
+	f[3]=1.0
+	f[4]=1.0
+	if ks_wire_animation_check(row: r.as_slice(),frames: f.as_slice(),values: v.as_slice(),curves: c.as_slice())!=bad: return false
+	f[4]=0.0
+	v[1]=inf
+	w[1]=ks_wire_animation_check(row: r.as_slice(),frames: f.as_slice(),values: v.as_slice(),curves: c.as_slice())
+	if w[1]!=24: return false
+	r[2]= -1.0
+	w[0]=ks_wire_animation_check(row: r.as_slice(),frames: f.as_slice(),values: v.as_slice(),curves: c.as_slice())
+	if w[0]!=0x100000006: return false
+	if not ks_v_words(tag: 36,words: w.as_slice().take(1),pool: w.as_slice()): return false
+	if ks_v_words(tag: 36,words: w.as_slice(),pool: w.as_slice()): return false
+	return ks_wire_motion_validation(animation: true,checks: w.as_slice())==6

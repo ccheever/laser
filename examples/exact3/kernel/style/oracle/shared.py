@@ -105,17 +105,26 @@ def linked(work,run,laser,arms,body):
     linker=runpy.run_path('shared/vendor.py')
     out={}
     import sweep_inputs
-    swept={'paint','projection','calculation','grid_wire'}
+    swept={'paint','projection','calculation','grid_wire','insets'}
+    swept.update(p.stem for p in Path('shared/oracle/sweeps').glob('*.json'))
     grammar=runpy.run_path('shared/oracle/calculation.py')['cases']()
     assert Path('shared/oracle/calculation_tests.lsrk').read_text().endswith(grammar)
-    grid=Path('shared/oracle/grid_wire_tests.lsrk').read_text()
-    expected=Path('shared/oracle/grid_wire.txt').read_text().splitlines()
-    assert len(expected)==64
-    for i,raw in enumerate(expected):
-        data=bytes.fromhex(raw)
-        assert data[0]==i
-        arg=''.join('\\x%02x'%b for b in data)
-        assert grid.count(f'ks_gw_check(b"{arg}")')==1,i
+    for key,reader,count in [('grid_wire','ks_gw_check',64),('role_sheet','ks_rs_render',48)]:
+        client=Path(f'shared/oracle/{key}_tests.lsrk').read_text()
+        expected=Path(f'shared/oracle/{key}.txt').read_text().splitlines()
+        assert len(expected)==count
+        for i,raw in enumerate(expected):
+            data=bytes.fromhex(raw)
+            if key=='grid_wire':
+                assert data[0]==i
+            elif i==0:
+                assert data==b'\0'
+            elif i<=44:
+                assert data[:2]==bytes([1,i-1])
+            else:
+                assert 1<data[0]<=6
+            arg=''.join('\\x%02x'%b for b in data)
+            assert client.count(f'{reader}(b"{arg}")')==1,(key,i)
     for path in linker['files']():
         key=path.stem
         folder=work/('consumer_'+key)
@@ -157,7 +166,7 @@ def linked(work,run,laser,arms,body):
 def generated(cargo,stock,stage,env):
     """Compare each published operation with public stock methods."""
     import shutil
-    for key in ("paint","grid_wire"):
+    for key in ("paint","grid_wire","role_sheet"):
         example=stock/"kernel/style/examples"/(key+"_stock.rs")
         shutil.copy(Path("shared/oracle")/(key+".rs"),example)
         try:
