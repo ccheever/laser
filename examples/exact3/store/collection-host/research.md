@@ -137,6 +137,23 @@ price128 rust_ns k_ns checksum
 VmHWM:	    2232 kB
 ~~~
 
+On compiler 3214567e the same 200,000 calls per sample took a median
+11.408 ms in Rust and 10.148 ms in K. The combined high-water mark was
+2,228 KiB. All eight paired checksums matched.
+
+~~~
+price128 rust_ns k_ns checksum
+0 12333887 10428898 26046800000
+1 10819855 10719303 26046800000
+2 11572515 10252203 26046800000
+3 11318863 10043288 26046800000
+4 12653467 11354237 26046800000
+5 11496801 9799232 26046800000
+6 10536729 9572051 26046800000
+7 11298623 9666072 26046800000
+VmHWM:	    2228 kB
+~~~
+
 ## Queue
 
 The Rust recorder imports the test file with the queue type redirected to
@@ -231,10 +248,10 @@ grant. They do not measure storage throughput.
 
 ## Worker and dependencies
 
-The 153 K files vendored from Laser 74a884c05 compare byte for byte
+The 160 K files vendored from Laser e8e8008207 compare byte for byte
 with the sibling ports. There are 3 store API files, 4 files from
-store/files, 85 web files, 30 collection files, 30 collection API files
-and base/text.lsrk from snapshot 006 (also identical to 005). The
+store/files, 92 web files, 30 collection files, 30 collection API files
+and base/text.lsrk from snapshot 007 (also identical to 005 and 006). The
 source join in oracle/order uses the store constants, UTF-8 helpers
 and selected collection API files. The units
 use fixed joins for the shared scheduler, which substitutes slice
@@ -254,8 +271,8 @@ closed-session checks now use ch_submit and ch_turn directly. A second
 test drives an open turn across debt, early held transfer, barrier
 retry, cancellation and reclaim.
 
-The worker oracle instantiates both stock release Wasm binaries in
-Node. File imports throw on use. It records 26 template lookups and
+The closed-worker oracle instantiates both stock release Wasm binaries
+in Node. Its file imports throw on use. It records 26 template lookups and
 38 closed-session requests. Status 7 alone hides three possible
 diagnostics. The harness now reads the pointer and length after push
 and after result, before preparation can clear the fields. K keeps
@@ -410,7 +427,8 @@ first five fault probes through several other entry points. The
 additional probes cover the apply, coverage, begin, cancel and take
 paths. A second adapter test instruments temporary generated bindings
 after successful K calls. oracle/calls.rs checks a fresh list for
-each of 23 paths. Handwritten adapters are unchanged in that build.
+each of the original 23 paths and a repeated error query. Handwritten
+adapters are unchanged in that build.
 All five Rust substitutions from the second review failed at their
 first missing K call. The test only instruments the pinned compiler's
 binding signatures. A future change to that format can require a
@@ -422,7 +440,7 @@ the generator seed was explicitly declared u64. Both were corrected.
 
 ## Compiler mutation survey
 
-The separate survey ran kmutate on every one of the 23 implementation
+The update 4 survey ran kmutate on every one of the original 23 implementation
 files. The limit was six faults per file, seed 1. The checks run an
 unchanged copy before mutating each unit. This is a sample. Three
 files had no fault sites, including the two tiny publication roots.
@@ -505,3 +523,78 @@ and 1,289) and projected (1,386 and 1,289). No count fell. Every
 laser test invocation names one file and checks the process status.
 The original 23 implementation files retain their mutation samples
 from 9d7587d8ff26367b49c573e7b913cfbdd79e2d64.
+
+### Worker reply lifetime
+
+Previously the linked worker recorded opaque addresses in the
+current, held and receipt slots. Its driver had to keep all named
+payloads alive. payload.lsrk now owns the bytes in one growable
+caller loan. ChPayload names a range and its descriptor. No Rust
+record mirrors it. Replacing a slot compacts the other two in
+ascending source order so neither copy overwrites unread input.
+A one-based offset survives relocation. ch_payload_result converts
+it to a linear address at publication.
+
+ch_complete_view builds a temporary port, encodes the engine body
+or chooses the remedy, retains the bytes, and then installs the port
+and projected lease delta. A short destination leaves the prior
+port and published bytes intact. The four new tests in each linked
+root check retained and overlapping ranges, exact and one-short
+loans, a large offset, failed retries, held transfer, receipt
+replacement and the opened Rust vectors. The older address API
+remains available to providers that guarantee stable storage.
+
+oracle/opened.mjs runs both unmodified Rust workers against
+memory-backed file imports. It opens a new store with epoch 1 and
+grant 17. On the K side it supplies a bare empty-window receipt from
+the packet oracle with the next lease, a duplicate-open refusal or
+an empty completion. The generated inputs determine this schedule
+before the Rust call. The Rust worker supplies the external debt
+observation. K runs the queue, copies the request, decodes it,
+frames the answer and retains it across the next step. The runner
+overwrites the engine and framing buffers before reading the reply.
+It compares bytes, lease delta, ticket, result, preparation and
+receipt. The 32 fixed observations include two cycles per root.
+The generated streams add one million requests per root. They
+exercise the same empty-store pattern with changing request IDs,
+leases and velocity bits. This leaves real file persistence, other
+engine states and browser OPFS outside this comparison.
+
+The float probes inject +0, -0, both infinities, a quiet NaN and the
+smallest positive subnormal as raw big-endian f64 bits. This bypasses
+normalization by the typed writer. The native harness checks a
+numeric key and three demand operations per bit pattern. The Wasm
+worker refuses -0, NaN and infinities and admits +0 and the subnormal.
+The public answers are integer codes or bytes and compare exactly.
+
+### Adapter and mutation controls
+
+The first repeated diagnostic trace failed with
+`source.error_again bypassed ch_reason, observed []`. The native
+adapter had a OnceLock per code. It now calls ch_reason on every
+invocation. To satisfy the reference static lifetime it borrows an
+exact match for the returned bytes from the two immutable K sources.
+The trace sees 24 paths, including both calls for the same reason.
+
+The update 7 sample of payload.lsrk used seed 1 and a six-edit
+limit. Five failed the three-build tests. Changing the capacity
+guard from or to and still returns CH_SPACE because neither 13 nor
+63 has diagnostic text. The next guard detects the zero length
+before changing the port or any reply. See mutation-survivors.tsv.
+Together the two compiler pins cover 24 implementation files,
+123 sampled changes, 116 rejected and seven equivalent. The reviewer
+edit A12 remains separate. All five additional targeted faults
+failed, including the wrong projected lease and the lost short-loan
+refusal.
+
+### Remaining provider
+
+The reduced owner in repro/websession.lsrk builds natively.
+Combining --owner with --target=wasm32 reports
+`--target requires check, verify, build or native test on a source file`.
+The two original ABI probes still reproduce. The scalar signature
+can be adapted with --wasm-shim repro/abi.c. The example returns a
+constant. A real collection_raw must give the worker a stable
+web-host Session across calls. No such K provider exists at
+e8e8008207. The 136-line boundary in the 477-line worker includes
+the already ported header and result handling. The row stays partial.
