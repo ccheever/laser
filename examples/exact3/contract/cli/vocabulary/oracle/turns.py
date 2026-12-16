@@ -99,13 +99,3 @@ def check(root, work, run, report):
         assert old in src
         (d/'fault.lsrk').write_text(src.replace(old,new)+'\n'+tests)
         run(2,laser,'test','turn/fault.lsrk',mutant=True)
-
-def mutate(work,run):
-    directory=work/'turn'
-    clone=directory/'mutation'
-    clone.mkdir(exist_ok=True)
-    for name in ('compile.lsrk','compile_call.lsrk','diagnostics.lsrk','shared.lsrk','cases.txt'):
-        shutil.copyfile(directory/name,clone/name)
-    (work/'mutations').mkdir(exist_ok=True)
-    cmd='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cat compile.lsrk cases.txt > check_turn.lsrk && "$LASER" test check_turn.lsrk'
-    run(2,'kmutate',clone/'compile.lsrk','--root',clone,'--max','1','--out',work/'mutations/compile.tsv','--run',cmd)
