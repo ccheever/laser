@@ -1,0 +1,106 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "scripts_and_vectors": {
+      "oracle/group.py": "538a9070f407c5d70a238d9e12f228c99e31c6aef2362eb65280c07a54c60cc0",
+      "oracle/interface.py": "a1bd37f178a4b88174839d8314fae5ffb15bbb78ce23a57a57a44ba0e8ae4694",
+      "oracle/replies.py": "0b33eea26eb283aa449a9292374f7425584254aea63f4582b6d1079592c67243",
+      "oracle/rustlib.py": "444020431a905fa9fddd6da7a87d17278190aa6bf12d1d37ff893436f470740b",
+      "oracle/seams.py": "4e96fccecf6c896af777fe1dd5d95e8a73d6c303ae8a6b1f33de0ccd71815160",
+      "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
+      "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
+      "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a",
+      "scripts/check.sh": "210be1d15b18f34e211bb1947e39f33cee99ed1cb828f2df5ff5a5ce41c4d080",
+      "scripts/oracle/replay.lsrk": "78ebe30ac0db8f2261e22ed25a7ff84df4534852ba5bc39b3ca6a1c0a8d533ba",
+      "scripts/oracle/spec.py": "4ae962e321ee29028223ef2a1d0ec8ebdc06cb89b5beb1fb136a860e4ec00163",
+      "scripts/oracle/vectors.txt": "369a9a89666d2a73cb04e1ab8b6dd7220a1725caed856fcd59e60eb122378688",
+      "scripts/order": "6b78565b9141db212101243f074f2fd993de748625ae7ba06381b6701e43f26d",
+      "scripts/script.lsrk": "6be8644fe4693afe8ce2c7ebf088430718cb4f750af02a476ca76de00291df3b"
+    },
+    "staged": {
+      "test.lsrk": "7120dd6fa561e26533ee321975e693eedfbe987958bd639e037d518effba1c5e",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a"
+    },
+    "faults": [
+      [
+        "s.len!=17",
+        "s.len!=16"
+      ],
+      [
+        "s[1]==43",
+        "s[1]==45"
+      ],
+      [
+        "d==16",
+        "d==15"
+      ],
+      [
+        "mode<2",
+        "mode<1"
+      ],
+      [
+        "f64_from_bits(x)>=",
+        "f64_from_bits(x)>"
+      ],
+      [
+        "f64_from_bits(x)<=",
+        "f64_from_bits(x)<"
+      ],
+      [
+        "b\"ExpectMediaSessionAction\"",
+        "b\"ExpectMediaSessionActioN\""
+      ],
+      [
+        "end-start>=12",
+        "end-start>12"
+      ],
+      [
+        "steps>=16",
+        "steps>=15"
+      ],
+      [
+        "requests>cursor",
+        "requests>=cursor"
+      ],
+      [
+        "cursor=requests",
+        "cursor=old"
+      ],
+      [
+        "key[n+2]=67",
+        "key[n+2]=68"
+      ],
+      [
+        "if same: return k+1",
+        "if same: return k+2"
+      ],
+      [
+        "end<start or end>values.len",
+        "end<start and end>values.len"
+      ],
+      [
+        "if ends[0]>values.len: return false",
+        "if ends[0]>values.len: return true"
+      ]
+    ]
+  },
+  "failures": [
+    "laser_test_dt_sc_184 status=0 result=187",
+    "laser_test_dt_sc_232 status=0 result=235",
+    "laser_test_dt_sc_200 status=0 result=203",
+    "laser_test_dt_sc_56 status=0 result=61",
+    "laser_test_dt_sc_184 status=0 result=191",
+    "laser_test_dt_sc_192 status=0 result=193",
+    "laser_test_dt_sc_152 status=0 result=155",
+    "laser_test_dt_sc_16 status=0 result=24",
+    "laser_test_dt_sc_16 status=0 result=18",
+    "laser_test_dt_sc_16 status=0 result=23",
+    "laser_test_dt_sc_0 status=0 result=1",
+    "laser_test_dt_sc_24 status=0 result=29",
+    "laser_test_dt_sc_24 status=0 result=29",
+    "laser_test_dt_script_ends status=1 result=4294967295",
+    "laser_test_dt_script_ends status=0 result=2"
+  ],
+  "sha256": "de99c9ecf90a4c8157d0eb591d054c435beacf220c58e489c4a40b2dedfe9173"
+}

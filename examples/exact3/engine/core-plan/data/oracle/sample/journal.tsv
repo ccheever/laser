@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+journal.lsrk	15	1	not ids.push(slot)	true	refused	25	if not ids.push(slot): return 0xffffffffffffffff
+journal.lsrk	22	1	>	>=	SURVIVED	18	if used>writes.len or more.len>CP_DATA_NONE-1-used: return CP_DATA_NONE
+journal.lsrk	22	1	>	>=	refused	21	if used>writes.len or more.len>CP_DATA_NONE-1-used: return CP_DATA_NONE
+journal.lsrk	26	1	<	<=	refused	22	if at<writes.len: writes[at]=more[i]
+journal.lsrk	26	1	at<writes.len	false	SURVIVED	13	if at<writes.len: writes[at]=more[i]
+journal.lsrk	35	1	<=	<	refused	18	if writes[j-1]<=slot: break
+journal.lsrk	37	1	==	!=	refused	27	if j!=0 and writes[j-1]==slot: continue
+journal.lsrk	39	1	k>j	false	refused	20	while k>j:

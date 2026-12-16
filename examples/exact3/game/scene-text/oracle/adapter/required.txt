@@ -23,6 +23,7 @@ st_command_split
 st_control
 st_cycles
 st_decimal
+st_default
 st_dev_select
 st_diagnostic
 st_diagnostics
@@ -43,10 +44,12 @@ st_grammar_fault
 st_has_seed
 st_header
 st_inline
+st_is_ident
 st_is_key
 st_key_fix
 st_lease
 st_lex
+st_lex_page
 st_listed_path
 st_locate
 st_member

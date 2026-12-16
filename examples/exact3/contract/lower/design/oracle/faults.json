@@ -6,13 +6,14 @@
   "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
   "command": "laser test faults.lsrk --json",
-  "refused": 45,
+  "refused": 48,
   "compared": {
     "cl_package_band_line": 30,
+    "cl_theme_banded": 31,
     "cl_theme_packages_band": 29,
     "cl_package_unband": 42,
     "cl_theme_packages_namespace": 8,
-    "cl_theme_packages_span": 9,
+    "cl_theme_packages_span": 10,
     "cl_theme_packages_base": 15,
     "cl_theme_packages_merge": 17,
     "cl_theme_packages_references": 11,
@@ -43,17 +44,19 @@
     "cl_theme_admitted": 69,
     "cl_theme_set_mode_args": 28,
     "cl_theme_scan_literals": 13,
-    "cl_theme_keys": 6,
+    "cl_theme_keys": 7,
     "cl_theme_scan_read": 9,
     "cl_theme_token_span": 42,
+    "cl_theme_location": 42,
     "cl_theme_package_diagnostic": 10,
     "cl_theme_profile_mentions": 6,
     "cl_theme_profile_error": 9,
     "cl_theme_literal_owners": 10,
     "cl_theme_view_walk": 5,
     "cl_theme_class_rows": 5,
-    "cl_theme_document": 5
+    "cl_theme_document": 5,
+    "cl_theme_role_rows": 3
   },
-  "source_sha256": "796399f8bef2c3ad11aa8dff03c6cfe842e47d6f04e53eb478bcfbc583f7bbb5",
-  "suite_sha256": "00fca18c408b719699fadbbbd845f7f05e6b1ac0f7154cfb9d1ecaaf94bb2fca"
+  "source_sha256": "83f541755e7922388f634ead8bb54ce4fe5a3abf390e208bff90a09e099e7b9f",
+  "suite_sha256": "d1d57d142a5226c735e9c479311d6cc92f6ff79baa5af61663989b70dd2b6594"
 }

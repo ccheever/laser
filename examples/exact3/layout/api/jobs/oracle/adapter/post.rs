@@ -131,7 +131,7 @@ impl<T: LayoutTree> LayoutJob<T> {
                         run_index: u32::try_from(state[4]).unwrap(),
                     };
                     let i = input.take().unwrap();
-                    p.tickets.push((ticket, (frame.shaping.len(), i.clone())));
+                    p.tickets.push(frame.shaping.len());
                     p.batch.requests.push((ticket, i));
                     frame.shaping.push(Err(ShapeFailure::Unavailable));
                     (u64::from(p.inputs.len() != 0), false, false)

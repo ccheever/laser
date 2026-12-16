@@ -1,0 +1,39 @@
+{
+  "command": "cargo test --offline --locked -p exact-gpu-metal --test pacing -- --ignored --only events",
+  "host": [
+    "Darwin",
+    "arm64"
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "exits": {
+    "joined": 1,
+    "stock": 1
+  },
+  "cases": {
+    "stock": [
+      "events: lost device"
+    ],
+    "joined": [
+      "events: lost device",
+      "events: occlusion",
+      "events: rate change"
+    ],
+    "new": [
+      "events: occlusion",
+      "events: rate change"
+    ]
+  },
+  "failures": {
+    "joined": [
+      "FAIL events: rate change cycle 15: updates at 11.8 Hz after setting 60",
+      "FAIL events: rate change cycle 16: updates at 4.3 Hz after setting 30",
+      "FAIL events: rate change cycle 17: updates at 31.5 Hz after setting 60",
+      "FAIL events: occlusion: 17 threads outlived their cycles",
+      "FAIL events: lost device: 5 threads outlived their cycles"
+    ],
+    "stock": [
+      "FAIL events: lost device: 22 threads outlived their cycles"
+    ]
+  }
+}

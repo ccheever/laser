@@ -1,0 +1,216 @@
+// Service requests are (tag, id). The receiver supplies a directory handle
+// for children and opaque cursors for chunk, directory and iterator work.
+// A refused step leaves the head and all of its references in place.
+fn la_graph_edges(edit fifo: Slice[u64], exclusions, token: LaOptionalId) -> void:
+	if exclusions.present:
+		let _=la_graph_append(edit fifo:, tag: LA_GRAPH_EXCLUSION, id: exclusions.id)
+	if token.present:
+		let _=la_graph_append(edit fifo:, tag: LA_GRAPH_TOKEN, id: token.id)
+
+fn la_graph_edge_count(exclusions, token: LaOptionalId) -> u32:
+	var n: u32=0
+	if exclusions.present: n+=1
+	if token.present: n+=1
+	return n
+
+fn la_fragment_arena_release_space(edit fifo: Slice[u64], exclusions, token: LaOptionalId) -> bool:
+	if not la_graph_room(fifo:, count: la_graph_edge_count(exclusions:, token:)): return false
+	let _=la_graph_edges(edit fifo:, exclusions:, token:)
+	return true
+
+fn la_graph_enqueue(edit fifo: Slice[u64], tag, id: u32) -> bool:
+	if not la_graph_room(fifo:, count: 1): return false
+	let _=la_graph_append(edit fifo:, tag:, id:)
+	return true
+
+fn la_fragment_arena_retire_list(edit fifo: Slice[u64], handle, length: u32) -> bool:
+	if length<=8: return true
+	return la_graph_enqueue(edit fifo:, tag: LA_GRAPH_ITEMS, id: handle)
+
+fn la_fragment_arena_retire_values(edit fifo: Slice[u64], handle: u32, upper: LaOptionalId) -> bool:
+	if not upper.present: return la_graph_enqueue(edit fifo:, tag: LA_GRAPH_ITEMS, id: handle)
+	return la_fragment_arena_retire_list(edit fifo:, handle:, length: upper.id)
+
+fn la_fragment_arena_release_lines(edit fifo: Slice[u64], steps: LaOptionalId) -> bool:
+	if not steps.present: return true
+	return la_graph_enqueue(edit fifo:, tag: LA_GRAPH_ITEMS, id: steps.id)
+
+// Inline releases are unconditional deferred holds, even at refs > 1.
+// A chunk cursor releases its current child in the same step, after
+// publishing its continuation. Multiplicity matters for repeated IDs.
+fn la_graph_children_available(slots: Slice[u32], children: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<children.len:
+		let p=la_graph_find(slots:, id: children[i])
+		if p==0: return false
+		var n: u32=1
+		for j in 0..<i:
+			if children[i]==children[j]: n+=1
+		if slots[p+3]-slots[p+4]<n: return false
+	return true
+
+fn la_graph_retire(edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice[u64], child: u32, following: LaOptionalId, inline_ids: Slice[u32]) -> bool:
+	facets fuel
+	let work=la_graph_front(fifo)
+	let tag=as_u32(work>>32)
+	let p=la_graph_find(slots:, id: child)
+	if p==0: return false
+	if tag==LA_GRAPH_FRAGMENT:
+		if child!=as_u32(work) or following.present or slots[p+4]==0: return false
+	else:
+		if tag!=LA_GRAPH_CHUNK or slots[p+3]<=slots[p+4]: return false
+	var need: u32=0
+	if following.present: need=1
+	let last=slots[p+3]==1
+	let at=la_graph_offset(p)
+	let count=as_u32(rows[at+4])
+	let ex=la_graph_id(rows[at+21])
+	let token=la_graph_id(rows[at+22])
+	let lines=la_graph_id(rows[at+5])
+	if last:
+		need=need+1+la_graph_edge_count(exclusions: ex, token:)
+		if lines.present: need+=1
+		if count<=4:
+			if inline_ids.len!=count or not la_graph_children_available(slots:, children: inline_ids): return false
+			need+=count
+		else:
+			need+=1
+	if need>0 and not la_graph_room(fifo:, count: need-1): return false
+	let _=la_graph_pop(edit fifo:)
+	if following.present:
+		let _=la_graph_append(edit fifo:, tag: LA_GRAPH_CHUNK, id: following.id)
+	if tag==LA_GRAPH_CHUNK: slots[p+4]=slots[p+4]+1
+	if not la_graph_finish(edit slots:, p:): return true
+	let _=la_graph_append(edit fifo:, tag: LA_GRAPH_SPACE, id: as_u32(rows[at+1]))
+	let _=la_graph_edges(edit fifo:, exclusions: ex, token:)
+	if lines.present:
+		let _=la_graph_append(edit fifo:, tag: LA_GRAPH_LINES, id: lines.id)
+	if count>4:
+		let _=la_graph_append(edit fifo:, tag: LA_GRAPH_CHILDREN, id: as_u32(rows[at+4]>>32))
+	else:
+		for i in 0..<inline_ids.len:
+			let c=la_graph_find(slots:, id: inline_ids[i])
+			slots[c+4]=slots[c+4]+1
+			let _=la_graph_append(edit fifo:, tag: LA_GRAPH_FRAGMENT, id: inline_ids[i])
+	return true
+
+// Complete the current external request only after the producer could
+// perform it. Children returns a last-owner chunk and either the remaining
+// cursor or a directory. Space returns its two independent outgoing edges.
+fn la_graph_complete(edit fifo: Slice[u64], request: u64, first, second: LaOptionalId, directory: bool) -> bool:
+	if request==0 or la_graph_front(fifo)!=request: return false
+	let tag=as_u32(request>>32)
+	if tag==LA_GRAPH_FRAGMENT or tag==LA_GRAPH_CHUNK or tag>LA_GRAPH_ITEMS: return false
+	if tag!=LA_GRAPH_SPACE and tag!=LA_GRAPH_CHILDREN and second.present: return false
+	if (tag==LA_GRAPH_TOKEN or tag==LA_GRAPH_EXCLUSION) and first.present: return false
+	if first.present and second.present and not la_graph_room(fifo:, count: 1): return false
+	let _=la_graph_pop(edit fifo:)
+	if tag==LA_GRAPH_SPACE:
+		let _=la_graph_edges(edit fifo:, exclusions: first, token: second)
+	else:
+		if first.present:
+			var next=LA_GRAPH_ITEMS
+			if tag==LA_GRAPH_CHILDREN: next=LA_GRAPH_CHUNK
+			if tag==LA_GRAPH_DIRECTORY: next=LA_GRAPH_DIRECTORY
+			let _=la_graph_append(edit fifo:, tag: next, id: first.id)
+		if second.present:
+			var next=LA_GRAPH_CHILDREN
+			if directory: next=LA_GRAPH_DIRECTORY
+			let _=la_graph_append(edit fifo:, tag: next, id: second.id)
+	return true
+
+record LaGraphDrain:
+	spent: u32
+	remaining: u32
+	request: u64
+	refused: bool
+
+// Run until the caller must service a request. Each serviced request costs
+// one step. On an Items callback drop the loan, pop the cursor, call its
+// owner, then enqueue a successful continuation behind any reentrant work.
+fn la_release_queue_drain(edit slots: Slice[u32], rows: Slice[u64], edit fifo: Slice[u64], limit: u32) -> LaGraphDrain:
+	facets fuel
+	var result=LaGraphDrain(spent: 0, remaining: limit, request: 0, refused: false)
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let none=LaOptionalId(present: false, id: 0)
+	for i in 0..<limit:
+		let work=la_graph_front(fifo)
+		if work==0: return result
+		result.request=work
+		if as_u32(work>>32)!=LA_GRAPH_FRAGMENT: return result
+		let id=as_u32(work)
+		let p=la_graph_find(slots:, id:)
+		if p==0:
+			result.refused=true
+			return result
+		let n=as_u32(rows[la_graph_offset(p)+4])
+		if slots[p+3]==1 and n>0 and n<=4: return result
+		if not la_graph_retire(edit slots:, rows:, edit fifo:, child: id, following: none, inline_ids: empty.as_slice().take(0)):
+			result.refused=true
+			return result
+		result.spent+=1
+		result.remaining-=1
+		result.request=0
+	return result
+
+// A callback may enqueue more work before this cursor is returned. The
+// caller owns the current item until resume succeeds, including on refusal.
+record LaGraphCallback:
+	active: bool
+	handle: u32
+
+fn la_graph_suspend(edit fifo: Slice[u64]) -> LaGraphCallback:
+	let request=la_graph_front(fifo)
+	if as_u32(request>>32)!=LA_GRAPH_ITEMS: return LaGraphCallback(active: false, handle: 0)
+	let _=la_graph_pop(edit fifo:)
+	return LaGraphCallback(active: true, handle: as_u32(request))
+
+fn la_graph_resume(edit fifo: Slice[u64], edit cursor: LaGraphCallback, more: bool) -> bool:
+	if not cursor.active: return false
+	if more and not la_graph_enqueue(edit fifo:, tag: LA_GRAPH_ITEMS, id: cursor.handle): return false
+	cursor.active=false
+	return true
+
+@export_abi
+pub fn la_graph_next(fifo: Slice[u64], remaining: u64) -> u64:
+	if remaining==0: return 0
+	return la_graph_front(fifo)
+
+// Zero ends a chunk. A continuation always names a strictly later row.
+@export_abi
+pub fn la_graph_chunk_next(index, count: u32) -> u32:
+	if index>=count or index+1==count: return 0
+	return index+1
+
+// An open-ended Rust iterator is an external service. The K driver issues
+// exactly one request per credit, even when a step appends new work. The
+// counter is private to this drain, so nested calls receive distinct loans.
+@export_abi
+pub fn la_graph_request(fifo: Slice[u64], edit spent: Slice[u64], limit: u64) -> u64:
+	if spent[0]>=limit: return 0
+	let request=la_graph_next(fifo:, remaining: limit-spent[0])
+	if request!=0: spent[0]=spent[0]+1
+	return request
+
+// Session handles live until the host returns the bound payload. The
+// header stores high water and a one-based free list. A suspended Items
+// callback keeps its handle even when it reenters the same arena.
+@export_abi
+pub fn la_graph_handle(edit next: Slice[u32]) -> u32:
+	if next.len<3: return LA_GRAPH_NONE
+	var id=next[0]
+	if next[1]!=0:
+		id=next[1]-1
+		next[1]=next[2+id]
+	else:
+		if id>=next.len-2: return LA_GRAPH_NONE
+		next[0]=id+1
+	next[2+id]=LA_GRAPH_NONE
+	return id
+
+@export_abi
+pub fn la_graph_recycle(edit next: Slice[u32], id: u32) -> bool:
+	if next.len<3 or id>=next[0] or next[2+id]!=LA_GRAPH_NONE: return false
+	next[2+id]=next[1]
+	next[1]=id+1
+	return true

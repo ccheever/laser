@@ -17,14 +17,7 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         awk '/MacOSX26[.][0-9]+[.]sdk$/ {print; exit}' || true)
     if [[ -n $sdk && -d /$sdk ]]; then export SDKROOT="/$sdk"; fi
 fi
-cd "$g/.."
-base=()
-while IFS= read -r file; do base+=("$file"); done < base/join
-cat "${base[@]}" > "$w/pages.lsrk"
-cd "$g"
-parts=()
-while IFS= read -r file; do parts+=("$file"); done < join
-cat "${parts[@]}" >> "$w/pages.lsrk"
+python3 "$g/oracle/join_sources.py" > "$w/pages.lsrk"
 cd "$w"
 python3 "$g/oracle/audit.py" pages.lsrk | tee audit.log
 python3 -c 'import hashlib,os,pathlib; print(hashlib.sha256(pathlib.Path(os.environ["LASER"]).read_bytes()).hexdigest())' > compiler.sha256
@@ -93,7 +86,7 @@ python3 "$g/oracle/generate.py" > vectors.lsrk
 cmp vectors.lsrk "$g/oracle/vectors.lsrk"
 cat pages.lsrk "$g/oracle/replay.lsrk" "$g/oracle/map_replay.lsrk" "$g/oracle/edges.lsrk" "$g/oracle/order.lsrk" "$g/oracle/boundaries.lsrk" vectors.lsrk > tests.lsrk
 python3 "$g/oracle/audit.py" tests.lsrk | tee -a audit.log
-"$LASER" test tests.lsrk | tee tests.log
+python3 "$g/oracle/parity.py" tests.lsrk | tee tests.log
 ( source "$g/oracle/numeric.sh" )
 ( source "$g/oracle/decode.sh" )
 ( source "$g/oracle/store.sh" )

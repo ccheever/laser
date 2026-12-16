@@ -50,8 +50,10 @@ const WB_DNAN64: u64=0xfff8000000000000
 
 // Which operand's NaN wasmi 2.0.5 returns when both are NaN: true for
 // the right one. form is 0 for a register pair, 1 for a translation-time
-// fold, 2 and 3 for an immediate left or right operand (probed on this
-// build; research.md, NaN selection). base is the opcode.
+// fold, 2 and 3 for an immediate left or right operand. This follows how
+// the wasmi binary was compiled for x86-64 (oracle/nan.lsrk holds the
+// stock crate's answer for every operator and form; research.md). base
+// is the opcode.
 fn wb_nan_pick(base, form: u32) -> bool:
 	let k=base&15
 	// k: 2 add, 3 sub, 4 mul, 5 div, 6 min, 7 max for f32 (0x92..)
@@ -60,7 +62,6 @@ fn wb_nan_pick(base, form: u32) -> bool:
 	if base>=0xa0: o=k+2
 	if o==3 or o==5: return false
 	if o==6 or o==7: return form!=1
-	if base<0xa0: return form!=3
 	return form==1 or form==3
 
 fn wb_nan_bin(a, b: u64, base, form: u32, single: bool) -> u64:

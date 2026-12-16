@@ -1,0 +1,44 @@
+from "text.lsrk" import base_find, base_validate
+
+// Do not query a launch-only resource for a settled answer.
+@export_abi
+pub fn cli_driver_visit(account, member, page: bool) -> bool:
+	return not account and not member and not page
+
+// The store-reader mark survives even when the current answer cannot be
+// installed. Bit 1 publishes value and evaluated arguments together.
+@export_abi
+pub fn cli_bake_with_warnings(store, pending, placeholder, entropy, dated, present: bool) -> u32:
+	var actions: u32=0
+	if store: actions=1
+	if pending or placeholder or entropy or dated: return actions
+	if present: actions=actions|2
+	return actions
+
+// Only the web check may excuse an unavailable source.
+@export_abi
+pub fn cli_check(success, unavailable: bool) -> bool:
+	return success or unavailable
+
+// Result 0 means no trap, 1 no site, 2 + site a u32 node, -2 bad UTF-8.
+// The first segment after "(site " ends at a ')' or a repeated marker.
+@export_abi
+pub fn cli_driver_trap(line: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(line)!=as_u64(line.len): return -2
+	if base_find(s: line, needle: b" trapped Trap(", start: 0)<0: return 0
+	let at=base_find(s: line, needle: b"(site ", start: 0)
+	if at<0: return 1
+	var i=as_u32(at)+6
+	if i<line.len and line[i]==43: i+=1
+	let first=i
+	var n: i64=0
+	while i<line.len:
+		let c=line[i]
+		if c==41 or (line.len-i>=6 and line.eq_at(i,b"(site ")): break
+		if c<48 or c>57: return 1
+		n=n*10+as_i64(c)-48
+		if n>4294967295: return 1
+		i+=1
+	if i==first: return 1
+	return n+2

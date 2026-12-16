@@ -1,0 +1,19 @@
+pub record SesInspection:
+	id: u64
+	matches: u32
+
+// Scalar projection of the mounted publication. Zero means no component.
+// A component definition number is widened before adding one.
+pub record SesInspectMount:
+	component: u64
+	start: u32
+	end: u32
+	declared: u32
+	ordinal: u32
+	instance: u32
+	use_id: u32
+	named: u32
+	left: u32
+	right: u32
+	verify: u32
+	published: u32

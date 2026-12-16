@@ -1,0 +1,41 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_ast_open, cs_file_publish
+from "grammar.lsrk" import cs_source_kernel, cs_normalize_merged
+
+// Status 0 commits a complete file, 1 commits only diagnostics.
+// Status 2 retries with fresh loans, 3 is an invalid input or lease,
+// 4 needs a grammar production at pos. Never expose a partial success.
+pub record CsSourceReply:
+  status: u32
+  pos: u32
+  production: u32
+
+fn cs_source_reply(status: u32) -> CsSourceReply:
+  return CsSourceReply(status:, pos: 0, production: 4294967295)
+
+fn cs_source_publish(generation: u32, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], buf: Slice[u8], lengths, diagnostics: Slice[u32]) -> bool:
+  if generation==0: return false
+  var work=cs_ast_open(generation:, edit entries:, edit links:, rows: rows.take(4*lengths[0]), cells: cells.take(lengths[1]), ranges: ranges.take(2*lengths[2]), kinds: kinds.take(lengths[2]), edges: edges.take(lengths[3]), text: buf.take(lengths[4]))
+  var root=lengths[5]
+  if diagnostics.len!=0: root=4294967295
+  if not cs_file_publish(edit lease: work, edit entries:, edit links:, cells:, root:, diagnostics:): return false
+  lease=work
+  return true
+
+pub fn cs_source_read(src: Slice[u8], source_id, generation: u32, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit raw, edit tokens, edit errors, edit stack, edit side, edit lines, edit prior: Slice[u32], edit text, edit msg: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8]) -> CsSourceReply:
+  if generation==0 or lease.generation!=0 or entries.len!=0 or links.len!=0: return cs_source_reply(status: 3)
+  var lengths: FixedArray[u32,9]=fixed_new()
+  let status=cs_source_kernel(src:, source_id:, edit raw:, edit tokens:, edit errors:, edit stack:, edit side:, edit lines:, edit prior:, edit text:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit lengths: lengths.as_mut_slice())
+  if status==4: return CsSourceReply(status:, pos: lengths[7], production: lengths[8])
+  if status>1: return cs_source_reply(status:)
+  if not cs_source_publish(generation:, edit lease:, edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, buf:, lengths: lengths.as_slice(), diagnostics: prior.take(lengths[6])): return cs_source_reply(status: 2)
+  return cs_source_reply(status:)
+
+pub fn cs_source_normalize(input: CsAstLease, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], buf: Slice[u8], generation: u32, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit scratch: Slice[u64], edit dst: Slice[u32], edit payload: Slice[u64], edit spans: Slice[u32], edit kinds: Slice[u8], edit items: Slice[u32], edit bytes: Slice[u8]) -> CsSourceReply:
+  if generation==0 or input.generation==0 or input.generation==generation or input.revision!=0: return cs_source_reply(status: 3)
+  if input.root>=input.rows or input.errors!=0 or lease.generation!=0 or entries.len!=0 or links.len!=0: return cs_source_reply(status: 3)
+  if input.rows>rows.len/4 or input.cells>cells.len or input.ranges>ranges.len/2 or input.edges>edges.len or input.bytes>buf.len: return cs_source_reply(status: 3)
+  var lengths: FixedArray[u32,8]=fixed_new()
+  let status=cs_normalize_merged(root: input.root, rows: rows.take(input.rows*4), cells: cells.take(input.cells), ranges: ranges.take(2*input.ranges), edges: edges.take(input.edges), buf: buf.take(input.bytes), edit a: scratch, edit dst:, edit payload:, edit spans:, edit kinds:, edit items:, edit bytes:, edit lengths: lengths.as_mut_slice())
+  if status>1: return cs_source_reply(status:)
+  if not cs_source_publish(generation:, edit lease:, edit entries:, edit links:, rows: dst, cells: payload, ranges: spans, kinds:, edges: items, buf: bytes, lengths: lengths.as_slice(), diagnostics: lengths.as_slice().tail(6).take(status)): return cs_source_reply(status: 2)
+  return cs_source_reply(status:)

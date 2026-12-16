@@ -127,6 +127,25 @@ fn g_table_page(level: u8, parts: &[GPart], children: &[(Vec<u8>, u32, u64, u32)
     p
 }
 
+/// A leaf page whose count states five entries where four (of 1,000 bytes)
+/// and the first key of a fifth fill its body, or all of it but one byte
+/// (fixed edits 36 and 37): the fifth entry's second key length does not fit.
+fn g_full_leaf(short: bool) -> Vec<u8> {
+    let entry = || GPart {
+        first: vec![b'a'; 460], last: vec![b'b'; 460], file: 3, offset: UNIT as u64, length: 0,
+        checksum: 0, rows: 0, deletes: 0, values: 0, named: 0,
+    };
+    let mut page = g_table_page(0, &[entry(), entry(), entry(), entry()], &[], &[]);
+    let key = if short { 29usize } else { 30 };
+    let at = PAGE_HEAD + 4000;
+    page[at..at + 2].copy_from_slice(&(key as u16).to_le_bytes());
+    page[at + 2..at + 2 + key].fill(b'c');
+    page[2..4].copy_from_slice(&5u16.to_le_bytes());
+    let sum = crc(&page[..PAGE - 4]);
+    page[PAGE - 4..].copy_from_slice(&sum.to_le_bytes());
+    page
+}
+
 fn g_run_header(kind: u8, id: u64) -> Vec<u8> {
     let mut h = MAGIC.to_vec();
     h.extend([2, 0, RUN, 12]);
@@ -196,11 +215,18 @@ fn g_parts_store(r: &mut GRng, edit: Option<u64>) -> GStore {
         idents.insert(n, 100 + u64::from(n));
     }
     let mut referenced: BTreeMap<u32, u64> = BTreeMap::new();
+    // Fixed edits past G_PART_EDITS (g_part_edit_images): a listed value file
+    // (35) or run file (38) of its header alone, 64 bytes, its end 64.
+    let e = edit.unwrap_or(u64::MAX);
+    if e == 35 || e == 38 {
+        body.insert(90, vec![0; RUN_HEADER]);
+        kind.insert(90, if e == 35 { 1 } else { 0 });
+        idents.insert(90, 190);
+    }
     let nruns = 1 + r.below(3) as usize;
     let mut commit = 0u64;
     let mut tables: Vec<(u32, u64, u32)> = Vec::new();
     let mut alphabet = 1u8;
-    let e = edit.unwrap_or(u64::MAX);
     for run_index in 0..nruns {
         let nparts_here = 1 + r.below(3) as usize;
         let mut parts: Vec<GPart> = Vec::new();
@@ -318,7 +344,7 @@ fn g_parts_store(r: &mut GRng, edit: Option<u64>) -> GStore {
         // The table: one leaf page, or two leaves under one upper page.
         let tf = r.pick(&part_files);
         let pad = if e == 13 { vec![1u8] } else { vec![] };
-        let two = parts.len() > 1 && r.chance(40);
+        let two = parts.len() > 1 && r.chance(40) && !(36..=37).contains(&e);
         let root_ref = if two {
             let split = 1 + r.below(parts.len() as u64 - 1) as usize;
             let mut children = Vec::new();
@@ -340,7 +366,7 @@ fn g_parts_store(r: &mut GRng, edit: Option<u64>) -> GStore {
             *referenced.entry(tf).or_default() += PAGE as u64;
             (tf, off, sum)
         } else {
-            let page = g_table_page(if e == 14 { 33 } else { 0 }, &parts, &[], &pad);
+            let page = if (36..=37).contains(&e) && run_index == 0 { g_full_leaf(e == 37) } else { g_table_page(if e == 14 { 33 } else { 0 }, &parts, &[], &pad) };
             let file = body.get_mut(&tf).unwrap();
             let off = file.len() as u64;
             let sum = u32_at(&page, PAGE - 4).unwrap();

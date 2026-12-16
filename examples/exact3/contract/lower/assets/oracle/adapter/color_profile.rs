@@ -92,10 +92,38 @@ impl Lowerer<'_> {
                     _ => unreachable!(),
                 }
             };
-            if let Some(source) = value(state[0]) {
-                let intent = value(state[1]).unwrap_or(default);
-                self.b.color_profile(&p.name, source, intent);
-                declarations.push((p.name.as_str(), source, intent));
+            let strings = [
+                p.name.as_str(),
+                value(state[0]).unwrap_or(""),
+                value(state[1]).unwrap_or(""),
+                default,
+            ];
+            // Limit the transaction's byte loan. Larger values stay in the
+            // owner's string pool and travel by handle, including on wasm32.
+            let wide = strings
+                .iter()
+                .fold(0usize, |n, s| n.saturating_add(s.len()))
+                > 65536;
+            let loan = |i: usize| if wide { &[][..] } else { strings[i].as_bytes() };
+            let mut handles = [0; 3];
+            let status = asset_ffi::cl_assets_plan_profile(
+                &state,
+                wide,
+                loan(0),
+                loan(1),
+                loan(2),
+                loan(3),
+                &mut handles,
+            )
+            .unwrap();
+            match status {
+                0 => continue,
+                1 => {
+                    let [name, source, intent] = handles.map(|id| strings[id as usize]);
+                    self.b.color_profile(name, source, intent);
+                    declarations.push((name, source, intent));
+                }
+                _ => unreachable!("invalid profile loan"),
             }
         }
         exact_kernel_style::style::profiled::declarations(declarations.into_iter())

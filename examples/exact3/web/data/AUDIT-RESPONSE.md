@@ -11,7 +11,7 @@ reply nor the authored-data test file earns replay credit.
 The old join recorded 784 declarations. The reviewer found 863. The
 updated facts join, resource input iterator, file maps and diagnostic
 bridge bring the group build to 887 unique root declarations. The release builds under compiler 3214567e have
-2,956 approved sites and 1,677 residual sites on each target. Run
+2,996 approved sites and 1,655 residual sites on each target. Run
 `./check.sh` for the joined builds, vectors, comparisons, mutations and
 integration. Run `./check.sh bench` separately for the Count baseline.
 
@@ -85,8 +85,33 @@ No change to the port or coverage follows from the incident.
 The three affected files each remain partial. The K map builds input
 and module maps and merges them at attachment. The K JSON reader now
 handles positional refusals and nested additional fields. The K report
-builders use the diagnostic owner's range and record operations.
-Coverage lists the remaining host work, including serde conversions.
+builder imports the diagnostic owner's typed records. The adapter
+transfers fields directly. The evaluator still needs serde compatibility
+for malformed responses and ignored values beyond the base limits.
 The generated comparison includes a million map merges, a million
 evaluator reports and a million checker reports against Rust. The
 adapter probes test both returning early and replacing a computed value.
+
+
+## Checked outcomes before the typed diagnostic import
+
+The final clean replay passed 224 tests per target without the Rust
+source tree. The nine Count changes each failed a named test after the
+control passed. Of 160 sampled edits, 151 reached test failures and
+four were equivalent. Five changed an exclusive K range to invalid
+syntax. The check counts these separately and reports failure. See
+oracle/failures/mutation-build-errors.txt. The sample left no unexplained
+survivors. Two diagnostic buffer edits and the short Refusal descriptor
+edit survived the first sample. The added boundary cases now reject all
+three. A truncated five-word descriptor returns the capacity status
+before any writes, while six words hold the three field spans.
+
+## Typed diagnostic check
+
+At 1e9f76b0ba the two reports share one ABI binding. The clean export
+reproduced the 224 tests on all four targets and the native library
+matched byte for byte. The Count control passed 63 tests. All nine
+dedicated faults failed named cases. The two changed K files each
+passed the control and refused all eight sampled edits. With the retained
+samples the totals are 153 refusals, two equivalent edits and five
+syntax errors. The same five invalid edits keep the audit red.

@@ -1,0 +1,16 @@
+file	line	class	was	became	result	seconds	source
+publish.lsrk	5	1	j.phase!=10 or j.written>rows.len	false	refused	5	if j.phase!=10 or j.written>rows.len: return la_text_failure()
+publish.lsrk	5	1	!=	==	refused	6	if j.phase!=10 or j.written>rows.len: return la_text_failure()
+publish.lsrk	5	1	or	and	refused	6	if j.phase!=10 or j.written>rows.len: return la_text_failure()
+publish.lsrk	5	1	j.phase!=10 or j.written>rows.len	true	refused	8	if j.phase!=10 or j.written>rows.len: return la_text_failure()
+publish.lsrk	5	1	>	>=	refused	5	if j.phase!=10 or j.written>rows.len: return la_text_failure()
+publish.lsrk	5	3	10	11	refused	7	if j.phase!=10 or j.written>rows.len: return la_text_failure()
+publish.lsrk	5	3	10	9	refused	6	if j.phase!=10 or j.written>rows.len: return la_text_failure()
+publish.lsrk	7	1	not allocation.ok	false	SURVIVED	6	if not allocation.ok: return allocation
+publish.lsrk	7	1	not	(removed)	refused	7	if not allocation.ok: return allocation
+publish.lsrk	7	1	not allocation.ok	true	refused	5	if not allocation.ok: return allocation
+publish.lsrk	9	1	<	<=	refused	0	for i in 0..<j.written:
+publish.lsrk	11	1	not la_shape_paragraph_push(edit slots:, edit store:, edit p:, ch: row.cp)	false	refused	6	if not la_shape_paragraph_push(edit slots:, edit store:, edit p:, ch: row.cp):
+publish.lsrk	11	1	not la_shape_paragraph_push(edit slots:, edit store:, edit p:, ch: row.cp)	true	refused	5	if not la_shape_paragraph_push(edit slots:, edit store:, edit p:, ch: row.cp):
+publish.lsrk	11	1	not	(removed)	refused	7	if not la_shape_paragraph_push(edit slots:, edit store:, edit p:, ch: row.cp):
+publish.lsrk	14	1	true	false	refused	6	return LaTextAllocation(ok: true, value: p)

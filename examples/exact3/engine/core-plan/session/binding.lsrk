@@ -1,0 +1,33 @@
+// Property, style, derive and resource use tags 0 through 3. Initial
+// mount and design refresh share the property outcome rule. Phase one
+// and phase three use the same derive scope, including the absent id.
+pub fn cp_session_binding_scope(target: u32, ordered, data: bool, id: u32) -> u64:
+	facets no_gc
+	if target==3 and data: return 0x100000000
+	if target==2 and ordered: return as_u64(id)
+	return 0xffffffff
+
+// 1 keeps the property, 2 clears it, 3 asks the theme, 4 publishes a
+// style and 5 checks a derived value. Only these requests may expose
+// the evaluator journal and subscriptions. 6..8 attribute failures
+// to the binding, derive or resource. 9 preserves an earlier site.
+pub fn cp_session_binding(target, tag, kind, status: u32, themed: bool) -> u32:
+	facets no_gc
+	if target>3: return 0
+	if status!=0:
+		if target==0 and ce_refused(err: status) and core_field_unsets_on_refusal(tag:, kind:): return 2
+		if status==26 or status==23: return 9
+		if target==2: return 7
+		if target==3: return 8
+		return 6
+	if target==0:
+		if themed: return 3
+		return 1
+	if target==1: return 4
+	if target==2: return 5
+	return 0
+
+// The mount mask comes from Links. Settlement uses the active product.
+pub fn cp_session_property_error(mask: u32, malformed_style: bool) -> bool:
+	facets no_gc
+	return (mask&CP_LINKS_CONTROLS)==0 or not malformed_style

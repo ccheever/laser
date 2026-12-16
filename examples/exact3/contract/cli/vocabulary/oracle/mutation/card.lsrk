@@ -1,0 +1,15 @@
+// Every current any-returning row has a full override. Pair that result
+// with two existing rules to exercise the fallback used without one.
+pub fn test_cli_v_card_any_rule() -> bool:
+	facets fuel
+	let id=cli_v_lookup(t: CLI_V_STDLIB, stride: 4, name: b"first")
+	if id==CLI_V_NONE: return false
+	var dst: FixedArray[u8,256]=fixed_new()
+	var w=cli_v_writer()
+	cli_v_card_call(edit dst: dst.as_mut_slice(), edit w:, name: b"range", id:)
+	let typed=b"range(n) -> number[]"
+	if w.n!=as_u64(typed.len) or not dst.as_slice().eq_at(0,typed): return false
+	w=cli_v_writer()
+	cli_v_card_call(edit dst: dst.as_mut_slice(), edit w:, name: b"performanceNow", id:)
+	let plain=b"performanceNow() -> any  (ms since launch)"
+	return w.n==as_u64(plain.len) and dst.as_slice().eq_at(0,plain)

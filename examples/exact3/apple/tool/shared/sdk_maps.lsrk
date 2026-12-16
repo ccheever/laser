@@ -1,0 +1,30 @@
+from "types.lsrk" import AtGraph, AtSpan
+from "discovery_bytes.lsrk" import AtDiscoveryBytes, at_discovery_bytes_add
+
+// The packages writer sorts by ASCII-folded UTF-8 stem and handles
+// duplicate diagnostics. Only pass successful at_packages_sdk_select
+// prefixes. Each graph clone retains its old immutable framed maps.
+// Category order is packages, frameworks, bundles as in AtGraph.
+pub fn at_sdk_map_slot(graph: AtGraph, category: u32) -> u32:
+	if category==0: return graph.packages
+	if category==1: return graph.frameworks
+	if category==2: return graph.bundles
+	return 4294967295
+
+pub fn at_sdk_map_publish(edit graph: AtGraph, category: u32, edit job: AtDiscoveryBytes, generation: u64, edit spans: Slice[AtSpan], edit bytes: Slice[u8], frames: Slice[u8]) -> bool:
+	facets fuel
+	let slot=at_sdk_map_slot(graph:, category:)
+	if slot>=job.count: return false
+	var p: u32=0
+	while p<frames.len:
+		if frames.len-p<4: return false
+		let n=frames.read_u32_le(p)
+		p+=4
+		if n==0 or n>frames.len-p: return false
+		p+=n
+	let id=at_discovery_bytes_add(edit job:, generation:, edit rows: spans, edit bytes:, value: frames)
+	if id==4294967295: return false
+	if category==0: graph.packages=id
+	if category==1: graph.frameworks=id
+	if category==2: graph.bundles=id
+	return true

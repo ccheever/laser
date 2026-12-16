@@ -1,0 +1,4 @@
+false	false	the check needs an app source
+false	true	the check needs an app source
+true	false	Register an app.ts module carrier.
+true	true	-

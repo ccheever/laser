@@ -1,0 +1,170 @@
+// Hold preflight is ordered. Zero is a stale or missing owner. 1, 2
+// and 3 are non-finite input, wrong shape and backwards time. Only 4
+// allows the caller to advance time or request serials.
+const MOTION_HOLD_ACCEPT: u32=4
+
+@export_abi
+fn motion_hold_token_node(token: MotionHoldToken) -> u64:
+	return token.node
+
+@export_abi
+fn motion_hold_token_property(token: MotionHoldToken) -> u32:
+	return token.property
+
+@export_abi
+fn motion_hold_token_serial(token: MotionHoldToken) -> u64:
+	return token.serial
+
+@export_abi
+fn motion_transform_hold_translate(pair: MotionTransformHold) -> MotionHoldStart:
+	return pair.translate
+
+@export_abi
+fn motion_transform_hold_scale(pair: MotionTransformHold) -> MotionHoldStart:
+	return pair.scale
+
+// The host tries one atomic reservation for both properties. Retry a
+// lost compare-exchange using the new observed value. Never wrap.
+@export_abi
+fn motion_hold_reserve(serial,count: u64) -> MotionSerialRequest:
+	if count>0xffffffffffffffff-serial:
+		return MotionSerialRequest(expected: serial, next: serial, status: 1)
+	return MotionSerialRequest(expected: serial, next: serial+count, status: 0)
+
+fn motion_hold_time(now,at: f64) -> u32:
+	if not motion_finite(at): return 1
+	if at<now: return 3
+	return MOTION_HOLD_ACCEPT
+
+@export_abi
+fn motion_engine_begin_hold(observed,supplied: bool, p: u32, v: MotionValue, now,at: f64) -> u32:
+	if not observed: return 0
+	if supplied:
+		let status=motion_engine_check_value(p:, v:)
+		if status!=0: return status
+	return motion_hold_time(now:, at:)
+
+@export_abi
+fn motion_engine_begin_transform_hold(translation,scale: bool, now,at: f64, x,y: MotionValue) -> u32:
+	let status=motion_hold_preflight(translation:, scale:, now:, at:)
+	if status!=MOTION_HOLD_ACCEPT: return status
+	return motion_engine_update_transform_hold(first: true, second: true, x:, y:)
+
+@export_abi
+fn motion_hold_value(supplied,sample: bool, input,curve,presented: MotionValue) -> MotionValue:
+	if supplied: return input
+	if sample: return curve
+	return presented
+
+@export_abi
+fn motion_hold_begin(node: u64, p: u32, serial: u64, value: MotionValue) -> MotionHoldStart:
+	let token=MotionHoldToken(node:, property: p, serial:)
+	return MotionHoldStart(token:, value:)
+
+@export_abi
+fn motion_hold_pair(node,serial: u64, x,y: MotionValue) -> MotionTransformHold:
+	let first=motion_hold_begin(node:, p: 0, serial:, value: x)
+	let second=motion_hold_begin(node:, p: 1, serial: serial+1, value: y)
+	return MotionTransformHold(translate: first, scale: second)
+
+@export_abi
+fn motion_engine_has_hold(kind: u32, current,serial: u64) -> bool:
+	return kind==1 and current==serial
+
+@export_abi
+fn motion_engine_owns_return(kind: u32, current,serial: u64, running: bool) -> bool:
+	return kind==2 and current==serial and running
+
+@export_abi
+fn motion_engine_is_held(kind: u32) -> bool:
+	return kind==1
+
+@export_abi
+fn motion_engine_update_hold(live: bool, p: u32, v: MotionValue) -> u32:
+	if not live: return 0
+	let status=motion_engine_check_value(p:, v:)
+	if status!=0: return status
+	return MOTION_HOLD_ACCEPT
+
+@export_abi
+fn motion_engine_update_transform_hold(first,second: bool, x,y: MotionValue) -> u32:
+	if not first or not second: return 0
+	let status=motion_engine_update_hold(live: true, p: 0, v: x)
+	if status!=MOTION_HOLD_ACCEPT: return status
+	return motion_engine_update_hold(live: true, p: 1, v: y)
+
+@export_abi
+fn motion_engine_hold_velocity(live: bool, at: f64) -> bool:
+	return live and motion_finite(at)
+
+@export_abi
+fn motion_engine_track_hold(live: bool, at: f64, shown: MotionValue) -> bool:
+	return motion_engine_hold_velocity(live:, at:) and motion_value_is_finite(shown)
+
+@export_abi
+fn motion_hold_retain(serial: u64, held: Slice[u64]) -> bool:
+	let n=held.len
+	for i in 0..<n:
+		if held[i]==serial: return true
+	return false
+
+@export_abi
+fn motion_hold_velocity(release: bool, v: MotionValue) -> MotionValue:
+	if release: return v
+	return motion_value_zero()
+
+// Declaration choice precedes the no-displacement check. A matching
+// active easing suppresses a fallback spring even on a velocity release.
+@export_abi
+fn motion_engine_end_hold_with_fallback(still,starts,fallback: bool) -> u32:
+	if still: return 0
+	if starts: return 1
+	if fallback: return 2
+	return 0
+
+// Reuse the engine observation layout, reading release velocity at 15.
+// A fling measures time from input. A cancellation may wait for a frame.
+// Publish the clock, curve and owner only if their first sample is live.
+@export_abi
+fn motion_engine_end_hold(declared,frame: bool, now,shown: f64, s,stops: Slice[f64], edit dst: Slice[f64]) -> u32:
+	facets no_gc, fuel
+	if s.len<64 or dst.len<30: return MOTION_NONE
+	let target=motion_anim_value(s:, at: 0)
+	let origin=motion_anim_value(s:, at: 5)
+	let v=motion_anim_value(s:, at: 15)
+	let fling=not motion_engine_equal(a: v, b: motion_value_zero())
+	let kind=motion_anim_index(s[56])
+	let launch=fling and kind==MOTION_TRANSITION_SPRING
+	if not declared or (motion_engine_equal(a: origin, b: target) and not launch):
+		let _=motion_transition_put(v: target, at: 0, edit dst:)
+		return MOTION_ENGINE_DIRTY|MOTION_ENGINE_STOP|MOTION_ENGINE_PRESENT|MOTION_ENGINE_DISOWN
+	let d=MotionTransition(property: motion_anim_index(s[53]), duration: s[54], delay: s[55], timing: kind)
+	let at=motion_engine_sample_time(now:, shown:)
+	var start=now
+	let wait=frame and not fling
+	if wait: start=at
+	let spring=motion_engine_spring(s:, at: 56)
+	var info: FixedArray[f64,6]=fixed_new()
+	var r=motion_running_start(d:, spring:, origin:, to: target, v:, now: start, adjusted: origin, factor: 1.0, edit dst: info.as_mut_slice())
+	var pending=f64_from_bits(0x7ff8000000000000)
+	if wait:
+		r.pending=0
+		pending=at
+	let velocity=motion_anim_value(s: info.as_slice(), at: 1)
+	let sample=motion_running_sample(r:, c: motion_anim_curve(curves: s, at: 56), stops:, spring:, velocity:, duration: info[0], pending:, now: at)
+	if sample.done:
+		let _=motion_transition_put(v: sample.value, at: 0, edit dst:)
+		return MOTION_ENGINE_DIRTY|MOTION_ENGINE_STOP|MOTION_ENGINE_PRESENT|MOTION_ENGINE_DISOWN
+	let writes=motion_engine_publish(r:, v: sample.value, velocity:, duration: info[0], pending:, edit dst:)
+	return writes&(MOTION_ENGINE_RUN|MOTION_ENGINE_INDEX|MOTION_ENGINE_PEND|MOTION_ENGINE_PRESENT|MOTION_ENGINE_DIRTY)
+
+@export_abi
+fn motion_hold_preflight(translation,scale: bool, now,at: f64) -> u32:
+	if not translation or not scale: return 0
+	return motion_hold_time(now:, at:)
+
+@export_abi
+fn motion_hold_writes(begin: bool) -> u32:
+	let update=MOTION_ENGINE_PRESENT|MOTION_ENGINE_DIRTY
+	if not begin: return update
+	return update|MOTION_ENGINE_STOP|MOTION_ENGINE_UNINDEX|MOTION_ENGINE_UNPEND|MOTION_ENGINE_UNPLAY|0x80000

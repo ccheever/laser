@@ -19,7 +19,7 @@ def faults(program, tail, work, run, laser):
         ('if first_only and index!=0','if first_only and index==0'),
         ('counts[0]+=bytes','counts[0]+=1'),
         ('web.ts-check-skipped','web.ts-skipped'),
-        ('if replace: rows[mid]=row','if not replace: rows[mid]=row'),
+        ('if replace: order[kept-1]=row.ordinal','if not replace: order[kept-1]=row.ordinal'),
         ('if name.len==0: return web_census_put','if name.len!=0: return web_census_put'),
         ('if relative<0: return -1','if relative<0: return -2'),
         ('if not failure and detail.len==0','if failure and detail.len==0'),

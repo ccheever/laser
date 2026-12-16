@@ -31,7 +31,7 @@ def install(src, folder, method):
     u=method(u,"will_grow_slots",body="self.directory.get(2).copied().unwrap_or(0)==0")
     u=method(u,"slot_count",body="self.directory.get(1).copied().unwrap_or(0) as usize")
     a=u.index("        let slot = &mut self.slots[k.index")
-    u=u[:a]+(folder/"removed.rs").read_text()+(folder/"leaf.rs").read_text()
+    u=u[:a]+(folder/"removed.rs").read_text()+(folder/"leaf.rs").read_text()+(folder/"ancestor.rs").read_text()
     u=u.replace("let has_leaf = save_leaf && self.leaves.as_mut().is_some_and(|table| table.save(k));",
        """let member=if save_leaf {
             self.leaves.as_mut().map_or(0,|table|{

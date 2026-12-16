@@ -17,7 +17,11 @@ fn text(mut write: impl FnMut(&mut [u8]) -> Result<i64, k::LaserError>) -> Strin
     let mut bytes = vec![0; 128];
     loop {
         match write(&mut bytes).unwrap() {
-            -1 => bytes.resize(bytes.len() * 2, 0),
+            -1 => {
+                let next = k::ses_driver_grow(len(bytes.len())).unwrap() as usize;
+                assert!(next > bytes.len(), "exhausted one output loan");
+                bytes.resize(next, 0);
+            }
             n => {
                 assert!(n >= 0 && n as usize <= bytes.len());
                 bytes.truncate(n as usize);
@@ -26,16 +30,39 @@ fn text(mut write: impl FnMut(&mut [u8]) -> Result<i64, k::LaserError>) -> Strin
         }
     }
 }
+fn emit(out: &mut String, code: u32, args: &[&str]) {
+    let mut literal = [0; 512];
+    let mut parts = [k::SesDriverPart::default(); 16];
+    let n = k::ses_driver_parts(code, &mut literal, &mut parts).unwrap();
+    for part in &parts[..n as usize] {
+        let field = if part.slot == 0 {
+            std::str::from_utf8(&literal[part.first as usize..(part.first + part.count) as usize])
+                .unwrap()
+        } else {
+            args[part.slot as usize - 1]
+        };
+        out.push_str(field);
+    }
+}
 fn msg(code: u32, args: &[&str]) -> String {
-    let arg = |i: usize| args.get(i).copied().unwrap_or("").as_bytes();
-    text(|dst| k::ses_driver_message(code, arg(0), arg(1), arg(2), arg(3), arg(4), dst))
+    let mut output = String::new();
+    emit(&mut output, code, args);
+    output
 }
 fn quote(s: &str) -> String {
-    let mut buf = vec![0; 12 * s.len() + 2];
-    let n = k::ses_driver_quote(s.as_bytes(), &mut buf).unwrap();
-    assert!(n as usize <= buf.len());
-    buf.truncate(n as usize);
-    String::from_utf8(buf).unwrap()
+    let mut out = Vec::new();
+    let mut rest = s;
+    loop {
+        let take = rest.floor_char_boundary(1 << 20);
+        let mut buf = vec![0; 12 * take + 2];
+        let n = k::ses_driver_quote(rest[..take].as_bytes(), &mut buf).unwrap() as usize;
+        let last = take == rest.len();
+        out.extend_from_slice(&buf[usize::from(!out.is_empty())..n - usize::from(!last)]);
+        if last {
+            return String::from_utf8(out).unwrap();
+        }
+        rest = &rest[take..];
+    }
 }
 fn number(v: f64) -> String {
     text(|dst| k::ses_driver_number(v, dst))
@@ -51,17 +78,12 @@ fn pack<'a>(words: impl Iterator<Item = &'a str>) -> (Vec<u8>, Vec<u32>) {
     (bytes, ends)
 }
 fn join<'a>(words: impl Iterator<Item = &'a str>, sep: &str, quote: &str, suffix: &str) -> String {
-    let (data, ends) = pack(words);
-    text(|dst| {
-        k::ses_driver_join(
-            &data,
-            &ends,
-            sep.as_bytes(),
-            quote.as_bytes(),
-            suffix.as_bytes(),
-            dst,
-        )
-    })
+    let mut out = String::new();
+    for (i, word) in words.enumerate() {
+        emit(&mut out, if i == 0 { 41 } else { 42 }, &[sep, quote, word]);
+    }
+    emit(&mut out, 43, &[suffix]);
+    out
 }
 fn tag(step: &Step) -> u32 {
     len(Step::KINDS
@@ -166,7 +188,15 @@ pub fn parse(app: &Path, source: &str, mode: CompileMode) -> Result<Vec<TestDecl
     if k::ses_test_parse(&tags, mode as u32).unwrap() == 1 {
         let declared = mode.engine(app)?.own_app_sources();
         let (data, ends) = pack(declared.iter().map(|s| s.as_str()));
-        for step in steps {
+        let mut start = 0;
+        let mut steps = steps;
+        loop {
+            let index = k::ses_driver_source(&tags, start).unwrap();
+            if index == 0 {
+                break;
+            }
+            let step = steps.nth((index - start - 1) as usize).unwrap();
+            start = index;
             if let Step::FailCall { source, span, .. } = step {
                 if !k::ses_driver_declared(source.as_bytes(), &data, &ends).unwrap() {
                     let names = if declared.is_empty() {
@@ -329,14 +359,24 @@ fn find(client: &Client, target: &str) -> Result<Option<u32>, String> {
         }),
     )? {
         Answer::Answered(Answered::Node(node)) => Ok(node),
-        _ => Err(msg(17, &[&quote(target)])),
+        _ => Err(msg(k::ses_driver_answer(3, 0).unwrap(), &[&quote(target)])),
     }
 }
 fn open(client: &Client, location: &str) -> Result<(), String> {
-    match call(client, Op::Open(location.into()))? {
-        Answer::Opened(Ok(_)) => settle(client),
-        Answer::Opened(Err(why)) => Err(msg(19, &[location, &why.refusal().detail])),
-        _ => Err(msg(18, &[location])),
+    let answer = call(client, Op::Open(location.into()))?;
+    let code = k::ses_driver_answer(
+        1,
+        match &answer {
+            Answer::Opened(Ok(_)) => 1,
+            Answer::Opened(Err(_)) => 2,
+            _ => 0,
+        },
+    )
+    .unwrap();
+    match (code, answer) {
+        (9, _) => settle(client),
+        (19, Answer::Opened(Err(why))) => Err(msg(code, &[location, &why.refusal().detail])),
+        _ => Err(msg(code, &[location])),
     }
 }
 fn resize(client: &Client, w: f64, h: f64) -> Result<(), String> {
@@ -345,15 +385,19 @@ fn resize(client: &Client, w: f64, h: f64) -> Result<(), String> {
         height: h as f32,
         ..exact_engine_api::DEFAULT_VIEWPORT
     };
-    match call(client, Op::Resize(view))? {
-        Answer::Verdict(Verdict::Accepted) => Ok(()),
-        _ => Err(msg(20, &[&number(w), &number(h)])),
+    let accepted = matches!(
+        call(client, Op::Resize(view))?,
+        Answer::Verdict(Verdict::Accepted)
+    );
+    match k::ses_driver_answer(2, u32::from(accepted)).unwrap() {
+        0 => Ok(()),
+        code => Err(msg(code, &[&number(w), &number(h)])),
     }
 }
 pub fn settle(client: &Client) -> Result<(), String> {
     loop {
         let Answer::Calls(calls) = call(client, Op::Calls)? else {
-            return Err(msg(16, &[]));
+            return Err(msg(k::ses_driver_answer(4, 0).unwrap(), &[]));
         };
         let (states, ends) = pack(calls.iter().map(|c| c.settled.as_str()));
         let wait = k::ses_settle(&states, &ends).unwrap();
@@ -371,10 +415,6 @@ pub fn settle(client: &Client) -> Result<(), String> {
     }
 }
 pub fn run_step(client: &Client, step: &Step) -> Result<(), String> {
-    let mut bits = [0];
-    let mut previous = 0;
-    let mut success = true;
-    let mut node = None;
     let mut parts = Vec::<String>::new();
     let (mut press, mut modifiers, mut append) = (false, false, false);
     let (mut target, mut arg, mut input) = ("", "", "");
@@ -402,19 +442,10 @@ pub fn run_step(client: &Client, step: &Step) -> Result<(), String> {
         Step::Clock { arg: a, .. } => arg = a,
         _ => {}
     }
+    let mut state =
+        k::ses_driver_event(tag(step), press, modifiers, append, arg.as_bytes()).unwrap();
     loop {
-        previous = k::ses_run_step(
-            tag(step),
-            previous,
-            press,
-            modifiers,
-            append,
-            success,
-            arg.as_bytes(),
-            &mut bits,
-        )
-        .unwrap();
-        let event = match previous {
+        let event = match state.op {
             0 => return Ok(()),
             1 => {
                 let Step::At { location, .. } = step else {
@@ -429,73 +460,108 @@ pub fn run_step(client: &Client, step: &Step) -> Result<(), String> {
                 return resize(client, *width, *height);
             }
             3 => {
-                node = find(client, target)?;
-                success = node.is_some();
+                let node = find(client, target)?;
+                assert!(k::ses_driver_replied(
+                    &mut state,
+                    node.is_some(),
+                    node.unwrap_or_default()
+                )
+                .unwrap());
                 continue;
             }
             4 => {
-                match call(
-                    client,
-                    Op::Sync(Question::Text {
-                        node: node.unwrap(),
-                    }),
-                )? {
-                    Answer::Answered(Answered::Texts(t)) => parts = t,
-                    _ => success = false,
-                }
+                let reply = call(client, Op::Sync(Question::Text { node: state.node }))?;
+                let success = if let Answer::Answered(Answered::Texts(t)) = reply {
+                    parts = t;
+                    true
+                } else {
+                    false
+                };
+                assert!(k::ses_driver_replied(&mut state, success, 0).unwrap());
                 continue;
             }
-            5 => Event::Press {
-                node: node.unwrap(),
-            },
+            5 => Event::Press { node: state.node },
             6 => Event::Text {
-                node: node.unwrap(),
+                node: state.node,
                 text: join(parts.iter().map(String::as_str), "", "", input),
             },
             7 => Event::Back,
             8 => Event::Clock {
-                by_ms: Some(f64::from_bits(bits[0])),
+                by_ms: Some(f64::from_bits(state.clock)),
             },
             9 => return settle(client),
-            10 | 14 => return Err(msg(previous, &[step.kind()])),
-            11..=13 => return Err(msg(previous, &[&quote(target)])),
-            15 => return Err(msg(previous, &[])),
+            10 | 14 => return Err(msg(state.op, &[step.kind()])),
+            11..=13 => return Err(msg(state.op, &[&quote(target)])),
+            15 => return Err(msg(state.op, &[])),
             _ => unreachable!(),
         };
-        success = matches!(
+        let success = matches!(
             call(client, Op::Input(event))?,
             Answer::Verdict(Verdict::Accepted)
         );
+        assert!(k::ses_driver_replied(&mut state, success, 0).unwrap());
     }
 }
 
-fn ids(app: &Path) -> Vec<String> {
-    let Ok(sources) = crate::authored::Sources::read(app) else {
-        return vec![];
-    };
-    let mut ids = vec![];
-    for (_, _, source) in sources.contracts() {
-        if let Some(parsed) = source.and_then(|s| contract_syntax::parse(s).ok()) {
-            for (_, attr) in crate::authored::test_ids(&parsed) {
-                if let contract_syntax::Expr::Str(s, _) = &attr.value {
-                    ids.push(s.clone())
+#[derive(Default)]
+struct IdLoans {
+    state: k::SesDriverNames,
+    bytes: Vec<u8>,
+    ends: Vec<u32>,
+}
+impl IdLoans {
+    fn visit(&mut self, app: &Path) {
+        let Ok(sources) = crate::authored::Sources::read(app) else {
+            return;
+        };
+        for (_, _, source) in sources.contracts() {
+            if let Some(parsed) = source.and_then(|s| contract_syntax::parse(s).ok()) {
+                for (_, attr) in crate::authored::test_ids(&parsed) {
+                    if let contract_syntax::Expr::Str(s, _) = &attr.value {
+                        self.bytes.resize(self.bytes.len() + s.len(), 0);
+                        self.ends.push(0);
+                        assert!(k::ses_driver_add(
+                            &mut self.state,
+                            s.as_bytes(),
+                            &mut self.bytes,
+                            &mut self.ends
+                        )
+                        .unwrap());
+                    }
                 }
             }
         }
     }
-    ids
-}
-fn hint(target: &str, known: &[String]) -> String {
-    let (data, ends) = pack(known.iter().map(String::as_str));
-    match k::ses_driver_hint(target.as_bytes(), &data, &ends).unwrap() {
-        0 => String::new(),
-        i => msg(30, &[&quote(&known[i as usize - 1])]),
+    fn hint(&mut self, app: &Path, target: &str) -> String {
+        if k::ses_driver_load(&mut self.state).unwrap() {
+            self.visit(app);
+        }
+        let mut id = vec![0; self.bytes.len()];
+        let n = k::ses_driver_suggest(
+            self.state,
+            target.as_bytes(),
+            &self.bytes,
+            &self.ends,
+            &mut id,
+        )
+        .unwrap();
+        if n == -3 {
+            return String::new();
+        }
+        msg(
+            30,
+            &[&quote(std::str::from_utf8(&id[..n as usize]).unwrap())],
+        )
     }
 }
 type Issued = (String, String, Vec<u8>);
-fn take(client: &Client, faults: &Faults, observed: &mut u32) -> Result<Vec<Issued>, String> {
+fn take(
+    client: &Client,
+    faults: &Faults,
+    cursor: &mut k::SesDriverCursor,
+) -> Result<Vec<Issued>, String> {
     let Answer::Work(work) = call(client, Op::TakeWork)? else {
-        return Err(msg(6, &[]));
+        return Err(msg(k::ses_driver_answer(5, 0).unwrap(), &[]));
     };
     let mut issued = work
         .into_iter()
@@ -503,33 +569,63 @@ fn take(client: &Client, faults: &Faults, observed: &mut u32) -> Result<Vec<Issu
         .collect::<Vec<_>>();
     let table = faults.lock();
     use exact_engine_api::Reply;
-    let flags = table
-        .hits
-        .iter()
-        .map(|h| {
-            u8::from(matches!(
-                h.reply,
-                Reply::Response { .. } | Reply::Failed { .. }
-            ))
-        })
-        .collect::<Vec<_>>();
-    let mut selected = vec![0; flags.len()];
-    let n = k::ses_driver_hits(*observed, &flags, &mut selected).unwrap();
-    for &i in &selected[..n as usize] {
-        let w = &table.hits[i as usize].work;
-        issued.push((w.method.clone(), w.url.clone(), w.body.clone()));
+    let first = cursor.observed as usize;
+    for page in table.hits[first..].chunks(256) {
+        let replies = page
+            .iter()
+            .map(|h| match h.reply {
+                Reply::Response { .. } => 0,
+                Reply::Failed { .. } => 1,
+                Reply::Called(_) => 2,
+                Reply::Durable(_) => 3,
+                #[allow(unreachable_patterns)]
+                _ => 4,
+            })
+            .collect::<Vec<_>>();
+        let mut selected = [0; 256];
+        let offset = cursor.observed;
+        let n = k::ses_driver_take(cursor, offset, &replies, &mut selected).unwrap();
+        for &i in &selected[..n as usize] {
+            let w = &page[i as usize].work;
+            issued.push((w.method.clone(), w.url.clone(), w.body.clone()));
+        }
     }
-    *observed = len(flags.len());
     Ok(issued)
+}
+fn request_line((m, u, b): &Issued) -> String {
+    if m.len() + u.len() + b.len() < 4096 {
+        return text(|dst| k::ses_driver_http(m.as_bytes(), u.as_bytes(), b, dst));
+    }
+    let mut stream = k::SesDriverStream::default();
+    let mut dst = vec![0; 3 * 65536 + 1];
+    let mut bytes = Vec::new();
+    for (i, mut part) in [m.as_bytes(), u.as_bytes(), b.as_slice()]
+        .into_iter()
+        .enumerate()
+    {
+        let mut space = i != 0;
+        loop {
+            let n = part.len().min(65536);
+            assert!(
+                k::ses_driver_chunk(&mut stream, &part[..n], n == part.len(), space, &mut dst)
+                    .unwrap()
+            );
+            bytes.extend_from_slice(&dst[..stream.written as usize]);
+            part = &part[stream.read as usize..];
+            if part.is_empty() {
+                break;
+            }
+            space = false;
+        }
+    }
+    bytes.truncate(stream.end as usize);
+    String::from_utf8(bytes).unwrap()
 }
 fn released(issued: &[Issued]) -> String {
     if issued.is_empty() {
         return msg(32, &[]);
     }
-    let parts = issued
-        .iter()
-        .map(|(m, u, b)| text(|dst| k::ses_driver_http(m.as_bytes(), u.as_bytes(), b, dst)))
-        .collect::<Vec<_>>();
+    let parts = issued.iter().map(request_line).collect::<Vec<_>>();
     join(parts.iter().map(String::as_str), ", ", "", "")
 }
 fn layout(client: &Client, step: &Step) -> Result<Option<String>, String> {
@@ -558,7 +654,7 @@ fn layout(client: &Client, step: &Step) -> Result<Option<String>, String> {
         }
     };
     let Answer::Layout(read) = call(client, Op::Layout(measures))? else {
-        return Err(msg(21, &[]));
+        return Err(msg(k::ses_driver_answer(6, 0).unwrap(), &[]));
     };
     let obs = match read {
         Ok(v) => v,
@@ -596,7 +692,7 @@ fn layout(client: &Client, step: &Step) -> Result<Option<String>, String> {
                     &sign,
                     &number(expected),
                     &number(within),
-                    &number(if pair { first - other } else { first }),
+                    &number(k::ses_driver_measured(pair, first, other).unwrap()),
                 ],
             )))
         }
@@ -612,20 +708,28 @@ fn lines(
     assertions: &mut Vec<String>,
 ) -> Result<(), String> {
     let tags = test.steps.iter().map(tag).collect::<Vec<_>>();
-    let n = k::ses_driver_launch(&tags).unwrap() as usize;
-    let requests = k::ses_driver_requests(&tags[n..]).unwrap();
-    let mut location = "/";
-    let mut observed = 0;
-    let known = std::cell::LazyCell::new(|| ids(app));
-    for i in 0..=test.steps.len() {
-        if i == n {
-            open(client, location)?;
+    let mut cursor = k::ses_driver_begin(&tags).unwrap();
+    let mut known = IdLoans::default();
+    loop {
+        let cmd = k::ses_driver_next(&tags, &mut cursor).unwrap();
+        if cmd == 0 {
+            break;
         }
-        let Some(step) = test.steps.get(i) else { break };
-        let op = k::ses_driver_line(tags[i], i < n, requests).unwrap();
+        let op = (cmd >> 32) as u32;
+        let i = cmd as u32 as usize;
+        if op == 12 {
+            let location = match i {
+                0 => "/",
+                _ => match &test.steps[i - 1] {
+                    Step::At { location, .. } => location,
+                    _ => unreachable!(),
+                },
+            };
+            open(client, location)?;
+            continue;
+        }
+        let step = &test.steps[i];
         match (op, step) {
-            (0, _) => {}
-            (1, Step::At { location: at, .. }) => location = at,
             (2, Step::Size { width, height, .. }) => resize(client, *width, *height)?,
             (3, _) => assert!(faults.lock().arm(step)),
             (4, _) => return Err(msg(7, &[step.kind()])),
@@ -646,7 +750,7 @@ fn lines(
                     let Answer::Answered(Answered::Texts(t)) =
                         call(client, Op::Sync(Question::Text { node }))?
                     else {
-                        return Err(msg(27, &[&quote(target)]));
+                        return Err(msg(k::ses_driver_answer(7, 0).unwrap(), &[&quote(target)]));
                     };
                     let actual = join(t.iter().map(String::as_str), " ", "", "");
                     if !k::ses_driver_equal(actual.as_bytes(), value.as_bytes()).unwrap() {
@@ -655,14 +759,15 @@ fn lines(
                 } else {
                     assertions.push(msg(
                         29,
-                        &[&quote(target), &quote(value), &hint(target, &known)],
+                        &[&quote(target), &quote(value), &known.hint(app, target)],
                     ))
                 }
             }
             (8, _) => {
-                let issued = take(client, faults, &mut observed)?;
-                if !issued.is_empty() {
-                    assertions.push(msg(33, &[&released(&issued)]))
+                let issued = take(client, faults, &mut cursor)?;
+                let code = k::ses_driver_no_requests(len(issued.len())).unwrap();
+                if code != 0 {
+                    assertions.push(msg(code, &[&released(&issued)]))
                 }
             }
             (
@@ -672,7 +777,7 @@ fn lines(
                 },
             ) => {
                 let expected = crate::request_json::parse_expected(body.as_deref())?;
-                let issued = take(client, faults, &mut observed)?;
+                let issued = take(client, faults, &mut cursor)?;
                 if !crate::request_json::matches_request(method, url, expected.as_ref(), &issued)? {
                     let empty = Issued::default();
                     let (m, u, b) = issued.first().unwrap_or(&empty);
@@ -693,16 +798,16 @@ fn lines(
                     });
                 }
             }
-            (10 | 11, _) => {
-                if op == 11 {
-                    take(client, faults, &mut observed)?;
-                }
+            (11, _) => {
+                take(client, faults, &mut cursor)?;
+            }
+            (10, _) => {
                 if let Err(e) = run_step(client, step) {
                     if k::ses_driver_hintable(tags[i], e.as_bytes()).unwrap() {
                         let (Step::Tap { target, .. } | Step::Type { target, .. }) = step else {
                             unreachable!()
                         };
-                        return Err(msg(31, &[&e, &hint(target, &known)]));
+                        return Err(msg(31, &[&e, &known.hint(app, target)]));
                     }
                     return Err(e);
                 }
