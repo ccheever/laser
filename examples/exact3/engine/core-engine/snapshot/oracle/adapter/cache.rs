@@ -7,19 +7,19 @@
             + plan.bindings.len() + plan.args.len();
         let mut directory = vec![0u32; capacity * 6];
         let mut cursor = [0;2];
-        let mut heap = vec![0u64; plan.code.len()*2+2];
+        let mut heap = vec![0u64; super::loan_capacity(plan.code.len(), 2)];
         let mut steps_by_code = Directory::new();
         let mut pk_finds = Directory::new();
         let mut derives=vec![];
         let mut key=vec![];
         for (tag,code) in programs {
             let mut row=[0;7];
-            key.resize(2*code.len as usize+2,0);
+            key.resize(super::loan_capacity(code.len as usize, 2),0);
             loop {
                 match snapshot_abi::code::ce_snapshot_index_program(&plan.code,&flags,tag,
                     code.offset,code.len,&mut directory,&mut heap,&mut cursor,&mut row,&mut key).unwrap() {
                     0=>break,
-                    1=>heap.resize(heap.len()*2,0),
+                    1=>heap.resize(super::grow_loan(heap.len(), 0),0),
                     _=>panic!("invalid plan program")
                 }
             }
