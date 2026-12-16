@@ -31,3 +31,40 @@ forwards the completed bytes to the GPU. It has no stored time
 callback. The registration harness checks that suppressing the K
 operations fails and that five valid but incorrect results also
 fail the unmodified displayed_tick test.
+
+## Public interface and ownership
+
+The names below include the planned additions. See coverage.csv for verified
+paths. The renderer owns the session and all persistent registration storage.
+The host lends the renderer exclusively during registration and owns foreign
+Rust objects until their last callback. K never retains a reference to them.
+
+| Rust surface | K counterpart and publication |
+|---|---|
+| Adding, new, add, capabilities | RcAdding, rc_adding_new, rc_adding_add, rc_adding_capabilities. The lease issues an add request to Renderer. Only the session can publish the slot. |
+| Producer, into_boxed, register, sync, scene, schedule, view_moving, forget_view, frame, fit, draw, report, layer, step_pipelines | Host trait and renderer callback loans. RcRegistrationState identifies the producer. The callbacks borrow schedule, frame, store and device state from their groups. No general K trait object. |
+| Producer::until | RcProducerCalls and rc_deadline_first/resume. K owns selection, the producer supplies the deadline. |
+| PixelView, StepPipeline, StepPipelines, insert, get | RcPixelView, RcStepPipeline and RcStepPipelines. rc_step_insert/get manage dense requirements. Pixel projection belongs to passes. |
+| Role (Color, DepthOnly), Blend (Opaque, Alpha, Add), Sampled (Color, Depth), PRODUCER_GROUP, INPUT_GROUP | Pipeline and sample tags in declaration order. Group constants 1 and 2. |
+| Pipeline, new, procedural, back_to_front, lazy, linear, fragment, blend, depth_write | RcPipeline, rc_pipeline_new and rc_producer_option. K sets descriptor fields. Host supplies strings, layout handles and the editable public facade. |
+| Pipeline::depth_bias, cull_back, cull_front, samples, cull_mode, writes_depth | rc_pipeline_bias, rc_pipeline_faces, rc_pipeline_sample, rc_cull_mode, rc_writes_depth. Samples refer to immutable texture names. |
+| GeometryId, PipelineId, PayloadId (index, len, is_empty), PoseRange (slot, len, is_empty) | RcGeometryId, RcPipelineId, RcPayloadId, RcPoseRange. Plain projections. Only the issuing store can resolve a live generation. |
+| Registrar, name, look, named_look, payload, shader, records_selection | RcRegistrar construction loan. Host retains names, shader, record flag, stride and look type bindings. rc_slot_bind publishes look routes. |
+| Registrar::poses, report_rejections, pose_order, pose_order_y, deadline, displayed_tick | rc_registration_set and rc_hook_install. Host lends the order function. K publishes uniform state after admission. |
+| Registrar::pixel_view, shader_part, shader_part_named | Pixel initializer stays external. rc_part_words emits selection parts. Host retains names. |
+| Registrar::texture, mip_texture, array, mip_array, geometry | rc_mip_texture, rc_register_array, rc_mip_offset, rc_layer_install. Host lends image and geometry storage and device constructors. |
+| Registrar::pipeline, pipeline_for, scene_pipeline, passes | rc_pipeline_register, rc_pipeline_stage, rc_pipeline_target, rc_producer_draws. Registration owns the dense ids and variant pairs. Host lends names and resources. |
+| Registrar::depth_passes, depth_targets, back_to_front, clipping | Schedule's rc_depth_targets_new and host admission and clip hooks. |
+| Registrar::post, lit, multi_post, post_steps | RcPassHooks, rc_post_install, rc_post_multi. The host supplies the selected functions. |
+| Changes, arrival, tick, previous_tick, starts_over, restart, breaks, changed_poses | RcChanges and restart selection. Host lends tick metadata, lifetime, world observation and moved rows. |
+| Changes::pose, translation, of, ordered, OrderedChange, key, pair | RcOrderedChange, RcLookRow, rc_pose_source, rc_look_row. Host lends typed LookChange, Owner, Pose and iterator results. |
+| Draw, new, words, count, told_pose, ordered_by_pose, payload, poses, clip, clip_id, Eq | RcDraw, frame's rc_draw_new and rc_draw_words, rc_draw_check. Host holds typed ids, equality and seam installation. |
+| Records, view, payload, payloads, payload_at, update_payload, free_payload | RcRecords, rc_sized, rc_token_owner, rc_run_offset and shared payload leases. Borrow storage from records, lifetime and user lists from the session. |
+| Records::record, set, remove, poses, pose, free_poses, vertices | rc_draw_part, rc_draw_check, rc_vertices_range, rc_token_owner, rc_run_offset. Records, poses and geometry retain ownership during the edit loan. |
+| LookRow::key, order, value and Rows::new, push | RcLookRow, rc_look_row, rc_slot_find, rc_row_extent and rc_rows_push. Session loans the change values through sync. |
+| Uniform, Write, splice_time | RcUniformState, rc_displayed_tick and rc_splice_time. Frame lends output, GPU consumes the completed bytes. |
+| Batch, Pass, Placed, Posed, Rejected, Reported, Seen, FrameAt, Fitted | Reexports only. See passes, frame and schedule. |
+
+The initial oracle is 322 Rust lines plus 83 extraction lines. The
+initial adapter has 277 Python lines across prepare, registration and
+callback_adapter. These scaffolds receive no port credit.
