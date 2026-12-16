@@ -23,6 +23,7 @@ pub fn test_sc_directory_ranges() -> bool:
 	row[0]=ScAuthored(tag: 4,key_end: 0,blob_end: 1,args:)
 	if sc_store_line(edit rows: rows.as_mut_slice(),at: 0,src: row.as_slice(),begin: 0,key: 0,blob: 4294967296,capacity: 4294967296): return false
 	row[0]=ScAuthored(tag: 4,key_end: 0,blob_end: 0,args:)
+	if not sc_store_line(edit rows: rows.as_mut_slice(),at: 0,src: row.as_slice(),begin: 8,key: 0,blob: 0,capacity: 8): return false
 	if sc_store_line(edit rows: rows.as_mut_slice(),at: 0,src: row.as_slice(),begin: 0,key: 0,blob: 4294967294,capacity: 4294967294): return false
 	if not sc_store_line(edit rows: rows.as_mut_slice(),at: 0,src: row.as_slice(),begin: 0,key: 0,blob: 4294967295,capacity: 4294967295): return false
 	if not sc_store_line(edit rows: rows.as_mut_slice(),at: 0,src: row.as_slice(),begin: 7,key: 4294967296,blob: 3,capacity: 4294967306): return false

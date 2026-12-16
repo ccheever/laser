@@ -94,8 +94,14 @@ impl Lines {
         assert!(scenario_k::sc_store_line(store,index,&row,begin as u64,key.len() as u64,
                                            blob.len() as u64,self.bytes.len() as u64).unwrap());
     }
-    pub(crate) fn project(&self)->Vec<Line>{
-        (0..self.state[0]).map(|at|self.get(at)).collect()
+    pub(crate) fn drive_items(&self)->impl Iterator<Item=(scenario_k::ScDriveItem,Option<Line>)>+'_{
+        (0..self.state[0]).map(|at|{
+            let mut slot=[0;2];
+            assert!(scenario_k::sc_line_at(&self.state,&self.rows,at,&mut slot).unwrap());
+            let mut out=[scenario_k::ScDriveItem::default()];
+            assert!(scenario_k::sc_drive_item(&self.payload[slot[0] as usize],slot[1],&mut out).unwrap());
+            (out[0],matches!(out[0].op,0..=5|9).then(||self.get(at)))
+        })
     }
     fn preflight(&self,at:u32)->(u32,[u64;5],&str){
         let mut slot=[0;2];

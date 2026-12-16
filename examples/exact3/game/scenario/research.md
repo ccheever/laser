@@ -962,3 +962,12 @@ checks monotonic positions before writing tick, world and emitted hashes.
 Only the final conversion attaches the public target evidence. The focused
 pin test, public sample and 99 geometry comparisons passed. The publicly
 mutable Report and its nested types still cross the host boundary.
+
+### Drive plan
+
+sc_drive_item selects the operation, duration and rollback length from the
+shared directory. Planning no longer rebuilds all Line values. The adapter
+materializes one input-bearing step at a time for public InputKind values.
+The focused projection covers 19 tags plus malformed rows. The public
+drive sample and 99 runner cases still agree. A new pin test tries an
+equal position in an empty destination slot, before any prior write.

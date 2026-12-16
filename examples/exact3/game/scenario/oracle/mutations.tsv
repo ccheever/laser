@@ -191,3 +191,4 @@ runtime	if row.tag==15: fields[1]=a.d	if row.tag==15: fields[1]=a.c
 runtime	if players[first+j]==owner	if players[j]==owner
 directory	begin:,key_end: mid,end:	begin:,key_end: begin,end:
 pins	rows[at-1].position>=position	rows[at-1].position>position
+drive_items	if op==17: op=13	if op==17: op=14

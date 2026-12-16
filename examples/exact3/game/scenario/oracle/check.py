@@ -140,6 +140,7 @@ def main():
     tests['space']=''
     tests['runtime']=''
     tests['pins']=''
+    tests['drive_items']=''
     tests['directory']=''
     tests['limits']=''
     suite=s/'suite.lsrk'

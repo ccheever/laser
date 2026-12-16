@@ -4,6 +4,7 @@ pub fn test_sc_pins_publish() -> bool:
 	let max: u64=18446744073709551615
 	if sc_stage_pin(edit rows: rows.as_mut_slice(),at: 0,position: 0,tick: 0,world: 0,emitted: 0): return false
 	if not sc_stage_pin(edit rows: rows.as_mut_slice(),at: 0,position: 3,tick: max,world: 2,emitted: 9): return false
+	if sc_stage_pin(edit rows: rows.as_mut_slice(),at: 1,position: 3,tick: 0,world: max,emitted: 8): return false
 	if not sc_stage_pin(edit rows: rows.as_mut_slice(),at: 1,position: 4,tick: 0,world: max,emitted: 8): return false
 	if sc_stage_pin(edit rows: rows.as_mut_slice(),at: 1,position: 3,tick: 7,world: 1,emitted: 2): return false
 	if sc_stage_pin(edit rows: rows.as_mut_slice(),at: 1,position: 2,tick: 7,world: 1,emitted: 2): return false
