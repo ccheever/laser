@@ -348,7 +348,7 @@ def stage_style_check(src, work):
     (work/'style_ops.lsrk').write_text(reachable(import_records(text),ops))
 
 
-CHECKED_MODULES = ['contract/syntax/shared/'+name for name in ('document','expanded','equality')] + [
+CHECKED_MODULES = ['contract/syntax/shared/'+name for name in ('document','expanded','equality','calls','expand_views')] + [
     'contract/types/shared/'+name for name in
     ('lexical','inferred','checked','checked_shapes','ternaries','component_lookup')]
 

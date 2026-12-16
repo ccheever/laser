@@ -215,6 +215,11 @@ def assemble():
     bodies=[]
     for path in paths:
         body=joined(path).expandtabs(2)
+        if path==src/'vendor/contract/syntax/shared/calls.lsrk':
+            # Expansion imports only host command classification. The
+            # standalone Ambiguous view and syntax's frozen record differ.
+            from cli import reachable
+            body=reachable(body,['cs_call_host'])
         if path==src/'vendor/forma/shared/materialize.lsrk':
             # These arena operations belong inside the params slice ABI.
             for fn in ('forma_materialize','forma_probe_fold'):
