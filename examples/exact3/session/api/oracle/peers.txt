@@ -3,8 +3,10 @@ diag/apply.lsrk
 diag/bridge.lsrk
 diag/build.lsrk
 diag/catalog.lsrk
+diag/data.lsrk
 diag/emit.lsrk
 diag/fixture.lsrk
+diag/ingest.lsrk
 diag/json.lsrk
 diag/parse.lsrk
 diag/pool.lsrk
@@ -46,3 +48,10 @@ studio/board.lsrk
 studio/codec.lsrk
 style/json.lsrk
 style/style.lsrk
+web/records/build_fields.lsrk
+web/records/build_record.lsrk
+web/records/names.lsrk
+web/records/paths.lsrk
+web/records/ranges.lsrk
+web/records/reader.lsrk
+web/records/writer.lsrk

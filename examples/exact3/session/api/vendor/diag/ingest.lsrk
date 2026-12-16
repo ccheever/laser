@@ -1,0 +1,94 @@
+// Retain only types that may occur in the diagnostic table schema.
+// Keys and strings refer to the reader's decoded text until copied.
+fn dg_decoded(edit p: DgState, edit b: Slice[u8], raw: Slice[u8], start, size: u32) -> u64:
+	facets no_gc, fuel
+	let tail=raw.tail(start)
+	let v=tail.take(size)
+	return dg_copy(edit p:, edit b:, v:)
+
+fn dg_table_read(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], report: bool, edit w: DgWriter, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=dg_table_input(s:, edit e: events, edit raw:)
+	if count==-4294967297:
+		p.err=1
+		return 0
+	if report and not dg_put(edit w:, edit dst:, v: b"tables/diagnostics.toml does not parse: "): return 0
+	if count<0:
+		p.err=2
+		if count!=-4294967298: p.at=as_u32(-1-count)
+		if report:
+			let size=base_toml_diagnostic(s:, events:, full: true, edit dst: dst.tail_mut(w.pos))
+			if size>dst.len-w.pos: w.full=true
+			else: w.pos+=size
+		return 0
+	let root=dg_table_nodes(edit p:, edit t:, edit b:, s:, edit e: events, raw:, edit w:, edit dst:)
+	// Preserve the original untyped offset for legacy compile callers
+	// when typed projection also refuses the table.
+	if not report and root==0 and count>=4294967296 and p.err==0:
+		p.err=2
+		p.at=as_u32(count-4294967296)
+	return root
+
+// The checked-in frames are dg_compile(16) of the immutable table.
+// Link them in caller storage. TOML parsing belongs to the build path.
+fn dg_catalog(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], table: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var r=dg_reader()
+	let budget=dg_part(s: table, edit r:)
+	if r.bad: return 0
+	let head=table.tail(as_u32(budget))
+	var number=dg_state()
+	let limit=dg_integer(edit p: number, s: head.take(dg_len(budget)), json: true)
+	if number.err!=0 or number.i!=dg_len(budget): return 0
+	let list=dg_add(edit p:, edit t:, parent: 0, key: 0, kind: 3, val: 0)
+	if list==0: return 0
+	t[list+7]=limit
+	if table.len>b.len-p.used:
+		let full=dg_fail(edit p:, code: 1)
+		return 0
+	let offset=p.used
+	for i in 0..<table.len:
+		b[offset+i]=table[i]
+	p.used+=table.len
+	while r.i<table.len:
+		let row=dg_add(edit p:, edit t:, parent: list, key: 0, kind: 4, val: 0)
+		if row==0: return 0
+		for slot in 7..<13:
+			let field=dg_part(s: table, edit r:)
+			if r.bad: return 0
+			t[row+slot]=field+as_u64(offset)
+	return list
+
+fn dg_build_request(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list, op: u32, s: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if op==16: return dg_metadata(t:, b:, list:, edit w:, edit dst:)
+	if op==24: return dg_schedule(t:, b:, list:, edit w:, edit dst:)
+	if op==26: return dg_declarations(t:, b:, list:, edit w:, edit dst:)
+	if op==27: return dg_sources(t:, b:, list:, data: s, edit w:, edit dst:)
+	if op==22: return dg_directories(edit p:, edit t:, edit b:, list:, s:)
+	return false
+
+@export_abi
+pub fn dg_compile(op: u32, table, s: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not dg_init(edit t:): return ~0
+	var p=dg_state()
+	var w=dg_writer()
+	let root=dg_table_read(edit p:, edit t:, edit b:, s: table, edit events:, edit raw:, report: op==42, edit w:, edit dst:)
+	if p.err==1 or w.full: return ~0
+	if op==42:
+		if root==0: return 12884901888+as_u64(w.pos)
+		return 0
+	if p.err==2: return 8589934592+as_u64(p.at)
+	if op==28:
+		let rows=dg_shape(edit t:, b:, root:)
+		if rows==0: return 4294967296
+		let issue=dg_inventory(edit t:, b:, list: rows, s:, edit w:, edit dst:)
+		if w.full: return ~0
+		return (as_u64(issue)<<32)+as_u64(w.pos)
+	let list=dg_rows(edit t:, b:, root:)
+	if list==0: return 4294967296
+	let ok=dg_build_request(edit p:, edit t:, edit b:, list:, op:, s:, edit w:, edit dst:)
+	if w.full or p.err==1: return ~0
+	if not ok: return 4294967296
+	return as_u64(w.pos)
