@@ -1,17 +1,24 @@
 import csv, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
+if not __debug__:
+    raise RuntimeError("Checks require Python assertions")
 root = Path.cwd()
 work = Path(tempfile.mkdtemp())
 laser = os.environ['LASER']
 native = os.environ.copy()
-if sys.platform == 'darwin':
-    sdks = sorted(Path('/Library/Developer/CommandLineTools/SDKs').glob('MacOSX26*.sdk'))
-    if sdks:
-        native['SDKROOT'] = os.getenv('AT_SDKROOT') or str(sdks[0])
+output = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'navigation'
+if sys.platform == 'darwin' and os.getenv('AT_SDKROOT'):
+    native['SDKROOT'] = os.environ['AT_SDKROOT']
+
+def save(name, data):
+    path = output / name
+    path.write_text(json.dumps(data, indent=2)+'\n')
+    print("wrote", path, flush=True)
+
 mode = sys.argv[1:] or ['check']
-if len(mode)!=1 or mode[0] not in ('check','bench','integration','survey','replay'):
-    raise SystemExit("usage: check.sh [bench|integration|survey|replay]")
+if len(mode)!=1 or mode[0] not in ('check','bench','integration','survey','replay','generated'):
+    raise SystemExit("usage: check.sh [bench|integration|survey|replay|generated]")
 commands = []
 
 def run(*args, cwd=work, env=None):
@@ -19,7 +26,10 @@ def run(*args, cwd=work, env=None):
     commands.append(" ".join(cmd).replace(str(root)+"/","").replace(laser,'laser').replace(str(work)+"/",""))
     proc = subprocess.run(cmd,env=env,cwd=cwd,capture_output=True,text=True)
     if proc.returncode:
-        print(commands[-1],proc.stdout[:1200],proc.stderr[-1800:], flush=True)
+        if cmd[0]=='./generated':
+            print(proc.stdout,proc.stderr,flush=True)
+        else:
+            print(commands[-1],proc.stdout[:1200],proc.stderr[-1800:], flush=True)
         sys.exit(proc.returncode)
     return proc.stdout + (proc.stderr if cmd[0]==laser and 'build' in cmd else '')
 
@@ -54,9 +64,14 @@ def build(file,*args):
     return dict(command=commands[-1],approved=a,residual=b-a)
 
 def main():
+    version=run(laser,'--version').strip()
+    pin=re.search(r'\bgit=([a-f0-9]{40})\b',version)[1]
+    assert pin==os.environ['K_PIN']
     snapshots=Path('../../../base/snapshot')
     for f in Path('vendor/base').glob('*.lsrk'):
-        if snapshots.exists():
+        if not snapshots.exists():
+            raise FileNotFoundError(snapshots)
+        else:
             latest=max(p for p in snapshots.iterdir() if p.name.isdigit())
             assert f.read_bytes()==(latest/f.name).read_bytes(),f
             print(f,'matches',latest.name)
@@ -72,12 +87,12 @@ def main():
         import workspace
         workspace.stock()
         result=integration(work,build)
-        Path("integration.json").write_text(json.dumps(result,indent=2)+'\n')
+        save('integration.json',result)
         return
     if mode==['bench']:
         from bench import bench
         build('navigation.lsrk','--static-lib','libnavigation.a','--emit-abi','abi')
-        return bench(run,work)
+        return save("baseline.json",bench(run,work))
     if mode==['check']:
         import workspace
         workspace.stock()
@@ -87,6 +102,12 @@ def main():
         run('rustc','--edition','2021',root/'oracle/applier.rs','-o','extract')
         assert run('./extract')==Path('oracle/applier.tsv').read_text()
         lean=build('navigation.lsrk','--static-lib','libnavigation.a','--emit-abi','abi')
+    if mode in (['check'],['generated']):
+        from generated import compare
+        if mode==['generated']:
+            build('navigation.lsrk','--static-lib','libnavigation.a','--emit-abi','abi')
+        random_tests=compare(run,work)
+        if mode==['generated']: return
     from cases import case
     rows=list(map(json.loads,Path("oracle/answers.jsonl").read_text().splitlines()))
     guards=Path("oracle/guards.lsrk").read_text()
@@ -98,9 +119,9 @@ def main():
             program=Path(f).read_text()
             if kinds in (['attr'],['launch']): program='from "text.lsrk" import base_find, base_validate\n'+program
             checks=''.join(applier()) if not kinds else ''.join(body for kind,body in generated if kind in kinds)
-            checks+=''.join('pub fn test_at_navigation_'+part for part in guards.split('pub fn test_at_navigation_')[1:] if part.split('_')[0] in kinds)
+            guard_cases=''.join('pub fn test_at_navigation_'+part for part in guards.split('pub fn test_at_navigation_')[1:] if part.split('_')[0] in (kinds or ['animation']))
             if 'launch' in kinds: checks=devices+'\n'+checks
-            stats[f]=sweep(f,program,checks,work,native,mode==['survey'])
+            stats[f]=sweep(f,program,checks,guard_cases,work,native,mode==['survey'])
             print(f,stats[f],flush=True)
         if mode==['survey']: return
     for dep in "geometry values codec vendor/location/store vendor/location/url location table index chain router".split():
@@ -122,6 +143,9 @@ def main():
     print("expected",count,"passed",report["passed"],"failed",report["failed"])
     assert report['ok'] and report['passed']==count and not report['failed']
     assert [(e['path'],e['status']) for e in report['entries']]==[('tests.lsrk','complete')]
+    assert not report['entry_errors'] and not report['fuel_exhausted']
+    listed=report['entries'][0]['tests']
+    assert len(listed)==count and all(t['status']=='passed' for t in listed)
     assert report['arms']==['native-o3','native-asan-ubsan','pilot']
     print(count,'three-arm tests passed',flush=True)
     if mode==['replay']: return
@@ -156,26 +180,29 @@ def main():
         print(label,len(refused),'tests refused the seed',flush=True)
     from adapter.linked import integration
     linked=integration(work,build)
-    Path('integration.json').write_text(json.dumps(linked,indent=2)+'\n')
+    save('integration.json',linked)
     join_env=dict(native,AT_WORK=str(work))
     print(run('python3','-B','navigation/oracle/join.py',env=join_env,cwd=root.parent),flush=True)
     joined=json.loads((work/'join.json').read_text())
-    version=run(laser,'--version').strip()
     from collections import Counter
     kinds=Counter(r[0] for r in rows)
     kinds.update(policy=len(policies),swift=len(Path('oracle/applier.tsv').read_text().splitlines()))
-    assert os.environ['K_PIN'] in version
+    rustc=run('rustc','--version').strip()
+    assert rustc.split()[1]==os.environ['RUSTUP_TOOLCHAIN']
     coverage=list(csv.DictReader(Path('coverage.csv').open()))
-    assert {r['rust_path'] for r in coverage if r['rung']!='0'}=={'apple/tool/tests/navigation/applier_helpers.rs'}
+    for row in coverage:
+        replay = row['rust_path']=='apple/tool/tests/navigation/applier_helpers.rs'
+        assert (row['status'],row['rung']) == (('replayed','2') if replay else ('untouched','0'))
+    assert all(Path(p).is_file() for row in coverage for p in row['k_paths'].split())
     ledger={str(i):dict(files=sum(r['rung']==str(i) for r in coverage),
                         lines=sum(int(r['rust_lines']) for r in coverage if r['rung']==str(i))) for i in range(5)}
-    evidence=dict(coverage=ledger,exact3=os.environ['EXACT3_PIN'],compiler=os.environ['K_PIN'],laser=version,
-                  rustc=run('rustc','--version').strip(),host=platform.platform(),commands=commands,
-                  rung1=dict(group=lean,joined=joined),rung2=dict(passed=count,vectors=kinds,
+    evidence=dict(coverage=ledger,exact3=os.environ['EXACT3_PIN'],compiler=pin,laser=version,
+                  rustc=rustc,host=platform.platform(),commands=commands,
+                  rung1=dict(group=lean,joined=joined,base=latest.name),rung2=dict(passed=count,vectors=kinds,generated=random_tests,
                     route_states=sum(len(r[-1]) for r in rows if r[0]=='route'),seeds=seeds,
                     test_source_sha256=hashlib.sha256((source+tests).encode()).hexdigest(),arms=report['arms'],mutations=stats,wasm=dict(passed=count,**wasm)),
                   rung3=dict(rows=0,selection_only=linked,reason='No live simulator or K products job'))
-    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    save('evidence.json',evidence)
 
 main()
 shutil.rmtree(work)

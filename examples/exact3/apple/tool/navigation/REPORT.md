@@ -15,15 +15,37 @@ file credit. No production Rust source belongs to this lane.
 | 4 | 0 | 0 |
 | Total | 18 | 5,223 |
 
+## Audit steps
+
+1. The integration merge was current. Update 7 and the running compiler
+   agree on 3214567e. Rust reported 1.100.1. SILENT-FINDINGS.md has no
+   entry for this group. Its code contains no f32 arithmetic.
+2. The checker uses environment-supplied tools and scratch output.
+   A full git archive of 8615de2990 passed on macOS arm64. All 76,913
+   file paths, modes and contents had the same combined digest before
+   and after the check, benchmark and Rust-free replay. Linux x86-64
+   remains unverified.
+3. The K-only replay consumes committed vectors and uses no Rust tree.
+4. The five linked selection functions and three Swift differential
+   helpers have individual bypass controls. No row claims rung 3.
+5. Every assigned path occurs once across the port. Newline counts
+   agree with wc -l. The helper row stays replayed at rung 2.
+6. All 7,000,000 native comparisons matched, including panic text.
+   The checker also exercised 1,280 single-byte cases and 30 floating-point
+   frames. Oversized spans use checked conversion. The largest
+   generated text part is 65,536 bytes.
+7. Each implementation file gained a fixed boundary test. The five
+   refreshed sweeps used the fast stage, 40 edits each and two jobs.
+
 ## Results
 
 * The K group built with 147 Lean approvals and 91 residual sites.
   The lead join built 506 sources with 16,726 approvals and 9,553
   residual sites. The inventory matched 274 files and 117,666 lines.
-* All 509 checks passed under optimized native, ASan/UBSan, Pilot and
-  Wasm. These comprise 496 Rust vectors, 12 local guards and one
+* All 514 checks passed under optimized native, ASan/UBSan, Pilot and
+  Wasm. These comprise 496 Rust vectors, 17 local guards and one
   vendored test. The 41 route traces compare 171 states. The portable
-  build had 2,644 approvals and 513 residual sites.
+  build had 2,704 approvals and 513 residual sites.
 * All seven freshly seeded errors were detected. The separate 200-edit
   sample rejected 192, with eight equivalent survivors documented in
   mutation-survivors.tsv. See research.md for intermediate failures.
@@ -33,11 +55,11 @@ file credit. No production Rust source belongs to this lane.
   Five selection functions recorded 14 tool and 4,609 dependent calls.
   The checker detected all five individual bypasses. This only covers
   the selection slice. It does not establish package-wide integration.
-* A separate replay with RUST_TREE pointing to an absent directory
-  passed all 509 checks on three arms. The repository gate passed
-  all four parts, including 22 cap tests and 2,475 references checked.
+* A separate replay with RUST_TREE unset passed all 514 checks on
+  three arms. The repository gate passed all four parts, including 22
+  cap tests and 2,475 references checked.
 * Across nine paired samples, median time per 1,048,576 RGB comparisons
-  was 0.782 ms in Rust and 2.180 ms through K. Shared peak RSS was
+  was 1.227 ms in Rust and 3.468 ms through K. Shared peak RSS was
   1,638,400 bytes. Raw results are in oracle/baseline.json.
 
 ## Blockers and next steps
