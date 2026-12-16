@@ -44,3 +44,7 @@ faults.extend([
     ('point>=CA_ESCAPES.read_u32_le(mid*8+4)', 'point>CA_ESCAPES.read_u32_le(mid*8+4)'),
     ('if n==size:\n        let allowed=', 'if n>=size:\n        let allowed='),
 ])
+
+# The first same-name declaration can be a source followed by a send.
+faults.append(('m=ca_next(x:, i: m)\n  return false\n\nfn ca_walk_action',
+               'm=0\n  return false\n\nfn ca_walk_action'))
