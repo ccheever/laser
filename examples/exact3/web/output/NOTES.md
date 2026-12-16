@@ -24,6 +24,14 @@ This handles attach_prepared. prepare still needs the typed DeliveryBootstrap
 decoder with field diagnostics and origin URL checks. prepare_for_build
 needs a shared incremental SHA-256 state for the enclosing build.
 
+For agent_manifest.rs use web_output_agent_map with flat(files),
+packed authored asset names and the Contract projection or failure.
+Status zero returns a stored map. Status one or two returns a message
+and repair split at meta[1] and leaves the original files unchanged.
+The map has all file operations needed here. Integration still needs
+a callable build_for taking the live Plan, Census, Recording and
+transport options, with the Contract public projection in that flow.
+
 The default lexical order works. Include sanitize to
 provide web_escape_inline_style. The five-group join of chunks, sanitize,
 images, records and output passes laser check. Use one copy each of the
@@ -34,7 +42,7 @@ oracle/adapter/vendor so their private imports cannot enter the web join.
 - Pass ordered fields and offsets to web_open_document as in document.lsrk.
   Flags 1, 2 and 4 mean title present, description present and editable.
   The script byte count includes shape data and activation.
-- Pass the full file keys followed by authored asset keys and exclusive
+- In the test cross-check pass the full file keys followed by authored asset keys and exclusive
   end offsets to web_output_agent_attach. A length of 28 is the sidecar
   key. A longer result is the overlap diagnostic. A negative result
   rejects the entire draft. Only attach a public projected manifest.

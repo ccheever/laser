@@ -126,5 +126,6 @@ fn main(){
         trials+=1;
     }
     let published=publication_maps(&mut seed);
-    println!("{attachments} {attachments} {} {inventories} {trials} {attachments} {published}",bytes.len());
+    let sidecars=sidecar_maps(&mut seed);
+    println!("{attachments} {attachments} {} {inventories} {trials} {attachments} {published} {sidecars}",bytes.len());
 }

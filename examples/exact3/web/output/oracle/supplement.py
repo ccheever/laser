@@ -12,17 +12,24 @@ def native(work,report):
     start=rust.index('    let mut assets: BTreeMap')
     stop=rust.index('    let mut keys = BTreeMap::new();',start)
     (work/'original_union.rs').write_text('{'+rust[start:stop]+'(assets,names)}')
+    source=P(os.environ['RUST_TREE'])/'web/src/agent_manifest.rs'
+    manifest=source.read_text()
+    decl=next(line for line in manifest.splitlines() if line.startswith('pub const SIDECAR_PATH'))
+    sig='fn attach_names(files:&mut BTreeMap<String,Vec<u8>>,assets:&BTreeMap<String,()>,bytes:Vec<u8>)->Result<(),Box<Diagnostic>> {'
+    (work/'original_sidecar.rs').write_text(decl+'\n'+sig+'\n'+manifest[manifest.index('    let target_folded'):])
+    first=rust.index('pub(crate) fn folded')
+    (work/'original_ascii.rs').write_text(rust[first:rust.index('    let nfd =',first)]+'    unreachable!()\n}\n')
     args=['rustc','-Awarnings','--edition=2021','-O',work/'fuzz.rs','-L',work,'-lstatic=output','-o',work/'fuzz']
     subprocess.run(args,check=True)
     counts=subprocess.check_output([work/'fuzz'],text=True)
-    result=dict(zip(['local','html','module_bytes','inventory','measurement','delivery_maps','publication_maps'],map(int,counts.split())))
-    assert result['local']>=1000000 and result['html']>=1000000 and result['inventory']>=100000 and result['measurement']>=1000000 and result['delivery_maps']>=1000000 and result['publication_maps']>=1000000
+    result=dict(zip(['local','html','module_bytes','inventory','measurement','delivery_maps','publication_maps','sidecar_maps'],map(int,counts.split())))
+    assert result['local']>=1000000 and result['html']>=1000000 and result['inventory']>=100000 and result['measurement']>=1000000 and result['delivery_maps']>=1000000 and result['publication_maps']>=1000000 and result['sidecar_maps']>=1000000
     report['native_fuzz']=result
     report['commands']+=[' '.join(map(str,args)).replace(str(work),'$TMPDIR'),'$TMPDIR/fuzz']
 
 def verify_trace(report):
     web=report['integrated']['exact-static-web']
-    required=['web_build_with_agent_manifest','web_output_agent_attach','web_output_agent_packet','web_output_write','web_output_inventory','web_output_publication','web_output_result','web_output_summary','web_output_digest',
+    required=['web_build_with_agent_manifest','web_output_agent_attach','web_output_agent_map','web_output_agent_packet','web_output_write','web_output_inventory','web_output_publication','web_output_result','web_output_summary','web_output_digest',
               'web_measure_brotli_parallel','web_output_step','web_output_collect','web_local_delivery_check','web_output_revision',
               'web_check_document_assets','web_open_document','web_output_folded','web_delivery_prepare','web_output_delivery_map','web_output_delivery_order','web_output_delivery_entry']
     required+=['web_append_scheme','web_brotli_bytes','web_covering_css','web_covering_script_if',

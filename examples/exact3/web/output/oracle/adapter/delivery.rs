@@ -2,7 +2,7 @@
     let wire=crate::output::with_space(flat.len()+canonical.len()+65536,|dst|
         web_output_k::web_output_delivery_map(&flat,&canonical,dst));
     let attached=web_output_k::file_map::unflat(&wire);
-    #[cfg(test)]
+    #[cfg(any(test, debug_assertions))]
     {
         // Compare with independently exercised per-entry K interfaces.
         let (names,ends)=crate::output::pack(files.keys().map(String::as_str));
