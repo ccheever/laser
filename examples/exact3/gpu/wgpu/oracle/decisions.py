@@ -40,6 +40,9 @@ def check_inventory():
 
 
 def perturb(op):
+    if op=='wg_example':
+        return '\n    if out_ret as u32 == 6 && super::change_answer("wg_example") { dst[0] ^= 1; }'
+
     change = {**portable, **live}.get(op[3:]) if op.startswith('wg_') else None
     if not change:
         return ''

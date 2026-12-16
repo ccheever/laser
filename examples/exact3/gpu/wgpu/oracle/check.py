@@ -308,6 +308,7 @@ diff['fresh_device_vectors']=len(device)
 live_reference=probe_answers(gpu,run,cargo,True)
 fresh()
 stock=suite('stock',cargo+all_targets)
+platform_driver.stock_example(gpu,scratch,run)
 from gates import followthrough, bypasses, pool_spike
 followthrough(gpu,run,cargo,suite,'stock',scratch)
 instrument(src)

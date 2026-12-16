@@ -585,3 +585,19 @@ pub fn test_wg_canvas_descriptor() -> bool:
 	let c=wg_canvas_descriptor(width: 4294967295, height: 0)
 	if c.width!=4294967295 or c.height!=0 or c.usage!=18 or c.latency!=2: return false
 	return c.format==0 and c.mode==0 and c.alpha==1 and c.space==0
+
+pub fn test_wg_example() -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	if wg_example(after: 0, present: false, edit dst: buf.as_mut_slice())!=1: return false
+	if wg_example(after: 1, present: true, edit dst: buf.as_mut_slice())!=2: return false
+	if wg_example(after: 2, present: true, edit dst: buf.as_mut_slice())!=3: return false
+	let missing=wg_example(after: 2, present: false, edit dst: buf.as_mut_slice())
+	if as_u32(missing)!=6 or (missing>>32)!=32 or not buf.as_slice().eq_at(0,b"pass the baked fixture directory"): return false
+	let extra=wg_example(after: 3, present: true, edit dst: buf.as_mut_slice())
+	if as_u32(extra)!=7 or (extra>>32)!=39 or not buf.as_slice().eq_at(0,b"assertion failed: args.next().is_none()"): return false
+	let load=wg_example(after: 3, present: false, edit dst: buf.as_mut_slice())
+	if as_u32(load)!=4 or (load>>32)!=10 or not buf.as_slice().eq_at(0,b"wgpu.frame"): return false
+	if wg_example(after: 1, present: false, edit dst: buf.as_mut_slice())!=8: return false
+	if wg_example(after: 4, present: false, edit dst: buf.as_mut_slice())!=9: return false
+	if wg_example(after: 4, present: true, edit dst: buf.as_mut_slice())!=5: return false
+	return wg_example(after: 5, present: true, edit dst: buf.as_mut_slice())==0

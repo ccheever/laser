@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/wgpu/examples/matched_wgpu.rs,10,example,partial,2,platform.lsrk,"K chooses missing and extra argument failures or the read request. Rust opens the device, borrows OS paths, reads wgpu.frame and calls the shared quad checker. Original and mixed examples run separately."
+gpu/wgpu/examples/matched_wgpu.rs,10,example,complete,2,platform.lsrk,"K owns main’s effect order, argument guards, filename, panic messages and host error propagation. The driver performs requested OS and device calls and invokes the original measurements/quads.rs checker. Stock and both mixed drivers agree on 14 cases."
 gpu/wgpu/src/browser.rs,107,src,partial,2,browser.lsrk canvas_types.lsrk attachments.lsrk surfaces.lsrk platform.lsrk,"K produces the complete canvas descriptor, size and copy guards, publication, refusal and presentation requests. Rust retains WebGPU device and canvas handles and awaits validation scopes. Live browser execution unverified."
 gpu/wgpu/src/checks.rs,636,src,replayed,2,lib.lsrk submit.lsrk diagnostic.lsrk execute.lsrk,17 private Rust tests. Every named thread completed K calls. File classified src in the brief.
 gpu/wgpu/src/convert.rs,259,src,complete,2,convert.lsrk,K maps every enum field mask sample count and refusal. ABI dictionaries construct concrete wgpu types.
