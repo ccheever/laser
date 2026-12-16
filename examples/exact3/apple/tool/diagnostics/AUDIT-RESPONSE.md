@@ -87,7 +87,7 @@ compiler and bindings digests matched.
 
 `oracle/adapter/entries.py` generates the entry list from the
 unmodified Rust: each function of lib.rs, failure.rs and main.rs that
-the overlay replaces, 35 in all. One build gives every adapter entry
+the overlay replaces, 32 in all. One build gives every adapter entry
 its unmodified Rust body behind a switch (`DIAG_RUST_SEED`). The entry
 needs four things to compile: renamed parameters, the original imports
 inside the block, and the original private helpers (`target`, `USAGE`)
@@ -99,7 +99,7 @@ its thread reaches K differently from the unseeded run. For main.rs the
 traces are the four binary tests and one run of the binary.
 
 Results:
-- Every entry whose body is not Rust's own is refused.
+- 28 entries are refused: each one whose body is not Rust's own.
 - Four entries are listed as `identical`: `tool_command`,
   `Failure::finding`, `Failure::outcome` and `From<Failure> for String`.
   Their adapter body is the Rust body, up to parameter names and `Self`,
@@ -130,6 +130,51 @@ Results:
     findings stay fixed by the tests listed below.
 - **Item 7:** the gate compares failures with the stock control's by
   test name (unchanged since the first round).
+
+### The run of the second round
+
+`./check.sh` at the commit holding this file, merged with
+`origin/port/exact3` (no change to this directory, `cli/op` or the base
+snapshots). Compiler `3214567e`, Exact3 `fa6a2bcc`, rustc 1.100.1, macOS
+27.0.1 arm64. The run took 89 minutes, printed `All stages hold.` and
+exited 0. The counts, from `evidence.json`:
+
+- **Vendored files:** every op file equals `cli/op`; every base file
+  equals snapshot 007.
+- **Release build with Lean:** 1,863 of 2,834 sites approved, 971
+  checked at run time. The archive is `39bf9d2c…`, built against the
+  26.5 SDK.
+- **Three-arm replay:** 962 of 962, including 683 recorded Rust and decoder vectors.
+- **Wasm with Lean:** 4,664 of 6,215 sites approved; 962 of 962
+  replayed.
+- **Generated:** 17 checks of 1,000,000 inputs each, `digest` among
+  them, all matched.
+- **Targeted controls:** 35 seeded source faults, each failing at least
+  one assertion. Codec controls: 93 failing assertions. Decoder control:
+  372 of 390 vectors refused.
+- **Integration with K overlaid:**
+  - failure and lib tests: 9 passed;
+  - `--bin`: 4 passed;
+  - exact-session-ios: 26 passed;
+  - exact-macos: 128 passed, 77 ignored;
+  - full Apple library: 424 passed, 43 ignored, 1 failed. The failure is
+    the Swift ceiling ratchet, which fails the same way on the unmodified
+    Rust, so the gate finds no difference.
+- **Command line:** 34 of 34 stream and exit-code comparisons.
+- **Full-size limits:** 14 of 14 cases:
+  - 5 captures, matched;
+  - 7 artifacts up to 2^32+1 bytes, matched;
+  - envelope 4,097, matched;
+  - envelope 1,073,741,823, refused at the stated limit.
+- **R9:**
+  - Trace: 12 tests reach their K entries, and 2 audit seeds are refused.
+  - K exports disabled one at a time: 27 of 27 refused, none timed out.
+  - Adapter entries given their Rust body: 28 of 32 refused, 4
+    identical to Rust.
+- **Label plans:** 6 of 6 on three arms. The joined 225-source graph
+  approved 7,772 of 12,484 sites.
+- **kmutate seed 1** (`mutation-record.tsv`): 596 faults over 15 files,
+  all refused. Two of them were refused by the 60-second timeout.
 
 ## First audit (VERIFIED WITH GAPS, laser `7ed7c602a`, compiler `91ed8193`)
 
