@@ -43,12 +43,12 @@ impl Batch {
             _=>None,
         });
     }
-    fn publish(mut self,key:Value,item:Value,key_bytes:usize,bytes:usize,own:bool,nested:usize)->Self{
+    fn publish(mut self,key:Value,item:Value,key_bytes:usize,bytes:usize,own:bool,nested:usize)->alloc::rc::Rc<Self>{
         self.push(key);
         self.push(item);
         assert!(self.store.get_mut().publish(0,self.generation,key_bytes as u64,bytes as u64,
             own,nested.try_into().unwrap()).unwrap());
-        self
+        alloc::rc::Rc::new(self)
     }
     fn row(&self)->[u64;6]{
         let mut row=[0;6];

@@ -1,14 +1,14 @@
-struct BatchPin<'a>(&'a Batch);
-impl Drop for BatchPin<'_>{
+struct BatchPin(alloc::rc::Rc<Batch>);
+impl Drop for BatchPin{
     fn drop(&mut self){
         assert!(self.0.store.borrow_mut().release(0,self.0.generation).unwrap());
     }
 }
 
 impl Batch{
-    fn pin(&self)->BatchPin<'_>{
+    fn pin(self:&alloc::rc::Rc<Self>)->BatchPin{
         assert!(self.store.borrow_mut().pin(0,self.generation).unwrap());
-        BatchPin(self)
+        BatchPin(self.clone())
     }
     fn enclose(&mut self,frames:Vec<Enclosing>)->u32{
         let mut head=0;
@@ -26,11 +26,11 @@ impl Batch{
         head
     }
 }
-impl BatchPin<'_>{
+impl BatchPin{
     // Only the renderer invocation borrows a Rust slice. An absent value
     // and a present Unit have distinct value ids, as do None and index 0.
     fn frames(&self,head:u32)->Vec<Enclosing>{
-        let b=self.0;
+        let b=&self.0;
         let mut path=vec![0;b.contexts.len()];
         let depth=b.store.borrow_mut().lineage(0,b.generation,head,&mut path).unwrap().checked_sub(1).unwrap();
         path[..depth as usize].iter().map(|&id|{

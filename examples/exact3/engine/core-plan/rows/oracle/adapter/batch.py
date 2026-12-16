@@ -5,7 +5,7 @@ here=Path(__file__).parent
 
 def apply(s,name,replace):
     if name=='rows.rs':
-        s=replace(s,'    key: Value,\n    item: Value,\n    payload: Payload,','    batch: Batch,\n    payload: Payload,')
+        s=replace(s,'    key: Value,\n    item: Value,\n    payload: Payload,','    batch: alloc::rc::Rc<Batch>,\n    payload: Payload,')
         s=replace(s,'key: self.key.clone(),','key: self.key(),')
         s=replace(s,'item: self.item.clone(),','item: self.item(),')
         s=replace(s,'key: kept.key.clone(),','key: kept.key(),')
@@ -23,6 +23,12 @@ def apply(s,name,replace):
         s=replace(s,'Ok((r, hook.found))','Ok((r, hook.found, hook.batch))')
         s=replace(s,'let (r, nested) =','let (r, nested, batch) =')
         s+='\n'+(here/'cohort.rs').read_text()+(here/'enclosing.rs').read_text()
+    if name=='install.rs':
+        s=replace(s,'|k| !k.nested.is_empty()', '|k| k.batch.row()[5]!=0')
+        s=replace(s,'let before = kept.nested[k].rows.bytes;',
+                  'let _parent=kept.batch.pin();\n            let before = kept.nested[k].rows.bytes;')
+        s=replace(s,'self.kept[i] = kept;',
+                  'let _previous=self.kept[i].batch.pin();\n                    self.kept[i] = kept;')
     if name=='remade.rs':
         s=replace(s,'match exact_core_regions::template::within(&n.frames,','''let pin=kept.batch.pin();
             let frames=pin.frames(n.head);

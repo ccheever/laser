@@ -13,7 +13,7 @@ mod batches {
             context:Context::default(),lazy:None,
         }).collect::<Vec<_>>();
         let head=batch.enclose(inputs.clone());
-        let batch=batch.publish(key.clone(),item.clone(),i,usize::MAX,i%2==0,i%9);
+        let mut batch=batch.publish(key.clone(),item.clone(),i,usize::MAX,i%2==0,i%9);
         if i<4096{
             let got=batch.pin().frames(head);
             assert_eq!(got.len(),inputs.len());
@@ -28,6 +28,17 @@ mod batches {
         for (index,original) in [key,item].into_iter().enumerate(){
             let got=batch.value(row[index]);
             assert!(identical(&got,original),"sample {i}, field {index}, {got:?} / {original:?}");
+        }
+        if i<4096 {
+            let loan=batch.pin();
+            let old=alloc::rc::Rc::downgrade(&batch);
+            batch=Batch::new().publish(Value::Unit,Value::NONE,0,0,false,0);
+            assert_eq!(batch.row(),[1,2,0,0,0,0]);
+            assert_eq!(loan.0.row(),row);
+            assert_eq!(loan.frames(head).len(),depth);
+            assert!(identical(&loan.0.value(row[1]),item));
+            drop(loan);
+            assert!(old.upgrade().is_none());
         }
     }
 }

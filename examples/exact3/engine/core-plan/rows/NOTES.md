@@ -77,3 +77,14 @@ of within on a generation-scoped Scope that can resolve the provider's
 Context<Value> and Rc<Call> ids and restore the old scope and read set
 on every exit. The current provider accepts only a Rust slice of
 Enclosing. The bridge constructs that slice for the call.
+
+### rows/install.rs
+
+K now reports the nested provider from CpKept and retains the old
+batch across replacement and parent batch during recursive installation.
+The move plan keeps the original holders in the staged order until
+transfer. Supply a session operation to stage Instances<Value>::patch
+with child changes, swap the live graph and its corresponding rows
+together, and retire or discard their slot, nested row and read handles
+on the same commit or rollback. The shared kept functions release the
+value loans but have no access to the staged graph.
