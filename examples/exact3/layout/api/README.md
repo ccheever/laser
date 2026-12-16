@@ -1438,6 +1438,14 @@ loads the text writers, the page and calculation clients, transaction
 owners and [live transaction operations](txn/live/SOURCES). The 130
 public records in exchange.lsrk serve both the entry and postings.
 
+The [line reader](shared/line_holds.lsrk) pins the original records
+for an independent cursor. Use la_line_view_share for another reader,
+including after graph removal, and close each successful loan with
+la_line_view_end. The [Rust probe](oracle/storage/line_views.rs)
+compares both orders of sharing and graph release. The full check
+regenerates its 12 rows, while the joined check replays the stored
+rows. Unobserved Rust Rc clones still need the host view.
+
 The [calculation reader](shared/paged_calcs.lsrk) accepts a frozen
 table and a u32 CalcId. It requests rows by absolute u64 index and
 copies at most 64 seven-word rows into caller storage. The
@@ -1621,13 +1629,13 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 2944 |
+| oracle/*.py excluding bench.py | 2963 |
 | oracle/*.lsrk and oracle/*.mjs excluding bench files | 2619 |
 | oracle/adapter sources | 1758 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
-| oracle/storage sources | 3171 |
-| oracle/seam-sweep.sh | 164 |
-| shared/*_tests.lsrk | 4115 |
+| oracle/storage sources | 3266 |
+| oracle/seam-sweep.sh | 183 |
+| shared/*_tests.lsrk | 4157 |
 | core/tests.lsrk | 638 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.

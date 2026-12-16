@@ -2176,3 +2176,29 @@ the same tests again with six and six passes. The two paths matched
 41 refusal observations and 1,048,576 opaque break tokens. The full
 overlay suite and fault probes remain for the group. This trial does
 not change your directory, coverage or recorded evidence.
+
+### text and graph — sharing a reader after removal
+
+Include shared/line_holds.lsrk after the text index and intern code
+as before. Use la_line_view_begin to read a live LaLineHold. For a
+second reader of that same immutable vector, use la_line_view_share
+with the first view, arena identity, editable block store and an
+empty destination from la_line_no_view(). Both readers see the same
+allocation. The new reader starts at the first record regardless of
+the source cursor. Sharing remains valid after removal from both
+indexes. There is no lookup or new graph reference on that path.
+
+Treat each view as a move-only token. Make a separate share for every
+independent reader. Keep the session and block store alive until
+la_line_view_end has consumed each token exactly once. A failed
+share takes no reference. On graph removal, any reader keeps the
+block alive without a Steps transfer. The last reader then frees
+the block. The ordinary no-reader path still reserves queue space
+for long lists. The handles contain offsets, so preserve offsets
+across growth and reuse neither live blocks nor arena identities.
+
+These are explicit K operations for a known consumer of the Rust
+LineTable::records result. Rust callers can clone or drop an Rc
+without calling K. Keep the Rust view for those callers. The adapter
+still needs its release queue bridge for records that own foreign
+objects. No frozen record layout or group manifest changes here.
