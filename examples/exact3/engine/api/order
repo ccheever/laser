@@ -6,6 +6,7 @@ vendor/base/pull.lsrk
 vendor/base/ignore.lsrk
 vendor/base/json.lsrk
 types.lsrk
+serial.lsrk
 model.lsrk
 reply_authority.lsrk
 clock.lsrk

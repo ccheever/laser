@@ -658,3 +658,10 @@ record EaFlight:
 	header: EaAcknowledgement
 	taken: bool
 	dialog: bool
+
+pub record EaSerial:
+	value: u64
+
+pub record EaMinted:
+	stamp: u64
+	generation: u64
