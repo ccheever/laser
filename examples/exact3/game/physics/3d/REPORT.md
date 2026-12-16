@@ -1643,3 +1643,24 @@ and a digest of the paths and bytes of every vendored K file. The
 cache control reran when the compiler pin, a provider, the runner
 or the vectors changed. The unchanged control reused its result.
 Older receipts lack the new keys and will run fresh.
+
+## Revision replay and page boundary diagnosis
+
+The 1,780-case classification replay now also matched the native
+projection. The revised Terrain, Search and Drift groups passed
+837, 1,228 and 480 respectively on Wasm and the three test arms
+and passed verification for both targets. Seeded and integrated
+checks of the new Broad revisions are still in progress.
+
+The first game-core directory replay failed at collider_keys vector
+64 with code 408. At operation 112 the removal of (6,10) left
+(6,u32::MAX) as the inclusive successor on another page. The
+provider's search had advanced the path and returned a local miss.
+Continuing iteration at that path fixed it. Wasm then matched
+1,792 rows, and all 17 focused directory edits were detected.
+
+The native runtime imposes a limit of 2,147,483,647 elements per
+contiguous arena. The earlier 4,042,322,164 block calculation
+establishes the arithmetic width alone. This limits the present
+tree at very large slot counts even on a machine with sufficient
+memory. A three-row layout is in development.
