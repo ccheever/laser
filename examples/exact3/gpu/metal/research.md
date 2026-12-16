@@ -1085,3 +1085,38 @@ at commit and on poll. In both versions a reported time that converts
 to zero maps to a skipped presentation. The failure alone cannot
 establish what time the SDK supplied or when that callback ran.
 I made no change to the tests, callback timing, poll order or thresholds.
+
+### Combined rerun at the same revision
+
+The full check passed at 479d25e07f in 504 seconds. The [aggregate
+evidence](evidence.json) includes all ten scratch group hashes and
+the hashes of the ten published records. The scratch results agree
+with the published group results, with a new field distinguishing
+verified refusals from faults executed during a run. Both pins match.
+No production K, replay vector or Rust assertion changed between runs.
+
+* All three K builds passed 928 tests each, including 735 group tests,
+  50 original record tests, 142 shared tests and one joined test.
+  All 142 shared tests passed on wasm32. The joined native and wasm32
+  builds each retained 649 Lean approvals, 516 residual checks and
+  190 exports across 39 modules.
+* Nine Rust oracle tests passed. Metal passed 247 with five ignored.
+  Painter passed 60 with seven ignored. All 36 Metal test and support
+  files and 27 painter Rust files matched the Rust pin byte for byte.
+  Case replay matched 17 reports cases and 54 further cases in nine files.
+* The trace for the failed presenting buffer includes both gm_signal_open
+  and gm_signal_finish. The throwing drawable child also reached
+  gm_native_message. Bypassing its delivery made the child observe zero
+  callback results instead of one. Skipping classification failed
+  the background-refusal case. All 89 integrated bypasses and 49
+  stock-result controls were refused. The default check verified
+  155 fixed-vector fault results from the earlier sweep.
+
+Four more shared callbacks now have native consumers. Of the 78
+interfaces, 13 are adopted and 65 remain published for adoption. All
+210 group handoffs match the waiting paths. Native keeps its two
+affected production files partial. The 34 rung-3 files cover 14,806
+lines including partial rows. The remaining 28 files cover 10,313
+lines at rung 0. No separate Metal lane or unanswered request was
+present. The [blockers](BLOCKERS.md) and [provider requests](NEEDS.md)
+identify what still prevents complete replacement.
