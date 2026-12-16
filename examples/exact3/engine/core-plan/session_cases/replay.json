@@ -83,6 +83,18 @@
         "lean_residual": 66
       },
       {
+        "command": "$LASER build regions.lsrk --release --lean --symbol-prefix cpr_ --emit-abi regions_abi --static-lib regions_abi/libregions.a",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 71,
+        "lean_residual": 25
+      },
+      {
+        "command": "rustc --edition=2021 --crate-name regions_k --crate-type rlib regions_abi/regions.rs -L regions_abi -lstatic=regions -o regions_abi/libregions_k.rlib",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
         "command": "$LASER build timer.lsrk --release --lean --owner CpTimerStore --symbol-prefix cpt_ --emit-abi timer_abi --static-lib timer_abi/libtimer.a",
         "cwd": "$BUILD",
         "exit": 0

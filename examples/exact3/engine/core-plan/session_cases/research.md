@@ -132,7 +132,7 @@ debug artifacts on Darwin. A failed clone falls back to a fresh build.
 An early shared-target trial reused stale artifacts. See BLOCKERS.md.
 
 The optimized stateless clock baseline uses nine alternating pairs
-of 700,000 calls. The median paired K/Rust time ratio was 1.850 and
+of 700,000 calls. The median paired K/Rust time ratio was 1.648 and
 both median peak resident sizes were 1,654,784 bytes. Each pair agreed
 on its checksum. The large timing variation limits interpretation.
 This measures the clock in isolation. The serial cost test separately
@@ -143,3 +143,31 @@ uses 8,192 heap words. All 36 copied files compare byte for byte with
 engine/core-route. Two unchanged location sources end in an empty line,
 reported by git diff --check at codec.lsrk line 227 and model.lsrk
 line 325. The snapshot preserves those bytes.
+
+## Integration
+
+The final archive at 5b648fc692 used the new session hooks, state
+loans and write dispatch from the aa4e82d684 integration. The harness
+checked all eleven Rust test files against the pin after applying each
+overlay. All 86 assigned cases passed with and without the probes. Six
+omissions still allowed their Rust test to pass. These were candidate,
+effects, preflight, prepare, render and spend. The return-count check
+detected every omission.
+
+All 458 exact-core-plan verdicts matched. Each Cargo run exited 101
+with 457 passed and only app_and_declared_fixture_plans failing at
+tests/census.rs line 344. The original diagnostic is
+"census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger".
+The candidate bytes match exactly across the two runs. The comparison
+accepts this known failure only on equal results and equal bytes. It
+records rung_3_passed as false. The two cases with no K counterpart
+are the closed route-font inspection and the private Rust layout check.
+See NOTES.md for their required providers.
+
+Both exact-core-cost packages passed 35 and ignored 17. Before the
+regions adapter was included the one-row test failed at 155,024 bytes.
+See heap-regression.json for the original diagnostic and repeated
+measurements. Serial runs on the merged archive measured 149,552
+bytes stock and 154,936 bytes mounted. At 10,000 rows the readings
+were 81,677,636 and 81,683,020 bytes. Both reported 8,153 bytes per
+additional row. The one-row margin is 64 bytes on this host.
