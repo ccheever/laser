@@ -1,9 +1,41 @@
 # Android window
 
-The session lends viewport samples to the window owner. K chooses
-keyboard placement, safe insets, the reporting gap, fold segments
-and the host actions for opening or restoring a window. The engine
-retains geometry, navigation state and the application directory.
+## Interface and ownership
+
+This is the window group of [the Android plan](../PLAN.md). The table
+defines the target interface. [Coverage](coverage.csv) records which
+parts have run. All API calls are synchronous on the session owner.
+
+| Rust item in window.rs | K operation | State and release |
+|---|---|---|
+| AndroidApp, AndroidApp::app | AhAppRegistration, ah_app_begin, ah_app_reply | The host retains one Arc to the engine provider. Its window directory holds wake registrations until engine drop. |
+| AndroidApp::from_bytes | ah_window_from_bytes | Request Plan decode before creating the app. Discard an unsuccessful decode. |
+| AndroidApp::auth_epoch, find_window_by_target | ah_window_query | The app provider owns epoch and ordered target lookup. The returned number is copied. |
+| url_named | ah_window_url_named | K retains only a scheme prefix in the caller's loan. |
+| Session::resize_window | ah_window_resize_window, ah_window_actions | K places the sample and decides acceptance. The session pumps after a placed resize even on refusal. |
+| new_in_app, new_in_app_with_kept, new_in_app_with_kept_and_ibc | ah_window_new_in_app, ah_window_resume | Borrow URL, saved and kept inputs. Transfer the measure and wake callbacks once to the engine. The session takes a successful carrier. |
+| new_in_app_tier2_with_bridge, new_in_app_tier2_jni, new_in_app_with_hook | ah_window_hook_begin, ah_window_hook_complete, ah_window_resume | A single installer runs before carrier admission. JNI owns VM attachment and references. |
+| boot refusal | ah_window_error | K sizes and writes the diagnostic. Return only a published string. |
+| open_url, open_url_at | ah_window_open_url_at, ah_window_actions, ah_message_write | The engine opens. On success the loader pumps at the supplied time or zero. Only failure replaces the session diagnostic. |
+| export_nav_snapshot | ah_window_query | Provider exports a fenced image. The caller takes the returned bytes. |
+| restore_nav_snapshot | ah_window_restore_nav_snapshot, ah_message_write | The engine validates schema, route and epoch. Boot tolerates a bad saved image. Explicit restore publishes failure. |
+| sync_auth_fence, sync_auth_fence_at | ah_window_sync_auth_fence_at | Engine consumes a sibling broadcast. Pump once on change at the supplied time or zero. |
+| take_window_intents, column_rects | ah_window_query | Transfer the engine's drained intents or current column copy in order. |
+| set_fold_geometry, set_viewport_fold | ah_window_set_fold_geometry, ah_window_set_viewport_fold | K issues legacy placement or fills a whole fold sample. The engine owns committed geometry. |
+
+K owns the pending boot request and its completion identity, the first
+failure and release order. The driver lends scratch words and performs
+only the requested operations. The current adapter still uses the Rust
+engine, Plan decoder, loader and Session storage. Shipping Rust stays.
+
+## Measurement plan
+
+Use the stock URL naming workload in `./check.sh bench`. Rotate optimized
+Rust, a repeated Rust control, the borrowed K output and the owned K
+adapter on identical inputs. Report raw elapsed times, median paired
+changes and quartiles after warmup, plus scratch and allocation costs.
+Only the owned result is comparable with the shipping API. A shared
+machine baseline cannot establish integrated boot or APK parity.
 
 `ah_window_url_named` names a rejected URL without retaining its
 path. Begin at state zero with 65 writable bytes. Pass the same
