@@ -23,7 +23,12 @@ fn sample(turns:&[Revision],ids:&[u32]) {
             let error=exact_snapshot_error(h,&mut n);
             let reason=String::from_utf8_lossy(std::slice::from_raw_parts(error,n));
             let all=exact_snapshot_all(h,&mut n);
-            let all=std::slice::from_raw_parts(all,n);
+            let all=std::slice::from_raw_parts(all,n).to_vec();
+            let live=exact_snapshot_order(h,&mut n);
+            let reading=std::slice::from_raw_parts(live,n).to_vec();
+            assert_eq!(live,exact_snapshot_order(h,&mut n));
+            assert_eq!(n,reading.len());
+            let hidden:Vec<_>=all.iter().copied().filter(|id|exact_snapshot_inert(h,*id)).collect();
             let mut observations=vec![];
             for &id in ids {
                 let mut x=0.0;
@@ -34,7 +39,7 @@ fn sample(turns:&[Revision],ids:&[u32]) {
                 observations.push(json!([id,exact_snapshot_parent(h,id),exact_snapshot_place(h,id),
                     x.to_bits(),y.to_bits(),children,exact_snapshot_node_table_mask(h,id)]));
             }
-            println!("{}",json!(["turn",step,wire,rects,roles,removed,ok,reason,all,observations,exact_snapshot_has_modal(h)]));
+            println!("{}",json!(["turn",step,wire,rects,roles,removed,ok,reason,all,observations,exact_snapshot_has_modal(h),reading,hidden]));
         }
         exact_snapshot_free(h);
     }
@@ -112,6 +117,16 @@ fn points(clipped:bool){
         exact_snapshot_free(h);
     }
 }
+fn covered() {
+    let mut t=Tables{roots:vec![17,8],..Default::default()};
+    for (id,children) in [(17,vec![0]),(0,vec![u32::MAX]),(u32::MAX,vec![]),(8,vec![])] {
+        let flags=if id==0 {exact_scene::flag::AUTHOREDINERT} else {0};
+        let node=Node{node:id,generation:1,flags,..Default::default()};
+        t.items.push(Item{node,children});
+    }
+    let r=Producer::new(1,1).unwrap().walked(t).unwrap().unwrap();
+    sample(&[r],&[17,0,u32::MAX,8]);
+}
 fn main(){
     for i in 0..=100 {
         for (role,info) in [(false,Kind::of(i).map(|k|(k.name(),k.presented(Host::Uikit),k.presented(Host::Appkit)))),
@@ -124,4 +139,5 @@ fn main(){
     points(false);
     points(true);
     retained();
+    covered();
 }

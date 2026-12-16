@@ -1,66 +1,66 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 0.281,
+      "seconds": 0.183,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
-      "seconds": 8.012,
+      "seconds": 7.531,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
-      "seconds": 6.041,
+      "seconds": 5.299,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.194,
+      "seconds": 0.107,
       "exit": 0
     },
     {
       "command": "cargo clean --offline --locked -p exact-apple-session",
-      "seconds": 0.326,
+      "seconds": 0.315,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
-      "seconds": 7.35,
+      "seconds": 7.368,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
-      "seconds": 4.746,
+      "seconds": 6.411,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.196,
+      "seconds": 0.189,
       "exit": 0
     },
     {
-      "command": "$LASER test exercise.lsrk --json",
-      "seconds": 8.89,
+      "command": "$LASER test exercise.lsrk --json --native-timeout-ms 3600000",
+      "seconds": 9.945,
       "exit": 0
     },
     {
       "command": "$LASER build exercise.lsrk --target=wasm32 --release --lean -o exercise.wasm",
-      "seconds": 4.222,
+      "seconds": 3.481,
       "exit": 0
     },
     {
       "command": "node $APPLE/oracle/wasm.js exercise.wasm",
-      "seconds": 0.225,
+      "seconds": 0.11,
       "exit": 0
     },
     {
-      "command": "$LASER test faults.lsrk --json",
-      "seconds": 30.212,
+      "command": "$LASER test faults.lsrk --json --native-timeout-ms 3600000",
+      "seconds": 28.372,
       "exit": 1
     }
   ],
@@ -68,30 +68,36 @@
   "build": {
     "opt": "-O3",
     "verification_mode": "lean4",
-    "lean_approved": 320
+    "lean_approved": 335
   },
   "lean": {
-    "approved": 320,
-    "residual": 461
+    "approved": 335,
+    "residual": 465
   },
   "stock": 7,
-  "vectors": 246,
+  "vectors": 247,
   "adapted": 7,
   "adapter_calls": {
-    "apple_snapshot_apply": 36,
-    "apple_snapshot_children": 114,
-    "apple_snapshot_extent": 138,
-    "apple_snapshot_index": 138,
-    "apple_snapshot_mask": 138,
-    "apple_snapshot_modal": 36,
+    "apple_snapshot_publish": 36,
+    "apple_snapshot_cached": 331,
+    "apple_snapshot_retain": 74,
+    "apple_snapshot_apply": 37,
+    "apple_snapshot_children": 118,
+    "apple_snapshot_extent": 142,
+    "apple_snapshot_index": 142,
+    "apple_snapshot_mask": 142,
+    "apple_snapshot_modal": 37,
     "apple_snapshot_observe": 12,
     "apple_snapshot_ordinal": 3,
-    "apple_snapshot_parent": 138,
-    "apple_snapshot_place": 138,
-    "apple_snapshot_presentation": 38,
-    "apple_snapshot_walk": 35
+    "apple_snapshot_parent": 142,
+    "apple_snapshot_place": 142,
+    "apple_snapshot_presentation": 39,
+    "apple_snapshot_walk": 74
   },
   "bypass": {
+    "apple_snapshot_publish": "exit",
+    "apple_snapshot_cached": "vectors",
+    "apple_snapshot_retain": "exit",
     "apple_snapshot_apply": "vectors",
     "apple_snapshot_children": "vectors",
     "apple_snapshot_extent": "vectors",
@@ -105,9 +111,71 @@
     "apple_snapshot_presentation": "vectors",
     "apple_snapshot_walk": "vectors"
   },
+  "result_controls": {
+    "apple_snapshot_publish": {
+      "altered": "exit",
+      "discard": "matched"
+    },
+    "apple_snapshot_cached": {
+      "altered": "vectors",
+      "discard": "matched"
+    },
+    "apple_snapshot_retain": {
+      "altered": "exit",
+      "discard": "matched"
+    },
+    "apple_snapshot_apply": {
+      "altered": "exit",
+      "discard": "matched"
+    },
+    "apple_snapshot_children": {
+      "altered": "vectors",
+      "discard": "matched"
+    },
+    "apple_snapshot_extent": {
+      "altered": "vectors",
+      "discard": "matched"
+    },
+    "apple_snapshot_index": {
+      "altered": "vectors",
+      "discard": "matched"
+    },
+    "apple_snapshot_mask": {
+      "altered": "vectors",
+      "discard": "matched"
+    },
+    "apple_snapshot_modal": {
+      "altered": "vectors",
+      "discard": "matched"
+    },
+    "apple_snapshot_observe": {
+      "altered": "vectors",
+      "discard": "matched"
+    },
+    "apple_snapshot_ordinal": {
+      "altered": "vectors",
+      "discard": "matched"
+    },
+    "apple_snapshot_parent": {
+      "altered": "vectors",
+      "discard": "matched"
+    },
+    "apple_snapshot_place": {
+      "altered": "vectors",
+      "discard": "matched"
+    },
+    "apple_snapshot_presentation": {
+      "altered": "vectors",
+      "discard": "matched"
+    },
+    "apple_snapshot_walk": {
+      "altered": "vectors",
+      "discard": "matched"
+    }
+  },
   "native": {
     "ok": true,
-    "passed": 242,
+    "passed": 245,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -117,11 +185,1019 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 8875.197
+    "elapsed_ms": 9928.229,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "exercise.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_apple_shot_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_56",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_57",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_58",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_59",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_60",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_61",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_62",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_63",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_64",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_65",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_66",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_67",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_68",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_69",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_70",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_71",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_72",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_73",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_74",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_75",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_76",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_77",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_78",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_79",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_80",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_81",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_82",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_83",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_84",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_85",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_86",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_87",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_88",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_89",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_90",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_91",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_92",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_93",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_94",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_95",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_96",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_97",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_98",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_99",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_100",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_101",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_102",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_103",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_104",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_105",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_106",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_107",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_108",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_109",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_110",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_111",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_112",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_113",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_114",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_115",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_116",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_117",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_118",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_119",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_120",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_121",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_122",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_123",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_124",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_125",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_126",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_127",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_128",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_129",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_130",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_131",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_132",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_133",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_134",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_135",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_136",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_137",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_138",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_139",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_140",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_141",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_142",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_143",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_144",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_145",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_146",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_147",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_148",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_149",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_150",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_151",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_152",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_153",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_154",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_155",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_156",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_157",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_158",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_159",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_160",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_161",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_162",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_163",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_164",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_165",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_166",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_167",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_168",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_169",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_170",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_171",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_172",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_173",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_174",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_175",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_176",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_177",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_178",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_179",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_180",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_181",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_182",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_183",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_184",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_185",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_186",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_187",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_188",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_189",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_190",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_191",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_192",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_193",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_194",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_195",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_196",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_197",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_198",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_199",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_200",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_201",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_202",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_203",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_204",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_205",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_206",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_207",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_208",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_209",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_210",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_211",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_212",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_213",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_214",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_215",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_216",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_217",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_218",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_219",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_220",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_221",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_222",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_223",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_224",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_225",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_226",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_227",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_228",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_229",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_230",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_231",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_232",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_233",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_234",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_235",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_236",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_237",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_238",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_239",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_240",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_241",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_shot_loan",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_held_install",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_held_cache",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
   },
-  "wasm": 242,
+  "wasm": 245,
   "faults": {
     "variants": [
+      [
+        "if cache.len!=1 or count>children.len",
+        "if cache.len==1 or count>children.len",
+        202
+      ],
+      [
+        "if (h.ready&1)==0: return -1",
+        "if (h.ready&1)!=0: return -1",
+        203
+      ],
+      [
+        "h.ready=h.ready|1",
+        "h.ready=h.ready|2",
+        203
+      ],
       [
         "value==19: return canvas",
         "value==19: return true",
@@ -188,6 +1264,12 @@
         231
       ]
     ],
-    "refused": 13
+    "refused": 16
+  },
+  "verified_sweeps": {
+    "held": {
+      "trials": 40,
+      "refused": 40
+    }
   }
 }

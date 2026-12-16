@@ -24,12 +24,18 @@ def install(root,tree,work):
     sub('    grid: exact_scene::PixelGrid,','    grid: Pixels,\n    shot: Forest,')
     sub('    modal_nodes: BTreeSet<u32>,','')
     sub('.update(&h.scene, r.header.whole', '.update(&h.shot, &h.roots, r.header.whole')
-    sub('*order = self.scene.reading_order();','''let hidden: Vec<_> = self.shot.rows[8..].chunks_exact(8)
-                .map(|row| self.scene.inert(row[0]) as u32).collect();
-            *order = self.shot.order(&hidden);''')
-    cut('            all.clear();','            self.all_ready.set(true);',
-        '            *all = self.shot.order(&[]);\n')
-    sub('    h.update_modals(r);','    h.shot = candidate.expect("accepted scene must stage in K");')
+    sub('    order_ready: Cell<bool>,','    published: Cell<shot::ffi::AppleHeld>,\n    #[cfg(test)] order_ready: Cell<bool>,')
+    sub('    all_ready: Cell<bool>,','    #[cfg(test)] all_ready: Cell<bool>,')
+    cut('    fn ensure_order(', '\n}\n/// # Safety', """    pub(super) fn ensure_order(&self) -> &[u32] { self.cached_order(true) }
+    fn ensure_all(&self) -> &[u32] { self.cached_order(false) }""")
+    cut('            h.roots.clear();', '            true\n',
+        '            h.publish(r, candidate.expect("accepted scene must stage in K"));\n')
+    cut('    h.roots.clear();', '\n    true\n}', """    h.publish(r, candidate.expect("accepted scene must stage in K"));
+    *h.order.get_mut() = h.scene.reading_order_visiting(|| *work += 1);
+    let n = h.order.get_mut().len();
+    h.release_to_cache(true, n);
+    *work.add(1) += h.ensure_all().len();""")
+    sub('*count = h.entries.len();', '*count = h.published.get().entries as usize;')
     for old in ('    match h.scene.apply(r) {','    if let Err(error) = h.scene.apply(r) {'):
         sub(old,'    let candidate=h.shot.stage(r);\n'+old)
     body('exact_snapshot_parent','k::apple_snapshot_parent(&(*raw.cast::<Held>()).shot.rows,node).unwrap()')
@@ -63,10 +69,12 @@ def install(root,tree,work):
 ''')
     for i,name in enumerate('node role parent_list row_node flags index id_len'.split()):
         sub(f'            {name}: row.{name},',f'            {name}: dst[{i}],')
-    path.write_text(s+f'\n#[path="{work}/abi/shot.rs"] mod shot;\n'+include('projection')+include('adapter'))
+    path.write_text(s+f'\n#[path="{work}/abi/shot.rs"] mod shot;\n'+include('projection')+include('adapter')+include('cache'))
     path=tree/'apple/src/observation.rs'
     s=path.read_text()
     cut('    for i in &tables.items {','    let ax: Vec<_>',include('observe'))
+    sub('let ax: Vec<_> = scene\n        .reading_order()\n        .into_iter()',
+        'let ax: Vec<_> = held.ensure_order().iter().copied()')
     path.write_text(s)
     build=tree/'apple/build.rs'
     extra=f'    println!("cargo:rustc-link-search=native={work}");\n    println!("cargo:rustc-link-lib=static=shot");\n'

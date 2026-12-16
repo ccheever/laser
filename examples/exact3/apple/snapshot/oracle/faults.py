@@ -5,6 +5,9 @@ from pathlib import Path
 
 def check(work,laser,run,record):
     anchors=[
+        ('if cache.len!=1 or count>children.len','if cache.len==1 or count>children.len',202),
+        ('if (h.ready&1)==0: return -1','if (h.ready&1)!=0: return -1',203),
+        ('h.ready=h.ready|1','h.ready=h.ready|2',203),
         ('value==19: return canvas','value==19: return true',209),
         ('value<=7: return true','value<=7: return false',211),
         ('rows[p+5]==0: return -1','rows[p+5]==0: return 0',203),
@@ -24,7 +27,7 @@ def check(work,laser,run,record):
     for i,(old,new,case) in enumerate(anchors):
         assert after.count(old)==1,old
         body='// Default (core)'+after.replace(old,new)+'\n'+tests[case]
-        parts.append(body.replace('apple_',f'apple_seed{i}_').replace(f'apple_seed{i}_snapshot_layout','apple_snapshot_layout'))
+        parts.append(body.replace('apple_',f'apple_seed{i}_').replace(f'apple_seed{i}_shared_','apple_shared_').replace(f'apple_seed{i}_snapshot_layout','apple_snapshot_layout'))
     (work/'faults.lsrk').write_text('\n'.join(parts))
     result=json.loads(run([laser,'test','faults.lsrk','--json'],negative=True))
     assert result['failed']==len(anchors) and not result['passed'],result

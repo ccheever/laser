@@ -1,7 +1,9 @@
 """Regenerate, check and link the snapshot consumer against the pinned workspace."""
 import json, os, platform, shutil, subprocess, sys, time
 from pathlib import Path
-import fixtures, program, replay, overlay, re, faults, bypass
+import fixtures, program, replay, overlay, re, faults, bypass, samples
+sys.path.append(str(Path(__file__).resolve().parents[2]/'oracle'))
+from test_reports import checked
 
 here=Path.cwd()
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -18,8 +20,10 @@ record=dict(compiler=os.environ['K_PIN'],rust_pin=os.environ['EXACT3_PIN'],host=
 
 def run(args,cwd=work,negative=False):
     env=os.environ.copy()
-    if args[:2]==[laser,'test'] and sys.platform=='darwin':
-        env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
+    test=args[:2]==[laser,'test']
+    if test:
+        args=[*args,'--native-timeout-ms','3600000']
+        if sys.platform=='darwin': env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
     key=str(len(record['commands']))
     then=time.monotonic()
     p=subprocess.run(args,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -29,6 +33,7 @@ def run(args,cwd=work,negative=False):
     if bool(p.returncode)!=negative:
         print(p.stdout[-1400:],file=sys.stderr)
         raise RuntimeError(f'{work}/{key}.log')
+    if test: return json.dumps(checked(p.stdout,[args[2]],negative))
     return p.stdout
 
 def build():
@@ -139,7 +144,9 @@ def main():
     if mode==['adapter']: return
     exercise()
     faults.check(work,laser,run,record)
-    if not mode: (here/'evidence.json').write_text(json.dumps(record,indent=2)+'\n')
+    if not mode:
+        record['verified_sweeps']=samples.verify_saved()
+        (here/'evidence.json').write_text(json.dumps(record,indent=2)+'\n')
     print(record['native'],record['wasm'],'Wasm',flush=True)
 
 if __name__=='__main__': main()

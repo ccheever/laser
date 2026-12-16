@@ -7,9 +7,9 @@ lengths and byte offsets use u32. Position and parent answers use signed
 
 | Rust boundary | K operation | Storage and lifetime |
 |---|---|---|
-| Held, create, apply, seed_base, wrong_base, whole, free | apple_snapshot_apply, apple_snapshot_base | The consumer owns the accepted forest and side projections. A failed stage leaves the prior publication intact. |
+| Held, create, apply, seed_base, wrong_base, whole, free | apple_snapshot_apply, apple_snapshot_publish, apple_snapshot_base | The consumer owns the accepted forest and side projections. A failed stage leaves the prior publication intact. |
 | header, node, parent, children, font, text, name, role, inert, accepts_target | apple_snapshot_parent, apple_snapshot_children, scene_item, scene_inert, scene_resolve_entries | Typed scene loans expire on apply. The name loan also expires on the next name request. |
-| all, place, order, apply_measured, has_modal, entries, error | apple_snapshot_walk, apple_snapshot_place, apple_snapshot_modal | Cache slots belong to the consumer. Publication invalidates both orders. |
+| all, place, order, apply_measured, has_modal, entries, error | apple_snapshot_cached, apple_snapshot_walk, apple_snapshot_retain, apple_snapshot_place, apple_snapshot_modal | Cache slots belong to the consumer. Publication invalidates both orders. |
 | scroll_extent, grid_update, pixel_rect | apple_snapshot_extent, scene_sparse_update, scene_sparse_frame | The grid owns sparse slots and changed rows. A frame result is a value. |
 | row, side_text, node_table_mask, title, admits_canvas | apple_snapshot_mask and the scene catalogue | Side row and text loans belong to the consumer. |
 | visit_reorders | apple_snapshot_reorder | Borrow AppleReorderRow and the corresponding UTF-8 bytes for one callback. |
@@ -26,16 +26,24 @@ pinned workspace when running outside a lane. The script prepares a
 disposable Cargo workspace in CARGO_TARGET_DIR, checks the unchanged
 gestures-enabled snapshot suite, and recreates each trace before and
 after installing the adapter. It then exercises the same K on the
-optimized, sanitizer, Pilot and Wasm backends and challenges 13 faults.
-Use `./check.sh build` for the K library alone and `./check.sh mutate`
-for the longer per-file seed sample. The root script also links the
+optimized, sanitizer, Pilot and Wasm backends and challenges 16 faults.
+Use `./check.sh build` for the K library alone and `./check.sh mutate held`
+when the Held implementation or its replay inputs change. Pass the affected
+file stem explicitly. The normal run verifies the [saved sample](oracle/samples/held.json). The root script also links the
 snapshot adapter into the same process as the lead adapter.
 
-The harness has 515 Python lines and 271 Rust lines including the
-107-line adapter, 15-line observation bridge and shared 22-line
-projection. These, the 86 K test lines and the 246 data rows are
-scaffolding. The six local implementation files total 328 K lines.
+The seven local implementation files contain 367 K lines. The harness
+has 638 Python lines, 340 Rust lines, 131 K test lines and 247 data rows.
 The vendored providers are excluded from this tally.
+
+The snapshot module imports AppleHeld from the frozen file and
+apple_shared_held_install from [revisions.lsrk](../shared/revisions.lsrk).
+The caller lends a one-row slice and the root buffer. K validates the
+bounds, installs the accepted revision and marks both orders missing.
+An empty cached order has length zero. A miss returns -1. Both the public
+order query and the accessibility observation use the live order. The
+structural traversal includes inert subtrees. Rust still supplies the
+typed scene, inert flags and physical buffers.
 
 The visitor imports AppleReorderRow directly from ../types.lsrk through
 a by-value call into row.lsrk. Neither module copies the declaration.

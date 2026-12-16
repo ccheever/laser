@@ -1,0 +1,438 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seed": 1,
+    "limit": 40,
+    "files": {
+      "../oracle/test_reports.py": "10fa459688a488fffd71fdd4a9634a6cfd0e051c30b71cbe7d976084f7d05df5",
+      "../oracle/wasm.js": "16dd439500bed4a81b1061b51a2fec6e62efc924f2a06e871f7c267366919684",
+      "../shared/revisions.lsrk": "897438b4cd0fbb3d0b393541b8d9f725ff563e12cf2687fa267f47aa2f70821f",
+      "../types.lsrk": "96f666f4c62673accb81910ef88f517fb07a6f63b431f5a3259ae024b58126f2",
+      "admission.lsrk": "070477351e4e9bd9e227a725d1794bb5e0b60d5d777287fbbccf7b1dd7898b70",
+      "forest.lsrk": "5490e12a08eab95f81c8e95dbc5ce1a6c9a2b7a2f45cd6ba69ac86de23266dc1",
+      "geometry.lsrk": "59fd7653f107e61f71ac36c4e619475b65d429fe4545244ba7a16cb07076ec0a",
+      "held.lsrk": "728f763bab2d1d932b577a210384cc1c4dc8e6513fb02a8af0ab32d7817e58be",
+      "mutation-survivors.tsv": "ec10399731e317bb0b0c697982f9714b5db7ca4a49d8f0c321c5fb018d718fc6",
+      "observation.lsrk": "614d2ec8f8d8dfbe6418f229e1d9acf1c10f42b6f7554411bb1f9eeb7c563530",
+      "oracle/held_private.lsrk": "4cc0c711a80b375a4206f4957d33572b729356eb2b7b67a5e5abe267d6393295",
+      "oracle/mutant.py": "abb9ead63892bfa6207df0f12bd145409ea07135f1f89e70353c6ca0c059411c",
+      "oracle/mutate.py": "f794920b8c181414f67eab3b9850ecc8f26121e916e25aff02a396d0c4c30200",
+      "oracle/program.py": "bcca3d4352342a2bb3b5945d262b6154f460d73bc46764aa162f5a35c442b004",
+      "oracle/replay.py": "e657d38bde398c67ee86c9f018ddc95b79cdc2fd447ca91ebe39cc692e1a068f",
+      "oracle/vectors.txt": "ed4f4971d20c2b8e125e14cc3177155a30d438f39f6f631d6168b025516d81d0",
+      "row.lsrk": "2317a14c46a92c65db213f2cbfd8fb3b5d84bccbe1a6d61d953ff29d0bc782e7",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/scene/bytes.lsrk": "04563fab4d81429ea8d7bff6c3bbf4c5029220e98608c749c761211c26cab272",
+      "vendor/scene/pixel_grid.lsrk": "5fd5b9f9af41feb10b5a7c29ea375e04be5fc78fdb47e50e25d32e844190af84",
+      "vendor/scene/read.lsrk": "1df17f52da1d76607e4e208a07a483c3aa2f4392b0321c312cee796e969f3e60",
+      "vendor/scene/reorder_payload.lsrk": "b895eb04dc5a44f1c0ad4726a4f1b8b13197a52effcaaa56b902ec5ba2efa36d",
+      "vendor/scene/revision.lsrk": "fd90df14496a3b144aa972ff9fd565790b11235404febce43c350297ae08c77b",
+      "vendor/scene/sides.lsrk": "8b8e2dcea2f34accf0b8cc6d0a3e0e3d30457c07d47f0d8d8176250cfec7bac3",
+      "vendor/scene/snapshot.lsrk": "e8ae7d60f68ce60f4cfd712f2b911ae93fa8b0ae82086f17e144e7ac1eb68237",
+      "vendor/scene/types.lsrk": "c14dcb49de2d4b34af145678c557b494ab1f7ecc60d120e55988732c568d832e",
+      "visitor.lsrk": "4a0854ef9bcd9bcd0d1775d31b33be7c48263ae8ad5ab7c53c98c51522ce9df7"
+    }
+  },
+  "rows": [
+    {
+      "file": "held.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if cache.len!=1 or count>children.len or count>roots.len: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if cache.len!=1 or count>children.len or count>roots.len: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if cache.len!=1 or count>children.len or count>roots.len: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "cache.len!=1 or count>children.len or count>roots.len",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if cache.len!=1 or count>children.len or count>roots.len: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "cache.len!=1 or count>children.len or count>roots.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if cache.len!=1 or count>children.len or count>roots.len: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if cache.len!=1 or count>children.len or count>roots.len: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if cache.len!=1 or count>children.len or count>roots.len: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if cache.len!=1 or count>children.len or count>roots.len: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "not apple_shared_held_install(edit held: next, scene:, grid:)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not apple_shared_held_install(edit held: next, scene:, grid:): return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "not apple_shared_held_install(edit held: next, scene:, grid:)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not apple_shared_held_install(edit held: next, scene:, grid:): return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if not apple_shared_held_install(edit held: next, scene:, grid:): return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if not apple_shared_held_install(edit held: next, scene:, grid:): return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<count: roots[i]=children[i]"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "return true"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if cache.len!=1: return -2"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "cache.len!=1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if cache.len!=1: return -2"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "cache.len!=1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if cache.len!=1: return -2"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "live",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if live:"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "live",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if live:"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "(h.ready&1)==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if (h.ready&1)==0: return -1"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if (h.ready&1)==0: return -1"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "(h.ready&1)==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if (h.ready&1)==0: return -1"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if (h.ready&2)==0: return -1"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "(h.ready&2)==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if (h.ready&2)==0: return -1"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "(h.ready&2)==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if (h.ready&2)==0: return -1"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "cache.len!=1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if cache.len!=1: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if cache.len!=1: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "cache.len!=1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if cache.len!=1: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if cache.len!=1: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "live",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if live:"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "live",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if live:"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "(h.ready&1)!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if (h.ready&1)!=0: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if (h.ready&1)!=0: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if (h.ready&1)!=0: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "(h.ready&1)!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if (h.ready&1)!=0: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "(h.ready&2)!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if (h.ready&2)!=0: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "(h.ready&2)!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if (h.ready&2)!=0: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if (h.ready&2)!=0: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if (h.ready&2)!=0: return false"
+    },
+    {
+      "file": "held.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "return true"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+// Publish only after the typed scene accepted this revision. The caller
+// lends the root buffer. The two order caches have independent lifetimes.
+@export_abi
+pub fn apple_snapshot_publish(edit cache: Slice[AppleHeld], scene, grid: u64, children: Slice[u32], count, entries: u32, edit roots: Slice[u32]) -> bool:
+	facets fuel
+	if cache.len!=1 or count>children.len or count>roots.len: return false
+	var next=cache[0]
+	if not apple_shared_held_install(edit held: next, scene:, grid:): return false
+	for i in 0..<count: roots[i]=children[i]
+	next.roots=count
+	next.entries=entries
+	cache[0]=next
+	return true
+
+// A zero-length published order is a hit. -1 requests the traversal.
+@export_abi
+pub fn apple_snapshot_cached(cache: Slice[AppleHeld], live: bool) -> i64:
+	if cache.len!=1: return -2
+	let h=cache[0]
+	if live:
+		if (h.ready&1)==0: return -1
+		return as_i64(h.order)
+	if (h.ready&2)==0: return -1
+	return as_i64(h.all_nodes)
+
+@export_abi
+pub fn apple_snapshot_retain(edit cache: Slice[AppleHeld], live: bool, count: u32) -> bool:
+	if cache.len!=1: return false
+	var h=cache[0]
+	if live:
+		if (h.ready&1)!=0: return false
+		h.order=count
+		h.ready=h.ready|1
+	else:
+		if (h.ready&2)!=0: return false
+		h.all_nodes=count
+		h.ready=h.ready|2
+	cache[0]=h
+	return true

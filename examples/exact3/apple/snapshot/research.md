@@ -45,6 +45,23 @@ the adapter reproduced the correct archive selection. The original
 source tree and the tests are unchanged.
 
 
+## Publication and order
+
+The adapter publishes the roots only after scene acceptance. A rejected
+change leaves the prior K forest, root prefix and cache lengths in place.
+The stock trace now supplies reading order and inert IDs alongside the
+structural walk on 37 revision turns. The added tree has multiple roots,
+an inert subtree, node 0 and node 4294967295. The original 246 records
+still match when projected to their previous fields.
+
+The one-row AppleHeld loan avoids a second declaration and a private
+copy of the shared installer. In the default trace the adapter published
+36 times, queried the caches 331 times and filled them 74 times. Only
+test builds mirror the ready bits for the private lazy-title assertions.
+The measured entry still calls the typed scene traversal for its live
+work counter. K supplies the structural order and count. Rust supplies
+entry payloads, title and name storage, error text and backing vectors.
+
 ## Mutation findings
 
 The first seed-1 sample tried twelve faults per implementation file.
@@ -58,7 +75,7 @@ mutation-survivors.tsv. The longer per-file check builds the mutated
 source for Wasm and runs it in Node. The ordinary check runs the clean
 source and the focused negative suite under all three laser test arms.
 
-The seed-1 reruns across the six implementation files refused 64 of
+The previous seed-1 runs across the six original files refused 64 of
 65 mutations, with only the bounded search equivalent above. See
 [per-fault results](oracle/mutations.tsv). The row helper now takes
 the mounted projection once. Removing its redundant second role test
@@ -69,12 +86,25 @@ copy. It missed two native-role comparisons. The added image, desktop
 and admission boundaries caught both edits. The complete rerun left
 only the same equivalent child search.
 
+The new [Held sample](oracle/samples/held.json) rejected 40 of 40
+faults on seed 1 with two jobs. The fast Wasm command replays only
+the affected Rust sequences and direct Held tests. The three-arm
+fallback ran on the unchanged copy and was unnecessary for all 40
+faults. The first receipt check assumed a line uniquely identified an
+operator. Two comparisons and two disjunctions share a bounds check.
+The verifier now checks their multiplicity against the actual source.
+The recorded inputs were verified against the sampled copy. A separate
+adapter build initially failed with an unclosed delimiter in the generated
+result hook. Correcting the brace escaping restored the build.
+
 ## Integration evidence
 
-The default gestures build produced 246 matching stock and adapted
-observations and seven passing tests on each side. The replay compiled
-242 functions on native O3, ASan/UBSan, Pilot and Wasm. All thirteen
-focused faults were rejected. Suppressing each of twelve active K
-entry points separately changed a public vector in every case. The
-native and admission profile is an additional run, with the same eleven
-tests passed by stock and adapted implementations. These test sets overlap.
+The default gestures build produced 247 matching stock and adapted
+observations and seven passing tests on each side. The replay passed
+245 functions on native O3, ASan/UBSan, Pilot and Wasm. All sixteen
+focused faults were rejected. Of fifteen individual omissions, thirteen
+changed vectors and two stopped the process. Perturbing successful
+results changed twelve outputs and caused three exits. Discarding each
+perturbation restored the original vectors and call trace. The native
+and admission profile passed the same eleven tests on both sides.
+These test sets overlap.

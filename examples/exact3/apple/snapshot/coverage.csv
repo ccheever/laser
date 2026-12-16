@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/src/snapshot.rs,805,src,partial,2,admission.lsrk forest.lsrk geometry.lsrk row.lsrk visitor.lsrk vendor/scene/snapshot.lsrk,K stages the structural forest and modal roles and computes order and geometry. Typed scene sides and allocations and ABI loans remain Rust
-apple/src/observation.rs,80,src,partial,2,observation.lsrk,K computes the ordered frame probes. JSON and scene hit results remain Rust
+apple/src/snapshot.rs,805,src,partial,2,admission.lsrk held.lsrk ../shared/revisions.lsrk forest.lsrk geometry.lsrk row.lsrk visitor.lsrk vendor/scene/snapshot.lsrk,K stages the forest and modal roles and publishes roots and both order caches. Typed scene values and storage and ABI loans remain Rust
+apple/src/observation.rs,80,src,partial,2,observation.lsrk held.lsrk forest.lsrk,K selects live order and computes the ordered frame probes. Role filtering and JSON and scene hit results remain Rust
 apple/src/snapshot_tests.rs,734,test,replayed,2,oracle/fixtures.py oracle/replay.py ../oracle/joint.py,All eight original cases pass with K snapshot and gesture adapters. Suppressing either side of the live visitor fails the test

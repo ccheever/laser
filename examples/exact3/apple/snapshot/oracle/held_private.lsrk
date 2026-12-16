@@ -1,0 +1,45 @@
+@export_abi
+pub fn test_apple_held_install() -> bool:
+	facets fuel
+	var invalid: FixedArray[AppleHeld,2]=fixed_new()
+	var state: FixedArray[AppleHeld,1]=fixed_new()
+	var src: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	src[0]=4294967295
+	src[2]=71
+	dst[0]=7
+	dst[2]=8
+	state[0]=AppleHeld(scene: 2, grid: 1, roots: 1, order: 5, all_nodes: 7, ready: 3, modals: 1, entries: 4, name: 17, error: 19)
+	if apple_snapshot_publish(edit cache: invalid.as_mut_slice(), scene: 3, grid: 4, children: src.as_slice(), count: 2, entries: 0, edit roots: dst.as_mut_slice()): return false
+	if apple_snapshot_publish(edit cache: state.as_mut_slice(), scene: 0, grid: 4, children: src.as_slice(), count: 2, entries: 0, edit roots: dst.as_mut_slice()): return false
+	if apple_snapshot_publish(edit cache: state.as_mut_slice(), scene: 3, grid: 4, children: src.as_slice().take(1), count: 2, entries: 0, edit roots: dst.as_mut_slice()): return false
+	if apple_snapshot_publish(edit cache: state.as_mut_slice(), scene: 3, grid: 4, children: src.as_slice(), count: 2, entries: 0, edit roots: dst.as_mut_slice().take_mut(1)): return false
+	if state[0].ready!=3 or dst[0]!=7 or state[0].scene!=2: return false
+	if not apple_snapshot_publish(edit cache: state.as_mut_slice(), scene: 3, grid: 4, children: src.as_slice().take(2), count: 2, entries: 9, edit roots: dst.as_mut_slice().take_mut(2)): return false
+	let h=state[0]
+	if h.ready!=0 or h.roots!=2 or h.order!=0 or h.all_nodes!=0 or h.modals!=0: return false
+	if h.entries!=9 or h.scene!=3 or h.grid!=4 or h.name!=17 or h.error!=19: return false
+	return dst[0]==4294967295 and dst[1]==0 and dst[2]==8
+
+@export_abi
+pub fn test_apple_held_cache() -> bool:
+	var state: FixedArray[AppleHeld,1]=fixed_new()
+	var invalid: FixedArray[AppleHeld,2]=fixed_new()
+	if apple_snapshot_cached(cache: invalid.as_slice(), live: true)!= -2: return false
+	if apple_snapshot_retain(edit cache: invalid.as_mut_slice(), live: true, count: 1): return false
+	if apple_snapshot_cached(cache: state.as_slice(), live: false)!= -1: return false
+	if not apple_snapshot_retain(edit cache: state.as_mut_slice(), live: false, count: 4294967295): return false
+	if apple_snapshot_cached(cache: state.as_slice(), live: true)!= -1: return false
+	if apple_snapshot_cached(cache: state.as_slice(), live: false)!=4294967295: return false
+	if not apple_snapshot_retain(edit cache: state.as_mut_slice(), live: true, count: 0): return false
+	if apple_snapshot_cached(cache: state.as_slice(), live: true)!=0: return false
+	if apple_snapshot_retain(edit cache: state.as_mut_slice(), live: true, count: 1): return false
+	if apple_snapshot_retain(edit cache: state.as_mut_slice(), live: false, count: 2): return false
+	if state[0].ready!=3 or state[0].order!=0 or state[0].all_nodes!=4294967295: return false
+	var reset=state[0]
+	reset.ready=0
+	state[0]=reset
+	if not apple_snapshot_retain(edit cache: state.as_mut_slice(), live: true, count: 5): return false
+	if apple_snapshot_cached(cache: state.as_slice(), live: false)!= -1: return false
+	if not apple_snapshot_retain(edit cache: state.as_mut_slice(), live: false, count: 9): return false
+	return apple_snapshot_cached(cache: state.as_slice(), live: true)==5 and apple_snapshot_cached(cache: state.as_slice(), live: false)==9

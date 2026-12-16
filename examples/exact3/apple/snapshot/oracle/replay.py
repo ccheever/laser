@@ -42,6 +42,8 @@ def tests(path):
             line('return true')
             continue
         held=buf('start',8)
+        if seq[0][0]=='turn':
+            line('var cache: FixedArray[AppleHeld,1]=fixed_new()')
         authored=set()
         prior=empty
         count=0
@@ -54,7 +56,7 @@ def tests(path):
                 reason=''
                 order=[9,0,1]
             else:
-                _,_,wire,rects,roles,removed,ok,reason,order,observations,modal=row
+                _,_,wire,rects,roles,removed,ok,reason,order,observations,modal,reading,hidden=row
             raw='b"'+''.join('\\x%02x'%x for x in wire)+'"'
             r=data('rects'+str(step),rects)
             a=data('roles'+str(step),roles)
@@ -91,6 +93,28 @@ def tests(path):
                     at+=n
                 assert at==len(pairs)
                 continue
+            # Use the Rust scene's inert facts, keyed by node ID. Slot
+            # order can differ from both traversals after publication.
+            if ok:
+                word=lambda i:int.from_bytes(bytes(wire[i:i+4]),'little')
+                start=56+word(40)*20+word(44)*12
+                roots=[word(start+i*4) for i in range(word(36))]
+                children=data('children'+str(step),roots)
+                buf('roots'+str(step),len(roots))
+                check(f'apple_snapshot_publish(edit cache: cache.as_mut_slice(), scene: 1, grid: 2, children: {children}, count: {len(roots)}, entries: 0, edit roots: roots{step}.as_mut_slice())')
+                for i,v in enumerate(roots): check(f'roots{step}[{i}]=={v}')
+            for live,expected in [(False,order),(True,reading)]:
+                query=f'apple_snapshot_cached(cache: cache.as_slice(), live: {flag(live)})'
+                if ok or step==0:
+                    check(query+'== -1')
+                    check(f'apple_snapshot_retain(edit cache: cache.as_mut_slice(), live: {flag(live)}, count: {len(expected)})')
+                check(query+f'=={len(expected)}')
+            mask=buf('hide'+str(step),len(order))
+            for node in hidden:
+                line(f'hide{step}[apple_snapshot_index(rows: {held}, id: {node})]=1')
+            buf('live'+str(step),len(order))
+            check(f'apple_snapshot_walk(rows: {held}, hidden: {mask}, edit dst: live{step}.as_mut_slice())=={len(reading)}')
+            for i,v in enumerate(reading): check(f'live{step}[{i}]=={v}')
             check(f'apple_snapshot_modal(geom: {prior})=={flag(modal)}')
             buf(f'aux{step}',len(order))
             for j,(node,parent,place,x,y,children,mask) in enumerate(observations):

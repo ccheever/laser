@@ -3,7 +3,7 @@ from pathlib import Path
 import re,shutil
 
 def stage(work):
-    for path in [Path('../types.lsrk'),Path('row.lsrk')]:
+    for path in [Path('../types.lsrk'),Path('../shared/revisions.lsrk'),Path('row.lsrk')]:
         shutil.copyfile(path,work/path.name)
 
 def source():
@@ -16,9 +16,9 @@ def source():
            read(provider+'types'),selected(provider+'reorder_payload','scene_utf8'),
            selected(provider+'revision','scene_table_bit'),
            *[read(provider+name) for name in ('bytes','read','sides','snapshot')]]
-    imports='from "types.lsrk" import AppleReorderRow\nfrom "row.lsrk" import apple_snapshot_layout\n'
+    imports='from "types.lsrk" import AppleReorderRow, AppleHeld\nfrom "revisions.lsrk" import apple_shared_held_install\nfrom "row.lsrk" import apple_snapshot_layout\n'
     return imports+'\n'.join(p.replace('@export_abi\n','') for p in parts)+'\n'+read(provider+'pixel_grid')+'\n'+'\n'.join(
-        read(f) for f in ('admission','forest','geometry','observation','visitor'))
+        read(f) for f in ('admission','held','forest','geometry','observation','visitor'))
 
 def verify_providers():
     scene=Path('../../scene')
@@ -34,4 +34,4 @@ def private():
     row=next(json.loads(x) for x in Path('oracle/vectors.txt').read_text().splitlines() if x.startswith('["turn"'))
     assert row[8]==[0,1]
     raw='b"'+''.join('\\x%02x'%x for x in row[2])+'"'
-    return Path('oracle/private.lsrk').read_text().replace('APPLE_SAMPLE_PACKET',raw)
+    return Path('oracle/private.lsrk').read_text().replace('APPLE_SAMPLE_PACKET',raw)+'\n'+Path('oracle/held_private.lsrk').read_text()
