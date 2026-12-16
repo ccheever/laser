@@ -844,3 +844,19 @@ lead copy of cli/op contains the five files selected by diagnostics,
 unchanged. Both the assembled library and the private group checker
 consume those files. The reference comparison uses the independent
 publisher tree.
+
+## Navigation helper replay
+
+The saved Swift spans, wake findings and resident messages passed 92
+comparisons and 26 controls in all three native modes and on Wasm.
+The first mutation pass missed a Swift marker at byte zero and a mode
+outside the three extraction functions on valid input. A wake record
+with no initial revision and a published zero distinguished the absent
+field from a present zero. The repaired checks reject 109 of 112 trials.
+The two closing-offset mutations cannot see byte zero after a matching
+opening. Equal wake counters already fail the required difference.
+The caller lends each record and a checked byte window. The Python
+oracle projects label visibility and optional numbers from Rust JSON.
+K compares the counts and revisions and formats ordered failures. The
+tab wire borrows the live capability metadata for a single reply. No
+device or socket was exercised by this comparison.

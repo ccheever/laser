@@ -10,6 +10,7 @@ import replay
 import compiler_guard
 
 specs={
+    "phase":("phase_check","phase.jsonl","phase frame appearance"),
     "extract":("helper_check","helpers.jsonl","extract"),
     "wakes":("helper_check","helpers.jsonl","wakes"),
     "tab":("helper_check","helpers.jsonl","tab"),

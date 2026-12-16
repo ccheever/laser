@@ -1,7 +1,7 @@
 {
   "inputs": {
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "vectors": 27,
     "seed": 1,
@@ -17,10 +17,10 @@
       "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
     },
     "drivers": {
-      "navigation/oracle/helper_check.py": "251923ce441f12138f2c605b8bf563e17098ad6174790eb432e4357d813c9fa7",
+      "navigation/oracle/helper_check.py": "fad551bea0e50f0e5808ef918b2ace760889623cdd94a4c85b53e2895ed29104",
       "navigation/oracle/helpers.jsonl": "ddf26f1a76eb8754a2c37ca13cede0d04a3ad6f712d18aa6f28f82680bb9d1b4",
       "navigation/oracle/stock.py": "e627ac8920b2f1f887c9e7e7e43b5afcf0277500f2e15020f70f591f9c2051a2",
-      "navigation/oracle/sweep.py": "9a09260ddd7849d19aad08502a4a90f45b32b6a85b28fe46066e98553f6b8b13",
+      "navigation/oracle/sweep.py": "e14cbf55f8763759e6fc660abb51e19c90f85e77f0e667e18ffc9faa4dc5b665",
       "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
       "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
       "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
@@ -45,7 +45,7 @@
       "was": "i!=0",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if i!=0: p=at_devices_put(edit d:, p:, s: b\",\")"
     },
     {
@@ -55,7 +55,7 @@
       "was": "!=",
       "became": "==",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if i!=0: p=at_devices_put(edit d:, p:, s: b\",\")"
     },
     {
@@ -65,7 +65,7 @@
       "was": "i!=0",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if i!=0: p=at_devices_put(edit d:, p:, s: b\",\")"
     },
     {
@@ -75,7 +75,7 @@
       "was": "index==0",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==0: return at_devices_put(edit d:, p: 0, s: b\"{\\\"open\\\":\\\"/\\\"}\\n\\x00\")"
     },
     {
@@ -85,7 +85,7 @@
       "was": "index==0",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==0: return at_devices_put(edit d:, p: 0, s: b\"{\\\"open\\\":\\\"/\\\"}\\n\\x00\")"
     },
     {
@@ -95,7 +95,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==0: return at_devices_put(edit d:, p: 0, s: b\"{\\\"open\\\":\\\"/\\\"}\\n\\x00\")"
     },
     {
@@ -105,7 +105,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==21: return at_devices_put(edit d:, p: 0, s: b\"\\\"back\\\"\\n\\x00\")"
     },
     {
@@ -115,7 +115,7 @@
       "was": "index==21",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==21: return at_devices_put(edit d:, p: 0, s: b\"\\\"back\\\"\\n\\x00\")"
     },
     {
@@ -125,7 +125,7 @@
       "was": "index==21",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==21: return at_devices_put(edit d:, p: 0, s: b\"\\\"back\\\"\\n\\x00\")"
     },
     {
@@ -135,7 +135,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==22: return at_devices_put(edit d:, p: 0, s: b\"\\\"requests\\\"\\n\\x00\")"
     },
     {
@@ -145,7 +145,7 @@
       "was": "index==22",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==22: return at_devices_put(edit d:, p: 0, s: b\"\\\"requests\\\"\\n\\x00\")"
     },
     {
@@ -155,7 +155,7 @@
       "was": "index==22",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==22: return at_devices_put(edit d:, p: 0, s: b\"\\\"requests\\\"\\n\\x00\")"
     },
     {
@@ -165,7 +165,7 @@
       "was": "index==23",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==23: return at_navigation_reply(generation:, owner:, session:, ticket:, edit d:)"
     },
     {
@@ -175,7 +175,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==23: return at_navigation_reply(generation:, owner:, session:, ticket:, edit d:)"
     },
     {
@@ -185,7 +185,7 @@
       "was": "index==23",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==23: return at_navigation_reply(generation:, owner:, session:, ticket:, edit d:)"
     },
     {
@@ -195,7 +195,7 @@
       "was": "index>24",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index>24: return at_devices_bad"
     },
     {
@@ -205,7 +205,7 @@
       "was": "index>24",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index>24: return at_devices_bad"
     },
     {
@@ -215,7 +215,7 @@
       "was": ">",
       "became": ">=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index>24: return at_devices_bad"
     },
     {
@@ -225,7 +225,7 @@
       "was": "24",
       "became": "25",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index>24: return at_devices_bad"
     },
     {
@@ -235,7 +235,7 @@
       "was": "index==24 or index%3==1",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==24 or index%3==1: return at_devices_put(edit d:, p: 0, s: b\"{\\\"texts\\\":\\\"\\\"}\\n\\x00\")"
     },
     {
@@ -245,7 +245,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==24 or index%3==1: return at_devices_put(edit d:, p: 0, s: b\"{\\\"texts\\\":\\\"\\\"}\\n\\x00\")"
     },
     {
@@ -255,7 +255,7 @@
       "was": "or",
       "became": "and",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==24 or index%3==1: return at_devices_put(edit d:, p: 0, s: b\"{\\\"texts\\\":\\\"\\\"}\\n\\x00\")"
     },
     {
@@ -265,7 +265,7 @@
       "was": "index==24 or index%3==1",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==24 or index%3==1: return at_devices_put(edit d:, p: 0, s: b\"{\\\"texts\\\":\\\"\\\"}\\n\\x00\")"
     },
     {
@@ -275,7 +275,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==24 or index%3==1: return at_devices_put(edit d:, p: 0, s: b\"{\\\"texts\\\":\\\"\\\"}\\n\\x00\")"
     },
     {
@@ -285,7 +285,7 @@
       "was": "1",
       "became": "2",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==24 or index%3==1: return at_devices_put(edit d:, p: 0, s: b\"{\\\"texts\\\":\\\"\\\"}\\n\\x00\")"
     },
     {
@@ -295,7 +295,7 @@
       "was": "index%3==2",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index%3==2: return at_devices_put(edit d:, p: 0, s: b\"{\\\"texts\\\":\\\"root\\\"}\\n\\x00\")"
     },
     {
@@ -305,7 +305,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index%3==2: return at_devices_put(edit d:, p: 0, s: b\"{\\\"texts\\\":\\\"root\\\"}\\n\\x00\")"
     },
     {
@@ -315,7 +315,7 @@
       "was": "index%3==2",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index%3==2: return at_devices_put(edit d:, p: 0, s: b\"{\\\"texts\\\":\\\"root\\\"}\\n\\x00\")"
     },
     {
@@ -325,7 +325,7 @@
       "was": "index==3 or index==15",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==3 or index==15: return at_devices_put(edit d:, p: 0, s: b\"{\\\"press\\\":\\\"tab-search\\\"}\\n\\x00\")"
     },
     {
@@ -335,7 +335,7 @@
       "was": "index==3 or index==15",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==3 or index==15: return at_devices_put(edit d:, p: 0, s: b\"{\\\"press\\\":\\\"tab-search\\\"}\\n\\x00\")"
     },
     {
@@ -345,7 +345,7 @@
       "was": "or",
       "became": "and",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==3 or index==15: return at_devices_put(edit d:, p: 0, s: b\"{\\\"press\\\":\\\"tab-search\\\"}\\n\\x00\")"
     },
     {
@@ -355,7 +355,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==3 or index==15: return at_devices_put(edit d:, p: 0, s: b\"{\\\"press\\\":\\\"tab-search\\\"}\\n\\x00\")"
     },
     {
@@ -365,7 +365,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==3 or index==15: return at_devices_put(edit d:, p: 0, s: b\"{\\\"press\\\":\\\"tab-search\\\"}\\n\\x00\")"
     },
     {
@@ -375,7 +375,7 @@
       "was": "index==6",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==6: return at_devices_put(edit d:, p: 0, s: b\"{\\\"press\\\":\\\"tab-saved\\\"}\\n\\x00\")"
     },
     {
@@ -385,7 +385,7 @@
       "was": "index==6",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==6: return at_devices_put(edit d:, p: 0, s: b\"{\\\"press\\\":\\\"tab-saved\\\"}\\n\\x00\")"
     },
     {
@@ -395,7 +395,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==6: return at_devices_put(edit d:, p: 0, s: b\"{\\\"press\\\":\\\"tab-saved\\\"}\\n\\x00\")"
     },
     {
@@ -405,7 +405,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==12: return at_devices_put(edit d:, p: 0, s: b\"{\\\"press\\\":\\\"pending\\\"}\\n\\x00\")"
     },
     {
@@ -415,7 +415,7 @@
       "was": "index==12",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==12: return at_devices_put(edit d:, p: 0, s: b\"{\\\"press\\\":\\\"pending\\\"}\\n\\x00\")"
     },
     {
@@ -425,7 +425,7 @@
       "was": "index==12",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if index==12: return at_devices_put(edit d:, p: 0, s: b\"{\\\"press\\\":\\\"pending\\\"}\\n\\x00\")"
     }
   ],

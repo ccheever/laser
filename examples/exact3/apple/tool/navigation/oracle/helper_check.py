@@ -55,6 +55,13 @@ def controls():
         for bad in ["",start,end+start,start+"\0"+end,start.encode()+b"\xff"+end.encode()]:
             yield "navigation_extract",dict(source=bad,mode=mode),None
     yield "navigation_extract",dict(source="",mode=3),None
+    yield "navigation_extract",dict(source=start+end,mode=3),None
+    yield "navigation_extract",dict(source="#if NAVIGATION || ALERTS\n\n#endif\nfinal class SessionView:",mode=0),pack(["import UIKit\n\n\n"])
+    yield "navigation_wakes",dict(hello=True,cancel=True,present=27,before=0,after=2,
+                                  revision=0,quiet=0,published=0,raw="{}"),pack(["the first wake must not publish: {}",""])
+    for distance in (0,1,3):
+        yield "navigation_wakes",dict(hello=True,cancel=True,present=31,before=0,after=distance,
+                                      revision=0,quiet=0,published=1,raw="{}"),pack(["the deadlines must fire in separate wakes: {}",""])
     for index in [25,4294967295]:
         yield "navigation_tab",dict(index=index,generation=1,owner=1,session=1,ticket=1),None
     for bad in [b"\0",b"\xff"]:
