@@ -1,5 +1,5 @@
 from "breaks.lsrk" import GcPresentBreaks, gc_breaks_copy
-from "read_ops.lsrk" import GcEntity, GcRead, GcReadRecorder, GcReadState, gc_read_enter, gc_read_leave
+from "read_ops.lsrk" import GcEntity, GcRead, GcReadRecorder, GcReadState, gc_read_enter, gc_read_leave, gc_read_kind, gc_read_has_column
 from "recording.lsrk" import GcRecordingCursor, gc_recording_start, gc_recording_next, gc_recording_step
 from "read_ops.lsrk" import GcPresent, GcHandle, GcPresentReport, gc_frames_record
 
@@ -50,3 +50,40 @@ pub fn gc_frames_observe_outside(edit recorder: GcReadRecorder, edit spill, edit
 	if route==2: op=14
 	if route==3 or route==4: op=3
 	return gc_recording_step(edit recorder:, edit spill:, edit active:, edit outside:, op:, x: slot, y: 0, z: 0, step: 0)
+
+// Counts are changed only for an already admitted dependency bank.
+// The caller lends one triple per registered column, then the nine
+// kind counters followed by the resource counters.
+fn gc_frames_bump(edit counts: Slice[u32], at: u32, add: bool) -> bool:
+	if at>=counts.len: return false
+	if add:
+		if counts[at]==4294967295: return false
+		counts[at]+=1
+	else:
+		if counts[at]==0: return false
+		counts[at]-=1
+	return true
+
+@export_abi
+pub fn gc_frames_change_own(first: u64, spill: Slice[u64], edit columns: Slice[u32], add: bool) -> bool:
+	facets fuel
+	let bank=GcReadState(first:, words: spill.len, count: 0)
+	var cur=gc_recording_start()
+	while true:
+		let code=gc_recording_next(edit cursor: cur, bank:, spill:, entries: spill.take(0), owner: 0)
+		if code!=1: return code==0
+		if cur.a>=as_u64(columns.len/3): return false
+		if not gc_frames_bump(edit counts: columns, at: as_u32(cur.a)*3, add:): return false
+	return false
+
+@export_abi
+pub fn gc_frames_change_other(tag: u32, slot: u64, edit columns, edit kinds: Slice[u32], add: bool) -> bool:
+	let kind=gc_read_kind(tag:)
+	if kind>=kinds.len: return false
+	if gc_read_has_column(tag:):
+		if slot>=as_u64(columns.len/3): return false
+		if not gc_frames_bump(edit counts: columns, at: as_u32(slot)*3+kind+1, add:): return false
+	if tag==2:
+		if kinds.len<=9 or slot>=as_u64(kinds.len-9): return false
+		if not gc_frames_bump(edit counts: kinds, at: 9+as_u32(slot), add:): return false
+	return gc_frames_bump(edit counts: kinds, at: kind, add:)

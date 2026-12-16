@@ -3,6 +3,12 @@
 mod k { include!(env!("FRAME_ABI")); }
 use k::*;
 fn main() {
+    let mut columns=[0;195];
+    let mut kinds=[0;12];
+    assert!(gc_frames_change_own(1,&[1],&mut columns,true).unwrap());
+    assert_eq!((columns[0],columns[192]),(1,1));
+    assert!(gc_frames_change_other(2,2,&mut columns,&mut kinds,true).unwrap());
+    assert_eq!((kinds[2],kinds[11]),(1,1));
     let mut work = [91; 15];
     assert!(gc_frames_report(&mut work, true, true).unwrap());
     assert_eq!(work, [0; 15]);

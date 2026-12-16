@@ -33,7 +33,13 @@ def bridge():
     assert [p for p in joined if p not in ['warm.lsrk','keys.lsrk']]==list(sections)
     readers=(home/'readers.lsrk').read_text()
     report=readers[readers.index('// Export a presentation'):].split('// Mark scan')[0]
-    parts=[readers.splitlines()[0],(home/'pair.lsrk').read_text(),report,(home.parent/'reads/recorder.lsrk').read_text()]
+    import runpy
+    core=home.parent
+    reads=runpy.run_path(str(core/'oracle/base/recording_provider.py'))['source'](core)
+    recording=runpy.run_path(str(core/'oracle/shared.py'))['internal'](core/'shared/recording.lsrk')
+    account=(home/'attempt.lsrk').read_text()
+    account=account[account.index('// Counts are changed'):]
+    parts=[readers.splitlines()[0],(home/'pair.lsrk').read_text(),report,reads,recording,account]
     for path, end in sections.items():
         src=(home/path).read_text()
         if path=='present.lsrk': src=src[src.index('@export_abi\npub fn gc_frames_full'):]

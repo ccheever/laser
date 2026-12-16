@@ -1,7 +1,7 @@
 from "read_ops.lsrk" import GcReadRecorder, GcRead, GcReadState, gc_read_begin
 from "recording.lsrk" import gc_recording_step
 from "read_ops.lsrk" import GcPresent, GcFramesScopes, GcPresentReport, GcHandle, gc_frames_begin, gc_frames_new
-from "attempt.lsrk" import gc_frames_enter, gc_frames_stop, gc_frames_external, gc_frames_seal, gc_frames_observe_outside
+from "attempt.lsrk" import gc_frames_enter, gc_frames_stop, gc_frames_external, gc_frames_seal, gc_frames_observe_outside, gc_frames_change_own, gc_frames_change_other
 from "read_ops.lsrk" import GcEntity
 from "breaks.lsrk" import GcPresentBreaks, GcBreakPair, gc_breaks_push, gc_breaks_empty
 
@@ -119,3 +119,33 @@ fn gc_frames_outside_cases(trace: Slice[u8]) -> bool:
 pub fn test_gc_frames_outside_capture() -> bool:
 	facets fuel
 	return gc_frames_outside_cases(trace: OUTSIDE)
+
+pub fn test_gc_frames_change_counts() -> bool:
+	facets fuel
+	var columns: FixedArray[u32, 390]=fixed_new()
+	var kinds: FixedArray[u32, 12]=fixed_new()
+	var spill: FixedArray[u64, 2]=fixed_new()
+	spill[0]=1
+	spill[1]=2
+	for pass in 0..<2:
+		let add=pass==0
+		if not gc_frames_change_own(first: 9223372036854775809, spill: spill.as_slice(), edit columns: columns.as_mut_slice(), add:): return false
+		for tag in 0..<11:
+			if not gc_frames_change_other(tag:, slot: 2, edit columns: columns.as_mut_slice(), edit kinds: kinds.as_mut_slice(), add:): return false
+		for i in 0..<390:
+			var want: u32=0
+			if add and (i==0 or i==189 or i==192 or i==387 or i==7 or i==8): want=1
+			if columns[i]!=want: return false
+		for i in 0..<12:
+			var want: u32=0
+			if add and (i<9 or i==11): want=1
+			if add and (i==2 or i==6): want=2
+			if kinds[i]!=want: return false
+	if gc_frames_change_own(first: 1, spill: spill.as_slice(), edit columns: columns.as_mut_slice(), add: false): return false
+	if gc_frames_change_own(first: 0, spill: spill.as_slice(), edit columns: columns.as_mut_slice().take_mut(387), add: true): return false
+	if gc_frames_change_other(tag: 11, slot: 0, edit columns: columns.as_mut_slice(), edit kinds: kinds.as_mut_slice(), add: true): return false
+	if gc_frames_change_other(tag: 1, slot: 130, edit columns: columns.as_mut_slice(), edit kinds: kinds.as_mut_slice(), add: true): return false
+	if gc_frames_change_other(tag: 2, slot: 3, edit columns: columns.as_mut_slice(), edit kinds: kinds.as_mut_slice(), add: true): return false
+	if gc_frames_change_other(tag: 2, slot: 0, edit columns: columns.as_mut_slice(), edit kinds: kinds.as_mut_slice().take_mut(8), add: true): return false
+	kinds[6]=4294967295
+	return not gc_frames_change_other(tag: 10, slot: 0, edit columns: columns.as_mut_slice(), edit kinds: kinds.as_mut_slice(), add: true)

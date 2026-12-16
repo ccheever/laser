@@ -56,6 +56,14 @@ captured guards and iterators, together with the callback environment
 for Panics and Carried and the owner, name and source site of a proof
 mismatch. These values cannot be recovered from recorder triples.
 
+For src/present/scopes.rs the live adapter lends flattened column
+counts, kinds and owner spill to K. Explicit dependencies pass only
+their tag and schema slot. K chooses the counter, applies add or
+removal and visits inline and spilled owner bits. The Rust reverse
+index still needs a stable ordered projection for every dependency and
+a lower-bound range over that index. The recording cursor enumerates
+one bank and cannot seek the readers of an observed change.
+
 ### Joined provider check
 
 At aa4e82d684 the Rust-free Core check stops at shared/records.lsrk.

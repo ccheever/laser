@@ -190,3 +190,31 @@ section('present','let drops = self.drops && !self.seeded(PresentSeed::KeepStage
             self.active.pop();
         }
         """)
+
+# Lend the live count slices without allocation. Explicit dependencies
+# need only their tag and optional schema slot at this boundary.
+path=src/'present/scopes.rs'
+body=path.read_text()
+start=body.index('    let change = |count: &mut u32|',body.index('pub(super) fn change_reads'))
+assert body[start:].count('\n}')==1
+change('present/scopes',body[start:],'''    let columns = columns.as_flattened_mut();
+    assert!(k::gc_frames_change_own(reads.first, &reads.own, columns, add).unwrap());
+    for dep in &reads.other {
+        let (tag, slot) = match *dep {
+            Dep::Row(slot, _) => (0,slot),
+            Dep::Column(slot) => (1,slot),
+            Dep::Resource(slot) => (2,slot),
+            #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+            Dep::Look(..) => (3,0),
+            Dep::Life(_) => (4,0),
+            Dep::Lives => (5,0),
+            Dep::Epoch(_) => (6,0),
+            Dep::Tick => (7,0),
+            Dep::Revision => (8,0),
+            Dep::Reset => (9,0),
+            Dep::Before(_) => (10,0),
+        };
+        assert!(k::gc_frames_change_other(tag,slot as u64,columns,kinds,add).unwrap());
+    }
+}
+''')
