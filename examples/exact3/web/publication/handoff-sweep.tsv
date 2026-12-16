@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+handoff.lsrk	11	1	>=	>	refused	3	requires fields.len>=offsets.len
+handoff.lsrk	12	1	!=	==	refused	2	if offsets.len<14 or offsets[0]!=0 or offsets[offsets.len-1]!=data.len: return -3
+handoff.lsrk	12	1	!=	==	refused	3	if offsets.len<14 or offsets[0]!=0 or offsets[offsets.len-1]!=data.len: return -3
+handoff.lsrk	12	1	or	and	refused	3	if offsets.len<14 or offsets[0]!=0 or offsets[offsets.len-1]!=data.len: return -3
+handoff.lsrk	12	1	<	<=	refused	3	if offsets.len<14 or offsets[0]!=0 or offsets[offsets.len-1]!=data.len: return -3
+handoff.lsrk	13	1	<	<=	refused	0	for i in 1..<offsets.len:
+handoff.lsrk	14	1	<	<=	refused	2	if offsets[i]<offsets[i-1]: return -3
+handoff.lsrk	18	1	embedded	true	refused	3	if embedded:
+handoff.lsrk	25	1	description	false	refused	3	if description: flags=flags|2
+handoff.lsrk	26	1	editable	false	refused	2	if editable: flags=flags|4
+handoff.lsrk	33	1	as_u64(shape.len)+as_u64(activation.len)>as_u64(html.len)	true	refused	2	if as_u64(shape.len)+as_u64(activation.len)>as_u64(html.len): return -3
+handoff.lsrk	41	1	dev.compiler==0	false	refused	3	if dev.compiler==0: dev=web_dev_session(1)
+handoff.lsrk	46	1	!=	==	refused	2	if job.phase!=WEB_PUBLICATION_PREPARE or job.generation==0 or dev.assets!=0: return false
+handoff.lsrk	46	1	or	and	SURVIVED	23	if job.phase!=WEB_PUBLICATION_PREPARE or job.generation==0 or dev.assets!=0: return false
+handoff.lsrk	46	1	job.phase!=WEB_PUBLICATION_PREPARE or job.generation==0 or dev.assets!=0	false	SURVIVED	20	if job.phase!=WEB_PUBLICATION_PREPARE or job.generation==0 or dev.assets!=0: return false
+handoff.lsrk	47	1	!=	==	refused	2	if job.generation!=dev.generation or job.compiler!=dev.compiler: return false
+handoff.lsrk	47	1	job.generation!=dev.generation or job.compiler!=dev.compiler	true	refused	2	if job.generation!=dev.generation or job.compiler!=dev.compiler: return false
+handoff.lsrk	47	1	false	true	refused	2	if job.generation!=dev.generation or job.compiler!=dev.compiler: return false
+handoff.lsrk	47	1	or	and	SURVIVED	20	if job.generation!=dev.generation or job.compiler!=dev.compiler: return false
+handoff.lsrk	60	1	findings>ends.len/2	true	refused	2	if findings>ends.len/2: return -3
+handoff.lsrk	60	1	>	>=	refused	3	if findings>ends.len/2: return -3
+handoff.lsrk	60	1	findings>ends.len/2	false	refused	2	if findings>ends.len/2: return -3
+handoff.lsrk	61	1	base_validate(original)!=as_u64(original.len) or base_validate(control)!=as_u64(control.len)	false	refused	2	if base_validate(original)!=as_u64(original.len) or base_validate(control)!=as_u64(control.len): return -2
+handoff.lsrk	66	1	end<start or end>data.len	false	refused	2	if end<start or end>data.len: return -3
+handoff.lsrk	67	1	base_validate(data.tail(start).take(end-start))!=as_u64(end-start)	true	refused	2	if base_validate(data.tail(start).take(end-start))!=as_u64(end-start): return -2
+handoff.lsrk	67	1	!=	==	refused	3	if base_validate(data.tail(start).take(end-start))!=as_u64(end-start): return -2
+handoff.lsrk	68	1	not words.push(WebSpan(start:, count: end-start))	false	refused	3	if not words.push(WebSpan(start:, count: end-start)): return -4
+handoff.lsrk	68	1	not	(removed)	refused	3	if not words.push(WebSpan(start:, count: end-start)): return -4
+handoff.lsrk	68	1	not words.push(WebSpan(start:, count: end-start))	true	refused	2	if not words.push(WebSpan(start:, count: end-start)): return -4
+handoff.lsrk	70	1	start!=data.len	false	refused	2	if start!=data.len: return -3
+handoff.lsrk	74	1	<	<=	refused	0	for i in 0..<findings:
+handoff.lsrk	76	1	!=	==	refused	3	if id.count!=skipped.len or not data.eq_at(id.start,skipped): continue
+handoff.lsrk	78	1	not web_publication_put(edit dst:, edit pos:, text: b"\nwarning: ")	true	refused	2	if not web_publication_put(edit dst:, edit pos:, text: b"\nwarning: "): return -1
+handoff.lsrk	80	1	not web_publication_put(edit dst:, edit pos:, text: control)	true	refused	2	if not web_publication_put(edit dst:, edit pos:, text: control): return -1
+handoff.lsrk	81	1	<	<=	refused	0	for i in findings*2..<words.len:
+handoff.lsrk	83	1	not web_publication_put(edit dst:, edit pos:, text: b"\nwarning: ")	true	refused	2	if not web_publication_put(edit dst:, edit pos:, text: b"\nwarning: "): return -1
+handoff.lsrk	84	1	not	(removed)	refused	3	if not web_publication_put(edit dst:, edit pos:, text: data.tail(msg.start).take(msg.count)): return -1
+handoff.lsrk	91	1	<=	<	SURVIVED	24	requires options.development<=1
+handoff.lsrk	94	1	job.phase==WEB_PUBLICATION_PREPARE	false	SURVIVED	20	if job.phase==WEB_PUBLICATION_PREPARE: return 0
+handoff.lsrk	94	1	job.phase==WEB_PUBLICATION_PREPARE	true	refused	2	if job.phase==WEB_PUBLICATION_PREPARE: return 0

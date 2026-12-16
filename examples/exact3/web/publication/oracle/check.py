@@ -198,6 +198,8 @@ def main():
         stage['wasm_policy_calls']=json.loads((work/'wasm-policy.json').read_text())['calls']
         run('python3','-B','oracle/scale.py')
         run('python3','-B','oracle/joined.py')
+        stage['peer_probes']=int(run('python3','-B','oracle/peers.py').splitlines()[-1].split()[0])
+        assert stage['peer_probes']==8
         stage=report['rung3']
         stage.update(commands=[],status='partial adapter only')
         stage['guard_refusals']=results.guard_tests()

@@ -56,7 +56,7 @@ pub fn test_web_publication_notes() -> bool:
 	return web_publication_notes(original: b"B", data:, ends: ends.as_slice(), findings: 2, control: b"C", edit dst: dst.as_mut_slice())== -3
 
 pub fn test_web_publication_embed_reply() -> bool:
-	var options=WebBuild(app: 1, destination: 2, development: 0, fragment: 0)
+	var options=WebBuild(app: 1, destination: 2, development: 1, fragment: 0)
 	let embed=WebEmbedBuild(history: 2, custom_element: 1)
 	var census=web_publication_test_census(refused: 0, regions: 1)
 	var job=web_build(options)
@@ -106,3 +106,18 @@ pub fn test_web_publication_notes_boundaries() -> bool:
 	ends[0]=1
 	if web_publication_notes(original: b"", data: b"\xff", ends: ends.as_slice().take(1), findings: 0, control: b"", edit dst: dst.as_mut_slice())!= -2: return false
 	return web_publication_notes(original: b"", data: b"", ends: ends.as_slice().take(0), findings: 0, control: b"", edit dst: dst.as_mut_slice())==0
+
+pub fn test_web_publication_loan_refusal() -> bool:
+	let options=WebBuild(app: 1, destination: 1, development: 1, fragment: 0)
+	var dev=web_dev_session(9)
+	var job=web_publication_cached(options:, observed: false, edit dev:)
+	job.phase=WEB_PUBLICATION_DONE
+	if web_publication_release_cache(edit job:, edit dev:, exit_code: 0, present: true): return false
+	job.phase=WEB_PUBLICATION_PREPARE
+	dev.assets=1
+	if web_publication_release_cache(edit job:, edit dev:, exit_code: 0, present: true): return false
+	dev.assets=0
+	job.compiler=8
+	if web_publication_release_cache(edit job:, edit dev:, exit_code: 0, present: true) or job.phase!=WEB_PUBLICATION_PREPARE: return false
+	job.compiler=9
+	return web_publication_release_cache(edit job:, edit dev:, exit_code: 0, present: true)

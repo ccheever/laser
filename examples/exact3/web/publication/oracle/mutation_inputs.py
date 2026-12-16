@@ -7,12 +7,13 @@ from pathlib import Path
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
-def group(files):
-    hashes={str(path):digest(path.read_bytes()) for path in sorted(files) if path.is_file()}
+def group(files,original=None):
+    original=original or {}
+    hashes={str(path):digest(original.get(str(path),path.read_bytes())) for path in sorted(files) if path.is_file()}
     assert hashes
     return digest(json.dumps(hashes,sort_keys=True,separators=(',',':')).encode())
 
-def fingerprint(unit,pin):
+def fingerprint(unit,pin,prior=False):
     oracle=Path('oracle')
     web=Path('..')
     shared=[web/p for p in ('types.lsrk','pages/root.lsrk','embed/route_embed.lsrk',
@@ -24,8 +25,17 @@ def fingerprint(unit,pin):
              'stage.py','tag_test.py','vectors.py','policy.py','identity.py','refusal.py')]
     local=[Path('order'),*Path('.').glob('*.lsrk')]
     vectors=[p for p in oracle.iterdir() if p.suffix in ('.tsv','.jsonl','.lsrk')]
-    return dict(source=digest(Path(unit+'.lsrk').read_bytes()),local=group(local),
-                scripts=group(scripts),shared=group(shared),vendor=group(Path('vendor').rglob('*')),
+    original={}
+    if prior:
+        # The only two existing sweep inputs extended by handoff.
+        local.remove(Path('handoff.lsrk'))
+        vectors.remove(oracle/'handoff.lsrk')
+        original['order']=Path('order').read_bytes().removesuffix(b'handoff.lsrk\n')
+        driver=(oracle/'mutate.py').read_bytes()
+        start=driver.index(b"elif unit=='handoff':")
+        original['oracle/mutate.py']=driver[:start]+driver[driver.index(b"elif unit=='bundle':",start):]
+    return dict(source=digest(Path(unit+'.lsrk').read_bytes()),local=group(local,original),
+                scripts=group(scripts,original),shared=group(shared),vendor=group(Path('vendor').rglob('*')),
                 vectors=group(vectors),compiler=digest(pin.encode()))
 
 def verify():
@@ -43,13 +53,16 @@ def verify():
             print(unit,'historical sample',pin[:10],row['reconstructed_at'])
         else:
             assert pin==os.environ['K_PIN'],(unit,'compiler changed',pin)
-            assert unit=='files'
-            for k in inputs:
+            assert unit in ('files','handoff')
+            sweep=fingerprint(unit,pin,prior=(unit=='files'))
+            if unit=='files':
+                assert sweep==row['before_handoff']
+            for k in sweep:
                 if k!='vectors':
-                    assert inputs[k]==row['inputs_sha256'][k],k
-            assert digest(Path('oracle/files.lsrk').read_bytes())==row['tests_sha256']
-            assert digest(Path('oracle/file_regressions.py').read_bytes())==row['regression_script_sha256']
-            report=Path('file-sweep.tsv')
+                    assert sweep[k]==row['inputs_sha256'][k],k
+            assert digest(Path('oracle',unit+'.lsrk').read_bytes())==row['tests_sha256']
+            assert digest(Path('oracle',unit.removesuffix('s')+'_regressions.py').read_bytes())==row['regression_script_sha256']
+            report=Path(unit.removesuffix('s')+'-sweep.tsv')
             assert digest(report.read_bytes())==row['sweep_sha256']
             edits=list(csv.DictReader(report.open(),delimiter='\t'))
             assert len(edits)==row['seeded']
