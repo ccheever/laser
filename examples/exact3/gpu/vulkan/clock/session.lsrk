@@ -1,0 +1,133 @@
+from "update_source.lsrk" import GvUpdateCallback, gv_update_source_store, gv_update_source_find, gv_update_source_post
+from "display_update.lsrk" import GvDisplaySlot, gv_display_update_store, gv_display_update_find, gv_display_update_publish
+from "device_fault.lsrk" import GvQueuedFault, gv_device_fault_store, gv_device_fault_find, gv_device_fault_publish
+from "generation.lsrk" import GvGenerationState, gv_generation_store, gv_generation_find, gv_generation_next
+
+// One synchronized session per sink. The external cursor carries timing
+// history, phase and host input. Callback, display and error rows survive
+// independently of that cursor. Event 16 reads a consumed reason once.
+fn gv_clock_exchange(edit cb: Arena[GvUpdateCallback], edit slots: Arena[GvDisplaySlot], edit faults: Arena[GvQueuedFault], edit bytes: Arena[u8], edit q: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if q.len<40: return 20
+	let op=q[21]
+	let f=gv_device_fault_find(rows: faults, ordinal: 1)
+	q[13]=0
+	if f!=faults.len:
+		var reason=faults.at(f)
+		if reason.published==0: q[13]=1
+		if op==16:
+			if reason.published==0: return 21
+			if dst.len<reason.reason_count: return 20
+			for i in 0..<reason.reason_count:
+				dst[i]=bytes.at(reason.reason_start+i)
+			faults.pop()
+			for i in 0..<reason.reason_count: bytes.pop()
+			return 1
+	if op==16: return 0
+	var call=GvUpdateCallback(source: 0, run: 0, request: 0, thread: 0, untaken: 0, terminal: 0, posted: 0)
+	let c=gv_update_source_find(rows: cb, source: 0)
+	if c!=cb.len: call=cb.at(c)
+	var slot=GvDisplaySlot(source: 0, run: 0, last_taken: 0, taken: 0, at: 0, target: 0, period: 0, pending: 0)
+	let d=gv_display_update_find(rows: slots, source: 0)
+	if d!=slots.len: slot=slots.at(d)
+	// The Rust tests deliberately perturb private state between calls.
+	if q[27]==1:
+		call.untaken=as_u32(q[8])
+		slot.target=q[11]
+		slot.period=q[12]
+	q[27]=0
+	q[0]=call.run
+	q[1]=call.thread
+	q[4]=as_u64(slot.taken)
+	q[5]=slot.last_taken
+	q[8]=as_u64(call.untaken)
+	q[9]=as_u64(slot.pending)
+	q[10]=slot.at
+	q[11]=slot.target
+	q[12]=slot.period
+	q[14]=as_u64(call.terminal)
+	if op==0: return gv_sink_publish(edit q:)
+	if op==1:
+		// The source takes its posted request when invoking the callback.
+		if q[26]==0: call.posted=0
+		else: call.posted=1
+		if not gv_update_source_post(edit row: call): return 0
+		if not gv_update_source_store(edit rows: cb, item: call): return 22
+		q[26]=as_u64(call.posted)
+		q[27]=call.request
+		return 1
+	var result: u32=0
+	if op==11: q[14]=0
+	else if op==12:
+		q[3]=0
+		q[2]=q[23]
+		q[1]=1
+	else if op==10: result=gv_executor_step(edit q:)
+	else:
+		if op==5 or op==6:
+			if f==faults.len:
+				let row=GvQueuedFault(ordinal: 1, serial: call.run, submission: 0, command: 0, reason_start: 0, reason_count: text.len, published: 0)
+				if not gv_device_fault_store(edit rows: faults, item: row): return 22
+				for i in 0..<text.len:
+					if not bytes.push(text[i]):
+						for j in 0..<i: bytes.pop()
+						faults.pop()
+						return 22
+			q[22]=1
+		result=gv_sink_publish(edit q:)
+	if (op==8 or op==10) and result==1:
+		var pending=faults.at(f)
+		let through=pending.serial
+		if not gv_device_fault_publish(edit row: pending, through:): return 21
+		if not gv_device_fault_store(edit rows: faults, item: pending): return 22
+		q[27]=as_u64(pending.reason_count)
+	call.run=q[0]
+	call.thread=q[1]
+	call.terminal=as_u32(q[14])
+	call.untaken=as_u32(q[8])
+	slot.run=call.run
+	slot.taken=as_u32(q[4])
+	slot.last_taken=q[5]
+	slot.pending=as_u32(q[9])
+	slot.at=q[10]
+	slot.target=q[11]
+	slot.period=q[12]
+	if not gv_update_source_store(edit rows: cb, item: call): return 22
+	if not gv_display_update_store(edit rows: slots, item: slot): return 22
+	return result
+
+// The native device and released instance are different host handles.
+// Only the K gate can promote, release, or forget the closing context.
+fn gv_clock_retain(edit rows: Arena[GvGenerationState], edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<8: return 3
+	let i=gv_generation_find(rows:, session: 0)
+	var state=GvGenerationState(session: 0, generation: 0, context: 0, surfaces: 0, pending: 0, reason_start: 0, reason_count: 0, lost: 0)
+	if i!=rows.len: state=rows.at(i)
+	q[0]=as_u64(state.generation)
+	q[1]=as_u64(state.context)
+	if q[5]!=0: q[4]=as_u64(state.pending)
+	let action=gv_clock_generation(edit q:)
+	state.generation=as_u32(q[0])
+	state.context=as_u32(q[1])
+	if action==1: state.pending=as_u32(q[4])
+	if action==0 or action==11 or action==12: state.pending=0
+	state.lost=0
+	if state.context!=0: state.lost=1
+	if not gv_generation_store(edit rows:, item: state): return 22
+	return action
+
+owner GvClockSession:
+	cb: Arena[GvUpdateCallback]=arena_new(0)
+	slots: Arena[GvDisplaySlot]=arena_new(0)
+	faults: Arena[GvQueuedFault]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	gates: Arena[GvGenerationState]=arena_new(0)
+
+	fn exchange(edit q: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+		facets fuel
+		return gv_clock_exchange(edit cb:, edit slots:, edit faults:, edit bytes:, edit q:, text:, edit dst:)
+
+	fn retain(edit q: Slice[u64]) -> u32:
+		facets fuel
+		return gv_clock_retain(edit rows: gates, edit q:)

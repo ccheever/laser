@@ -1,0 +1,91 @@
+pub fn test_gv_clock_session() -> bool:
+	facets fuel
+	var cb: Arena[GvUpdateCallback]=arena_new(0)
+	var slots: Arena[GvDisplaySlot]=arena_new(0)
+	var faults: Arena[GvQueuedFault]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var q: FixedArray[u64,40]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	if gv_clock_exchange(edit cb:, edit slots:, edit faults:, edit bytes:, edit q: q.as_mut_slice().take_mut(39), text: b"", edit dst: dst.as_mut_slice())!=20: return false
+	for i in 0..<18:
+		var expected: u32=0
+		q[21]=0
+		if i==1:
+			q[21]=12
+			q[23]=44
+		if i==2 or i==3:
+			q[21]=1
+			if i==2: expected=1
+		if i==4:
+			q[21]=2
+			q[23]=45
+			q[24]=99
+			q[25]=8
+			expected=1
+		if i==5:
+			q[21]=10
+			q[9]=0
+			q[11]=101
+			expected=5
+		if i==6:
+			q[21]=5
+			expected=1
+		if i==7: q[21]=16
+		if i==7: expected=21
+		if i==8:
+			q[21]=6
+			expected=1
+		if i==9:
+			q[21]=8
+			expected=1
+		if i==10:
+			q[21]=16
+			if gv_clock_exchange(edit cb:, edit slots:, edit faults:, edit bytes:, edit q: q.as_mut_slice(), text: b"", edit dst: dst.as_mut_slice().take_mut(2))!=20: return false
+			expected=1
+		if i==11: q[21]=16
+		if i==12: q[21]=11
+		if i==13: q[21]=7
+		if i==14: q[21]=12
+		if i==15:
+			q[21]=1
+			q[26]=0
+			expected=1
+		if i==16:
+			q[21]=2
+			q[22]=0
+		if i==17:
+			q[27]=1
+			q[8]=4
+		let answer=gv_clock_exchange(edit cb:, edit slots:, edit faults:, edit bytes:, edit q: q.as_mut_slice(), text: b"abc", edit dst: dst.as_mut_slice())
+		if answer!=expected: return false
+		if i==1 and (q[2]!=44 or q[1]!=1 or q[3]!=0): return false
+		if i==2 and (q[26]!=1 or q[27]!=0): return false
+		if i==4 and (q[9]!=1 or q[10]!=45 or q[11]!=99 or q[12]!=8): return false
+		if i==5 and (q[38]!=99 or q[39]!=8 or q[5]!=99 or q[4]!=1): return false
+		if i==9 and (q[27]!=3 or q[13]!=0 or q[14]!=1): return false
+		if i==10 and (dst[0]!=97 or dst[1]!=98 or dst[2]!=99 or bytes.len!=0 or faults.len!=0): return false
+		if i==12 and q[14]!=0: return false
+		if i==15 and (q[27]!=1 or q[26]!=1): return false
+		if i==16 and (q[9]!=0 or q[8]!=0 or q[4]!=1 or q[5]!=99): return false
+	return true
+
+pub fn test_gv_clock_session_recovery() -> bool:
+	facets fuel
+	var rows: Arena[GvGenerationState]=arena_new(0)
+	var q: FixedArray[u64,8]=fixed_new()
+	if gv_clock_retain(edit rows:, edit q: q.as_mut_slice().take_mut(7))!=3: return false
+	q[2]=1
+	q[3]=41
+	q[4]=42
+	if gv_clock_retain(edit rows:, edit q: q.as_mut_slice())!=1: return false
+	q[0]=1
+	q[1]=0
+	q[4]=2
+	q[5]=1
+	if gv_clock_retain(edit rows:, edit q: q.as_mut_slice())!=8 or q[4]!=42 or q[0]!=41: return false
+	q[5]=2
+	if gv_clock_retain(edit rows:, edit q: q.as_mut_slice())!=9: return false
+	q[5]=3
+	if gv_clock_retain(edit rows:, edit q: q.as_mut_slice())!=0: return false
+	let r=rows.at(0)
+	return r.generation==42 and r.context==0 and r.pending==0 and r.lost==0

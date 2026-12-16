@@ -15,7 +15,13 @@ units={p:Path(p).read_bytes() for p in names}
 imports=[line for body in units.values() for line in body.splitlines(True) if line.startswith(b'from "')]
 units={p:re.sub(rb'(?m)^from ".*\n',b'',body) for p,body in units.items()}
 deps={name:((Path("..") if name=="shared.lsrk" else Path("../shared"))/name).read_bytes() for name in re.findall(r'from "(\w+.lsrk)"',b''.join(imports).decode())}
-prefix=b''.join(dict.fromkeys(imports))
+def merged(lines):
+    modules={}
+    for line in lines:
+        file,names=line.strip().split(b" import ")
+        modules.setdefault(file,set()).update(names.split(b", "))
+    return b"".join(file+b" import "+b", ".join(sorted(names))+b"\n" for file,names in modules.items())
+prefix=merged(imports)
 if 'mode.lsrk' in units:
     deps["shared.lsrk"]=Path("../shared.lsrk").read_bytes()
     prefix+=Path("../core/timing.lsrk").read_bytes()+b'\n'
@@ -26,10 +32,22 @@ body=prefix+b'\n'.join(units.values())
 (work/'unit.lsrk').write_bytes(body)
 g.S=work
 
+def owner():
+    # The native owner ABI needs a single translation unit. Stage all
+    # published declarations and functions verbatim with private linkage.
+    names=["clock","sink","executor","recovery","session"]
+    parts=[deps[k+".lsrk"] for k in ("update_source","display_update","device_fault","generation")]
+    parts.extend(Path(n+".lsrk").read_bytes() for n in names)
+    source=re.sub(rb'(?m)^(from ".*|@export_abi)\n',b'',b'\n'.join(parts))
+    source=re.sub(rb'(?m)^pub fn ',b'fn ',source)
+    (work/"gvclock.lsrk").write_bytes(source)
+    out=g.run([g.laser,"build",work/"gvclock.lsrk","--owner","GvClockSession","--release","--lean","--emit-abi",work/"ownerabi","--static-lib",work/"libgvclock.a"],"owner")
+    return dict(sha256=f.digest(source),build=out.splitlines()[-1].replace(str(work),"$S"))
+
 def build():
     out=g.run([g.laser,"build",work/"unit.lsrk","--release","--lean","--emit-abi",work/"abi","--static-lib",work/"libextended.a"],"extended")
     ok,total=map(int,re.search(r"LEAN (\d+)/(\d+)",out).groups())
-    return dict(approved=ok,total=total,residual=total-ok,sha256=f.digest(body),siblings=f.inputs(deps))
+    return dict(owner=owner(),approved=ok,total=total,residual=total-ok,sha256=f.digest(body),siblings=f.inputs(deps))
 
 def capture():
     s=(src/"pacing.rs").read_text()

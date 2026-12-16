@@ -34,7 +34,7 @@
                 5 => return Err(STARTUP_TIMEOUT.into()),
                 6 => return Err(SHUTDOWN_TIMEOUT.into()),
                 2305 => {
-                    self.sink.0.lock().unwrap().terminal = false;
+                    self.sink.0.lock().unwrap().send([11,0,0,0,0,0]);
                     self.source.start(self.sink.clone()).map(|_| true)
                 }
                 2306 => self.source.ready(),
@@ -46,8 +46,7 @@
                 2308 => self.source.end(instant(q[15])),
                 2309 => {
                     let mut s = self.sink.0.lock().unwrap();
-                    s.last_display = 0;
-                    s.enabled_at = self.source.now();
+                    s.send([12,0,self.source.now(),0,0,0]);
                     s.thread = Some(thread::current());
                     drop(s);
                     self.source.resume();

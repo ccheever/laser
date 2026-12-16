@@ -2,7 +2,7 @@
 from pathlib import Path
 import json, os, re, sys
 import extended as e
-import campaign
+import campaign, controls
 from adapter import overlay, dependent
 
 g=e.g
@@ -18,6 +18,7 @@ info.update(replay=e.replay(rows),vectors_sha256=e.f.digest(rows.encode()))
 if g.mode!="test":
     info["sweeps"]=campaign.verify()
 info["integration"]=overlay.run()
+info["controls"]=controls.run()
 info["dependent"]=dependent.run()
 print("clock",info["integration"]["stock"],"matched",info["integration"]["matched"],info["dependent"])
 if g.mode!="test":

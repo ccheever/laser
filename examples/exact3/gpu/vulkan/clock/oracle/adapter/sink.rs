@@ -19,7 +19,7 @@ impl State {
             p.map_or(0, |x| x.at),
             p.map_or(0, |x| x.target),
             p.map_or(0, |x| x.period),
-            self.fault.is_some() as u64,
+            0,
             self.terminal as u64,
             t.greatest.is_some() as u64,
             t.greatest.unwrap_or(0),
@@ -28,6 +28,7 @@ impl State {
             t.period,
             self.display_unparks as u64,
         ]);
+        q[27] = cfg!(test) as u64;
         q
     }
     fn apply(&mut self, q: &[u64]) {
@@ -55,24 +56,32 @@ impl State {
     fn send(&mut self, args: [u64; 6]) -> bool {
         let mut q = self.loan();
         q[21..27].copy_from_slice(&args);
-        let result = clock_bridge::gv_sink_publish(&mut q).unwrap();
+        let result = self.rows.exchange(&mut q, &[], &mut []);
         assert!(result <= 1);
         self.apply(&q);
         result == 1
     }
     fn requested(&self) -> Option<UpdateRequest> {
         let mut q = self.loan();
-        (clock_bridge::gv_sink_publish(&mut q).unwrap() == 1).then_some(UpdateRequest(q[27]))
+        (self.rows.exchange(&mut q, &[], &mut []) == 1).then_some(UpdateRequest(q[27]))
     }
     fn retire(&mut self) {
         self.send([7, 0, 0, 0, 0, 0]);
     }
+    fn reason(&self, count: u64) -> String {
+        let mut bytes = vec![0; count as usize];
+        let mut q = [0; 40];
+        q[21] = 16;
+        assert_eq!(self.rows.exchange(&mut q, &[], &mut bytes), 1);
+        String::from_utf8(bytes).unwrap()
+    }
     fn fault(&mut self) -> Option<String> {
-        if self.send([8, 0, 0, 0, 0, 0]) {
-            self.fault.take()
-        } else {
-            None
-        }
+        let mut q = self.loan();
+        q[21] = 8;
+        let code = self.rows.exchange(&mut q, &[], &mut []);
+        assert!(code <= 1);
+        self.apply(&q);
+        (code == 1).then(|| self.reason(q[27]))
     }
 }
 impl UpdateSink {
@@ -80,10 +89,12 @@ impl UpdateSink {
         self.0.lock().unwrap().requested()
     }
     pub(super) fn post_callback(&self, pending: &mut Option<UpdateRequest>, post: impl FnOnce()) {
-        let mut q = self.0.lock().unwrap().loan();
+        let state = self.0.lock().unwrap();
+        let mut q = state.loan();
         q[21] = 1;
         q[26] = pending.is_some() as u64;
-        if clock_bridge::gv_sink_publish(&mut q).unwrap() == 1 {
+        if state.rows.exchange(&mut q, &[], &mut []) == 1 {
+            drop(state);
             *pending = Some(UpdateRequest(q[27]));
             post();
         }
@@ -136,12 +147,9 @@ impl UpdateSink {
         let mut s = self.0.lock().unwrap();
         let mut q = s.loan();
         q[21] = op;
-        q[22] = 2;
-        let wake = clock_bridge::gv_sink_publish(&mut q).unwrap();
+        let wake = s.rows.exchange(&mut q, reason.as_bytes(), &mut []);
+        assert!(wake <= 1);
         s.apply(&q);
-        if q[13] == 2 {
-            s.fault = Some(reason)
-        }
         if wake == 1 {
             s.thread.as_ref().unwrap().unpark()
         }

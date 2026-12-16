@@ -1,0 +1,68 @@
+pub fn compare(rows: &crate::clock_session::Rows) {
+    let sink = UpdateSink::default();
+    sink.0.lock().unwrap().thread = Some(std::thread::current());
+    let mut q=[0;40];
+    let mut n=0;
+    q[21]=12;
+    assert_eq!(rows.exchange(&mut q,&[],&mut []),0);
+    let mut posted=None;
+    for _ in 0..2 {
+        q[21]=1;
+        q[26]=posted.is_some() as u64;
+        let mut called=false;
+        sink.post_callback(&mut posted,||called=true);
+        assert_eq!(rows.exchange(&mut q,&[],&mut []),called as u32);
+        if called {assert_eq!(q[27],posted.unwrap().0);}
+    }
+    let mut seed=0x11223344_u64;
+    for i in 0..4096 {
+        seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let text=match i {
+            0=>String::new(),
+            1=>"λ\0☀".repeat(2048),
+            _=>format!("{}\0{}",seed,char::from_u32((seed%0x110000) as u32).unwrap_or('λ')),
+        };
+        sink.fail(text.clone());
+        q[21]=5;
+        assert_eq!(rows.exchange(&mut q,text.as_bytes(),&mut []),1);
+        sink.fail("other".into());
+        assert_eq!(rows.exchange(&mut q,b"other",&mut []),0);
+        let msg=sink.0.lock().unwrap().fault.take().unwrap();
+        q[21]=8;
+        assert_eq!(rows.exchange(&mut q,&[],&mut []),1);
+        assert_eq!(q[27],msg.len() as u64);
+        let mut dst=vec![0;q[27] as usize];
+        q[21]=16;
+        assert_eq!(rows.exchange(&mut q,&[],&mut dst),1);
+        assert_eq!(msg.as_bytes(),dst,"input {i}");
+        assert_eq!(rows.exchange(&mut q,&[],&mut dst),0);
+        n+=1;
+    }
+    for i in 0..48 {
+        let request=sink.requested();
+        q[21]=0;
+        assert_eq!(rows.exchange(&mut q,&[],&mut []),request.is_some() as u32);
+        if let Some(r)=request {
+            let u=DisplayUpdate{at:i,target:100+i%3,period:5};
+            sink.publish(r,u);
+            q[21..26].copy_from_slice(&[2,r.0,u.at,u.target,u.period]);
+            let prev=q[20];
+            let result=rows.exchange(&mut q,&[],&mut []);
+            let state=sink.0.lock().unwrap();
+            assert_eq!(q[8],state.untaken as u64);
+            assert_eq!(q[11],state.pending.unwrap().target);
+            assert_eq!(result as u64,state.display_unparks as u64-prev);
+            n+=1;
+        } else {
+            let mut state=sink.0.lock().unwrap();
+            state.retire();
+            q[21]=7;
+            assert_eq!(rows.exchange(&mut q,&[],&mut []),0);
+            assert_eq!(q[0],state.run);
+            state.thread=Some(std::thread::current());
+            q[21]=12;
+            assert_eq!(rows.exchange(&mut q,&[],&mut []),0);
+        }
+    }
+    println!("{n}");
+}

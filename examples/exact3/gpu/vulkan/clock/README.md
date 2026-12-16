@@ -11,7 +11,7 @@ a native callback, park or join. Never publish a failed loan.
 | DisplayUpdate { at, target, period }, UpdateRequest | GvUpdate, run in GvUpdateCallback | The source posts one borrowed run. A delivered display update belongs to the one-slot handoff. |
 | UpdateSink::default, clone, requested, post_callback | gv_sink_publish | A zeroed loan per sink. Clones share it under one host mutex. K gates posts on thread, terminal, backlog and outstanding request. |
 | UpdateSink::publish, observed, timeline | gv_sink_publish, gv_clock_timeline, gv_clock_target, gv_clock_observe | K selects timeline getters and preserves the greatest target and measured interval. The host reads each getter outside the lock. K rechecks the run before publication. |
-| UpdateSink::fail, exited | gv_sink_publish | K retains the first fault and decides when to wake. The host keeps its UTF-8 payload alive through consumption. |
+| UpdateSink::fail, exited | gv_sink_publish | K retains the first fault and decides when to wake. K stores the first payload until the consuming call reads it. |
 | UpdateSource::now, start, ready, resume, stop, end, park | gv_source_step, gv_executor_step, gv_clock_ns | The implementor performs each requested clock, channel, thread and park operation. K owns deadlines, readiness probes and retry. |
 | VulkanFrameExecutor::with_source, FrameExecutor::Binding, updates, wait | gv_source_step, gv_executor_step, gv_clock_rearm | One executor owns its source, rate, phase and readiness. Update carries no image binding. |
 | FrameExecutor::poll_by, expires | gv_clock_poll_by, gv_clock_timing | One observer per device. Core owns each chain FIFO through gv_timing_step. |
@@ -129,3 +129,24 @@ drain and remove, find the next pending surface at or above the key, and
 look up a surface. Missing keys return 5. A full table returns 3 before
 any shift. Copy all live words to a larger loan before retrying. The
 host's live BTreeMap remains until present adopts this interface.
+
+## Native session
+
+The join imports the lead's records and functions. The additional owner
+archive uses the same sources with private linkage, as required by the
+native owner build. Each UpdateSink mutex protects one GvClockSession.
+Its callback, slot, fault and byte arenas persist between calls. A separate
+session on the executor retains the generation and closing tag. Host
+storage holds OS values, the test-visible projections, timing history and
+the concrete device and instance. The original tests deliberately write
+untaken, pending payloads and timeline history. Only test builds import
+the first two edits from the projection.
+
+Exchange uses the existing sink events, event 10 for wait, 11 for start,
+12 for enable and 16 to extract the consumed diagnostic. The consuming
+call reports the byte length in word 27. Returning a short buffer leaves
+the published bytes available. Status 20 signals short storage, 21 an
+out-of-order read and 22 a failed reservation. Discard a failed owner
+before further use. Messages are opaque bytes from valid Rust Strings.
+There is no decoder or text grammar. The slice and span limits and
+required queue transfers are in NOTES.md.

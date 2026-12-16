@@ -21,10 +21,11 @@
             };
             q[34] = called;
             q[35] = bound_ns;
-            let action = clock_bridge::gv_executor_step(&mut q).unwrap();
+            q[21] = 10;
+            let action = state.rows.exchange(&mut q, &[], &mut []);
             state.apply(&q);
             if action == 1 {
-                return Err(state.fault.take().unwrap());
+                return Err(state.reason(q[27]));
             }
             drop(state);
             if q[36] != 0 {

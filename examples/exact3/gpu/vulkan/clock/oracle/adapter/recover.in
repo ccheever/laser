@@ -1,10 +1,6 @@
     let mut q = [
-        self.generation as u64,
-        match self.closing.as_ref() {
-            None => 0,
-            Some(Closing::Native(_)) => 1,
-            Some(Closing::Released(_)) => 2,
-        },
+        0,
+        0,
         old.is_some() as u64,
         old.as_ref().map_or(0, |d| d.generation() as u64),
         generation as u64,

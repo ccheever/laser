@@ -26,3 +26,26 @@ Admission also has image, maps, property, select and stream outside its
 manifest. Please classify the standalone owner sources explicitly in
 oracle/combined.py or their owners' manifests. The group-only check uses
 the declared providers. No shared record changes are needed.
+
+The integration merge at 2eb275736a now handles the two standalone owner
+inventories mentioned above. The new group graph imports device_fault,
+display_update, update_source, generation and worker_control. The native
+session build stages those published bodies privately as in workers.
+The ordinary joint build uses their actual sibling imports.
+
+### Pacing requirements still open
+
+GvGenerationState.pending is a generation number. A retry also needs a
+tag for native versus released, a retained reopen-instance handle, and
+the start and count of the ordered replies to transfer once. The local
+gate stores the closing tag in context, leaving actual handles and replies
+with the host. Please supply a separate shared closing-generation record
+with generation, kind, instance, device, replies_start and replies_count
+plus release and transfer operations tied to the queue owner.
+
+GvQueuedFault.reason_start and reason_count are u32. The native owner ABI
+rejects slices above i32::MAX and an input String can exceed either bound.
+Please specify a segmented payload keyed by ordinal and a u64 byte offset
+for oversized fault reasons, with commit and discard across segments.
+The current owner stores one reason at a time. No truncation is allowed.
+The generated binding enforces its own limit before the first write.
