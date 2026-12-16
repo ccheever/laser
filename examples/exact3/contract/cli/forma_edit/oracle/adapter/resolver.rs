@@ -42,11 +42,4 @@ impl<'a> FeResolver<'a>{
             }
         }
     }
-    fn lines<'d>(&self,d:&'d exact_forma::Design)->std::collections::HashMap<&'a str,&'d exact_forma::Token>{
-        let mut lines=std::collections::HashMap::new();
-        for e in &d.params {
-            if let Ok(p)=self.resolve(&e.name.value){lines.entry(p.token.as_str()).or_insert(e);}
-        }
-        lines
-    }
 }

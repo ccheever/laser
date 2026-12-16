@@ -11,6 +11,17 @@ app.library.push(("p.contract#C".into(),"C".into(),contract_lower::anatomy::Desc
 let mut batch=parse_ops(&serde_json::json!([{"op":"set-param","name":"C.one","value":"8px"},{"op":"unset-param","name":"C.one"},{"op":"set-param","name":"unknown","value":"12px"}]),"d").unwrap();
 let status=param_names(&mut batch,&[],&app);
 out!(status,batch.iter().map(|(_,op)|match op{Op::SetParam{name,respell,..}|Op::UnsetParam{name,respell,..}=>(name,respell),_=>unreachable!()}).collect::<Vec<_>>());
+let mut names=parse_ops(&serde_json::json!([
+    {"op":"unset-param","name":"Gone.value"},
+    {"op":"set-param","name":"C.one","value":"6px"},
+    {"op":"unset-param","name":"C.one","file":"z"}
+]),"d").unwrap();
+let duplicate=vec![
+    ("d".into(),"forma x\n\nparams\n  C.one = 3px\n".into(),String::new()),
+    ("d".into(),"forma x\n\nparams\n  Gone.value = 1px\n  p.contract#C.one = 2px\n  C.one = 3px\n".into(),String::new()),
+    ("d".into(),"not a design".into(),String::new()),
+    ("z".into(),"forma x\n\nparams\n  C.one = 7px\n".into(),String::new())];
+out!(param_names(&mut names,&duplicate,&app),names.iter().map(|(_,op)|match op{Op::SetParam{name,respell,..}|Op::UnsetParam{name,respell,..}=>(name,respell),_=>unreachable!()}).collect::<Vec<_>>());
 let token=app.tokens[0].token.clone();
 out!(app.shown(&token),app.shown(&format!("x {token} {token}")),app.shown("param.not-known"));
 app.tokens[0].identity="x.forma#C".to_owned();

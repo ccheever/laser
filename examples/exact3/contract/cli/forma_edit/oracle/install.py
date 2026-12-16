@@ -28,7 +28,7 @@ def install():
     replace('ops','parse_ops',(ad/'ops.rs').read_text())
     p=src/'forma_ops.rs'
     s=p.read_text()
-    p.write_text(s[:s.index('    let mut written:')]+(ad/'spelling.rs').read_text()+s[s.index('\n}',s.index('    let mut written:')):])
+    p.write_text(s[:s.index('    let parsed: std::collections::HashMap')]+(ad/'spelling.rs').read_text()+s[s.index('\n}',s.index('    let parsed: std::collections::HashMap')):])
     p=src/'forma_contract.rs'
     s=p.read_text()
     i=s.index('    for (path, before, _) in snap.iter().filter',s.index('pub(crate) fn plan('))
