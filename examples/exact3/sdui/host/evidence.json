@@ -49,7 +49,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 10929.113,
+          "elapsed_ms": 24539.445,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -263,7 +263,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 10766.409,
+          "elapsed_ms": 24633.864,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -482,7 +482,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 11048.759,
+          "elapsed_ms": 22272.498,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -701,7 +701,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 11812.987,
+          "elapsed_ms": 22613.757,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -920,7 +920,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 11939.605,
+          "elapsed_ms": 23212.349,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -1148,7 +1148,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 13051.772,
+          "elapsed_ms": 21458.873,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -1367,7 +1367,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 13226.781,
+          "elapsed_ms": 24500.082,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -1595,7 +1595,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 13122.502,
+          "elapsed_ms": 25191.66,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -1814,7 +1814,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 13058.93,
+          "elapsed_ms": 25677.604,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -2033,7 +2033,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 13859.542,
+          "elapsed_ms": 23981.792,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -2252,7 +2252,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 12529.141,
+          "elapsed_ms": 22130.286,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -2471,7 +2471,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 12045.087,
+          "elapsed_ms": 22374.955,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -2690,7 +2690,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 11561.307,
+          "elapsed_ms": 23276.731,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -2909,7 +2909,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 11021.54,
+          "elapsed_ms": 22588.554,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -3128,7 +3128,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 14840.001,
+          "elapsed_ms": 20263.231,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -3347,7 +3347,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 15029.069,
+          "elapsed_ms": 21641.988,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -3566,7 +3566,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 15969.792,
+          "elapsed_ms": 20428.193,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -3785,7 +3785,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 15292.85,
+          "elapsed_ms": 19213.054,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -4004,7 +4004,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 15285.967,
+          "elapsed_ms": 20038.877,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -4223,7 +4223,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 16065.102,
+          "elapsed_ms": 20838.993,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -4442,7 +4442,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 16037.076,
+          "elapsed_ms": 17961.232,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -4661,7 +4661,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 16158.489,
+          "elapsed_ms": 19106.716,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -4880,7 +4880,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 15653.0,
+          "elapsed_ms": 20580.25,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -5099,7 +5099,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 18128.432,
+          "elapsed_ms": 18757.833,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -5318,7 +5318,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 18046.61,
+          "elapsed_ms": 19433.105,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -5537,7 +5537,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 16359.101,
+          "elapsed_ms": 19416.909,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -5756,7 +5756,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 16930.026,
+          "elapsed_ms": 19666.841,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -5975,7 +5975,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 17989.68,
+          "elapsed_ms": 19515.151,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -6194,7 +6194,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 17002.499,
+          "elapsed_ms": 19909.538,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -6413,7 +6413,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 16170.88,
+          "elapsed_ms": 21139.799,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -6632,7 +6632,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 16907.717,
+          "elapsed_ms": 19996.89,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -6851,7 +6851,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 16756.096,
+          "elapsed_ms": 21058.215,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -7070,7 +7070,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 18581.364,
+          "elapsed_ms": 18974.706,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -7289,7 +7289,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 17290.269,
+          "elapsed_ms": 18398.714,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -7508,7 +7508,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 15753.718,
+          "elapsed_ms": 17031.845,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -7727,7 +7727,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 17106.52,
+          "elapsed_ms": 17615.044,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -7946,7 +7946,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 17843.442,
+          "elapsed_ms": 20706.614,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -8165,7 +8165,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 15482.72,
+          "elapsed_ms": 19027.218,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -8384,7 +8384,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 15680.251,
+          "elapsed_ms": 17073.089,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -8603,7 +8603,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 15487.224,
+          "elapsed_ms": 18245.562,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -8822,7 +8822,7 @@
               "checked_success": true
             }
           ],
-          "elapsed_ms": 16680.233,
+          "elapsed_ms": 17070.189,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -9063,7 +9063,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 12299.211,
+          "elapsed_ms": 11258.842,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -9175,14 +9175,14 @@
           "seeded_prj1_profile_matched_ceilings_admit_600_first_party_and_refuse_513_sandboxed",
           "seeded_atomic_commit_rollback_on_quota_and_gesture_refusal",
           "seeded_identical_remount_blessing_full_skeleton_replace_and_atomic_stream_hold",
-          "seeded_long_session_prunes_settled_core_outcomes_past_outcome_limit",
           "seeded_ffi_lifecycle_remount_auth_events_and_100_push_deltas_hold",
+          "seeded_long_session_prunes_settled_core_outcomes_past_outcome_limit",
           "seeded_visibility_cascade_and_empty_string_slot_delta_hold",
           "seeded_10000_slider_drags_noop_and_chart_delta_invalidation_hold",
           "seeded_host_quota_and_cross_arena_property_writes_fail_closed",
           "seeded_prj1_truncates_utf8_on_char_boundary_and_sdv1_rejects_huge_vec_len",
-          "seeded_stream_cancel_allows_consecutive_reconnect_and_preserves_newer_cold_sync",
           "seeded_remote_region_digest_version_slot_bounds_and_atomic_keep_restore",
+          "seeded_stream_cancel_allows_consecutive_reconnect_and_preserves_newer_cold_sync",
           "widget_and_remote_regions_project_real_core_session_nodes_with_properties_and_roles",
           "seeded_prj1_binary_projection_delta_and_refusals_hold",
           "seeded_per_arena_projection_node_idx_slot_stability_and_register_propagation",
@@ -9632,12 +9632,12 @@
         "exit": 0,
         "cases": [
           "widget_schema_card_stays_under_1500_bytes_and_lists_canonical_vocab",
-          "seeded_copy_on_write_patch_rolls_back_on_faults_and_migrates_live_cells",
           "seeded_jsonl_diagnostics_actionable_1_edit_fixes_and_single_turn_agent_repair",
+          "seeded_copy_on_write_patch_rolls_back_on_faults_and_migrates_live_cells",
           "seeded_vocab_single_source_diff_limits_retryable_done_and_strict_dry_run_hold",
+          "declarative_screen_template_auto_diff_and_stream_delivery_hold",
           "empirical_llm_regression_patterns_compile_and_repair_in_one_turn",
           "envelope_manifest_from_plan_derives_primitives_tokens_components_actions_and_ts_sdk",
-          "declarative_screen_template_auto_diff_and_stream_delivery_hold",
           "contract_plan_lowers_directly_to_screen_template_slots_and_manifest",
           "seeded_chart_lowering_refuses_non_finite_and_point_overflow",
           "all_six_declarative_chart_marks_emit_valid_runtime_vectors",
@@ -9645,24 +9645,24 @@
           "seeded_template_depth_cap_and_codegen_escaping_dedup",
           "seeded_push_hub_resumable_catchup_keepalives_and_slow_subscriber_eviction_hold",
           "seeded_missed_delta_action_response_and_legacy_republish_epoch_rotation_hold",
+          "first_party_x3rs_islands_preserve_state_degrade_unknowns_and_cache_offline_keep",
           "seeded_reorder_drop_cancel_transport_and_profile_isolation_hold",
           "seeded_push_hub_ring_rollover_interruption_epoch_restart_and_seq_max_hold",
-          "first_party_x3rs_islands_preserve_state_degrade_unknowns_and_cache_offline_keep",
-          "seeded_math_depth_and_command_bombs_fail_closed",
           "diagrams_flowchart_sequence_and_state_layout_deterministically_and_enforce_bounds",
+          "seeded_math_depth_and_command_bombs_fail_closed",
           "math_box_layout_scales_from_17pt_to_106pt_ax5_bold_with_zero_glyph_overlap",
           "jsonl_streams_math_and_diagram_leaves_into_sealed_x3wd_skeleton",
           "apple_and_android_tier_2b_artifact_jails_enforce_llp_1020",
-          "hello_android_links_zero_sdui_host_bytes",
           "c_header_rust_ffi_and_swift_bridge_are_in_1_to_1_symbol_parity",
           "seeded_native_bridge_contract_refuses_symbol_drift_and_javascript_interface",
+          "hello_android_links_zero_sdui_host_bytes",
           "kotlin_bridge_and_rust_jni_are_in_1_to_1_symbol_parity",
           "native_tree_views_enforce_profile_split_ceilings_and_drive_sdui_demo",
           "native_ui_reconciliation_fixtures_and_optional_device_suites_pass",
-          "seeded_contract_refuses_as_remote_x3wd_and_plaintext_http_remote_source",
-          "notes_assistant_contract_compiles_with_x3rs_accept_header_and_surface_views",
           "seeded_ffi_refuses_cross_profile_injection_and_null_pointers",
           "notes_assistant_ffi_streams_x3wd_chart_and_x3rs_islands_end_to_end",
+          "seeded_contract_refuses_as_remote_x3wd_and_plaintext_http_remote_source",
+          "notes_assistant_contract_compiles_with_x3rs_accept_header_and_surface_views",
           "hello_build_emits_zero_sdui_bytes_and_notes_assistant_runs_live_in_chromium",
           "sdui_demo_contract_compiles_for_native_bridges_and_drives_x3rs_x3wd_and_tier_2b",
           "sdui_demo_runs_all_three_routes_live_in_chromium_with_zero_csp_errors",
@@ -10649,17 +10649,37 @@
         "exit": 0
       },
       {
+        "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/28282a7af68dfc9f/out/math_and_diagram-28282a7af68dfc9f --list",
+        "cwd": "$WORK/reference/sdui/server",
+        "exit": 0
+      },
+      {
+        "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/6f40dd3ba3926b17/out/sdui_demo_e2e-6f40dd3ba3926b17 --list",
+        "cwd": "$WORK/reference/sdui/server",
+        "exit": 0
+      },
+      {
+        "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/46f54fc7c911b77d/out/notes_assistant_live_web-46f54fc7c911b77d --list",
+        "cwd": "$WORK/reference/sdui/server",
+        "exit": 0
+      },
+      {
         "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/47caaa4675a456a1/out/widgets-47caaa4675a456a1 --list",
         "cwd": "$WORK/reference/sdui/server",
         "exit": 0
       },
       {
-        "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/9665e28abb949a31/out/notes_assistant_e2e-9665e28abb949a31 --list",
+        "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/3fbdd6d61da7bda9/out/first_party-3fbdd6d61da7bda9 --list",
         "cwd": "$WORK/reference/sdui/server",
         "exit": 0
       },
       {
         "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/ddc5b780c7945e28/out/charts-ddc5b780c7945e28 --list",
+        "cwd": "$WORK/reference/sdui/server",
+        "exit": 0
+      },
+      {
+        "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/9665e28abb949a31/out/notes_assistant_e2e-9665e28abb949a31 --list",
         "cwd": "$WORK/reference/sdui/server",
         "exit": 0
       },
@@ -10674,27 +10694,7 @@
         "exit": 0
       },
       {
-        "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/6f40dd3ba3926b17/out/sdui_demo_e2e-6f40dd3ba3926b17 --list",
-        "cwd": "$WORK/reference/sdui/server",
-        "exit": 0
-      },
-      {
         "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/fe10d3944ef65627/out/agent_eval-fe10d3944ef65627 --list",
-        "cwd": "$WORK/reference/sdui/server",
-        "exit": 0
-      },
-      {
-        "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/28282a7af68dfc9f/out/math_and_diagram-28282a7af68dfc9f --list",
-        "cwd": "$WORK/reference/sdui/server",
-        "exit": 0
-      },
-      {
-        "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/46f54fc7c911b77d/out/notes_assistant_live_web-46f54fc7c911b77d --list",
-        "cwd": "$WORK/reference/sdui/server",
-        "exit": 0
-      },
-      {
-        "command": "$CARGO_TARGET_DIR/host-dev/build/exact-sdui-server/3fbdd6d61da7bda9/out/first_party-3fbdd6d61da7bda9 --list",
         "cwd": "$WORK/reference/sdui/server",
         "exit": 0
       },
