@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/row_raster.rs,445,src,partial,1,headers.lsrk selection.lsrk row_raster.lsrk composite.lsrk,Window fragments remain provider loans
-apple/tool/src/build/sdui.rs,134,src,partial,1,selection.lsrk sdui.lsrk archives.lsrk,Command and result code tested with a process double
-apple/tool/src/build/swift_hooks.rs,1499,src,partial,1,catalogue.lsrk launch.lsrk archives.lsrk hooks.lsrk features.lsrk acceptance.lsrk host.lsrk composite.lsrk headers.lsrk,Window provider fragments and plan selection external
-apple/tool/src/build/swift_hooks_tests.rs,1500,test,partial,1,composite.lsrk,Hook calls replayed but some cases only read Swift or other providers
-apple/tool/tests/row_raster_host_sim.rs,1098,test,partial,1,composite.lsrk,True list input replayed without a live simulator
-apple/tool/tests/row_raster_link.rs,102,test,replayed,1,composite.lsrk,False and true list inputs compared with Rust
+apple/tool/src/build/row_raster.rs,445,src,partial,2,headers.lsrk selection.lsrk row_raster.lsrk composite.lsrk,Host reads files and supplies the carrier stat and window fragments
+apple/tool/src/build/sdui.rs,134,src,complete,2,selection.lsrk sdui.lsrk archives.lsrk,Host performs process I/O. Command and reply behavior compared with a process double
+apple/tool/src/build/swift_hooks.rs,1499,src,partial,2,catalogue.lsrk launch.lsrk archives.lsrk hooks.lsrk features.lsrk acceptance.lsrk host.lsrk composite.lsrk headers.lsrk,Window provider fragments and plan selection external
+apple/tool/src/build/swift_hooks_tests.rs,1500,test,partial,2,composite.lsrk,Hook calls replayed but some cases only read Swift or other providers
+apple/tool/tests/row_raster_host_sim.rs,1098,test,partial,2,composite.lsrk,True list input replayed without a live simulator
+apple/tool/tests/row_raster_link.rs,102,test,replayed,2,composite.lsrk,False and true list inputs compared with Rust
 apple/tool/tests/row_raster_runtime.rs,423,test,untouched,0,,Swift shelf and painter fixture never calls a ported function
