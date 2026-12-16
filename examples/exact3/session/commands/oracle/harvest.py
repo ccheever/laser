@@ -133,3 +133,69 @@ def harvest_step(run):
     run("cargo","build","--offline","--locked","--release","-p","exact-session",
         "--example","ses_command_step",cwd=tree)
     return run(target/"release/examples/ses_command_step",cwd=private)
+
+
+def harvest_input(run):
+    target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    tree=target/"session_commands_reference"
+    examples=tree/"session/examples"
+    private=examples/"private"
+    cli=(tree/"session/src/cli.rs").read_text()
+    functions=[]
+    for f in ("turns","verdict","input"):
+        start=cli.index("fn "+f+"(")
+        functions.append(cli[start:cli.index("\n}",start)+2])
+    (private/"input.rs").write_text("\n".join(functions)+"\n")
+    start=cli.index("    let motion = match ",cli.index("pub fn scroll("))
+    end=cli.index("    run(request,",start)
+    parse="fn parse(request:&Request)->Result<ScrollMotion,String>{\n"+cli[start:end]+"    Ok(motion)\n}\n"
+    start=cli.index('format!(\n                "offset ',end)
+    end=cli.index(");",start)
+    display="fn display(position:ScrollPosition)->String{\n"+cli[start:end]+"\n}\n"
+    (private/"motion.rs").write_text(parse+display)
+    original=(tree/"session/tests/scroll_clock.rs").read_text()
+    rows=re.findall(r'"scroll", "products", "--(by|to)", "([^"]+)"',original)
+    assert len(rows)==original.count('"scroll"')>0
+    (private/"motions.rs").write_text(repr(rows).replace("'",'"'))
+    shutil.copyfile("oracle/input.rs",examples/"ses_command_input.rs")
+    run("cargo","build","--offline","--locked","--release","-p","exact-session",
+        "--example","ses_command_input",cwd=tree)
+    return run(target/"release/examples/ses_command_input",cwd=private)
+
+
+def harvest_handles(run):
+    target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    tree=target/"session_commands_reference"
+    examples=tree/"session/examples"
+    private=examples/"private"
+    cli=(tree/"session/src/cli.rs").read_text()
+    lib=(tree/"session/src/lib.rs").read_text()
+    macro=lib.index("macro_rules! pick")
+    functions=[lib[macro:lib.index("\n}",macro)+2],
+               next(l for l in cli.splitlines() if l.startswith("type Pick<"))]
+    for f in ("record","explained","not_running","internal","refused","ask","asked",
+              "acted","handle_outcome","wait_handle","handles"):
+        start=cli.index(("pub " if f=="handles" else "")+"fn "+f+("<" if f in ("ask","asked") else "("))
+        functions.append(cli[start:cli.index("\n}",start)+2])
+    (private/"handles.rs").write_text("\n".join(functions)+"\n")
+    shutil.copyfile("oracle/handles.rs",examples/"ses_command_handles.rs")
+    run("cargo","build","--offline","--locked","--release","-p","exact-session",
+        "--example","ses_command_handles",cwd=tree)
+    return run(target/"release/examples/ses_command_handles",cwd=private)
+
+
+def harvest_open(run):
+    target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    tree=target/"session_commands_reference"
+    examples=tree/"session/examples"
+    private=examples/"private"
+    cli=(tree/"session/src/cli.rs").read_text()
+    functions=[]
+    for f in ("record","explained","not_running","internal","refused","unrouted","open_host"):
+        start=cli.index(("pub(crate) " if f=="open_host" else "")+"fn "+f+"(")
+        functions.append(cli[start:cli.index("\n}",start)+2])
+    (private/"open.rs").write_text("\n".join(functions)+"\n")
+    shutil.copyfile("oracle/open.rs",examples/"ses_command_open.rs")
+    run("cargo","build","--offline","--locked","--release","-p","exact-session",
+        "--example","ses_command_open",cwd=tree)
+    return run(target/"release/examples/ses_command_open",cwd=private)
