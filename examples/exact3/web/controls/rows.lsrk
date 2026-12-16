@@ -1,4 +1,4 @@
-fn web_controls_reader(tag, index: u64, edit d: Slice[u8], edit p: i64) -> bool:
+fn web_controls_reader_at(tag, index: u64, edit d: Slice[u8], edit p: i64) -> bool:
 	// Width is independent of the tag.
 	if tag==0: let _=web_controls_put(edit d:, edit p:, s: b"row.press")
 	if tag==2: let _=web_controls_put(edit d:, edit p:, s: b"row.events?")
@@ -13,7 +13,7 @@ fn web_controls_reader(tag, index: u64, edit d: Slice[u8], edit p: i64) -> bool:
 pub fn web_control_reader_value(tag, index: u64, edit d: Slice[u8]) -> i64:
 	var p: i64=0
 	if tag>4: return -3
-	let _=web_controls_reader(tag:, index:, edit d:, edit p:)
+	let _=web_controls_reader_at(tag:, index:, edit d:, edit p:)
 	return p
 
 fn web_controls_value(h: WebControlsState, edit d: Slice[u8], edit p: i64) -> bool:
@@ -23,7 +23,7 @@ fn web_controls_value(h: WebControlsState, edit d: Slice[u8], edit p: i64) -> bo
 
 fn web_controls_text_record(h: WebControlsState, tag, index: u64, retained: bool, edit d: Slice[u8], edit p: i64) -> bool:
 	let _=web_controls_put(edit d:, edit p:, s: b"node._control=2;node._input=")
-	let direct=web_controls_reader(tag:, index:, edit d:, edit p:)
+	let direct=web_controls_reader_at(tag:, index:, edit d:, edit p:)
 	if not direct: let _=web_controls_put(edit d:, edit p:, s: b"row.events?row.events.find(e=>e.event[0]==='input')?.press:!row.event||row.event[0]==='input'?row.press:null")
 	let _=web_controls_put(edit d:, edit p:, s: b";if(")
 	if not direct: let _=web_controls_put(edit d:, edit p:, s: b"node._input&&")
@@ -187,8 +187,15 @@ pub fn web_control_row_flags(bits: u64, conditional: u8) -> u32:
 pub fn web_control_reader_input(reader: u64, edit d: Slice[u8]) -> i64:
 	let tag=reader&255
 	if reader>255 and tag!=1 and tag!=2: return -3
-	return web_control_reader_value(tag:, index: reader>>8, edit d:)
+	if tag>4: return -3
+	var p: i64=0
+	let _=web_controls_reader(reader:, edit d:, edit p:)
+	return p
 
 @export_abi
 pub fn web_control_text_rows(bits, reader: u64, part: u32, edit d: Slice[u8]) -> i64:
 	return web_control_text_parts(bits:, tag: reader&255, index: reader>>8, part:, edit d:)
+
+// Hooks lends a compact reader from the plan's u32 handler range.
+fn web_controls_reader(reader: u64, edit d: Slice[u8], edit p: i64) -> bool:
+	return web_controls_reader_at(tag: reader&255, index: reader>>8, edit d:, edit p:)
