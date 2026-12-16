@@ -1,0 +1,56 @@
+// Wide paragraphs use samples of a borrowed Rust str. Neither endpoint
+// validation nor cluster order needs all the intervening bytes.
+@export_abi
+pub fn la_text_paged_check(start, end, lo, hi, length: u64, size, actual: u32, a,b,c,d: u32) -> bool:
+	if size!=actual or size>0x80000000 or (size&0x7f800000)==0x7f800000: return false
+	if end>0xffffffff or not la_text_context(start:, end:, lo:, hi:, length:): return false
+	return la_text_slice(start:, end:, length:, first: a, last: b) and la_text_slice(start: lo, end: hi, length:, first: c, last: d)
+
+@export_abi
+pub fn la_text_paged_glyph(start, end, length: u64, level, cluster, byte: u32, present: bool, previous, advance, x, y: u32) -> bool:
+	let at=as_u64(cluster)
+	if at<start or at>=end or at>length or (byte&192)==128: return false
+	if present:
+		if (level&1)==1 and cluster>previous: return false
+		if (level&1)==0 and cluster<previous: return false
+	return (advance&0x7f800000)!=0x7f800000 and (x&0x7f800000)!=0x7f800000 and (y&0x7f800000)!=0x7f800000
+
+// Select the next complete UTF-8 page in visual order. A forward
+// loan includes one lookahead byte. Both ends are scalar boundaries.
+@export_abi
+pub fn la_text_page(edit cursor: Slice[u64], level: u32, head, tail: Slice[u8]) -> bool:
+	facets fuel
+	requires cursor.len>=4
+	let a=cursor[0]
+	let b=cursor[1]
+	if b<a: return false
+	cursor[2]=a
+	cursor[3]=b
+	if b-a<=as_u64(tail.len):
+		cursor[0]=b
+		return true
+	if (level&1)==1:
+		var j: u32=0
+		while j<tail.len and (tail[j]&192)==128: j+=1
+		if j==tail.len: return false
+		cursor[1]=b-as_u64(tail.len-j)
+		cursor[2]=cursor[1]
+		return true
+	if head.len<=tail.len: return false
+	var n=tail.len
+	while n>0 and (head[n]&192)==128: n-=1
+	if n==0: return false
+	cursor[0]=a+as_u64(n)
+	cursor[3]=cursor[0]
+	return true
+
+// Rust accepts targets beyond u32 on direct shape as long as every
+// emitted cluster still fits. In particular an empty target can fit.
+@export_abi
+pub fn la_text_rebase(origin: u64, edit words: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<(words.len/5):
+		let j=i*5+4
+		if origin>0xffffffff-as_u64(words[j]): return false
+		words[j]=words[j]+as_u32(origin)
+	return true

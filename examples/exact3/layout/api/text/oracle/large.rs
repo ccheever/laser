@@ -3,6 +3,7 @@ use exact_layout::*;
 
 fn main() {
     windows();
+    pages();
     let count = 430_000_000;
     let p = ShapeParagraph::from("a".repeat(count));
     let out = format!("{p:?}");
@@ -61,4 +62,54 @@ fn windows() {
         }
     }
     println!("windows {cases}");
+}
+
+fn pages() {
+    let n = 1 << 20;
+    let text = format!("{}𐀀中{}", "é".repeat(n / 2 - 1), "z".repeat(4));
+    let mut paragraph = ShapeParagraph::from(text.clone());
+    let saved = paragraph.clone();
+    paragraph.push('é');
+    assert_eq!(saved, text.as_str());
+    assert_ne!(paragraph, text.as_str());
+    assert_eq!(paragraph, ShapeParagraph::from(format!("{text}é")));
+    let mut exact = ShapeParagraph::from("a".repeat(n));
+    exact.push('中');
+    assert_eq!(exact, ShapeParagraph::from(format!("{}中", "a".repeat(n))));
+    let mut input = ShapeInput {
+        paragraph,
+        target: 0..text.len(),
+        context: 0..text.len() + 2,
+        font: FontId(1),
+        level: BidiLevel(0),
+        features: FeatureSetId(0),
+        script: Script(0),
+        lang: Lang(0),
+        metric_revision: 4,
+    };
+    let mut cases = 0;
+    for level in [0, 1] {
+        input.level = BidiLevel(level);
+        let mut other = input.clone();
+        other.paragraph = ShapeParagraph::from(input.paragraph.as_str());
+        assert_eq!(input.cmp(&other), std::cmp::Ordering::Equal);
+        let mut req = input.request();
+        assert!(req.is_valid());
+        let mut run = DeterministicShaper::default().shape(&req);
+        let mut expected = text.char_indices().collect::<Vec<_>>();
+        if level == 1 {
+            expected.reverse();
+        }
+        assert_eq!(run.glyphs.len(), expected.len());
+        for (glyph, (cluster, ch)) in run.glyphs.iter().zip(expected) {
+            assert_eq!((glyph.cluster, glyph.id), (cluster as u32, ch as u32));
+        }
+        assert!(req.accepts(&run));
+        run.glyphs.swap(0, 1);
+        assert!(!req.accepts(&run));
+        req.context.end = n;
+        assert!(!req.is_valid());
+        cases += 1;
+    }
+    println!("pages {cases}");
 }

@@ -11,6 +11,8 @@ def fixture(name):
     if name == "owner":
         import owner
         return owner.tests()
+    if name == "paged":
+        return "".join(Path("oracle",p+".lsrk").read_text() for p in ("span","paged","paged_tests"))
     assert name == "span"
     return Path("oracle/span.lsrk").read_text()+Path("oracle/span_tests.lsrk").read_text()
 

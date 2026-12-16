@@ -124,7 +124,7 @@ fn scenario(i: usize) {
         "resume",
         "owned_resume",
         0,
-        ShapeParagraph::from(paged).hash()
+        ShapeParagraph::from(paged.as_str()).hash()
     );
     let fresh = probe!(
         i,
@@ -192,6 +192,21 @@ fn scenario(i: usize) {
     s.em = em;
     probe!(i, "context", "context", 0, s.shape(&req));
     probe!(i, "slice", "slice", 0, s.shape(&req));
+    let mut extended = req.clone();
+    extended.paragraph = &paged;
+    extended.shared = None;
+    extended.target = (1 << 20) + 1..paged.len();
+    extended.context = 0..paged.len();
+    probe!(i, "page", "page", 0, s.shape(&extended));
+    let wide_run = probe!(i, "rebase", "rebase", 0, s.shape(&extended));
+    probe!(i, "paged_check", "paged_check", 0, extended.is_valid());
+    probe!(
+        i,
+        "paged_glyph",
+        "paged_glyph",
+        0,
+        extended.accepts_glyph(&wide_run.glyphs[0], previous)
+    );
     let run = probe!(i, "shape", "shape_window", 0, s.shape(&req));
     let mut nonfinite = DeterministicShaper {
         em: [
