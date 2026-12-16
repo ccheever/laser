@@ -9,11 +9,11 @@ the Rust crate. This table includes scoped visibility and test support.
 | Preflight, Preflight::new | gv_preflight_begin | K creates the frame arenas. The caller lends validated device inputs and resolves live objects, shader metadata and destinations. |
 | Preflight::command | gv_preflight_command | K keeps presented IDs, staged buffer sizes, sampler state, module presence and pass slots. The oracle resolves shader keys and minimums against a Rust view. |
 | Rebound, Pass, Bound, Checked | gv_admission_rebind, GvAdmissionPass, GvAdmissionEntry, gv_admission_draw | Pass owns group generations, slices, index and held counts until reset. |
-| Formats, Formats::images, Formats::features, Formats::optimal, formats | gv_admission_formats, gv_admission_snapshot | Device lends storage. K selects usages and owns table operations. Rust loops over ordinals and calls Vulkan synchronously. |
-| check_shader_capabilities | gv_admission_shader | K scans borrowed SPIR-V and checks grants. |
+| Formats, Formats::images, Formats::features, Formats::optimal, formats | gv_admission_probe, gv_admission_formats, gv_admission_property, gv_admission_snapshot | K orders host queries and owns usage selection, insertion and retrieval. The host lends storage and performs synchronous Vulkan calls. |
+| check_shader_capabilities | gv_admission_scan, gv_admission_shader | K advances a 64-bit instruction cursor over borrowed SPIR-V words and checks grants. |
 | check_compute_workgroup_size | gv_admission_compute | Borrowed device limits and local size. |
 | check_transient_texture | gv_admission_transient | Creation descriptor and lazy-heap flag. |
-| Minimums, minimums | gv_admission_minimums | K sorts and coalesces per-slot maxima. The object interface still takes a Rust BTreeMap. |
+| Minimums, minimums | gv_admission_minimums | K sorts and coalesces per-slot maxima. The scratch object adapter borrows K’s ordered output. |
 | footprint, binding | gv_admission_footprint, gv_admission_binding | Command borrows limits and receives size or refusal. |
 | layout_totals | gv_admission_layout | Call owns descriptor counters. |
 | vertex_alignment, vertex_width | gv_admission_vertex | Pure wire-format lookup. |
@@ -26,8 +26,10 @@ the Rust crate. This table includes scoped visibility and test support.
 
 ## Calling convention
 
-Read join.txt in order after the Vulkan root's vendor providers and core.
-The 14 ABI entries take one mutable u64 slice and return a u32. Use the
+Read join.txt followed by owner.txt after the Vulkan root's vendor
+providers and core. Stage the published sibling modules and place their
+imports at the start as in oracle/program.py.
+The ABI entries take one mutable u64 slice and return a u32. Use the
 typed fields specified at each function. These loans require valid enum
 tags, descriptor lengths, inner offsets and indices from shared validation.
 They are unsuitable for untrusted wire data. No pointer outlives the call.

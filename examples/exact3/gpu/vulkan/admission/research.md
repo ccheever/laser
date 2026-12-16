@@ -8,11 +8,11 @@ render and compute reflection, and draw state. Local arenas own pass slots,
 staged size and sampler overrides, presented IDs and distinct attribute
 locations. They drop on return. The device lends space for a reusable
 snapshot. K determines usage combinations, row insertion, replacement,
-failed-query suppression and lookup. The synchronous host loop still
-enumerates formats and invokes the device. Reflection minima are folded
+failed-query suppression and lookup. K issues the next query and consumes the previous feature result.
+The synchronous host loop invokes the device. Reflection minima are folded
 into a sorted prefix of the caller's triples, with a maximum per key.
-The runtime adapter materializes that prefix as the concrete BTreeMap
-required by src/resources.rs. Linear lookups and in-place insertion can
+The runtime adapter exposes the prefix through a borrowed iterator.
+The scratch copy of resources.rs accepts that representation. Linear lookups and in-place insertion can
 cost quadratic time for large inputs. No large-table bound was measured.
 
 For nonzero z, the saturating product of three u32 axes exceeds a u32
@@ -67,8 +67,8 @@ The unchanged source runs on all three laser test arms plus Wasm32.
 ## Integration limits
 
 The aggregate stages sibling modules and reconstructs just the schema
-and native_result imports. K supports shared record loans, but the join
-currently removes other imports. See NOTES.md. The flat snapshot follows
+and a fixed set of imports. The joined check also compiles a scratch
+aggregate with the imports of the standalone admission owner. See NOTES.md. The flat snapshot follows
 GvFormatSnapshot order. Private pass records stay inside the join. The
 validated input contract includes correct offsets, lengths and enum tags.
 The outer frame bounds checks do not validate nested offsets.
@@ -133,3 +133,31 @@ the change. An unmodified call must pass the challenge and a substitution
 must fail it for every exported function. These controls cover the ABI
 oracle. Device-dependent branches of the Rust integration still need
 execution on a host with Vulkan.
+
+## Limits and host requests
+
+The original host API is synchronous. K enumerates format probes,
+consumes feature masks, and orders the optional image queries. The
+adapter executes one request at a time and publishes raw fields and
+success. Unsupported queries grant no samples. GvFormatSnapshot lacks
+the native max_extent.depth member, unused by these 2D checks. The
+storage loan covers the full set of 22 format queries and at most
+34 usages for each of the 16 image formats. The resource overlay now
+uses the same sorted K triples throughout. A second driver compiles the
+installed adapter fragments against an inert device, compares them to
+the Rust functions, then changes one K answer at a time.
+
+Large SPIR-V modules are no longer packed together. Each module streams
+through a window of 65,536 words. K advances to the next opcode and
+uses one word of lookahead to preserve Rust's handling of a one-word
+OpCapability instruction. The generator uses shorter windows and checks
+one million modules against spirv_uses_f16. A private guard checks a
+continuation above 2^32. Mutations of the exact header length, cursor
+at end and lookahead bound led to empty and final-word vectors.
+
+Layout totals and minimums still pack whole structured inputs as pairs
+or triples into a u32-length word loan. Its length is checked by the
+generated bindings. A very large input can exceed that limit even when
+the source entry count fits u32. This is a remaining R12 gap. The
+32-bit host conversion and Rust's checked versus wrapping behavior for
+billions of descriptors have no corresponding integration result here.

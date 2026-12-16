@@ -28,7 +28,7 @@ imports,code=program.stage(g,files,prefix)
 g.group = "wide"
 oracle = work/"oracle"
 shutil.copytree("oracle",oracle,dirs_exist_ok=True)
-(oracle/"guards.lsrk").write_text(Path("oracle/guards.lsrk").read_text()+Path("oracle/more_guards.lsrk").read_text()+Path("oracle/owner_guards.lsrk").read_text())
+(oracle/"guards.lsrk").write_text(Path("oracle/guards.lsrk").read_text()+Path("oracle/more_guards.lsrk").read_text()+Path("oracle/owner_guards.lsrk").read_text()+Path("oracle/property_guards.lsrk").read_text()+Path("oracle/stream_guards.lsrk").read_text())
 saved = root/"oracle/expanded"
 if saved.exists(): shutil.copyfile(saved,oracle/"vectors")
 os.chdir(work)
@@ -56,6 +56,8 @@ if mode in ("check","record"):
     assert passed==report["passed"]
     data["wasm"]=dict(approved=approved,total=total,residual=total-approved,passed=passed)
     data["generated"]=program.generated(g,1000000)
+    import live
+    data["adapter_changes_refused"]=live.check(g)
     from integrated import integrated
     data["integration"]=integrated(g)
     from sweep import sweep

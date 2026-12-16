@@ -11,7 +11,12 @@ def install(g):
     src=crate/"src"
     limits=src/"preflight/limits.rs"
     original=limits.read_text()
-    limits.write_text(Path("oracle/adapter/limits.in").read_text()+"\n"+original[original.index("#[cfg(test)]"):])
+    limits.write_text(Path("oracle/adapter/limits.in").read_text()+Path("oracle/adapter/scan.in").read_text()+"\n"+original[original.index("#[cfg(test)]"):])
+    # Four concrete payload declarations in the scratch resource boundary.
+    resource=src/"resources.rs"
+    old=resource.read_text()
+    assert old.count("BTreeMap<(u32, u32), u64>")==4
+    resource.write_text(old.replace("BTreeMap<(u32, u32), u64>","crate::preflight::Minimums"))
     pipe=src/"preflight/pipelines.rs"
     original=pipe.read_text()
     pipe.write_text(original[:original.index("    pub(super) fn texture")]+Path("oracle/adapter/image.in").read_text()
@@ -21,6 +26,10 @@ def install(g):
     pre=src/"preflight.rs"
     from maps import tables
     text=tables(pre.read_text())
+    text=text.replace("*size > self.cx.max_buffer_size","limits::buffer(self.cx,true,*size).is_none()")
+    a=text.index("                let size = d\n",text.index("CreateBuffer(h, d)"))
+    b=text.index("                    .ok_or(",a)
+    text=text[:a]+"                let size=limits::buffer(self.cx,false,d.size)\n"+text[b:]
     start=text.index("        if self",text.index("    fn index_values"))
     end=text.index("            return Err(",start)
     pre.write_text(text[:start]+'''        let mut q=[self.pass.index.map_or(0,|(f,_)|1+f as u64), self.cx.profile.full_draw_index as u64];
@@ -30,6 +39,7 @@ def install(g):
         out.write('\nuse ffi::bridge;\n')
     with (src/"ffi.rs").open("a") as out:
         out.write('\n#[allow(dead_code)] pub(crate) mod bridge { include!(concat!(env!("GV_LIB"),"/bindings.rs")); }\n')
+        out.write('impl Context { pub(crate) fn admission_physical(&self)->u64 { ash::vk::Handle::as_raw(self.physical) } }\n')
     def mark(m):
         return m[0]+'''
         if let Some(path)=std::env::var_os("GV_CALL_FILE") {
@@ -76,6 +86,6 @@ def integrated(g):
         assert names[0]==names[1],(set(names[0])^set(names[1]))
         if ws=="gpu":
             assert set(runs["overlay"]["calls"])>={"gv_admission_compute","gv_admission_layout","gv_admission_binding",
-                "gv_admission_footprint","gv_admission_shader","gv_admission_transient"}
+                "gv_admission_footprint","gv_admission_scan","gv_admission_transient"}
         results[pkg]=runs
     return results

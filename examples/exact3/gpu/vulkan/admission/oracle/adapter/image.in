@@ -1,4 +1,5 @@
     pub(super) fn texture(&self,d:&TextureDesc,levels:u32)->Result<(),String> {
+        check_transient_texture(d,levels,self.cx.profile.transient_attachments)?;
         let f=cv::format(d.format);
         let u=cv::texture_usage(d,self.cx.platform().is_some());
         let row=self.formats.query(f,u).unwrap_or_default();

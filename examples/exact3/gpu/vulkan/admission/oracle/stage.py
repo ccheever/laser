@@ -16,7 +16,7 @@ def stage(crate):
     fixture=fixture[fixture.index("fn limits()"):fixture.index("#[test]")]
     inline=(crate/"src/preflight/limits.rs").read_text()
     fixture+="use exact_gpu_manifest::vulkan::StageInterface;"+inline[inline.index("fn f16_artifact()"):inline.index("    #[test]")]
-    text+=Path("oracle/extended.in").read_text()
+    text+=Path("oracle/extended.in").read_text()+Path("oracle/probe.in").read_text()+Path("oracle/stream.in").read_text()
     text+="mod fixtures { use super::*;"+fixture.replace("fn ","pub fn ")+"}"
     text+=Path("oracle/host.in").read_text()
     original=(crate/"src/preflight.rs").read_text()
@@ -29,7 +29,7 @@ def stage(crate):
     for name in ("bad_multi","bad_scissor","good"):
         start=astc.index(f"let {name} =")
         cases+=[astc[start:astc.index("dev.submit",start)],f"replay_frame(&{name},&d);"]
-    body=original+Path("oracle/adapter/pipeline.in").read_text()+Path("oracle/frames.in").read_text()+Path("oracle/maps.in").read_text()
+    body=original+Path("oracle/adapter/pipeline.in").read_text()+Path("oracle/frames.in").read_text()+Path("oracle/maps.in").read_text()+Path("oracle/buffer.in").read_text()
     body+="#[test] fn astc_frames(){ let d=fixture_queue();"+"".join(cases)+"}"
     (crate/"src/gv_queue.rs").write_text(body)
     return text

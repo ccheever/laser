@@ -261,6 +261,7 @@ fn snapshot_rows() {
             after[14+12*i..26+12*i].copy_from_slice(&row);
         }
         compare!(gv_admission_snapshot,q,after,(n!=0) as u32);
+        compare!(gv_admission_property,q,after,(n!=0) as u32);
         q=after;
         q[0]=0;
         q[4..14].fill(0);
@@ -268,6 +269,7 @@ fn snapshot_rows() {
         let mut out=q;
         if found {out[2..14].copy_from_slice(&row);}
         compare!(gv_admission_snapshot,q,out,found as u32);
+        compare!(gv_admission_property,q,out,found as u32);
     }
 }
 

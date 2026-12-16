@@ -74,7 +74,7 @@ def generated(g,count):
     pre=(g.rust/"gpu/vulkan/src/preflight.rs").read_text()
     original=pre.split("SetViewport(v) => {",1)[1].split("\n            }",1)[0]
     unit=s/"generated.rs"
-    unit.write_text(Path("oracle/generated.in").read_text().replace("/* original viewport body */",original))
+    unit.write_text(Path("oracle/adapter/scan.in").read_text()+Path("oracle/generated.in").read_text().replace("/* original viewport body */",original))
     libs=[json.loads(line) for line in (s/"cargo.log").read_text().splitlines() if line.startswith("{")]
     paths=[Path(p) for x in libs for p in x.get("filenames",[]) if p.endswith(".rlib")]
     args=["rustc","--edition=2024","-O",unit,"--extern",f"bridge={s}/libbridge.rlib","-o",s/"generated"]
@@ -89,5 +89,5 @@ def generated(g,count):
         name,n,miss=line.split()
         assert int(n)==count and 0<int(miss)<count
         report[name]=dict(inputs=int(n),negative=int(miss))
-    assert set(report)=={"registry","shader","viewport"}
+    assert set(report)=={"registry","shader","viewport","scan"}
     return report

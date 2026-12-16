@@ -28,3 +28,16 @@ across a K invocation.
 The object fields in src/resources.rs lines 512, 526 and 561 take
 BTreeMap<(u32,u32),u64>. Please use the shared minimums span for those
 payloads when integrating the object owner.
+
+The limits owner now consumes shared/format_properties, context and
+adapter. It takes the granted physical device and its maximum buffer
+size. Ranking candidates, polling for device loss and retaining an idle
+lease belong to queue creation and teardown. No such operation occurs
+in preflight/limits.rs. The scratch object overlay carries K's sorted
+minimums prefix in all four resource declarations, including the
+constructor argument at resources.rs line 1124.
+
+GvFormatSnapshot lacks max_extent.depth. The 2D admission checks never
+read it. Add a max_depth field before a consumer requires 3D images.
+For very large reflected sets, please publish chunkable binding spans
+and a continuation cursor for ordered minimums across object loans.

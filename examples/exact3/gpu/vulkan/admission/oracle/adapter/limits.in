@@ -1,4 +1,5 @@
-use crate::{bridge as k,convert as cv,*};
+use crate::{bridge as k,*};
+#[cfg(test)] use crate::convert as cv;
 use ash::vk;
 
 pub(crate) struct Formats(std::cell::RefCell<Vec<u64>>);
@@ -10,14 +11,14 @@ impl Formats {
         let mut q=self.0.borrow_mut();
         q[0]=1;
         q[2..14].copy_from_slice(&row);
-        assert!(k::gv_admission_snapshot(&mut q).unwrap()<2);
+        assert!(k::gv_admission_property(&mut q).unwrap()<2);
     }
     pub(super) fn query(&self,f:vk::Format,u:vk::ImageUsageFlags)->Option<[u64;12]> {
         let mut q=self.0.borrow_mut();
         q[0]=0;
         q[2]=f.as_raw() as u64;
         q[3]=u.as_raw() as u64;
-        match k::gv_admission_snapshot(&mut q).unwrap() {
+        match k::gv_admission_property(&mut q).unwrap() {
             0=>None,1=>Some(q[2..14].try_into().unwrap()),_=>panic!("invalid snapshot loan"),
         }
     }
@@ -28,26 +29,37 @@ impl Formats {
 
 pub(crate) fn formats(cx:&ffi::Context)->Formats {
     let dst=Formats::default();
-    for ordinal in 0..22 {
-        let mut q=[0;37];
-        q[0]=ordinal;
-        k::gv_admission_formats(&mut q).unwrap();
-        let f=vk::Format::from_raw(q[2] as i32);
-        let props=cx.format_features(f);
-        q[1]=props.optimal_tiling_features.as_raw() as u64;
-        dst.publish([q[2],0,props.linear_tiling_features.as_raw() as u64,q[1],
-            props.buffer_features.as_raw() as u64,0,0,0,0,0,0,1]);
-        let n=k::gv_admission_formats(&mut q).unwrap() as usize;
-        for &usage in &q[3..3+n] {
-            let r=cx.image_limits(f,vk::ImageUsageFlags::from_raw(usage as u32));
-            let success=r.is_ok();
-            let p=r.unwrap_or_default();
-            dst.publish([q[2],usage,0,q[1],0,p.sample_counts.as_raw() as u64,
-                p.max_extent.width as u64,p.max_extent.height as u64,p.max_array_layers as u64,
-                p.max_mip_levels as u64,p.max_resource_size,success as u64]);
+    let mut q=[0;6];
+    loop {
+        let action=k::gv_admission_probe(&mut q).unwrap();
+        let f=vk::Format::from_raw(q[3] as i32);
+        match action {
+            0=>return dst,
+            1=>{
+                let p=cx.format_features(f);
+                q[5]=p.optimal_tiling_features.as_raw() as u64;
+                dst.publish([q[3],0,p.linear_tiling_features.as_raw() as u64,q[5],
+                    p.buffer_features.as_raw() as u64,0,0,0,0,0,0,1]);
+            }
+            2=>{
+                let result=cx.image_limits(f,vk::ImageUsageFlags::from_raw(q[4] as u32));
+                let success=result.is_ok();
+                let p=result.unwrap_or_default();
+                dst.publish([q[3],q[4],0,q[5],0,p.sample_counts.as_raw() as u64,
+                    p.max_extent.width as u64,p.max_extent.height as u64,p.max_array_layers as u64,
+                    p.max_mip_levels as u64,p.max_resource_size,success as u64]);
+            }
+            _=>panic!("invalid format cursor"),
         }
     }
-    dst
+}
+
+pub(super) fn buffer(cx:&ffi::Context,read:bool,size:u64)->Option<u64> {
+    let device=cx.admission_physical();
+    let mut q=[0,device,read as u64,size,0,device,cx.max_buffer_size];
+    match k::gv_admission_buffer(&mut q).unwrap() {
+        0=>Some(q[4]),1=>None,_=>panic!("invalid context loan"),
+    }
 }
 
 pub(super) fn explain(code:u32,args:&[u64])->String {
@@ -60,12 +72,9 @@ pub(super) fn explain(code:u32,args:&[u64])->String {
 }
 
 pub(crate) fn check_shader_capabilities(a:&BakedVulkanShader,c:Capabilities)->Result<(),String> {
-    let mut q=vec![c.0 as u64];
     for module in &a.modules {
-        q.push(module.len() as u64);
-        q.extend(module.iter().map(|&word|word as u64));
+        if scan(module,c.0 as u64,65536){return Err(explain(1,&[]));}
     }
-    if k::gv_admission_shader(&mut q).unwrap()!=0 {return Err(explain(1,&[]));}
     Ok(())
 }
 pub(super) fn check_compute_workgroup_size([x,y,z]:[u32;3],l:&vk::PhysicalDeviceLimits)->Result<(),String>{
@@ -81,7 +90,16 @@ pub(super) fn check_transient_texture(d:&TextureDesc,levels:u32,lazy:bool)->Resu
     }
 }
 
-pub(crate) type Minimums=BTreeMap<(u32,u32),u64>;
+// Preserve the iterator shape used by the unmodified whole-check tests.
+// Only K inserts, orders or combines keys. This representation has no map.
+#[derive(Default)]
+pub(crate) struct Minimums(Vec<((u32,u32),u64)>);
+impl<'a> IntoIterator for &'a Minimums {
+    type Item=(&'a (u32,u32),&'a u64);
+    type IntoIter=std::iter::Map<std::slice::Iter<'a,((u32,u32),u64)>,
+        fn(&'a ((u32,u32),u64))->Self::Item>;
+    fn into_iter(self)->Self::IntoIter {self.0.iter().map(|(key,n)|(key,n))}
+}
 
 pub(super) fn footprint(size:Size,format:Format,max:u64)->Result<usize,String>{
     let mut q=[format as u64,size.width as u64,size.height as u64,max,0];
@@ -112,7 +130,7 @@ pub(crate) fn minimums(entries:&[&ShaderEntryReflection])->Minimums {
         q.extend([b.group as u64,b.binding as u64,b.min_binding_size]);
     }
     let count=k::gv_admission_minimums(&mut q).unwrap();
-    q.chunks_exact(3).take(count as usize).map(|row|((row[0] as u32,row[1] as u32),row[2])).collect()
+    Minimums(q.chunks_exact(3).take(count as usize).map(|row|((row[0] as u32,row[1] as u32),row[2])).collect())
 }
 pub(super) fn vertex_alignment(format:VertexFormat)->u64 {
     (k::gv_admission_vertex(&mut [format as u64]).unwrap()>>8) as u64

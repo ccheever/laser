@@ -31,7 +31,7 @@ def current(name,historical=False):
         return True
     vectors=b"".join(line for line in Path("oracle/expanded").read_bytes().splitlines(True) if selected(line))
     if name in Path("owner.txt").read_text().splitlines():
-        guards=Path("oracle/owner_guards.lsrk").read_bytes()
+        guards=Path("oracle/owner_guards.lsrk" if name=="maps.lsrk" else "oracle/"+Path(name).stem+"_guards.lsrk").read_bytes()
     else:
         guards=Path("oracle/guards.lsrk").read_bytes()+Path("oracle/more_guards.lsrk").read_bytes()
     return fingerprint(name,vectors,guards,inputs())
