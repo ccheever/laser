@@ -2742,7 +2742,7 @@
         "failed_names": [],
         "transport_calls": {
           "xtc_bundle_reason": 1,
-          "xtc_bundle_step": 58,
+          "xtc_bundle_step": 70,
           "xtc_http_attempt": 487,
           "xtc_http_error": 1,
           "xtc_http_reason": 24,
@@ -2765,9 +2765,9 @@
           "xtc_transport_ca": 176,
           "xtc_transport_name": 193,
           "xtc_transport_policy": 131,
-          "xtc_transport_remaining": 492,
+          "xtc_transport_remaining": 496,
           "xtc_transport_route": 234,
-          "xtc_transport_step": 1507,
+          "xtc_transport_step": 1515,
           "xtc_transport_timeout": 80,
           "xtc_transport_url": 62
         },
@@ -2825,39 +2825,12 @@
         },
         "stock_call_bytes": 0,
         "output": [
-          "\nthread 'every_cli_id_is_produced_by_its_fixture' (32945274) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
+          "\nthread 'every_cli_id_is_produced_by_its_fixture' (33543898) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
         ],
         "output.stock": [
-          "\nthread 'every_cli_id_is_produced_by_its_fixture' (32836390) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
+          "\nthread 'every_cli_id_is_produced_by_its_fixture' (33428651) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
         ]
-      },
-      "unreached_all_groups": [
-        "xtc_admit_step",
-        "xtc_client_confirm",
-        "xtc_client_step",
-        "xtc_ledger_accept",
-        "xtc_ledger_line",
-        "xtc_publish_durable",
-        "xtc_publish_frame",
-        "xtc_publish_held",
-        "xtc_publish_lookup",
-        "xtc_publish_main",
-        "xtc_publish_name",
-        "xtc_publish_record_hash",
-        "xtc_publish_record_of",
-        "xtc_publish_stage",
-        "xtc_publish_staged",
-        "xtc_record_path",
-        "xtc_release_decode",
-        "xtc_release_read_reason",
-        "xtc_roots_text",
-        "xtc_signer_load",
-        "xtc_signer_name",
-        "xtc_stage_text",
-        "xtc_update_age",
-        "xtc_update_receipt",
-        "xtc_update_text"
-      ]
+      }
     }
   },
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -2869,29 +2842,5 @@
   "transfer_sha256": "822e1f373db1721a548a6372b97359915d16cfd66cd7c0a68d185d2d42dbbe60",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "passed": false,
-  "superseded_audit": {
-    "error": "seed 182 ('if op==0 or op>7 or job[5]!=as_u64(parts) or job[6]!=as_u64(usage)') failed: node run.js\n",
-    "commands": [
-      {
-        "command": "$LASER verify xtc.lsrk --lean",
-        "exit": 0
-      },
-      {
-        "command": "$LASER build xtc.lsrk --release --lean --emit-abi . --static-lib libxtc.a",
-        "exit": 0
-      },
-      {
-        "command": "python3 -B $CRATE/oracle/adapter/run.py exact-cli",
-        "exit": -15,
-        "adapter_sha256": "b1550ca364950b2f9207ba1a74c6e07bc7e09519c80ab2d281e2141563b63cd4"
-      }
-    ],
-    "reason": "Seed 182 survived, then an added cancellation probe rejected it. Stopped the first comparison after the unindexed stock archive failed git ls-files. Repeated both stages."
-  },
-  "error": "joined audit failed\n",
-  "checked_stages": [
-    "./check.sh differential",
-    "./check.sh integration"
-  ],
-  "comparison_scope": "Stock equality and audit, including any matching failures. See rungs.3.passed for actual suite success."
+  "error": "joined audit failed\n"
 }
