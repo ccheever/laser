@@ -13,7 +13,11 @@ def library_unit(work,run):
         # bindings/observe imports active/walk. Active's script writers
         # call the events byte helpers without an import declaration.
         joined={}
-        src=assemble(['chunks','controls','hooks','events','active','bindings','sanitize','shapes'],dest,joined)
+        needed={'chunks','controls','hooks','events','active','bindings','sanitize','shapes'}
+        order=[row.split('\t')[0] for row in Path('GROUPS.tsv').read_text().splitlines()[1:]]
+        groups=[name for name in order if name in needed]
+        assert len(groups)==len(needed) and set(groups)==needed
+        src=assemble(groups,dest,joined)
     finally:
         os.chdir(here)
     from markdown import source
