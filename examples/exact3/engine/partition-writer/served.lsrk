@@ -85,7 +85,7 @@ pub fn pw_served(edit s: Slice[u64], event, why: u32, seq: u64) -> u32:
 		if why!=0: return 0
 		if seq==18446744073709551615: return 24
 		s[20]=seq+1
-		s[10]+=1
+		s[10]=s[10]+%1
 		return 18
 	if why==1:
 		s[13]=PW_SLICES

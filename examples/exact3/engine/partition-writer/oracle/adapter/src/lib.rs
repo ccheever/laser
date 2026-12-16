@@ -613,8 +613,7 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
                     self.state[6] = 1;
                 }
             }
-            action =
-                ffi::pw_dispatch(&mut self.state, event, why, if more { 1 } else { seq }).unwrap();
+            action = dispatch(&mut self.state, event, why, if more { 1 } else { seq });
             #[cfg(test)]
             {
                 if seed == tests::Seed::SharedCount {
@@ -853,6 +852,21 @@ fn failure(why: &exact_collection_api::Refusal) -> u32 {
         _ => 9,
     }
 }
+fn dispatch(state: &mut [u64; 24], event: u32, why: u32, value: u64) -> u32 {
+    // Rust increments grants with ordinary arithmetic. On the carry path
+    // publish only after this profile's overflow check has succeeded.
+    if state[10] == u64::MAX {
+        let mut next = *state;
+        let action = ffi::pw_dispatch(&mut next, event, why, value).unwrap();
+        if next[10] == 0 {
+            let _ = state[10] + 1;
+        }
+        *state = next;
+        return action;
+    }
+    ffi::pw_dispatch(state, event, why, value).unwrap()
+}
+
 fn same(a: &str, b: &str) -> bool {
     let (mut a, mut b) = (a.as_bytes(), b.as_bytes());
     loop {

@@ -618,3 +618,14 @@ pub fn test_pw_origin_refusal() -> bool:
 	var s: FixedArray[u64,24]=fixed_new()
 	if pw_origin(edit s: s.as_mut_slice(),event: 5,why: 0,more: true)!=2: return false
 	return pw_origin(edit s: s.as_mut_slice(),event: 5,why: 1,more: true)==4
+
+@export_abi
+pub fn test_pw_grant_carry() -> bool:
+	var s: FixedArray[u64,24]=fixed_new()
+	let init=pw_launch(edit s: s.as_mut_slice(),epoch: 1,served: true)
+	s[18]=3
+	s[10]=18446744073709551614
+	if pw_dispatch(edit s: s.as_mut_slice(),event: 17,why: 0,value: 0)!=18: return false
+	if pw_grant_number(s.as_slice())!=18446744073709551614: return false
+	if pw_dispatch(edit s: s.as_mut_slice(),event: 17,why: 0,value: 1)!=18: return false
+	return s[10]==0 and pw_grant_number(s.as_slice())==18446744073709551615

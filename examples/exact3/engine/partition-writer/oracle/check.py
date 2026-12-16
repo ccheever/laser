@@ -6,6 +6,14 @@ mode=sys.argv[1] if len(sys.argv)>1 else 'full'
 if mode not in {'quick','build','bench','captured','full'}:sys.exit('expected full, build, quick, captured, bench or audit')
 compiler_hash=hashlib.sha256(P(laser).read_bytes()).hexdigest()
 commands=['python3 ../../base/refresh.py vendor/base']
+vendor={}
+for path in sorted(P('vendor').rglob('*.lsrk')):
+    relative=path.relative_to('vendor')
+    data=path.read_bytes()
+    if relative.parts[0]!='base':
+        assert data==(P('../..')/relative).read_bytes(),f'stale copy: {path}'
+    vendor[str(relative)]=hashlib.sha256(data).hexdigest()
+print('verified vendored files',len(vendor))
 def run(*cmd,fail=False):
     commands.append(' '.join(str(x).replace(str(base),'$BUILD').replace(laser,'$LASER') for x in cmd))
     p=subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -37,6 +45,8 @@ pub fn test_pw_{group}_{pos}() -> bool:
     return result
 
 from join import source as joined
+version=run(laser,'--version').strip()
+assert 'git='+os.environ['K_PIN'] in version,version
 source=joined()
 lib=base/'writer.lsrk'
 lib.write_text(source)
@@ -72,13 +82,14 @@ seeds.extend([('seq==18446744073709551615: return 24','seq==18446744073709551614
 for before,_ in seeds:assert source.count(before)==1,before
 if mode=='full':
     from concurrent.futures import ThreadPoolExecutor
-    import calls,extended,generated
+    import calls,extended,generated,overflow
     (base/'evidence.json').unlink(missing_ok=True)
     os.environ['PW_HITS']=str(calls.instrument(base))
     pool=ThreadPoolExecutor(max_workers=1)
     sweep=pool.submit(extended.sweep)
     commands.append(observe())
     comparison=generated.compare(commands)
+    carries=overflow.compare(commands)
 observed={}
 counts={}
 replay=P('oracle/replay.lsrk').read_text()
@@ -114,7 +125,7 @@ if mode=='full':
     from integrate import integrate,counts as cargo_counts
     assert ntests==parity
     rung2=dict(commands=commands.copy(),rust=cargo_counts((base/'stock.log').read_text()),
-               capture='fresh',generated=comparison,observed=observed,vectors=counts,tests=parity,wasm=ntests,refused=len(seeds),changes=seeds)
+               capture='fresh',generated=comparison,overflow=carries,observed=observed,vectors=counts,tests=parity,wasm=ntests,refused=len(seeds),changes=seeds)
     commands.clear()
     rung3=integrate(commands,sweep)
     pool.shutdown()
@@ -128,8 +139,9 @@ if mode=='full':
     rung2['rust']['probes']=probes
     rung2['wasm_approved'],rung2['wasm_residual']=wa,wt-wa
     evidence=dict(host=platform.platform(),rust=os.environ['EXACT3_PIN'],compiler=os.environ['K_PIN'],
-        compiler_sha256=compiler_hash,library_sha256=hashlib.sha256((base/'libpw.a').read_bytes()).hexdigest(),
+        compiler_sha256=compiler_hash,vendor_sha256=vendor,library_sha256=hashlib.sha256((base/'libpw.a').read_bytes()).hexdigest(),
         rustc=run('rustc','--version').strip(),rung1=rung1,rung2=rung2,rung3=rung3)
-    print('runtime entries and refused bypasses',rung3['calls']['early_returns_refused'])
+    print('runtime entries, refused skips and overrides',len(rung3['calls']['observed']),
+          rung3['calls']['early_returns_refused'],rung3['calls']['overrides_refused'])
     print('evidence',base/'evidence.json')
     (base/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
