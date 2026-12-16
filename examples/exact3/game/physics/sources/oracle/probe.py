@@ -31,7 +31,11 @@ def probe(run):
             times.append(dict(zip(names,map(int,fields))))
     assert [r['n'] for r in times]==[200,1000,4000,16000]
     import os,subprocess
-    entries=['ps_travel','ps_travel_bound','ps_sweep_span','ps_invalidate','ps_invalid_order','ps_invalid_hit','ps_walk_fan','ps_change_slots','ps_reverse','ps_reverse_picks','ps_add_polygon','ps_directions','ps_saved_step','ps_validate']
+    entries=re.findall(r'^@export_abi\npub fn (ps_\w+)\(', (root.parent/'owners.lsrk').read_text(), re.M)
+    assert entries and len(entries)==len(set(entries))
+    driver=(root/'owned_probe.rs').read_text()
+    assert set(entries)==set(re.findall(r'k::(ps_\w+)\(',driver))-{'ps_validate'}
+    entries.append('ps_validate')
     refusals=[]
     for entry in entries:
         result=subprocess.run([work.parent/'debug/examples/adapter_probe'],cwd=game,
