@@ -11,8 +11,35 @@
     "sample": "a55ea0bb341c91c244a99aa108fe59c6750b1dec7a8188f0d857a476e2711e35",
     "faults": 12,
     "source": "e6c7839589ca13520442f0a6dd9214a68a32d244e0edb92421b6d75fc792d863",
-    "command": "76794b4abea0d443f943cabf4b55a5d5724cbc4ebee5a13e4944ad2411f8e595",
     "suite": "5c6a1f1b205fb927fa07dac32bdf52d664cdcbf259114506ba4fd3588e133e38",
-    "vectors": "c87818d3811e0e3ffbdfe0f23a534f10c5413ef53e819e7915efdfe569ece6e4"
+    "vectors": "c87818d3811e0e3ffbdfe0f23a534f10c5413ef53e819e7915efdfe569ece6e4",
+    "probe": "4b9dbd13ca5f606a35a116f86fefa7bdfdbbb19501139b00e8f5eb813a4cab59"
+  },
+  "previous_launcher": {
+    "commit": "910c359256",
+    "command": "76794b4abea0d443f943cabf4b55a5d5724cbc4ebee5a13e4944ad2411f8e595"
+  },
+  "sweeps": {
+    "flow/edges": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "Darwin/arm64",
+        "vendor": "2923af99a34c9fafd34bc13c1b208584b7814bd4ec3c03cfc2f081120714e024",
+        "verifier": "758463e3eab33304d8725cafbf1d5edd93cf7828691a0f8b8ba5d3b9004f64b2",
+        "command": "$LASER test {} --target=native64 --native-timeout-ms 3600000 --json"
+      },
+      "files": {
+        "source": "c759b3d90c40d5a9364604329a676391f0ca06efce5b20cf30fa396e7c4b6588",
+        "suite": "540455a9516e1644f4f8ef6d0b3b2d7253335943ad6df1408c8d83814ce7199e",
+        "vectors": "af616e6c9627b53da1ecdefece4bf1810c7a4141e0aa48d34b9936dc528d93c7"
+      },
+      "scripts": {
+        "oracle/mutate.py": "ca22c47ae91ecb512eecb6c60cc3de4f49c8f0cf5ca06c9fb6f73eadcfe8c7d3",
+        "oracle/fast_replay.py": "cf9fd6bd8b6fb3641569778ca97417cb6196c41a350e9c57de220272cd098f35"
+      },
+      "sample": "1a985453421f3a242292eb3c7e7eb937fa8ad4e0ddbf6564560bb36e6c233711",
+      "faults": 16
+    }
   }
 }

@@ -39,6 +39,16 @@ now give the following results.
 
 ### Repository gate on 3214567e
 
+The borrowed edge run passed budgets, all 22 cap tests and issue
+formatting inside the wrapper. Reference validation exceeded the
+shared limit.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
 In the inline integration run the wrapper completed the seven budget
 categories. The shared 60-second limit then expired.
 
@@ -584,6 +594,26 @@ Selecting the entire declaration boundary fixed the join without edits
 to the vendor files.
 
 ## Flow limitations
+
+The first edge sweep reported `16 seeded, 13 refused, 0 timed out,
+3 SURVIVED`. A comparison at the end of storage was masked by the
+interval guard. An equality at the end of the interval was masked
+by the storage guard. Treating every completed search as a continuity
+query also requested a redundant successor. Added separate invalid
+cursors, a check for extra successor reads, and stock insertion
+positions even for a miss. The final input set refused all 16 faults
+in the fast stage. No other K file was swept in this pass.
+
+The first unchanged owner control reported `--target requires check,
+verify, build or native test on a source file`. Owner builds choose
+their native backend. Removing the explicit target on that path
+fixed all four control builds. The shared import control also passed.
+
+K now chooses edge ranges, opening flags, resumption and continuity.
+The public vector can be replaced between calls. K borrows a row
+through the adapter for every binary search step. Exposing a frozen,
+typed contiguous loan would avoid this cost. The [typed payload
+requests](NEEDS.md) remain open.
 
 The first integrated retry counter assumed every build replaced
 Items. The isolated itemize build uses only its own adapter. Its

@@ -50,7 +50,7 @@ operation on a fresh loan. No borrowed pointer survives a call.
 | Group | Work in K | Rust still needed |
 |---|---|---|
 | Core | Grapheme and line scans, pause, publication, work and page decisions | Module root, typed queues, future polling and projection to public vectors |
-| Flow | Run splitting, inline stack and decoration, whitespace, UTF-16 and byte indexes, cell and side-table construction | Typed payloads and borrowed views |
+| Flow | Run splitting, inline stack, borrowed edge search, decoration, whitespace, UTF-16 and byte indexes, cell and side-table construction | Typed payloads and borrowed views |
 | Bidi | Explicit embedding, sequence rules, level and visual operations, CSS break decisions | Run and isolate indexes, fast path and output vectors |
 | Itemize | Script and shaping decisions | Shaper calls, glyph responses and range storage |
 | Prepare | Paragraph splitting, intrinsic breaks and preparation decisions | Suspended preparation and typed caches |
@@ -74,9 +74,26 @@ command and verifier, both compiler and source pins, host and every
 vendor byte. The generated units include the K, fixtures and vectors.
 The recorded command log labels a cache hit with its digest. A miss
 executes the three-arm test again. Set `ENGINE_REFRESH_FAULTS=1`
-for a complete fresh targeted sweep. The [sample check](sample-inputs.json)
-covers the new inline kmutate sample separately. Earlier sampled
-runs retain their historical results. They have no role in the cache.
+only for a requested full targeted refresh at freeze. The [sample
+manifest](sample-inputs.json) covers the inline and borrowed edge
+samples separately. Earlier samples stay historical.
+
+For a changed K file or changed vectors, set `TMPDIR` to the completed
+check directory. Use `python3 oracle/mutate.py 16 flow/edges` for that
+file, or `python3 oracle/shared_mutate.py 5 flow` for the shared flow
+module. Both drivers require explicit file names, cap each sample at
+40 and use one worker. The fast stage compiles the fixed vectors with
+Lean and the native development backend. It stops at the first wrong
+answer. Only faults that get past this stage reach the full command.
+For owner-only modules the runner compiles the Rust observer once and
+links it with each changed K library. Neither path rerecords Rust.
+
+Inspect every survivor. Extend the cases or document equivalence
+before replacing the file's rows in its mutation-sample.tsv. Preserve
+the first seven columns of results.tsv and prefix the path with its
+group. Run `python3 oracle/sample_check.py --record flow/edges` with
+the same file key to check the results against the current inputs and
+save their hashes. The next combined run verifies those hashes.
 
 ## Public Rust surface
 
