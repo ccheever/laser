@@ -61,8 +61,8 @@ Clock samples are nonnegative integer nanoseconds converted to f64. The
 direct fold also tests both orders of signed zeros by bit pattern. No
 computed NaN is part of the timing oracle.
 
-The harness and replay contain 898 lines, the adapter contains
-289 lines and the launcher adds 14 lines. Counts use `wc -l` for Rust,
+The harness and replay contain 1050 lines, the adapter contains
+360 lines and the launcher adds 14 lines. Counts use `wc -l` for Rust,
 K, Python and JavaScript under `oracle/` and `oracle/adapter/`. They
 exclude generated bindings, vectors, TSV files and other build output.
 
