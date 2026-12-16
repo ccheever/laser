@@ -1772,3 +1772,120 @@ is the unedited output of the second run. The 22:41 Pacific sync
 found no newer integration changes. The outstanding ownership work
 is listed by group in [BLOCKERS.md](BLOCKERS.md) and by external
 interface in [NEEDS.md](NEEDS.md).
+
+## Pending display updates at b055591f52
+
+Pacing and surfaces both asked for a shared update that can outlive a
+callback. The callback already used GmPacingCell. The executor's binding
+slot still stored a Rust Option of Pending, and the direct surface source
+stored a Pending between calls. The [joined adapter](oracle/integration.py)
+now uses the generated K cell for both. This is a new use of
+[gm_pacing_exchange](pacing/gm_pacing_store.lsrk). No K source, test
+vector or recorded sweep changed.
+
+The callback, direct handoff and bound frame have independent storage.
+The surface and its frame binding refer to the same executor cell.
+They take the held value at most once, whichever consumes it first.
+The original per-surface Arc lets a binding outlive unbinding. The
+return path releases the executor lock before acquiring the link lock.
+The link compares the saved serial before accepting the return. The
+direct path reads the public clock values from the row it published.
+A Rust Pending now transports one transfer. Rust owns the actual
+drawable, locks, wake primitive and binding guard. The
+[contract](EXPORTS.md#pending-display-updates) explains the tags.
+
+The [binding probe](oracle/binding_probe.rs) uses the real 32 by 32
+layer fixture and the same application methods as the overlay. Its
+initial test passed. Five separate early returns failed at the intended
+assertions. Direct storage failed to retain a row, publication left
+the slot empty, a dropped binding or a submitted frame left a live
+update, and skipping a locked read lost an occupied tick with no
+drawable. Removing the probe and all five edits restored the source
+bytes. The combined pacing controls now include the three original
+tests for startup, public state and resumption that were previously
+run separately. The focused check rejected all six pacing substitutions,
+including the scheduled range. The four selected unmodified tests
+passed again after restoration.
+
+### Independent result checks
+
+For an additional experiment in scratch I changed one return at a
+time after the actual generated binding call. The candidate was the
+joined archive. The test executable also ran the original abandoned
+handoff and resize callback cases successfully before the trials.
+The controls saved the input update and previous cell before exchange.
+For each changed result a second run selected the answer those Rust
+values would have supplied. This checks that the live probe can
+distinguish a changed K result from an adapter that restores the
+original Rust answer. No switch from this experiment is installed in
+the normal Cargo workspace.
+
+| Call selected in the binding probe | Change to the result | Correct Rust answer |
+|---|---|---|
+| First restore into the direct source | Toggle the low bit of arrived_bits in the stored row | Input update |
+| Second restore into the binding | Toggle the low bit of arrived_bits in the stored row | Input update |
+| Second take without a drawable | Toggle the low bit of target_bits on the returned loan | Previous row |
+| Second take with a drawable | Toggle the serial before resize return | Previous row |
+| Absent drawable extent check | Invert the match | True |
+
+All five changed responses produced exit 101 at the probe assertion.
+All five corresponding Rust answers produced exit 0 under the same
+intervention. These pairs are separate from the ordinary skip controls.
+The normal pacing audit still checks all 20 adapter entries against
+stock substitutions. A focused pass covered 1,024 generated cases.
+The full pacing check ran one million, passed all 62 tests on each
+arm and wasm32 and verified 37 previous fault refusals. Its regenerated
+evidence matched the published file byte for byte.
+
+The two adopted interfaces are pacing::Pending and surface::ExecutorSlot.
+That leaves 19 adopted, 59 published and none open. The wider binding
+and paced-source objects still have Rust owners. No file moved groups
+or gained a rung. All 210 handoffs map to a published operation, and
+all 48 provider files matched their upstream bytes and Git blob IDs.
+See [pacing measurements](pacing/research.md) for nine pairs of 250,000
+handoffs. The K slot payload grew from 56 to 72 bytes. The isolated K
+loop was slower in seven pairs.
+
+### Joined build
+
+With fresh local clones and empty compiler caches, the integration
+revision 31a620780c built in 3.925 seconds and the lead revision
+b055591f52 built in 10.202 seconds. No Rust checkout or test run
+was needed. The former supplied 46 modules and 298 required exports,
+the latter 52 and 389. Both targets defined each required function
+exactly once. The lead's 160,704-byte wasm32 artifact again matched
+the previous hash. Native and wasm32 each had 1,525 of 2,324 sites
+approved by Lean, with 799 checks left at runtime. The integration
+revision still had 942 of 1,568 sites approved on each target.
+
+### Full result
+
+The full check of b055591f52 finished in 22 minutes 35 seconds. The
+timed build above excludes test and Rust work. The ten child groups
+passed 819 tests against 6,695 observations on each arm. Reports passed
+138. Schema, shared operations, history and link added 50, 151, two
+and one respectively. The total was 1,161 per arm on native O3, native
+ASan and UBSan, and Pilot. The driver verified 266 targeted refusals.
+The 151 shared and two history tests passed on wasm32 too. The joined
+module passed 17 thread products and 85 counter traces, including three
+short loans. A separate run of the joined texture probe passed all 64
+traces and refused 1,024 invalid requests.
+
+The root, pacing and resource workspaces each passed 247 Metal tests
+with five ignored and 60 painter tests with seven ignored. The 36
+Metal test and support files and 27 painter Rust files in every copy
+matched the pin. The extra binding test was absent after the controls
+finished. The production pacing, surface and executor sources matched
+in all three copies. The host layer lifecycle passed. The window
+instrument returned 77 because the display was asleep. The window
+row stays at rung 0. The previous intermittent timing cases passed in
+this run. Their earlier failures remain unresolved.
+
+Compared with ca1b22357b, all ten generated and published group
+digests, the entire joined result, the 17 report replays and the
+43 individually checked group cases agreed. The root now rejects
+99 integrated bypasses. The previous 91 remain, five exercise held
+updates and three restore the original pacing coverage. The
+[aggregate evidence](evidence.json) is the unedited output of this
+run. The follow-up benchmark and documentation in 05fbefa2aa do
+not change any code used by the combined tests.

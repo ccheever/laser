@@ -3,8 +3,8 @@
     "seams": {
       "states": {
         "open": 0,
-        "published": 61,
-        "adopted": 17
+        "published": 59,
+        "adopted": 19
       },
       "owners": 78,
       "typed_arenas": 49,
@@ -1520,6 +1520,30 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_binding_round_trip",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_binding_round_trip",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_binding_round_trip",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_binding_round_trip",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_binding_round_trip",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_binding_round_trip",
+      "exit": 101
+    },
+    {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_archive_loan_boundaries",
       "exit": 0
     },
@@ -1637,6 +1661,18 @@
     },
     {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_scheduled_range",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_link_that_fails_to_start_leaves_the_layer_on_next_drawable",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib without_the_link_class_the_layer_presents_through_next_drawable",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib taking_an_update_resumes_a_paused_link",
       "exit": 101
     },
     {
@@ -3246,6 +3282,11 @@
       "seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
       "indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
       "probe: indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
+      "binding: direct",
+      "binding: publish",
+      "binding: drop",
+      "binding: submit",
+      "binding: borrow",
       "wide_archive: gm_archive_loan_boundaries",
       "wide_archive: gm_archive_loan_boundaries",
       "wide_archive: gm_archive_loan_boundaries",
@@ -3280,6 +3321,9 @@
       "texture_upload_spans_two_staging_runs_with_padding",
       "steady_indexed_indirect_frames_make_zero_allocations",
       "rate: gm_observe_scheduled_range",
+      "pacing: a_link_that_fails_to_start_leaves_the_layer_on_next_drawable",
+      "pacing: without_the_link_class_the_layer_presents_through_next_drawable",
+      "pacing: taking_an_update_resumes_a_paused_link",
       "pacing: a_callback_begun_before_a_pause_is_retired_after_the_resume",
       "pacing: m3_preferred_frame_latency_validation_and_delivery",
       "layers: layer_presents_on_the_frame_command_buffer",
