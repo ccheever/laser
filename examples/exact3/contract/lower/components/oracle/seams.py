@@ -101,6 +101,7 @@ def additions(parent,paths,active,isolated=False):
     sources={
         'file_names':['vendor/base/text','shared/component_names'],
         'shape_runs':['shared/equality'],
+        'equality_calls':['shared/equality'],
 
         'design_cache':['vendor/forma/types','shared/design','shared/theme'],
         'plan_rows':['vendor/'+p for p in PLAN_ROWS]+['shared/cli_sites','sites/sites','sites/regions','vendor/plan/code/unsettled','vendor/plan/types'],
@@ -126,6 +127,7 @@ def additions(parent,paths,active,isolated=False):
             imports.append(ops if isolated else reachable(ops,['cl_check_anatomy']))
         if 'shared/equality' in names and isolated:
             stage_equality(parent,stage)
+            names+=['shared/expansion','vendor/base/table']
             imports.append(joined(stage/'equality_ops.lsrk'))
     _,live=declarations(active)
     pool={}

@@ -5,6 +5,10 @@ include!("../typed.rs");
 use cl_ffi::ffi::*;
 fn main(){
     check_publication();
+    let mut pair=[0;7];
+    assert_eq!(cl_sharing_equality(1,2,3,u32::MAX,u32::MAX,false,&[0;6],
+        &mut [0;8],&mut pair,&mut [0;2],&mut [0;2]).unwrap(),1);
+    assert_eq!(pair,[1,2,3,2,1,0,1]);
     let mut defs=[0;2];
     let mut meta=[0;4];
     let mut text=[0;10];

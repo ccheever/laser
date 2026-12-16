@@ -46,6 +46,7 @@ cl_components_view_reads
 cl_components_visits
 cl_sharing
 cl_sharing_dispatch
+cl_sharing_equality
 cl_sharing_key
 cl_sharing_new
 cl_sharing_nodes
@@ -57,4 +58,3 @@ cl_sharing_registry
 cl_sharing_route
 cl_sharing_scope
 cl_sharing_subject
-cl_sharing_thunks

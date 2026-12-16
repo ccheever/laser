@@ -1,0 +1,31 @@
+from "equality.lsrk" import ClEquality, cl_equality_begin, cl_equality_reply, cl_equality_finish
+
+// One private syntax lease per expansion. State holds the lease, count,
+// outstanding pair and phase across native syntax callbacks. Only phase
+// one takes a reply. Three publishes the final insertion links.
+@export_abi
+pub fn cl_sharing_equality(generation: u64, document, revision, left, right: u32, equal: bool, triples: Slice[u32], edit slots, edit state: Slice[u64], edit prior, edit classes: Slice[u32]) -> u32:
+  facets fuel
+  if document==CL_NONE or revision==CL_NONE or triples.len%3!=0: return 5
+  if state.len<7: return 2
+  let count=triples.len/3
+  var job=ClEquality(generation:,document:,revision:,count:,left:,right:,status: 1)
+  if state[6]==0:
+    if left!=CL_NONE or right!=CL_NONE: return 5
+    job=cl_equality_begin(generation:,document:,revision:,triples:,edit slots:,edit prior:,edit classes:)
+  else:
+    if state[6]!=1 or state[3]!=as_u64(count) or left>=count: return 5
+    if state[0]!=generation or state[1]!=as_u64(document) or state[2]!=as_u64(revision): return 5
+    if state[4]!=as_u64(left) or state[5]!=as_u64(right): return 5
+    if not cl_equality_reply(edit job:,generation:,document:,revision:,left:,right:,equal:,prior:,edit classes:): return 5
+  if job.status==0:
+    let status=cl_equality_finish(edit job:,generation:,document:,revision:,triples:,classes:,edit slots:,edit prior:)
+    if status!=0: return status
+  state[0]=job.generation
+  state[1]=as_u64(job.document)
+  state[2]=as_u64(job.revision)
+  state[3]=as_u64(job.count)
+  state[4]=as_u64(job.left)
+  state[5]=as_u64(job.right)
+  state[6]=as_u64(job.status)
+  return job.status

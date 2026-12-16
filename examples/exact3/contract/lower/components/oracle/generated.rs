@@ -674,6 +674,68 @@ fn rows(i: u32, r: u32) {
             }
         }
     }
+    let mut pairs = [0; 7];
+    let mut links = [0; 7];
+    let mut assigned = [NONE; 7];
+    let mut slots = [0; 28];
+    let mut left = NONE;
+    let mut right = NONE;
+    let mut equal = false;
+    let mut asked = vec![];
+    loop {
+        let status = cl_sharing_equality(
+            (1u64 << 32) + i as u64,
+            i,
+            r % 5,
+            left,
+            right,
+            equal,
+            &triples,
+            &mut slots,
+            &mut pairs,
+            &mut links,
+            &mut assigned,
+        )
+        .unwrap();
+        if status == 3 {
+            break;
+        }
+        assert_eq!(status, 1);
+        left = pairs[4] as u32;
+        right = pairs[5] as u32;
+        assert!(right < left && left < 7 && asked.len() < 21);
+        asked.push((left as usize, right as usize));
+        equal = (r >> (left * 2)) & 3 == (r >> (right * 2)) & 3;
+    }
+    let mut expected_pairs = vec![];
+    let mut expected_links = [0; 7];
+    for j in 0..7 {
+        let mut first = j;
+        for k in (0..j).rev() {
+            if triples[k * 3..k * 3 + 3] != triples[j * 3..j * 3 + 3] {
+                continue;
+            }
+            expected_pairs.push((j, k));
+            if (r >> (k * 2)) & 3 == (r >> (j * 2)) & 3 {
+                first = assigned[k] as usize;
+                break;
+            }
+        }
+        assert_eq!(assigned[j], first as u32);
+        expected_links[j] = if first != j {
+            NONE
+        } else {
+            (0..j)
+                .rev()
+                .find(|&k| {
+                    expected_links[k] != NONE
+                        && triples[k * 3..k * 3 + 2] == triples[j * 3..j * 3 + 2]
+                })
+                .map_or(0, |k| 1 + k as u32)
+        };
+    }
+    assert_eq!(asked, expected_pairs);
+    assert_eq!(links, expected_links);
     let mut attrs = [NONE; 8];
     let split = r % 8;
     let handle = 1 + i % 3;

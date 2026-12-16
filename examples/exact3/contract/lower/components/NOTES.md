@@ -79,6 +79,26 @@ visits with the original file, expansion, scope and site table.
 The type projection keeps full constructor loans until K returns the
 ordered equality classes. No object address supplies identity.
 
+### Equality and sealed expansions for sharing.rs
+
+equality_calls.lsrk uses ClEquality and cl_equality_begin, reply and
+finish with a single immutable native expansion. K selects each
+comparison, assigns representatives and chooses insertions. The
+host supplies the complete contract_syntax::Expr result for the two
+requested thunks. The live read path also needs the expression at
+the use site, including nested spans. One document and revision are
+local to this call. No comparison carries over to a second expansion.
+
+To use cl_thunk_index without the native syntax callback, supply the
+sealed CsExpandedView, original CsAstLease and its entry, cell, text,
+range and edge buffers for the selected expansion. Preserve every
+CsThunkView.expr and owner, including substitutions, slots and lifted
+declarations. The native Expanded only provides Expr values. Its
+Span coordinates omit the occurrence and the declaration span may
+differ from the expression span. Reconstructing a synthetic syntax
+document would lose that distinction. The lead's published callback
+path supports this native case. No ClEquality change is needed.
+
 ### Sharing scope and builder loans
 
 For sharing.rs, scope_reads.lsrk now resolves each occurrence in the
