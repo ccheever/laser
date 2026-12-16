@@ -1211,3 +1211,51 @@ fields and displayed text. The generator reconstructs the error
 from the returned fields and rejects unknown reasons. Four extra
 mutations cover the new fields. These comparisons use pinned Rust
 bodies and the native library.
+
+### Verification of the registered integrations
+
+The production and test inputs are from 766a829240, after merging
+31a620780c. Both targets have 1892 approved and 1672 residual
+sites. All 170 harvested and 58 private checks passed under the
+three native builds and on Wasm. Ten direct imports contributed
+26 native cases and all ten built on Wasm. There were 29 changed
+outputs and 29 refused fallbacks in the adapter experiment.
+
+The joined provider gate failed on shared/lerp.lsrk and the
+resourcewire sweep was stale against shared/data_codec.lsrk.
+The independent joined build on the published copies verified
+9534 of 17280 sites on each target. Wasm exported 938 functions.
+The failures and requested provider changes remain in NOTES.md.
+
+The initial benchmark with the earlier section result measured
+1846622 ns in Rust and 3416659 ns in K at the median. With the
+updated section result the standard benchmark ran during parallel
+builds on the shared machine. Medians were 4696680 ns and
+9059339 ns, with a paired median ratio of 2.076. Sample times
+varied by more than a factor of four in Rust. Neither comparison
+isolates the effect of this change, which is outside the lookup
+loop. The samples measure only registered name lookups.
+
+Repeating the same optimized binary when this lane had finished
+building gave medians of 4981057 ns and 7436353 ns. The paired
+median K/Rust ratio was 1.311. All nine pairs in each run checked
+the same checksum of 688000 over 128000 lookups. The descriptor
+was 960 bytes and both lookup loops used zero scratch. These
+shared-host measurements are too variable to estimate a trend.
+
+The clean check passed 887 Core cases with 19 ignored and 16 Drift
+cases. The separate authored warning passed and both faults failed.
+The fixed checks rejected 180 changes and the Camp history rejected
+eight. The seven Camp snapshots yielded 42 sections including
+14 compact sections and 14 Table reads. The column comparison
+covered 119 runs, 33033 rows and 1581318 bytes. Three Gauge
+cases passed on native and Wasm.
+
+The generated totals were 23400130 grammar and codec comparisons,
+one million custom saved runs, one million session inputs, one
+million retained path pairs and the three million registered cases
+above. The 29400130 total excludes the paired scalar encodes.
+The retained path comparison still conflates malformed input and
+equality. The exact save projection covers neither migration nor
+live restoration. These checks do not establish full ownership
+of any of the three partial rows.
