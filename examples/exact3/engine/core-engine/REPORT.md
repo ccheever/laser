@@ -1,6 +1,6 @@
 # Core engine lead report
 
-## Current snapshot at aa4e82d684 on 3214567e
+## Current snapshot at 9103dc16d5 on 3214567e
 
 The partial port assigns 116 files to twenty fixed groups. Sixteen
 production groups supply the combined build. Geometry, traces, scroll
@@ -102,7 +102,7 @@ The current steering table listed zero lines. The consumer's actual
 SEAMS.tsv and four group ledgers identify snapshot.rs (173), head.rs
 (517), native_route.rs (902) and plan.rs (703). The audit keeps
 those 2,295 lines separate from the 25 partial engine rows with
-20,565 physical group lines. Of 123 interfaces, five are adopted,
+19,439 physical group lines. Of 123 interfaces, five are adopted,
 64 published and 54 open.
 
 The four-file vendor recipe passed all four cases on optimized native,
@@ -117,7 +117,17 @@ snapshots with 108 views, four malformed replies and four missing
 replies. Inverting the failed-resource branch failed 12 cases.
 The Rust fixture provides the batches, verdicts and projection rows.
 
-### Current joined checks
+### Merge 9103dc16d5
+
+Nine groups changed. The 25 partial paths now include gesture_commit.rs
+in place of carried.rs. The new 464-row fields file matched the stock
+harvest after applying the target signed-zero policy, including all
+eight keyframes. This resolves the stale-vector mismatch. The previous
+group results below predate these changes. The first 258-input
+assembly passed laser check. The lead then refreshed core-route's
+location and declaration sources and staged all 16 group adapters.
+
+### Joined checks at aa4e82d684
 
 After the dependency refresh, [the shared check](shared/evidence.json)
 passed on the 255-input graph with source digest

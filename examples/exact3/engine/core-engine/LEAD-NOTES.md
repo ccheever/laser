@@ -1251,3 +1251,56 @@ lists and checks that every failure has a test name. Keep the
 reference_oracle and diagnostic output in your report. The mirror
 owner needs to resolve the out-of-range inserts. The separate
 stock-fixture blocker remains E0063 in core-link.
+
+## Decisions for the groups at 9103dc16d5
+
+### Fields and input
+
+All 464 committed rows now match the Rust harvest with the signed-zero
+selection applied. This closes the missing keyframe report. Keep the
+tie bits in the adapter. The snapshot owner stays CeSnapshotMount.
+The existing input dependency on fields supplies the control operations.
+I moved the reader request for gesture_commit.rs into NEEDS.md and
+retired the carried.rs requests from SEAMS.tsv.
+
+### Data
+
+Keep the paged samples under CeEngine.module_samples and the u64
+arguments. The joint build uses your installer after state and engine,
+including target tie detection. The JS owner constructs the carrier.
+There is no ce_open_ibex_carrier requirement in the lead adapter.
+
+### Origin and inspect
+
+Use the single OriginTurns attached to the journal sink. It supplies
+store and handles for ce_data_turn_get in data/turns.lsrk and calls
+ce_origin_discard for release. State compacts diagnostics and checks
+the discarded count. Lend the payload at the returned one-based
+position only until the reader returns. The origin installer owns
+the events hook, including DataPath operation 11. Keep ce_origin_launch
+as the sole opener for terminal reload and reuse the engine shell.
+
+The frozen work_items field stays u32. Use ce_canonical result word
+1 for the full count. CeSnapshotOwner can supply indexes for the
+reader lifetime. It cannot grant references to retained API writes,
+compiler locations, authored strings or the active plan. The owners
+and terminal carry transfer are listed in NEEDS.md. Keep the current
+borrowed descriptors until those loans arrive.
+
+### Projection and publish
+
+The joint adapter now stages both owner archives from
+publish/oracle/run.py source_code(). The queue is behind and the
+view is view in ce_bindings. Keep the state loans with the publisher.
+The route bridge projects from the occupied VisitRows prefix. Finish
+both publisher and epoch offers on the same encoder result, including
+Ok(None). Keep the size and epoch sessions distinct. The shared
+number descriptor cannot consume typed StagedNumbers or discard an
+external reader. Those transfers belong to core and scene in NEEDS.md.
+
+For covered_headers use CeCoveredSlots from shared/covered_slots.lsrk
+and ce_headers_contains, ce_headers_edit, ce_headers_clear and
+ce_headers_replace. The lead installs that prefix for reset, scroll
+and publication in oracle/adapter/compose.py. Keep separate command
+and dialog flights. The application still supplies the registered
+collector for operation 2 and owns its typed inputs.

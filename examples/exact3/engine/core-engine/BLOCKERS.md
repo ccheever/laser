@@ -489,7 +489,10 @@ Extracting the two loops as ce_refresh_errors and ce_refresh_emits
 certified both targets. A failing loop location would help distinguish
 an unproved loop entry from a rejected back edge.
 
-## Stale fields vectors at aa4e82d684
+## Resolved fields vectors at 9103dc16d5
+
+The updated file matches all 464 harvested rows with the same signed-zero
+policy. The failure below describes the earlier aa4e82d684 snapshot.
 
 The fields check failed in oracle/check.py at line 277 with
 `AssertionError: stale vectors`. Rust emits eight additional keyframe
