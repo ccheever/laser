@@ -1101,3 +1101,16 @@ unit now has one definition and imports only the second unit's tests.
 The first lexer control used the shortest input and missed a changed
 newline token. The control now uses an input containing a newline.
 The first combined run and the failing control remain in lane scratch.
+
+### Dependency refresh at aa4e82d684
+
+The two published document modules differ in their traversal functions.
+The first byte mismatch was at line 543. Both copies retain the owners'
+exact bytes. The lower snapshot stages its own copy from consumer and
+the syntax services use the syntax snapshot. The lowerer's generator
+now emits sites_ops as well. Its previous duplicate CL_TAGS_BAD
+definition is fixed upstream. Removed the local deduplication.
+The lower interface check passed all 690 Rust comparisons, 71 native
+three-way tests and 71 wasm tests. The collection reader projection
+changed as well, so it was regenerated from the plan owner's selection
+and checked against it. The style tree selection is unchanged.

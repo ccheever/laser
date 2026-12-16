@@ -137,12 +137,12 @@ The table counts harness source lines separately from ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,923 | 231 |
+| Root and render | 1,910 | 231 |
 | Paths | 5,205 | 1,890 |
 | Agent | 2,395 | 791 |
 | Grants | 2,444 | 512 |
 | Shared | 714 | 0 |
-| Corpus cases | 7,544 | 0 |
+| Corpus cases | 7,572 | 0 |
 | Motion cases | 250 | 0 |
 
 These counts exclude launch scripts, vectors, vendored sources and

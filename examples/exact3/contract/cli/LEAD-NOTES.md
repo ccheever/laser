@@ -23,9 +23,35 @@ eight consumer files from web and host/tui-stub. Use
 record names. Neither publication nor adoption alone marks a source
 file complete.
 
+## Provider changes at aa4e82d684
+
+* For forma_export, forma_gen, forma_import, forma_import_css and surface
+  import [fs_pins.lsrk](vendor/filesystem/shared/fs_pins.lsrk).
+  Keep the request sequence, path and payload store and pin rows alive
+  together. Issue `fs_pin_begin` before an OS operation, pass its
+  completion to `fs_pin_finish`, and use `fs_pin_surface` for the
+  chosen row. The original workspace directory service remains separate.
+* For map, omitted_sites, selection_sites, style_sites and surface
+  use [cli_sites.lsrk](vendor/contract/lower/shared/cli_sites.lsrk)
+  with consumer/sites_ops.lsrk and consumer/document.lsrk under
+  vendor/contract/lower. This is the lower owner's exact dependency.
+  Use the original span table and generation through publication.
+  Append nodes, styles and links before calling `cl_cli_sites_publish`.
+  Check the plan ID with `cl_cli_sites_find` before any lookup.
+* For retained file equality stage
+  [equality.lsrk](vendor/contract/syntax/shared/equality.lsrk)
+  with the adjacent syntax document.lsrk. This version adds authored
+  traversal. Call `cs_file_cleared_equal` on both live stores.
+  Keep a single record definition in each build.
+* For ordinary, paged and account collection output see
+  [plan.lsrk](vendor/plan/shared/plan.lsrk) and its sibling records.
+  Read access to a complete EXCL frame is exercised separately by
+  the plan owner's generated projection in corpus_cases.
+
 ## Group handoff
 
-Paths and corpus_cases are done at rung 2. The lead is working on motion_cases.
+Paths, corpus_cases and motion_cases are done through rung 2.
+The lead is working on control_cases.
 All open rows are ready to start.
 Use [GROUPS.tsv](GROUPS.tsv) for assignment and [PLAN.md](PLAN.md)
 for the interface and release rules. A directory containing only
@@ -92,7 +118,7 @@ operations. See `oracle/app.py` for both skipped and replaced calls.
 
 ## assertions
 
-Use the lower provider selection at 03cc742837 for src/assert_scenarios.rs
+Use the lower provider selection at aa4e82d684 for src/assert_scenarios.rs
 and src/route_pages.rs. Stage vendor/contract/lower/types.lsrk, the
 cli_plan and cli_app files in its shared directory, consumer/lower_ops.lsrk
 and vendor/base/fields.lsrk. Use `cl_cli_plan_begin`, `cl_cli_plan_reply`,

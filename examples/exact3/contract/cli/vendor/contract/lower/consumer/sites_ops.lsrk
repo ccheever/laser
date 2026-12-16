@@ -1,0 +1,109 @@
+from "fields.lsrk" import BaseCursor
+fn base_hex_digit(n: u32, upper: bool) -> u8:
+  if n>15: return 0
+  if n<10: return as_u8(n+48)
+  if upper: return as_u8(n+55)
+  return as_u8(n+87)
+
+fn base_padded(x: u64, hex, upper: bool, width, at: u32, edit dst: Slice[u8]) -> i64:
+  facets no_gc, fuel
+  var digits: FixedArray[u8, 20]=fixed_new()
+  var v=x
+  var n: u32=0
+  for i in 0..<20:
+    if hex:
+      digits[i]=base_hex_digit(n: as_u32(v&15), upper:)
+      v=v>>4
+    else:
+      digits[i]=as_u8(48+v%10)
+      v=v/10
+    n=i+1
+    if v==0: break
+  var size=n
+  if size<width: size=width
+  if at>dst.len or size>dst.len-at: return -1
+  let pad=size-n
+  for i in 0..<pad:
+    dst[at+i]=48
+  for i in 0..<n:
+    dst[at+pad+i]=digits[n-1-i]
+  return as_i64(at+size)
+
+
+// State is [pos, err]. Check the entire span before advancing. A malformed
+// state has nowhere to store an error, so refuse without touching it.
+fn base_claim(edit state: Slice[u32], limit, n: u32, word: bool) -> i64:
+  if state.len<2: return -1
+  let c=BaseCursor(pos: state[0], err: state[1])
+  if c.err!=0: return -1
+  if word and (n==0 or n>8):
+    state[1]=2
+    return -1
+  if c.pos>limit or n>limit-c.pos:
+    state[1]=1
+    return -1
+  state[0]=c.pos+n
+  return as_i64(c.pos)
+
+fn base_reserve(edit state: Slice[u32], limit, n: u32) -> i64:
+  return base_claim(edit state:, limit:, n:, word: false)
+
+fn base_append(s: Slice[u8], edit dst: Slice[u8], edit state: Slice[u32]) -> bool:
+  let start=base_reserve(edit state:, limit: dst.len, n: s.len)
+  if start<0: return false
+  for i in 0..<s.len:
+    dst[as_u32(start)+i]=s[i]
+  return true
+
+// @ref LLP 0040#decimal-input — one parse yields either binary32 or
+// binary64 directly. A is_signed NaN stays integer bits across the call.
+const CL_NONE: u32=4294967295
+
+fn cl_put(edit dst: Slice[u8], pos: u32, part: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if pos==CL_NONE: return CL_NONE
+  var state: FixedArray[u32,2]=fixed_new()
+  state[0]=pos
+  if not base_append(s: part, edit dst:, edit state: state.as_mut_slice()): return CL_NONE
+  return state[0]
+
+pub fn cl_sites_check_regions(regions, owners, spans: u64, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if owners==regions and spans==regions: return 0
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-region-sitesthe plan has ")
+  n=cl_sites_count(edit dst:, pos: n, value: regions)
+  n=cl_put(edit dst:, pos: n, part: b" regions but lowering recorded ")
+  n=cl_sites_count(edit dst:, pos: n, value: owners)
+  n=cl_put(edit dst:, pos: n, part: b" region owners and ")
+  n=cl_sites_count(edit dst:, pos: n, value: spans)
+  return cl_put(edit dst:, pos: n, part: b" region spans; record `Sites::region` beside each region the lowering creates")
+
+// The map lends optional lookup results. An active shared body overrides
+// the expansion's tag table even when its instance is zero.
+fn cl_sites_count(edit dst: Slice[u8], pos: u32, value: u64) -> u32:
+  facets no_gc, fuel
+  let end=base_padded(x: value, hex: false, upper: false, width: 0, at: pos, edit dst:)
+  if end<0: return CL_NONE
+  return as_u32(end)
+
+pub fn cl_sites_capture(tag: u32, omissions: bool) -> u32:
+  if tag>6: return CL_NONE
+  var mask: u32=0
+  if tag==2 or tag==3 or tag==5 or (tag==6 and omissions): mask=1
+  if tag!=4: mask+=2
+  if tag==6: mask+=4
+  if tag==3 or tag==6: mask+=8
+  if tag==3: mask+=16
+  if tag==5: mask+=32
+  return mask
+
+// Walk a path of Origin tags. State follows its owner only for the label.
+// Folded has no successor when the author supplied no base.
+pub fn cl_origin_written(path: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<path.len:
+    let tag=path[i]
+    if tag==0 or tag==1: return i
+    if tag!=4: return CL_NONE
+  return CL_NONE
+

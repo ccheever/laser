@@ -10,20 +10,7 @@ sys.path.insert(0, str(root.parent/'lower/oracle'))
 import cli
 from join import src
 
-select = cli.reachable
-
-
-def once(text, roots):
-    # At 03cc742837 design_rows/oracle/deps.py supplies this same
-    # declaration from tags/validation.lsrk a second time.
-    line = 'const CL_TAGS_BAD: u64=0xffffffffffffffff\n'
-    if text.count(line) == 2:
-        text = text.replace(line, '', 1)
-    return select(text, roots)
-
-
 def verify(work):
-    cli.reachable = once
     for path in [src/'types.lsrk', src/'vendor/base/table.lsrk',
                  *sorted((src/'shared').glob('cli_*.lsrk'))]:
         if not path.stem.endswith('_test'):
