@@ -1,0 +1,75 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "commands": [
+    {
+      "command": "$LASER --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify port.lsrk --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build port.lsrk --release --lean --emit-abi native",
+      "exit": 0
+    },
+    {
+      "command": "clang -O3 -ffp-contract=off -c native/port.c -o port.o",
+      "exit": 0
+    },
+    {
+      "command": "ar rcs libport.a port.o",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "ar rcs libaaudio.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -Aexplicit_builtin_cfgs_in_flags --cfg target_os=\"android\" host.rs -L . -lstatic=port -o probe",
+      "exit": 0
+    },
+    {
+      "command": "./probe",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk --json",
+      "exit": 0,
+      "passed": 32,
+      "failed": 0
+    },
+    {
+      "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $ROOT/oracle/wasm.js",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test fault0.lsrk --json",
+      "exit": 1,
+      "passed": 31,
+      "failed": 1
+    }
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "source": "ad0aca617c11233efc82da0e6fbb04fdbd4e852361bf0fb8684d3a8d27afc3de",
+  "lean": {
+    "approved": 3,
+    "residual": 1
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "property_inputs": 1000000,
+  "vectors": "45b4cef948496a206f1510596058c65dbdf8e67b2fca0107e311565fa57d89d1",
+  "three_arm": 32,
+  "wasm": 32,
+  "mutations": 1,
+  "android": "Mock NDK only"
+}
