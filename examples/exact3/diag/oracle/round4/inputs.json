@@ -1,9 +1,12 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "equivalent": {},
+  "equivalent": {
+    "api_dg.lsrk 50 false true": "The embedded list can only fail on storage refusal. The outer dispatcher checks p.err before using the returned boolean.",
+    "api_dg.lsrk 68 as_u64(dg_count(t:, n: list))>t[list+7] false": "The committed constant table has 61 rows within its fixed budget. This operation accepts no external table."
+  },
   "follow_up": {
     "oracle/followup.py": "98f435c9a74f998020c13f0758849f430f5b2df377a806b9f249cfb0a7d65a36",
-    "oracle/round4/witness.lsrk": "96cf8823ee2efe6c73bea3f4db270a7d17a43d535c874851cb8724383cddba5d"
+    "oracle/round4/witness.lsrk": "ceba9071bcb4797a26e7578e5334857320baa17b6d850c64f9542185f579e6c5"
   },
   "inputs": {
     "api_dg.lsrk": "c9a39815e5e136079d45f697a250ced4bf197f6834d3c181e000c27dfa58eae3",
@@ -72,6 +75,9 @@
     "mutations.tsv": "012438e77476c9dd670f546625b5f94d3af4c9c24e7853263882e4a642ecbce9"
   },
   "refused_again": {
+    "api_dg.lsrk:72 n==0 -> false": [
+      "test_render_invalid_record"
+    ],
     "refusal.lsrk:32 false -> true": [
       "test_inventory_spelling"
     ],
@@ -83,6 +89,15 @@
     ]
   },
   "runs": {
+    "api_dg.lsrk": {
+      "command": "kmutate api_dg.lsrk --root . --fast 'bash oracle/fault.sh api_dg' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
+      "outcomes": {
+        "SURVIVED": 3,
+        "refused": 37
+      },
+      "result_sha256": "381fa75612fae41523dc27deb00ddc4473d7525ea6c30fc78fc724c3390580e0",
+      "seeded": 40
+    },
     "emit.lsrk": {
       "command": "kmutate emit.lsrk --root . --fast 'bash oracle/fault.sh emit' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
       "outcomes": {

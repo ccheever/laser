@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+api_dg.lsrk	5	1	op==23	true	refused	11	if op==23:
+api_dg.lsrk	7	1	or	and	refused	34	if entry==0 or dg_count(t:, n: entry)!=3: return false
+api_dg.lsrk	14	1	false	true	refused	28	if dg_class(b:, a: t[entry+8])==0 or dg_severity(b:, a: t[entry+9])==0: return false
+api_dg.lsrk	14	1	dg_class(b:, a: t[entry+8])==0 or dg_severity(b:, a: t[entry+9])==0	false	refused	24	if dg_class(b:, a: t[entry+8])==0 or dg_severity(b:, a: t[entry+9])==0: return false
+api_dg.lsrk	16	1	n==0	false	refused	28	if n==0: return false
+api_dg.lsrk	18	1	!=	==	refused	13	if op==21: return dg_files(edit p:, edit t:, s:, source: aux.len!=0, edit w:, edit dst:)
+api_dg.lsrk	19	1	op==41 and w.binary	true	refused	13	if op==41 and w.binary: return dg_labels(edit w:, edit dst:, level: 0)
+api_dg.lsrk	20	1	op>=30	true	refused	13	if op>=30: return dg_builder(edit p:, edit t:, edit b:, op:, s:, aux:, edit w:, edit dst:)
+api_dg.lsrk	20	1	>=	>	refused	15	if op>=30: return dg_builder(edit p:, edit t:, edit b:, op:, s:, aux:, edit w:, edit dst:)
+api_dg.lsrk	22	1	==	!=	refused	15	if op==17: return dg_show(edit w:, edit dst:, tree: s)
+api_dg.lsrk	23	1	==	!=	refused	15	if op==18:
+api_dg.lsrk	23	1	op==18	true	refused	15	if op==18:
+api_dg.lsrk	28	1	s.len!=1 or s[0]<1 or s[0]>3	false	refused	24	if s.len!=1 or s[0]<1 or s[0]>3: return false
+api_dg.lsrk	33	1	true	false	refused	35	if w.pos==0: w.full=true
+api_dg.lsrk	35	1	==	!=	refused	13	if op==11: return dg_put(edit w:, edit dst:, v: DG_SCHEMA)
+api_dg.lsrk	36	1	==	!=	refused	15	if op==2:
+api_dg.lsrk	38	1	false	true	refused	27	if argv==0: return false
+api_dg.lsrk	40	1	==	!=	refused	16	if op==4 or op==12:
+api_dg.lsrk	40	1	==	!=	refused	17	if op==4 or op==12:
+api_dg.lsrk	42	1	==	!=	refused	15	if files==0: return false
+api_dg.lsrk	45	1	op==5	false	refused	16	if op==5:
+api_dg.lsrk	47	1	false	true	refused	32	if n==0: return false
+api_dg.lsrk	50	1	false	true	SURVIVED	35	if list==0: return false
+api_dg.lsrk	52	1	==	!=	refused	16	if op==24: return dg_schedule(t:, b:, list:, edit w:, edit dst:)
+api_dg.lsrk	54	1	op==27	false	refused	34	if op==27: return dg_sources(t:, b:, list:, data: s, edit w:, edit dst:)
+api_dg.lsrk	54	1	op==27	true	refused	8	if op==27: return dg_sources(t:, b:, list:, data: s, edit w:, edit dst:)
+api_dg.lsrk	55	1	op==22	false	refused	13	if op==22: return dg_directories(edit p:, edit t:, edit b:, list:, s:)
+api_dg.lsrk	55	1	op==22	true	refused	16	if op==22: return dg_directories(edit p:, edit t:, edit b:, list:, s:)
+api_dg.lsrk	60	1	found==0	false	refused	26	if found==0: return false
+api_dg.lsrk	68	1	as_u64(dg_count(t:, n: list))>t[list+7]	false	SURVIVED	18	if as_u64(dg_count(t:, n: list))>t[list+7]: return false
+api_dg.lsrk	72	1	n==0	false	SURVIVED	29	if n==0: return false
+api_dg.lsrk	72	1	==	!=	refused	14	if n==0: return false
+api_dg.lsrk	86	1	false	true	refused	18	return dg_execute(binary: false, op:, s:, aux:, edit t:, edit b:, edit dst:)
+api_dg.lsrk	95	1	not	(removed)	refused	14	if not dg_init(edit t:): return ~0
+api_dg.lsrk	99	1	==	!=	refused	30	p.typed=op==3 or (op>=30 and op<=37)
+api_dg.lsrk	104	1	p.err==1 or w.full	false	refused	25	if p.err==1 or w.full: return ~0
+api_dg.lsrk	104	1	==	!=	refused	14	if p.err==1 or w.full: return ~0
+api_dg.lsrk	105	1	or	and	refused	29	if not ok or p.err!=0: return 4294967296
+api_dg.lsrk	105	1	not ok or p.err!=0	true	refused	16	if not ok or p.err!=0: return 4294967296
+api_dg.lsrk	105	1	not	(removed)	refused	16	if not ok or p.err!=0: return 4294967296

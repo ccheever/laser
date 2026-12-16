@@ -72,6 +72,34 @@ up to u32::MAX, with arithmetic tests on either side of the last doubling.
 Caller storage and representable slice lengths still limit the port.
 The public serde visitor issue remains in the partial library row.
 
+### Round 4 verification
+
+The clean archive passed 444 native and Wasm tests, 42 named fault
+checks, 36 shared tests and 22 integration tests. The stock-overwrite
+control and all 11 build and 25 runtime operation substitutions passed.
+`oracle/order.rs` generates one million comparisons each for raw path
+ordering and directory replies. It checks the position of each file's
+payload, invalid UTF-8 subsequences and shared prefixes against Rust.
+
+The five edited K files received 40 sampled faults each. The focused
+Wasm pass ran first and only its survivors went to full Wasm replay.
+Together those stages caught 194. The additional private tests in
+oracle/round4/witness.lsrk refused four more in isolation. They
+exercise directory prefix and separator capacity, the spelling of
+unlisted fixtures, and rejection of invalid JSON and typed render
+inputs. The unmodified witnesses also pass on the three native arms.
+The two equivalent catalogue checks at api_dg.lsrk lines 50 and 68
+are explained in mutation-survivors.tsv. No timeout receives credit.
+
+The original samples and hashes are in oracle/round4. The checks
+verify the joined K inputs, private tests, committed vectors, replay
+scripts, vendored code, sample results and compiler pin. The extra
+witnesses have separate hashes so the original sweeps remain
+reproducible. The full check runs the unchanged witnesses and checks
+the recorded outcomes. To repeat the individual survivor checks,
+run `python3 oracle/sweep.py --record` on a disposable copy with the
+compiler environment and TMPDIR set.
+
 ## Round 3 at compiler 9d7587d8
 
 ### DG-A. Default Wasm stack and check duration

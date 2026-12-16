@@ -24,3 +24,14 @@ pub fn test_inventory_spelling() -> bool:
 	var w=dg_writer()
 	let result=dg_inventory(edit t: t.as_mut_slice(), b: b"", list: 16, s:, edit w:, edit dst: dst.as_mut_slice())
 	return result==3 and w.pos==expected.len and dst.as_slice().eq_at(0,expected)
+
+// A rejected render argument must not reach the renderer as node zero.
+pub fn test_render_invalid_record() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,4096]=fixed_new()
+	var b: FixedArray[u8,32768]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let json=dg_run(op: 3, s: b"{}", aux: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if json!=4294967296: return false
+	let typed=dg_typed(op: 3, s: b"\x04\x00\x00\x00\x00", aux: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return typed==4294967296
