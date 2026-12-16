@@ -58,8 +58,9 @@ gp_instance encode.rs:430:21
 gp_instance encode.rs:494:29
 gp_list_init gpu.rs:1438:13
 gp_list_init gpu.rs:236:17
-gp_lookup_byte raster.rs:41:50
-gp_lookup_step raster.rs:38:22
+gp_lookup_byte raster.rs:42:60
+gp_lookup_start raster.rs:36:17
+gp_lookup_step raster.rs:40:21
 gp_map_point path.rs:70:17
 gp_matrix builders.rs:6:13
 gp_observe gpu.rs:1095:13
@@ -81,7 +82,7 @@ gp_push_clip clip.rs:86:13
 gp_push_step encode.rs:299:17
 gp_queue encode.rs:62:15
 gp_queue encode.rs:66:15
-gp_raster raster.rs:98:48
+gp_raster raster.rs:99:48
 gp_raster_action glyph.rs:780:23
 gp_raster_complete glyph.rs:709:13
 gp_raster_key glyph.rs:726:13

@@ -18,6 +18,12 @@ def extra(name):
                 tests+='\n'+body.replace('gp_expand','gp_fail_'+arena).replace(
                     f'var {arena}: Arena[gp_P]=arena_new(0)',f'var {arena}: Arena[gp_P]=arena_new({limit})')
         else:
+            row=src[src.index('fn gp_row('):src.index('fn gp_rasterize(')]
+            tests+='\n'+row.replace('gp_row','gp_short_row').replace(
+                'var cuts: Arena[f32]=arena_new(0)','var cuts: Arena[f32]=arena_new(12)')
+            sort=src[src.index('fn gp_sort_events('):src.index('fn gp_quant(')]
+            tests+='\n'+sort.replace('gp_sort_events','gp_short_sort').replace(
+                'var buf: Arena[gp_Event]=arena_new(0)','var buf: Arena[gp_Event]=arena_new(1)')
             body=src[src.index('fn gp_rasterize('):src.index('fn gp_mask(')]
             tests+='\n'+body.replace('gp_rasterize','gp_fail_strip').replace(
                 'var strip: Arena[gp_Edge]=arena_new(0)','var strip: Arena[gp_Edge]=arena_new(1)')
