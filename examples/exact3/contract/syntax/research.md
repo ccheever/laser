@@ -2485,3 +2485,27 @@ The 459 Rust comparisons now pass. The projection includes target,
 operation, optional result, containing action, source coordinates,
 command spelling and argument count. Nested writes inside control
 statements still request a child on the standalone statement path.
+
+## Collection declarations and implicit keys
+
+The declaration and write grammars each suspend for at most one
+argument list. Both use the same replay function. It takes an empty
+reply on entry and one completed reply after cs_p_call_args. The
+surviving guard from the first write sweep is recorded against this
+shared function in mutation-survivors.tsv.
+
+The reader attaches declarations, writes and implicit reads together
+when sealing NameSpans. It consults earlier successful declarations
+first and otherwise asks the declaration group for the forward key.
+An omitted key yields a member access or the composite key call.
+Its binder points at the for keyword and the member points at the
+list expression. The read log uses the original expression occurrence.
+
+Twenty focused cases added mapped fields, origin and served authority,
+account partition, declaration errors, duplicate names, disabled
+declarations, forward references and single and composite keys.
+The Rust projection includes table order, spellings, spans and keys.
+All 479 projections and 534 native versus Wasm comparisons passed.
+The enlarged probe matched 96 of 104 files, including all three
+previous collection stops. The eight stops were in components.
+All three sampled changes to the collection reader were rejected.

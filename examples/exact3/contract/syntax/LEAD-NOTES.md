@@ -928,3 +928,26 @@ cs_source_read publishes action writes in NameSpans field 5. Read
 CollectionSyntax field 1 into cs_writes_read. A disabled statement
 can leave a command in the captured body while the map entry and
 extent disappear, as in the pinned action_body implementation.
+
+## Collections in the source reader
+
+### decl
+
+cs_source_collection_parse replays cs_p_collection and
+cs_p_collection_write with a single four-word argument reply. Keep
+the order of the field mapping chain and the optional second key.
+cs_source_implicit_key uses cs_p_implicit_collection_key for forward
+references. Earlier declarations are available as type 68 rows.
+
+### normalize
+
+Read NameSpans field 5 as optional CollectionSyntax. Its three lists
+contain declarations, writes and implicit read sites in that order.
+The read site preserves the occurrence of the list expression.
+
+### parse_cases
+
+cs_source_read now handles origin and served collections, partition,
+field mappings, duplicate declarations and iteration with omitted
+single or composite keys, including forward references. Inspect the
+raw File before normalization to compare original span occurrences.

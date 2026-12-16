@@ -386,10 +386,12 @@ fn cs_source_region(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
   node.args=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
   if node.args==CS_NONE: return false
   if node.kind==CS_NODE_FOR:
-    if not cs_p_at_ident(p:, tokens:, text:, word: b"key"): return false
-    p.pos=p.pos+1
-    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return false
-    node.attrs=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+    if not cs_p_at_ident(p:, tokens:, text:, word: b"key"):
+      node.attrs=cs_source_implicit_key(p:, tokens:, text:, node:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:)
+    else:
+      p.pos=p.pos+1
+      if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return false
+      node.attrs=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
     if node.attrs==CS_NONE: return false
   let end=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
   return end.status==0 and cs_p_peek_kind(p:, tokens:)==CS_T_INDENT

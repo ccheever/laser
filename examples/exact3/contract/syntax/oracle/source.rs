@@ -192,7 +192,7 @@ fn main() {
                 );
             }
             Ok(f) => println!(
-                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),
                 f.names.names.len(),
                 f.names.sources.len(),
@@ -388,6 +388,64 @@ fn main() {
                                         add(byte as u32);
                                     }
                                     add(args.len() as u32);
+                                }
+                            }
+                        }
+                    }
+                    hash
+                },
+                {
+                    use contract_syntax::{Expr, Node};
+                    let mut hash = 0u32;
+                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    for decl in f.collections() {
+                        for value in [&decl.name, &decl.shape, &decl.key, &decl.order] {
+                            for byte in value.bytes() {
+                                add(byte as u32);
+                            }
+                        }
+                        add(decl.descending as u32);
+                        add(decl.order_served as u32);
+                        add(decl.partition.is_some() as u32);
+                        add(decl.field_paths.len() as u32);
+                        if let Some((key, _)) = &decl.second_key {
+                            for byte in key.bytes() {
+                                add(byte as u32);
+                            }
+                        }
+                        if let Some(from) = &decl.served {
+                            for byte in from.source.bytes() {
+                                add(byte as u32);
+                            }
+                            add(from.arguments.len() as u32);
+                        }
+                        for path in &decl.field_paths {
+                            for byte in path.field.bytes().chain(path.pointer.bytes()) {
+                                add(byte as u32);
+                            }
+                        }
+                    }
+                    for at in f.names.collection_reads() {
+                        add(at.line);
+                        add(at.col);
+                        add(at.end_col);
+                    }
+                    for c in &f.components {
+                        for node in &c.view {
+                            if let Node::Each { key, .. } = node {
+                                let fields = match key {
+                                    Expr::Call(word, fields, _) if word == "composite key" => {
+                                        fields.as_slice()
+                                    }
+                                    _ => std::slice::from_ref(key),
+                                };
+                                for field in fields {
+                                    if let Expr::Member(_, name, at) = field {
+                                        for byte in name.bytes() {
+                                            add(byte as u32);
+                                        }
+                                        add(at.col);
+                                    }
                                 }
                             }
                         }

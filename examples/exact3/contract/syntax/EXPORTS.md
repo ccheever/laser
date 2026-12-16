@@ -313,7 +313,7 @@ shared/source_calls.lsrk, shared/source_duplicates.lsrk,
 shared/source_functions.lsrk, shared/source_slate.lsrk,
 shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_routes.lsrk,
 shared/source_resources.lsrk, shared/source_endpoints.lsrk, shared/source_tasks.lsrk,
-shared/source_writes.lsrk,
+shared/source_writes.lsrk, shared/source_collections.lsrk,
 shared/attribute.lsrk, shared/source_keyframes.lsrk, shared/source_styles.lsrk and
 shared/source_kernel.lsrk. No Rust
 adapter, fixture or host parsing callback enters the module.
@@ -346,6 +346,10 @@ adapter, fixture or host parsing callback enters the module.
   ordered write pairs in field 1 of CollectionSyntax, accessed through
   NameSpans field 5. The type 186 pair links the statement span to a
   type 70 payload. Nested writes still require the statement child.
+  CollectionSyntax field 0 contains type 68 declarations, including
+  authority, optional second key, partition and ordered field mappings.
+  Field 2 stores original list-expression spans for implicit key reads.
+  An empty collection table is represented by CS_NONE in NameSpans.
   Component field 11 holds tasks. Type 52 stores a numeric schedule
   kind, optional gate and key, a type 183 timer and type 184 options.
   The duration is in milliseconds. Frame and change have a zero
@@ -368,7 +372,8 @@ adapter, fixture or host parsing callback enters the module.
   Supported views include nested elements, component uses, positional
   values interleaved with named attributes, platform properties, bare
   autofocus, continued attributes, if and else branches and for loops
-  with explicit keys. NameSpans field 3 carries the original text
+  with explicit keys or a key inferred from a collection declared before
+  or after the component. NameSpans field 3 carries the original text
   of margin, margin-top and margin-bottom expressions. The reader resolves free calls and
   method syntax against functions, types and actions after
   discarding disabled members. Some types, members-file call deferral,
