@@ -306,3 +306,11 @@ short-buffer test used take on an edit loan, which returns a read
 slice (LSR0105 and LSR1003). A dedicated six-byte buffer fixes it.
 The first sweep missed the panic suffix. A non-refusal case now
 exercises it, and the repeat refused all five mutations.
+
+## Process boundaries
+
+[Observed] The ibex3 binary now forwards directly to its named K entry.
+K returns the profile and command, usage bytes, error prefix and exit
+code. Focus passed 22 wire tests, 4,096 generated comparisons and the
+14 rules cases. In addition to sample runs, the integration gate now
+compares both engines' usage failures on six invalid invocations.

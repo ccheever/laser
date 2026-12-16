@@ -490,3 +490,11 @@ pub fn test_realm_text() -> bool:
 	if not d.as_slice().eq_at(0,b"panic: a"): return false
 	let n=t262_call_text(event:8,code:b"code",text:b"reason",edit dst:d.as_mut_slice())
 	return n==20 and d.as_slice().eq_at(0,b"restore code: reason")
+
+pub fn test_wire_stderr() -> bool:
+	var d: FixedArray[u8,144]=fixed_new()
+	let usage=t262_exit(command:0,error:b"",edit dst:d.as_mut_slice())
+	let want=b"test262: usage: verify | run [--jobs N] [--records FILE] [--write-ledger] | sample [--jobs N] [--write-ledger] | sample OUT\x0a"
+	if (usage>>32)!=1 or as_u32(usage)!=want.len or not d.as_slice().eq_at(0,want): return false
+	let error=t262_exit(command:2,error:b"missing",edit dst:d.as_mut_slice())
+	return as_u32(error)==17 and d.as_slice().eq_at(0,b"test262: missing\x0a")

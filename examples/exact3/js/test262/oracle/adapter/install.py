@@ -126,8 +126,18 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
     with (src/'run.rs').open('a') as f:
         f.write(adapter('screen'))
     replace('cli','pub fn main_for', '        1 => suite::root()',adapter('main'))
-    for name,es in [('test262-ibex3','false'),('test262-ibex3-es2024','true')]:
-        (src/'bin'/(name+'.rs')).write_text(f'fn main() {{ exact_js_test262::cli::launch({es}) }}\n')
+    (src/'bin/test262-ibex3.rs').write_text('fn main() { exact_js_test262::cli::ibex3_main() }\n')
+    (src/'bin/test262-ibex3-es2024.rs').write_text('fn main() { exact_js_test262::cli::launch(true) }\n')
+    replace('cli','        _ => Err(\n            "usage:', '/// Run one test', """        _=>Err(String::new()),
+    };
+    if let Err(e)=result{
+        let mut dst=vec![0;e.len()+256];
+        let rc=crate::ffi::t262_exit(command,e.as_bytes(),&mut dst).unwrap();
+        eprint!("{}",std::str::from_utf8(&dst[..rc as u32 as usize]).unwrap());
+        std::process::exit((rc>>32) as i32);
+    }
+}
+""")
     replace('suite','fn git_dir(', 'pub fn verify(',adapter('git'))
     replace('suite','pub fn fixtures(', 'pub fn flagged(',adapter('fixtures'))
     replace('suite','pub fn manifest()', '/// The checkout', """pub fn manifest()->Manifest{
