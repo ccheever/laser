@@ -1,7 +1,7 @@
 {
   "crate": "exact-num",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "laser_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "pin_source": "EXACT3_PIN and K_PIN as supplied, null if absent",
   "source_sha256": {
     "num/src/date.rs": "5bb3d6d02fa39708d35e680b125bc8124d7caf3efe9456bf1033862d16fc25cc",
@@ -16,7 +16,7 @@
   },
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "laser_sha256": "5918895553146ecf5894448c9c7930e3d652e97d534ce76a86027fc08a4c4f92",
+  "laser_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
   "library_sha256": "a1ec3d1fd803e2f49ee92a27e4abe9d80205fb9f0fa59922e54a287ef9a9b425",
   "command": "./check.sh",
   "rung": 3,
@@ -30,17 +30,17 @@
       ],
       "lean": {
         "native64": {
-          "approved": 328,
+          "approved": 326,
           "total": 514,
-          "residual": 186
+          "residual": 188
         },
         "wasm32": {
-          "approved": 328,
+          "approved": 326,
           "total": 514,
-          "residual": 186
+          "residual": 188
         }
       },
-      "wasm_bytes": 38696
+      "wasm_bytes": 38683
     },
     "2": {
       "commands": [
