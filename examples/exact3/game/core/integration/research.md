@@ -6,7 +6,11 @@ vendored Data reader and codec. Both targets verified the same join.
 The replay covers scripted Drift inputs, literal acceptance values,
 all Player values and a seeded Tick sample. Rust owns the test games,
 generic interfaces, host Writer allocation and Reader storage.
-Mutation, performance and integrated evidence are pending.
+The separate [native probe](oracle/probe.rs) checks two million
+decodes, half for each type. Tick refused 469,578 cases and Player
+58,314. The comparisons include public error strings, the original
+reader offset and bytes beyond the value. The adapter lends at most
+eight bytes regardless of the caller's buffer length.
 
 ## Data, constants and adapter
 
@@ -23,3 +27,57 @@ Median whole-process peak RSS was 1,671,168 bytes for both. Each child
 warms up with the same workload. Both reuse a Rust writer and construct
 a reader on each iteration. The K path includes two calls and an
 eight-byte staging buffer. No parity claim or allocator attribution.
+
+## Acceptance coverage
+
+The [receipt](evidence.json) separates the standalone library, shared
+join, small replays and the original programs. Review the evidence at
+the granularity of the [five rows](coverage.csv).
+
+* Bell's three policies use canonical Game Data payloads, Delivery's
+  actual Outbox and plan. K recomputes the ordered messages, cues,
+  ordinals and digest for ten scripts. These cover ring inputs and
+  duplicate delivery. Tap, hold and the full simulation's restore
+  guard remain outside this replay. Double uses separate live and
+  fork arenas with the shared capability and wire methods. The chance
+  vector exercises entity, integer and string keys at two ticks.
+* The list catalog checks IDs and arities for all twelve concrete
+  games in games/mod.rs. Its scope ends before invoking their callbacks.
+  No local substitute for an entire Exact3 crate was introduced. The
+  test-specific list declarations and Bell input projection are local.
+  History's shared call set lacks these games. K does not yet drive
+  the pinned 600-step Drift run, the three population sizes, the
+  detailed view and mark laws or generic save evolution by itself.
+* The full 1 and 16 MiB lists come from Rust's own Lists simulation
+  after a save and load. The harness checks Rust's own decode and
+  re-encode before handing the two complete byte streams to K. K owns
+  typed arenas, reads each field, checks each element against the
+  fixture setup and releases on return. Four native runs check these
+  full payloads. The three-arm and Wasm checks use 14 smaller examples.
+  The nine-run measurements in the receipt include the unchanged
+  Rust host and list decoders. They are integration observations only.
+* Suite registration uses actual libtest source listings. Interning
+  paths, locations and module names is harness work. The K replay
+  specializes to the finite Core directory and program set. It
+  handles duplicate locations, rig instances, Miri sharing, missing
+  roots, redirects and holder multiplicity. It is independent of the
+  missing Bun process. The Rust registration failure still counts.
+
+## Friction and weak evidence
+
+The joined readers retain private result records. The separate numeric
+consumer imports the two shared public layouts directly and verifies
+on both targets. A nested Bell tick and press scan passed the three
+test arms but failed the Lean cutpoint check for function 186. Moving
+the press traversal to gc_integration_ring made the proof pass without
+changing its vectors. Fixed rows carry numeric fields and the test's
+variable-size stores use arenas.
+
+Mutation sweeps cover the three production files. The string constant
+supplied no automatic faults, so a separate mutation changes a shader
+function name. Negative controls also substitute an equal-width list,
+change each fixture family and skip or perturb each runtime number
+entry. The two decoder generators call the optimized native library.
+The million cases per type are not counted as Pilot or Wasm executions.
+Runtime checks remain at residual sites. This experiment establishes
+neither shipping parity nor a complete Rust replacement.
