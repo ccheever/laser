@@ -1,0 +1,34 @@
+"""Overlay the implementation in scratch. Never edit the reference or tests."""
+from pathlib import Path
+
+here=Path(__file__).resolve().parent
+
+def install(d,work):
+    src=d/'src'
+    # Only the generated ABI module may use unsafe code.
+    (d/'build.rs').write_text('''
+fn main() {
+    println!("cargo:rerun-if-env-changed=T262_BINDINGS");
+    println!("cargo:rustc-link-search=native={}", std::env::var("T262_LIB").unwrap());
+    println!("cargo:rustc-link-lib=static=t262");
+}
+''')
+    lib=src/'lib.rs'
+    lib.write_text(lib.read_text().replace('#![forbid(unsafe_code)]','#![deny(unsafe_code)]')+
+                   '\n#[allow(unsafe_code)] mod generated { include!(env!("T262_BINDINGS")); }\nuse generated::ffi;\n')
+
+    def replace(file, start, end, body):
+        path=src/(file+'.rs')
+        s=path.read_text()
+        a=s.index(start)
+        b=s.index(end,a+len(start)) if end else len(s)
+        path.write_text(s[:a]+body+'\n'+s[b:])
+
+    def adapter(name):
+        return (here/(name+'.rs')).read_text()
+
+    replace('suite','pub fn selected','pub fn sample',
+            'pub fn selected(path:&str)->bool { crate::ffi::t262_selected(path.as_bytes()).unwrap() }\n')
+    replace('meta','pub fn parse',None,adapter('meta'))
+    replace('meta','self.flags.iter()', '\n    }',
+            'self.flags.iter().any(|f| crate::ffi::t262_flag(f.as_bytes(),name.as_bytes()).unwrap())')

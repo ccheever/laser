@@ -5,14 +5,24 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build t262.lsrk --release --lean --emit-abi . --static-lib libt262.a",
-    "approved": 5,
-    "residual": 1
+    "approved": 160,
+    "residual": 101
   },
   "rung2": {
     "command": "laser test tests.lsrk --json",
-    "tests": 26,
+    "tests": 43,
     "paths": 611,
-    "mutations_refused": 1
+    "mutations_refused": 1,
+    "generated_per_entry": 1000000
   },
-  "rung3": "no dependent"
+  "rung3": "no dependent",
+  "integration": {
+    "command": "cargo test --release --offline --locked -- --test-threads=2",
+    "passed": [
+      14,
+      2,
+      14,
+      11
+    ]
+  }
 }

@@ -1,5 +1,6 @@
 import json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
+from adapter.install import install
 
 env = os.environ
 laser = env['LASER']
@@ -11,12 +12,13 @@ src = Path(env['RUST_TREE']).resolve() / 'js/test262' if 'RUST_TREE' in env else
 
 def run(*args, cwd=work):
     p = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, text=True)
-    if p.returncode:
+    if p.returncode and not p.stdout.startswith('{'):
         print(p.stdout[-3000:])
-        p.check_returncode()
+    p.check_returncode()
     return p.stdout
 
 def replay(code):
+    code+=Path("oracle/vectors.txt").read_text()
     lines = Path('oracle/paths.tsv').read_text().splitlines()
     for i in range(0,len(lines),24):
         code += f'\npub fn test_paths_{i}() -> bool:\n'
@@ -30,7 +32,7 @@ def replay(code):
     return dict(command='laser test tests.lsrk --json', tests=result['passed'], paths=len(lines))
 
 def overlay(name):
-    d=base/name
+    d=work/name
     shutil.copytree(src,d,dirs_exist_ok=True)
     manifest=(src/'Cargo.toml').read_text()
     for rel in ['../../plan','../value']:
@@ -39,7 +41,7 @@ def overlay(name):
     return d
 
 def main():
-    code=Path('suite.lsrk').read_text()
+    code='\n'.join(p.read_text() for p in [Path("vendor/base/text.lsrk"),*sorted(Path(".").glob("*.lsrk"))])
     if mode==['replay']:
         print(replay(code))
         return
@@ -49,12 +51,22 @@ def main():
     env['T262_BINDINGS']=str(work/'t262.rs')
     d=overlay('oracle')
     (d/'examples').mkdir(exist_ok=True)
-    shutil.copyfile('oracle/harvest.rs',d/'examples/harvest.rs')
+    for f in ['harvest.rs','differential.rs']:
+        shutil.copyfile('oracle/'+f,d/'examples'/f)
+    shutil.copytree('oracle/adapter',d/'examples/adapter',dirs_exist_ok=True)
+    (d/'examples/aux').mkdir(exist_ok=True)
+    (d/'examples/differential.rs').rename(d/'examples/aux/differential.rs')
+    f=d/'examples/harvest.rs'
+    f.write_text(f.read_text().replace('"differential.rs"','"aux/differential.rs"'))
+    shutil.copytree('oracle/adapter',d/'examples/aux/adapter',dirs_exist_ok=True)
     run('cargo','rustc','--offline','--locked','--release','--example','harvest','--','-L',work,'-lstatic=t262',cwd=d)
     exe=base.parent/'release/examples/harvest'
     if mode==['bench']:
         print(run(sys.executable,Path('oracle/measure.py').resolve(),exe,'bench'))
         return
+    cases=run(exe,'vectors')
+    if mode==['generate']: Path('oracle/vectors.txt').write_text(cases)
+    assert Path('oracle/vectors.txt').read_text()==cases
     vectors=run(exe)
     if mode==['generate']:
         Path('oracle/paths.tsv').write_text(vectors)
@@ -73,6 +85,14 @@ def main():
     else:
         raise RuntimeError('accepted fixture mutation')
     evidence['rung2']['mutations_refused']=1
+    evidence['rung2']['generated_per_entry']=int(run(exe,'diff'))
+    env['T262_LIB']=str(work)
+    a=overlay('integrated')
+    install(a,work)
+    output=run('cargo','test','--release','--offline','--locked','--','--test-threads=2',cwd=a)
+    counts=[int(n) for n in re.findall(r'test result: ok. (\d+) passed',output)]
+    assert len(counts)==len(list((src/'tests').glob('*.rs'))) and all(counts)
+    evidence['integration']=dict(command='cargo test --release --offline --locked -- --test-threads=2',passed=counts)
     print(evidence)
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 

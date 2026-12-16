@@ -1,0 +1,145 @@
+pub fn test_meta_0() -> bool:
+	let s=b"no block"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=false: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	return n==-1
+pub fn test_meta_1() -> bool:
+	let s=b"/*---"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=false: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	return n==-2
+pub fn test_meta_2() -> bool:
+	let s=b"/*---\x0a---*/"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=false: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	if n!=3: return false
+	if r[0]!=0: return false
+	return true
+pub fn test_meta_3() -> bool:
+	let s=b"/*---\x0anegative:\x0a  type: E\x0a---*/"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=false: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	return n==-3
+pub fn test_meta_4() -> bool:
+	let s=b"/*---\x0anegative:\x0a  phase: later\x0a  type: E\x0a---*/"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=false: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	return n==-4
+pub fn test_meta_5() -> bool:
+	let s=b"/*---negative:\x0a  phase: resolution\x0a---*/"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=false: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	return n==-5
+pub fn test_meta_6() -> bool:
+	let s=b"/*---\x0afeatures: [a,\x0a  b]\x0aflags: [raw]\x0a---*/"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=false: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	if n!=12: return false
+	if r[0]!=0: return false
+	if r[3]!=3: return false
+	if not t262_flag(a:s.take(r[5]).tail(r[4]),b:b"a"): return false
+	if r[6]!=3: return false
+	if not t262_flag(a:s.take(r[8]).tail(r[7]),b:b"b"): return false
+	if r[9]!=2: return false
+	if not t262_flag(a:s.take(r[11]).tail(r[10]),b:b"raw"): return false
+	return true
+pub fn test_meta_7() -> bool:
+	let s=b"// c\x0a/*---\x0aesid: x\x0adescription: |\x0a  flags: [noStrict]\x0aincludes: [compareArray.js, propertyHelper.js]\x0aflags: [onlyStrict, async]\x0afeatures:\x0a  - Symbol\x0a  - 'class-fields-public'\x0anegative:\x0a  phase: parse\x0a  type: SyntaxError\x0a---*/\x0a"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=false: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	if n!=21: return false
+	if r[0]!=1: return false
+	if not t262_eq(a:s.take(r[2]).tail(r[1]),b:b"SyntaxError"): return false
+	if r[3]!=1: return false
+	if not t262_flag(a:s.take(r[5]).tail(r[4]),b:b"compareArray.js"): return false
+	if r[6]!=1: return false
+	if not t262_flag(a:s.take(r[8]).tail(r[7]),b:b"propertyHelper.js"): return false
+	if r[9]!=2: return false
+	if not t262_flag(a:s.take(r[11]).tail(r[10]),b:b"onlyStrict"): return false
+	if r[12]!=2: return false
+	if not t262_flag(a:s.take(r[14]).tail(r[13]),b:b"async"): return false
+	if r[15]!=3: return false
+	if not t262_flag(a:s.take(r[17]).tail(r[16]),b:b"Symbol"): return false
+	if r[18]!=3: return false
+	if not t262_flag(a:s.take(r[20]).tail(r[19]),b:b"class-fields-public"): return false
+	return true
+pub fn test_meta_8() -> bool:
+	let s=b"/*---\x0aflags: onlyStrict # x\x0afeatures:\x0a\x0a  - ''\x0anegative:\x0a  phase: runtime\x0a  type: T\x0a---*/"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=false: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	if n!=9: return false
+	if r[0]!=3: return false
+	if not t262_eq(a:s.take(r[2]).tail(r[1]),b:b"T"): return false
+	if r[3]!=2: return false
+	if not t262_flag(a:s.take(r[5]).tail(r[4]),b:b"onlyStrict"): return false
+	if r[6]!=3: return false
+	if not t262_flag(a:s.take(r[8]).tail(r[7]),b:b""): return false
+	return true
+pub fn test_meta_9() -> bool:
+	let s=b"/*---negative:\x0a\x09phase: resolution\x0a\x09type: Error\x0a---*/"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=false: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	if n!=3: return false
+	if r[0]!=2: return false
+	if not t262_eq(a:s.take(r[2]).tail(r[1]),b:b"Error"): return false
+	return true
+pub fn test_meta_10() -> bool:
+	let s=b"// a\x0a/* b */ 'use strict';"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=true: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	return n==-1
+pub fn test_meta_11() -> bool:
+	let s=b"\x22use strict\x22\x0a[0]"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=true: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	return n==-1
+pub fn test_meta_12() -> bool:
+	let s=b"var x; 'use strict';"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=false: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	return n==-1
+pub fn test_meta_13() -> bool:
+	let s=b"/*//"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=false: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	return n==-1
+pub fn test_meta_14() -> bool:
+	let s=b"//"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=false: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	return n==-1
+pub fn test_meta_15() -> bool:
+	let s=b"/* hi */\xe2\x80\x83'use strict'"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=true: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	return n==-1
+pub fn test_meta_16() -> bool:
+	let s=b"/*---flags: [axy,'',b]\x0aincludes: a\x0afeatures: []---*/"
+	var r: FixedArray[u32,96]=fixed_new()
+	if t262_opens_strict(s)!=false: return false
+	let n=t262_parse(s:,edit rows: r.as_mut_slice())
+	if n!=12: return false
+	if r[0]!=0: return false
+	if r[3]!=2: return false
+	if not t262_flag(a:s.take(r[5]).tail(r[4]),b:b"axy"): return false
+	if r[6]!=2: return false
+	if not t262_flag(a:s.take(r[8]).tail(r[7]),b:b"b"): return false
+	if r[9]!=1: return false
+	if not t262_flag(a:s.take(r[11]).tail(r[10]),b:b"a"): return false
+	return true

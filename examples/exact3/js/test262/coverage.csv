@@ -4,7 +4,7 @@ js/test262/src/bin/test262-ibex3.rs,4,src,untouched,0,,pending
 js/test262/src/cli.rs,397,src,untouched,0,,pending
 js/test262/src/ibex3.rs,856,src,untouched,0,,pending
 js/test262/src/lib.rs,130,src,untouched,0,,pending
-js/test262/src/meta.rs,115,src,untouched,0,,pending
+js/test262/src/meta.rs,115,src,partial,1,bytes.lsrk meta.lsrk,parser and strict scanning in K - Rust builds collections and errors
 js/test262/src/run.rs,566,src,untouched,0,,pending
 js/test262/src/suite.rs,354,src,partial,2,suite.lsrk,path selection only
 js/test262/src/totals.rs,228,src,untouched,0,,pending

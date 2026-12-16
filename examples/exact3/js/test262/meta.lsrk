@@ -1,0 +1,143 @@
+@export_abi
+pub fn t262_opens_strict(s: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<s.len:
+		p=t262_left(s:, p:)
+		if t262_at(s:, p:, word: b"//"):
+			p=t262_next(s:, lf: t262_byte(s:, p: p+2, ch: 10))
+			continue
+		if t262_at(s:, p:, word: b"/*"):
+			let end=t262_find(s:, p: p+2, word: b"*/")
+			if end==s.len: return false
+			p=end+2
+			continue
+		return t262_at(s:, p:, word: b"\x22use strict\x22") or t262_at(s:, p:, word: b"'use strict'")
+	return false
+
+fn t262_quote(c: u8) -> bool:
+	return c==34 or c==39
+
+fn t262_item(s: Slice[u8], start,end,tag: u32, flow: bool, edit rows: Slice[u32], n: u32) -> u32:
+	facets fuel
+	let stop=t262_find(s: s.take(end), p: start, word: b" #")
+	var lo=t262_left(s: s.take(stop), p: start)
+	var hi=t262_right(s:, lo:, hi: stop)
+	while lo<hi and t262_quote(s[lo]): lo+=1
+	while hi>lo and t262_quote(s[hi-1]): hi=hi-1
+	if flow and lo==hi: return n
+	if n>rows.len or rows.len-n<3: return 0
+	rows[n]=tag
+	rows[n+1]=lo
+	rows[n+2]=hi
+	return n+3
+
+fn t262_indent(c: u8) -> bool:
+	return c==32 or c==9
+
+fn t262_phase(s: Slice[u8]) -> u32:
+	if t262_eq(a: s, b: b"parse"): return 1
+	if t262_eq(a: s, b: b"resolution"): return 2
+	if t262_eq(a: s, b: b"runtime"): return 3
+	return 4
+
+fn t262_key(s: Slice[u8]) -> u32:
+	if t262_eq(a: s, b: b"includes"): return 1
+	if t262_eq(a: s, b: b"flags"): return 2
+	if t262_eq(a: s, b: b"features"): return 3
+	if t262_eq(a: s, b: b"negative"): return 4
+	return 0
+
+// First triple is phase and type range. Remaining triples are list key and
+// range in source order. Invalid phase publishes its own range for Debug.
+@export_abi
+pub fn t262_parse(s: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -7
+	if rows.len<3: return -6
+	let mark=t262_find(s:, p: 0, word: b"/*---")
+	if mark==s.len: return -1
+	let stop=t262_find(s:, p: mark+5, word: b"---*/")
+	if stop==s.len: return -2
+	let data=s.take(stop)
+	var n: u32=3
+	rows[0]=0
+	rows[1]=0
+	rows[2]=0
+	var p=mark+5
+	while p<stop:
+		let start=p
+		let lf=t262_byte(s: data, p:, ch: 10)
+		let end=t262_end(s: data, p:, lf:)
+		p=t262_next(s: data, lf:)
+		if start==end or t262_indent(data[start]): continue
+		let colon=t262_byte(s: data.take(end), p: start, ch: 58)
+		if colon==end: continue
+		let key=t262_key(data.take(colon).tail(start))
+		if key==0: continue
+		if key==4:
+			var typed=false
+			var bad_start: u32=0
+			var bad_end: u32=0
+			while p<stop and t262_indent(data[p]):
+				let q=t262_byte(s: data, p:, ch: 10)
+				let z=t262_end(s: data, p:, lf: q)
+				let a=t262_left(s: data.take(z), p:)
+				p=t262_next(s: data, lf: q)
+				let c=t262_byte(s: data.take(z), p: a, ch: 58)
+				if c==z: continue
+				let k=data.take(t262_right(s: data, lo: a, hi: c)).tail(a)
+				let v=t262_left(s: data.take(z), p: c+1)
+				let w=t262_right(s: data, lo: v, hi: z)
+				if t262_eq(a: k, b: b"phase"):
+					rows[0]=t262_phase(data.take(w).tail(v))
+					bad_start=v
+					bad_end=w
+				if t262_eq(a: k, b: b"type"):
+					typed=true
+					rows[1]=v
+					rows[2]=w
+			if rows[0]==0: return -3
+			if rows[0]==4:
+				rows[1]=bad_start
+				rows[2]=bad_end
+				return -4
+			if not typed: return -5
+			continue
+		var lo=t262_left(s: data.take(end), p: colon+1)
+		var hi=t262_right(s: data, lo:, hi: end)
+		if lo==hi:
+			while p<stop:
+				let q=t262_byte(s: data, p:, ch: 10)
+				let z=t262_end(s: data, p:, lf: q)
+				let a=t262_left(s: data.take(z), p:)
+				let b=t262_right(s: data, lo: a, hi: z)
+				if a<b:
+					if not t262_at(s: data.take(b), p: a, word: b"- "): break
+					n=t262_item(s: data, start: a+2, end: b, tag: key, flow: false, edit rows:, n:)
+					if n==0: return -6
+				p=t262_next(s: data, lf: q)
+			continue
+		if data[lo]!=91:
+			n=t262_item(s: data, start: lo, end: hi, tag: key, flow: false, edit rows:, n:)
+			if n==0: return -6
+			continue
+		lo+=1
+		while true:
+			let bracket=t262_byte(s: data.take(hi), p: lo, ch: 93)
+			while lo<bracket:
+				let last=t262_byte(s: data.take(bracket), p: lo, ch: 44)
+				n=t262_item(s: data, start: lo, end: last, tag: key, flow: true, edit rows:, n:)
+				if n==0: return -6
+				if last==bracket: break
+				lo=last+1
+			if bracket<hi or p==stop: break
+			lo=p
+			let q=t262_byte(s: data, p:, ch: 10)
+			hi=t262_end(s: data, p:, lf: q)
+			p=t262_next(s: data, lf: q)
+	return as_i64(n)
+
+@export_abi
+pub fn t262_flag(a,b: Slice[u8]) -> bool:
+	return t262_eq(a:, b:)

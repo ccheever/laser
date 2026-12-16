@@ -1,6 +1,7 @@
 use exact_js_test262::suite::selected;
 use std::{hint::black_box, path::Path, time::Instant};
 include!(env!("T262_BINDINGS"));
+include!("differential.rs");
 
 fn walk(root: &Path, path: &Path, paths: &mut Vec<String>) {
     for entry in path.read_dir().unwrap() {
@@ -33,6 +34,11 @@ fn main() {
     let mut paths = Vec::new();
     walk(&root, &root, &mut paths);
     paths.sort();
+    match std::env::args().nth(1).as_deref() {
+        Some("diff")=>return differential(&root,&paths),
+        Some("vectors")=>return vectors(),
+        _=>{}
+    }
     if std::env::args().nth(1).is_some() {
         assert_eq!(bench(&paths, false).1, bench(&paths, true).1);
         println!("rust_ns,k_ns,repeat_rust_ns,selected");
