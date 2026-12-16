@@ -11,7 +11,7 @@ reply nor the authored-data test file earns replay credit.
 The old join recorded 784 declarations. The reviewer found 863. The
 updated facts join, resource input iterator, file maps and diagnostic
 bridge bring the group build to 887 unique root declarations. The release builds under compiler 3214567e have
-2,956 approved sites and 1,677 residual sites on each target. Run
+2,996 approved sites and 1,655 residual sites on each target. Run
 `./check.sh` for the joined builds, vectors, comparisons, mutations and
 integration. Run `./check.sh bench` separately for the Count baseline.
 
@@ -105,3 +105,13 @@ survivors. Two diagnostic buffer edits and the short Refusal descriptor
 edit survived the first sample. The added boundary cases now reject all
 three. A truncated five-word descriptor returns the capacity status
 before any writes, while six words hold the three field spans.
+
+## Typed diagnostic check
+
+At 1e9f76b0ba the two reports share one ABI binding. The clean export
+reproduced the 224 tests on all four targets and the native library
+matched byte for byte. The Count control passed 63 tests. All nine
+dedicated faults failed named cases. The two changed K files each
+passed the control and refused all eight sampled edits. With the retained
+samples the totals are 153 refusals, two equivalent edits and five
+syntax errors. The same five invalid edits keep the audit red.

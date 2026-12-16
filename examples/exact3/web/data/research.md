@@ -425,3 +425,21 @@ without committing the fields. The tests include the 202-byte minimum
 for one evaluator refusal, a 201-byte pool and a 17-word descriptor.
 The common record carries positions. types_check.lsrk computes them
 from the checker's one-based byte coordinates and UTF-8 source.
+
+The typed build still has 887 unique declarations at the root. On
+native64 and wasm32 Lean approved 2,996 sites with 1,655 remaining
+runtime checks per target. The first bridge had 2,956 approved and
+1,677 remaining. The Node replay artifact went from 664,494 bytes to
+549,586 bytes. The Rust-free Git export reproduced the native archive
+and all 224 results. On seven pairs of the Count benchmark the medians
+were 15.10 ms Rust and 62.90 ms K with both high-water marks at 31,392
+KiB. These times vary under shared machine load.
+
+The initial bridge run reached all 86 integration targets, library
+and doc tests. The 1,032 passes, 52 failures and 250 ignored cases
+exclude repeated filters, optional reruns and the dependent. The set
+of failing names matched the previous recorded run. Untouched Rust
+reproduced the same missing esbuild diagnostic and the two authored
+failures, including the exact observed snapshot. The archive for that
+run began 4f40be82. Its results are separate from those of the typed
+build, which begins b6221899.
