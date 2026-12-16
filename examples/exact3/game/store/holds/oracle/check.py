@@ -1,6 +1,5 @@
 """Rebuild the holds group without writing other groups' evidence."""
 import csv
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -12,7 +11,9 @@ root = Path('holds')
 here = root/'oracle'
 rust = Path(os.environ['RUST_TREE']).resolve()
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
-work = target.parent/('holds-benchmark' if sys.argv[1:]==['bench'] else 'holds-check')
+mode = next(iter(sys.argv[1:]), '')
+folders = {'bench':'holds-benchmark', 'delivery':'holds-delivery', 'join':'holds-join'}
+work = target.parent/folders.get(mode, 'holds-check')
 work.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault('LANE_ROOT', str(work))
 os.environ['TMPDIR'] = str(work)
@@ -23,7 +24,7 @@ from dependencies import VENDOR, verify_snapshots
 from records import stage
 from run import run, join, generate, laser, verify, report, digest
 from owners import check_owner
-from groups import coverage, sources, NATIVE
+from groups import coverage
 
 driver.work = work
 overlay = runpy.run_path(str(here/'adapter/integration.py'))
@@ -147,7 +148,6 @@ def check():
     report['owner']=check_owner('holds',work,run,verify,digest)
     print('Owner',report['owner'],flush=True)
     driver.phase='rung3'
-    # Drop all Cargo variables specific to the standalone oracle.
     report['rung3']=overlay['compare'](rust,work,target,run)
     rows=list(csv.DictReader((root/'coverage.csv').open()))
     group=next(r for r in csv.DictReader(Path('GROUPS.tsv').open(),delimiter='\t') if r['group']=='holds')
@@ -169,10 +169,16 @@ def check():
 
 
 if __name__=='__main__':
-    if sys.argv[1:]==['audit']:
+    if mode=='join':
+        runpy.run_path(str(here/'join.py'))['check'](driver,work)
+        sys.exit(0)
+    if mode=='delivery':
+        runpy.run_path(str(here/'delivery/check.py'))['check'](rust,work,driver,package,test,sys.argv[2:]==['record'])
+        sys.exit(0)
+    if mode=='audit':
         runpy.run_path(str(here/'sweep.py'))['audit'](work)
         sys.exit(0)
-    if sys.argv[1:]==['bench']:
+    if mode=='bench':
         runpy.run_path(str(here/'bench.py'))['bench'](rust,work,run,build,package,overlay,driver)
         sys.exit(0)
     try:
