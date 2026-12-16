@@ -67,6 +67,34 @@ fn main() {
     varints();
     overlaps();
     buckets();
+    // @ref LLP 0046.044.001#exact-indexed-access — larger rings,
+    // delayed entries, bad final links and limits with equal low words.
+    let mut rings = output("rings");
+    for n in [4u32, 7, 32, 129] {
+        let len = u64::from(n);
+        for last in [0, n / 2, n - 1, n] {
+            let links = (1..n).chain([last]).collect::<Vec<_>>();
+            for limit in [
+                0,
+                1,
+                len - 1,
+                len,
+                len + 1,
+                1 << 32,
+                (1 << 32) + 1,
+                u64::MAX - 1,
+                u64::MAX,
+            ] {
+                writeln!(
+                    rings,
+                    "{} 0 {limit} => {}",
+                    show(&links),
+                    cycle(&links, 0, limit)
+                )
+                .unwrap();
+            }
+        }
+    }
     let mut c = output("cycle");
     let mut l = output("chain");
     let mut s = output("swaps");

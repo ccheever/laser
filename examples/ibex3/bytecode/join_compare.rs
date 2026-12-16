@@ -1,5 +1,6 @@
 //! @ref LLP 0046.043#revision — same layout and guards for safe Rust,
 //! Rust calling hand code and Rust calling Clang vector code.
+#[cfg(not(feature = "region_cases"))]
 use super::{exact, portable, replay};
 unsafe extern "C" {
     fn apply_join(
@@ -87,6 +88,7 @@ pub fn run<const MODE: u8>(
     1
 }
 
+#[cfg(not(feature = "region_cases"))]
 pub fn cases() {
     // Six adjacent joins. The high non-fallthrough row seeds carry.
     // Each pass observes the new suffix, old self and old prefix.

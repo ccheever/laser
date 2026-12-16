@@ -660,17 +660,33 @@ production selection or runtime performance follows.
 With the [pinned Lean toolchain](../../lean/LaserCheck/lean-toolchain),
 add `--exact-body` to either command in the loop above. The
 guarded comparison still runs first. On success, Laser checks a
-[streaming certificate](../../llp/0046.044-programmable-machine-regions.rfc.md#check-an-exact-body-at-entry)
+[resource certificate](../../llp/0046.044-programmable-machine-regions.rfc.md#check-an-exact-body-at-entry)
 and builds a second test executable. It checks the linked image
 and the entry conditions, runs the exact instructions on fresh
 copies and compares the return and every view. A failed proof,
 unsupported graph or failed entry condition fails the command.
 
-The experiment supports up to 256 instructions, direct entry
-cursors and up to two counters normalized with `lsr wN,wN,#0`.
-It can check one- and two-item steps, a masked tail and certain
-length or parity exits. Selection, user-defined calling conventions,
-arbitrary indexing and a proof of equivalence to K remain open.
+The experiment supports up to 256 instructions and two
+decreasing or zero-tested counters. Bind X counts directly
+with `groups` or a u64, or zero-extend a W count with
+`lsr wN,wN,#0`. The model supports one- and two-item steps,
+masked tails, early exits, direct cursors in either direction
+and [checked indexing](../../llp/0046.044.001-validated-indices.rfc.md#exact-indexed-access).
+
+For example, [cycle](holdouts/cycle_bound.lsrm) uses
+`w1=len(links)` and a fixed `x0=base(links)`. Each
+`cmp wN,w1` and `b.hs invalid` permits an address
+`add x7,x0,xN,lsl #2` on the continuing path once the high
+half of xN is known zero. Loading a new index into wN
+requires another check. The saved address in x7 stays
+valid until x7 is overwritten. Edits through another
+cursor can change the data at that address.
+
+An extreme call limit can exceed the test allowance even
+on a short path. This version also counts down the number
+of links. See [the comparison](../../llp/0046.044.001-validated-indices.rfc.md#indexed-trial-results)
+for which entries passed. General nested walks, native
+selection and proof of equivalence to K remain open.
 
 `exact_body_words` excludes the test adapter. `exact_linked_words`
 includes it. `credit_proof_ms` measures proposal and replay.

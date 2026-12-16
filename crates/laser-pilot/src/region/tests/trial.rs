@@ -152,3 +152,55 @@ fn proposals_refuse_unbounded_cycles_and_unjustified_debits() {
         assert!(g.exact_candidate().err().unwrap().contains(err), "{new}");
     }
 }
+
+// @ref LLP 0046.044.001#exact-indexed-access — distinct length
+// bindings, ordered predecessors, and 64-bit limits in the adapter.
+#[test]
+fn indexed_certificate_records_the_origin_and_extent() {
+    let m = checked(JOIN);
+    for code in [
+        LOOP,
+        include_str!("../../../../../examples/ibex3/bytecode/join_split.lsrm"),
+    ] {
+        let g = good(&m, code);
+        let (p, t) = g.exact_candidate().unwrap();
+        assert!(p.contains("def indexing : Index := ⟨[⟨6,7,32⟩,]"));
+        assert!(p.contains(".below 9 7,"));
+        assert!(p.contains(".block "));
+        assert!(t.driver.contains("frame.reg[6][0]!=frame.bounds[2][0]"));
+        assert!(t.driver.contains("(uint32_t)frame.reg[7][0]!=arg[2]/32ULL"));
+        assert!(t.driver.contains("__int128 c5=frame.reg[5][0];"));
+    }
+    let other = LOOP.replace("len(incoming,4)", "len(after,4)");
+    let (proof, _) = good(&m, &other).exact_candidate().unwrap();
+    assert!(!proof.contains(".block 10 ⟨6,7,32⟩,"));
+}
+
+#[test]
+fn exact_step_bounds_keep_the_high_half_and_can_switch_clocks() {
+    let m = checked(include_str!(
+        "../../../../../examples/direct/holdouts/cycle.lsrk"
+    ));
+    for (code, use_links) in [
+        (
+            include_str!("../../../../../examples/direct/holdouts/cycle.lsrm"),
+            false,
+        ),
+        (
+            include_str!("../../../../../examples/direct/holdouts/cycle_bound.lsrm"),
+            true,
+        ),
+    ] {
+        let (proof, trial) = good(&m, code).exact_candidate().unwrap();
+        assert!(proof.contains("⟨.atLeast,2,2,1⟩"));
+        assert!(proof.contains("⟨.maximum,4,3,16⟩"));
+        assert!(trial.driver.contains("__int128 c3=frame.reg[3][0];"));
+        let time = trial
+            .driver
+            .lines()
+            .find(|l| l.contains("return 32;"))
+            .unwrap();
+        assert_eq!(time.contains("+c3*0"), use_links);
+        assert_eq!(time.contains("+c8*"), use_links);
+    }
+}

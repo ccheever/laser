@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import walk
+import indexed_trials
 from live import HERE, LASER, require, engine
 from prove import linked_words, require_body
 
@@ -380,7 +381,7 @@ def lengths(w,path,packet,root,tools,apps,indexed=False):
 
 def region_cases(w,root,tools,apps):
     from words import FLAGS
-    for f in ("walk_graph.rs","walk_snapshots.rs","region_cases.rs"):
+    for f in ("walk_graph.rs","walk_snapshots.rs","region_cases.rs","join_compare.rs"):
         shutil.copy(HERE/f,w)
     text=(root/"crates/ibex-aot/src/analyze.rs").read_text()
     a=text.index("pub(crate) fn op_normal_succs(")
@@ -583,9 +584,11 @@ def hardware(w,exact=False):
     displacement_words(w)
     d=HERE.parents[1]/"direct"/"holdouts"
 
-    def run(source,graph,cases,count):
+    identities={}
+    def run(source,graph,cases,count,indexed=False):
         args=[source,graph,"--replay",w/(cases+".cases")]
-        unchanged=exact and graph.stem in ("initial","initial_pairs","initial_vector","overlap2","leb128","varints")
+        unchanged=exact and (indexed or graph.stem in (
+            "join","early","initial","initial_pairs","initial_vector","overlap2","leb128","varints"))
         if unchanged:
             args.append("--exact-body")
         p=json.loads(subprocess.check_output([LASER,"test-region",*args,"--json"]))
@@ -601,10 +604,7 @@ def hardware(w,exact=False):
               p["checked_addresses"],p["relocated_branches"],p["preflight_ms"],p["build_ms"],p["trial_ms"],
               p["linked_trial_blake3"],flush=True)
         if unchanged:
-            require(p["exact_body_words"]==p["source_words"]<p["exact_linked_words"]<p["linked_trial_words"],p)
-            print("exact",graph.stem,cases,count,p["exact_body_words"],p["exact_linked_words"],
-                  p["credit_proof_ms"],p["exact_build_ms"],p["exact_trial_ms"],p["credit_proof_blake3"],
-                  p["linked_exact_blake3"],flush=True)
+            indexed_trials.record(identities,p,graph,cases,count)
         return p
 
     for name,count in [("swaps",5698),("chain",4200),("cycle",4900),("buckets",10015),
@@ -613,6 +613,9 @@ def hardware(w,exact=False):
         run(d/(k+".lsrk"),d/(name+".lsrm"),k,count)
     run(HERE/"join.lsrk",HERE/"join.lsrm","join",1095)
     run(w/"early.lsrk",w/"early.lsrm","join",1095)
+
+    if exact:
+        indexed_trials.check(w,run)
 
     # Edge cases use explicit expectations separate from captured Rust calls.
     bad=(1<<64)-1
@@ -628,9 +631,7 @@ def hardware(w,exact=False):
             extra.append(" ".join(map(show,arrays))+f" => {sum(set(uses)) if i<0 else bad}\n")
     extra.extend([f"[1] [] [0] => {bad}\n",f"[1] [0] [] => {bad}\n"])
     (w/"tails.cases").write_text("".join(extra))
-    scans=["initial","initial_vector"]
-    if exact:
-        scans.append("initial_pairs")
+    scans=["initial","initial_vector"]+(["initial_pairs"] if exact else [])
     for leaf in scans:
         run(HERE/"initial.lsrk",HERE/(leaf+".lsrm"),"scan",113)
         run(HERE/"initial.lsrk",HERE/(leaf+".lsrm"),"tails",146)
@@ -702,7 +703,7 @@ def reject_streams(w):
         cases.write_text(case+"\n")
         p=subprocess.run([LASER,"test-region",root/(name+".lsrk"),altered,"--replay",cases,
                           "--exact-body","--json"],capture_output=True,text=True)
-        require(p.returncode==1 and reason in json.loads(p.stdout)["error"],(reason,p.stdout[:320]))
+        indexed_trials.reject_reason(p,reason)
         print("exact refusal",name,reason,flush=True)
 
     d=HERE.parents[1]/"direct"/"holdouts"

@@ -1,0 +1,49 @@
+// @ref LLP 0046.044.001#exact-indexed-access
+// A valid walk must repeat or discover a bad hop within len rounds.
+// Leave the caller's 64-bit limit intact and stop at the first limit.
+machine arm64 cycle:
+  bind x0=base(links)
+  bind w1=len(links)
+  bind w2=start
+  bind x3=limit
+  bind w8=len(links)
+  returns x4
+  start:
+    mov x4, #0
+    cmp w2, w1
+    b.hs invalid
+    add x5, x3, #1
+    cbz x5, invalid
+    cbz x3, stop
+    lsr w8, w8, #0
+    cbz x8, invalid
+    lsr w2, w2, #0
+    lsr w6, w2, #0
+  step:
+    cmp w2, w1
+    b.hs invalid
+    cmp w6, w1
+    b.hs invalid
+    add x7, x0, x6, lsl #2
+    add x9, x0, x2, lsl #2
+    ldr w6, [x7]
+    ldr w2, [x9]
+    cmp w6, w1
+    b.hs invalid
+    add x7, x0, x6, lsl #2
+    ldr w6, [x7]
+    add x4, x4, #1
+    cmp w2, w6
+    b.eq stop
+    sub x3, x3, #1
+    cbz x3, exhausted
+    subs x8, x8, #1
+    b.ne step
+  exhausted:
+    mov x4, #0
+  stop:
+    ret
+  invalid:
+    mov x4, #0
+    sub x4, x4, #1
+    ret

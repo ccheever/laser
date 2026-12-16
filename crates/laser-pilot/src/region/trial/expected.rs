@@ -7,7 +7,7 @@ use super::{Address, Region, Result, Source};
 // Collect every possible origin reaching each scalar register by
 // walking typed successors. Deliberately do not read the flow report,
 // the liveness analysis, the span proposals or the emitter's guards.
-fn origins(g: &Region) -> Result<Vec<Option<Address>>> {
+pub(super) fn origins(g: &Region) -> Result<Vec<Option<Address>>> {
     use Op::*;
     const VALUE: u128 = 1 << 64;
     const UNSET: u128 = 1 << 65;

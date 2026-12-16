@@ -1,6 +1,7 @@
 //! @ref LLP 0046.044#generality-gate — capture the safe Rust control's
 //! actual inputs and outputs at each run boundary, outside timing builds.
 #![allow(dead_code, unexpected_cfgs)]
+mod join_compare;
 mod walk_graph;
 use ibex_aot::analyze::*;
 use ibex_bc::ExceptionHandler;
@@ -70,7 +71,66 @@ fn whole(g: &Graph, limit: u64, answer: u64, incoming: &[Row], after: &[Row]) {
     );
 }
 
+// @ref LLP 0046.044.001#exact-indexed-access — use the checked Rust
+// join on noncanonical offsets and on partially filled last blocks.
+fn indexed_cases() {
+    let mut out = BufWriter::new(std::fs::File::create("indexed.cases").unwrap());
+    let show = |a: &[u64]| format!("{a:?}").replace(' ', "");
+    let mut observed_edit = false;
+    for n in 4..=15 {
+        let lo = n % 4;
+        let mut defs = [0; 16];
+        defs[lo + 4..lo + 8].fill(u64::MAX);
+        let uses = std::array::from_fn::<_, 16, _>(|i| 1u64 << i);
+        for offset in (0..=16).chain([u32::MAX]) {
+            for marker in [0, u32::MAX] {
+                let mut rows = [0u32; 16];
+                for i in (lo..n).step_by(4) {
+                    rows[i] = offset;
+                    rows[i + 1] = marker;
+                }
+                let mut inc = (0..n).map(|i| 1u64 << (32 + i)).collect::<Vec<_>>();
+                let mut after = [0x5555; 16];
+                let mut state = [0; 8];
+                write!(
+                    out,
+                    "{} {} {} {} {} {lo} {n} {} => ",
+                    show(&defs),
+                    show(&uses),
+                    show(&inc),
+                    show(&after),
+                    slice(rows.as_chunks::<4>().0),
+                    show(&state).trim_matches(['[', ']']).replace(',', " ")
+                )
+                .unwrap();
+                assert_eq!(
+                    join_compare::run::<0>(
+                        &defs, &uses, &mut inc, &mut after, &rows, lo as u32, n as u32, &mut state
+                    ),
+                    1
+                );
+                if n == 12 && offset == 8 && marker == 0 {
+                    // Middle row kills the carry. Only reloading the
+                    // edited last row can bring bit 8 back at row 0.
+                    assert_ne!(inc[0] & (1 << 8), 0);
+                    observed_edit = true;
+                }
+                writeln!(
+                    out,
+                    "{} {} {}",
+                    state.map(|x| x.to_string()).join(" "),
+                    show(&inc),
+                    show(&after)
+                )
+                .unwrap();
+            }
+        }
+    }
+    assert!(observed_edit);
+}
+
 fn main() {
+    indexed_cases();
     unusual(|g, log| {
         let blank = g.empty();
         whole(g, 0, 0, &blank[0], &blank[1]);

@@ -1,5 +1,6 @@
 //! @ref LLP 0046.044#check-an-exact-body-at-entry — propose a certificate.
 //! This search is untrusted. A successful search cannot enable execution.
+mod index;
 use super::super::flow;
 use super::super::isa::{Logic, Op, Test, Width, Z};
 use super::{Region, Result, Source};
@@ -7,10 +8,34 @@ use std::fmt::Write;
 
 const NONE: usize = 16;
 const TIME: usize = 32;
+const ENTRY: usize = 256;
+#[derive(Clone, Copy)]
+enum Predicate {
+    Odd,
+    Maximum,
+    Unequal,
+    AtLeast,
+}
+
+impl Predicate {
+    // Render both the proof constructor and its C interpretation from
+    // one choice. The word checker validates the exact condition code.
+    fn render(self, a: usize, b: usize) -> (&'static str, String) {
+        let x = format!("frame.reg[{a}][0]");
+        let y = format!("frame.reg[{b}][0]");
+        match self {
+            Self::Odd => ("odd", format!("({x}&1)!=0")),
+            Self::Maximum => ("maximum", format!("{x}==UINT64_MAX")),
+            Self::Unequal => ("unequal", format!("(uint32_t){x}!=(uint32_t){y}")),
+            Self::AtLeast => ("atLeast", format!("(uint32_t){x}>=(uint32_t){y}")),
+        }
+    }
+}
 const MODEL: &str = include_str!("../../../../../lean/LaserCheck/LaserCheck/RegionCredits.lean");
 
 struct Clock {
     reg: usize,
+    maximum: u64,
     stride: u32,
     init: usize,
     mask: u32,
@@ -58,18 +83,26 @@ fn clocks(g: &Region) -> Result<Vec<Clock>> {
         ) {
             continue;
         }
-        let Some(init) = g
+        let normalized = g
             .code
             .iter()
-            .position(|s| matches!(s.op,Op::Lsr(r,a,0) if r==reg && a==r))
-        else {
-            if g.code
+            .position(|s| matches!(s.op,Op::Lsr(r,a,0) if r==reg && a==r));
+        let native = match source {
+            Source::Groups(..) => true,
+            Source::Value(i) => g.params[i].bytes == 8,
+            _ => false,
+        };
+        let init = match normalized {
+            Some(n) => n,
+            None if !g
+                .code
                 .iter()
-                .any(|s| matches!(s.op,Op::Sub(d,a,..) if d==reg && a==reg))
+                .any(|s| matches!(s.op,Op::Sub(d,a,..) if d==reg && a==reg)) =>
             {
-                return Err(format!("missing W normalization for counter x{reg}"));
+                continue;
             }
-            continue;
+            None if native => ENTRY,
+            None => return Err(format!("missing W normalization for counter x{reg}")),
         };
         let mask = match (
             g.code.get(init + 1).map(|s| s.op),
@@ -82,7 +115,11 @@ fn clocks(g: &Region) -> Result<Vec<Clock>> {
             }
             _ => 0,
         };
-        let born = init + if mask == 0 { 1 } else { 3 };
+        let born = if init == ENTRY {
+            0
+        } else {
+            init + if mask == 0 { 1 } else { 3 }
+        };
         // Follow the normalized value until a different definition
         // replaces it. Later arithmetic can use the same register.
         let mut stride = None;
@@ -122,8 +159,17 @@ fn clocks(g: &Region) -> Result<Vec<Clock>> {
         {
             stop += i + 1;
         }
+        // Prefer bounds that hold across the declared input domain.
+        // A second, independent counter can dominate a huge X limit.
+        let maximum = match source {
+            _ if mask != 0 => u64::from(mask),
+            Source::Value(_) if init == ENTRY => u64::MAX,
+            Source::Groups(_, _, d) | Source::Length(_, d) => u64::from(u32::MAX / d),
+            _ => u64::from(u32::MAX),
+        } / u64::from(stride);
         out.push(Clock {
             reg,
+            maximum,
             stride,
             init,
             mask,
@@ -294,9 +340,14 @@ fn budget(sites: &[Site], cs: &[Clock], key: usize) -> Result<Budget> {
             let rates = [a, b][..cs.len()].to_vec();
             if let Some(margin) = margins(sites, cs, key, &released, &rates) {
                 let rank = if key == TIME {
-                    (a + b, margin[0], a)
+                    let worst = cs
+                        .iter()
+                        .zip(&rates)
+                        .map(|(c, k)| i128::from(c.maximum) * i128::from(*k))
+                        .sum::<i128>();
+                    (worst + i128::from(margin[0]), margin[0], a)
                 } else {
-                    (margin[0], a + b, a)
+                    (i128::from(margin[0]), a + b, a)
                 };
                 if best.as_ref().is_none_or(|(old, _)| rank < *old) {
                     best = Some((
@@ -318,18 +369,35 @@ fn budget(sites: &[Site], cs: &[Clock], key: usize) -> Result<Budget> {
 
 // Only suggest simple exit tests in a prefix. Lean separately checks
 // every intervening word and all the way through each return.
-fn early(g: &Region) -> Vec<(usize, usize, usize)> {
+fn early(g: &Region) -> Vec<(Predicate, usize, usize, usize)> {
     let mut out = vec![];
     for (pc, i) in g.code.iter().enumerate() {
         match i.op {
             Op::Move(..) | Op::Sub(_, _, _, false) | Op::Cmp(..) => (),
-            Op::Branch(Test::Bit(Z, false), _) if pc > 0 => {
+            Op::AddImm(_, _, 1) => (),
+            Op::Branch(Test::Zero(t, Width::X, true), _) if pc > 0 => {
+                let Op::AddImm(v, a, 1) = g.code[pc - 1].op else {
+                    break;
+                };
+                if t != v {
+                    break;
+                }
+                out.push((Predicate::Maximum, pc, a, NONE));
+            }
+            Op::Branch(Test::Bit(Z, false) | Test::Bit(super::super::isa::C, true), _)
+                if pc > 0 =>
+            {
                 let Op::Cmp(a, b) = g.code[pc - 1].op else {
                     break;
                 };
-                out.push((pc, a, b));
+                let how = if matches!(i.op, Op::Branch(Test::Bit(Z, false), _)) {
+                    Predicate::Unequal
+                } else {
+                    Predicate::AtLeast
+                };
+                out.push((how, pc, a, b));
             }
-            Op::Branch(Test::BitZero(r, 0, false), _) => out.push((pc, r, NONE)),
+            Op::Branch(Test::BitZero(r, 0, false), _) => out.push((Predicate::Odd, pc, r, NONE)),
             _ => break,
         }
     }
@@ -375,16 +443,11 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
     )
     .unwrap();
     let mut guard = String::from("static int entry(void){\nint early=0;\n");
-    for &(_, a, b) in &exits {
-        if b == NONE {
-            writeln!(guard, "early |= (frame.reg[{a}][0]&1)!=0;").unwrap();
-        } else {
-            writeln!(
-                guard,
-                "early |= (uint32_t)frame.reg[{a}][0]!=(uint32_t)frame.reg[{b}][0];"
-            )
-            .unwrap();
-        }
+    let mut predicates = String::new();
+    for &(how, pc, a, b) in &exits {
+        let (tag, expr) = how.render(a, b);
+        writeln!(guard, "early |= {expr};").unwrap();
+        writeln!(predicates, "  ⟨.{tag},{pc},{a},{b}⟩,").unwrap();
     }
     guard.push_str("if(early)return -1;\n");
     for &Clock {
@@ -396,18 +459,29 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
         ..
     } in &cs
     {
-        if stride > 1 && !exits.iter().any(|&(_, a, b)| a == r && b == NONE) {
+        if init == ENTRY && stride != 1 {
+            return Err(format!("entry X counter x{r} needs unit stride"));
+        }
+        if stride > 1
+            && !exits
+                .iter()
+                .any(|&(p, _, a, _)| a == r && matches!(p, Predicate::Odd))
+        {
             return Err(format!("missing odd exit for x{r}"));
         }
         writeln!(proof, "  ⟨{r},{stride},{init},{mask},{stop}⟩,").unwrap();
+        if init == ENTRY {
+            writeln!(guard, "__int128 c{r}=frame.reg[{r}][0];").unwrap();
+            continue;
+        }
         let mask = if mask == 0 { u32::MAX } else { mask };
         writeln!(guard,"uint32_t v{r}=(uint32_t)frame.reg[{r}][0]&{mask}u;\nif(v{r}%{stride})return 33;\n__int128 c{r}=v{r}/{stride};").unwrap();
     }
     proof.push_str("]\ndef tests : List ExitTest := [\n");
-    for &(pc, a, b) in &exits {
-        writeln!(proof, "  ⟨{pc},{a},{b}⟩,").unwrap()
-    }
-    proof.push_str("]\ndef graph : List Site := [\n");
+    proof.push_str(&predicates);
+    proof.push_str("]\n");
+    index::propose(g, &sites, &mut proof, &mut guard)?;
+    proof.push_str("def graph : List Site := [\n");
     for s in &sites {
         let pos: Vec<_> = (0..16).filter(|r| s.positive & (1 << r) != 0).collect();
         writeln!(
@@ -455,6 +529,6 @@ pub(super) fn propose(g: &Region) -> Result<(String, String)> {
         writeln!(guard, "if(({ask})>({available}))return {key};").unwrap();
     }
     guard.push_str("return -1;\n}\n");
-    proof.push_str("]\ntheorem accepted : validImage image views clocks tests graph claims := by decide +kernel\ntheorem checked : Checked image views clocks tests graph claims := certified accepted\n#print axioms checked\nend Laser.RegionCredits\n");
+    proof.push_str("]\ntheorem accepted : validImage image views clocks tests indexing graph claims := by decide +kernel\ntheorem checked : Checked image views clocks tests indexing graph claims := certified accepted\n#print axioms checked\nend Laser.RegionCredits\n");
     Ok((proof, guard))
 }

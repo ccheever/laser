@@ -1029,12 +1029,26 @@ python3 -B examples/ibex3/bytecode/sweep.py "$IBEX3" --regions --hardware --exac
 ```
 
 This adds [a scan with two scalar OR chains](initial_pairs.lsrm)
-and compares unchanged words against the guarded run for all
-three scans, overlap, and both LEB128 schedules. Each `exact` row
+and compares unchanged words for all three scans, overlap,
+both LEB128 schedules, [three reverse joins](join_split.lsrm),
+and two cycle walks. The [indexed tests](indexed_trials.py)
+also exercise fixed-offset stores, including a one-item tail.
+Each `exact` row
 reports the graph, case set, calls, body and linked word counts,
 then proof, build and test milliseconds, followed by the BLAKE3
-digests of the proof input and linked routine. The program also
-checks that six changes which pass a guarded sample still fail
-admission. The solver and other indexed walks stay guarded.
-See the [results](../../../llp/0046.044-programmable-machine-regions.rfc.md#exact-body-results)
+digests of the proof input and linked routine. The program
+also checks for refusals on altered graphs that pass a guarded
+sample. The full solver, swaps, chain and buckets stay guarded.
+
+The extra 432 join inputs come from the
+[safe Rust join](join_compare.rs) with partial blocks, low offset
+bits and aliasing. The [cycle control](../../direct/holdouts/oracle.rs)
+follows one path, compares positions after each whole round and
+generates an additional 144 cases. The original cycle schedule
+still runs guarded on all 4,900 inputs. Its unchanged run uses
+4,490 of those inputs. The excluded batch must fail its time
+budget. The [bounded schedule](../../direct/holdouts/cycle_bound.lsrm)
+must pass all 4,900 and all 144 extra calls.
+See [indexed trial results](../../../llp/0046.044.001-validated-indices.rfc.md#indexed-trial-results)
+and [streaming results](../../../llp/0046.044-programmable-machine-regions.rfc.md#exact-body-results)
 for scope and limitations.
