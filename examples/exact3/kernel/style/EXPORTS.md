@@ -77,6 +77,22 @@ uses the source snapshot at the commit being vendored.
 python3 -B shared/vendor.py /path/to/api.lsrk value
 ```
 
+For the six requests tracked in [consumers.tsv](shared/consumers.tsv),
+use one of the following commands. Choose a destination in the
+consumer's directory. The line counts below are the overlapping
+file sizes at the time of those requests.
+
+| Importer | Command |
+|---|---|
+| contract/lower | `python3 -B shared/vendor.py /path/to/api.lsrk value scale shadows` |
+| contract/cli | `python3 -B shared/vendor.py /path/to/api.lsrk tree mono theme` |
+
+Run `python3 -B shared/oracle/bundles.py` in this directory with
+the [compiler environment](README.md) to compile the examples for
+each command together. The script runs native, sanitizer, Pilot
+and Wasm tests without a Rust source tree. Its output gives the
+importer, test count and elided and retained Wasm checks.
+
 ### StyleValue for contract/lower
 
 Vendor entry `value` from [value.lsrk](shared/linked/value.lsrk).

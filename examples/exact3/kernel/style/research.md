@@ -1411,3 +1411,38 @@ All 22 budget tests, issue format and the reference check passed.
 The reference check counted 337 LLP documents, 2,288 references and
 58,266 files with no errors or unchecked references. The lane branch
 was unchanged.
+
+### Consumer combinations on 3214567e
+
+[observed] With RUST_TREE and EXACT3_BASE unset, the independent
+[import check](shared/oracle/bundles.py) ran each requested subset
+through the vendoring command from outside the crate. It combined
+only the import lists. The same client functions and tests ran in
+both checks. The lower module passed 21 tests on all three native
+arms and Node Wasm. Lean elided 581 Wasm checks and retained 952.
+The CLI module passed eight tests with 258 elided and 142 retained.
+These 29 cases repeat the corresponding importer tests from the root
+check. They exercise coexisting declarations without adding to the
+number of distinct tests. They do not establish downstream adoption.
+The request ledger uses the six original requests and their file
+lists. Subsequent contract/lower needs also mention theme role
+resolution and a different set of StyleValue consumers.
+
+[observed] A separate instrumented adapter run against the clean
+archive matched all 35,115 group records, 3,971 root records and
+1,588 generator records. The generated schema matched in all 211,712
+bytes. Stock and integrated builds each passed 153 style and 30
+dependent SVG tests. Skipping each of the 296 traced K calls changed
+the result or failed. All ten new bindings for cells, gradient
+publication, property snapshots and SVG lengths were among those
+detected. Coverage updates await the full combined check.
+
+[observed] Counting the last entry for each implementation file in
+the 17 sweep tables covers 109 paths, including files with no
+eligible changes. The 4,007 seeds include 3,721 initial refusals,
+15 timeouts and 271 survivors. Added cases rejected 187 survivors.
+The remaining 84 have equivalence explanations in the corresponding
+mutation-survivors.tsv files. The group notes describe the timeouts
+and separate cursor probes. Two repeated timeline sweeps supersede
+their earlier counts. These totals span compiler updates and exclude
+the deterministic changes run by check.sh.
