@@ -1,0 +1,2 @@
+pub fn decode[D](input: D) -> u32:
+	return 0

@@ -1,11 +1,15 @@
-fn lo_digest(data: &[u8]) -> String {
-    if bypass("digest") {
-        return String::new();
+struct Projection {
+    text: Vec<u8>,
+    fields: Vec<u64>,
+}
+impl Projection {
+    fn row(&self, i: u32) -> &[u64] {
+        let start = 7 * i as usize;
+        &self.fields[start..start + 7]
     }
-    written(|dst| ffi::lo_defects_digest(data, dst).unwrap())
 }
 
-fn decode(data: &str) -> Result<Table, String> {
+fn decode(data: &str) -> Result<Projection, String> {
     if bypass("decode") {
         return Err("bypass".into());
     }
@@ -33,21 +37,7 @@ fn decode(data: &str) -> Result<Table, String> {
             n = n.saturating_mul(2).min(u32::MAX as usize);
             continue;
         }
-        let defect = fields[..(result as usize - 1) * 7]
-            .chunks_exact(7)
-            .map(|w| {
-                let field = |i: usize| view(&dst, w[i]).to_owned();
-                Defect {
-                    id: field(0),
-                    class: field(1),
-                    platform: field(2),
-                    unit: field(3),
-                    seed: field(4),
-                    expect: field(5),
-                    awaited: (w[6] != u64::MAX).then(|| field(6)),
-                }
-            })
-            .collect();
-        return Ok(Table { defect });
+        fields.truncate((result as usize - 1) * 7);
+        return Ok(Projection { text: dst, fields });
     }
 }

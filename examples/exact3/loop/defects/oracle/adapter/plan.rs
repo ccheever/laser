@@ -13,7 +13,7 @@ fn options(args: &[String]) -> Result<[Option<&str>; 3], String> {
 }
 
 fn selected(
-    table: &Table,
+    table: &mut Projection,
     platform: Option<&str>,
     id: Option<&str>,
     wrapper: bool,
@@ -21,11 +21,14 @@ fn selected(
     if bypass("select") {
         return vec![];
     }
-    let (words, mut text) = pack(&table.defect);
-    let p = platform.map_or(u64::MAX, |s| put(&mut text, s));
-    let i = id.map_or(u64::MAX, |s| put(&mut text, s));
-    let mut out = vec![0; 2 * table.defect.len()];
-    let count = ffi::lo_defects_select(&words, &text, p, i, wrapper, &mut out).unwrap();
+    let Projection {
+        fields: words,
+        text,
+    } = table;
+    let p = platform.map_or(u64::MAX, |s| put(text, s));
+    let i = id.map_or(u64::MAX, |s| put(text, s));
+    let mut out = vec![0; 2 * (words.len() / 7)];
+    let count = ffi::lo_defects_select(words, text, p, i, wrapper, &mut out).unwrap();
     out[..count as usize * 2]
         .chunks_exact(2)
         .map(|p| [p[0], p[1]])
@@ -33,7 +36,7 @@ fn selected(
 }
 
 // The candidate lookup borrows only catalog IDs. All unused fields are empty.
-fn candidate<'a>(units: &'a Units, row: &Defect, wrapper: bool) -> Result<&'a Unit, String> {
+fn candidate<'a>(units: &'a Units, name: &str, wrapper: bool) -> Result<&'a Unit, String> {
     if bypass("candidate") {
         return Err("bypass".into());
     }
@@ -50,15 +53,8 @@ fn candidate<'a>(units: &'a Units, row: &Defect, wrapper: bool) -> Result<&'a Un
     }
     let mut index = [u32::MAX];
     let msg = written(|dst| {
-        ffi::lo_defects_candidate(
-            &catalog,
-            &text,
-            row.unit.as_bytes(),
-            wrapper,
-            &mut index,
-            dst,
-        )
-        .unwrap()
+        ffi::lo_defects_candidate(&catalog, &text, name.as_bytes(), wrapper, &mut index, dst)
+            .unwrap()
     });
     units.units.get(index[0] as usize).ok_or(msg)
 }
@@ -73,11 +69,11 @@ pub(super) fn wrapper_run_allowance(
         return None;
     }
     let data = fs::read_to_string(root.join(TABLE)).ok()?;
-    let table: Table = decode(&data).ok()?;
-    let selected = selected(&table, Some(platform), None, true);
+    let mut table = decode(&data).ok()?;
+    let selected = selected(&mut table, Some(platform), None, true);
     let mut prices = vec![];
     for &[index, _] in &selected {
-        let Ok(unit) = candidate(units, &table.defect[index as usize], true) else {
+        let Ok(unit) = candidate(units, view(&table.text, table.row(index)[3]), true) else {
             continue;
         };
         let cmd = super::Command {

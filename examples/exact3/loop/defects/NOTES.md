@@ -2,12 +2,20 @@
 
 Remove the nine loop/src/defects.rs and loop/tests/defects_census rows from
 the top-level ledger when the group lands. No changes to types.lsrk.
-The artifacts group is absent at the starting revision. Its Guard and
+The artifacts group is absent at 31a620780c. Its Guard and
 Targets calls and Units::load remain external services until integration.
 
-The combined check of 9103dc16d5 stops on inventory rows in both ledgers.
+The combined check of 31a620780c stops on inventory rows in both ledgers.
 Stage unit_catalog.lsrk and types.lsrk unchanged. The shared digest
 dependency is the same snapshot as process/vendor/base/digest.lsrk.
+
+The new owner imports LoDefect and LoDefectRecord from types.lsrk.
+Keep the existing catalog. A Guard service must support preparation
+under a private target, guarded command execution, and finish after
+an unsuccessful build. The measurement callback needs the final-step
+flag and the observed bytes before the process log is decoded.
+The u32 published count in LoProgress also needs a continuation
+contract for a single file exceeding 4 GiB.
 
 ## Operation contract
 
@@ -47,3 +55,24 @@ cleanup still needs its matching completion after cancellation.
 The decoder imports the same sorted TOML reader and schema 9 as the
 lead's joined base. The digest now imports digest.lsrk directly from
 the graph staged for shared/tree_digest.lsrk. No extra archive is needed.
+
+
+## Retained results
+
+The host lends raw storage selected by step 3 word 5. Capture phases
+0 through 3 are requirements, build preparation, preparation and check.
+Phase 4 stores a lookup refusal. The capture flags are the seven low
+classification bits and a high bit for a failed cleanup. On return the
+required length covers the reason and any 64-byte hex digest. Retry
+only the projection when growing storage. Keep the process byte loan
+through the last use of the key.
+
+The five run words are judgment flags, optional exit, optional
+unavailable exit, reason length and captured byte length. Flag 16
+marks a lookup refusal. Step 3 selects the first slot on a repeat.
+Emit consumes the seven original row spans, revision, tree and those
+loans. Its five answer words are required scratch, refusal and JSONL
+sizes, status and the unavailable word. Status 1 requests capacity
+and 2 rejects a bad projection. Only a zero return commits the answer.
+A skipped row ignores the earlier refusal. A repeated valid run is
+judged again for the new seed without starting another process.

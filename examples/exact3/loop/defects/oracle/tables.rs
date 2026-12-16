@@ -21,7 +21,7 @@ fn tables() {
         "'x\\y'",
     ];
     let mut count = 0;
-    for i in 0..1_000_000 {
+    for i in 0..iterations() {
         let mut s = String::new();
         if i % 29 == 0 {
             s.push_str("# comment\r\n");

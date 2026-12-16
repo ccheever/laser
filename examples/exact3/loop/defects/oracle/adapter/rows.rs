@@ -80,12 +80,15 @@ impl Defect {
 }
 
 pub fn shape(table: &Table) -> Vec<String> {
+    let (words, text) = pack(&table.defect);
+    projected_shape(&words, &text)
+}
+fn projected_shape(words: &[u64], text: &[u8]) -> Vec<String> {
     if bypass("shape") {
         return vec![];
     }
-    let (words, text) = pack(&table.defect);
-    let mut ends = vec![0; 1 + table.defect.len() * 3];
-    let answer = written(|dst| ffi::lo_defects_shape(&words, &text, &mut ends, dst).unwrap());
+    let mut ends = vec![0; 1 + words.len() / 7 * 3];
+    let answer = written(|dst| ffi::lo_defects_shape(words, text, &mut ends, dst).unwrap());
     let mut start = 0;
     ends[1..1 + ends[0] as usize]
         .iter()
@@ -97,14 +100,7 @@ pub fn shape(table: &Table) -> Vec<String> {
         .collect()
 }
 
-fn witness(bytes: &[u8], prefix: &str, expect: &str) -> Option<String> {
-    if bypass("witness") {
-        return None;
-    }
-    let span = ffi::lo_defects_witness(bytes, prefix.as_bytes(), expect.as_bytes()).unwrap();
-    (span != u64::MAX).then(|| view(bytes, span).to_owned())
-}
-
+#[cfg(test)]
 fn judge(row: &Defect, run: &UnitRun) -> (&'static str, Option<String>) {
     if bypass("judge") {
         return ("", None);
@@ -140,53 +136,40 @@ fn judge(row: &Defect, run: &UnitRun) -> (&'static str, Option<String>) {
     (status, (tag != 4).then_some(msg))
 }
 
+#[cfg(test)]
 fn classify_run(
     phase: &str,
     unit: &Unit,
     output: Result<Output, String>,
-    mut check_bytes: Option<Vec<u8>>,
+    check_bytes: Option<Vec<u8>>,
     interrupted: bool,
 ) -> UnitRun {
-    if bypass("classify") {
-        return UnitRun::default();
-    }
-    let (flags, code, log) = match &output {
-        Err(s) => (1, None, s.as_str()),
-        Ok(o) => (
-            2 * u32::from(o.timed_out) + 4 * u32::from(o.success),
-            o.code,
-            o.log.as_str(),
-        ),
+    let mut loan = Loan::default();
+    let phase = match phase {
+        "requirements" => 0,
+        "build preparation" => 1,
+        "preparation" => 2,
+        "check" => 3,
+        _ => unreachable!(),
     };
-    let flags = flags
-        + 8 * u32::from(interrupted)
-        + 16 * u32::from(code.is_some())
-        + 32 * u32::from(unit.unavailable_exit.is_some())
-        + 64 * u32::from(check_bytes.is_some());
-    let mut bits = 0;
-    let mut size = [0];
-    let msg = written(|dst| {
-        bits = ffi::lo_defects_classify(
-            phase.as_bytes(),
-            log.as_bytes(),
-            flags,
-            code.unwrap_or_default(),
-            unit.unavailable_exit.unwrap_or_default(),
-            &mut size,
-            dst,
-        )
-        .unwrap();
-        size[0]
-    });
-    if bits & 8 == 0 {
-        check_bytes = None;
-    }
-    UnitRun {
-        exit: code.filter(|_| bits & 16 != 0),
-        digest: check_bytes.as_deref().map(lo_digest),
+    project_output(
+        &mut loan,
+        phase,
+        unit,
+        output,
         check_bytes,
-        failure: (bits & 1 != 0).then_some(msg),
-        unavailable: unit.unavailable_exit.filter(|_| bits & 4 != 0),
-        interrupted: bits & 2 != 0,
+        interrupted,
+        None,
+    );
+    let [flags, exit, unavailable, n, _] = loan.words;
+    UnitRun {
+        exit: (exit != u64::MAX).then_some(exit as i32),
+        digest: (flags & 8 != 0)
+            .then(|| String::from_utf8(loan.payload[n as usize..].to_vec()).unwrap()),
+        check_bytes: (flags & 8 != 0).then_some(loan.check),
+        failure: (flags & 1 != 0)
+            .then(|| String::from_utf8(loan.payload[..n as usize].to_vec()).unwrap()),
+        unavailable: (unavailable != u64::MAX).then_some(unavailable as i32),
+        interrupted: flags & 2 != 0,
     }
 }

@@ -100,3 +100,66 @@ was 20,736 KiB. See oracle/bench.csv. The large spread on the shared
 host and K's boundary checks limit this comparison. The K path remains
 slower on this workload. These timings do not measure command execution
 or whole-table parsing.
+
+## Execution results under compiler update 7
+
+The pre-change rerun used 3214567e. The 396 three-arm cases, 390
+Wasm cases, 3 million generated comparisons and 22 adapter controls
+are saved in oracle/pre-owner.json. The compiler pin was already the
+one requested in the steering note. No retained implementation, test
+or mutation vector changed in the previous nine sweeps. The new
+owner sweep is independent. Its input hashes include the shared
+types, text and digest modules, driver, tests and execution vectors.
+
+The old runner built a Rust Table from K's decoded spans, packed the
+strings again, stored Result<UnitRun, String> for each selected key
+and cloned strings into a Rust Record. The new runner passes K the
+original spans. Its empty slots are initialized byte and word loans.
+K picks the slot, writes LoDefectsRun and reuses the process buffer.
+K now handles cleanup precedence, signal and exit bits, the optional
+digest, judgment, failure length, witness span, LoDefectRecord field
+selection and final JSONL together. The host writes each finished
+line in order and retains the backing allocations until the job ends.
+The Rust projection for the private timeout test exists under cfg(test).
+
+A public record type can cross a K call. The single-row local array
+of imported LoDefectRecord worked without an extra declaration. A
+short loan returns required lengths before the caller advances the
+step. The separate size of a stored diagnostic matters for a present
+but empty error. The raw captured stream can contain malformed UTF-8.
+It is hashed without conversion and only valid witness lines survive.
+
+The added generator uses the pinned Rust judge, classify_run, tail and
+witness bodies verbatim in the oracle executable. It uses the linked
+Rust Defect and Record types. It compares all header words, refusal
+and digest bytes, each witness, signed exit status and the final JSONL
+line. Output flags cover errors, deadlines, successful and unsuccessful
+commands, unavailable status, missing bytes and cleanup failure.
+The observations are synthetic. Neither a million generated commands
+nor a million Git checkouts were run. There are no float parameters
+in this group's entry points. The existing duration check mirrors
+Rust Duration addition, which checks overflow even in release builds.
+
+The direct adapter entry list fell from 22 to 19. Witness extraction,
+classification, hashing, cleanup messages and JSONL encoding now run
+inside K. Capture and emit are the two new calls. A wrong diagnostic
+length escaped a control that checked only a substring. The contract
+now checks that full message and the after-call control overwrites
+the diagnostic bytes. The ABI trace checks completed entries against
+the direct call list. It compares the stock and adapter traces with
+equal original test outcomes. Each entry also has an early exit and
+a separate corruption of the successful result in the generated binding.
+
+The first 40-fault sweep left two survivors. The added all-flags case
+refuses the change from flags greater than 255 to greater than or equal
+to 255. In the repeated sweep the Wasm stage refused 39 faults. The
+three-arm replay accepted the remaining change. The private array
+helper always receives a slice of length one. Its weakened precondition
+is equivalent on all reachable calls, as recorded in mutation-survivors.tsv.
+
+The separate joined check at 31a620780c staged the seven landed
+groups with the lead's joined.py functions. Both release builds
+approved 7,028 of 13,529 sites, leaving 6,501 checked at runtime.
+The three-arm record test and the Wasm probe passed for all 89 records,
+503 fields and seven group spans. The full lead driver still fails at
+the inventory assertion recorded above.

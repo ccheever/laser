@@ -33,20 +33,114 @@ fn step(
     advance(&mut [], operation, input, state, result, error, code)
 }
 
+// Storage only. K chooses the slot and the lengths of its three loans.
+// The process transfers the raw check buffer without another copy.
+#[derive(Default)]
+struct Loan {
+    words: [u64; 5],
+    payload: Vec<u8>,
+    check: Vec<u8>,
+}
+
+fn capture_output(
+    slot: &mut Loan,
+    phase: u32,
+    flags: u32,
+    code: i32,
+    unavailable: i32,
+    log: &str,
+    check: Option<Vec<u8>>,
+    cleanup: Option<&str>,
+) {
+    if bypass("capture") {
+        return;
+    }
+    slot.check = check.unwrap_or_default();
+    let flags = flags + 128 * u32::from(cleanup.is_some());
+    slot.payload.resize(128, 0);
+    loop {
+        let n = ffi::lo_defects_capture(
+            phase,
+            flags,
+            code,
+            unavailable,
+            log.as_bytes(),
+            &slot.check,
+            cleanup.unwrap_or_default().as_bytes(),
+            &mut slot.words,
+            &mut slot.payload,
+        )
+        .unwrap();
+        let need = u32::try_from(n).unwrap() as usize;
+        if need <= slot.payload.len() {
+            slot.payload.truncate(need);
+            return;
+        }
+        slot.payload.resize(need, 0);
+    }
+}
+
+fn emit(
+    request: u32,
+    row: &[u64],
+    text: &[u8],
+    revision: &str,
+    tree: &str,
+    slot: &Loan,
+) -> ([u64; 5], Vec<u8>, String) {
+    if bypass("emit") {
+        return ([0; 5], vec![], String::new());
+    }
+    let mut answer = [0; 5];
+    let mut scratch = vec![0; 512];
+    let mut reason = vec![0; 128];
+    let mut record = vec![0; 512];
+    loop {
+        let status = ffi::lo_defects_emit(
+            request,
+            row,
+            text,
+            revision.as_bytes(),
+            tree.as_bytes(),
+            &slot.words,
+            &slot.payload,
+            &slot.check,
+            &mut answer,
+            &mut scratch,
+            &mut reason,
+            &mut record,
+        )
+        .unwrap();
+        if status == 0 {
+            reason.truncate(answer[1] as usize);
+            record.truncate(answer[2] as usize);
+            return (answer, record, String::from_utf8(reason).unwrap());
+        }
+        assert_eq!(status, 1);
+        for (loan, &n) in [&mut scratch, &mut reason, &mut record]
+            .into_iter()
+            .zip(&answer)
+        {
+            loan.resize(loan.len().max(u32::try_from(n).unwrap() as usize), 0);
+        }
+    }
+}
+
 fn run_selected(
     root: &Path,
-    table: &Table,
+    table: &Projection,
     rows: &[[u32; 2]],
     units: &Units,
     recorded: &Timings,
     interrupts: &Interrupts,
     revision: &str,
     tree: &str,
-) -> Result<(Vec<Record>, Vec<Value>, bool, Option<i32>), String> {
+) -> Result<(Vec<Vec<u8>>, Vec<Value>, bool, Option<i32>), String> {
     let input: Vec<_> = rows.iter().flat_map(|x| x[1].to_le_bytes()).collect();
     let mut state = [0; 24];
     let mut cache = vec![0; rows.len()];
-    let mut runs: Vec<Option<Result<UnitRun, String>>> = (0..rows.len()).map(|_| None).collect();
+    let mut loans = Vec::new();
+    loans.resize_with(rows.len(), Loan::default);
     let mut records = vec![];
     let mut failures = vec![];
     let mut op = advance(&mut cache, 3, &input, &mut state, 0, 0, 0);
@@ -58,114 +152,46 @@ fn run_selected(
             op = advance(&mut cache, 3, &input, &mut state, 0, 0, 0);
             continue;
         }
-        let i = state[17] as usize;
-        let row = &table.defect[rows[i][0] as usize];
-        let first = state[5] as usize;
+        let row = table.row(rows[state[17] as usize][0]);
+        let name = view(&table.text, row[3]);
+        let slot = &mut loans[state[5] as usize];
         if flag == 1 {
-            runs[i] = Some(candidate(units, row, false).map(|unit| {
-                let command = super::Command {
-                    units: vec![unit.id.clone()],
-                    command: crate::gate::text(unit),
-                    ..Default::default()
-                };
-                let limits = Limits::for_row(&command, Some(unit), recorded);
-                execute_unit(
-                    root,
-                    &units.targets,
-                    unit,
-                    &row.platform,
-                    limits,
-                    interrupts,
-                )
-            }));
-        }
-        let (tag, run, reason) = match if flag == 3 {
-            None
-        } else {
-            runs[first].as_ref()
-        } {
-            None => (8, None, Some(literal(9))),
-            Some(Err(e)) => (5, None, Some(e.clone())),
-            Some(Ok(r)) => {
-                let (status, reason) = judge(row, r);
-                let tag = match status {
-                    QUALIFIED => 4,
-                    "refused" => 5,
-                    "interrupted" => 6,
-                    "unavailable" => 7,
-                    _ => unreachable!(),
-                };
-                (tag, Some(r), reason)
+            match candidate(units, name, false) {
+                Err(e) => capture_output(slot, 4, 0, 0, 0, &e, None, None),
+                Ok(unit) => {
+                    let command = super::Command {
+                        units: vec![unit.id.clone()],
+                        command: crate::gate::text(unit),
+                        ..Default::default()
+                    };
+                    let limits = Limits::for_row(&command, Some(unit), recorded);
+                    execute_unit(
+                        root,
+                        &units.targets,
+                        unit,
+                        view(&table.text, row[2]),
+                        limits,
+                        interrupts,
+                        slot,
+                    );
+                }
             }
-        };
-        let status = literal(tag);
-        if let Some(reason) = reason {
-            failures.push(json!({"id":row.id,"unit":row.unit,"status":status,"reason":reason}));
         }
-        let prefix = row.witness_prefix();
-        records.push(Record {
-            id: row.id.clone(),
-            unit: row.unit.clone(),
-            seed: row.seed.clone(),
-            platform: row.platform.clone(),
-            status,
-            witness: run.and_then(|r| witness(r.check_bytes.as_deref()?, &prefix, &row.expect)),
-            exit: run.and_then(|r| r.exit),
-            revision: revision.into(),
-            tree: tree.into(),
-            output_sha256: run.and_then(|r| r.digest.clone()),
-        });
-        let mut code = run
-            .and_then(|r| r.unavailable)
-            .map_or(u64::MAX, |v| v as u32 as u64);
-        if run.is_none() {
-            code = u64::MAX - 1;
+        let (answer, record, reason) = emit(flag as u32, row, &table.text, revision, tree, slot);
+        records.push(record);
+        if answer[3] != 4 {
+            failures.push(json!({"id":view(&table.text,row[0]),"unit":name,"status":literal(answer[3] as u32),"reason":reason}));
         }
-        op = advance(&mut cache, 3, &input, &mut state, tag as u64, 0, code);
+        op = advance(&mut cache, 3, &input, &mut state, answer[3], 0, answer[4]);
     }
     assert_eq!(state[11], 0);
     let code = (state[20] != u64::MAX).then_some(state[20] as i32);
     Ok((records, failures, state[18] != 0, code))
 }
 
-fn record(row: &Record) -> String {
-    if bypass("record") {
-        return String::new();
-    }
-    let mut text = vec![];
-    let mut fields = [u64::MAX; 10];
-    for (i, s) in [
-        Some(&row.id),
-        Some(&row.unit),
-        Some(&row.seed),
-        Some(&row.platform),
-        Some(&row.status),
-        row.witness.as_ref(),
-        None,
-        Some(&row.revision),
-        Some(&row.tree),
-        row.output_sha256.as_ref(),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        if let Some(value) = s {
-            fields[i] = put(&mut text, value)
-        }
-    }
-    if let Some(code) = row.exit {
-        fields[6] = code as u32 as u64
-    }
-    written(|dst| ffi::lo_defects_record(&fields, &text, dst).unwrap())
-}
-
-fn write_records(path: &Path, records: &[Record], default_path: bool) -> Result<(), String> {
-    let body = records.iter().map(record).collect::<String>();
-    let input = [
-        u64::from(default_path).to_le_bytes(),
-        (body.len() as u64).to_le_bytes(),
-    ]
-    .concat();
+fn write_records(path: &Path, records: &[Vec<u8>], default_path: bool) -> Result<(), String> {
+    let size = records.iter().map(|line| line.len() as u64).sum::<u64>();
+    let input = [u64::from(default_path).to_le_bytes(), size.to_le_bytes()].concat();
     let mut state = [0; 24];
     let mut file = None;
     let mut error = None;
@@ -176,7 +202,11 @@ fn write_records(path: &Path, records: &[Record], default_path: bool) -> Result<
             match op {
                 18 => fs::create_dir_all(parent)?,
                 2 => file = Some(tempfile::NamedTempFile::new_in(parent)?),
-                4 => file.as_mut().unwrap().write_all(body.as_bytes())?,
+                4 => {
+                    for line in records {
+                        file.as_mut().unwrap().write_all(line)?;
+                    }
+                }
                 8 => {
                     let tmp = file.take().unwrap();
                     let persisted = if state[4] == 1 {
@@ -203,6 +233,6 @@ fn write_records(path: &Path, records: &[Record], default_path: bool) -> Result<
     if let Some(e) = error {
         return Err(io_error(2, &path.to_string_lossy(), e));
     }
-    assert_eq!(state[12], body.len() as u64);
+    assert_eq!(state[12], size);
     Ok(())
 }

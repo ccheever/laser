@@ -14,9 +14,10 @@ and the real process helpers.
 | Defect::witness_prefix | lo_defects_prefix | Caller supplies capacity. K publishes the full prefix. |
 | Defect::misshapen | lo_defects_misshapen | Pure check returns a static diagnostic ID. |
 | shape | lo_defects_shape | K finds the first matching ID and seed owner and orders diagnostics. |
+| UnitRun | LoDefectsRun | A K header identifies the result, failure, exit and immutable observation. K commits after checking output capacities. |
 | Record.id, unit, seed, platform, status, witness, exit, revision, tree, output_sha256 | LoDefectRecord with exit_code for exit | Invocation retains check bytes, identity and result until publication. |
 | WRAPPER_OVERHEAD, wrapper_run_allowance | LO_DEFECTS_OVERHEAD, lo_defects_allowance | K deduplicates active candidates and sums charged phases with the startup allowance. Dispatch supplies limits. |
-| run | lo_defects_step, lo_defects_options, lo_defects_select, lo_defects_classify, lo_defects_judge, lo_defects_record | Invocation owns decisions, execution reuse by unit and platform, interruption, witness and publication. Host services lend OS results. |
+| run | lo_defects_step, lo_defects_options, lo_defects_select, lo_defects_classify, lo_defects_capture, lo_defects_emit, lo_defects_judge, lo_defects_record | Invocation owns decisions, execution reuse by unit and platform, interruption, witness and publication. Host services lend OS results. |
 
 Use `bash check.sh` with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
 RUST_TREE, LASER_CACHE_DIR and CARGO_TARGET_DIR set. Use `bash check.sh bench`
@@ -38,6 +39,15 @@ witness selection, status, revision comparison, destination and JSONL
 bytes. It requests temporary-file creation, write, publication and
 cleanup. A refused write cannot publish. See NOTES.md for the lifetime
 of a request and its borrowed tables.
+
+The command and wrapper use the packed table returned by K throughout.
+No Vec<Defect> is built in either path. K assigns the first execution
+slot, handles cleanup errors, selects and hashes the check bytes, and
+writes a five-word header and payload. On each use K reconstructs the
+row, judges it, constructs a shared LoDefectRecord in a local array and
+encodes it. Only that row's JSONL byte buffer reaches the file writer.
+The private Rust UnitRun projection exists solely for the unmodified
+library test of classify_run and judge.
 
 Rust retains the generic serde traits on Table, Defect and Record for
 external callers. The adapter supplies the typed projection, stores
@@ -67,9 +77,19 @@ A passing group check means differential agreement including that
 failure. The named test still fails. Every test input reaches K in
 the adapter run. The Rust census scanners stay Rust oracles.
 
-The 513 lines of Rust capture, generators and benchmarks, and the 793
+The 738 lines of Rust capture, generators and benchmarks, and the 822
 lines in oracle/adapter, are scaffolding. Generated bindings are
-disposable. The harness also has 610 Python lines, 76 JavaScript lines
-and 290 K test lines before generation. There is no dependent of exact-loop in the pinned workspace.
+disposable. The harness also has 817 Python lines, 105 JavaScript lines
+and 365 K test lines before generation. There is no dependent of
+exact-loop in the pinned workspace.
 The CLI is exercised through the runner fixtures. No integrated rung is
 claimed.
+
+Use `bash check.sh smoke` for the reduced generated comparison and
+`bash check.sh fault` for the fixed three-arm replay. Only a full
+`bash check.sh` writes current evidence. The checks include ABI call
+counts for each direct adapter entry. They also skip entries and
+corrupt results after the K call, one entry at a time. The pre-change
+counts and original mutation pins are preserved in oracle/pre-owner.json.
+The compiler examples in repro/ are intentionally rejected inputs and
+stay outside the production order.

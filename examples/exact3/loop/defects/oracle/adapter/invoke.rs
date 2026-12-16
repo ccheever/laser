@@ -82,9 +82,9 @@ pub fn run(root: &Path, args: &[String]) -> Result<Value, String> {
     let [platform, id, record] = options(args)?;
     let interrupts = Interrupts::new().map_err(|e| io_error(0, "", e))?;
     let data = fs::read_to_string(root.join(literal(0))).map_err(|e| io_error(1, "", e))?;
-    let table = decode(&data).map_err(|e| io_error(1, "", e))?;
-    issues(&shape(&table), false, 0)?;
-    let rows = selected(&table, platform, id, false);
+    let mut table = decode(&data).map_err(|e| io_error(1, "", e))?;
+    issues(&projected_shape(&table.fields, &table.text), false, 0)?;
+    let rows = selected(&mut table, platform, id, false);
     issues(&[], id.is_some() || platform.is_some(), rows.len())?;
     let (revision, tree) = identity(root, None)?;
     let units = Units::load(root, Some(Instant::now() + Duration::from_secs(300)))?;

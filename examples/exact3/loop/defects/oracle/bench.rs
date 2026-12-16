@@ -28,6 +28,13 @@ fn bench(rows: &[Defect], f: fn(&Defect) -> u32) -> u128 {
     }
     now.elapsed().as_nanos()
 }
+fn iterations() -> usize {
+    if std::env::args().nth(1).as_deref() == Some("smoke") {
+        2048
+    } else {
+        1_000_000
+    }
+}
 fn main() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -35,9 +42,14 @@ fn main() {
         .join(TABLE);
     let table: Table = toml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let rows = &table.defect;
-    if std::env::args().nth(1).as_deref() == Some("compare") {
+    if std::env::args().nth(1).as_deref() == Some("vectors") {
+        executions();
+        return;
+    }
+    if std::env::args().nth(1).is_some() {
         compare(rows);
         tables();
+        executions();
         return;
     }
     for d in rows {

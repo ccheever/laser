@@ -1,6 +1,6 @@
 from pathlib import Path
 import csv,os,subprocess,hashlib,json
-import job_sweep,last_sweep,sweep
+import job_sweep,last_sweep,sweep,owner_sweep
 
 def inputs(data,tree,folder,run):
     snap=max(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
@@ -30,17 +30,36 @@ def inputs(data,tree,folder,run):
 
 def mutations(data):
     reports={}
+    prior=json.loads(Path('oracle/pre-owner.json').read_text())
+    with Path('mutation-survivors.tsv').open() as f:
+        allowed={(r['file'],r['line'],r['was'],r['became']):r['reason'] for r in csv.DictReader(f,delimiter='\t')}
+    seen=set()
     for path in Path('order').read_text().splitlines():
         name=Path(path).stem
         if name=='escapes':continue # Regenerated exhaustively from rustc.
-        if name in ('plan','record','step'): r=job_sweep.check(name)
+        if name=='owner': r=owner_sweep.check()
+        elif name in ('plan','record','step'): r=job_sweep.check(name)
         elif name in ('invocation','decode'): r=last_sweep.check(name)
         else: r=sweep.check(path,True)
-        assert r['total']==r['refused'],path
+        if name in prior['mutations'] and r['hash']==prior['mutations'][name]['hash']:
+            assert r==prior['mutations'][name]
+            r['retained_from']=prior['laser']
+        report=Path('oracle',name+'.tsv')
+        r['report_sha256']=hashlib.sha256(report.read_bytes()).hexdigest()
+        with report.open() as f:
+            changes=[x for x in csv.DictReader(f,delimiter='\t') if x['result']=='SURVIVED']
+        for x in changes:
+            key=tuple(x[field] for field in ('file','line','was','became'))
+            assert key in allowed and allowed[key],x
+            seen.add(key)
+            x['reason']=allowed[key]
+        assert r['total']==r['refused']+len(changes)
+        r['equivalent']=changes
         reports[name]=r
+    assert seen==set(allowed)
     data['mutations']=reports
     data['rung2']=dict(three_arm=data['replay']['passed'],matched_generated=data['generated']['per_entry']*len(data['generated']['entries']),
-                       refused=sum(r['refused'] for r in reports.values()),bypasses=len(data['bypasses']))
+                       refused=sum(r['refused'] for r in reports.values()),bypasses=len(data['bypasses']),corruptions=len(data['corruptions']),equivalent=len(seen))
     for name in ('stock','adapter'):
         data[name+'_summary']=dict(passed=sum(len(x['passed']) for x in data[name]),
                                   failed=[case for x in data[name] for case in x['failed']])

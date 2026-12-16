@@ -73,4 +73,33 @@ const records=Array.from({length:num},(_,i)=>Array.from({length:7},(_,f)=>{
 assert.ok(reference.some(([,rows])=>JSON.stringify(records)===JSON.stringify(rows)))
 assert.ok(num>0)
 count+=num
+const none=0xffffffffffffffffn
+function words64(xs) {
+  const b=Buffer.alloc(xs.length*8)
+  xs.forEach((v,i)=>b.writeBigUInt64LE(Number.isSafeInteger(v)?BigInt(v):none,8*i))
+  const d=slice(b)
+  mem.writeUInt32LE(xs.length,d+4)
+  return d
+}
+function read64(a,i) { return mem.readBigUInt64LE(mem.readUInt32LE(a)+8*i) }
+function bytesAt(a,n) {
+  const start=mem.readUInt32LE(a)
+  return mem.subarray(start,start+Number(n))
+}
+for(const [phase,flags,code,unavailable,log,data,cleanup,row,text,header,payload,tag,error,record] of lines("execution")) {
+  pos=heap
+  const words=loan(5,8), saved=loan(16384,1), check=slice(data)
+  const n=call("capture",phase,flags,code,unavailable,slice(log),check,slice(cleanup),words,saved)
+  assert.deepEqual(bytesAt(saved,n),Buffer.from(payload))
+  header.forEach((v,i)=>assert.equal(read64(words,i),Number.isSafeInteger(v)?BigInt(v):none))
+  mem.writeUInt32LE(Number(n),saved+4)
+  const answer=loan(5,8),reason=loan(16384,1),out=loan(32768,1)
+  assert.equal(call("emit",1,words64(row),slice(text),slice("rev"),slice("tree"),words,saved,check,
+                    answer,loan(16384,1),reason,out),0n)
+  assert.equal(read64(answer,3),BigInt(tag))
+  assert.equal(read64(answer,4),read64(words,2))
+  assert.deepEqual(bytesAt(reason,read64(answer,1)),Buffer.from(error||""))
+  assert.deepEqual(bytesAt(out,read64(answer,2)),Buffer.from(record))
+  count++
+}
 console.log(count)

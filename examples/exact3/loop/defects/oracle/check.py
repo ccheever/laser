@@ -51,7 +51,7 @@ if mode=='capture':
     Path('oracle/rows.jsonl').write_text(harvest())
     sys.exit()
 
-import replay, more
+import replay, more, owner_cases
 
 from modules import stage as compile_k
 
@@ -67,7 +67,7 @@ def verify(folder):
     return builds
 
 def test(folder,source):
-    tests=list(replay.tests())+list(more.tests())
+    tests=list(replay.tests())+list(more.tests())+list(owner_cases.tests())
     (folder/'tests.lsrk').write_text(source+'\n'+'\n'.join(tests))
     cmd=['test','tests.lsrk','--json']
     j=json.loads(run([laser,*cmd],folder))
@@ -102,7 +102,7 @@ def main():
         integration.suite(dst,env)
         print(integration.bypasses(dst,env))
         return
-    if mode in ('bench','compare','check'):
+    if mode in ('bench','compare','check','smoke','vectors'):
         dst=work/'bench'
         if dst.exists(): shutil.rmtree(dst)
         dst.mkdir()
@@ -117,7 +117,15 @@ def main():
         ref=(tree/'loop/src/defects.rs').read_text()
         witness=ref[ref.index('fn witness('):ref.index('fn write_records(')]
         generated=Path('oracle/generated.rs').read_text().replace('include!("reference.rs");',witness)
-        example.write_text('\n'.join([body,generated,Path('oracle/tables.rs').read_text()]))
+        process=(tree/'loop/src/process.rs').read_text()
+        reference='\n'.join([
+            process[process.index('#[derive(Clone, Default)]'):process.index('pub(crate) fn command_output')],
+            process[process.index('pub(crate) fn tail('):process.index('/// Direct artifact execution')],
+            ref[ref.index('#[derive(Default)]\nstruct UnitRun'):ref.index('fn execute_unit(')],
+            ref[ref.index('fn classify_run('):ref.index('/// Hourly\'s admitted preparation')],
+            ref[ref.index('fn judge('):ref.index("/// The revision and the working tree")]])
+        executions=Path('oracle/execution.rs').read_text().replace('include!("execution_reference.rs");',reference)
+        example.write_text('\n'.join([body,generated,Path('oracle/tables.rs').read_text(),executions]))
         cmd=['cargo','rustc' ,*cargo,'--release','--example','defects_bench',
              '--message-format=json','--','-L',str(folder),'-lstatic=defects']
         log=run(cmd,dst,BINDINGS=str(folder/'abi/defects.rs'))
@@ -128,10 +136,20 @@ def main():
             print(result)
             Path('oracle/bench.csv').write_text(result)
             return
-        generated,tables=map(int,run([exe,'compare']).splitlines())
-        assert tables==generated
+        vectors=run([exe,'vectors'])
+        if mode=='vectors':
+            Path('oracle/execution.jsonl').write_text(vectors)
+            return
+        assert vectors==Path('oracle/execution.jsonl').read_text()
+        if mode=='smoke':
+            counts=list(map(int,run([exe,'smoke']).splitlines()))
+            assert len(counts)==3 and min(counts)>0
+            print('Reduced generator',counts)
+            return
+        generated,tables,owners=map(int,run([exe,'compare']).splitlines())
+        assert tables==owners==generated
         assert generated>=1000000
-        data['generated']=dict(command='cargo rustc --offline --locked -p exact-loop --release --example defects_bench && defects_bench compare',per_entry=generated,entries=['misshapen','witness','decode'])
+        data['generated']=dict(command='cargo rustc --offline --locked -p exact-loop --release --example defects_bench && defects_bench compare',per_entry=generated,entries=['misshapen','witness','decode','capture','emit'])
         print(data['generated'],flush=True)
         if mode=='compare': return
     import audit
@@ -142,12 +160,17 @@ def main():
     data['wasm']={'command':'node oracle/wasm.js defects.wasm','passed':int(run(['node','oracle/wasm.js',folder/'defects.wasm']))}
     import integration
     dst=stage()
-    data['stock']=integration.suite(dst,os.environ.copy())
+    import controls
+    for name in ['stock','adapter']:
+        (work/(name+'.calls')).unlink(missing_ok=True)
+    data['stock']=integration.suite(dst,dict(os.environ,LO_DEFECTS_TRACE=str(work/'stock.calls')))
     data['harvest']=integration.capture(dst,False)
     env=integration.install(dst,folder)
-    data['adapter']=integration.suite(dst,env)
+    data['adapter']=integration.suite(dst,dict(env,LO_DEFECTS_TRACE=str(work/'adapter.calls')))
     data['bypasses']=integration.bypasses(dst,env)
     assert data['stock']==data['adapter']
+    data['corruptions']=integration.bypasses(dst,env,'LO_DEFECTS_CORRUPT')
+    data['entry_controls']=controls.verify(work,dst,data)
     audit.mutations(data)
     data['passed']=True
     Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

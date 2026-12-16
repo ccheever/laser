@@ -1,0 +1,2 @@
+pub fn observe(step: Slice[u8]) -> u32:
+	return host_observed(step)

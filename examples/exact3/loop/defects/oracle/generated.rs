@@ -11,7 +11,7 @@ fn compare(rows: &[Defect]) {
         "! ", "x", "0", "\0", "é",
     ];
     let mut count = 0;
-    for i in 0..1_000_000 {
+    for i in 0..iterations() {
         let mut d = Defect {
             id: String::new(),
             class: String::new(),
