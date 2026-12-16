@@ -1,0 +1,247 @@
+pub fn test_ses_resident_invalid_mount() -> bool:
+	let bad=ses_resident_mount(site: 4294967296, present: false, id: 0, keys: 1)
+	let overflow=ses_resident_mount(site: 0, present: true, id: 4294967295, keys: 1)
+	return bad.keys==0 and overflow.keys==0 and bad.address==0 and overflow.address==0
+
+pub fn test_ses_resident_scene_capacity() -> bool:
+	var a: FixedArray[SesMount,2]=fixed_new()
+	var b: FixedArray[SesMount,2]=fixed_new()
+	a[0]=SesMount(address: 0, keys: 1)
+	b[0]=SesMount(address: 0, keys: 2)
+	a[1]=SesMount(address: 0, keys: 3)
+	b[1]=SesMount(address: 0, keys: 3)
+	var x: FixedArray[u32,2]=fixed_new()
+	var y: FixedArray[u32,2]=fixed_new()
+	x[0]=7
+	y[0]=8
+	var wide: FixedArray[u32,3]=fixed_new()
+	let bad=ses_resident_delta(before: a.as_slice(), now: b.as_slice(), prior: 3, current: 2, edit added: x.as_mut_slice(), edit removed: wide.as_mut_slice())
+	let bad2=ses_resident_delta(before: a.as_slice(), now: b.as_slice(), prior: 2, current: 3, edit added: wide.as_mut_slice(), edit removed: y.as_mut_slice())
+	if bad.added!=0 or bad.removed!=0 or bad2.ended!=0: return false
+	let short=ses_resident_delta(before: a.as_slice(), now: b.as_slice(), prior: 2, current: 2, edit added: x.as_mut_slice().take_mut(1), edit removed: y.as_mut_slice())
+	let short2=ses_resident_delta(before: a.as_slice(), now: b.as_slice(), prior: 2, current: 2, edit added: x.as_mut_slice(), edit removed: y.as_mut_slice().take_mut(1))
+	if bad.ended!=0 or short.ended!=0 or short2.ended!=0 or x[0]!=7 or y[0]!=8: return false
+	let d=ses_resident_delta(before: a.as_slice(), now: b.as_slice(), prior: 2, current: 2, edit added: x.as_mut_slice(), edit removed: y.as_mut_slice())
+	return d.ended==1 and d.added==1 and d.removed==1 and x[0]==0 and y[0]==0
+
+pub fn test_ses_resident_preimage() -> bool:
+	if ses_resident_file_check(selected: true, tracked: true, readable: false, written: b"", current: b""): return false
+	if ses_resident_file_check(selected: true, tracked: true, readable: true, written: b"x", current: b"xx"): return false
+	if ses_resident_file_check(selected: true, tracked: true, readable: true, written: b"x", current: b"y"): return false
+	if not ses_resident_file_check(selected: true, tracked: false, readable: false, written: b"x", current: b""): return false
+	if not ses_resident_file_check(selected: false, tracked: true, readable: false, written: b"x", current: b""): return false
+	return ses_resident_file_check(selected: true, tracked: true, readable: true, written: b"x", current: b"x")
+
+pub fn test_ses_resident_viewport() -> bool:
+	if not ses_resident_viewport(width: 1, height: 1, font: 1): return false
+	if not ses_resident_viewport(width: 2139095039, height: 2139095039, font: 2139095039): return false
+	for i in 0..<2:
+		var n: u32=0
+		if i==1: n=2139095040
+		if ses_resident_viewport(width: n, height: 1, font: 1): return false
+		if ses_resident_viewport(width: 1, height: n, font: 1): return false
+		if ses_resident_viewport(width: 1, height: 1, font: n): return false
+	return true
+
+pub fn test_ses_resident_legacy() -> bool:
+	let c=SesCapability(session: 9, generation: 0, owner: 0, kind: 1, ticket: 0)
+	let held=SesCapability(session: 9, generation: 2, owner: 1, kind: 1, ticket: 0)
+	if not ses_resident_offer(legacy: c, held:, live: true, call: false, already: false): return false
+	if ses_resident_offer(legacy: c, held:, live: false, call: false, already: false): return false
+	if ses_resident_offer(legacy: c, held:, live: true, call: true, already: false): return false
+	if ses_resident_offer(legacy: c, held:, live: true, call: false, already: true): return false
+	if ses_resident_refusal(initial: 8, claim: c, present: false, retired: held, evicted: true)!=6: return false
+	if ses_resident_refusal(initial: 8, claim: c, present: true, retired: c, evicted: false)!=6: return false
+	if not ses_resident_is_call(b"call") or ses_resident_is_call(b"callx"): return false
+	return not ses_resident_is_call(b"GET") and not ses_resident_is_call(b"post")
+
+pub fn test_ses_resident_present_updates() -> bool:
+	let taken=ses_resident_presentation(engine: 1, presented: 1, revision: 2, take: true, accepted: true)
+	if taken.engine!=2 or taken.applied!=2 or taken.presented!=1: return false
+	let rejected=ses_resident_presentation(engine: 2, presented: 1, revision: 2, take: false, accepted: false)
+	if rejected.presented!=1 or rejected.engine!=2 or rejected.applied!=2: return false
+	let applied=ses_resident_presentation(engine: 2, presented: 1, revision: 2, take: false, accepted: true)
+	return applied.engine==2 and applied.applied==2 and applied.presented==2
+
+fn ses_resident_test_cap(ticket: u64) -> SesCapability:
+	return SesCapability(session: 7, generation: 3, owner: 2, kind: 1, ticket:)
+
+pub fn test_ses_resident_dispatch_once() -> bool:
+	var rows: FixedArray[SesResidentRelease,3]=fixed_new()
+	var queue: FixedArray[SesResidentQueue,5]=fixed_new()
+	var asks: FixedArray[SesAsked,1]=fixed_new()
+	var book=ses_resident_book()
+	for i in 0..<3:
+		let ticket=as_u64(2-i)
+		if ses_resident_release(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), cap: ses_resident_test_cap(ticket), work: i+1, source: 9, args: 8, call: true)!=0: return false
+	if book.count!=3 or book.queued!=3 or not ses_resident_calling(rows: rows.as_slice(), n: 3): return false
+	if ses_resident_release(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), cap: ses_resident_test_cap(4), work: 7, source: 9, args: 8, call: true)!=1: return false
+	if ses_resident_cancel(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), ticket: 1)!=0: return false
+	let first=ses_take_asked(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), edit dst: asks.as_mut_slice())
+	if first.status!=1 or first.published!=1 or first.attempts!=3 or first.remaining!=0 or book.queued!=2: return false
+	let a=asks[0]
+	if a.ticket!=2 or a.epoch!=3 or a.source!=9 or a.args!=8 or a.saved!=0: return false
+	let last=ses_take_asked(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), edit dst: asks.as_mut_slice())
+	let b=asks[0]
+	if b.ticket!=0 or last.published!=1 or last.status!=0 or book.queued!=1: return false
+	let mid=rows[1]
+	if mid.retired!=1 or mid.live!=0 or mid.dispatched!=0: return false
+	if ses_resident_release(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), cap: ses_resident_test_cap(0), work: 7, source: 9, args: 8, call: true)!=0: return false
+	let dup=ses_take_asked(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), edit dst: asks.as_mut_slice())
+	if dup.published!=0 or dup.remaining!=1 or book.queued!=1: return false
+	rows[0].saved=17
+	if ses_resident_release(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), cap: ses_resident_test_cap(0), work: 7, source: 9, args: 8, call: true)!=0: return false
+	let replayed=ses_take_asked(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), edit dst: asks.as_mut_slice())
+	let saved=asks[0]
+	let after=rows[0]
+	return saved.saved==17 and after.saved==0 and replayed.published==1 and book.count==3
+
+pub fn test_ses_resident_work_routes() -> bool:
+	var book=ses_resident_book()
+	var rows: FixedArray[SesResidentRelease,3]=fixed_new()
+	var queue: FixedArray[SesResidentQueue,3]=fixed_new()
+	var dst: FixedArray[SesResidentQueue,1]=fixed_new()
+	if ses_resident_release(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), cap: ses_resident_test_cap(2), work: 5, source: 0, args: 0, call: false)!=0: return false
+	if not ses_resident_enable_test(edit book:, edit queue: queue.as_mut_slice()): return false
+	if ses_resident_release(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), cap: ses_resident_test_cap(1), work: 6, source: 0, args: 0, call: false)!=0: return false
+	let first=ses_resident_take_work(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), route: 1, edit dst: dst.as_mut_slice())
+	let item=dst[0]
+	if first.status!=1 or first.published!=1 or item.work!=5 or book.queued!=1: return false
+	if not ses_resident_release_test(edit book:, edit queue: queue.as_mut_slice(), ticket: item.ticket, work: item.work): return false
+	rows[0].offer=1
+	rows[1].offer=1
+	let live=ses_resident_take_work(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), route: 0, edit dst: dst.as_mut_slice())
+	let queued=dst[0]
+	if live.status!=1 or queued.ticket!=2 or queued.route!=0 or live.published!=1: return false
+	let more=ses_resident_take_work(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), route: 0, edit dst: dst.as_mut_slice())
+	let offered=dst[0]
+	if more.status!=0 or offered.ticket!=1 or offered.work!=6 or more.published!=1 or book.queued!=1: return false
+	if ses_resident_cancel(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), ticket: 1)!=0: return false
+	let cancelled=ses_resident_take_work(edit book:, edit rows: rows.as_mut_slice(), edit queue: queue.as_mut_slice(), route: 3, edit dst: dst.as_mut_slice())
+	let c=dst[0]
+	return c.ticket==1 and c.route==3 and cancelled.published==1 and not ses_resident_live(edit rows: rows.as_mut_slice(), n: 2, ticket: 1)
+
+pub fn test_ses_resident_late_call() -> bool:
+	for bits in 0..<128:
+		let call=(bits&1)!=0
+		let dispatched=(bits&2)!=0
+		let live=(bits&4)!=0
+		let retired=(bits&8)!=0
+		let saved=(bits&16)!=0
+		let ticket=as_u64(bits&32)
+		let epoch=as_u64(bits&64)
+		let action=ses_called(epoch:, ticket:, generation: 0, released: 0, call:, dispatched:, live:, retired:, saved:)
+		if (bits&99)!=3:
+			if action!=0: return false
+			continue
+		if live:
+			if action!=1: return false
+			continue
+		if (bits&24)==8:
+			if action!=2: return false
+		else:
+			if action!=0: return false
+	return true
+
+pub fn test_ses_resident_settlement() -> bool:
+	if ses_resident_settlement(live: true, delivered: true, turn_present: true, accepted: false, failed: true)!=0: return false
+	if ses_resident_settlement(live: false, delivered: false, turn_present: true, accepted: false, failed: true)!=1: return false
+	if ses_resident_settlement(live: false, delivered: true, turn_present: true, accepted: false, failed: true)!=2: return false
+	if ses_resident_settlement(live: false, delivered: true, turn_present: false, accepted: false, failed: true)!=3: return false
+	return ses_resident_settlement(live: false, delivered: true, turn_present: true, accepted: true, failed: false)==4
+
+pub fn test_ses_resident_offer_identity() -> bool:
+	let c=ses_resident_test_cap(0)
+	var h=c
+	h.kind=2
+	if ses_resident_offer(legacy: c, held: h, live: true, call: false, already: false): return false
+	h=c
+	h.session=6
+	if ses_resident_offer(legacy: c, held: h, live: true, call: false, already: false): return false
+	h=c
+	h.ticket=1
+	if ses_resident_holder(claim: c, present: true, held: h)!=11: return false
+	if ses_resident_offer(legacy: c, held: h, live: true, call: false, already: false): return false
+	if ses_resident_holder(claim: c, present: false, held: c)!=11: return false
+	return ses_resident_refusal(initial: 0, claim: c, present: true, retired: c, evicted: true)==0
+
+pub fn test_ses_resident_book_limits() -> bool:
+	var b=ses_resident_book()
+	var r: FixedArray[SesResidentRelease,1]=fixed_new()
+	var q: FixedArray[SesResidentQueue,1]=fixed_new()
+	var d: FixedArray[SesResidentQueue,1]=fixed_new()
+	var cap=ses_resident_test_cap(18446744073709551615)
+	if ses_resident_live(edit rows: r.as_mut_slice(), n: 2, ticket: cap.ticket): return false
+	if ses_resident_live(edit rows: r.as_mut_slice(), n: 0, ticket: cap.ticket): return false
+	if ses_resident_calling(rows: r.as_slice(), n: 2): return false
+	if ses_resident_release(edit book: b, edit rows: r.as_mut_slice(), edit queue: q.as_mut_slice(), cap:, work: 0, source: 0, args: 0, call: false)!=2: return false
+	cap.kind=4
+	if ses_resident_release(edit book: b, edit rows: r.as_mut_slice(), edit queue: q.as_mut_slice(), cap:, work: 1, source: 0, args: 0, call: false)!=2: return false
+	cap.kind=3
+	if ses_resident_release(edit book: b, edit rows: r.as_mut_slice(), edit queue: q.as_mut_slice(), cap:, work: 1, source: 0, args: 0, call: false)!=0: return false
+	if ses_resident_calling(rows: r.as_slice(), n: 1): return false
+	if ses_resident_live(edit rows: r.as_mut_slice(), n: 1, ticket: 0): return false
+	if not ses_resident_live(edit rows: r.as_mut_slice(), n: 1, ticket: cap.ticket): return false
+	if ses_resident_release(edit book: b, edit rows: r.as_mut_slice(), edit queue: q.as_mut_slice(), cap:, work: 2, source: 0, args: 0, call: false)!=1: return false
+	if ses_resident_cancel(edit book: b, edit rows: r.as_mut_slice(), edit queue: q.as_mut_slice(), ticket: 0)!=1: return false
+	if ses_resident_release_test(edit book: b, edit queue: q.as_mut_slice(), ticket: 0, work: 1): return false
+	let got=ses_resident_take_work(edit book: b, edit rows: r.as_mut_slice(), edit queue: q.as_mut_slice(), route: 0, edit dst: d.as_mut_slice())
+	let item=d[0]
+	if got.status!=0 or got.attempts!=1 or got.remaining!=0 or got.published!=1 or item.work!=1 or item.ticket!=cap.ticket: return false
+	for i in 0..<2:
+		b.count=2
+		b.queued=0
+		if i==1:
+			b.count=0
+			b.queued=2
+		if ses_resident_release(edit book: b, edit rows: r.as_mut_slice(), edit queue: q.as_mut_slice(), cap:, work: 1, source: 0, args: 0, call: false)!=2: return false
+		if ses_resident_cancel(edit book: b, edit rows: r.as_mut_slice(), edit queue: q.as_mut_slice(), ticket: 0)!=2: return false
+		var asks: FixedArray[SesAsked,1]=fixed_new()
+		let bad=ses_take_asked(edit book: b, edit rows: r.as_mut_slice(), edit queue: q.as_mut_slice(), edit dst: asks.as_mut_slice())
+		if bad.status!=2: return false
+		let invalid=ses_resident_take_work(edit book: b, edit rows: r.as_mut_slice(), edit queue: q.as_mut_slice(), route: 0, edit dst: d.as_mut_slice())
+		if invalid.status!=2: return false
+	return not ses_resident_enable_test(edit book: b, edit queue: q.as_mut_slice())
+
+pub fn test_ses_resident_mixed_takes() -> bool:
+	var b=ses_resident_book()
+	var rows: FixedArray[SesResidentRelease,1]=fixed_new()
+	var q: FixedArray[SesResidentQueue,4]=fixed_new()
+	var dst: FixedArray[SesResidentQueue,4]=fixed_new()
+	if ses_resident_release(edit book: b, edit rows: rows.as_mut_slice(), edit queue: q.as_mut_slice(), cap: ses_resident_test_cap(0), work: 11, source: 2, args: 3, call: false)!=0: return false
+	if ses_resident_live(edit rows: rows.as_mut_slice(), n: 0, ticket: 0): return false
+	if ses_resident_live(edit rows: rows.as_mut_slice(), n: 1, ticket: 1): return false
+	if not ses_resident_enable_test(edit book: b, edit queue: q.as_mut_slice()): return false
+	if ses_resident_cancel(edit book: b, edit rows: rows.as_mut_slice(), edit queue: q.as_mut_slice(), ticket: 7)!=0: return false
+	if not ses_resident_release_test(edit book: b, edit queue: q.as_mut_slice(), ticket: 0, work: 12): return false
+	if not ses_resident_enable_test(edit book: b, edit queue: q.as_mut_slice()): return false
+	if b.queued!=2: return false
+	rows[0].offer=1
+	let test=ses_resident_take_work(edit book: b, edit rows: rows.as_mut_slice(), edit queue: q.as_mut_slice(), route: 1, edit dst: dst.as_mut_slice())
+	let copy=rows[0]
+	let first=dst[0]
+	if test.published!=1 or first.work!=12 or copy.offer!=1 or b.queued!=1: return false
+	let cancel=ses_resident_take_work(edit book: b, edit rows: rows.as_mut_slice(), edit queue: q.as_mut_slice(), route: 3, edit dst: dst.as_mut_slice())
+	let c=dst[0]
+	if cancel.published!=1 or c.ticket!=7 or b.queued!=0: return false
+	if ses_resident_cancel(edit book: b, edit rows: rows.as_mut_slice(), edit queue: q.as_mut_slice(), ticket: 0)!=0: return false
+	if not ses_resident_release_test(edit book: b, edit queue: q.as_mut_slice(), ticket: 9, work: 14): return false
+	let normal=ses_resident_take_work(edit book: b, edit rows: rows.as_mut_slice(), edit queue: q.as_mut_slice(), route: 0, edit dst: dst.as_mut_slice())
+	let work=dst[0]
+	let retired=rows[0]
+	return normal.published==1 and work.ticket==9 and retired.offer==0 and b.queued==1
+
+pub fn test_ses_resident_saved_dispatch() -> bool:
+	for i in 0..<8:
+		let live=(i&1)!=0
+		let dispatched=(i&2)!=0
+		let saved=(i&4)!=0
+		let action=ses_resident_dispatch(live:, dispatched:, saved:)
+		if i==1:
+			if action!=1: return false
+		else:
+			if i==5 or i==7:
+				if action!=2: return false
+			else:
+				if action!=0: return false
+	return true
