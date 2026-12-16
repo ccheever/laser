@@ -38,3 +38,5 @@ command	letter: 67,first: 1	letter: 68,first: 1
 grow	return words*2	return words*3
 url	clip.commands>id.len-clip.url	clip.commands>=id.len-clip.url
 clip_equal	leftId.eq_at(0,rightId)	leftId.eq_at(0,leftId)
+length_tag	KsShapeLength(tag: as_u32(v>>32),valueBits: as_u32(v))	KsShapeLength(tag: 0,valueBits: as_u32(v))
+radius_index	KsShapeRadius(tag: 0,length: index)	KsShapeRadius(tag: 0,length: 0)

@@ -8,8 +8,12 @@ Use the same provider for the SVG group. The provider hook selects
 whole declarations from the five required math files, the color
 helpers and the SVG files. All inputs are unchanged vendor copies.
 
-The root waiting-list check fails before it reaches shapes. Its first
-stale entry pairs StyleValue with the completed style/cells.rs. When
+At 2eb275736a the storage group is open with a header-only
+storage/coverage.csv. Please restore its 12 assigned rows. The
+vendor.py import and oracle/groups.py check stop at
+`AssertionError: storage`. In scratch the shapes check omits
+only that empty ledger via the open-group rule in groups.py.
+The sources and selectors stay unchanged. When
 refreshing SEAMS.tsv, remove the completed shapes paths from the
 exact_svg_parse::Path, BasicShape, effects::Effects, effects::grammar_link,
 effects::picker, CornerShape, corner::KEYWORDS, corner::LINKED, ClipPath
