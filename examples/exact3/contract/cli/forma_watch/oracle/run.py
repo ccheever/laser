@@ -31,6 +31,8 @@ def call(args,rung=0):
 
 def tests():
     guards=['walk','scrub','retention','fingerprint']
+    for name in ['keybytes','symbols','session']:
+        if Path(name+'.lsrk').exists():guards+=[name,name+'_extra']
     return '\n'.join([replay.names(),replay.checker(),replay.retention(),replay.observations()]+[
         Path('oracle',g+'.lsrk').read_text() for g in guards])
 
@@ -56,6 +58,7 @@ def original():
         'let names:std::collections::HashSet<_>=input.iter().map(|s|fold(s)).collect();\n'+classify+'value(s)\n}\n')
     shutil.copy('oracle/adapter/retention.rs',work/'adapter.rs')
     shutil.copy('oracle/retention.rs',work)
+    shutil.copy('oracle/adapter/pool.rs',work)
     call(['rustc','--edition=2021','-O','retention.rs','-L','.','-l','static=watch'])
     observed=call(['./retention'],2)
     runs[-1].update(vectors=len(observed.splitlines()))
@@ -63,8 +66,9 @@ def original():
     import controls, integration
     entries=controls.build(work,integration.binding_source())
     call(['rustc','--edition=2021','-O','controls.rs','-L','.','-l','static=watch'])
-    call(['./controls'])
-    runs[-1].update(entries=entries,observed=len(entries),absent_rejected=len(entries))
+    refused=call(['./controls']).splitlines()
+    assert sorted(refused)==[n+' rejected skip and substitution' for n in entries]
+    runs[-1].update(entries=entries,observed=len(refused),absent_rejected=len(refused),substitution_rejected=len(refused))
     import observations
     observations.stage(rust/'contract/cli/src',work)
     call(['rustc','--edition=2021','-O','observations.rs'])
@@ -86,6 +90,12 @@ def original():
     events=call(['./checker'],2)
     runs[-1].update(events=len(events.splitlines()))
     assert Path('oracle/checker.tsv').read_text()==events
+    import probes
+    probes.stage(work)
+    for name,count in [('keybytes',1114112),('symbols',1000000),('session',1000000)]:
+        call(['rustc','--edition=2021','-O','--cfg','test',name+'.rs','-L','.','-l','static=watch'])
+        call(['./'+name,str(count)],2)
+        assert runs[-1]['random']>=1000000
 
 for p in Path('vendor/base').glob('*.lsrk'):
     if mode!='replay':
@@ -93,8 +103,12 @@ for p in Path('vendor/base').glob('*.lsrk'):
         assert p.read_bytes()==(newest/p.name).read_bytes()
         print(p.name,newest.name)
     shutil.copy(p,work)
-shutil.copy(env.get("FW_SCHEMA","../shared.lsrk"),work/"shared.lsrk")
+shutil.copy(env.get("FW_SCHEMA","../shared/shared.lsrk"),work/"shared.lsrk")
+shutil.copy('watch_fields.lsrk',work)
+debug=Path('vendor/style/debug_data.lsrk')
+assert debug.read_bytes()==Path('../../../kernel/style/debug_data.lsrk').read_bytes()
 source='\n'.join(Path(p).read_text() for p in Path('sources.txt').read_text().splitlines())
+source=debug.read_text()+'\n'+source
 source='\n'.join(sorted(source.splitlines(),key=lambda line:not line.startswith('from ')))+'\n'
 if mode!='replay':
     import edit
@@ -132,7 +146,7 @@ evidence['oracle_source_hashes']={p.name:hashlib.sha256(p.read_bytes()).hexdiges
     for p in sorted((rust/'contract/cli/src').glob('forma_*.rs')) if p.stem in ('forma_check','forma_walk','forma_scrub')}
 (work/'core.json').write_text(json.dumps(evidence,indent=2)+'\n')
 if mode=='core': sys.exit()
-import sweep, integration, report, csv
+import sweep, integration, report, csv, new_sweep, capture
 
 def equivalents(group):
     keys=('file','line','was','became','source')
@@ -145,10 +159,22 @@ def equivalents(group):
 
 errors=[]
 try:
+    if mode!='collect':
+        integration.run_side('stock')
+        integration.run_side('adapted')
+        integration.trace()
+        capture.run()
+    evidence['integration']=report.record()
+    if evidence['integration']['added_failures']: errors.append('new suite failures')
+except Exception as e:
+    errors.append(repr(e))
+try:
     evidence['mutations']=[]
-    evidence['sweep_invocation']='python3 -Bu oracle/sweep.py '+' '.join(Path(p).stem for p in evidence['source_files'])
+    evidence['sweep_invocation']=['python3 -Bu oracle/sweep.py names checker retention walk fingerprint scrub',
+                                  'python3 -Bu oracle/new_sweep.py keybytes symbols session']
     for group in evidence['source_files']:
-        result=sweep.sweep(Path(group).stem)
+        module=Path(group).stem
+        result=(new_sweep if module in new_sweep.groups else sweep).sweep(module)
         evidence['mutations'].append(result)
         result['equivalent']=equivalents(group)
         # kmutate records any nonzero laser exit as refused. Do not give
@@ -159,15 +185,6 @@ try:
         result['refused_below_timeout']=result['refused']-len(result['possible_native_timeouts'])
         if result['refused']+len(result['equivalent'])!=result['seeded']:
             errors.append('surviving mutations in '+group)
-except Exception as e:
-    errors.append(repr(e))
-try:
-    if mode!='collect':
-        integration.run_side('stock')
-        integration.run_side('adapted')
-        integration.trace()
-    evidence['integration']=report.record()
-    if evidence['integration']['added_failures']: errors.append('new suite failures')
 except Exception as e:
     errors.append(repr(e))
 evidence['errors']=errors

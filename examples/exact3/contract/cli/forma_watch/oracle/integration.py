@@ -176,18 +176,21 @@ def binding_source():
 def trace():
     log=(work/'adapted-focus.log').read_text()
     path=re.search(r'Running tests/it/main.rs \(([^\n]+)\)',log)[1]
+    binary=re.search(r'Running unittests src/main.rs \(([^\n]+)\)',log)[1]
     calls={}
+    private={}
     for name in re.findall(r'^test (forma_\S+) \.\.\. ok$',log,re.M):
-        if name.startswith('forma_serve::'): continue
+        unit=name.startswith('forma_serve::')
         success=work/'success.log'
         success.unlink(missing_ok=True)
         e=dict(os.environ,EXACT_ROOT=str(tree),FW_SUCCESS_LOG=str(success),RUST_MIN_STACK='16777216')
-        r=subprocess.run([path,'--exact',name],cwd=cli,env=e,capture_output=True,text=True)
+        r=subprocess.run([binary if unit else path,'--exact',name],cwd=cli,env=e,capture_output=True,text=True)
         if r.returncode or '1 passed' not in r.stdout: raise RuntimeError(r.stdout[-900:]+r.stderr[-400:])
         hits=success.read_text().splitlines() if success.exists() else []
-        calls[name]=sorted(set(hits))
+        (private if unit else calls)[name]=sorted(set(hits))
         print(name,len(hits),flush=True)
-    assert calls
+    assert calls and len(private)==9
+    (work/'private.json').write_text(json.dumps(private,indent=1)+'\n')
     (work/'trace.json').write_text(json.dumps(calls,indent=1)+'\n')
     return calls
 

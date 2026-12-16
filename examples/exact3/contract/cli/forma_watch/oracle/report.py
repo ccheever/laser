@@ -55,7 +55,26 @@ def record():
         for case,seen in traces.items():
             if case.split('::')[0]==group: assert ops<=set(seen),case
     observed={entry for trace in traces.values() for entry in trace}
-    assert {'cli_checker_step','cli_walk','cli_retention_key','cli_scrub_fold','cli_fw_frame','cli_fw_entry','cli_write_checks'}<=observed
+    assert {'cli_fw_session','cli_walk','cli_fw_render','cli_fw_intern','cli_fw_read','cli_scrub_fold','cli_fw_frame','cli_fw_entry','cli_write_checks'}<=observed
+    import controls
+    private=json.loads((work/'private.json').read_text())
+    assert len(private)==9
+    reached=observed|{entry for hits in private.values() for entry in hits}
+    assert controls.entries()<=reached,controls.entries()-reached
+    Path('oracle/private.json').write_text(json.dumps(private,indent=1)+'\n')
+    extra=json.loads((work/'input-replay.json').read_text())
+    assert extra['exit']==0 and extra['passed']==5
+    observed_inputs=extra['observations']
+    assert all(len(r['inputs'])==5 and len(r['key'])==64 for r in observed_inputs)
+    direct={case for case,ops in traces.items() if not ops}
+    case='forma_retention_reuse::the_retention_build_says_what_the_whole_build_does'
+    assert case in direct
+    limits={'forma_limits::'+r['case'] for r in observed_inputs if r['state'].startswith('design')}
+    assert direct==limits|{case}
+    assert len([r for r in observed_inputs if r['state']=='before'])==6
+    assert len([r for r in observed_inputs if r['state']=='after'])==6
+    assert len(observed_inputs)==17
+    Path('oracle/input-replay.json').write_text(json.dumps(extra,indent=2)+'\\n')
     Path('oracle/trace.json').write_text(json.dumps(traces,indent=1)+'\n')
     Path('oracle/suites.json').write_text(json.dumps(dict(stock=stock,adapted=port),indent=1)+'\n')
     result=dict(stock=stock['full']['packages'],adapted=port['full']['packages'],
@@ -63,7 +82,8 @@ def record():
                 added_failures=sorted(set(port['full']['failed'])-set(stock['full']['failed'])),
                 missing_failures=sorted(set(stock['full']['failed'])-set(port['full']['failed'])),
                 focus=port['focus']['passed'],cases=totals,with_k=hits,
-                test_profile_opt_level=1,command='python3 -Bu oracle/integration.py stock adapted trace',
-                rung3=False,details=['oracle/suites.json','oracle/trace.json'])
+                runtime_entries=sorted(reached&controls.entries()),supplementary_cases=sorted(direct),supplementary_snapshots=len(observed_inputs),
+                test_profile_opt_level=1,command='python3 -Bu oracle/integration.py stock adapted trace capture',
+                rung3=False,details=['oracle/suites.json','oracle/trace.json','oracle/input-replay.json','oracle/private.json'])
     print(json.dumps(result,indent=1))
     return result
