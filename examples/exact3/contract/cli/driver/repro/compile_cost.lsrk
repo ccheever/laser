@@ -1,0 +1,4 @@
+// The instruction counter includes every producer through plan output.
+pub fn cli_repro_cost(path, source: u32) -> u32:
+	let call=cli_compile_path_source(path:, source:)
+	return cli_compile_path_warned_in(call)
