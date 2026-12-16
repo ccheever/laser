@@ -1015,3 +1015,35 @@ pub fn test_gd_sz_stage_flags() -> bool:
 					if stage==5: want=not flexible and (f&16)!=0
 					if gd_sz_stage_active(s)!=want: return false
 	return true
+
+// A wrapping state reports the first operation that overflowed, as the
+// owner's result word 5 does: a later overflow, in the state or in the flex
+// search, and a search that does not overflow leave it.
+pub fn test_gd_sz_first_kind() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var candidates: Arena[u32]=arena_new(0)
+	var flexes: Arena[GdSzFlexItem]=arena_new(0)
+	var s=gd_axis_sizing_new(first: 0, count: 1, gap: 0, definite: false, basis: 0, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	s.overflow=GD_SZ_ADD
+	if gd_sz_overflowed(edit s:, kind: GD_SZ_MUL) or s.overflow!=GD_SZ_ADD: return false
+	var t=gd_sz_fixture(base: 3, bits: 1065353216)
+	t.max_weight_hi=LU_SUM_MIN
+	t.max_weight_lo=0
+	if not tracks.push(t): return false
+	if not candidates.push(0): return false
+	for wraps in 0..<2:
+		var h=gd_sz_find_new(span: GdRange(start: 0, end: 1), target: 10, gaps: 0)
+		h.freezing=true
+		h.count=1
+		h.fraction=gd_sz_fraction(n: 1, d: lu_wide(0))
+		h.weights=lu_wide(5)
+		if wraps==0: tracks[0]=gd_sz_fixture(base: 3, bits: 1065353216)
+		else: tracks[0]=t
+		s.phase=GD_SZ_INTRINSIC_FLEX
+		s.searching=true
+		s.search=h
+		if not gd_sz_flex(edit s:, edit tracks:, edit candidates:, edit flexes:): return false
+		let f=s.search
+		if (f.overflow==GD_SZ_NEG)!=(wraps==1) or s.overflow!=GD_SZ_ADD: return false
+	return true

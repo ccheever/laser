@@ -1,7 +1,7 @@
 file	line	was	became	equivalence
-axis.lsrk	126	>	>=	The only extra assignment writes zero to s.free immediately after the unconditional reset to zero.
+axis.lsrk	140	>	>=	The only extra assignment writes zero to s.free immediately after the unconditional reset to zero.
 groups.lsrk	142	len==1	true	The new assignment for longer spans changes only the local copy of start.item. Only the single-track branch writes start back to slots. Neither this field nor the local row is read again for longer spans.
-axis.lsrk	251	<=	<	Previous seed. At zero free space all guarded divisions yield zero and all alignment offsets are zero for active counts and indices.
+axis.lsrk	269	<=	<	Previous seed. At zero free space all guarded divisions yield zero and all alignment offsets are zero for active counts and indices.
 flex.lsrk	14	d.lo<GD_ONE_FR	d.lo<=GD_ONE_FR	Previous seed. At equality and high limb zero the denominator already equals the replacement lu_wide(GD_ONE_FR).
 spread.lsrk	103	>	>=	Previous seed. When the increment equals the available room the additional assignment preserves its value.
 flex.lsrk	23	x<0	x<=0	In gd_sz_cross the sign only differs at x equal to zero. The magnitude and its product are then zero, and the 128-bit negation of zero is zero.
@@ -11,20 +11,20 @@ spread.lsrk	80	replace: false	replace: true	At stages 4 and 5 a track without a 
 axis.lsrk	9	GD_SZ_FLEX: u32=8	GD_SZ_FLEX: u32=9	The two flex phases share one dispatch and gd_sz_flex branches on s.definite, not on the phase. No other phase uses 9.
 axis.lsrk	10	GD_SZ_INTRINSIC_FLEX: u32=9	GD_SZ_INTRINSIC_FLEX: u32=8	As above with the values exchanged: both phases reach gd_sz_flex, which reads only s.definite.
 axis.lsrk	13	GD_SZ_DONE: u32=12	GD_SZ_DONE: u32=13	Phases are compared only by name and by phase>=GD_SZ_SUMMARIZE. 13 is unused and still above SUMMARIZE.
-axis.lsrk	61	slot: 0, tracks: 0	slot: 1 or tracks: 1	Sizing never reads the slot or tracks fields of the lead's exchange record.
-axis.lsrk	61	has_fit: 0, fit_start: 0, fit_end: 0	1 in any one field	A fit range collapses lines fit_start..<fit_end. With has_fit 1 the default range 0..0 is empty. With has_fit 0 the bounds are never read. The owner's options call sets all three before the first step.
-axis.lsrk	62	GdRange(start: 0, end: 0)	end: 1	This placeholder span seeds the idle search and spread records only. searching and spreading are false until gd_sz_find_new or gd_sz_spread_new replaces them.
-axis.lsrk	63	target: 0, gaps: 0	target: 1 or gaps: 1	The idle search is replaced before it runs. Its fraction is (0, ONE_FR) whatever the remaining space.
-axis.lsrk	64	stage: 0, target: 0, gap: 0, flexible: false, group: 0	any one field changed	The idle spread is replaced by gd_sz_spread_new before spreading becomes true, and nothing reads it before then.
-axis.lsrk	66	stage: 0	stage: 1	gd_sz_advance sets s.stage before any group runs. The simple path never reads it.
-axis.lsrk	66	limit_steps: 0	limit_steps: 1	Every step resets limit_steps to zero before any work.
-axis.lsrk	66	free: 0	free: 1	Summarize assigns free before Maximize, Expand or Align read it, on both the resumable and simple paths.
-axis.lsrk	66	offset: 0	offset: 1	Expand resets offset to zero before Align reads it.
-axis.lsrk	69	n<2	n<1	At n equal to 1 the product gap*(n-1) is zero, the same as the early return.
-axis.lsrk	156	lu_wide(0)	lu_wide(1)	gd_sz_fraction raises any denominator below ONE_FR to ONE_FR, so both give (0, ONE_FR).
-axis.lsrk	265	s.free>0	s.free>=0	At zero free space every stretch increment is (0-0)/remaining = 0, and the counters it advances are read only in this branch.
-axis.lsrk	292	first: 0	first: 1	The simple path never reads s.first: it has no line requests, fit collapse or positioned edges.
-axis.lsrk	298	arena_new(0)	arena_new(1)	The simple path never pushes a flex item, so the budget of this arena is not reached.
+axis.lsrk	71	slot: 0, tracks: 0	slot: 1 or tracks: 1	Sizing never reads the slot or tracks fields of the lead's exchange record.
+axis.lsrk	71	has_fit: 0, fit_start: 0, fit_end: 0	1 in any one field	A fit range collapses lines fit_start..<fit_end. With has_fit 1 the default range 0..0 is empty. With has_fit 0 the bounds are never read. The owner's options call sets all three before the first step.
+axis.lsrk	72	GdRange(start: 0, end: 0)	end: 1	This placeholder span seeds the idle search and spread records only. searching and spreading are false until gd_sz_find_new or gd_sz_spread_new replaces them.
+axis.lsrk	73	target: 0, gaps: 0	target: 1 or gaps: 1	The idle search is replaced before it runs. Its fraction is (0, ONE_FR) whatever the remaining space.
+axis.lsrk	74	stage: 0, target: 0, gap: 0, flexible: false, group: 0	any one field changed	The idle spread is replaced by gd_sz_spread_new before spreading becomes true, and nothing reads it before then.
+axis.lsrk	76	stage: 0	stage: 1	gd_sz_advance sets s.stage before any group runs. The simple path never reads it.
+axis.lsrk	76	limit_steps: 0	limit_steps: 1	Every step resets limit_steps to zero before any work.
+axis.lsrk	76	free: 0	free: 1	Summarize assigns free before Maximize, Expand or Align read it, on both the resumable and simple paths.
+axis.lsrk	76	offset: 0	offset: 1	Expand resets offset to zero before Align reads it.
+axis.lsrk	79	n<2	n<1	At n equal to 1 the product gap*(n-1) is zero, the same as the early return.
+axis.lsrk	173	lu_wide(0)	lu_wide(1)	gd_sz_fraction raises any denominator below ONE_FR to ONE_FR, so both give (0, ONE_FR).
+axis.lsrk	283	s.free>0	s.free>=0	At zero free space every stretch increment is (0-0)/remaining = 0, and the counters it advances are read only in this branch.
+axis.lsrk	325	first: 0	first: 1	The simple path never reads s.first: it has no line requests, fit collapse or positioned edges.
+axis.lsrk	331	arena_new(0)	arena_new(1)	The simple path never pushes a flex item, so the budget of this arena is not reached.
 flex.lsrk	23	x<0	x<1	Same as the <= case above: only x equal to zero differs, and its product is zero.
 flex.lsrk	34	x<0	x<1	Same as the <= case above: x equal to zero gives a zero product and never reaches this comparison.
 flex.lsrk	52	lu_wide(0)	lu_wide(1)	gd_sz_fraction raises the denominator to ONE_FR either way.
@@ -43,3 +43,5 @@ spread.lsrk	44	cap: 0, beyond: 0, weight: lu_wide(0), proposal: 0	1 in any one f
 spread.lsrk	66	p.stage<4	p.stage<3	At stage 3 a spread is spanning or flexible. For a spanning spread, growing_limit_group equals the current serial only after a limit stage of this group, and those stages come after stage 3, so the second disjunct is true. Flexible rows have no limit, and flexible spreads never read unaffected caps.
 spread.lsrk	70	entry.weight=lu_wide(1)	lu_wide(2)	For a nonflexible spread all weights double, and gd_share(total, 2k, 2n) equals gd_share(total, k, n). The factor sum is read only for flexible spreads.
 spread.lsrk	73	entry.room=0	entry.room=1	gd_sz_prepare resets room before distribution reads it. gd_sz_round does not read it.
+axis.lsrk	76	empty_group: false	empty_group: true	Only gd_sz_begin reads the initial value, and only when s.serial is nonzero. serial is raised only in gd_sz_begin after it has cleared empty_group, so the initial value is never read.
+axis.lsrk	76	trapped: false	trapped: true	The owner clears trapped before every step and reads it only after the step. The kernel only sets it, and the simple path never reads it.

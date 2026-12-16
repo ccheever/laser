@@ -61,13 +61,19 @@ fn main() {
     // A positive flex base needs candidate storage during finish.
     // Allocation refusal and checked overflow have distinct sentinels.
     let flex = [1, 0, 0, 0, 5, 0, 1 << 43, 0, 1, 0, 0, 0, 0, 0];
-    s.create(0).unwrap();
-    for _ in 0..1024 {
-        assert!(s.append(0, &flex).unwrap());
+    // A checked run that fails to allocate is a refusal, not an overflow.
+    for checked in [false, true] {
+        let mut s = host::Session::new(1).unwrap();
+        s.create(0).unwrap();
+        assert!(s.check_products(0, checked).unwrap());
+        for _ in 0..1024 {
+            assert!(s.append(0, &flex).unwrap());
+        }
+        unsafe { refuse_growth(1) };
+        let failed = s.finish(0, 0, true, 100, 0, i32::MAX, 0).unwrap();
+        unsafe { refuse_growth(0) };
+        assert_eq!(failed, i64::MIN, "{checked}");
+        assert_eq!(s.overflow(0).unwrap(), 0);
+        s.destroy(0).unwrap();
     }
-    unsafe { refuse_growth(1) };
-    let failed = s.finish(0, 0, true, 100, 0, i32::MAX, 0).unwrap();
-    unsafe { refuse_growth(0) };
-    assert_eq!(failed, i64::MIN);
-    s.destroy(0).unwrap();
 }

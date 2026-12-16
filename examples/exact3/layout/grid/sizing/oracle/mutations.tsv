@@ -106,3 +106,6 @@ scan_refusal	limit scan refusal	if not gd_sz_scan(edit p:, edit entry:, t: track
 resume_coverage	coverage sign test	if ((s.covered^covered)&(input.delta^covered))<0:	if ((s.covered^covered)|(input.delta^covered))<0:
 exact_boundary	empty span merge	if not flexible and len!=1 and a.count>4096:	if not flexible and len!=0 and a.count>4096:
 stage_flags	max auto stage	not s.min_content and (f&5)!=0	not s.min_content and (f|5)!=0
+first_kind	last overflow kind	if s.overflow==0: s.overflow=kind	if true: s.overflow=kind
+first_kind	search kind overwrite	if f.overflow!=0 and s.overflow==0: s.overflow=f.overflow	if f.overflow!=0 or s.overflow==0: s.overflow=f.overflow
+first_kind	search kind cleared	if f.overflow!=0 and s.overflow==0: s.overflow=f.overflow	if true: s.overflow=f.overflow
