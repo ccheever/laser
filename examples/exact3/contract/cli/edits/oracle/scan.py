@@ -21,3 +21,19 @@ def stage(repo,work):
             if not line.startswith('pub fn cl_tags_'): line=line.removeprefix('pub ')
             body.append(line)
     (work/'tags.lsrk').write_text('\n'.join(body)+'\n')
+    # The method predicate depends only on the method list and table index.
+    idioms=(syntax/'members/idioms.lsrk').read_text().split('// Every refusal')[0]
+    grammar=(syntax/'lex/grammar_table.lsrk').read_text()
+    grammar=grammar.replace('@export_abi\n','').replace('pub fn ','fn ')
+    (work/'methods.lsrk').write_text((syntax/'shared.lsrk').read_text()+'\n'+grammar+'\n'+idioms)
+    # cs_scan_raw returns a private CsRawResult. Keep the record inside
+    # the scanner and publish the occupied word count.
+    lookup='\n'.join(parts[:-1]).replace('@export_abi\n','').replace('pub fn ','fn ')
+    (work/'positions.lsrk').write_text(lookup+'''
+pub fn cli_edits_positions(src: Slice[u8], edit raw, edit stack: Slice[u32]) -> i64:
+  let scan=cs_scan_raw(src:, edit raw:, edit stack:)
+  if scan.status==CS_UTF8: return -2
+  if scan.status==CS_OVERFLOW: return -3
+  if scan.status!=CS_OK: return -1
+  return as_i64(scan.count)*5
+''')

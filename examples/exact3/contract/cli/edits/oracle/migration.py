@@ -94,4 +94,10 @@ def order(answers,lit):
         tests.append(f'  var rows: FixedArray[u32,{length}]=fixed_new()')
         tests.extend(f'  rows[{p}]={x}' for p,x in enumerate(words))
         tests.append(f'  return cli_edits_order(buf: {lit(buf)}, rows: rows.as_slice(), count: {count}, edit sorted: sorted.as_mut_slice(), edit left: left.as_mut_slice(), edit ready: ready.as_mut_slice(), edit order: order.as_mut_slice(), edit cycle: cycle.as_mut_slice())=={want}')
+    for key in ('sorted','left','ready','order','cycle'):
+        args=', '.join(f'edit {k}: {k}.as_mut_slice()'+('.take_mut(0)' if k==key else '') for k in ('sorted','left','ready','order','cycle'))
+        tests.append(f'pub fn test_cli_order_short_{key}() -> bool:')
+        tests.extend(f'  var {k}: FixedArray[u32,1]=fixed_new()' for k in ('sorted','left','ready','order','cycle'))
+        tests.append('  var rows: FixedArray[u32,4]=fixed_new()')
+        tests.append(f'  return cli_edits_order(buf: b"", rows: rows.as_slice(), count: 1, {args})==-1')
     return tests

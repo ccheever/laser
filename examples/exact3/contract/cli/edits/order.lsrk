@@ -1,0 +1,84 @@
+from "text.lsrk" import base_compare, base_validate
+
+const CLI_EDITS_DONE: u32=4294967295
+
+fn cli_edits_name_cmp(buf: Slice[u8], rows: Slice[u32], a, b: u32) -> i32:
+	let x=buf.tail(rows[a]).take(rows[a+1])
+	let y=buf.tail(rows[b]).take(rows[b+1])
+	return base_compare(a: x, b: y)
+
+// A row holds a name (offset, length), then offset and count in the
+// flat list of read names. Each read is another (offset, length).
+fn cli_edits_depends(buf: Slice[u8], rows: Slice[u32], user, name: u32) -> bool:
+	facets no_gc, fuel
+	let start=rows[user+2]
+	for j in 0..<rows[user+3]:
+		if cli_edits_name_cmp(buf:, rows:, a: start+j*2, b: name)==0: return true
+	return false
+
+// Keep the last declaration of a name. Process each ready set in reverse
+// lexical order, just as the Rust BTreeMap iteration and Vec pop do.
+// order[0..n] is the resolvable prefix, cycle[0] the first blocked row.
+@export_abi
+pub fn cli_edits_order(buf: Slice[u8], rows: Slice[u32], count: u32, edit sorted: Slice[u32], edit left: Slice[u32], edit ready: Slice[u32], edit order: Slice[u32], edit cycle: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if count>rows.len/4 or rows.len%2!=0: return -2
+	if count>sorted.len or count>left.len or count>ready.len or count>order.len or cycle.len==0: return -1
+	var size: u32=0
+	for i in 0..<count:
+		let off=i*4
+		let start=rows[off+2]
+		let reads=rows[off+3]
+		if start>rows.len or reads>(rows.len-start)/2: return -2
+		for j in 0..<reads+1:
+			var at=off
+			if j!=0: at=start+(j-1)*2
+			let a=rows[at]
+			let n=rows[at+1]
+			if a>buf.len or n>buf.len-a: return -2
+			if base_validate(buf.tail(a).take(n))!=as_u64(n): return -2
+		var pos: u32=0
+		var replace=false
+		while pos<size:
+			let cmp=cli_edits_name_cmp(buf:, rows:, a: off, b: sorted[pos])
+			if cmp==0: replace=true
+			if cmp<=0: break
+			pos+=1
+		if not replace:
+			var j=size
+			while j>pos:
+				sorted[j]=sorted[j-1]
+				j-=1
+			size+=1
+		sorted[pos]=off
+	var top: u32=0
+	for i in 0..<size:
+		var degree: u32=0
+		for j in 0..<size:
+			if cli_edits_depends(buf:, rows:, user: sorted[i], name: sorted[j]): degree+=1
+		left[i]=degree
+		if degree==0:
+			ready[top]=i
+			top+=1
+	var n: u32=0
+	while top!=0:
+		top-=1
+		let item=ready[top]
+		let name=sorted[item]
+		order[n]=name/4
+		n+=1
+		left[item]=CLI_EDITS_DONE
+		for user in 0..<size:
+			let missing=left[user]
+			if missing==CLI_EDITS_DONE or missing==0: continue
+			if cli_edits_depends(buf:, rows:, user: sorted[user], name:):
+				left[user]=missing-1
+				if missing==1:
+					ready[top]=user
+					top+=1
+	cycle[0]=CLI_EDITS_DONE
+	for i in 0..<size:
+		if left[i]!=CLI_EDITS_DONE:
+			cycle[0]=sorted[i]/4
+			break
+	return as_i64(n)

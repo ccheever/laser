@@ -1,0 +1,82 @@
+from "text.lsrk" import base_validate, base_compare
+from "slate.lsrk" import cli_edits_append
+from "replacements.lsrk" import cli_sha256_revision
+
+fn cli_machine_compare(names: Slice[u8], rows: Slice[u32], x,y: u32) -> i32:
+	let a=names.tail(rows[x*3+1]).take(rows[x*3+2])
+	let b=names.tail(rows[y*3+1]).take(rows[y*3+2])
+	return base_compare(a:, b:)
+
+// File rows in report order. The first revision in each group wins.
+// Return a stable permutation of machine-applicable files and the
+// exclusive group end at each group start, indexed by permutation slot.
+@export_abi
+pub fn cli_apply_machine_fixes(names: Slice[u8], rows: Slice[u32], edit order, edit ends: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if rows.len%3!=0: return -2
+	var size: u32=0
+	for i in 0..<rows.len/3:
+		let offset=i*3
+		let tag=rows[offset]
+		if tag>2: return -2
+		if tag!=0: continue
+		let start=rows[offset+1]
+		let n=rows[offset+2]
+		if start>names.len or n>names.len-start: return -2
+		if base_validate(names.tail(start).take(n))!=as_u64(n): return -2
+		if size==order.len or size==ends.len: return -1
+		var j=size
+		while j>0:
+			if cli_machine_compare(names:, rows:, x: order[j-1], y: i)<=0: break
+			order[j]=order[j-1]
+			j-=1
+		order[j]=i
+		size+=1
+	var first: u32=0
+	for i in 0..<size:
+		if i+1==size or cli_machine_compare(names:, rows:, x: order[i], y: order[i+1])!=0:
+			ends[first]=i+1
+			first=i+1
+	return as_i64(size)
+
+// Resume one read (stage 0) or write (stage 1). A nonnegative result
+// is the length of the public error message. -4 permits application,
+// -5 commits the count and advances to the next group.
+@export_abi
+pub fn cli_machine_file(stage: u32, ok: bool, file, revision, data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if stage>1: return -2
+	if base_validate(file)!=as_u64(file.len) or base_validate(data)!=as_u64(data.len): return -2
+	var n: u32=0
+	if ok:
+		if stage==1: return -5
+		var hash: FixedArray[u8,71]=fixed_new()
+		let status=cli_sha256_revision(src: data, edit dst: hash.as_mut_slice())
+		if status!=71: return status
+		if base_compare(a: hash.as_slice(), b: revision)==0: return -4
+		n=cli_edits_append(pos: 0, s: b"\x60", edit dst:)
+		n=cli_edits_append(pos: n, s: file, edit dst:)
+		n=cli_edits_append(pos: n, s: b"\x60 changed since diagnostics were produced", edit dst:)
+	else:
+		if stage==0: n=cli_edits_append(pos: 0, s: b"cannot read \x60", edit dst:)
+		else: n=cli_edits_append(pos: 0, s: b"cannot write \x60", edit dst:)
+		n=cli_edits_append(pos: n, s: file, edit dst:)
+		n=cli_edits_append(pos: n, s: b"\x60: ", edit dst:)
+		n=cli_edits_append(pos: n, s: data, edit dst:)
+	if n==4294967295: return -1
+	return as_i64(n)
+
+// State holds completed passes. Stage 0 consumes a report, stage 1
+// consumes the number of edits applied. 0 returns, 1 applies, 2 checks.
+@export_abi
+pub fn cli_check_and_fix_path(stage: u32, ok: bool, edits: u64, edit state: Slice[u64]) -> i32:
+	if state.len<2: return -1
+	if stage>1 or state[0]>2: return -2
+	if stage==0:
+		if ok or state[0]==2: return 0
+		return 1
+	if state[0]==2: return -2
+	if edits==0: return 0
+	if edits>18446744073709551615-state[1]: return -3
+	state[1]+=edits
+	state[0]+=1
+	return 2

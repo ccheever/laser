@@ -1,0 +1,109 @@
+from "slate.lsrk" import cli_edits_ident, cli_edits_id, cli_edits_append
+from "span.lsrk" import cli_span_byte_range
+from "text.lsrk" import base_compare, base_find, base_validate
+from "tags.lsrk" import cl_tags_renamed, cl_tags_entry
+
+const CLI_RENAME_FULL: u32=4294967295
+
+fn cli_rename_eq(a,b: Slice[u8]) -> bool:
+	return base_compare(a:, b:)==0
+
+fn cli_rename_tag(name: Slice[u8], edit tmp: Slice[u8]) -> u32:
+	if cli_rename_eq(a: name, b: b"hstack"): return cli_edits_append(pos: 0, s: b"row", edit dst: tmp)
+	if cli_rename_eq(a: name, b: b"vstack"): return cli_edits_append(pos: 0, s: b"column", edit dst: tmp)
+	if cli_rename_eq(a: name, b: b"divider"): return cli_edits_append(pos: 0, s: b"hr", edit dst: tmp)
+	if cli_rename_eq(a: name, b: b"span"): return cli_edits_append(pos: 0, s: b"text", edit dst: tmp)
+	if cli_rename_eq(a: name, b: b"img"): return cli_edits_append(pos: 0, s: b"image", edit dst: tmp)
+	return 0
+
+fn cli_rename_title(a,b: u32, old, rep, prefix, infix: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	var pos=cli_edits_append(pos: 0, s: rep, edit dst:)
+	pos=cli_edits_append(pos:, s: prefix, edit dst:)
+	pos=cli_edits_append(pos:, s: old, edit dst:)
+	pos=cli_edits_append(pos:, s: infix, edit dst:)
+	pos=cli_edits_append(pos:, s: rep, edit dst:)
+	pos=cli_edits_append(pos:, s: b"\x60", edit dst:)
+	if pos==CLI_RENAME_FULL: return -1
+	meta[0]=a
+	meta[1]=b
+	meta[2]=rep.len
+	return as_i64(pos)
+
+fn cli_rename_optional(src: Slice[u8], first,last: u32, edit meta: Slice[u32], edit dst, edit tmp: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let mark=base_find(s: src.take(last), needle: b"??", start: first)
+	if mark<0: return 0
+	let end=as_u32(mark)
+	var a=end
+	while a>first:
+		let c=src[a-1]
+		if (not cli_edits_id(c) or c==45) and c!=91 and c!=93 and c!=60 and c!=62: break
+		a-=1
+	if a==end: return 0
+	let base=src.tail(a).take(end-a)
+	var n=cli_edits_append(pos: 0, s: b"option<option<", edit dst: tmp)
+	n=cli_edits_append(pos: n, s: base, edit dst: tmp)
+	n=cli_edits_append(pos: n, s: b">>", edit dst: tmp)
+	if n==CLI_RENAME_FULL: return -1
+	return cli_rename_title(a:, b: end+2, old: base, rep: tmp.take(n), prefix: b"Replace \x60", infix: b"??\x60 with \x60", edit meta:, edit dst:)
+
+fn cli_rename_idiom(src, msg, needle, rep: Slice[u8], method: bool, a,b,first: u32, edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	let found=base_find(s: src, needle:, start: first)
+	if found<0: return 0
+	let at=as_u32(found)
+	let end=at+needle.len
+	if method:
+		let old=needle.tail(1).take(needle.len-2)
+		if base_find(s: msg, needle: old, start: 0)<0 and (found>as_i64(b)+1 or as_i64(end)+1<as_i64(a)): return 0
+		return cli_rename_title(a: at+1, b: end-1, old:, rep:, prefix: b"Replace \x60.", infix: b"\x60 with \x60.", edit meta:, edit dst:)
+	if end<a or found>as_i64(b)+6: return 0
+	return cli_rename_title(a: at, b: end, old: needle, rep:, prefix: b"Replace \x60", infix: b"\x60 with \x60", edit meta:, edit dst:)
+
+@export_abi
+pub fn cli_edits_renames(id, src: Slice[u8], line, col, end_col: u32, msg: Slice[u8], edit meta: Slice[u32], edit dst, edit tmp: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if meta.len<3: return -1
+	if base_validate(id)!=as_u64(id.len) or base_validate(msg)!=as_u64(msg.len): return -2
+	var pair: FixedArray[u32,2]=fixed_new()
+	let status=cli_span_byte_range(src:, line:, col:, end_col:, edit pair: pair.as_mut_slice())
+	if status!=1: return as_i64(status)
+	var a=pair[0]
+	var b=pair[1]
+	let tag=cli_rename_eq(a: id, b: b"lower-unknown-tag")
+	let attr=cli_rename_eq(a: id, b: b"lower-unknown-attr") or cli_rename_eq(a: id, b: b"lower-renamed-attr") or cli_rename_eq(a: id, b: b"type-unknown-prop") or cli_rename_eq(a: id, b: b"syntax-renamed-attr")
+	if tag or attr:
+		cli_edits_ident(src:, edit a:, edit b:)
+		let old=src.tail(a).take(b-a)
+		if tag:
+			let n=cli_rename_tag(name: old, edit tmp:)
+			if n==0: return 0
+			if n==CLI_RENAME_FULL: return -1
+			return cli_rename_title(a:, b:, old:, rep: tmp.take(n), prefix: b"Rename tag \x60", infix: b"\x60 to \x60", edit meta:, edit dst:)
+		let ordinal=cl_tags_renamed(old)
+		if ordinal==CLI_RENAME_FULL: return 0
+		let size=cl_tags_entry(ordinal:, edit dst: tmp)
+		if size==CLI_RENAME_FULL: return -1
+		let rep=tmp.take(size)
+		if base_find(s: rep, needle: b" ", start: 0)>=0: return 0
+		return cli_rename_title(a:, b:, old:, rep:, prefix: b"Rename \x60", infix: b"\x60 to \x60", edit meta:, edit dst:)
+	var first=a
+	var last=b
+	while first>0 and src[first-1]!=10:
+		first-=1
+	while last<src.len and src[last]!=10:
+		last+=1
+	if cli_rename_eq(a: id, b: b"syntax-nested-optional"):
+		return cli_rename_optional(src:, first:, last:, edit meta:, edit dst:, edit tmp:)
+	let eligible=cli_rename_eq(a: id, b: b"type-unknown-method") or cli_rename_eq(a: id, b: b"type-refused-idiom") or cli_rename_eq(a: id, b: b"type-unknown-name") or cli_rename_eq(a: id, b: b"type-unknown-field") or cli_rename_eq(a: id, b: b"type-member-non-record") or cli_rename_eq(a: id, b: b"syntax-refused-idiom") or cli_rename_eq(a: id, b: b"syntax-method-call")
+	if not eligible: return 0
+	let hit0=cli_rename_idiom(src: src.take(last), msg:, needle: b"Math.floor", rep: b"floor", method: false, a:, b:, first:, edit meta:, edit dst:)
+	if hit0!=0: return hit0
+	let hit1=cli_rename_idiom(src: src.take(last), msg:, needle: b"Math.ceil", rep: b"ceil", method: false, a:, b:, first:, edit meta:, edit dst:)
+	if hit1!=0: return hit1
+	let hit2=cli_rename_idiom(src: src.take(last), msg:, needle: b"Math.round", rep: b"round", method: false, a:, b:, first:, edit meta:, edit dst:)
+	if hit2!=0: return hit2
+	let hit3=cli_rename_idiom(src: src.take(last), msg:, needle: b".contains(", rep: b"includes", method: true, a:, b:, first:, edit meta:, edit dst:)
+	if hit3!=0: return hit3
+	let hit4=cli_rename_idiom(src: src.take(last), msg:, needle: b".replace(", rep: b"replaceAll", method: true, a:, b:, first:, edit meta:, edit dst:)
+	if hit4!=0: return hit4
+	return cli_rename_idiom(src: src.take(last), msg:, needle: b".substring(", rep: b"slice", method: true, a:, b:, first:, edit meta:, edit dst:)

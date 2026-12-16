@@ -1,8 +1,10 @@
-def install(src,replace):
+def install(src,replace,modules,adapter):
     file='migrate_styles.rs'
     replace(file,'pub fn migrate_source','fn inline(', 'styles.rs')
     replace(file,'    fn remove(','    fn node(', 'remove.rs')
-    text=(src/file).read_text()
+    if 'location' in modules:
+        replace(file,'fn original_location(','fn manual(', 'location.rs')
+    text=(src/file).read_text().replace('use contract_syntax::lex_raw::{scan_raw, RawKind};','')
     a=text.index('fn property_name(')
     text=text[:a]+text[text.index('fn literal(',a):]
     for old,new in [
@@ -18,4 +20,7 @@ def install(src,replace):
     ]:
         assert text.count(old)==1,old
         text=text.replace(old,new)
+    if 'order' in modules:
+        text=text[:text.index("fn define<'a>")]+(adapter/'order.rs').read_text()
+        text=text.replace('use std::collections::{BTreeMap, BTreeSet};','')
     (src/file).write_text(text)

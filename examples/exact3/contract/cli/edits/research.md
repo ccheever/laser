@@ -68,7 +68,7 @@ overlaps and writes the accepted prefix. The fixed-size hash scratch
 and base 007 SHA-256 and hex routines replace sha2. Stable insertion
 sort can be quadratic for descending batches, unlike Rust's adaptive
 sort. No speed claim is made. The adapter still flattens the reports and
-Rust owns the per-file grouping and disk loop.
+the separate machine module now owns grouping and revision checks.
 
 ## CSS values
 
@@ -85,5 +85,46 @@ the same tests. Scope construction still lives in the parent editor.
 The adapter translates the ordered reads back to Rust's BTreeSet.
 The sampling set cannot establish full cssparser lexical equivalence.
 In particular the standalone tokenizer is deliberately limited to
-the distinctions needed by migration, including one whitespace byte
-per token. The reader never exposes standalone CSS tokens to clients.
+the distinctions needed by migration, including whitespace runs. The reader never exposes standalone CSS tokens to clients.
+
+## Style migration protocol
+
+Migration now scans identifiers with the K syntax scanner, asks the lower
+tag vocabulary which attributes read styles, classifies session errors and
+orders loading, strings retry and rechecking. The K range writer preserves
+trailing comments and handles whole declaration lines. An early harness
+inferred the removal range from output. Identical spaces on both sides
+made four cases ambiguous. The oracle now executes the original private
+remove function, captures its exact range and verifies the result against
+migrate_source before emitting a vector. The style join follows the lower
+group's inline foundation to preserve no_alloc proofs. Internal duplicate
+grammar helpers are private in the staged join.
+
+## Order, rewrites and machine fixes
+
+The declaration graph compares byte strings and deduplicates by last
+declaration, then drains zero-indegree names in the order produced by
+the reference's sorted map and stack. The oracle observes the private
+define routine at each removal from pending. It includes duplicate
+names, missing declarations, self-loops and cycles with a ready prefix.
+The K implementation trades repeated scans for bounded workspace.
+The order audit exposed missing individual capacity tests. Each of the
+five output or scratch loans now has an independent short case.
+
+The call fixer tracks string escapes and nesting while finding the
+receiver, arguments, comment or body suffix. The attribute table and
+method list come from the lower and syntax ports. Calls and renames
+publish a packed replacement and title after all bytes fit. The file
+planner groups in lexical order, keeps the first revision, filters by
+applicability and retains report order inside each file. K checks the
+revision and drives the bounded recheck loop. The bridge performs the
+read and write calls. An error does not undo earlier successful writes.
+
+The generated comparison checks each CSS token kind and successful
+extent, plus whole resolver outputs, errors and credit. The first
+attempts found a closing delimiter at top level, whitespace runs,
+a hex escape followed by CR and a hyphen before a backslash-newline.
+The revised scanner and the additional vectors cover these inputs.
+The generator also compares spans, hashes, raw migration scans, Slate
+record copies and diagnostic fixes directly through the native ABI.
+Invalid single-byte UTF-8 inputs have separate refusal checks.

@@ -66,19 +66,25 @@ def sweep(name):
         samples.inputs=original
 
 def main():
+    assert sys.argv[1:] in ([],["bench"],["--group"])
     stage()
-    import scan,legacy,batch,style,migration
+    import scan,legacy,batch,style,migration,location
     scan.stage(repo,work)
     css=(rust/'contract/cli/src/migrate_styles/css.rs').read_text()
     (work/'original_css.rs').write_text(css.split('\n',1)[1])
     migration.prepare(rust,work)
+    migration.prepare_order(rust,work)
+    location.prepare(rust,work)
     evidence['rustc_version']=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     assert evidence['rustc_version'].split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
     assert evidence['compiler_pin'] in run(1,'pin',[laser,'--version'])
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib','--bin','contract','--message-format=json'],cwd=rust)
-    import replay,command
+    import replay,command,fixes,machine
     modules={'span':spans,'formatting':lambda:replay.formatting(answers,lit),'migrate':lambda:command.tests(answers,lit),'slate':lambda:legacy.tests(answers,lit),'replacements':lambda:batch.tests(answers,lit)}
-    modules.update(css_tokens=lambda:style.tokens(answers,lit),css=lambda:style.css(answers,lit),styles=lambda:migration.tests(answers,lit))
+    modules.update(css_tokens=lambda:style.tokens(answers,lit),css=lambda:style.css(answers,lit),styles=lambda:migration.tests(answers,lit),order=lambda:migration.order(answers,lit))
+    modules.update(calls=lambda:fixes.tests(answers,lit,"calls"),renames=lambda:fixes.tests(answers,lit,"renames"))
+    modules["location"]=lambda:location.tests(answers,lit)
+    modules["machine"]=lambda:machine.tests(answers,lit)
     if sys.argv[1:]==['bench']: modules={'span':spans}
     for name,generate in modules.items():
         run(1,'verify_'+name,[laser,'verify',name+'.lsrk','--lean'])
@@ -103,7 +109,12 @@ def main():
         print(result.stdout.read().decode(),end='')
         print('peak_rss_bytes',usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024))
     else:
+        import generate
+        from adapter import suite
+        suite.link(modules)
+        generate.check()
         for name in modules: sweep(name)
+        if not sys.argv[1:]: suite.compare(modules)
 
 if __name__=='__main__':
     if sys.argv[1:]==['bench']: main()
