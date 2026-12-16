@@ -1,0 +1,25 @@
+pub fn test_readings() -> bool:
+	var s: FixedArray[u64,11]=fixed_new()
+	var r=DevReading(level: 9223372036854775808, deadline: 0, charging: 1, low: 1, connection: 4, reachable: 2, save: 1, expensive: 1)
+	if not dev_tick(edit s: s.as_mut_slice(), edit r:, op: 0, now: 50, arg: 1): return false
+	if dev_tick(edit s: s.as_mut_slice(), edit r:, op: 3, now: 549, arg: 0): return false
+	if dev_tick(edit s: s.as_mut_slice(), edit r:, op: 7, now: 0, arg: 0): return false
+	if not dev_tick(edit s: s.as_mut_slice(), edit r:, op: 1, now: 60, arg: 0): return false
+	if not dev_tick(edit s: s.as_mut_slice(), edit r:, op: 2, now: 62, arg: 0): return false
+	if s[4]!=116 or s[5]!=9223372036854775808 or s[6]!=3: return false
+	if not dev_tick(edit s: s.as_mut_slice(), edit r:, op: 7, now: 0, arg: 0) or r.deadline!=76: return false
+	if not dev_tick(edit s: s.as_mut_slice(), edit r:, op: 10, now: 0, arg: 18): return false
+	if r.connection!=2 or r.reachable!=2 or r.save!=0 or r.expensive!=0: return false
+	r.low=0
+	r.level=0
+	r.charging=0
+	if dev_tick(edit s: s.as_mut_slice(), edit r:, op: 5, now: 75, arg: 0): return false
+	if not dev_tick(edit s: s.as_mut_slice(), edit r:, op: 5, now: 76, arg: 0): return false
+	if r.connection!=4 or r.reachable!=2 or r.save!=1 or r.expensive!=1: return false
+	if dev_tick(edit s: s.as_mut_slice(), edit r:, op: 6, now: 77, arg: 0): return false
+	if not dev_tick(edit s: s.as_mut_slice(), edit r:, op: 6, now: 78, arg: 0): return false
+	if r.level!=9223372036854775808 or r.low!=1 or r.charging!=1: return false
+	r.connection=0
+	if not dev_tick(edit s: s.as_mut_slice(), edit r:, op: 3, now: 78, arg: 0) or r.connection!=4: return false
+	if not dev_tick(edit s: s.as_mut_slice(), edit r:, op: 8, now: 78, arg: 0): return false
+	return not dev_tick(edit s: s.as_mut_slice(), edit r:, op: 1, now: 80, arg: 0) and dev_tick(edit s: s.as_mut_slice(), edit r:, op: 9, now: 0, arg: 0)

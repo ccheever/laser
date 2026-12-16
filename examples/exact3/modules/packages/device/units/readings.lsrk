@@ -1,0 +1,41 @@
+// A single typed input/output record at the edge. Preserve the entire
+// battery representation, including negative zero and NaN payloads.
+pub record DevReading:
+	level: u64
+	deadline: u64
+	charging: u32
+	low: u32
+	connection: u32
+	reachable: u32
+	save: u32
+	expensive: u32
+
+fn dev_decode(edit r: DevReading, word: u64) -> bool:
+	r.connection=as_u32(word&7)
+	r.reachable=as_u32((word>>3)&3)
+	r.save=as_u32((word>>5)&1)
+	r.expensive=as_u32((word>>6)&1)
+	return true
+
+// Operations 0..9 follow dev_monitor. Operation 10 accepts a packed
+// network from the canonical script. Reads edit only the output.
+@export_abi
+pub fn dev_tick(edit s: Slice[u64], edit r: DevReading, op: u32, now, arg: u64) -> bool:
+	requires s.len>=11
+	facets no_gc, fuel
+	if op==10: return dev_decode(edit r:, word: arg)
+	var value=arg
+	var flags: u64=0
+	if op==1:
+		value=as_u64(r.connection|(r.reachable<<3)|(r.save<<5)|(r.expensive<<6))
+	if op==2:
+		value=r.level
+		flags=as_u64(r.charging|(r.low<<1))
+	if dev_monitor(edit s:, op:, now:, value:, flags:)==0: return false
+	if op==3 or op==5: return dev_decode(edit r:, word: s[4])
+	if op==6:
+		r.level=s[5]
+		r.charging=as_u32(s[6]&1)
+		r.low=as_u32((s[6]>>1)&1)
+	if op==7: r.deadline=s[8]
+	return true

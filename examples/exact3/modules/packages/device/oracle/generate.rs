@@ -14,18 +14,14 @@ fn generate<'a>(
         3 => f64::NAN,
         4 => f64::INFINITY,
         5 => f64::NEG_INFINITY,
+        6 => f64::from_bits(1),
+        7 => -f64::from_bits(1),
+        8 => f64::from_bits(0x7ff0_0000_0000_0051),
         _ => f64::from_bits(x),
     };
     let b = normalize_android_battery(value, i & 1 != 0, i & 2 != 0);
     let a = k::dev_battery(value, i & 1 != 0, i & 2 != 0, &mut flags).unwrap();
-    assert!(
-        if b.level.is_nan() {
-            a.is_nan()
-        } else {
-            b.level.to_bits() == a.to_bits()
-        },
-        "{i} {value:?}"
-    );
+    assert_eq!(a.to_bits(), b.level.to_bits(), "{i} {value:?}");
     assert_eq!(flags, [b.charging as u8, b.low_power_mode as u8]);
     let info = StaticDeviceInfo {
         os: name.to_string(),

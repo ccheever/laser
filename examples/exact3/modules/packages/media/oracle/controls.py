@@ -30,7 +30,7 @@ CHANGES = {
     'dev_battery':'return Ok(0.0);',
     'dev_event':'published[0] = 0; published[1] = 0;',
     'dev_logical_cpus':'return Ok(0);',
-    'dev_monitor':'return Ok(0);',
+    'dev_tick':'return Ok(false);',
     'dev_queue':'if op == 3 && q[0] != 0 { q[1] = u64::MAX; return Ok(q[1]); }',
     'dev_request':'return Ok(6);',
     'dev_script':'return Ok(5);',

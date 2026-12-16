@@ -47,14 +47,15 @@
       ]
     },
     "mutation_manifests": {
-      "device": "597f2891dfdf6ba61ed15f0c66cc2077de9773be954b3b7e4d05163771fedfa1"
+      "device": "597f2891dfdf6ba61ed15f0c66cc2077de9773be954b3b7e4d05163771fedfa1",
+      "device/units/readings.lsrk": "0dc60c18c668d61c23b521a09c06dd65216af03dcbb05d23ea096955957d40e8"
     },
-    "definitions": 128,
-    "source_sha256": "937865a867c9d96c936acb88d7f03a28b4aa03ef698a8eb6615c394dbdd86cae",
+    "definitions": 131,
+    "source_sha256": "4d8489a88423724b6337361281a95ac687fa6daaa9595750a9fed63810a6a927",
     "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 762,
-    "residual": 487
+    "approved": 766,
+    "residual": 491
   },
   "rung2": {
     "commands": [
@@ -69,6 +70,9 @@
       "$LASER test mutant.lsrk --native-timeout-ms 3600000 --json"
     ],
     "generated": {
+      "additional": {
+        "readings": 1000000
+      },
       "entries": {
         "battery": 1000000,
         "device_info_json": 1000000
@@ -106,13 +110,15 @@
       "text_bytes": 131080
     },
     "vectors_sha256": "0ffaa83995a33ede092ec3f48a7e7ad4319d0db42d0640496333ef4941abed85",
-    "private_tests": 21,
+    "unit_tests_sha256": "8f346968911787b27c84278f5bf9dd786047aba01f6a396da4d0259d4ac8bc2c",
+    "unit_tests": 2,
+    "private_tests": 23,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 73,
+    "passed": 75,
     "refused": {
       "@exact/device": 1,
       ">=dev_bound_ms": 1,
@@ -156,10 +162,14 @@
       "if completion==2: cmd=7": 1,
       "if op==4: return 11": 1,
       "live.len==0 or live[0]==0": 1,
-      "q.len-end<2": 1
+      "q.len-end<2": 1,
+      "op==1:": 1,
+      "(s[6]>>1)&1": 1,
+      "if op==7:": 1,
+      "op==7: r.deadline": 1
     },
-    "wasm_passed": 73,
-    "mutation_sha256": "32c1213a3c1f922973a4f50bdffe2a6616b1eb0ba7a3ccd6436cabe303ed9fc9"
+    "wasm_passed": 75,
+    "mutation_sha256": "ebdc3a031d01ef564c10531cfb78f25fe09732adc6816c64e2caabd4daaa593d"
   },
   "rung3": {
     "commands": [
@@ -175,13 +185,13 @@
       "EXACT_TEST_WRONG_K=dev_event $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_initial $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_logical_cpus $CARGO_LIB_TEST --test-threads=1",
-      "EXACT_TEST_WRONG_K=dev_monitor $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_network_state_json $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_queue $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_request $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_schema $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_script $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_step $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_tick $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_wakes $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TRACE_K=$WORK/dependent.calls cargo test --offline --locked -p exact-module-registry"
     ],
@@ -192,6 +202,7 @@
       },
       "text_bytes": 131080
     },
+    "additional_controls": [],
     "required_native_entries": [
       "dev_batch",
       "dev_command",
@@ -247,16 +258,6 @@
           "tests::device_monitor_coalesces_signals_without_idle_ticks_and_cleans_up_on_destroy",
           "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions"
         ],
-        "dev_monitor": [
-          "tests::device_monitor_coalesces_signals_without_idle_ticks_and_cleans_up_on_destroy",
-          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions",
-          "tests::network_changes_cost_law_holds_at_two_sizes_eight_times_apart",
-          "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
-          "tests::queued_network_read_runs_when_the_holder_releases_and_leaks_no_lease",
-          "tests::seeded_clock_clamped_to_the_bound_answers_before_the_first_callback",
-          "tests::seeded_queued_read_answered_at_admission_waits_for_its_lease",
-          "tests::unsettled_network_answers_unknown_at_the_bound_and_android_battery_keeps_exact_flags"
-        ],
         "dev_network_state_json": [
           "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions",
           "tests::network_changes_cost_law_holds_at_two_sizes_eight_times_apart",
@@ -296,6 +297,16 @@
         "dev_step": [
           "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions"
         ],
+        "dev_tick": [
+          "tests::device_monitor_coalesces_signals_without_idle_ticks_and_cleans_up_on_destroy",
+          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions",
+          "tests::network_changes_cost_law_holds_at_two_sizes_eight_times_apart",
+          "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
+          "tests::queued_network_read_runs_when_the_holder_releases_and_leaks_no_lease",
+          "tests::seeded_clock_clamped_to_the_bound_answers_before_the_first_callback",
+          "tests::seeded_queued_read_answered_at_admission_waits_for_its_lease",
+          "tests::unsettled_network_answers_unknown_at_the_bound_and_android_battery_keeps_exact_flags"
+        ],
         "dev_wakes": [
           "tests::queued_network_read_runs_when_the_holder_releases_and_leaks_no_lease",
           "tests::seeded_queued_read_answered_at_admission_waits_for_its_lease"
@@ -314,13 +325,13 @@
         "dev_event": 2379,
         "dev_initial": 1,
         "dev_logical_cpus": 3,
-        "dev_monitor": 2290,
         "dev_network_state_json": 105,
         "dev_queue": 12,
         "dev_request": 82,
         "dev_schema": 16,
         "dev_script": 5,
         "dev_step": 2,
+        "dev_tick": 2291,
         "dev_wakes": 20
       }
     },
@@ -334,13 +345,13 @@
         "dev_event": 12,
         "dev_initial": 4,
         "dev_logical_cpus": 3,
-        "dev_monitor": 16,
         "dev_network_state_json": 8,
         "dev_queue": 2,
         "dev_request": 28,
         "dev_schema": 72,
         "dev_script": 10,
         "dev_step": 6,
+        "dev_tick": 18,
         "dev_wakes": 5
       }
     },
@@ -354,13 +365,13 @@
       "dev_event",
       "dev_initial",
       "dev_logical_cpus",
-      "dev_monitor",
       "dev_network_state_json",
       "dev_queue",
       "dev_request",
       "dev_schema",
       "dev_script",
       "dev_step",
+      "dev_tick",
       "dev_wakes"
     ],
     "replay_only_exports": [
