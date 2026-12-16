@@ -2351,3 +2351,13 @@ standalone units need both projections. In the combined unit the
 native public declarations satisfy both consumers. The comparison
 is by declaration body with only the pub prefix normalized. It
 rejects differing constants, records or function bodies.
+
+## Root font before URL validation
+
+The root font loan may remove a command before routing. The stock
+probe exercises every combination of product selection, installed
+font, font refusal, font retention and route availability. Pairs
+of commands surround a removable entry and precede a valid URL.
+The result includes the exact remaining commands, which ones were
+canonicalized, whether the font staged, its returned size and
+every canonicalization attempt through the first failing URL.

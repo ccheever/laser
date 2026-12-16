@@ -978,3 +978,57 @@ pub fn test_cp_candidate_stage_invalid() -> bool:
 	if cp_session_stage_request(id: 0xffffffff, local: false, edit msg: c.as_mut_slice())!=1: return false
 	if cp_session_stage_reply(request: 1, accepted: false, edit msg: c.as_mut_slice())!=3: return false
 	return cp_session_stage_reply(request: 3, accepted: true, edit msg: c.as_mut_slice())==8
+
+fn cp_precommit_trace(args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let flags=msg[0]
+	let font=(flags&2)!=0
+	let routed=(flags&16)!=0
+	var selection: u32=0
+	if (flags&1)!=0: selection=CP_LINKS_ROOT_FONT
+	var cursor: FixedArray[u64,3]=fixed_new()
+	for i in 0..<4: msg[i]=0
+	for i in 0..<args.len: msg[5+i]=args[i]
+	var n=args.len
+	var failed=false
+	for i in 0..<args.len+2:
+		let request=cp_session_precommit(selection:, font:, routed:, count: as_u64(n), failed:, edit msg: cursor.as_mut_slice())
+		if request==1:
+			msg[1]+=1
+			failed=(flags&4)!=0
+			if not failed:
+				msg[2]=9
+				if (flags&8)==0:
+					n=0
+					for j in 0..<args.len:
+						if args[j]!=1:
+							msg[5+n]=args[j]
+							n+=1
+		else if request==2:
+			let at=as_u32(cursor[1])+5
+			let kind=msg[at]
+			failed=kind>=3
+			if kind==2:
+				msg[at]=6
+				msg[3]=msg[3]*10+1
+			if kind==3: msg[3]=msg[3]*10+2
+		else:
+			if request<3 or request>5: return 8
+			msg[0]=as_u64(request-3)
+			msg[4]=as_u64(n)
+			return 0
+	return 8
+
+pub fn test_cp_precommit_invalid() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,3]=fixed_new()
+	if cp_session_precommit(selection: 0, font: true, routed: true, count: 0, failed: true, edit msg: c.as_mut_slice())!=8: return false
+	if cp_session_precommit(selection: 0, font: true, routed: true, count: 0x100000000, failed: false, edit msg: c.as_mut_slice())!=8: return false
+	if cp_session_precommit(selection: CP_LINKS_ROOT_FONT, font: true, routed: true, count: 2, failed: false, edit msg: c.as_mut_slice())!=1: return false
+	if cp_session_precommit(selection: CP_LINKS_ROOT_FONT, font: true, routed: true, count: 3, failed: false, edit msg: c.as_mut_slice())!=8: return false
+	if cp_session_precommit(selection: CP_LINKS_ROOT_FONT, font: true, routed: true, count: 0, failed: false, edit msg: c.as_mut_slice())!=3: return false
+	if cp_session_precommit(selection: 0, font: false, routed: false, count: 0, failed: false, edit msg: c.as_mut_slice())!=8: return false
+	c[0]=0
+	if cp_session_precommit(selection: 0, font: false, routed: true, count: 1, failed: false, edit msg: c.as_mut_slice())!=2: return false
+	if cp_session_precommit(selection: 0, font: false, routed: true, count: 2, failed: false, edit msg: c.as_mut_slice())!=8: return false
+	return cp_session_precommit(selection: 0, font: false, routed: true, count: 1, failed: false, edit msg: c.as_mut_slice())==3

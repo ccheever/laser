@@ -144,11 +144,13 @@ fn candidate_turns() {
 
 mod mutation_step;
 mod candidate_stage;
+mod precommit;
 mod route_gate;
 
 fn fold_cases() {
     mutation_step::cases();
     candidate_stage::cases();
+    precommit::cases();
     route_gate::cases();
     let source = r#"component App:
   state first = 5

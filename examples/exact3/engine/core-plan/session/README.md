@@ -1518,3 +1518,13 @@ one value. cp_session_stage_reply advances the accepted count
 only on success. A refusal seals the cursor at the first failed
 write and returns 3. Repeated ids, out-of-order writes, a mismatched
 reply or another call after refusal return 8.
+
+## Precommit command order
+
+Start cp_session_precommit with a zeroed three-word cursor and
+failed set to false. Return 1 requests root font staging. Supply
+the remaining command count, which can shrink, on its reply.
+Return 2 validates the URL on the command at cursor word one.
+Return 3 completes, 4 propagates a font fault and 5 reports router
+refusal. The routing pass observes the command list after font
+edits. The later guard verdict can still drop an accepted window.

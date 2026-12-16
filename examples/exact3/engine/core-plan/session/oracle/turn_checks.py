@@ -21,6 +21,7 @@ CASES = {
     188: ("pack_values", ("pack_values_invalid",)),
     189: ("receipts", ("receipt_invalid",)),
     190: ("candidate_stage", ("candidate_stage_invalid",)),
+    191: ("precommit", ("precommit_invalid",)),
 }
 
 

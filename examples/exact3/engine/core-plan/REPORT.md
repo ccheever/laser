@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,981 production K lines. The index handoff preserves 1,770
+with 5,014 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -2322,3 +2322,11 @@ now keeps the native version for those exact matches. A changed
 base_sin was rejected with "different evaluator dependency
 base_sin". The projection through 47b3fd05c1 assembled 416 spans
 and eight owners with a single sine declaration.
+
+## Font edits and window admission
+
+With 1,152 additional observations from the pinned precommit
+block the focused run passed 9/9 and detected 6/6 seeded changes.
+The full trace passed 778/778 on native and wasm32 with 37,127
+default and 90 AppKit observations. LEAN approved 9,854/13,660
+wasm32 sites. Metadata compiled with 15 warnings.

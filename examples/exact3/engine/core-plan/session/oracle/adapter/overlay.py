@@ -1064,11 +1064,8 @@ def install_urls(state, directory):
     wire = Path(__file__).resolve().parents[3] / "vendor/engine/core-route/oracle/adapter/wire.rs"
     shutil.copyfile(wire, directory / "wire.rs")
     settle = directory / "settlement.rs"
-    replace(settle, "            // Pre-commit `openWindow` validation", "            let clock =", """            for (name, args) in &mut commands {
-                port::window_url(&self.plan, state.routes.as_ref(), name, args)
-                    .map_err(|_| refuse(ActionError::RouterRefused, CoreFault::InvalidPlan))?;
-            }
-""")
+    replace(settle, "            if const { SELECT & crate::ROOT_FONT", "            let clock =",
+            Path(__file__).with_name("precommit_bridge.rs").read_text())
     replace(settle, """            if did_reset && !self.plan.route_guards.is_empty() {
                 commands.retain""", "            turn_did_reset =", """            commands.retain(|(cmd,_)| port::retain_window(cmd, did_reset, !self.plan.route_guards.is_empty()));
 """)

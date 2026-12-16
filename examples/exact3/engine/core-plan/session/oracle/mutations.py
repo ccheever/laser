@@ -1175,3 +1175,12 @@ EDITS.update({
     "candidate_stage_failure": ("msg[2]=3\n\t\treturn 3", "msg[2]=0\n\t\treturn 3"),
     "candidate_stage_success": ("msg[2]=0\n\tmsg[0]+=1\n\treturn 0", "msg[2]=0\n\tmsg[0]+=2\n\treturn 0"),
 })
+
+EDITS.update({
+    "precommit_selector": ("let stage=font and (selection&CP_LINKS_ROOT_FONT)!=0", "let stage=font"),
+    "precommit_loan": ("let stage=font and (selection&CP_LINKS_ROOT_FONT)!=0", "let stage=(selection&CP_LINKS_ROOT_FONT)!=0"),
+    "precommit_count": ("count>msg[2]: return 8\n\t\tif failed:", "count!=msg[2]: return 8\n\t\tif failed:"),
+    "precommit_route": ("if routed and msg[1]<count:", "if msg[1]<count:"),
+    "precommit_advance": ("msg[1]+=1\n\telse: return 8\n\tif routed", "msg[1]+=2\n\telse: return 8\n\tif routed"),
+    "precommit_refusal": ("msg[0]=5\n\t\t\treturn 5\n\t\tmsg[1]+=1", "msg[0]=5\n\t\t\treturn 4\n\t\tmsg[1]+=1"),
+})

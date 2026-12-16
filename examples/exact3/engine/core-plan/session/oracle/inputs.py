@@ -356,6 +356,24 @@ impl Session {
 }
 """)
     shutil.copy(Path(__file__).with_name("candidate_stage.rs"),work/"candidate_stage.rs")
+    first=settlement.index("            if const { SELECT & crate::ROOT_FONT")
+    last=settlement.index("            let clock =",first)
+    (work/"original_precommit.rs").write_text("""
+fn original<const SELECT:u32>(state:&State,font:&Option<Box<Font>>,
+              supplied:&mut Vec<Command>,seen:&mut u64)->Result<(),u64>{
+    let mut commands=std::mem::take(supplied);
+    let mut next_size=None;
+    let (turn,mut journal)=((),());
+    let result=(|| {
+""" + settlement[first:last] + """
+        Ok(())
+    })();
+    *supplied=commands;
+    *seen=next_size.unwrap_or(0);
+    result
+}
+""")
+    shutil.copy(Path(__file__).with_name("precommit.rs"),work/"precommit.rs")
     begin = settlement.index("        let reply_outcome =")
     end = settlement.index("        #[cfg", begin)
     consume = settlement.index("            if matches!(result, Ok(_) | Err(CoreVerdict::Refused(_)))")
