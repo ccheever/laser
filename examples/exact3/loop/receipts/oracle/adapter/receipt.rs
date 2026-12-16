@@ -114,29 +114,3 @@ fn port_reads(unit: &Unit, path: &str, paths: &[&String], owner: bool, common: b
     assert!(hit<2);
     hit == 1
 }
-
-fn port_controls(inputs: &Inputs, units: &Units) -> BTreeMap<String,Vec<bool>> {
-    let (catalog, _, _) = lo_report_catalog(units);
-    let mut text = Text::default();
-    let mut entries = Vec::new();
-    for (path, e) in &inputs.entries {
-        if !partial(path) { continue; }
-        entries.extend(text.words([path.as_str(), &e[0], &e[1], &e[4], &e[5]]));
-        for unit in &units.units {
-            for pair in [&e[..2], &e[4..]] {
-                entries.push(text.optional(inputs.reading(units, unit, path, pair, &|_| false)));
-            }
-        }
-    }
-    let mut flags = vec![0; units.units.len()];
-    let mut dst = vec![0; entries.len()+2];
-    let n = ffi::lo_receipts_changed_readers(&catalog,&entries,&text.0,&mut flags,&mut dst).unwrap();
-    assert!(n <= dst.len() as u64);
-    let count = dst[0] as usize;
-    let width = dst[1] as usize;
-    (0..count).map(|i| {
-        let at = 2+count+i*width.div_ceil(64);
-        let hits = (0..width).map(|j| dst[at+j/64] & (1 << (j%64)) != 0).collect();
-        (text.get(dst[i+2]).to_owned(), hits)
-    }).collect()
-}

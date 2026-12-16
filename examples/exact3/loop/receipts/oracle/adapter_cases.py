@@ -1,20 +1,30 @@
 from check import *
 import re
 
-contracts=["receipt::selection_contract","receipt::receipt_contract","receipt::projection_contract","receipt::history::history_contract"]
+contracts=["receipt::named_contract","receipt::selection_contract","receipt::receipt_contract","receipt::projection_contract","receipt::history::history_contract"]
 def controls(binary,dst):
+    from named_generated import generated_controls
+    generated=generated_controls()
     result=run([binary,"--exact",*contracts,"--test-threads=1"],dst/"loop")
     assert f"{len(contracts)} passed" in result
     entries=json.loads((work/"entries.json").read_text())
     assert entries and len(set(entries))==len(entries)
-    denied=[]
-    for name in entries:
-        p=subprocess.run([binary,"--exact",*contracts,"--test-threads=1"],cwd=dst/"loop",
-                          env=dict(os.environ,LO_RECEIPT_SKIP=name),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-        if p.returncode==0 or "test result: FAILED" not in p.stdout:
-            raise AssertionError((name,p.stdout[-1200:]))
-        denied.append(name)
-    return dict(contracts=contracts,bypasses_refused=denied,command="LO_RECEIPT_SKIP=$ENTRY receipt_suite --exact "+" ".join(contracts))
+    def refuse(mode,names,tests):
+        denied=[]
+        for name in names:
+            p=subprocess.run([binary,"--exact",*tests,"--test-threads=1"],cwd=dst/"loop",
+                              env=dict(os.environ,**{mode:name}),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            if p.returncode!=101 or "test result: FAILED" not in p.stdout:
+                raise AssertionError((mode,name,p.stdout[-1200:]))
+            if mode=="LO_RECEIPT_WRONG":
+                assert "assertion `left == right` failed" in p.stdout and "named_contract" in p.stdout
+            denied.append(name)
+        return denied
+    return dict(contracts=contracts,generated_controls=generated,entries=len(entries),bypasses_refused=refuse("LO_RECEIPT_SKIP",entries,contracts),
+                discarded_refused=refuse("LO_RECEIPT_DISCARD",entries,contracts),
+                wrong_answers_refused=refuse("LO_RECEIPT_WRONG",["plan","changed_readers","choose"],["receipt::named_contract"]),
+                command="LO_RECEIPT_{SKIP,DISCARD}=$ENTRY receipt_suite --exact "+" ".join(contracts),
+                replacement="LO_RECEIPT_WRONG=$ENTRY receipt_suite --exact receipt::named_contract")
 
 def expected():
     result=set()
@@ -48,13 +58,24 @@ def originals(binary,dst):
     for name in ["controls","receipts","receipt_audit","key_compatibility"]:
         src=Path("loop/src/tests")/(name+".rs")
         assert (dst/src).read_bytes()==(tree/src).read_bytes()
-    logs=[]
-    for args,where,env in [(cargo,tree,environment(work,"stock")),([binary],dst/"loop",os.environ)]:
-        cmd=args+filters+["--test-threads=1"]
+    # Separate Cargo targets and fixture directories, two test threads
+    # per binary. Retain the entire output and compare the exact case sets.
+    from concurrent.futures import ThreadPoolExecutor
+    runs=[]
+    for label,args,where,env in [("stock",cargo,tree,environment(work,"stock")),
+                                 ("adapter",[binary],dst/"loop",os.environ)]:
+        cmd=args+filters+["--test-threads=2"]
         commands.append(" ".join(map(str,cmd)).replace(str(work),"$WORK"))
         print(commands[-1],flush=True)
-        p=subprocess.run(cmd,cwd=where,env=env,stdout=subprocess.PIPE,text=True)
-        print(p.stdout,flush=True)
+        runs.append((label,cmd,where,env))
+    def execute(spec):
+        label,cmd,where,env=spec
+        path=work/(label+"-originals.log")
+        with path.open("w") as out:
+            p=subprocess.run(cmd,cwd=where,env=env,stdout=out,text=True)
+        log=path.read_text()
+        print(label,log,flush=True)
         assert p.returncode in (0,101)
-        logs.append(p.stdout)
-    return compare(*logs)
+        return log
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        return compare(*pool.map(execute,runs))

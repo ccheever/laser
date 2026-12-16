@@ -1,0 +1,48 @@
+
+pub fn test_lo_receipts_plan_requests() -> bool:
+	facets fuel
+	var w: FixedArray[u64,33]=fixed_new()
+	w[0]=1
+	w[21]=LO_RECEIPTS_NONE
+	var entries: FixedArray[u64,20]=fixed_new()
+	entries[0]=10
+	entries[5]=10
+	entries[6]=1
+	entries[10]=10
+	entries[14]=1
+	entries[15]=2
+	var a: FixedArray[u8,4]=fixed_new()
+	let text=b"Cargo.lock"
+	if lo_receipts_plan(catalog: w.as_slice(), labels: b"", entries: entries.as_slice(), text:, edit actions: a.as_mut_slice())!=12884901889: return false
+	if a[0]!=1 or a[1]!=2 or a[2]!=2 or a[3]!=0: return false
+	if lo_receipts_plan(catalog: w.as_slice(), labels: b"", entries: entries.as_slice().take(19), text:, edit actions: a.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_plan(catalog: w.as_slice(), labels: b"", entries: entries.as_slice(), text:, edit actions: a.as_mut_slice().take_mut(3))!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_plan(catalog: w.as_slice().take(5), labels: b"", entries: entries.as_slice(), text:, edit actions: a.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_plan(catalog: w.as_slice(), labels: b"\xff", entries: entries.as_slice(), text:, edit actions: a.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_plan(catalog: w.as_slice(), labels: b"", entries: entries.as_slice(), text: b"Cargo.lock\xff", edit actions: a.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	entries[19]=11
+	return lo_receipts_plan(catalog: w.as_slice(), labels: b"", entries: entries.as_slice(), text:, edit actions: a.as_mut_slice())==LO_RECEIPTS_BAD
+
+pub fn test_lo_receipts_choice_refusals() -> bool:
+	facets fuel
+	var w: FixedArray[u64,4]=fixed_new()
+	w[0]=1
+	w[1]=2
+	w[2]=10
+	w[3]=3
+	var p: FixedArray[u64,2]=fixed_new()
+	p[0]=10
+	p[1]=1
+	let text=b"Cargo.lock"
+	var d: FixedArray[u8,6]=fixed_new()
+	d[0]=9
+	if lo_receipts_choose(w: w.as_slice(), text:, paths: p.as_slice(), names: text, units: 2, edit decisions: d.as_mut_slice().take_mut(5))!=6 or d[0]!=9: return false
+	if lo_receipts_choose(w: w.as_slice(), text:, paths: p.as_slice(), names: text, units: 2, edit decisions: d.as_mut_slice())!=6: return false
+	if d[0]!=1 or d[1]!=1 or d[2]!=1 or d[3]!=1 or d[4]!=0 or d[5]!=0: return false
+	if lo_receipts_choose(w: w.as_slice(), text:, paths: p.as_slice(), names: text, units: 1, edit decisions: d.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_choose(w: w.as_slice().take(1), text:, paths: p.as_slice(), names: text, units: 2, edit decisions: d.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_choose(w: w.as_slice(), text: b"Cargo.lock\xff", paths: p.as_slice(), names: text, units: 2, edit decisions: d.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_choose(w: w.as_slice(), text:, paths: p.as_slice(), names: b"Cargo.lock\xff", units: 2, edit decisions: d.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_choose(w: w.as_slice(), text:, paths: p.as_slice(), names: b"", units: 2, edit decisions: d.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	w[3]=4
+	return lo_receipts_choose(w: w.as_slice(), text:, paths: p.as_slice(), names: text, units: 2, edit decisions: d.as_mut_slice())==LO_RECEIPTS_BAD

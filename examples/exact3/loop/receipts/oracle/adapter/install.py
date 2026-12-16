@@ -67,6 +67,8 @@ def install(dst,work):
         self.owner(path).is_some_and(|o| packages.contains(o)),false,false,false).then(String::new)'''+s[end:]
     from adapter.selection import select
     s=select(s,replace)
+    from adapter.named import connect,fixture
+    s=connect(src,s)
     catalog = Path("../units/oracle/report_data.rs").read_text().replace("fn lo_report_catalog", "pub(crate) fn lo_report_catalog")
     with (src/"units.rs").open("a") as f:
         f.write("\npub(crate) mod lo_catalog { use super::Units;\n"+catalog+"\n}\n")
@@ -79,15 +81,30 @@ def install(dst,work):
     s=s.replace("use crate::under;","")
     contract=Path("oracle/contract.rs").read_text()
     shutil.copy("oracle/contract.json",src/"contract.json")
-    probes=Path("oracle/adapter/probes.rs").read_text()
-    (src/"port.rs").write_text("\n".join([s,catalog,port,Path("oracle/adapter/parts.rs").read_text(),contract,probes]))
-    # The adapter lives only in this scratch tree. Skip one generated call
-    # at a time and ask the same contracts to refuse the empty answer.
+    shutil.copy("oracle/named.json",src/"named.json")
+    probes=Path("oracle/adapter/probes.rs").read_text()+"\n"+fixture(src)
+    (src/"port.rs").write_text("\n".join([s,catalog,port,Path("oracle/adapter/named.rs").read_text(),Path("oracle/adapter/parts.rs").read_text(),contract,probes]))
+    # In scratch only, test both a missing call and a discarded answer.
+    # For the three named-control entries also substitute a *valid* but
+    # wrong answer after the call. Keep the length/status word intact.
     ffi=src/"bindings.rs"
     entries=[]
+    wrong={
+        "plan": "for a in actions { if *a==2 { *a=1; } }",
+        "changed_readers": "if dst.len()>2+dst[0] as usize { dst[2+dst[0] as usize]^=1; }",
+        "choose": "for q in decisions.chunks_exact_mut(units as usize+1) { q[0]^=1; }",
+    }
     def seed(m):
-        name=m[1]
+        header,name,body=m.groups()
         entries.append(name)
-        return m[0]+f'\n    if std::env::var("LO_RECEIPT_SKIP").as_deref()==Ok("{name}") {{return Ok(Default::default());}}'
-    ffi.write_text(re.sub(r"^pub fn lo_receipts_(\w+)\(.*\{",seed,ffi.read_text(),flags=re.M))
+        loans=re.findall(r"(\w+): &mut \[",header)
+        clear=" ".join(f"{var}.fill(0);" for var in loans)
+        skip=f'\n    if std::env::var("LO_RECEIPT_SKIP").as_deref()==Ok("{name}") {{return Ok(Default::default());}}'
+        discard=f'    if std::env::var("LO_RECEIPT_DISCARD").as_deref()==Ok("{name}") {{{clear} return Ok(Default::default());}}\n'
+        if name in wrong:
+            discard+=f'    if std::env::var("LO_RECEIPT_WRONG").as_deref()==Ok("{name}") {{{wrong[name]}}}\n'
+        return header+skip+body+discard+"    Ok(out_ret)"
+    source=ffi.read_text()
+    ffi.write_text(re.sub(r"^(pub fn lo_receipts_(\w+)\([^\n]+\{)(.*?\n)    Ok\(out_ret\)",seed,source,flags=re.M|re.S))
+    assert len(entries)==source.count("pub fn lo_receipts_") and wrong.keys()<=set(entries)
     return entries

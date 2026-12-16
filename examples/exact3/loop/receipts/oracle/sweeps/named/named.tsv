@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+named.lsrk	12	1	!=	==	refused	15	if entries.len%5!=0 or entries.len/5!=actions.len: return LO_RECEIPTS_BAD
+named.lsrk	12	1	or	and	refused	14	if entries.len%5!=0 or entries.len/5!=actions.len: return LO_RECEIPTS_BAD
+named.lsrk	13	1	or	and	refused	12	if base_validate(labels)!=as_u64(labels.len) or base_validate(text)!=as_u64(text.len): return LO_RECEIPTS_BAD
+named.lsrk	30	1	lo_receipts_cmp(text:, a: entries[at+1], b: entries[at+3])!=0 or lo_receipts_cmp(text:, a: entries[at+2], b: entries[at+4])!=0	true	refused	15	if lo_receipts_cmp(text:, a: entries[at+1], b: entries[at+3])!=0 or lo_receipts_cmp(text:, a: entries[at+2], b: entries[at+4])!=0:
+named.lsrk	41	1	!=	==	refused	12	if base_validate(text)!=as_u64(text.len) or base_validate(names)!=as_u64(names.len): return LO_RECEIPTS_BAD
+named.lsrk	42	1	not	(removed)	refused	14	if not lo_receipts_check(words: paths, text: names): return LO_RECEIPTS_BAD
+named.lsrk	45	1	!=	==	refused	14	if lo_controls_load(w:, text:, edit rows:, edit hits:)!=0: return LO_RECEIPTS_BAD
+named.lsrk	47	1	need>as_u64(decisions.len)	false	refused	14	if need>as_u64(decisions.len): return need

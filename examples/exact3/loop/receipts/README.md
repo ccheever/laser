@@ -17,7 +17,7 @@ a clean unchanged pass. No receipt job writes durable state.
 | rerun | rerun | Borrow qualification, select one command match or fall back by id. Caller takes the reason, optional key and changed tools. |
 | Inputs, Inputs::load_with, load_control | LoInputs, listing, step | One invocation holds three listings and an object cache. Load on first control use. Release with the invocation. |
 | Inputs::key, input_parts, reading | key, candidates, parts, projection | Projection owns sorted names, worktree/index values and checked link targets. Refusal publishes no key. |
-| Inputs::changed_readers | changed_readers | K creates the control map in catalog order. Units borrows its words. |
+| Inputs::changed_readers | plan, changed_readers, choose | K validates the shared catalog, requests differing readings, builds LoControlRow arenas and answers both selection queries. Gate lends the packed words and text unchanged. |
 | partial, declares_timing_input | partial, reads | Borrow paths. Timing matches exact declarations only. |
 | Units::receipt_paths, Units::command_packages, cargo_packages | paths, order, cargo | Catalog lends paths, closure and command text. K returns ordered indices or spans. |
 | Units::declaration_rows, Units::reads | declarations, reads | Catalog lends copy signatures and parsed tables. Projection publishes matching rows and readings. |
@@ -39,7 +39,11 @@ difference masks and reason text, sorted changed tools and qualification
 paths. It scans Cargo options and Git listings, classifies entries,
 orders candidates and declarations, computes workspace flags, checks
 targets and writes nested Debug strings. It builds the named controls
-map and drives two history commands. K parses diff and log, resolves
+map and drives two history commands. The map comes from the published
+unit_controls module. Its packed hit bits stay in K across both queries.
+The scratch units overlay preserves the legacy walk's independent literal
+fixture through oracle/adapter/walk.rs. No receipt-produced map goes
+through that test-only conversion. K parses diff and log, resolves
 first-parent causes and accounts for changed readings. See NOTES.md
 for the progress protocol and the shared records still needed.
 
@@ -70,8 +74,9 @@ all joined K, the replay program, vendored dependencies and driver files.
 The sampled faults are a search for gaps. A full suite run can take
 considerably longer than the build on a busy shared machine.
 
-The nine production fragments contain 979 lines. Excluding generated
-bindings and data, the oracle contains 1,161 lines of Python, JS and Rust
-plus 564 lines under oracle/adapter. These are scaffolding. The replay
-generator adds cases from oracle/private.in and oracle/boundaries.in.
+The ten production fragments contain 1,037 lines. Excluding generated
+bindings and data, the oracle contains 1,442 lines of Python, JS and Rust
+plus 683 lines under oracle/adapter. These are scaffolding. The replay
+generator adds cases from oracle/private.in, oracle/boundaries.in,
+oracle/named.in and the Rust selection cases in oracle/named.json.
 Neither harness code nor vectors count toward ported source lines.
