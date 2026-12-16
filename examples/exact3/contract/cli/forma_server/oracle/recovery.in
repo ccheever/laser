@@ -5,6 +5,7 @@ fn cli_recovery_check(trace: Slice[u8],failure: u32) -> bool:
 	facets no_gc, fuel
 	var slots: FixedArray[u8,8]=fixed_new()
 	var r=cli_forma_recover(session: 35,generation: 81)
+	if r.tmp or r.landed or r.moved!=0 or r.index!=0 or r.count!=0: return false
 	for i in 0..<(trace.len/4):
 		let req=cli_forma_recover_request(job: r)
 		let op=as_u32(trace[4*i])
@@ -22,6 +23,7 @@ pub fn test_cli_recovery_rejects_stale() -> bool:
 	facets no_gc, fuel
 	var slots: FixedArray[u8,1]=fixed_new()
 	var r=cli_forma_recover(session: 35,generation: 81)
+	if r.tmp or r.landed or r.moved!=0 or r.index!=0 or r.count!=0: return false
 	for i in 0..<7:
 		var done=CliCompletion(session: 35,generation: 81,sequence: 1,result: 1,errno: 0,mode: 0,size: 0,device: 0,inode: 0)
 		if i==0: done.session=36

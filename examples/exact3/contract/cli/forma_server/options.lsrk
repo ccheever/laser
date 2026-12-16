@@ -1,0 +1,99 @@
+from "text.lsrk" import base_compare
+
+// Each non-sentinel value is an offset in the original NUL-ended argv.
+// Commands 1 check, 2 eval, 3 ir, 4 fmt, 5 serve, 6 import-plan,
+// 7 import css, 8 import, 9 gen, 10 export. Command zero prints usage.
+// Usage 1 help, 2 missing command or operand, 3 bad arguments, 4 bad serve.
+pub record CliFormaOptions:
+	command: u32
+	usage: u32
+	path: u32
+	value: u32
+	check: bool
+	tail: u32
+
+const CLI_NO_ARG: u32=4294967295
+
+fn cli_forma_verb(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_compare(a: s,b: b"check")==0: return 1
+	if base_compare(a: s,b: b"eval")==0: return 2
+	if base_compare(a: s,b: b"ir")==0: return 3
+	if base_compare(a: s,b: b"fmt")==0: return 4
+	if base_compare(a: s,b: b"serve")==0: return 5
+	if base_compare(a: s,b: b"import-plan")==0: return 6
+	if base_compare(a: s,b: b"import")==0: return 8
+	if base_compare(a: s,b: b"gen")==0: return 9
+	if base_compare(a: s,b: b"export")==0: return 10
+	return 0
+
+pub fn cli_forma_run(args: Slice[u8]) -> CliFormaOptions:
+	facets no_gc, fuel
+	let none=CLI_NO_ARG
+	let bad=CliFormaOptions(command: 0,usage: 3,path: none,value: none,check: false,tail: none)
+	var row=bad
+	var first: u32=0
+	var count: u32=0
+	var help=false
+	var verb: u32=0
+	for i in 0..<args.len:
+		if args[i]!=0: continue
+		let s=args.tail(first).take(i-first)
+		count+=1
+		if count==1:
+			verb=cli_forma_verb(s:)
+			row.tail=i+1
+		else if count==2 and verb==8 and base_compare(a: s,b: b"css")==0:
+			verb=7
+			row.tail=i+1
+		if base_compare(a: s,b: b"--help")==0 or base_compare(a: s,b: b"-h")==0: help=true
+		first=i+1
+	if first!=args.len: return bad
+	if verb>=6:
+		row.command=verb
+		row.usage=0
+		return row
+	if verb==5:
+		var refused=bad
+		refused.usage=4
+		if count!=3: return refused
+		let pos=row.tail
+		var second=pos
+		while second<args.len and args[second]!=0: second+=1
+		let b=second+1
+		if base_compare(a: args.tail(pos).take(second-pos),b: b"--stdio")==0:
+			row.path=b
+		else if base_compare(a: args.tail(b).take(args.len-b-1),b: b"--stdio")==0:
+			row.path=pos
+		else:
+			return refused
+		row.command=5
+		row.usage=0
+		return row
+	if count<2 or help:
+		row=bad
+		row.usage=2
+		if help: row.usage=1
+		return row
+	if verb==0: return bad
+	first=row.tail
+	var pending=false
+	for i in first..<args.len:
+		if args[i]!=0: continue
+		let s=args.tail(first).take(i-first)
+		if pending:
+			row.value=first
+			pending=false
+		else if verb==4 and not row.check and base_compare(a: s,b: b"--check")==0:
+			row.check=true
+		else if row.value==none and ((verb==2 and base_compare(a: s,b: b"--mode")==0) or (verb==3 and base_compare(a: s,b: b"-o")==0)):
+			pending=true
+		else if row.path==none and (s.len==0 or s[0]!=45):
+			row.path=first
+		else:
+			return bad
+		first=i+1
+	if row.path==none or pending: return bad
+	row.command=verb
+	row.usage=0
+	return row

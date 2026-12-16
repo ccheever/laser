@@ -1,1 +1,2 @@
 file	line	was	became	reason
+journal.lsrk	39	<	<=	A successful parse of any JSON value emits a root node of seven words. Empty input and invalid JSON return a negative error. No parse returns zero.

@@ -27,7 +27,13 @@ pub fn test_cli_journal_private() -> bool:
 	if cli_forma_sweep(name: b"forma.journal.tmp2") or cli_forma_sweep(name: b"forma.journal"): return false
 	var nodes: FixedArray[u32,128]=fixed_new()
 	var buf: FixedArray[u8,128]=fixed_new()
-	var dst: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
 	var rows: FixedArray[u32,3]=fixed_new()
+	var exact: FixedArray[u32,4]=fixed_new()
+	let valid=b"{\x22renames\x22:[{\x22tmp\x22:\x22forma--.tmp\x22,\x22file\x22:\x22app.forma\x22,\x22digest\x22:\x22d\x22,\x22before\x22:\x22b\x22}]}"
+	let n=cli_forma_journal(s: valid,files: b"app.forma\x00",edit nodes: nodes.as_mut_slice(),edit buf: buf.as_mut_slice(),edit rows: exact.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n!=4: return false
+	let e=cli_forma_journal(s: b"{}",files: b"",edit nodes: nodes.as_mut_slice(),edit buf: buf.as_mut_slice(),edit rows: exact.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(12))
+	if e!=-22 or not dst.as_slice().eq_at(0,b"no `renames`"): return false
 	let s=b"{\x22renames\x22:[{}]}"
 	return cli_forma_journal(s:,files: b"",edit nodes: nodes.as_mut_slice(),edit buf: buf.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice())==-1
