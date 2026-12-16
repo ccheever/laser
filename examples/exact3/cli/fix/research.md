@@ -609,3 +609,18 @@ measurement in bytes. A negative change means a faster batch.
 Invalid-record regressed. Both other comparisons remain unresolved.
 Keep Rust in place. Profile scratch allocation, parsing and file effects
 separately before reconsidering adoption.
+
+The full check matched 4,007 model lists, 48 decisions, 20 schedules,
+40 paths, 18 file cases, six replacement tests and 84 handler inputs.
+Both million-input generators passed. The 1,334-case compatibility
+comparison covered typed success and the ordinal and message on refusal.
+The full check passed 614 cases per arm and 13,346 Wasm calls and
+refused all 87 directed changes. The expanded run added 57 of the
+Rust cases to all three arms and checked every short reply size on
+Wasm. The join built 168 sources for native and Wasm.
+
+The initial shape sweep rejected 32 of 40 changes. The expanded
+tests rejected 38. Two early returns are equivalent on full buffers.
+The normalizer sweep rejected 36 of 40. Varying each scratch length
+independently rejected three more. The fourth tests a nonexistent
+schema code. See [the equivalences](../mutation-survivors.tsv).

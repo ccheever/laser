@@ -10,8 +10,15 @@ def compare(run,oracle,w):
     vectors=(oracle/'normalize.jsonl').read_text().splitlines(True)
     assert len(answers)==len(inputs.splitlines())==1334
     assert len(vectors)==29 and answers[:len(vectors)]==vectors
+    for index,src,ordinal,message in edges(oracle):
+        assert json.loads(answers[index])==[src,ordinal,message]
+    run.report["normalization_edges"]=len(edges(oracle))
     run.report['normalized']=len(answers)
     print('Compared compatibility records',len(answers),flush=True)
+
+def edges(oracle):
+    data=(oracle/'normalize_edges.jsonl').read_text().splitlines()
+    return [json.loads(line) for line in data]
 
 def vectors(oracle):
     from decoder import encode
@@ -19,6 +26,9 @@ def vectors(oracle):
         src,index,result=json.loads(line)
         expected=encode(20,result) if index==4294967295 else result.encode()
         yield src.encode(),index,expected
+
+    for _,src,ordinal,message in edges(oracle):
+        yield src.encode(),ordinal,message.encode()
 
 def replay(oracle):
     from replay import lit
@@ -45,6 +55,6 @@ def mutations(run,body,tests):
     ]
     # Provide the decoder assertion to every mutant, without duplicating
     # the unchanged production decoder in the combined K source.
-    helper=(Path('fix/oracle/decode.lsrk')).read_text()
+    helper=Path('fix/oracle/decode.lsrk').read_text()
     return refuse(run,body,helper+'\n'+tests,['normalize'],
                   [(name,before,after,'normalize_'+str(i)) for name,before,after,i in cases],6)

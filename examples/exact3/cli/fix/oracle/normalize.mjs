@@ -17,6 +17,18 @@ export function checkNormalize(k) {
         assert.equal(rc,0)
         return Number(m.readBigInt64LE(status))
     }
+    // A trailing space lets the parsed bytes fit in less space than
+    // the source. Even then the advertised scratch lengths are required.
+    m.write('[] ',addr(0))
+    const limited=(b,z,stack,cap)=>check(k.laser_xcli_fix_normalize(
+        view(0,3),view(1,b),view(2,16),view(3,z),view(4,stack),view(5,cap),status))
+    assert.equal(limited(2,3,5,6),-1)
+    assert.equal(limited(3,2,5,6),-1)
+    assert.equal(limited(3,3,5,6),6)
+    assert.equal(limited(3,3,5,4),-1)
+    m.write('123',addr(0))
+    assert.equal(limited(3,3,5,4),-2)
+    assert.equal(limited(3,3,5,3),-1)
     for (const [raw,index,want] of JSON.parse(fs.readFileSync('normalize.json'))) {
         const input=Buffer.from(raw),n=input.length
         assert.ok(n<=1023)
@@ -44,7 +56,7 @@ export function checkNormalize(k) {
             assert.deepEqual(m.subarray(addr(3),addr(3)+got),Buffer.from(want))
             input.copy(m,addr(0))
         }
-        assert.equal(call(size-1),-1)
+        for(let cap=4;cap<size;cap++)assert.equal(call(cap),-1)
     }
     return calls
 }

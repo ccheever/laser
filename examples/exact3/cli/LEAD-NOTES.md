@@ -237,3 +237,9 @@ result bridge uses xcli_fix_value only for the model's JSON domain.
 For fix.rs the controller consumes a selector result and the decision
 packet. Lend the same immutable packet on every step. Keep the last
 cursor for the final item suffix.
+
+The fix input compatibility path uses xcli_fix_normalize on a
+previously selected array when xcli_fix_decode returns zero. Keep
+the original loan until the reply is complete. For a refusal use
+the root ordinal and message from the reply. For success use the
+normalized bytes for both the typed reader and scheduling.

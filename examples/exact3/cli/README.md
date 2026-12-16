@@ -135,7 +135,7 @@ Rust in its adapter subdirectory, including probes.
 | Root | 1,627 | 319 |
 | parse | 1,495 | 350 |
 | catalog | 1,193 | 276 |
-| fix | 4,222 | 1,256 |
+| fix | 4,232 | 1,256 |
 | admission | 5,051 | 1,412 |
 | release | 5,125 | 1,426 |
 | Shared tests and driver | 1,190 | 0 |

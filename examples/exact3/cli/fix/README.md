@@ -216,7 +216,9 @@ prevents reissuing an earlier request.
 The Rust oracle feeds 1,334 arrays into both serde and K. For success
 it reads the K reply through the actual foreign constructors. For
 refusals it compares both ordinal and message. The first 29 rows in
-oracle/normalize.jsonl also run under laser test and Node. From the
+oracle/normalize.jsonl and 57 named by index in normalize_edges.jsonl
+also run under laser test and Node. The Wasm harness tries every
+undersized output capacity from four bytes to one short. From the
 CLI root, python3 -B fix/oracle/normalize_sample.py isolates the Wasm
 calls for a mutation sweep. Its temporary build retains only reachable
 declarations from the joint source.

@@ -55,3 +55,6 @@ shared/fix_rows.lsrk	21	<	<=	With only four bytes left the member list is empty 
 shared/fix_rows.lsrk	21	4	5	With only four bytes left the member list is empty or short. Both cases already return none.
 fix/projection.lsrk	24	>=	>	base_pull emits value tags 1 through 12 and errors from 16 upward. Tag 13 is unreachable.
 shared/fix_controller.lsrk	18	>=	>	Equal boundaries give a zero length. The same guard rejects a length below two.
+fix/normalize.lsrk	49	<	<=	Required fields have codes below 100 and optional codes start at 101. There is no field with code 100.
+fix/shape.lsrk	114	>	>=	At exact exhaustion ms_debug must append the opening quote first. That write fails before any store and returns the same short-output result.
+fix/shape.lsrk	122	false	true	The only caller passes the already oversized p to xc_error after a true result. Both branches return -1 without another store.

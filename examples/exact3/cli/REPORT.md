@@ -6,13 +6,38 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
+## December 15, 17:55 Pacific
+
+Manual, parse and fix are done at rung 2. The seven remaining groups
+have published shared types and can start independently. Catalog,
+admission and release can inherit their existing directories. Publication
+and adoption are tracked separately in SEAMS.tsv.
+
+The complete fix comparison matched all 4,007 lists, 48 decisions,
+20 schedules, 40 path cases, 84 handler inputs, 18 file cases, six
+replacement tests, two million-input generators and 1,334 compatibility
+cases. All 87 directed changes were refused. The full check passed 614
+cases per backend and 13,346 Wasm calls. A subsequent expansion passed
+671 per backend and 18,616 Wasm calls before six extra scratch checks.
+The native build has 4,458 approved and 2,846 residual sites. Wasm
+has 4,469 and 2,848. Both joined builds passed with 7,282 approved
+and 4,232 residual sites. See [the fix study](fix/research.md) for
+the invalid-record regression and unresolved comparisons.
+
+The first integration attempt failed with E0425 after mixing a new
+adapter with old bindings. The runner now freezes both inputs. The
+controller snapshot matched all 167 CLI and 33 verifier outcomes,
+with 190 passes, three failures and seven ignored per implementation.
+The three failures remain blockers for rung 3. The normalization
+snapshot is being checked separately. No shipping code changed.
+
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
 | 0 | 33 | 12,526 | 16 source files and 17 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 30 | 6,190 | Twelve complete sources, eleven partial sources and seven replayed test files |
+| 2 | 30 | 6,190 | Fourteen complete sources, nine partial sources and seven replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
