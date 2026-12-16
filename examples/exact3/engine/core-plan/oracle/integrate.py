@@ -803,9 +803,10 @@ def integrated(work, rust, target, records):
         timer_faults(work, dest, env, records)
         style_faults(work, dest, env, records)
         region_faults(work, dest, env, records)
-        from faults import live_faults, state_faults, write_faults
+        from faults import hook_faults, live_faults, state_faults, write_faults
         live_faults(work, env, records)
         write_faults(work, dest, env, records)
         state_faults(work, dest, env, records)
+        hook_faults(work, env, records)
     if totals:
         raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

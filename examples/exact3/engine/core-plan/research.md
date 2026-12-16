@@ -1824,3 +1824,20 @@ count. The caller can hold the clone across replacement and clear.
 This lets K preserve a NaN payload and negative zero together in
 a list. Mixing store generations or taking the last reference
 through a borrowed descriptor would violate the loan contract.
+
+## ActionHook lifetime and the index handoff
+
+The hook's marker reference expires before mutable evaluation. The
+adapter asks for marker presence while borrowing the provider and then
+releases that borrow. K chooses the dispatch mode and returns a single
+conclusion notice for the settlement result. The host still calls the
+provider. The stock probe records three independent notifications to
+catch lost conclusions when the same provider survives a refused turn.
+
+The index writer inherits the K implementation and the existing root
+oracle. A separate observer accumulates per-call charges across owners.
+The allocation plan checks the reference array bound and the remaining
+K arena space before growth. This leaves real allocation failure
+injection and Rust Debug spelling with the index integration. The
+published key spans index a borrowed ordered snapshot. They do not
+refer to tree slots that could move on replacement.

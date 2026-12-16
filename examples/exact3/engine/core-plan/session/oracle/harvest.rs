@@ -178,6 +178,7 @@ include!("agenda.rs");
 include!("region_work.rs");
 include!("values.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--hook-check") { return marked_turns(); }
     if std::env::args().nth(1).as_deref() == Some("--clock-check") { return context_turns(); }
     if std::env::args().nth(1).as_deref() == Some("--style-check") { return style_reference::live(); }
     if std::env::args().nth(1).as_deref() == Some("--boot-check") { return boot_reference::live(); }

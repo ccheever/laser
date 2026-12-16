@@ -211,3 +211,24 @@ def state_faults(work, dest, env, records):
     exercise(work, dest, env, records,
              "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
              "CP_STATE_FAULT", dict(skip="skipped state layout", reply="invalid mounted state layout"))
+
+
+def hook_faults(work, env, records):
+    """The original Capture observes a trap and two successful turns."""
+    for variant, reason in [("control", None), ("skip", "missing hook conclusion"),
+                            ("reply", "wrong hook conclusion")]:
+        result = subprocess.run(["./harvest", "--hook-check"], cwd=work / "adapted_session",
+                                env=dict(env, CP_HOOK_FAULT=variant), text=True, capture_output=True)
+        (work / f"CP_HOOK_FAULT-{variant}.log").write_text(result.stderr)
+        if reason is None:
+            ok = result.returncode == 0 and result.stdout.count("hook_commit\t145\t") == 3
+        else:
+            ok = result.returncode != 0 and reason in result.stderr
+        entry = dict(command="./harvest --hook-check", fault_variable="CP_HOOK_FAULT", variant=variant,
+                     status=result.returncode, exit=int(not ok))
+        if reason is not None:
+            entry["mutation_refused"] = ok
+        records.append(entry)
+        print(entry, flush=True)
+        if not ok:
+            raise RuntimeError(f"hook probe {variant} failed\n{result.stderr[-700:]}")

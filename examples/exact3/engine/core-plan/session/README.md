@@ -1081,3 +1081,14 @@ The disposable adapter uses the K producers for explicit writes,
 router replacement and host refreshes. Rust still retains the
 typed values and performs the outer turn callback. The evaluator
 request and response are tested separately in shared/writes_tests.
+
+## Action hooks
+
+`cp_session_hook_mode` selects plain or marked dispatch from the
+provider loan and marker presence. A provider with an empty marker
+list still selects marked dispatch. `cp_session_hook_commit` consumes
+one settlement outcome. Its high word identifies the provider. The
+low word is 1 on acceptance and 2 on refusal. Zero skips the call.
+Operation 145 replays that pair from the pinned provider's notifications
+after a failed marked evaluation and two successful turns. The native
+bridge invokes the borrowed provider and keeps its typed values alive.

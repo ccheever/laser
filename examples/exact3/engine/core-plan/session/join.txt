@@ -27,6 +27,7 @@ fold.lsrk
 answers.lsrk
 image.lsrk
 run.lsrk
+hook_calls.lsrk
 bound.lsrk
 intents.lsrk
 write_calls.lsrk
