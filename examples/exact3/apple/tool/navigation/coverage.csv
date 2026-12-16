@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/tests/navigation.rs,868,test,untouched,0,,Awaiting replay
-apple/tool/tests/navigation/applier_helpers.rs,49,test,untouched,0,,Awaiting replay
+apple/tool/tests/navigation/applier_helpers.rs,49,test,replayed,1,applier.lsrk,All three Swift inputs plus missing delimiters and short output.
 apple/tool/tests/navigation/dismissal.rs,103,test,untouched,0,,Awaiting replay
 apple/tool/tests/navigation/inset_work.rs,254,test,untouched,0,,Awaiting replay
 apple/tool/tests/navigation/late_scroll.rs,402,test,untouched,0,,Awaiting replay

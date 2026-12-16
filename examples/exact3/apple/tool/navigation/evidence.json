@@ -1,0 +1,39 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "commands": [
+    "rustc --edition 2021 oracle/applier.rs -o extract",
+    "./extract",
+    "laser build navigation.lsrk --release --lean --static-lib libnavigation.a --emit-abi abi",
+    "laser test tests.lsrk --json --pilot-fuel 200000000",
+    "laser build portable.lsrk --release --lean --target=wasm32 -o tests.wasm",
+    "node oracle/wasm.js 33",
+    "laser --version",
+    "rustc --version"
+  ],
+  "rung1": {
+    "command": "laser build navigation.lsrk --release --lean --static-lib libnavigation.a --emit-abi abi",
+    "approved": 72,
+    "residual": 53
+  },
+  "rung2": {
+    "passed": 33,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": {
+      "passed": 33,
+      "command": "laser build portable.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "approved": 166,
+      "residual": 53
+    }
+  },
+  "rung3": {
+    "passed": 0
+  }
+}
