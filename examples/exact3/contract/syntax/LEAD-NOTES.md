@@ -879,3 +879,19 @@ cs_source_read now reports malformed function and action signatures,
 repeated parameters, retired return syntax, writes clauses and missing
 function bodies. Repeated names use the second site and cite the first.
 Keep status 4 for refinements the source reader cannot publish yet.
+
+## Element arguments and margin text
+
+### migrate
+
+Read NameSpans field 3 on a successful cs_source_read lease. Type
+174 pairs contain the attribute span and a type 201 value holding
+the source span and original spelling. Use the first line's end
+column for a multiline value. A disabled File declaration still
+contributes migration spelling. A skipped view section does not.
+
+### parse_cases
+
+The File reader accepts positional values after named attributes,
+platform names, bare autofocus and empty props, inject or provide
+sections. It reports unquoted lengths and retired else-if syntax.

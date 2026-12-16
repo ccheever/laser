@@ -2,6 +2,30 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
 const cases = [
+  'component A:\n  /- view:\n    div margin=\n  view:\n    div\n',
+  'component A:\n  /- provide:\n    x =\n  /- slot\n  view:\n    div\n',
+  'component A:\n  /- view:\n    div margin-bottom=-3\n  view:\n    text margin-top=7 "ok"\n',
+  '/- component A:\n  view:\n    text margin=0 margin-bottom=4 "skip"\n',
+  'component A:\n  props:\n  view:\n    div\n',
+  'component A:\n  props x: number\n',
+  'component A:\n  inject:\n  provide:\n',
+  'component A:\n  provide { x=3 }\n',
+  'component A:\n  view:\n    text testId="name" "Hi"\n',
+  'component A:\n  view:\n    text testId="name" greeting user.name\n',
+  'component A:\n  view:\n    text "one" x=2 "three" y=4\n',
+  'component A:\n  view:\n    input type="checkbox" switch\n',
+  'component A:\n  view:\n    input autofocus\n',
+  'component A:\n  view:\n    input autofocus=true\n',
+  'component A:\n  view:\n    iframe apple.allowsBackForwardNavigationGestures = true\n',
+  'component A:\n  view:\n    iframe\n      apple.foo="β" apple.bar=1\n',
+  'component A:\n  view:\n    div margin=-8 margin-top=-0.5 margin-bottom="auto"\n',
+  'component A:\n  view:\n    div margin-top=(open ? -14.5 : "auto")\n',
+  'component A:\n  view:\n    div margin-top=-8px\n',
+  'component A:\n  view:\n    div margin=3foo\n',
+  'component A:\r\n  view:\r\n    div margin="β" margin-bottom=1\r\n',
+  'component A:\n  view:\n    div margin=(\n      2 + 3\n    )\n',
+  '/- component A:\n  view:\n    div margin=4\ncomponent B:\n  view:\n    div margin=1\n',
+  'component A:\n  view:\n    if true:\n      div\n    else if false:\n      div\n',
   'fn bad(x: number): number = x\n',
   'fn bad -> number = 1\n',
   'fn bad(x) -> number = 1\n',
@@ -274,7 +298,7 @@ function run(input,mode=0) {
   if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
   if(status===44) return [...s.slice(0,7),word(0,s[7]),word(s[7],s[8])].join(" ")
   if(status===43) return [...s.slice(0,9),s[9]?word(0,s[9]):"-"].join(" ")
-  if(status===0) return [0,...[0,1,2,3,6,7,8,9,10,34,35,11,22,16,21,17,24,27,29,30,33,4,5,19,20].map(i=>s[i]),s[31]?word(0,s[31]):"-",s[32],s[25],s[28]?word(512,s[28]).replaceAll("\n","\\n"):"-"].join(" ")
+  if(status===0) return [0,...[0,1,2,3,23,6,7,8,9,10,34,35,11,22,16,21,17,24,27,29,30,33,4,5,19,20].map(i=>s[i]),s[31]?word(0,s[31]):"-",s[32],s[25],s[28]?word(512,s[28]).replaceAll("\n","\\n"):"-"].join(" ")
   if(status===1) return [1,...s.slice(0,4),word(0,s[4]),word(s[4],s[5]).replaceAll("\n","\\n")].join(" ")
   return [status,s[0],s[1]].join(" ")
 }
@@ -285,7 +309,7 @@ for(const [i,input] of cases.entries()) {
 }
 assert.equal(failures,0)
 assert.match(run(Buffer.from([0xff])),/^3 /)
-assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 - 0 0 -")
+assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 - 0 0 -")
 assert.match(run('component Foo:\n  view:\n    match state:\n      div\n'),/^4 0 21$/)
 assert.match(run('timeline t',1),/^2 /)
 assert.match(run('timeline t',2),/^2 /)

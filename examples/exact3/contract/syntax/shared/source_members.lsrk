@@ -91,9 +91,12 @@ fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
 fn cs_source_inputs(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32], edit bindings: Arena[CsSourceItem], field: u32, inline: bool, discard: bool) -> bool:
   if not inline:
     p.pos=p.pos+1
-    let line=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
-    if line.status!=0 or cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return false
-    p.pos=p.pos+1
+    var frame: FixedArray[u32,23]=fixed_new()
+    let open=cs_view_open(edit p:, tokens:, text:, edit f: frame.as_mut_slice(), edit dst: msg)
+    if open.status!=0:
+      let failure=cs_source_view_error(edit x:, tokens:, r: open, n: frame[3])
+      return false
+    if frame[20]==CS_P_DONE: return true
   let base=bindings.len
   while true:
     if inline:

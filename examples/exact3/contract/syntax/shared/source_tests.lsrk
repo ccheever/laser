@@ -144,6 +144,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
   if status!=0: return status
   summary[28]=cs_probe_lines(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), types: types.as_slice(), bytes: bytes.as_slice(), edit output:)
   if summary[28]>output.len-512: return 41
+  summary[23]=cs_probe_margins(names:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), bytes: bytes.as_slice())
   summary[22]=cs_probe_styles(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), bytes: bytes.as_slice())
   summary[21]=cs_probe_keyframes(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice())
   summary[32]=cs_probe_resources(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice())
@@ -568,3 +569,29 @@ fn test_cs_read_signature_failures() -> bool:
   if s[0]!=2 or s[1]!=16 or not sink.as_slice().eq_at(0,b"syntax-duplicate-declaration"): return false
   let pending=b"fn f() -> number where 1..5 = 3\n"
   return cs_probe_small(src: pending, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())==4
+
+fn cs_probe_margins(names: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  let map=right.at(names)
+  let ids=as_u32(payload[map.start+3])
+  var hash: u32=0
+  for i in spans[2*ids]..<spans[2*ids+1]:
+    let pair=right.at(items[i])
+    let key=right.at(as_u32(payload[pair.start]))
+    let entry=right.at(as_u32(payload[pair.start+1]))
+    let site=right.at(as_u32(payload[entry.start]))
+    for j in 0..<4:
+      hash=hash*%257+%as_u32(payload[key.start+j])
+    for j in 0..<4:
+      hash=hash*%257+%as_u32(payload[site.start+j])
+    let text=as_u32(payload[entry.start+1])
+    for j in spans[2*text]..<spans[2*text+1]:
+      hash=hash*%257+%as_u32(bytes[j])
+  return hash
+
+fn test_cs_read_element_margin() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component A:\n  view:\n    text margin=-8 user\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==0 and s[3]==1 and s[23]==2206469383

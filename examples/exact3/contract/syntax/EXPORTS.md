@@ -356,8 +356,10 @@ adapter, fixture or host parsing callback enters the module.
   redirects, simple attribute lists and guards. Disabled rows within
   a route table are pending.
   Supported views include nested elements, component uses, positional
-  values, continued attributes, if and else branches and for loops with
-  explicit keys. The reader resolves free calls and
+  values interleaved with named attributes, platform properties, bare
+  autofocus, continued attributes, if and else branches and for loops
+  with explicit keys. NameSpans field 3 carries the original text
+  of margin, margin-top and margin-bottom expressions. The reader resolves free calls and
   method syntax against functions, types and actions after
   discarding disabled members. Some types, members-file call deferral,
   view matches, other declarations and multi-error recovery remain open.

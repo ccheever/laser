@@ -2386,3 +2386,36 @@ matched pinned Rust. Ten three-arm tests passed in 100.30 seconds.
 With extra cursor tracing in scratch, the larger run reached 85 matches
 and 19 unfinished. The retired function in camera.contract now reports
 syntax-legacy-fn-return at line 22, columns 41 through 42.
+
+## Authored margin spelling and element arguments
+
+The signature release replay matched all 452 native and Wasm results.
+All three sampled changes in the function producer were rejected.
+One shared/source_members.lsrk change treated missing indentation as
+success, including a malformed props header. The old implementation
+also rejected an empty section. Replaced that combined guard with
+cs_view_open and compared both valid empty inputs and invalid headers
+to Rust. A second malformed example covers a braced provide section.
+
+The source reader now forwards platform property names with the span of
+both tokens and the dot. It maintains independent positional and named
+order when a positional expression follows an attribute. It recognizes
+the bare autofocus flag and uses cs_p_unquoted_unit on numeric values.
+Margin spelling uses the migration owner's lazy line index. Side rows
+carry the attribute token and both ends of the lexical value. On commit
+the reader reconstructs the exact source text in type 201 entries and
+stores type 174 pairs in NameSpans field 3. The projection compares
+the count and a digest over both source spans and every spelling byte.
+
+In the first two attempts a disabled component lost a margin entry.
+Rust returned two entries and checksum 981258405. K returned one and
+3112390100. Retaining those triples across all view rollbacks then
+gave two entries and 129991675 for a disabled view inside a live
+component. Rust returned one and 164986856. The top-level discard
+retains margin_ranges. The inner case calls skip_member without parsing
+the disabled view. Switching to the existing declaration operation
+for skipped view, slot and provide sections fixed both cases. The
+full 421 Wasm source projections matched, including multiline and
+CRLF spelling, Unicode, disabled declarations and invalid syntax.
+The two wider runs agreed. 91 comparisons matched and the remaining
+13 requests stopped at 10 components and three collections.

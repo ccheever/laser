@@ -192,11 +192,26 @@ fn main() {
                 );
             }
             Ok(f) => println!(
-                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),
                 f.names.names.len(),
                 f.names.sources.len(),
                 f.names.margin_values.len(),
+                {
+                    let mut hash = 0u32;
+                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    for (key, (span, value)) in &f.names.margin_values {
+                        for s in [key, span] {
+                            for n in [s.line, s.col, s.end_col, s.source_id] {
+                                add(n);
+                            }
+                        }
+                        for byte in value.bytes() {
+                            add(byte as u32);
+                        }
+                    }
+                    hash
+                },
                 f.uses.len(),
                 f.fonts.len(),
                 f.sounds.len(),
