@@ -32,3 +32,33 @@ The group adds 234 Rust lines for collection, marshalling and timing,
 213 K replay lines, 155 Rust adapter lines and 34 Python lines for
 the test overlay. The shared group runner has 128 Python lines.
 None count toward port coverage.
+
+## Interface and ownership
+
+The shared types in ../types.lsrk describe indices in the renderer. The
+flat ABI lends the corresponding rows for one call. A rejection publishes
+no view, projection or list. A trap invalidates all unpublished output.
+No operation retains a caller pointer or charges a session allocator.
+
+| Rust item | K interface | Owner |
+|---|---|---|
+| ORTHOGRAPHIC_DEPTH | RC_ORTHOGRAPHIC_DEPTH | View constant in world units |
+| ViewMath, ViewMath::of | RcViewMath, rc_view_math_of, rc_view_build | K writes the matrix and optional pixel rows into a frame loan |
+| ViewMath::phase, size | phase, width, height | Immutable view header |
+| ViewMath::matrix, viewport | words 0..16 and 16..20 | Borrowed from the built view |
+| ViewMath::camera_translation, snapping | words 22..25 and 25 | Pixel row, zero when absent |
+| ViewMath::project | rc_view_project | K returns visibility and surface coordinates |
+| ViewMath::project_2d_pair, project_2d | rc_view_project | K computes both triples and selects the requested space |
+| camera_at, new, new_pixel, screen, mirrored | rc_camera_at, rc_view_build, rc_screen_matrix, rc_mirrored | View owns interpolation and mirroring, schedule owns screen coordinates |
+| Place(pub Pose), Clone, PartialEq | RcPlace.pose, rc_place_equal | Pose owner supplies ten words, cloning copies the value |
+| Place::ID, LIST, INDEX, CLASS | rc_place_id, rc_place_list, rc_place_index, rc_place_class | Immutable K component declaration |
+| list(), Place::LISTED, Look | rc_list | K describes the list and sole look. Host supplies its Rust trait witness and static references |
+| RenderFault and all variants | RcRenderFault.tag, rc_fault_bit, rc_fault_active | Renderer holds two mask words. K checks the development switch and declaration-order tags. See the variant table in ../README.md |
+| refusal, Argument, Refusal | RcArgument, RcRefusal, rc_refusal, rc_receipt_part | K selects a declaration, argument order, text and wire chunks. Caller owns input strings and the fallible sink |
+| refusal::raise_refusal, refusal::raised | game/data delivery boundary | Reexports. Host raises the panic and owns the immediate-abort slot |
+| VertexFormats, role_name, sampled_name | rc_layout, rc_refusal_name | K supplies names. Adapter transports enum discriminants |
+| Debug for public value types | Rust type facade | Host diagnostics |
+
+The table names the target interface. See coverage.csv for the verified
+subset. The catalog includes the pixel_fit fragment and every renderer
+failure declared in refusal.rs.
