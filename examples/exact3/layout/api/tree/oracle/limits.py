@@ -12,7 +12,7 @@ peer=(tree.api/"txn/oracle/tree.lsrk").read_text()
 peer_count=peer.count("pub fn test_la_txn_")
 assert peer_count>=4 and "pub fn test_la_txn_restore_guard(" in peer
 replay="\n".join([source,Path("oracle/trace.lsrk").read_text(),trace(vector),extra,
-                  *((tree.api/p).read_text() for p in services),
+                  *(tree.session_calls((tree.api/p).read_text()) for p in services),
                   Path("oracle/journal.lsrk").read_text(),peer])
 (tree.out/"limits.lsrk").write_text(replay)
 result=tree.test_entry("limits.lsrk")

@@ -52,12 +52,12 @@ def production():
     paths=Path("SOURCES").read_text().split()
     if not os.environ.get("TREE_PORTABLE"):
         paths[paths.index("portable.lsrk")]="session.lsrk"
-        paths.append("provider.lsrk")
+        paths.extend(["provider.lsrk","journal.lsrk"])
     return paths
 
 def siblings():
     if os.environ.get("TREE_PORTABLE"): return []
-    return ["tree.lsrk","styles.lsrk","leaves.lsrk"]
+    return ["tree.lsrk","styles.lsrk","leaves.lsrk","fields.lsrk"]
 
 def stage(folder):
     for name in siblings():
@@ -187,11 +187,16 @@ def implementation():
     src+="\n"+Path("oracle/adapter/reads.lsrk").read_text()
     return src
 
+def session_calls(body):
+    # The published child operation needs a writable loan even on rewind.
+    if os.environ.get("TREE_PORTABLE"): return body
+    return body.replace("la_simple_tree_restore_children(edit m:, h:,", "la_simple_tree_restore_children(edit m:, edit h:,")
+
 def replay_source(src):
     if not os.environ.get("TREE_PORTABLE"):
         src+="\n"+Path("oracle/session.lsrk").read_text()
     src+="\n"+(api/"leaf/table.lsrk").read_text()
-    return src+"\n"+"\n".join(Path(f"oracle/{p}.lsrk").read_text() for p in ["lengths","trace","rollback","children","boundaries","regressions"])+"\n"+vectors()
+    return src+"\n"+"\n".join(session_calls(Path(f"oracle/{p}.lsrk").read_text()) for p in ["lengths","trace","rollback","children","boundaries","regressions"])+"\n"+vectors()
 
 def generated():
     (out/"generated.rs").write_text(Path("oracle/generated.rs").read_text())
@@ -275,7 +280,7 @@ def check():
         "let after=count-old+fresh":("let after=count-old+fresh+1","vertical_path"),
         "dst[2]=end-start":("dst[2]=0","order_16"),
         "return la_lengths_linear_at(expr: e, basis:)":("return la_lengths_linear_at(expr: e, basis: 0)",r"length_\d+"),
-        "m[r+4]=snap.style_epoch":("m[r+4]=m[0]","restyle"),
+        "style_epoch: snap.style_epoch":("style_epoch: m[0]","restyle"),
         'text: b"Some(0x"':('text: b"Some(0X"',"state_values"),
         "done==1 and was!=now":("done==1 and was==now","write_requests"),
         "if done==1 and table:":("if done==2 and table:","undo_services"),
@@ -285,6 +290,10 @@ def check():
         "if walk[0]!=0: walk[top+5]=LA_TREE_BEFORE":("if walk[0]!=0: walk[top+5]=0","audit_contents"),
         "if m.len==0 or m[0]==0xffffffffffffffff":("if m.len==0 or m[0]==0xfffffffffffffffe","audit_turn"),
         "result[1]=ticket.generation":("result[1]=0","directory"),
+        "dst[9]=saved.epoch":("dst[9]=saved.style_epoch","saved_fields"),
+        "wire[15]=2":("wire[15]=0","saved_fields"),
+        "child[2]=m[r+3]":("child[2]=m[0]","saved_row"),
+        "h[5]=saved.parent_epoch":("h[5]=0","saved_row"),
         "if stage==14:":("if stage==13:","debug_text"),
         "if x>=size.width or y>=size.height":("if x>size.width or y>=size.height","local_style"),
     }
@@ -325,7 +334,7 @@ def check():
         for result in faults: result.result()
     evidence["mutations_refused"]=len(seeds)
     if "quick" in sys.argv: return
-    evidence["rung3"]={"suites":suites,"bypassed":["style/children.rs","TextScan","renders_text","LengthValue predicates","FlexItemKeywords","text and limit edits","dependency walks","ancestor scheduling","undo reparent and field restore requests","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display"]}
+    evidence["rung3"]={"suites":suites,"bypassed":["style/children.rs","TextScan","renders_text","LengthValue predicates","FlexItemKeywords","text and limit edits","dependency walks","ancestor scheduling","undo reparent, field tickets, removed rows and child restoration","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display"]}
     assert evidence["compiler_sha256"]==digest()
     (out/"main.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
