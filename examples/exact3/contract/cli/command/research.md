@@ -224,3 +224,23 @@ version formatter changes and one path store have the same observable
 result. See [the equivalence ledger](mutation-survivors.tsv). All other
 seeded mutations were refused. The samples are bounded and do not prove
 that every possible mutation would be rejected.
+
+## Update 7 ownership pass
+
+[observed] The unedited check on 3214567e regenerated 510 native and
+510 Wasm passes with the same 252 approvals and 146 residual checks.
+It retained the pinned samples. Both suites reproduced the recorded
+failures and 19 dependent passes. A fresh scratch copy took over
+twenty minutes under filesystem contention. The suite itself exercises
+the K overlay only in the command binary.
+
+[observed] main.rs now receives an accepted route from a 20-byte
+CliCommandRoute record in K. A precondition on the internal selector
+allows one short-loan check at the ABI. The first compile caught an
+unqualified input after migrating the record (LSR0102). All 189
+fixed routing cases passed on four targets. The temporary 30,000-row
+run checked effective operands, including option values that look
+like flags. Eight process comparisons checked the real adapter.
+K also selects the stream and status of help and usage. Rust still
+owns producer results and their formatting. No language change proposed.
+Keep the prior performance comparison historical until remeasurement.

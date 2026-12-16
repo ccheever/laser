@@ -3,7 +3,15 @@ mod k;
 use std::process::{Command,ExitCode};
 mod build;
 
-fn compare(args:&[String]) -> (usize,u32,[u32;10]) {
+type View = (Option<String>,Option<String>,u32,Option<String>,Option<String>);
+thread_local! {static ROW: std::cell::RefCell<Option<View>>=const {std::cell::RefCell::new(None)};}
+fn observed(input: Option<&str>, output: Option<&str>, flags:u32, name:Option<&str>,target:Option<&str>) -> ExitCode {
+    ROW.with(|r|r.replace(Some((input.map(str::to_owned),output.map(str::to_owned),
+        flags,name.map(str::to_owned),target.map(str::to_owned)))));
+    ExitCode::from(42)
+}
+
+fn compare(args:&[String]) -> (usize,u32,Option<View>) {
     let id = args.first().and_then(|s| VERBS.iter().position(|&v|v==s)).unwrap_or(0);
     let tail = args.get(1..).unwrap_or_default();
     let code=match id {
@@ -38,15 +46,31 @@ fn compare(args:&[String]) -> (usize,u32,[u32;10]) {
     let actual=k::cli_main(&bytes,&mut job).unwrap();
     assert_eq!((id,action),(job[8] as usize,actual as u32),"{args:?}");
     if id!=0 { assert_eq!(job[9] as usize,args[0].len()+1); }
-    (id,action,job)
+    let row=ROW.with(|r|r.take());
+    if let Some(expected)=&row {
+        let get = |i:usize| (job[i]!=u32::MAX).then(|| {
+            let at=job[9] as usize + job[i] as usize;
+            std::str::from_utf8(&bytes[at..]).unwrap().split_once('\0').unwrap().0.to_owned()
+        });
+        let name=if id==9 {Some(get(4).unwrap_or_else(||"program".into()))} else {get(4)};
+        let parsed=(get(0),get(1),job[2],name,get(7));
+        assert_eq!(&parsed,expected,"{args:?}");
+    } else if id==1 && action==0 {
+        assert_eq!(job[..8],build::observe(tail).unwrap(),"{args:?}");
+    }
+    if action!=0 {
+        assert_eq!((job[0],job[1]),(if action==1||action==3 {1}else{2},if action==1{0}else{2}),"{args:?}");
+    }
+    (id,action,row)
 }
 
 fn main() {
-    if let Some(bin)=std::env::args().nth(1) {
+    let bin=std::env::args().nth(1).unwrap();
+    if bin.parse::<usize>().is_err() {
         let cases:Vec<Vec<String>>=serde_json::from_str(include_str!("dispatch.json")).unwrap();
         let mut seen=std::collections::BTreeSet::new();
         for args in cases {
-            let (id,action,_)=compare(&args);
+            let (id,action,row)=compare(&args);
             let message=if action!=0 && seen.insert((id,action)) {
                 let r=Command::new(&bin).args(&args).output().unwrap();
                 assert_eq!(r.status.code(),Some(if action==1 {0} else {2}));
@@ -58,7 +82,7 @@ fn main() {
                     String::from_utf8(r.stderr).unwrap()
                 }
             } else {String::new()};
-            std::println!("{}",serde_json::json!([args,id,action,message]));
+            std::println!("{}",serde_json::json!([args,id,action,message,row]));
         }
         return;
     }
@@ -68,7 +92,7 @@ fn main() {
                "--verify","--stdin-as","--filter","--json","--check","--fix","--uses","--stdout",
                "--canonical","--target","ios","--map","--dev","\n","\u{1}","-","x\ny","--entry"];
     let mut counts=[0usize;5];
-    for i in 0..1_000_000 {
+    for i in 0..bin.parse::<usize>().unwrap() {
         let mut args=vec![VERBS[i%VERBS.len()].to_owned()];
         for _ in 0..pick(9) {args.push(words[pick(words.len())].to_owned());}
         let (_,action,_)=compare(&args);

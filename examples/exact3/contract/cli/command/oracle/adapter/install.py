@@ -28,8 +28,7 @@ replace('build/ts.rs','const IBC_MAGIC:', 'pub(super) struct BuiltTs', '')
 replace('build/ts.rs','fn decode_hex(', 'fn driver(', '')
 replace('build/ts.rs','    let mut parts = parts.into_iter();','    Ok(BuiltTs {', (here/'ts.rs').read_text())
 
-# Keep the existing per-command producers. Remove Rust's dispatch,
-# top-level help and stream policy in the experimental binary.
+# Keep producer calls. Each successful handler takes the selected operands.
 main = (src/'main.rs').read_text()
 jobs = main[main.index('        Some("build") =>'):main.index('        _ => {\n            eprintln!("{}", usage());')]
 verbs = 'build check preflight migrate symbols sources fmt test lean verify vocab previews why gallery forma types rust'
@@ -37,6 +36,8 @@ for i,verb in enumerate(verbs.split(),1):
     old=f'Some("{verb}") =>'
     assert old in jobs
     jobs=jobs.replace(old, f'{i} =>')
+from handlers import install
+jobs=install(src, jobs)
 replace('main.rs','    match args.first().map(String::as_str) {','\n}\n',
         (here/'dispatch.rs').read_text()+jobs+'        _ => unreachable!(),\n    }')
 replace('main.rs','fn usage() -> String {','#[cfg(windows)]','')

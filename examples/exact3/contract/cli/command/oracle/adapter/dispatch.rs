@@ -7,11 +7,15 @@
         let n = k_usage::cli_command_usage(job[8], action as u32, &mut buf).unwrap();
         assert!(n >= 0);
         let message = std::str::from_utf8(&buf[..n as usize]).unwrap();
-        if action == 1 || action == 3 {
+        if job[0] == 1 {
             print!("{message}");
         } else {
             eprint!("{message}");
         }
-        return ExitCode::from(if action == 1 {0} else {2});
+        return ExitCode::from(job[1] as u8);
     }
+    let tail = std::str::from_utf8(&argv[job[9] as usize..]).unwrap();
+    let get = |slot: usize| (job[slot] != u32::MAX).then(||
+        tail[job[slot] as usize..].split_once('\0').unwrap().0);
+    let flags = job[2];
     match job[8] {
