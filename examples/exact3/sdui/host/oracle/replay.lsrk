@@ -1027,3 +1027,17 @@ pub fn test_sh_checkpoint() -> bool:
 	if f.err!=5: return false
 	let g=sh_checkpoint(cells: 2,state: state.as_slice(),live: b"xy",edit words: words.as_mut_slice(),edit data: data.as_mut_slice().take_mut(1),edit rows: rows.as_mut_slice())
 	return g.err==5
+
+pub fn test_sh_stream_limits() -> bool:
+	var p=ShPush(active: 9,generation: 9,closed: 8,rejected: 0,refused: 0,epoch: 0,staged: 0,reset: 0)
+	if sh_connect(op: 4,id: 9,epoch: 0,active: 9,generation: 9,staged: false,owner: 0,edit p:)!=0: return false
+	if sh_connect(op: 4,id: 8,epoch: 0,active: 9,generation: 9,staged: false,owner: 0,edit p:)!=17: return false
+	var t: FixedArray[u64,3]=fixed_new()
+	var ix: FixedArray[u32,1]=fixed_new()
+	t[0]=1
+	if sh_patches(t: t.as_slice(),old: 0,kinds: b"\x04",data: b"",edit index: ix.as_mut_slice())!=4: return false
+	var labels: FixedArray[u64,2]=fixed_new()
+	labels[1]=77
+	if sh_child(kind: 4,slot: 32,labels: labels.as_slice())!=32: return false
+	if sh_child(kind: 4,slot: SH_ABSENT,labels: labels.as_slice())!=77: return false
+	return sh_child(kind: 3,slot: 32,labels: labels.as_slice())==77
