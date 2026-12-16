@@ -2277,3 +2277,68 @@ agreed between integration and the lead's x86 setting on both targets.
 The lead's arm64 setting preserved negative zero for the two empty
 strings on both targets. This exercised the architecture selector on
 the x86 host. It did not run on an arm64 device.
+
+## Joining segmented fields, flight, effects and media
+
+The integration branch at `2eb275736a` delivered all four sets of
+changes. Two duplicate field rows and the earlier parent field
+adapter retired. The combined check now schedules one independent
+joined package and 14 standalone groups. Each group has one ledger.
+The assignment check compares the Rust tree, physical line counts
+and group paths, and rejects an extra ledger. The rows now cover
+45 files and 18,167 lines at rung 2 and 29 files and 21,566 lines
+at rung 0. Twelve of the rung 2 source files are partial.
+
+### Clean builds of the merged release
+
+Each clone started with an empty target and compiler cache. Both
+Cargo and rustc resolved to a failing command and the Rust tree
+was absent from the environment. The two build commands were
+the native and Wasm release builds with Lean. The compiler was
+`3214567e49`. Elapsed times include both commands together.
+
+| Branch and revision | Time | Lean approved per target | Runtime checks per target | Native archive bytes | Wasm bytes |
+|---|---:|---:|---:|---:|---:|
+| Integration `2eb275736a` | 38.72 s | 4,440 | 3,288 | 955,516 | 847,262 |
+| Lead `c25db1b322` | 76.16 s | 4,440 | 3,288 | 955,516 | 847,262 |
+
+The joined K file, archive, generated hybrid bindings and Wasm
+module matched byte for byte between clones. Every group contributed
+exports. Native and Wasm exposed the same 405 Android functions,
+339 in the root module and 66 in sibling bindings. After each build
+I ran 768 field vectors and 586 navigation vectors on its Wasm
+module. Both runs passed. The next sync at `6af607bf61` kept the
+same hybrid, base and scene byte writer inputs.
+
+### Adapter and provenance checks
+
+The joined package installs the group's segmented field adapter.
+Cargo and the adapter both enable checked arithmetic. The flight
+writer already publishes and truncates its K visit bank. The parent
+connects the reader to delta. Running this adapter against the clean
+archive passed 179 tests with 12 ignored and another 12 with one
+ignored for the alternate tab selection. The guarded Back probe
+passed on stock Rust and the replacement. All 17 bypasses failed
+as expected, including both ends of the visit loan.
+
+The flight and effects checks initially rejected parent driver
+digests. Flight saw changes to the staffing columns and parent
+package test. Effects included the complete shared directory in
+its digest before the optional queue extensions landed. The
+[standalone replay](oracle/standalone/README.md) keeps the original
+scripts and hashes, validates the imported helper definitions and
+compares the composed releases byte for byte. Seven groups passed
+this preflight. I deliberately changed a common Python helper, a
+Rust path assignment and an effects import in separate copies.
+The runner rejected all three before invoking a group script.
+The parent package and shared suite run on current inputs.
+
+The state header probe and seam check use the fields handoff
+experiments from `759d044bb1` and `901ed8d479`. One producer
+constructs each record from the unchanged shared sources. A second
+module imports the same declarations and reads individual fields.
+All 39 records passed native optimized, sanitizer, Pilot and Wasm
+execution. Lean approved 172 of 461 sites on each release target.
+The 41 rows of SEAMS.tsv matched the provider index and 24 distinct
+Rust paths with 12,260 lines. Their waiting counts overlap. There
+are 34 adopted interfaces and seven published for future use.
