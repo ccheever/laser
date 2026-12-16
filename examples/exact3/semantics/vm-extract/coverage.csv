@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+semantics/vm-extract/src/lib.rs,5,src,complete,2,machine.lsrk|owner.lsrk,Public module exercised through the VM owner and portable replay
+semantics/vm-extract/src/machine.rs,843,src,complete,2,machine.lsrk|opcode.lsrk|owner.lsrk,K owns dispatch and machine state including slice traversal and saved frame ranges. The caller supplies open Val and Host methods. No dependent at the pin

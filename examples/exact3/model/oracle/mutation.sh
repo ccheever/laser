@@ -1,8 +1,8 @@
 # Run from the root of a fresh kmutate copy.
 set -eu
-export S="$PWD/trial"
+export S="${TRIAL_DIR:-$PWD/trial}"
 bash oracle/join.sh
-cat oracle/loans.lsrk oracle/guards.lsrk >>"$S/model.lsrk"
+cat oracle/loans.lsrk oracle/guards.lsrk oracle/ledger.lsrk oracle/adapter/encode.lsrk >>"$S/model.lsrk"
 gzip -dc oracle/vectors.json.gz >"$S/vectors.json"
 cp oracle/carrier.txt "$S/reference-cap.log"
 "$LASER" build "$S/model.lsrk" --dev --target=wasm32 --lean -o "$S/model.wasm" >"$S/build.log"

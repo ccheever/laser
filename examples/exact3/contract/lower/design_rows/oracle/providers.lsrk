@@ -42,25 +42,30 @@ pub fn test_cl_design_rows_class() -> bool:
     handles[i]=i+4
   decl[8]=3
   for i in 0..<3:
-    if cl_rows_class(text: b"",decl: decl.as_slice().take(0),handles: handles.as_slice().take(0),name: b"A",source: CL_NONE,edit index: index.as_mut_slice().take_mut(i),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_rows_class(text: b"",decl: decl.as_slice().take(1),handles: handles.as_slice().take(0),name: b"A",source: CL_NONE,edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
+    if cl_rows_class(text: b"",decl: decl.as_slice().take(0),handles: handles.as_slice().take(0),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice().take_mut(i),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_class(text: b"",decl: decl.as_slice().take(1),handles: handles.as_slice().take(0),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
   if dst[0]!=5 or dst[1]!=6: return false
-  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: 5,edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or dst[0]!=4: return false
-  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"B",source: CL_NONE,edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
-  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"C",source: CL_NONE,edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
-  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=CL_NONE: return false
-  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice().take_mut(9),edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,edit index: index.as_mut_slice().take_mut(8),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: 5,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or dst[0]!=4: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"B",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"C",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice().take_mut(9),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice().take_mut(8),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
   for i in 0..<9:
     let saved=decl[i]
     decl[i]=CL_NONE
-    if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+    if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
     decl[i]=saved
-  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"\xff",source: CL_NONE,edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"\xff",source: 5,edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"\xff",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"\xff",source: 5,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  var names: FixedArray[u32,7]=fixed_new()
+  names[5]=4
+  names[6]=6
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: names.as_slice(),own: handles.as_slice().take(1),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or dst[0]!=6: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: names.as_slice().take(6),own: handles.as_slice().take(1),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
   handles[2]=CL_NONE
-  return cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())==CL_NONE
+  return cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())==CL_NONE
 
 @export_abi
 pub fn test_cl_design_rows_theme() -> bool:
@@ -91,6 +96,10 @@ pub fn test_cl_design_rows_theme() -> bool:
     input[i]=CL_NONE
     if cl_rows_theme(generation: 17,input: input.as_slice(),tuples: tuples.as_slice(),mode: 0,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
     input[i]=saved
+  input[6]=1
+  input[13]=1
+  if cl_rows_theme(generation: 17,input: input.as_slice(),tuples: tuples.as_slice(),mode: 0,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  input[6]=2
   input[13]=1
   if cl_rows_theme(generation: 17,input: input.as_slice(),tuples: tuples.as_slice(),mode: 0,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
   input[13]=2

@@ -1,0 +1,152 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "commands": [
+    {
+      "command": "$LASER --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify port.lsrk --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build port.lsrk --release --lean --emit-abi native",
+      "exit": 0
+    },
+    {
+      "command": "clang -O3 -ffp-contract=off -c native/port.c -o port.o",
+      "exit": 0
+    },
+    {
+      "command": "ar rcs libport.a port.o",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-starter-3d --lib harvest::vectors",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "command": "$LASER test suite.lsrk --json",
+      "exit": 0,
+      "passed": 57,
+      "failed": 0
+    },
+    {
+      "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $ROOT/oracle/wasm.js",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test fault0.lsrk --json",
+      "exit": 1,
+      "passed": 51,
+      "failed": 6
+    },
+    {
+      "command": "$LASER test fault1.lsrk --json",
+      "exit": 1,
+      "passed": 56,
+      "failed": 1
+    },
+    {
+      "command": "$LASER test fault2.lsrk --json",
+      "exit": 1,
+      "passed": 56,
+      "failed": 1
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-starter-3d --no-fail-fast",
+      "exit": 0,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --example drive -- write $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --example drive -- run $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --example schema",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --bin exact-game-starter-3d -- --held --ticks 60 --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-starter-3d --no-fail-fast",
+      "exit": 0,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --example drive -- write $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --example drive -- run $WORK/drive.bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --example schema",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-game-starter-3d --bin exact-game-starter-3d -- --held --ticks 60 --hash",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-starter-3d --test game",
+      "exit": 101,
+      "passed": 6,
+      "failed": 3,
+      "ignored": 0,
+      "failures": [
+        "the_first_tick_moves_the_explorer_and_tells_its_host",
+        "the_drive_plays_to_its_pins",
+        "a_press_sends_the_explorer_one_stride"
+      ]
+    }
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "source": "ce74bcd4954418e89f0f928f14e970373fe668e4c80c0a244f2afb82b6a9c176",
+  "lean": {
+    "approved": 868,
+    "residual": 116
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "vectors": "068e6944f58847a9a3b03550dd737e91ea2aa1d0bd846c4e22f5e26e012400cf",
+  "three_arm": 57,
+  "wasm": 57,
+  "mutations": 3,
+  "launchers": [
+    "ffd3a56e6955e313008b418cc10eca9732f3f4c4b1aeb440650498c665e8e0ab",
+    "3800910edef650fc5b8ab785a9c264eff52aeca8bb66e85102c74eacbebf0959",
+    "dc6a11e2c272b4800e661ad2675de777e9e79893f28d39a8807e7c9042bd79f0"
+  ],
+  "adapter": {
+    "reference": 9,
+    "passed": 9,
+    "dependent": null,
+    "failed": 0
+  }
+}

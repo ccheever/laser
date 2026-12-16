@@ -7,12 +7,21 @@ and u32 maximum are valid. A display tick uses the u64 maximum.
 
 ## For the lead
 
-No shared record change requested. The foreign visitor, live session
-snapshot and image snapshot all reached motion through the visitor loan.
-The request cursor is per session, with operations 310 (visit), 311
-(query), 312 (handle), 313 (commit), 314 (offset) and 315 (target). K retains both
-pending queues in AppleGestureStore. The Rust facade projects the typed
-event slice and descriptors and supplies temporary columns. See research.md.
+The gesture owner now imports the published hook operations, queue
+loans and reorder collector. The haptic projection uses 103 and the
+visitor uses 310. The queue helper is staged as gesture_loans.lsrk.
+The provider lends typed motion events by zero-based ID. The owner
+records all IDs with the loan tag bit and keeps only one pending copy.
+The reorder visitor owns its K row and text arenas until projection.
+
+The remaining requirement is a typed exact-motion event batch view
+whose lifetime is tied to the owner until the next publish or drop.
+AppleGestureLoan supplies a numeric payload ID. The Rust method must
+still lend &[GestureProgramEvent], including string-bearing commits.
+The current native owner binding cannot return that borrow. The
+numeric reproducer is repro/event_loan.lsrk. The adapter also invokes
+the foreign visitor and query pointers. These are runtime callbacks,
+outside the closed set of K function parameters.
 
 The two requested snapshot_tests.rs cases both passed with the original
 visitor and live session snapshot. The tests reached covered list refresh,
@@ -22,7 +31,7 @@ after the group build and motion facade stage to run just these six cases.
 The isolated test uses the original Rust snapshot provider. Combining it
 with the lead's snapshot adapter is a separate integration check.
 
-On 335a4d45, Cargo ran all 47 session unit tests successfully with
+In the earlier 335a4d45 run, Cargo ran all 47 session unit tests successfully with
 exact_native and gestures. Both snapshot cases passed in that suite.
 Cargo also passed the original gesture_reorder_abi consumer by itself.
 The full images lib tests fail to compile in unchanged input_order_tests

@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
@@ -161,6 +161,66 @@
       1
     ],
     [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/cases.lsrk --json",
+      1
+    ],
+    [
+      "cargo build --offline --locked -p exact-windows --config profile.dev.package.exact-windows.opt-level=2 --example platform --message-format=json",
+      0
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform stock",
+      1
+    ],
+    [
+      "$CARGO_TARGET_DIR/debug/examples/platform adapter",
+      0
+    ],
+    [
       "cargo build --offline --locked -p exact-windows --example port_startup --bin exact-windows",
       0
     ],
@@ -282,7 +342,7 @@
   },
   "rung2": {
     "ok": true,
-    "passed": 74,
+    "passed": 157,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -292,14 +352,672 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 2756.595
+    "elapsed_ms": 2119.605,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "$TMPDIR/cases.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_win_ack",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_short_copy",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_message_contract",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_precedence",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_expose",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_start_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_56",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_57",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_58",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_59",
+            "status": "passed"
+          },
+          {
+            "name": "test_win_60",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_window",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_paint",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_engine",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_channels",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_faults",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_56",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_57",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_58",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_59",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_60",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_61",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_62",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_63",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_64",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_65",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_66",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_67",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_68",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_69",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_70",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_71",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_72",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_73",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_74",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_75",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_76",
+            "status": "passed"
+          },
+          {
+            "name": "test_win32_event_77",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
   },
   "rung1": {
-    "approved": 12,
-    "residual": 7
+    "approved": 83,
+    "residual": 15
   },
-  "wasm": 74,
-  "mutations": 16,
+  "wasm": 157,
+  "mutations": 28,
+  "carrier": {
+    "callbacks": 78,
+    "effects": 14,
+    "generated": 1000000,
+    "returns": [
+      "event",
+      "window",
+      "engine",
+      "time",
+      "wait",
+      "frame",
+      "paint",
+      "fault",
+      "unwind"
+    ],
+    "stock_rejected": true
+  },
   "integration": 4,
   "ffi_returns": {
     "dispatch": {

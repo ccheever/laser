@@ -1,7 +1,15 @@
 {
-  "compiler_sha256": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
+    {
+      "command": "$LASER check hits.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER check checkpoint.lsrk",
+      "exit": 0
+    },
     {
       "command": "rustc --version",
       "exit": 0
@@ -239,37 +247,50 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
   "base_snapshots": {
     "vendor/base/order.lsrk": [
-      "006"
+      "002",
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
     ]
   },
   "audit": {
-    "declarations": 435,
+    "declarations": 442,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 1920,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "45e0a2d816cf9e411cd2aeb3c1ff5e988d4dd3736bcd484285dfcbb9a850e4d6",
-  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "source_sha256": "8c7b8dd4d61e650308b9b1edbb1bab5c26a8b499b51869df45fd9c05f3b07ec3",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 1028,
-    "lean_total_sites": 1510,
+    "lean_approved_sites": 1045,
+    "lean_total_sites": 1533,
     "lean_certify_ok": true,
-    "residual": 482
+    "residual": 488
   },
   "wasm32": {
-    "lean_approved_sites": 1028,
-    "lean_total_sites": 1510,
+    "lean_approved_sites": 1045,
+    "lean_total_sites": 1533,
     "lean_certify_ok": true,
-    "residual": 482
+    "residual": 488
   },
   "cargo_artifacts": {
     "exact_game_core": "release/libexact_game_core.rlib",
@@ -284,7 +305,10 @@
     "kin_walkable": 1000000,
     "kin_makes": 1000000,
     "kin_commit_direct": 1000000,
-    "kin_hits": 1000000
+    "kin_hits": 1000000,
+    "kin_motion_rows": 1000000,
+    "kin_timing": 1000000,
+    "kin_median": 1000000
   },
   "vectors": 87,
   "private_cases": [
@@ -320,22 +344,32 @@
     "audit_last_crease",
     "audit_component_room",
     "audit_hit_order",
-    "audit_equal_hits"
+    "audit_equal_hits",
+    "audit_motion_order",
+    "audit_depth_tie",
+    "audit_nan_order",
+    "audit_members",
+    "audit_timing",
+    "audit_negative_median"
   ],
   "replay_audit": {
-    "declarations": 611,
+    "declarations": 631,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 8192,
     "wasm_stack_bytes": 1048576
   },
+  "test_report_version": 2,
+  "completed_suites": [
+    "suite.lsrk"
+  ],
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 120,
-  "wasm_passed": 120,
+  "three_arm_passed": 126,
+  "wasm_passed": 126,
   "mutations": [
     [
       "a<b",
@@ -425,7 +459,7 @@
     [
       "order.at(15)",
       "order.at(14)",
-      6
+      7
     ],
     [
       "i%253",
@@ -550,11 +584,21 @@
     [
       "if penetrating: return x>y",
       "if penetrating: return x<y",
+      2
+    ],
+    [
+      "if a.part!=b.part: return a.part<b.part",
+      "if a.part!=b.part: return a.part>b.part",
       1
     ],
     [
-      "if parts.at(i)!=parts.at(j): return parts.at(i)<parts.at(j)",
-      "if parts.at(i)!=parts.at(j): return parts.at(i)>parts.at(j)",
+      "row.sequence=i",
+      "row.sequence=0",
+      4
+    ],
+    [
+      "if not penetrating:",
+      "if true:",
       1
     ]
   ],
@@ -577,6 +621,7 @@
         "kin_checkpoint",
         "kin_checkpoint_cost",
         "kin_clear",
+        "kin_collect",
         "kin_commit_direct",
         "kin_components",
         "kin_create",
@@ -599,12 +644,14 @@
         "kin_limit",
         "kin_load",
         "kin_map_entry",
+        "kin_motion_rows",
         "kin_moved",
         "kin_mover",
         "kin_name",
         "kin_observed",
         "kin_pages",
         "kin_pair_bytes",
+        "kin_pair_count",
         "kin_pair_of",
         "kin_pair_text",
         "kin_pairing",
@@ -639,10 +686,8 @@
         "kin_support",
         "kin_tested",
         "kin_top",
-        "kin_unique",
         "kin_update",
         "kin_walk",
-        "kin_walk_each",
         "kin_walk_new",
         "kin_walkable",
         "kin_work"
@@ -772,6 +817,7 @@
       "k_bodies": [
         "kin_bump",
         "kin_changes",
+        "kin_collect",
         "kin_create",
         "kin_edit",
         "kin_has",
@@ -781,6 +827,7 @@
         "kin_name",
         "kin_pages",
         "kin_pair_bytes",
+        "kin_pair_count",
         "kin_pair_of",
         "kin_pairing",
         "kin_publish",
@@ -788,7 +835,6 @@
         "kin_query",
         "kin_range",
         "kin_tested",
-        "kin_unique",
         "kin_update",
         "kin_work"
       ],
@@ -862,6 +908,22 @@
       }
     },
     "result_controls": {
+      "kin_collect": {
+        "command": "cargo test --offline --locked -p exact-game-physics-kinematic --test kinematic -- bodies::a_character_that_blocks_nothing_still_triggers --exact --nocapture",
+        "exit": 101
+      },
+      "kin_pair_count": {
+        "command": "cargo test --offline --locked -p exact-game-physics-kinematic --test kinematic -- digest::two_runs_and_a_restored_one_hash_alike_at_every_tick --exact --nocapture",
+        "exit": 101
+      },
+      "kin_motion_rows": {
+        "command": "cargo test --offline --locked -p exact-game-physics-kinematic --test kinematic -- bodies::a_rollback_before_any_trigger_update_still_meets_the_bodies --exact --nocapture",
+        "exit": 101
+      },
+      "kin_hits": {
+        "command": "cargo test --offline --locked -p exact-game-physics-kinematic --test kinematic -- limits::it_is_moved_out_together_or_says_what_it_is_inside --exact --nocapture",
+        "exit": 101
+      },
       "kin_walkable": {
         "command": "cargo test --offline --locked -p exact-game-physics-kinematic --test kinematic -- walking::walks_down_stairs_and_a_ramp_without_leaving_the_ground --exact --nocapture",
         "exit": 101
@@ -873,12 +935,19 @@
       "kin_character_new": {
         "command": "cargo test --offline --locked -p exact-game-physics-kinematic --test kinematic -- walking::walks_down_stairs_and_a_ramp_without_leaving_the_ground --exact --nocapture",
         "exit": 101
+      },
+      "kin_timing": {
+        "command": "cargo run --offline --locked -p exact-game-physics-kinematic --example kinematic_bench",
+        "exit": 0,
+        "missing_lines": 3
       }
     },
     "supplemental": {
       "command": "cargo test --offline --locked -p exact-game-physics-kinematic --test audit_controls -- --test-threads=1 --nocapture",
       "k_bodies": [
         "kin_anchor",
+        "kin_bench_query",
+        "kin_bench_setup",
         "kin_deeper",
         "kin_digest",
         "kin_ease",
@@ -897,11 +966,13 @@
         "kin_seen",
         "kin_toward",
         "kin_turned",
+        "kin_unique",
+        "kin_walk_each",
         "kinematic_digest"
       ],
-      "passed": 1
+      "passed": 2
     },
-    "required_calls": 2858,
+    "required_calls": 2874,
     "examples": {
       "kinematic_digest": {
         "command": "cargo run --offline --locked -p exact-game-physics-kinematic --example kinematic_digest",
@@ -922,8 +993,8 @@
       }
     },
     "exports": {
-      "total": 111,
-      "original": 85,
+      "total": 115,
+      "original": 86,
       "supplemental_only": [
         "kin_anchor",
         "kin_deeper",
@@ -944,6 +1015,8 @@
         "kin_seen",
         "kin_toward",
         "kin_turned",
+        "kin_unique",
+        "kin_walk_each",
         "kinematic_digest"
       ],
       "examples": [
@@ -953,6 +1026,7 @@
         "kin_bump",
         "kin_changes",
         "kin_character_new",
+        "kin_collect",
         "kin_commit_direct",
         "kin_create",
         "kin_direction",
@@ -991,8 +1065,8 @@
         "kin_step_new",
         "kin_support",
         "kin_tested",
+        "kin_timing",
         "kin_top",
-        "kin_unique",
         "kin_update",
         "kin_walk",
         "kin_walk_new",

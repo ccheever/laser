@@ -97,6 +97,8 @@ pose.lsrk	91ed8193	pose	34	==	!=	refused
 pose.lsrk	91ed8193	pose	34	or	and	refused	
 proof_fallback.lsrk	91ed8193	json modeldigest	28	not ga_curve(b:dir, node:, track:, bytes:keys.len, edit ends:ends.as_mut_slice())	false	refused	
 proof_fallback.lsrk	91ed8193	json modeldigest	54	not value.ok	false	SURVIVED	equivalent, see mutation-survivors.tsv
+rig.lsrk	3214567e	rig	22	not ab_node_index(t:, list:, edit index:)	false	refused	
+rig.lsrk	3214567e	rig	30	!=	==	SURVIVED	rig rejects a numeric name in the private tape
 settings.lsrk	9d7587d8	settings manifest resolved	222	==	!=	refused	
 settings.lsrk	9d7587d8	settings manifest resolved	385	code==13	false	refused	
 shape.lsrk	91ed8193	shape	17	and	or	refused	

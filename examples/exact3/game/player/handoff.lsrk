@@ -1,3 +1,4 @@
+from "transport.lsrk" import PlyRing
 // One metadata triple per slot, followed separately by fixed-size payloads.
 // A full or invalid packet cannot disturb a pending record.
 const ply_max_handoff_batches: u32=32

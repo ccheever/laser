@@ -70,5 +70,16 @@ line, and intern bodies. That build exposes only session methods.
 The K index maps each live ID to a reusable slot. Native users keep
 an optional typed Rc at that slot to meet LineTable's return contract.
 No Rust map participates in lookup. A paragraph holds its UTF-8 bytes
-and rolling hash in a separate session. The adapter materializes a
-String for callers that require a reference beyond an owner call.
+and rolling hash in a separate session. A stable Rust String view holds
+the bytes K copies out at construction, followed by any suffix K emits.
+The owner cannot lend a borrowed reference across the return boundary.
+
+The owner finish operation disposes of a packed block in constant
+time once it has been unlinked. It returns 0 to keep a view, 1 to
+return it for the graph's normal retirement, or 2 to detach it with
+an outside reader. The graph still owns each original typed value.
+Portable callers keep using the queue protocol above.
+
+The native ABI also uses oracle/adapter_ops.lsrk for record equality,
+hash credit, wide request ordering and validation. These exports do
+not change the shared declarations or the SOURCES order.

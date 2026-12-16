@@ -150,3 +150,29 @@ pub fn test_cp_links_wide_children() -> bool:
 	if cp_links_compare_case(left: 3, right: 3, a: 0, b: 0, edit c: c.as_mut_slice())!=4: return false
 	c[0]=4294967296
 	return cp_links_compare_case(left: 3, right: 3, a: 0, b: 0, edit c: c.as_mut_slice())==4
+
+// Exercise the same table that feeds the const-generic adapter.
+// Rebuild the source chain independently in reverse order.
+pub fn test_cp_links_source_table() -> bool:
+	var rows: FixedArray[u32, 11520]=fixed_new()
+	rows[0]=99
+	if cp_links_source_table(edit dst: rows.as_mut_slice().take_mut(11519))!=11520 or rows[0]!=99: return false
+	if cp_links_source_table(edit dst: rows.as_mut_slice())!=11520: return false
+	var ops: FixedArray[u8, 7]=fixed_new()
+	var direct: FixedArray[u32, 11]=fixed_new()
+	for i in 0..<640:
+		var n: u32=0
+		for j in 0..<7:
+			let op=6-j
+			if ((i>>op)&1)==1:
+				ops[n]=as_u8(op)
+				n+=1
+			let child=rows[i*18+11+op]
+			if child>=640 or child/128!=i/128: return false
+			var expected=i
+			if ((i>>op)&1)==0: expected+=1<<op
+			if child!=expected: return false
+		if cp_links_sources(preset: i/128, operations: ops.as_slice().take(n), edit dst: direct.as_mut_slice())!=0: return false
+		for k in 0..<11:
+			if direct[k]!=rows[i*18+k]: return false
+	return true
