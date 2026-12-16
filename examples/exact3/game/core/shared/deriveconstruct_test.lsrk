@@ -1,0 +1,97 @@
+from "shapes.lsrk" import gds_shape_decode
+from "records.lsrk" import GdsGraph, GdsStatus
+from "gdr_fields.lsrk" import GdrField, GdrLayout, GdrResult, GdrValue, gdr_id, gdr_layout
+from "gdr_codec.lsrk" import gdr_graph, gdr_encode
+from "gdr_core.lsrk" import gdr_core_fields, gdr_core_register
+from "gdr_construct.lsrk" import gdr_find, gdr_stage, gdr_retain
+
+// Example game policy, additional to the ordinary Inbound codec. Keep
+// the operation and its concrete targets together in the consumer.
+fn accept_topic(topic: Slice[u8], check: fn(Slice[u8]) -> bool) -> bool:
+	return check(topic)
+
+fn game_topic(topic: Slice[u8]) -> bool:
+	return topic.len==2 and topic.eq_at(0,b"go")
+
+fn reject_topic(topic: Slice[u8]) -> bool:
+	return topic.len==0
+
+@export_abi
+pub fn test_shared_owned() -> bool:
+	var graph=gdr_graph()
+	var words: FixedArray[u64, 256]=fixed_new()
+	var bytes: FixedArray[u8, 128]=fixed_new()
+	let s=gdr_core_register(name: b"Inbound", contacts: false, edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+	if s.code!=0: return false
+	let src: Slice[u8]=b"\x02\x00\x00\x00go\x03\x00\x00\x00\xff\x00a"
+	var events: FixedArray[GdrValue, 8]=fixed_new()
+	let id=gdr_id(b"Inbound")
+	let bad=gdr_stage(graph:, words: words.as_slice(), shape: s.shape, expected: gdr_id(b"Message"), src:, edit events: events.as_mut_slice())
+	if bad.code!=9 or bad.why!=1 or bad.count!=0 or events[0].op!=0: return false
+	let tail=gdr_stage(graph:, words: words.as_slice(), shape: s.shape, expected: id, src: b"\x02\x00\x00\x00go\x03\x00\x00\x00\xff\x00ab", edit events: events.as_mut_slice())
+	if tail.code!=2 or tail.why!=5 or tail.at!=src.len: return false
+	let short=gdr_stage(graph:, words: words.as_slice(), shape: s.shape, expected: id, src: src.take(12), edit events: events.as_mut_slice())
+	if short.code==0: return false
+	let r=gdr_stage(graph:, words: words.as_slice(), shape: s.shape, expected: id, src:, edit events: events.as_mut_slice())
+	if r.code!=0 or r.count!=8 or events[1].at!=4 or events[1].n!=2: return false
+	let topic=src.tail(events[1].at).take(events[1].n)
+	if accept_topic(topic:, check: reject_topic): return false
+	if not accept_topic(topic:, check: game_topic): return false
+	var pool: FixedArray[u8, 2]=fixed_new()
+	pool[0]=17
+	if gdr_retain(edit events: events.as_mut_slice(), used: r.count, src:, edit pool: pool.as_mut_slice().take_mut(1))!=2: return false
+	if pool[0]!=17 or events[1].at!=4: return false
+	if gdr_retain(edit events: events.as_mut_slice(), used: r.count, src:, edit pool: pool.as_mut_slice())!=2: return false
+	if events[1].at!=0 or not pool.as_slice().eq_at(0,b"go"): return false
+	var dst: FixedArray[u8, 13]=fixed_new()
+	let w=gdr_encode(graph:, words: words.as_slice(), shape: s.shape, events: events.as_slice(), used: r.count, text: pool.as_slice(), edit dst: dst.as_mut_slice())
+	return w.code==0 and w.pos==src.len and dst.as_slice().eq_at(0,src)
+
+@export_abi
+pub fn test_shared_members() -> bool:
+	var rows: FixedArray[GdrField, 8]=fixed_new()
+	if gdr_core_fields(name: b"CueKey", contacts: false, edit rows: rows.as_mut_slice())!=8: return false
+	var tags: FixedArray[u32, 8]=fixed_new()
+	var marks: FixedArray[u32, 8]=fixed_new()
+	var wire: FixedArray[u8, 56]=fixed_new()
+	var none: FixedArray[u32, 1]=fixed_new()
+	let layout=gdr_layout(rows: rows.as_slice(), retired: none.as_slice().take(0), copyable: true, edit tags: tags.as_mut_slice(), edit marks: marks.as_mut_slice(), edit wire: wire.as_mut_slice())
+	if layout.code!=0 or layout.size!=56: return false
+	if gdr_find(rows: rows.as_slice(), tags: tags.as_slice(), parent: 0, tag: 3)!=7: return false
+	if gdr_find(rows: rows.as_slice(), tags: tags.as_slice(), parent: 4, tag: 1)!=6: return false
+	if gdr_find(rows: rows.as_slice(), tags: tags.as_slice(), parent: 4, tag: 2)!=4294967295: return false
+	if gdr_find(rows: rows.as_slice(), tags: tags.as_slice(), parent: 3, tag: 0)!=4294967295: return false
+	if gdr_find(rows: rows.as_slice(), tags: tags.as_slice(), parent: 8, tag: 0)!=4294967295: return false
+	return gdr_find(rows: rows.as_slice(), tags: tags.as_slice().take(7), parent: 0, tag: 0)==4294967295
+
+@export_abi
+pub fn test_shared_retain() -> bool:
+	var events: FixedArray[GdrValue, 4]=fixed_new()
+	var pool: FixedArray[u8, 3]=fixed_new()
+	let src: Slice[u8]=b"abc"
+	if gdr_retain(edit events: events.as_mut_slice(), used: 5, src:, edit pool: pool.as_mut_slice())!=18446744073709551615: return false
+	events[0]=GdrValue(op: 2, at: 2, n: 1, bits: 0)
+	events[1]=GdrValue(op: 2, at: 0, n: 2, bits: 0)
+	events[2]=GdrValue(op: 2, at: 3, n: 0, bits: 0)
+	events[3]=GdrValue(op: 2, at: 4, n: 0, bits: 0)
+	if gdr_retain(edit events: events.as_mut_slice(), used: 5, src:, edit pool: pool.as_mut_slice())!=18446744073709551615: return false
+	if gdr_retain(edit events: events.as_mut_slice(), used: 4, src:, edit pool: pool.as_mut_slice())!=18446744073709551615: return false
+	events[3]=GdrValue(op: 2, at: 2, n: 2, bits: 0)
+	if gdr_retain(edit events: events.as_mut_slice(), used: 4, src:, edit pool: pool.as_mut_slice())!=18446744073709551615: return false
+	if pool[0]!=0 or events[0].at!=2: return false
+	if gdr_retain(edit events: events.as_mut_slice(), used: 3, src:, edit pool: pool.as_mut_slice())!=3: return false
+	return pool.as_slice().eq_at(0,b"cab") and events[0].at==0 and events[1].at==1 and events[2].at==3 and events[3].at==2
+
+@export_abi
+pub fn test_shared_wire_only() -> bool:
+	var graph=gdr_graph()
+	var words: FixedArray[u64, 256]=fixed_new()
+	var events: FixedArray[GdrValue, 4]=fixed_new()
+	let wire: Slice[u8]=b"\x0f\x9b\xfe\x12\xd3\x73\x35\xd6\x94\x02\x00\x00\x00\x00\x00\x00\x00\x04\x01\x00\x00\x00\x04"
+	let s=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: wire)
+	if s.code!=0: return false
+	let expected=gdr_id(b"Identity")
+	let r=gdr_stage(graph:, words: words.as_slice(), shape: s.shape, expected:, src: b"1234567812345678", edit events: events.as_mut_slice())
+	if r.code!=9 or r.why!=1 or r.ty!=expected or r.count!=0: return false
+	let bad=gdr_stage(graph:, words: words.as_slice(), shape: 1, expected: 0, src: b"", edit events: events.as_mut_slice())
+	return bad.code==9 and bad.why==1 and events[0].op==0

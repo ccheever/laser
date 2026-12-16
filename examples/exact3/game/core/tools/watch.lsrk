@@ -1,0 +1,149 @@
+// The issuing history supplies equality of opaque lifetime tokens.
+// Each directory entry has six words. Its index also selects the
+// declaration and the retained history, both kept in registration order.
+record GcWatchId:
+	status: u32
+	serial: u32
+	next: u32
+	slot: u32
+
+record GcRowChange:
+	tick: u64
+	how: u32
+	before: u32
+	after: u32
+	end: u32
+	status: u32
+
+@export_abi
+pub fn gc_tools_watch_slot(alive: bool, ids: Slice[u64], component: u64) -> u32:
+	if not alive: return 0xfffffffe
+	for i in 0..<ids.len:
+		if ids[i]==component: return i
+	return GD_NONE
+
+@export_abi
+pub fn gc_sim_watch(edit rows: Slice[u64], count, serial, slot, index: u32, component: u64, fallback: u32, alternate: u64, codec: bool) -> GcWatchId:
+	var result=GcWatchId(status: 1, serial:, next: serial, slot:)
+	if not codec: return result
+	result.status=2
+	if serial==GD_NONE: return result
+	result.status=3
+	if count>=rows.len/6: return result
+	let p=6*count
+	rows[p]=as_u64(serial)
+	rows[p+1]=as_u64(slot)
+	rows[p+2]=component
+	rows[p+3]=as_u64(index)
+	rows[p+4]=as_u64(fallback)
+	rows[p+5]=alternate
+	result.status=0
+	result.next=serial+1
+	return result
+
+@export_abi
+pub fn gc_sim_watched(rows: Slice[u64], same, foreign: bool, serial: u32) -> u32:
+	if not same and not foreign: return 0xfffffffe
+	for i in 0..<rows.len/6:
+		if rows[i*6]==as_u64(serial): return i
+	return GD_NONE
+
+@export_abi
+pub fn gc_sim_unwatch(edit rows: Slice[u64], same, foreign: bool, serial: u32) -> u32:
+	let i=gc_sim_watched(rows:, same:, foreign:, serial:)
+	if i>=rows.len/6: return i
+	let end=rows.len-6
+	for p in i*6..<end:
+		rows[p]=rows[p+6]
+	for j in end..<rows.len:
+		rows[j]=0
+	return i
+
+// 1 is direct. 2 requests the own-column test, only for a matching
+// fallback. An unrelated write never probes the store.
+@export_abi
+pub fn gc_tools_match(rows: Slice[u64], i: u32, component: u64, index: u32) -> u32:
+	if i>=rows.len/6: return 0
+	let p=6*i
+	if rows[p+3]!=as_u64(index): return 0
+	if rows[p+2]==component: return 1
+	if rows[p+4]!=4294967295 and rows[p+5]==component: return 2
+	return 0
+
+@export_abi
+pub fn gc_tools_accept(route: u32, own: bool) -> bool:
+	return route==1 or (route==2 and not own)
+
+@export_abi
+pub fn gc_tools_restored(edit streaks: Slice[u8], forget: bool) -> bool:
+	if forget: return false
+	for i in 0..<streaks.len:
+		streaks[i]=0
+	return true
+
+@export_abi
+pub fn gc_tools_began(old, revision: u64, poisoned: bool) -> u64:
+	if poisoned: return old
+	return revision
+
+@export_abi
+pub fn gc_tools_tick(now: u64, ticked: bool) -> u64:
+	return now-as_u64(ticked)
+
+fn gc_tools_labels(names: Slice[u8], nodes: u32) -> bool:
+	var r=gd_reader()
+	for i in 0..<nodes:
+		if r.pos==names.len: return true
+		let n=gd_blob(edit r:, src: names, text: true)
+		if r.code!=0: return false
+	return r.pos==names.len
+
+// The shape and names sidecar are immutable for the life of a watch.
+// Render directly into the unpublished suffix of the history.
+fn gc_tools_render(nodes: Slice[u64], names, data: Slice[u8], start: u32, edit dst: Slice[u8]) -> GDReader:
+	var a=gd_reader()
+	var b=gd_reader()
+	var scratch: FixedArray[u8,1]=fixed_new()
+	var path: FixedArray[u32,1]=fixed_new()
+	a.written=start
+	let depth=gc_tools_gd_view(nodes:, names:, x: data, y: b"", edit a:, edit b:, edit left: dst, edit right: scratch.as_mut_slice(), edit path: path.as_mut_slice(), diff: false, root: 0)
+	return a
+
+// Layout is tick, operation, two presence flags, two byte lengths,
+// then before and after text. Publish end only after both renders.
+@export_abi
+pub fn gc_tools_enter(shape, names: Slice[u8], tick: u64, how: u32, had, has: bool, before, after: Slice[u8], edit nodes: Slice[u64], edit dst: Slice[u8], used: u32) -> GcRowChange:
+	var row=GcRowChange(tick:, how:, before: 0, after: 0, end: used, status: 1)
+	if how>4: return row
+	let decoded=gd_shape_decode(src: shape, edit nodes:)
+	if decoded.code==8: row.status=2
+	if decoded.code!=0 or decoded.pos!=shape.len: return row
+	if not gc_tools_labels(names:, nodes: as_u32(nodes[4])/8): return row
+	row.status=3
+	if used>dst.len or dst.len-used<20: return row
+	let start=used+20
+	var mid=start
+	if had:
+		let left=gc_tools_render(nodes:, names:, data: before, start:, edit dst:)
+		if left.code!=0:
+			if left.code!=8: row.status=4
+			return row
+		mid=left.written
+	var end=mid
+	if has:
+		let right=gc_tools_render(nodes:, names:, data: after, start: mid, edit dst:)
+		if right.code!=0:
+			if right.code!=8: row.status=5
+			return row
+		end=right.written
+	let a=gd_put(edit dst:, at: used, kind: 4, bits: tick)
+	let b=gd_put(edit dst:, at: a, kind: 2, bits: as_u64(how))
+	let c=gd_put(edit dst:, at: b, kind: 0, bits: as_u64(had))
+	let d=gd_put(edit dst:, at: c, kind: 0, bits: as_u64(has))
+	let e=gd_len(edit dst:, at: d, size: as_u64(mid-start))
+	let f=gd_len(edit dst:, at: e, size: as_u64(end-mid))
+	row.status=0
+	row.before=start
+	row.after=mid
+	row.end=end
+	return row

@@ -1,0 +1,4 @@
+// The platform provider consumes the edited revision and checks it.
+@export_abi
+pub fn publish(text: Slice[u8], check_revision: fn(Slice[u8]) -> bool) -> bool:
+	return check_revision(text)

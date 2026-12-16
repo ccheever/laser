@@ -1,0 +1,59 @@
+from "bake_ops.lsrk" import GcAuthoringLookBake, GcAuthoringAuthored, GcContentRead, gc_authoring_look_bake_new, gc_authoring_authored_bake, gc_content_provider, gc_content_row_fits, gc_global_out_look_row, gc_view_tick_look_row
+
+// A generated listing supplies a read-only range in the Content
+// directory. Its base and length are row numbers, not word indices.
+pub record GcBakeCall:
+	game: u32
+	listed: bool
+	description: u64
+	first: u32
+	count: u32
+	refusal: u32
+
+pub record GcScopeBake:
+	game: u32
+	provider: u32
+	description: u64
+	first: u32
+	count: u32
+	code: u32
+
+fn gc_bake_empty(game, code: u32) -> GcScopeBake:
+	return GcScopeBake(game:, provider: 0, description: 0, first: 0, count: 0, code:)
+
+// Call after pause validation. A delivery image does not invoke
+// Game::look_bake. It selects the row type's constants at read time.
+pub fn gc_calls_look_bake(call: GcBakeCall, game: u32, expected: u64, delivery: bool, rows: Slice[u64], bytes: Slice[u8]) -> GcScopeBake:
+	facets fuel
+	if call.game!=game: return gc_bake_empty(game:, code: 8)
+	if delivery: return gc_bake_empty(game:, code: 0)
+	if call.refusal!=0: return gc_bake_empty(game:, code: call.refusal)
+	let bake=gc_authoring_look_bake_new(description: call.description, count: call.count)
+	let listed=GcAuthoringAuthored(bake:, has_bake: call.listed)
+	let code=gc_authoring_authored_bake(listed:, expected:)
+	if code!=0 or not call.listed: return gc_bake_empty(game:, code:)
+	let n=rows.len/6
+	if call.first>n or call.count>n-call.first: return gc_bake_empty(game:, code: 8)
+	for i in 0..<call.count:
+		let at=(call.first+i)*6
+		if not gc_content_row_fits(rows:, j: at): return gc_bake_empty(game:, code: 8)
+		if rows[at+2]+rows[at+3]+rows[at+4]>as_u64(bytes.len): return gc_bake_empty(game:, code: 8)
+		if i!=0:
+			if rows[at-6]>rows[at]: return gc_bake_empty(game:, code: 8)
+			if rows[at-6]==rows[at] and rows[at-5]>=rows[at+1]: return gc_bake_empty(game:, code: 8)
+	let provider=gc_content_provider(delivery:, overrides: false, listing: call.listed, constants: false)
+	return GcScopeBake(game:, provider:, description: bake.description, first: call.first, count: bake.count, code: 0)
+
+// The directory and byte pool stay immutable until every scope is
+// retired. Supply development overrides separately before this fallback.
+pub fn gc_bake_read(scope: GcScopeBake, game: u32, rows: Slice[u64], name, key, keys: Slice[u8], view: bool) -> GcContentRead:
+	facets fuel
+	var first: u32=0
+	var count: u32=0
+	if scope.game==game and scope.code==0 and scope.provider==1:
+		if scope.first<=rows.len/6 and scope.count<=rows.len/6-scope.first:
+			first=6*scope.first
+			count=6*scope.count
+	let current=rows.tail(first).take(count)
+	if view: return gc_view_tick_look_row(rows: current, name:, key:, keys:)
+	return gc_global_out_look_row(rows: current, name:, key:, keys:, delivery: false)

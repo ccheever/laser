@@ -1,0 +1,767 @@
+{
+  "budget.lsrk": {
+    "identity": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "4626cb754d73f1f10f3b847c48ef0b33ccaef117fab4c2634444eb48bcbaa730",
+      "tests": "d6e1b52d37ea2029f98637b565097cab44285516698c10e2ea4614223227411f",
+      "vectors": "dcf8d1214cfd4526803d2f75ab3e2b2aad3af650ffb504b2a494efd70f2005c0",
+      "dependencies": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "runner": "58bf350c2157614c0c64be518e2f9033f3faffb78ecc13e5ce236fc05a759529",
+      "harness": "423b79967e7b9e21a80c4306fd3799be5453264d2baf5e1ab0cabf27ee2fc8ce"
+    },
+    "faults": [
+      {
+        "file": "part.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "rows.len%2!=0",
+        "became": "true",
+        "result": "refused",
+        "source": "if rows.len%2!=0: return 2"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if rows.len%2!=0: return 2"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if checked and (resizes<r or takes<t): return 3"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "if checked and (total<turns or total>9223372036854775807): return 3"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "checked and (total<turns or total>9223372036854775807)",
+        "became": "false",
+        "result": "refused",
+        "source": "if checked and (total<turns or total>9223372036854775807): return 3"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "takes<=total*%2",
+        "became": "true",
+        "result": "refused",
+        "source": "if takes<=total*%2: return 1"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "takes<=total*%2",
+        "became": "false",
+        "result": "refused",
+        "source": "if takes<=total*%2: return 1"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "source": "if takes<=total*%2: return 1"
+      }
+    ]
+  },
+  "oracle/xctest.lsrk": {
+    "identity": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "bac65d37306042476bd39a90d9dc2afaa5fdce92207be4a61a8b6b2e075ec00a",
+      "tests": "b91c723c1ec63b6c66c92275e599ce68e9102af18e4073fb796fbce81bc264e1",
+      "vectors": "661ba272c8aedc41258c6466003b2206311634639d20610a6060ee567f5bab3e",
+      "dependencies": "063ddd7e79b5b365d5a03a49c2e0090cf2ce36ba11e7ca51b0c2ef7d5b3eee66",
+      "runner": "58bf350c2157614c0c64be518e2f9033f3faffb78ecc13e5ce236fc05a759529",
+      "harness": "423b79967e7b9e21a80c4306fd3799be5453264d2baf5e1ab0cabf27ee2fc8ce"
+    },
+    "faults": [
+      {
+        "file": "part.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "buf.len>dst.len",
+        "became": "false",
+        "result": "refused",
+        "source": "if buf.len>dst.len: return -as_i64(buf.len)"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "27",
+        "class": "1",
+        "was": "base_find(s: line, needle: b\"UIKIT FIELD \", start: 0)>=0",
+        "became": "true",
+        "result": "refused",
+        "source": "if base_find(s: line, needle: b\"UIKIT FIELD \", start: 0)>=0:"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "37",
+        "class": "1",
+        "was": "scheme",
+        "became": "false",
+        "result": "refused",
+        "source": "if scheme: return at_fields_append(edit buf:, s: b\"/Observe.xcodeproj/xcshareddata/xcschemes/Observe.xcscheme\")"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": "n==3",
+        "became": "false",
+        "result": "refused",
+        "source": "if n==3:"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "not at_fields_append(edit buf:, s: b\"write\\x00\") or not at_fields_dir(base:, test:, edit buf:)",
+        "became": "true",
+        "result": "refused",
+        "source": "if not at_fields_append(edit buf:, s: b\"write\\x00\") or not at_fields_dir(base:, test:, edit buf:): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "55",
+        "class": "1",
+        "was": "not at_fields_append(edit buf:, s: b\"/Observe.xcodeproj\\x00-scheme\\x00Observe\\x00-derivedDataPath\\x00\") or not at_fields_dir(base:, test:, edit buf:)",
+        "became": "false",
+        "result": "refused",
+        "source": "if not at_fields_append(edit buf:, s: b\"/Observe.xcodeproj\\x00-scheme\\x00Observe\\x00-derivedDataPath\\x00\") or not at_fields_dir(base:, test:, edit buf:): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "74",
+        "class": "1",
+        "was": "not at_fields_request(n: job[0], root:, base:, test:, id:, swift:, report:, edit buf:)",
+        "became": "false",
+        "result": "refused",
+        "source": "if not at_fields_request(n: job[0], root:, base:, test:, id:, swift:, report:, edit buf:): return -4294967296"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "source": "if wrote>=0: job[0]+=1"
+      }
+    ]
+  },
+  "oracle/schema.lsrk": {
+    "identity": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "e4e1773abcd536844b4d30948b4be134ee29fe819942c86af7645e52e64b2117",
+      "tests": "a202ef5a820ffce9000249613cfc6117ca56365e1b55560fe5bee16583085fbc",
+      "vectors": "b54cf3e9cf4f52db52b85955d2f2d20b291cef7f3b1f70c6e43ea170acae2333",
+      "dependencies": "62bde8a2f56b40da84c154e1741f995165d87961cca6df6807d96990df1d843c",
+      "runner": "58bf350c2157614c0c64be518e2f9033f3faffb78ecc13e5ce236fc05a759529",
+      "harness": "423b79967e7b9e21a80c4306fd3799be5453264d2baf5e1ab0cabf27ee2fc8ce"
+    },
+    "faults": [
+      {
+        "file": "part.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": "at_devices_same(a: action, b: b\"set\")",
+        "became": "false",
+        "result": "refused",
+        "source": "if at_devices_same(a: action, b: b\"set\"): return 2"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "owner==1 and (buf.len>capacity or capacity-buf.len<6 or not at_fields_append(edit buf:, s: b\"-owned\"))",
+        "became": "false",
+        "result": "refused",
+        "source": "if owner==1 and (buf.len>capacity or capacity-buf.len<6 or not at_fields_append(edit buf:, s: b\"-owned\")): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "49",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if buf.len>=capacity or not buf.push(as_u8(owner)): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "59",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "let entry=at_devices_same(a: name, b: b\"entry-realised-later\") or at_devices_same(a: name, b: b\"entry-content-replaced\") or at_devices_same(a: name, b: b\"entries-swap-nodes\")"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if counts.len!=5: return flags+6"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "81",
+        "class": "1",
+        "was": "end-start>=target.len and s.eq_at(end-target.len,target)",
+        "became": "false",
+        "result": "refused",
+        "source": "if end-start>=target.len and s.eq_at(end-target.len,target): return true"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "97",
+        "class": "1",
+        "was": "at_devices_same(a: key, b: b\"scene-clip-hit-reader\") or at_fields_named(names:, key:)",
+        "became": "false",
+        "result": "refused",
+        "source": "if at_devices_same(a: key, b: b\"scene-clip-hit-reader\") or at_fields_named(names:, key:): return true"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if errors+1>=t.at(errors).end or t.at(errors+1).end!=t.at(errors).end: return false"
+      }
+    ]
+  },
+  "oracle/device.lsrk": {
+    "identity": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "e7baeaf5503e62386747e0357ba8239f51466d0d2cec201e7dabfb173fb8b338",
+      "tests": "992a092ef69506f4de80a41913944d2242e5bc0ef10da7e90d1ac57d40ef31d7",
+      "vectors": "528c2a63bf251cab0de7f60a18fc497e54700cc05cffcabd1fa73d5c38316160",
+      "dependencies": "62bde8a2f56b40da84c154e1741f995165d87961cca6df6807d96990df1d843c",
+      "runner": "58bf350c2157614c0c64be518e2f9033f3faffb78ecc13e5ce236fc05a759529",
+      "harness": "423b79967e7b9e21a80c4306fd3799be5453264d2baf5e1ab0cabf27ee2fc8ce"
+    },
+    "faults": [
+      {
+        "file": "part.lsrk",
+        "line": "14",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "source": "let n=at_simulator_launch(id:, identifier:, tree: name, request_tree: true, edit d: data.as_mut_slice().tail_mut(pos))"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "SURVIVED",
+        "source": "if n>data.len-pos: return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "not at_fields_append(edit buf: suffix, s: b\"--notes-suite\\x00\")",
+        "became": "false",
+        "result": "refused",
+        "source": "if not at_fields_append(edit buf: suffix, s: b\"--notes-suite\\x00\"): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "mode==1 or mode==3",
+        "became": "false",
+        "result": "refused",
+        "source": "else if mode==1 or mode==3:"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "not at_fields_append(edit buf: suffix, s: b\"--applier-fixtures\\x00\")",
+        "became": "false",
+        "result": "refused",
+        "source": "if not at_fields_append(edit buf: suffix, s: b\"--applier-fixtures\\x00\"): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not at_fields_append(edit buf: suffix, s: b\"--applier-seed\\x00\") or not at_fields_append(edit buf: suffix, s: seed) or not suffix.push(0): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if step==0: return flags==6 and kind==4 and at_devices_same(a: text, b: b\"Field value\")"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if step==1: return flags==0 and font==23 and light==0xff0000ff and dark==0x00ff00ff and bg_light==0x334455ff and bg_dark==bg_light"
+      }
+    ]
+  },
+  "oracle/notes.lsrk": {
+    "identity": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "c23d5664c8aa31eca6a7e57230e0f5e9000c5c90d5f003af7ce25b9480cfad6b",
+      "tests": "91c725a95ade4be2cccd3d01f636cb6e7d84efae146c7747a16590673ad8ebe5",
+      "vectors": "a3a1d3ffaff1a12e070fd80393e5a08b163073ece2c2bff717f8795983950bfa",
+      "dependencies": "063ddd7e79b5b365d5a03a49c2e0090cf2ce36ba11e7ca51b0c2ef7d5b3eee66",
+      "runner": "58bf350c2157614c0c64be518e2f9033f3faffb78ecc13e5ce236fc05a759529",
+      "harness": "423b79967e7b9e21a80c4306fd3799be5453264d2baf5e1ab0cabf27ee2fc8ce"
+    },
+    "faults": [
+      {
+        "file": "part.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "a==0 or b==0",
+        "became": "true",
+        "result": "refused",
+        "source": "if a==0 or b==0: return (a==0 or x.tag==7) and (b==0 or y.tag==7)"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if a==0 or b==0: return (a==0 or x.tag==7) and (b==0 or y.tag==7)"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "source": "if reference>=t.len or t.at(reference).end!=t.len: return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not at_fields_pair(raw:, b:, t:, ui:, reference:, key: b\"delivery\"): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "40",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "source": "if not at_fields_pair(raw:, b:, t:, ui:, reference:, key: b\"cancelled\"): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "40",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not at_fields_pair(raw:, b:, t:, ui:, reference:, key: b\"cancelled\"): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "source": "if not at_fields_equal_value(raw:, t:, a: actual, b: wanted): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if message.tag!=6 or (message.lo==message.hi)==refused: return false"
+      }
+    ]
+  },
+  "oracle/fields.lsrk": {
+    "identity": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "973f08b2a35a9f93e463f8520ace4b93d0df390605873cc60669d3a0c601dc58",
+      "tests": "a09b73bcfb8037b30a7564adf6111e8e31a95c6b3de93c4e581b858e2a732c92",
+      "vectors": "e1d5df6907bc629ce227b47ae2bbf67e40fb980241517baae9c5ebd393ed5d0d",
+      "dependencies": "063ddd7e79b5b365d5a03a49c2e0090cf2ce36ba11e7ca51b0c2ef7d5b3eee66",
+      "runner": "58bf350c2157614c0c64be518e2f9033f3faffb78ecc13e5ce236fc05a759529",
+      "harness": "423b79967e7b9e21a80c4306fd3799be5453264d2baf5e1ab0cabf27ee2fc8ce"
+    },
+    "faults": [
+      {
+        "file": "part.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": "base_find(s: source, needle: guard, start: 0)<0",
+        "became": "true",
+        "result": "refused",
+        "source": "if base_find(s: source, needle: guard, start: 0)<0: return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "source": "if base_find(s: source, needle: guard, start: 0)<0: return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "if base_find(s: source, needle: take, start: 0)<0: return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not plist:"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "20",
+        "class": "1",
+        "was": "base_find(s: data, needle: b\"ExactFieldSubmit\", start: 0)>=0",
+        "became": "false",
+        "result": "refused",
+        "source": "if base_find(s: data, needle: b\"ExactFieldSubmit\", start: 0)>=0: return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "20",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "source": "if base_find(s: data, needle: b\"ExactFieldSubmit\", start: 0)>=0: return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "base_find(s: data, needle: b\"ExactTestIdentifiers\", start: 0)>=0",
+        "became": "false",
+        "result": "refused",
+        "source": "if base_find(s: data, needle: b\"ExactTestIdentifiers\", start: 0)>=0: return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "base_find(s: data, needle: b\"ExactDialogFeatures\", start: 0)>=0",
+        "became": "false",
+        "result": "refused",
+        "source": "if base_find(s: data, needle: b\"ExactDialogFeatures\", start: 0)>=0: return false"
+      }
+    ]
+  },
+  "oracle/probes.lsrk": {
+    "identity": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "76acfbbcb5cb1a8cf742021f98d11a668400ab5a4912baf4ba84dbb17d3a7c97",
+      "tests": "4c5df9f997e10d2743479f6f4d3751bff8599f4283245e2c1028ac18ef022ee4",
+      "vectors": "1c08ffb0f663c8e015692354b38175fb15c10714ec4821f0a2de7abadf08314d",
+      "dependencies": "62bde8a2f56b40da84c154e1741f995165d87961cca6df6807d96990df1d843c",
+      "runner": "58bf350c2157614c0c64be518e2f9033f3faffb78ecc13e5ce236fc05a759529",
+      "harness": "423b79967e7b9e21a80c4306fd3799be5453264d2baf5e1ab0cabf27ee2fc8ce"
+    },
+    "faults": [
+      {
+        "file": "part.lsrk",
+        "line": "29",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if tag==12: return at_fields_replace(s:, before: b\"field.tag == Int(id), \", after: b\"\", every: false, edit buf:)"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if tag==18: return at_fields_replace(s:, before: b\"@main\\x0afinal class AppDelegate\", after: b\"final class AppDelegate\", every: false, edit buf:)"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "36",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if tag==19: return at_fields_replace(s:, before: b\"controller.fitViewport(session, cover: false)\", after: b\"session.viewportCover = false\", every: true, edit buf:)"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "63",
+        "class": "1",
+        "was": "tag==9",
+        "became": "true",
+        "result": "refused",
+        "source": "if tag==9: return base_find(s: stderr, needle: b\"a replaced editor cannot confirm a pending height\", start: 0)>=0"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "64",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if tag==10: return base_find(s: stderr, needle: b\"presented editor must receive focus and local dismissal\", start: 0)>=0"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "65",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if tag==11: return base_find(s: stderr, needle: b\"a forwarding container must yield its editor\", start: 0)>=0"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "tag==15",
+        "became": "false",
+        "result": "refused",
+        "source": "if tag==15: return base_find(s: stderr, needle: b\"navigation bar published the editor twice\", start: 0)>=0"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "77",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "source": "if tag>1: return false"
+      }
+    ]
+  },
+  "oracle/walk.lsrk": {
+    "identity": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "bdb10b1bfc30c61d483bbe48fea228c6fbfe2bf685046322576b767d32c2e9b1",
+      "tests": "afc48d5ffacad17a76486540f74b6759d7336382705d77e7423d6b46d1401157",
+      "vectors": "1cc24338a1358a92fe52f28d714db19152cf95f882584deba43f642d68e2e915",
+      "dependencies": "bd8313fd9386aca8be0ee28d4d9a8ac642ccd31fd5806fc55a1e80647a826ffe",
+      "runner": "58bf350c2157614c0c64be518e2f9033f3faffb78ecc13e5ce236fc05a759529",
+      "harness": "423b79967e7b9e21a80c4306fd3799be5453264d2baf5e1ab0cabf27ee2fc8ce"
+    },
+    "faults": [
+      {
+        "file": "part.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if tag==9 or tag==11 or tag==12 or tag==19 or tag==7 or tag==23 or tag==25: drains=2"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if tag==9 or tag==11 or tag==12 or tag==19 or tag==7 or tag==23 or tag==25: drains=2"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if tag<=3 or tag==6 or tag==17 or tag==20 or tag==25 or tag==24 or tag==9: count=1"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if tag==19 or tag==4 or tag==7 or tag==23 or tag==12: count=2"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "at_devices_parse(s: steps, edit text: storage.as_mut_slice(), edit t: tokens, edit cursor:)!=0",
+        "became": "true",
+        "result": "refused",
+        "source": "if at_devices_parse(s: steps, edit text: storage.as_mut_slice(), edit t: tokens, edit cursor:)!=0: return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "36",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "while row<tokens.len:"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "37",
+        "class": "1",
+        "was": "not at_devices_has(b:, t: tokens, parent: row, key: b\"field-turns\", value: b\"yes\")",
+        "became": "true",
+        "result": "refused",
+        "source": "if not at_devices_has(b:, t: tokens, parent: row, key: b\"field-turns\", value: b\"yes\"): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "40",
+        "class": "1",
+        "was": "not at_fields_index(edit buf:, i: index)",
+        "became": "false",
+        "result": "refused",
+        "source": "if not at_fields_index(edit buf:, i: index): return false"
+      }
+    ]
+  },
+  "oracle/diagnostics.lsrk": {
+    "identity": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "implementation": "34f9f2ce9f9f5a6c3fc3651aeee7bb7ce723f0f73dab816f3850392e637f7b63",
+      "tests": "58eea244b1c461dc479694110859f252021f68c5d423003aaf4c89d9604af4f1",
+      "vectors": "2903835ee7ec6b8b51fc30310d6a5458a3f86d2ef6eb0c7e48a0a289152a89f9",
+      "dependencies": "65962ef6884bc7ede08ccc132c21826d048f84923384b9dee17567fb0d439fc0",
+      "runner": "58bf350c2157614c0c64be518e2f9033f3faffb78ecc13e5ce236fc05a759529",
+      "harness": "423b79967e7b9e21a80c4306fd3799be5453264d2baf5e1ab0cabf27ee2fc8ce"
+    },
+    "faults": [
+      {
+        "file": "part.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if at_devices_parse(s: raw, edit text: storage.as_mut_slice(), edit t:, edit cursor:)!=0: return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "at_devices_same(a: seed, b: b\"control\")",
+        "became": "true",
+        "result": "refused",
+        "source": "if at_devices_same(a: seed, b: b\"control\"): return t.len==2"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not at_devices_allocate(n: expected.len, edit storage: result): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "source": "let n=at_devices_fixture(s: raw, press: false, edit d: result.as_mut_slice())"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "n!=expected.len or not at_devices_same(a: result.as_slice(), b: expected)",
+        "became": "false",
+        "result": "refused",
+        "source": "if n!=expected.len or not at_devices_same(a: result.as_slice(), b: expected): return false"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if seeded: return (base_find(s: result.as_slice(), needle: b\"enabled:\", start: 0)>=0)==ok"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "source": "if seeded: return (base_find(s: result.as_slice(), needle: b\"enabled:\", start: 0)>=0)==ok"
+      },
+      {
+        "file": "part.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "seeded",
+        "became": "true",
+        "result": "refused",
+        "source": "if seeded: return (base_find(s: result.as_slice(), needle: b\"enabled:\", start: 0)>=0)==ok"
+      }
+    ]
+  }
+}

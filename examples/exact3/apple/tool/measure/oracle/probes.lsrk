@@ -1,0 +1,126 @@
+// Operate on the exact UTF-8 name lists supplied to the Rust test helpers.
+// These are test fixture readers and stay outside the shipping group join.
+fn at_measure_contains(s, word: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<s.len:
+		if s.len-i>=word.len and s.eq_at(i,word): return true
+	return false
+
+@export_abi
+pub fn at_measure_formatter(s: Slice[u8]) -> bool:
+	facets fuel
+	let prefix=b"_RNvXs_NtCs"
+	let middle=b"_10serde_core2deNtNvXs14_NtB4_5implsmNtB4_11Deserialize11deserialize16PrimitiveVisitorNtB4_8Expected3fmtCs"
+	let suffix=b"_8contract"
+	if s.len<prefix.len+middle.len+suffix.len or not s.eq_at(0,prefix): return false
+	let end=s.len-suffix.len
+	if not s.eq_at(end,suffix): return false
+	var seen=false
+	var i=prefix.len
+	while i<end:
+		if not seen and end-i>=middle.len and s.eq_at(i,middle):
+			seen=true
+			i+=middle.len
+			continue
+		let c=s[i]
+		if not ((c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)): return false
+		i+=1
+	return seen and i==end
+
+// First pass counts input rows. Return aggregate visits, probes and copied
+// bytes, and the original range of every refused symbol, in source order.
+@export_abi
+pub fn at_measure_scan(s, entry: Slice[u8], edit stats: Slice[u64], edit roots: Slice[u64]) -> bool:
+	facets fuel
+	if stats.len<7: return false
+	var n: u32=0
+	for j in 0..<s.len:
+		if s[j]==10: n+=1
+	if s.len>0 and s[s.len-1]!=10: n+=1
+	if roots.len<n: return false
+	var visits=as_u64(n)
+	var probes: u64=0
+	var copied: u64=0
+	var found: u64=0
+	var count: u32=0
+	var pos: u32=0
+	while pos<s.len:
+		let start=pos
+		while pos<s.len and s[pos]!=10: pos+=1
+		var width=pos-start
+		if pos<s.len:
+			if width>0 and s[pos-1]==13: width-=1
+			pos+=1
+		let line=s.tail(start).take(width)
+		visits+=1
+		var skip: u32=0
+		while skip<width and line[skip]==95: skip+=1
+		if width-skip==entry.len and line.eq_at(skip,entry): found=1
+		probes+=2
+		var decoder=false
+		if at_measure_contains(s: line,word: b"_8contract"):
+			probes+=1
+			decoder=at_measure_contains(s: line,word: b"from_slice")
+			if not decoder:
+				probes+=1
+				decoder=at_measure_contains(s: line,word: b"PrimitiveVisitor")
+		if decoder:
+			probes+=1
+			var extra: u32=0
+			if width>=3 and line.eq_at(0,b"__R"): extra=1
+			if at_measure_formatter(line.tail(extra)): continue
+		else:
+			probes+=1
+			if not at_measure_contains(s: line,word: b"SelectionTable"):
+				probes+=1
+				if not at_measure_contains(s: line,word: b"11exact_style10read_trace"): continue
+		roots[count]=(as_u64(start)<<32)|as_u64(width)
+		copied+=as_u64(width)
+		count+=1
+	stats[0]=as_u64(n)
+	stats[1]=as_u64(s.len)
+	stats[2]=copied
+	stats[3]=visits
+	stats[4]=found
+	stats[5]=probes
+	stats[6]=as_u64(count)
+	return true
+
+@export_abi
+pub fn at_measure_bounded(rows, visits, probes, roots, copied, bytes: u64) -> bool:
+	return visits<=2*rows and probes<=6*rows and roots<=rows and copied<=bytes
+
+fn at_measure_scroll(line: Slice[u8]) -> bool:
+	facets fuel
+	var depth: u32=0
+	var end=line.len
+	for i in 0..<line.len:
+		let c=line[i]
+		if c==60 and (i==0 or depth>0): depth+=1
+		else if c==62 and depth>0 and line[i-1]!=45: depth-=1
+		else if depth==0 and (c==60 or c==123 or c==46):
+			end=i
+			while end>=2 and line.eq_at(end-2,b"::"): end-=2
+			break
+	let suffix=b"::scroll_turn"
+	return end>=suffix.len and line.eq_at(end-suffix.len,suffix)
+
+@export_abi
+pub fn at_measure_inputs(s: Slice[u8]) -> u32:
+	facets fuel
+	var mask: u32=0
+	var pos: u32=0
+	while pos<s.len:
+		let start=pos
+		while pos<s.len and s[pos]!=10: pos+=1
+		var end=pos
+		if pos<s.len:
+			if end>start and s[end-1]==13: end-=1
+			pos+=1
+		if at_measure_scroll(s.tail(start).take(end-start)):
+			mask=1
+			break
+	if at_measure_contains(s:,word: b"CoreEngine>::clock"): mask+=2
+	if at_measure_contains(s:,word: b"collection_feedback"): mask+=4
+	if at_measure_contains(s:,word: b"::advance_steps"): mask+=8
+	return mask

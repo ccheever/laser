@@ -1,0 +1,85 @@
+from "wake.lsrk" import GcWakeUser, GcWakeIndex, GcWakeResult, gc_wake_build, gc_wake_due
+
+@export_abi
+pub fn gc_wake_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=850 or dst.len!=121: return false
+	var users: Arena[GcWakeUser]=arena_new(0)
+	var ids: FixedArray[u32, 48]=fixed_new()
+	let state=gc_wake_build(edit users:, installed: true, bank: src.take(828), count: 207)
+	if not state.ready or state.count!=136 or state.outside!=1 or state.tick!=4294967296: return false
+	var at: u32=0
+	for i in 0..<11:
+		let prior=src[828+i*2]
+		let now=src[829+i*2]
+		let outlier=gc_wake_due(state:, edit users:, prior:, now:, outside: true, group: 0, count: 0, edit targets: ids.as_mut_slice())
+		if not outlier.ok or outlier.count!=0 or outlier.steps!=1: return false
+		dst[at]=0
+		if outlier.outside==1: dst[at]=1
+		else if outlier.outside!=4294967295: return false
+		at+=1
+		for g in 0..<5:
+			ids[0]=42
+			let selected=gc_wake_due(state:, edit users:, prior:, now:, outside: false, group: g, count: 1, edit targets: ids.as_mut_slice())
+			if not selected.ok or selected.count>48 or selected.outside!=4294967295: return false
+			if selected.steps>16+as_u64(selected.count): return false
+			var hash: u64=0
+			for j in 0..<selected.count: hash=hash*%257+%as_u64(ids[j])
+			dst[at]=as_u64(selected.count)
+			dst[at+1]=hash
+			at+=2
+	return at==dst.len
+
+@export_abi
+pub fn test_gc_wake_retry() -> bool:
+	var users: Arena[GcWakeUser]=arena_new(4096)
+	var small: Arena[GcWakeUser]=arena_new(1)
+	var bank: FixedArray[u64, 16]=fixed_new()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<4:
+		bank[i*4]=as_u64(4-i)
+		bank[i*4+1]=10
+		bank[i*4+2]=as_u64(2+i%2)
+	ids[0]=96
+	ids[1]=97
+	let short=gc_wake_build(edit users: small, installed: true, bank: bank.as_slice(), count: 4)
+	if short.ready or short.count!=0: return false
+	if gc_wake_due(state: short, edit users:, prior: 1, now: 2, outside: false, group: 0, count: 0, edit targets: ids.as_mut_slice()).ok: return false
+	if gc_wake_build(edit users:, installed: true, bank: bank.as_slice(), count: 5).ready: return false
+	let state=gc_wake_build(edit users:, installed: true, bank: bank.as_slice(), count: 4)
+	if not state.ready or state.count!=4 or users.len!=4: return false
+	let retry=gc_wake_due(state:, edit users:, prior: 1, now: 2, outside: false, group: 0, count: 1, edit targets: ids.as_mut_slice().take_mut(2))
+	if retry.ok or retry.count!=1 or ids[0]!=96 or ids[1]!=97: return false
+	let take=gc_wake_due(state:, edit users:, prior: 1, now: 2, outside: false, group: 0, count: 1, edit targets: ids.as_mut_slice())
+	if not take.ok or take.count!=3 or ids[0]!=96 or ids[1]!=2 or ids[2]!=4: return false
+	if gc_wake_due(state:, edit users:, prior: 1, now: 2, outside: false, group: 0, count: 4, edit targets: ids.as_mut_slice()).ok: return false
+	if gc_wake_due(state:, edit users: small, prior: 1, now: 2, outside: false, group: 0, count: 0, edit targets: ids.as_mut_slice()).ok: return false
+	let disabled=gc_wake_build(edit users:, installed: false, bank: bank.as_slice(), count: 4)
+	if not disabled.ready or disabled.count!=0 or disabled.outside!=4294967295: return false
+	let none=gc_wake_due(state: disabled, edit users:, prior: 1, now: 3, outside: true, group: 0, count: 0, edit targets: ids.as_mut_slice())
+	return none.ok and none.steps==0 and none.outside==4294967295
+
+@export_abi
+pub fn test_gc_wake_outside() -> bool:
+	var users: Arena[GcWakeUser]=arena_new(4096)
+	var bank: FixedArray[u64, 12]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	for i in 0..<3:
+		bank[i*4]=18446744073709551615
+		bank[i*4+1]=10
+		bank[i*4+2]=7
+	if gc_wake_build(edit users:, installed: true, bank: bank.as_slice(), count: 3).ready: return false
+	bank[1]=5
+	bank[8]=42
+	let s=gc_wake_build(edit users:, installed: true, bank: bank.as_slice(), count: 3)
+	if not s.ready or s.outside!=1 or s.tick!=7 or s.count!=1: return false
+	for i in 0..<3:
+		let due=gc_wake_due(state: s, edit users:, prior: as_u64(5+i), now: as_u64(6+i), outside: true, group: 0, count: 0, edit targets: ids.as_mut_slice())
+		if not due.ok or (due.outside==1)!=(i==1): return false
+	bank[0]=10
+	bank[5]=7
+	bank[8]=11
+	let one=gc_wake_build(edit users:, installed: true, bank: bank.as_slice(), count: 3)
+	if not one.ready or one.count!=1 or one.outside!=4294967295: return false
+	let due=gc_wake_due(state: one, edit users:, prior: 0, now: 7, outside: false, group: 0, count: 0, edit targets: ids.as_mut_slice())
+	return due.ok and due.count==1 and ids[0]==11

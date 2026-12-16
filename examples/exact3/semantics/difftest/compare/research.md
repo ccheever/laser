@@ -106,12 +106,13 @@ checksum, recorded-file and publication functions supply the oracle.
 Both sides also read the actual pinned project. Only a disposable record
 under the temporary build directory is written during these checks.
 
-The K gate imports digest and codec unchanged from base snapshot 006.
+The K gate uses digest and codec unchanged from base snapshot 007.
 It orders variable-length UTF-8 filenames with an indexed heap, breaking
 ties by original position. A missing file and a present empty one have
-different frames. The K digest currently needs one contiguous u32-sized
-byte loan for the ordered frames, where Rust can stream. This and the
-remaining Rust JSON processing, diagnostics and
+different frames. The initial K digest needed one contiguous u32-sized
+byte loan for the ordered frames. The incremental implementation
+below removes that requirement. The remaining Rust JSON processing,
+diagnostics and
 execution of case preparation and Lean keep gate.rs partial. No shipping
 gate or recorded answer is changed.
 
@@ -128,10 +129,9 @@ adapter. The latter confirms the file remained unmodified. Keep the
 pinned source tree intact. Only the sibling dt_impl in the scratch
 workspace contains the substituted functions.
 
-The final isolated gate run passed 98 replay tests on each of four
+The earlier isolated gate run passed 98 replay tests on each of four
 targets and rejected all 16 selected faults including both boundary
-cases. The combined command regenerates these same results in
-compare/evidence.json.
+cases. The combined command now includes the streaming checks below.
 
 ## Preparation and batches
 
@@ -216,7 +216,7 @@ real project is unchanged.
 
 ## Recording bytes
 
-The fresh derivation calls dt_record with one packed string column
+The initial fresh derivation called dt_record with one packed string column
 and lengths of each case's observation list. K checks the shape before
 writing, orders the object fields, borrows base_quote from snapshot 006,
 uses the exact compact JSON punctuation and appends the newline. Array
@@ -246,9 +246,9 @@ Two offset checks survived the initial sample because the final
 offset also differed from the byte count. A new test preserves the
 last offset while reversing adjacent ends inside the table. The
 repeat rejected 33 of 40 faults. The seven remaining cases are in
-[the equivalence table](mutation-survivors.tsv). Two skip early exits
+[the original equivalence table](oracle/record-retest-survivors.tsv). Two skip early exits
 but subsequent helpers preserve the failure without touching storage.
-The final writer suite runs 35 tests on each target and rejects all
+The original writer suite ran 35 tests on each target and rejected all
 19 selected changes, including the two changes to the offset check.
 
 The live adapter logged dt_record, dt_gate_same and dt_gate_checksum
@@ -279,7 +279,7 @@ and the rest of the property evaluator.
 ### Substituting results
 
 The [control](oracle/stock.py) runs after the skip and altered-result
-checks for every one of the 45 entries. The third run selects the
+checks for every one of the 50 entries. The third run selects the
 same entry, alters the binding reply again and returns the Rust
 answer. A completed binding, a replacement witness and the original
 comparison passing are all required. The earlier poisoned comparison
@@ -300,3 +300,102 @@ range request. The collector failed at `assertion failed: ok`. Ending
 the ticket scope before executing the Rust fallback fixes the control.
 The worker still has to see the changed claim and the original
 comparison still has to reject it.
+
+
+## Streaming the fresh gate
+
+The original adapter concatenated every field and rejected a total
+over u32::MAX. Record expansion could also exceed that limit even
+when the input fit. The [incremental writer](record.lsrk) now drives
+the adapter using five u64 words. It borrows one fragment, quotes it
+with the same base implementation, and drops the leading or trailing
+quote at internal fragment boundaries. Both entry points use the same
+JSON tokens. The adapter retains the final String required by Rust and
+one replay hash while serving its request. The input columns remain
+with the caller. The following digest work also removes the single-slice limit
+on hashing the replay module and comparing the record bytes.
+
+The native check compared each of a million generated JSON values with
+both entry points. The pinned encoder also checked all 27 combinations
+of column lengths zero through two, the 60,909-byte recording and long
+fields with a four-byte scalar spanning the initial 1,024-byte cut,
+2,048 NULs and repeated escaped text. All 32 committed vectors pass
+through the packed writer and the incremental writer one scalar at a
+time. The 37 tests on each build include counters crossing 2^32,
+invalid UTF-8, a short job, exact quoting space, every short final
+destination and a retry. The high counter tests set reachable state
+directly. They allocate no multi-gigabyte record.
+
+All 36 selected faults were rejected. The adapter probe again broke
+on skipping dt_encode and on changing the length returned by K.
+Substituting the stock result after the altered call restored agreement.
+The fresh derivation now requires a completed dt_record_next call.
+
+The [new sample](oracle/record-stream.tsv) rejected 38 of 40 changes
+at the Wasm stage with no timeouts. Both survivors also passed all
+three Laser test builds. Both change a strict negative check to include
+zero. A packed value starts after the header. The streaming writer can
+emit zero only for an empty interior fragment. Its request, case,
+index, count and continuation remain unchanged. The [survivor
+table](mutation-survivors.tsv) records these two cases. The root
+check verifies the [inputs and results](oracle/record-stream.json)
+against the new table. The first verification caught the seven rows
+from the older sample, now archived with that sample.
+
+## Streaming the gate digest
+
+Previously the adapter appended every ordered file frame to one
+buffer and lent it to base_sha256 in a single call. That required
+both an extra copy of the input tree and a total length fitting u32.
+The [new state](digest_piece.lsrk) uses Base's private initialization,
+compression and final length functions. The staged digest module
+consists of the unmodified snapshot 007 file followed by the new
+function. The combined source and isolated gate record the hash of
+this staged module. The first attempt to join the two-space Base
+source into the tab-indented gate failed with mixed indentation.
+Using the sibling module also keeps the private routines out of
+the rest of the gate. The vendored file stays byte-identical.
+
+The adapter retains one file read, a reusable small frame buffer,
+eight chaining words, one partial block and a u64 byte count. Large
+files are fed as a K-generated header followed by body fragments.
+The same K code hashes replay modules and published expectations.
+Byte comparison checks every chunk, including a partial final one.
+The packed path list and sort permutation still use u32 offsets.
+Rust retains the JSON reader, host file operations and case execution.
+
+The [probe](oracle/gate.rs) compares a million split hashes, a
+million frames and separate headers, a million equalities and a
+million orders. An independent Rust sha2 instance processed the
+same 65,537 varying 64 KiB chunks as the K adapter. Both returned
+e96e3b6ccf9157f3d9bd80b6b3a312aff3e73ef2b49f186f396121f7d8346722
+after 4,295,032,832 bytes. The fixed replay exercises one-byte
+loans, 55- and 64-byte splits, the 56-byte padding threshold, short
+outputs, short state, carry beyond u32 and the u64 counter limit.
+The gate controls cover 16 entries. The intermediate update returns
+zero on success, so the altered reply control changes its completed
+chaining word and pending byte. Restoring the original Rust digest
+after the call must restore equality.
+
+### Review of the new residual checks
+
+Run laser verify --lean --explain --json on the gate and digest
+files staged by [the group harness](oracle/stage.py). Together the
+two new functions in stream.lsrk and the Base companion add 17
+approved and 15 residual sites. Four guard output indexing and
+arithmetic in the header and optional newline. The header has space
+for the eight-byte length before the indexed writes, and newline
+requires a 65-byte response. Of eleven checks on the companion,
+two surround the guarded u64 length addition, five cover the block
+and pending bytes, and four guard the final state-word indexing
+and shift arithmetic. A partial length starts at total modulo 64
+and returns to zero on compression. The final 32 bytes use words
+zero through seven and shifts from zero to 24. The checks remain
+enabled on both targets.
+
+The gate replay passed 100 tests per target and rejected 26 fixed
+changes. The [separate sample](oracle/digest-stream.tsv) rejected all
+40 changes to digest_piece.lsrk with no timeouts. Its [input hashes](oracle/digest-stream.json)
+cover both source inputs and their actual staged contents. Across all
+seven comparison units, 469 tests per build passed, 149 fixed changes
+failed and 50 skip, altered-reply and substitution controls ran.

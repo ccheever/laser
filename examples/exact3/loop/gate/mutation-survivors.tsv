@@ -1,0 +1,22 @@
+file	line	was	became	reason
+deps.lsrk	30	>	>=	The extra assignment on equality stores the same u64 maximum in the same slot without effects.
+diagnostic.lsrk	55	false	true	A URL ends at EOF or whitespace or a quote or angle bracket. None can start a token. Both paths handle that separator and establish the same next boundary.
+pending.lsrk	63	>	>=	When q[0] equals q.len of at least six the following exact length check refuses because 6+5*q.len cannot equal q.len.
+index.lsrk	54	>	>=	At exactly 20000000 nanoseconds the cap stores the existing value.
+index.lsrk	36	or	and	Supplemental protocol checks rejected every matching edit on this line. See oracle/guard-result.txt.
+index.lsrk	36	reply[0]!=state[1] or reply[3]!=h or reply[4]!=state[3]	false	Supplemental protocol checks rejected every matching edit on this line. See oracle/guard-result.txt.
+index.lsrk	51	reply[1]==0	true	Supplemental protocol checks rejected every matching edit on this line. See oracle/guard-result.txt.
+pending.lsrk	100	or	and	Supplemental protocol checks rejected every matching edit on this line. See oracle/guard-result.txt.
+pending.lsrk	13	>	>=	Supplemental protocol checks rejected every matching edit on this line. See oracle/guard-result.txt.
+pending.lsrk	47	rows[3*prev]<rows[3*i]	false	Supplemental protocol checks rejected every matching edit on this line. See oracle/guard-result.txt.
+pending.lsrk	63	<	<=	Supplemental protocol checks rejected every matching edit on this line. See oracle/guard-result.txt.
+pending.lsrk	65	as_u64(q.len)!=lo_gate_queue_size(n)	false	Supplemental protocol checks rejected every matching edit on this line. See oracle/guard-result.txt.
+pending.lsrk	67	>	>=	Supplemental protocol checks rejected every matching edit on this line. See oracle/guard-result.txt.
+pending.lsrk	67	q[1]>q[2] or q[2]>as_u64(2*n)	false	Supplemental protocol checks rejected every matching edit on this line. See oracle/guard-result.txt.
+pending.lsrk	83	leader>=q[0]	false	Supplemental protocol checks rejected every matching edit on this line. See oracle/guard-result.txt.
+ledger.lsrk	17	<	<=	The unequal-seconds guard excludes equality before either comparison.
+ledger.lsrk	112	and	or	Supplemental pop leaves the payload slot unchanged.
+ledger.lsrk	127	magnitude>9218868437227405312	false	Supplemental negative NaN retains its sign and payload.
+ledger.lsrk	137	cost[4]>120000	true	Supplemental wall total exactly at the bound succeeds.
+ledger.lsrk	137	cost[4]>120000	false	Supplemental wall total one past the bound fails.
+message.lsrk	9	>	>=	Every u64 has at most twenty decimal digits and the only widths are one and three. The last digit breaks the loop before either comparison can see zero.

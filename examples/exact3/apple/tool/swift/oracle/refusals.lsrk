@@ -1,0 +1,61 @@
+@export_abi
+pub fn test_at_bad_provider_text() -> bool:
+	facets fuel
+	var f: FixedArray[u8,121]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	if at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"", viewport: b"", owner: b"\xff", app: b"", auth: b"", surface: b"", contacts: b"", edit dst: d.as_mut_slice())!= -4294967296: return false
+	if at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"", viewport: b"", owner: b"", app: b"\x80", auth: b"", surface: b"", contacts: b"", edit dst: d.as_mut_slice())!= -4294967296: return false
+	if at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"\x80", viewport: b"", owner: b"", app: b"", auth: b"", surface: b"", contacts: b"", edit dst: d.as_mut_slice())!= -4294967296: return false
+	if at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"", viewport: b"\xff", owner: b"", app: b"", auth: b"", surface: b"", contacts: b"", edit dst: d.as_mut_slice())!= -4294967296: return false
+	if at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"", viewport: b"", owner: b"", app: b"", auth: b"\xff", surface: b"", contacts: b"", edit dst: d.as_mut_slice())!= -4294967296: return false
+	return at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"", viewport: b"", owner: b"", app: b"", auth: b"", surface: b"\xff", contacts: b"", edit dst: d.as_mut_slice())== -4294967296
+
+@export_abi
+pub fn test_at_first_refusal() -> bool:
+	facets fuel
+	var f: FixedArray[u8,121]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	let h=at_swift_read(f.as_slice())
+	let policy=at_swift_policy(f.as_slice())
+	var n: u64=0
+	let first=at_swift_base(h:, policy:, surface: b"", contacts: b"", edit dst: d.as_mut_slice(), edit n:)
+	if first>=0: return false
+	let total=at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"", viewport: b"", owner: b"", app: b"", auth: b"", surface: b"", contacts: b"", edit dst: d.as_mut_slice())
+	return total==first
+
+@export_abi
+pub fn test_at_one_suite() -> bool:
+	facets fuel
+	var f: FixedArray[u8,121]=fixed_new()
+	for i in 72..<89:
+		f[i]=1
+		if at_swift_window_flags(f.as_slice())!=1: return false
+		f[i]=0
+	f[102]=1
+	if at_swift_window_flags(f.as_slice())!=1: return false
+	f[102]=0
+	f[95]=1
+	f[96]=1
+	for i in 0..<4:
+		f[90]=as_u8(i)
+		let actual=at_swift_window_flags(f.as_slice())
+		if i==1:
+			if actual!=6: return false
+		else if actual!=4: return false
+	return true
+
+@export_abi
+pub fn test_at_field_and_wake_calls() -> bool:
+	facets fuel
+	var f: FixedArray[u8,121]=fixed_new()
+	f[5]=1
+	f[8]=1
+	f[57]=1
+	f[60]=1
+	var dst: FixedArray[u8,65536]=fixed_new()
+	let count=at_swift_hooks_emit(flags: f.as_slice(), host_only: false, session: b"", viewport: b"", owner: b"", app: b"", auth: b"", surface: b"", contacts: b"", edit dst: dst.as_mut_slice())
+	if count<0: return false
+	let s=dst.as_slice().take(as_u32(count))
+	if base_find(s:, needle: b"    var target = target\n    let bytes = Array(delivered.utf8)", start: 0)<0: return false
+	if base_find(s:, needle: b"func allowsRetiredWakeDrain() -> Bool { false }", start: 0)<0: return false
+	return base_find(s:, needle: b"--unscoped-canvas-wake", start: 0)<0

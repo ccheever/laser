@@ -156,7 +156,7 @@ fn te_flow_emit(edit rows: Arena[TeFlowRaw], edit j: TeFlowTask, c: TeFlowRaw) -
 	let width=te_flow_width(c.cp)
 	if j.bytes>0xffffffff-width: return false
 	cell.byte=j.bytes
-	if (c.tag==4 or c.tag==5) and c.lo!=c.hi:
+	if (c.tag==4 or c.tag==5) and c.lo<c.hi:
 		j.adjacent=1
 	else if not te_flow_transparent(tag: c.tag, flags: j.flags):
 		j.previous=c.cp

@@ -1,0 +1,147 @@
+fn cli_fv_hash(s: Slice[u8], edit dst: Slice[u8], edit p: i64) -> unit:
+	if p<0: return
+	var digest: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s:,edit dst: digest.as_mut_slice())!=32:
+		p=-3
+		return
+	let n=base_hex(s: digest.as_slice(),edit dst: dst.tail_mut(as_u32(p)))
+	if n<0:
+		p=n
+		return
+	p+=n
+	return
+
+pub fn cli_fv_listed(s: Slice[u8], paths: bool, edit dst: Slice[u8]) -> i64:
+	let n=cli_fv_size(s)
+	if n%4!=0: return -2
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"[")
+	for j in 0..<n/4:
+		let i=j*4
+		let a=cli_fv_start(s:,i: i+2)
+		if a<2: return -2
+		if j!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_put(edit dst:,edit p:,v: b"{\"digest\":\"")
+		cli_fv_hash(s: s.tail(a).take(cli_fv_word(s:,i: i+2)),edit dst:,edit p:)
+		cli_fv_put(edit dst:,edit p:,v: b"\",\"file\":")
+		cli_fv_field(edit dst:,edit p:,s:,i: i+1)
+		cli_fv_put(edit dst:,edit p:,v: b",\"package\":")
+		cli_fv_field(edit dst:,edit p:,s:,i: i)
+		if paths:
+			cli_fv_put(edit dst:,edit p:,v: b",\"path\":")
+			cli_fv_field(edit dst:,edit p:,s:,i: i+3)
+		cli_fv_put(edit dst:,edit p:,v: b"}")
+	cli_fv_put(edit dst:,edit p:,v: b"]")
+	return p
+
+pub fn cli_fv_packaged(s: Slice[u8], paths: bool, edit dst: Slice[u8]) -> i64:
+	if cli_fv_size(s)==0:
+		var p: i64=0
+		cli_fv_put(edit dst:,edit p:,v: b"null")
+		return p
+	return cli_fv_listed(s:,paths:,edit dst:)
+
+// Each parsed declaration has a header then a variable count of when
+// rows. The same writer serves a package shadow and an explanation.
+fn cli_fv_when_end(s: Slice[u8], first: u32) -> u32:
+	let n=cli_fv_size(s)
+	if first>=n: return 0
+	let count=cli_fv_word(s:,i: first)
+	var k=first+1
+	for j in 0..<count:
+		if n-k<2: return 0
+		let terms=cli_fv_word(s:,i: k+1)
+		k+=2
+		if terms>(n-k)/2: return 0
+		k+=terms*2
+	return k
+
+fn cli_fv_conditions(s: Slice[u8], k: u32, edit dst: Slice[u8], edit p: i64) -> unit:
+	let terms=cli_fv_word(s:,i: k+1)
+	cli_fv_put(edit dst:,edit p:,v: b"[")
+	for b in 0..<terms:
+		let t=k+2+b*2
+		if b!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_put(edit dst:,edit p:,v: b"{\"axis\":")
+		cli_fv_field(edit dst:,edit p:,s:,i: t)
+		cli_fv_put(edit dst:,edit p:,v: b",\"value\":")
+		cli_fv_field(edit dst:,edit p:,s:,i: t+1)
+		cli_fv_put(edit dst:,edit p:,v: b"}")
+	cli_fv_put(edit dst:,edit p:,v: b"]")
+	return
+
+fn cli_fv_shadowed(s: Slice[u8], i: u32, edit dst: Slice[u8], edit p: i64) -> unit:
+	cli_fv_put(edit dst:,edit p:,v: b"{\"file\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: i+1)
+	cli_fv_put(edit dst:,edit p:,v: b",\"value\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: i+3)
+	cli_fv_put(edit dst:,edit p:,v: b",\"whens\":[")
+	let count=cli_fv_word(s:,i: i+4)
+	var k=i+5
+	for j in 0..<count:
+		if j!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_put(edit dst:,edit p:,v: b"{\"value\":")
+		cli_fv_field(edit dst:,edit p:,s:,i: k)
+		cli_fv_put(edit dst:,edit p:,v: b",\"when\":")
+		cli_fv_conditions(s:,k:,edit dst:,edit p:)
+		cli_fv_put(edit dst:,edit p:,v: b"}")
+		k+=2+cli_fv_word(s:,i: k+1)*2
+	cli_fv_put(edit dst:,edit p:,v: b"]}")
+	return
+
+// Fields 0..2 are file, query and app declaration count. The app and
+// every package supply tokens followed by icons in declaration order.
+fn cli_fv_owner(s: Slice[u8], op: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=cli_fv_size(s)
+	if n<3 or cli_fv_start(s:,i: 1)<2: return -2
+	let count=cli_fv_word(s:,i: 2)
+	if count>n-3: return -2
+	var defined=false
+	for j in 0..<count:
+		if cli_fv_same(s:,i: 1,j: 3+j): defined=true
+	var i=3+count
+	var p: i64=0
+	while i<n:
+		if n-i<5 or cli_fv_start(s:,i: i+1)<2: return -2
+		let next=cli_fv_when_end(s:,first: i+4)
+		if next==0: return -2
+		if not cli_fv_same(s:,i: 1,j: i+2):
+			i=next
+			continue
+		if op==8:
+			if not defined: break
+			cli_fv_shadowed(s:,i:,edit dst:,edit p:)
+			return p
+		var file=i+1
+		if defined: file=0
+		cli_fv_put(edit dst:,edit p:,v: b"{\"file\":")
+		cli_fv_field(edit dst:,edit p:,s:,i: file)
+		if op!=9:
+			cli_fv_put(edit dst:,edit p:,v: b",\"identity\":\"")
+			cli_fv_escape(edit dst:,edit p:,s:,i: i+1)
+			cli_fv_put(edit dst:,edit p:,v: b"#")
+			cli_fv_escape(edit dst:,edit p:,s:,i: 1)
+			cli_fv_put(edit dst:,edit p:,v: b"\"")
+		cli_fv_put(edit dst:,edit p:,v: b",\"package\":")
+		cli_fv_field(edit dst:,edit p:,s:,i: i)
+		if op==10 and defined:
+			cli_fv_put(edit dst:,edit p:,v: b",\"package_value\":")
+			cli_fv_shadowed(s:,i:,edit dst:,edit p:)
+		cli_fv_put(edit dst:,edit p:,v: b"}")
+		return p
+	cli_fv_put(edit dst:,edit p:,v: b"null")
+	return p
+
+pub fn cli_fv_about(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	return cli_fv_owner(s:,op: 7,edit dst:)
+
+pub fn cli_package_value(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	return cli_fv_owner(s:,op: 8,edit dst:)
+
+pub fn cli_fv_mark(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	return cli_fv_owner(s:,op: 9,edit dst:)
+
+pub fn cli_fv_fields(s: Slice[u8], own: bool, edit dst: Slice[u8]) -> i64:
+	if own: return cli_fv_owner(s:,op: 10,edit dst:)
+	return cli_fv_about(s:,edit dst:)

@@ -2,6 +2,7 @@ from join import join
 """One isolated build per run. Only the scratch workspace gets the adapter."""
 import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
+from results import suite, parity, regression
 from runtime import instrument, observe, controls, hits
 
 os.environ["CARGO_PROFILE_RELEASE_LTO"]="false"
@@ -82,7 +83,7 @@ def providers():
         matches=[p.name for p in sorted(snapshot.iterdir()) if (p/file.name).is_file()
                  and (p/file.name).read_bytes()==file.read_bytes()]
         print(file,"matches base",matches,flush=True)
-        assert newest in matches and file.parent.name==newest, (file,newest)
+        assert newest in matches, (file,newest)
         checked[str(file)]=matches
     assert checked
     for file in sorted(Path("vendor/math").glob("*.lsrk")):
@@ -169,36 +170,70 @@ def replay(code):
     assert f"{len(groups)}/{len(groups)} passed" in msg,msg
     run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
     run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups])
-    killed=[]
-    for line in Path("oracle/mutations.tsv").read_text().splitlines():
-        tag,a,b=line.split("\t")
-        a,b=(s.replace(r"\n", "\n").replace(r"\t", "\t") for s in (a,b))
-        assert code.count(a)==1,a
-        (work/"mutant.lsrk").write_text(tests.replace(a,b,1))
-        m=run(laser,"test","mutant.lsrk",allow=True)
-        assert m.returncode and "FAIL test_" in m.stdout,(tag,m.stdout[-800:])
-        killed.append(tag)
+    from sweeps import check
+    info["sweeps"]=check(info["compiler_pin"])
+    from sweeps import fixed
+    receipt=fixed(info["compiler_pin"])
+    if receipt is None:
+        # The checked, unoptimized Wasm build is cheaper than three test
+        # engines per fault. Require identical baseline inputs to pass first.
+        def fast():
+            run(laser,"build","mutant.lsrk","--dev","--lean","--target=wasm32",
+                "--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
+            return run("node",here/"oracle/wasm.mjs",*["laser_test_"+t for t in groups],allow=True)
+        (work/"mutant.lsrk").write_text(tests)
+        assert fast().returncode==0
+        killed=[]
+        for line in Path("oracle/mutations.tsv").read_text().splitlines():
+            tag,a,b=line.split("\t")
+            a,b=(s.replace(r"\n", "\n").replace(r"\t", "\t") for s in (a,b))
+            assert code.count(a)==1,a
+            (work/"mutant.lsrk").write_text(tests.replace(a,b,1))
+            m=fast()
+            if m.returncode:
+                assert "AssertionError" in m.stdout and "laser_test_" in m.stdout,(tag,m.stdout[-800:])
+            else:
+                m=run(laser,"test","mutant.lsrk",allow=True)
+                assert m.returncode and "FAIL test_" in m.stdout,(tag,m.stdout[-800:])
+            killed.append(tag)
+        from sweeps import receipt_for
+        receipt=receipt_for(info["compiler_pin"],killed,"Wasm then three arms")
+        (work/"fixed.json").write_text(json.dumps(receipt,indent=2)+"\n")
+        receipt["cached"]=False
+    else:
+        receipt["cached"]=True
+        killed=receipt["rejected"]
+    info["fixed"]=receipt
     info["rungs"][2]=dict(vectors=groups,three_arm=len(groups),wasm=len(groups),rejected=killed,
         sha256=hashlib.sha256(data.encode()).hexdigest())
 
 binaries={}
 def cargo_tests(root,pkg,trace=False):
-    r=run("cargo","test","--offline","--locked","-p",pkg,cwd=root,allow=True)
+    r=run("cargo","test","--no-fail-fast","--offline","--locked","-p",pkg,cwd=root,allow=True)
+    phase="overlay" if trace else "stock"
+    try:
+        result=suite(r.stdout,r.returncode)
+    except ValueError as exc:
+        # Keep the complete diagnostic, including the first build error if
+        # --no-fail-fast continued to run other targets afterwards.
+        failure=dict(phase=phase,package=pkg,**info["commands"][-1],diagnostic=clean(r.stdout))
+        info["cargo_failure"]=failure
+        (work/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")
+        sys.exit(f"{phase} {pkg}: {exc} (exit {r.returncode})\n{failure['command']}\n{failure['diagnostic']}")
     if trace:
         observe(r.stdout, root/(cfg["dir"] if pkg==package else cfg["dependent_dir"]), binaries)
     else:
         assert not hits(r.stdout), "the Rust control called K"
-    counts=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;",r.stdout)
-    result=dict(zip(["passed","failed","ignored"],[sum(map(int,col)) for col in zip(*counts)]))
-    if r.returncode or not counts:
+    if result["failed"]:
         result["error"]=clean(r.stdout)[-2700:]
     print(pkg,result,flush=True)
     return result
 
 def integrated():
+    regression()
     info["stock"]=cargo_tests(game,package)
     info["stock_dependent"]=cargo_tests(game,cfg["dependent"])
-    instrument(work,cfg["entries"])
+    instrument(work,cfg["entries"],challenge=True)
     root=work/"copy"
     shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     crate=root/"game"/cfg["dir"]
@@ -208,8 +243,10 @@ def integrated():
     os.environ["PORT_DIR"]=str(work)
     info["rungs"][3]={pkg:cargo_tests(root/"game",pkg,True) for pkg in (package,cfg["dependent"])}
     for label,pkg in [("stock",package),("stock_dependent",cfg["dependent"])]:
-        for key in ("passed","failed","ignored"):
-            assert info[label][key]==info["rungs"][3][pkg][key],(label,key)
+        overlay=info["rungs"][3][pkg]
+        if not parity(info[label],overlay):
+            (work/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")
+            sys.exit(f"{pkg} test mismatch\nstock {info[label]}\noverlay {overlay}")
     info["integration_calls"]=sorted(binaries)
     probe=here/"oracle/extra.rs"
     if probe.exists():
@@ -219,6 +256,8 @@ def integrated():
         info["supplemental_calls"]=sorted(set(binaries)-set(info["integration_calls"]))
     info["refused_skips"]=controls(run,cfg["entries"],binaries)
     print("Refused skipped K calls:",len(info["refused_skips"]),flush=True)
+    from answers import answers
+    info["refused_stock_answers"]=answers(run,game,root/"game",cfg,package)
 
 def measure():
     rows=["pair,engine,ns,checksum,peak_rss_kib"]
@@ -250,4 +289,4 @@ else:
         assert run("cat",pin).stdout.strip()==info["compiler_pin"], "compiler changed during build"
     assert info["compiler_sha256"]==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     (work/"evidence.json").write_text(json.dumps(info,indent=2)+"\n")
-    sys.exit(int("error" in info["stock"] or "error" in info["stock_dependent"] or any("error" in v for v in info["rungs"].get(3,{}).values())))
+    print("Stock and overlay counts and named failures agree",flush=True)

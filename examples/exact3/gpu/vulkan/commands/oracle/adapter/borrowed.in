@@ -1,0 +1,8 @@
+fn check_presentation(frame:&Frame)->Result<(),String> {
+    let mut q=vec![0;4];
+    for cmd in &frame.commands {
+        q.extend(crate::encode::fields(cmd,|_|false));
+    }
+    assert_eq!(super::k::gv_commands_classify(&mut q).unwrap(),0);
+    if q[3]==0 { Ok(()) } else {Err("present exactly one shared texture to the borrowed image".into())}
+}

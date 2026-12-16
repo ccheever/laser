@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/host/src/anchors.rs,160,src,complete,3,anchors.lsrk,K writes bounded rows in caller storage
-game/host/src/audio.rs,77,src,partial,3,audio.lsrk,K pause bits and sample rate limits. Rust AudioPull and MobileAudioStream callbacks for AVAudioSourceNode and AAudio
+game/host/src/audio.rs,77,src,partial,2,audio.lsrk,K compile-time pause bits and sample rate limits. Rust AudioPull and MobileAudioStream callbacks for AVAudioSourceNode and AAudio
 game/host/src/lib.rs,225,src,partial,3,interface.lsrk bytes.lsrk placement.lsrk record.lsrk,K origin readback placement periods failed counts and MAX_RECORD_BYTES. Rust Registered.make and World dispatch plus GPU reexports and frame and timing types
 game/host/src/placement.rs,15,src,complete,3,placement.lsrk,exact clamp
 game/host/src/queue.rs,268,src,complete,3,queue.lsrk,K owns queue state. Use either inline events or adapter slot IDs 0..64

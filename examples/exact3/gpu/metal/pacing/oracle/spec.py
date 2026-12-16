@@ -25,6 +25,7 @@ def source(root):
     ])
 
 faults = [
+    ("s[3]!=0 and flag", "s[3]!=0"),
     ("if kind>4: return 2","if kind>=4: return 2"),
     ("if reply!=setter","if reply==setter"),
     ("row.rate_bits=rate","row.rate_bits=0"),
@@ -44,7 +45,7 @@ faults = [
     ("bits>=0x3f800000","bits>0x3f800000"),("range[2]=rate","range[2]=0"),
     ("s[2]>=4","s[2]>4"),("s[7]!=argument","s[7]==argument"),
     ("s[4]!=argument","s[4]==argument"),("s[6]=now","s[6]=0"),
-    ("s[8]=s[8]+1","s[8]=s[8]+2"),
+    ("s[8]=gm_pacing_next(value: s[8])","s[8]=gm_pacing_next(value: s[4])"),
     ("if slot.fault!=0: return 0","if slot.fault==0: return 0"),
     ("if slot.detached==0:", "if slot.detached!=0:"),
     ("slot.stopping=1","slot.stopping=0"),
@@ -60,7 +61,7 @@ faults = [
 
 def host_filter(rows):
     return "".join(row for row in rows.splitlines(True)
-                   if not (row.startswith("gm_test_slot(op: 4,") and "flag: false" in row))
+                   if not (row.startswith(("gm_test_slot(op: 4,", "gm_test_slot(op: 1,")) and "flag: false" in row))
 
 def thread(root):
     link=(root/"src/ffi/link.rs").read_text()
@@ -80,3 +81,15 @@ fn unpack(c:LinkConfig)->LinkConfig {c}
 """
     return (binding+header+control+config +
             link[link.index("fn pacing_thread("):link.index("impl LinkThread {")])
+
+def limits(work,run,variant,env=None):
+    rows=""
+    for level in ("no","yes"):
+        target=work if variant=="stock" else work/"audit"
+        exe=target/("limit-"+variant+"-"+level)
+        link=[] if variant=="stock" else ["-L",work,"-lstatic=candidate"]
+        run(["rustc","--edition=2024",*flags,"--cfg","limits","-C","overflow-checks="+level,
+             target/"reference.rs",*link,"-o",exe],exe.name+"-build.log",env=env)
+        rows+=run([exe,level],exe.name+".log",env=env)
+    assert len(rows.splitlines())==22 and rows.count("panic: true")==9
+    return rows

@@ -185,7 +185,7 @@ def build_only():
     # All data comes from committed K. No fixture, Rust checkout or adapter.
     stage_sources()
     build_native()
-    assembly.join(sys.modules[__name__])
+    assembly.join(sys.modules[__name__],full=True)
 
 def stage_test(test):
     # The shared handle schema lives at the crate root. Stage the
@@ -202,6 +202,12 @@ def stage_test(test):
             shutil.copy(path,directory/filename)
             report.setdefault("syntax_inputs",{})[str(path.relative_to(root))]=sha(path)
     return directory/test.name
+
+def check_imports(ctx):
+    for name,probe in (("schema_imports",schema.probe),("service_imports",schema.service_records)):
+        result=step(name)
+        result.update(probe(ctx))
+        print("Sibling imports",name,result["records"],"records",result["fields"],"fields",flush=True)
 
 def check(joined_only=False):
     ctx=sys.modules[__name__]
@@ -233,9 +239,7 @@ def check(joined_only=False):
         loans[module]=short_loan.check(ctx,module)
     import type_faults
     type_faults.check(ctx)
-    probe=step("schema_imports")
-    probe.update(schema.probe(ctx))
-    print("Native sibling imports",probe["records"],"records",probe["fields"],"fields")
+    check_imports(ctx)
     step("reference")
     report["rustc_version"]=run("rustc","--version",cwd=rust).strip()
     assert report["rustc_version"].startswith("rustc 1.100.1 "),report["rustc_version"]
@@ -334,6 +338,15 @@ def check(joined_only=False):
         os.environ.pop("CT_CASE",None)
         os.environ.pop("CT_ORIGIN",None)
         assembly.group_checks(ctx)
+    # Run the unmodified suites before spending CPU on any changed
+    # mutation inputs. Publication still requires every audit to pass.
+    audit = step("input_audit")
+    output = run("python3", "-u", "oracle/input_audit.py", "--verify", cwd=root)
+    manifest = Path(output.splitlines()[0]) / "audit-inputs.json"
+    results = json.loads(manifest.read_text())
+    audit["results"] = {name: item["result"] for name, item in results.items()}
+    audit["manifest_sha256"] = sha(manifest)
+    print(output, end="")
     inputs = [src/f for f in ["url.rs","frame.rs","frames.rs","lib.rs","scope_tests.rs"]]
     inputs.extend(src/(m+".rs") for m in EXTRA)
     inputs.append(rust/"contract/lower/src/fetches.rs")
@@ -514,7 +527,12 @@ def summarize(name,samples,count=65536):
         print(f"arm {i} change {median(ratios):+.2f}% 95% interval [{boot[249]:+.2f}, {boot[9749]:+.2f}]")
 
 if __name__=="__main__":
-    if sys.argv[1:]==["build"]: build_only()
+    if sys.argv[1:]==["imports"]:
+        report["entry"]="./check.sh imports"
+        check_imports(sys.modules[__name__])
+        assert sha(Path(laser))==report["compiler_sha256"]
+        (work/"imports.json").write_text(json.dumps(report,indent=2)+"\n")
+    elif sys.argv[1:]==["build"]: build_only()
     elif sys.argv[1:]==["build-inputs"]:
         import expand_check
         providers=True
@@ -533,6 +551,9 @@ if __name__=="__main__":
     elif sys.argv[1:]==["expansion"]:
         import expand_check
         expand_check.check(sys.modules[__name__])
+    elif sys.argv[1:]==["bench-expansion"]:
+        import expansion_bench
+        expansion_bench.bench(sys.modules[__name__])
     elif sys.argv[1:]==["bench-providers"]:
         providers=True
         integrated_bench(True,"producer")
@@ -541,4 +562,4 @@ if __name__=="__main__":
         providers.prepare(sys.modules[__name__])
     elif sys.argv[1:]==["joined"]: check(joined_only=True)
     elif len(sys.argv)==1: check()
-    else: raise SystemExit("usage: ./check.sh [joined|providers|inputs|expansion|bench|bench-providers|bench-joined [facts|holes]|build|build-inputs]")
+    else: raise SystemExit("usage: ./check.sh [imports|joined|providers|inputs|expansion|bench|bench-providers|bench-expansion|bench-joined [facts|holes]|build|build-inputs]")

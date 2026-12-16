@@ -63,28 +63,22 @@ for the word-tape probe. The caller supplies that mutable slice.
   CONTRACT fixture. Invalid arguments, --check, build and publication
   still need the command group. See [the specific operations](NOTES.md).
   This keeps the test row partial even with all tests passing.
-* **tests/it/typescript_refusals.rs** needs the compiler entry for
-  all three cases, including the fixture helpers, 190 of 190 lines
-  (100%). One success case also runs the resulting plan. These tests
-  exercise no emitter, so the row stays at rung 0 even if Cargo passes.
+* **tests/it/typescript_refusals.rs** now exercises K dispatch in all
+  three cases. The driver sequences the calls and stops at a refusal.
+  Rust still parses and checks each expression, constructs the error
+  and edit suggestion and lowers the Plan. The reversal case also boots
+  a Rust runner and reads its view before and after clear. These parts
+  span all three cases, so the 190-line row is partial at rung 1.
 
-From this directory after `./check.sh build`, in the lane environment,
-run the following for the two [producer](repro/typescript.lsrk)
-[probes](repro/typescript_refusals.lsrk). The first probes the
-lowering body still owned by the driver. The emitter's K turn now
-accepts that body's result.
-
-```sh
-work="$(dirname "$CARGO_TARGET_DIR")/emit"
-for f in typescript typescript_refusals
-do
-    cat "$work/emit.lsrk" "repro/$f.lsrk" > "$work/missing_$f.lsrk"
-    "$LASER" check "$work/missing_$f.lsrk"
-done
-```
-
-    missing_typescript.lsrk:   [LSR0102] Error line 2678:2 (176867..176955): unknown K function `cli_compile_path_source_all`
-    missing_typescript_refusals.lsrk:   [LSR0102] Error line 2678:2 (176872..176901): unknown K function `cli_compile`
+The driver landed during the second audit pass. Its cli_compile and
+cli_compile_path_source_all construct requests from IDs. They do not
+accept raw source bytes in place of the external compiler. The earlier
+[standalone](repro/typescript.lsrk) [probes](repro/typescript_refusals.lsrk)
+show why the emitter alone cannot provide that behavior. The active
+[driver probe](oracle/driver_cases.py) now uses the published request
+types and the original producer adapter. It verifies that skipping the
+dispatch or replacing the returned stage fails all four selected tests.
+See driver_probe in [the check](evidence.json).
 
 ## Integration
 
@@ -111,10 +105,10 @@ for border_radius_top_left. None of the failures is an assigned case.
 Both arms kept all original assertions. These are Rust test failures
 outside the emitter. There is no missing K syntax to reproduce here.
 See [the paired suite logs](oracle/suite-output.txt.gz). Separate from
-the correctness gate, all three integrated writers and the checked
-record comparison are slower than Rust. The checked record took
-4.29 times the Rust time with a paired 95% interval of 3.79–4.58.
-The unknown-timer snapshot comparison remains inconclusive.
+the correctness gate, the integrated Upload, TypeScript and checked
+record comparisons are slower than Rust. The checked record took
+3.55 times the Rust time with a paired 95% interval of 3.03–4.83.
+Post bindings and the unknown-timer snapshot remain inconclusive.
 
 ## Shared driver build friction
 
@@ -126,6 +120,7 @@ cannot be used together. In the former trial build the flag
 
 Without the flag, two replay frames reached 77,024 bytes against the
 65,536 byte limit. I wanted a supported way to select the stack size
-for the test harness. The mutation command uses laser test on all three
-builds. The production Wasm exports fit the default and run in Node.
+for the test harness. The replay uses laser test on all three builds.
+The mutation command builds a native executable for the fixed tests.
+The production Wasm exports fit the default and run in Node.
 This costs no coverage lines.

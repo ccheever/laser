@@ -1,0 +1,4 @@
+from "ts_path.lsrk" import cli_command_ts_path
+pub fn test_cli_needs_native_pack() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	return cli_command_ts_path(tools:b"",xdg:b"",home:b"",profile:b"",has_xdg:false,has_home:false,has_profile:false,edit dst:dst.as_mut_slice())==-2

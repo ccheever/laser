@@ -1,0 +1,13 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "membership.lsrk": "8a1a612e8fff5406fb1546caf11e295519ad9f9d963f2c9e96c3ef3d5b137aa7",
+    "component_names.lsrk": "af3bbf9a0738ec08f331cb05317b096fb03e548b435875dcbc02f295520d9299",
+    "component_name_ops.lsrk": "ee46e65e39055685959a6caca66cad09198a787201a22dd12b6448162ed12810",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+    "tail.lsrk": "0df33bd634642fe79dd29b983622f79eb3eb2f42616363f4d9bf212da2a92af5",
+    "naming_mutations.py": "8017fdab050c78e564c9c357ea4e6e360ee5f5187b7da7cc46610bd5d295c34f",
+    "membership_test.lsrk": "5996e719002baebbda64a9471a01f8d8f2aa1da8662992389dcaa849fda991ba"
+  }
+}

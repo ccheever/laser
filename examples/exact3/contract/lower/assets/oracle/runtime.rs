@@ -18,6 +18,16 @@ fn main() {
     fs::write(assets.join("invalid.svg"), [b'a', 0xff]).unwrap();
     fs::write(assets.join("short.svg"), [b'a', 0xe0, 0xb5]).unwrap();
     fs::write(assets.join("mock.ttf"), "no axes").unwrap();
+    // Place fvar beyond the largest possible directory loan.
+    let mut font = vec![0u8; 1_048_576];
+    font[5] = 1;
+    font[12..16].copy_from_slice(b"fvar");
+    font[20..24].copy_from_slice(&1_048_576u32.to_be_bytes());
+    font[24..28].copy_from_slice(&32u32.to_be_bytes());
+    font.extend_from_slice(
+        b"\0\x01\0\0\0\x10\0\0\0\x01\0\x10\0\0\0\0wght\0\x64\0\0\0\0\0\0\x03\x84\0\0",
+    );
+    fs::write(assets.join("variable.ttf"), font).unwrap();
     fs::write(assets.join("bad.wav"), "not a wave").unwrap();
     for (name, frames) in [("limit", 80_000u32), ("past", 80_001), ("eleven", 88_000)] {
         let mut bytes = fs::read(assets.join("good.wav")).unwrap();
@@ -93,8 +103,16 @@ fn main() {
             "font \"Body\" = \"assets/mock.ttf\"",
             "text \"ok\" font-family=\"Body, serif\"",
         ),
+        (
+            "font \"Variable\" = \"assets/variable.ttf\"",
+            "text \"ok\" font-family=\"Variable\"",
+        ),
         ("font \"Body\" = \"assets/absent.ttf\"", "text \"bad\""),
         ("sound \"assets/good.wav\"", "text \"ok\""),
+        (
+            "sound \"assets/good.wav\"\nsound \"assets/limit.wav\"\nsound \"assets/good.wav\"",
+            "text \"ok\"",
+        ),
         ("sound \"assets/limit.wav\"", "text \"ok\""),
         ("sound \"assets/past.wav\"", "text \"ok\""),
         ("sound \"assets/eleven.wav\"", "text \"ok\""),

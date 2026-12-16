@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/src/hourly/artifacts.rs,1343,src,partial,2,cargo.lsrk key.lsrk guard.lsrk lifetime.lsrk plan.lsrk targets.lsrk,Parser keys build argv package selection private target union scripts drain and totals. Rust retains snapshots metadata environment and dispatch.
+loop/src/hourly/artifacts/evidence.rs,546,src,partial,2,count.lsrk steps.lsrk selectors.lsrk runs.lsrk evidence.lsrk chain.lsrk,Steps and verdicts in K. Host projects raw target rows and applies refusal.
+loop/src/hourly/artifacts/evidence_tests.rs,268,test,replayed,2,evidence.lsrk,Eleven original tests through K including 78 captured calls.
+loop/src/hourly/artifacts/workspaces.rs,141,src,partial,2,workspaces.lsrk discovery.lsrk,Path folding digest resolution and mismatch in K. Rust supplies candidates and effect completions.
+loop/src/hourly/artifacts/workspace_tests.rs,366,test,replayed,1,discovery.lsrk workspaces.lsrk,Eight original cases through native adapter. Partial capture of effects.
+loop/src/hourly/cargo_admission_tests.rs,1323,test,replayed,1,guard.lsrk lifetime.lsrk,All ten native cases use K guard scripts. The initial Rust timeout passed on retry.
+loop/src/tests/artifacts.rs,665,test,partial,1,plan.lsrk lifetime.lsrk,Fourteen cases in native group run. Profile ancestry fails in both. Dispatch assertions still use Rust.
+loop/src/tool_paths_tests.rs,472,test,partial,1,cargo.lsrk,Audit option selection in K. Three isolated regex examples have no K call. Same audit failure as stock.

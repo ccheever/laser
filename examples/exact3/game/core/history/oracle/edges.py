@@ -16,6 +16,10 @@ def check(core, group, work, game, flags, laser, run, refresh=False):
     fixture += edges[edges.index('thread_local! {', edges.index('mod signed {')):
                      edges.index('/// A resource is replaced,')]
     games = (game / 'core/tests/games/mod.rs').read_text()
+    (work / 'games.rs').write_text(games)
+    (work / 'blob_cases.rs').write_text((game / 'core/tests/content.rs').read_text() +
+                                        (here / 'blob_cases.rs').read_text())
+    fixture += (here / 'bell.rs').read_text()
     double = games[games.index('#[derive(Default)]'):games.index('/// The fixture with the double registered')]
     (work / 'double.rs').write_text(double)
     twins = edges[edges.index('    struct Twins;'):edges.index('    let named = |why:')]
@@ -35,7 +39,10 @@ def check(core, group, work, game, flags, laser, run, refresh=False):
     assert total == len(reference.splitlines())
     run(laser, 'build', 'edgecases.lsrk', '--target=wasm32', '--release', '--lean', '-o', 'tests.wasm')
     assert int(run('node', here / 'wasm-replay.mjs')) == total
-    seeds = [('if end!=pos:', 'if end==pos:'),
+    seeds = [('if row.storage==1 or row.width!=shape.len', 'if row.storage==1 or row.width==shape.len'),
+             ('+4*as_u32(row.released)', '+3*as_u32(row.released)'),
+             ('state.messages=cut.messages','state.messages=0'),
+             ('if end!=pos:', 'if end==pos:'),
              ('let slot=gc_history_cap_slot(edit rows:, body: s.body)', 'let slot=GD_NONE'),
              ('canonical>>31', 'canonical>>30'), ('if result==0: used=', 'if result!=0: used='),
              ('if r.code!=0: return GC_HISTORY_NONE', 'if false: return GC_HISTORY_NONE'),
@@ -54,7 +61,10 @@ def check(core, group, work, game, flags, laser, run, refresh=False):
 def replay(reference):
     fixture = (here / 'edges.lsrk').read_text()
     src = fixture + (here / 'sections.lsrk').read_text() + (here / 'changes.lsrk').read_text()
-    names = {'twins': ('twins', 'made loaded'), 'cap': ('double', 'encoded n status at word'),
+    src += (here / 'bell.lsrk').read_text()
+    names = {'bell': ('bell', 'tap down up ring kind gusts digest late now messages cues'),
+             'blob': ('blob', 'id packed accepted save shape wire'),
+             'twins': ('twins', 'made loaded'), 'cap': ('double', 'encoded n status at word'),
              'unread': ('unread', 'message'),
              'sign': ('signed', 'bits tick live twin digest saved'),
              'changes': ('changes', 'bits live twin save'),
@@ -62,6 +72,8 @@ def replay(reference):
              'bool': ('uneven', 'byte refused unchanged tick')}
     for i, line in enumerate(reference.splitlines()):
         op, *values = line.split()
+        if op in ('bell', 'blob'):
+            values = [literal(x[1:]) if x.startswith('x') else x for x in values]
         if op == 'twins':
             values = [literal(x) for x in values]
         if op == 'cap':

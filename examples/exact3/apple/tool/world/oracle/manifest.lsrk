@@ -1,0 +1,10 @@
+pub fn test_at_world_short_events() -> bool:
+	facets fuel
+	var e: FixedArray[u32,12]=fixed_new()
+	var t: FixedArray[u8,5]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	if at_world_manifest(s: b"[0]",edit e: e.as_mut_slice().take_mut(11),edit t: t.as_mut_slice(),edit d: d.as_mut_slice())!= -4294967296: return false
+	if at_world_manifest(s: b"[0]",edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice())!=0: return false
+	if at_world_app_contacts(s: b"[0]",keys: b"",path: b"p",edit e: e.as_mut_slice().take_mut(8),edit t: t.as_mut_slice(),edit d: d.as_mut_slice())!= -4294967296: return false
+	let r=at_world_manifest(s: b"\"\xff\"",edit e: e.as_mut_slice(),edit t: t.as_mut_slice(),edit d: d.as_mut_slice())
+	return r>AT_WORLD_ERROR and d.as_slice().eq_at(0,b"invalid unicode code point at line 1 column ")

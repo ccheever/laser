@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+registry.lsrk	10	1	or	and	refused	2	if ticket==0 or ticket>records.len or kind>1: return false
+registry.lsrk	10	1	>	>=	refused	2	if ticket==0 or ticket>records.len or kind>1: return false
+registry.lsrk	10	1	false	true	refused	2	if ticket==0 or ticket>records.len or kind>1: return false
+registry.lsrk	10	1	or	and	refused	2	if ticket==0 or ticket>records.len or kind>1: return false
+registry.lsrk	11	1	false	true	refused	2	if records[ticket-1].work.handle!=0: return false
+registry.lsrk	11	1	records[ticket-1].work.handle!=0	true	refused	2	if records[ticket-1].work.handle!=0: return false
+registry.lsrk	11	1	records[ticket-1].work.handle!=0	false	refused	2	if records[ticket-1].work.handle!=0: return false
+registry.lsrk	16	1	or	and	refused	2	if prior.handle!=i+1 or not jobs.push(records[i]): return false
+registry.lsrk	16	1	prior.handle!=i+1 or not jobs.push(records[i])	false	refused	2	if prior.handle!=i+1 or not jobs.push(records[i]): return false
+registry.lsrk	16	1	!=	==	refused	2	if prior.handle!=i+1 or not jobs.push(records[i]): return false
+registry.lsrk	16	1	false	true	refused	2	if prior.handle!=i+1 or not jobs.push(records[i]): return false
+registry.lsrk	17	1	not ses_work_add(edit jobs:,ticket:,directory:,kind:,started_ms:)	true	refused	0	if not ses_work_add(edit jobs:,ticket:,directory:,kind:,started_ms:): return false
+registry.lsrk	17	1	false	true	refused	2	if not ses_work_add(edit jobs:,ticket:,directory:,kind:,started_ms:): return false
+registry.lsrk	25	1	ticket==0 or ticket>records.len	false	refused	3	if ticket==0 or ticket>records.len: return 0
+registry.lsrk	25	1	ticket==0 or ticket>records.len	true	refused	2	if ticket==0 or ticket>records.len: return 0
+registry.lsrk	28	1	r.work.handle!=ticket	true	refused	2	if r.work.handle!=ticket: return 0
+registry.lsrk	30	1	not	(removed)	refused	2	if not jobs.push(r): return 0
+registry.lsrk	31	1	not ses_work_finish(edit jobs:,ticket: 1,verdict:,findings:,finished_ns: at)	true	refused	0	if not ses_work_finish(edit jobs:,ticket: 1,verdict:,findings:,finished_ns: at): return 0
+registry.lsrk	31	1	not ses_work_finish(edit jobs:,ticket: 1,verdict:,findings:,finished_ns: at)	false	refused	0	if not ses_work_finish(edit jobs:,ticket: 1,verdict:,findings:,finished_ns: at): return 0
+registry.lsrk	38	1	>	>=	refused	2	if ticket==0 or ticket>records.len: return 0
+registry.lsrk	38	1	==	!=	refused	3	if ticket==0 or ticket>records.len: return 0
+registry.lsrk	38	1	or	and	refused	3	if ticket==0 or ticket>records.len: return 0
+registry.lsrk	38	1	ticket==0 or ticket>records.len	false	refused	2	if ticket==0 or ticket>records.len: return 0
+registry.lsrk	40	1	!=	==	refused	2	if row.work.handle!=ticket: return 0
+registry.lsrk	40	1	row.work.handle!=ticket	false	refused	3	if row.work.handle!=ticket: return 0
+registry.lsrk	42	1	not jobs.push(row)	false	refused	2	if not jobs.push(row): return 0
+registry.lsrk	53	1	index>=rights.len	true	refused	2	if index>=rights.len: return 0
+registry.lsrk	56	1	action==2	true	refused	3	if action==2: kind=2
+registry.lsrk	56	1	==	!=	refused	2	if action==2: kind=2
+registry.lsrk	56	1	action==2	false	refused	2	if action==2: kind=2
+registry.lsrk	57	1	==	!=	refused	3	else if action==3 or action==4: kind=3
+registry.lsrk	57	1	==	!=	refused	2	else if action==3 or action==4: kind=3
+registry.lsrk	57	1	or	and	refused	2	else if action==3 or action==4: kind=3
+registry.lsrk	58	1	and	or	refused	2	else if action!=0 and action!= -2 and action!=5: return 0
+registry.lsrk	58	1	!=	==	refused	2	else if action!=0 and action!= -2 and action!=5: return 0
+registry.lsrk	58	1	action!=0 and action!= -2 and action!=5	false	refused	3	else if action!=0 and action!= -2 and action!=5: return 0
+registry.lsrk	58	1	!=	==	refused	3	else if action!=0 and action!= -2 and action!=5: return 0
+registry.lsrk	58	1	!=	==	refused	2	else if action!=0 and action!= -2 and action!=5: return 0
+registry.lsrk	58	1	action!=0 and action!= -2 and action!=5	true	refused	2	else if action!=0 and action!= -2 and action!=5: return 0
+registry.lsrk	60	1	observed	true	refused	2	if observed: checkpoint=2

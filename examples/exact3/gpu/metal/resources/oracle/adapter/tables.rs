@@ -1,10 +1,11 @@
 pub(super) type Minimum = gm_resource_tables::GmMinimum;
 
-pub(super) fn minimums(mut rows: Vec<Minimum>) -> Vec<Minimum> {
+pub(super) fn minimums(mut rows: Vec<Minimum>) -> Result<Vec<Minimum>, String> {
+    resource_width(rows.len())?;
     let n = gm_resource_tables::gm_resources_minima(&mut rows).unwrap() as usize;
     assert!(n <= rows.len());
     rows.truncate(n);
-    rows
+    Ok(rows)
 }
 
 fn archive_key(seal: &[u8; 32], stages: &[MetalStageSlots], d: &PipelineDesc) -> Vec<u8> {

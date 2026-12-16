@@ -111,14 +111,36 @@ def sources(names):
     for p in paths: visit(p)
     return result,"\n".join(IMPORT.sub("",code[p]) for p in result)
 
-def join(ctx):
+def expansion_sources(work,code):
+    # The checker input uses the syntax owner's public record types.
+    # Leave that import graph intact. Qualify the second CtExpansion
+    # only inside the flat root, as for CtSignature in sources().
+    import expand_check
+    path=Path("inputs/expansion.lsrk")
+    imports,body=path.read_text().split("\n\n",1)
+    deps=[expand_check.PROVIDER/name for name,_ in IMPORT.findall(imports)]
+    assert deps and "CtInputExpansion" not in code
+    for dep in deps:
+        shutil.copy(dep,work)
+    body=re.sub(r"(?m)^(?:  )+",lambda m:"\t"*(len(m[0])//2),body)
+    body=re.sub(r"\bCtExpansion\b","CtInputExpansion",body)
+    # Wasm treats public root functions as host exports. Arena loans
+    # belong inside a K invocation, as in the sibling source tests.
+    body,count=re.subn(r"(?m)^pub fn (ct_input_(?:ambiguous|expand)\()",r"fn \1",body)
+    assert count==2
+    return imports+"\n\n"+code+"\n"+body,[path,*deps]
+
+def join(ctx,full=False):
     step=ctx.step("joined")
     names=groups()
     files,code=sources(names)
-    if getattr(ctx,"providers",False):
+    if full or getattr(ctx,"providers",False):
         import providers
         code=providers.augment(code)
         files=files+providers.FILES
+    if full:
+        code,extra=expansion_sources(ctx.work,code)
+        files.extend(extra)
     step["inputs"]={str(p):ctx.sha(p) for p in files+pieces.inputs()}
     step["landed"]=[n for n in names if production(n)]
     (ctx.work/"ct.lsrk").write_text(code)

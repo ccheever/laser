@@ -1,6 +1,6 @@
 M1	math.lsrk	<=f32_from_bits(0x35000000)	<f32_from_bits(0x35000000)
 M3b	query/request.lsrk	p.x>q.x or p.y>q.y or p.z>q.z	p.x>q.x or p.y>q.y
-M4b	profile.lsrk	if elapsed.hi<refresh.hi or (elapsed.hi==refresh.hi and elapsed.lo<refresh.lo): return false	if false: return false
+M4b	profile.lsrk	if checked and (elapsed.hi<refresh.hi or (elapsed.hi==refresh.hi and elapsed.lo<refresh.lo)): return false	if false: return false
 M5	query/geometry.lsrk	if len<3 or len>topology.len-%cursor	if len<2 or len>topology.len-%cursor
 M6	query/request.lsrk	*1.0000000000000009	*1.0
 X6	tier_inputs.lsrk	not gm_finite3(raw.t) or not gm_finite3(raw.s)	not gm_finite3(raw.t)
@@ -17,3 +17,19 @@ Y25	math.lsrk	if first==PC_ZERO: first=q.z	if first==PC_ZERO: first=q.y
 Y14	query/request.lsrk	lo.y!=hi.y and (bits&y)!=0	(bits&y)!=0
 Y10-pose	tier_inputs.lsrk	if first==PC_ZERO: first=q.y	if first==PC_ZERO: first=q.z
 Y25-pose	tier_inputs.lsrk	if first==PC_ZERO: first=q.z	if first==PC_ZERO: first=q.y
+A6	math.lsrk	(-PC_ZERO+PC_TWO*a*a*r)	(PC_ZERO+PC_TWO*a*a*r)
+P1	tier_sweep_paths.lsrk	if dt>zero: return dt	if dt>=zero: return dt
+P2	tier_sweep_paths.lsrk	if left>zero: return left	if true: return left
+P3	tier_sweep_paths.lsrk	if not r.clamped and not r.swept	if not r.clamped or not r.swept
+P4	tier_sweep_paths.lsrk	if r.target:	if true:
+P5	tier_sweep_paths.lsrk	lo!=start or start<=r.at	lo!=start and start<=r.at
+P6	tier_sweep_paths.lsrk	lo!=start or start<=r.at	lo!=start or start<r.at
+P7	tier_sweep_paths.lsrk	hi: lo)>=0.0 and	hi: lo)>0.0 and
+P8	tier_sweep_paths.lsrk	bits>0xff800000 or bits<0x80000000	bits>0xff800000 or bits<=0x80000000
+P9	tier_sweep_paths.lsrk	return -normal_speed>threshold	return -normal_speed>=threshold
+J1	boundary.lsrk	if low>=high: return 0xffffffffffffffff	if true: return 0xffffffffffffffff
+J2	boundary.lsrk	if low>=high: return 0xffffffffffffffff	if low>high: return 0xffffffffffffffff
+J3	boundary.lsrk	if required>as_u64(slots): return required	if true: return required
+J4	boundary.lsrk	n>dst.len or (src.len!=0	n>dst.len and (src.len!=0
+J5	boundary.lsrk	n>data.len/width or n>tmp.len/width	n>data.len/width and n>tmp.len/width
+J6	boundary.lsrk	left=true	left=false

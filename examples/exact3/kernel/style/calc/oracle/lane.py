@@ -1,6 +1,6 @@
 """Rebuild just the calculation library and exercise the real style and SVG crates."""
 from pathlib import Path
-import hashlib, json, os, re, runpy, shutil, statistics, subprocess, sys
+import csv, hashlib, json, os, re, runpy, shutil, statistics, subprocess, sys
 
 here = Path(__file__).resolve().parent
 os.chdir(here.parents[1])
@@ -36,6 +36,7 @@ def install(folder):
     runpy.run_path(str(here/"observe.py"))["install"](root, folder=="integrated")
     shutil.copy(here/"examples.rs", ex/"calc.rs")
     shutil.copy(here/"bench.rs", ex/"bench.rs")
+    shutil.copy(here/"limits.rs", ex/"limits.rs")
     return ex
 
 
@@ -50,6 +51,7 @@ def bindings():
     c.stage["compiler_sha256"] = hashlib.sha256(Path(las).read_bytes()).hexdigest()
     c.verify(src, "native64")
     run(las,"build",src,"--release","--lean","--emit-abi",abi,"--static-lib",abi/"libstyle.a","--json")
+    c.stage["native_archive_sha256"] = hashlib.sha256((abi/"libstyle.a").read_bytes()).hexdigest()
     if mode != ["build"] and not bench:
         path=abi/"style.rs"
         bypass.instrument(path)
@@ -67,6 +69,8 @@ def bindings():
         path.write_text(text)
     run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
         abi/"style.rs","-Lnative="+str(abi),"-lstatic=style","--out-dir",abi)
+    if any(ch.isspace() for ch in str(abi)):
+        return dict(CARGO_ENCODED_RUSTFLAGS=f"-Ldependency={abi}\x1f--extern=laser_style={abi}/liblaser_style.rlib")
     flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
     return dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
 
@@ -75,6 +79,7 @@ def wasm(path):
     dest = path.with_suffix(".wasm")
     run(las,"build",path,"--release","--target=wasm32","--lean","-o",dest,"--json")
     c.stage[dest.name] = dest.stat().st_size
+    c.stage[dest.name+"_sha256"] = hashlib.sha256(dest.read_bytes()).hexdigest()
     return dest
 
 
@@ -92,7 +97,8 @@ def replay():
     c.stage["tests"] = json.loads(run("node","oracle/wasm.mjs",wasm(src)))
     assert len(c.stage["tests"]) == result["passed"]
     actions = work/"actions.lsrk"
-    actions.write_text(calc["code"]() + (here/"actions/replay.lsrk").read_text())
+    actions.write_text(calc["code"]() + (here/"actions/replay.lsrk").read_text()
+                       + (here/"value/replay.lsrk").read_text())
     c.stage = report["rung2"]
     added = json.loads(run(las,"test",actions,"--json"))
     assert added["ok"] and added["arms"] == c.arms and added["passed"]>0
@@ -112,6 +118,29 @@ def vectors(folder, env):
                 raise AssertionError((i,a,b))
         raise AssertionError((len(data),len(want)))
     c.stage[folder+"_vectors"] = dict(count=len(data.splitlines()),sha256=hashlib.sha256(data.encode()).hexdigest())
+
+
+def limits(env):
+    # Rust's release library aborts on panic. Compile the same module
+    # separately with unwinding to observe the counter after a refusal.
+    def probe(folder, opts):
+        src = work / (folder + "_handles.rs")
+        module = work / folder / "kernel/style/src/style/intern.rs"
+        src.write_text(module.read_text() + "\n" + (here/"handles.rs").read_text())
+        flags = ["--extern", "laser_style=" + str(abi/"liblaser_style.rlib"),
+                 "-Lnative=" + str(abi)] if opts else []
+        run("rustc", "-O", "-Cpanic=unwind", "--edition=2021", src,
+            *flags, "-o", src.with_suffix(""))
+        handles = run(src.with_suffix(""))
+        edges = c.cargo(folder, "run", "-p", "exact-kernel-style",
+                        "--example", "limits", env=opts)
+        return dict(handles=handles.splitlines(), refusals=edges.splitlines())
+    stock = probe("stock", {})
+    actual = probe("integrated", env)
+    for name in stock:
+        assert stock[name] and stock[name] == actual[name], (name, stock[name], actual[name])
+        print(name, len(stock[name]), flush=True)
+    c.stage["limits"] = stock
 
 
 def suites(folder, env):
@@ -140,6 +169,8 @@ def skips():
     required = set(re.findall(r"(?:k|laser_style)::(ks_\w+)\(", "".join(
         (here/name).read_text() for name in ("bridge.rs","overlay.py","owner.rs","parse.inc","intern.inc","substitute.inc","wire.inc"))))
     assert positive == (here/"vectors.txt").read_text()
+    assert seen == required, (sorted(seen-required), sorted(required-seen))
+    c.stage["example_bindings"] = sorted(seen)
     for switch,label in (("KS_SKIP_K","skipped"),("KS_REPLACE_K","replaced")):
         outcomes = {}
         for name in sorted(seen):
@@ -190,8 +221,38 @@ def timing(env):
                   paired_change_pct=statistics.median(100*(p["integrated"]["ns"]/p["stock"]["ns"]-1) for p in pairs))
 
 
+def ledger():
+    """Check assignments against the pinned source and the other ledgers."""
+    with open("GROUPS.tsv") as src:
+        assigned = next(row["paths"] for row in csv.DictReader(src, delimiter="\t")
+                        if row["group"] == "calc").split(",")
+    rows = {}
+    for table in [Path("coverage.csv"), *Path(".").glob("*/coverage.csv")]:
+        if not table.is_file():
+            continue
+        with table.open() as src:
+            for row in csv.DictReader(src):
+                path = row["rust_path"]
+                if path not in assigned:
+                    assert table.parent != Path("calc"), path
+                    continue
+                assert table.parent == Path("calc") and path not in rows, (path, table)
+                lines = (c.rust/path).read_bytes().count(b"\n")
+                assert lines == int(row["rust_lines"]), (path, lines)
+                assert all(Path(k).is_file() for k in row["k_paths"].split()), path
+                rows[path] = dict(lines=lines, status=row["status"], rung=int(row["rung"]))
+    assert set(assigned) == rows.keys()
+    return rows
+
+
 def main():
-    report["compiler_pin"]=run("git","rev-parse","--verify",os.environ["K_PIN"]+"^{commit}").strip()
+    # An archive has no .git. The compiler distribution supplies the pin.
+    pin = os.environ["K_PIN"]
+    assert re.fullmatch(r"[a-f0-9]{40}", pin)
+    assert os.environ.get("LASER_PIN", pin) == pin
+    report["compiler_pin"] = pin
+    report["compiler_pin_source"] = "K_PIN"
+    report["compiler_sha256"] = hashlib.sha256(Path(las).read_bytes()).hexdigest()
     report["rustc"]=run("rustc","--version").strip()
     assert report["rust_pin"] and report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
     from snapshot import validate
@@ -200,6 +261,7 @@ def main():
     if mode==["build"]:
         wasm(work/"style.lsrk")
         return
+    report["setup"]["coverage"] = ledger()
     stock=install("stock")
     install("integrated")
     if bench:
@@ -211,6 +273,7 @@ def main():
     if mode==["slice"]: return
     c.stage=report["rung3"]
     vectors("integrated",env)
+    limits(env)
     suites("stock",{})
     suites("integrated",env)
     assert c.stage["stock"]==c.stage["integrated"]
@@ -222,9 +285,8 @@ def main():
     cached = receipts["read"](calc,las)
     assert cached["tests"]==c.stage["passed"]
     assert cached["extended_tests"]==cached["tests"]+cached["boundaries"]["tests"]
-    c.stage["mutations"]=cached
-    c.stage["refused"]=cached["refused"]
-    print(len(cached["refused"]),"core changes refused on matching inputs",flush=True)
+    c.stage["historical_controls"]=cached
+    print(len(cached["refused"]),"historical core refusals verified",flush=True)
     controls=here/"boundaries"
     fixture=(controls/"replay.lsrk").read_text()
     path=work/"group_control.lsrk"
@@ -233,7 +295,8 @@ def main():
     c.stage["boundaries"]=cached["boundaries"]
     assert control["ok"] and control["arms"]==c.arms
     assert control["passed"]==cached["boundaries"]["tests"]
-    c.stage["action_sweep"]=receipts["read"](calc,las,True)
+    c.stage["historical_action_sweep"]=receipts["read"](calc,las,True)
+    c.stage["value_sweep"]=receipts["value"](calc,las)
     c.stage=report["wasm32"]
     c.stage["boundaries"]=json.loads(run("node","oracle/wasm.mjs",wasm(path)))
     assert len(c.stage["boundaries"])==report["rung2"]["boundaries"]["tests"]
@@ -246,6 +309,8 @@ except Exception as error:
     report["failures"].append(str(error))
     raise
 finally:
-    if mode!=["build"]:
-        dest=here.parent/("baseline.json" if bench else "evidence.json")
-        dest.write_text(json.dumps(report,indent=2)+"\n")
+    name = {"bench":"baseline", "build":"build", "slice":"slice"}.get(next(iter(mode), ""), "evidence")
+    dest = work / ("calc-" + name + ".json")
+    work.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(report, indent=2) + "\n")
+    print("report", dest, flush=True)

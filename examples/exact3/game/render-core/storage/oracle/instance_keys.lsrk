@@ -1,0 +1,28 @@
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool, gc_payload_pool
+from "instance.lsrk" import GcInstanceKey, gc_instance_empty, gc_instance_intern, gc_instance_drop
+from "instance_rows.lsrk" import RcInstanceLook, rc_instance_vacant, rc_instance_hold, rc_instance_compare, rc_instance_release
+from "directory.lsrk" import rc_order_cmp
+
+// Compare the native retained-key interface with the slice interface
+// of the renderer's combined archive. No look id participates here.
+fn rc_storage_instance(a, b: u32, x: Slice[u8], c, d: u32, y: Slice[u8], expected: u32) -> bool:
+	facets no_gc, fuel
+	var pool=gc_payload_pool(8)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var u=gc_instance_empty(namespace: a,index: b)
+	var v=gc_instance_empty(namespace: c,index: d)
+	var left=rc_instance_vacant()
+	var right=rc_instance_vacant()
+	if not gc_instance_intern(edit pool:,edit cells:,edit bytes:,edit dst: u,key: x): return false
+	if not gc_instance_intern(edit pool:,edit cells:,edit bytes:,edit dst: v,key: y): return false
+	if not rc_instance_hold(edit cells:,edit row: left,source: u,look: 0): return false
+	if not rc_instance_hold(edit cells:,edit row: right,source: v,look: 0): return false
+	if not gc_instance_drop(edit pool:,edit cells:,edit bytes:,edit key: u): return false
+	if not gc_instance_drop(edit pool:,edit cells:,edit bytes:,edit key: v): return false
+	let code=rc_instance_compare(edit cells:,edit bytes:,left:,right:)
+	let cmp=rc_order_cmp(a_sort: 0,a_kind: 1,a_first: a,a_second: b,a_key: x,a_part: 0,b_sort: 0,b_kind: 1,b_first: c,b_second: d,b_key: y,b_part: 0)
+	if code!=expected+1 or cmp+1!=as_i32(expected): return false
+	if not rc_instance_release(edit pool:,edit cells:,edit bytes:,edit row: left): return false
+	if not rc_instance_release(edit pool:,edit cells:,edit bytes:,edit row: right): return false
+	return pool.used==0

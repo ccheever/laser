@@ -74,7 +74,7 @@ def inventory():
         seen.add(path)
         assert row['seams'].split(',') == sorted(waiting[path]), path
     assert seen==set(waiting)
-    external = {'apple/tests/source_contract.rs','apple/src/no_std_rt.rs','apple/tests/ascii_measure.rs',
+    external = {'apple/tests/source_contract.rs','apple/src/no_std_rt.rs',
                 'apple/src/mac_markdown.rs','apple/src/settings/tests.rs'}
     assert set(paths)-seen == external
     names = list(dict.fromkeys(owners[s['seam']] for s in seams))
@@ -97,9 +97,39 @@ def gesture_sample(cwd):
     # fingerprints in the disposable copy before staging the exact TSVs.
     # Include the lead replay extensions in the disposable client digest.
     import runpy
+    # The group's fixed-vector Wasm replay is the cheap first stage.
+    # Only its survivors also need the native and interpreter arms.
+    runner=cwd/'oracle/mutations.py'
+    script=runner.read_text()
+    original="'--run','python3 -B oracle/fault.py'"
+    if script.count(original)!=1: raise ValueError('Check gesture mutation command')
+    # The lead adds memory-pressure vectors just for store. Select
+    # matching sections of both drivers with the group's own parser.
+    for base,extra in [('boundary.lsrk','gesture_store.lsrk'),('wasm.mjs','gesture_store.mjs')]:
+        with (cwd/'oracle'/base).open('ab') as stream:
+            stream.write((root/'oracle'/extra).read_bytes())
+    stage='(audit/"oracle/boundary.lsrk").write_bytes(boundaries(name))'
+    for old,new in [
+        ('def boundaries(name):','def boundaries(name,source="oracle/boundary.lsrk"):'),
+        ('Path("oracle/boundary.lsrk").read_bytes().split(marker)','Path(source).read_bytes().split(marker)'),
+        ('boundaries(name) if p=="oracle/boundary.lsrk"','boundaries(name,p) if p in ("oracle/boundary.lsrk","oracle/wasm.mjs")'),
+        (stage,stage+'\n        (audit/"oracle/wasm.mjs").write_bytes(boundaries(name,"oracle/wasm.mjs"))')]:
+        if script.count(old)!=1:raise ValueError('Check gesture section selection')
+        script=script.replace(old,new)
+    runner.write_text(script.replace(original,
+        "'--fast','python3 -B oracle/fault.py','--run','python3 -B oracle/fault.py native'"))
+    fault=cwd/'oracle/fault.py'
+    with fault.open('a') as f:
+        f.write("""
+    import subprocess,sys
+    if sys.argv[1:]==['native']:
+        subprocess.run([os.environ['LASER'],'test',Path(here)/'traces.lsrk',
+                        '--native-timeout-ms','3600000','--json'],check=True)
+""")
     path=root/'gestures/evidence.json'
     record=json.loads(path.read_text()) if path.exists() else {}
-    replay=record.get('rung2',{}) if record.get('rust_pin')==os.environ['EXACT3_PIN'] else {}
+    samples=[json.loads((root/'oracle/gesture-sweeps.json').read_text()),record]
+    replays=[s.get('rung2',{}) for s in samples if s.get('rust_pin')==os.environ['EXACT3_PIN']]
     cache=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'apple-gestures/sweeps'
     cache.mkdir(exist_ok=True,parents=True)
     before=Path.cwd()
@@ -117,9 +147,12 @@ def gesture_sample(cwd):
             pin=os.environ['K_PIN']
             if saved.exists() and json.loads(saved.read_text())['pin']!=pin:
                 saved.rename(cache/(key+'.previous'))
-            meta=replay.get('mutation_provenance',{}).get(name,{})
-            if (meta.get('pin'),meta.get('seed'),meta.get('limit'),meta.get('inputs'))!=(
-                    pin,audit['seed'],audit['limit'],key):
+            for replay in replays:
+                meta=replay.get('mutation_provenance',{}).get(name,{})
+                if (meta.get('pin'),meta.get('seed'),meta.get('limit'),meta.get('inputs'))==(
+                        pin,audit['seed'],audit['limit'],key):
+                    break
+            else:
                 fresh.append(name)
                 continue
             imported[name]=meta

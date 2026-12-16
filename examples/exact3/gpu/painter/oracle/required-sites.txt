@@ -78,7 +78,7 @@ gp_place glyph.rs:219:17
 gp_placed encode.rs:488:23
 gp_plan_tiles tile_adapter.rs:33:46
 gp_position glyph.rs:791:25
-gp_push_clip clip.rs:86:13
+gp_push_clip clip.rs:104:13
 gp_push_step encode.rs:299:17
 gp_queue encode.rs:62:15
 gp_queue encode.rs:66:15
@@ -94,12 +94,12 @@ gp_refusal destination.rs:207:13
 gp_region encode.rs:362:17
 gp_request gpu.rs:259:21
 gp_reset gpu.rs:918:17
-gp_restore clip.rs:79:39
+gp_restore clip.rs:90:10
 gp_route gpu.rs:484:23
 gp_row_at raster.rs:22:1
 gp_sample glyph.rs:461:17
 gp_sample_ink gpu.rs:61:15
-gp_save clip.rs:76:17
+gp_save clip.rs:84:18
 gp_setup gpu.rs:754:19
 gp_stage_tile encode.rs:349:13
 gp_staging glyph.rs:171:15

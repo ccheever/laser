@@ -11,8 +11,8 @@ def prepare():
     if not tree.exists():
         shutil.copytree(rust,tree,ignore=shutil.ignore_patterns('.git','target'),symlinks=True)
 
-def cargo():
-    return ['cargo','test','--offline','--locked','--target-dir',str(target),
+def cargo(destination=None):
+    return ['cargo','test','--offline','--locked','--target-dir',str(destination or target),
             '--config','profile.dev.package."*".opt-level=0',
             '--config','profile.dev.package.exact-num.opt-level=0',
             '--config','profile.dev.debug=0','--no-fail-fast',

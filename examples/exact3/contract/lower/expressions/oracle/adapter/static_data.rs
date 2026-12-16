@@ -32,7 +32,7 @@ impl Lowerer<'_> {
                     let n=cl_ffi::cl_expressions_data_error(result as u32,ops[0],ops[1],&mut msg).unwrap();
                     return data_error(1,name,&msg[..n as usize],span)
                 }
-                2=>ops.resize(ops.len()*2,0),
+                2=>ops.resize(crate::expr::grow_projection(ops.len()),0),
                 _=>panic!("invalid static projection"),
             }
         };

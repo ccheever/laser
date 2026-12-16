@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-check.lsrk	12	1	id.logic==logic and id.content==content	false	refused	4	if id.logic==logic and id.content==content: return true
-check.lsrk	20	1	s.len<5	true	refused	5	if s.len<5: return 199
-check.lsrk	25	1	status==1	true	refused	6	if status==1:
-check.lsrk	28	1	==	!=	refused	4	if op==0:
-check.lsrk	28	1	op==0	true	refused	5	if op==0:
-check.lsrk	29	1	a>as_u64((s.len-5)/2)	true	refused	6	if a>as_u64((s.len-5)/2): return 199
-check.lsrk	33	1	op==1	true	refused	5	else if op==1:
-check.lsrk	33	1	op==1	false	refused	6	else if op==1:
-check.lsrk	37	1	i+1<n	true	refused	4	if i+1<n: next=1
-check.lsrk	38	1	op==2	false	refused	7	else if op==2:
-check.lsrk	38	1	op==2	true	refused	5	else if op==2:
-check.lsrk	38	1	==	!=	refused	4	else if op==2:
-check.lsrk	39	1	==	!=	refused	4	if status==2:
-check.lsrk	39	1	status==2	true	refused	6	if status==2:
-check.lsrk	48	1	==	!=	refused	4	else if op==6:
-check.lsrk	50	1	op==7	false	refused	6	else if op==7:
-check.lsrk	52	1	op==8	true	refused	4	else if op==8:
-check.lsrk	54	1	==	!=	refused	6	else if op==10:
-check.lsrk	54	1	op==10	false	refused	3	else if op==10:
-check.lsrk	55	1	!=	==	refused	6	if a!=b: return 105
-check.lsrk	56	1	op==11	false	refused	4	else if op==11:
-check.lsrk	56	1	==	!=	refused	6	else if op==11:
-check.lsrk	64	1	==	!=	refused	8	else if op==12:
-check.lsrk	64	1	op==12	true	refused	3	else if op==12:
-check.lsrk	64	1	op==12	false	refused	6	else if op==12:
-check.lsrk	66	1	op==14	false	refused	4	else if op==14:
-check.lsrk	66	1	==	!=	refused	5	else if op==14:
+check.lsrk	12	1	id.logic==logic and id.content==content	false	refused	1	if id.logic==logic and id.content==content: return true
+check.lsrk	20	1	s.len<5	true	refused	1	if s.len<5: return 199
+check.lsrk	25	1	status==1	true	refused	1	if status==1:
+check.lsrk	28	1	==	!=	refused	1	if op==0:
+check.lsrk	28	1	op==0	true	refused	1	if op==0:
+check.lsrk	29	1	a>as_u64((s.len-5)/2)	true	refused	1	if a>as_u64((s.len-5)/2): return 199
+check.lsrk	33	1	op==1	true	refused	1	else if op==1:
+check.lsrk	33	1	op==1	false	refused	1	else if op==1:
+check.lsrk	37	1	i+1<n	true	refused	1	if i+1<n: next=1
+check.lsrk	38	1	op==2	false	refused	1	else if op==2:
+check.lsrk	38	1	op==2	true	refused	1	else if op==2:
+check.lsrk	38	1	==	!=	refused	1	else if op==2:
+check.lsrk	39	1	==	!=	refused	1	if status==2:
+check.lsrk	39	1	status==2	true	refused	1	if status==2:
+check.lsrk	48	1	==	!=	refused	1	else if op==6:
+check.lsrk	50	1	op==7	false	refused	1	else if op==7:
+check.lsrk	52	1	op==8	true	refused	1	else if op==8:
+check.lsrk	54	1	==	!=	refused	1	else if op==10:
+check.lsrk	54	1	op==10	false	refused	1	else if op==10:
+check.lsrk	55	1	!=	==	refused	1	if a!=b: return 105
+check.lsrk	56	1	op==11	false	refused	1	else if op==11:
+check.lsrk	56	1	==	!=	refused	1	else if op==11:
+check.lsrk	64	1	==	!=	refused	1	else if op==12:
+check.lsrk	64	1	op==12	true	refused	1	else if op==12:
+check.lsrk	64	1	op==12	false	refused	1	else if op==12:
+check.lsrk	66	1	op==14	false	refused	1	else if op==14:
+check.lsrk	66	1	==	!=	refused	1	else if op==14:
 check.lsrk	68	1	<	<=	refused	0	for j in 0..<migrated.len:
-check.lsrk	69	1	migrated[j]!=0	false	refused	3	if migrated[j]!=0: return 107
-check.lsrk	70	1	i+1==n	false	refused	4	if i+1==n: return 0
-check.lsrk	84	1	not	(removed)	refused	4	if dst.len<160 or detail.len>dst.len-160 or not gd_utf8(detail): return 0
-check.lsrk	84	1	or	and	refused	5	if dst.len<160 or detail.len>dst.len-160 or not gd_utf8(detail): return 0
-check.lsrk	85	1	code==100	false	refused	5	if code==100: return gd_copy(edit dst:, at: 0, src: detail)
-check.lsrk	86	1	code==101	true	refused	5	if code==101:
-check.lsrk	86	1	code==101	false	refused	6	if code==101:
-check.lsrk	89	1	==	!=	refused	3	if code==102:
-check.lsrk	89	1	code==102	true	refused	3	if code==102:
-check.lsrk	89	1	code==102	false	refused	3	if code==102:
-check.lsrk	98	1	code==105	false	refused	6	if code==105:
-check.lsrk	108	1	code==107	true	refused	5	if code==107: return gd_copy(edit dst:, at: 0, src: b"resaved world changes or runs a step again; save under the build identity")
+check.lsrk	69	1	migrated[j]!=0	false	refused	1	if migrated[j]!=0: return 107
+check.lsrk	70	1	i+1==n	false	refused	1	if i+1==n: return 0
+check.lsrk	84	1	not	(removed)	refused	1	if dst.len<160 or detail.len>dst.len-160 or not gd_utf8(detail): return 0
+check.lsrk	84	1	or	and	refused	1	if dst.len<160 or detail.len>dst.len-160 or not gd_utf8(detail): return 0
+check.lsrk	85	1	code==100	false	refused	1	if code==100: return gd_copy(edit dst:, at: 0, src: detail)
+check.lsrk	86	1	code==101	true	refused	1	if code==101:
+check.lsrk	86	1	code==101	false	refused	1	if code==101:
+check.lsrk	89	1	==	!=	refused	1	if code==102:
+check.lsrk	89	1	code==102	true	refused	1	if code==102:
+check.lsrk	89	1	code==102	false	refused	1	if code==102:
+check.lsrk	98	1	code==105	false	refused	1	if code==105:
+check.lsrk	108	1	code==107	true	refused	1	if code==107: return gd_copy(edit dst:, at: 0, src: b"resaved world changes or runs a step again; save under the build identity")

@@ -1,0 +1,3 @@
+@export_abi
+pub fn gc_integration_shader(edit dst: Slice[u8]) -> u32:
+	return gd_copy(edit dst:, at: 0, src: GC_TRACK_WGSL)

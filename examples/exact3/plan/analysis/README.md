@@ -93,8 +93,9 @@ a mutable output byte loan and mutable u32 scratch. Scalar entries are `pa_backg
 the development-only `pa_development_linked`. A returned length publishes
 that many bytes. `PA_FULL` (u32::MAX) discards the candidate and requests
 a fresh loan. The adapter starts at 128 elements per loan and doubles
-both lengths on retry, stopping before either length exceeds u32.
-The maximum adapter output loan is 2 GiB. `PA_RANGE` (MAX − 1) and
+both lengths on retry, capping the final growth at u32::MAX. A separate
+test covers growth at 1 GiB and 2 GiB and exhaustion at u32::MAX without
+allocating those buffers. `PA_RANGE` (MAX − 1) and
 `PA_LIMIT` (MAX − 2) are terminal index and capacity refusals. The
 adapter raises a panic for either. `pa_fits` checks wide lengths and
 products before conversion. Rust uses checked conversions when packing
@@ -116,9 +117,12 @@ Grid coordinates compare NaNs by class. Both implementations normalize
 these outputs to a quiet NaN before comparison. All other floating-point
 results compare by bits, including signed zeros.
 
-Grid operation 3 follows release multiplication and operation 10 checks
-overflow for the debug profile. The low word selects the release
-single-cell shortcut. Enumeration uses the full u64 product. Append an
+Grid operation 3 wraps multiplication and operation 10 checks overflow.
+The binding sets pa_overflow_checks with rustc's -C overflow-checks=yes.
+The driver also builds stock and adapted code with debug assertions off
+and overflow checking on, then with the two settings reversed. In the
+wrapping case the low word selects the single-cell shortcut.
+Enumeration uses the full u64 product. Append an
 optional little-endian u64 start cell to the 32-byte input. A leading
 byte of 2 means more cells follow the current page of 1,024. A leading
 zero ends the result and 1 introduces the diagnostic. The Rust caller
@@ -169,7 +173,8 @@ runtime with stock Rust. The normal runtime path fetches instructions
 through black_box. To check for skipped execution the probe injects Wasm
 unreachable into each body. Calls through the genuine methods must trap.
 A second copy with direct Rust answers must fail this execution check.
-Both configurations run the probe.
+Both configurations also substitute a valid Wasm store of the opposite
+tag and require the public method to expose that change.
 
 ### Native entries
 
@@ -177,7 +182,13 @@ The check wraps the other runtime entries before appending the original
 tests. A thread-local call count advances after a successful ABI return.
 Each entry must reach K. In the probe build the first call also injects
 a return of its own correct answer with no ABI call. The same guard must
-reject this bypass and every generated wrapper must be observed.
+reject this bypass. A second call with the original inputs replaces one
+successful K result with different, decodable bytes before the adapter
+reads them. The public answer must change. The control calls K again and
+returns the cached original answer. The same comparison must reject it.
+The two observed sets of refusals must each equal the generated entry
+list. Probes run once per entry per thread in the instrumented build.
+The stock comparisons use the unaltered return values.
 The driver checks the path, completion status and individual test outcomes
 in each version 2 Laser test report, including negative tests.
 The release generator runs against both implementations in one process.
@@ -186,18 +197,18 @@ results and remaining limits.
 
 | Scaffolding | Physical lines |
 |---|---:|
-| Rust adapter including shared input codecs | 1,064 |
-| Rust oracle and drivers including 55 lines of Wasm execution support | 2,578 |
-| Python check, integration and audit scripts in oracle | 646 |
+| Rust adapter including shared input codecs | 1,072 |
+| Rust oracle and drivers including 55 lines of Wasm execution support | 2,721 |
+| Python check, integration and audit scripts in oracle | 738 |
 | Production join helper | 47 |
 | JavaScript Wasm replay and scalar checks | 40 |
 | K replay and private tests | 300 |
-| Hand-seeded mutation table | 85 |
+| Hand-seeded mutation table | 92 |
 | Shell driver | 6 |
 
 ## Supplementary audit
 
-`./check.sh` includes the permanent 86 negative tests. The larger
+`./check.sh` includes the permanent 93 negative tests. The larger
 `kmutate` campaign uses a separate Pilot driver linked to the compiler's
 own release libraries. Set `PA_PILOT_RUSTC` to the compiler used to build
 those libraries (Rust 1.93.1 for this run). This compiler builds only the
@@ -209,17 +220,21 @@ With `kmutate` on PATH and `PA_AUDIT_DIR` set to an empty scratch
 directory, run the following commands from this directory.
 
 ```sh
-python3 oracle/audit.py
+python3 oracle/audit.py reader.lsrk row_deps.lsrk
 PA_PILOT="$PA_AUDIT_DIR/pilot" python3 oracle/reach.py > "$PA_AUDIT_DIR/reach.tsv"
 ```
 
-The audit invokes `kmutate FILE.lsrk --root . --run 'python3 oracle/mutate.py FILE.lsrk'`
-for each top-level file, with one job, the default seed and up to 40 faults.
-The command joins the affected suites in the temporary copy and checks
-the committed Rust vectors and private tests. For production delivery,
-development admission and authority must always be false.
-The [counts](oracle/kmutate-counts.tsv) record the actual compiler pin
-for each file. Only authority.lsrk and linked.lsrk changed in Update 7.
+Pass only the files whose K or vectors changed. The audit runs
+`kmutate` with `--max 40 --jobs 2` and the default seed. The fast stage
+joins the affected suites and checks their committed Rust vectors
+and private tests in Pilot. Survivors also run the affected vectors
+on Wasm. Production delivery must deny development authority.
+The [counts](oracle/kmutate-counts.tsv) bind each sample to its compiler,
+source and SHA-256 digest of the K sources, vendors, vectors, private
+tests and replay scripts. The full check verifies the current samples
+and checks every surviving change has a recorded reason. Older samples
+name their historical source revision and pin. They are excluded from
+the current sample count. The check never runs an automatic sweep.
 See [individual results](oracle/kmutate.tsv)
 and [equivalence arguments](mutation-survivors.tsv). After confirming each
 unchanged suite, the separate [entry check](oracle/reach.tsv) inserts an

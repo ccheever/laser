@@ -1,0 +1,116 @@
+from "capability.lsrk" import GcCapability, gc_capability_make
+from "factory.lsrk" import GcFactoryKey, GcFactoryGate, GcFactoryLoan, gc_factory_same, gc_factory_name, gc_factory_bind, gc_factory_open, gc_factory_close
+
+fn gc_factory_case(edit gate: GcFactoryGate, edit rows: Arena[GcCapability], word: u64, edit dst: Slice[u64]) -> bool:
+	let key=gate.key
+	let before=rows.at(gate.slot).value
+	for i in 0..<3:
+		var loan=gc_factory_open(edit gate:, key:, edit rows:)
+		if loan.ticket==0 or loan.world!=77: return false
+		if loan.word!=rows.at(gate.slot).value: return false
+		if loan.width==8:
+			loan.word=word
+			if i==1: loan.word=before
+		if gc_factory_close(edit gate:, loan:, edit rows:, commit: true)!=1: return false
+		dst[i]=rows.at(gate.slot).value
+	return true
+
+@export_abi
+pub fn gc_factory_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=132 or dst.len!=84: return false
+	var rows: Arena[GcCapability]=arena_new(0)
+	var label: FixedArray[u8,16]=fixed_new()
+	for i in 0..<6:
+		if gc_capability_make(edit rows:, body: 6-i)!=i: return false
+	for i in 0..<6:
+		let at=22*i
+		let body=as_u32(src[at])
+		let len=as_u32(src[at+1])
+		if len>16: return false
+		for j in 0..<len: label[j]=as_u8(src[at+2+j])
+		let key=GcFactoryKey(registration: 9, body:, listed: 0, list: 0)
+		if not gc_factory_name(key:, name: label.as_slice().take(len)): return false
+		label[0]=0
+		if gc_factory_name(key:, name: label.as_slice().take(len)): return false
+		var gate=gc_factory_bind(key:, world: 77, slot: 5-i, edit rows:)
+		let first=gc_factory_open(edit gate:, key:, edit rows:)
+		if first.ticket!=1: return false
+		dst[14*i]=as_u64(first.width)
+		dst[14*i+1]=first.word
+		if gc_factory_close(edit gate:, loan: first, edit rows:, commit: false)!=2: return false
+		for j in 0..<4:
+			if not gc_factory_case(edit gate:, edit rows:, word: src[at+18+j], edit dst: dst.tail_mut(14*i+2+3*j)): return false
+	return true
+
+@export_abi
+pub fn test_gc_factory_issued_keys() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[GcCapability]=arena_new(0)
+	if gc_capability_make(edit rows:, body: 1)!=0: return false
+	let key=GcFactoryKey(registration: 4, body: 1, listed: 1, list: 9)
+	var gate=gc_factory_bind(key:, world: 12, slot: 0, edit rows:)
+	if gate.world!=12 or gc_factory_name(key:, name: b"aa"): return false
+	for i in 0..<5:
+		var other=key
+		if i==0: other.registration=3
+		if i==1: other.body=2
+		if i==2: other.listed=0
+		if i==3: other.list=7
+		if i==4: other.listed=2
+		if gc_factory_same(a: key, b: other): return false
+		if gc_factory_open(edit gate:, key: other, edit rows:).ticket!=0: return false
+		if gate.active!=0 or gate.issued!=0: return false
+	var a=gc_factory_open(edit gate:, key:, edit rows:)
+	if a.ticket!=1 or a.word!=1: return false
+	if gc_factory_open(edit gate:, key:, edit rows:).ticket!=0: return false
+	a.word=64
+	var bad=a
+	bad.key.registration=5
+	if gc_factory_close(edit gate:, loan: bad, edit rows:, commit: true)!=0: return false
+	bad=a
+	bad.world=13
+	if gc_factory_close(edit gate:, loan: bad, edit rows:, commit: true)!=0: return false
+	if gate.active!=1 or gc_factory_close(edit gate:, loan: a, edit rows:, commit: false)!=2: return false
+	var b=gc_factory_open(edit gate:, key:, edit rows:)
+	if b.ticket!=2 or b.word!=1 or b.width!=8: return false
+	if gc_factory_close(edit gate:, loan: a, edit rows:, commit: true)!=0: return false
+	b.width=0
+	if gc_factory_close(edit gate:, loan: b, edit rows:, commit: true)!=3: return false
+	if gate.active!=0 or rows.at(0).value!=1: return false
+	if gc_factory_close(edit gate:, loan: b, edit rows:, commit: true)!=0: return false
+	gate.issued=18446744073709551615
+	return gc_factory_open(edit gate:, key:, edit rows:).ticket==0
+
+@export_abi
+pub fn test_gc_factory_empty() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[GcCapability]=arena_new(0)
+	let key=GcFactoryKey(registration: 7, body: 4, listed: 0, list: 0)
+	if gc_factory_bind(key:, world: 3, slot: 0, edit rows:).world!=0: return false
+	if gc_capability_make(edit rows:, body: 3)!=0: return false
+	if gc_factory_bind(key:, world: 3, slot: 0, edit rows:).world!=0: return false
+	if gc_capability_make(edit rows:, body: 4)!=1: return false
+	var other=key
+	other.list=99
+	if not gc_factory_same(a: key, b: other): return false
+	var gate=gc_factory_bind(key:, world: 3, slot: 1, edit rows:)
+	var loan=gc_factory_open(edit gate:, key: other, edit rows:)
+	if loan.width!=0 or loan.word!=0 or loan.ticket!=1: return false
+	loan.word=11
+	if gc_factory_close(edit gate:, loan:, edit rows:, commit: true)!=3: return false
+	gate.slot=0
+	if gc_factory_open(edit gate:, key:, edit rows:).ticket!=0: return false
+	gate.slot=1
+	loan=gc_factory_open(edit gate:, key:, edit rows:)
+	if loan.ticket!=2: return false
+	gate.slot=0
+	if gc_factory_close(edit gate:, loan:, edit rows:, commit: true)!=3: return false
+	if gate.active!=0: return false
+	other.listed=2
+	if gc_factory_bind(key: other, world: 7, slot: 1, edit rows:).world!=0: return false
+	other=key
+	other.registration=0
+	if gc_factory_bind(key: other, world: 7, slot: 1, edit rows:).world!=0: return false
+	other.body=9
+	return not gc_factory_name(key: other, name: b"tally")

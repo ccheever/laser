@@ -238,46 +238,6 @@ table.lsrk	152	1	!=	==	refused	1	if id!=0:	3214567e49a7c269f30b969994aa3e2fde154
 table.lsrk	159	1	==	!=	refused	2	if previous.request==1:	3214567e49a7c269f30b969994aa3e2fde1541a2
 table.lsrk	159	1	previous.request==1	false	refused	3	if previous.request==1:	3214567e49a7c269f30b969994aa3e2fde1541a2
 table.lsrk	163	1	slot==rows.len/4	true	refused	2	if slot==rows.len/4: return IdpPredicate(request: 0, slot:)	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	9	1	or	and	refused	2	if size<32 or size>4294967157: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	9	1	<	<=	refused	2	if size<32 or size>4294967157: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	13	1	<	<=	refused	1	for i in start..<end:	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	18	1	<	<=	refused	1	for i in 0..<used:	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	20	1	true	false	refused	2	return true	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	26	1	or	and	refused	2	if n==0 or n>as_u64(dst.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	26	1	n==0 or n>as_u64(dst.len)	false	refused	3	if n==0 or n>as_u64(dst.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	26	1	n==0 or n>as_u64(dst.len)	true	refused	3	if n==0 or n>as_u64(dst.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	30	1	or	and	refused	2	if draws>as_u64(draws_end-16) or frame.read_u64_le(draws_end)!=as_u64(payload): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	30	1	draws>as_u64(draws_end-16) or frame.read_u64_le(draws_end)!=as_u64(payload)	true	refused	2	if draws>as_u64(draws_end-16) or frame.read_u64_le(draws_end)!=as_u64(payload): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	30	1	>	>=	refused	3	if draws>as_u64(draws_end-16) or frame.read_u64_le(draws_end)!=as_u64(payload): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	75	1	cutoff>0	true	refused	2	if cutoff>0: dst[20]=f32_to_bits(v_idp_one)	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	87	1	not	(removed)	refused	1	if baked and not supplied:	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	87	1	and	or	refused	3	if baked and not supplied:	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	90	1	or	and	refused	2	if ops.len<18 or handles.len<11:	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	90	1	<	<=	refused	3	if ops.len<18 or handles.len<11:	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	97	1	supplied	true	refused	1	if supplied: ops[8]=33	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	97	1	supplied	false	refused	2	if supplied: ops[8]=33	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	101	1	not supplied	false	refused	2	if not supplied: s.offset=s.offset+idp_id_geometry_wgsl.len	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	101	1	not	(removed)	refused	2	if not supplied: s.offset=s.offset+idp_id_geometry_wgsl.len	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	110	1	<=	<	refused	2	if vertices<=214748364: vb=vertices*20	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	111	1	indices<=1073741823	true	refused	2	if indices<=1073741823: ib=indices*4	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	111	1	indices<=1073741823	false	refused	2	if indices<=1073741823: ib=indices*4	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	122	1	!=	==	refused	2	if d.ibytes==0 or s.status!=0: return s	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	122	1	or	and	refused	2	if d.ibytes==0 or s.status!=0: return s	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	122	1	d.ibytes==0 or s.status!=0	true	refused	2	if d.ibytes==0 or s.status!=0: return s	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	124	1	end>4294967295	true	refused	2	if end>4294967295:	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	124	1	end>4294967295	false	refused	2	if end>4294967295:	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	129	1	!=	==	refused	2	if mask_bytes!=0: size=10	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	133	1	<	<=	refused	1	for i in 0..<size:	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	145	1	state.status!=0	false	refused	3	if state.status!=0: return r	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	145	1	!=	==	refused	2	if state.status!=0: return r	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	147	1	count>as_u64(ops.len)	false	refused	2	if count>as_u64(ops.len):	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	147	1	count>as_u64(ops.len)	true	refused	2	if count>as_u64(ops.len):	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	151	1	<	<=	refused	1	for i in 0..<4:	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	154	1	<	<=	refused	1	for j in 0..<draws:	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	163	1	<	<=	refused	1	for i in 0..<src.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	171	1	supplied	true	refused	1	if supplied: return pos	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	171	1	supplied	false	refused	2	if supplied: return pos	3214567e49a7c269f30b969994aa3e2fde1541a2
-gpu_frame.lsrk	178	1	<	<=	refused	1	for j in 0..<4:	3214567e49a7c269f30b969994aa3e2fde1541a2
 scene.lsrk	4	1	or	and	refused	2	if width==0 or height==0: return IdpError(tag: 11, a: as_u64(width), b: as_u64(height), c: 0, d: 0, offset: 0, length: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
 scene.lsrk	4	1	width==0 or height==0	true	refused	1	if width==0 or height==0: return IdpError(tag: 11, a: as_u64(width), b: as_u64(height), c: 0, d: 0, offset: 0, length: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
 scene.lsrk	4	1	==	!=	refused	2	if width==0 or height==0: return IdpError(tag: 11, a: as_u64(width), b: as_u64(height), c: 0, d: 0, offset: 0, length: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
@@ -346,3 +306,43 @@ windows.lsrk	22	3	1073741823	1073741824	refused	3	if count>1073741823: count=107
 windows.lsrk	22	3	1073741823	1073741822	SURVIVED	3	if count>1073741823: count=1073741823	3214567e49a7c269f30b969994aa3e2fde1541a2
 windows.lsrk	22	3	1073741823	1073741822	refused	2	if count>1073741823: count=1073741823	3214567e49a7c269f30b969994aa3e2fde1541a2
 windows.lsrk	23	2	+	-	refused	2	return IdpWindow(offset: as_u64(y)*as_u64(width)+as_u64(x), x:, y:, count:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	9	1	or	and	refused	1	if size<32 or size>4294967157: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	9	1	<	<=	refused	1	if size<32 or size>4294967157: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	13	1	<	<=	refused	0	for i in start..<end:	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	18	1	<	<=	refused	0	for i in 0..<used:	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	20	1	true	false	refused	1	return true	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	26	1	or	and	refused	1	if n==0 or n>as_u64(dst.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	26	1	n==0 or n>as_u64(dst.len)	false	refused	1	if n==0 or n>as_u64(dst.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	26	1	n==0 or n>as_u64(dst.len)	true	refused	1	if n==0 or n>as_u64(dst.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	30	1	or	and	refused	1	if draws>as_u64(draws_end-16) or frame.read_u64_le(draws_end)!=as_u64(payload): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	30	1	draws>as_u64(draws_end-16) or frame.read_u64_le(draws_end)!=as_u64(payload)	true	refused	1	if draws>as_u64(draws_end-16) or frame.read_u64_le(draws_end)!=as_u64(payload): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	30	1	>	>=	refused	1	if draws>as_u64(draws_end-16) or frame.read_u64_le(draws_end)!=as_u64(payload): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	75	1	cutoff>0	true	refused	2	if cutoff>0: dst[20]=f32_to_bits(v_idp_one)	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	87	1	not	(removed)	refused	1	if baked and not supplied:	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	87	1	and	or	refused	1	if baked and not supplied:	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	90	1	or	and	refused	1	if ops.len<18 or handles.len<11:	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	90	1	<	<=	refused	1	if ops.len<18 or handles.len<11:	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	97	1	supplied	true	refused	1	if supplied: ops[8]=33	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	97	1	supplied	false	refused	1	if supplied: ops[8]=33	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	101	1	not supplied	false	refused	1	if not supplied: s.offset=s.offset+idp_id_geometry_wgsl.len	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	101	1	not	(removed)	refused	1	if not supplied: s.offset=s.offset+idp_id_geometry_wgsl.len	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	110	1	<=	<	refused	1	if vertices<=214748364: vb=vertices*20	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	111	1	indices<=1073741823	true	refused	1	if indices<=1073741823: ib=indices*4	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	111	1	indices<=1073741823	false	refused	1	if indices<=1073741823: ib=indices*4	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	122	1	!=	==	refused	1	if d.ibytes==0 or s.status!=0: return s	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	122	1	or	and	refused	1	if d.ibytes==0 or s.status!=0: return s	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	122	1	d.ibytes==0 or s.status!=0	true	refused	1	if d.ibytes==0 or s.status!=0: return s	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	124	1	end>4294967295	true	refused	1	if end>4294967295:	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	124	1	end>4294967295	false	refused	1	if end>4294967295:	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	129	1	!=	==	refused	1	if mask_bytes!=0: size=10	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	133	1	<	<=	refused	0	for i in 0..<size:	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	145	1	state.status!=0	false	refused	1	if state.status!=0: return r	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	145	1	!=	==	refused	1	if state.status!=0: return r	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	147	1	count>as_u64(ops.len)	false	refused	1	if count>as_u64(ops.len):	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	147	1	count>as_u64(ops.len)	true	refused	1	if count>as_u64(ops.len):	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	151	1	<	<=	refused	0	for i in 0..<4:	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	154	1	<	<=	refused	0	for j in 0..<draws:	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	163	1	<	<=	refused	0	for i in 0..<src.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	171	1	supplied	true	refused	1	if supplied: return pos	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	171	1	supplied	false	refused	1	if supplied: return pos	3214567e49a7c269f30b969994aa3e2fde1541a2
+gpu_frame.lsrk	178	1	<	<=	refused	0	for j in 0..<4:	3214567e49a7c269f30b969994aa3e2fde1541a2

@@ -2,6 +2,8 @@
 // Check a clean pass first, then replace one binding at a time with Ok(0).
 // The source emitters compare complete bytes from the Rust recorders.
 fn probe_bindings() {
+    assert_eq!(ffi::scene_publication(&[0;14],0,b"Node",&[],&[],&[],false,&mut [0],&mut [0;256]).unwrap(),-2-("a change before any whole snapshot; publish whole first".len() as i64));
+    assert_eq!(ffi::scene_membership(&[0,7],&[],&[0],false,&mut [0],&mut [0;256]).unwrap(),1);
     fn number(b:&mut &[u8])->usize {
         let n=u32::from_le_bytes(b[..4].try_into().unwrap());
         *b=&b[4..];
@@ -66,7 +68,7 @@ fn probe_bindings() {
     assert_eq!(ffi::scene_native_trait(0,b"close").unwrap(),2);
     assert_eq!(ffi::scene_tier(1,0,0,true,false,0,0).unwrap(),1);
     assert_eq!(ffi::scene_raising(&[8,1],&mut [0]).unwrap(),1);
-    assert_eq!(ffi::scene_vector_select(&[],&mut []).unwrap(),-2);
+    assert_eq!(ffi::scene_vector_select(&[],&[],&mut []).unwrap(),-2);
     assert_eq!(ffi::scene_feature_tables(&[1],1,false,&mut [0]).unwrap(),1);
     assert_eq!(ffi::scene_measure_request(&[],&mut [0;2],&mut []).unwrap(),4);
     assert_eq!(ffi::scene_measure_complete(1,true,&[],&mut [1,1],&mut []).unwrap(),6);

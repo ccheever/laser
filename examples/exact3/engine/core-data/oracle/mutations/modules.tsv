@@ -1,9 +1,41 @@
 file	line	class	was	became	result	seconds	source
-modules.lsrk	24	1	>=	>	refused	5	if p>=s.len or s[p]!=123: return 0
-modules.lsrk	46	1	!=	==	refused	6	if (c<48 or c>57) and c!=46 and c!=45 and c!=43 and c!=69 and c!=101: break
-modules.lsrk	74	1	(row.next&CD_INF)==CD_INF	true	refused	6	if (row.next&CD_INF)==CD_INF: continue
-modules.lsrk	113	1	row.has_marker	true	refused	7	if row.has_marker: value=f64_from_bits(row.marker)
-modules.lsrk	118	1	or	and	refused	8	if n==0 or n==CE_SPACE: return n
-modules.lsrk	136	1	==	!=	refused	6	if row.seq==18446744073709551615: return 0
-modules.lsrk	156	1	==	!=	refused	7	if n==0 or n==CE_SPACE: entries.pop()
-modules.lsrk	165	1	resources[i]==resource	false	refused	6	if resources[i]==resource: return i
+modules.lsrk	13	1	found<0	true	refused	4	if found<0: return CD_NONE
+modules.lsrk	24	1	>=	>	refused	2	if p>=s.len or s[p]!=123: return 0
+modules.lsrk	27	1	<	<=	refused	1	for i in start..<s.len:
+modules.lsrk	29	1	s[i]==125	true	refused	3	if s[i]==125:
+modules.lsrk	42	1	>=	>	SURVIVED	7	if q>=s.len: continue
+modules.lsrk	42	1	q>=s.len	true	refused	2	if q>=s.len: continue
+modules.lsrk	46	1	(c<48 or c>57) and c!=46 and c!=45 and c!=43 and c!=69 and c!=101	false	refused	2	if (c<48 or c>57) and c!=46 and c!=45 and c!=43 and c!=69 and c!=101: break
+modules.lsrk	46	1	!=	==	refused	3	if (c<48 or c>57) and c!=46 and c!=45 and c!=43 and c!=69 and c!=101: break
+modules.lsrk	46	1	>	>=	refused	3	if (c<48 or c>57) and c!=46 and c!=45 and c!=43 and c!=69 and c!=101: break
+modules.lsrk	58	1	period==CD_INF or f64_from_bits(period)<=0.0	false	refused	3	if period==CD_INF or f64_from_bits(period)<=0.0: return false
+modules.lsrk	58	1	or	and	refused	2	if period==CD_INF or f64_from_bits(period)<=0.0: return false
+modules.lsrk	61	1	timestamp==CD_INF	false	refused	3	if timestamp==CD_INF: timestamp=0
+modules.lsrk	67	1	bits>=sign	true	refused	2	if bits>=sign: return bits^18446744073709551615
+modules.lsrk	92	1	not cd_record(edit dst:, edit w:, fields: count)	false	refused	2	if not cd_record(edit dst:, edit w:, fields: count): return cd_write_failure(w)
+modules.lsrk	92	1	not cd_record(edit dst:, edit w:, fields: count)	true	refused	2	if not cd_record(edit dst:, edit w:, fields: count): return cd_write_failure(w)
+modules.lsrk	102	1	not cd_bool(edit dst:, edit w:, kind:, value: false)	false	refused	2	if not cd_bool(edit dst:, edit w:, kind:, value: false): return cd_write_failure(w)
+modules.lsrk	104	1	cd_eq(a: name, b: b"samples")	true	refused	2	if cd_eq(a: name, b: b"samples"):
+modules.lsrk	105	1	or	and	refused	2	if kind!=5 or types[ty*6+2]==CD_NONE: return 0
+modules.lsrk	113	1	row.has_marker	true	refused	3	if row.has_marker: value=f64_from_bits(row.marker)
+modules.lsrk	118	1	or	and	refused	3	if n==0 or n==CE_SPACE: return n
+modules.lsrk	118	1	==	!=	refused	3	if n==0 or n==CE_SPACE: return n
+modules.lsrk	118	1	n==0 or n==CE_SPACE	true	refused	2	if n==0 or n==CE_SPACE: return n
+modules.lsrk	118	1	n==0 or n==CE_SPACE	false	refused	2	if n==0 or n==CE_SPACE: return n
+modules.lsrk	121	1	not	(removed)	refused	3	if not cd_number(edit dst:, edit w:, kind:, value:): return cd_write_failure(w)
+modules.lsrk	134	1	index>=entries.len	false	refused	3	if index>=entries.len: return 0
+modules.lsrk	134	1	index>=entries.len	true	refused	2	if index>=entries.len: return 0
+modules.lsrk	141	1	==	!=	refused	2	if n==0 or n==CE_SPACE: return n
+modules.lsrk	144	1	live	false	refused	3	if live:
+modules.lsrk	153	1	not cd_from_module(text:, resource:, ty:, edit entries:)	true	refused	2	if not cd_from_module(text:, resource:, ty:, edit entries:): return 0
+modules.lsrk	155	1	==	!=	refused	2	if n==0 or n==CE_SPACE: entries.pop()
+modules.lsrk	164	1	resources[i]==resource	true	refused	4	if resources[i]==resource: return i
+modules.lsrk	164	1	resources[i]==resource	false	refused	3	if resources[i]==resource: return i
+modules.lsrk	171	1	not rows.push(CdPoll(resource: 0, ty: 0, period: 0, next: times[i], seq: 0, has_marker: false, marker: CD_INF, timestamp: 0))	false	refused	2	if not rows.push(CdPoll(resource: 0, ty: 0, period: 0, next: times[i], seq: 0, has_marker: false, marker: CD_INF, timestamp: 0)): return CD_NONE
+modules.lsrk	171	1	not rows.push(CdPoll(resource: 0, ty: 0, period: 0, next: times[i], seq: 0, has_marker: false, marker: CD_INF, timestamp: 0))	true	refused	2	if not rows.push(CdPoll(resource: 0, ty: 0, period: 0, next: times[i], seq: 0, has_marker: false, marker: CD_INF, timestamp: 0)): return CD_NONE
+modules.lsrk	181	1	action==1 and words[2]==18446744073709551615	true	refused	2	if action==1 and words[2]==18446744073709551615: return CD_NONE
+modules.lsrk	184	1	==	!=	refused	3	if action==0:
+modules.lsrk	184	1	action==0	true	refused	3	if action==0:
+modules.lsrk	188	1	not	(removed)	refused	3	if not rows.push(CdPoll(resource:, ty:, period: words[0], next: words[1], seq: words[2], has_marker: words[5]!=0, marker: words[3], timestamp: words[4])): return 0
+modules.lsrk	189	1	==	!=	refused	2	if action==1 or action==3:
+modules.lsrk	191	1	action==2	true	SURVIVED	6	else if action==2:

@@ -1,30 +1,28 @@
 """Count unfiltered Cargo summaries separately from libtest children."""
-from collections import Counter
 import re
 
 
 def totals(stdout):
-    rows=re.findall(
-        r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; "
-        r"\d+ measured; (\d+) filtered out;", stdout,re.M)
-    full=[row for row in rows if row[-1]=="0"]
-    children=[row for row in rows if row[-1]!="0"]
-    keys=("passed","failed","ignored")
-    def sum_rows(group):
-        return {key:sum(int(row[i]) for row in group) for i,key in enumerate(keys)}
-
-    result=sum_rows(full)
-    failed=re.compile(r"^test (.*?) \.\.\. FAILED$",re.M)
-    names=Counter(failed.findall(stdout))
-    if children:
-        # A passing child may print directly. A failing child's libtest
-        # output is also captured in the parent failure diagnostics.
-        child=sum_rows(children)
-        blocks=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*",stdout,re.S)
-        child["cases_failed"]=sorted(failed.findall("\n".join(blocks)))
-        assert child["failed"]==len(child["cases_failed"])
-        names.subtract(child["cases_failed"])
-        result["nested"]=child
-    result["cases_failed"]=sorted(names.elements())
-    assert result["failed"]==len(result["cases_failed"])
+    summary=(r"^test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored; "
+             r"\d+ measured; (\d+) filtered out;")
+    # Child status lines can interleave with the parent's ongoing tests.
+    # Associate each final failure list with the summary immediately below
+    # it, preserving duplicates. Require every failure to be accounted for.
+    names={False:[],True:[]}
+    for match in re.finditer(r"^failures:\n((?:    [^\n]+\n)+)\n"+summary,stdout,re.M):
+        cases,status,_,failed,_,filtered=match.groups()
+        lines=cases.splitlines()
+        assert status=="FAILED" and len(lines)==int(failed)
+        names[filtered!="0"].extend(line.strip() for line in lines)
+    rows=re.findall(summary,stdout,re.M)
+    def counts(child):
+        group=[row for row in rows if (row[-1]!="0")==child]
+        result={key:sum(int(row[i]) for row in group)
+                for i,key in enumerate(("passed","failed","ignored"),1)}
+        result["cases_failed"]=sorted(names[child])
+        assert result["failed"]==len(names[child])
+        return result
+    result=counts(False)
+    if any(row[-1]!="0" for row in rows):
+        result["nested"]=counts(True)
     return result

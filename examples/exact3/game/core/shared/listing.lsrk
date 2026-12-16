@@ -1,0 +1,86 @@
+from "records.lsrk" import GdsGraph, GdsShape
+from "shapes.lsrk" import gds_shape_read
+from "data_shape.lsrk" import gd_utf8
+from "listing_ops.lsrk" import GcContentListingResult, gc_authoring_describe, gc_authoring_listing_params, gc_authoring_listing_rows, gc_authoring_listing_looks
+
+// A compiled declaration associates a concrete type and shape with a
+// description node. Only a parameter has a probe. Only looks own keys.
+pub record GcListedType:
+	role: u32
+	shape: u32
+	node: u32
+	path: u64
+	probe: u32
+	first: u32
+	keys: u32
+
+pub record GcListing:
+	count: u32
+	tools: u32
+	ready: bool
+
+pub fn gc_listing_empty() -> GcListing:
+	return GcListing(count: 0, tools: 0, ready: false)
+
+fn gc_listing_text(text: Slice[u8], span: u64) -> bool:
+	let at=as_u32(span)
+	let size=as_u32(span>>32)
+	if at>text.len or size>text.len-at: return false
+	return gd_utf8(text.tail(at).take(size))
+
+// Reserve the projection before advancing either prefix. The record
+// and duplicate checks run on the whole listing in Rust error order.
+pub fn gc_listing_add(edit state: GcListing, edit rows: Arena[GcListedType], edit check: Slice[u64], graph: GdsGraph, words: Slice[u64], item: GcListedType) -> bool:
+	facets no_gc, fuel
+	if state.ready or state.count!=rows.len or state.count>=check.len/4: return false
+	if item.role<2 or item.role>4: return false
+	if (item.probe!=0)!=(item.role==2): return false
+	if item.role!=4 and item.keys!=0: return false
+	if item.keys>=4294967295-state.tools: return false
+	let shape=gds_shape_read(graph:, words:, shape: item.shape)
+	if shape.declared!=1 or shape.node_words<8: return false
+	if not rows.push(item): return false
+	let j=state.count*4
+	check[j]=as_u64(item.role)
+	check[j+1]=as_u64(words[shape.nodes]==15)
+	check[j+2]=item.path
+	check[j+3]=shape.id
+	state.count+=1
+	state.tools+=1+item.keys
+	return true
+
+// The caller supplies the interned text and key spans for this build.
+// Append after the game's Args and Input tools. Never call a probe
+// while exporting the description. Code 8 requests a new scratch loan.
+pub fn gc_listing_export(edit state: GcListing, edit rows: Arena[GcListedType], check, keys: Slice[u64], text: Slice[u8], edit tools: Slice[u64]) -> GcContentListingResult:
+	facets no_gc, fuel
+	let bad=GcContentListingResult(code: 8, first: 0, second: 0)
+	if state.ready or state.count!=rows.len or state.count>check.len/4: return bad
+	let status=gc_authoring_describe(listing: check.take(state.count*4), text:)
+	if status.code!=0: return status
+	if state.tools>tools.len/3: return bad
+	var used: u32=0
+	for i in 0..<state.count:
+		let row=rows.at(i)
+		let dst=tools.tail_mut(used*3)
+		if row.role==2:
+			if not gc_authoring_listing_params(edit tools: dst, node: row.node, path: row.path): return bad
+		else if row.role==3:
+			if not gc_authoring_listing_rows(edit tools: dst, node: row.node, path: row.path): return bad
+		else:
+			if row.first>keys.len or row.keys>keys.len-row.first: return bad
+			let spans=keys.tail(row.first).take(row.keys)
+			for k in 0..<spans.len:
+				if not gc_listing_text(text:, span: spans[k]): return bad
+			if not gc_authoring_listing_looks(edit tools: dst, node: row.node, path: row.path, keys: spans): return bad
+		used+=1+row.keys
+	if used!=state.tools: return bad
+	state.ready=true
+	return status
+
+// A resolver visits the original types in order, independently of
+// the number of exported LookKey rows.
+pub fn gc_listing_type(state: GcListing, edit rows: Arena[GcListedType], index: u32, edit item: GcListedType) -> bool:
+	if not state.ready or index>=state.count or state.count!=rows.len: return false
+	item=rows.at(index)
+	return true

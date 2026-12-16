@@ -42,8 +42,27 @@ fn make(seed: &mut u64) -> String {
     }
     result
 }
+fn fallback(entry: &str) -> bool {
+    if SKIP.load(Ordering::SeqCst) > 1000
+        && std::env::var("SES_ORACLE_STOCK").as_deref() == Ok(entry)
+    {
+        eprintln!("stock fallback {entry}");
+        return true;
+    }
+    false
+}
 fn main() {
-    if let Some(skip) = std::env::args().nth(1) {
+    if std::env::args().nth(1).as_deref() == Some("--substitute") {
+        let name = std::env::args().nth(2).unwrap();
+        let i = ses_bindings::ENTRIES
+            .iter()
+            .position(|v| *v == name)
+            .unwrap();
+        ses_probes::challenge(i, &name, 1000, "replaced", true);
+        return;
+    }
+    let quick = std::env::args().nth(1).as_deref() == Some("--quick");
+    if let Some(skip) = std::env::args().nth(1).filter(|_| !quick) {
         SKIP.store(skip.parse().unwrap(), Ordering::SeqCst);
         ses_probes::missing_calls();
         return;
@@ -65,6 +84,13 @@ fn main() {
         "é.forma",
         "nested/x",
         "ab.contract",
+        "./a.contract",
+        "nested/../z.contract",
+        "nested/.contract",
+        "/outside.contract",
+        "a.contract/.",
+        "nested//a.contract",
+        "nested/./a.contract",
         "😀.contract",
     ];
     let mut seed = 0x75b16f0de527a982;
@@ -72,8 +98,17 @@ fn main() {
     let corpus = manifest::cases();
     let mut iterations = 0;
     let mut stale = 0;
+    let mut labels = 0;
+    let mut aliases = 0;
+    let mut slices = 0;
+    let mut positions = 0;
+    let mut paths = 0;
+    let mut shifts = 0;
+    let mut observations = 0;
     let mut invalid = 0;
-    for i in 0..1_000_000 {
+    let mut imports = 0;
+    let mut chains = 0;
+    for i in 0..if quick { 2048 } else { 1_000_000 } {
         if i % 512 == 0 {
             original = rs.clone();
             adapted = ks.clone();
@@ -84,6 +119,13 @@ fn main() {
         s.line = 1 + next(&mut seed) % 12;
         s.col = 1 + next(&mut seed) % 24;
         s.end_col = 1 + next(&mut seed) % 24;
+        match i % 31 {
+            0 => s.line = 0,
+            1 => s.col = 0,
+            2 => s.end_col = u32::MAX,
+            3 => s.col = u32::MAX,
+            _ => (),
+        }
         let mut doc = match i % 7 {
             0 => format!(r#"{{"name":{}}}"#, serde_json::to_string(&a).unwrap()).into_bytes(),
             1 => format!(
@@ -122,6 +164,17 @@ fn main() {
         let rev = original.revision().to_owned();
         original.accept(name, &a);
         adapted.accept(name, &a);
+        let before = original.local_imports().unwrap();
+        let after = adapted.local_imports().unwrap();
+        assert_eq!(before, after, "imports {i}: {name:?}");
+        assert!(
+            before
+                .keys()
+                .map(|p| p.as_os_str())
+                .eq(after.keys().map(|p| p.as_os_str())),
+            "raw imports {i}: {name:?}"
+        );
+        imports += 1;
         assert_eq!(
             original.revision(),
             adapted.revision(),
@@ -156,9 +209,149 @@ fn main() {
             ok,
             "case {i} {raw:?}"
         );
+        assert_eq!(
+            original.publication_contract_revision(),
+            adapted.publication_contract_revision(),
+            "label case {i}"
+        );
+        labels += 1;
+        let path = std::path::Path::new(&a);
+        let other = if i % 3 == 0 {
+            path.join(".")
+        } else if i % 3 == 1 {
+            path.to_owned()
+        } else {
+            b.clone().into()
+        };
+        assert_eq!(
+            path == other,
+            ses_bindings::ses_sources_alias(
+                path.as_os_str().as_encoded_bytes(),
+                other.as_os_str().as_encoded_bytes()
+            )
+            .unwrap(),
+            "alias {i}: {path:?} {other:?}"
+        );
+        aliases += 1;
+        let end = if i % 16 == 0 {
+            u32::MAX
+        } else {
+            i as u32 % (a.len() as u32 + 1)
+        };
+        let start = if i % 3 == 0 {
+            0
+        } else {
+            i as u32 % (a.len() as u32 + 2)
+        };
+        assert_eq!(
+            a.get(start as usize..end as usize).is_some(),
+            ses_bindings::ses_sources_slice(a.as_bytes(), start, end).unwrap(),
+            "slice {i}: {a:?} {start} {end}"
+        );
+        slices += 1;
+        let line = if i % 4 == 0 { u32::MAX } else { i as u32 };
+        let place = exact_core_engine::Place {
+            file: a.clone(),
+            line,
+            col: end,
+        };
+        let mut dst = vec![0; a.len() + 22];
+        let n = ses_bindings::ses_sources_position(a.as_bytes(), line, end, &mut dst).unwrap();
+        assert_eq!(
+            place.to_string().as_bytes(),
+            &dst[..usize::try_from(n).unwrap()],
+            "position {i}"
+        );
+        positions += 1;
+        let split = i % raw.len();
+        let ends = [split as u32, raw.len() as u32];
+        assert_eq!(
+            std::str::from_utf8(&raw[..split]).is_ok()
+                && std::str::from_utf8(&raw[split..]).is_ok(),
+            ses_bindings::ses_provenance_callers(&raw, &ends).unwrap(),
+            "caller {i} {raw:?} {split}"
+        );
+        let mut frames = [ses_bindings::SesSrcFrame::default(); 2];
+        let mut bytes = vec![0; raw.len()];
+        let mut cursor = ses_bindings::SesSourceIndex::default();
+        for (j, name) in [&raw[..split], &raw[split..]].into_iter().enumerate() {
+            let code = ses_bindings::ses_sources_caller(
+                &mut cursor,
+                &mut frames,
+                &mut bytes,
+                name,
+                end,
+                start,
+            )
+            .unwrap();
+            let valid = std::str::from_utf8(name).is_ok();
+            assert_eq!(code, i32::from(valid), "frame {i} {raw:?} {split}");
+            if !valid {
+                assert_eq!((cursor.count, cursor.used), (0, 0));
+                break;
+            }
+            let frame = frames[j];
+            assert_eq!((frame.first, frame.last), (end, start));
+            assert_eq!(cursor.count as usize, j + 1);
+            let path = frame.path;
+            assert_eq!(
+                name,
+                &bytes[path.start as usize..(path.start + path.size) as usize]
+            );
+        }
+        chains += 1;
+        paths += 1;
+        let mut reader = ses_bindings::SesReader::default();
+        let snap = seed;
+        let locations = ses_bindings::SesLocations {
+            development: 1,
+            components: 0,
+        };
+        assert!(ses_bindings::ses_sources_reader(&mut reader, snap, 1, locations).unwrap());
+        let message = i as u32 % 12 + 1;
+        let column = if i % 5 == 0 { -1 } else { i64::from(end) };
+        let action = ses_bindings::ses_sources_query(&mut reader, message, snap, column).unwrap();
+        let mut started = ses_bindings::SesReader::default();
+        let issued = ses_bindings::ses_sources_begin(
+            &mut started,
+            locations,
+            message,
+            snap,
+            column >= 0,
+            end,
+        )
+        .unwrap();
+        assert_eq!(issued, action, "begin {i}");
+        assert_eq!(
+            (started.argument, started.method),
+            (reader.argument, reader.method)
+        );
+        if message == 5 && column < 0 {
+            assert_eq!(action, 0);
+            assert_eq!(reader.serial, 0);
+        } else {
+            assert_eq!(action, if message == 11 { 2 } else { 1 });
+            assert_eq!(
+                reader.argument,
+                if message == 5 { column as u64 } else { snap }
+            );
+            assert_eq!(
+                ses_bindings::ses_sources_result(&mut reader, snap ^ 1, 1, end).unwrap(),
+                -1
+            );
+            assert_eq!(
+                ses_bindings::ses_sources_result(&mut reader, snap, 1, end).unwrap(),
+                i64::from(end)
+            );
+        }
+        observations += 1;
         let range = [0, a.len() as u32];
         let r = stock::Shift::new(name, &a, &b, range);
         let k = authored::Shift::new(name, &a, &b, range);
+        let k = k.with_graph(Some((a.clone(), b.clone())));
+        assert_eq!(k.advance_graph(&a), b);
+        assert_eq!(k.advance_graph(&b), b);
+        shifts += 1;
         let reverse = i % 2 == 1;
         let text = if reverse { &b } else { &a };
         let start = next(&mut seed) % (text.len() as u32 + 8);
@@ -192,7 +385,7 @@ fn main() {
     }
     println!(
         "{}",
-        serde_json::json!({"iterations":iterations,"stale":stale,"invalid_utf8":invalid,"named_manifests":manifests})
+        serde_json::json!({"iterations":iterations,"chains":chains,"imports":imports,"stale":stale,"invalid_utf8":invalid,"named_manifests":manifests,"labels":labels,"aliases":aliases,"slices":slices,"positions":positions,"caller_paths":paths,"shift_graphs":shifts,"queries":observations})
     );
     ses_probes::missing_calls();
 }

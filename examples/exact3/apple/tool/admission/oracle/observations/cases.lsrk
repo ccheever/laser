@@ -1,0 +1,7 @@
+// cases.rs::scoped_colour_change_is_bounded, on a typed work reading.
+// Preserve the full width of the reported counters before checking bounds.
+@export_abi
+pub fn at_admission_scope_work(scroll: bool, attempts,publications,paints,rows,reads,visits: u64) -> bool:
+	if attempts!=1 or publications!=1 or reads!=rows: return false
+	if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4
+	return paints==2 and rows==2 and visits>=1 and visits<=6
