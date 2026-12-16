@@ -1111,3 +1111,22 @@ mutations. The complete ledger rejected 548 of 560, with the [remaining
 cases](shared/mutation-survivors.tsv) explained individually. This
 provides the checker for the 8,160 lines of waiting lower rows. Only
 the consumer's integration can change its coverage ledger.
+
+## DTCG inheritance
+
+The [reader slice](dtcg/evidence.json) regenerated 341 stock results
+and passed nine tests on all three arms and in Wasm. The same 85
+functions verified on native64 and wasm32 with 552 approved sites
+and 393 residual checks each. All 16 targeted faults and 158 of 160
+independent faults were refused. The two [equivalent
+changes](dtcg/mutation-survivors.tsv) concern a UTF-8 continuation
+and an empty output loan.
+
+A small destination and a small work allowance can fail at different
+steps. With a one-byte pointer loan, a reference to a longer key
+must stop before charging the next group. The first short-loan test
+also failed later if the early check was removed. The budget at
+exactly the first member charge exposes that difference. The stock
+helper calls are private, exposed to the example in scratch. The
+public read, plan and Pen bodies remain in Rust, so the partial file
+stays at rung 1.

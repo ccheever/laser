@@ -253,3 +253,11 @@ after executing the commands. The shared literal and draft operations
 own retries and early stopping. The packed theme axis supplies the
 ownership name even without a new axis. See the tests beside each
 module for exact-size loans and misses.
+
+### DTCG reader
+
+Use [the exchange tape](dtcg/NOTES.md) throughout token collection.
+Resolve inherited references against the original root. Preserve
+member order and work charges even for a parent whose keys are all
+overridden. The CLI transfer keeps the same generation and baseline
+until a complete import is available.

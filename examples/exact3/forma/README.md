@@ -407,3 +407,13 @@ shared modules on both native64 and wasm32.
 
 Counts exclude generated bindings, vector data, the Cargo lockfile and
 vendored dependencies. Scaffolding contributes zero ported rows.
+
+### DTCG reader in progress
+
+Run `./dtcg/check.sh` for the [reader](dtcg/NOTES.md). This checks
+the private DTCG functions independently of the public import.
+See [evidence.json](dtcg/evidence.json) for the exact scope.
+
+The first slice adds 113 lines of Rust input and result generation,
+113 of K replay and boundary tests and 94 of Python and shell glue.
+It reuses the themes JSON projection. There is no Rust adapter yet.
