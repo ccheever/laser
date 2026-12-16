@@ -44,3 +44,6 @@ def methods(replace):
     replace('manifest','inspect_captured','match captured {Some(c)=>bridge::document(if c.generated{4}else{3},app_dir,None,c.bytes),None=>Self::inspect(app_dir)}')
     replace('manifest','authored_diagnostics','bridge::document(2,policy.root(),Some(&mut crate::workspace_policy::ActivePolicy::from_policy(policy)),None).2')
     replace('manifest/schema','pattern_regex','cli_mf_compile(pattern)')
+    replace('manifest/auth','web_account_of','super::bridge::web_account_of(plan,json,input)')
+    replace('manifest/auth','missing_imported_account','super::bridge::imported(root,file)')
+    replace('manifest/auth','check_build','super::bridge::check_build(input,root,file,plan,manifest,sources)')

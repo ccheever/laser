@@ -433,3 +433,171 @@ pub(super) fn locals(m: &Manifest) -> Vec<&str> {
         })
         .collect()
 }
+
+// The compiler owns the live File, Plan and Sources. Pass span handles
+// instead of line numbers so aliases retain their source ID and columns.
+use contract_syntax::{File, Span};
+
+fn account_input(manifest: Option<&Value>) -> Value {
+    let mut args = serde_json::json!({});
+    if let Some(auth) = manifest.and_then(|m| m.get("auth")) {
+        args["auth"] = auth.clone();
+    }
+    args
+}
+
+fn account_row(row: &Value, span: Span, file: Option<&Path>) -> crate::CompileError {
+    crate::CompileError {
+        pass: match row[0].as_str().unwrap() {
+            "target" => "target",
+            "app" => "app",
+            _ => unreachable!(),
+        },
+        id: text(&row[1]),
+        message: text(&row[2]),
+        span,
+        file: file.map(Into::into),
+        related: Box::new([]),
+    }
+}
+
+pub(super) fn web_account_of(
+    plan: &exact_plan::Plan,
+    json: Option<&Value>,
+    input: &Path,
+) -> Option<crate::CompileError> {
+    let mut args = account_input(json);
+    args["call"] = serde_json::json!(plan.account_call());
+    let rows = call(28, &args).unwrap();
+    rows.get(0)
+        .map(|row| account_row(row, Span::default(), Some(input)))
+}
+
+pub(super) fn imported(root: &Path, file: &File) -> Option<crate::CompileError> {
+    let mut spans = vec![Span::default()];
+    let children = file
+        .components
+        .iter()
+        .skip(1)
+        .map(|c| {
+            c.resources
+                .iter()
+                .map(|r| {
+                    spans.push(r.span);
+                    serde_json::json!([r.source, spans.len() - 1, r.span.source_id])
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect::<Vec<_>>();
+    let mut args = serde_json::json!({"children":children});
+    // A nonempty candidate batch asks for the manifest. Avoid opening
+    // app.json for a graph with no imported account.
+    call(29, &args).unwrap().get(0)?;
+    let document = Manifest::read(root).ok()?;
+    if let Some(auth) = document.json.get("auth") {
+        args["auth"] = auth.clone();
+    }
+    let rows = call(29, &args).unwrap();
+    let row = rows.get(0)?;
+    Some(account_row(
+        row,
+        spans[row[3].as_u64().unwrap() as usize],
+        None,
+    ))
+}
+
+pub(super) fn check_build(
+    input: &Path,
+    root: &Path,
+    file: &File,
+    plan: &exact_plan::Plan,
+    manifest: Option<&Manifest>,
+    sources: &crate::sources::Sources,
+) -> Result<(), Vec<crate::CompileError>> {
+    let mut spans = vec![Span::default(), Span::point(1, 1)];
+    let mut handle = |span| {
+        spans.push(span);
+        spans.len() - 1
+    };
+    let mut args = account_input(manifest.map(|m| &m.json));
+    args["partitions"] = serde_json::json!(
+        file.collections()
+            .iter()
+            .map(|decl| decl.partition.map(|p| handle(p.span)))
+            .collect::<Vec<_>>()
+    );
+    args["root_span"] = serde_json::json!(file.components.first().map(|c| handle(c.span)));
+    let name = plan.account_call();
+    args["call"] = serde_json::json!(name);
+    args["usage"] = serde_json::json!(
+        name.and_then(|n| crate::grants::source_use(file, n, false))
+            .map(&mut handle)
+    );
+    args["headers"] = serde_json::json!(
+        file.sources
+            .iter()
+            .flat_map(headers)
+            .map(|(name, span)| (name, handle(span)))
+            .collect::<Vec<_>>()
+    );
+    let mut rows = call(30, &args).unwrap();
+    if rows[0][1] == "app-auth-source-secret" {
+        args["kept"] = serde_json::json!(crate::grants::kept_names(root));
+        rows = call(30, &args).unwrap();
+    }
+    let errors = array(&rows)
+        .iter()
+        .map(|row| {
+            let span = spans[row[3].as_u64().unwrap() as usize];
+            let path = match row[4].as_str().unwrap() {
+                "input" => input,
+                "source" => sources.path(span),
+                _ => unreachable!(),
+            };
+            account_row(row, span, Some(path))
+        })
+        .collect::<Vec<_>>();
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors)
+    }
+}
+fn headers(decl: &contract_syntax::SourceDecl) -> Vec<(&str, Span)> {
+    use contract_syntax::SourceWord::{Bare, Number, Quoted};
+    let mut data = Vec::new();
+    let mut rows = Vec::new();
+    let mut field = |s: &str| {
+        let start = u32::try_from(data.len()).unwrap();
+        data.extend_from_slice(s.as_bytes());
+        [start, u32::try_from(s.len()).unwrap()]
+    };
+    for line in &decl.lines {
+        rows.extend(field(&line.key));
+        rows.extend([line.span.line, u32::try_from(line.words.len()).unwrap()]);
+        for i in 0..4 {
+            let (kind, s) = match line.words.get(i) {
+                Some(Bare(v)) => (0, v.as_str()),
+                Some(Quoted(v)) => (1, v.as_str()),
+                Some(Number(v)) => (2, v.as_str()),
+                None => (0, ""),
+            };
+            rows.push(kind);
+            rows.extend(field(s));
+        }
+    }
+    let mut result = vec![0; data.len()];
+    let count = manifest_k::headers::cl_header_secrets(&data, &rows, &mut result).unwrap();
+    result[..count as usize]
+        .chunks_exact(3)
+        .map(|p| {
+            let i = p[0] as usize;
+            let line = &decl.lines[i];
+            let (Bare(s) | Quoted(s)) = &line.words[1] else {
+                unreachable!()
+            };
+            let start = (p[1] - rows[i * 16 + 8]) as usize;
+            (&s[start..start + p[2] as usize], line.span)
+        })
+        .collect()
+}

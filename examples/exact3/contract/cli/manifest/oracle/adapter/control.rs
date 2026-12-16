@@ -6,6 +6,9 @@ fn cli_mf_probe(op: u32, input: &serde_json::Value) -> serde_json::Value {
         ("linked_locals", 20) => json!({"link":[]}),
         ("event_streams", 26) => json!({"event_streams":false}),
         ("load_tables", 31) => json!({"files":{"en.json":"{}"}}),
+        ("web_account_of", 28) => json!({"call":"probe"}),
+        ("missing_imported_account", 29) => json!({"children":[[["exactAccount",0,1]]]}),
+        ("check_build", 30) => json!({"auth":false}),
         ("check", 32) => json!({"app":{"id":"a.b.c","name":"A"},"name":"A"}),
         ("widgets", 1) => json!({"widgets":false}),
         ("live_activities", 2) => json!({"live_activities":false}),
@@ -140,6 +143,22 @@ fn cli_manifest_response_dependency() {
             empty
         }
         "pattern_regex" => schema::cli_probe_pattern(),
+        "web_account_of" => {
+            let plan = crate::compile("component App\n  view\n    text \"x\"\n").unwrap();
+            Manifest::web_account_of(&plan, None, &dir).is_some()
+        }
+        "missing_imported_account" => {
+            let file = contract_syntax::parse("component App\n  view\n    text \"x\"\n").unwrap();
+            auth::missing_imported_account(&dir, &file).is_some()
+        }
+        "check_build" => {
+            let src = "component App\n  view\n    text \"x\"\n";
+            let root = std::env::temp_dir();
+            let input = root.join("app.contract");
+            let plan = crate::compile(src).unwrap();
+            let (file, sources) = crate::sources::load(&input, src, &root).unwrap();
+            auth::check_build(&input, &root, &file, &plan, None, &sources).is_err()
+        }
         "inspect_in" => Manifest::inspect_in(&dir, None).1 == dir.join(".shells/app.json"),
         "inspect_bytes" => {
             Manifest::inspect_bytes(&dir, dir.join("app.json"), Ok(None))
