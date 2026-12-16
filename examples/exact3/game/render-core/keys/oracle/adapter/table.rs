@@ -28,8 +28,18 @@ impl ShaderKeys {
         }
         Ok((Self(map),&bytes[end..]))
     }
+    pub(crate) fn find(&self,selection:&Selection)->Option<Row>{
+        let table=self.encode();
+        let mut query=vec![0;60+selection.name.len()+4*selection.words.len()];
+        assert_eq!(k::rc_bundle_begin(1,&mut query).unwrap(),12);
+        assert_ne!(k::rc_bundle_append(selection.name.as_bytes(),&selection.words,&[0;32],0,&mut query[12..]).unwrap(),0);
+        let offset=k::rc_shader_keys_key(&table,&query).unwrap() as usize;
+        (offset!=0).then(||Row{key:ShaderKey(table[offset..offset+32].try_into().unwrap()),
+            text:u64::from_le_bytes(table[offset+32..offset+40].try_into().unwrap())})
+    }
     pub fn key(&self,selection:&Selection,text:&str)->Result<ShaderKey,String>{
-        let row=self.0.get(selection);
+        let held=self.find(selection);
+        let row=held.as_ref();
         let key=row.map_or(&[][..],|r|&r.key.0[..]);
         let code=k::rc_key_check(row.is_some(),cfg!(exact_baked_shaders),cfg!(debug_assertions),cfg!(not(target_arch="wasm32")),
             row.map_or(0,|r|r.text),key,text.as_bytes()).unwrap();

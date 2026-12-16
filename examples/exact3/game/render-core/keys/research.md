@@ -64,3 +64,20 @@ typed and untyped constant definitions and TRACK_WGSL. It compares
 assembly bytes and every token range with Rust for all three. The
 unmodified tests still check the evaluator result. This provides
 no evidence of a K implementation of Naga.
+
+## Lookup checkpoint
+
+The new lookup compares the UTF-8 name first, then each selection word
+as a u32. Twelve selection queries use the linked Rust key result,
+including words 1 and 256, the empty name, prefix misses and the last
+Unicode row. The public Rust map still supplies the ABI input. Re-encoding
+it at each lookup adds linear work. Avoid this when preparing a batch.
+
+The initial assembly baseline on 3214567e repeated the same 21 pairs
+(oracle/paired.csv). K took 41.12% less time than shipping Rust and
+179.87% more than the flat control. A separate run of the three-arm
+benchmark executable reached 2,244,608 bytes maximum resident size
+under /usr/bin/time -l. That includes startup and all arms. It cannot
+establish allocation parity.
+
+Editing check.sh during the first live differential caused the shell to read a partial line after all 25 faults failed (line 11, p.py: command not found). Repeat from the saved script.

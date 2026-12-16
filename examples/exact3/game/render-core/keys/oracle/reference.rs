@@ -62,6 +62,13 @@ fn main(){
         row("encode",&[r.text as u32,(r.text>>32) as u32],&[name.as_bytes(),&packed,&r.key.0,&wire]);
         check(&keys.encode());
     }
+    for (name,words) in [("",&[][..]),("a",&[]),("meshes",&[]),("meshes",&[0]),("meshes",&[1]),("meshes",&[255]),("meshes",&[256]),("meshes",&[256,0]),("meshes",&[256,1]),("meshes",&[256,1,0]),("λ",&[u32::MAX,0]),("ω",&[])]{
+        let sel=selection(name,words);
+        let mut query=ShaderKeys::default();
+        query.0.insert(sel.clone(),Row::new(ShaderKey([0;32]),""));
+        let found=keys.key(&sel,name).ok();
+        row("lookup",&[found.is_some() as u32],&[&keys.encode(),&query.encode(),&found.unwrap_or(ShaderKey([0;32])).0]);
+    }
     let mut v=keys.encode();
     v.extend(b"manifest");
     check(&v);

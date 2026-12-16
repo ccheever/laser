@@ -195,3 +195,13 @@ pub fn test_rc_text_limits() -> bool:
 	if rc_next_token(src: b"# a\xff",pos: 2)!=0: return false
 	if rc_next_token(src: b"#\n!//\xff",pos: 3)!=0: return false
 	return rc_next_token(src: b"x",pos: 1)==0
+
+fn rc_case_lookup(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let size=v.read_u32_le(4)
+	let table=v.tail(8).take(size)
+	let n=v.read_u32_le(8+size)
+	let query=v.tail(12+size).take(n)
+	let at=rc_shader_keys_key(table:,query:)
+	if at==0: return v.read_u32_le(0)==0
+	return v.read_u32_le(0)==1 and table.eq_at(at,v.tail(16+size+n).take(32))

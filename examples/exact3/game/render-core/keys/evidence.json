@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "d79d75a3dbb07297512ed9d252ebbfdf8511d0b81bae1d25c3d00c894eca20b2",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "source_sha256": "9e2dc78a500edb6bc7f306bcabefdba3be30bccaa7623b39e1c344077bb73481",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -230,6 +230,14 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -238,15 +246,15 @@
     "1": {
       "native64": {
         "verified_fns": 27,
-        "lean_total_sites": 359,
-        "lean_approved_sites": 226,
-        "residual_sites": 133
+        "lean_total_sites": 388,
+        "lean_approved_sites": 236,
+        "residual_sites": 152
       },
       "wasm32": {
         "verified_fns": 27,
-        "lean_total_sites": 359,
-        "lean_approved_sites": 226,
-        "residual_sites": 133
+        "lean_total_sites": 388,
+        "lean_approved_sites": 236,
+        "residual_sites": 152
       }
     },
     "2": {
@@ -257,12 +265,13 @@
         "hash": 18,
         "bundle": 51,
         "encode": 7,
+        "lookup": 12,
         "packed": 7,
         "scope": 44
       },
       "native_arms": 3,
-      "tests": 12,
-      "wasm": 12,
+      "tests": 13,
+      "wasm": 13,
       "refused": [
         "digest",
         "translator",
@@ -287,7 +296,8 @@
         "nested",
         "scope",
         "shadow",
-        "prefix"
+        "prefix",
+        "lookup"
       ],
       "generated": {
         "track_inputs": 3,
@@ -299,53 +309,6 @@
         "assembly": 1000000,
         "hashes": 1000000
       }
-    },
-    "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
-      "programs": 38,
-      "packages": {
-        "exact_game_render_core": {
-          "passed": 500,
-          "ignored": 8
-        },
-        "exact_game_2d": {
-          "passed": 236,
-          "ignored": 2
-        }
-      },
-      "exact_game_post_selected": 1,
-      "cases": {
-        "keys": [
-          "a_keyed_session_creates_each_module_by_its_key",
-          "a_registration_outside_the_table_is_refused_by_name",
-          "a_table_reads_back_as_written_and_refuses_disorder",
-          "a_stale_row_is_refused_by_name",
-          "keys_are_installed_before_the_first_frame",
-          "seeded_text_for_keys_is_refused",
-          "text_with_no_selection_is_refused_with_how_to_declare_it",
-          "the_pixel_clear_is_keyed_and_refused_by_name"
-        ],
-        "key_refusals": [
-          "a_late_install_changes_nothing",
-          "a_row_keyed_for_another_text_is_refused_in_every_build",
-          "a_selection_absent_from_the_table_changes_nothing",
-          "a_stale_row_changes_nothing",
-          "a_table_refuses_one_selection_with_two_keys",
-          "selections_are_recorded_only_where_a_sink_asks",
-          "text_with_no_selection_changes_nothing"
-        ],
-        "track_text": [
-          "a_constant_expression_has_one_value_in_both_halves",
-          "another_crates_definition_is_valid_text",
-          "every_literal_in_the_track_text_is_typed",
-          "seeded_a_definition_outside_the_shared_language_is_refused",
-          "seeded_an_untyped_constant_expression_is_refused",
-          "seeded_track_text_in_the_prelude_is_refused",
-          "the_track_text_is_valid_after_the_prelude"
-        ],
-        "baked_probe": 1
-      },
-      "command": "./check.sh at render-core root"
     }
   }
 }

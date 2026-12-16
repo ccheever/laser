@@ -22,3 +22,4 @@ nested	var level: u32=1	var level: u32=0
 scope	if depth==0 or unscoped:	if depth==0 and unscoped:
 shadow	i==local or (depth	i!=local or (depth
 prefix	src: b"_")	src: b".")
+lookup	if order==0: return at	if order!=0: return at
