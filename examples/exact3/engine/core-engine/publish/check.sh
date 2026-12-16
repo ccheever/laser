@@ -15,6 +15,7 @@ fi
 : "${RUST_TREE:?set the pinned Rust checkout}"
 if [[ ${1:-} == bench || ${1:-} == projection || ${1:-} == unit ]]; then export TMPDIR="$TMPDIR/run-$1"; fi
 mkdir -p "$TMPDIR"
+if [[ ${1:-} == headers ]]; then export TMPDIR="$TMPDIR/run-bench"; exec python3 -B oracle/header_cost.py; fi
 if [[ ${1:-} == memory ]]; then export TMPDIR="$TMPDIR/run-bench"; exec python3 -B oracle/memory.py; fi
 if [[ ${1:-} == edges ]]; then exec python3 -B oracle/edges.py; fi
 if [[ ${1:-} == intmut ]]; then exec python3 -B oracle/intmut.py; fi

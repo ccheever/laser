@@ -394,3 +394,71 @@ ExitFullscreen and left Blur for its own receipt. Repeated drains
 were empty. All five histories matched. The adapted trace included
 add, resolve, available, freeze, matches and take. This is an extra
 probe outside the counts of unmodified Rust tests.
+
+## Audit follow-up on 3214567e
+
+[observed] The earlier retention result was too strict. A private
+Revision can name a span that is absent, or hold bytes that are
+invalid UTF-8. Behind takes the part and defers validation. Retaining
+the original offsets and bytes when packing fails reproduces both
+the ordered Snapshot errors and the error from Folded::fold.
+The default typed path continues to use the compact representation.
+All one million generated typed loans were retained, read back and
+then compared at two-part fold preparation. Of those, 683093 were
+refused at fold time. The separate copy helper refused 690441.
+
+[observed] Checking the trace alone missed an answer that Rust
+recomputed after a successful K call. The three audited substitutions
+still pass a boolean truth table. A manifest of the consuming
+statements and their enclosing functions detects the change. The
+binding generator is checked by removing only the observation and
+early-return hooks, then comparing the result with compiler output.
+The stock application remains the oracle for behavior. A source
+digest alone establishes no behavioral equivalence.
+
+[inferred] The owner abstraction kept the deferred bytes alive until
+the read and supported rollback without borrowing a scratch buffer
+across calls. The two formats share one storage arena. A typed record
+for the retained part would be clearer with a distinct variant for
+raw data. The private representation uses equality of two offsets
+because a valid packed part always consumes at least ten header words.
+No new language feature is needed to distinguish those cases.
+
+[observed] Rust's overflow behavior follows overflow-checks. Two
+builds with checks enabled caught 415 panics each. The other two
+wrapped with zero panics. The charge order and visible fields after
+each attempt agreed across all 2400 pairs. The Rust bridge still
+executes the overflowing operations. The K function supplies their
+operands and selects the base.
+
+## Isolated covered-header cost
+
+[observed] The audit identified quadratic movement in sorted
+insertion. The [baseline](header-before.json) isolates the installed
+Rust and K-backed bodies after slot resolution. The benchmark takes
+the SlotId declaration from exact-core. Every eighth slot is recycled.
+Each path must return identical ordered sets and entering and leaving
+lists. Timing includes the adapter buffers and reconstruction of the
+Rust set. It excludes session effects and the subsequent walk.
+
+The heap arrays contain Rust allocator requests and cumulative bytes,
+first for stock, then for the bridge. Each timing row gives repetitions
+and elapsed nanoseconds for Rust, the bridge and repeated Rust. Sixteen
+paired measurements alternate order. The summaries give median ratios
+and percentile intervals from 5000 paired bootstrap samples.
+
+[observed] On 2048 reverse-ordered slots the old bridge took 38.3797
+times optimized Rust, interval 31.0303 to 39.2390. With sorted slots
+the ratio was 2.3138, interval 2.2413 to 2.3209. The old insertion
+loop can move 2096128 words on this descending input. The session
+could reach this path with distinct keys ordered by projection node
+instead of slot.
+
+[inferred] Reuse the existing entering-index loan for an unordered
+permutation until the difference consumes that space. Rotate the
+generation-high key by 32 bits to implement SlotId ordering, then
+invoke the shared base_sort64 on that projection. Copy original keys
+through the resulting permutation and deduplicate consecutive keys.
+Monotone input can be read forward or backward without sorting.
+The algorithm uses the same loans and needs no new callback,
+allocator, lifetime rule or language syntax.

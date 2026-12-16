@@ -78,3 +78,39 @@ we reran the exact edit from the TSV with the additional probes.
   with 230/231 passing on all three arms. The strengthened positive
   suite passed 231/231 including Wasm. These are targeted replays of
   the original edits. The TSV files preserve the first outcomes.
+
+## Independent audit response on 3214567e
+
+All audit samples used seed 1, at most 40 mutations per file,
+`--root . --run './check.sh k'`, with CE_ENGINE_ROOT pointing at
+the original sibling providers. The sample command builds the
+changed K in the copy. Each replay has its own temporary directory.
+The recorded hashes include the compiler version, implementation
+files, every vendor file, test K, vectors and the full generated
+program including sibling dependencies. Run `python3 -B oracle/sweep.py`
+from the group to reproduce the current input stamp.
+
+* audit-initial-inputs.json describes audit-publish.tsv (40 refused),
+  audit-publisher.tsv (36 refused, four survivors) and audit-rows.tsv
+  (zero executable edits). All unchanged copies passed. The original
+  scan check was inlined in the test driver.
+* audit-controller-inputs.json describes audit-controller.tsv. With
+  the scan check split for Lean, the same 40 controller edits were
+  refused. The production digest stayed unchanged.
+* audit-queue-inputs.json describes the 235-case driver after the
+  following three additional tests. The final sample of rows.lsrk
+  found no possible edits. The declaration file has no functions.
+
+The four exact surviving edits were applied one at a time in copies
+of the group. All four changed runs stopped with 234/235 passing.
+The production sources did not change between the two samples.
+
+| Line in publisher.lsrk | Change | Failing test | What distinguishes the edit |
+| ---: | --- | --- | --- |
+| 228 | Force the positional match to false | test_ce_publish_positional | A repeated slot with different generations distinguishes the position from the first match. Validated tables usually have unique ids. |
+| 372 | Remove the negation | test_ce_publish_removal_index | A successful removal must produce a tombstone in the fold index. |
+| 372 | Force the failure branch to false | test_ce_publish_removal_index | A failed event append must propagate. The probe substitutes a failing append in a private copy. |
+| 471 | Change >= to > | test_ce_publish_retain_limit | After 64 appends the next attempt must stop before packing. The independent handle limit otherwise hides extra work. A test-only counter observes the actual method. |
+
+The earlier sample and final sample share seeded locations. They
+do not count twice toward fault coverage.
