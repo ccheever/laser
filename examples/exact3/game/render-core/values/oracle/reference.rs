@@ -44,6 +44,7 @@ fn main() {
     more();
     metadata();
     std::panic::set_hook(Box::new(|_|{}));
+    catalog();
     let id=RawPose::IDENTITY;
     let orth=Lens::orthographic(10.);
     let persp=Lens::perspective(1.,0.1);
@@ -159,4 +160,29 @@ fn metadata(){
             row("equal",&[&x,&y,&[(pose(x)==pose(y)) as u32]]);
         }
     }
+}
+
+include!(concat!(env!("OUT_DIR"),"/catalog.rs"));
+
+fn capture(index:u32, code:&str, args:&[actual::Argument], call:impl FnOnce()+std::panic::UnwindSafe) {
+    use actual::Argument::*;
+    let panic=std::panic::catch_unwind(call).unwrap_err();
+    let mut text=if let Some(s)=panic.downcast_ref::<String>() {s.clone()}
+        else {panic.downcast_ref::<&str>().unwrap().to_string()};
+    let mut words=vec![index,args.len() as u32];
+    for (i,a) in args.iter().enumerate(){
+        let (tag,bits)=match a {
+            Unsigned(x)=>(1,*x), Float(x)=>(2,u64::from(*x)), Text(_)=>(3,0),
+            Signed(x)=>(4,*x as u64),
+            Formats(_)=>{
+                text=text.replacen("[Float32x2, Uint32]",&char::from((i+1) as u8).to_string(),1);
+                (6,0)
+            },
+            _=>unreachable!()
+        };
+        words.extend_from_slice(&[tag,bits as u32,(bits>>32) as u32]);
+    }
+    words.push((code.len()+text.len()) as u32);
+    words.extend(code.bytes().chain(text.bytes()).map(u32::from));
+    row("diagnostic",&[&words])
 }

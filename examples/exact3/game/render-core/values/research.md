@@ -55,3 +55,27 @@ projection modes select a result in K. The shared fault record uses one
 as its first valid tag. The original mask ABI has zero as its first
 discriminant. Both representations now run against all 125 Rust tags.
 The expanded replay passed 23 tests with the same 1,272 Rust vectors.
+
+## Catalog and sink
+
+catalog.lsrk commits the 74 declaration rows. The build never reads Rust
+to create K. Each row contains a code, an ordered signature and a sequence
+of literal and argument references. Values 1 through 7 name the borrowed
+or scalar argument. Bit 4 selects hexadecimal. The only floating case
+uses base_display from base snapshot 007. Integers use base_digits except
+for hexadecimal pose slots. The small hex writer is local. The shared
+game-data copy supplies byte stores and the renderer already vendors
+the game-math closure for tan, floor and pose interpolation.
+
+The test generator uses Rust's signatures to call the private functions
+by path. Its first 0.1 literal inferred f64 during conversion to Argument,
+outside the function's f32 context. The corrected probe explicitly uses
+f32. All 89 diagnostic vectors then passed with 1,272 other vectors on
+the three arms and Wasm. The typed delivery probe checks codes and
+argument order independently, including text with embedded NULs.
+
+The receipt ABI sends up to nine inline bytes followed by a borrowed
+payload when requested. This avoids copying arbitrarily large UTF-8
+and format arrays, retains the callback for empty bytes and preserves
+the data crate's low 32 length bits. The caller owns the sink, the
+recursive Rust enum and short-circuit propagation of its generic error.
