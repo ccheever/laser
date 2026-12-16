@@ -57,3 +57,33 @@ without removal. The first error survives later cleanup errors. Tests
 check the actual handle order and successful transfer mask. Only these
 suboperations use the request protocol. Whole-gate persistence and
 cancellation still require the other producers.
+
+## Evidence limits
+
+The pinned checkout has no Git metadata. Tests that construct their own
+repositories can still run. The original and projected suites both report
+the three failures excerpted in oracle/stock-failures.log. The first
+day_two failure does not print the verdict, so its cause is unconfirmed.
+Both day_two fixtures embed temporary paths under the lane's home
+directory. The second reports revision:home-path. Bun is missing for the
+third failure.
+
+The initial sweep did not use the mutated working directory because a
+Python default argument retained the original path. Those counts are
+discarded. The runner now checks the unchanged copy and explicitly breaks
+the doc flag in a private copy before invoking kmutate. The corrected
+first pass led to added vectors for nested quotes, drive letters,
+short UNC prefixes, incomplete file URLs, and exact cost boundaries.
+
+The K state loans use u32 lengths. A single larger input or a concatenated
+command store past that limit still needs streaming. The adapter assumes
+well-formed catalog projections and unwraps ABI errors. K charge addition
+uses checked arithmetic. The comparison does not cover wrapping a u64
+total in an unchecked Rust build. Rust supplies elapsed times and controls
+when a clock is read. Cancellation tests for suboperations are synthetic.
+
+The separate ignored processor fixture passed in both forms. The ignored
+200000-file stress fixture failed in both at build_directory.rs:18, where
+read_dir of target/debug/deps returned NotFound on the initial reading.
+It never reached the intended comparison. This is additional evidence
+outside the default test totals. See oracle/stress-result.txt.

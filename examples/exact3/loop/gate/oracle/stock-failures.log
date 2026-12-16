@@ -1,0 +1,20 @@
+Control and adapter excerpts for the pinned tests on macOS arm64
+
+---- tests::day_two::a_reused_run_reads_the_tree_again_before_its_verdict stdout ----
+loop/src/tests/day_two.rs:272:5
+assertion failed: repo.gate().passed
+
+---- tests::day_two::prepare_supplies_the_build_input_once_and_doctests_run_as_declared stdout ----
+loop/src/tests/day_two.rs:391:9
+--lib: Verdict { schema: 1, passed: false, ...
+failures: [Finding { unit: "revision:home-path", command: "scripts/gate check --range main..HEAD --deny <path>", reason: "check-failed: loop/tables/units/row-000.toml:1", append: None }]
+
+---- blocking_bun_rechecks_old_receipts_and_refuses_a_skipped_filter stdout ----
+loop/tests/fixture_gate.rs:234:5
+assertion `left == right` failed
+"failures":[{"command":"bun test ./fixture.test.mjs --test-name-pattern fixture","reason":"unit-failed: command exited nonzero:\nsh: bun: command not found\n","unit":"fixture"}]
+
+Additional ignored stress case, both control and adapter
+---- tests::build_directory::unread_dependency_files_leave_a_doctest_verdict_unchanged stdout ----
+loop/src/tests/build_directory.rs:18:70
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }

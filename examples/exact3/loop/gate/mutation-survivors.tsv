@@ -1,0 +1,3 @@
+file	line	was	became	reason
+deps.lsrk	30	>	>=	The extra assignment on equality stores the same u64 maximum in the same slot without effects.
+diagnostic.lsrk	55	false	true	A URL ends at EOF or whitespace or a quote or angle bracket. None can start a token. Both paths handle that separator and establish the same next boundary.

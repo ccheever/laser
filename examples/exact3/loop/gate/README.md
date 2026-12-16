@@ -83,3 +83,11 @@ The Rust harness has 160 lines of harvesters, 58 generated-input driver
 lines and 36 benchmark lines. The adapter has 222 Rust lines plus a
 39-line contract. Its two Python installation scripts have 114 lines.
 These and the Python and JS test drivers earn no port credit.
+
+The normal check uses the recorded mutation digest. To refresh after a
+source or compiler change, run `python3 -B oracle/sweep.py` with the
+check environment, inspect each survivor and copy the resulting
+`$CARGO_TARGET_DIR/gate/sweep-result.txt` to oracle/sweep-result.txt.
+Use `python3 -B oracle/stress.py` after building the adapter for the two
+ignored resource-heavy fixtures. The ignored signal subprocess is invoked
+by its parent. The workspace-wide seed test requires Git history.

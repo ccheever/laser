@@ -1,5 +1,4 @@
 import replay as cases
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,10 +15,11 @@ cargo = ['cargo', 'test', '--offline', '--locked', '-p', 'exact-loop']
 commands = []
 
 
-def run(args, cwd=work, reject=False, **env):
+def run(args, cwd=None, reject=False, **env):
     cmd = ' '.join('laser' if a == laser else str(a) for a in args)
+    cmd=cmd.replace(str(Path.cwd())+'/', '').replace(str(work)+'/', '')
     commands.append(cmd)
-    p = subprocess.run(args, cwd=cwd, env=dict(os.environ, **env), text=True,
+    p = subprocess.run(args, cwd=cwd or work, env=dict(os.environ, **env), text=True,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if (p.returncode != 0) != reject:
         print(p.stdout[-4000:], p.stderr[-4000:])
@@ -39,13 +39,21 @@ def overlay(kind):
 def harvest():
     dest, mod = overlay('stock')
     with mod.open('a') as f:
-        f.write('\n'+Path('oracle/harvest.rs').read_text()+Path('oracle/commands.rs').read_text())
+        f.write('\n'+Path('oracle/harvest.rs').read_text()+Path('oracle/commands.rs').read_text()+Path('oracle/policy.rs').read_text()+Path('oracle/path.rs').read_text())
     obs = work/'observed.json'
     if obs.exists():
         obs.unlink()
-    log = run(cargo+['--lib','--','--exact','gate::lo_gate_vectors','gate::lo_gate_commands'], cwd=dest,
-              LO_GATE_VECTORS=str(obs), LO_GATE_COMMANDS=str(work/'commands.json'), CARGO_TARGET_DIR=str(work/'target-stock'))
-    assert '2 passed' in log
+    log = run(cargo+['--lib','--','--exact','gate::lo_gate_vectors','gate::lo_gate_commands','gate::lo_gate_policy','gate::lo_gate_paths'], cwd=dest,
+              LO_GATE_VECTORS=str(obs), LO_GATE_PATHS=str(work/'paths.json'), LO_GATE_POLICY=str(work/'policy.json'), LO_GATE_COMMANDS=str(work/'commands.json'), CARGO_TARGET_DIR=str(work/'target-stock'))
+    assert '4 passed' in log
+    paths = Path('oracle/paths.json')
+    if not paths.exists() and 'record' in sys.argv:
+        shutil.copyfile(work/'paths.json',paths)
+    assert paths.read_bytes()==(work/'paths.json').read_bytes()
+    policy = Path('oracle/policy.json')
+    if not policy.exists() and 'record' in sys.argv:
+        shutil.copyfile(work/'policy.json',policy)
+    assert policy.read_bytes()==(work/'policy.json').read_bytes()
     ref = Path('oracle/commands.json')
     if not ref.exists() and 'record' in sys.argv:
         shutil.copyfile(work/'commands.json',ref)
@@ -103,6 +111,8 @@ def bench():
 
 def tests():
     yield from cases.commands()
+    yield from cases.policy()
+    yield from cases.paths()
     for i, (tag, name, cpu, measured, result) in enumerate(json.loads(vectors.read_text())):
         assert tag=='stale'
         yield f'pub fn test_lo_gate_{i}() -> bool:\n\treturn lo_gate_stale(name: b"{name}", observed: {cpu}, measured: {measured})=={str(result).lower()}\n'
@@ -128,6 +138,9 @@ def main():
                 compiler=os.environ['K_PIN'], rustc=run(['rustc','--version']).strip(),
                 laser=run([laser,'--version']).strip(), commands=commands)
     assert info['compiler'] in info['laser']
+    pin=(tree/'rust-toolchain.toml').read_text().split('channel = "')[1].split('"')[0]
+    assert info['rustc'].startswith('rustc '+pin+' ')
+    assert sys.argv[1:] in ([],['bench'])
     if sys.argv[1:]==['bench']:
         build()
         bench()
@@ -136,13 +149,16 @@ def main():
         info['rung1']=build()
         harvest()
         info['rung2']=replay(source())
-        info['rung2']['mutants']={}
-        for name,old,new in [('doc','b"--doc"','b"--dox"'),('shell','b"||"','b"QQ"'),('text','b"prepare: "','b"prepare! "'),('strict','observed>','observed>='),('default','default:', 'default!'),
-                             ('triple','value*3','value*2')]:
-            assert source().count(old)==1
-            info['rung2']['mutants'][name]=replay(source().replace(old,new),True)
+        import verify, differential, integration, sweep
+        info['rung2']['wasm']=verify.wasm(sys.modules[__name__],info['rung2']['passed'])
+        info['rung2']['mutants']=verify.mutations(sys.modules[__name__])
+        info['rung2']['generated']=differential.generated(sys.modules[__name__])
+        info['dependents']=verify.dependent(sys.modules[__name__])
+        info['integration']=integration.run(sys.modules[__name__])
+        info['rung3']=False
+        info['sweep']=sweep.verify()
         info['passed']=True
-        print(info)
+        print('gate checks complete',info['rung2']['passed'],info['integration']['counts_each'])
     except Exception as exc:
         info['failure']=str(exc)
         raise
