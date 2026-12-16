@@ -204,7 +204,7 @@ CHANGES=[
     ("AhEnvAction.Own: return true","AhEnvAction.Own: return false"),
     ("if ok: s.op=8","if ok: s.op=0"),
     ("if yes: s.op=5","if yes: s.op=0"),
-    ("if call.handle==0 or call.mode>4","if call.mode>4"),
+    ("return a!=0 and a<0x8000000000000000","return a<0x8000000000000000"),
     ("if value==0: return 6","if value==0: return 1"),
     ("if result<0: return 4","if result<0: return 1"),
     ("if s.size!=s.expected: return 5","if s.size!=s.expected: return 0"),

@@ -134,3 +134,11 @@ the separate JNI doubles cross the gated platform entry points.
 No additional external crates or private implementations of sibling
 providers were introduced. Shared K modules, the lead decoder and
 the parent scene and base copies are reused through the join.
+
+One proposed directed fault gave “unconfirmed if call.handle==0 or
+call.mode>4 -> if call.mode>4” with 10/10 passing. That deletion is
+equivalent for admitted modes. The shared function returns the input
+handle or zero, so an input of zero cannot produce a nonzero result
+through either branch. The replacement control removes the positive
+sequence requirement on flight acknowledgement. It changes the
+verdict for a live handle at sequence zero.
