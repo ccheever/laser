@@ -2303,3 +2303,17 @@ A successful command used to visit Image::command while building
 the route /i/7. With decimal formatting available it takes five
 K loans and emits the same two arguments directly. A separate
 oversized action is needed to continue testing Image::command.
+
+## Loans for canonical plan values
+
+The former size pass traversed an entire Rust Value recursively,
+then Value::to_bytes traversed it again. The new walk asks for
+one typed loan at a time. It keeps depth, sibling count and
+the next index in K. The provider retains the parent references
+until K asks for a different path. Capacity is checked before
+advancing the cursor. Growth retries the same node. Rejecting a
+deep value leaves the caller's preceding bytes intact. This is
+the plan encoding, where lists and records are 6 and 7. The
+evaluation heap uses 14 and 13, so its retag step still matters.
+The new bridge also accepts up to the evaluator's 256 instructions
+worth of requests. The value workspace remains 2,304 bytes.

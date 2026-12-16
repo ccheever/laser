@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,858 production K lines. The index handoff preserves 1,770
+with 4,924 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -2258,3 +2258,16 @@ before fault injection with "missing write, send, command or
 demand Counter({('0', '0'): 307, ('3', '0'): 10, ('1', '0'): 2})".
 The route /i/7 now ran wholly in the K action interpreter. The
 new probe exercises the missing generic command callback separately.
+
+## Plan value loans
+
+A first focused compile reported LSR0010 on mixed comparison and
+shift expressions. Parenthesizing the shifts fixed it. The stock
+probe added 255 values and ran two public calls beyond the compact
+trace format. One uses 40 reads and returns 120. The other passes
+2,700 UTF-8 bytes to showModal. The full trace matched 34,119
+default and 90 AppKit observations with 747/747 tests on native
+and wasm32. LEAN approved 9,659/13,416 wasm32 sites. The seven
+focused suites passed 58/58 on both targets and rejected 66/66
+seeded changes over 5,727 observations. Metadata passed with
+15 warnings. Adapter integration is still running.

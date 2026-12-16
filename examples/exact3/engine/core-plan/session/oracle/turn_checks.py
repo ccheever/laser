@@ -18,6 +18,7 @@ CASES = {
     185: ("time_turn", ("time_turn_reply",)),
     186: ("route_gate", ("route_gate_reply",)),
     187: ("mutation_step", ("mutation_step_invalid",)),
+    188: ("pack_values", ("pack_values_invalid",)),
 }
 
 

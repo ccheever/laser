@@ -837,3 +837,47 @@ pub fn test_cp_format_borrow() -> bool:
 	let code=b"\x09\x00\x00\x21\x04\x22\x00\x00\x00\x00\x28"
 	if cp_session_values(code:, loans: text, rows: args.as_slice(), edit msg: msg.as_mut_slice(), edit stores: stores.as_mut_slice(), edit output: dst.as_mut_slice())!=0: return false
 	return msg[0]==1 and msg[1]==as_u64(text.len) and msg[6]==1 and dst.as_slice().eq_at(0,text)
+
+fn cp_pack_values_trace(key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var walk: FixedArray[u64,35]=fixed_new()
+	var dst: FixedArray[u8,255]=fixed_new()
+	var pos: u32=0
+	for i in 0..<args.len/2:
+		let node=args[2*i]
+		let tag=as_u32(node&255)
+		if walk[1]!=((node>>8)&255) or walk[2]!=(node>>16): return 8
+		let bits=args[2*i+1]
+		var n: u32=0
+		if tag==2: n=as_u32(bits)
+		let text=key.tail(pos).take(n)
+		pos+=n
+		let status=cp_session_pack_value(tag:, bits:, text:, edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())
+		if i+1==args.len/2:
+			if status!=0 or walk[1]!=0 or walk[2]!=0: return 8
+		else if status!=1: return 8
+	if as_u64(pos)!=msg[0] or as_u64(key.len-pos)!=walk[0]: return 8
+	for i in 0..<key.len-pos:
+		if key[pos+i]!=dst[i]: return 8
+	msg[0]=walk[0]
+	return 0
+
+pub fn test_cp_pack_values_invalid() -> bool:
+	facets no_gc, fuel
+	var walk: FixedArray[u64,35]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	for tag in 1..<9:
+		if cp_session_pack_value(tag:, bits: 0x100000000, text: b"", edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())!=8: return false
+	if cp_session_pack_value(tag: 2, bits: 1, text: b"\xff", edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())!=8: return false
+	if cp_session_pack_value(tag: 6, bits: 28, text: b"", edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())!=6: return false
+	if walk[34]!=33 or walk[0]!=0: return false
+	for i in 0..<31:
+		if cp_session_pack_value(tag: 5, bits: 0, text: b"", edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())!=1: return false
+	if walk[1]!=31 or walk[34]!=0: return false
+	if cp_session_pack_value(tag: 5, bits: 0, text: b"", edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())!=6 or walk[34]!=0: return false
+	walk[2]=1
+	if cp_session_pack_value(tag: 3, bits: 0, text: b"", edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())!=8: return false
+	walk[2]=0
+	if cp_session_pack_value(tag: 3, bits: 0, text: b"", edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())!=0: return false
+	if walk[0]!=32 or walk[1]!=0: return false
+	return cp_session_pack_value(tag: 3, bits: 0, text: b"", edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())==8

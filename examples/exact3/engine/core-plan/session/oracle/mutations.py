@@ -1143,3 +1143,15 @@ EDITS.update({
     "format_call_decimal": ("if id==4 or id==49 or id==50:", "if id==4 or id==49:"),
     "format_call_detail": ("frame.detail=1\n\tvar empty:", "frame.detail=0\n\tvar empty:"),
 })
+
+EDITS.update({
+    "pack_values_cap": ("let needed=msg[0]+width+count", "let needed=msg[0]+width"),
+    "pack_values_depth": ("depth==31 and count!=0", "depth==30 and count!=0"),
+    "pack_values_count": ("msg[3+depth]=count<<32", "msg[3+depth]=1<<32"),
+    "pack_values_tag": ("edit w:, b: tag): return 6", "edit w:, b: 3): return 6"),
+    "pack_values_number": ("edit w:, raw: bits): return 6", "edit w:, raw: 0): return 6"),
+    "pack_values_bool": ("edit w:, b: as_u32(bits)): return 6", "edit w:, b: 1): return 6"),
+    "pack_values_len": ("edit w:, u: as_u32(bits)): return 6", "edit w:, u: 0): return 6"),
+    "pack_values_text": ("edit w:, s: text): return 6", 'edit w:, s: b""): return 6'),
+    "pack_values_index": ("msg[2]=index\n\t\t\treturn 1", "msg[2]=0\n\t\t\treturn 1"),
+})

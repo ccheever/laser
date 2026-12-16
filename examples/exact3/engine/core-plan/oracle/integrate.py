@@ -684,6 +684,13 @@ def adapted_session(work, dest, env, records):
     if running is not None or opened==0 or stored==0:
         raise RuntimeError("incomplete action history")
     item.update(invocations=opened, tracked_stores=stored)
+    oversized = re.findall(r"^K oversized start\n(.*?)^K oversized finish$", log, re.M | re.S)
+    if len(oversized)!=1 or oversized[0].count("K access 2 0\n")!=1:
+        raise RuntimeError("missing oversized command callback")
+    repeated = re.findall(r"^K repeated start\n(.*?)^K repeated finish$", log, re.M | re.S)
+    if len(repeated)!=1 or re.findall(r"^K value 0 40 1 (\[.*?\])$", repeated[0], re.M)!=[str([0,0,0,0,0,0,0,94,64])]:
+        raise RuntimeError("missing 40-read K value action or incorrect 120.0 result")
+    item["repeated_value_reads"]=40
     value_body = re.findall(r"^K value start\n(.*?)^K value finish$", log, re.M | re.S)
     if len(value_body)!=1:
         raise RuntimeError("missing value action range")
