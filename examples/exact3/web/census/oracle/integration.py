@@ -175,6 +175,7 @@ def integrate(work, rust, stage, run, clean):
         print(stage['commands'][-1],flush=True)
         log,code = execute(work,tree,label,cmd)
         record(label,package,log,code,trace.read_text(),stage,clean)
+        (work/'integration-progress.json').write_text(json.dumps(stage,indent=2)+'\n')
         if label == 'assigned' and stage[package]['passed']:
             from assigned import cases
             stage['assigned'] = cases(log,trace.read_text())

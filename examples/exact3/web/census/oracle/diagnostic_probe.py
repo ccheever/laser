@@ -2,7 +2,7 @@
 from pathlib import Path
 import re
 
-PROBES = ['web_census_'+key for key in ('issue','change','apply','unmapped')]
+PROBES = ['web_census_'+key for key in ('issue','change','apply','unmapped','active_message','hatch_message','compiler','account_location')]
 
 
 def install(work):

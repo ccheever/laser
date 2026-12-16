@@ -2,6 +2,7 @@ use crate::census_native as k;
 use crate::census_issue as bridge;
 
 fn issue_sample(index: u32) {
+    admission_sample(index,1,"a\nβ");
     let mut original=Census::default();
     let message="a\n\"quoted\" β";
     let site="node:4294967295";
@@ -52,6 +53,7 @@ fn generated_diagnostics() {
         assert_eq!(&buf[..n as usize],name.as_bytes(),"{i}: {id}");
         let special=["","\n","\\","\"","ß水","\0","\t","\r","🦀","\u{001f}"][(i%10) as usize];
         let word=if i%29==0 {String::new()} else {format!("{special}{state}{special}")};
+        admission_sample(id,i,&word);
         let mut original=Census::default();
         original.refuse(&word,&name);
         let mut expected=original.refusals.into_values().next().unwrap();
@@ -80,7 +82,40 @@ fn generated_diagnostics() {
         }
         count+=1;
     }
-    for entry in ["issue","change","apply","unmapped"] {
+    for entry in ["issue","change","apply","unmapped","active_message","hatch_message","compiler","account_location"] {
         println!("census_generated {entry} {count}");
+    }
+}
+
+fn admission_sample(site:u32,i:u32,word:&str) {
+    let mut dst=[0;2048];
+    let mut name=[0;128];
+    let mut row=[0;4];
+    let n=k::web_census_active_message(site,&mut dst).unwrap();
+    assert_eq!(&dst[..n as usize],format!("Node {site} is an active site inside a repeated region").as_bytes(),"{i}");
+    let quoted=format!("{word:?}");
+    let n=k::web_census_hatch_message(quoted.as_bytes(),word.as_bytes(),&mut dst).unwrap();
+    assert_eq!(&dst[..n as usize],format!("Hatch {quoted} declares adapters for {word}; the static web publisher has no web adapter").as_bytes(),"{i}");
+    let line=i%4;
+    let col=if i%97==0 {u32::MAX} else {site%9};
+    let stop=site%13;
+    let base=word.split_inclusive('\n').take(line.saturating_sub(1) as usize).map(str::len).sum::<usize>();
+    let expected=exact_diag::Range::in_text("a.contract",word,
+        base+col.saturating_sub(1) as usize,base+stop.saturating_sub(1) as usize);
+    let read=i%7!=0;
+    let n=k::web_census_account_location(b"/app",b"/app/a.contract",word.as_bytes(),read,line,col,stop,&mut row,&mut name).unwrap();
+    if read {
+        assert_eq!(n,10,"{i}: {word:?}");
+        assert_eq!(&name[..n as usize],expected.file.as_bytes(),"{i}");
+        assert_eq!(row,[expected.start as u64,expected.end as u64,expected.line as u64,expected.column as u64],"{i}: {word:?}");
+    } else { assert_eq!(n,-4,"{i}"); }
+    let mut original=crate::diagnostic::refusal(crate::diagnostic::INPUT,word,"Repair the Contract source at the compiler's range");
+    original.range=read.then_some(expected);
+    let n=k::web_census_compiler(b"lower",b"source",word.as_bytes(),b"/app",b"/app/a.contract",word.as_bytes(),read,line,col,stop,&mut name,&mut dst).unwrap();
+    assert_eq!(&dst[..n as usize],serde_json::to_vec(&original).unwrap(),"{i}: {word:?}");
+    if i%256==0 {
+        assert_eq!(k::web_census_compiler(b"lower",b"id",b"\xff",b"",b"f",b"",false,1,1,1,&mut name,&mut dst).unwrap(),-2);
+        assert_eq!(k::web_census_account_location(b"",b"f",b"\xff",true,1,1,1,&mut row,&mut name).unwrap(),-4);
+        assert_eq!(k::web_census_hatch_message(b"x",b"\xff",&mut dst).unwrap(),-2);
     }
 }

@@ -34,6 +34,8 @@ def run(*args, reject=False, **opts):
     print(label, flush=True)
     stage['commands'].append(label)
     p = subprocess.run(args, text=True, capture_output=True, **opts)
+    if not reject and p.returncode:
+        (work/'failed-command.log').write_text(clean(label+'\n'+p.stdout+p.stderr))
     if bool(p.returncode) != reject:
         raise RuntimeError(clean(label+'\n'+p.stdout[:1200]+p.stdout[-2500:]+p.stderr[-5000:]))
     return p.stdout+p.stderr if reject else p.stdout
@@ -108,7 +110,7 @@ def harvest(rust):
     assert stage['diagnostic_controls']==len(PROBES)*2
     stage['oracle_tests'] = 1
     generated = dict(re.findall(r'census_generated (\w+) (\d+)',output))
-    assert set(generated) == {'data','record','site','line','source_index','compile_refusal','warning','issue','change','unmapped','apply'}
+    assert set(generated) == {'data','record','site','line','source_index','compile_refusal','warning','issue','change','unmapped','apply','active_message','hatch_message','compiler','account_location'}
     stage['generated'] = {name:int(n) for name,n in generated.items()}
     assert min(stage['generated'].values()) >= 1_000_000
 
@@ -155,8 +157,8 @@ def bench(rust):
         sample = dict(arm=arm, ns=int(ns), peak_kib=peak)
         samples.append(sample)
         print(sample)
-    report.update(workload='one_handler', calls=1000000, samples=samples)
-    Path('baseline.json').write_text(json.dumps(report, indent=2)+'\n')
+    baseline=dict(report,workload='one_handler', calls=1000000, samples=samples)
+    Path('baseline.json').write_text(json.dumps(baseline, indent=2)+'\n')
 
 
 def main():
@@ -184,6 +186,13 @@ def main():
             results = work/'audit/counts.json'
             if results.exists():
                 report['rung2']['kmutate'] = json.loads(results.read_text())
+                from hashlib import sha256
+                prior = json.loads(Path('oracle/prior-mutations.json').read_text())
+                carried = {k:v for k,v in prior.items() if k not in report['rung2']['kmutate']}
+                assert all(sha256(Path(k).read_bytes()).hexdigest()==v['sha256'] for k,v in carried.items())
+                report['rung2']['prior_kmutate'] = carried
+                if not status:
+                    assert set(carried)|set(report['rung2']['kmutate']) == set(Path('order').read_text().split())
             if status:
                 report['failures'].append(clean((work/'mutation.log').read_text()[-2500:]))
                 raise RuntimeError('Mutation audit failed')
@@ -194,7 +203,10 @@ def compare():
         rust = reference()
         if mode == 'bench':
             return bench(rust)
-        harvest(rust)
+        if mode == 'check':
+            bench(rust)
+        else:
+            harvest(rust)
     replay()
     print('Passed',stage['passed'],'including',stage['vectors'],'oracle comparisons')
     if mode == 'check':
@@ -202,6 +214,9 @@ def compare():
         stage['bypass'] = detect(work,run)
         run(sys.executable,'-B','oracle/recheck.py')
         stage['rechecked'] = json.loads((work/'tmp/rechecks.json').read_text())
+        (work/'before-rust.json').write_text(json.dumps(report,indent=2)+'\n')
+        harvest(rust)
+        (work/'before-integration.json').write_text(json.dumps(report,indent=2)+'\n')
         from integration import integrate
         stage = report['rung3'] = dict(commands=[])
         try:

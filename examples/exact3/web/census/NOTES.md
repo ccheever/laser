@@ -85,3 +85,15 @@ A full diagnostic can then stay behind a payload handle for the web
 attempt. Provide a mutable message update for lib.rs:1128, which
 currently obtains a mutable Diagnostic for the 404 prefix. The census
 adapter reconstructs the host value for that callback only as needed.
+
+### Diagnostic consumer for admission.rs
+
+The consumer now uses web_records_compiler_refusal for generic compiler
+issues and web_records_location for account ranges, both using the
+records owner's DgRange and dg_range. It also needs the expected field
+(operation 32), independent of actual and source_range. A zero actual
+handle must continue to differ from a handle containing the empty text.
+Use the same dg_run binding requested above. A complete mapped result
+needs a Diagnostic payload handle, the compiled file identities and
+the matching source map for one session generation. The Contract
+session and the 92-field census aggregate remain open in SEAMS.tsv.

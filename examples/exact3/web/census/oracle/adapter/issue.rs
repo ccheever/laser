@@ -14,11 +14,15 @@ pub(crate) fn issue(kind:u32, message:&str, fix:&str) -> Vec<u8> {
     bytes
 }
 
-pub(crate) fn update(mut bytes:Vec<u8>, actual:Option<&str>, range:Option<&Range>, hint:bool) -> Vec<u8> {
+pub(crate) fn update(bytes:Vec<u8>, actual:Option<&str>, range:Option<&Range>, hint:bool) -> Vec<u8> {
+    fields(bytes,actual,range,hint,3)
+}
+
+pub(crate) fn fields(mut bytes:Vec<u8>, actual:Option<&str>, range:Option<&Range>, hint:bool, steps:u32) -> Vec<u8> {
     let location=range.map(|r| serde_json::to_vec(r).unwrap()).unwrap_or_default();
     let arg=actual.unwrap_or_default().as_bytes();
     let mut value=vec![0;512+arg.len()*6+location.len()];
-    for step in 0..3 {
+    for step in 0..steps {
         let result=k::web_census_change(step,arg,actual.is_some(),&location,hint,&mut value).unwrap();
         assert!(result>=0);
         if result==0 { continue; }

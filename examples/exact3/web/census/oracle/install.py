@@ -34,13 +34,34 @@ def install(admission, census):
     src = splice(src, 'pub(crate) fn omit_native_hatch_props(', 'fn authored_hatches(', '')
     src = splice(src, '            let diagnostic = |why: String|', '\n        }\n    }\n    Ok(())',
                  Path('oracle/adapter/snapshot.rs').read_text())
-    src = replace(src, 'let (message, fix) = match word {',
-                  '''let choice = k::web_census_hatch(true,word.is_some(),
-                word.is_some_and(|w| plan.handles_hatch(w,"web"))).unwrap();
-            let (message,fix) = match (choice,word) {''')
-    src = replace(src,'Some(word) if plan.handles_hatch(word, "web") => {','(2,Some(word)) => {')
-    src = replace(src,'Some(_) => continue,','(1,Some(_)) => continue,')
-    src = replace(src,'None => (\n                    "A hatch','_ => (\n                    "A hatch')
+    src = replace(src, 'return Err(refusal(STATIC, message, fix).into());',
+                  'return Err(finding(2,&message,&fix,None).into());')
+    src = splice(src, '        let mut diagnostic = reject(&why,', '        return Err(diagnostic.into());',
+                 '        let diagnostic = reject_site(&why,Some(Source::Declaration(plan.str(name))),map,app,true);\n')
+    src = splice(src, '            let d = refusal(', '            census\n                .refusals',
+                 '''            let mut raw=[0;96];
+            let size=k::web_census_active_message(site.try_into().unwrap(),&mut raw).unwrap();
+            let range=provenance::range(map,site,app).map_err(|e| reject(&e,None,map,app))?;
+            let d=finding(4,&census_text(&raw,size),"",Some(&range));
+''')
+    src = splice(src, '            let (message, fix) = match word {', '                    let hosts = manifest',
+                 '''            let choice=k::web_census_hatch(true,word.is_some(),
+                word.is_some_and(|w|plan.handles_hatch(w,"web"))).unwrap();
+            let (kind,message) = match (choice,word) {
+                (2,Some(word)) => {
+''')
+    src = splice(src,'                    (\n                        format!("Hatch ', '            census.refusals.insert(',
+                 '''                    let name=format!("{word:?}");
+                    let mut buf=vec![0;name.len()+hosts.len()+128];
+                    let n=k::web_census_hatch_message(name.as_bytes(),hosts.as_bytes(),&mut buf).unwrap();
+                    (7,census_text(&buf,n))
+                }
+                (1,Some(_)) => continue,
+                (_,None) => (6,String::new()),
+                _ => unreachable!(),
+            };
+            let diagnostic=finding(kind,&message,"",provenance::range(map,site,app).ok().as_ref());
+''')
     admission.write_text(src+'\n'+Path('oracle/adapter/admission.rs').read_text())
     src = census.read_text()
     src = splice(src,'        self.sites\n','\n    }','''        let sites: Vec<_> = self.sites.iter().map(|s| u8::from(s["origins"].get("omitted").is_some())).collect();

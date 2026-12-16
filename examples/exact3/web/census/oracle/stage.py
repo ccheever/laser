@@ -20,7 +20,7 @@ def records_source(roots, standalone=True):
         for m in starts:
             block = re.match(r'[^\n]+(?:\n(?:[ \t][^\n]*|(?=\n)))*',src[m.start():])[0]
             defs[m[1]] = block
-    external = {'base_validate','base_scalar','base_digits','base_encode_scalar'}
+    external = {'base_validate','base_scalar','base_digits','base_encode_scalar','base_find'}
     used = set()
     pending = set(roots)
     while pending:
@@ -29,7 +29,7 @@ def records_source(roots, standalone=True):
         pending |= (set(re.findall(r'\b\w+\b',defs[name])) & defs.keys()) - used - external
     header = ''
     if standalone:
-        header = ('from "text.lsrk" import base_validate, base_scalar\n'
+        header = ('from "text.lsrk" import base_validate, base_scalar, base_find\n'
                   'from "number.lsrk" import base_digits\n')
     return header+'\n'.join(v for k,v in defs.items() if k in used)+'\n'
 
