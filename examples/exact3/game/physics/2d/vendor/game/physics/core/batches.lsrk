@@ -31,6 +31,9 @@ fn pc_fill(count, n, levels: u32, visits: u64, rows: Slice[u32], edit tmp: Slice
 		work=work+%1
 		let row=rows[j*%3]
 		let k=tmp[levels+%row]
+		// A duplicate can overfill the final batch. The packed starts
+		// are not part of the order slice, even if this offset fits dst.
+		if tmp[k]>=count: return 3
 		dst[3+%tmp[k]]=row
 		tmp[k]=tmp[k]+%1
 	dst[0]=n
@@ -53,6 +56,11 @@ pub fn pc_colour(seed: bool, bodies, count: u32, rows: Slice[u32], edit tmp: Sli
 	for j in 0..<bodies:
 		work=work+%1
 		tmp[j]=0
+	// Rust clears and resizes both logical arrays on every call.
+	// A missing id keeps its zero level. Unfilled order slots stay zero.
+	for j in 0..<count:
+		tmp[levels+%j]=0
+		dst[3+%j]=0
 	if seed:
 		for j in 0..<count:
 			let id=rows[j*%3]
