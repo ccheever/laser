@@ -465,3 +465,161 @@ conversion.log. Checking both logs against the four upstream test
 inventories gave 1 host, 9 change, 9 window and 6 surface cases.
 The coverage audit matched the eight pinned paths, their kinds,
 3,749 lines, graph inputs and original test contents.
+
+## Independent audit at 31a620780c
+
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) maps the seven findings to
+the code and current evidence. The reviewer found no wrong answer
+on the direct Rust comparison. The following reproduced failures
+explain why the older timing and coverage statements are historical.
+
+```text
+pacing_tests::stopping_joins_the_pacing_thread
+metal/src/pacing_tests.rs:286
+left: 1
+right: 0
+246 passed, 1 failed, 5 ignored
+FAIL events: lost device: 4 threads outlived their cycles
+FAIL teardown: a device lost at once: threads never came back to the first cycle's 5: 6 at the fewest over 30 s
+pacing: 2 failures
+```
+
+The exact unit case passed on both copies with the original stop
+deadline. In the first clean checkout I used one libtest worker.
+That changed Rust's child test line prefix in the independent Metal
+allocation measurement. Both stock and joined failed the following
+outer assertion after the child finished successfully.
+
+```text
+test transient_contents_stay_in_the_pass ... FAILED
+metal/tests/lifecycle.rs:287:18
+called `Option::unwrap()` on a `None` value
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out
+```
+
+Both copies had 246 passes, one failure and five ignored overall.
+I stopped that run after the comparison as painter started. The final
+line was `KeyboardInterrupt`. The correction sets two test workers
+on both builds, as also observed by resources. The test still searches
+for the same output prefix. No tests are filtered from the main suite.
+A second clean clone of 2783d68154 started with new caches and an
+explicit Rust source path.
+
+### Fixed and generated observations
+
+The new fragment driver retains every previous expression including
+duplicates. Its added multiset contains 120 extent, 256 attachment,
+1,152 presentation and 60 acquisition cases. These are reproductions
+of the audit's input families. The reviewer did not provide a file
+for a bytewise comparison. Format names, ordering and discriminants
+are checked against the pinned device declaration. Both widths and
+heights are tested above 2^32 independently. The independent view
+sample and the ten deliberate view faults have unchanged inputs.
+
+The surface, slot and action implementation samples used the commands
+below with an isolated target in each copy. The arguments to the
+function are the implementation suffix, fast replay and fallback.
+
+```sh
+sweep_metal_surface() {
+    kmutate "gm_$1.lsrk" --root .. --jobs 2 --seed 1 --max 40 \
+      --fast 'source "$LANE_ROOT/lane-env.sh"; export CARGO_TARGET_DIR="$KMUTATE_ROOT/work"; cd surfaces; ./check.sh fast-'"$2" \
+      --run 'source "$LANE_ROOT/lane-env.sh"; export CARGO_TARGET_DIR="$KMUTATE_ROOT/work"; cd surfaces; ./check.sh '"$3" \
+      --out "$TMPDIR/$1.tsv"
+}
+sweep_metal_surface surfaces replay replay
+sweep_metal_surface surface_slots slots slots-bounds
+sweep_metal_surface surface_actions actions actions-quick
+```
+
+The three unchanged copies passed before seeding. Fast refusals were
+40, 37 and 40. Only three slot candidates reached the second stage.
+The invalid head loan failed there. The source guard and record-only
+listening flag reached the survivor table. The new source-2 case
+failed the tightened guard in a targeted replay. The listening change
+passed all 12 tests, as expected from the tag dispatch. Earlier
+line-98 equivalence notes refer to the old slot source. The same
+statement is now at line 92. The older head and queue controls
+remain covered. The raw TSV measures the original sample and the
+added boundary case is accounted for separately. The current input
+hash covers the added case and its targeted rerun. No historical
+driver hash can replace a changed driver. The 34 lane-specific
+surface changes used the same fixed Wasm replay through
+`oracle.audit.seeded`, stopping on the first failed case for each.
+
+### Allocations and Lean checks
+
+Replacing a single-row arena with a direct projection removes the
+only two allocation refusals in the group implementation. Neither
+new path stores a reference across the executor lock. The slot
+module now imports the shared key resolver without the arena read
+or write. The reservation error texts moved to K. A workspace check
+with a nonexistent Rust root built all four K modules.
+
+With the current resource provider, rebuilding the earlier slot and
+action consumers gave 289/373 and 328/434 approved sites. The new
+consumers gave 142/226 and 183/289. The slot delta is 147 approved
+sites removed with the arena import. The action delta includes two
+new approved sites. Both residual counts stayed constant with the
+same providers. The old provider accounts for the difference from
+the earlier report. The merged graph includes 46 modules, 50 shared
+records, 299 exports and 944 approved sites of 1,570 on both native
+and Wasm. The repository gate passed all 22 budget tests, issue
+format and 2,475 references across 74,411 files.
+
+### Same Cargo artifact path in the first two-worker run
+
+Both ordinary Metal and painter suites passed in the second clean
+checkout. The two live commands both reported an event failure.
+The first counted eight threads becoming thirteen and the second
+counted nine becoming thirteen. Both recorded zero weak-probe failures.
+Cargo put the same `pacing-2565d2649c1de9e7` executable on both command
+lines. The second command reported a 0.29 second build without a Metal
+compile. Inspecting the final executable with nm found zero K surface
+definitions. The comparison is invalid and excluded from the counts.
+A known joined executable from the prior pass had 50 definitions.
+
+Commit 060965904f gives the stock workspace its own target directory.
+The stock and joined detach and live probes each retain the symbols
+found in the actual executable and its SHA-256. Identical live hashes
+fail. A third clean checkout started with no prior build or K cache.
+
+### Paired live check after correcting the test worker count
+
+The joined run completed with zero failures. The stock control also finished with zero failures. The two deliberately faulty event cases were refused on both builds.
+
+Stock ran at one-minute load averages of 76.0 at the start and 78.6 at the end.
+
+```text
+cycles lost device: 200; threads 9 after the first, 9 at the end; device bytes 2768896, 2768896
+teardown a device lost at once: 200 cycles; threads back to the first cycle's 7 after 5.277636709s
+pacing: 0 failures
+```
+
+Joined ran at one-minute load averages of 78.6 at the start and 102.9 at the end.
+
+```text
+cycles lost device: 200; threads 7 after the first, 9 at the end; device bytes 2768896, 2768896
+teardown a device lost at once: 200 cycles; threads back to the first cycle's 5 after 5.255932583s
+pacing: 0 failures
+```
+
+The stop request sequence still signals the link, enables the timeout,
+waits up to STOP_WAIT and settles the reported state. The native owner
+joins on a reported detach or a finished thread. The event test samples
+the entire process with ps, including system workers. Its weak-object
+probe observes a narrower set of resources. The two-second weak probe
+can pass while total thread counts remain high. The runs were sequential
+on a shared machine. They cannot identify the extra threads from the
+audit or establish a load-independent fix.
+
+The second clean run used two libtest workers on both sides.
+The stock and joined held tests passed. Discarding the held result
+after the K call failed with `held width differs`. The detached-link
+unit test passed on both, including the original 20 iterations. The
+ordinary joined suites passed 247 Metal cases with five ignored and
+60 painter cases with seven ignored. The conversion measurement and
+snapshot probe each passed separately. The source inventory rejected
+45 direct substitutions. The build preflight rejected all 48 replaced
+answers. All 12 early returns and three other wrong answers failed
+their target cases.
