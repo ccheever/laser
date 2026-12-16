@@ -42,3 +42,18 @@ after the newest send. A success alone cannot clear that failure until
 known observes a matching fingerprint. The session fixture still has
 Rust channels and an interner. A scan of failed keys can become linear.
 The original hash map may be much cheaper in a long broken session.
+
+## Walk and scrub
+
+[observed] File equality splits into target, stamp and digest stages. The
+host retains the original paths and performs filesystem effects. K asks
+for a digest only on the same identity, retains a changed stamp with
+equal bytes and rejects retargets. Snapshot 007 supplies SHA-256.
+The synchronous edit loans hold no worker pointers. The group imports
+CliWalk and CliBase from the shared schema. A concatenated build needs
+imports first, so the head file imports the whole group's dependencies.
+The scrub consumer uses interned pairs and status 0 absent, 1 parsed,
+2 invalid. A missing design side and a failed parse dispatch differently.
+No syntax change is needed for these loops. The scratch adapter still
+materializes Rust requests, leases and diagnostics. A linear lookup per
+claim or removed token may lose to ordered map lookup.

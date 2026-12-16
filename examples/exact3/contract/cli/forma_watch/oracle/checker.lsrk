@@ -55,3 +55,26 @@ pub fn test_cli_fw_pin_recycling() -> bool:
 	if cli_checker_step(edit s: s.as_mut_slice(),op: 10,key: 42,fingerprint: 0,job: 0)!=0: return false
 	if cli_checker_step(edit s: s.as_mut_slice(),op: 11,key: 42,fingerprint: 0,job: 0)!=1: return false
 	return cli_checker_step(edit s: s.as_mut_slice(),op: 12,key: 42,fingerprint: 0,job: 0)==0
+
+pub fn test_cli_fw_invalid_session() -> bool:
+	var zero: FixedArray[u32,197]=fixed_new()
+	var short: FixedArray[u32,196]=fixed_new()
+	if cli_checker_step(edit s: short.as_mut_slice(),op: 1,key: 1,fingerprint: 0,job: 0)!=4: return false
+	if cli_checker_step(edit s: zero.as_mut_slice(),op: 1,key: 1,fingerprint: 0,job: 0)!=1: return false
+	if cli_checker_step(edit s: zero.as_mut_slice(),op: 0,key: 1,fingerprint: 0,job: 0)!=4: return false
+	zero[1]=65
+	if cli_checker_step(edit s: zero.as_mut_slice(),op: 1,key: 1,fingerprint: 0,job: 0)!=5: return false
+	if cli_fw_pins(s: zero.as_slice(),edit ids: short.as_mut_slice())!=-2: return false
+	zero[1]=0
+	zero[0]=1
+	return cli_checker_step(edit s: zero.as_mut_slice(),op: 1,key: 1,fingerprint: 0,job: 0)==5
+
+pub fn test_cli_fw_failed_survives_made() -> bool:
+	var s: FixedArray[u32,199]=fixed_new()
+	var ids: FixedArray[u32,4]=fixed_new()
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 11,key: 9,fingerprint: 4,job: 2)!=0: return false
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 8,key: 9,fingerprint: 4,job: 2)!=1: return false
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 0,key: 9,fingerprint: 4,job: 2)!=1: return false
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 11,key: 9,fingerprint: 4,job: 2)!=1: return false
+	s[0]=2
+	return cli_fw_pins(s: s.as_slice(),edit ids: ids.as_mut_slice())==-2

@@ -1,2 +1,4 @@
 names.lsrk
 checker.lsrk
+walk.lsrk
+scrub.lsrk

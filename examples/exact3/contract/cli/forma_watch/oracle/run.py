@@ -24,23 +24,9 @@ def call(args,rung=0):
     r.check_returncode()
     return r.stdout
 
-def lit(b):
-    return 'b"'+''.join('\\x%02x'%x for x in b)+'"'
-
+import replay
 def tests():
-    lines=[]
-    for i,line in enumerate(Path('oracle/names.tsv').read_text().splitlines()):
-        raw,spans=line.split('\t')
-        words=spans.split(',') if spans else []
-        lines.extend([f'pub fn test_cli_fw_names_{i}() -> bool:',
-                      '\tvar dst: FixedArray[u32,128]=fixed_new()',
-                      f'\tif cli_row_names(value: {lit(bytes.fromhex(raw))}, edit spans: dst.as_mut_slice())!={len(words)}: return false'])
-        for j,v in enumerate(words): lines.append(f'\tif dst[{j}]!={v}: return false')
-        lines.append('\treturn true')
-    events=bytes(map(int,Path("oracle/checker.tsv").read_text().split()))
-    lines.append(Path("oracle/checker.lsrk").read_text())
-    lines.append("pub fn test_cli_fw_checker() -> bool:\n\treturn cli_fw_events("+lit(events)+")")
-    return '\n'.join(lines)+'\n'+Path('oracle/guards.lsrk').read_text()
+    return replay.names()+replay.checker()+Path('oracle/walk.lsrk').read_text()+Path('oracle/scrub.lsrk').read_text()
 
 def original():
     source=(rust/'contract/cli/src/forma_walk.rs').read_text()
@@ -76,6 +62,7 @@ for p in Path('vendor/base').glob('*.lsrk'):
         assert p.read_bytes()==(newest/p.name).read_bytes()
         print(p.name,newest.name)
     shutil.copy(p,work)
+shutil.copy(env.get("FW_SCHEMA","../shared.lsrk"),work/"shared.lsrk")
 source='\n'.join(Path(p).read_text() for p in Path('sources.txt').read_text().splitlines())
 (work/'watch.lsrk').write_text(source)
 if mode!='replay':

@@ -35,7 +35,6 @@ fn cli_checker_made(edit s: Slice[u32], key: u32) -> u32:
 		var count: u32=0
 		for i in 0..<s[0]:
 			if s[CLI_FW_KEYS+2*i+1]==CLI_FW_FAILED: count+=1
-		if count==(s.len-CLI_FW_KEYS)/2 and cli_fw_find(s:,key:)==0: return 4
 		var dst: u32=CLI_FW_KEYS
 		let n=s[0]
 		for i in 0..<n:

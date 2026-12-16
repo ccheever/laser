@@ -29,7 +29,8 @@ def install():
     }''')
     (src/'forma_check.rs').write_text(s)
     s=splice(original('walk'),'fn row_names(','#[cfg(test)]\nmod row_names_tests',(adapter/'names.rs').read_text())
-    (src/'forma_walk.rs').write_text(s)
+    (src/'forma_walk.rs').write_text(walk_port(s))
+    (src/'forma_scrub.rs').write_text(scrub_port(original('scrub')))
 
 filters=['forma_'+x+'::' for x in ['limits','resolve_batch','scrub_fold','retention_reuse','walk_cache','serve::check','serve::walk','serve::scrub']]
 focus=['-p','contract','--test','it','--bin','contract','--']+filters
@@ -52,3 +53,94 @@ def suite(name,args,where):
 if __name__=='__main__':
     install()
     suite('adapted-focus',focus,tree)
+
+def reset():
+    if not tree.exists():
+        shutil.copytree(rust,tree,symlinks=True,ignore=lambda p,n: ['target','.git'] if Path(p)==rust else [])
+    for name in ['main','forma_walk','forma_check','forma_scrub']:
+        path=src/(name+'.rs')
+        shutil.copy(rust/'contract/cli/src'/path.name,path)
+    for path in (src/'fw.rs',cli/'build.rs'):
+        assert not (rust/'contract/cli'/path.relative_to(cli)).exists()
+        path.unlink(missing_ok=True)
+    if not (tree/'.git').exists():
+        subprocess.run(['git','init','-q'],cwd=tree,check=True)
+        subprocess.run(['git','add','-f','.'],cwd=tree,check=True)
+
+def run_side(side):
+    os.environ['CARGO_PROFILE_TEST_OPT_LEVEL']='1'
+    if side=='stock': reset()
+    else: install()
+    result={}
+    for label,args in [('focus',focus),('full',full)]:
+        result[label]=suite(side+'-'+label,args,tree)
+        (work/(side+'.json')).write_text(json.dumps(result,indent=2)+'\n')
+    return result
+
+def walk_port(s):
+    s=s.replace('digest(&b)','digest_of_bytes(&b)')
+    s=splice(s,'    fn fresh(&mut self,','\n}\n\nimpl Server','')
+    s=splice(s,'        let fresh = match self.graph','        if fresh != Fresh::Same', '''        let fresh = match self.graph.borrow_mut().as_mut() {
+            Some(w) => {
+                let action=fw::cli_walk(asked,w.checked,true,w.once).unwrap();
+                w.checked=asked;
+                match action {0=>Fresh::Same,2=>Fresh::Stale,3=>w.fresh(&self.dir),_=>unreachable!()}
+            }
+            None => {assert_eq!(fw::cli_walk(asked,0,false,false).unwrap(),2); Fresh::Stale}
+        };''')
+    s=s.replace('(s, n) >= (began.as_secs() as i64, i64::from(began.subsec_nanos()))','fw::cli_fw_moved(s,n,began.as_secs() as i64, i64::from(began.subsec_nanos())).unwrap()')
+    s=s.replace('f.design && (Some(&f.path) != app.as_ref() || package(&f.path))','fw::cli_params_design(f.design,Some(&f.path)==app.as_ref(),self.graph.sources.iter().filter(|s|s.path==f.path).count().try_into().unwrap()).unwrap()')
+    s=splice(s,'        let package = |p: &PathBuf|','        for f in self','')
+    s=splice(s,'            out.push_str(&f.path.to_string_lossy());','\n        }','            out.push_str(&fact_line(0,&f.path,&f.digest));')
+    s=splice(s,'                into.push_str(&f.path.to_string_lossy());','\n            }','                into.push_str(&fact_line(0,&f.path,&f.digest));')
+    s=splice(s,'                key.push_str(&path.to_string_lossy());','\n            }','                key.push_str(&fact_line(0,path,d.as_deref().unwrap_or("")));')
+    s=splice(s,'        out.push_str(&format!("manifest','\n    }','        out.push_str(&fact_line(2,p,d));')
+    s=splice(s,'        out.push_str(&format!("module','\n    }','        out.push_str(&fact_line(3,p,&format!("{t:?}")));')
+    s=splice(s,'        format!(\n            "{}bindable','\n    }','''        let walk=self.walk();
+        let mut dst=vec![0;walk.key.len()+15];
+        let n=fw::cli_sources_key(walk.key.as_bytes(),contract::code_beside(&root),&mut dst).unwrap();
+        dst.truncate(n.try_into().unwrap());
+        String::from_utf8(dst).unwrap()''')
+    s=s.replace('if params.0 != key {','if !fw::cli_app_params(params.0.as_bytes(),key.as_bytes()).unwrap() {')
+    s=s.replace('if !matches!(&*slots, Some((of, _)) if std::rc::Rc::ptr_eq(of, &app)) {','if !fw::cli_slot_chains(slots.is_some(),u32::from(matches!(&*slots,Some((of,_)) if std::rc::Rc::ptr_eq(of,&app))),1).unwrap() {')
+    return s+'\n'+(adapter/'walk.rs').read_text()
+
+def scrub_port(s):
+    s=s.replace('request["open"] == json!(true) || self.scrub.as_ref().is_none_or(|b| b.files != seen)',
+                'fw::cli_scrub_fold(request["open"]==json!(true),self.scrub.is_some(),self.scrub.as_ref().is_some_and(|b| b.files==seen)).unwrap()')
+    s=splice(s,'            let stale: Vec<&String>','            if !stale.is_empty()', '            let stale=stale_files(&snap,&seen);')
+    s=splice(s,'        if let Some((file, _)) = ops.iter()', '            return Err(','''        let mut ids=Ids::default();
+        let targets:Vec<_>=ops.iter().map(|(f,_)|ids.id(f)).collect();
+        let files:Vec<_>=base.files.keys().map(|f|ids.id(f)).collect();
+        if let Some((file,_))=ops.get(fw::cli_fw_unopened(&targets,&files).unwrap() as usize) {''')
+    s=splice(s,'        let class = match known','        let files = files_json', '''        let verify=request["verify"]==json!(true);
+        let flags=fw::cli_fw_frame(known,verify,!verify || std::rc::Rc::ptr_eq(&base.params,&self.app_params())).unwrap();
+        let class=if flags&1!=0 {exact_forma::Class::Rebuild.name()} else {planned.class.name()};''')
+    s=s.replace('if !std::rc::Rc::ptr_eq(&base.params, &self.app_params()) {','if flags==4 {')
+    s=s.replace('if verify {','if flags&6!=0 {')
+    s=splice(s,'        if *key != self.sources_key()', '        let Some((_, after, _))','''        if !fw::cli_fw_rows(*key==self.sources_key(),rows.is_empty(),contract,self.checker.seen_failed(retention)).unwrap() {
+            return Ok(());
+        }''')
+    s=splice(s,'        let mut touched: Vec<String>', '        if touched.is_empty()', '''        let was=old.and_then(|t|exact_forma::parse(t).ok());
+        let (touched,_)=touched_names(&self.design,planned,Some(was.as_ref().map(names)),Some(Some(names(&parsed))),false);''')
+    s=splice(s,'        let known = view.first.is_none()', '        let row = known','''        let passed=self.checker.seen_passed(retention);
+        let reaches=view.first.is_none() && view.reused && passed && left.reaches(&touched,folded);
+        let known=fw::cli_fw_diagnostic(view.first.is_some(),view.reused,passed,reaches).unwrap()==2;''')
+    s=s.replace('t.role.is_some() && t.values.windows(2).any(|w| w[0].css() != w[1].css())','''{
+                        let mut ids=Ids::default();
+                        let css:Vec<_>=t.values.iter().map(|v|ids.id(&v.css())).collect();
+                        fw::cli_fw_varies(t.role.is_some(),&css).unwrap()
+                    }''')
+    s=splice(s,'        let mut touched: Vec<&str>', '        let names = |text: &str|','')
+    s=splice(s,'        let mut every = false;', '            let mut all =','''        let (tokens,every)=touched_names(&self.design,planned,was,now,true);
+        let touched:Vec<_>=tokens.iter().map(String::as_str).collect();
+        let actions=fw::cli_write_checks(false,!app.packages.is_empty(),chains.is_some(),self.rows.is_some(),
+            folded.is_some(),!touched.is_empty(),every,!app.tokens.is_empty()).unwrap();
+        if actions&4!=0 {
+            let chains=chains.as_ref().unwrap();
+            let (path,folding)=folded.as_ref().unwrap();''')
+    s=s.replace('if !axis.is_empty() {','if fw::cli_write_checks(!axis.is_empty(),false,false,false,false,false,false,false).unwrap()==1 {')
+    s=s.replace('if !app.packages.is_empty() || chains.is_some() || self.rows.is_some() {','if fw::cli_write_checks(false,!app.packages.is_empty(),chains.is_some(),self.rows.is_some(),false,false,false,false).unwrap()&2!=0 {')
+    s=s.replace('if let Some((_, after)) = &folded {','if actions&8!=0 { let (_,after)=folded.as_ref().unwrap();')
+    s=s.replace('if !app.tokens.is_empty() {','if actions&16!=0 {')
+    return s+'\n'+(adapter/'scrub.rs').read_text()
