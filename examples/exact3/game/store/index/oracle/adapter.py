@@ -47,38 +47,41 @@ fn sparse_path(index: u32) -> (usize, usize, usize, usize) {
             2 => at[0] as usize,
             _ => panic!("attempt to add with overflow"),
         }''')
-    # The batch phase is owned by K. Keep callback-local additions private
-    # until the last arrival has succeeded, just as in Indexed.
-    s = replace(s, '    epoch: u64,', '    #[cfg(debug_assertions)]', '    edits: [u64; 4],\n')
-    s = replace(s, '            epoch: 0,', '            #[cfg(debug_assertions)]', '            edits: [0; 4],\n')
-    s = replace(s, '            epoch: self.epoch,', '            values: self.values.clone(),', '            edits: self.edits,\n')
+    # Preserve the original fields. The band tests directly observe epoch.
+    # Only the K operation changes the edit state between publications.
+    s = s.replace('    pub fn prepare(&mut self) {', '''
+    fn apply_edits(&mut self, action: u32, arrivals: usize) -> crate::k::GsProjection {
+        let mut batch = [self.epoch, self.added as u64, self.removed as u64, self.preparing as u64];
+        let result = crate::k::gs_index_edits(&mut batch, action, self.free.len() as u64,
+                                              arrivals as u64, usize::MAX as u64).unwrap();
+        self.epoch = batch[0];
+        self.added = batch[1] as usize;
+        self.removed = batch[2] as usize;
+        self.preparing = batch[3] != 0;
+        result
+    }
+    pub fn prepare(&mut self) {''')
     s = body(s, 'prepare', '''
-        let start = crate::k::gs_index_edits(&mut self.edits, 1, 0, 0, usize::MAX as u64).unwrap();
-        assert!(start.present == 1, "attempt to add with overflow");''')
-    s = s.replace('self.added == 0 && self.removed == 0,',
-                  'crate::k::gs_index_edits(&mut self.edits, 4, 0, 0, usize::MAX as u64).unwrap().present == 1,')
+        assert!(self.apply_edits(1, 0).present == 1, "attempt to add with overflow");''')
+    s = s.replace('self.added == 0 && self.removed == 0,', 'self.apply_edits(4, 0).present == 1,')
     s = replace(s, '        self.added = added;', '    fn insertion_slot(', '''
-        let growth = crate::k::gs_index_edits(&mut self.edits, 5, free.len() as u64,
-                                             added as u64, usize::MAX as u64).unwrap();
+        let growth = self.apply_edits(5, added);
         assert_eq!(growth.present, 1);
         self.values.reserve(growth.value as usize);
     }
 ''')
     s = body(s, 'reserve_slot', '''
-        let slot = Self::insertion_slot(self.values.len(), &self.free, self.edits[1] as usize);
-        let growth = crate::k::gs_index_edits(&mut self.edits, 2, self.free.len() as u64,
-                                             0, usize::MAX as u64).unwrap();
+        let slot = Self::insertion_slot(self.values.len(), &self.free, self.added);
+        let growth = self.apply_edits(2, 0);
         assert!(growth.present == 1, "attempt to add with overflow");
         self.values.reserve(growth.value as usize);
         slot''')
     s = s.replace('        self.removed += 1;\n        self.free.reserve(self.removed);', '''
-        let growth = crate::k::gs_index_edits(&mut self.edits, 3, 0, 0, usize::MAX as u64).unwrap();
+        let growth = self.apply_edits(3, 0);
         assert!(growth.present == 1, "attempt to add with overflow");
         self.free.reserve(growth.value as usize);''')
-    s = s.replace('if !self.preparing {', 'if crate::k::gs_index_edits(&mut self.edits, 6, 0, 0, usize::MAX as u64).unwrap().present == 1 {')
-    s = s.replace('self.preparing = false;', 'assert_eq!(crate::k::gs_index_edits(&mut self.edits, 7, 0, 0, usize::MAX as u64).unwrap().present, 1);')
-    s = s.replace('self.epoch', 'self.edits[0]')
-    assert all('self.'+field not in s for field in ('added', 'removed', 'preparing', 'epoch'))
+    s = s.replace('if !self.preparing {', 'if self.apply_edits(6, 0).present == 1 {')
+    s = s.replace('self.preparing = false;', 'assert_eq!(self.apply_edits(7, 0).present, 1);')
     (src/'indexed.rs').write_text(s)
     s = (stock/'indexed/bands.rs').read_text()
     s = s.replace('self.len = self.len - before + rows.len();', '''
