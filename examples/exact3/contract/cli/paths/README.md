@@ -181,3 +181,30 @@ the tree and one copied out. It substitutes stable directory names
 for the test process and scratch checkout. Every lookup and refusal
 is recorded from Rust and replayed in K. The full suite separately
 runs both original tests against the installed executable.
+
+## Asset test inputs
+
+The harness runs every test body from tests/it/asset_paths.rs, including
+the Cargo watcher subprocess. In scratch it redirects the public calls
+through a recorder and adjusts the relative include paths. The original
+library still produces the answers. Each of the 29 calls records the
+complete source and file bytes or the source-only loan. Each filesystem
+input also runs through the reference WorkspacePolicy. The temporary root
+becomes /w and every path below it retains its spelling.
+
+The recorder borrows the pinned syntax parser and literal iterator to
+capture ordered, inlined visits. For the one two-file input it supplies
+the single imported Logo component to that iterator. It records the
+reference SVG parser's replies separately from the CLI's actual errors
+and warnings. K replays the reads, byte limits, target names, repeated
+source suppression, folder checks, raster recognition, SVG diagnostic
+severity and messages, normalized watch paths and graph membership.
+The source-only call uses captured text and skips folder checks.
+
+The asset provider joins whole functions from the lower, plan and
+svg-file snapshots. It uses the same indentation convention as the
+lower owner. The plan path predicate shares the base text unit for its
+no_alloc proof. After both targets run the harness restores the base
+unit before sampling the production modules. This replay covers the
+path decisions. The full parser, SVG document construction, inlining,
+compilation and Cargo output formatting still run in Rust.

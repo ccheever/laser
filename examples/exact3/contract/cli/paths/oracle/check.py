@@ -235,6 +235,29 @@ def check_resolution():
     evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),refused=int(match[3]),io=int(match[4]))
 
 
+def check_assets():
+    for name in ('assets.rs','asset_replay.py','asset_test.in','assets.tsv'):
+        shutil.copyfile(oracle/name,work/name)
+    # The plan path predicate has a same-module no_alloc proof over
+    # base_validate. Restore the unjoined base before mutation sampling.
+    try:
+        run(2,'prepare_assets',['python3',oracle/'asset_prepare.py'])
+        rustc('assets','asset_vectors',deps=('contract_lower','contract_syntax','exact_plan',
+                                            'exact_svg_file','serde_json'))
+        rows = run(2,'asset_inputs',['./asset_vectors'])
+        assert rows==(oracle/'assets.tsv').read_text() and rows, 'changed asset transcripts'
+        counts = {key:sum(line.startswith(key+'\t') for line in rows.splitlines())
+                  for key in ('case','call','file','watch','parser','error','warning')}
+        assert counts['case']==13 and counts['call']==29
+        evidence['rungs']['2'][-1].update(cases=counts.pop('case'),observations=counts)
+        run(2,'generate_assets',['python3','asset_replay.py'])
+        run(2,'replay_assets',[laser,'test','asset_test.lsrk'])
+        assert evidence['rungs']['2'][-1]['passed']==counts['call']
+        wasm_replay('asset_wasm',('asset',))
+    finally:
+        shutil.copyfile(repo.parent/'vendor/base/text.lsrk',work/'text.lsrk')
+
+
 def integrate():
     # A standalone group check uses the same full-suite runner as the
     # aggregate and installs only the paths modules.
@@ -282,6 +305,7 @@ def main():
     check_missing()
     run(2,'replay_overlay_lookup',[laser,'test','overlay_lookup_test.lsrk'])
     check_resolution()
+    check_assets()
     for module in modules:
         wasm_replay(module+'_wasm',(module,))
     checks = evidence['rungs']['2']
