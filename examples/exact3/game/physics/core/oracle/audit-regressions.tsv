@@ -17,3 +17,4 @@ Y25	math.lsrk	if first==PC_ZERO: first=q.z	if first==PC_ZERO: first=q.y
 Y14	query/request.lsrk	lo.y!=hi.y and (bits&y)!=0	(bits&y)!=0
 Y10-pose	tier_inputs.lsrk	if first==PC_ZERO: first=q.y	if first==PC_ZERO: first=q.z
 Y25-pose	tier_inputs.lsrk	if first==PC_ZERO: first=q.z	if first==PC_ZERO: first=q.y
+A6	math.lsrk	(-PC_ZERO+PC_TWO*a*a*r)	(PC_ZERO+PC_TWO*a*a*r)

@@ -81,11 +81,34 @@ fn zeros() {
         }
     }
 }
+// Do not let constant folding select the result of a signed-zero tie.
+// Keep the same operand order and runtime inputs as the solver.
 fn bias() {
     let tiny = f32::from_bits(1);
-    let rust = math::contact_bias(0., -1., 1.297, tiny, tiny, 1.213, (f32::INFINITY, false));
-    let k = pc_contact_bias(0., -1., 1.297, tiny, tiny, 1.213, f32::INFINITY, false).unwrap();
-    assert_eq!(rust.to_bits(), k.to_bits());
+    for input in [
+        (0., -1., 1.297, tiny, tiny, 1.213, f32::INFINITY),
+        (-0., 0., 0., 1., 1., 0., 1.),
+        (0., -1., 1., 1., 1., 0., 1.),
+    ] {
+        let (raw,cap,held,mass,decay,speed,rest) = std::hint::black_box(input);
+        for swept in [false,true] {
+            let rust = math::contact_bias(raw,cap,held,mass,decay,speed,(rest,swept));
+            let k = pc_contact_bias(raw,cap,held,mass,decay,speed,rest,swept).unwrap();
+            assert_eq!(rust.to_bits(), k.to_bits(), "bias {input:?}, swept {swept}");
+        }
+    }
+}
+#[inline(never)]
+fn extrema(a: f32, b: f32) -> (u32,u32) {
+    (a.min(b).to_bits(), a.max(b).to_bits())
+}
+fn probe() {
+    for a in [0.0f32,-0.] {
+        for b in [0.0f32,-0.] {
+            let (lo,hi) = extrema(std::hint::black_box(a),std::hint::black_box(b));
+            println!("{} {} {lo} {hi}", a.to_bits(), b.to_bits());
+        }
+    }
 }
 fn requests() -> usize {
     use exact_game_physics_core::StepError;
@@ -208,6 +231,7 @@ fn quaternions() -> usize {
     count
 }
 fn main() {
+    probe();
     let chain = |n| (0..n).map(|i| (i, [Some(0), None])).collect::<Vec<_>>();
     let dup = |n| vec![(0, [None, None]); n];
     let results = [

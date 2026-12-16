@@ -99,6 +99,14 @@ fn math_cases(){
         math::tangent_2d(Vec2::new(angle,0.));
         math::support_chord_error(h,2.,4.,angle,[(0.5,2.),(1.,3.)]);
     }
+    // The negative zero seed of Sum<f32> survives only if every addend is -0.
+    for (dt,speed,spin,cores) in [
+        (1.,-1.,0.,[(0.,-1.),(0.,-1.)]),
+        (1.,0.,0.,[(0.,-1.),(0.,-1.)]),
+        (2.,-3.,-0.,[(0.,-2.),(-0.,5.)]),
+    ] {
+        math::support_chord_error(dt,0.,speed,spin,cores);
+    }
     let _=math::gravity_bucket(Vec3::X,Vec3::Y,0.);
 }
 fn lanes_cases(){
