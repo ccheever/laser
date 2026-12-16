@@ -1,4 +1,5 @@
-"""Report both sets of failures. A matching control does not waive a failure."""
+"""Report both sets of failures. check.py requires the same failing test names
+and the same counts in both; different failure text is reported, not gated."""
 import json, re
 from pathlib import Path
 

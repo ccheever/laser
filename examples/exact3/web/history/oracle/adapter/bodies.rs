@@ -4,7 +4,9 @@ let mut input=Input::new(&[router as u32,(router>>32) as u32,allow_shrinking as 
 input.code(plan,code);
 (input.bytes(ffi::web_stores_live,"stores_live")==[1]).then_some(())
 // @route_instances code_replace
-if source.len()+from.len()+to.len()>1<<23 {
+// The part-wise scanner seeks the needle's first byte. An empty needle
+// stays on the whole-buffer path, so it answers up to u32::MAX bytes.
+if source.len()+from.len()+to.len()>1<<23 && !from.is_empty() {
     return Input::replace_parts(source,from,to,true,1<<23);
 }
 let mut input=Input::default();
@@ -103,7 +105,21 @@ guarded.facts.route_arms=(!arms.is_empty()).then_some(arms);
 let flags=Input::tab(plan,&guarded).bytes(ffi::web_tab_select,"tab_select");
 Selection{enabled:flags[0]!=0,authored:flags.iter().skip(1).enumerate().filter_map(|(i,&b)|(b!=0).then_some(i as u32)).collect()}
 // @route_split style_for
-Input::style(plan,embed).string(ffi::web_split_style,"split_style")
+// Bit 1 asks K to refuse a parent and child width sum past u32 with -5.
+// The add of route_split.rs then follows this build's overflow-checks:
+// it panics with Rust's own message, or wraps and K answers wrapped.
+let mut input=Input::style(plan,embed);
+let at=3+5*plan.routes.len();
+input.m[at]|=2;
+let answer=match input.answer(ffi::web_split_style,"split_style") {
+    Err(-5)=>{
+        let _=std::hint::black_box(u32::MAX)+std::hint::black_box(1u32);
+        input.m[at]&=!2;
+        input.bytes(ffi::web_split_style,"split_style")
+    }
+    other=>other.unwrap_or_else(|n|panic!("split_style: {n}")),
+};
+String::from_utf8(answer).unwrap()
 // @route_fragments fragment_href
 let mut bytes=Input{m:vec![],data:source.as_bytes().to_vec()}.bytes(ffi::web_fragment_href,"fragment_href");
 let status=bytes.remove(0);

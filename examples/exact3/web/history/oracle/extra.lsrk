@@ -859,3 +859,28 @@ pub fn test_web_window_emit_9501() -> bool:
 	let n=web_test_far(params: 2, edit d: a.as_mut_slice())
 	if n<=0 or web_test_far(params: 1, edit d: b.as_mut_slice())!=n: return false
 	return web_history_equal(a: a.as_slice().take(as_u32(n)), b: b.as_slice().take(as_u32(n)))
+
+// Bit 1 of the selected word refuses a width sum past u32 with -5 at any
+// destination size, and changes nothing else.
+fn web_test_pair(flag, pw, cw: u32, edit d: Slice[u8]) -> i64:
+	var w: FixedArray[u32,27]=fixed_new()
+	w[0]=2
+	w[7]=0xffffffff
+	w[13]=flag
+	w[14]=1
+	w[16]=2
+	w[18]=pw
+	w[19]=600
+	w[22]=1
+	w[23]=cw
+	w[24]=900
+	return web_split_style(m: w.as_slice(), data: b"", edit dst: d)
+
+pub fn test_web_split_style_9500() -> bool:
+	var a: FixedArray[u8,4096]=fixed_new()
+	var b: FixedArray[u8,4096]=fixed_new()
+	if web_test_pair(flag: 3, pw: 0xffffffff, cw: 1, edit d: a.as_mut_slice())!= -5: return false
+	if web_test_pair(flag: 1, pw: 0xffffffff, cw: 1, edit d: a.as_mut_slice())<=0: return false
+	let n=web_test_pair(flag: 1, pw: 0xfffffffe, cw: 1, edit d: a.as_mut_slice())
+	if n<=0 or web_test_pair(flag: 3, pw: 0xfffffffe, cw: 1, edit d: b.as_mut_slice())!=n: return false
+	return web_history_equal(a: a.as_slice().take(as_u32(n)), b: b.as_slice().take(as_u32(n)))
