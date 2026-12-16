@@ -9,9 +9,9 @@ source=Path(os.environ['RUST_TREE'])/'contract/cli/src/sources'
 dest=tree/'contract/cli/src/sources'
 here=Path(__file__).parent
 if len(sys.argv)==1:
-    (work/'combined.rs').write_text('include!("abi/imports.rs"); pub mod metadata { include!("abi/metadata.rs"); } pub mod manifest { include!("abi/manifest.rs"); } pub mod exports { include!("abi/exports.rs"); } pub mod binding { include!("abi/binding.rs"); } pub mod fix_walk { include!("abi/fix_walk.rs"); } pub mod name_table { include!("abi/name_table.rs"); }')
+    (work/'combined.rs').write_text('include!("abi/imports.rs"); pub mod metadata { include!("abi/metadata.rs"); } pub mod manifest { include!("abi/manifest.rs"); } pub mod exports { include!("abi/exports.rs"); } pub mod choices { include!("abi/choices.rs"); } pub mod binding { include!("abi/binding.rs"); } pub mod fix_walk { include!("abi/fix_walk.rs"); } pub mod name_table { include!("abi/name_table.rs"); }')
 subprocess.run(['rustc','--edition=2024','-O','--crate-name','cli_k','--crate-type','rlib',
-                (sys.argv[1] if len(sys.argv)>1 else 'combined.rs'),'-L','native=.','-l','static=imports','-l','static=exports','-l','static=manifest','-l','static=metadata','-l','static=binding','-l','static=fix_walk','-l','static=name_table','-o','libcli_k.rlib'],check=True)
+                (sys.argv[1] if len(sys.argv)>1 else 'combined.rs'),'-L','native=.','-l','static=imports','-l','static=choices','-l','static=exports','-l','static=manifest','-l','static=metadata','-l','static=binding','-l','static=fix_walk','-l','static=name_table','-o','libcli_k.rlib'],check=True)
 digest=hashlib.sha256((work/'libcli_k.rlib').read_bytes()).hexdigest()
 
 def original(name):
@@ -113,6 +113,8 @@ s=cut(s,'    CompileError {\n        pass:','\n}',"""
     assert_eq!(row,[0,1,2,3,u32::MAX,0]);
     CompileError {pass:["use"][row[0] as usize],id:id.into(),message,span,
         file:None,related:Box::new([])}""")
+s=cut(s,'    let mut choices = Vec','\n}',fragment('choice_adapter'))
+assert 'names.sort()' not in s
 save('helpers',s)
 
 s=original('entry_file')

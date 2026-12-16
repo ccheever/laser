@@ -82,6 +82,8 @@ def core():
     table_check(1_000_000)
     from meta_check import check as metadata_check
     metadata_check(1_000_000)
+    from choice_check import check as choices_check
+    choices_check(1_000_000)
     from formatter import check as format_check
     format_check()
     controls()

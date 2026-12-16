@@ -316,3 +316,23 @@ four containment checks, three identity lookups, three dispatches,
 five relative read operations and two name errors in K. The test
 requires the original capture to survive alias replacement and
 refuses a swapped parent symlink.
+
+## helpers.rs on Update 7
+
+[observed] K sorts quoted names within namespace, emits the labels
+in declaration-kind order, checks capacity and writes the complete
+unknown-name diagnostic. A closing backtick changes ordering for
+prefixes such as a and a0. The Rust comparison compiles unknown
+from the pinned file with a narrow Scope fixture. It checks the ID,
+message and span. The original single loop nest failed Lean. Separate
+row construction, sizing and writing passed. Static label offsets
+avoid returning a borrowed slice without a project root. The plan
+and type rosters still come from the Rust producers.
+
+[observed] One million generated scopes matched the original function.
+The first sweep missed three cases. The revised test exhausts a
+one-byte arena, combines a short output loan with an invalid path and
+passes the ordering refusal into the final rendering step. This
+exposes the error priority and failure paths even when a normal
+allocation succeeds. All 40 repeated faults were refused, 39 by the
+fast stage. Both native and Wasm tests passed.

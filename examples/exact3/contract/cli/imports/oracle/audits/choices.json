@@ -1,0 +1,438 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "choices.lsrk": "35a230fbcedc0bff5ba66f32ae5a7e779dc9ff591b1fdb59ab6f2e26f46effee",
+    "choices_test.lsrk": "21c0306afbb88ab6cb0110078c21d13b85cdc35eeae88bca11b68d9478b1f4e3",
+    "choice_adapter.rs": "5235c1eee8d84258b1f43afc4c59a84cb336c92e4fba089059e1fd638dab9ab9",
+    "choice.py": "7dc02eaf12c6a0de2e9d3849869826f9458356a054f404571a96e954aa82e3bd",
+    "choice_cases.rs": "45d84bf20b69c845e26c0b8ada66d671fdeef1ae59f1875e13e33e38f4aeabea",
+    "unknown.rs": "66d5648a39fc5e41ef6c586e866deb634636128bbceb04a2b143c0b9f2202700",
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "name_table.lsrk": "213805a728edf82ca025bbb2c25737b76c3694095158f0ebf4d17f8d47c071ff"
+  },
+  "mutations": [
+    {
+      "file": "choices.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "kind==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if kind==0: return 0"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "kind==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if kind==1: return 12"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "kind==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if kind==1: return 12"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if kind==4: return 55"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "kind==5",
+      "became": "true",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if kind==5: return 62"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "13",
+      "source": "if kind==5: return 62"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "kind==6",
+      "became": "true",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if kind==6: return 73"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for j in 0..<part.len:"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if not quoted.push(part[j]): return false"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if hi<lo or hi>names.len or kinds[i]>6: return -2"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "20",
+      "source": "if hi<lo or hi>names.len or kinds[i]>6: return -2"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if hi<lo or hi>names.len or kinds[i]>6: return -2"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if hi<lo or hi>names.len or kinds[i]>6: return -2"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if base_validate(names.tail(lo).take(hi-lo))!=as_u64(hi-lo): return -2"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "base_validate(names.tail(lo).take(hi-lo))!=as_u64(hi-lo)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if base_validate(names.tail(lo).take(hi-lo))!=as_u64(hi-lo): return -2"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "not quoted.push(kinds[i]) or not quoted.push(96)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "11",
+      "source": "if not quoted.push(kinds[i]) or not quoted.push(96): return -1"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if not quoted.push(kinds[i]) or not quoted.push(96): return -1"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if not quoted.push(kinds[i]) or not quoted.push(96): return -1"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "not cli_quote(part: names.tail(lo).take(hi-lo),edit quoted:)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if not cli_quote(part: names.tail(lo).take(hi-lo),edit quoted:): return -1"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<order.len:"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "48",
+      "class": "1",
+      "was": "i>0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if i>0: need+=2"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "49",
+      "class": "1",
+      "was": "kinds[k]!=last",
+      "became": "true",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if kinds[k]!=last: need+=as_u64(cli_choice_label(kinds[k]+1)-cli_choice_label(kinds[k]))"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<order.len:"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "61",
+      "class": "1",
+      "was": "k!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if k!=0: start=stops[k-1]"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "62",
+      "class": "1",
+      "was": "kinds[k]!=last",
+      "became": "true",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if kinds[k]!=last:"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "62",
+      "class": "1",
+      "was": "kinds[k]!=last",
+      "became": "false",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if kinds[k]!=last:"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if i>0: pos=cli_policy_copy(s: b\"; \",pos:,edit dst:)"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "i>0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if i>0: pos=cli_policy_copy(s: b\"; \",pos:,edit dst:)"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "i>0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "12",
+      "source": "if i>0: pos=cli_policy_copy(s: b\"; \",pos:,edit dst:)"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if kinds.len!=ends.len: return -2"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "kinds.len!=ends.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if kinds.len!=ends.len: return -2"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if stops.len<ends.len or ids.len<ends.len or order.len<ends.len: return -1"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if stops.len<ends.len or ids.len<ends.len or order.len<ends.len: return -1"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if stops.len<ends.len or ids.len<ends.len or order.len<ends.len: return -1"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "79",
+      "class": "1",
+      "was": "base_validate(path)!=as_u64(path.len) or base_validate(subject)!=as_u64(subject.len)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if base_validate(path)!=as_u64(path.len) or base_validate(subject)!=as_u64(subject.len): return -2"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "made<0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if made<0: return made"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "88",
+      "class": "1",
+      "was": "count<0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if count<0: return count"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "92",
+      "class": "1",
+      "was": "count==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if count==0: need+=as_u64(empty.len)"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "101",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if count==0: return as_i64(cli_policy_copy(s: empty,pos:,edit dst:))"
+    },
+    {
+      "file": "choices.lsrk",
+      "line": "101",
+      "class": "1",
+      "was": "count==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if count==0: return as_i64(cli_policy_copy(s: empty,pos:,edit dst:))"
+    }
+  ],
+  "command": [
+    "kmutate",
+    "choices.lsrk",
+    "--root",
+    ".",
+    "--jobs",
+    "2",
+    "--max",
+    "40",
+    "--seed",
+    "1",
+    "--timeout",
+    "240",
+    "--out",
+    "$WORK/choices-audit.tsv",
+    "--fast",
+    "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat choices.lsrk choices_test.lsrk > fast.lsrk && \"$LASER\" test fast.lsrk",
+    "--run",
+    "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat choices.lsrk choices_test.lsrk > fast.lsrk && \"$LASER\" test fast.lsrk && \"$LASER\" build choices.lsrk --release --lean --emit-abi abi --static-lib libchoices.a && rustc --edition=2024 -Awarnings -O choice_cases.rs -L native=. -l static=choices -o compare && ./compare 15000"
+  ],
+  "exit": 0
+}

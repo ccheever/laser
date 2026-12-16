@@ -1,0 +1,5 @@
+from "shared.lsrk" import CliLoadedUnit
+
+// The file's namespace list must have declaration order, including vnext.
+pub fn cli_repro_declarations(unit: CliLoadedUnit) -> u32:
+	return unit.declared

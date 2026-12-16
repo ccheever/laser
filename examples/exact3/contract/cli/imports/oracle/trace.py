@@ -18,6 +18,7 @@ def trace():
     binding+='\npub mod metadata {\n'+(work/'abi/metadata.rs').read_text()+'\n}\n'
     binding+='\npub mod manifest {\n'+(work/'abi/manifest.rs').read_text()+'\n}\n'
     binding+='\npub mod exports {\n'+(work/'abi/exports.rs').read_text()+'\n}\n'
+    binding+='\npub mod choices {\n'+(work/'abi/choices.rs').read_text()+'\n}\n'
     def log(m):
         return m[0]+'''
     if let Some(path)=std::env::var_os("IMPORT_TRACE") {

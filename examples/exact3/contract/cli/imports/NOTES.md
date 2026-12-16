@@ -42,6 +42,11 @@ CliHeldEntry with directory, root, path and key as u32 IDs. The
 directory must be a live, single-use handle through read completion.
 Use the existing CliEntrySource only for the resolved key and text.
 
+For [helpers](repro/helpers.lsrk), CliLoadedUnit.declared must
+identify an ordered list of (kind, spelling) u32 pairs including the
+vnext enum vocabularies and data declarations before functions.
+Provide the matching builtin type and plan roster lease IDs.
+
 ## Join and remaining dependencies
 
 Import the packed input routines in [order](order) and the separate

@@ -67,7 +67,7 @@ workspace path comparator. All libraries use the generated Rust ABI.
 | Module | K decisions | Retained Rust responsibilities |
 |---|---|---|
 | entry_file | Root containment, overlay key identity and priority, missing leaf join, policy dispatch and each child or leaf request | Opening and canonicalizing, host handles, missing-parent requests, read errors and payloads |
-| helpers | Status and intrinsic lookup, use descriptions and diagnostic row assembly | Plan roster, declarations, choices, related locations, messages and conversion to CompileError |
+| helpers | Status and intrinsic lookup, quoted choices, unknown-name text, use descriptions and diagnostic row assembly | Plan roster, declarations, related locations and conversion to CompileError |
 | home | Package boundary, manifest containment, slash normalization and prefix | Ancestor enumeration, canonicalization, lossy conversion, JSON and linked-root identity |
 | library | Private design admission, JSON exports, self subpaths, deepest owner, cache lookup, alias selection and ordering | File reads, syntax payloads and re-export recursion |
 | members | Host grouping, name IDs, action membership, relative admission, owner errors, duplicate pair, shared names, listing map, splice order, eight splice lists, deferred actions and pathless refusal | Loader and resolution, collecting declarations, moving typed payloads and some diagnostic text |
@@ -83,8 +83,8 @@ stream fields beyond one u32 loan. This rules out production adoption.
 
 ## Evidence scope
 
-The test harness has 623 lines of Rust and 1292 lines of Python outside
-the adapter. The adapter has 367 Rust lines and 283 Python lines,
+The test harness has 653 lines of Rust and 1359 lines of Python outside
+the adapter. The adapter has 384 Rust lines and 285 Python lines,
 including the replacement fragments embedded in install.py. These
 figures exclude generated bindings, vectors, shared CLI utilities,
 the shell entry point and all K. None count toward port coverage.
@@ -136,3 +136,10 @@ installer to connect the pinned parser and typed document codec.
 The line counts above exclude that external installer and codec.
 The formatter-only case is a separate Rust test binary and adds no
 hits to the native CLI trace. checks.csv counts that trace only.
+
+The choices root imports name_table, workspace_policy and text.
+choice.prepare extracts the stock Rust message body from helpers.rs
+and supplies only the surrounding scope, use and error types.
+choice.sweep runs on the staged source, test and fixture files.
+The separate entry capture runs the original library test with the
+same instrumented archive after the assigned integration tests.

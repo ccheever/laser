@@ -508,6 +508,7 @@
     "cli_home",
     "cli_import_ids",
     "cli_import_scopes",
+    "cli_import_unknown",
     "cli_listed_by",
     "cli_name_error",
     "cli_named_home",
