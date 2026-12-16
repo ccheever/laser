@@ -470,7 +470,7 @@ The repeated-key run no longer retains one MiB per write. Copying and
 validating the bytes remains expensive. Profile the joined consumer
 with borrowed immutable bytes before making a performance claim.
 
-## Paired comparisons on 3214567e
+## Earlier paired comparisons on 3214567e
 
 Percentages below are median changes in elapsed time relative to
 optimized Rust, with paired bootstrap 95% intervals. The raw JSON
@@ -519,7 +519,7 @@ The scratch installer rejects any leftover json! construction.
 An initial conversion through document text changed an already typed
 float, −3.1137467911207397e−162, by two units in the last place.
 A typed tree can also exceed the document parser's nesting bound.
-The adapter now carries a side list for typed floats, nulls and trees
+The first adapter carried a side list for typed floats, nulls and trees
 at depth 120. A null event consumes the next such value. All fields
 outside sites exclude null. Sites use the pinned serde_json map order,
 and typed maps have unique keys. This makes the side list order agree
@@ -538,7 +538,7 @@ typed input test includes a 150-level array. A typed event interface
 that preserves float bits and supports unbounded stacks would let
 the adapter release these outstanding Rust values.
 
-[Table timings](values.json) cover 13 pairs of 4,000 constructions
+The earlier table timings covered 13 pairs of 4,000 constructions
 of the source-edit table. The optimizing Rust build uses the shipping
 json! expressions for two styles, one typed site, digest and sheet.
 K returns the same Value through the actual adapter. The first two
@@ -549,3 +549,59 @@ bytes. This includes argument conversion, temporary JSON bytes and
 one binding call per output event. A typed sink could remove the
 byte round trip. Measure the same cases before deciding whether that
 saves enough to justify adopting the adapter.
+
+
+## Second audit measurements on 3214567e
+
+The current adapters use bounded loans for scripts, imported sources,
+styles, edit Values and error names. The scripts index and moving suffix
+are unchanged. K still owns each native page. Rust holds the directories,
+stable bytes, ordering, comparisons between pages and cumulative charges.
+A limit on an individual loan does not require rejecting the whole edit.
+Use [the page tests](oracle/audit_pages.rs) and
+[the native cases](oracle/audit_native.rs) to exercise the thresholds.
+The fast path for quarter steps in [−1, 1] sends exact float bits through
+K's JSON writer and reader. The typed event proposal above remains open.
+
+These runs supersede the earlier measurements. Each row has 13 pairs.
+Times are independent medians in ms. Percentages and bootstrap 95%
+intervals use paired elapsed times, so their direction can differ from
+the ratio of column medians. Peaks are process RSS in bytes. The two
+region comparisons share a process peaking at 2,605,056 bytes.
+
+| Workload | Rust ms | K ms | Paired change | 95% interval | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|---:|---:|
+| [Borrowed region](baseline.json) | 0.319 | 0.646 | +87.20% | +78.68 to +102.19% | shared | shared |
+| Region adapter vs shipping | 2.615 | 1.378 | −47.73% | −48.64 to −46.78% | shared | shared |
+| [Packed routes](routes.json) | 0.773 | 8.056 | +948.75% | +929.65 to +955.95% | 2,883,584 | 2,686,976 |
+| Streaming vs shipping | 0.555 | 14.173 | +2,424.46% | +2,336.45 to +2,454.29% | 2,850,816 | 2,981,888 |
+| Native vs shipping | 0.555 | 8.714 | +1,480.13% | +1,464.54 to +1,563.28% | 2,850,816 | 2,850,816 |
+| [32 imports](imports.json) | 2.769 | 15.301 | +457.61% | +406.04 to +526.50% | 2,801,664 | 2,899,968 |
+| [Installed styles](styles.json) | 1.931 | 1.882 | +11.10% | −15.52 to +18.74% | 2,801,664 | 2,686,976 |
+| [Public edit Value](values.json) | 1.660 | 19.262 | +1,052.06% | +959.12 to +1,079.04% | 2,736,128 | 3,080,192 |
+
+The style timing excludes initial census conversion. Its uncertainty
+spans both gains and losses. Repeated Rust controls have median changes
+of +0.69% for regions, +0.23% for routes, +4.28% for imports, −4.99%
+for styles and −1.04% for tables. These are shared-machine observations,
+with other tests active. Keep Rust installed.
+
+[Storage and lookup](scaling.json) use three process pairs per size.
+For 64 and 512 writes of a 1 MiB script to one key, native median peak
+RSS was 11,337,728 and 13,467,648 bytes. Each final live size was 1 MiB.
+The 512-write medians were 1,527.291 ms native and 6.743 ms Rust.
+The K owner reuses the row but still copies each validated input.
+For 2,000, 8,000 and 32,000 distinct names the native medians were
+5.131, 1.351 and 21.677 ms. The portable fold measured 0.307, 0.957
+and 5.660 ms. Rust measured 0.419, 6.061 and 10.304 ms. The native
+measurements are nonmonotonic, too noisy to estimate an exponent.
+At 32,000 rows the native, portable and Rust median peaks were
+5,275,648, 7,110,656 and 12,861,440 bytes respectively.
+
+A follow-up should profile the integrated page publication, separate
+byte validation from copying and price a bulk typed event sink. Check
+retained bytes after replacement, stale edit rejection and every public
+result again before evaluating any optimization. The outstanding language
+requests are a lifetime-bound owner read and a segmented view with a
+wide total length. Neither requires changing existing source syntax to
+complete a single bounded call.

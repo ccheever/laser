@@ -29,7 +29,10 @@ The [group check](oracle/group.py) resolves embed, edits, publication
 and design with the lead's assembler. See group_build in the
 [evidence](evidence.json) for both target reports, exact source hashes,
 exports, embed bytes and calls. The auditor's 8,159 approvals preceded
-the extracted style suffix guard and its boundary test.
+the extracted style suffix guard and its boundary test. The current
+native64 and wasm32 builds each record 8,161 approvals and 4,573
+runtime checks. The embed ran 189 calls in 1,061,933 bytes. The
+webjoined.lsrk digest starts with 08e6bcdb04ac.
 
 ### F4. Consuming the native answer
 
