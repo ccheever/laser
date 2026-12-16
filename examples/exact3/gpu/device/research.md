@@ -239,9 +239,11 @@ handle. That is a property of the frame, so `gd_handle_text` now takes a
 - Large records cross the host interface by reference, small ones by
   value. The probe's calls had to follow that.
 - `fail` (as a field) and `out` (as a name) are reserved.
-- The 41 simple pushes are generated from a field spec, a lane script
-  kept outside the crate. The committed K is the source of truth, and
-  the probe checks it against Rust.
+- The 41 simple pushes are generated from a field spec
+  (`shared/gen_commands.py`, moved into the crate in the third round,
+  when `shared/check.sh` began failing on a stale generated region). The
+  committed K is the source of truth, and the probe checks it against
+  Rust.
 
 [observed] Baseline: `probe bench` builds one frame of 1,000 draws, each
 a 64-byte uniform write, a pipeline, two bind groups, vertex and index
@@ -273,6 +275,44 @@ finish. Rust writes each value once into the output vector. Inside K,
 the renderer would call the pushes directly without the host boundary.
 That path is not measured. A K-native renderer would be the place to
 measure it. Retain Rust for production use.
+
+## Third audit round (2026-12-16)
+
+[observed] The third audit found a wrong answer in the published
+Handle table: after the rows grew inside a frame that was then
+cancelled, a committed handle could no longer be found (B1 in
+AUDIT-RESPONSE.md). The cause was the grow's reinsertion order: a staged
+row that had wrapped to the front of the old rows moved ahead of a
+committed row with the same home, and the cancel left a hole in that
+row's probe chain. Grow now moves committed rows first. Before the fix,
+2,477 of 1,280,064 uses in 20,001 generated sessions differed from Rust;
+after it, none.
+
+[observed] Why the probe missed it: its walk grew the rows 5 times in
+300,000 operations, early, with indices below 12. A walk that never
+reaches the state a defect needs cannot see it, however many operations
+it runs. The walk now grows the rows about 4,000 times, many inside
+open frames, and fails with the old grow put back.
+
+[observed] kmutate on the fixed handle.lsrk (seed 8, 40 faults, fast
+stage the K tests, whole stage the probe): 5 survived the first pass.
+One loosened `gd_handle_take`'s kind precondition and one let a text cut
+inside an appended word write one byte past its buffer; both now have
+witnesses (a probe precondition, a K test, and every cut length of five
+reason texts compared with Rust's). The other 3 are equivalent programs.
+
+[observed] The adapter sized the validator's word image at 16 words a
+frame byte, so a frame of about 268 MB overflowed the u32 slice length
+and the adapter panicked where Rust answers. Decoding takes at most 1.34
+words a byte, measured over every command of Rust's corpus. The image
+now grows from that need, retries `gd_begin` while no callback has run,
+and stops at `u32::MAX` words. Three 300 MB frames now get Rust's
+answers through K (`oracle/large.rs`).
+
+[inferred] Both defects this round are limits of a test generator, not
+of the K language: a random walk that stays in a small state space, and
+a size formula nobody had run at its edge. Neither was a compiler
+problem. No K language change is proposed from this round.
 
 ## Single baseline run
 

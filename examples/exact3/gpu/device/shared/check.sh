@@ -14,6 +14,8 @@ export K_PIN="$(git -C "$(dirname "$LASER")" rev-parse HEAD 2>/dev/null || print
 [[ "$K_PIN" =~ ^[0-9a-f]{40}$ ]]
 cd "$(dirname "$0")"
 T="$CARGO_TARGET_DIR/device-shared"
+# The committed pushes are what the committed generator writes.
+python3 gen_commands.py --check command.lsrk
 # Cargo's JSON messages name the rlib and each dependency's directory;
 # the layout under the target directory differs between cargo versions.
 mapfile -t A < <(CARGO_TARGET_DIR="$T" cargo build --offline --locked --release --lib \

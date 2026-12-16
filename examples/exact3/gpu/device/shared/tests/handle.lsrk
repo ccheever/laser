@@ -133,6 +133,19 @@ pub fn test_gd_handle_text_short() -> bool:
 	if gd_handle_text(edit dst: dst.as_mut_slice(),code: 39,h:,generation: 0,later: false)!=68: return false
 	return dst[30]==32 and dst[31]==52 and dst[34]==52
 
+// Buffers that end inside a word of the text (sweep seed 8): the
+// bytes that fit are written, nothing past the end, and the whole
+// length is still returned.
+pub fn test_gd_handle_text_cut() -> bool:
+	facets fuel
+	let h=gd_handle_new(kind: 5,index: 4294967295,generation: 0)
+	var five: FixedArray[u8, 5]=fixed_new()
+	var twelve: FixedArray[u8, 12]=fixed_new()
+	if gd_handle_text(edit dst: five.as_mut_slice(),code: 39,h:,generation: 0,later: false)!=68: return false
+	if gd_handle_text(edit dst: twelve.as_mut_slice(),code: 39,h:,generation: 0,later: false)!=68: return false
+	// "unkno" and "unknown Bind"
+	return five[0]==117 and five[4]==111 and twelve[7]==32 and twelve[8]==66 and twelve[11]==100
+
 // The audit's reproduction (B1): a creation staged in a frame wraps to
 // row 0, the rows grow, the frame is cancelled. The committed handle
 // with the same home must still be found, as Rust's validator finds it.

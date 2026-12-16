@@ -9,6 +9,129 @@ records the comparison made by [check.sh](check.sh). Its final run
 full-size large Pilot jobs passed" and "40 of 40 adapter K entries
 detected".
 
+## Third audit (REFUTED, B1 to B3)
+
+The third audit (at `31a620780c`, compiler 3214567e) found one wrong
+answer, in the published Handle table (B1), and two notes on where the
+evidence lies (B2, B3). It held src/validate.rs, validate/commands.rs,
+validate/table.rs and validate_compute.rs complete at rung 2, and every
+device and bypass seed it tried was refused by the check. Each finding,
+the change, and the check that now covers it:
+
+### B1. A committed handle was lost after grow then cancel (wrong answer)
+
+`gd_handles_grow` reinserted rows in old row order, so a creation staged
+in the open frame that had wrapped to row 0 could land before a
+committed row with the same home. `gd_handles_cancel` then emptied it,
+and lookups, which stop at the first empty row, no longer reached the
+committed row.
+
+Watched fail first:
+- `test_gd_handle_grow_cancel` (shared/tests/handle.lsrk) is the
+  auditor's reproduction: generation 1, 4 rows, Buffer 3 committed,
+  Buffer 11 staged (same home, wraps to row 0), grow into 8 rows,
+  cancel, use Buffer 3. Before the fix it failed on all three arms.
+- `grow_cancel` in shared/probe.rs runs that reproduction and 20,000
+  sessions of the auditor's shape: rows start at 2 and grow to 2n+1 on
+  112, 1 to 6 committed creations, 1 to 8 staged ones, cancel, then a
+  use of every index 0 to 63, each compared with Rust's `validate`
+  (verdict, reason text, and the stored value of a live handle). Before
+  the fix, 2,477 of 1,280,064 uses differed, every one Rust "ok" and K
+  "unknown … handle" (the auditor saw 2,430 of 1,280,000).
+
+Fix: `gd_handles_grow` moves rows committed before the frame (states 1,
+2, 4) first, and the frame's creations (states 3, 5) after them. So no
+committed row sits behind a row the cancel empties. The comments on
+cancel and grow state the invariant and why creation and grow keep it.
+After the fix the test passes on three arms, and the probe finds 0
+differences in 1,280,064 uses after 41,518 grows.
+
+The probe's random walk (`handles()`) also missed it: its rows grew only
+5 times, early, with indices below 12. A quarter of its operations now
+draw indices from 0 to 63, and a device reset may start again from 2
+rows, so rows grow about 4,000 times, many inside open frames. With the
+old grow put back (and the session test skipped), the walk alone also
+fails: K answers 39 for a `Destroy` of a committed BindGroupLayout that
+Rust accepts. The walk now also stops with a message if rows grow past
+65,536 with a creation still refused for room, rather than running on.
+
+coverage.csv: src/types.rs stays complete at rung 2; its note names the
+fix and the witnesses. The device validator never used this table
+(sources.order has no `shared/`), so no answer of the device crate
+changed.
+
+### B2. Where the integrated evidence lies
+
+The auditor's note stands: rung 3 for the validator rests on
+`native.sh` and `bypass.py`, not on the replayed Rust tests. Two changes
+widen what those stages see:
+- **Filled buffers.** `bypass.py` now has a second canary, `NAME:out`,
+  for each adapter entry that fills a byte buffer (9 of the 40:
+  `gd_corpus`, `gd_encode`, `gd_error`, `gd_event`, `gd_frame`,
+  `gd_poll`, `gd_preflight_error`, `gd_reason`, `gd_schema`). It flips
+  every byte K wrote and leaves the return value alone. The check
+  requires every canary to be detected: 49 of 49.
+- **D2 without native.sh.** `view.lsrk:36` reading `w[26]` in place of
+  `w[39]` was refused only by `native.sh`. `test_gd_inspect` now also
+  looks up a render group inside a compute pass, where word 26 is the
+  compute pass's own empty map and word 39 keeps the render groups.
+  `oracle/trial.py`, the cheap stage, refuses D2 (exit 3, in
+  `laser_test_gd_inspect`) and passes on the unchanged source.
+
+### B3. `shared/check.sh` passed a `release/deps` that cargo 1.100.1 does not make
+
+`shared/check.sh` now reads the `exact_gpu_device` rlib and the
+directory of every dependency's rlib from `cargo build
+--message-format=json`, and passes them to `check.py`, which gives rustc
+one `-L dependency=` for each. The main check.sh links only the uplifted
+`target/<profile>/libexact_gpu_device.rlib`, which cargo 1.100.1 still
+writes, and the crate has no dependencies. No script names a `deps`
+directory now.
+
+### The rest of STEER and "What 31 reviews found most often"
+
+- **Clean checkout (STEER 3).** No script in the crate names a lane
+  path. Generated K is committed: `shared/gen_commands.py` (moved into
+  the crate from the lane's scripts) writes the simple pushes of
+  `shared/command.lsrk`, and `shared/check.sh` fails if the committed
+  pushes differ from what it generates. The device K and the shared K
+  build with no Rust tree (`./check.sh build`, `python3 check.py tests`).
+- **1, R9 per entry.** Already per entry (40 of 40); now also per filled
+  buffer, 49 canaries in all (B2).
+- **2, R13 by content.** `oracle/base.py` already compares by content;
+  STALE-BASE.tsv does not list this directory.
+- **3, limits.** The adapter sized the validator's word image at 16
+  words a frame byte, which passes `u32::MAX` at about 268 MB. Measured
+  over every command of Rust's frame corpus, decoding takes at most 1.34
+  words a byte (`EndRenderPass`). The image now starts at 2 words a
+  byte, `gd_begin` is retried with twice that when K reports the image
+  short (no extension callback has run yet), the image keeps headroom
+  before each step, and it never grows past `u32::MAX` words. The
+  recorder's doubling is capped the same way. `oracle/large.rs` (run by
+  `native.sh`) validates three 300 MB frames, built against both crates,
+  and requires equal output. With the old estimate put back, the adapted
+  build panicked with `OverflowTrap` there.
+- **4, overflow-checks.** Not applicable: the validator's arithmetic is
+  checked or guarded in Rust (`checked_add`, `height > 0` before
+  `rows - 1`), and submission IDs use `checked_add().expect`, so no
+  answer depends on wrapping.
+- **5, float zero signs.** Not applicable: the device does no float
+  arithmetic; scalars are raw bits.
+- **6, sweep ledger.** `mutation-sweeps.tsv` records each sweep run this
+  round with the swept file's hash, a hash of everything its command
+  read (the joined K, tests, vectors and scripts), and the compiler pin.
+  `oracle/sweeps.py` verifies them at the start of check.sh and fails
+  on any that no longer holds. Sweeps from earlier rounds were recorded
+  without hashes; they are listed below as history, not as current.
+- **7, the check can pass.** check.sh no longer stops on a stock suite
+  failure. evidence.py compares each integrated test's outcome with the
+  stock outcome, by name, and records the stock failures. Without `bun`
+  on the PATH, `generated_frames_are_current_and_stale_seeds_fail`
+  fails in both (seen while rerunning the adapter stages), and the
+  check can still pass.
+
+SWEEPS_PLACEHOLDER
+
 ## Second audit (VERIFIED WITH GAPS, A1 to A6)
 
 The second audit (at `66cd2b77`, compiler 91ed8193) found no wrong

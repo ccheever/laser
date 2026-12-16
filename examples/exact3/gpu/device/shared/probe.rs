@@ -822,6 +822,17 @@ fn handle_values(r: &mut Rng) -> usize {
         assert_eq!(text(39, kh(kind, &x), g, false), format!("unknown {kind:?} handle {}; fix: create it before use", x.index));
         assert_eq!(text(38, kh(kind, &x), g, false), format!("stale generation {} for {kind:?}; fix: rebuild in generation {g}", x.generation));
         n += 2;
+        // Every shorter buffer gets the bytes that fit, nothing past its
+        // end, and the whole length (sweep seed 8).
+        for (code, later) in [(38, false), (39, false), (39, true), (40, false), (41, false)] {
+            let full = text(code, kh(kind, &x), g, later);
+            for cut in 0..full.len() {
+                let mut dst = vec![0u8; cut];
+                assert_eq!(k::gdp_handle_text(&mut dst, code, kh(kind, &x), g, later).unwrap() as usize, full.len(), "{full} cut at {cut}");
+                assert_eq!(&dst[..], &full.as_bytes()[..cut], "{full} cut at {cut}");
+                n += 1;
+            }
+        }
     }
     let bad = k::GdHandle { kind: 10, index: 0, generation: 0 };
     let ok = k::GdHandle { kind: 6, index: 0, generation: 0 };
@@ -835,7 +846,13 @@ fn handle_values(r: &mut Rng) -> usize {
     assert_eq!(k::gdp_handle_replace(&mut t, &mut rows, bad, bad, 0), Err(k::LaserError::ContractViolation));
     assert_eq!(k::gdp_handle_order(ok, other), Err(k::LaserError::ContractViolation));
     assert_eq!(t, k::gdp_handles_new(0, 0).unwrap());
-    n + 6
+    // A fresh index exists for the ten kinds only (sweep seed 8).
+    let mut h = ok;
+    assert_eq!(k::gdp_handle_take(&mut t, 10, &mut h), Err(k::LaserError::ContractViolation));
+    assert_eq!((t, h), (k::gdp_handles_new(0, 0).unwrap(), ok));
+    assert_eq!(k::gdp_handle_take(&mut t, 9, &mut h), Ok(true));
+    assert_eq!(h, k::GdHandle { kind: 9, index: 0, generation: 0 });
+    n + 8
 }
 
 type R = Result<u32, k::LaserError>;
