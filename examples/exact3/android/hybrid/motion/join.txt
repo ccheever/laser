@@ -1,3 +1,7 @@
+../shared/haptics_api.lsrk
+../shared/commits_api.lsrk
+../shared/binding_api.lsrk
+../shared/drive_api.lsrk
 ../shared/rows_api.lsrk
 gestures.lsrk
 layout_motion.lsrk

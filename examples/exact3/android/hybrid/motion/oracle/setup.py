@@ -11,7 +11,7 @@ def prepare(pkg,oracle):
     s=p.read_text().replace("fn decode_reorder_sync(","pub(crate) fn decode_reorder_sync(")
     s=s.replace("let Some((lists, handles)) = decode_reorder_sync(bytes)", """#[cfg(test)] crate::ah_trace::emit(1,bytes,&crate::ah_native::canonical(&decode_reorder_sync(bytes)));
         let Some((lists, handles)) = decode_reorder_sync(bytes)""")
-    p.write_text(observe(pkg,oracle,trace_tail(s))+"\n"+(oracle/"cache_test.rs").read_text())
+    p.write_text(observe(pkg,oracle,trace_tail(s))+"\n"+(oracle/"binding_test.rs").read_text()+(oracle/"cache_test.rs").read_text()+(oracle/"commit_test.rs").read_text()+(oracle/"haptic_test.rs").read_text())
     return TARGETS
 
 def cut(s,a,b,new):
@@ -41,21 +41,30 @@ def install(pkg,oracle):
     s=cut(s,"duration: if curve","        timing,", """duration: if code&256!=0{duration}else{0.},
         delay: if code&512!=0{delay}else{0.},
 """)
-    s=cut(s,"    pending_haptics:",'\n}',"""    state:Vec<u64>, next:u64, loans:std::collections::BTreeMap<u64,GestureCommit>,""")
+    s=cut(s,"    pending_haptics:",'\n}',"""    state:Vec<u64>, commits:CommitBank,""")
     s=cut(s,"        if scaled_touch_slop_dp","        let mut runtime", """        feel.slop=f64::from_bits(k::ah_gestures_new(scaled_touch_slop_dp.to_bits(),feel.slop.to_bits()).unwrap());
 """)
-    s=cut(s,"            pending_haptics:",'\n        }',"""            state:vec![0;2],next:1,loans:Default::default(),""")
+    s=cut(s,"            pending_haptics:",'\n        }',"""            state:vec![0;2],commits:CommitBank::default(),""")
     s=s.replace("self.height_handles.insert(node);","self.queue(1,node,0,&mut []);")
     s=cut(s,"        let mut bits = 0u32;","\n    }","""        k::ah_gestures_scroll_arbitration(d.allow_simultaneous,d.require_scroll_failure,d.block_scroll_intercept).unwrap()""")
     s=s.replace("let phase = match phase {","let phase = match k::ah_gestures_step_pointer(phase).unwrap() {").replace("_ => PointerPhase::Cancel,","3 => PointerPhase::Cancel, _=>unreachable!(),")
     s=cut(s,"        self.height_handles.remove","        let _ = self.record_events", """        self.engine.remove(node);
-        for id in self.drain(2,node){self.loans.remove(&id);}
+        for id in self.drain(2,node){self.commits.retire(id);}
 """)
     s=cut(s,"        let tr = self","\n    }",adapt("sample"))
     s=cut(s,"        if !x.is_finite()", "        let t = now_s",adapt("style"))
     s=cut(s,"    pub fn take_commits","    pub fn sync_reorder_bytes",adapt("events"))
     s=cut(s,"        let mut bits = u32::from(claimed);","\n    }","""        k::ah_gestures_scroll_arbitration(claimed,self.runtime.reorder().is_active(),self.runtime.reorder().phase()==ReorderPhase::Dragging).unwrap()""")
     s=cut(s,"    fn record_events","\n}",adapt("record")+(oracle/"sample.rs").read_text())
+    assert s.count("let _ = self.engine.frame();")==5
+    s=cut(s,"                let _ = self.engine.advance(now);","            }\n        }\n        let spring", """                self.drive_frame(1,now,node,None,Some(Change{node,property:prop,value:val,velocity:None}));
+""")
+    s=cut(s,"        let ok = self.engine.advance(now.max","\n    }","""        self.drive_frame(2,now.max(self.engine.now()),node,Some(transition),Some(Change{node,property:Property::Scale,value:Value::new(scale,0.0),velocity:None}))""")
+    s=cut(s,"        if self.engine.advance(t).is_err()", "\n    }","""        self.drive_frame(3,t,node,None,Some(Change{node,property:prop,value,velocity:None}))""")
+    s=s.replace("let _ = self.engine.advance(t);\n        let _ = self.engine.frame();","self.drive_frame(4,t,0,None,None);")
+    assert "let _ = self.engine.frame();" not in s
+    s=cut(s,"    fn seed_node(","    /// An ordinary scale occupies",adapt("binding"))
+    s+="\n"+adapt("drive")+adapt("commits")
     for name in ("now","now_s"):
         s=s.replace(name+".max(self.engine.now())","f64::from_bits(k::ah_gestures_advance("+name+".to_bits(),self.engine.now().to_bits()).unwrap())")
     s=cut(s,"    let push_u32 = |b:","\n}",adapt("tail"))
@@ -74,10 +83,24 @@ def install(pkg,oracle):
 def extra(pkg,oracle):
     host(pkg)
     with (pkg/"src/gestures.rs").open("a") as out:
+        out.write((oracle/"haptic_test.rs").read_text())
+        out.write((oracle/"commit_test.rs").read_text())
+        out.write((oracle/"binding_test.rs").read_text())
         out.write((oracle/"cache_test.rs").read_text().replace(".copied()", ""))
         out.write((oracle/"extra.rs").read_text().replace("slop_trace!(slop, default, got);",""))
 
 FAULTS={key:(val,"exact_android",test) for key,val,test in [
+    ("ah_event_space","2","ah_cue_detach_order"),
+    ("ah_cue_post","true","ah_cue_detach_order"),
+    ("ah_cue_take","0","ah_cue_detach_order"),
+    ("ah_commit_keep","u64::MAX","ah_commit_release_order"),
+    ("ah_commit_view","false","ah_commit_release_order"),
+    ("ah_commit_retire","false","ah_commit_release_order"),
+    ("ah_registration_start","0","named_height_uses"),
+    ("ah_registration_reply","0","hybrid_gesture_session_drives"),
+    ("ah_registration_value","7","ah_seed_registration_defaults"),
+    ("ah_motion_begin","0","ordinary_scale_interrupts"),
+    ("ah_motion_complete","0","ordinary_scale_interrupts"),
     ("ah_index_reset","true","ah_cached_styles_retire"),
     ("ah_index_get","u64::MAX","ah_cached_styles_retire"),
     ("ah_index_set","0","ah_cached_styles_retire"),
