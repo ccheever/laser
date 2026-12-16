@@ -153,8 +153,8 @@ timing, 599 Python lines for build and replay, 16 JavaScript lines for
 the empty-reader probe and 779 K test lines plus
 generated cases. The adapter directory has 1,862 Rust lines and 282
 Python lines, including the negative controls. These figures exclude the
-shell entry, dependency copies, generated bindings, data and the shared
-lead runner.
+shell entry, dependency copies, generated bindings, data, the optional
+66-line traversal reproducer and the shared lead runner.
 
 For the numerical comparison every finite result, signed zero, subnormal
 and infinity is compared by bits. Both NaN results must be NaN under

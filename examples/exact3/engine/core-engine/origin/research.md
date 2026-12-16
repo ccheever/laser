@@ -509,3 +509,35 @@ does not establish parity for the integrated engine.
 |1310427|2870950|
 |1475845|2784260|
 |4113916|2995577|
+
+### Audit rerun results
+
+The final run matched 66 capture rows and 11 boundary lines. Each of
+34 K tests passed on native, sanitized native, Pilot and Wasm. Of a
+million generated inputs per text entry, 472,736 had invalid UTF-8.
+The numerical comparison ran one million cases. A separate optimized
+Rust probe of the four signed-zero input pairs to ce_origin_advance
+also agreed on this x86-64 host.
+
+All 40 targeted changes failed a named focused test, including M10
+in test_ce_origin_replay_0 and M08 in test_ce_origin_keys. The four
+new per-file sweeps refused 158 of 160 changes with no timeouts. The
+first mounted run flagged the equal-slot comparison. Both sides miss
+because the slot is unique and the generation already differed.
+The other equivalent change toggled the argument ignored by work_events.
+The four historical sweeps remain labeled separately. See the input
+manifests and AUDIT-RESPONSE.md.
+
+In the regular and native test builds the 57 stock substitutions failed
+on their missing hits and 30 wrong returns failed independently. The
+proof checks 23 secondary calls and the 13 shared calls. The three
+additional substitutions described in the review all failed.
+
+The development library passed 94 cases, other engine tests passed 159
+and exact-engine-origin passed 177. Eight were ignored in total. The
+native development build passed. Both contract targets failed with the
+original E0063. With the repository-generated external fixture, both
+passed the same 78 cases with matching fixture and roster hashes. The
+original fixture was restored and compared byte for byte. The result
+remains rung 2. The three minimal provider examples reproduced their
+diagnostics on the current compiler.

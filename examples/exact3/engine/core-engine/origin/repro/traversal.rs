@@ -5,6 +5,7 @@ fn main() {
         x = x.wrapping_mul(6364136223846793005).wrapping_add(1);
         (x >> 32) as u32 % bound
     };
+    let mut comparisons = 0;
     let mut repeated = 0;
     let mut most = 0;
     for i in 0..20000 {
@@ -56,9 +57,10 @@ fn main() {
             let actual = ce_origin_preorder(&rows, &roots, &edges, image, &mut got).unwrap();
             assert_eq!(actual, want.len() as u64, "case {i} image={image}");
             assert_eq!(got, want, "case {i} image={image}");
+            comparisons += 1;
         }
     }
     println!(
-        "40000 traversal comparisons, {repeated} outputs longer than mounted rows, max {most}"
+        "{comparisons} traversal comparisons, {repeated} outputs longer than mounted rows, max {most}"
     );
 }
