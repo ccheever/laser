@@ -5,3 +5,8 @@ filter.lsrk
 shape.lsrk
 path.lsrk
 viewport.lsrk
+origin_value.lsrk
+filter_text.lsrk
+paint_value.lsrk
+geometry.lsrk
+published.lsrk
