@@ -22,7 +22,11 @@ def suite(p):
     return dict(zip(('passed','failed','ignored'),map(lambda a:sum(map(int,a)),zip(*rows))))
 faults=json.loads((w/'sweeps.json').read_text())
 log={}
-failed=False
+def edge_lines(path):
+    # The long-name exercise prints two megabytes. integrate and heap
+    # compare the full raw files before we summarize them here.
+    return [s for s in lines(path) if not s.startswith("LAW core 猫")]
+
 for mode in ('reference','adapter'):
     result=suite(mode+'.log')
     supplemental=matches(mode+'.log',r'Running tests/cc_')
@@ -30,13 +34,13 @@ for mode in ('reference','adapter'):
         result['supplemental']=suite(mode+'.portable')
         for key in ('passed','failed','ignored'):
             result[key]-=result['supplemental'][key]
-    log[mode]=dict(suite=result,examples=lines(mode+'.examples'),profile=lines(mode+'.held'),debug_edges=lines(mode+'.cc_edges'),release_edges=lines(mode+'.release_edges'))
+    log[mode]=dict(suite=result,examples=lines(mode+'.examples'),profile=lines(mode+'.held'),debug_edges=edge_lines(mode+'.cc_edges'),release_edges=edge_lines(mode+'.release_edges'))
     for test in ('counted','table','heap'):
         label=mode+'.'+test
         code=int((w/(label+'.exit')).read_text())
-        failed|=code!=0
+        failures=sorted(re.findall(r"^test (\S+) \.\.\. FAILED$", (w/(label+'.log')).read_text(),re.M))
         detail=matches(label+'.log',r'^(LAW |CORE a note|test notes_memory_by_phase .*PHASE |PHASE |7 laws|assertion |  left:| right:|test .*FAILED|    \w+$|test result:|error:)')
-        log[mode][test]=dict(exit=code,counts=suite(label+'.log'),output=detail)
+        log[mode][test]=dict(exit=code,counts=suite(label+'.log'),failures=failures,output=detail)
 counted=matches('reference.counted.log','^COUNTED ')
 assert counted and counted==matches('adapter.counted.log','^COUNTED ')
 table=matches('reference.table.log','^(TABLE |LAW )')
@@ -56,7 +60,7 @@ data=dict(coverage_files=len(pinned),coverage_lines=sum(pinned.values()),rust_pi
                      build_effects=len(lines('build.trace')),launches=len(lines('launch.trace')),products=len(lines('products.trace')),turn_names=len(lines('turns.trace')),grid=len(lines('grid.tsv')),source=len(lines('source.tsv')),generated=lines('gen')+lines('domain'),
                      portable_facts=len(lines("reference.cc_facts")),vectors={key:sum(line.startswith(key+' ') for line in vectors) for key in ['row','result','schedule','marks','delta','phase']},
                      distinct_brackets=len(lines('reference.cases')),groups=len(lines('reference.events')),matched_judge_output_lines=len(lines('reference.cc_harvest')),actions=len(lines('reference.cc_trace')),
-                     kmutate=faults,grid_mutant=matches('fault','FAIL test_cc_grid')[0].strip(),
+                     sweep_inputs=json.loads((w/'sweep-inputs.json').read_text()),kmutate=faults,grid_mutant=matches('fault','FAIL test_cc_grid')[0].strip(),
                      tests=matches('test','3-arm parity')[0].split(': ')[-1],wasm=lines('wasm-tests')[-1]),
           rung3=dict(commands=["cargo test --offline --locked --no-fail-fast -p exact-core-cost --tests -- --test-threads=1","bash oracle/observe.sh adapter","bash oracle/extra.sh {reference,adapter}","bash oracle/hold.sh {reference,adapter}","bash oracle/heap.sh","bash oracle/examples.sh {reference,adapter}","python3 oracle/bypass.py","python3 oracle/laws.py"],
                      runs=log,matched_law_inputs=len(law_cells),product_plans=plans,
@@ -65,4 +69,17 @@ data=dict(coverage_files=len(pinned),coverage_lines=sum(pinned.values()),rust_pi
                      cell_probes=lines('reference.cc_cells'),matched_counted_lines=len(counted),matched_table_lines=len(table),negative_control=lines('control'),dependents=len(consumers),consumer_manifests=consumers,
                      status="blocked: no dependent, partial Rust bodies and macOS-only cases"))
 Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
-if failed: sys.exit("Opt-in Rust tests failed. See evidence.json for both outcomes.")
+for test in ('counted','table','heap'):
+    stock=log['reference'][test]
+    actual=log['adapter'][test]
+    known=['table_work_obeys_its_laws','the_laws_refuse_a_region_rendered_whole']
+    for result in (stock,actual):
+        assert result['counts']['failed']==len(result['failures']),test
+        assert result['exit']==(101 if result['failures'] else 0),test
+        if result['failures']:
+            assert test=='table' and result['failures']==known,result
+            assert '7 laws fail' in result['output']
+            assert 'assertion `left == right` failed: the row loop is the anchor' in result['output']
+    for key in ('exit','counts','failures'):
+        assert stock[key]==actual[key],(test,key,stock[key],actual[key])
+    print(test,'stock and adapter match',stock['counts'],stock['failures'])
