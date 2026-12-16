@@ -490,14 +490,28 @@ pub fn test_ct_stack() -> bool:
 	let c=ct_stack(plan:,members: members.as_slice(),previous: b,result: miss)
 	if a!=miss or b!=0x200000000 or (c>>32)!=3: return false
 	if ct_stack(plan:,members: members.as_slice(),previous: b,result: 0)!=0: return false
-	var rows: FixedArray[u64,3]=fixed_new()
-	rows[0]=(as_u64(plan)<<32)|6
-	rows[1]=(as_u64(plan+1)<<32)|7
-	rows[2]=(as_u64(plan+65536)<<32)|8
-	if ct_resolved(rows: rows.as_slice(),plan:)!=6: return false
-	if ct_invalidate(edit rows: rows.as_mut_slice(),stack: 9)!=1: return false
-	if ct_resolved(rows: rows.as_slice().take(1),plan:)!=miss: return false
-	return ct_resolved(rows: rows.as_slice().take(1),plan: plan+1)==7
+	var bank: CtSession=CtSession()
+	var resultbuf: FixedArray[u32,1]=fixed_new()
+	let dst=resultbuf.as_mut_slice()
+	if bank.ct_resolved(plan:,edit dst:): return false
+	if not bank.ct_remember(plan:,face: 6): return false
+	if not bank.ct_remember(plan: plan+1,face: 7): return false
+	if not bank.ct_remember(plan: plan+65536,face: 8): return false
+	var emptybuf: FixedArray[u32,1]=fixed_new()
+	if bank.ct_resolved(plan:,edit dst: emptybuf.as_mut_slice().take_mut(0)): return false
+	if not bank.ct_resolved(plan:,edit dst:) or dst[0]!=6: return false
+	if not bank.ct_remember(plan:,face: 0xffffffff): return false
+	if not bank.ct_resolved(plan:,edit dst:) or dst[0]!=0xffffffff: return false
+	if bank.ct_invalidate(stack: 9)!=1: return false
+	if bank.ct_resolved(plan:,edit dst:) or bank.ct_resolved(plan: plan+65536,edit dst:): return false
+	if not bank.ct_resolved(plan: plan+1,edit dst:) or dst[0]!=7: return false
+	if bank.ct_invalidate(stack: 65536)!=0: return false
+	if not bank.ct_remember(plan: 65535,face: 0) or bank.ct_invalidate(stack: 65535)!=0: return false
+	if not bank.ct_remember(plan:,face: 1) or not bank.ct_reset_bank(): return false
+	return not bank.ct_resolved(plan:,edit dst:)
+
+pub fn test_ct_stack_filter() -> bool:
+	return ct_keep_stack(row: 0x10200090000000a,stack: 10) and not ct_keep_stack(row: 0x10200090000000a,stack: 9)
 
 pub fn test_ct_dynamic_needles() -> bool:
 	facets fuel
