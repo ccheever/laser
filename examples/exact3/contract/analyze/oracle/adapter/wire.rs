@@ -550,9 +550,12 @@ impl Doc {
             if let Some(n) = &m.handler {
                 d.leaf(T_TARGET, n, m.span)
             }
-            if m.kind == ModuleKind::Send {
-                d.leaf(T_SEND, "", m.span)
-            }
+            let kind = match m.kind {
+                ModuleKind::Source => T_SOURCE,
+                ModuleKind::Send => T_SEND,
+                ModuleKind::Event => T_EVENT,
+            };
+            d.leaf(kind, "", m.span);
             d.close()
         }
         for c in f.collections() {
