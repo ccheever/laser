@@ -25,3 +25,6 @@ shared/typed.lsrk	45	scope<4294967295	scope<=4294967295	cl_typed_emit calls cl_o
 shared/typed.lsrk	91	scope<4294967295	scope<=4294967295	cl_typed_commit calls cl_typed_find before any edit and the callee rejects the reserved scope.
 shared/functions.lsrk	66	found!=0	false	Only the invalid-range or odd-table status can reach this guard. On the same arguments base_map_bytes rejects insertion before writing, so even after a successful push the following pop restores the old length and the absent handle is returned.
 shared/theme.lsrk	34	>	>=	The only additional case is equality, which writes the same mode count already stored.
+shared/cli_params.lsrk	50	3	4	cl_params_range requires at least three words and reads or writes only those three. The private fourth word is never observed.
+shared/checked_job.lsrk	73	id==none	false	On refused emission job.pending was necessarily absent. The changed path writes that same value back into the same job and returns the same absent ID.
+shared/facts.lsrk	52	shape.status!=2	false	Status 0 exits one line earlier. The only other non-match is status 3, with shape ID 0xffffffff. ct_shape_lookup then returns status 3 for the invalid lease, directory or shape index, giving the same invalid field result before a type or field read.

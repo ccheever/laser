@@ -1,0 +1,58 @@
+from "history_read.lsrk" import CliHistoryKey, CliHistoryItem, CliHistoryRead, cli_history_find, cli_history_same
+
+pub record CliStateEdit:
+	key: CliHistoryKey
+	before: u32
+	after: u32
+	order: bool
+
+pub fn cli_state_find(edits: Arena[CliStateEdit], first: u32, key: CliHistoryKey, order: bool) -> u32:
+	facets no_gc, fuel
+	requires first<=edits.len
+	for i in first..<edits.len:
+		let e=edits.at(i)
+		if e.order==order and cli_history_same(a: key,b: e.key): return i
+	return 4294967295
+
+fn cli_state_side(items: Arena[CliHistoryItem], a,b: CliHistoryRead, second: bool, edit edits: Arena[CliStateEdit]) -> bool:
+	facets no_gc, fuel
+	var read=a
+	if second: read=b
+	for i in 0..<read.count:
+		let at=read.first+i
+		let item=items.at(at)
+		if item.literal==4294967295: continue
+		let x=cli_history_find(items:,read: a,key: item.key,spread: false)
+		let y=cli_history_find(items:,read: b,key: item.key,spread: false)
+		if second:
+			if x!=4294967295 or at!=y: continue
+		else if x!=at: continue
+		var before: u32=4294967295
+		var after: u32=4294967295
+		if x!=4294967295: before=items.at(x).literal
+		if y!=4294967295: after=items.at(y).literal
+		if before==after: continue
+		let row=CliStateEdit(key: item.key,before: before,after: after,order: false)
+		if not edits.push(row): return false
+	return true
+
+pub fn cli_state_edits(items: Arena[CliHistoryItem], a,b: CliHistoryRead, edit edits: Arena[CliStateEdit]) -> bool:
+	facets no_gc, fuel
+	requires a.first<=items.len
+	requires b.first<=items.len
+	if a.count>items.len-a.first or b.count>items.len-b.first: return false
+	let first=edits.len
+	if cli_state_side(items:,a:,b:,second: false,edit edits:) and cli_state_side(items:,a:,b:,second: true,edit edits:): return true
+	let n=edits.len-first
+	for i in 0..<n: edits.pop()
+	return false
+
+// Before and after here are the joined common-border orders produced
+// by cli_fe_order. A style's own rows are code, never a state reorder.
+pub fn cli_state_order(edit edits: Arena[CliStateEdit], first: u32, key: CliHistoryKey, before,after: u32) -> bool:
+	facets no_gc, fuel
+	requires first<=edits.len
+	requires before!=4294967295 and after!=4294967295
+	if key.state==0 or before==after: return true
+	if cli_state_find(edits:,first:,key:,order: true)!=4294967295: return false
+	return edits.push(CliStateEdit(key: key,before: before,after: after,order: true))

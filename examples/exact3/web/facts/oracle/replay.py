@@ -177,34 +177,38 @@ def credential(row):
     yield f'return web_address_credential_events({args})=={"true" if row["want"] else "false"}'
 
 
-PAY = ('nodes', 'arms', 'regions', 'bindings', 'handlers', 'actions', 'events', 'inputs', 'strs')
+# The shared plan view's word tables, then attach's other word inputs.
+VIEW = ('nodes', 'regions', 'arms', 'bindings', 'handlers', 'actions', 'strs')
+MORE = ('events', 'inputs', 'windowed', 'baked')
 
 
 def payloads(row):
-    for name in PAY+('fields', 'seeds', 'requests'):
+    for name in VIEW+MORE+('fields', 'seeds', 'requests'):
         yield from words(name, row[name])
     yield f'let code={literal(bytes(row["code"]))}'
     yield f'let text={literal(bytes(row["text"]))}'
+    yield f'let component={literal(bytes(row["component"]))}'
     take = lambda n: f'{n}: {n}.as_slice().take({len(row[n])})'
     yield f'if web_address_credential_events({take("handlers")}, {take("actions")}, {take("events")})!={"true" if row["credential"] else "false"}: return false'
     seeds = row['seeds']
     yield f'var sown: FixedArray[u32,{max(1,len(seeds))}]=fixed_new()'
-    tables = ', '.join(take(n) for n in ('nodes', 'arms', 'regions', 'handlers', 'actions', 'inputs'))
+    tables = ', '.join(take(n) for n in ('nodes', 'regions', 'arms', 'bindings', 'handlers', 'actions', 'inputs'))
     yield f'if web_address_seeds({take("fields")}, {tables}, edit dst: sown.as_mut_slice())!={len(seeds)}: return false'
     for i, x in enumerate(seeds):
         yield f'if sown[{i}]!={x}: return false'
     if not row['attached']:
         yield 'return true'
         return
-    count = len(row['nodes'])//9
+    count = len(row['nodes'])//8
     n = len(row['requests'])//6
     yield f'var select: FixedArray[u32,{max(1,count)}]=fixed_new()'
     yield f'var got: FixedArray[u32,{max(1,n*5)}]=fixed_new()'
-    all_tables = ', '.join(take(x) for x in PAY)
+    view = ', '.join(take(x) for x in VIEW)
+    more = ', '.join(take(x) for x in MORE)
     want = -2 if row['error'] == 'a windowed scroll record needs its keyed list' else n*5
     if row['error'] and want != -2:
         raise ValueError(f'{row["name"]}: unexpected error {row["error"]}')
-    yield f'let n=web_address_attach({all_tables}, code:, text:, edit select: select.as_mut_slice(), edit dst: got.as_mut_slice())'
+    yield f'let n=web_address_attach({view}, code:, text:, {more}, component:, edit select: select.as_mut_slice(), edit dst: got.as_mut_slice())'
     yield f'if n!={want}: return false'
     if want == -2:
         yield 'return true'

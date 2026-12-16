@@ -1,0 +1,29 @@
+from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push
+
+@export_abi
+pub fn cl_locals_guard(op, value: u32) -> bool:
+  facets fuel
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var pairs: FixedArray[u32,2]=fixed_new()
+  var scope: u32=0
+  var base: u32=0
+  var mode: u32=0
+  if op==0: scope=value
+  if op==1: base=value
+  if op==2: mode=value
+  return cl_locals_push(edit frames:, edit names:, generation: 1, parent: 4294967295, scope:, base:, mode:, motion: false, pairs: pairs.as_slice())==0
+
+@export_abi
+pub fn cl_locals_capacity() -> bool:
+  facets fuel
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var pairs: FixedArray[u32,4]=fixed_new()
+  let none: u32=4294967295
+  pairs[0]=23
+  if cl_locals_push(edit frames:, edit names:, generation: 1, parent: none, scope: 0, base: 0, mode: 0, motion: false, pairs: pairs.as_slice().take(2))!=0: return false
+  for i in 41..<43:
+    if cl_locals_push(edit frames:, edit names:, generation: 1, parent: 0, scope: i, base: 1, mode: 0, motion: false, pairs: pairs.as_slice())!=none: return false
+    if frames.len!=1 or names.len!=1 or names.at(0).name!=23: return false
+  return cl_locals_push(edit frames:, edit names:, generation: 1, parent: 0, scope: 1, base: 1, mode: 0, motion: false, pairs: pairs.as_slice())==1

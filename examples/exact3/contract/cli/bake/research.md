@@ -536,3 +536,124 @@ samples](oracle/update6-bench.csv) have median elapsed times of
 checks. Packing precedes timing. The Rust allocator counted zero
 bytes in both loops. The K call borrows 441 input bytes and 256 output
 bytes. This result measures one diagnostic path only.
+
+## Adoption of the shared bake modules
+
+I merged 3dfd1fda9d and started with the 1,421-line session file. The
+group stages the lead's current shared.lsrk and seven modules alongside
+the entry. The compiler checks the imports on both targets. No group
+copy of a shared declaration is needed. A mutation sandbox locates
+these modules with BAKE_CLI, set by the campaign and recheck scripts.
+
+The session transfer contains a 48-byte header, 16 bytes per resource
+and 12 bytes per derive. The first two words are status and next
+resource. The remaining fields in order are viewport dimensions,
+epoch and offset as f64, font bits and the resource count. Resource
+and derive words follow the shared field order. K restores the typed
+arenas, updates them, and returns a replacement transfer. The host
+keeps one loan per living typed value and executable. Reset and save
+are K operations. A failed refresh retains earlier writes and the
+previous derive results. Successful completion clears derives.
+The index of the next provider request comes from cli_refresh_fact.
+
+For the frame stack, K restores the shared frames and cells from
+28-byte events. Tags 0 through 3 push a frame. Tags 4 through 6 set a
+slot, argument code or precomputed argument value on the top frame.
+Map IDs come from the frame position. Popping or selecting a prefix
+removes its suffix before a sibling can reuse an ID. The adapter holds
+typed Code and Value loans behind handles. It does not keep a second
+binding map. cli_bake_dispatch handles slots, properties and derives.
+Only the supplied live prefix is visible to an argument evaluation.
+The old memo, slot and scope byte entry points retain their original
+regression suites. Live evaluation now uses the shared operation path.
+
+### Layout frames
+
+The fragment walk now carries the imported CliLayoutFrame inside each
+pending position. cli_layout_child adds converted offsets. A mapped
+visit calls cli_view_frame_set in depth-first order so the last visit
+wins. The frame transfer is merged into the published table by K.
+Both the session getter and fit_content_height ask cli_view_frame_get
+for a view, including the zero box on a miss. Rust lends initialized
+bytes and the solver's raw child edges. The adapted session and layout
+job no longer keep a Rust frame map.
+
+### Tree builder and publication
+
+The adapter packs a node ID on entry to emit_node. cli_view_site_add
+returns the allocated view ID. It calls cli_builder_alloc internally.
+There is no subsequent sites.insert. Attached roots go to
+cli_builder_root. The dense sites, ordered roots and view frames share
+one opaque transfer with three counts. On publication the session's
+previous table stays live while cli_builder_publish consumes the
+kernel result. Success publishes the staged rows with an empty frame
+table. Failure returns the previous table. The Rust probe forces a
+kernel refusal with a negative document font and checks retention
+against the original project method, including the old journal.
+The 29 entry points rejected 29 skips and 29 changed results in a
+short native run. All four inline test cases passed in the adapted
+scratch copy. No shared module or pinned Rust file changed.
+
+### Applying the kernel graph
+
+The style provider now exports a tree batch. Staging its unchanged
+`tree` module in vendor/style_api.lsrk lets K apply the fresh batch,
+reject unknown destinations, select the ordered root set, commit child
+lists and route payloads by operation ordinal. The probe compares the
+result with the Rust tree after apply, including duplicate roots, empty
+batches, both missing-ID messages and the full u32 ID range. Bake assigns
+each node a fresh view ID. The conversion relies on this invariant and
+does not support replacements of existing views across sessions.
+The typed Rust consumer still needs a StyleTree. Its private storage can
+only be constructed through apply. The adapter reconstructs that input
+from K's answer. It retains typed property and patch values by handle.
+Root-font installation is a separate missing provider.
+
+### Counter exhaustion and compiler update
+
+After merging e8e8008207 I checked the unchanged lead instructions
+and read compiler update 7. The driver invokes laser test once per
+entry. It requires successful exit and the exact native count for
+the valid suite. For each named change it requires a failing exit,
+a parity summary and a named failing test. No multi-entry invocation
+or empty entry is involved. The update's small fixed arrays do not
+replace the arbitrary-size graph, text and resource loans.
+
+The projection initially rebound a local slice to select old frames.
+LSR1013 led to scalar offsets over the whole loan. I moved serialization
+to cli_projection_write after a repeated Lean cutpoint failure. Details
+and the attempted code are in [BLOCKERS.md](BLOCKERS.md).
+
+A serialized table cannot contain enough u32 sites to reach the final
+reserved view ID. [The exhaustion probe](oracle/site_refusal.py)
+sets the local counter to that ID just before the shared allocation in
+a scratch copy. The real allocator returns zero. The guard returns -1
+to the caller. Removing it incorrectly returns 16 bytes of success.
+Neither the shared allocator nor the pinned Rust source is modified.
+
+### Mutation coverage after the merge
+
+Only session, live, projection, fragments and batch changed in K.
+I ran kmutate on those five files with seed 2 and
+`--run './oracle/audit.sh'`. Of [200 changes](oracle/seams-seeds.tsv),
+184 were refused initially, with no timeouts. The log lacks column
+numbers. [The recheck](oracle/seams-recheck.tsv) exercised all 21
+possible locations for the 16 remaining changes. All four comparisons
+on live line 87 now fail a row or bound lookup. The private graph
+test rejects inconsistent roots, child spans and payload slots.
+Short destination and child scratch cases exercise the ABI. Together
+these checks caught ten more seeded changes. One further refusal
+comes from the [separate allocation probe](oracle/site_refusal.py)
+described above. Its Wasm result is included in the projection row's
+recheck count. The other five changes preserve results on the admitted
+domain. For session line 95 one of three positions is equivalent,
+so I counted that change as equivalent.
+
+[Per-file counts](oracle/mutation-files.tsv) identify the exact source
+hash and compiler for each campaign. Seven unchanged files on 335a4d45
+account for 280 refusals. The 16 files on 91ed8193 retain 632 refusals
+and eight equivalent changes. The current 28-file total is 1,107
+refusals and 13 equivalent changes out of 1,120. Earlier historical
+reasons remain in [the explanations](mutation-survivors.tsv).
+The superseded fragments bounds are in the prior revision of that
+table. A refusal count includes compiler and run-time failures.

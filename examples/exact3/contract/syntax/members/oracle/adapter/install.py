@@ -92,7 +92,7 @@ s=p.read_text()
 const("ATTRIBUTES",quoted(words("ATTRIBUTES")))
 body("attr","wire::lookup(name,self.attrs.iter().map(|a|(a.name.as_str(),&a.value)),k::cs_param_attr)")
 body("text",'''let (number,bits,s)=match self{Self::Str(s)=>(false,0,s.as_str()),Self::Number(n)=>(true,n.to_bits(),"")};
-wire::text(if number {350} else {s.len()},|dst|k::cs_param_text(number,bits,s.as_bytes(),dst)).unwrap()''')
+wire::text(if number {350} else {s.len().max(1)},|dst|k::cs_param_text(number,bits,s.as_bytes(),dst)).unwrap()''')
 save()
 
 p=src/'test_steps.rs'

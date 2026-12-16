@@ -1,0 +1,21 @@
+pub fn test_ce_routes_render() -> bool:
+	var a: FixedArray[u32,512]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	if ce_routes_render(code: 0, left: b"", right: b"", edit workspace: a.as_mut_slice(), edit dst: d.as_mut_slice())!=1: return false
+	if ce_routes_render(code: 0, left: b"/", right: b"", edit workspace: a.as_mut_slice(), edit dst: d.as_mut_slice())!=2 or d[0]!=47: return false
+	for i in 0..<6:
+		d[0]=22
+		let n=ce_routes_render(code: 0, left: b"/a", right: b"12", edit workspace: a.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(i))
+		if i<5 and (n!=0 or d[0]!=22): return false
+		if i==5 and (n!=6 or not d.as_slice().eq_at(0,b"/a#12")): return false
+	let text=b"Limit: A; fix: B"
+	for i in 0..<17:
+		d[0]=22
+		let n=ce_routes_render(code: 11, left: b"A", right: b"B", edit workspace: a.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(i))
+		if i<16 and (n!=0 or d[0]!=22): return false
+		if i==16 and (n!=17 or not d.as_slice().eq_at(0,text)): return false
+	for i in 0..<2:
+		for j in 15..<18:
+			if ce_routes_render(code: i, left: b"/foo", right: b"x", edit workspace: a.as_mut_slice().take_mut(j), edit dst: d.as_mut_slice())!=0: return false
+	if ce_routes_render(code: 12, left: b"", right: b"", edit workspace: a.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+	return ce_routes_render(code: 1, left: b"", right: b"", edit workspace: a.as_mut_slice(), edit dst: d.as_mut_slice())==15 and d.as_slice().eq_at(0,b"Table: ; fix: ")

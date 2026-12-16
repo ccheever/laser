@@ -1,0 +1,9 @@
+[focused / unittests src/lib.rs] resource::resource_tests::requests_tests::requests_index_inside_a_joined_visit_matches_engine
+thread 'resource::resource_tests::requests_tests::requests_index_inside_a_joined_visit_matches_engine' (11692526) panicked at web/src/../tests/sources-requests.rs:172:5:
+error: Cannot find module '$TMPDIR/linked/node_modules/playwright-core' from '$TMPDIR/linked/tools/browser/launch.mjs'
+Bun v1.3.12 (macOS arm64)
+
+[focused / unittests src/lib.rs] resource::resource_tests::requests_tests::requests_index_used_only_by_a_joined_handler_matches_engine
+thread 'resource::resource_tests::requests_tests::requests_index_used_only_by_a_joined_handler_matches_engine' (11693102) panicked at web/src/../tests/sources-requests.rs:172:5:
+error: Cannot find module '$TMPDIR/linked/node_modules/playwright-core' from '$TMPDIR/linked/tools/browser/launch.mjs'
+Bun v1.3.12 (macOS arm64)

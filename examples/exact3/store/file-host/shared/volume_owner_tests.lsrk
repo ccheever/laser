@@ -1,0 +1,45 @@
+from "types.lsrk" import FhVolume, FhHandles, FhNames
+from "volume_owner.lsrk" import VolumeSession, volume_blank, volume_register, volume_find, volume_begin, volume_end, volume_anchor
+
+@export_abi
+pub fn test_fh_volume_owner() -> bool:
+	facets fuel
+	var rows: Arena[VolumeSession]=arena_new(0)
+	var v=volume_blank(dir: 2,selector: 3,epoch: 4,session: 4294967296,slots: 6,lease: 7)
+	let x=v.state
+	if x.dir!=2 or x.selector!=3 or x.epoch!=4 or x.session!=4294967296 or x.slots!=6 or v.lease!=7: return false
+	let none: u32=4294967295
+	if x.root!=none or x.layout!=none or x.roots!=none or x.heads!=none or x.anchor!=none or x.first_head!=none: return false
+	if x.durable_head!=none or x.resolution!=none or x.manifests!=none or x.files!=none or x.segs!=none: return false
+	if x.pending!=none or x.uncovered!=none or x.unheaded!=none or x.names!=none or x.unlinked!=none: return false
+	if x.witness!=none or x.handles!=none or x.fill!=none or x.exhaustion!=none: return false
+	if x.opened_commit!=0 or x.head_generation!=0 or x.next!=0 or x.slicing!=0 or x.replace_for_record!=0: return false
+	if x.opening!=0 or x.swept!=0 or x.owed_dir_sync!=0 or x.owed_partition_sync!=0 or x.creating!=0: return false
+	if not volume_register(edit rows:,row: v) or volume_register(edit rows:,row: v): return false
+	if volume_find(rows:,session: 0)!=none or volume_find(rows:,session: 4294967296)!=0: return false
+	var h=FhHandles(cap: 8,uses: 9,call: 3,opened: 0,in_call: 4,seed: 0)
+	var n=FhNames(stopped: 5,armed: 1,failed: 8,made: 2,at_limit: 0,events: 0,trace: 0,fault: 0,io: 0,reads: 0,draws: 0)
+	v.state.slicing=1
+	if not volume_begin(edit v:,edit handles: h,edit names: n,reading: true,reads_after_stop: true): return false
+	if h.call!=3 or n.failed!=8 or v.state.slicing!=0: return false
+	if volume_begin(edit v:,edit handles: h,edit names: n,reading: true,reads_after_stop: false): return false
+	if h.call!=9 or h.in_call!=0 or n.made!=2 or n.armed!=1: return false
+	if volume_begin(edit v:,edit handles: h,edit names: n,reading: false,reads_after_stop: true): return false
+	n.stopped=0
+	if not volume_begin(edit v:,edit handles: h,edit names: n,reading: false,reads_after_stop: false): return false
+	if n.armed!=0 or n.made!=0 or n.failed!=0: return false
+	if volume_anchor(edit v:,root: 2,head: 3,success: false) or v.state.anchor!=none: return false
+	if not volume_anchor(edit v:,root: 2,head: 3,success: true): return false
+	v.state.slicing=1
+	v.state.replace_for_record=1
+	return volume_end(edit v:) and v.state.anchor==2 and v.state.first_head==3 and v.state.replace_for_record==0 and v.state.slicing==0
+
+@export_abi
+pub fn refuse_fh_root(i: u32) -> bool:
+	var v=volume_blank(dir: 2,selector: 3,epoch: 4,session: 4294967296,slots: 6,lease: 7)
+	return volume_anchor(edit v:,root: 3+i,head: 1,success: true)
+
+@export_abi
+pub fn refuse_fh_head(i: u32) -> bool:
+	var v=volume_blank(dir: 2,selector: 3,epoch: 4,session: 4294967296,slots: 6,lease: 7)
+	return volume_anchor(edit v:,root: 1,head: 4+i,success: true)

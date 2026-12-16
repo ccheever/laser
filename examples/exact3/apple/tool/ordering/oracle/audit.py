@@ -1,11 +1,9 @@
 from pathlib import Path
-import csv,hashlib,os,subprocess
-from replay import work,run
+import csv,hashlib,os,json
+from replay import work,run,laser,cases,production,complete
 
 def base():
-    snapshots=Path("../../../base/snapshot")
-    if not snapshots.is_dir() and os.getenv("LANE_ROOT"):
-        snapshots=Path(os.environ["LANE_ROOT"])/"laser/examples/exact3/base/snapshot"
+    snapshots=Path(os.environ.get("AT_BASE_SNAPSHOTS","../../../base/snapshot"))
     result={}
     for p in sorted(Path("vendor/base").glob("*.lsrk")):
         versions=[v for v in sorted(snapshots.glob("[0-9]*")) if v.is_dir()]
@@ -27,27 +25,60 @@ def debug():
     assert Path("escape.lsrk").read_text().split("=")[1].strip()==expected
     return len(data)//3
 
-def survey(execute=True):
-    def read(path):
-        with path.open() as f:
-            return list(csv.DictReader(f,delimiter="\t",quoting=csv.QUOTE_NONE))
-    def key(row):
-        return tuple(row[k] for k in ("file","line","was","became"))
-    files=[Path(p).stem for p in Path("order").read_text().splitlines() if not p.startswith("vendor/")]
-    if execute:
-        for file in files: (work/(file+".tsv")).unlink(missing_ok=True)
-        subprocess.run(["bash","oracle/mutate.sh",*files],check=True)
-    allowed={key(row) for row in read(Path("mutation-survivors.tsv")) if row["reason"] and not row["file"].startswith("oracle/")}
+def header():
+    body=cases()
+    exact='live=line.len==10 and line.eq_at(2,b"Symbols:")'
+    assert body.count(exact)==1
+    (work/"m11.lsrk").write_text(body.replace(exact,exact.replace("==",">=")))
+    try:
+        run(laser,"test","m11.lsrk","--json","--pilot-fuel","50000000",log="m11.log")
+    except RuntimeError:
+        result=json.loads((work/"m11.log").read_text())
+        complete(result,"m11")
+        failed=sorted(row["test"] for row in result["failures"])
+        assert {"test_map_14","test_map_15","test_map_19"}<=set(failed)
+        assert result["fuel_exhausted"]==0
+        return failed
+    raise ValueError("accepted the header length mutation")
+
+def digest(unit):
+    import fixture
+    # Only map cases changed in the harvested vectors. Keep the historical
+    # sweeps for unchanged units tied to their own tests and vectors.
+    if unit.startswith("oracle/"):
+        text=fixture.assemble(work)[len(production()):]
+    elif unit in ("parse","args","escape"):
+        vectors=Path("oracle/vectors.lsrk").read_text().split("pub fn test_frame_0",1)[1]
+        text="".join(Path("oracle/"+p+".lsrk").read_text() for p in ("private","frames"))+vectors
+    else:
+        text=cases()[len(production()):]
+    return hashlib.sha256(Path(unit+".lsrk").read_bytes()+text.encode()).hexdigest()
+
+def read(path):
+    with path.open() as f:
+        return list(csv.DictReader(f,delimiter="\t",quoting=csv.QUOTE_NONE))
+
+def record(unit,path):
+    rows=read(path)
+    assert len(rows)==(24 if unit=="map" else 12)
+    assert all(r["file"]==unit+".lsrk" and r["result"] in ("refused","SURVIVED") for r in rows)
+    refused=sum(r["result"]=="refused" for r in rows)
+    return dict(attempted=len(rows),refused=refused,equivalent=len(rows)-refused,
+                compiler_pin=os.environ["K_PIN"],sha256=digest(unit),
+                survivors=[(r["line"],r["was"],r["became"]) for r in rows if r["result"]=="SURVIVED"])
+
+def survey():
+    saved=json.loads(Path("oracle/sweeps.json").read_text())
+    units=[Path(p).stem for p in Path("order").read_text().splitlines() if not p.startswith("vendor/")]
+    launch=["oracle/"+name for name in ("manifest","options","hooks")]
+    assert set(saved)==set(units+launch)
+    allowed={(r["file"],r["line"],r["was"],r["became"]) for r in read(Path("mutation-survivors.tsv")) if r["reason"]}
     seen=set()
-    result={}
-    for file in files:
-        rows=read(work/(file+".tsv"))
-        assert len(rows)==(0 if file=="escape" else 12),file
-        refused=0
-        for row in rows:
-            if row["result"]=="refused": refused+=1
-            elif row["result"]=="SURVIVED" and key(row) in allowed: seen.add(key(row))
-            else: raise ValueError(row)
-        result[file]=dict(attempted=len(rows),refused=refused,equivalent=len(rows)-refused)
-    assert allowed==seen
-    return result
+    for unit,row in saved.items():
+        if row["sha256"]!=digest(unit): raise ValueError("refresh mutation sweep for "+unit)
+        assert row["refused"]+len(row["survivors"])==row["attempted"]
+        for line,was,became in row["survivors"]:
+            assert was in Path(unit+".lsrk").read_text().splitlines()[int(line)-1]
+            seen.add((unit+".lsrk",line,was,became))
+    assert seen==allowed
+    return {u:saved[u] for u in units},{u+".lsrk":saved[u] for u in launch}
