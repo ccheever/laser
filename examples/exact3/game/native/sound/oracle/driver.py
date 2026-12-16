@@ -66,7 +66,7 @@ def integrated():
     platforms()
     assert sample==control and sample.strip()
     e["held"]=sample.strip()
-    require_calls('ns_push ns_pop ns_send ns_recv ns_advance ns_notice ns_complete ns_worker ns_loss ns_platform ns_builder ns_platform_error ns_launch ns_mix ns_record ns_call ns_commands ns_sent ns_silenced ns_finish')
+    require_calls('ns_push ns_pop ns_send ns_recv ns_advance ns_notice ns_complete ns_worker ns_loss ns_platform ns_builder ns_platform_error ns_launch ns_block ns_progress ns_mix ns_record ns_call ns_commands ns_sent ns_silenced ns_finish')
     e['adapter']=dict(reference=stock['passed'],passed=candidate['passed'],dependent=dep or None,failed=candidate['failed'])
     assert candidate['passed'] and candidate['passed']==stock['passed'] and sorted(stock['failures'])==sorted(candidate['failures'])
     exec((oracle/'adapter/skip.py').read_text(),globals())

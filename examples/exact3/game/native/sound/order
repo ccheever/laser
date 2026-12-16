@@ -1,3 +1,4 @@
+block.lsrk
 platform.lsrk
 turns.lsrk
 fifo.lsrk
@@ -15,3 +16,4 @@ worker.lsrk
 fifo_test.lsrk
 turns_test.lsrk
 platform_test.lsrk
+block_test.lsrk

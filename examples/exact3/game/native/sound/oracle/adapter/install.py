@@ -20,13 +20,8 @@ r=r.replace('ring.spins.fetch_add(1, Ordering::Relaxed) < SPINS','crate::k::ns_s
 p.write_text(r)
 p,h=module('handoff')
 h=replace(h,'    let mut r = Reader','\n}', '    crate::k::ns_commands(bytes).unwrap()')
-h=h.replace('self.suspended.load(Relaxed) && !self.is(Seed::Unsuspended)','crate::k::ns_action(self.suspended.load(Relaxed),self.is(Seed::Unsuspended)).unwrap()')
-h=h.replace('out.fill(0.0);','assert!(crate::k::ns_mix(&[],out,self.channels as u32,1,false,false,true).unwrap());')
-h=replace(h,'        let lead =','        self.volume.apply','''        let k=crate::k::ns_stride(self.player.counter(Count::Arrived),self.player.counter(Count::Next),self.is(Seed::Backlog)).unwrap() as usize;
-''')
-h=replace(h,'        let (left, right)','        let refused =','''        assert!(crate::k::ns_mix(&self.player.output,out,self.channels as u32,k as u32,self.is(Seed::Silent),self.is(Seed::Swapped),false).unwrap());
-''')
-h=h.replace('self.taken.saturating_sub(held)','crate::k::ns_done(self.taken,held).unwrap()')
+h=replace(h,'    pub(crate) channels:', '    pub(crate) seed:', '    pub(crate) block:crate::k::NsBlock,\n')
+h=replace(h,'        let frames = out.len()', '\n    }', (oracle/'adapter/fill.rs').read_text())
 h=h.replace('EVENTS + event as usize','crate::k::ns_count(2,event as u32).unwrap() as usize')
 h=h.replace('self.get(LARGEST)','self.get(crate::k::ns_count(3,0).unwrap() as usize)').replace('self.get(count as usize)','self.get(crate::k::ns_count(0,count as u32).unwrap() as usize)').replace('self.get(CALLBACKS + i)','self.get(crate::k::ns_count(1,i).unwrap() as usize)')
 p.write_text(h)
@@ -149,3 +144,7 @@ t=t.replace('match config.sample_format() {','''{
 t=t.replace('SampleFormat::F32 => build','1 => build').replace('SampleFormat::I16 => build','2 => build')
 t=t.replace('other => return Err(platform_message(3,&other.to_string())),','_ => return Err(platform_message(3,&other.to_string())),\n            }')
 p.write_text(t)
+
+s=s.replace('let taken = 0;', 'let block=k::NsBlock{channels:channels as u32,..Default::default()};')
+s=s.replace('                    channels,\n                    taken,','                    block,')
+lib.write_text(s)

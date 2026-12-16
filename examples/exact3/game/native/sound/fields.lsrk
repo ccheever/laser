@@ -19,3 +19,11 @@ pub record NsTurn:
 pub record NsLoss:
 	generation: u64
 	reported: bool
+
+pub record NsBlock:
+	channels: u32
+	frames: u32
+	stride: u64
+	taken: u64
+	done: u64
+	step: u32
