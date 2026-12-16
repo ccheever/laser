@@ -39,3 +39,16 @@ pub fn test_stdlib_limits() -> bool:
 	var buf: FixedArray[u8, 4]=fixed_new()
 	if stdlib_case(s: b"\xc2\x80", upper: true, max_bytes: 2, edit dst: buf.as_mut_slice()).status!=0: return false
 	return stdlib_case(s: b"\xe2\x98\x83", upper: true, max_bytes: 3, edit dst: buf.as_mut_slice()).status==0
+
+pub fn test_stdlib_trial() -> bool:
+	let signed=stdlib_trial(a_bits: 0xbfe0000000000000, b_bits: 0, numeral: b"-0", from_text: b"2020-02-29", to_text: b"2024-02-28")
+	if signed.max_bits!=0 or signed.min_bits!=0xbfe0000000000000 or signed.round_bits!=0x8000000000000000: return false
+	if signed.parse_status!=0 or signed.parse_bits!=0x8000000000000000 or signed.years!=3 or signed.months!=47: return false
+	let bad=stdlib_trial(a_bits: 0xfff0000000000001, b_bits: 1, numeral: b"1e-400", from_text: b"1900-02-29", to_text: b"2000-02-29")
+	if bad.max_bits!=STDLIB_NAN or bad.min_bits!=STDLIB_NAN or bad.round_bits!=STDLIB_NAN: return false
+	if bad.parse_status!=1 or bad.parse_bits!=0 or bad.years!=STDLIB_INVALID or bad.months!=STDLIB_INVALID: return false
+	let inf=stdlib_trial(a_bits: 0xfff0000000000000, b_bits: 0x7ff0000000000000, numeral: b"5e-324", from_text: b"2000-02-29", to_text: b"0000-02-29")
+	if inf.max_bits!=STDLIB_INF or inf.min_bits!=0xfff0000000000000 or inf.round_bits!=0xfff0000000000000: return false
+	if inf.parse_bits!=1 or inf.parse_status!=0 or inf.years!= -2000 or inf.months!= -24000: return false
+	let tiny=stdlib_trial(a_bits: 1, b_bits: 0x8000000000000001, numeral: b"x", from_text: b"", to_text: b"")
+	return tiny.max_bits==1 and tiny.min_bits==0x8000000000000001 and tiny.round_bits==0 and tiny.parse_status==1

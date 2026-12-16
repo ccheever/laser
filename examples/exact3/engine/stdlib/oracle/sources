@@ -1,1 +1,1 @@
-records.lsrk oracle/base_tests.lsrk vendor/base/text.lsrk vendor/num/decimal.lsrk decimal.lsrk text.lsrk number.lsrk time.lsrk tests.lsrk oracle/replay.lsrk oracle/vectors.lsrk
+records.lsrk oracle/base_tests.lsrk vendor/base/text.lsrk vendor/num/decimal.lsrk decimal.lsrk text.lsrk number.lsrk time.lsrk trial.lsrk tests.lsrk oracle/replay.lsrk oracle/vectors.lsrk

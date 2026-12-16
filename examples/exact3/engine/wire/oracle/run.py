@@ -80,6 +80,10 @@ build=run('bash','oracle/build.sh')
 if name=='wire':
     evidence['host_input_bytes']=[int(x) for x in re.findall(r'host matched (\d+) input bytes',build)]
     evidence['table_sha256']=hashlib.sha256(Path('oracle/tables.lsrk').read_bytes()).hexdigest()
+if name=='stdlib':
+    evidence['shared_trial']=dict(file='shared/stdlib_trials.lsrk',
+        sha256=hashlib.sha256(Path('shared/stdlib_trials.lsrk').read_bytes()).hexdigest(),
+        command='bash oracle/import.sh', consumer=counts('import_trial'))
 modules=[name]+(['generator','wide'] if name=='wire' else [])
 evidence['rungs']['1']=dict(commands=['bash oracle/build.sh','laser verify --lean --target={native64,wasm32}','laser build --release --lean --target={native64,wasm32}'],modules={m:counts(m) for m in modules})
 if any(m["wasm_tests"] is None for m in evidence["rungs"]["1"]["modules"].values()):

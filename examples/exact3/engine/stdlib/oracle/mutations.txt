@@ -31,3 +31,7 @@ rem>=86400000.0 => rem>=86400001.0
 dst.len<7+p => dst.len<6+p
 s[i]>57 => s[i]>58
 length!=0 and k<=f.min_k => length!=0 and k<f.min_k
+(rounded&~STDLIB_SIGN)>STDLIB_INF => (rounded&~STDLIB_SIGN)>=STDLIB_INF
+round_bits: rounded => round_bits: a_bits
+years:, months: => years: months, months: years
+parse_status: parsed.status => parse_status: 0

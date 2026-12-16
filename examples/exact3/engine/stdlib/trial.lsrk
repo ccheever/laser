@@ -1,0 +1,19 @@
+// The six exact-stdlib results used by semantics/difftest arith.
+// Only the aggregate applies the consumer's NaN canonicalization to round.
+pub record StdlibTrial:
+	max_bits: u64
+	min_bits: u64
+	round_bits: u64
+	parse_bits: u64
+	parse_status: u32
+	years: i64
+	months: i64
+
+@export_abi
+pub fn stdlib_trial(a_bits,b_bits: u64, numeral,from_text,to_text: Slice[u8]) -> StdlibTrial:
+	var rounded=stdlib_round(a_bits)
+	if (rounded&~STDLIB_SIGN)>STDLIB_INF: rounded=STDLIB_NAN
+	let parsed=stdlib_parse_number(numeral)
+	let years=stdlib_calendar_diff(a: from_text, b: to_text, months: false)
+	let months=stdlib_calendar_diff(a: from_text, b: to_text, months: true)
+	return StdlibTrial(max_bits: stdlib_max(a: a_bits, b: b_bits), min_bits: stdlib_min(a: a_bits, b: b_bits), round_bits: rounded, parse_bits: parsed.value, parse_status: parsed.status, years:, months:)
