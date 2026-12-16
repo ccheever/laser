@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$src"
-{ bash oracle/join.sh; cat oracle/replay.lsrk oracle/face_cases.lsrk; python3 oracle/pressure.py; python3 oracle/embed.py oracle/utf.bin.gz; } >"$d/wasm-src.txt"
+{ bash oracle/join.sh; sed '/^from /d' shared/tests/client.lsrk; cat oracle/replay.lsrk oracle/face_cases.lsrk; python3 oracle/pressure.py; python3 oracle/embed.py oracle/utf.bin.gz; } >"$d/wasm-src.txt"
 python3 oracle/mutations.py "$d/wasm-src.txt" "$d/wasm-seeds.json" >"$d/wasm-seeds.txt"
 sed '/^pub fn test_/i\
 @export_abi

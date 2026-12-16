@@ -15,26 +15,6 @@ pub fn ct_face_plan(base, weight: u32) -> u32:
 	if base==0: return bold<<16
 	return 0
 
-@export_abi
-pub fn ct_best(faces: Slice[u32], weight: u32, italic: bool) -> u32:
-	facets fuel
-	if faces.len%3!=0: return 0xffffffff
-	var want=weight
-	if want==0: want=400
-	var best: u32=0xffffffff
-	var score: u32=0xffffffff
-	for i in 0..<faces.len/3:
-		let lo=faces[i*3]
-		let hi=faces[i*3+1]
-		var cost: u32=0
-		if want<lo: cost=lo-want
-		else if want>hi: cost=want-hi
-		if faces[i*3+2]!=ct_yes(italic): cost=cost+1000
-		if cost<score:
-			score=cost
-			best=i
-	return best
-
 fn ct_copy_name(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets fuel
 	if s.len>dst.len: return 0xffffffff
@@ -164,17 +144,6 @@ pub fn ct_covers(mask: Slice[u64], text: Slice[u8]) -> bool:
 		if x<32 or x>126 or (mask[x>>6]&(as_u64(1)<<(x&63)))==0: return false
 	return true
 
-@export_abi
-pub fn ct_metrics(values: Slice[u64], edit dst: Slice[u32]) -> bool:
-	facets fuel
-	if values.len!=4 or dst.len<7: return false
-	for i in 0..<4:
-		dst[i]=f32_to_bits(f64_to_f32(f64_from_bits(values[i])))
-	dst[4]=0
-	dst[5]=dst[1]^0x80000000
-	dst[6]=dst[0]
-	return true
-
 // Sorted keys and stable payload ordinals. The host retains the objects
 // in insertion order. Slot zero denotes absence. A lookup never allocates.
 fn ct_lower(rows: Slice[u64], a, b, c: u64) -> u32:
@@ -264,12 +233,10 @@ pub fn ct_learn(exact, present, agrees: bool) -> u32:
 @export_abi
 pub fn ct_stack(plan: u32, members: Slice[u32], previous, result: u64) -> u64:
 	if previous!=0 and result<=0xffffffff: return result
-	var at: u32=0
-	if previous!=0:
-		at=as_u32(previous)
-		if (previous>>32)==1: return 0x200000000|as_u64(at)
-		if (previous>>32)!=2 or at>=members.len: return 0
-		at=at+1
+	let step=ct_stack_cursor(after: previous,count: members.len)
+	if step==0xffffffffffffffff: return 0
+	if (step>>32)==2: return step
+	let at=as_u32(step)
 	var family: u32=0
 	if at<members.len:
 		family=members[at]

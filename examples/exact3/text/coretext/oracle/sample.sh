@@ -6,7 +6,7 @@ tmp=$(mktemp -d "${TMPDIR:-$(python3 -c 'import tempfile;print(tempfile.gettempd
 trap 'rm -rf "$tmp"' EXIT
 {
     bash oracle/join.sh
-    cat oracle/replay.lsrk oracle/face_cases.lsrk oracle/sample_limits.lsrk
+    sed '/^from /d' shared/tests/client.lsrk; cat oracle/replay.lsrk oracle/face_cases.lsrk oracle/sample_limits.lsrk
     python3 oracle/pressure.py
     python3 oracle/embed.py oracle/utf.bin.gz
 } | sed '/^pub fn test_/i\

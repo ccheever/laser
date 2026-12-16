@@ -1,0 +1,11 @@
+from "coretext.lsrk" import ct_snap
+
+// Convert one native glyph after ct_pens. A short loan is untouched.
+// The three words are advance, x offset and y offset as f32 bits.
+@export_abi
+pub fn ct_measure_glyph(pen,advance,x,y: f64, edit dst: Slice[u32]) -> bool:
+	if dst.len<3: return false
+	dst[0]=f32_to_bits(f64_to_f32(advance))
+	dst[1]=f32_to_bits(ct_snap(x-pen))
+	dst[2]=f32_to_bits(f64_to_f32(y))
+	return true

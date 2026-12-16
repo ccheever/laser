@@ -1,0 +1,101 @@
+from "measure.lsrk" import ct_measure_glyph
+from "coretext.lsrk" import CoreTextShaper, StackMember, CoreTextTypesetter, CtFontStack, CtFontRequest, CtSizedFont, CtPlacedGlyph, CtDrawLine, CtLineBox, CtDrawGlyph, CtDrawRun, ct_shaper, ct_typesetter, ct_family_member, ct_generic_member, ct_register_stack, ct_find_stack, ct_font_request, ct_publish_font, ct_find_font, ct_reset_fonts, ct_append_line, ct_draw_font, ct_snap, ct_pens, ct_metrics, ct_best
+
+pub fn test_ct_client_stacks() -> bool:
+	facets fuel
+	var s=ct_shaper(42)
+	var stacks: Arena[CtFontStack]=arena_new(0)
+	var members: Arena[StackMember]=arena_new(0)
+	if not members.push(ct_family_member(0)) or not members.push(ct_generic_member(2)): return false
+	if ct_register_stack(edit shaper: s,edit stacks:,members:,slot: 7,first: 0,count: 2): return false
+	if ct_register_stack(edit shaper: s,edit stacks:,members:,slot: 8,first: 1,count: 2): return false
+	if not ct_register_stack(edit shaper: s,edit stacks:,members:,slot: 8,first: 0,count: 2): return false
+	if s.stacks!=1 or s.revision!=2 or ct_find_stack(stacks:,slot: 8)!=0: return false
+	let a=ct_font_request(shaper: s,stacks:,members:,slot: 8,weight: 600,italic: true,after: 0)
+	if a.action!=1 or a.key!=0 or a.weight!=600 or a.italic!=1 or a.cursor!=0x100000000: return false
+	let b=ct_font_request(shaper: s,stacks:,members:,slot: 8,weight: 600,italic: true,after: a.cursor)
+	if b.action!=2 or b.key!=0 or b.cursor!=0x200000000: return false
+	let c=ct_font_request(shaper: s,stacks:,members:,slot: 8,weight: 600,italic: true,after: b.cursor)
+	if c.action!=3 or c.key!=2 or c.cursor!=0: return false
+	if ct_font_request(shaper: s,stacks:,members:,slot: 8,weight: 600,italic: true,after: 0x100000001).action!=0: return false
+	if not ct_register_stack(edit shaper: s,edit stacks:,members:,slot: 8,first: 0,count: 1): return false
+	if s.stacks!=1 or s.revision!=3: return false
+	if ct_font_request(shaper: s,stacks:,members:,slot: 8,weight: 599,italic: false,after: b.cursor).action!=4: return false
+	if ct_font_request(shaper: s,stacks:,members:,slot: 8,weight: 600,italic: false,after: b.cursor).action!=3: return false
+	if ct_font_request(shaper: s,stacks:,members:,slot: 9,weight: 400,italic: true,after: 0).action!=3: return false
+	if ct_font_request(shaper: s,stacks:,members:,slot: 9,weight: 400,italic: false,after: 0).action!=4: return false
+	if not members.push(ct_generic_member(4)): return false
+	return not ct_register_stack(edit shaper: s,edit stacks:,members:,slot: 8,first: 2,count: 1)
+
+pub fn test_ct_client_draw() -> bool:
+	facets fuel
+	var s=ct_shaper(42)
+	var fonts: Arena[CtSizedFont]=arena_new(0)
+	var values: FixedArray[u64,4]=fixed_new()
+	values[0]=f64_to_bits(12.25)
+	values[1]=f64_to_bits(3.5)
+	let v=values.as_slice()
+	let a: u32=0x41800000
+	let b: u32=0x41900000
+	if ct_publish_font(edit shaper: s,edit fonts:,revision: 0,face: 0,size_bits: a,handle: 1,values: v): return false
+	if not ct_publish_font(edit shaper: s,edit fonts:,revision: 1,face: 0,size_bits: a,handle: 0x100000001,values: v): return false
+	if ct_publish_font(edit shaper: s,edit fonts:,revision: 1,face: 0,size_bits: a,handle: 3,values: v): return false
+	if not ct_publish_font(edit shaper: s,edit fonts:,revision: 1,face: 0,size_bits: b,handle: 2,values: v): return false
+	if ct_find_font(fonts:,face: 0,size_bits: b)!=1 or f32_to_bits(fonts.at(0).ascent)!=0x41440000: return false
+	var layout=ct_typesetter(s)
+	var lines: Arena[CtDrawLine]=arena_new(0)
+	var runs: Arena[CtDrawRun]=arena_new(0)
+	var glyphs: Arena[CtDrawGlyph]=arena_new(0)
+	let bounds=CtLineBox(origin: -32,block: 128,baseline: 64,used: 1024,height: 1280)
+	var p: FixedArray[CtPlacedGlyph,3]=fixed_new()
+	let half=f32_from_bits(0x3f000000)
+	p[0]=CtPlacedGlyph(face: 0,size_bits: a,gid: 65535,x_raw: 96,baseline: 64,x_offset: half,y_offset: half,advance: half,source_start: 2,source_end: 4)
+	p[1]=p[0]
+	p[1].size_bits=b
+	p[2]=p[0]
+	p[2].face=9
+	p[2].gid=65536
+	if ct_append_line(edit layout:,edit lines:,edit runs:,edit glyphs:,shaper: s,fonts:,bounds:,placed: p.as_slice(),uniform_size_bits: 0): return false
+	if lines.len!=0 or runs.len!=0 or glyphs.len!=0 or layout.glyphs!=0: return false
+	p[2].face=0
+	if not ct_append_line(edit layout:,edit lines:,edit runs:,edit glyphs:,shaper: s,fonts:,bounds:,placed: p.as_slice(),uniform_size_bits: 0): return false
+	if lines.len!=1 or runs.len!=3 or glyphs.len!=3 or layout.glyphs!=3: return false
+	if ct_draw_font(layout:,lines:,runs:,line: 0,index: 0)!=0x100000001 or ct_draw_font(layout:,lines:,runs:,line: 0,index: 1)!=2: return false
+	if ct_draw_font(layout:,lines:,runs:,line: 0,index: 3)!=0: return false
+	let g=glyphs.at(0)
+	if g.gid!=65535 or glyphs.at(2).gid!=0 or g.source_start!=2 or g.source_end!=4 or g.advance!=half: return false
+	if f32_to_bits(g.x)!=0x40000000 or f32_to_bits(g.y)!=0x40200000: return false
+	if not ct_append_line(edit layout:,edit lines:,edit runs:,edit glyphs:,shaper: s,fonts:,bounds:,placed: p.as_slice(),uniform_size_bits: a): return false
+	if lines.at(1).first!=3 or lines.at(1).count!=1 or runs.at(3).count!=3: return false
+	if glyphs.at(3).source_end!=0 or f32_to_bits(glyphs.at(3).advance)!=0: return false
+	if not ct_reset_fonts(edit shaper: s,edit fonts:) or fonts.len!=0 or s.revision!=2: return false
+	return not ct_append_line(edit layout:,edit lines:,edit runs:,edit glyphs:,shaper: s,fonts:,bounds:,placed: p.as_slice(),uniform_size_bits: a)
+
+pub fn test_ct_client_measure() -> bool:
+	facets fuel
+	var data: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u64,6]=fixed_new()
+	var metrics: FixedArray[u32,7]=fixed_new()
+	var weights: FixedArray[u32,6]=fixed_new()
+	data[0]=f64_to_bits(4.0)
+	data[1]=f64_to_bits(3.0)
+	data[2]=f64_to_bits(7.0)
+	data[3]=f64_to_bits(2.0)
+	if not ct_pens(width: 6.0,start: 0.0,initial: true,rtl: false,data: data.as_slice(),edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=f64_to_bits(3.0) or dst[1]!=f64_to_bits(4.0) or dst[2]!=data[2] or dst[4]!=f64_to_bits(9.0) or dst[5]!=0: return false
+	if f32_to_bits(ct_snap(-0.00000000001))!=0: return false
+	if not ct_metrics(values: data.as_slice(),edit dst: metrics.as_mut_slice()) or metrics[5]!=0xc0400000: return false
+	weights[0]=400
+	weights[1]=500
+	weights[3]=600
+	weights[4]=800
+	return ct_best(faces: weights.as_slice(),weight: 750,italic: false)==1
+
+pub fn test_ct_client_offsets() -> bool:
+	var w: FixedArray[u32,3]=fixed_new()
+	w[0]=17
+	if ct_measure_glyph(pen: 3.0,advance: 4.0,x: 4.25,y: -1.0,edit dst: w.as_mut_slice().take_mut(2)) or w[0]!=17: return false
+	if not ct_measure_glyph(pen: 3.0,advance: 4.0,x: 4.25,y: -1.0,edit dst: w.as_mut_slice()): return false
+	if w[0]!=0x40800000 or w[1]!=0x3fa00000 or w[2]!=0xbf800000: return false
+	if not ct_measure_glyph(pen: 3.0,advance: 0.0,x: 2.9999999999,y: -0.0,edit dst: w.as_mut_slice()): return false
+	return w[1]==0 and w[2]==0x80000000

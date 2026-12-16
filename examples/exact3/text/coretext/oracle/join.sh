@@ -5,6 +5,7 @@ cat vendor/base/text.lsrk vendor/layout/unit/{types,lib}.lsrk vendor/layout/api/
 sed '/^from /d' vendor/text/engine/flow/whitespace.lsrk
 cat vendor/text/tables/{trie,gen_script}.lsrk vendor/text/engine/{itemize/shaping,selection/hyphen}.lsrk
 sed '/^from /d' vendor/text/typeset/{types,paragraph}.lsrk state_rows.lsrk
+sed '/^from /d' shared/coretext.lsrk shared/measure.lsrk
 for unit in *.lsrk; do
     if [[ $unit != state_rows.lsrk ]]; then sed '/^from /d' "$unit"; fi
 done

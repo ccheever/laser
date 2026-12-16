@@ -16,3 +16,4 @@ ct_c_string
 ct_name_id
 ct_shift
 ct_table_lengths
+ct_measure_glyph

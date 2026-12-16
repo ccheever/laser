@@ -1,0 +1,29 @@
+from "coretext.lsrk" import CoreTextShaper, CoreTextTypesetter, CtPlacedGlyph, CtDrawGlyph, CtDrawLine, CtDrawRun, CtLineBox, CtSizedFont, ct_shaper, ct_typesetter, ct_find_font, ct_publish_font, ct_append_line, ct_draw_font
+
+// Test-only host. Assign one synthetic handle per sized face and
+// extract the actual draw rows for serialization by exact-scene.
+@export_abi
+pub fn ct_client_draw(geometry: Slice[i32], placed: Slice[CtPlacedGlyph], size: u32, edit lines_out: Slice[CtDrawLine], edit runs_out: Slice[CtDrawRun], edit glyphs_out: Slice[CtDrawGlyph]) -> bool:
+	facets fuel
+	if geometry.len!=5 or lines_out.len==0 or glyphs_out.len<placed.len: return false
+	var shaper=ct_shaper(1)
+	var fonts: Arena[CtSizedFont]=arena_new(0)
+	var m: FixedArray[u64,4]=fixed_new()
+	for i in 0..<placed.len:
+		let face=placed[i].face
+		if ct_find_font(fonts:,face:,size_bits: size)==fonts.len:
+			if not ct_publish_font(edit shaper:,edit fonts:,revision: 1,face:,size_bits: size,handle: as_u64(face)+1,values: m.as_slice()): return false
+	var layout=ct_typesetter(shaper)
+	var lines: Arena[CtDrawLine]=arena_new(0)
+	var runs: Arena[CtDrawRun]=arena_new(0)
+	var glyphs: Arena[CtDrawGlyph]=arena_new(0)
+	let bounds=CtLineBox(origin: geometry[0],block: geometry[1],baseline: geometry[2],used: geometry[3],height: geometry[4])
+	if not ct_append_line(edit layout:,edit lines:,edit runs:,edit glyphs:,shaper:,fonts:,bounds:,placed:,uniform_size_bits: size): return false
+	if runs.len>runs_out.len or glyphs.len!=placed.len: return false
+	for i in 0..<runs.len:
+		let r=runs.at(i)
+		if ct_draw_font(layout:,lines:,runs:,line: 0,index: i)!=as_u64(r.face)+1: return false
+		runs_out[i]=r
+	for i in 0..<glyphs.len: glyphs_out[i]=glyphs.at(i)
+	lines_out[0]=lines.at(0)
+	return true

@@ -35,6 +35,12 @@ fn is_western_typography_punct(c:char)->bool{k::ct_char(c as u32).unwrap()&1!=0}
 ''')
 shape('fn snap_x_offset','impl CoreTextShaper {','''
 fn snap_x_offset(x:f64)->f32{k::ct_snap(x).unwrap()}
+fn measured_glyph(id:u16,pen:f64,advance:f64,pos:&CGPoint,cluster:u32)->Glyph {
+    let mut dst=[0;3];
+    assert!(k::ct_measure_glyph(pen,advance,pos.x,pos.y,&mut dst).unwrap());
+    let [advance,x_offset,y_offset]=dst.map(f32::from_bits);
+    Glyph{id:id.into(),advance,x_offset,y_offset,cluster}
+}
 
 fn is_safe_ltr_space_edge_neighbor(c:char)->bool{k::ct_char(c as u32).unwrap()&4!=0}
 fn is_cjk_punct_outside(c:char)->bool{k::ct_char(c as u32).unwrap()&8!=0}
@@ -51,22 +57,18 @@ shape('        let rtl = req.level.0 & 1 == 1;', '        if is_isolated && sing
 shape('                let advances_sum:', '            } else {\n                glyphs = vec![];', '''
                 let (p,_,clean)=pen_row(width,None,rtl,&self.scratch.positions,&self.scratch.advances);
                 single_clean_run=clean;
-                glyphs=p.into_iter().enumerate().map(|(i,(pen,advance))|Glyph{
-                    id:self.scratch.glyphs[i].into(),advance:advance as f32,
-                    x_offset:snap_x_offset(self.scratch.positions[i].x-pen),
-                    y_offset:self.scratch.positions[i].y as f32,
-                    cluster:(req.context.start+self.scratch.utf16.byte(self.scratch.indices[i])) as u32
-                }).collect();
+                glyphs=p.into_iter().enumerate().map(|(i,(pen,advance))|
+                    measured_glyph(self.scratch.glyphs[i],pen,advance,&self.scratch.positions[i],
+                        (req.context.start+self.scratch.utf16.byte(self.scratch.indices[i])) as u32)
+                ).collect();
 ''')
 shape('        found.sort_by_key(', '        if text.len() <= MAX_FALLBACK_WINDOW_BYTES',read('fallback.rs'))
 shape('                    let advances_sum:', '                }\n                monotone(&mut gs', '''
                     let (p,next,clean)=pen_row(width,group_start_pen,first_rtl,&self.scratch.positions,&self.scratch.advances);
                     if group_len==1{single_clean=clean;}
                     for (i,(pen,advance)) in p.into_iter().enumerate(){
-                        gs.push(Glyph{id:self.scratch.glyphs[i].into(),advance:advance as f32,
-                            x_offset:snap_x_offset(self.scratch.positions[i].x-pen),
-                            y_offset:self.scratch.positions[i].y as f32,
-                            cluster:self.scratch.utf16.byte(self.scratch.indices[i]).saturating_sub(os) as u32});
+                        gs.push(measured_glyph(self.scratch.glyphs[i],pen,advance,&self.scratch.positions[i],
+                            self.scratch.utf16.byte(self.scratch.indices[i]).saturating_sub(os) as u32));
                     }
                     group_start_pen=Some(next);
 ''')
