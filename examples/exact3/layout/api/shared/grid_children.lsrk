@@ -25,7 +25,7 @@ fn la_grid_child_current(rows: Arena[LaGridChildren], key: LaGridChildKey) -> bo
 fn la_grid_child_lend(edit rows: Arena[LaGridChildren], job,arena: u64, slot: u32, a: Slice[u64], edit list: LaChildList) -> LaGridChildKey:
 	let none=la_grid_no_children()
 	if slot>rows.len or a.len<2 or a[0]>as_u64(a.len): return none
-	if list.directory!=0 and (list.directory>=a.len-1 or as_u64(list.directory)+1>=a[0]): return none
+	if list.directory!=0 and as_u64(list.directory)+1>=a[0]: return none
 	if list.count!=0 and (list.directory==0 or a[list.directory]!=1 or a[list.directory+1]!=arena): return none
 	var generation: u64=1
 	if slot<rows.len:

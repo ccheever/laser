@@ -77,3 +77,36 @@ pub fn test_la_grid_child_guards() -> bool:
 	rows[0]=old
 	if la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice(), edit list:).generation!=0: return false
 	return list.directory==dir and list.count==1
+
+pub fn test_la_grid_child_cross_job() -> bool:
+	facets fuel
+	var rows: Arena[LaGridChildren]=arena_new(0)
+	var a: FixedArray[u64, 128]=fixed_new()
+	var events: FixedArray[u64, 4]=fixed_new()
+	var list=la_child_list_default()
+	let key=la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice(), edit list:)
+	let same=la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 1, a: a.as_slice(), edit list:)
+	let foreign=la_grid_child_lend(edit rows:, job: 4, arena: 2, slot: 2, a: a.as_slice(), edit list:)
+	let outsider=la_grid_child_lend(edit rows:, job: 1, arena: 5, slot: 3, a: a.as_slice(), edit list:)
+	if la_grid_child_prefix(edit rows:, src: key, dst: key, edit a: a.as_mut_slice(), count: 0, edit events: events.as_mut_slice()).status!=3: return false
+	if la_grid_child_prefix(edit rows:, src: key, dst: foreign, edit a: a.as_mut_slice(), count: 0, edit events: events.as_mut_slice()).status!=3: return false
+	if la_grid_child_prefix(edit rows:, src: key, dst: outsider, edit a: a.as_mut_slice(), count: 0, edit events: events.as_mut_slice()).status!=3: return false
+	let item=LaPlacedChild(offset: LaLayoutPoint(x: -1, y: 1), fragment: 9)
+	if la_grid_child_push(edit rows:, key:, edit a: a.as_mut_slice(), item:, edit events: events.as_mut_slice()).status!=0: return false
+	let dir=rows.at(0).list.directory
+	let end=a[0]
+	a[0]=as_u64(dir)+1
+	if la_grid_child_ready(rows:, key:, a: a.as_slice()): return false
+	a[0]=end
+	let copy=la_grid_child_prefix(edit rows:, src: key, dst: same, edit a: a.as_mut_slice(), count: 1, edit events: events.as_mut_slice())
+	if copy.status!=0 or copy.events!=1 or events[0]!=0x100000009: return false
+	if not la_grid_child_take(edit rows:, key:, edit list:): return false
+	let new_end=a[0]
+	a[0]=as_u64(dir)+1
+	if la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice(), edit list:).generation!=0: return false
+	a[0]=new_end
+	a[dir]=2
+	if la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice(), edit list:).generation!=0: return false
+	a[dir]=1
+	if la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice(), edit list:).generation!=2: return false
+	return rows.at(0).list.directory==dir
