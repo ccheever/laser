@@ -277,3 +277,20 @@ answer. This is a structural control. The independent runtime control
 still disables coordinate repair and observes both original test failures.
 The directed faults run in disjoint copies of affected functions and all
 their callers. A failing test is required separately for each fault.
+
+## Portable HLSL run
+
+The pinned Naga feature hlsl-out builds on macOS. The previous Windows
+splice limitation can be narrowed. In scratch, the check enables the
+dxil module in a copy of each lib.rs and links the same pinned Naga.
+All five ordinary DXIL tests ran in each copy. The two Windows SDK
+signing tests remain ignored. No OS target is impersonated. The ordinary
+Cargo integration still uses the target's own feature selection.
+
+The first generated short DXC response trapped at eq_at. An explicit
+34-byte minimum before comparing the pinned prefix fixed the trap.
+The oracle extracts the original SDK and group predicates and stage
+branches. It compares stable digest order and first-occurrence handling
+with Rust sorting and BTreeSet. There are 72 more vectors, one private
+test, 448 total tests across four execution modes and 640 of 1,001
+production sites approved. All 40 new mutations were refused.

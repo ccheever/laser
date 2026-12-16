@@ -22,8 +22,6 @@ for line in (s/'artifacts').read_text().splitlines():
         if file.endswith(('.rlib','.dylib','.so')):
             deps[obj['target']['name']]=Path(file)
 
-# The Windows-only direct sampler pass has no SDK dependency. Type-check
-# that exact splice in isolation, alongside the other production modules.
 def section(text,a,b):
     return text[text.index(a):text.index(b,text.index(a)+len(a))]
 
@@ -36,13 +34,11 @@ def body(text,name):
     assert end,name
     return text[start.start():start.start()+end.end()]
 
-def portable(text):
-    return ('use std::collections::BTreeMap;\nconst SAMPLER_INDEX_SPACE:u8=254;\n'
-            +body(text,'direct_samplers')+'\n')
+def enable_dxil(root):
+    p=root/'lib.rs'
+    p.write_text(p.read_text().replace('#[cfg(target_os = "windows")]\nmod dxil;', 'mod dxil;'))
 
-(work/'dxil.rs').write_text(portable((work/'dxil.rs').read_text()))
-with (work/'lib.rs').open('a') as f:
-    print('#[path="dxil.rs"] mod portable_dxil;',file=f)
+enable_dxil(work)
 
 def collect():
     owners={}
@@ -63,8 +59,8 @@ def collect():
     return owners
 
 def replace(file,name,live,stock):
-    if file=='coordinate_one' or file=='dxil':
-        return portable(stock) if file=='dxil' else stock
+    if file=='coordinate_one':
+        return stock
     if name=='ROUTE':
         return live.replace(body(live,name),section(stock,'#[cfg(target_env = "sim")]','/// Runs a Metal tool'))
     if name=='select':
@@ -95,16 +91,34 @@ def replace(file,name,live,stock):
         prefix='use exact_gpu_device::BindingKind;\n'+body(stock,'take_slot')+'\n'
     return prefix+live.replace(body(live,name),other)
 
-def build():
+def build(test=None):
     cmd=['rustc','--edition=2024','--crate-type=lib','--crate-name=bake_owner',
          '-Awarnings','--cfg','feature="vulkan"','--emit=mir',str(work/'lib.rs'),'-o',str(work/'check.mir')]
+    if test:
+        cmd=['rustc','--edition=2024','--test','--crate-name=bake_portable','-Awarnings',
+             '--cfg','feature="vulkan"',str(test/'lib.rs'),'-o',str(s/'hlsl-tests'),'-L',str(s),'-lstatic=bake']
     for path in sorted(set(p.parent for p in deps.values())):
         cmd+=['-L','dependency='+str(path)]
     for name in ['exact_gpu_manifest','exact_gpu_device','naga','naga_types','spirv']:
         cmd+=['--extern',name+'='+str(deps[name])]
     subprocess.run(cmd,check=True)
+    if test:
+        return
     return Counter(re.findall(r'\b(gb_\w+)\(', (work/'check.mir').read_text()))
 
+if sys.argv[1:]==['--hlsl']:
+    reference=s/'original-hlsl'
+    if reference.exists(): shutil.rmtree(reference)
+    shutil.copytree(src,reference)
+    enable_dxil(reference)
+    for root, prefix in [(reference,'stock-'),(work,'')]:
+        build(root)
+        log=s/(prefix+'portable-dxil.log')
+        run=subprocess.run([s/'hlsl-tests','dxil::tests','--test-threads=1'],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        log.write_text(run.stdout)
+        print(run.stdout)
+        assert run.returncode==0 or (run.returncode==101 and 'test result: FAILED' in run.stdout)
+    sys.exit()
 actual=collect()
 if sys.argv[1:]==['--record']:
     inventory.write_text(json.dumps(actual,indent=2,sort_keys=True)+'\n')

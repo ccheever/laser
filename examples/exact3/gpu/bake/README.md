@@ -47,7 +47,7 @@ buffers. Only host operations can have externally visible effects.
 | metal, entries | gb_admit and gb_hold select entries. gb_slots and gb_mapping allocate resource slots and check layout limits | Rust packs Naga options, emits MSL, constructs and verifies the artifact |
 | rewrite, variants | gb_compact remaps live bytes. gb_handles resolves generations. gb_layout and gb_variants order and deduplicate jobs. gb_publish orders the temporary file effects | Rust traverses typed frames, gathers reflected sources and entry names, looks up final stages and encodes manifests. Host owns the file descriptor |
 | vulkan | gb_spirv_open, gb_spirv_args, gb_spirv_bytes and gb_spirv_validate select the version, bytes, request order and first error | Rust retains the path and child handles and builds, writes and seals SPIR-V modules |
-| dxil | gb_samplers rewrites the HLSL sampler declarations | The Windows-only writer, compiler, validator, signing and packaging remain Rust |
+| dxil, owned/dxc | gb_samplers rewrites HLSL. gb_dxc_open and gb_dxc_space check the SDK and bind groups. gb_target and gb_key_order select stages and order layout digests | Naga emits HLSL. Rust still drives the Windows compiler, validator, signing and packaging |
 
 A request loop starts with a zeroed job and a zero completion. The caller
 executes one requested operation and returns its completion once. It must

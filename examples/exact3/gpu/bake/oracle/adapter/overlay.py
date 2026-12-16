@@ -146,3 +146,28 @@ patch('metal.rs','    for (i, entry) in entries','        let (stage, resources)
         let entry=&entries[i];''')
 with (src/'metal.rs').open('a') as f:
     print((here/'entries.rs').read_text(),file=f)
+patch('dxil.rs','        let version = String::from_utf8_lossy', '            return Err(format!(', '''        let code=crate::ffi::gb_dxc_open(output.status.success(), &output.stdout).unwrap();
+        if code==1 {
+            let version=String::from_utf8_lossy(&output.stdout);''')
+patch('dxil.rs','        if !version.contains(DXIL_VERSION)', '            return Err(', '        if code==2 {')
+patch('dxil.rs','        let space = u8::try_from', '        // The translator', '''        let space=u8::try_from(crate::ffi::gb_dxc_space(binding.group).unwrap())
+            .map_err(|_| "DXIL bind group above 253; fix: use lower group numbers")?;''')
+for mode,start in enumerate(['    if shader\n        .reflection','    if shader.reflection.entries.len()']):
+    patch('dxil.rs',start,'        return Err(',f'''    let stages=shader.reflection.entries.iter().map(|e|e.stage as u8).collect::<Vec<_>>();
+    if crate::ffi::gb_target({mode},shader.module.entry_points.len() as u32,&stages).unwrap()!=0 {{''')
+def layout_set(file,artifact):
+    patch(file,'    let mut artifact = '+artifact, '        manifest_sha256:', '''
+    let mut hashes=Vec::new();
+    for layout in layouts {
+        let mut data=Vec::new();
+        crate::game::append_layouts(&mut data,layout);
+        let mut hash=[0;32];
+        assert!(crate::ffi::gb_layout(&data,&mut hash).unwrap());
+        hashes.push(hash);
+    }
+    let mut order=vec![0;hashes.len()];
+    let n=crate::ffi::gb_key_order(hashes.as_flattened(),32,true,&mut order).unwrap();
+    let mut artifact = '''+artifact+''' {
+        reflection: shader.reflection,
+        vertex_layouts: order[..n as usize].iter().map(|&i|hashes[i as usize]).collect(),''')
+layout_set('dxil.rs','BakedDxilShader')

@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 #[path="owned/reflect_table.rs"] mod reflect_table;
+#[path="owned/dxc.rs"] mod dxc;
 mod reflection;
 use exact_gpu_bake::bake_metal;
 mod metal;
@@ -129,6 +130,8 @@ fn main() {
                 );
             }
         }
+        Some("dxc") => dxc::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
+        Some("dxc_vectors") => dxc::run(24,true),
         Some("reflect_table") => {let n=std::env::args().nth(2).unwrap().parse().unwrap();reflect_table::run(n,false)},
         Some("reflect_table_vectors") => reflect_table::run(12,true),
         Some("hlsl") => samplers::scale(),

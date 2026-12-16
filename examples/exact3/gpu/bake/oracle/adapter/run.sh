@@ -22,6 +22,7 @@ run_cases() {
 }
 run_cases "$RUST_TREE/gpu" stock-
 python3 oracle/adapter/overlay.py
+python3 oracle/adapter/owners.py --hlsl
 python3 oracle/adapter/owners.py
 python3 oracle/adapter/bypass.py
 run_cases "$S/overlay" ""

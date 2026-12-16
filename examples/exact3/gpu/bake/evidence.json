@@ -6,17 +6,18 @@
   "rung1": {
     "verify": "laser verify bake.lsrk --target=native64 --lean",
     "command": "laser build bake.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libbake.a",
-    "approved": 631,
-    "residual": 345,
+    "approved": 640,
+    "residual": 361,
     "wasm": "laser build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate"
   },
   "rung2": {
     "commands": [
-      "cargo build --offline --locked --release -p exact-gpu-bake --features vulkan",
+      "cargo build --offline --locked --release -p exact-gpu-bake --features vulkan,naga/hlsl-out",
       "python3 oracle/link.py",
       "oracle > vectors && cmp vectors oracle/vectors",
       "python3 oracle/replay.py",
       "laser test replay.lsrk --json",
+      "oracle <owned module>_vectors and oracle <owned module> 1000000",
       "oracle scale",
       "oracle hlsl",
       "python3 oracle/wasm.py",
@@ -25,13 +26,17 @@
       "python3 oracle/seeds.py"
     ],
     "generated": {
+      "dxc_version": 1000000,
+      "dxc_space": 1000000,
+      "target_entries": 1000000,
+      "digest_order": 1000000,
       "fields_bindings": 1000000,
       "fields_locations": 1000000,
       "fields_interfaces": 1000000,
       "vertex_conflicts": 1000000,
       "shader_stages": 1000000
     },
-    "vectors": 346,
+    "vectors": 418,
     "cases_by_kind": {
       "sampler": 45,
       "probe": 12,
@@ -51,12 +56,15 @@
       "game": 7,
       "key": 4,
       "coordinate": 35,
+      "dxc": 24,
+      "target": 24,
+      "keyorder": 24,
       "rows": 36,
       "conflict": 12,
       "stage": 12
     },
-    "tests": 375,
-    "private_tests": 29,
+    "tests": 448,
+    "private_tests": 30,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -64,9 +72,9 @@
     ],
     "hlsl_generated": 1000000,
     "coordinate_generated": 1000000,
-    "wasm_suite": 375,
+    "wasm_suite": 448,
     "wasm_coordinate": 35,
-    "seeded_refusals": 30,
+    "seeded_refusals": 31,
     "refused": [
       "'if left==0: return GB_INVALID_PLAN' -> 'if false: return GB_INVALID_PLAN'",
       "'if layouts>30: return 2' -> 'if layouts>=30: return 2'",
@@ -97,6 +105,7 @@
       "'one=b' -> 'one=a'",
       "'ranges[p]=used-(next-start)' -> 'ranges[p]=used'",
       "'if job[2]!=0: next=6' -> 'if job[2]!=0: next=5'",
+      "'if group>=254: return 256' -> 'if group>254: return 256'",
       "'if stage==4:\\n\\t\\tif dims[0]' -> 'if stage==3:\\n\\t\\tif dims[0]'"
     ]
   },
@@ -148,6 +157,13 @@
       "output.lsrk": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "sha256": "a8691bd67ce78310d671a95132e210e2394ba7b046d94e60551d0ee0eb85a346",
+        "seeded": 40,
+        "refused": 40,
+        "explained": 0
+      },
+      "owned/dxc.lsrk": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "070c85c4477b7c0d1b8d994da1d02a134df5df5f179b57836c827a2fef62d75f",
         "seeded": 40,
         "refused": 40,
         "explained": 0
@@ -223,6 +239,11 @@
         "ignored": 0,
         "failures": []
       },
+      "portable-dxil": {
+        "passed": 5,
+        "ignored": 2,
+        "failures": []
+      },
       "compiler": {
         "passed": 4,
         "ignored": 0,
@@ -230,14 +251,18 @@
       }
     },
     "adapter_controls": {
-      "entries": 22,
-      "refused": 22,
+      "entries": 26,
+      "refused": 26,
       "names": [
         "compiler.ROUTE",
         "compiler.compile_in",
         "compiler.xcrun",
         "coordinate_one.match_coordinate_type",
+        "dxil.bake_dxil",
         "dxil.direct_samplers",
+        "dxil.open",
+        "dxil.options",
+        "dxil.translate_dxil",
         "game.select",
         "metal.stage_slots",
         "metal.translate",
@@ -264,6 +289,8 @@
         "gb_compile",
         "gb_conflict",
         "gb_coordinate",
+        "gb_dxc_open",
+        "gb_dxc_space",
         "gb_effect",
         "gb_env",
         "gb_fields",
@@ -271,6 +298,7 @@
         "gb_handles",
         "gb_hold",
         "gb_key",
+        "gb_key_order",
         "gb_layout",
         "gb_mapping",
         "gb_metal_abi",
@@ -286,6 +314,7 @@
         "gb_spirv_open",
         "gb_spirv_validate",
         "gb_stage_kind",
+        "gb_target",
         "gb_temp",
         "gb_variants",
         "gb_version"

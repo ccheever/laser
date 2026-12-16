@@ -28,11 +28,37 @@
     },
     "sha256": "4df2b2b0a7846084a7d6531e59f6b3e2bb5bd4aeb5df47cd172624fe4c749680"
   },
+  "dxil.bake_dxil": {
+    "calls": {
+      "gb_key_order": 1,
+      "gb_layout": 1,
+      "gb_target": 1
+    },
+    "sha256": "bb162808e8cdf002f24a45c26206e8f17351ec27d3558f362b72df21c1bce773"
+  },
   "dxil.direct_samplers": {
     "calls": {
       "gb_samplers": 1
     },
     "sha256": "da85a0a8256b627e94ca924d6faebfcf871402358d0ed2d862433719801a4991"
+  },
+  "dxil.open": {
+    "calls": {
+      "gb_dxc_open": 1
+    },
+    "sha256": "6c4536ef3297adeb01cf1fb3c6dd299be37f346e0cf67bb42d9b1deff65fe235"
+  },
+  "dxil.options": {
+    "calls": {
+      "gb_dxc_space": 1
+    },
+    "sha256": "0e7cc4c71f822530efe3155af8445c1b0cb4262ca1a20cdf372cc5ec58e7954e"
+  },
+  "dxil.translate_dxil": {
+    "calls": {
+      "gb_target": 1
+    },
+    "sha256": "c2c34ba9ad9478e42518b11d4f2196020f473c5f6d1afe8d299185d6881bbf38"
   },
   "game.select": {
     "calls": {

@@ -38,9 +38,10 @@ assert generated and min(generated.values()) >= 1000000
 seeds = (s / "seeds").read_text().splitlines()
 assert seeds and len(vectors) < tests["passed"]
 out["rung2"] = dict(
-    commands=["cargo build --offline --locked --release -p exact-gpu-bake --features vulkan",
+    commands=["cargo build --offline --locked --release -p exact-gpu-bake --features vulkan,naga/hlsl-out",
               "python3 oracle/link.py", "oracle > vectors && cmp vectors oracle/vectors",
               "python3 oracle/replay.py", "laser test replay.lsrk --json",
+              "oracle <owned module>_vectors and oracle <owned module> 1000000",
               "oracle scale", "oracle hlsl", "python3 oracle/wasm.py",
               "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_suite --wasm-ld-arg -zstack-size=1048576",
               "node oracle/wasm.js", "python3 oracle/seeds.py"],

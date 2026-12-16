@@ -6,7 +6,7 @@ from pathlib import Path
 def results():
     directory = Path(os.environ["S"])
     report = {}
-    names = ["exact-gpu-bake", "exact-gpu-painter", "painter-sweeps"]
+    names = ["exact-gpu-bake", "exact-gpu-painter", "painter-sweeps", "portable-dxil"]
     if os.uname().sysname == "Darwin":
         names.append("compiler")
     for name in names:

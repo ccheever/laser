@@ -26,3 +26,34 @@ fn original_stage(t:u32,dims:[u32;3])->(u32,[u32;3]){
     '''+stage+'''
     (stage as u32,workgroup_size)
 }''')
+    text=(src/'dxil.rs').read_text()
+    constants=stmt('const DXC_VERSION:', '/// Where the Windows')+stmt('const SAMPLER_INDEX_SPACE','pub struct DxilCompiler')
+    version=stmt('if !output.status.success()', ' {').replace('output.status.success()', 'ok')
+    validator=stmt('if !version.contains', ' {')
+    group=stmt('u8::try_from(binding.group)', '.ok_or(').replace('binding.group','group')
+    dx=stmt('if shader.reflection.entries.len()', '\n    {')
+    inspect=text[text.index('pub fn translate_dxil'):]
+    inspect=inspect[inspect.index('if shader'):inspect.index('\n    {')]
+    text=(src/'vulkan.rs').read_text()
+    vk=stmt('if shader.reflection.entries.len()', '\n    {')
+    compute=stmt('let compute_only', 'if !compute_only')
+    (directory/'target_checks.rs').write_text(constants+'''
+fn dxc(ok:bool, data:&[u8])->u32{
+    let version=String::from_utf8_lossy(data);
+    '''+version+''' {return 1}
+    '''+validator+''' {return 2}
+    0
+}
+fn space(group:u32)->u32{
+    '''+group+'''.map(u32::from).unwrap_or(256)
+}
+fn target(mode:u32, shader:&Input)->u32{
+    match mode {
+        0=>{'''+inspect+''' {return 1}},
+        1=>{'''+dx+''' {return 1}},
+        _=>{'''+vk+''' {return 1}
+            '''+compute+''' if compute_only{return 2}}
+    }
+    0
+}
+''')

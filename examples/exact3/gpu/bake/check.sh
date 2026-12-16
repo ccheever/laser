@@ -19,7 +19,7 @@ head -3 "$S/build.log"
 if [[ ${1:-} == build ]]; then exit; fi
 : "${RUST_TREE:?}" "${EXACT3_PIN:?}" "${K_PIN:?}"
 grep -F "\"$(rustc --version | cut -d' ' -f2)\"" "$RUST_TREE/rust-toolchain.toml"
-cargo build --manifest-path "$RUST_TREE/gpu/Cargo.toml" --offline --locked --release -p exact-gpu-bake --features vulkan --message-format=json >"$S/artifacts"
+cargo build --manifest-path "$RUST_TREE/gpu/Cargo.toml" --offline --locked --release -p exact-gpu-bake --features vulkan,naga/hlsl-out --message-format=json >"$S/artifacts"
 python3 oracle/link.py
 if [[ ${1:-} == bench ]]; then
     "$S/oracle" bench
