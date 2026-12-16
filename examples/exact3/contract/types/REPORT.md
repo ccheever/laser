@@ -2278,3 +2278,47 @@ libraries and `WebAssembly.validate` accepted both Wasm modules.
 The lane graph includes the additional checker inputs described
 above. These single runs establish the build budget for each
 revision. They do not measure a change in checker performance.
+
+### Repository checks on December 15
+
+The offline `npm run check` with the staged changes in 2e8da6157e
+and its retry after the commit both reached the common time limit.
+The two runs reported `caps tests: spawnSync …/node ETIMEDOUT`,
+`issues: spawnSync …/node ETIMEDOUT` and `LLP references and
+metadata: spawnSync python3 ETIMEDOUT`. The last lines were
+`Gate exceeded its 60-second budget.` and `4 check(s) failed in
+60.04s.` on the first run and `4 check(s) failed in 60.07s.` on
+the retry.
+
+All four commands exited zero when run individually. Seven budget
+categories passed in 29.48 seconds. All 22 budget tests passed in
+23.08 seconds. Issue format passed in 0.12 seconds. Reference
+validation took 150.80 seconds for 337 LLP documents and 2,372
+references in 66,407 files, with zero errors and zero unchecked.
+The repository timer remains a failure. The crate build has its
+own 20-minute limit and passed.
+
+### Joined rerun with both import sets
+
+`./check.sh joined` on 7434f78df5 exited zero at 21:07 Pacific.
+The 215 production inputs, 12 independent group scripts and their
+coverage tables matched the earlier full run. The new runner
+checked 40 schema records and 13 service records. Both sets
+matched [the standalone import results](oracle/imports.json).
+The original joined comparison approved 8,714 sites per target and
+retained 7,562 checks. Use the build table above for the larger
+graph that includes all four new checker inputs.
+
+The 61 shared tests passed across 22 files. Wasm matched 50,570
+group observations and 337 answers over 27 surface visits. The
+check rejected 12 short loans, 14 type faults, 13 omitted producer
+operations, 74 skipped bindings and five substituted results. It
+compared one million cases per generated entry and exercised two
+successful refinements and 16 refusals.
+
+Cargo passed 78 contract-types, two contract-analyze and 205
+contract-lower tests with three ignored in lower. The driver
+replayed 29 scope and three page tests. The four input audit
+keys verified again. No production K or fixed vectors changed.
+The scratch `joined-evidence.json` has SHA-256
+`f18cfb229e3e5f3d88b2dab6ffe8e90185968a78300003a48f39ccc35b4a1eff`.
