@@ -5,12 +5,12 @@
   "rung1": {
     "commands": [
       "rustc --version",
-      "rustc --edition=2021 -O $TARGET/host_k/lookup.rs -o $TARGET/host_k/lookup",
-      "$TARGET/host_k/lookup",
-      "$LASER verify $TARGET/host_k/session.lsrk --lean --target=native64 --json",
-      "$LASER verify $TARGET/host_k/session.lsrk --lean --target=wasm32 --json",
-      "$LASER build $TARGET/host_k/session.lsrk --lean --release --emit-abi $TARGET/host_k --static-lib $TARGET/host_k/libsession.a",
-      "$LASER build $TARGET/host_k/session.lsrk --lean --release --target=wasm32 -o $TARGET/host_k/session.wasm"
+      "rustc --edition=2021 -O $TARGET/host_portable/lookup.rs -o $TARGET/host_portable/lookup",
+      "$TARGET/host_portable/lookup",
+      "$LASER verify $TARGET/host_portable/session.lsrk --lean --target=native64 --json",
+      "$LASER verify $TARGET/host_portable/session.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TARGET/host_portable/session.lsrk --lean --release --emit-abi $TARGET/host_portable --static-lib $TARGET/host_portable/libsession.a",
+      "$LASER build $TARGET/host_portable/session.lsrk --lean --release --target=wasm32 -o $TARGET/host_portable/session.wasm"
     ],
     "native64": {
       "approved": 153,
@@ -23,19 +23,98 @@
   },
   "rung2": {
     "commands": [
-      "$LASER test $TARGET/host_k/replay.lsrk --json",
-      "$LASER build $TARGET/host_k/replay.lsrk --lean --release --target=wasm32 -o $TARGET/host_k/replay.wasm",
-      "node ../checks/oracle/wasm.js $TARGET/host_k/replay.wasm"
+      "$LASER test $TARGET/host_portable/replay.lsrk --json",
+      "$LASER build $TARGET/host_portable/replay.lsrk --lean --release --target=wasm32 -o $TARGET/host_portable/replay.wasm",
+      "node ../checks/oracle/wasm.js $TARGET/host_portable/replay.wasm",
+      "rustc --crate-type=rlib --crate-name=ses_bindings --edition=2021 -O $TARGET/host_portable/session.rs -o $TARGET/host_portable/libses_bindings.rlib",
+      "rustc --edition=2021 -O --extern ses_bindings=$TARGET/host_portable/libses_bindings.rlib -L $TARGET/host_portable -lstatic=session $TARGET/host_portable/generated.rs -o $TARGET/host_portable/generated",
+      "$TARGET/host_portable/generated",
+      "$LASER test $TARGET/host_portable/mutation_0.lsrk --json",
+      "$LASER test $TARGET/host_portable/mutation_1.lsrk --json",
+      "$LASER test $TARGET/host_portable/mutation_2.lsrk --json",
+      "$LASER test $TARGET/host_portable/mutation_3.lsrk --json",
+      "$LASER test $TARGET/host_portable/mutation_4.lsrk --json",
+      "$LASER test $TARGET/host_portable/mutation_5.lsrk --json",
+      "$LASER test $TARGET/host_portable/mutation_6.lsrk --json",
+      "$LASER test $TARGET/host_portable/mutation_7.lsrk --json",
+      "$LASER test $TARGET/host_portable/mutation_8.lsrk --json",
+      "$LASER test $TARGET/host_portable/mutation_9.lsrk --json",
+      "$LASER test $TARGET/host_portable/mutation_10.lsrk --json",
+      "$LASER test $TARGET/host_portable/mutation_11.lsrk --json",
+      "$LASER test $TARGET/host_portable/mutation_12.lsrk --json",
+      "$LASER test $TARGET/host_portable/mutation_13.lsrk --json"
     ],
-    "passed": 57,
+    "passed": 117,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 57,
+    "wasm": 117,
     "lookup_vectors": 50,
-    "sha256": "02820aa61f740a23a2f716101bfa185fa16938995f34b81680ccff81f02133df"
+    "sha256": "75eab091e404467df03a49bfec0f2c70bc040cd5ffad8a2c66343c76b01546a9",
+    "generated": {
+      "each_of_design_undo_expect": 1000000,
+      "invalid_utf8": 499716
+    },
+    "rejected": [
+      {
+        "change": "return row.splice\treturn row.inverse",
+        "failures": 4
+      },
+      {
+        "change": "if inverse: return previous\tif inverse: return current",
+        "failures": 1
+      },
+      {
+        "change": "not replay or argument\tnot replay and argument",
+        "failures": 2
+      },
+      {
+        "change": "if not in_place: return 1\tif not in_place: return 4",
+        "failures": 1
+      },
+      {
+        "change": "if at_site: return 3\tif at_site: return 4",
+        "failures": 1
+      },
+      {
+        "change": "if reply==1: return 22\tif reply==1: return 7",
+        "failures": 10
+      },
+      {
+        "change": "if status!=0: return 10\tif status!=0: return 20",
+        "failures": 4
+      },
+      {
+        "change": "if status==0: return 26\tif status==0: return 27",
+        "failures": 2
+      },
+      {
+        "change": "return n+87\treturn n+86",
+        "failures": 11
+      },
+      {
+        "change": "if base_compare(a: digest,b: hex.as_slice())!=0: return -2\tif base_compare(a: digest,b: hex.as_slice())==0: return -2",
+        "failures": 11
+      },
+      {
+        "change": "if kind==5:\tif kind==50:",
+        "failures": 3
+      },
+      {
+        "change": "dst[64+old+i]=after[start+i]\tdst[64+old+i]=before[start+i]",
+        "failures": 8
+      },
+      {
+        "change": "if present and base_compare\tif present or base_compare",
+        "failures": 10
+      },
+      {
+        "change": "or request.serial!=done.serial\tor request.serial==done.serial",
+        "failures": 49
+      }
+    ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "base": "007"
