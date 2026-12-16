@@ -28,3 +28,21 @@ has expression identity but Rust equality compares only coordinates.
 Using a direct coordinate predicate avoids dependence on expression
 interning. No language change proposed. The lane prohibits reviewers.
 Astra 6.3, Fable and Neon seats remain open.
+
+## Symbol projections and recovery
+
+[observed] The first wide replay of 508 cases passed on native, forced checks,
+Pilot and Wasm. The oracle preserves the Rust reference order of definitions,
+references, shape keys and diagnostic text. K owns filtering, numbering and
+emission from those inputs. Rust still owns the semantic graph. The scalar
+source-selection and hint results are observations taken before JSON projection.
+
+[observed] An early stock test run aborted in stack_depth. This led to using
+the same per-package test profile as emit for both full runs. Compiler stack
+usage under the original debug profile remains untested past that abort.
+
+[inferred] Keep the flat borrowed inputs while the upstream syntax and
+type leases are incomplete. A K graph builder needs the same checked
+occurrence identity for navigation, editor types and refusal hints. A second
+parse or an inferred type after a failed check would change which edges exist.
+No compiler change proposed.

@@ -15,7 +15,7 @@
         "exit": 0
       },
       {
-        "command": "$LASER build symbols.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_symbol_elements -o symbols.wasm",
+        "command": "$LASER build symbols.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_symbol_elements --wasm-export laser_cli_symbol_aliases --wasm-export laser_cli_symbol_signature --wasm-export laser_cli_symbols_json --wasm-export laser_cli_editor_symbols_json --wasm-export laser_cli_symbol_hint --wasm-export laser_cli_symbol_hides --wasm-export laser_cli_symbol_shadows --wasm-export laser_cli_symbol_declared -o symbols.wasm",
         "exit": 0
       }
     ],
@@ -43,9 +43,9 @@
     ],
     "3": []
   },
-  "source_sha256": "a1ddea61c8cdbdb9fdd8113dab357703d78a435ac2051255ad53cc70e1342ce6",
-  "approved": 543,
-  "residual": 392,
+  "source_sha256": "474258e8bca28ee15b4eb330125391ad9c6bb2f20d107f9fc5bca8b061c0b07f",
+  "approved": 813,
+  "residual": 551,
   "tests": 10,
   "vectors": 10,
   "wasm": 10

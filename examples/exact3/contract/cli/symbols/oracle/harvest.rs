@@ -52,6 +52,6 @@ fn main() {
         }
         data.rows[4..8].copy_from_slice(&u32::to_le_bytes(count));
         let packet = data.finish();
-        println!("{}", serde_json::json!(["elements", packet, expected]));
+        println!("{}", serde_json::json!(["symbol_elements", packet, expected]));
     }
 }

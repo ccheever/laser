@@ -1,0 +1,50 @@
+// Input includes every action, prop, inject, shadow, function and shape.
+// K selects the one distinct repair visible at the authored position.
+fn cli_sym_contains(p: Slice[u8], at, n, id: u32) -> bool:
+	facets fuel
+	for i in 0..<n:
+		if cli_sym_equal(p:, a: id, b: p.read_u32_le(at+4*i)): return true
+	return false
+
+@export_abi
+pub fn cli_symbol_hint(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len<28: return -2
+	let name=p.read_u32_le(0)
+	let timer=p.read_u32_le(4)
+	let call=p.read_u32_le(8)
+	let count=p.read_u32_le(12)
+	let shadows=p.read_u32_le(16)
+	let funcs=p.read_u32_le(20)
+	let shapes=p.read_u32_le(24)
+	if timer>1 or call>1 or not cli_sym_valid(p:, id: name): return -2
+	if count>(p.len-28)/8: return -2
+	let locals=28+count*8
+	if shadows>(p.len-locals)/4: return -2
+	let fns=locals+shadows*4
+	if funcs>(p.len-fns)/4: return -2
+	let records=fns+funcs*4
+	if shapes>(p.len-records)/4: return -2
+	let refused=p.tail(name+4).take(p.read_u32_le(name))
+	if refused.len<3 or refused.len>64: return 0
+	var named=false
+	for i in 0..<shapes:
+		if cli_sym_key(p:, id: p.read_u32_le(records+4*i), key: b"action"): named=true
+	var found=CLI_SYM_NONE
+	for i in 0..<count:
+		let id=p.read_u32_le(28+i*8)
+		let kind=p.read_u32_le(32+i*8)
+		if kind>3 or not cli_sym_valid(p:, id:): return -2
+		if kind!=0 and (timer==1 or kind==3 or (kind==2 and named)): continue
+		if cli_sym_contains(p:, at: locals, n: shadows, id:): continue
+		let candidate=p.tail(id+4).take(p.read_u32_le(id))
+		if call==1:
+			if cs_scope_status(candidate) or cli_sym_key(p:, id:, key: b"path"): continue
+			if cli_sym_contains(p:, at: fns, n: funcs, id:): continue
+		if not cs_one_spelling_edit(a: refused, b: candidate): continue
+		if found!=CLI_SYM_NONE and not cli_sym_equal(p:, a: found, b: id): return 0
+		found=id
+	if found==CLI_SYM_NONE: return 0
+	var w=CliSymbolWriter(pos: 0, status: 0)
+	cli_sym_text(edit w:, edit dst:, p:, id: found, raw: true)
+	return cli_sym_length(w)

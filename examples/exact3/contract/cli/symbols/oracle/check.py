@@ -29,7 +29,8 @@ def assemble():
     print(run(1,['python3','../../../base/refresh.py','vendor/base'],root))
     for f in [*Path('vendor/base').glob('*.lsrk'),Path('../shared.lsrk')]:
         shutil.copyfile(f,work/f.name)
-    src='\n'.join(Path(f).read_text() for f in Path('order').read_text().split())
+    from join import assemble_group
+    src=assemble_group(root)
     (work/'symbols.lsrk').write_text(src)
     report['source_sha256']=hashlib.sha256(src.encode()).hexdigest()
     log=run(1,[laser,'build','symbols.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libsymbols.a'])
@@ -73,7 +74,7 @@ def harvest():
     return [json.loads(s) for s in raw.splitlines()]
 
 def literal(s):
-    return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else '\\x%02x'%x for x in s)+'"'
+    return 'b"'+''.join(chr(x) if 32<x<127 and x not in (34,92) else '\\x%02x'%x for x in s)+'"'
 
 def replay(src,cases):
     tests=[]
@@ -85,9 +86,9 @@ def replay(src,cases):
     let p={literal(p)}
     let want={literal(s)}
     var dst: FixedArray[u8,{max(n,1)}]=fixed_new()
-    if cli_symbol_{kind}(p:, edit dst: dst.as_mut_slice().take_mut({n}))!={n}: return false
+    if cli_{kind}(p:, edit dst: dst.as_mut_slice().take_mut({n}))!={n}: return false
     if not dst.as_slice().eq_at(0,want): return false
-    return cli_symbol_{kind}(p:, edit dst: dst.as_mut_slice().take_mut({max(0,n-1)}))=={-1 if n else 0}
+    return cli_{kind}(p:, edit dst: dst.as_mut_slice().take_mut({max(0,n-1)}))=={-1 if n else 0}
 ''')
     (work/'replay.lsrk').write_text(src+'\n'+'\n'.join(tests).replace('    ', '\t'))
     res=json.loads(run(2,[laser,'test','replay.lsrk','--json','--pilot-fuel','20000000']))
@@ -104,6 +105,11 @@ def main():
         libs()
         return bench(work,rust,run)
     cases=harvest()
+    from boundary import boundary
+    cases.extend(json.loads(line) for line in gzip.decompress(Path('oracle/capture.jsonl.gz').read_bytes()).splitlines())
+    extra=boundary(work,rust,run)
+    assert extra==json.loads(Path('oracle/boundary.json').read_text())
+    cases.extend(extra)
     replay(src,cases)
     print('Lean',report['approved'],'residual',report['residual'],'passed',report['tests'])
 

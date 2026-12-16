@@ -68,3 +68,16 @@ impl Pack {
         }
     }
 }
+
+impl Pack {
+    pub fn bytes(&mut self, bytes: &[u8]) {
+        self.links.push(self.rows.len());
+        self.count(self.text.len());
+        self.text
+            .extend(u32::try_from(bytes.len()).unwrap().to_le_bytes());
+        self.text.extend(bytes);
+    }
+    pub fn offsets(&self) -> &[usize] {
+        &self.links
+    }
+}
