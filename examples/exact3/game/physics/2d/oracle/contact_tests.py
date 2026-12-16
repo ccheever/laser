@@ -70,7 +70,6 @@ def exercise(run,scheduled=False,admit=False):
         return results
     run(*flags,src/'lib.rs' ,'-o','contact_tests',env=dict(os.environ,CARGO_PKG_NAME='exact-game-physics-2d',CARGO_MANIFEST_DIR=str(src.parent)))
     filters=['--include-ignored','--test-threads=2','geometry_corpus::','relaxation_tests::','closed_form::','solver::lanes::tests::']
-    stock,=[p for p in root.rglob('exact_game_physics_2d-*') if p.is_file() and os.access(p,os.X_OK)]
     if not scheduled:
         reference=run(stock,*filters,negative=True)
         (s/'contact_reference.log').write_text(reference)
