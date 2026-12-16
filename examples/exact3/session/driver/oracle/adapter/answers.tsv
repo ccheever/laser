@@ -6,12 +6,11 @@ ses_driver_entry	12
 ses_driver_dir	27
 ses_test_parse	1
 ses_driver_declared	true
-ses_driver_publish	SesTestResult{assertions:3,failures:7,hits:6,carrier_asks:5}
+ses_driver_publish	SesDriverTotals{assertions:3,failures:7,hits:6,carrier_asks:5}
 ses_driver_failure	2
 ses_driver_layout	1
 ses_driver_event	SesDriverEvent{tag:21,op:8,clock:99f64.to_bits(),..Default::default()}
 ses_driver_replied	true
-ses_driver_grow	u32::MAX
 ses_settle	(30000u64<<32)+1
 ses_driver_hintable	true
 ses_driver_load	true
@@ -33,3 +32,10 @@ ses_driver_quote	4
 ses_driver_source	2
 ses_driver_chunk	true
 ses_driver_parts	4
+ses_driver_empty	32
+ses_driver_pick	1
+ses_driver_scalars	2
+ses_driver_order	-1
+ses_driver_row	1
+ses_driver_decimal	5
+ses_driver_window	13

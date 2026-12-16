@@ -80,6 +80,9 @@ fn generated(i: usize, seed: &mut u64) {
     sorted.sort();
     sorted.dedup();
     let want = did_you_mean(&target, &sorted);
+    let paged = ranked(&target, words.iter().map(String::as_str))
+        .map_or_else(String::new, |id| format!(" (did you mean {id:?}?)"));
+    assert_eq!(paged, want, "paged hint {i} {target:?} {words:?}");
     let mut names = k::SesDriverNames::default();
     assert!(k::ses_driver_load(&mut names).unwrap());
     let mut data = [0; 128];

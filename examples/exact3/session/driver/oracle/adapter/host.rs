@@ -183,6 +183,7 @@ impl Step {
     const KINDS: [&'static str; 46] = {
         let mut a = [""; 46];
         a[0] = "tap";
+        a[5] = "at";
         a[11] = "fail";
         a[21] = "clock";
         a[28] = "tree";
@@ -195,6 +196,7 @@ impl Step {
     fn kind(&self) -> &'static str {
         match self {
             Self::Tap { .. } => "tap",
+            Self::At { .. } => "at",
             Self::FailCall { .. } => "fail",
             Self::Clock { .. } => "clock",
             Self::ExpectTree { .. } => "tree",

@@ -41,15 +41,23 @@ fn observe(name: &str) -> String {
         "ses_driver_event" | "ses_driver_replied" => {
             format!("{:?}", run_step(&client, &Step::Clock { arg: "+4".into() }))
         }
-        "ses_driver_grow" => text(|b| {
-            if b.len() < 200 {
-                Ok(-1)
-            } else {
-                Ok(b.len() as i64)
-            }
-        })
-        .len()
-        .to_string(),
+        "ses_driver_empty" => released(&[]),
+        "ses_driver_pick" | "ses_driver_scalars" | "ses_driver_row" => {
+            let mut cache = IdLoans::default();
+            cache.extra.push("b".into());
+            cache.state.loaded = 1;
+            cache.hint(path, "a")
+        }
+        "ses_driver_order" => equal("x", "y").to_string(),
+        "ses_driver_decimal" => format!(
+            "{:?}",
+            run_step(
+                &client,
+                &Step::Clock {
+                    arg: format!("+{}1", "0".repeat(PAGE))
+                }
+            )
+        ),
         "ses_settle" => {
             client.pending.set(true);
             settle(&client).unwrap();
@@ -57,6 +65,18 @@ fn observe(name: &str) -> String {
         }
         "ses_driver_add" | "ses_driver_load" | "ses_driver_suggest" => {
             IdLoans::default().hint(path, "detail")
+        }
+        "ses_driver_window" => {
+            test.steps = (0..PAGE + 1)
+                .map(|_| Step::At {
+                    location: "/".into(),
+                })
+                .collect();
+            test.steps.push(Step::ExpectTree {
+                target: "a".into(),
+                present: false,
+            });
+            format!("{:?}", drive(&client, &test, &faults, path))
         }
         "ses_driver_take" => {
             faults.lock().hits.push(Hit {
@@ -102,6 +122,7 @@ fn observe(name: &str) -> String {
     }
 }
 pub fn exercise() {
+    boundaries();
     use crate::{Ordering::SeqCst, FLOW, REACHED};
     for (i, name) in k::ENTRIES.iter().enumerate() {
         let normal = observe(name);
@@ -116,3 +137,117 @@ pub fn exercise() {
     }
 }
 use crate::ses_bindings;
+
+// Test the shipped loan boundaries separately from the tiny forced pages
+// used by the million-input differential.
+fn boundaries() {
+    let mut names = IdLoans::default();
+    names.state.loaded = 1;
+    let long = format!("{}é", "Q".repeat(PAGE - 1));
+    let other = long.to_ascii_lowercase();
+    names.add("wrong");
+    names.add(&long);
+    assert_eq!(
+        names.hint(Path::new("."), &other),
+        format!(" (did you mean {long:?}?)")
+    );
+    assert_eq!(
+        names.hint(Path::new("."), "wrung"),
+        " (did you mean \"wrong\"?)"
+    );
+    assert_eq!(distance("Q", &long), PAGE as u64 - 1);
+    assert_eq!(distance(&long, "Q"), PAGE as u64 - 1);
+    assert!(hintable(
+        0,
+        &format!("{}found no field", ".".repeat(PAGE - 3))
+    ));
+    assert!(declared(&long, [&long].into_iter()));
+    assert!(!declared(&long, [&other].into_iter()));
+    assert_eq!(
+        request_fields(&long, &other),
+        (b"".as_slice(), b"x".as_slice())
+    );
+    assert_eq!(
+        request_fields(&long, &long),
+        (b"".as_slice(), b"".as_slice())
+    );
+    for x in [
+        format!("+{}1", "0".repeat(PAGE)),
+        format!("+1{}e-{}", "0".repeat(PAGE), PAGE),
+        format!("+-0.{}1", "0".repeat(PAGE)),
+        format!("+1{}e-{}x", "0".repeat(PAGE), PAGE),
+        format!("+0.{}4", "0".repeat(PAGE)),
+        format!("+1.{}9", "2".repeat(PAGE)),
+        format!("+1e{}1", "0".repeat(PAGE)),
+        format!("+1e-{}", "9".repeat(PAGE)),
+    ] {
+        let mut buf = [0; 824];
+        let loan = clock_loan(x.as_bytes(), &mut buf);
+        let expected = x[1..]
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.is_finite() && *v >= 0.)
+            .map(f64::to_bits);
+        let c = Client::default();
+        let result = run_step(&c, &Step::Clock { arg: x.clone() })
+            .ok()
+            .map(|_| c.clock.get());
+        assert_eq!(
+            result,
+            expected,
+            "normalized {:?}",
+            String::from_utf8_lossy(loan)
+        );
+    }
+    for n in [
+        0,
+        1,
+        7,
+        8,
+        15,
+        16,
+        31,
+        32,
+        63,
+        64,
+        255,
+        256,
+        299,
+        300,
+        PAGE - 1,
+        PAGE,
+        PAGE + 1,
+    ] {
+        let a = "x".repeat(n);
+        for j in [
+            0,
+            1,
+            7,
+            8,
+            15,
+            16,
+            31,
+            32,
+            63,
+            64,
+            255,
+            256,
+            299,
+            n.saturating_sub(1),
+            n,
+        ] {
+            let mut b = a.clone();
+            if j < n {
+                b.replace_range(j..j + 1, "y")
+            }
+            assert_eq!(declared(&a, [&b].into_iter()), a == b);
+            assert_eq!(equal(&a, &b), a == b);
+        }
+    }
+    let quoted = format!("{}🙂\n\u{301}", "a".repeat((1 << 20) - 1));
+    assert_eq!(quote(&quoted), format!("{quoted:?}"));
+    for cp in (0..=0x10ffff).filter_map(char::from_u32) {
+        let s = format!("a{cp}");
+        assert_eq!(quote(&s), format!("{s:?}"));
+    }
+}

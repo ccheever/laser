@@ -5,8 +5,7 @@ fn ses_driver_fold(cp: u32) -> u32:
 // A single row is enough. Keep the old diagonal in a scalar while
 // overwriting costs from left to right. Count scalars, not UTF-8 bytes.
 fn ses_driver_distance(a, b: Slice[u8]) -> u32:
-	if b.len>=1073741823: return 0xffffffff
-	var row: Arena[u32]=arena_new((b.len+1)*4)
+	var row: Arena[u32]=arena_new(0)
 	if not row.push(0): return 0xffffffff
 	var at: u32=0
 	while at<b.len:
@@ -60,7 +59,9 @@ pub fn ses_driver_hint(target, ids: Slice[u8], ends: Slice[u32]) -> u32:
 		let end=ends[i]
 		if end<start or end>ids.len: return 0xffffffff
 		let id=ids.tail(start).take(end-start)
-		let d=ses_driver_distance(a: target,b: id)
+		var d: u32=0
+		if target.len<id.len: d=ses_driver_distance(a: id,b: target)
+		else: d=ses_driver_distance(a: target,b: id)
 		if d==0xffffffff: return d
 		let special=d==0 and base_compare(a: target,b: id)!=0
 		if (special and not exact_case) or (special==exact_case and (d<distance or (d==distance and (best==0 or base_compare(a: id,b: ids.tail(left).take(size))<0)))):
@@ -146,3 +147,91 @@ pub fn ses_driver_http(method, url, body: Slice[u8], edit dst: Slice[u8]) -> i64
 	end=ses_driver_piece(s: body,edit at:,prior: end,edit dst:)
 	if end>as_u64(dst.len): return -1
 	return as_i64(end)
+
+// A large name or target uses scalar-aligned loans. The first row is
+// implicit. Keep one cost per column, indexed by its starting byte.
+pub record SesDriverRow:
+	rows: u64
+	diag: u64
+	left: u64
+	column: u64
+	next: u32
+
+pub fn ses_driver_row(edit r: SesDriverRow, a: Slice[u8], at: u32, first: bool, b: Slice[u8], edit costs: Slice[u64]) -> u32:
+	if at>=a.len or b.len>costs.len: return 0
+	let x=base_scalar(s: a,at:)
+	if as_u32(x)==0xffffffff: return 0
+	let cp=ses_driver_fold(cp: as_u32(x))
+	if first:
+		r.diag=r.rows
+		r.rows+=1
+		r.left=r.rows
+		r.column=0
+	var p: u32=0
+	while p<b.len:
+		let y=base_scalar(s: b,at: p)
+		if as_u32(y)==0xffffffff: return 0
+		r.column+=1
+		var old=costs[p]
+		if r.rows==1: old=r.column
+		var cost=r.diag
+		if cp!=ses_driver_fold(cp: as_u32(y)): cost+=1
+		if old<cost: cost=old+1
+		if r.left<cost: cost=r.left+1
+		costs[p]=cost
+		r.left=cost
+		r.diag=old
+		p=as_u32(y>>32)
+	r.next=as_u32(x>>32)
+	return r.next
+
+// Compare corresponding byte pages. Raw order breaks ties even when
+// folded names match. The host supplies an empty tail for a shorter id.
+pub fn ses_driver_order(a,b: Slice[u8], fold: bool) -> i64:
+	for i in 0..<a.len:
+		if i>=b.len: return 1
+		var x=as_u32(a[i])
+		var y=as_u32(b[i])
+		if fold:
+			x=ses_driver_fold(cp: x)
+			y=ses_driver_fold(cp: y)
+		if x<y: return -1
+		if x>y: return 1
+	if a.len<b.len: return -1
+	return 0
+
+pub fn ses_driver_scalars(s: Slice[u8]) -> u64:
+	var at: u32=0
+	var chars: u64=0
+	while at<s.len:
+		let next=base_scalar(s:,at:)
+		if as_u32(next)==0xffffffff: return 0xffffffffffffffff
+		at=as_u32(next>>32)
+		chars+=1
+	return chars
+
+pub record SesDriverRank:
+	found: u32
+	special: u32
+	distance: u64
+
+// 0 skip, 1 replace, 2 request a distance. The length lower bound
+// avoids building a row when the answer cannot qualify.
+pub fn ses_driver_pick(edit rank: SesDriverRank, chars, columns: u64, same, folded, earlier, ready: bool, distance: u64) -> u32:
+	var limit=chars/3
+	if limit<2: limit=2
+	var special: u32=0
+	if folded and not same: special=1
+	if special<rank.special: return 0
+	if chars>columns and chars-columns>limit: return 0
+	if columns>chars and columns-chars>limit: return 0
+	var d=distance
+	if folded: d=0
+	else if not ready: return 2
+	if d>limit: return 0
+	if rank.found!=0 and rank.special==special:
+		if d>rank.distance or (d==rank.distance and not earlier): return 0
+	rank.found=1
+	rank.special=special
+	rank.distance=d
+	return 1

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 
-def replay(with_state=True,with_stop=True):
+def replay(focus=None):
     tests=[Path("oracle/replay.lsrk").read_text()]
     for i,line in enumerate(Path("oracle/layout.tsv").read_text().splitlines()):
         p,n,c,a,b,e,w,r=line.split()
@@ -11,10 +11,10 @@ def replay(with_state=True,with_stop=True):
     tests.extend(private())
     tests.extend(decisions())
     tests.extend(sessions())
-    if with_state:
-        tests.append(Path("oracle/state_tests.lsrk").read_text())
-    if with_state and with_stop:
-        tests.append(Path("oracle/stopped.lsrk").read_text())
+    tests.append(Path("oracle/state_tests.lsrk").read_text())
+    tests.append(Path("oracle/stopped.lsrk").read_text())
+    for f in sorted(Path("oracle/edges").glob("*.lsrk")):
+        if not focus or f.name==focus:tests.append(f.read_text())
     return "\n".join(tests)
 
 
@@ -139,3 +139,21 @@ def sessions():
         body.append("return true")
         tests.append(f'pub fn test_ses_driver_session_{i}() -> bool:\n\t'+'\n\t'.join(body)+'\n')
     return tests
+
+
+def focused(name,tests):
+    """Select witnesses reaching an implementation, including indirect calls."""
+    import re
+    from seeds import functions
+    source=Path("sources.order").read_text().split()
+    assert name in source
+    code=functions("\n".join(Path(f).read_text() for f in source)+"\n"+tests)
+    reached=set(functions(Path(name).read_text()))
+    while True:
+        more={n for n,body in code.items() if n not in reached and
+              reached.intersection(re.findall(r"\b(ses_\w+)\(",body))}
+        if not more:break
+        reached.update(more)
+    cases=[body for n,body in functions(tests).items() if n in reached or not n.startswith("test_")]
+    assert any("pub fn test_" in t for t in cases),name
+    return "\n".join(cases)

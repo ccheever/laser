@@ -41,6 +41,24 @@ fn main() {
         };
         let expected = clock(&arg).ok().map(f64::to_bits);
         assert_eq!(got, expected, "{arg:?}");
+        let mut decimal = k::SesDriverDecimal::default();
+        let mut compact = [0; 824];
+        let mut len = 0;
+        let mut chunks = arg.as_bytes().chunks(i % 11 + 1).peekable();
+        while let Some(s) = chunks.next() {
+            len = k::ses_driver_decimal(&mut decimal, s, chunks.peek().is_none(), &mut compact)
+                .unwrap();
+            if len == 0 {
+                break;
+            }
+        }
+        let state = k::ses_driver_event(21, false, false, false, &compact[..len as usize]).unwrap();
+        assert!(matches!(state.op, 8 | 15));
+        assert_eq!(
+            (state.op == 8).then_some(state.clock),
+            expected,
+            "paged clock {arg:?}"
+        );
         valid += usize::from(got.is_some());
         let n = (next() % 21) as usize;
         let mut body = [0; 20];

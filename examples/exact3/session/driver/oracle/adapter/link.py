@@ -91,7 +91,7 @@ def skips(run,dest):
         controls[mode]=names
     shutil.copyfile("oracle/adapter/host.rs",dest/"host.rs")
     (dest/"driver.rs").write_text(Path("oracle/adapter/driver.rs").read_text()+"\n"+Path("oracle/adapter/flow.rs").read_text())
-    run("rustc","--edition=2021","host.rs","-Lnative=.","-lstatic=session",cwd=dest)
+    run("rustc","--edition=2021","-O","host.rs","-Lnative=.","-lstatic=session",cwd=dest)
     effects=run(dest/"host",cwd=dest).stdout.splitlines()
     assert effects==entries
     controls["effects"]=effects
