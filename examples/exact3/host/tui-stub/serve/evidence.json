@@ -105,7 +105,7 @@
           "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
           "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
           "oracle/owner.py": "c0188eb95935662271f0f215cb61fce1a8c638f85675521a2cd31b4f35183a43",
-          "oracle/groups.py": "0c48ac3667bc1871ed4850d15f1d7b7b2cbe8c94fd80287ec3ebdcb6b3638e6c",
+          "oracle/groups.py": "ab4d336747e3840ed6ede5d3a14eb622dc68dc9cf5db4e495c92fef17a08ebba",
           "serve/oracle/reference.py": "0a9a62e65446b32a0b55b1f980c6d44ac04e2849d8768d162d26b57f1257bfdf"
         }
       },
