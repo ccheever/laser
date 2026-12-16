@@ -363,3 +363,16 @@ total allocation or time.
 [observed] The isolated original allocation test passed after paging.
 The append sample reported 47,060 Rust bytes and the prepend sample
 67,312. The test's Rust allocation bound was 98,304 on each.
+
+## Tree capacity retest
+
+[observed] SumTree already uses shared K records and arenas throughout.
+The new compiler expands local array construction and borrowing but
+the published reservation still uses u32 for base and exclusive end.
+[The native capacity probe](oracle/tree_limit.rs) includes the pinned
+implementation unchanged. For 1,073,741,824 and 1,073,741,825 leaves
+it returned 2,147,483,648 and 4,294,967,296 cells. The matching
+[arena test](repro/tree-limit.lsrk) passed 1/1 on all three arms,
+showing why the second result cannot fit a single arena. Neither probe
+allocates the tree. The production comparison still uses the real
+reservation in oracle/sum_tree_test.lsrk. Coverage stays partial.

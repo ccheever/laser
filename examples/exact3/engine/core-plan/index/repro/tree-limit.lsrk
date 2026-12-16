@@ -1,0 +1,12 @@
+// The first legal 64-bit Rust tree beyond a single arena's length.
+fn fits(nodes: Arena[u64], leaves: u64) -> bool:
+	facets no_gc, fuel
+	if leaves>0x80000000: return false
+	var base: u64=1
+	while base<leaves: base=base*2
+	return as_u64(nodes.len)+2*base<=0xffffffff
+
+pub fn test_tree_limit() -> bool:
+	facets no_gc, fuel
+	let nodes: Arena[u64]=arena_new(0)
+	return fits(nodes:, leaves: 1073741824) and not fits(nodes:, leaves: 1073741825)
