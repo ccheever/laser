@@ -416,3 +416,31 @@ do not explain the two earlier failures or establish timing parity.
 timed out at 60 seconds. The [four checks](oracle/failures/repository-postmerge-parts.txt)
 passed separately including 22 caps cases, issue formatting and 2,475
 references with no errors.
+
+## Integration at cf2c777adb
+
+[Observed] The [repository gate](oracle/failures/repository-final.txt)
+on c2e300666e exceeded 60 seconds. All [four parts](oracle/failures/repository-final-parts.txt)
+passed separately, with 22 caps tests and 2,510 verified references.
+After merging 2eb275736a the [combined check](oracle/joined-integrated.json)
+of records, facts, modes and census passed with 91 sources and four
+modules. The [gate on this merge](oracle/failures/repository-integrated.txt)
+exceeded its budget again in 60.04 seconds.
+The [individual commands](oracle/failures/repository-integrated-parts.txt)
+all exited zero, including 22 cap tests and the check of 2,549 references
+in 82,987 files.
+
+[Observed] The merge updated exact-diag's handling of source literals
+and filesystem paths. Its imported runtime module changed. The compiled
+census source and replay, names, plan, types and the three base modules
+remained byte-identical to the full run. The census adapter requests only
+diagnostic updates 30, 33 and 36. It does not walk fixture directories.
+
+[Observed] The [vector rerun](oracle/postmerge-vectors.json) exited
+zero. The staged dg_owner.lsrk SHA-256 was
+54f8c5e98b378539a8727e90de41abb613e1a491a07686e6da0b75d9ab39f47b.
+The replay Wasm module grew by 1,296 bytes. The compiler and Rust pins,
+source and vector digests, both Lean totals, all replay counts, 38
+seeded refusals, 156 binding controls and the twenty generated result
+counts matched the full run. The Cargo integration results remain the
+ones recorded in f0e9ebe13a.
