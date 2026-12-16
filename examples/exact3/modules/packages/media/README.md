@@ -6,7 +6,7 @@ Run `./check.sh` with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR, LASER_CACHE_DIR
 
 The capture session owns tracks, timestamps, producer and delivery sequence numbers, the PCM ring and gap. The native session owns clock and published path slots. The host supplies filesystem operations, entropy and capture callbacks. ModuleDoor owns admission, leases and grants. Reducers consume a borrowed session and durable checkpoint, then publish a new pair and an ordered effect list. The caller supplies backing storage and drops it at teardown. K determines logical size and which updates commit. Text loans are UTF-8. Indices are u32, clocks and byte totals u64.
 
-The header carries destroyed, active, track flags, codec, start, capacity, head, live count, producer and delivery cursors, and first and last loss. On stop, the codec and start slots hold fragmentation and duration. Drain emits eight words per gap or item. K refuses a short destination before advancing the cursors. The adapter retains two PathBuf values and executes file commands with host entropy and an exclusive create.
+The header carries destroyed, active, track flags, codec, start, capacity, head, live count, producer and delivery cursors, and first and last loss. On stop, the codec and start slots hold fragmentation and duration. MedSlot stores a producer sequence and a MedSample. The adapter lends slots as an editable slice. med_offer calculates the next length and moves a wrapped suffix after growth. med_take consumes the user budget across multiple MedDelivery output slices. A zero user budget still delivers one record. A destroyed session refuses new pushes and can drain the retained records. The earlier flat med_push and med_drain entry points retain their replay tests. The adapter retains two PathBuf values and executes file commands with host entropy and an exclusive create.
 
 The driver joins the files in `order` after removing import lines and expanding tabs. This works for native and wasm32. No Rust sources generate package code or declarations. The schema operation returns a byte length or −1. Reducer input tags 1, 2 and 3 mean call, stimulus and stream tick. Other tags have no effect. Inputs include the compact, sorted JSON of each checkpoint component and payload. The result contains the replacement session and ordered effects. The original durable value is retained. Discard the output on 4294967295 (grow and retry) or 4294967294 (malformed input). A trap discards the unpublished step and leaves its charge unknown. Only the owner may construct or mutate a session header.
 
@@ -19,14 +19,14 @@ The adapter supplies storage, translates the public Rust types, uses serde to cr
 | `native` | native.lsrk |
 | `PACKAGE_ID` | med_declaration.package_id |
 | `AudioCodec` | med_capture word 4 and med_admission codec tag |
-| `PcmChunk` | med_push and med_item five fields |
+| `PcmChunk` | MedSample and med_item five fields |
 | `RecordingOutput` | med_capture words 2–5, med_metadata and med_recording_json |
 | `MediaError` | med_capture status, med_host and med_message |
-| `CaptureSession` | med_capture header and six-word ring slots |
+| `CaptureSession` | med_capture header and MedSlot rows |
 | `CaptureSession::new` | med_capture op 0 |
 | `CaptureSession::start_recording` | med_capture op 1 |
-| `CaptureSession::push_pcm_chunk` | med_push |
-| `CaptureSession::drain_pcm_tap` | med_drain |
+| `CaptureSession::push_pcm_chunk` | med_offer |
+| `CaptureSession::drain_pcm_tap` | med_take |
 | `CaptureSession::stop_recording` | med_capture op 2 |
 | `CaptureSession::destroy` | med_capture op 3 |
 | `schema` | med_schema |
@@ -83,7 +83,7 @@ Rust still implements generic serde for AudioCodec, PcmChunk, RecordingOutput. T
 
 ### Checkpoint failures
 
-`med_profile_step` reports refusals relative to `u32::MAX`. Offset 0 means short output and 1 means malformed input. Offsets 2, 5, 6, 7, 8 and 9 identify invalid writes to `recording`, `pendingGap.last`, `recordedBoxes`, `pcmCapacity`, `nextProducerSeq` and `pcmRing`. Offsets 3 and 4 identify checked addition and subtraction overflow. The Rust projection restores the corresponding panic message. With overflow checks disabled, counter arithmetic wraps. Discard every refused output before retry or propagation. `oracle/refusals.rs` compares both ordinary results and caught panics against the original in the debug profile. The driver also crosses overflow checks with the opposite debug-assertion setting and checks caller-visible state. The generated release comparison exercises wrapping.
+`med_profile_step` reports refusals relative to `u32::MAX`. Offset 0 means short output and 1 means malformed input. Offsets 2, 5, 6, 7, 8 and 9 identify invalid writes to `recording`, `pendingGap.last`, `recordedBoxes`, `pcmCapacity`, `nextProducerSeq` and `pcmRing`. Offsets 3 and 4 identify checked addition and subtraction overflow. med_index_error identifies the offending parent and writes the full panic text. The Rust binding raises that text. With overflow checks disabled, counter arithmetic wraps. Discard every refused output before retry or propagation. `oracle/refusals.rs` compares both ordinary results and caught panics against the original in the debug profile. The driver also crosses overflow checks with the opposite debug-assertion setting and checks caller-visible state. The generated release comparison exercises wrapping.
 
 Rust Debug renders MediaError details for med_message. The native coverage row includes that remaining work.
 

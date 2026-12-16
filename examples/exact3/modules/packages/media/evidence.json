@@ -32,14 +32,15 @@
       ]
     },
     "mutation_manifests": {
-      "media": "623194af209470fcb2e3d81047261a9c4fb070d461190c049c3d0a45d584485f"
+      "media": "623194af209470fcb2e3d81047261a9c4fb070d461190c049c3d0a45d584485f",
+      "media/units/tap.lsrk": "7d7f7eed210a17d70d1ee327a745a61f2ccac88dda1d831068059f6731737a00"
     },
-    "definitions": 96,
-    "source_sha256": "2972540a641030366cc5b2389e14486aaa58172cfca0406692e702b90656db86",
+    "definitions": 103,
+    "source_sha256": "16a17831053e3c13de149193b48e5c27d03a5c1ca4026934b421319237c10552",
     "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 736,
-    "residual": 264
+    "approved": 793,
+    "residual": 299
   },
   "rung2": {
     "commands": [
@@ -57,6 +58,9 @@
       "$LASER test mutant.lsrk --native-timeout-ms 3600000 --json"
     ],
     "generated": {
+      "additional": {
+        "tap": 1000000
+      },
       "entries": {
         "checkpoint": 1000000,
         "pcm": 1000000
@@ -86,13 +90,15 @@
       "text_bytes": 131080
     },
     "vectors_sha256": "c1b4fbf9df1146ee980e380ed23d77113cfd5db1567a04749130724e2656a0df",
-    "private_tests": 26,
+    "unit_tests_sha256": "46fb4bc7cce05d1bc793b35d113badef930d6e62f9a5972edfb9bd6903e7b27c",
+    "unit_tests": 3,
+    "private_tests": 29,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 126,
+    "passed": 129,
     "refused": {
       "@exact/media": 1,
       "s[8]==cap": 1,
@@ -150,8 +156,8 @@
       "if cap==0: cap=1": 1,
       "(nanos>>32)": 1
     },
-    "wasm_passed": 126,
-    "mutation_sha256": "e46db5f5ddb7ddcb93570c41e782eeaafcf39ed3107047ba4630cfa99e5c41fd"
+    "wasm_passed": 129,
+    "mutation_sha256": "c176d1e169799d9dee1d488962544f6795a7b8cf39bb3b56d67b102995186f20"
   },
   "rung3": {
     "commands": [
@@ -159,6 +165,7 @@
       "cargo run --offline --locked -p exact-pkg-media -q --config profile.dev.package.exact-pkg-media.overflow-checks=true --config profile.dev.package.exact-pkg-media.debug-assertions=false --example refusals",
       "cargo run --offline --locked -p exact-pkg-media -q --config profile.dev.package.exact-pkg-media.overflow-checks=false --config profile.dev.package.exact-pkg-media.debug-assertions=true --example refusals",
       "cargo run --offline --locked -p exact-pkg-media -q --example refusals",
+      "EXACT_TEST_WRONG_K=med_index_error cargo run --offline --locked -p exact-pkg-media -q --example refusals",
       "EXACT_TEST_SKIP_K=native cargo test --offline --locked -p exact-pkg-media --lib -- --test-threads=1",
       "EXACT_TEST_SKIP_K=1 cargo test --offline --locked -p exact-pkg-media --lib -- --test-threads=1",
       "EXACT_TRACE_K=$WORK/package.calls cargo test --offline --locked -p exact-pkg-media",
@@ -167,19 +174,19 @@
       "EXACT_TEST_WRONG_K=med_admission $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_bridge $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_capture $CARGO_LIB_TEST --test-threads=1",
-      "EXACT_TEST_WRONG_K=med_drain $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_file $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_filename $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_host $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_initial $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_message $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_metadata $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=med_offer $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_profile_step $CARGO_LIB_TEST --test-threads=1",
-      "EXACT_TEST_WRONG_K=med_push $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_recording_json $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_request $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_scenario $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_schema $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=med_take $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=med_text $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TRACE_K=$WORK/dependent.calls cargo test --offline --locked -p exact-module-registry"
     ],
@@ -215,6 +222,9 @@
     ],
     "profile_cases": 54,
     "panics": 26,
+    "additional_controls": [
+      "med_index_error"
+    ],
     "required_native_entries": [
       "med_admission",
       "med_bridge",
@@ -255,9 +265,6 @@
           "tests::seeded_media_enforces_p9_audio_only_closure_and_refuses_desktop_targets",
           "tests::seeded_refuses_empty_track_config_double_start_and_post_destroy"
         ],
-        "med_drain": [
-          "tests::audio_only_closure_links_zero_camera_units_and_pcm_tap_reports_gaps"
-        ],
         "med_file": [
           "tests::native_media_host_matches_l1_parity_cleans_temp_files_and_isolates_sessions",
           "tests::seeded_media_enforces_p9_audio_only_closure_and_refuses_desktop_targets"
@@ -284,14 +291,14 @@
           "tests::native_media_host_matches_l1_parity_cleans_temp_files_and_isolates_sessions",
           "tests::seeded_refuses_empty_track_config_double_start_and_post_destroy"
         ],
+        "med_offer": [
+          "tests::audio_only_closure_links_zero_camera_units_and_pcm_tap_reports_gaps"
+        ],
         "med_profile_step": [
           "tests::fragmented_mp4_is_read_from_the_recorded_boxes",
           "tests::native_media_host_matches_l1_parity_cleans_temp_files_and_isolates_sessions",
           "tests::reducer_default_pcm_capacity_matches_declared_stream_capacity",
           "tests::stop_audio_recording_returns_the_recording_output_and_refuses_when_idle"
-        ],
-        "med_push": [
-          "tests::audio_only_closure_links_zero_camera_units_and_pcm_tap_reports_gaps"
         ],
         "med_recording_json": [
           "tests::native_media_host_matches_l1_parity_cleans_temp_files_and_isolates_sessions"
@@ -310,6 +317,9 @@
           "tests::reducer_default_pcm_capacity_matches_declared_stream_capacity",
           "tests::seeded_media_enforces_p9_audio_only_closure_and_refuses_desktop_targets"
         ],
+        "med_take": [
+          "tests::audio_only_closure_links_zero_camera_units_and_pcm_tap_reports_gaps"
+        ],
         "med_text": [
           "tests::native_media_host_matches_l1_parity_cleans_temp_files_and_isolates_sessions",
           "tests::seeded_media_enforces_p9_audio_only_closure_and_refuses_desktop_targets"
@@ -325,19 +335,19 @@
         "med_admission": 14,
         "med_bridge": 2,
         "med_capture": 27,
-        "med_drain": 1,
         "med_file": 24,
         "med_filename": 6,
         "med_host": 3,
         "med_initial": 12,
         "med_message": 3,
         "med_metadata": 5,
+        "med_offer": 7,
         "med_profile_step": 103,
-        "med_push": 6,
         "med_recording_json": 2,
         "med_request": 66,
         "med_scenario": 5,
         "med_schema": 15,
+        "med_take": 1,
         "med_text": 25
       }
     },
@@ -348,17 +358,17 @@
       "k_entries": {
         "med_admission": 3,
         "med_capture": 4,
-        "med_drain": 1,
         "med_file": 8,
         "med_filename": 2,
         "med_host": 1,
         "med_initial": 1,
         "med_metadata": 1,
+        "med_offer": 7,
         "med_profile_step": 10,
-        "med_push": 6,
         "med_recording_json": 1,
         "med_request": 27,
         "med_schema": 44,
+        "med_take": 1,
         "med_text": 4
       }
     },
@@ -370,25 +380,31 @@
       "med_admission",
       "med_bridge",
       "med_capture",
-      "med_drain",
       "med_file",
       "med_filename",
       "med_host",
       "med_initial",
       "med_message",
       "med_metadata",
+      "med_offer",
       "med_profile_step",
-      "med_push",
       "med_recording_json",
       "med_request",
       "med_scenario",
       "med_schema",
+      "med_take",
       "med_text"
     ],
     "replay_only_exports": [
+      "med_drain",
+      "med_index_error",
+      "med_push",
       "med_step"
     ],
     "outside_integration_graph": [
+      "med_drain",
+      "med_index_error",
+      "med_push",
       "med_step"
     ]
   }

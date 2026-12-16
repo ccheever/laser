@@ -1,2 +1,3 @@
 file	line	column	was	became	source_sha256	reason
 reducer.lsrk	31	36	>=	>	1d29be3a57b42fbbd0c4eee44f119efa2b1974f3421752d434ccfe185b6ccba1	When four bytes remain in a validated object, at least the final brace follows the value. It cannot begin with the four bytes true. Both tests therefore give false at equality.
+units/tap.lsrk	54	10	>	>=	97625a231b2dab9bc816c7d42ee0b1843174e5b10a6a5c5c9a891365febbd7f8	At equality want already equals the configured capacity. Assigning that value again changes no state or returned length.

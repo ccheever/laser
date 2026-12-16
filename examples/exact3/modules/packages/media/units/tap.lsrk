@@ -1,0 +1,113 @@
+// K owns the queue and its growth policy. The adapter lends initialized
+// storage of exactly the requested length. Lengths count items, not words.
+pub record MedSample:
+	seq: u64
+	rate: u32
+	channels: u8
+	duration: u32
+	peak: u32
+
+pub record MedSlot:
+	producer: u64
+	sample: MedSample
+
+pub record MedDelivery:
+	slot: MedSlot
+	delivery: u64
+	first: u64
+	last: u64
+	dropped: u64
+	gap: u32
+
+// The existing capture header supplies the configured capacity, head,
+// count and sequence counters. Slot 14 is a gap flag.
+// Move the tail backward after a wrapped full ring receives a longer loan.
+fn med_realign(edit s: Slice[u64], edit rows: Slice[MedSlot]) -> bool:
+	requires s.len>=15
+	facets no_gc, fuel
+	let old=s[13]
+	if old==as_u64(rows.len): return true
+	if old>as_u64(rows.len) or old!=s[8]: return false
+	if s[7]!=0:
+		let extra=as_u64(rows.len)-old
+		var cursor=old
+		while cursor>s[7]:
+			cursor-=1
+			let row=rows[as_u32(cursor)]
+			rows[as_u32(cursor+extra)]=row
+		s[7]+=extra
+	s[13]=as_u64(rows.len)
+	return true
+
+// A return above u32::MAX asks for that many low-word slots. A short
+// loan leaves both the next sequence number and any pending gap intact.
+@export_abi
+pub fn med_offer(edit s: Slice[u64], edit rows: Slice[MedSlot], value: MedSample) -> u64:
+	requires s.len>=15
+	facets no_gc, fuel
+	if s[0]!=0: return 1
+	if not med_realign(edit s:, edit rows:): return 5
+	let cap=s[13]
+	if s[8]==cap and cap<s[6]:
+		var want=cap*2
+		if cap==0: want=1
+		if want>s[6]: want=s[6]
+		return 4294967296+want
+	let pos=as_u32((s[7]+s[8])%cap)
+	if s[8]==cap:
+		let lost=rows[pos].producer
+		if s[14]==0: s[11]=lost
+		s[12]=lost
+		s[14]=1
+		s[7]=(s[7]+1)%cap
+	else: s[8]+=1
+	rows[pos]=MedSlot(producer: s[9], sample: value)
+	s[9]+=1
+	return 0
+
+// A zero user limit still delivers one record. Budget zero on return
+// means the Rust caller can publish the batch. A gap uses the first row.
+@export_abi
+pub fn med_take(edit s: Slice[u64], rows: Slice[MedSlot], edit budget: Slice[u64], edit dst: Slice[MedDelivery]) -> u32:
+	requires s.len>=15 and budget.len>=1 and dst.len>0
+	facets no_gc, fuel
+	var limit=budget[0]
+	if limit==0: limit=1
+	let available=s[8]+s[14]
+	if limit>available: limit=available
+	let total=limit
+	if limit>as_u64(dst.len): limit=as_u64(dst.len)
+	let n=as_u32(limit)
+	for i in 0..<n:
+		let row=rows[as_u32(s[7])]
+		if s[14]!=0:
+			dst[i]=MedDelivery(slot: row, delivery: s[10], first: s[11], last: s[12], dropped: s[12]-s[11]+1, gap: 1)
+			s[14]=0
+		else:
+			dst[i]=MedDelivery(slot: row, delivery: s[10], first: 0, last: 0, dropped: 0, gap: 0)
+			s[7]=(s[7]+1)%s[13]
+			s[8]-=1
+		s[10]+=1
+	budget[0]=total-limit
+	return n
+
+// The offending key and the type of its parent are part of the panic.
+@export_abi
+pub fn med_index_error(code: u32, s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos: u32=0
+	if code==5: pos=med_field(s:, start: 0, key: b"pendingGap")
+	if pos>=s.len: return 0
+	var n=med_put(edit dst:, at: 0, v: b"cannot access key \"")
+	if code==2: n=med_put(edit dst:, at: n, v: b"recording")
+	else if code==5: n=med_put(edit dst:, at: n, v: b"last")
+	else if code==6: n=med_put(edit dst:, at: n, v: b"recordedBoxes")
+	else if code==7: n=med_put(edit dst:, at: n, v: b"pcmCapacity")
+	else if code==8: n=med_put(edit dst:, at: n, v: b"nextProducerSeq")
+	else if code==9: n=med_put(edit dst:, at: n, v: b"pcmRing")
+	else: return 0
+	n=med_put(edit dst:, at: n, v: b"\" in JSON ")
+	if s[pos]==91: return med_put(edit dst:, at: n, v: b"array")
+	if s[pos]==34: return med_put(edit dst:, at: n, v: b"string")
+	if s[pos]==116 or s[pos]==102: return med_put(edit dst:, at: n, v: b"boolean")
+	return med_put(edit dst:, at: n, v: b"number")

@@ -5,8 +5,9 @@ from pathlib import Path
 root=Path.cwd()
 combined=sys.argv[1:]==['combined']
 k_only=sys.argv[1:]==['k']
-if sys.argv[1:] not in ([],['bench'],['mutate'],['combined'],['generated'],['k']):
-    sys.exit('usage: ./check.sh [k|bench|mutate|combined|generated]')
+one_unit=sys.argv[1:2]==['mutate'] and len(sys.argv)==3
+if not one_unit and sys.argv[1:] not in ([],['bench'],['mutate'],['combined'],['generated'],['k']):
+    sys.exit('usage: ./check.sh [k|bench|mutate [unit]|combined|generated]')
 if combined: root=root.parent/'media'
 name='combined' if combined else root.name
 pkg='exact-pkg-'+name
@@ -26,10 +27,21 @@ if not shutil.which("wasm-ld"):
     wrapper.write_text('#!'+sys.executable+'\nimport os,sys\nos.execv('+repr(str(bindir/'wasm-ld'))+', ["wasm-ld"]+sys.argv[1:])\n')
     wrapper.chmod(0o755)
     env["PATH"]+=os.pathsep+str(work)+os.pathsep+str(bindir)
+import units
 from sweep import discover, verify
 from controls import inject, executable, check
-if sys.argv[1:]==['mutate']:
+if sys.argv[1:]==['mutate'] or one_unit:
     assert 'git='+env['K_PIN'] in subprocess.check_output([laser,'--version'],text=True)
+    if one_unit:
+        file, = [f for f in units.units(root) if f.stem==sys.argv[2]]
+        out=work/file.stem
+        out.mkdir(exist_ok=True)
+        rows=units.discover(file,out,env)
+        print(out, flush=True)
+        for row in rows[1:]:
+            if row.split('\t')[5]!='refused':
+                print(row, flush=True)
+        sys.exit(int(any(r.split('\t')[5]!='refused' for r in rows[1:])))
     rows=discover(root,work,env)
     known=set()
     for file in ('mutation-survivors.tsv','oracle/resolutions.tsv'):
@@ -99,6 +111,11 @@ for package in packages:
         data=(directory/(unit+'.lsrk')).read_text()
         if key in sources: assert sources[key]==data,key
         sources[key]=data
+    for file in dict.fromkeys(units.sources(directory)):
+        key=file.relative_to(root.parent).as_posix()
+        if not k_only:
+            stage['mutation_manifests'][key]=units.verify(file,work,pin)
+        sources[key]=file.read_text()
 body='\n'.join(sources.values())
 body=re.sub('^from .*','',body,flags=re.M).expandtabs(2)
 names=re.findall(r'^(?:pub )?(?:fn|record|owner|sum|const) (\w+)',body,re.M)
@@ -175,10 +192,12 @@ native_entries={
 # calls fail even if a modified adapter never reaches the selected binding.
 package_entries={
     'device': 'dev_batch dev_battery dev_command dev_device_info_json dev_event dev_initial dev_logical_cpus dev_monitor dev_network_state_json dev_queue dev_request dev_schema dev_script dev_step dev_wakes',
-    'media': 'base_validate med_admission med_bridge med_capture med_drain med_file med_filename med_host med_initial med_message med_metadata med_profile_step med_push med_recording_json med_request med_scenario med_schema med_text',
+    'media': 'base_validate med_admission med_bridge med_capture med_take med_file med_filename med_host med_initial med_message med_metadata med_profile_step med_offer med_recording_json med_request med_scenario med_schema med_text',
     'photos': 'ph_asset_json ph_call ph_cleanup ph_default ph_forward ph_initial ph_load ph_message ph_mime ph_next ph_operation ph_queue ph_result ph_schema ph_stage ph_step ph_validate_android_media_uri ph_wakes',
     'sign-in': 'si_assertion si_authorize_request si_door si_host si_initial si_label si_next si_revocations si_scenario si_schema si_step si_unbound si_verify_assertion_nonce',
 }
+
+supplemental={'media':['med_index_error']}
 
 def substitute(directory, crate):
     for f in ('lib.rs','native.rs'):
@@ -208,7 +227,9 @@ def substitute(directory, crate):
     bindings,n=re.subn(r'^pub fn (\w+)\(.*? -> Result<[^,]+, LaserError> \{$',
         instrument,bindings,flags=re.M)
     assert n>0
-    bindings=inject(bindings,set(package_entries[directory.name].split()))
+    entries=set(package_entries[directory.name].split())
+    entries.update(supplemental.get(directory.name, ()))
+    bindings=inject(bindings,entries)
     (crate/'src/kernel.rs').write_text(bindings)
     (crate/'build.rs').write_text('fn main(){ println!("cargo:rustc-link-search=native='+str(work)+'"); println!("cargo:rustc-link-lib=static=corepkg"); }')
 
@@ -260,11 +281,22 @@ source=source.replace('ENTRIES','{'+','.join(json.dumps(x)+':cases' for x in ent
 if name in ('device','sign-in'):
     source+= '\n'+Path('oracle/adapter/storage.rs').read_text()
     source=source.replace('"entries":','"native":native_regression(),"entries":')
+probes = {}
+for file in units.units(root):
+    code=units.extras(file)/'compare.rs'
+    if code.is_file():
+        source+='\n'+code.read_text()
+        probes[file.stem]='check_'+file.stem+'()'
+if probes:
+    calls=','.join(json.dumps(k)+':'+v for k,v in probes.items())
+    source=source.replace('"entries":','"additional":{'+calls+'},"entries":',1)
 example=examples/'generated.rs'
 example.write_text('#[path="'+str(work/'corepkg.rs')+'"] mod k;\n'+source+'\n'+Path('oracle/generate.rs').read_text())
 cargo('rustc','--release','--example','generated','--','-Lnative='+str(work),'-lstatic=corepkg')
 generated=run(target/'release/examples/generated')
 stage['generated']=json.loads(generated)
+for key in probes:
+    assert stage['generated']['additional'][key]>=1_000_000
 if name in ('device','sign-in'):
     assert stage['generated']['native']['ops']>=200000
 assert stage['generated']['steps']>=1000000 and stage['generated']['wire_refusals']>0
@@ -319,13 +351,18 @@ assert raw.encode()==Path('oracle/vectors.txt').read_bytes(), 'Rust replay diffe
 stage['vectors_sha256']=hashlib.sha256(raw.encode()).hexdigest()
 regressions=Path('oracle/regressions.lsrk')
 extra=regressions.read_text() if regressions.is_file() else ''
+more=units.tests(root)
+if more:
+    stage['unit_tests_sha256']=hashlib.sha256(more.encode()).hexdigest()
+    stage['unit_tests']=more.count('pub fn test_')
+    raw+='\n'+more
 if extra:
     stage['regressions_sha256']=hashlib.sha256(extra.encode()).hexdigest()
     stage['regressions']=extra.count('pub fn test_')
     raw+='\n'+extra
 tests={m[1]:m[0] for m in re.finditer(r'pub fn test_(\w+).*?(?=pub fn test_|\Z)',raw,re.S)}
 assert len(tests)==raw.count('pub fn test_')>0
-stage['private_tests']=(private.read_text().count('pub fn test_') if private.exists() else 0)+extra.count('pub fn test_')
+stage['private_tests']=(private.read_text().count('pub fn test_') if private.exists() else 0)+extra.count('pub fn test_')+more.count('pub fn test_')
 (work/'replay.lsrk').write_text(body+'\n'+raw.expandtabs(2))
 def laser_tests(file,mutants=False):
     result=run(laser,'test',file,'--native-timeout-ms','3600000','--json',refuse=mutants)
@@ -377,6 +414,18 @@ if name=='media':
     stage['profile_cases']=len(projected)
     stage['panics']=sum('panic' in row[-1] for row in reference)
     print(len(projected),'checked profile cases including',stage['panics'],'panics',flush=True)
+stage['additional_controls']=[]
+for entry in supplemental.get(name, ()):
+    env['EXACT_TEST_WRONG_K']=entry
+    try:
+        if entry=='med_index_error':
+            assert panic_cases()!=reference,entry
+        else:
+            raise AssertionError(entry)
+    finally:
+        del env['EXACT_TEST_WRONG_K']
+    stage['commands'][-1]=f'EXACT_TEST_WRONG_K={entry} '+stage['commands'][-1]
+    stage['additional_controls'].append(entry)
 required=set(native_entries[name].split())
 stage['required_native_entries']=sorted(required)
 for mode,flag in [('native','skip_native_refused'), ('1','skip_k_refused')]:
