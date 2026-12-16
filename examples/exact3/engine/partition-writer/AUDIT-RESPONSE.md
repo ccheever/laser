@@ -95,3 +95,17 @@ writer bodies. Rust owns typed payloads, callbacks, host synchronization
 and dependency operations as specified in [coverage](coverage.csv).
 The K build uses committed files only. The shared replay changed, so the
 mutation sweep covers every local K implementation again.
+
+## Additional mutation findings
+
+Two sampled changes in served.lsrk survived the first sweep after
+review. Replacing the disjunction in pw_finish with a conjunction
+defeated both fencing conditions. Changing the conjunction in pw_checked
+to a disjunction refused a valid open. The new test_pw_finish_fences
+checks codes 0 through 11, including both fencing outcomes, the adjacent
+codes, open status and the reset of the wait counter. The new
+test_pw_open_and_cut checks valid and invalid names and cuts. Each
+mutant failed its new test in isolation. Both are now default seeds.
+The next integration merge also changed two engine API files outside
+the declarations selected by this crate. Both copies were refreshed
+and the joined writer source remained byte-identical.

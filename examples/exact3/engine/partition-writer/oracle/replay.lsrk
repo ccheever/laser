@@ -629,3 +629,24 @@ pub fn test_pw_grant_carry() -> bool:
 	if pw_grant_number(s.as_slice())!=18446744073709551614: return false
 	if pw_dispatch(edit s: s.as_mut_slice(),event: 17,why: 0,value: 1)!=18: return false
 	return s[10]==0 and pw_grant_number(s.as_slice())==18446744073709551615
+
+@export_abi
+pub fn test_pw_finish_fences() -> bool:
+	var s: FixedArray[u64,24]=fixed_new()
+	for failure in 0..<12:
+		let init=pw_launch(edit s: s.as_mut_slice(),epoch: 1,served: true)
+		s[18]=0
+		s[3]=1
+		s[15]=5
+		let done=pw_finish(edit s: s.as_mut_slice(),success: failure==0,failure:)
+		if done!=0 or s[15]!=0 or (s[3]!=0)!=(failure==0): return false
+		if pw_fenced(s.as_slice())!=(failure==2 or failure==10): return false
+	return true
+
+@export_abi
+pub fn test_pw_open_and_cut() -> bool:
+	if pw_checked(tag: 0,names: true,low: true)!=0: return false
+	if pw_checked(tag: 0,names: false,low: true)!=29: return false
+	if pw_checked(tag: 2,names: true,low: true)!=0: return false
+	if pw_checked(tag: 2,names: true,low: false)!=30: return false
+	return pw_checked(tag: 2,names: false,low: true)==0

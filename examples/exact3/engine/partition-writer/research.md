@@ -143,7 +143,7 @@ was repeated on compiler 9d7587d8 with the same two survivors. This version of t
 ## Provenance of the dependency copies
 
 Nine files under vendor compare byte for byte with their defining ports
-at 03cc742837. The collection API was refreshed after review. Its name
+at aa4e82d684. The collection API was refreshed after review. Its name
 check calls base_validate. The two base files match snapshot 007.
 The digest also matches 006 and text also matches 005 and 006. The
 runner compares against the newest snapshot by content. Every command

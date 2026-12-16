@@ -79,6 +79,8 @@ seeds.extend([('if used>=56:', 'if used>56:'),('if q[16]==4294967295:','if q[16]
 seeds.extend([('seq==18446744073709551615: return 24','seq==18446744073709551614: return 24'),
               ('prior+%as_u64(wire.len)','prior+as_u64(wire.len)'),
               ('pw_idle(why==0 and more)','pw_idle(more)')])
+seeds.extend([('if failure==2 or failure==10: s[8]=0','if failure==2 and failure==10: s[8]=0'),
+              ('if tag==0 and not names: return 29','if tag==0 or not names: return 29')])
 for before,_ in seeds:assert source.count(before)==1,before
 if mode=='full':
     from concurrent.futures import ThreadPoolExecutor

@@ -138,9 +138,9 @@ Retired values and close callbacks are released outside the lock.
 ## Source sizes
 
 Physical lines, excluding generated bindings, data and documentation,
-are 873 in local implementation K and 2,249 in vendored K. The adapter
+are 873 in local implementation K and 2,308 in vendored K. The adapter
 under oracle/adapter has 2,753 lines including Rust public types, doctests,
 test-only fault injection, host dispatch and Python installation. The
-rest of oracle has 2,212 lines of Rust, K, Python and JavaScript. The
+rest of oracle has 2,235 lines of Rust, K, Python and JavaScript. The
 two shell launchers add 35 lines. All harness and adapter lines are
 excluded from the ported total.
