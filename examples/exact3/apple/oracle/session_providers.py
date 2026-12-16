@@ -44,7 +44,10 @@ def vectors(work,mode):
 def markdown_tests(rows):
     def lit(s):return 'b"'+''.join(f'\\x{x:02x}' for x in s.encode())+'"'
     tests=[]
-    for i,((text,command,arg,a,b),want) in enumerate(zip(json.loads((fixtures/'input.json').read_text()),rows,strict=True)):
+    inputs=json.loads((fixtures/'input.json').read_text())
+    if len(inputs)!=len(rows):
+        raise ValueError(f'Markdown vectors: {len(inputs)} inputs, {len(rows)} answers')
+    for i,((text,command,arg,a,b),want) in enumerate(zip(inputs,rows)):
         value=f'{len(command.encode())}:{command}{arg}' if command else ''
         tests.append(f"""@export_abi
 pub fn test_apple_markdown_{i}() -> bool:
