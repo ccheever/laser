@@ -84,6 +84,68 @@ impl SurfaceJsContext {
         result
     }
     fn remember(&mut self, op: u16, id: &str, idx: usize) {
+        let state = self.snapshot();
+        let mut pos = 0;
+        loop {
+            let end = id.floor_char_boundary(id.len().min(pos + PAGE));
+            let page = self.pages.last_mut();
+            let full = page.is_none_or(|p| {
+                let s = p.snapshot();
+                p.fragment || id.len() > PAGE || s[5] >= 1024 || s[6] as usize + id.len() > PAGE
+            });
+            if full {
+                let registry =
+                    new_registry(state[2] as usize, state[3] as usize, state[4] as usize);
+                self.pages.push(ListenerPage {
+                    registry,
+                    fragment: id.len() > PAGE,
+                    continues: pos != 0,
+                });
+            }
+            let p = self.pages.last_mut().unwrap();
+            assert!(p.registry.publish(0, state[0], state[1]).unwrap());
+            p.append(op, &id[pos..end], idx);
+            if end == id.len() {
+                break;
+            }
+            pos = end;
+        }
+    }
+
+    fn detach(&mut self, target: u64) -> Vec<(String, Option<String>, usize)> {
+        let mut out: Vec<(String, Option<String>, usize)> = Vec::new();
+        self.pages.retain_mut(|p| {
+            let batch = p.detach(target);
+            for (bucket, key, index) in batch.iter() {
+                if p.continues {
+                    out.last_mut()
+                        .unwrap()
+                        .1
+                        .as_mut()
+                        .unwrap()
+                        .push_str(key.unwrap());
+                } else {
+                    out.push((bucket, key.map(str::to_owned), index));
+                }
+            }
+            p.snapshot()[5] != 0
+        });
+        out
+    }
+}
+
+struct ListenerPage {
+    registry: registry::host::Session,
+    fragment: bool,
+    continues: bool,
+}
+impl ListenerPage {
+    fn snapshot(&mut self) -> [u64; 7] {
+        let mut state = [0; 7];
+        assert!(self.registry.snapshot(0, &mut state).unwrap());
+        state
+    }
+    fn append(&mut self, op: u16, id: &str, idx: usize) {
         let mut key = [0];
         let slot = ffi::tui_surface_add(
             &self.snapshot(),

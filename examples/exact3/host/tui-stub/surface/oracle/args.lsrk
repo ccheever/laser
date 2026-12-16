@@ -36,3 +36,39 @@ pub fn test_tui_args_short_progress() -> bool:
 	var data: FixedArray[u64, 1]=fixed_new()
 	var text: FixedArray[u8, 1]=fixed_new()
 	return tui_args(raw: b"\x03",arity: 1,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice(),edit data: data.as_mut_slice(),edit text: text.as_mut_slice())==0xffffffff
+
+pub fn test_tui_args_pieces() -> bool:
+	facets fuel
+	var s: FixedArray[u64,71]=fixed_new()
+	if tui_args_piece(raw: b"",edit state: s.as_mut_slice().take_mut(70))!=0xffffffff: return false
+	if tui_args_piece(raw: b"",edit state: s.as_mut_slice())!=1 or s[1]!=0 or s[2]!=1 or s[3]!=0: return false
+	if tui_args_piece(raw: b"\x06\x00\x00\x00\x00",edit state: s.as_mut_slice())!=0 or s[5]!=0: return false
+	if tui_args_piece(raw: b"\x06\x02\x00\x00\x00xx",edit state: s.as_mut_slice())!=0xfffffffc or s[0]!=1 or s[1]!=5 or s[5]!=2: return false
+	if tui_args_piece(raw: b"\x05",edit state: s.as_mut_slice())!=0xfffffffc or s[0]!=2 or s[3]!=1: return false
+	if tui_args_piece(raw: b"\x02\x01\x00\x00\x00x",edit state: s.as_mut_slice())!=0xfffffffc or s[0]!=1 or s[3]!=1 or s[1]!=6: return false
+	if tui_args_piece(raw: b"\x07\x00\x00\x00\x00",edit state: s.as_mut_slice())!=0 or s[0]!=0 or s[2]!=7 or s[3]!=0 or s[5]!=2: return false
+	if tui_args_piece(raw: b"\x01\xff",edit state: s.as_mut_slice())!=0 or s[4]!=1 or s[5]!=1: return false
+	if tui_args_piece(raw: b"\x01\x00",edit state: s.as_mut_slice())!=0 or s[4]!=0: return false
+	if tui_args_piece(raw: b"\x00\x01\x00\x00\x00\x00\x00\x00\x00",edit state: s.as_mut_slice())!=0 or s[4]!=1 or s[1]!=9: return false
+	if tui_args_piece(raw: b"\x00\x00\x00\x00\x00\x00\x00\xf0\x7f",edit state: s.as_mut_slice())!=17: return false
+	if tui_args_piece(raw: b"\x03",edit state: s.as_mut_slice())!=0 or s[2]!=3: return false
+	if tui_args_piece(raw: b"\x04",edit state: s.as_mut_slice())!=0 or s[2]!=4: return false
+	if tui_args_piece(raw: b"\x08",edit state: s.as_mut_slice())!=16 or s[2]!=8: return false
+	if tui_args_piece(raw: b"\x06\x02\x00\x00\x00x",edit state: s.as_mut_slice())!=10 or s[2]!=2: return false
+	if tui_args_piece(raw: b"\x02\x01\x00\x00\x00\xff",edit state: s.as_mut_slice())!=11: return false
+	s[0]=1
+	s[6]=0
+	if tui_args_piece(raw: b"\x03",edit state: s.as_mut_slice())!=0xffffffff: return false
+	s[0]=0
+	for i in 0..<65:
+		if tui_args_piece(raw: b"\x05",edit state: s.as_mut_slice())!=0xfffffffc or s[0]!=as_u64(i)+1: return false
+	return tui_args_piece(raw: b"\x03",edit state: s.as_mut_slice())==18
+
+pub fn test_tui_args_string_header() -> bool:
+	facets fuel
+	var b: FixedArray[u8,5]=fixed_new()
+	if tui_wire_string_header(size: 1,edit dst: b.as_mut_slice().take_mut(4))!=0: return false
+	if tui_wire_string_header(size: 0x112345678,edit dst: b.as_mut_slice())!=5: return false
+	if not b.as_slice().eq_at(0,b"\x02\x78\x56\x34\x12"): return false
+	if tui_wire_string_header(size: 0x100000000,edit dst: b.as_mut_slice())!=5: return false
+	return b.as_slice().eq_at(0,b"\x02\x00\x00\x00\x00")

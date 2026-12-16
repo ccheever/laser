@@ -50,3 +50,16 @@ pub fn test_tui_wire_diagnostics() -> bool:
 	if not tui_expect_message(decode: false,code: 23,x: 76,y: 0,raw: b"name",text: b"x",want: b"[76]: x"): return false
 	if not tui_expect_message(decode: false,code: 24,x: 76,y: 0,raw: b"name",text: b"x",want: b".name: x"): return false
 	return true
+
+pub fn test_tui_wire_stream_messages() -> bool:
+	facets fuel
+	if not tui_expect_message(decode: false,code: 25,x: 1,y: 0,raw: b"",text: b"",want: b"plan arg type mismatch: expected Bool, got "): return false
+	if not tui_expect_message(decode: false,code: 26,x: 0,y: 1,raw: b"\x01\x01",text: b"",want: b"Bool(true)"): return false
+	if not tui_expect_message(decode: false,code: 27,x: 5,y: 0,raw: b"",text: b"",want: b"Option(Some("): return false
+	if not tui_expect_message(decode: false,code: 27,x: 6,y: 0,raw: b"",text: b"",want: b"List(["): return false
+	if not tui_expect_message(decode: false,code: 27,x: 7,y: 0,raw: b"",text: b"",want: b"Record(["): return false
+	if not tui_expect_message(decode: false,code: 28,x: 6,y: 0,raw: b"",text: b"",want: b", "): return false
+	if not tui_expect_message(decode: false,code: 29,x: 5,y: 0,raw: b"",text: b"",want: b"))"): return false
+	if not tui_expect_message(decode: false,code: 29,x: 6,y: 0,raw: b"",text: b"",want: b"])"): return false
+	var dst: FixedArray[u8,16]=fixed_new()
+	return tui_wire_message(decode: false,code: 27,x: 8,y: 0,raw: b"",text: b"",edit dst: dst.as_mut_slice())==0

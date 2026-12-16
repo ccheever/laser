@@ -357,6 +357,7 @@ fn session_trace() {
             "\tif not tui_session_event(edit state: state.as_mut_slice(),edit keys: keys.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit n:,op: {op},x: {x},y: {y},before: {before},after: {after},woke: {woke},seen: {seen},dropped: {dropped}): return false"
         );
     }
+    script(&mut vm, "panel.onResize(()=>{})();");
     assert!(logs.into_inner().unwrap().is_empty());
     println!("\treturn true");
     println!("pub fn test_tui_session_validation() -> bool:");
@@ -410,6 +411,10 @@ fn conversions() {
         ..VmConfig::default()
     })
     .unwrap();
+    // Also cross the page boundary in the joint crate harness.
+    let large = V::str(&("a".repeat(65535)+"雪")).to_bytes();
+    let js = wire::decode_call_args_to_js(&mut vm,plan,&[string],&large).unwrap();
+    assert_eq!(wire::encode_js_result_to_plan_bytes(&mut vm,plan,js[0],string).unwrap(),large);
     let fields = V::record(vec![V::Number(12.0), V::Bool(true)]);
     let text = "a🚆\0雪\nlong enough for heap";
     let args = [

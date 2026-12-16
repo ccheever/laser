@@ -85,10 +85,16 @@ fn dispatch(vm: &mut Vm, event: u32, events: Events<'_>, logs: &Logs) {
             6 => {
                 let report = vm.inspect_thrown(thrown);
                 let stack = report.format_with_stack();
-                let mut text = vec![0; stack.len() + 32];
-                let n = roots.describe(0, stack.as_bytes(), &mut text).unwrap();
+                let cut = stack.floor_char_boundary(stack.len().min(PAGE));
+                let mut text = vec![0; cut + 32];
+                let n = roots
+                    .describe(0, &stack.as_bytes()[..cut], &mut text)
+                    .unwrap();
                 assert_ne!(n, 0);
                 text.truncate((n & 0x7fff_ffff) as usize);
+                let newline = text.pop().unwrap();
+                text.extend_from_slice(&stack.as_bytes()[cut..]);
+                text.push(newline);
                 logs.lock()
                     .unwrap()
                     .push((n >> 31 != 0, String::from_utf8(text).unwrap()));

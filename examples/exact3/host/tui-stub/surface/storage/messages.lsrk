@@ -57,8 +57,20 @@ fn tui_wire_diagnostic(code,x,y: u32,raw,text: Slice[u8],edit dst: Arena[u8]) ->
 	if code==12: return plan_values_put(edit dst:,s: b"unknown type id ") and plan_values_decimal(edit dst:,n: x)
 	if code==13: return plan_values_put(edit dst:,s: b"option type missing elem")
 	if code==14: return plan_values_put(edit dst:,s: b"list type missing elem")
-	if code==15:
-		return plan_values_put(edit dst:,s: b"plan arg type mismatch: expected ") and tui_wire_kind(kind: x,edit dst:) and plan_values_put(edit dst:,s: b", got ") and tui_wire_debug(raw:,node: y,edit dst:)
+	if code==15 or code==25:
+		return plan_values_put(edit dst:,s: b"plan arg type mismatch: expected ") and tui_wire_kind(kind: x,edit dst:) and plan_values_put(edit dst:,s: b", got ") and (code==25 or tui_wire_debug(raw:,node: y,edit dst:))
+	// Stream a debug subtree across independent loans. Only the leaves
+	// need the provider's decoder, numeric renderer and Unicode table.
+	if code==26: return tui_wire_debug(raw:,node: 0,edit dst:)
+	if code==27:
+		if x==5: return plan_values_put(edit dst:,s: b"Option(Some(")
+		if x==6: return plan_values_put(edit dst:,s: b"List([")
+		if x==7: return plan_values_put(edit dst:,s: b"Record([")
+		return false
+	if code==28: return plan_values_put(edit dst:,s: b", ")
+	if code==29:
+		if x==5: return plan_values_put(edit dst:,s: b"))")
+		return plan_values_put(edit dst:,s: b"])")
 	if code==16: return plan_values_put(edit dst:,s: b"expected number, got ") and plan_values_put(edit dst:,s: text)
 	if code==17: return plan_values_put(edit dst:,s: b"non-finite number in reply")
 	if code==18: return plan_values_put(edit dst:,s: b"expected boolean, got ") and plan_values_put(edit dst:,s: text)
