@@ -6,13 +6,13 @@
   "rung1": {
     "native": {
       "command": "laser build cli.lsrk --release --lean --static-lib libcli.a --emit-abi abi --json",
-      "approved": 602,
-      "residual": 485
+      "approved": 1225,
+      "residual": 923
     },
     "wasm": {
       "command": "laser build cli.lsrk --release --lean --target=wasm32 -o cli.wasm --json",
-      "approved": 602,
-      "residual": 485
+      "approved": 1225,
+      "residual": 923
     }
   },
   "rung2": {
@@ -24,7 +24,17 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 19
+    "passed": 172,
+    "generated": {
+      "argv": 1000000,
+      "document": 1000000,
+      "drift": 1000000,
+      "quote": 1000000,
+      "refusals": 606559,
+      "seed": 48291273
+    },
+    "generate": "cargo rustc --release --offline --locked -p exact-loop --example generate --message-format=json -- -L $BUILD -lstatic=cli && generate",
+    "wasm": 172
   },
   "rung3": {
     "claimed": false,

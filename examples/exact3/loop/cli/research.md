@@ -18,7 +18,7 @@ and Rust repeats are in oracle/bench.csv.
 
 ## Operation and measurement
 
-The first overlay built the 9 production fragments with 599 approvals
+The first overlay built the 9 production fragments with 602 approvals
 and the remaining runtime checks recorded in evidence.json. The stock
 and adapter runs each passed one binary case, five operation cases and
 six selected library cases. One library case (historical timing lookup)
@@ -34,3 +34,23 @@ pinned external group bodies. K lends back the read/write sequence and
 the results of each accounting decision. toml_edit owns document nodes,
 sort execution and emission. Rust still assembles and serializes JSON
 values for non-error responses. This leaves both source rows partial.
+
+## Byte-preserving edits
+
+The initial adapter used toml_edit. document.lsrk now consumes the 16-word
+event links from base 007. A first generated mismatch exposed the mutable
+indexing behavior of toml_edit on absent named keys. A second showed that
+replacing an array preserves the spacing before the equals sign. K creates
+the missing assignment and uses the original key suffix. The deterministic
+generator compares a million unit tables with mixed field order, comments
+and key spacing, a million logs, a million argument vectors and a million
+shell words. The first 15 state traces project measure.rs in a host with
+deterministic CPU samples. The observations include blocking reader, edited
+row and final file order. The script extracts Rust source only to run the
+oracle. No compiled K depends on Rust source.
+
+The comparison on copied rows is limited. The generator concentrates on
+unit declarations and the fixed rows include copied table headers and
+array indices. Inline insertion, dotted-key layouts, invalid document
+diagnostics, preservation of every CRLF pattern and revalidation of an
+already loaded file under a concurrent edit remain weak or incomplete.

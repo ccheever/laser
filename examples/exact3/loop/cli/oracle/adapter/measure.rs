@@ -84,49 +84,25 @@ fn project(ids:&[String],check:bool,units:&[Unit])->Vec<u8>{
     input
 }
 
-fn edit(doc:&mut toml_edit::DocumentMut,file:&str,id:&str,state:&[u64])->Result<(),String>{
-    let mut table=doc.as_item_mut();
-    let mut part=[0;3];
-    let mut cursor=0;
+fn edit(raw:&str,file:&str,id:&str,state:&[u64])->Result<String,String>{
+    let mut events=vec![0u32;256];
+    let mut text=vec![0;raw.len()];
+    let mut dst=vec![0;raw.len()];
     loop {
-        cursor=k::lo_cli_path(id.as_bytes(),file.as_bytes(),cursor,&mut part).unwrap();
-        if cursor==0 {break;}
-        table=if part[1]==1 {table.get_mut(part[2] as usize)}
-            else {table.get_mut(view(id,part[0]))}.ok_or_else(||problem(21,id,""))?;
-    }
-    let keys=["prepare","check","measured_ms","budget_ms","readings_ms"];
-    let mut plan=[0;4];
-    let count=k::lo_cli_edit(file.as_bytes(),table.get("prepare").is_some(),&mut plan).unwrap();
-    for &index in &plan[..count as usize] {
-        let key=keys[index as usize];
-        let mut value=match index {
-            2|3=>toml_edit::value(state[24+index as usize] as i64),
-            4=>toml_edit::value(state[21..26].iter().map(|&n|n as i64).collect::<toml_edit::Array>()),
-            _=>unreachable!()
-        };
-        if index!=4 {
-            if let Some(old)=table.get(key).and_then(toml_edit::Item::as_value) {
-                *value.as_value_mut().unwrap().decor_mut()=old.decor().clone();
-            }
+        let n=k::lo_cli_document(raw.as_bytes(),file.as_bytes(),id.as_bytes(),
+            &state[21..28],&mut events,&mut text,&mut dst).unwrap();
+        if n==u64::MAX {return Err(problem(21,id,""));}
+        if n==u64::MAX-1 {
+            let capacity=(events.len()*2).min(u32::MAX as usize);
+            assert!(capacity>events.len());
+            events.resize(capacity,0);
+        } else if n>dst.len() as u64 {
+            dst.resize(n as usize,0);
+        } else {
+            dst.truncate(n as usize);
+            return Ok(String::from_utf8(dst).unwrap());
         }
-        table[key]=value;
     }
-    if count==3 {
-        let row=table.as_table_mut().unwrap();
-        let rank=|key:&toml_edit::Key|k::lo_cli_field(key.get().as_bytes()).unwrap();
-        row.sort_values_by(|a,_,b,_|rank(a).cmp(&rank(b)));
-        let mut comments=String::new();
-        for field in keys {
-            if let Some(mut key)=row.key_mut(field) {
-                let decor=key.leaf_decor_mut();
-                let prefix=decor.prefix().and_then(|p|p.as_str()).unwrap_or("");
-                comments.push_str(&prefix[k::lo_cli_prefix(prefix.as_bytes()).unwrap() as usize..]);
-                decor.set_prefix("");
-            }
-        }
-        row.key_mut(keys[plan[3] as usize]).unwrap().leaf_decor_mut().set_prefix(comments);
-    }
-    Ok(())
 }
 
 pub fn measure(root:&Path,ids:&[String],check:bool)->Result<Value,String>{
@@ -172,8 +148,8 @@ pub fn measure(root:&Path,ids:&[String],check:bool)->Result<Value,String>{
                     if state[4]==24 {
                         let file=row.source.as_ref().unwrap();
                         let raw=std::fs::read_to_string(root.join(file)).map_err(|e|e.to_string())?;
-                        let doc=files.entry(file).or_insert(raw.parse::<toml_edit::DocumentMut>().map_err(|e|e.to_string())?);
-                        edit(doc,file,&row.id,&state)?;
+                        let doc=files.entry(file).or_insert(raw);
+                        *doc=edit(doc,file,&row.id,&state)?;
                     }
                     measurements.push(json!({"unit":row.id,"readings_ms":state[21..26],"load_before":loads,"measured_ms":state[26],"budget_ms":state[27]}));
                 }

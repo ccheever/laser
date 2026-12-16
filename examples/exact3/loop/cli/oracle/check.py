@@ -69,9 +69,11 @@ pub fn test_lo_cli_rank_{j}() -> bool:
     return '\n'.join(result)+'\n'
 
 from stage import stage
+from replay import parser
 
 def test(folder, source, data):
-    (folder/'replay.lsrk').write_text(source+'\n'+replay(data))
+    from wasm import vectors
+    (folder/'replay.lsrk').write_text(source+'\n'+vectors('all'))
     report = json.loads(run([laser,'test','replay.lsrk','--json'], folder))
     assert report['ok'] and not report['entry_errors'] and report['passed'] and len(report['arms'])==3
     entry, = report['entries']
@@ -99,8 +101,8 @@ def main(mode):
             test(folder,source,vec.read_text().splitlines())
             return
         snapshot=max(Path('../../base/snapshot').glob('[0-9]*'))
-        for src in Path('vendor/base').glob('*.lsrk'):
-            assert src.read_bytes()==(snapshot/src.name).read_bytes()
+        for src in Path('vendor/base').rglob('*.lsrk'):
+            assert src.read_bytes()==(snapshot/src.relative_to('vendor/base')).read_bytes()
             print(src.name,'snapshot',snapshot.name)
         pin=run(['git','rev-parse','HEAD'],tree).strip() if (tree/'.git').exists() else env['EXACT3_PIN']
         evidence=dict(exact3=pin,laser=env['K_PIN'],host=platform.platform(),
@@ -108,10 +110,19 @@ def main(mode):
         if mode=='bench':
             from bench import bench
             return bench(run,folder,tree)
+        from generate import generate
+        from wasm import execute,vectors
+        fixed,measurement,traces,stats=generate(run,overlay,folder)
+        for name,content in [('args',fixed),('measurements',measurement),('traces',traces)]:
+            path=Path('oracle/'+name+'.json')
+            if mode=='record': path.write_text(content+'\n')
+            assert path.read_text()==content+'\n',path
+        assert all(stats[n]>=1_000_000 for n in ('argv','drift','document','quote'))
         fresh=capture()
         if mode=='record': vec.write_text('\n'.join(fresh)+'\n')
         assert fresh==vec.read_text().splitlines()
         evidence['rung2']=dict(vectors=len(fresh),capture=' '.join(cargo+['--bin','exact-loop','--','--nocapture','--test-threads=1']),**test(folder,source,fresh))
+        evidence['rung2'].update(generated=stats,generate='cargo rustc --release --offline --locked -p exact-loop --example generate --message-format=json -- -L $BUILD -lstatic=cli && generate',wasm=execute(folder,source,vectors('all')))
         evidence['rung3']=dict(claimed=False,reason='No dependent at this pin')
         from integrate import suites
         lib=work/'build'
