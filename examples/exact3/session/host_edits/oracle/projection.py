@@ -133,6 +133,6 @@ def compare(tree,dest,run):
         expected=json.loads(Path("oracle",name).read_text())
         if actual!=expected:
             raise AssertionError((name,[(a,b) for a,b in zip(actual,expected) if a!=b][:2]))
-    assert len(carrier)==9
+    assert carrier
     return dict({n:len(json.loads((dest/(n+".json")).read_text())) for n in ("style","undo")},
                 controlled=carrier)

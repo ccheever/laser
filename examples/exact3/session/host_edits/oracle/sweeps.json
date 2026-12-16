@@ -1,0 +1,37 @@
+{
+  "lookup": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "4777a9abb51dc29c58fcff29c44ff24ca914e0438b0a22b6e2644c02079591e1",
+    "seeded": 40,
+    "refused": 40,
+    "survived": 0
+  },
+  "undo": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "9fb4b2c091d16c68d42ce04aed00bec3504707ecd20f820ffce307923e9d2ceb",
+    "seeded": 40,
+    "refused": 40,
+    "survived": 0
+  },
+  "style": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "b2ff059fd81bd836f75fa3adb0f2db0fdf454fa1ca7d80c49e5daee0599d287e",
+    "seeded": 40,
+    "refused": 40,
+    "survived": 0
+  },
+  "messages": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "41ea3ae5b5e33c58c573e0733d93380c5d35fd056df1e8db0cdbe8997ce52205",
+    "seeded": 40,
+    "refused": 38,
+    "survived": 2
+  },
+  "splice": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "a0335ef6f049cdd55421c39bbd2c9780e36a0f8e6bfbf256187bf665280df8f3",
+    "seeded": 40,
+    "refused": 38,
+    "survived": 2
+  }
+}

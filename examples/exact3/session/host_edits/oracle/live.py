@@ -21,18 +21,36 @@ def reset(tree):
 
 def assess(report):
     stock,linked=(report[method] for method in ("stock","linked"))
-    names={}
-    for key in ("session","dependent"):
-        original,adapted=(Counter(row[key]["cases_failed"]) for row in (stock,linked))
-        names[key]=dict(linked_only=sorted((adapted-original).elements()),
-                        stock_only=sorted((original-adapted).elements()),
-                        common=sum((original & adapted).values()))
-    report["failure_comparison"]=names
-    # A missing filter or failed tool build must never give credit.
-    expected={"assigned":16,"chromium":9,"dependent":14,"session":1}
-    report["passed"]=all(row["cli"]["exit"]==0 and
-        all(row[key]["exit"]==0 and row[key]["passed"]>=minimum
-            for key,minimum in expected.items()) for row in (stock,linked))
+    comparisons={}
+    matches=all(row["cli"]["exit"]==0 for row in (stock,linked))
+    matches &= stock["vectors"]==linked["vectors"]
+    clean=True
+    for key in ("assigned","chromium","dependent","session"):
+        a,b=stock[key],linked[key]
+        def failed(row):
+            if "cases" in row:
+                return Counter(name for name,status in row["cases"].items() if status=="FAILED")
+            return Counter(row["cases_failed"])
+        for row in (a,b):
+            # No evidence if the filter was empty, the build failed,
+            # Cargo crashed or the transcript omitted a failure list.
+            matches &= row["passed"]+row["failed"]>0
+            matches &= sum(failed(row).values())==row["failed"]
+            matches &= row["exit"]==(101 if row["failed"] else 0)
+            clean &= row["exit"]==0
+        original,adapted=map(failed,(a,b))
+        same=original==adapted and all(a.get(field)==b.get(field)
+            for field in ("passed","failed","ignored","cases","nested","exit"))
+        comparisons[key]=dict(linked_only=sorted((adapted-original).elements()),
+                              stock_only=sorted((original-adapted).elements()),
+                              common=sum((original & adapted).values()),matches=same)
+        matches &= same
+    matches &= {k for k,v in stock["assigned"]["cases"].items() if v=="ignored"}==set(stock["chromium"]["cases"])
+    if "trace" in report:
+        matches &= set(report["trace"])=={k for k,v in stock["assigned"]["cases"].items() if v=="ok"}
+    report["failure_comparison"]=comparisons
+    report["matches_stock"]=matches
+    report["passed"]=matches and clean
 
 
 def live(target,dest,run,report,save,steps):

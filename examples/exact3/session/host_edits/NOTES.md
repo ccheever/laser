@@ -1,8 +1,8 @@
 ## For the lead
 
 No shared layout change requested. Keep SesAcceptedEdit in types.lsrk.
-In the replay loan, checkpoint is the one-based point and splice is
-a one-based argument reference or zero. The projection is temporary.
+The original replay reference cannot carry a full usize point. This
+group uses a local u64 point and generated link during lookup.
 Held must keep the journal, splice strings, head and previous links
 alive until truncation or close.
 
@@ -26,11 +26,11 @@ identity dependencies are described in ../NEEDS.md. The host_edits
 request slot belongs to one synchronous call. It cannot substitute
 for a resident's retained offer table.
 
-On this checkout the archive group contributes 126 cases. In the wasm
-suite only, follow archive/NOTES.md for the page provider and refresh
-the JavaScript result view on each call. See oracle/join_replay.py.
-All 1,085 cases passed on all four runs. The default linker worked
-for the combined production library with the original imports.
+On the current checkout the nine-group replay passed 1,968 cases on
+each of four targets. Use the lead's replay_source helper in the
+large-stack wasm test image to include shared arena providers in the
+same module. The combined production library keeps the original imports
+and uses the default linker. See oracle/join_replay.py.
 
 For style.rs please publish a held carrier request with a checked
 compilation handle, selected identity, lease, staged writer, permit

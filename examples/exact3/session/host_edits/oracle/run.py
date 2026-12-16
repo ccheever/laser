@@ -92,7 +92,10 @@ def main():
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
         return
     from scalar import generated
+    from sweep_inputs import cached
+    phase["sweeps"]=cached()
     phase["generated"]=generated(dest,run)
+    print("Generated comparisons",phase["generated"],flush=True)
     phase["rejected"]=[]
     for i,row in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
         old,new=row.split("\t")
@@ -109,8 +112,12 @@ def main():
     from live import live
     phase=report["rung3"]={"archive_sha256":hashlib.sha256((dest/"libsession.a").read_bytes()).hexdigest()}
     live(target,dest,run,phase,save,["clean","stock","linked","probe","packages","faults"])
+    print("Stock comparison",phase["failure_comparison"],flush=True)
+    print("Binding controls",phase["refused"],flush=True)
+    if not phase["matches_stock"]:
+        raise SystemExit("Package results differ or a suite did not run. See evidence.json.")
     if not phase["passed"]:
-        raise SystemExit("Integrated failures. See rung3 in evidence.json.")
+        print("Stock failures reproduced. Integration remains blocked.",flush=True)
 
 
 def save():

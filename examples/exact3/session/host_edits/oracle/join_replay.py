@@ -3,7 +3,6 @@ from pathlib import Path
 import hashlib
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -20,7 +19,7 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as tmp:
         if other.is_dir() and other!=here.parent:
             (Path(tmp)/other.name).symlink_to(other,target_is_directory=True)
     sys.path.insert(0,str(root/"oracle"))
-    from suite import cases,complete,assemble
+    from suite import cases,complete,assemble,replay_source
     from render import replay
     host_cases=replay()
     os.chdir(root)
@@ -46,18 +45,11 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as tmp:
     assert result["ok"] and not result["fuel_exhausted"]
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     print(result["passed"],result["arms"],flush=True)
-    # Archive's large tests need a custom stack. Keep its arena loans
-    # in one module in the wasm test image only (archive/NOTES.md).
+    # Use the lead's arena-provider staging for the large wasm test stack.
     source=suite.read_text()
-    pages=(dest/"abandoned.lsrk").read_text().split("\n",1)[1]
-    pages=pages.replace("pub fn ses_pages_","fn ses_pages_")
-    source,n=re.subn('^from "abandoned.lsrk" import .*\n',"",source,flags=re.M)
-    assert n==1 and re.search('^from "types.lsrk" import .*SesAbandoned',source,re.M)
-    at=re.match(r'(?:from .*\n)+',source).end()
     image=dest/"wasm_suite.lsrk"
-    image.write_text(source[:at]+pages+"\n"+source[at:])
-    runner=Path("archive/oracle/wasm.js").read_text().replace("laser_test_ses_archive_","laser_test_ses_")
-    (dest/"wasm.js").write_text(runner)
+    image.write_text(replay_source(dest)+source.removeprefix((dest/"session.lsrk").read_text()))
+    shutil.copyfile("checks/oracle/wasm.js",dest/"wasm.js")
     run(laser,"build",image.name,"--lean","--release","--target=wasm32",
         "--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
     wasm=int(run("node","wasm.js","suite.wasm"))

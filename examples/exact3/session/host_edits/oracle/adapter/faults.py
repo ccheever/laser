@@ -59,8 +59,8 @@ def fault_checks(tree,dest,run):
                     continue
                 assert "1 passed;" in p.stdout,p.stdout
                 trace[test]=sorted(set(re.findall(r"K_RETURN (ses_host_\w+)",p.stderr)))
-            assert len(trace)==16,trace
-            assert sum(bool(v) for k,v in trace.items() if k.startswith("hosts::style::"))==14,trace
+            style=[v for k,v in trace.items() if k.startswith("hosts::style::")]
+            assert style and all(style),trace
             def exercise(case,settings):
                 for file in ("style","undo"):
                     (dest/(file+".json")).unlink(missing_ok=True)

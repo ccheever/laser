@@ -43,19 +43,39 @@ two assigned implementation bodies. Both original test files stay intact.
 
 | Command | Scope |
 |---|---|
-| ./check.sh | Build and verify both targets, run vectors and seeded changes, compare live observations, run the package and dependent stock and linked, then test binding omissions and replacements. Write evidence.json and exit nonzero on integrated failures. |
+| ./check.sh | Build and verify both targets, run vectors and seeded changes, compare live observations, run the package and dependent stock and linked, then test binding omissions and replacements. Write evidence.json. Fail on a missing run, different failure names or counts, a bypass, or any comparison mismatch. Report a nonzero stock suite separately. |
 | ./check.sh k-only | Verify, build and run the committed replay on four targets without a Rust tree. |
-| ./check.sh differential | Regenerate the private lookup inputs, run the portable checks, random comparisons and 14 changes. Writes only the first two rungs. |
+| ./check.sh differential | Regenerate the private lookup inputs, run the portable checks, random comparisons and 16 changes. Writes only the first two rungs. |
 | ./check.sh joined | Build the lead's combined library and replay all participating groups in scratch. Requires the full session checkout. Writes oracle/joined.json. |
 | ./check.sh mutations | Run the five kmutate sweeps in the Cargo target and repeat the three repaired misses. |
+| ./check.sh overflow | Compare empty and nonempty lookups at usize::MAX with all four combinations of overflow checks and debug assertions. |
 | ./check.sh bench | Print the paired lookup samples and write bench.json. |
 
-The [evidence](evidence.json) includes partial results from separately
-run phases. The linked archive was byte-identical to the differential
-build. The K group contains 326 implementation lines, excluding vendors.
-The oracle contains 1,489 lines of Rust, Python and K harness code outside
-oracle/adapter and 407 lines of adapter and injection code inside it.
-These counts exclude recorded data, generated bindings and check.sh.
+The [evidence](evidence.json) distinguishes a match with stock from
+a clean integrated result. Only a clean run can support rung 3. Each
+of the 18 adapter bindings is checked for omission, corrupted return
+and substitution of the original Rust method. Each of seven text
+operations receives a million generated comparisons. The generator
+uses the pinned splice_range, plan_digest and changed_lines bodies.
+It uses reference formulas for the route, ID, revision and message
+checks. See [overflow results](oracle/overflow.json) for the separate
+Rust configuration matrix.
+
+The isolated mutation experiments use [their original WebAssembly
+runner](oracle/mutation_wasm.js). The group and joined replays use
+the lead's current runner. [Sweep records](oracle/sweeps.json) hash
+the compiler pin, implementation, actual rendered tests, providers,
+vectors, vendor tree and measurements. A changed experiment needs
+another sweep. Run python3 oracle/sweep.py with the changed module
+names, review the scratch TSVs against mutation-survivors.tsv, copy
+the reviewed results to oracle and refresh the manifest with
+python3 oracle/sweep_inputs.py in the original sweep workspace.
+
+The K group contains 370 implementation lines excluding vendors.
+The oracle contains 1,824 lines of Rust, Python, JavaScript and K
+outside oracle/adapter and 566 lines of adapter and injection code
+inside it. These counts exclude recorded data, generated bindings,
+reproducers and check.sh.
 
 See [research](research.md) for the limits of the evidence and
 [notes for the lead](NOTES.md) for assembly.

@@ -54,8 +54,12 @@ def measure(tree,dest,run):
         assert "2 passed; 0 failed" in output,output[-1000:]
         args=["hosts::undo::measured::","--ignored","--test-threads=1"]
         cmd=[binary] if binary else ["cargo","test","--offline","--locked","-p","exact-session","--lib","--"]
+        listing=run(*cmd,*args,"--list",cwd=tree/"session",env=env)
+        expected={line.split(": ")[0] for line in listing.splitlines() if line.endswith(": test")}
         cases=run(*cmd,*args,cwd=tree/"session",env=env)
-        assert "9 passed; 0 failed" in cases,cases[-1000:]
+        assert expected and "0 failed;" in cases,cases[-1000:]
         for line in Path("oracle/lookup.txt").read_text().splitlines():
             assert line+"\n" in output,line
-        return [s.split()[1] for s in cases.splitlines() if s.startswith("test ") and s.endswith(" ... ok")]
+        passed=[s.split()[1] for s in cases.splitlines() if s.startswith("test ") and s.endswith(" ... ok")]
+        assert set(passed)==expected,(passed,expected)
+        return sorted(passed)

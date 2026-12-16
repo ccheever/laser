@@ -250,3 +250,94 @@ Rust test. The control then checks that the binding disappears from
 the trace. A separate corrupt-return injection detects a caller that
 calls K and ignores its result. The shipping-shaped scratch build has
 neither the injected branches nor the original alternatives.
+
+## Update 7 follow-up on undo and integration
+
+The untouched rerun on 3214567e matched the earlier 117 cases and
+153 approved sites with 90 residual on both targets. The old gate
+exited 1 after both stock and linked failed the same 195 top-level
+tests and nine explicit browser tests. There were 14 targeted
+rejections, 32 binding controls and three million generated comparisons.
+
+A SavedSplice now carries a generated SesHostLink in place of the
+two Rust fields. K consumes up to 64 SesHostVisit rows at once and
+decides when to stop or ask for another batch. An earlier matching
+barrier must shadow a later argument. A probe exercises that case at
+the end of a batch in a 130-row journal, with a hit on the third
+batch when there is no earlier match. We also check a point above
+u32::MAX. K owns the flag and one-based inverse link. The original
+field names appear in test-only mirrors for restored Rust bodies.
+
+The first lookup sweep left a mutation that published flag 2. The
+search treated it as true, so we added an exact flag check at
+construction. All 40 lookup mutations were then rejected. The first
+split-image sweep also showed that propagating the negative line
+count directly gives the same error as an explicit branch. Removing
+the redundant branch and sweeping again left two equivalent changes
+documented with the two earlier message survivors. Overall 196 of
+200 mutations were rejected. The unchanged undo and messages sweep
+measurements retain their original pin. The new manifest verifies
+the exact isolated inputs against the original scratch directories.
+It includes all vendor bytes, the rendered tests, measured vectors,
+compiler pin and each TSV. The integration merge updated the wasm
+runner to refresh views on memory growth. Keep the recorded runner
+with the isolated experiments, which have no growing arena.
+
+The previous saved image put a digest and both strings into a
+single slice, sized using both full files. Separate digest, old and
+replacement buffers let their combined size exceed a single loan.
+The captured EditPlace.was goes through K for style, and the saved
+forward text supplies the inverse. The diff buffer and message
+bound now saturate at u32::MAX and the inverse file allocation uses
+the restored size. Text longer than a single loan and a signed
+diff over that limit are still outside this adapter. There is no
+claim of equivalence for these inputs. No float parameters occur
+in these K entries.
+
+Rust performs the one-based conversion at the first nonempty batch.
+The separate overflow experiment compiles the pinned lookup and the
+actual linked lookup under all four combinations of overflow checks
+and debug assertions. At usize::MAX both skip the addition for an
+empty journal. Both panic when checked on a nonempty journal and
+wrap to point zero otherwise. The probe checks journal contents
+after each outcome, including a caught panic.
+
+The 64-row search benchmark now has medians of 723,958 ns in Rust,
+1,430,000 ns through the K binding and 777,167 ns in the second Rust
+control for 100,000 searches. The checksum is 893,750 in each sample.
+Inline rows occupy 12,288 and 2,048 bytes respectively. The K lookup
+remains slower. The smaller view omits owned strings, and timing
+omits converting the live journal into that view.
+
+The new standalone replay passed 126 cases in optimized native,
+ASan/UBSan, Pilot and wasm32. Lean approved 157 sites with 87
+residual on each target. One million generated inputs reached each
+of seven readers, with 499,968 malformed UTF-8 cases at the byte
+boundary. The generator links the pinned SHA library and uses the
+verbatim Rust digest, splice range and changed-lines functions.
+The route, revision, ID and message generator uses reference
+expressions. Live package observations and the Rust substitution
+controls remain separate checks. All 16 targeted changes failed.
+
+The first merged nine-group replay passed 1,968 native and Pilot
+cases but the wasm link rejected a custom stack with cross-module
+arena loans. The lead's replay_source assembles the arena providers
+into the wasm test module. All 1,968 then passed on all four targets.
+Both production builds retain the original providers and imports.
+
+The package comparison now checks test names, multiplicities, counts,
+ignored cases, nested failures, Cargo status and CLI success. It
+rejects replacing a failure with another name at the same count.
+A match with nonzero stock status leaves the clean integration flag
+false. Missing coverage of the live Chromium caller, the retained
+Held journal and the checked carrier still prevents raising a row.
+
+In the final package run the stock and linked filters each passed
+16 enabled assigned cases and 14 dependent tests. The supplemental
+carrier passed all nine cases on both builds. The original nine
+browser cases all failed at Bun startup. Both unfiltered package
+runs returned 101 with 248 passes, 195 failures, 76 ignored and ten
+additional filtered child failures. No failure names changed from
+the pre-edit baseline. The 18 skipped, 18 corrupt-return and 18
+Rust-substitution controls were all refused. The comparison exited
+zero with matches_stock true and passed false in the rung 3 record.
