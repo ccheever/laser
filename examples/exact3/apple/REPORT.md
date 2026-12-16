@@ -76,13 +76,30 @@ check also installs this adapter in the disposable session crate.
 | `ColumnRectC` | published | 2 | 713 |
 
 Each [publication build](shared/checks.tsv) linked 13 archives and ran
-the shared clients on native and wasm32. The last build passed 22 tests
+the shared clients on native and wasm32. The full suite passed 22 tests
 per backend, individually and with all 17 modules imported together.
 The earlier Update 6 sample rejected all 204 shared mutations. Native
 comparisons matched the original Rust methods on 6,561 turn histories, 25 window intent pairs
 and 132 wake lifetimes. Six Markdown wire cases and one preference codec
 case also passed per backend against byte-identical provider K sources.
 Those two platform bridges remain partial.
+
+## Fleet build
+
+`./check.sh build` passed on system Python 3.9.6 from two clean checkouts
+with no Rust source or test execution. The integration base aa4e82d684f
+with only the six build fixes applied took **49.092 seconds**. The lane
+at 3e745f4074 took **49.563 seconds**. Both linked 13 native archives and
+built the combined K with Lean for native64 and wasm32. All 707 declared
+ABI functions in patched integration and all 715 on the lane were present
+on both targets. Either target failing caused a nonzero exit even with
+stale artifacts present.
+
+The integration branch itself still requires the coordinator's merge.
+[Build evidence](build-evidence.json) lists the files, hashes, timings
+and target results. The [study](research.md) records the Python 3.9
+failure, Rust binding guard and staging fix. The full suite retains
+the owner bindings, smoke test and Rust comparisons.
 
 ## Reproduction
 
@@ -178,10 +195,10 @@ the 47 path assignments remain unchanged.
   was 2.115917 ms for K and 1.761417 ms for Rust. The registry uses
   40 bytes. A second paired run reached 5,619,712 bytes maximum RSS.
   The [study](research.md) links the raw observations.
-* Offline `npm run check` passed twice after the merge, in 23.87 and
-  30.51 seconds.
+* Offline `npm run check` passed in 29.78 seconds after the fleet fix.
+  The preceding runs took 23.87 and 30.51 seconds.
   All seven budget categories, 22 regression tests, issue validation
-  and 2,371 references in 337 LLP documents across 66,354 files passed.
+  and 2,371 references in 337 LLP documents across 66,356 files passed.
   There were zero errors and zero unchecked references. Four earlier
   attempts exceeded the 60-second limit (60.13 s, 60.09 s, 60.02 s
   and 60.01 s). The last timeout reported

@@ -196,18 +196,21 @@ same image with the original public Rust accessors.
 
 ## Running the joined checks
 
-Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
-EXACT3_PIN and RUST_TREE. Use the pinned Rust toolchain, offline Cargo
-cache, Python 3.10 or later and Node. Keep CARGO_TARGET_DIR outside the
-reference. No installed Rust file is edited.
+Use the pinned Laser environment and Python 3.9 or later. The fleet build
+requires the compiler, Lean checker and native C toolchain. With no
+CARGO_TARGET_DIR it prints the temporary build directory it creates.
+LASER_CACHE_DIR defaults to a cache there. For the full suite also set
+CARGO_TARGET_DIR, LASER_CACHE_DIR and RUST_TREE and provide the pinned
+Rust toolchain, offline Cargo cache and Node. Keep all outputs outside
+the reference checkout.
 
-* `./check.sh build` builds the three lead libraries and snapshot library
-  with Lean, calls landed groups in dependency order and force-loads the
-  archives into one smoke executable. The lead-owned libraries need no
-  Rust source to build. All 33 shared records cross a module boundary in
-  both directions during the check. The relay checks edited records and
-  caller-owned arenas as well. A native driver exercises read-only and
-  edited slices of each shared record, including a guard row.
+* `./check.sh build` compiles all nine groups in dependency order. It
+  force-loads 13 native archives and builds the joined K for native64
+  and wasm32 with release optimization and Lean. Look under
+  `$CARGO_TARGET_DIR/apple-joined/fleet` for `libjoined.a` and
+  `joined.wasm`. The command runs no tests or Rust builds. Source or
+  link errors and either failed target return nonzero. See the
+  [clean build results](build-evidence.json).
 * `./check.sh differential` regenerates and compares the Rust answers,
   runs three-arm replay, exercises the persistent native owner, runs
   all 372 lead Wasm tests in Node, seeds source faults, compares a
@@ -216,7 +219,11 @@ reference. No installed Rust file is edited.
   completion and discards that alteration by forwarding the original
   stock-matching answer. Check the vectors, exit or observed host
   operations. A completion trace alone cannot pass the comparison.
-* `./check.sh` also runs the full stock and adapted default Cargo suites
+* `./check.sh` checks the persistent owner bindings and executes the
+  native link smoke test. All 33 shared records cross a module boundary
+  in both directions. The relay checks edits and caller-owned arenas.
+  A native driver checks read-only slices, edited slices and a guard row.
+  The command also runs the full stock and adapted default Cargo suites
   for exact-apple-session and exact-apple-origin with the available adapters in
   one image. It continues through landed group checks if a suite fails.
   [Combined evidence](combined-evidence.json) records each exit, the
@@ -250,12 +257,12 @@ reference. No installed Rust file is edited.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 2,189 Python lines, 331 Rust vector lines,
+The root harness comprises 2,335 Python lines, 331 Rust vector lines,
 58 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 271 Rust adapter and projection lines, 142 private K test lines,
 631 shared K test lines and 46 K storage comparison lines,
-62 gesture client lines, 61 Node lines and nine shell lines. The session provider clients add 17 Rust and 32 K test lines.
+62 gesture client lines, 61 Node lines and 19 shell lines. The session provider clients add 17 Rust and 32 K test lines.
 The window suite has 325 Python, 71 Rust driver, 61 Rust adapter and 26 K
 test lines. Other groups list their own scaffolding counts. Generated bindings and scratch code earn no credit.
 

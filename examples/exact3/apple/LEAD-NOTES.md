@@ -9,6 +9,11 @@ that group's implementation or report.
 
 ## Current handoff
 
+Use `./check.sh build` from the Apple root for the fleet check on
+Python 3.9. Keep test execution, provider probes and Rust compilation in
+the regular suite. The [build evidence](build-evidence.json) records
+both clean checkouts and the two forced target failures.
+
 Use the sections below for the merged tree at aa4e82d684 and compiler
 3214567e. The session controller, registry, gesture store and snapshot consume
 ten interfaces in [SEAMS.tsv](SEAMS.tsv). The waiting counts retain a
@@ -74,6 +79,13 @@ Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and
 - `apple/src/snapshot.rs` (805) — `RevisionLoan`, `Held`
 
 ## Gestures
+
+The group runner calls `rustc --version` and builds a Rust motion rlib.
+The native owner driver also invokes rustc for binding metadata.
+The root fleet path now uses the existing gesture join and motion
+schema separator directly. Keep the typed facade in the full suite.
+If the group changes its source assembly, update those same helpers so
+the aggregate continues to compile exactly the group’s K.
 
 **Decision on the typed batch request at aa4e82d684.** Keep
 `AppleGestureLoan` unchanged. The provider must lend the original

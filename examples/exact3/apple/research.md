@@ -647,3 +647,54 @@ take still produced LSR0105 and LSR1003. The lane reproducer passed
 with take_mut on all three Laser arms. Native owner methods still
 cannot return borrowed event slices. The provider retains the typed
 event batch while Apple queues hold loan IDs.
+
+## Clean joined build on system Python 3.9
+
+The integration build at aa4e82d684f failed after 69 seconds with
+`TypeError('zip() takes no keyword arguments')`. System Python 3.9.6
+does not implement strict zip. The Markdown replay now checks the two
+lengths before pairing. All six answers passed. Removing one or adding
+one raised ValueError with the two lengths.
+
+The old build path also executed test clients, a C smoke binary, a
+Rust record driver and the motion binding build. Even the native owner
+driver starts rustc to validate its generated metadata. A rejecting
+command guard caught both AppleNames and AppleGestureStore in the first
+attempt. An intermediate join looked for shared/types.lsrk and failed
+with FileNotFoundError. The join now resolves those references to the
+frozen parent module and checks that every sibling copy agrees.
+
+The new [fleet build](oracle/fleet.py) uses the same K source assemblers.
+It compiles the portable owners without the Rust binding option.
+Ordinary checks still compile both bindings. In the temporary joined
+unit, arena operations are internal because a public arena argument
+produces `Wasm Arena, Pool and Handle values must stay inside a call`.
+The published files are unchanged. With the lane's inputs, 148 repeated
+declarations matched after accounting for visibility. Conflicting
+bodies, inconsistent sibling contents and missing ABI exports fail
+the build. The combined source includes the settings and Markdown
+implementations without their test templates.
+
+### Validation
+
+Two local clean checkouts used fresh output and Laser cache directories.
+One started at the integration commit with only the six files in
+[build-evidence.json](build-evidence.json) patched. It had no LANE_ROOT,
+CARGO_TARGET_DIR, LASER_CACHE_DIR or RUST_TREE. The other was the current
+lane at 3e745f4074 with RUST_TREE pointing to an absent path. Both used
+system Python 3.9.6. The guard admitted only compiler version and build
+commands from Laser and refused Rust, Cargo, Node and mutation runners.
+Each trace contained 15 release builds with Lean plus compiler identity
+queries. The final builds took 49.092 and 49.563 seconds respectively.
+The first runs with configured output directories took 58.731 and
+48.531 seconds.
+
+After the builds, I inspected native archive symbols and Wasm exports
+without executing any generated functions. Every declared ABI function
+appeared on both targets, 707 in patched integration and 715 on the lane.
+The two targets agreed on 10,651 approved and 8,205 residual sites in
+patched integration, and 10,750 approved and 8,246 residual on the lane.
+Separate runs preloaded stale successful artifacts and forced exit 73
+for each final target in turn. Both reported a fleet failure and exited
+1. No K implementation or replay vector changed, so no mutation sweep
+was repeated.

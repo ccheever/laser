@@ -63,6 +63,26 @@ consumer in one scratch workspace. Run both visitor tests and the image
 ABI test, then suppress each side of the session handoff separately.
 LEAD-NOTES.md describes archive discovery and pending group questions.
 
+### Fleet build
+
+Use `./check.sh build` from the Apple root. For each archive use the
+same staged K source as the native build. The fleet path takes the
+gesture and motion source assemblers directly. It compiles the two
+owners as K without requesting their Rust bindings. The regular check
+builds and exercises those bindings.
+
+[The join](oracle/fleet.py) stages one root for native64 and wasm32.
+It takes the full base exports from motion first, checks repeated
+provider bodies for equality, and rejects lost ABI exports or conflicting
+sibling contents. The frozen record module remains an import. Shared
+arena helpers stay private to the joined unit because Wasm cannot
+export arena loans. The 17 shared modules enter through the gesture
+owner, direct imports and the remaining staged definitions. The
+settings and Markdown providers supply implementation source only.
+Compile the root twice with `--release --lean`. The archive link checks
+native symbols without executing the result. Run the combined suite
+without arguments for smoke calls, test clients and Cargo comparisons.
+
 ## Ownership and interfaces in build order
 
 Needs in the TSV describes integration order. The lead finished its seven
