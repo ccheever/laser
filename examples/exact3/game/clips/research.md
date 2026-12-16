@@ -199,11 +199,11 @@ returns early. Public curves calls cannot satisfy this condition.
 
 The following totals cover the main join. The indexed module is reported
 separately above. The full check used Laser 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25).
-It passed 27 groups on optimized native, ASan/UBSan, Pilot and Wasm,
-with 5,334 comparison units including fields, records and calls.
-All 68 targeted parity edits caused replay failures.
-Lean reported 1139 approved and 466 residual sites on native64,
-and 1139 approved and 466 residual sites on wasm32.
+It passed 28 groups on optimized native, ASan/UBSan, Pilot and Wasm,
+with 5,343 comparison units including fields, records and calls.
+All 70 targeted edits caused replay failures.
+Lean reported 1147 approved and 455 residual sites on native64,
+and 1147 approved and 455 residual sites on wasm32.
 Runtime checks remain at residual sites.
 
 The early-return experiment refused 39 skipped runtime calls.
@@ -211,8 +211,8 @@ The [audit response](AUDIT-RESPONSE.md) covers the other probes.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 11,424,937.5 | 1,949,696 |
-| K | 22,654,750.0 | 1,949,696 |
+| Rust | 10,291,229.5 | 1,949,696 |
+| K | 27,429,542.0 | 1,949,696 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations
