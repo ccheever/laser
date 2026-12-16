@@ -43,7 +43,40 @@ def snapshot(tree):
         build.write_text(saved)
         fixture.unlink(missing_ok=True)
 
+def held(tree,label):
+    path=tree/"metal/src/surface.rs"
+    original=path.read_text()
+    try:
+        name="surface::held_update_matches_its_own_extent"
+        source=original+"\n"+(group/"oracle/held.rs").read_text()
+        path.write_text(source)
+        cmd=cargo(tree,"--lib",name,"--","--exact")
+        output=run(cmd,label+"-held.log")
+        assert name+" ... ok" in output
+        result=integration.counts(output)
+        if label=="joined":
+            # Keep the K result on the no-pending path. On the held path
+            # consume it and substitute M7's unconditional true.
+            anchor="fits.is_some(), fits.unwrap_or(false)).unwrap()"
+            assert source.count(anchor)==1
+            path.write_text(source.replace(anchor,anchor+" || fits.is_some()"))
+            log=run(cmd,"held-wrong-answer.log",expected_failure=True)
+            assert name+" ... FAILED" in log and "held width differs" in log
+            result["refused"]="held width differs"
+        return result
+    finally:
+        path.write_text(original)
+
+def stop_case(tree,label):
+    name="pacing_tests::stopping_joins_the_pacing_thread"
+    output=run(cargo(tree,"--lib",name,"--","--exact"),label+"-stop.log",expected_failure=None)
+    status=re.findall(r"^test "+re.escape(name)+r" \.\.\. (ok|FAILED)$",output,re.M)
+    assert len(status)==1 and (status[0]=="ok")== (commands[-1]["exit"]==0)
+    return dict(name=name,status=status[0],load=os.getloadavg())
+
+
 def live(tree,log):
+    load=os.getloadavg()
     output=run(cargo(tree,"--test","pacing","--","--ignored"),log,expected_failure=None)
     lines=output.splitlines()
     failures=[line for line in lines if line.startswith("FAIL ")]
@@ -57,7 +90,7 @@ def live(tree,log):
         if test in ("events","teardown"):
             test+="/"+re.split(r" cycle \d+:|:",detail,1)[0]
         names.add(test)
-    return dict(exit=commands[-1]["exit"],failures=sorted(names),
+    return dict(exit=commands[-1]["exit"],failures=sorted(names),load_start=load,load_end=os.getloadavg(),
                 output=[s for s in lines if s.startswith(("FAIL ","host layer lifecycle",
                         "live resize","cycles ","teardown ","NOT RUN here:","pacing: "))])
 
@@ -89,6 +122,10 @@ def main():
     report=dict(commands=commands,graph=graph)
     report["wasm"]=json.loads(run(["node","oracle/portable.mjs",work/"metal_joined.wasm"],"wasm.log"))
     if platform.system()=="Darwin":
+        # Keep libtest workers from contending with each other for the
+        # display link. Both builds use the same schedule and deadlines.
+        os.environ["RUST_TEST_THREADS"]="1"
+        report["test_threads"]=os.environ["RUST_TEST_THREADS"]
         src=Path(os.environ["RUST_TREE"]).resolve()/"gpu"
         tree=work/"gpu"
         if tree.exists(): shutil.rmtree(tree)
@@ -98,16 +135,25 @@ def main():
         (tree/"metal/build.rs").touch()
         rows,observed=probe(tree,group,work,run,"record" in sys.argv)
         if (work/"stock").exists(): shutil.rmtree(work/"stock")
+        report["held"]={"stock":held(tree,"stock")}
+        report["detach"]={"stock":stop_case(tree,"stock")}
         integration.overlay(tree,["joined"])
         report["source_controls"]=calls.check(src/"metal/src",tree/"metal/src",group/"oracle/entries")
         report["answer_controls"]=calls.controls(src/"metal/src",tree,group,work,cargo,run)
         assert rows==observed("overlay-api.log")
         report["public_observations"]=len(rows)
+        report["held"]["joined"]=held(tree,"joined")
+        report["detach"]["joined"]=stop_case(tree,"joined")
+        save(report)
         for name in ["src/window_tests.rs","src/window_change_tests.rs","tests/surface.rs","tests/pacing.rs","tests/window/cycles.rs","tests/window/host.rs"]:
             assert (src/"metal"/name).read_bytes()==(tree/"metal"/name).read_bytes()
         timed=run(cargo(tree,"--lib","the_present_conversion_is_timed","--","--ignored"),"conversion.log")
         assert "the_present_conversion_is_timed ... ok" in timed
         report["measurement"]=integration.counts(timed)
+        regressions=[]
+        detach=report["detach"]
+        if detach["stock"]["status"]=="ok" and detach["joined"]["status"]!="ok":
+            regressions.append(detach["joined"]["name"])
         for pkg in ["metal","painter"]:
             output,counts,failed=suite(tree,pkg,pkg+".log")
             report[pkg]=counts
@@ -115,7 +161,8 @@ def main():
                 _,control,stock=suite(stock_copy(src),pkg,"stock-"+pkg+".log")
                 report[pkg+"_failures"]=dict(joined=failed,stock=stock,stock_counts=control)
                 save(report)
-                assert set(failed)<=set(stock) and sum(counts.values())==sum(control.values())
+                assert sum(counts.values())==sum(control.values())
+                regressions.extend(sorted(set(failed)-set(stock)))
             if pkg=="metal":
                 assert "host layer lifecycle: passed" in output
                 report["scoped_counts"]=verify(src/"metal",output+timed)
@@ -132,17 +179,21 @@ def main():
         save(report)
         report["runtime_controls"]=bypass(tree)
         save(report)
+        control=live(stock_copy(src),"stock-windowed.log")
+        report["stock_windowed"]=control
+        save(report)
         joined=live(tree,"windowed.log")
         report["windowed"]=joined["output"]
         if joined["failures"]:
             report["window_failure"]=joined["output"]
-            save(report)
-            control=live(stock_copy(src),"stock-windowed.log")
-            added=sorted(set(joined["failures"])-set(control["failures"]))
-            report["live_comparison"]=dict(joined=joined["failures"],stock=control,added=added)
-            save(report)
-            print("windowed failures",joined["failures"],"stock",control["failures"],flush=True)
-            assert not added,added
+        added=sorted(set(joined["failures"])-set(control["failures"]))
+        report["live_comparison"]=dict(joined=joined["failures"],stock=control["failures"],
+            added=added,joined_load=[joined["load_start"],joined["load_end"]])
+        regressions.extend(added)
+        report["regressions"]=regressions
+        save(report)
+        print("windowed failures",joined["failures"],"stock",control["failures"],flush=True)
+        assert not regressions,regressions
     else:
         report["skipped"]=["Metal and painter require Apple"]
     save(report)
