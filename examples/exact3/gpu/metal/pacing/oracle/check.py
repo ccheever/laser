@@ -61,23 +61,32 @@ def test(negative=False):
     assert data["passed"]>0
     return {k:data[k] for k in ("arms","passed","failed")}
 
-def mutations():
-    results={}
+def seed_inputs():
+    edits=[]
     for before,after in spec.faults:
-        module,=[work/p.name for p in modules if before in p.read_text()]
-        original=module.read_text()
-        assert original.count(before)==1, before
-        try:
-            module.write_text(original.replace(before,after))
-            results[before+" -> "+after]=test(True)
-        finally:
-            module.write_text(original)
-    return results
+        module,=[p for p in modules if before in p.read_text()]
+        edits.append((module.name,before+" -> "+after,before,after))
+    vectors=[Path("oracle/check.py"),Path("oracle/vectors"),*sorted(Path("oracle").glob("*replay.lsrk"))]
+    return edits,vectors
+
+
+def mutations():
+    sys.path.insert(0,str(Path("../oracle").resolve()))
+    import seeded
+    edits,vectors=seed_inputs()
+    def prepare(name):
+        return work/"cases.lsrk",vectors
+    return seeded.check("pacing",work,edits,prepare,test,mode=="seed")
+
 
 def main():
-    assert mode in ("check","build","replay","record","harvest","bench","integrate","differential","audit")
+    assert mode in ("check","build","replay","verify-seeds","seed","record","harvest","bench","integrate","differential","audit")
     for p in files:
         shutil.copyfile(p,work/p.name)
+    if mode in ("verify-seeds","seed"):
+        generate()
+        mutations()
+        return
     if mode=="replay":
         print(generate(),test(),flush=True)
         return
@@ -138,11 +147,10 @@ def main():
     portable=json.loads(run(["node","oracle/replay.mjs",wasm,str(tests["passed"])],"wasm.log"))
     portable.update(approved=good,residual=sites-good,bytes=wasm.stat().st_size)
     refused=mutations()
-    print("Seeded K faults rejected",len(refused),flush=True)
     report=dict(host=[platform.system(),platform.machine()],compiler=os.environ["K_PIN"],
                 exact3=os.environ["EXACT3_PIN"],rustc=run(["rustc","--version"],"version.log").strip(),
                 commands=commands,rung1=dict(approved=approved,residual=total-approved),
-                rung2=dict(generated=generated,wasm32=portable,bypass_rejected=entries,vectors={"pacing":n},refused=refused,**tests))
+                rung2=dict(generated=generated,wasm32=portable,bypass_rejected=entries,vectors={"pacing":n},refused=refused,seeded="verified",**tests))
     if not mac: report["rung2"]["skipped"]=["macOS ResumeKeepsGeneration Rust seed (K replayed)"]
     # Keep the verified differential results if a later OS test fails.
     # The final report still requires the unmodified integration run.
