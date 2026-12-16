@@ -312,7 +312,7 @@ the lexer, expression, declaration, steps and normalize groups with
 shared/source_calls.lsrk, shared/source_duplicates.lsrk,
 shared/source_functions.lsrk, shared/source_slate.lsrk,
 shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_states.lsrk,
-shared/source_routes.lsrk,
+shared/source_matches.lsrk, shared/source_routes.lsrk,
 shared/source_resources.lsrk, shared/source_endpoints.lsrk, shared/source_tasks.lsrk,
 shared/source_writes.lsrk, shared/source_collections.lsrk,
 shared/attribute.lsrk, shared/source_keyframes.lsrk, shared/source_styles.lsrk and
@@ -376,11 +376,16 @@ adapter, fixture or host parsing callback enters the module.
   contributes prefixed keys to the same ordered list of type 55 rows.
   The reader supports if and else branches and for loops
   with explicit keys or a key inferred from a collection declared before
-  or after the component. NameSpans field 3 carries the original text
+  or after the component. View matches use type 54 tag 5 for options
+  and tag 6 for patterns. A type 185 pair holds the option binder and
+  body. Each type 82 arm retains its pattern, body and arm span.
+  The source reader borrows 30 declaration scratch words per nested
+  match while parsing its children.
+  NameSpans field 3 carries the original text
   of margin, margin-top and margin-bottom expressions. The reader resolves free calls and
   method syntax against functions, types and actions after
   discarding disabled members. Some types, members-file call deferral,
-  view matches, other declarations and multi-error recovery remain open.
+  heading rewrites, other declarations and multi-error recovery remain open.
   A status 4 reply is never a successful partial parse.
 
 ## expanded.lsrk and calls.lsrk

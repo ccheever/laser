@@ -2528,3 +2528,28 @@ instead of :active scale. Restoring the opening token resolved all
 ten. The 505 projections include 26 new state, part, diagnostic and
 continuation cases. The wider probe matched 100 of 104 files. Each
 of the remaining four has a view match.
+
+## Match views and wider File checks
+
+The view owner receives a 24-word continuation. The source reader
+keeps another six words beside it to resume the active arm without
+recursing through a K view frame. The first eight differences were
+missing named_ident entries. Recording the some binder against the
+match keyword restored the counts, including two nested binders.
+The new projection checks top-level option names, branch lengths,
+pattern variants, qualifiers, bindings, string sets and arm sites.
+
+The former unfinished match probe now checks the full Rust diagnostic
+for a bad arm. A heading keeps the separate status 4 check. Six
+short document loans exercise allocation failures on a length value.
+A sampled change to the physical unit guard is equivalent because
+the failed expression status also guards the next write. The
+argument is in mutation-survivors.tsv.
+
+The 104 files between 481 and 3,584 bytes all matched the enlarged
+standalone probe. Moved its extra storage out of local fixed arrays
+and into caller loans for the normal differential run. The same
+probe takes small buffers for inputs through 480 bytes. All 637
+Wasm source projections now match Rust, including the 164 pinned
+files. This is a comparison of selected fields and first diagnostics.
+It is insufficient to upgrade an entire parser row.

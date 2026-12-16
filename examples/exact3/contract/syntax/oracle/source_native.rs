@@ -23,18 +23,35 @@ fn main() {
         let src = take(&mut trace, len);
         let mut summary = [0xa5a5a5a5; 36];
         let mut output = [0x5a; 1024];
+        // Match the explicit scratch loans in shared/source.js.
+        let capacity = |small, large| if len > 480 { large } else { small };
         let status = cs_probe_source(
             src,
             mode,
             &mut summary,
             &mut output,
-            &mut vec![0; 32768],
-            &mut vec![0; 4096],
-            &mut vec![0; 8192],
-            &mut vec![0; 4096],
-            &mut vec![0; 4096],
-            &mut vec![0; 4096],
-            &mut vec![0; 4096],
+            &mut vec![0; capacity(32768, 60000)],
+            &mut vec![0; capacity(4096, 65536)],
+            &mut vec![0; capacity(8192, 65536)],
+            &mut vec![0; capacity(4096, 65536)],
+            &mut vec![0; capacity(4096, 65536)],
+            &mut vec![0; capacity(4096, 65536)],
+            &mut vec![0; capacity(4096, 65536)],
+            &mut vec![0; capacity(140, 16384)],
+            &mut vec![0; capacity(384, 16384)],
+            &mut vec![0; capacity(384, 16384)],
+            &mut vec![0; capacity(384, 16384)],
+            &mut vec![0; capacity(128, 16384)],
+            &mut vec![0; capacity(1024, 16384)],
+            &mut vec![0; capacity(1024, 16384)],
+            &mut vec![0; capacity(384, 16384)],
+            &mut vec![0; capacity(256, 16384)],
+            &mut vec![0; capacity(384, 16384)],
+            &mut vec![0; capacity(1024, 16384)],
+            &mut vec![0; capacity(384, 16384)],
+            &mut vec![0; capacity(512, 16384)],
+            &mut vec![0; capacity(384, 16384)],
+            &mut vec![0; capacity(1024, 16384)],
         )
         .unwrap();
         assert_eq!(status, word(&mut trace), "status at case {count}");
@@ -47,6 +64,6 @@ fn main() {
         }
         count += 1;
     }
-    assert!(count >= 560);
+    assert!(count >= 699);
     println!("{count} native source and expansion results matched Wasm byte for byte");
 }

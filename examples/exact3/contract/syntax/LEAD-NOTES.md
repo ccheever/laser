@@ -967,3 +967,26 @@ cs_source_read now handles continued lines after a trailing colon,
 parenthesized arguments followed by continuations, element states
 and parts including combined slider selectors. Read type 55 field 0
 for the prefixed key and field 2 for the original property site.
+
+## Option and pattern views
+
+### view
+
+cs_source_match drives cs_p_node_match to completion with the parser
+and view stack borrowed from cs_source_view. Each suspended child
+holds a separate frame. It resumes after an empty arm too. Requests
+for patterns go to cs_p_parse_match_pattern. Earlier frame slots 0
+through 23 are unchanged.
+
+### parse_cases
+
+cs_source_read now handles option and pattern arms including nested
+views and disabled enum arms. The invalid arm in match state now
+returns the pinned syntax-expected diagnostic. The regular reader
+check compares 164 pinned files up to 3,584 bytes plus focused cases.
+
+### normalize
+
+Type 54 tags 5 and 6 are live in the source reader. The option
+binder links to the match site in NameSpans. Disabled pattern arms
+do not enter the final type 82 list or the expression side tables.

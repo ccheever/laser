@@ -2,6 +2,34 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
 const cases = [
+  'component A:\n  view:\n    div width=8px\n',
+  'component A:\n  view:\n    div height=50%\n',
+  'component A:\n  view:\n    match value:\n      some(x):\n        text x\n      none:\n        text "no"\n',
+  'component A:\n  view:\n    match value:\n      none:\n        text "none"\n      some(y):\n        text y\n        div\n',
+  'component A:\n  view:\n    match value:\n      case some(z):\n        text z\n',
+  'component A:\n  view:\n    match value:\n      some(x):\n      none:\n        text 0\n',
+  'component A:\n  view:\n    match value:\n      some(x):\n        match x:\n          some(y):\n            text y\n          none:\n            text "empty"\n    text "after"\n',
+  'component A:\n  view:\n    match o:\n      some(v):\n        button:\n          :hover:\n            width=1\n          text v\n      none:\n        text "none"\n',
+  'component A:\n  view:\n    column:\n      match o:\n        some(x):\n          text x\n        none:\n          div\n      text "next"\n',
+  'component A:\n  view:\n    match o:\n      none:\n        text 0\n',
+  'component A:\n  view:\n    match o:\n',
+  'component A:\n  view:\n    match o:\n      some(x):\n        text x\n      some(y):\n        text y\n',
+  'component A:\n  view:\n    match o:\n      none:\n        div\n      none:\n        div\n',
+  'component A:\n  view:\n    match o:\n      some(x) => text x\n',
+  'component A:\n  view:\n    match o:\n      none => div\n',
+  'component A:\n  view:\n    match o:\n      some(x:\n        text x\n',
+  'component A:\n  view:\n    match o:\n      some():\n        div\n',
+  'component A:\n  view:\n    match o:\n      some z:\n        div\n',
+  'component A:\n  view:\n    match state:\n      div\n',
+  'component A:\n  view:\n    match o { case some(x) => x }\n',
+  'component A:\n  view:\n    match tag:\n      Item(x):\n        text x\n      Other:\n        div\n',
+  'component A:\n  view:\n    match tag:\n      case Item(a,b):\n        text a\n        text b\n      case _:\n        div\n',
+  'component A:\n  view:\n    match tag:\n      Status.Busy:\n        div\n      Status.Done(v):\n        text v\n',
+  'component A:\n  view:\n    match tag:\n      "large" | "small":\n        div\n      _:\n        text "other"\n',
+  'component A:\n  view:\n    match tag:\n      Left(x):\n        text x\n      /- Right(y):\n        text y\n      _:\n        div\n',
+  'component A:\n  view:\n    match tag:\n      Item(x):\n        text x\n      Next(y):\n        match y:\n          some(v):\n            text v\n',
+  'component A:\n  view:\n    match tag:\n      _:\n        div\n    text "later"\n',
+  'component A:\n  view:\n    match tag:\n      Foo(x) => text x\n',
   'component A:\n  view:\n    button:\n      :active:\n        scale=0.8\n',
   'component A:\n  view:\n    button:\n      :hover:\n        height=4 width=8\n      testId="next"\n      text "child"\n',
   'component A:\n  view:\n    input:\n      ::placeholder:\n        color="#eee"\n',
@@ -345,35 +373,50 @@ for (let n=0;n<40;n++) {
 const path=require("node:path")
 const contract=path.join(process.env.RUST_TREE,"contract")
 const fixtures=fs.readdirSync(contract,{recursive:true}).filter(p=>p.endsWith(".contract"))
-  .map(p=>path.join(contract,p)).filter(p=>fs.statSync(p).size<=480).sort()
-assert.ok(fixtures.length>=60)
+  .map(p=>path.join(contract,p)).filter(p=>fs.statSync(p).size<=3584).sort()
+assert.ok(fixtures.length>=164)
 for(const file of fixtures) cases.push(fs.readFileSync(file,"utf8"))
 console.log(fixtures.length,"pinned Contract files in source suite")
 const expected=execFileSync("./oracle", {input:cases.join("\0")+"\0", encoding:"utf8"}).trimEnd().split("\n")
 assert.equal(expected.length,cases.length)
 const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("source_tests.wasm"))).exports
-const heap=api.memory.grow(8)*65536
+const heap=api.memory.grow(128)*65536
 const trace=[]
 function run(input,mode=0) {
   const b=Buffer.from(input)
   let data=Buffer.from(api.memory.buffer)
-  for(const [off,start,count] of [[0,512,b.length],[8,256,36],[16,4096,1024],[24,8192,32768],
-    [32,270336,4096],[40,286720,8192],[48,319488,4096],[56,335872,4096],
-    [64,368640,4096],[72,385024,4096]]) {
+  // Keep the original small capacities. Larger pinned files need
+  // separate token, expression, text and destination storage.
+  const small=[32768,4096,8192,4096,4096,4096,4096,
+    140,384,384,384,128,1024,1024,384,256,384,1024,384,512,384,1024]
+  const wide=[60000,...Array(6).fill(65536),...Array(15).fill(16384)]
+  const widths=[8,4,4,4,8,4,8,4,4,4,4,4,1,1,4,1,4,1,4,1,4,1,1]
+  function loan(off,start,count) {
     data.writeUInt32LE(heap+start,heap+off)
     data.writeUInt32LE(count,heap+off+4)
+    return heap+off
   }
+  loan(0,512,b.length)
+  loan(8,256,36)
+  loan(16,4096,1024)
+  let pos=8192
+  const buffers=(b.length>480?wide:small).map((count,i)=>{
+    const arg=loan(24+8*i,pos,count)
+    pos+=widths[i]*count
+    return arg
+  })
+  assert.ok(heap+pos<=data.length)
   assert.ok(b.length<=4096-512)
   data.fill(0xa5,heap+256,heap+256+36*4)
   data.fill(0x5a,heap+4096,heap+4096+1024)
   b.copy(data,heap+512)
-  assert.equal(api.laser_cs_probe_source(heap,mode,heap+8,heap+16,heap+24,heap+32,heap+40,heap+48,heap+56,heap+64,heap+72,heap+128),0,input.toString())
+  assert.equal(api.laser_cs_probe_source(heap,mode,heap+8,heap+16,...buffers,heap+208),0,input.toString())
   data=Buffer.from(api.memory.buffer)
-  const status=data.readUInt32LE(heap+128)
+  const status=data.readUInt32LE(heap+208)
   const header=Buffer.alloc(8)
   header.writeUInt32LE(mode)
   header.writeUInt32LE(b.length,4)
-  trace.push(header,b,Buffer.from(data.subarray(heap+128,heap+132)),
+  trace.push(header,b,Buffer.from(data.subarray(heap+208,heap+212)),
     Buffer.from(data.subarray(heap+256,heap+256+36*4)),
     Buffer.from(data.subarray(heap+4096,heap+4096+1024)))
   const s=new Uint32Array(api.memory.buffer,heap+256,36)
@@ -394,11 +437,13 @@ for(const [i,input] of cases.entries()) {
 assert.equal(failures,0)
 assert.match(run(Buffer.from([0xff])),/^3 /)
 assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 4163037119 0 0 1 0 0 0 0 - 0 0 -")
-assert.match(run('component Foo:\n  view:\n    match state:\n      div\n'),/^4 0 21$/)
+assert.equal(run('component Foo:\n  view:\n    match state:\n      div\n'), "1 4 7 10 47 syntax-expected a `match` case is `some(x)` or `none`, found `div`: `match` takes an option; to choose by a value, compare it: `if x == \"a\"` in a view or an action, `x == \"a\" ? a : b` in an expression")
+assert.match(run('component Foo:\n  view:\n    h1 "Title"\n'),/^4 0 21$/)
 assert.match(run('timeline t',1),/^2 /)
 assert.match(run('timeline t',2),/^2 /)
 assert.match(run('timeline t',3),/^3 /)
-console.log(cases.length,"Wasm source projections matched pinned Rust, 6 refusal and component checks passed")
+for(let mode=23;mode<=28;mode++) assert.match(run('component A:\n  view:\n    div width=8px\n',mode),/^2 /)
+console.log(cases.length,"Wasm source projections matched pinned Rust, 13 refusal and component checks passed")
 
 const program='component App:\n  view:\n    Child()\ncomponent Child:\n  view:\n    column:\n      text "hey"\n'
 for(const mode of [4,5,6,7,8]) assert.match(run(program,mode),/^42 /)

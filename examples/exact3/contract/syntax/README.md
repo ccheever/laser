@@ -1009,9 +1009,10 @@ excluded from the Rust coverage totals.
 
 Run bash shared/source-check.sh with RUST_TREE set to compare source
 projections and first refusals against the pinned Rust implementation.
-The fixtures include every .contract file up to 480 bytes under
-the pinned contract directory. This size bound is for reproducible
-test coverage. Callers choose their own storage limits.
+The fixtures include all 164 .contract files up to 3,584 bytes under
+the pinned contract directory. Files up to 480 bytes keep the original
+smaller storage loans. The bound is for reproducible test coverage.
+Callers choose their own storage limits.
 The same check exercises full, verification, selective and typed
 component expansion, including ordered refusals, region tags,
 their declaring instances and direct action calls before and after

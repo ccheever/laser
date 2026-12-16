@@ -30,10 +30,10 @@ fn cs_source_state_error(edit x: CsEx, tokens, rows: Slice[u32], cells: Slice[u6
   var site=cs_ex_token_span(tokens:, i: r.value)
   if f[4]!=CS_NONE: site.end_col=cs_ex_token_span(tokens:, i: f[4]).end_col
   if r.status==CS_VIEW_EMPTY: return cs_ex_fail(edit x:, code: CS_VIEW_EMPTY, at: site, n: f[3])
-  if r.status==CS_VIEW_PART: return cs_source_state_message(edit x:, edit msg:, site:, prefix: b"syntax-part|", n: f[3])
-  return cs_source_state_message(edit x:, edit msg:, site:, prefix: b"syntax-state|", n: f[3])
+  if r.status==CS_VIEW_PART: return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-part|", n: f[3])
+  return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-state|", n: f[3])
 
-fn cs_source_state_message(edit x: CsEx, edit msg: Slice[u8], site: CsSpan, prefix: Slice[u8], n: u32) -> u32:
+fn cs_source_view_message(edit x: CsEx, edit msg: Slice[u8], site: CsSpan, prefix: Slice[u8], n: u32) -> u32:
   if msg.len-n<prefix.len: return cs_ex_full(edit x:)
   var i=n
   while i>0:

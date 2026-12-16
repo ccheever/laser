@@ -331,7 +331,49 @@ fn main() {
                     let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
                     for component in &f.components {
                         for node in &component.view {
-                            if let contract_syntax::Node::Element {
+                            use contract_syntax::{MatchPattern, Node};
+                            if let Node::Match { some, none, span, .. } = node {
+                                add(5);
+                                add(span.line);
+                                for byte in some.0.bytes() {
+                                    add(byte as u32);
+                                }
+                                add(some.1.len() as u32);
+                                add(none.len() as u32);
+                            } else if let Node::MatchArms { arms, span, .. } = node {
+                                add(6);
+                                add(span.line);
+                                add(arms.len() as u32);
+                                for arm in arms {
+                                    add(arm.span.line);
+                                    add(arm.span.col);
+                                    add(arm.body.len() as u32);
+                                    match &arm.pattern {
+                                        MatchPattern::Variant { qualifier, variant, bindings } => {
+                                            add(0);
+                                            for byte in qualifier.as_deref().unwrap_or("").bytes().chain(variant.bytes()) {
+                                                add(byte as u32);
+                                            }
+                                            add(bindings.len() as u32);
+                                            for name in bindings {
+                                                for byte in name.bytes() {
+                                                    add(byte as u32);
+                                                }
+                                            }
+                                        }
+                                        MatchPattern::StrLits(names) => {
+                                            add(1);
+                                            add(names.len() as u32);
+                                            for name in names {
+                                                for byte in name.bytes() {
+                                                    add(byte as u32);
+                                                }
+                                            }
+                                        }
+                                        MatchPattern::Wildcard => add(2),
+                                    }
+                                }
+                            } else if let Node::Element {
                                 tag, positional, attrs, children, ..
                             } = node {
                                 add(tag.len() as u32);

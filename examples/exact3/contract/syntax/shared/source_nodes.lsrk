@@ -191,11 +191,13 @@ fn cs_source_view(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u32], t
   let base=x.top
   var frames: Arena[CsSourceNode]=arena_new(0)
   var depth: u32=0
+  var held: u32=0
+  var saved: Arena[CsParser]=arena_new(0)
   var current=CsSourceNode(head: 0, span: 0, kind: 0, args: 0, attrs: 0, start: 0, extent: 0, paren: false, indented: false, binder: CS_NONE, index: CS_NONE, alternate: false)
   while true:
     if cs_p_block_more(edit p:, tokens:):
       let kind=cs_p_node_kind(p:, tokens:, text:)
-      if kind!=CS_NODE_ELEMENT and kind!=CS_NODE_USE and kind!=CS_NODE_EMPTY and kind!=CS_NODE_CHILDREN and kind!=CS_NODE_IF and kind!=CS_NODE_FOR: return CS_NONE
+      if kind!=CS_NODE_ELEMENT and kind!=CS_NODE_USE and kind!=CS_NODE_EMPTY and kind!=CS_NODE_CHILDREN and kind!=CS_NODE_IF and kind!=CS_NODE_FOR and kind!=CS_NODE_MATCH: return CS_NONE
       let at=p.pos
       let head=cs_p_next(edit p:, tokens:)
       let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: head.span)
@@ -214,9 +216,9 @@ fn cs_source_view(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u32], t
       p.view_depth=depth+1
       if kind==CS_NODE_IF or kind==CS_NODE_FOR:
         if not cs_source_region(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit node: current): return CS_NONE
-      else:
-        if not cs_source_args(edit decl:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit node: current, empty:): return CS_NONE
-      if current.indented or cs_p_peek_kind(p:, tokens:)==CS_T_INDENT:
+      else if kind!=CS_NODE_MATCH:
+        if not cs_source_args(edit decl: decl.tail_mut(held), edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit node: current, empty:): return CS_NONE
+      if kind!=CS_NODE_MATCH and (current.indented or cs_p_peek_kind(p:, tokens:)==CS_T_INDENT):
         if not current.indented: p.pos=p.pos+1
         if depth==frames.len:
           if not frames.push(current): return cs_ex_full(edit x:)
@@ -228,6 +230,23 @@ fn cs_source_view(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u32], t
       if depth==0: return cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
       depth-=1
       current=frames.at(depth)
+    if current.kind==CS_NODE_MATCH:
+      if current.indented: held-=CS_SOURCE_MATCH_WORDS
+      if decl.len-held<CS_SOURCE_MATCH_WORDS: return cs_ex_full(edit x:)
+      let result=cs_source_match(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit node: current, edit f: decl.tail_mut(held), edit saved:)
+      if result==CS_NONE: return CS_NONE
+      if current.indented:
+        held+=CS_SOURCE_MATCH_WORDS
+        if depth==frames.len:
+          if not frames.push(current): return cs_ex_full(edit x:)
+        else:
+          frames[depth]=current
+        depth+=1
+        continue
+      side[4*current.extent+2]=cs_p_record_extent(p:, tokens:)
+      if not cs_ex_push(edit x:, edit stk: stack, id: result): return CS_NONE
+      p.view_depth=depth
+      continue
     side[4*current.extent+2]=cs_p_record_extent(p:, tokens:)
     let children=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: current.start)
     if x.status!=0: return CS_NONE
