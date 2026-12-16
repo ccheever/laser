@@ -65,6 +65,18 @@ for the invalid invocations, retaining all original arguments,
 status assertions, captured input and reply comparisons. The
 original Rust integration tests must continue to run unchanged.
 
+The second combined run at 60d6e75719 exited 1. Its stock suite
+passed 2,275 cases, failed 116 and ignored four. The adapter passed
+2,276, failed 115 and ignored four. All 115 adapter failures shared
+the stock test names and panic locations. The one stock-only failure
+was `forma_rows_check::a_worst_case_write_is_checked_within_the_budget`.
+The breaking write took 12.098611 ms at forma_rows_check.rs line 478.
+The assertion requires less than 10 ms. The same test failed on both
+sides of the previous run. Both suites passed all 69 required cases
+and all 19 exact-agent-mcp tests. Each Cargo invocation exited 101.
+The shared, paths, agent and grants checks passed. Render failed during
+capture as described above. The combined evidence retains both failures.
+
 ## Published interfaces
 
 At f81c6e78ee all 67 requested interfaces are available. There are 50
