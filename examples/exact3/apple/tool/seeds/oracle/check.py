@@ -1,6 +1,6 @@
 from pathlib import Path
 import ast, hashlib, json, lzma, os, platform, re, shutil, subprocess, sys
-from bootstrap import prepare, tree, w
+from bootstrap import prepare, tree, w, workspace_env
 from bench import benchmark, prepare_benchmark
 from join import join
 from mutant import program
@@ -65,7 +65,7 @@ def reference():
     prepare()
     args=['cargo','run','--locked','--offline','-p','exact-apple-tool','--example','harvest']
     with (w/'vectors.jsonl').open('w') as f:
-        subprocess.run(args,cwd=tree,stdout=f,check=True)
+        subprocess.run(args,cwd=tree,env=workspace_env(),stdout=f,check=True)
     return verify_inputs()
 
 def verify_inputs():

@@ -124,3 +124,11 @@ offline dependencies in scratch. The base text copy is checked against
 the highest numbered snapshot, currently 007. The Update 7 runner
 requires every named test entry to be complete. Each invocation already
 named one K file. There was no previously ignored second argument.
+
+Two runs with distinct working trees exposed a Cargo cache collision.
+Both cached exact-engine-carrier archives retained the first checkout's
+manifest directory. The second checkout's resident Canvas fixture tried
+to combine both exact-canvas paths. The checker preserved the failure
+and returned 4. The original and adapted Cargo workspace commands now
+share a target directory private to their scratch checkout. No test or
+lockfile was changed.

@@ -1,6 +1,6 @@
 import json, os, platform, re, shutil, subprocess
 from pathlib import Path
-from bootstrap import w, tree
+from bootstrap import w, tree, workspace_env
 import wave as waves
 
 def suite(cmd,env,name):
@@ -20,7 +20,7 @@ def suite(cmd,env,name):
     return result
 
 def environment():
-    env=dict(os.environ,SEEDS_WORK=str(w),CLANG_MODULE_CACHE_PATH=str(w/'clang'),SWIFT_MODULECACHE_PATH=str(w/'swift'))
+    env=dict(workspace_env(),SEEDS_WORK=str(w),CLANG_MODULE_CACHE_PATH=str(w/'clang'),SWIFT_MODULECACHE_PATH=str(w/'swift'))
     # Socket fixtures on macOS have a short sockaddr_un path budget.
     env['TMPDIR']=env.get('SEEDS_TEMP_ROOT', str(w.parent))
     return env

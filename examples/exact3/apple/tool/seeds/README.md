@@ -43,7 +43,9 @@ locked in a disposable copy. On macOS it requires Xcode and the simulator
 runtime in the crate's pin. The portable Swift recording also runs on Linux.
 Use './check.sh replay' to stop after the portable rung 2 gates. It writes
 replay-evidence.json under CARGO_TARGET_DIR/at_seeds. Set SEEDS_WORK_NAME
-to choose a different work directory under the same Cargo target. The default also runs
+to choose a different work directory under the same Cargo target.
+The reference and adapter use a private Cargo output directory inside it
+because some Rust libraries embed the source checkout path. The default also runs
 the original Rust control, linked libraries and platform tests. It records
 a missing simulator by name. Use './check.sh bench' for the section, staging
 and long-anchor timings. All outputs except evidence.json,
@@ -157,7 +159,7 @@ identical before-and-after pairs for portable replay. See
 ## Scope of the counts
 
 The seven production K files total 740 lines, including a four-line
-table of byte literals. The oracle has 2,205 top-level lines of Python,
+table of byte literals. The oracle has 2,211 top-level lines of Python,
 Rust, K and JavaScript. The Rust adapter adds 609 lines. These counts
 exclude fixtures, manifests, generated bindings and unchanged base 007
 text. Only the original Rust rows count toward coverage.
