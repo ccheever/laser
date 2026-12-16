@@ -51,6 +51,8 @@ scaffolding and receive no port credit.
 
 ## Implemented sections
 
+The [feedback group](feedback/README.md) owns redaction and URL filtering.
+
 The [launch group](launch/README.md) controls startup, sibling tools, static web
 and the resident session. Launch adapters live in the scratch binary. The
 library lends the same generated bindings to both entry points.
@@ -139,7 +141,7 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,665 | 319 |
+| Root | 1,667 | 319 |
 | parse | 1,495 | 352 |
 | catalog | 1,193 | 276 |
 | fix | 4,244 | 1,256 |
@@ -147,6 +149,7 @@ Rust in its adapter subdirectory, including probes.
 | release | 5,125 | 1,426 |
 | process | 1,710 | 710 |
 | launch | 1,329 | 543 |
+| feedback | 289 | 34 |
 | Shared tests and driver | 1,190 | 0 |
 
 The module

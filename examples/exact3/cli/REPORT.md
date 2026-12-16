@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 19:25 Pacific
+## December 15, 19:29 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -56,7 +56,7 @@ seven budgets, 22 cap tests and issue formatting passed. The standalone
 ref-check passed with 2,305 references in 61,038 files and no errors
 or unchecked references.
 
-Launch is the lead group. The two sibling tool paths and session
+Launch is done. Feedback is the lead group. The two sibling tool paths and session
 controller matched 65 paired processes, including startup with a
 stand-in carrier. K passed 31 cases per backend, 1,131 Wasm calls
 and 12 directed changes. Static web now passes 100,041 option lists and 96 output comparisons.
@@ -77,13 +77,19 @@ general explanation regressed. The other six comparisons did not
 establish parity. The adapter binary grew by 1,027,648 bytes.
 The raw samples are in oracle/process.json.
 
+Feedback redaction matched 20,146 pairs of calls, including all 19
+fixture inputs. All 146 replays on each K backend, 566 Wasm calls
+and nine directed changes passed. The expanded automatic sweep
+caught 39 of 40. One equivalent comparison remains. See
+feedback/research.md for the original failures and timing.
+
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 18 | 9,649 | 9 source files and 9 Rust test files |
+| 0 | 17 | 9,104 | 8 source files and 9 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 45 | 9,067 | Twenty-one complete sources, nine partial sources and fifteen replayed test files |
+| 2 | 46 | 9,612 | Twenty-two complete sources, nine partial sources and fifteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |

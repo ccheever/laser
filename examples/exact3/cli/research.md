@@ -792,3 +792,9 @@ session startup, tool search and static web. The isolated oracle uses
 a session double, a test executable and an installer double. The joined
 Cargo build uses the actual providers. Static web parsing regresses.
 Startup and session timings are inconclusive. Keep shipping Rust.
+
+## Feedback
+
+The [redaction study](feedback/research.md) includes all shared
+fixture inputs. The isolated K adapter was faster on this mix.
+No result yet establishes end-to-end performance for the handler.

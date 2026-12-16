@@ -1,0 +1,15 @@
+# CLI feedback
+
+| Rust interface | K entry | Responsibility and lifetime |
+|---|---|---|
+| redact_text | xcli_redact | Borrow immutable input. Alternate two scratch slices over six passes. Publish output length and two counts only after the last pass. |
+| sanitize_repro_url | xcli_repro_url | Return a positive byte count or zero for rejection. |
+| compute_exact3_surface_summary | xcli_surface | Borrow the compiler's per-component counts and app metadata. Keep only counts, known targets and a syntax flag. |
+| identity functions | xcli_identity | Choose consent, workspace key and salt operations. The host supplies environment, paths and randomness. |
+| session functions and record_cli_exit | xcli_record_cli_exit, xcli_session_step | Direct ledger operations during a session and close handles on release. |
+| run | xcli_feedback, xcli_feedback_step | Choose actions, assemble results and control publication. |
+
+The table describes the planned interface. See ../coverage.csv for
+implemented rows. Text operations return -1 to retry with more space
+and -2 for invalid input. Do not read output after an error. The
+oracle uses only the shared fixtures and synthetic inputs.

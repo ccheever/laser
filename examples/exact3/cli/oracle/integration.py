@@ -140,6 +140,7 @@ pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
         (src/'ops'/f'{name}.rs').write_text(f'pub use crate::catalog::{name} as run;\n')
     (src/'ops/operations.rs').write_text('pub use crate::catalog::{operations as run, row};\n')
     install_fix(oracle,src)
+    shutil.copy(oracle.parent/"feedback/oracle/adapter/redact.rs",src/"ops/feedback/redact.rs")
     admission=oracle.parent/'admission/oracle'
     sys.path.insert(0,str(admission))
     try:
@@ -278,7 +279,8 @@ def compare_suites(oracle, work, tree):
                                'cli/src/help.rs', 'cli/src/lib.rs', 'cli/src/main.rs',
                                'cli/src/ops/check.rs', 'cli/src/ops/check_admit.rs',
                                'cli/src/ops/check_overlays.rs',
-                               'cli/src/ops/explain.rs', 'cli/src/ops/fix.rs', 'cli/src/ops/fix/file.rs',
+                               'cli/src/ops/explain.rs', 'cli/src/ops/feedback/redact.rs',
+                               'cli/src/ops/fix.rs', 'cli/src/ops/fix/file.rs',
                                'cli/src/ops/fix/model.rs', 'cli/src/ops/fix/replace.rs', 'cli/src/ops/fmt.rs',
                                'cli/src/ops/help.rs', 'cli/src/ops/mod.rs', 'cli/src/ops/module.rs',
                                'cli/src/ops/operations.rs', 'cli/src/ops/release.rs', 'cli/src/ops/update.rs',
