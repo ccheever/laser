@@ -3,6 +3,11 @@ use exact_plan::Plan;
 use serde_json::Value;
 
 pub type Table = (Vec<u32>, Vec<u8>);
+pub fn grow(n: usize) -> usize {
+    let next = n.saturating_mul(2).min(u32::MAX as usize);
+    assert!(next > n, "K loan length exhausted");
+    next
+}
 pub fn offset(n: usize) -> u32 {
     u32::try_from(n).expect("K loan length")
 }

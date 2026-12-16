@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/agent_manifest.rs,848,src,partial,2,agent_manifest.lsrk face_read.lsrk routes.lsrk effects.lsrk schema.lsrk tool_schema.lsrk manifest_value.lsrk projection.lsrk mcp.lsrk web.lsrk,"K builds the manifest, schemas and all projections. Rust lends Plan rows and materializes the published web records by K-selected IDs."
+contract/cli/src/agent_manifest.rs,848,src,partial,2,agent_manifest.lsrk face_read.lsrk routes.lsrk effects.lsrk schema.lsrk tool_schema.lsrk manifest_value.lsrk projection.lsrk mcp.lsrk web.lsrk,"K stages tool publication and builds the web tuple. Awaiting the full differential and integration checks."
 contract/cli/src/faces.rs,85,src,complete,2,faces.lsrk values.lsrk,"Types, signatures and face hashes are in K. The adapter lends Plan and Value rows, retries short loans and copies the result. All three entry bypasses detected."
 contract/cli/tests/it/agent_manifest.rs,280,test,replayed,2,agent_manifest.lsrk faces.lsrk projection.lsrk web.lsrk mcp.lsrk,"All three cases harvested. Original tests also passed via the combined K adapter."

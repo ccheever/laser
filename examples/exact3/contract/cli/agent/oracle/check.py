@@ -7,6 +7,8 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
 from mutations import audit
+from arena_wasm import arena_commands
+from wasm import commands, cases
 from group_runner import (evidence, failures, finish, laser, oracle, repo,
                           run, rust, rustc, target, work)
 
@@ -36,7 +38,7 @@ def check_faces():
 
 
 def check_projects():
-    for path in ('projections.rs','projections.tsv','projection_replay.py'):
+    for path in ('projections.rs','projections.tsv','projection_replay.py','web_test.in'):
         shutil.copyfile(oracle/path,work/path)
     rustc('projections','projections','-L','native=.','-l','static=web','-l','static=mcp',
           deps=('serde_json','sha2','exact_plan'))
@@ -55,8 +57,21 @@ def check_projects():
 
 def replay(module):
     path=module+'_test.lsrk'
-    run(2,'replay_'+module,[laser,'test',path])
-    assert evidence['rungs']['2'][-1]['passed']==(work/path).read_text().count('pub fn test_cli_')
+    tests=cases(work/path)
+    report=json.loads(run(2,'replay_'+module,[laser,'test',path,'--pilot-fuel','200000000','--json']))
+    assert report['ok'] and report['failed']==0 and report['entry_errors']==0
+    assert set(report['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    entry,=report['entries']
+    assert entry['path']==path and entry['status']=='complete'
+    assert [test['name'] for test in entry['tests'] if test['status']=='passed']==tests
+    assert report['passed']==len(tests)
+    evidence['rungs']['2'][-1].update(passed=len(tests),tests=len(tests),arms=report['arms'])
+    builder=arena_commands if module in ('web','projection','agent_manifest') else commands
+    build,execute=builder(str(work/module),'--release')
+    run(1,'wasm_build_'+module,build)
+    names=run(2,'wasm_replay_'+module,execute)
+    assert names.splitlines()==tests
+    evidence['rungs']['2'][-1].update(passed=len(tests),tests=len(tests),target='wasm32')
 
 
 def check_reader():
@@ -127,6 +142,7 @@ def main():
                  repo.parent/'shared/tool_entry.lsrk', repo.parent/'paths'/'workspace_policy.lsrk',
                  repo.parent/'paths'/'exports.lsrk', *repo.glob('*.lsrk'), *(repo.parent/'vendor/base').glob('*.lsrk')]:
         shutil.copyfile(path, work/path.name)
+    shutil.copyfile(repo.parent/'shared/oracle/wasm.js',work/'wasm.js')
     run(1,'join_analysis',['python3',oracle/'scans.py'])
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
                    '--message-format=json'],cwd=rust)
@@ -136,20 +152,47 @@ def main():
         run(1,'verify_'+module,[laser,'verify',module+'.lsrk','--lean'])
         run(1,'build_'+module,[laser,'build',module+'.lsrk','--symbol-prefix','cli_agent_','--release','--lean','--emit-abi','abi',
                                '--static-lib','lib'+module+'.a'])
+    if sys.argv[1:]==['bench']:
+        from bench import measure
+        measure()
+        return
     check_faces()
     check_projects()
     check_reader()
     check_effects()
     check_manifest()
+    from returned import controls
+    controls()
     for module in modules:
         audit(module)
+
     if not sys.argv[1:]:
         result=subprocess.run(['python3','-u','oracle/check.py','--suites','agent'],cwd=repo.parent)
-        if result.returncode:
-            failures.append('integration')
         report=json.loads((target/'contract-check/suites.json').read_text())
         assert report['integration_groups']==['agent'] and report['compiler_pin']==evidence['compiler_pin']
         evidence['rungs']['3']=report['rungs']['3']
+        evidence['suite_driver_exit']=result.returncode
+        evidence['suite_failed_steps']=report['failed_steps']
+        if set(report['failed_steps'])-{'reference_suite','adapter_suite'}:
+            failures.append('integration driver')
+        suites=[e for e in report['rungs']['3'] if e['name'].endswith('_suite')]
+        assert len(suites)==2 and all(e['exit'] in (0,101) for e in suites)
+        for entry in suites:
+            if entry['missing_cases'] or not entry['agent_manifest']:
+                failures.append('missing tests in '+entry['name'])
+            for package in ('contract','exact-agent-mcp'):
+                if entry[package]['failed'] and not entry['failures']:
+                    failures.append('unidentified failures in '+entry['name'])
+            if entry['exit'] and not entry['failures']:
+                failures.append('unexplained Cargo exit in '+entry['name'])
+        baseline,adapted=suites
+        if set(adapted['failures'])-set(baseline['failures']):
+            failures.append('new failures')
+        for package in ('contract','exact-agent-mcp'):
+            if sum(adapted[package].values()) != sum(baseline[package].values()):
+                failures.append('changed test count in '+package)
+            if adapted[package]['ignored']!=baseline[package]['ignored']:
+                failures.append('changed ignore count in '+package)
         for k in ('integration_groups','integration_delta','integration_tmpdir','integration_target'):
             if k in report:
                 evidence[k]=report[k]
@@ -157,4 +200,7 @@ def main():
         raise SystemExit('usage: ./check.sh')
 
 
-finish(main)
+if sys.argv[1:]==['bench']:
+    main()
+else:
+    finish(main)

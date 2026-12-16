@@ -17,7 +17,7 @@ mod web;
 use manifest_value::{cli_manifest_hash, cli_to_json};
 use mcp::cli_mcp_progressive;
 use projection::cli_project;
-use web::cli_public_web;
+use web::cli_web_manifest;
 include!("project.rs");
 fn fixture(case: u32) -> AgentManifest {
     let mut m = AgentManifest {

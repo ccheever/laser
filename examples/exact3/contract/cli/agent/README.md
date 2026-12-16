@@ -38,9 +38,10 @@ dispatch numbers. For JSON entries the K kind is mode minus four.
 | ToolAnnotations::to_json | cli_to_json (8) | Value writer |
 | ToolEntry::to_json | cli_to_json (9) | Value writer |
 
-Target handoff for this lane is a staged five-word tool append and a
-complete web tuple. K now stages the cursor and validates the typed row before committing it.
-The inherited adapter still copies selected web fields.
+The K writer stages the five cursor words, appends into the unpublished
+tail and extracts a CliToolEntry before commit. A failed append leaves the
+published prefix live. The caller can enlarge its loans and retry the same
+ordinal. The short-lived typed batch ends before any backing loan changes.
 
 ## Faces
 
@@ -73,10 +74,11 @@ separated digest body. projection.lsrk applies the platform policies
 and constructs web, Apple and Android entries. web.lsrk follows
 transitive references in the web subset. mcp.lsrk builds the five
 constant descriptors in typed fields and projects summary counts.
-The Rust caller maps published IDs back into the original web record. This
-boundary keeps the manifest row partial. The reference and combined
-adapters passed all three original agent_manifest cases. The full
-contract suite has failures elsewhere.
+Both platform and web writers borrow typed tool rows extracted into
+operation-local K arenas. cli_web_manifest copies the selected subtrees,
+rebases every offset and publishes the seven-field tuple with a blank
+digest. Both manifest producers use the same K body writer and hash.
+The caller converts the result to Rust fields and inserts the K digest.
 
 ## Building the manifest
 
@@ -91,7 +93,8 @@ passes through only the declared tuples, Plan columns and borrowed
 byte pools, and retries with larger loans when K requests more room.
 
 For a K-only build stage agent/*.lsrk, ../paths/{exports,workspace_policy}.lsrk,
-../shared.lsrk and ../vendor/base/*.lsrk as siblings outside the checkout.
+../shared.lsrk, ../shared/{manifest_tools,tool_entry}.lsrk and
+../vendor/base/*.lsrk as siblings outside the checkout.
 Run python3 with the path to oracle/scans.py from that directory. This
 assembles the plan-analysis scans module with the same base text code
 the other modules import. Build agent_manifest.lsrk and routes.lsrk
@@ -118,3 +121,26 @@ Private manifest tests inspect the row and byte cursors before serialization.
 A key on an array element can waste buffer space even when the JSON text
 is identical. The tests also exercise both sides of the nested frame
 limit, partial headers and type graphs with a back edge.
+
+
+## Reproduction
+
+With the pinned tools and RUST_TREE, CARGO_TARGET_DIR and LASER_CACHE_DIR
+set, run ./check.sh from this directory. The lane environment supplies
+defaults when present. Use ./check.sh --group for the lead's aggregate
+build. Run ./check.sh bench for raw paired samples and the scratch
+cli-agent/benchmark.json file. All Cargo commands are locked and offline.
+
+The normal check verifies all modules, compares the committed transcripts
+with the linked Rust crate, replays them on native, sanitizers, Pilot and
+Wasm, exercises generated inputs and tests the adapter with both skipped
+calls and substituted Rust answers. The latter check builds a copy of K
+with distinctive values, then requires each adapter to propagate them.
+The only test-specific Rust code is in the oracle and scratch copies.
+
+The mutation pass runs the same generated cases on Wasm with Lean.
+It hashes the compiler, source closure, vendor files, transcripts, runner
+and result table before reuse. Set CLI_FRESH_MUTATIONS=1 for a fresh
+sample. The final step runs the lead's isolated Cargo comparison and
+retains both exit codes and named failures. Added failures, missing
+cases and changes in suite size or ignored counts fail the group check.
