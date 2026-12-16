@@ -54,4 +54,14 @@ def install(src, stock, replace, body):
             _ => unreachable!(),
         }
 ''')
+    s = replace(s, '        column.has(entity.index)\n            ||', '\n    }', """
+        let own = column.has(entity.index);
+        let fb = self.fallback_of(column);
+        k::gs_store_route(own, fb.is_some(),
+            !own && fb.is_some_and(|f| f.has(entity.index))).unwrap() != 0""")
+    s = s.replace('if !own && !fb.is_some_and(|f| f.has(entity.index)) {', """
+        let route = k::gs_store_route(own, fb.is_some(),
+            !own && fb.is_some_and(|f| f.has(entity.index))).unwrap();
+        if route == 0 {""")
+    s = s.replace('Some(if own {', 'Some(if route == 2 {')
     path.write_text(s)

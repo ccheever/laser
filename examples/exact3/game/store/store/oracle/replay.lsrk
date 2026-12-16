@@ -121,3 +121,19 @@ fn gs_replay_binding(data: Slice[u8]) -> bool:
 	if gs_bind(src: 1, dst: 2, size_s: 2, size_d: 4, align_s: 1, align_d: 1, derived: true, has_parent: false, has_child: false, bound: none, refs_s: 1, rows_s: 0, refs_d: 1, rows_d: 0)!=2: return false
 	if gs_bind(src: 1, dst: 2, size_s: 2, size_d: 2, align_s: 1, align_d: 1, derived: true, has_parent: false, has_child: false, bound: none, refs_s: 1, rows_s: 0, refs_d: 2, rows_d: 1)!=9: return false
 	return true
+
+fn gs_replay_routing(data: Slice[u8]) -> bool:
+	for i in 0..<(data.len/16):
+		let at=i*16
+		let bound=data.read_u32_le(at)!=0
+		let mask=data.read_u32_le(at+4)
+		let own=(mask&2)!=0
+		let route=gs_store_route(own:, bound:, source: not own and (mask&1)!=0)
+		var value: u32=0
+		var holds: u32=0
+		if route==1 or route==2: value=9
+		if route==3: value=8
+		if route==1: holds=1
+		if route==2 or route==3: holds=2
+		if value!=data.read_u32_le(at+8) or holds!=data.read_u32_le(at+12): return false
+	return true

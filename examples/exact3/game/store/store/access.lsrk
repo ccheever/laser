@@ -1,0 +1,10 @@
+// 0 absent, 1 own only, 2 own with a second hold, 3 read the fallback.
+// The caller probes the source only for a missing primary row.
+@export_abi
+pub fn gs_store_route(own, bound, source: bool) -> u32:
+	if not bound:
+		if own: return 1
+		return 0
+	if own: return 2
+	if source: return 3
+	return 0

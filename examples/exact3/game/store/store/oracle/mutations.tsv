@@ -11,3 +11,5 @@ binding	bind_graph	if has_parent or has_child: return 4	if has_parent and has_ch
 binding	bind_target	if bound!=src: return 5	if bound==src: return 5
 binding	bind_capture	if refs_s!=1: return 7	if refs_s!=1: return 9
 binding	bind_dst	if rows_d!=0: return 10	if rows_d!=0: return 8
+routing	route_shadow	if own: return 2	if own: return 3
+routing	route_missing	if source: return 3	if source: return 0

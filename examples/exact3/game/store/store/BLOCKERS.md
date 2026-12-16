@@ -1,0 +1,43 @@
+# Store group on 3214567e
+
+Run `"$LASER" check file.lsrk` on each snippet independently.
+
+## Typed guards and slot lifetime
+
+```
+record GsTypedGuard:
+	rows: Slice[u32]
+```
+
+```
+[LSR1001] Error line 1:1 (0..20): record `GsTypedGuard` field `rows` stores a second-class view type (violates Law 1/2)
+    hint: Keep the storage separate. For a slice, store an offset and length as integers, then check them against the original storage when borrowing again.
+```
+
+game/store/src/column.rs Reading, row_as, mark, lend, retired pages and src/lib.rs get, get_mut and pages need references valid under a hold, including across a second page's detachment. A rechecked offset works for initialized byte storage. Rust callers can keep a reference and read it again without calling K. A movable byte arena also cannot represent aligned generic values with pointers or uninitialized padding. Keep the typed table and its pinned addresses at the native boundary. Need a typed retained loan or an opaque pinned allocation with a checked release.
+
+## Heterogeneous bundles and component hooks
+
+```
+fn gs_bundle_insert[T](value: T) -> T:
+	return value
+```
+
+```
+bundle.lsrk: K line 1: use fn name(parameters) -> type:
+```
+
+```
+pub fn gs_column_clone(index: u32, copy: fn(u32) -> bool) -> bool:
+	return copy(index)
+```
+
+```
+[LSR0105] Error line 1:1 (0..66): function parameters require a private function. Export a wrapper with a concrete target
+```
+
+Bundle::insert in src/lib.rs accepts downstream component types. Column::own, insert, remove, clear, settle and Drop in src/column.rs must execute their registered Clone and Drop, including reentry and unwinding. Private named operations cannot dispatch downstream Rust code. Need a typed move and host callback with unwind completion. K issues decisions and tracks poison across host calls. The host keeps tuple decomposition, actual moves, clone, destructors, source locations and raising Rust panics.
+
+## Friction
+
+The first standalone runner hit `ModuleNotFoundError: No module named 'adapter.integrate'; 'adapter' is not a package` since the group's adapter.py shadowed the root namespace package. The scratch runner uses the lead's import root. For K, I wanted a retained GsTypedGuard and generic gs_bundle_insert as above. I used the shared GsRowLoan and scalar presence and hold selection at the boundary instead.

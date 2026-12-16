@@ -2,3 +2,4 @@ entry	binary	case
 store.gs_advance	store_boundaries	-
 store.gs_change	store_boundaries	-
 store.gs_bind	store_boundaries	-
+store.gs_store_route	fallback_contract	a_derived_or_owning_source_can_be_bound

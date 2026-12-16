@@ -938,5 +938,73 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_publish $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/170ea7773c81c5b9/out/paged_cursor-170ea7773c81c5b9 --test-threads=1 --nocapture --exact page_guards_copy_once_and_preserve_the_snapshot"
     ]
+  },
+  "routing_slice": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "host": "macOS-27.0.1-arm64-arm-64bit",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "vectors": {
+      "lifesteps": 14,
+      "routing": 8,
+      "binding": 11,
+      "poisoned": 2
+    },
+    "tests": {
+      "ok": true,
+      "passed": 4,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 1897.114,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "$LANE_ROOT/scratch/slice.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_gs_lifesteps",
+              "status": "passed"
+            },
+            {
+              "name": "test_gs_routing",
+              "status": "passed"
+            },
+            {
+              "name": "test_gs_binding",
+              "status": "passed"
+            },
+            {
+              "name": "test_gs_poisoned",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ]
+    },
+    "proof": {
+      "approved": 82,
+      "residual": 26,
+      "functions": 21
+    },
+    "commands": {
+      "setup": [
+        "cargo run --manifest-path oracle/Cargo.toml --locked --offline --quiet --bin store-groups",
+        "$LASER test $LANE_ROOT/scratch/slice.lsrk --json",
+        "rustc --version",
+        "$LASER verify $LANE_ROOT/scratch/slice.lsrk --target=native64 --lean --json"
+      ]
+    }
   }
 }
