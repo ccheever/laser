@@ -46,3 +46,12 @@ The new baseline uses the same depth-key workload as the original run
 above. The paired median change is +16.44% versus shipping (+16.37 to
 +21.60) and −2.09% versus flat Rust (−2.18 to −1.92). The likely costs of
 packing and crossing the ABI remain unmeasured. Keep shipping Rust.
+
+## Fitted depth schedules
+
+The oracle borrows the original merge loop with real ScheduledPass
+builders. A tile records its source index in the rectangle so reversing
+two otherwise equal tiles is observable. K preflights capacity, groups
+tiles in declaration order, emits one clear for an empty atlas, and
+chooses the read suffix. Output scratch is 68 words. A refused plan
+leaves the destination intact. The producer still supplies matrices.

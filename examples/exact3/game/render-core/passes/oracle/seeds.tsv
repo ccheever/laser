@@ -20,3 +20,6 @@ translation	ends[i+3]	ends[i+2]
 holds	tick and phase	tick or phase
 merge	ordinary==count and fitted==0	ordinary==count or fitted==0
 blend_order	base_merge(keys:,order: 0	base_merge(keys:,order: 1
+atlas	n==first or clear_every	n==first and clear_every
+empty_atlas	steps[n]=i+524	steps[n]=i+520
+read_suffix	if mode==3: start=0	if mode==2: start=0

@@ -118,3 +118,47 @@ fn rc_case_blend_order(v: Slice[u8]) -> bool:
 	for i in 0..<n:
 		if order[i]!=v.read_u32_le(4+(n+i)*4): return false
 	return true
+
+fn rc_case_plans(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=v.read_u32_le(0)
+	let ordinary=v.read_u32_le(4)
+	let mode=rc_merge_depth(count:,ordinary:,fitted: v.read_u32_le(8),reads: false)
+	let clear_every=v.read_u32_le(12)!=0
+	let n=v.read_u32_le(16)
+	let expected=v.read_u32_le(20+n*4)
+	if mode==0: return expected==0
+	var input: FixedArray[u32,64]=fixed_new()
+	for j in 0..<n: input[j]=v.read_u32_le(20+j*4)
+	let tiles=input.as_slice().take(n)
+	var steps: FixedArray[u32,68]=fixed_new()
+	let size=expected&255
+	steps[0]=999
+	if rc_phases_plan(count:,ordinary:,mode:,tiles:,clear_every:,edit steps: steps.as_mut_slice().take_mut(size-1))!=0xfffffffe: return false
+	if steps[0]!=999: return false
+	if rc_phases_plan(count:,ordinary:,mode:,tiles:,clear_every:,edit steps: steps.as_mut_slice().take_mut(size))!=expected: return false
+	for j in 0..<size:
+		if steps[j]!=v.read_u32_le(24+4*(n+j)): return false
+	return true
+
+pub fn test_rc_plan_refusals() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,68]=fixed_new()
+	var ids: FixedArray[u32,65]=fixed_new()
+	dst[0]=99
+	for i in 0..<8:
+		var count=4
+		var ordinary=1
+		var mode=2
+		var n=1
+		ids[0]=1
+		if i==0: count=5
+		if i==1: ordinary=5
+		if i==2: n=65
+		if i==3: mode=1
+		if i==4: mode=4
+		if i==5: ids[0]=0
+		if i==6: ids[0]=4
+		if i==7: ids[0]=5
+		if rc_phases_plan(count:,ordinary:,mode:,tiles: ids.as_slice().take(n),clear_every: false,edit steps: dst.as_mut_slice())!=0xffffffff: return false
+	return dst[0]==99

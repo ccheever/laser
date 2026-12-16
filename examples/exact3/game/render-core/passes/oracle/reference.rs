@@ -29,6 +29,31 @@ fn main() {
             row("blend_order", data);
         }
     }
+    for count in 1..=4 {
+        for ordinary in 0..=count {
+            for fit in [false, true] {
+                for clear in [false, true] {
+                    for n in [0, 1, 3, 6, 64] {
+                        if ordinary == count && n != 0 { continue }
+                        let tiles: Vec<_> = (0..n).map(|i| (count-1-i%(count-ordinary)) as u32).collect();
+                        let mut v = vec![count as u32, ordinary as u32, if fit {ordinary as u32} else {0},
+                                         clear as u32, n as u32];
+                        v.extend(&tiles);
+                        if let Some(mut passes) = plans::merge(count, ordinary, fit, &tiles, clear) {
+                            let scene = passes.pop().unwrap();
+                            v.push(passes.len() as u32 + ((count-scene.reads.len()) as u32)*256);
+                            for pass in passes {
+                                let target = ["a","b","c","d"].iter().position(|&s| s == pass.name).unwrap();
+                                let code = if pass.clear_only {65} else { pass.tile.map_or(0,|t|t[0]+1) };
+                                v.push(target as u32 + 4*u32::from(pass.clear_depth) + 8*code);
+                            }
+                        } else { v.push(0) }
+                        row("plans",v);
+                    }
+                }
+            }
+        }
+    }
     for i in 0..64u32 {
         let bit = |n: u32| i & (1 << n) != 0;
         let b = CheckedBatch {

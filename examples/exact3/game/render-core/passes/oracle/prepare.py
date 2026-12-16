@@ -90,7 +90,8 @@ def phases(s):
     s=s.replace('if !any_tiled && non_tiled_fitted == 0 {','''let merge=k::rc_merge_depth(count as u32,non_tiled as u32,non_tiled_fitted as u32,!passes[scene].reads.is_empty()).unwrap();
     if merge==0 {''')
     s=s.replace('(non_tiled_fitted == 0 || non_tiled_fitted == non_tiled) && passes[scene].reads.is_empty(),','merge!=1,')
-    s=s.replace('if non_tiled_fitted > 0 {','if merge==3 {')
+    s=splice(s,'    let mut merged = passes[..scene].to_vec();','    merged.push(passes[scene].reads(reads));',
+             Path(__file__).with_name('adapter_depth.rs').read_text())
     s=splice(s,'        order.matrix == *matrix','\n    }','''        k::rc_blend_holds(order.matrix==*matrix,order.moving.is_some(),order.moving.is_some_and(|x|x.0==r.tick),
             order.moving.is_some_and(|x|x.1==phase),now.eq(order.batches.iter().copied())).unwrap()''')
     s=s.replace('        let (mut drawn, mut moving) = (Vec::new(), false);','''        let (mut drawn, mut moving) = (Vec::new(), false);

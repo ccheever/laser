@@ -42,4 +42,18 @@ enum PassTarget{View,Linear(u32)}
 struct ScheduledPass{target:PassTarget,encoded_only:bool}
 '''
     original+=cut('post','fn matches_target(','fn check(')
+    original+='''
+mod plans {
+use exact_game_render_core::{PassTarget, ScheduledPass};
+struct Depth { names:&'static [&'static str], tiled:[bool;4], sizes:[[u32;2];4] }
+struct Tile { target:usize, camera:[f32;16], rect:[u32;4] }
+pub fn merge(count:usize,ordinary:usize,fit:bool,inputs:&[u32],clear_every_tile:bool)->Option<Vec<ScheduledPass>>{
+let depth=Depth{names:&["a","b","c","d"][..count],tiled:std::array::from_fn(|i|i>=ordinary),sizes:[[256,256];4]};
+let cameras=[fit.then_some([1.;16]);4];
+let tiles:Vec<_>=inputs.iter().enumerate().map(|(i,&target)|Tile{target:target as usize,camera:[1.;16],rect:[i as u32,0,1,1]}).collect();
+let scene=0;
+let passes=[ScheduledPass::color()];
+'''
+    original+=cut('phases','    let non_tiled = depth.tiled','    let clear_every_tile =')
+    original+=cut('phases','    let mut merged = passes[..scene]','impl Renderer {')+'}\n'
     (work/'original.rs').write_text(original)

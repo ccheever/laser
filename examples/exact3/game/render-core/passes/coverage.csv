@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/render-core/src/batch.rs,289,src,partial,3,passes/batch.lsrk shared/registered.lsrk,"K checks provenance, shape, extent and signed reach and counts spans. Host resolves typed handles, queries reach and invokes filters. Registration identity and selectors now use the K header"
 game/render-core/src/lit.rs,80,src,complete,3,passes/lit.lsrk,"K owns the request mask, first refusal, codes and text. Rust wraps Fragment and supplies the two words."
-game/render-core/src/phases.rs,792,src,partial,2,passes/phases.lsrk passes/vendor/base/merge.lsrk,"K computes sort key and movement, invalidation and depth merge mode. K orders non-spatial draws using base 007. Rust retains order and instance vectors, spatial ties and pass insertion."
+game/render-core/src/phases.rs,792,src,partial,2,passes/phases.lsrk passes/vendor/base/merge.lsrk,"K computes sort key and movement, invalidation and depth merge mode. K plans clear and tile insertion and orders non-spatial draws using base 007. Rust retains order and instance vectors, spatial ties and typed pass construction."
 game/render-core/src/pixel.rs,640,src,partial,3,passes/pixel.lsrk,"K fits the integer grid and selects raster consumers and flags. Rust retains the view table, target attachments and snapping transforms."
 game/render-core/src/post.rs,227,src,partial,3,passes/post.lsrk shared/slots.lsrk,"K chooses variant, retirement and sweep. Rust resolves the named tables and schedules and calls producers. K resolves the producer for each look id"
 game/render-core/tests/passes.rs,1497,test,replayed,3,passes/batch.lsrk passes/lit.lsrk passes/phases.lsrk passes/pixel.lsrk passes/post.lsrk,Unchanged passes (23) via combined adapter
