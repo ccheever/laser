@@ -45,8 +45,41 @@ fn utf8_vectors() {
     }
 }
 
+// wire_check field 3 against Rust `DecodeBudget::check_alloc`
+// (engine/wire/src/budget.rs), on each side of K's 2^58 guard where
+// Rust's `remaining * 64` saturates, and of each resulting cap.
+fn budget_vectors() {
+    println!("pub fn test_actor_alloc_bound() -> bool:\n\tfacets no_gc");
+    let edge = 1u64 << 58;
+    let mut n = 0;
+    for remaining in [0, 1, edge - 2, edge - 1, edge, edge + 1, u64::MAX / 64, u64::MAX] {
+        for limit in [0, 64, 16_777_216, (edge - 1) * 64 - 1, (edge - 1) * 64, (edge - 1) * 64 + 1, u64::MAX] {
+            let budget = exact_engine_wire::DecodeBudget {
+                max_alloc_bytes: limit as usize,
+                ..Default::default()
+            };
+            let cap = limit.min(remaining.saturating_mul(64));
+            for value in [cap.saturating_sub(1), cap, cap.saturating_add(1)] {
+                let (code, at) = match budget.check_alloc(value as usize, remaining as usize) {
+                    Ok(()) => (0, 0),
+                    Err(e) => {
+                        assert_eq!(e.field, "max_alloc_bytes");
+                        assert_eq!(e.value as u64, value);
+                        (3, e.limit as u64)
+                    }
+                };
+                let v = if code == 0 { 0 } else { value };
+                n += 1;
+                println!("\tlet r{n}=wire_check(field: 3, value: {value}, remaining: {remaining}, limit: {limit})\n\tif r{n}.code!={code} or r{n}.value!={v} or r{n}.limit!={at}: return false");
+            }
+        }
+    }
+    println!("\treturn true\n");
+}
+
 fn main() {
     utf8_vectors();
+    budget_vectors();
     harvest::cases();
     harvest::diagnostics();
     harvest::predicates();

@@ -218,8 +218,12 @@ fn record_words<S: DoorSubject>(
     v.extend(&m[a..a + 6 * m[11] as usize]);
     if exact {
         // Both regions are the smallest the run accepted: the full sizes
-        // replay, and one word less scratch must ask for more (97).
-        println!("pub fn test_explore_{label}() -> bool:\n\tfacets no_gc, fuel\n\tlet data=b\"{}\"\n\tvar words: FixedArray[u64, {}]=fixed_new()\n\tvar s: FixedArray[u64, {}]=fixed_new()\n\tif not explore_transcript_in(data:, edit words: words.as_mut_slice(), edit s: s.as_mut_slice()): return false\n\tvar again: FixedArray[u64, {}]=fixed_new()\n\tvar short: FixedArray[u64, {}]=fixed_new()\n\treturn explore_transcript_at(data:, edit words: again.as_mut_slice(), edit s: short.as_mut_slice())==1097",encoded(&v),words.len(),scratch.len(),words.len(),scratch.len()-1);
+        // replay, and one word less scratch must ask for more (97). So
+        // must the 256-word floor, at the first check that outgrows it
+        // (the search step for exhaustive and random runs, the codec
+        // comparison for replay).
+        assert!(scratch.len() > 256);
+        println!("pub fn test_explore_{label}() -> bool:\n\tfacets no_gc, fuel\n\tlet data=b\"{}\"\n\tvar words: FixedArray[u64, {}]=fixed_new()\n\tvar s: FixedArray[u64, {}]=fixed_new()\n\tif not explore_transcript_in(data:, edit words: words.as_mut_slice(), edit s: s.as_mut_slice()): return false\n\tvar again: FixedArray[u64, {}]=fixed_new()\n\tvar short: FixedArray[u64, {}]=fixed_new()\n\tif explore_transcript_at(data:, edit words: again.as_mut_slice(), edit s: short.as_mut_slice())!=1097: return false\n\tvar first: FixedArray[u64, {}]=fixed_new()\n\tvar least: FixedArray[u64, 256]=fixed_new()\n\treturn explore_transcript_at(data:, edit words: first.as_mut_slice(), edit s: least.as_mut_slice())==1097",encoded(&v),words.len(),scratch.len(),words.len(),scratch.len()-1,words.len());
     } else {
         println!("pub fn test_explore_{label}() -> bool:\n\tfacets no_gc, fuel\n\treturn explore_transcript(b\"{}\")",encoded(&v));
     }

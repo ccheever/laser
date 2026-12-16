@@ -10020,6 +10020,346 @@ pub fn test_actor_utf8_lead_15() -> bool:
 	if wire_valid(s: b"a\xff\x80\xc0\x80", start: 1, n: 4)!=false: return false
 	return true
 
+pub fn test_actor_alloc_bound() -> bool:
+	facets no_gc
+	let r1=wire_check(field: 3, value: 0, remaining: 0, limit: 0)
+	if r1.code!=0 or r1.value!=0 or r1.limit!=0: return false
+	let r2=wire_check(field: 3, value: 0, remaining: 0, limit: 0)
+	if r2.code!=0 or r2.value!=0 or r2.limit!=0: return false
+	let r3=wire_check(field: 3, value: 1, remaining: 0, limit: 0)
+	if r3.code!=3 or r3.value!=1 or r3.limit!=0: return false
+	let r4=wire_check(field: 3, value: 0, remaining: 0, limit: 64)
+	if r4.code!=0 or r4.value!=0 or r4.limit!=0: return false
+	let r5=wire_check(field: 3, value: 0, remaining: 0, limit: 64)
+	if r5.code!=0 or r5.value!=0 or r5.limit!=0: return false
+	let r6=wire_check(field: 3, value: 1, remaining: 0, limit: 64)
+	if r6.code!=3 or r6.value!=1 or r6.limit!=0: return false
+	let r7=wire_check(field: 3, value: 0, remaining: 0, limit: 16777216)
+	if r7.code!=0 or r7.value!=0 or r7.limit!=0: return false
+	let r8=wire_check(field: 3, value: 0, remaining: 0, limit: 16777216)
+	if r8.code!=0 or r8.value!=0 or r8.limit!=0: return false
+	let r9=wire_check(field: 3, value: 1, remaining: 0, limit: 16777216)
+	if r9.code!=3 or r9.value!=1 or r9.limit!=0: return false
+	let r10=wire_check(field: 3, value: 0, remaining: 0, limit: 18446744073709551551)
+	if r10.code!=0 or r10.value!=0 or r10.limit!=0: return false
+	let r11=wire_check(field: 3, value: 0, remaining: 0, limit: 18446744073709551551)
+	if r11.code!=0 or r11.value!=0 or r11.limit!=0: return false
+	let r12=wire_check(field: 3, value: 1, remaining: 0, limit: 18446744073709551551)
+	if r12.code!=3 or r12.value!=1 or r12.limit!=0: return false
+	let r13=wire_check(field: 3, value: 0, remaining: 0, limit: 18446744073709551552)
+	if r13.code!=0 or r13.value!=0 or r13.limit!=0: return false
+	let r14=wire_check(field: 3, value: 0, remaining: 0, limit: 18446744073709551552)
+	if r14.code!=0 or r14.value!=0 or r14.limit!=0: return false
+	let r15=wire_check(field: 3, value: 1, remaining: 0, limit: 18446744073709551552)
+	if r15.code!=3 or r15.value!=1 or r15.limit!=0: return false
+	let r16=wire_check(field: 3, value: 0, remaining: 0, limit: 18446744073709551553)
+	if r16.code!=0 or r16.value!=0 or r16.limit!=0: return false
+	let r17=wire_check(field: 3, value: 0, remaining: 0, limit: 18446744073709551553)
+	if r17.code!=0 or r17.value!=0 or r17.limit!=0: return false
+	let r18=wire_check(field: 3, value: 1, remaining: 0, limit: 18446744073709551553)
+	if r18.code!=3 or r18.value!=1 or r18.limit!=0: return false
+	let r19=wire_check(field: 3, value: 0, remaining: 0, limit: 18446744073709551615)
+	if r19.code!=0 or r19.value!=0 or r19.limit!=0: return false
+	let r20=wire_check(field: 3, value: 0, remaining: 0, limit: 18446744073709551615)
+	if r20.code!=0 or r20.value!=0 or r20.limit!=0: return false
+	let r21=wire_check(field: 3, value: 1, remaining: 0, limit: 18446744073709551615)
+	if r21.code!=3 or r21.value!=1 or r21.limit!=0: return false
+	let r22=wire_check(field: 3, value: 0, remaining: 1, limit: 0)
+	if r22.code!=0 or r22.value!=0 or r22.limit!=0: return false
+	let r23=wire_check(field: 3, value: 0, remaining: 1, limit: 0)
+	if r23.code!=0 or r23.value!=0 or r23.limit!=0: return false
+	let r24=wire_check(field: 3, value: 1, remaining: 1, limit: 0)
+	if r24.code!=3 or r24.value!=1 or r24.limit!=0: return false
+	let r25=wire_check(field: 3, value: 63, remaining: 1, limit: 64)
+	if r25.code!=0 or r25.value!=0 or r25.limit!=0: return false
+	let r26=wire_check(field: 3, value: 64, remaining: 1, limit: 64)
+	if r26.code!=0 or r26.value!=0 or r26.limit!=0: return false
+	let r27=wire_check(field: 3, value: 65, remaining: 1, limit: 64)
+	if r27.code!=3 or r27.value!=65 or r27.limit!=64: return false
+	let r28=wire_check(field: 3, value: 63, remaining: 1, limit: 16777216)
+	if r28.code!=0 or r28.value!=0 or r28.limit!=0: return false
+	let r29=wire_check(field: 3, value: 64, remaining: 1, limit: 16777216)
+	if r29.code!=0 or r29.value!=0 or r29.limit!=0: return false
+	let r30=wire_check(field: 3, value: 65, remaining: 1, limit: 16777216)
+	if r30.code!=3 or r30.value!=65 or r30.limit!=64: return false
+	let r31=wire_check(field: 3, value: 63, remaining: 1, limit: 18446744073709551551)
+	if r31.code!=0 or r31.value!=0 or r31.limit!=0: return false
+	let r32=wire_check(field: 3, value: 64, remaining: 1, limit: 18446744073709551551)
+	if r32.code!=0 or r32.value!=0 or r32.limit!=0: return false
+	let r33=wire_check(field: 3, value: 65, remaining: 1, limit: 18446744073709551551)
+	if r33.code!=3 or r33.value!=65 or r33.limit!=64: return false
+	let r34=wire_check(field: 3, value: 63, remaining: 1, limit: 18446744073709551552)
+	if r34.code!=0 or r34.value!=0 or r34.limit!=0: return false
+	let r35=wire_check(field: 3, value: 64, remaining: 1, limit: 18446744073709551552)
+	if r35.code!=0 or r35.value!=0 or r35.limit!=0: return false
+	let r36=wire_check(field: 3, value: 65, remaining: 1, limit: 18446744073709551552)
+	if r36.code!=3 or r36.value!=65 or r36.limit!=64: return false
+	let r37=wire_check(field: 3, value: 63, remaining: 1, limit: 18446744073709551553)
+	if r37.code!=0 or r37.value!=0 or r37.limit!=0: return false
+	let r38=wire_check(field: 3, value: 64, remaining: 1, limit: 18446744073709551553)
+	if r38.code!=0 or r38.value!=0 or r38.limit!=0: return false
+	let r39=wire_check(field: 3, value: 65, remaining: 1, limit: 18446744073709551553)
+	if r39.code!=3 or r39.value!=65 or r39.limit!=64: return false
+	let r40=wire_check(field: 3, value: 63, remaining: 1, limit: 18446744073709551615)
+	if r40.code!=0 or r40.value!=0 or r40.limit!=0: return false
+	let r41=wire_check(field: 3, value: 64, remaining: 1, limit: 18446744073709551615)
+	if r41.code!=0 or r41.value!=0 or r41.limit!=0: return false
+	let r42=wire_check(field: 3, value: 65, remaining: 1, limit: 18446744073709551615)
+	if r42.code!=3 or r42.value!=65 or r42.limit!=64: return false
+	let r43=wire_check(field: 3, value: 0, remaining: 288230376151711742, limit: 0)
+	if r43.code!=0 or r43.value!=0 or r43.limit!=0: return false
+	let r44=wire_check(field: 3, value: 0, remaining: 288230376151711742, limit: 0)
+	if r44.code!=0 or r44.value!=0 or r44.limit!=0: return false
+	let r45=wire_check(field: 3, value: 1, remaining: 288230376151711742, limit: 0)
+	if r45.code!=3 or r45.value!=1 or r45.limit!=0: return false
+	let r46=wire_check(field: 3, value: 63, remaining: 288230376151711742, limit: 64)
+	if r46.code!=0 or r46.value!=0 or r46.limit!=0: return false
+	let r47=wire_check(field: 3, value: 64, remaining: 288230376151711742, limit: 64)
+	if r47.code!=0 or r47.value!=0 or r47.limit!=0: return false
+	let r48=wire_check(field: 3, value: 65, remaining: 288230376151711742, limit: 64)
+	if r48.code!=3 or r48.value!=65 or r48.limit!=64: return false
+	let r49=wire_check(field: 3, value: 16777215, remaining: 288230376151711742, limit: 16777216)
+	if r49.code!=0 or r49.value!=0 or r49.limit!=0: return false
+	let r50=wire_check(field: 3, value: 16777216, remaining: 288230376151711742, limit: 16777216)
+	if r50.code!=0 or r50.value!=0 or r50.limit!=0: return false
+	let r51=wire_check(field: 3, value: 16777217, remaining: 288230376151711742, limit: 16777216)
+	if r51.code!=3 or r51.value!=16777217 or r51.limit!=16777216: return false
+	let r52=wire_check(field: 3, value: 18446744073709551487, remaining: 288230376151711742, limit: 18446744073709551551)
+	if r52.code!=0 or r52.value!=0 or r52.limit!=0: return false
+	let r53=wire_check(field: 3, value: 18446744073709551488, remaining: 288230376151711742, limit: 18446744073709551551)
+	if r53.code!=0 or r53.value!=0 or r53.limit!=0: return false
+	let r54=wire_check(field: 3, value: 18446744073709551489, remaining: 288230376151711742, limit: 18446744073709551551)
+	if r54.code!=3 or r54.value!=18446744073709551489 or r54.limit!=18446744073709551488: return false
+	let r55=wire_check(field: 3, value: 18446744073709551487, remaining: 288230376151711742, limit: 18446744073709551552)
+	if r55.code!=0 or r55.value!=0 or r55.limit!=0: return false
+	let r56=wire_check(field: 3, value: 18446744073709551488, remaining: 288230376151711742, limit: 18446744073709551552)
+	if r56.code!=0 or r56.value!=0 or r56.limit!=0: return false
+	let r57=wire_check(field: 3, value: 18446744073709551489, remaining: 288230376151711742, limit: 18446744073709551552)
+	if r57.code!=3 or r57.value!=18446744073709551489 or r57.limit!=18446744073709551488: return false
+	let r58=wire_check(field: 3, value: 18446744073709551487, remaining: 288230376151711742, limit: 18446744073709551553)
+	if r58.code!=0 or r58.value!=0 or r58.limit!=0: return false
+	let r59=wire_check(field: 3, value: 18446744073709551488, remaining: 288230376151711742, limit: 18446744073709551553)
+	if r59.code!=0 or r59.value!=0 or r59.limit!=0: return false
+	let r60=wire_check(field: 3, value: 18446744073709551489, remaining: 288230376151711742, limit: 18446744073709551553)
+	if r60.code!=3 or r60.value!=18446744073709551489 or r60.limit!=18446744073709551488: return false
+	let r61=wire_check(field: 3, value: 18446744073709551487, remaining: 288230376151711742, limit: 18446744073709551615)
+	if r61.code!=0 or r61.value!=0 or r61.limit!=0: return false
+	let r62=wire_check(field: 3, value: 18446744073709551488, remaining: 288230376151711742, limit: 18446744073709551615)
+	if r62.code!=0 or r62.value!=0 or r62.limit!=0: return false
+	let r63=wire_check(field: 3, value: 18446744073709551489, remaining: 288230376151711742, limit: 18446744073709551615)
+	if r63.code!=3 or r63.value!=18446744073709551489 or r63.limit!=18446744073709551488: return false
+	let r64=wire_check(field: 3, value: 0, remaining: 288230376151711743, limit: 0)
+	if r64.code!=0 or r64.value!=0 or r64.limit!=0: return false
+	let r65=wire_check(field: 3, value: 0, remaining: 288230376151711743, limit: 0)
+	if r65.code!=0 or r65.value!=0 or r65.limit!=0: return false
+	let r66=wire_check(field: 3, value: 1, remaining: 288230376151711743, limit: 0)
+	if r66.code!=3 or r66.value!=1 or r66.limit!=0: return false
+	let r67=wire_check(field: 3, value: 63, remaining: 288230376151711743, limit: 64)
+	if r67.code!=0 or r67.value!=0 or r67.limit!=0: return false
+	let r68=wire_check(field: 3, value: 64, remaining: 288230376151711743, limit: 64)
+	if r68.code!=0 or r68.value!=0 or r68.limit!=0: return false
+	let r69=wire_check(field: 3, value: 65, remaining: 288230376151711743, limit: 64)
+	if r69.code!=3 or r69.value!=65 or r69.limit!=64: return false
+	let r70=wire_check(field: 3, value: 16777215, remaining: 288230376151711743, limit: 16777216)
+	if r70.code!=0 or r70.value!=0 or r70.limit!=0: return false
+	let r71=wire_check(field: 3, value: 16777216, remaining: 288230376151711743, limit: 16777216)
+	if r71.code!=0 or r71.value!=0 or r71.limit!=0: return false
+	let r72=wire_check(field: 3, value: 16777217, remaining: 288230376151711743, limit: 16777216)
+	if r72.code!=3 or r72.value!=16777217 or r72.limit!=16777216: return false
+	let r73=wire_check(field: 3, value: 18446744073709551550, remaining: 288230376151711743, limit: 18446744073709551551)
+	if r73.code!=0 or r73.value!=0 or r73.limit!=0: return false
+	let r74=wire_check(field: 3, value: 18446744073709551551, remaining: 288230376151711743, limit: 18446744073709551551)
+	if r74.code!=0 or r74.value!=0 or r74.limit!=0: return false
+	let r75=wire_check(field: 3, value: 18446744073709551552, remaining: 288230376151711743, limit: 18446744073709551551)
+	if r75.code!=3 or r75.value!=18446744073709551552 or r75.limit!=18446744073709551551: return false
+	let r76=wire_check(field: 3, value: 18446744073709551551, remaining: 288230376151711743, limit: 18446744073709551552)
+	if r76.code!=0 or r76.value!=0 or r76.limit!=0: return false
+	let r77=wire_check(field: 3, value: 18446744073709551552, remaining: 288230376151711743, limit: 18446744073709551552)
+	if r77.code!=0 or r77.value!=0 or r77.limit!=0: return false
+	let r78=wire_check(field: 3, value: 18446744073709551553, remaining: 288230376151711743, limit: 18446744073709551552)
+	if r78.code!=3 or r78.value!=18446744073709551553 or r78.limit!=18446744073709551552: return false
+	let r79=wire_check(field: 3, value: 18446744073709551551, remaining: 288230376151711743, limit: 18446744073709551553)
+	if r79.code!=0 or r79.value!=0 or r79.limit!=0: return false
+	let r80=wire_check(field: 3, value: 18446744073709551552, remaining: 288230376151711743, limit: 18446744073709551553)
+	if r80.code!=0 or r80.value!=0 or r80.limit!=0: return false
+	let r81=wire_check(field: 3, value: 18446744073709551553, remaining: 288230376151711743, limit: 18446744073709551553)
+	if r81.code!=3 or r81.value!=18446744073709551553 or r81.limit!=18446744073709551552: return false
+	let r82=wire_check(field: 3, value: 18446744073709551551, remaining: 288230376151711743, limit: 18446744073709551615)
+	if r82.code!=0 or r82.value!=0 or r82.limit!=0: return false
+	let r83=wire_check(field: 3, value: 18446744073709551552, remaining: 288230376151711743, limit: 18446744073709551615)
+	if r83.code!=0 or r83.value!=0 or r83.limit!=0: return false
+	let r84=wire_check(field: 3, value: 18446744073709551553, remaining: 288230376151711743, limit: 18446744073709551615)
+	if r84.code!=3 or r84.value!=18446744073709551553 or r84.limit!=18446744073709551552: return false
+	let r85=wire_check(field: 3, value: 0, remaining: 288230376151711744, limit: 0)
+	if r85.code!=0 or r85.value!=0 or r85.limit!=0: return false
+	let r86=wire_check(field: 3, value: 0, remaining: 288230376151711744, limit: 0)
+	if r86.code!=0 or r86.value!=0 or r86.limit!=0: return false
+	let r87=wire_check(field: 3, value: 1, remaining: 288230376151711744, limit: 0)
+	if r87.code!=3 or r87.value!=1 or r87.limit!=0: return false
+	let r88=wire_check(field: 3, value: 63, remaining: 288230376151711744, limit: 64)
+	if r88.code!=0 or r88.value!=0 or r88.limit!=0: return false
+	let r89=wire_check(field: 3, value: 64, remaining: 288230376151711744, limit: 64)
+	if r89.code!=0 or r89.value!=0 or r89.limit!=0: return false
+	let r90=wire_check(field: 3, value: 65, remaining: 288230376151711744, limit: 64)
+	if r90.code!=3 or r90.value!=65 or r90.limit!=64: return false
+	let r91=wire_check(field: 3, value: 16777215, remaining: 288230376151711744, limit: 16777216)
+	if r91.code!=0 or r91.value!=0 or r91.limit!=0: return false
+	let r92=wire_check(field: 3, value: 16777216, remaining: 288230376151711744, limit: 16777216)
+	if r92.code!=0 or r92.value!=0 or r92.limit!=0: return false
+	let r93=wire_check(field: 3, value: 16777217, remaining: 288230376151711744, limit: 16777216)
+	if r93.code!=3 or r93.value!=16777217 or r93.limit!=16777216: return false
+	let r94=wire_check(field: 3, value: 18446744073709551550, remaining: 288230376151711744, limit: 18446744073709551551)
+	if r94.code!=0 or r94.value!=0 or r94.limit!=0: return false
+	let r95=wire_check(field: 3, value: 18446744073709551551, remaining: 288230376151711744, limit: 18446744073709551551)
+	if r95.code!=0 or r95.value!=0 or r95.limit!=0: return false
+	let r96=wire_check(field: 3, value: 18446744073709551552, remaining: 288230376151711744, limit: 18446744073709551551)
+	if r96.code!=3 or r96.value!=18446744073709551552 or r96.limit!=18446744073709551551: return false
+	let r97=wire_check(field: 3, value: 18446744073709551551, remaining: 288230376151711744, limit: 18446744073709551552)
+	if r97.code!=0 or r97.value!=0 or r97.limit!=0: return false
+	let r98=wire_check(field: 3, value: 18446744073709551552, remaining: 288230376151711744, limit: 18446744073709551552)
+	if r98.code!=0 or r98.value!=0 or r98.limit!=0: return false
+	let r99=wire_check(field: 3, value: 18446744073709551553, remaining: 288230376151711744, limit: 18446744073709551552)
+	if r99.code!=3 or r99.value!=18446744073709551553 or r99.limit!=18446744073709551552: return false
+	let r100=wire_check(field: 3, value: 18446744073709551552, remaining: 288230376151711744, limit: 18446744073709551553)
+	if r100.code!=0 or r100.value!=0 or r100.limit!=0: return false
+	let r101=wire_check(field: 3, value: 18446744073709551553, remaining: 288230376151711744, limit: 18446744073709551553)
+	if r101.code!=0 or r101.value!=0 or r101.limit!=0: return false
+	let r102=wire_check(field: 3, value: 18446744073709551554, remaining: 288230376151711744, limit: 18446744073709551553)
+	if r102.code!=3 or r102.value!=18446744073709551554 or r102.limit!=18446744073709551553: return false
+	let r103=wire_check(field: 3, value: 18446744073709551614, remaining: 288230376151711744, limit: 18446744073709551615)
+	if r103.code!=0 or r103.value!=0 or r103.limit!=0: return false
+	let r104=wire_check(field: 3, value: 18446744073709551615, remaining: 288230376151711744, limit: 18446744073709551615)
+	if r104.code!=0 or r104.value!=0 or r104.limit!=0: return false
+	let r105=wire_check(field: 3, value: 18446744073709551615, remaining: 288230376151711744, limit: 18446744073709551615)
+	if r105.code!=0 or r105.value!=0 or r105.limit!=0: return false
+	let r106=wire_check(field: 3, value: 0, remaining: 288230376151711745, limit: 0)
+	if r106.code!=0 or r106.value!=0 or r106.limit!=0: return false
+	let r107=wire_check(field: 3, value: 0, remaining: 288230376151711745, limit: 0)
+	if r107.code!=0 or r107.value!=0 or r107.limit!=0: return false
+	let r108=wire_check(field: 3, value: 1, remaining: 288230376151711745, limit: 0)
+	if r108.code!=3 or r108.value!=1 or r108.limit!=0: return false
+	let r109=wire_check(field: 3, value: 63, remaining: 288230376151711745, limit: 64)
+	if r109.code!=0 or r109.value!=0 or r109.limit!=0: return false
+	let r110=wire_check(field: 3, value: 64, remaining: 288230376151711745, limit: 64)
+	if r110.code!=0 or r110.value!=0 or r110.limit!=0: return false
+	let r111=wire_check(field: 3, value: 65, remaining: 288230376151711745, limit: 64)
+	if r111.code!=3 or r111.value!=65 or r111.limit!=64: return false
+	let r112=wire_check(field: 3, value: 16777215, remaining: 288230376151711745, limit: 16777216)
+	if r112.code!=0 or r112.value!=0 or r112.limit!=0: return false
+	let r113=wire_check(field: 3, value: 16777216, remaining: 288230376151711745, limit: 16777216)
+	if r113.code!=0 or r113.value!=0 or r113.limit!=0: return false
+	let r114=wire_check(field: 3, value: 16777217, remaining: 288230376151711745, limit: 16777216)
+	if r114.code!=3 or r114.value!=16777217 or r114.limit!=16777216: return false
+	let r115=wire_check(field: 3, value: 18446744073709551550, remaining: 288230376151711745, limit: 18446744073709551551)
+	if r115.code!=0 or r115.value!=0 or r115.limit!=0: return false
+	let r116=wire_check(field: 3, value: 18446744073709551551, remaining: 288230376151711745, limit: 18446744073709551551)
+	if r116.code!=0 or r116.value!=0 or r116.limit!=0: return false
+	let r117=wire_check(field: 3, value: 18446744073709551552, remaining: 288230376151711745, limit: 18446744073709551551)
+	if r117.code!=3 or r117.value!=18446744073709551552 or r117.limit!=18446744073709551551: return false
+	let r118=wire_check(field: 3, value: 18446744073709551551, remaining: 288230376151711745, limit: 18446744073709551552)
+	if r118.code!=0 or r118.value!=0 or r118.limit!=0: return false
+	let r119=wire_check(field: 3, value: 18446744073709551552, remaining: 288230376151711745, limit: 18446744073709551552)
+	if r119.code!=0 or r119.value!=0 or r119.limit!=0: return false
+	let r120=wire_check(field: 3, value: 18446744073709551553, remaining: 288230376151711745, limit: 18446744073709551552)
+	if r120.code!=3 or r120.value!=18446744073709551553 or r120.limit!=18446744073709551552: return false
+	let r121=wire_check(field: 3, value: 18446744073709551552, remaining: 288230376151711745, limit: 18446744073709551553)
+	if r121.code!=0 or r121.value!=0 or r121.limit!=0: return false
+	let r122=wire_check(field: 3, value: 18446744073709551553, remaining: 288230376151711745, limit: 18446744073709551553)
+	if r122.code!=0 or r122.value!=0 or r122.limit!=0: return false
+	let r123=wire_check(field: 3, value: 18446744073709551554, remaining: 288230376151711745, limit: 18446744073709551553)
+	if r123.code!=3 or r123.value!=18446744073709551554 or r123.limit!=18446744073709551553: return false
+	let r124=wire_check(field: 3, value: 18446744073709551614, remaining: 288230376151711745, limit: 18446744073709551615)
+	if r124.code!=0 or r124.value!=0 or r124.limit!=0: return false
+	let r125=wire_check(field: 3, value: 18446744073709551615, remaining: 288230376151711745, limit: 18446744073709551615)
+	if r125.code!=0 or r125.value!=0 or r125.limit!=0: return false
+	let r126=wire_check(field: 3, value: 18446744073709551615, remaining: 288230376151711745, limit: 18446744073709551615)
+	if r126.code!=0 or r126.value!=0 or r126.limit!=0: return false
+	let r127=wire_check(field: 3, value: 0, remaining: 288230376151711743, limit: 0)
+	if r127.code!=0 or r127.value!=0 or r127.limit!=0: return false
+	let r128=wire_check(field: 3, value: 0, remaining: 288230376151711743, limit: 0)
+	if r128.code!=0 or r128.value!=0 or r128.limit!=0: return false
+	let r129=wire_check(field: 3, value: 1, remaining: 288230376151711743, limit: 0)
+	if r129.code!=3 or r129.value!=1 or r129.limit!=0: return false
+	let r130=wire_check(field: 3, value: 63, remaining: 288230376151711743, limit: 64)
+	if r130.code!=0 or r130.value!=0 or r130.limit!=0: return false
+	let r131=wire_check(field: 3, value: 64, remaining: 288230376151711743, limit: 64)
+	if r131.code!=0 or r131.value!=0 or r131.limit!=0: return false
+	let r132=wire_check(field: 3, value: 65, remaining: 288230376151711743, limit: 64)
+	if r132.code!=3 or r132.value!=65 or r132.limit!=64: return false
+	let r133=wire_check(field: 3, value: 16777215, remaining: 288230376151711743, limit: 16777216)
+	if r133.code!=0 or r133.value!=0 or r133.limit!=0: return false
+	let r134=wire_check(field: 3, value: 16777216, remaining: 288230376151711743, limit: 16777216)
+	if r134.code!=0 or r134.value!=0 or r134.limit!=0: return false
+	let r135=wire_check(field: 3, value: 16777217, remaining: 288230376151711743, limit: 16777216)
+	if r135.code!=3 or r135.value!=16777217 or r135.limit!=16777216: return false
+	let r136=wire_check(field: 3, value: 18446744073709551550, remaining: 288230376151711743, limit: 18446744073709551551)
+	if r136.code!=0 or r136.value!=0 or r136.limit!=0: return false
+	let r137=wire_check(field: 3, value: 18446744073709551551, remaining: 288230376151711743, limit: 18446744073709551551)
+	if r137.code!=0 or r137.value!=0 or r137.limit!=0: return false
+	let r138=wire_check(field: 3, value: 18446744073709551552, remaining: 288230376151711743, limit: 18446744073709551551)
+	if r138.code!=3 or r138.value!=18446744073709551552 or r138.limit!=18446744073709551551: return false
+	let r139=wire_check(field: 3, value: 18446744073709551551, remaining: 288230376151711743, limit: 18446744073709551552)
+	if r139.code!=0 or r139.value!=0 or r139.limit!=0: return false
+	let r140=wire_check(field: 3, value: 18446744073709551552, remaining: 288230376151711743, limit: 18446744073709551552)
+	if r140.code!=0 or r140.value!=0 or r140.limit!=0: return false
+	let r141=wire_check(field: 3, value: 18446744073709551553, remaining: 288230376151711743, limit: 18446744073709551552)
+	if r141.code!=3 or r141.value!=18446744073709551553 or r141.limit!=18446744073709551552: return false
+	let r142=wire_check(field: 3, value: 18446744073709551551, remaining: 288230376151711743, limit: 18446744073709551553)
+	if r142.code!=0 or r142.value!=0 or r142.limit!=0: return false
+	let r143=wire_check(field: 3, value: 18446744073709551552, remaining: 288230376151711743, limit: 18446744073709551553)
+	if r143.code!=0 or r143.value!=0 or r143.limit!=0: return false
+	let r144=wire_check(field: 3, value: 18446744073709551553, remaining: 288230376151711743, limit: 18446744073709551553)
+	if r144.code!=3 or r144.value!=18446744073709551553 or r144.limit!=18446744073709551552: return false
+	let r145=wire_check(field: 3, value: 18446744073709551551, remaining: 288230376151711743, limit: 18446744073709551615)
+	if r145.code!=0 or r145.value!=0 or r145.limit!=0: return false
+	let r146=wire_check(field: 3, value: 18446744073709551552, remaining: 288230376151711743, limit: 18446744073709551615)
+	if r146.code!=0 or r146.value!=0 or r146.limit!=0: return false
+	let r147=wire_check(field: 3, value: 18446744073709551553, remaining: 288230376151711743, limit: 18446744073709551615)
+	if r147.code!=3 or r147.value!=18446744073709551553 or r147.limit!=18446744073709551552: return false
+	let r148=wire_check(field: 3, value: 0, remaining: 18446744073709551615, limit: 0)
+	if r148.code!=0 or r148.value!=0 or r148.limit!=0: return false
+	let r149=wire_check(field: 3, value: 0, remaining: 18446744073709551615, limit: 0)
+	if r149.code!=0 or r149.value!=0 or r149.limit!=0: return false
+	let r150=wire_check(field: 3, value: 1, remaining: 18446744073709551615, limit: 0)
+	if r150.code!=3 or r150.value!=1 or r150.limit!=0: return false
+	let r151=wire_check(field: 3, value: 63, remaining: 18446744073709551615, limit: 64)
+	if r151.code!=0 or r151.value!=0 or r151.limit!=0: return false
+	let r152=wire_check(field: 3, value: 64, remaining: 18446744073709551615, limit: 64)
+	if r152.code!=0 or r152.value!=0 or r152.limit!=0: return false
+	let r153=wire_check(field: 3, value: 65, remaining: 18446744073709551615, limit: 64)
+	if r153.code!=3 or r153.value!=65 or r153.limit!=64: return false
+	let r154=wire_check(field: 3, value: 16777215, remaining: 18446744073709551615, limit: 16777216)
+	if r154.code!=0 or r154.value!=0 or r154.limit!=0: return false
+	let r155=wire_check(field: 3, value: 16777216, remaining: 18446744073709551615, limit: 16777216)
+	if r155.code!=0 or r155.value!=0 or r155.limit!=0: return false
+	let r156=wire_check(field: 3, value: 16777217, remaining: 18446744073709551615, limit: 16777216)
+	if r156.code!=3 or r156.value!=16777217 or r156.limit!=16777216: return false
+	let r157=wire_check(field: 3, value: 18446744073709551550, remaining: 18446744073709551615, limit: 18446744073709551551)
+	if r157.code!=0 or r157.value!=0 or r157.limit!=0: return false
+	let r158=wire_check(field: 3, value: 18446744073709551551, remaining: 18446744073709551615, limit: 18446744073709551551)
+	if r158.code!=0 or r158.value!=0 or r158.limit!=0: return false
+	let r159=wire_check(field: 3, value: 18446744073709551552, remaining: 18446744073709551615, limit: 18446744073709551551)
+	if r159.code!=3 or r159.value!=18446744073709551552 or r159.limit!=18446744073709551551: return false
+	let r160=wire_check(field: 3, value: 18446744073709551551, remaining: 18446744073709551615, limit: 18446744073709551552)
+	if r160.code!=0 or r160.value!=0 or r160.limit!=0: return false
+	let r161=wire_check(field: 3, value: 18446744073709551552, remaining: 18446744073709551615, limit: 18446744073709551552)
+	if r161.code!=0 or r161.value!=0 or r161.limit!=0: return false
+	let r162=wire_check(field: 3, value: 18446744073709551553, remaining: 18446744073709551615, limit: 18446744073709551552)
+	if r162.code!=3 or r162.value!=18446744073709551553 or r162.limit!=18446744073709551552: return false
+	let r163=wire_check(field: 3, value: 18446744073709551552, remaining: 18446744073709551615, limit: 18446744073709551553)
+	if r163.code!=0 or r163.value!=0 or r163.limit!=0: return false
+	let r164=wire_check(field: 3, value: 18446744073709551553, remaining: 18446744073709551615, limit: 18446744073709551553)
+	if r164.code!=0 or r164.value!=0 or r164.limit!=0: return false
+	let r165=wire_check(field: 3, value: 18446744073709551554, remaining: 18446744073709551615, limit: 18446744073709551553)
+	if r165.code!=3 or r165.value!=18446744073709551554 or r165.limit!=18446744073709551553: return false
+	let r166=wire_check(field: 3, value: 18446744073709551614, remaining: 18446744073709551615, limit: 18446744073709551615)
+	if r166.code!=0 or r166.value!=0 or r166.limit!=0: return false
+	let r167=wire_check(field: 3, value: 18446744073709551615, remaining: 18446744073709551615, limit: 18446744073709551615)
+	if r167.code!=0 or r167.value!=0 or r167.limit!=0: return false
+	let r168=wire_check(field: 3, value: 18446744073709551615, remaining: 18446744073709551615, limit: 18446744073709551615)
+	if r168.code!=0 or r168.value!=0 or r168.limit!=0: return false
+	return true
+
 pub fn test_actor_trace_0() -> bool:
 	facets no_gc, fuel
 	var m: FixedArray[u64, 1024]=fixed_new()

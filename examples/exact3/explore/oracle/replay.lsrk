@@ -537,6 +537,37 @@ pub fn test_ex_short_region() -> bool:
 	if explore_next(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice(), reply_len: 0)!=98: return false
 	return m[0]==3
 
+// 1,025 distinct one-word keys must share some bucket of the 1,024, so
+// equal-length keys collide; each stays distinct, as in Rust's HashSet,
+// and every key inserted again is found.
+pub fn test_ex_bucket_collisions() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 8192]=fixed_new()
+	m[80]=128
+	m[0]=1152
+	for round in 0..<2:
+		for k in 0..<1025:
+			m[15]=m[0]
+			m[as_u32(m[0])]=as_u64(k)*%0x9e3779b97f4a7c15
+			m[0]+=1
+			let fresh=ex_insert(edit m: m.as_mut_slice())
+			if fresh!=(round==0): return false
+	return m[5]==1025 and m[0]==1152+1025*3
+
+// A region filled to its last word still meets the row-count guard: the
+// count is refused (93) before more region is asked for (98).
+pub fn test_ex_full_region_count() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 200]=fixed_new()
+	var s: FixedArray[u64, 8]=fixed_new()
+	var words: FixedArray[u64, 8]=fixed_new()
+	m[0]=200
+	m[11]=357913835
+	if explore_next(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice(), reply_len: 0)!=93: return false
+	m[0]=199
+	m[11]=0
+	return explore_next(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice(), reply_len: 0)==98
+
 pub fn test_ex_panic_order() -> bool:
 	facets no_gc, fuel
 	var m: FixedArray[u64, 300]=fixed_new()
