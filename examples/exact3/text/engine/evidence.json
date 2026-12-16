@@ -15,11 +15,12 @@
           "inline": 96,
           "paragraph": 406,
           "publication": 6,
-          "views": 25
+          "views": 25,
+          "edges": 160
         },
-        "passed_per_arm": 248,
+        "passed_per_arm": 269,
         "mutants": 70,
-        "wasm": 58
+        "wasm": 79
       },
       "bidi": {
         "result": "passed",
@@ -104,6 +105,7 @@
         "flow/items.lsrk",
         "flow/index.lsrk",
         "flow/inline.lsrk",
+        "flow/edges.lsrk",
         "flow/paragraph.lsrk",
         "flow/store.lsrk",
         "flow/publish.lsrk",
@@ -129,13 +131,13 @@
         "edit/source.lsrk",
         "edit/edit.lsrk"
       ],
-      "symbols": 1422,
-      "sha256": "96e81fe3fe02e720916ac6acd1eadd88ba3aabd94202586558dff8f19a23f69a",
-      "approved": 1450,
-      "residual": 938,
+      "symbols": 1426,
+      "sha256": "5b0bbfe21e5388aef773a276ad77b153ff9086b7d2f4c2d4e1391a5cac901475",
+      "approved": 1453,
+      "residual": 942,
       "wasm32": {
-        "approved": 1450,
-        "residual": 938
+        "approved": 1453,
+        "residual": 942
       }
     },
     "siblings": {
@@ -312,9 +314,9 @@
       "(cd $TMPDIR/schema_test && $LASER build native.lsrk --lean --target=wasm32 -o module.wasm)"
     ],
     "extra_calls": {
-      "values": 314,
+      "values": 321,
       "inline_extensions": 4,
-      "sha256": "201a70b30fc5e35dc801462d4ce22227d49f81f795f389391c66701f3d5752ff"
+      "sha256": "7f3d81f35a98383ff664ec864ae8420b95483029b1202355a51d92368ccc1fe0"
     },
     "native": {
       "successful": [
@@ -349,6 +351,9 @@
         "te_controls",
         "te_css_decide",
         "te_displace",
+        "te_edge_begin",
+        "te_edge_decoration",
+        "te_edge_step",
         "te_edit_admit",
         "te_edit_inside",
         "te_edit_shift",
@@ -458,6 +463,9 @@
         "te_controls",
         "te_css_decide",
         "te_displace",
+        "te_edge_begin",
+        "te_edge_decoration",
+        "te_edge_step",
         "te_edit_admit",
         "te_edit_inside",
         "te_edit_shift",
@@ -568,12 +576,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 1004,
-        "residual": 732
+        "approved": 1007,
+        "residual": 736
       },
       "wasm32": {
-        "approved": 1004,
-        "residual": 732
+        "approved": 1007,
+        "residual": 736
       },
       "wasm_tests": {
         "replay": 4,
@@ -894,7 +902,7 @@
         "linebreak (excluding css)",
         "Work::due",
         "Work::due_chunk",
-        "Items::push_text, inline stack, item predicates, virtual scalars, UTF-16 map and cell predicates",
+        "Items::push_text, inline stack, borrowed edge queries, item predicates, virtual scalars, UTF-16 map and cell predicates",
         "plain and projected cells, side-table selection, shape indices and style queries",
         "byte index construction and lookup",
         "whitespace collapse, mode policies, phase_one, phase_two and collapse_normal",

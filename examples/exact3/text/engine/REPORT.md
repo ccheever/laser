@@ -88,7 +88,7 @@ Pilot. Replaying the same vectors in more modes adds tests only.
 | Group | Rust vectors | Tests per native arm | Wasm tests | Targeted changes refused |
 |---|---:|---:|---:|---:|
 | core | 1,927 | 57 | 24 | 73 |
-| flow | 858 | 248 | 58 | 70 |
+| flow | 1,018 | 269 | 79 | 70 |
 | bidi | 3,524 | 47 | 47 | 35 |
 | itemize | 401 | 14 | 14 | 16 |
 | prepare | 158 | 4 | 4 | 13 |
@@ -101,10 +101,10 @@ Pilot. Replaying the same vectors in more modes adds tests only.
 | [Frozen record transport](oracle/row_probe.py) | 0 | 78 | 78 | 0 |
 | [Sibling smoke test](oracle/imports/native.lsrk) | 0 | 1 | 0 | 0 |
 | [Arena refusal probe](oracle/budget_probe.lsrk) | 0 | 1 | 0 | 0 |
-| Total | 18,202 | 597 | 372 | 275 |
+| Total | 18,362 | 618 | 393 | 275 |
 
-The joined build has 1,422 symbols on both targets. Lean approved
-1,450 sites and retained 938 runtime checks per target. There were
+The joined build has 1,426 symbols on both targets. Lean approved
+1,453 sites and retained 942 runtime checks per target. There were
 zero counterexamples. All 78 frozen records crossed sibling calls
 as arguments, editable arguments, results and pairs of editable rows.
 The two transport builds each approved 838 sites with no remaining
@@ -114,13 +114,19 @@ separately from the recorded Rust vectors.
 The flow group now includes 96 sequences of 3,120 total operations.
 K matches opening and closing edges by index and generation, maintains
 the live prefix and distinguishes plain and decorated empty boxes.
-Rust supplies initialized slots and stores the typed output. The
-file remains partial.
+The [edge cursor](flow/edges.lsrk) additionally matched 160 stock
+queries over the public vector. These include ties, empty intervals,
+style changes and offsets through the native maximum. Rust supplies
+initialized slots, lends the typed rows and stores the output.
+The file remains partial.
 
 The [targeted checks](mutation-checks.json) keep exact input digests
 for all 275 refusals. A positive test runs regardless of the cache.
-The separate kmutate sample refused 365 of 370 changes across all
-ledgers, including [12 new inline changes](sample-inputs.json).
+The separate kmutate sample refused 381 of 386 changes across all
+ledgers, including [12 stack and 16 edge changes](sample-inputs.json).
+The final 16 edge faults were refused in the fast stage. The first
+pass missed three faults. The [flow notes](BLOCKERS.md#flow-limitations)
+describe the additional checks.
 [Core and flow](mutation-survivors.tsv) and [walk](walk/mutation-survivors.tsv)
 explain five equivalent survivors. That total includes all 123
 [shared changes](shared/mutation-sample.tsv) and the eight changes
@@ -131,12 +137,13 @@ for the interrupted run, missed cases, fixes and reassessment.
 Stock and integrated suites each passed 81 default engine tests,
 three additional release tests, three balance tests and 12 typeset
 tests. The four external Unicode tests remain unavailable.
-The harness matched 314 supplemental values. Reusing four stack
+The harness matched 321 supplemental values. Reusing four stack
 slots across six generations required four extensions, including
-cloning while open. All 107 required
+cloning while open. All 110 required
 native returns were observed. [Fault injection](skips.json) refused
-107 skipped calls, four incorrect scanner answers and an incorrect
-empty-box decoration that changed the number of shape requests. The old and
+110 skipped calls and six wrong answers. Four corrupted scanner
+results, one incorrect decoration and a reversed text-continuity
+decision each failed their witness. The old and
 new scanner paths each passed eight cancellation cases.
 
 The [generator](generated.json) compared 1,000,137 valid inputs and
@@ -146,13 +153,12 @@ small loans with virtual positions above 4 GiB.
 
 The [repository checks](BLOCKERS.md#repository-gate-on-3214567e)
 passed individually, including all 22 cap tests and 2,371 references
-across 337 LLP documents. The wrapper exhausted
-its 60-second budget in 60.10 seconds. Earlier attempts timed out
-during reference validation at 60.02 and 60.01 seconds.
+across 337 LLP documents. The wrapper timed out in reference validation
+at 60.01 seconds. The blocker log also preserves earlier timeouts.
 
 ## Cost and blockers
 
-[Raw pairs](bench.json) cover 29 workloads. The bounds are the fifth
+[Raw pairs](bench.json) cover 31 workloads. The bounds are the fifth
 and seventeenth ordered changes among 21 pairs with alternating
 execution order. Peak bytes count requested heap allocations. The
 public trials include the conversion to the Rust return type.
@@ -161,29 +167,31 @@ equivalent Rust loops with caller-provided output buffers.
 
 | Case | Rust median ns | K path median ns | Change (%) | Bounds (%) | Peak Rust / K |
 |---|---:|---:|---:|---:|---:|
-| Bounded stack | 529,875 | 1,713,792 | +148.74 | +97.49 to +158.18 | 0 / 0 |
-| Nested Items | 114,333 | 173,041 | +58.17 | +13.55 to +60.10 | 349,184 / 350,336 |
-| Text collection | 475,458 | 1,287,958 | +170.19 | +156.02 to +175.38 | 19,115 / 19,139 |
-| White space | 1,286,208 | 2,197,791 | +72.46 | +65.23 to +111.65 | 67,552 / 73,864 |
-| ASCII graphemes | 770,709 | 2,725,459 | +257.28 | +238.75 to +367.59 | 2,064 / 2,064 |
-| Corpus graphemes | 3,412,833 | 3,508,958 | +3.29 | +1.65 to +18.78 | 24,576 / 25,344 |
-| ASCII lines | 41,341,042 | 76,966,833 | +57.35 | +29.93 to +93.17 | 4,368 / 32 |
-| Corpus lines | 4,743,708 | 4,903,125 | +3.56 | -10.77 to +33.13 | 149,376 / 12,672 |
-| 512 places | 102,708 | 166,042 | +62.24 | +51.74 to +69.26 | 145,888 / 145,888 |
-| Paint | 5,869,042 | 8,896,791 | +49.12 | +32.46 to +86.51 | 157,280 / 157,330 |
-| Layout | 9,765,750 | 15,837,375 | +53.91 | +13.19 to +106.91 | 292,348 / 323,220 |
+| Edge queries | 952,541 | 4,801,667 | +394.98 | +375.07 to +420.96 | 0 / 0 |
+| 128 inline boxes | 636,333 | 1,080,834 | +71.05 | +64.74 to +76.38 | 161,876 / 161,876 |
+| Bounded stack | 869,167 | 1,738,458 | +100.01 | +97.01 to +143.88 | 0 / 0 |
+| Nested Items | 109,416 | 174,708 | +58.53 | +43.31 to +65.31 | 349,184 / 350,336 |
+| Text collection | 472,708 | 1,283,416 | +173.71 | +146.91 to +251.85 | 19,115 / 19,139 |
+| White space | 1,292,958 | 2,170,917 | +67.36 | +46.81 to +79.73 | 67,552 / 73,864 |
+| ASCII graphemes | 775,750 | 2,673,125 | +246.16 | +240.46 to +289.97 | 2,064 / 2,064 |
+| Corpus graphemes | 3,414,750 | 3,433,292 | +0.43 | -15.57 to +1.25 | 24,576 / 25,344 |
+| ASCII lines | 36,944,375 | 70,199,375 | +82.89 | +70.62 to +108.97 | 4,368 / 32 |
+| Corpus lines | 4,732,042 | 4,869,667 | +2.86 | -24.72 to +4.81 | 149,376 / 12,672 |
+| 512 places | 103,916 | 165,208 | +56.80 | +26.38 to +63.06 | 145,888 / 145,888 |
+| Paint | 5,857,333 | 8,943,000 | +55.80 | +28.31 to +103.32 | 157,280 / 157,330 |
+| Layout | 9,730,375 | 14,697,833 | +46.61 | -3.17 to +59.68 | 292,348 / 323,220 |
 
-The [inline study](research.md#matched-stack-and-shipping-collector)
-compares equivalent checked loops and the shipping collector. The
-public median fell from 203,334 ns to 173,041 ns after reusing
-initialized slots. Peak allocation still exceeded Rust by 1,152 bytes.
+The [edge study](research.md#borrowed-edge-queries) compares the
+bounded query with optimized Rust and the full caller with shipping
+Rust. Restricting payload reads to the tie scan preserved all
+outputs. Neither query nor layout timings establish parity.
 
 The layout digest matched across 2,194 lines. The integrated median
-was 53.91% slower and peak requested memory rose by 30,872 bytes.
-The repeated Rust control for layout ranged from −32.98% to +113.26%
-at the same ordered bounds. The size of the slowdown is uncertain.
-The [copy profile](cow-profile.json) found that eagerly copying
-clean input adds 6,274 peak bytes. Keep shipping Rust.
+was 46.61% slower by paired change and peak requested memory rose
+by 30,872 bytes. The Rust control bounds were −42.83% to +41.99%.
+The size of the slowdown is uncertain. The [copy profile](cow-profile.json)
+found that eagerly copying clean input adds 6,274 peak bytes.
+Keep shipping Rust.
 
 * Core needs typed payload producers, generic drop, the future
   executor and the remaining module exports. Flow needs durable
