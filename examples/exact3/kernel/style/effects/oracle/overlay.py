@@ -78,3 +78,13 @@ def apply(dest):
                     (here/'adapter/border.inc').read_text()+'\n'+s[s.index('#[cfg(test)]'):])
     import runpy
     runpy.run_path(str(here/'adapter/links.py'))['install'](root,forward)
+    # Leave only the K route for the private grammars in this copy.
+    for name,start,end in [
+        ('backdrop','const EXPECTED:', '#[cfg(test)]'),
+        ('space','/// An axis on its own:',"/// `translate`'s x, y and z"),
+        ('shadow','fn one_shadow(', '/// CSS `text-shadow`'),
+        ('shadow',"/// The value's tokens:",'#[cfg(test)]'),
+    ]:
+        path=root/(name+'.rs')
+        s=path.read_text()
+        path.write_text(s[:s.index(start)]+s[s.index(end,s.index(start)):])

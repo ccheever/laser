@@ -29,8 +29,19 @@ def workspace(key):
     shutil.copy(here/'examples.rs', ex/'effects.rs')
     shutil.copy(here/'reference.inc', ex/'effects_reference.inc')
     shutil.copy(here/'cases.txt', ex/'effects_cases.inc')
+    for name in ('backdrop','space','border','effects','shadow','symbols','stroke'):
+        path=Path('src/style')/(name+'.rs')
+        original=(c.rust/'kernel/style'/path).read_bytes()
+        if b'#[cfg(test)]' in original:
+            assert (src/path).read_bytes().endswith(original[original.index(b'#[cfg(test)]'):]),name
     if c.bench:
         shutil.copy(here/'bench.rs',ex)
+        shutil.copy('oracle/bench.rs',ex/'fallback.rs')
+        if key=='integrated':
+            # Exercise the shared workload against its real owner.
+            source=src/'src/position_try.rs'
+            tests=source.read_text().split('#[cfg(test)]',1)[1]
+            source.write_text(Path('oracle/adapter/position_try.rs').read_text()+'\n#[cfg(test)]'+tests)
     return ex
 
 def example(key,env):
@@ -46,9 +57,9 @@ def example(key,env):
     c.stage['vectors']=dict(count=len(data.splitlines()),sha256=hashlib.sha256(data.encode()).hexdigest())
     print(key,c.stage['vectors'],flush=True)
 
-def bench(env):
+def bench(env,program,workload):
     for key in ('stock','integrated'):
-        c.cargo(key,'build','--example','bench','-p','exact-kernel-style',env=env if key=='integrated' else None)
+        c.cargo(key,'build','--example',program,'-p','exact-kernel-style',env=env if key=='integrated' else None)
     pairs=[]
     expected=None
     for i in range(9):
@@ -57,7 +68,7 @@ def bench(env):
         order=order[i%3:]+order[:i%3]
         for name in order[::(-1 if i%2 else 1)]:
             key='stock' if name=='control' else name
-            exe=c.target/key/'release/examples/bench'
+            exe=c.target/key/'release/examples'/program
             rss=work/'rss'
             if sys.platform=='darwin':
                 result=c.run('/usr/bin/time','-l','-o',rss,exe)
@@ -72,7 +83,7 @@ def bench(env):
             pair[name]=dict(ns=ns,peak_rss_bytes=peak)
         pairs.append(pair)
         print(pair,flush=True)
-    report.update(workload='ordered backdrop parse, refusal, CSS and drop',calls=140000,
+    report.setdefault('workloads',{})[program]=dict(workload=workload,calls=140000,
         warmup=7000,samples=pairs,outputs=expected,paired_change_pct=statistics.median(
         100*(p['integrated']['ns']/p['stock']['ns']-1) for p in pairs))
 
@@ -113,6 +124,7 @@ def suites(key,env):
         assert result[package]>0
         if env:
             calls=sorted(set(trace.read_text().splitlines()))
+            assert any(name.startswith('ks_fx_') for name in calls),package
             c.stage.setdefault('suite_bindings',{})[package]=calls
             print(package,result[package],calls,flush=True)
     return result
@@ -162,7 +174,8 @@ def validate(ex,env):
     assert c.stage['stock']==c.stage['overlay']
     c.stage['skipped_calls']=skipped()
     c.stage=report['rung2']
-    c.stage.update(c.writers.mutation_pass(here,body,fixture,c.run,c.laser,c.arms,work))
+    from faults import mutation_pass
+    c.stage.update(mutation_pass(c, group, body, fixture))
     print(c.stage['passed'],len(c.stage['refused']),'faults refused',flush=True)
 
 def check():
@@ -177,7 +190,9 @@ def check():
     workspace('integrated')
     c.stage=report['rung3']
     example('integrated',env)
-    if c.bench: return bench(env)
+    if c.bench:
+        bench(env,'fallback','ordered position-try fallback parse, CSS and drop')
+        return bench(env,'bench','ordered backdrop parse, refusal, CSS and drop')
     manifest=ex.parent/'Cargo.toml'
     original=manifest.read_text()
     try:
@@ -188,7 +203,10 @@ def check():
             maths.generated(c.cargo,ex,c.stage,env)
     finally:
         manifest.write_text(original)
+    import sweep_state
+    report['rung2']['sampled_mutations']=sweep_state.verify()
     validate(ex,env)
+    report['group_rung3']=True
 
 if __name__=='__main__':
     try: check()

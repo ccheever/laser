@@ -1,6 +1,10 @@
 """Build the file-specific replay once, splice in each kmutate copy."""
-import os,sys,subprocess
+import os,re,sys,subprocess
 from pathlib import Path
+
+def joined(unit):
+    return re.sub('^from .* import .*$','',unit.read_text(),flags=re.M).strip()
+
 
 def replay(unit):
     import run as group
@@ -11,9 +15,9 @@ def replay(unit):
     marker='\n// End of focused source.\n'
     if (group.here/unit.name).exists():
         cases=(group.here/unit.name).read_text()
-        return focus(body+marker,marker,cases+' '+unit.read_text())+'\n'+cases
+        # Keep the entire mutated file, including its leading comments.
+        return focus(body,joined(unit)+'\n',cases)+'\n'+cases
     if kind in ('paint' ,'space','border','backdrop'):
-        import re
         # The dispatcher chooses the relevant Rust records at run time.
         # Drop unrelated paths here so a single mutation needs a smaller build.
         cases=(group.here/'replay.lsrk').read_text()
@@ -49,16 +53,13 @@ def main():
         dest=Path(os.environ['KMUTATE_ROOT'])
         test=dest/'mutant.lsrk'
         template=Path(os.environ[sys.argv[2]]).read_text()
-        test.write_text(template.replace('// MUTATED FILE',__import__('re').sub('^from .* import .*$','',Path(sys.argv[1]).read_text(),flags=8).strip()))
+        test.write_text(template.replace('// MUTATED FILE',joined(Path(sys.argv[1]))))
         os.execv(os.environ['LASER'],[os.environ['LASER'],'test',str(test),'--json'])
     import run as group
     os.chdir(group.root)
     for name in sys.argv[1:]:
         unit=group.here.parent/name
-        import re
-        text=unit.read_text().rstrip()
-        # The production join strips direct sibling imports.
-        text=re.sub('^from .* import .*$','',text,flags=re.M).strip()
+        text=joined(unit)
         binary=replay(unit)
         if text not in binary:
             binary=group.code()+'\n'+group.tests()
@@ -67,12 +68,12 @@ def main():
         template.write_text(binary.replace(text,'// MUTATED FILE'))
         full=template.with_suffix('.full')
         from focus import focus
-        marker='\n// End.\n'
         fixture=group.tests()
-        all_src=focus(group.code()+marker,marker,fixture+text)+'\n'+fixture
+        all_src=focus(group.code(),text+'\n',fixture)+'\n'+fixture
         assert all_src.count(text)==1
         full.write_text(all_src.replace(text,'// MUTATED FILE'))
-        result=subprocess.run(['kmutate' ,str(unit),'--root',str(unit.parent),'--jobs','2','--max','40',
+        template.with_suffix('.tsv').unlink(missing_ok=True)
+        result=subprocess.run(['kmutate',str(unit),'--root',str(unit.parent),'--jobs','2','--max','40',
                         '--fast',f'python3 -B oracle/sweep.py {name} KS_TEMPLATE',
                         '--run',f'python3 -B oracle/sweep.py {name} KS_FULL',
                         '--out',str(template.with_suffix('.tsv'))],

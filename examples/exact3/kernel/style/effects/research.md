@@ -112,3 +112,11 @@ checks every output bit against the converted source half. This
 retains the out-of-gamut test, including the negative green channel
 on the Display P3 half. The 151 focused tests and both copies of
 the vector example passed with the side adapter.
+
+[observed] The initial sampled layer sweep accepted a change that
+joined the kind checks with AND. The underlying tokenizer rejects
+invalid kinds on a fresh parse too, but a malformed resume can
+return a different error. Another change let the count reach nine
+when a caller corrupted the resumed state and supplied extra space.
+The new misuse case checks both. The normal grammar rejects the
+ninth comma-separated shadow before any row is stored.
