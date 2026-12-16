@@ -231,3 +231,12 @@ total and cannot identify individual arenas.
 * Import [shared/bands.lsrk](shared/bands.lsrk) for `src/edit.rs`. Use te_band_add for the exclusion callback's intervals in discovery order. te_band_probe returns 0 for full width, 1 for a tab-dependent measurement and 2 for exhaustion. te_band_reply advances only on a failed fit. Keep the closed empty-prefix fallback at the first interval.
 * Import [shared/cache_rows.lsrk](shared/cache_rows.lsrk) for `src/edit.rs`, `src/edit/source.rs`, `tests/inline_edits.rs`. Use te_cache_line for CachedLine in each paragraph generation. te_cache_match requires the saved restart fields and the exact canonical IDs for compatible bidi state, break snapshots and box stack. Acquire a core loan before insertion and drop it on refusal or retirement.
 * Import [shared/source_pieces.lsrk](shared/source_pieces.lsrk) for `src/edit/source.rs`, `src/edit.rs`, `tests/inline_edits.rs`. Use te_source_piece for ordered StyledSource rows and te_source_split for insertion_split at an empty edit range. Marker kinds 1 and 2 mark box edges. Zero denotes ordinary source. The returned cut takes the style at the first deepest nesting.
+
+## External callers
+
+* layout/corpus can vendor [paragraph_runs.lsrk](shared/paragraph_runs.lsrk)
+  beside the frozen [engine schema](shared.lsrk). The
+  [contract](EXPORTS.md#layoutcorpus) covers the balance request,
+  development placement overrides, visual glyph positions, logical
+  run ranges and source endpoints. Keep the provider and glyph
+  payloads live for the duration of the loan.
