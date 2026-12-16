@@ -176,6 +176,13 @@ def tests():
         code+=f'\tlet got=d.as_slice()\n\treturn got.eq_at(0,{literal(want)})\n'
     code+=streams(lines)
     code+=edge_tests()
+    from plan_model import cases as plan_cases
+    for i,(m,want) in enumerate(plan_cases()):
+        code+=f'\npub fn test_web_instance_plan_{40000+i}() -> bool:\n\tvar a: FixedArray[u32,{len(m)}]=fixed_new()\n'
+        for j,x in enumerate(m): code+=f'\ta[{j}]={x}\n'
+        code+=f'\tvar d: FixedArray[u8,{len(want)}]=fixed_new()\n'
+        code+=f'\tif web_instance_plan(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())!={len(want)}: return false\n'
+        code+=f'\tlet got=d.as_slice()\n\treturn got.eq_at(0,{literal(want.hex())})\n'
     phase.update(vectors=len(lines),abi_refusals=len(refusals),refusal_digest=hashlib.sha256('\n'.join(refusals).encode()).hexdigest(),digest=hashlib.sha256('\n'.join(lines).encode()).hexdigest())
     return code
 

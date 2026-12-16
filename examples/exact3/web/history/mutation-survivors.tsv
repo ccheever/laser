@@ -4,3 +4,18 @@ tab_keys.lsrk	75	<	<=	A walk of count parent edges already reaches zero or revis
 route_split_cold.lsrk	24	<	<=	base_display writes at least one byte on success for every f64 including zero and nonfinite values. Output exhaustion is negative. There is no zero return.
 route_split.lsrk	44	<	<=	Only the equal-width case changes the branch. The assigned integer already equals min_px and no other state is changed.
 route_split.lsrk	55	n<0	false	Route spans are already validated. Only capacity failure (-1) reaches this guard. At u32::MAX the following base_padded cannot fit 16 bytes in any u32-sized destination and returns -1 before writing. The intervening hash is pure.
+wide.lsrk	10	k<0	false	Unreachable. web_history_part refuses dst.len<8 before any wide call, so both header words fit. script_parts calls progress with size 0, where a failed word gives k=-1 and k+size is the same -1.
+wide.lsrk	10	<	<=	k is the header end (8) or -1. It is never 0.
+wide.lsrk	30	used<marker.len	false	Unreachable. A part that is not the last has at least 32 bytes, and its valid prefix loses at most 3 bytes to a cut scalar, so used>=29>19.
+wide.lsrk	30	<	<=	Unreachable for the same reason. used>=29, never 19.
+wide.lsrk	32	>	>=	s is the validated prefix, so s[0] is never a continuation byte and the loop stops at 0 either way.
+wide.lsrk	34	<	<=	n is at least the 8-byte header or negative. It is never 0.
+wide.lsrk	50	<	<=	n is at least the 8-byte header or negative. It is never 0.
+wide.lsrk	58	as_u64(i)>=6*as_u64(s.len)+2	false	Scratch sizing only. Without the bound the quote buffer takes dst.len bytes instead of at most 6*len+2. base_quote writes the same bytes and returns the same length.
+wide.lsrk	58	>=	>	Scratch sizing only. The buffer gains one unused byte.
+wide.lsrk	64	<	<=	n is at least the 8-byte header or negative. It is never 0.
+wide.lsrk	71	<	<=	The escaped piece is never empty. A first part keeps its opening quote, a last part its closing quote, and any other part has at least 29 valid bytes.
+wide.lsrk	74	<	<=	n is at least the 8-byte header or negative. It is never 0.
+web_keep.lsrk	41	false	true	Unreachable. The scratch arena starts at size 0 with no budget, so push fails only when the allocator itself fails. No input selects that branch.
+web_keep.lsrk	59	prefix<0	false	A negative prefix is -1 from a short destination. The final web_history_add receives it as pos and returns it unchanged, after replacements that only fill scratch arenas.
+web_keep.lsrk	59	<	<=	web_web_keep_emit always writes its constant prefix, so a successful prefix is never 0.
