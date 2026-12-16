@@ -101,6 +101,10 @@
     },
     "joined": {
       "paths": [
+        "core/parts.lsrk",
+        "core/scan.lsrk",
+        "core/owner.lsrk",
+        "core/scan_owner.lsrk",
         "flow/whitespace.lsrk",
         "flow/items.lsrk",
         "flow/index.lsrk",
@@ -110,6 +114,8 @@
         "flow/store.lsrk",
         "flow/publish.lsrk",
         "flow/views.lsrk",
+        "flow/owner.lsrk",
+        "flow/item_owner.lsrk",
         "bidi/bidi.lsrk",
         "bidi/sequence.lsrk",
         "bidi/css.lsrk",
@@ -131,13 +137,13 @@
         "edit/source.lsrk",
         "edit/edit.lsrk"
       ],
-      "symbols": 1426,
-      "sha256": "5b0bbfe21e5388aef773a276ad77b153ff9086b7d2f4c2d4e1391a5cac901475",
-      "approved": 1453,
-      "residual": 942,
+      "symbols": 1430,
+      "sha256": "0eddd6303dadb4d4441ed338d047171132f2ea18037d0f17e86b370a9e4b35cb",
+      "approved": 1496,
+      "residual": 943,
       "wasm32": {
-        "approved": 1453,
-        "residual": 942
+        "approved": 1496,
+        "residual": 943
       }
     },
     "siblings": {
