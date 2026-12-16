@@ -50,3 +50,11 @@ with its compiler, source digest and replay command. The original 135
 rows for the five unaffected files retain their original pin. The two
 new samples each contain 40 edits. The [individual results](oracle/kmutate.tsv)
 are separate from the hand-written faults checked on every full run.
+
+To reproduce an inputs digest, use the recorded revision and start
+SHA-256 with the compiler pin and a NUL byte. In sorted path order,
+append each relative path, a NUL and the 32 raw bytes of that file's
+SHA-256. Include every .lsrk under Studio except the separate api
+package, plus order, vendor/order and vendor/base/SNAPSHOT. The digest
+covers the actual fixtures and dependencies of that revision. The old
+samples are historical results. No current-compiler count includes them.

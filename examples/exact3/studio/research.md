@@ -191,7 +191,7 @@ The archive and short-path checks were verified separately. The
 repository gate exceeded its 60-second budget under contention.
 All four components passed independently after the second merge.
 
-## Portability audit
+## Portability audit on Update 5
 
 [observed] The six base files match the published 006 snapshot byte
 for byte. The runner checks the latest published snapshot as well as
@@ -226,7 +226,7 @@ actual changes. The original 12-per-file sample and its retest remain
 separate historical data. Undetected faults outside the sample remain
 possible.
 
-## Archived run
+## Archived run on Update 5
 
 [observed] I extracted `git archive HEAD` at 6d8ef4959 into scratch
 and ran the unedited check there with LANE and LANE_ROOT unset.
@@ -255,7 +255,7 @@ adapter recorded 98. The 49 synchronous calls agreed byte for byte.
 The adapter made 2,735 logged calls. The server passed 5 tests
 with 7 logged calls. Its 7 canvas tests made none. The combined
 trace supplied 1,034 distinct transitions to 65 fresh tests per
-Laser arm. The checked-in evidence is the runner output from this run.
+Laser arm. The Update 7 results below supersede that evidence.
 
 [observed] Two earlier archive attempts on the previous compiler
 failed with a 15-second browser context timeout. The first affected
@@ -264,8 +264,51 @@ also hit the timeout without any Studio code. Neither the timeout
 nor the assertions changed. The browser remains a load-sensitive
 prerequisite. I did not run a Linux host.
 
-[observed] The new [live-bound benchmark](oracle/bench.csv) measured
+[observed] The Update 5 [live-bound benchmark](oracle/bench.csv) measured
 7.99 microseconds per Rust call, 17.23 per K call and 8.31 for the second
 Rust control at the median. The median paired K/Rust ratio was
 2.02. The second Rust timing divided by the first ranged from
 0.34 to 1.54. The shared process peaked at 4,064 KiB.
+
+
+## Independent audit on Update 7
+
+[observed] Before changing the vectors I reproduced m7 on an archive
+with the earlier fixtures. The scenario and the host were identical in
+its sole NoHost example. Reversing the roles of two unequal strings in
+two new calls to the pinned board makes each field observable. The
+replay failed with m7 and passed with the unchanged implementation.
+The message and fix are both checked. The adapter still uses Rust Debug
+to render opaque host Record, Answered and Verdict details.
+
+[observed] Each of the 18 dependency files matches its peer at the
+integration merge. The runner compares the six base files with the
+newest publication (007 here) and a frozen SHA-256 index. Requiring a
+specific snapshot number in addition to the byte comparisons caused
+the reviewer's clean check to fail on an identical publication.
+
+[observed] The newly inventoried server is a separate package.
+The comparison links the original private helpers beside the exported
+K functions. The length parser distinguishes a syntax error in a long
+field, u64 overflow and a representable number over 4 MiB. The last
+two give different 413 bodies. The percent decoder accepts a plus sign
+in the first hex position as the original Rust radix parser does.
+It applies replacement spans after decoding. The generated comparison
+uses deterministic fragments, decimal fields, randomized ports, escapes,
+Unicode and 8 KiB fields. It compares all nine helpers on a million inputs.
+The saved cases use the original Rust outputs and all 256 header bytes.
+
+[observed] The K-backed copy of the server passed the five original
+tests and recorded eight distinct helper calls. None of the five passes
+a path parameter to decode. The fixed and generated comparisons cover
+that function, including malformed encodings. Bypassing each helper
+separately broke the comparison. The public binary still depends on Rust
+for request and authorization logic, CLI, I/O, JSON, routing, scheduler
+and file service. In particular the Studio API port does not yet expose
+the exact serde_json text needed in HTTP errors.
+
+[observed] All 40 sampled server mutations and all 40 text mutations
+were rejected on 3214567e. The 135 rows from unchanged files retain
+the recorded pin 91ed8193. No sampled fault survived or timed out.
+The per-file digests and commands are in oracle/kmutate-pins.tsv.
+These samples cannot rule out faults at untested sites.
