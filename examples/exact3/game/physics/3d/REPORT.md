@@ -1411,3 +1411,24 @@ The original suites passed 11 tree, 10 refresh and 10 topology
 tests. Hulls passed four tests with one ignored. Terrain, Search
 and Drift verified with the new source. Inventory counted 10,255
 tests with no rung changes.
+
+At 05:04 UTC on December 16 the mirror remained at aa4e82d684.
+The compiler notes were unchanged. All 459 vendored files matched
+their sources. The shared search callback refused all 28 edits.
+Flights refused 93 of 101. Five survivors read unused plane
+references. The new test stores invalid references in each unused
+slot and now rejects all five. The remaining three edits at equal
+flight limits are equivalent. Neither sweep timed out. The four
+flight tests passed on the three arms and Wasm, with 19 approved
+and two residual sites per Lean target.
+
+A known-directory mutation changed the binary search advance to
+zero. I interrupted the stalled Wasm instance. The runner reported
+71 refusals out of 73. The corrected sweep counts 70 refusals and
+one timeout of 161 seconds. A pivot change is equivalent on this
+original unbounded loop. The other survivor shifted an insertion
+at n+j instead of n-j. A scratch rebuild bounded the search to 32
+probes and inserted a fourth row before all three existing rows.
+Both the stalled and incorrectly shifting edits now fail replay
+with `1 !== 0`. Three direct tests passed on all arms and Wasm with
+19 approved and no residual sites on either target.

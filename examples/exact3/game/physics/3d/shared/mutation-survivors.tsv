@@ -38,3 +38,6 @@ shared/overlaps.lsrk	44	false	true	right mark	The all-pairs callback ignores bot
 shared/workspace.lsrk	40	>=	>	reservation unchanged	When n equals count, both loops are empty and both returns equal zero. Neither branch touches a slot.
 shared/feature_keys.lsrk	35	2	3	lower bound	At b1e300bd0c the unbounded search can choose any pivot in the half-open range. Either branch shrinks the range for division by three.
 shared/worklists.lsrk	15	2	3	lower bound pivot	At a8a3b0ad82 this changes only the pivot within the half-open interval. Either branch still shrinks and preserves the first eligible key.
+shared/flights.lsrk	76	>=	>	first limit	At equality the capacity is zero by subtraction. A second endpoint over budget still takes the early return.
+shared/flights.lsrk	76	>=	>	second limit	At equality the capacity is zero by subtraction. A first endpoint over budget still takes the early return.
+shared/flights.lsrk	77	>	>=	equal advances	Either subtraction has the same operands when the two advances agree.

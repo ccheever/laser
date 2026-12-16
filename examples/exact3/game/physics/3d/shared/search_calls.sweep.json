@@ -1,0 +1,20 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/search_calls.lsrk",
+  "sha256": "65e693173fa272dbebde3bc51e515fc9a7239a23d4b50faff0d5523089903dec",
+  "command": [
+    "kmutate",
+    "shared/search_calls.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit search_calls",
+    "--max",
+    "150"
+  ],
+  "tried": 28,
+  "refused": 28,
+  "timed_out": 0,
+  "survivors": []
+}

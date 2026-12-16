@@ -1,0 +1,102 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/flights.lsrk",
+  "sha256": "9c3550d5895838bcf2defcd12048e725e72810af0c2de942564f66460015e548",
+  "command": [
+    "kmutate",
+    "shared/flights.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit flights",
+    "--max",
+    "150"
+  ],
+  "tried": 101,
+  "refused": 93,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "65",
+      "was": ">",
+      "became": ">="
+    },
+    {
+      "line": "66",
+      "was": ">",
+      "became": ">="
+    },
+    {
+      "line": "66",
+      "was": "1",
+      "became": "0"
+    },
+    {
+      "line": "67",
+      "was": ">",
+      "became": ">="
+    },
+    {
+      "line": "67",
+      "was": "2",
+      "became": "1"
+    },
+    {
+      "line": "76",
+      "was": ">=",
+      "became": ">"
+    },
+    {
+      "line": "76",
+      "was": ">=",
+      "became": ">"
+    },
+    {
+      "line": "77",
+      "was": ">",
+      "became": ">="
+    }
+  ],
+  "rechecked": {
+    "sha256": "9c3550d5895838bcf2defcd12048e725e72810af0c2de942564f66460015e548",
+    "replay_sha256": "58b9db722999568cc438e339b5348b82c6eefc443591418b243847be69ab4431",
+    "edits": [
+      {
+        "line": 65,
+        "offset": 13,
+        "before": ">",
+        "after": ">=",
+        "exit": 1
+      },
+      {
+        "line": 66,
+        "offset": 13,
+        "before": ">",
+        "after": ">=",
+        "exit": 1
+      },
+      {
+        "line": 66,
+        "offset": 14,
+        "before": "1",
+        "after": "0",
+        "exit": 1
+      },
+      {
+        "line": 67,
+        "offset": 13,
+        "before": ">",
+        "after": ">=",
+        "exit": 1
+      },
+      {
+        "line": 67,
+        "offset": 14,
+        "before": "2",
+        "after": "1",
+        "exit": 1
+      }
+    ]
+  }
+}
