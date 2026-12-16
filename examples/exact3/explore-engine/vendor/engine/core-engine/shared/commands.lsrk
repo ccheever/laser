@@ -1,0 +1,72 @@
+from "types.lsrk" import CeSpan, CeHostCommand
+
+// The two spans reference distinct stores. Pending commands carry
+// string handles, resolved commands carry host numbers. An in-flight
+// batch is an immutable prefix of the resolved store.
+pub record CeCommandFlight:
+	session: u64
+	generation: u32
+	revision: u64
+	count: u32
+
+pub record CeCommandQueue:
+	pending: u32
+	resolved: u32
+	flight: CeCommandFlight
+
+pub fn ce_commands_new() -> CeCommandQueue:
+	let flight=CeCommandFlight(session:0,generation:0,revision:0,count:0)
+	return CeCommandQueue(pending:0,resolved:0,flight:)
+
+pub fn ce_command_add(edit queue: CeCommandQueue, edit rows: Arena[CeHostCommand], item: CeHostCommand, resolved: bool) -> bool:
+	var n=queue.pending
+	if resolved: n=queue.resolved
+	if n>rows.len or n==4294967295: return false
+	if n==rows.len:
+		if not rows.push(item): return false
+	else: rows[n]=item
+	if resolved: queue.resolved=n+1
+	else: queue.pending=n+1
+	return true
+
+pub fn ce_commands_resolve(edit queue: CeCommandQueue) -> CeSpan:
+	let pending=CeSpan(first:0,count:queue.pending)
+	queue.pending=0
+	return pending
+
+// Dialog commands and host commands use separate flights. The owner
+// supplies the pending dialog count or the resolved host count.
+pub fn ce_command_freeze(session: u64, generation: u32, revision: u64, count: u32) -> CeCommandFlight:
+	return CeCommandFlight(session:,generation:,revision:,count:)
+
+pub fn ce_commands_bind(edit queue: CeCommandQueue, session: u64, generation: u32, revision: u64) -> bool:
+	let prior=queue.flight
+	if queue.resolved==0 or prior.count!=0: return false
+	queue.flight=ce_command_freeze(session:,generation:,revision:,count:queue.resolved)
+	return true
+
+pub fn ce_command_ack(edit flight: CeCommandFlight, session: u64, generation: u32, revision: u64) -> u32:
+	if flight.session!=session or flight.generation!=generation or flight.revision!=revision: return 0
+	let n=flight.count
+	flight.count=0
+	return n
+
+// A mismatched receipt leaves the flight alone but still delivers
+// later resolved commands. A refusal drops only a matching flight.
+// The consumer reads the returned range before mutating this queue.
+pub fn ce_commands_take(edit queue: CeCommandQueue, edit rows: Arena[CeHostCommand], session: u64, generation: u32, revision: u64, refused: bool) -> CeSpan:
+	let empty=CeSpan(first:0,count:0)
+	var flight=queue.flight
+	if queue.resolved>rows.len or flight.count>queue.resolved: return empty
+	let n=ce_command_ack(edit flight:,session:,generation:,revision:)
+	queue.flight=flight
+	if refused:
+		if n==0: return empty
+		queue.resolved-=n
+		for i in 0..<queue.resolved:
+			let row=rows.at(i+n)
+			rows[i]=row
+		return empty
+	let count=queue.resolved-flight.count
+	queue.resolved=flight.count
+	return CeSpan(first:flight.count,count:)

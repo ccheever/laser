@@ -1,0 +1,67 @@
+from "types.lsrk" import CeEntries, CeRouteFence, CeRoutesVisit, CeSpan
+from "visit_store.lsrk" import CeVisitLoan, ce_visit_bind, ce_visit_read, ce_fence_store, ce_fence_read
+
+@export_abi
+fn test_ce_visit_prefix() -> bool:
+	var loans: Arena[CeVisitLoan]=arena_new(0)
+	var state: FixedArray[u64,7]=fixed_new()
+	var entries=CeEntries(rows:0,inspector:3)
+	if ce_visit_bind(edit loans:,entries:,capacity:3,urls:2,bytes:5,state:state.as_slice())!=0: return false
+	entries.rows=4
+	entries.inspector=0
+	if ce_visit_bind(edit loans:,entries:,capacity:3,urls:2,bytes:5,state:state.as_slice())!=0: return false
+	entries.inspector=3
+	if ce_visit_bind(edit loans:,entries:,capacity:3,urls:2,bytes:5,state:state.as_slice().take(6))!=0: return false
+	state[0]=4294967299
+	if ce_visit_bind(edit loans:,entries:,capacity:3,urls:2,bytes:5,state:state.as_slice())!=0: return false
+	state[0]=3
+	if ce_visit_bind(edit loans:,entries:,capacity:3,urls:2,bytes:5,state:state.as_slice())!=1: return false
+	let loan=loans.at(0)
+	let pair=loan.entries
+	return loan.count==3 and loan.urls==2 and loan.bytes==5 and pair.rows==4 and pair.inspector==3
+
+@export_abi
+fn test_ce_visit_text() -> bool:
+	var urls: Arena[CeSpan]=arena_new(0)
+	var loan=CeVisitLoan(entries:CeEntries(rows:1,inspector:1),count:2,urls:2,bytes:5)
+	var value=CeSpan(first:21,count:13)
+	var row=CeRoutesVisit(id:0,origin:2,route:1,order:1,column:0,group:0,presentation:0,stack:1,pushed:1)
+	if not urls.push(CeSpan(first:0,count:2)): return false
+	if ce_visit_read(loan:,position:1,row:,edit urls:,edit text:value)!=0: return false
+	if not urls.push(CeSpan(first:2,count:3)): return false
+	if ce_visit_read(loan:,position:2,row:,edit urls:,edit text:value)!=0: return false
+	if value.first!=21 or value.count!=13: return false
+	if ce_visit_read(loan:,position:1,row:,edit urls:,edit text:value)!=3: return false
+	if value.first!=2 or value.count!=3: return false
+	loan.urls=1
+	if ce_visit_read(loan:,position:0,row:,edit urls:,edit text:value)!=0: return false
+	row.origin=1
+	row.pushed=0
+	if ce_visit_read(loan:,position:0,row:,edit urls:,edit text:value)!=2: return false
+	if value.first!=0 or value.count!=2: return false
+	urls[0]=CeSpan(first:6,count:0)
+	if ce_visit_read(loan:,position:0,row:,edit urls:,edit text:value)!=0: return false
+	urls[0]=CeSpan(first:1,count:4294967295)
+	if ce_visit_read(loan:,position:0,row:,edit urls:,edit text:value)!=0: return false
+	urls[0]=CeSpan(first:5,count:0)
+	if ce_visit_read(loan:,position:0,row:,edit urls:,edit text:value)!=2: return false
+	if value.first!=5 or value.count!=0: return false
+	row.origin=0
+	value.count=9
+	if ce_visit_read(loan:,position:1,row:,edit urls:,edit text:value)!=1: return false
+	return value.first==0 and value.count==0
+
+@export_abi
+fn test_ce_fence_rows() -> bool:
+	var words: FixedArray[u64,8]=fixed_new()
+	var a=CeRouteFence(sequence:18446744073709551615,present:1,visit:0)
+	let b=CeRouteFence(sequence:3,present:0,visit:4294967296)
+	if ce_fence_store(edit words:words.as_mut_slice(),index:2,row:a): return false
+	if ce_fence_read(words:words.as_slice(),index:2,edit row:a): return false
+	if not ce_fence_store(edit words:words.as_mut_slice(),index:0,row:b): return false
+	if not ce_fence_store(edit words:words.as_mut_slice(),index:1,row:a): return false
+	if words[0]!=3 or words[1]!=0 or words[2]!=4294967296 or words[3]!=18446744073709551615 or words[4]!=1 or words[5]!=0: return false
+	if not ce_fence_read(words:words.as_slice(),index:0,edit row:a): return false
+	if a.sequence!=3 or a.present!=0 or a.visit!=4294967296: return false
+	if not ce_fence_read(words:words.as_slice(),index:1,edit row:a): return false
+	return a.sequence==18446744073709551615 and a.present==1 and a.visit==0
