@@ -56,4 +56,6 @@ fn attach_compute_timestamps(desc:&MTLComputePassDescriptor, buffer:&ProtocolObj
         entries[name]=key
     from effects import verify
     refused=list(entries)+verify(work,laser,call)
+    import callbacks
+    refused+=callbacks.check(work,laser,call)
     return dict(entries=len(refused),refused=refused)

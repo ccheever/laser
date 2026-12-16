@@ -17,7 +17,7 @@ for external owners and [LEAD-NOTES.md](LEAD-NOTES.md) for group handoffs.
 | [reports](coverage.csv) | Feedback, calibration, timestamp SDK request order, counters, memory accounting | Host clocks, SDK callbacks and device table iterators |
 | [archive](archive/coverage.csv) | Key, envelope, saved-file reuse and locked publication protocol | Rust descriptor collection, staging and SDK serialization |
 | [validation](validation/coverage.csv) | Texture, clip, compute, draw, binding and entry checks | Rust borrowed validation view, reflection and invalidation |
-| [native](native/coverage.csv) | [SDK targets, timestamps, encoder, diagnostics, buffer, presentation and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
+| [native](native/coverage.csv) | [SDK targets, timestamps, encoder, diagnostics, buffer, one-shot presentation, main-thread routing and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
 | [pacing](pacing/coverage.csv) | Link choice, slot generations, idle and rate policy, claim release and join order | Rust locks, run loop, native delegate, job channel and device lookup |
 | [surfaces](surfaces/coverage.csv) | Surface directory, session priority, claims, visibility, retry and presentation checks | Host window, layer and drawable lifetime |
 | [resources](resources/coverage.csv) | Live and staged directories, pipeline issue and drain, indirect pool and reservations | Rust payloads, descriptors, staging, buffers and clamp encoder |
@@ -205,10 +205,10 @@ None of this scaffolding counts toward coverage.
 
 | Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| reports | 1393 | 515 | 1315 | 294 | 22 | 71 |
+| reports | 1393 | 515 | 1425 | 294 | 22 | 71 |
 | archive | 504 | 200 | 202 | 104 | 17 | 0 |
 | validation | 436 | 60 | 152 | 39 | 17 | 0 |
-| native | 1391 | 508 | 665 | 157 | 18 | 34 |
+| native | 1549 | 541 | 840 | 157 | 18 | 34 |
 | pacing | 296 | 152 | 244 | 37 | 17 | 0 |
 | surfaces | 234 | 23 | 96 | 16 | 17 | 0 |
 | resources | 329 | 93 | 125 | 55 | 17 | 0 |

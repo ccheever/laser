@@ -3,7 +3,8 @@
 Reports is done. Archive, validation and native contain integrated K and
 have remaining Rust owners. Their [archive](archive/BLOCKERS.md),
 [validation](validation/BLOCKERS.md) and [native](native/BLOCKERS.md)
-notes give file-level reproducers. The [pacing notes](pacing/BLOCKERS.md) cover the current lead group. The coordinator can staff every
+notes give file-level reproducers. The lead owns native. The [pacing notes](pacing/BLOCKERS.md)
+cover its first consumer. The coordinator can staff every
 other unfinished group against the frozen interfaces. The list below
 describes remaining dependencies for completion. It does not prevent
 work on a group. Device now supplies typed command writers, descriptor

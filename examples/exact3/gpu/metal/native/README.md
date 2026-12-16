@@ -7,11 +7,11 @@ interfaces. Consult [coverage.csv](coverage.csv) before using an operation.
 | Rust boundary | K operation | Ownership |
 |---|---|---|
 | EncoderScope::open, Encoding::end and Drop, FailedEncoding::close and Drop | gm_scope_open, gm_scope_event, gm_encoding_open, gm_encoding_close | K records a close before the native call, orders retries, retains a failed pair through recovery and decides final quarantine. Host holds both Objective-C objects. |
-| native, error_text, command_buffer_error, consumed_payload_refusal, os_build, host_time_ns | gm_native_message, gm_native_background, gm_native_step, gm_native_os_build, gm_report_ns | K owns exception diagnostics, domain and code classification, bounded error traversal, build identifier length and clock conversion. SDK owns raw exceptions, error objects and clock. |
+| native, error_text, command_buffer_error, consumed_payload_refusal, os_build, host_time_ns | gm_native_message, gm_native_background, gm_completion_failure, gm_native_step, gm_native_os_build, gm_report_ns | K owns exception diagnostics, domain and code classification, bounded error traversal, build identifier length and clock conversion. SDK owns raw exceptions, error objects and clock. |
 | Layer, Claim, swap_claim | gm_layer_open, gm_layer_raw, gm_layer_drop, gm_native_claim | Host enters the layer monitor and reads association identity. K authorizes replacement. The host releases on the designated thread. |
 | texture, write, read, draw, sizes, pass_color, pipeline_color | gm_native_texture, gm_native_span, gm_native_rows, gm_native_draw, gm_native_inline, gm_native_color | K selects shape, usage, count, offset and valid buffer ranges. Host binds descriptors, lends bytes and issues encoder calls. |
 | read_bytes, private_buffer, load_clamp_pipeline, compute_sizes, compute_set_bytes | gm_native_span, gm_native_scratch, gm_native_clamp, gm_native_inline | K checks bounds and decides allocation and pipeline order. SDK owns the library, buffer, function and actual dispatch. |
-| on_presented, record_presented, presenting_completion, on_completed, session_state | gm_native_handler, gm_native_presented, gm_native_session | K chooses delivery mode and eligibility to publish the first picture and classifies session observations. Host registers and retains blocks and owns the atomic flag. |
+| on_presented, record_presented, presenting_completion, on_completed, on_main, session_state | gm_native_handler, gm_signal_open, gm_signal_finish, gm_native_presented, gm_on_main, gm_native_session | K selects a handler, consumes its ticket, classifies buffer status, routes main-thread work and classifies session observations. Host registers and retains blocks and owns the atomic flag. |
 | build.rs | gm_native_sdk | K chooses the Apple SDK, deployment flags and shader language standard. Cargo runs the host compilers. |
 | attach_compute_timestamps | gm_compute_stamp | K orders the five SDK messages and supplies the slot, buffer token and two checked sample indices. |
 | host_tests, ffi_faults, public_api, no_translator | Rust tests and doubles | These stay in the original workspace. Test-only scanning, compilation, SDK queries and fixture baking remain Rust. |
@@ -26,7 +26,7 @@ the ordinary return. The group does not redefine shared records.
 Run `./check.sh` here in the same environment as the parent driver.
 It builds each K implementation with Lean, compiles the reference
 functions with scripted native objects, compares all saved observations
-and exercises selected faults. `./check.sh build` and `./check.sh replay`
+and verifies the saved fixed-vector refusals. `./check.sh build` and `./check.sh replay`
 work without Rust sources. For a targeted replay set GM_NATIVE_FOCUS to
 limits, encoding, errors, present, host, draw, sdk or stamp. Only `harvest` and
 `record` refresh the committed TSVs. The default check only compares them.
@@ -56,4 +56,26 @@ the original Rust operation on a fresh object. Other native paths still
 have narrower controls. The Apple check reads the real compute attachment
 and tests that skipping it leaves the buffer missing.
 
-Scaffolding totals 1391 Rust oracle lines, 508 Rust adapter lines, 665 Python lines, 157 K replay lines, 18 shell lines and 34 Node lines.
+## Presentation and completion
+
+Each SDK block captures one GmSignal. Its single local ticket and
+destination are both 1. The SDK retains the closure and its payload.
+A host mutex protects only the K transition. The caller releases the
+guard before publishing a first picture, passing a drawable result to
+its recipient or reporting completion. K consumes the ticket before
+delivery and ignores a duplicate. The fallback now reaches
+gm_native_presented inside gm_signal_finish. The case tracer observes
+both signal calls at the generated Rust boundary. The unchanged
+ffi_faults test still checks the rejected and successful statuses and
+a real buffer.
+
+The recording SDK runs the actual production overlay and the original
+Rust functions. It checks successful presentation, failed completion,
+an unsupported selector, single delivery, immediate dispatch and a
+queue hop. It also checks that a foreign error domain never causes a
+code read. Seven presentation entries and the completion classifier
+each have a separate stock-result control. The snapshot-only completion
+registration runs on the recording SDK. The default Cargo configuration
+does not exercise that feature.
+
+Scaffolding totals 1549 Rust oracle lines, 541 Rust adapter lines, 840 Python lines, 157 K replay lines, 18 shell lines and 34 Node lines.

@@ -364,6 +364,14 @@ loan. Window size, display ownership and drawable lifetimes remain.
 | ffi/present.rs | ffi::on_main | gm_callbacks.lsrk | gm_on_main selects immediate execution or posting an owned operation on the main queue. |
 | ffi.rs | ffi::PipelineResult delivery | gm_callbacks.lsrk | Use gm_signal_open with tag 4. gm_signal_finish sends the state, delivers the error or returns the unclaimed retain for release. |
 
+The native overlay now imports gm_callbacks for both presented and
+completed SDK blocks, main-thread dispatch and command-buffer error
+classification. Keep signal storage local to its registered block.
+Release its guard before delivering to pacing, surfaces or transfers.
+The classifier requests a code read only after a Metal domain match.
+Window owners supply the real main-thread marker and execute the
+selected queue operation. The pipeline sender remains a separate owner.
+
 Ffi/encode.rs indirect draw lookup already reaches gm_directory_find
 in gm_directory.lsrk through Resources::buffer. The SDK receives the
 retained buffer in the returned slot. The encoder lifetime remains native.
