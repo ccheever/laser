@@ -45,6 +45,9 @@ fn main(){
     for seed in STATE_SEEDS {
         emit(1,seed,&format!("field-state-{seed}.json"), &["--notes-suite","--applier-fixtures","--applier-seed",seed]);
     }
+    for seed in ["","uses-identifier-as-node"] {
+        emit(1,seed,&format!("window-identity-{seed}.json"), &["--notes-suite","--applier-fixtures","--applier-seed",seed]);
+    }
     for seed in NOTE_SEEDS {
         let name=format!("notes-{}.json",if seed.is_empty() {"control"} else {seed});
         emit(2,seed,&name,&["--notes-suite","--applier-seed",seed]);

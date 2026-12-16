@@ -30,12 +30,17 @@ def simulator_cases(rows):
         cases.append(f"return at_fields_schema_prepare(field: {lit(field)}, action: {lit(action)})=={before}")
     for tag,*r in rows:
         if tag=="sample":
+            cases.append('return not at_fields_map(s: b"\\x0a")')
+            for cap in [0,6,7,8,9,16,17,18,19,20,27,28,29,30,31,32,46,47]:
+                cases.append(f"var buf: Arena[u8]=arena_new(0)\nreturn not at_fields_schema_sample(n: 1, paint: 0, clip: 0, capacity: {cap}, edit buf:)")
+            for n,p,c in [(0,0,0),(1,1,0),(1,0,1),(4294967271,0,0)]:
+                cases.append(f"var buf: Arena[u8]=arena_new(0)\nreturn not at_fields_schema_sample(n: {n}, paint: {p}, clip: {c}, capacity: 1024, edit buf:)")
             expected="".join(name+chr(int(bool(owned))) for name,owned in r[0])
             cases.append(f"""var buf: Arena[u8]=arena_new(0)
-if not at_fields_schema_sample(n: {len(ops)}, paint: {named("Paint.node","move")}, clip: {named("ClipRect.x","set")}, edit buf:): return false
+if not at_fields_schema_sample(n: {len(ops)}, paint: {named("Paint.node","move")}, clip: {named("ClipRect.x","set")}, capacity: {len(expected)}, edit buf:): return false
 return at_devices_same(a: buf.as_slice(), b: {lit(expected)})""")
         if tag=="notes":
-            observed,expected,ok=r
+            observed,expected,ok=r[:3]
             pair=json.dumps([observed["notes"][0],expected[0]],separators=(',',':'),ensure_ascii=False)
             cases.append(f"return at_fields_notes_compare({lit(pair)})=={str(ok).lower()}")
         if tag=="names":
@@ -48,6 +53,29 @@ return at_devices_same(a: buf.as_slice(), b: {lit(expected)})""")
             trace="\n".join(trace)
             cases.append(f"return at_fields_launch(mode: {mode}, seed: {lit(seed)}, name: {lit(name)}, id: {lit(device)}, identifier: {lit(identifier)}, expected: {lit(trace)})")
         if tag=="product":
+            if r[0]=="fixture":
+                fixture=r[1]
+                rev=fixture["revisions"][0]
+                node=fixture.get("hitSlop",fixture.get("nativeButton",fixture.get("numericIdentifierNode")))
+                item=next(x for x in rev["nodes"] if x["node"]==node)
+                role=next((x["role"] for x in rev["roles"] if x["node"]==node),0)
+                slop=next((x["left"] for x in rev["slops"] if x["node"]==node),0)
+                label=next((bytes(rev["utf8"][x["label_offset"]:x["label_offset"]+x["label_count"]]).decode() for x in rev["labels"] if x["node"]==node),"")
+                cases.append(f'return at_fields_fixture(name: {lit(fixture["name"])}, node: {node}, kind: {item["kind"]}, role: {role}, slop: {int(slop)}, label: {lit(label)})')
+                continue
+            if r[0]=="awaited":
+                _,names,notes,keys,oks=r
+                packed=lambda values: lit("".join(v+"\0" for v in values))
+                for key,ok in zip(keys,oks):
+                    cases.append(f"return at_fields_awaited(names: {packed(names)}, notes: {packed(notes)}, key: {lit(key)})=={str(ok).lower()}")
+                continue
+            if r[0]=="map":
+                cases.append(f"return at_fields_map(s: {lit(r[1])})=={str(r[2]).lower()}")
+                continue
+            if r[0]=="identity":
+                raw=json.dumps(r[2],separators=(',',':'))
+                cases.append(f"return at_fields_identity(raw: {lit(raw)}, seeded: {str(bool(r[1])).lower()})=={str(r[3]).lower()}")
+                continue
             name,timing,counts=r
             temporal=name in ("root-order-only","outlet-stack-order-only","entry-realised-later","entry-content-replaced","entries-swap-nodes")
             if temporal: assert counts==[0]*5
@@ -83,6 +111,9 @@ def plan_cases(rows):
     for tag,*r in rows:
         if tag=="queue":
             source,field,ok=r
+            if source in ("plist","links"):
+                cases.append(f"return at_fields_product_text(plist: {str(source=='plist').lower()}, data: {lit(field)})=={str(ok).lower()}")
+                continue
             cases.append(f"return at_fields_queue(source: {lit(source)}, field: {lit(field)})=={str(ok).lower()}")
         if tag=="plan":
             nodes,bindings,derives,pool,spans,text,tabs,events,blur,press,hints,kinds,submit,completion=r
@@ -111,11 +142,14 @@ def plan_cases(rows):
 
 def probe_cases(rows):
     cases=[]
+    if any(r[0]=="swift" for r in rows):
+        cases.append('return not at_fields_symbols(tag: 3, text: b"")')
     for tag,*r in rows:
         if tag=="swift":
             index,source,expected=r
             size=len(expected.encode())
-            cases.append(f"""var dst: FixedArray[u8,{size}]=fixed_new()
+            cases.append(f"""var dst: Arena[u8]=arena_new(0)
+if not at_devices_allocate(n: {size}, edit storage: dst): return false
 if at_fields_swift(tag: {index}, s: {lit(source)}, edit dst: dst.as_mut_slice())!={size}: return false
 return dst.as_slice().eq_at(0,{lit(expected)})""")
         if tag=="exit":
@@ -147,6 +181,14 @@ def diagnostic_cases(rows):
             cases.append(f'return not at_fields_traits(seed: b"control", raw: {lit(bad)})')
     for tag,*r in rows:
         if tag=="diagnostic":
+            if r[0]=="qualify":
+                _,inputs,findings,seed,ok=r
+                raw=json.dumps(inputs,separators=(',',':'),ensure_ascii=False)
+                result="".join(s+"\n" for s in findings)
+                if not result and not seed:
+                    cases.append(f'return not at_fields_qualify(raw: {lit(raw)}, expected: b"!", seeded: false, ok: true)')
+                cases.append(f"return at_fields_qualify(raw: {lit(raw)}, expected: {lit(result)}, seeded: {str(bool(seed)).lower()}, ok: {str(ok).lower()})")
+                continue
             seed,message,fields,ok=r
             raw=json.dumps(fields,separators=(',',':'))
             cases.append(f"return at_devices_diagnostic(s: {lit(raw)}, seed: {lit(seed)}, diagnostic: {lit(message)})=={str(ok).lower()}")

@@ -18,6 +18,19 @@ fn observe(plan: &exact_plan::Plan)->bool {
 }
 fn main() {
     field_fixture_compiles_and_selects_hints();
+    focus_plans();
+    let old=std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_|{}));
+    for plist in ["<plist/>","ExactFieldSubmit","ExactTestIdentifiers","ExactDialogFeatures","ExactAuthoredInert"] {
+        let ok=std::panic::catch_unwind(||check_plist(plist)).is_ok();
+        println!("{}",json!(["queue","plist",plist,ok]));
+    }
+    for symbols in ["","exact_clock_shown_field_edit_queued","exact_images_clock_shown_field_edit_queued",
+                    "exact_clock_shown_field_edit_queued\nexact_images_clock_shown_field_edit_queued"] {
+        let ok=std::panic::catch_unwind(||check_links(symbols)).is_ok();
+        println!("{}",json!(["queue","links",symbols,ok]));
+    }
+    std::panic::set_hook(old);
     text_content_edges_select_the_native_catalogue_only_on_the_text();
     padding_alone_selects_the_native_field_insets();
     the_queue_question_immediately_follows_the_take_entry();

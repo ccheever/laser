@@ -19,8 +19,8 @@ fn at_fields_pair(raw,b: Slice[u8], t: Arena[AtDevicesToken], ui,reference: u32,
 	let y=at_devices_member(b:, t:, parent: reference, key:)
 	return at_fields_equal_value(raw:, t:, a: x, b: y)
 
-// Hostless quiet-step comparisons. This entry takes a canonical
-// [observed, expected] pair with no pending presses or navigation.
+// Canonical [observed, expected] pair for a single step with no
+// presentation failures or outstanding shown-press receipts.
 fn at_fields_notes_compare(raw: Slice[u8]) -> bool:
 	facets fuel
 	var storage: Arena[u8]=arena_new(0)
@@ -49,6 +49,13 @@ fn at_fields_notes_compare(raw: Slice[u8]) -> bool:
 	let checks=at_devices_member(b:, t:, parent: ui, key: b"checks")
 	let turns=at_devices_member(b:, t:, parent: ui, key: b"turns")
 	if t.at(checks).tag!=1 or t.at(checks).end!=checks+1: return false
-	if t.at(turns).tag!=1 or t.at(turns).end!=turns+1: return false
+	if t.at(turns).tag!=1: return false
+	var i=turns+1
+	var count: u64=0
+	while i<t.at(turns).end:
+		let cause=at_devices_member(b:, t:, parent: i, key: b"cause")
+		if not at_devices_has(b:, t:, parent: cause, key: b"Event", value: b"Back"): return false
+		count+=1
+		i=t.at(i).end
 	let backs=t.at(at_devices_member(b:, t:, parent: reference, key: b"backs"))
-	return backs.raw_end-backs.raw_start==1 and raw[backs.raw_start]==48
+	return backs.tag==9 and backs.bits==count

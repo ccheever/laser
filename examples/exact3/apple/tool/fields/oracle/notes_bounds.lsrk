@@ -2,3 +2,7 @@
 pub fn test_at_fields_extra_row() -> bool:
 	facets fuel
 	return not at_fields_notes_compare(b"[{\"name\":\"quiet\",\"checks\":[],\"refusal\":\"\",\"presenterFailure\":\"\",\"turns\":[]},{\"name\":\"quiet\",\"backs\":0},{}]")
+
+pub fn test_at_fields_missing_reference() -> bool:
+	facets fuel
+	return not at_fields_notes_compare(b"[{\"name\":\"quiet\"}]")

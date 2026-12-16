@@ -8,7 +8,7 @@ fn main() {
         b"SceneSelect",b"KeyboardHost",b"\xff",b"\xed\xa0\x80","𝒳é".as_bytes(),b"\t"];
     let mut state=0x5199_0003_0a11_u64;
     let mut next=||{state^=state<<13;state^=state>>7;state^=state<<17;state as usize};
-    let mut counts=[0u32;6];
+    let mut counts=[0u32;8];
     for i in 0..1_000_000 {
         let mut input=Vec::new();
         for _ in 0..next()%10 {input.extend_from_slice(parts[next()%parts.len()]);}
@@ -61,6 +61,14 @@ fn main() {
         };
         assert_eq!(at_fields_symbols(tag,symbols.as_bytes()).unwrap(),expected,"{i}: {input:?}");
         counts[4+usize::from(!expected)]+=1;
+        let mut map=symbols.into_owned();
+        for _ in 0..next()%4 {
+            map.push_str(["# Dead Stripped Symbols:", " _exact_clock_shown_identifiers", "\n", "\r\n", "x"][next()%5]);
+        }
+        let live=map.split_once("# Dead Stripped Symbols:").map_or(map.as_str(),|(s,_)|s);
+        let wanted=live.lines().any(|line|line.ends_with(" _exact_clock_shown_identifiers"));
+        assert_eq!(k::ffi::at_fields_map(map.as_bytes()).unwrap(),wanted,"{i}: {map:?}");
+        counts[6+usize::from(!wanted)]+=1;
     }
     println!("{counts:?}");
 }

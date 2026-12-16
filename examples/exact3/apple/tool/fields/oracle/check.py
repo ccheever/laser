@@ -101,9 +101,60 @@ def verify(source, cases):
     wasm["passed"]=int(run(["node",here/"oracle/wasm.js",str(count)]))
     return dict(command="laser "+" ".join(cmd[1:]),arms=report["arms"],passed=count,wasm=wasm)
 
+def generated():
+    shutil.copyfile("oracle/generated.rs",work/"generated.rs")
+    cmd=["rustc","--edition=2021","-Awarnings","-O","generated.rs","-L","native=.","-l","static=fields","-o","generated"]
+    run(cmd)
+    counts=json.loads(run([work/"generated"]))
+    results={name:dict(accepted=a,refused=b) for name,a,b in zip(
+        ("xctest","swift","symbols","link_map"),counts[::2],counts[1::2])}
+    assert len(results)==4 and all(sum(r.values())==1_000_000 for r in results.values())
+    return dict(command=" ".join(cmd)+" && ./generated",seed="519900030a11",results=results)
+
+def inventory():
+    import csv,collections
+    rows=list(csv.DictReader(Path("coverage.csv").read_text().splitlines()))
+    assert len(set(r["rust_path"] for r in rows))==len(rows)==9
+    by_rung=collections.Counter()
+    digest=hashlib.sha256()
+    for r in rows:
+        path=rust/r["rust_path"]
+        data=path.read_bytes()
+        digest.update(data)
+        assert len(data.splitlines())==int(r["rust_lines"]),path
+        assert r["kind"]=="test" and (r["status"],r["rung"]) in [("replayed","2"),("partial","1"),("untouched","0")]
+        assert all(Path(p).exists() for p in r["k_paths"].split()),r
+        by_rung[r["rung"]]+=1
+    return dict(files=len(rows),lines=sum(int(r["rust_lines"]) for r in rows),rungs=dict(by_rung),sha256=digest.hexdigest())
+
+def sdk_run():
+    from sdk import compile_probes
+    result=compile_probes()
+    result["compiler"]=os.environ["K_PIN"]
+    result["exact3"]=os.environ["EXACT3_PIN"]
+    result["host"]=platform.platform()
+    result["sha256"]=hashlib.sha256(Path("oracle/probes.lsrk").read_bytes()+Path("oracle/sdk.py").read_bytes()).hexdigest()
+    print(result,flush=True)
+    Path("sdk.json").write_text(json.dumps(result,indent=2)+"\n")
+    if result.get("exit",0): raise RuntimeError("SDK probes failed")
+    return result
+
 def main(mode):
-    from providers import providers
-    from providers import fixture
+    import collections
+    from providers import providers,fixture
+    if mode not in ("build","replay","harvest","bench","audit","integrate","sdk","check","full","generated"):
+        raise SystemExit("expected build, replay, harvest, bench, audit, integrate, sdk, check, full or generated")
+    version=run([laser,"--version"]).strip()
+    pin=re.search(r"git=([a-f0-9]{40})",version)[1]
+    assert os.environ.setdefault("K_PIN",pin)==pin
+    if mode not in ("build","replay","audit","bench","generated") and not (rust/"apple/tool/Cargo.toml").is_file():
+        raise SystemExit("Set RUST_TREE to the pinned Exact3 tree")
+    if mode=="audit":
+        import audit
+        return print(audit.run())
+    if mode=="integrate":
+        import integration
+        return integration.combined()
     source=providers(work)+fixture()+join()
     for name in ("xctest","schema","notes","device","fields","probes","walk","diagnostics"):
         part=Path("oracle",name+".lsrk").read_text()
@@ -114,6 +165,8 @@ def main(mode):
     if mode=="bench":
         from bench import bench
         return bench()
+    if mode=="sdk": return sdk_run()
+    if mode=="generated": return print(generated())
     vectors=Path("oracle/vectors.jsonl")
     if mode!="replay":
         data=harness()
@@ -122,12 +175,24 @@ def main(mode):
     rows=list(map(json.loads,vectors.read_text().splitlines()))
     checks=verify(source,replay(rows))
     if mode=="replay": return
-    version=run([laser,"--version"]).strip()
-    assert os.environ["K_PIN"] in version
-    evidence=dict(compiler=os.environ["K_PIN"],laser=version,exact3=os.environ["EXACT3_PIN"],
-                  host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
+    import audit,integration
+    checks["generated"]=generated()
+    checks["mutations"]=audit.run()
+    checks["sdk"]=sdk_run()
+    report=Path("integration.json")
+    if mode=="full" or not report.exists():
+        result=integration.combined()
+    else:
+        result=json.loads(report.read_text())
+        integration.validate(result)
+    evidence=dict(compiler=pin,laser=version,exact3=os.environ["EXACT3_PIN"],
+                  host=platform.platform(),rustc=run(["rustc","--version"]).strip(),inventory=inventory(),
                   sha256=hashlib.sha256(source.encode()).hexdigest(),rung1=lean,
-                  rung2=dict(vectors=len(rows),oracle="./check.sh harvest",**checks),
-                  rung3=dict(passed=False,reason="Whole tool integration pending"))
+                  rung2=dict(vectors=len(rows),categories=dict(collections.Counter(r[0] for r in rows)),
+                             oracle="./check.sh harvest",rust_build="cargo test --offline --locked -p exact-apple-tool --test fields --no-run --message-format=json",
+                             vectors_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),**checks),
+                  rung3=dict(passed=False,reason="Only selected providers linked. See integration.json for exclusions and failures.",
+                             evidence=result))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
-if __name__=="__main__": main(sys.argv[1] if len(sys.argv)>1 else "full")
+    print("Verified",len(rows),"Rust vectors and",checks["mutations"]["refused"],"refused mutations",flush=True)
+if __name__=="__main__": main(sys.argv[1] if len(sys.argv)>1 else "check")

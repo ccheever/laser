@@ -39,4 +39,7 @@ def providers(work):
 def fixture():
     body=Path("../devices/oracle/observations.lsrk").read_text()
     start=body.index("fn at_devices_diagnostic(")
-    return body[start:body.index("\n\n",start)]+"\n"
+    cmp=Path("../devices/candidates.lsrk").read_text()
+    cmp=cmp[cmp.index("fn at_devices_cmp("):]
+    helpers=Path("../devices/oracle/fixtures.lsrk").read_text().split("// Captured triples")[0]
+    return body[start:body.index("\n\n",start)]+"\n"+cmp.split("\n\n")[0]+"\n"+helpers

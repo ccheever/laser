@@ -13,7 +13,25 @@ def simulator(work,rust,run,libs):
     for path in (src/"simulator").glob("*.rs"):
         text=path.read_text()
         if path.name=="fixtures.rs": text+="\n"+Path("oracle/simulator.rs").read_text()
+        if path.name=="products.rs":
+            def piece(first,last,start=0):
+                i=text.index(first,start)
+                return text[i:text.index(last,i)]
+            # Only replace host effects in the three ignored fixtures.
+            button=piece("    let mut t = list();","    assert_future_piece",text.index("fn native_button_has"))
+            slop=piece("    let mut t = list();","    assert_future_piece",text.index("fn authored_hit_slop"))
+            window=piece("    let node_id = 17;","    let mut device",text.index("fn first_window_read_uses"))
+            identity=piece("        let rows = record","    }\n    Ok(())",text.index("fn first_window_read_uses"))
+            clock=piece("    let map = String","    Ok(())")
+            cases=piece("    let cases = [","    for row in table",text.index("fn awaited_list_names"))
+            predicate=piece("name == super::schema::CLIP_READER_CASE",',\n            "awaited comparison')
+            addition=Path("oracle/products.rs").read_text()
+            for key,body in [("BUTTON",button),("SLOP",slop),("WINDOW",window),("IDENTITY",identity),
+                             ("CLOCK",clock),("CASES",cases),("PREDICATE",predicate)]:
+                addition=addition.replace("// "+key,body)
+            text+="\n"+addition
         if path.name=="notes.rs":
+            text=text.replace('let dir = root().join(format!(', 'let dir = std::env::current_dir().unwrap().join(format!(')
             text+="\n"+Path("oracle/notes.rs").read_text()
             original='    compare_mode(record, expected, true)'
             assert text.count(original)==1
@@ -27,7 +45,7 @@ def simulator(work,rust,run,libs):
     output=run([work/"sim-capture","--nocapture","--test-threads=1","capture_fields",
                 "engine_refusals_and_presenter_failures_are_checked_independently",
                 "notes_delivery_and_cancellation_mutations_are_refused"])
-    assert "4 passed" in output,output[-300:]
+    assert "7 passed" in output,output[-300:]
     return "".join(line.split("VECTOR ",1)[1]+"\n" for line in output.splitlines() if "VECTOR " in line)
 
 if __name__=="__main__":
@@ -96,9 +114,20 @@ pub fn emit(selected:bool,out:&mut String) {
         follows_take(source, field)''')
     q=q.rstrip()[:-1]+'''    assert!(follows_take(&format!("{guard}{source}"),field));
     assert!(!follows_take(source,""));
+    let offset=source.find("let taken = exact_canvas_take(session)").unwrap();
+    assert!(follows_take(&format!("{}{guard}", &source[offset..]),field));
 }
 '''
     body+=q+function((src/"fields/completed.rs").read_text(),"completion_source")
+    focus=(src/"fields/completed.rs").read_text()
+    body+="fn focus_plans() {\n"+focus[focus.index("        for image in [false, true]"):focus.index("            let path = field_source")]+"""
+        observe(&plan);
+        }
+    }
+"""
+    plist=fields[fields.index("        for forbidden in ["):fields.index("        cache_keys.push")]
+    links=fields[fields.index("    assert!(entries.contains"):]
+    body+="fn check_plist(plist:&str) {\n"+plist+"}\nfn check_links(entries:&str) -> Result<(),()> {\n"+links
     (work/"plan_tests.inc").write_text(body)
     for path in [rust/"apple/swift/ApplierTake.swift",rust/"apple/swift/Field.swift",src/"fields/completed.contract",
                  src/"fields/field_submit.contract",src/"navigation/field_lifetime.contract",Path("oracle/plans.rs")]:

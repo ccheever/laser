@@ -37,3 +37,28 @@ fn capture_fields() {
     let all:Vec<_>=table["step"].as_array().unwrap().iter().map(|v|v["name"].as_str().unwrap()).collect();
     println!("VECTOR {}",json!(["names",all,names]));
 }
+
+#[test]
+fn capture_fields_states() {
+    let cases=fields::programs();
+    let table:toml::Value=toml::from_str(include_str!("../../../awaited.toml")).unwrap();
+    let awaited:Vec<_>=table.get("failure").and_then(toml::Value::as_array)
+        .into_iter().flatten().map(|v|serde_json::to_value(v).unwrap()).collect();
+    let edge=vec![json!({"name":"enabled:"})];
+    let observed=vec![json!({"name":"enabled:"})];
+    let findings=products::qualify(&edge,&observed);
+    let ok=findings.iter().any(|s|s.contains("enabled:"));
+    let input=json!({"cases":edge,"rows":observed,"awaited":awaited});
+    println!("VECTOR {}",json!(["diagnostic","qualify",input,findings,"field-keeps-enabled",ok]));
+    let name=&cases[0]["name"];
+    for errors in [json!([]),json!([{"diagnostic":"enabled: differs"}]),
+                   json!([{"diagnostic":"unrelated"}]),Value::Null] {
+        let rows=vec![json!({"name":name,"failures":errors})];
+        let findings=products::qualify(&cases,&rows);
+        for seed in ["","field-keeps-enabled"] {
+            let ok=if seed.is_empty() {findings.is_empty()} else {findings.iter().any(|s|s.contains("enabled:"))};
+            let input=json!({"cases":cases,"rows":rows,"awaited":awaited});
+            println!("VECTOR {}",json!(["diagnostic","qualify",input,findings,seed,ok]));
+        }
+    }
+}

@@ -23,3 +23,14 @@ fn at_fields_traits(seed, raw: Slice[u8]) -> bool:
 		if at_devices_prefix(a: s, b: b"stage 1 text rect "): seen=seen|4
 		if at_devices_prefix(a: s, b: b"stage 1 editing rect "): seen=seen|8
 	return seen==15
+
+// The control accepts only a clean result. The disabled-state seed must
+// be caught by the enabled observation, independent of unrelated errors.
+fn at_fields_qualify(raw, expected: Slice[u8], seeded, ok: bool) -> bool:
+	facets fuel
+	var result: Arena[u8]=arena_new(0)
+	if not at_devices_allocate(n: expected.len, edit storage: result): return false
+	let n=at_devices_fixture(s: raw, press: false, edit d: result.as_mut_slice())
+	if n!=expected.len or not at_devices_same(a: result.as_slice(), b: expected): return false
+	if seeded: return (base_find(s: result.as_slice(), needle: b"enabled:", start: 0)>=0)==ok
+	return (n==0)==ok

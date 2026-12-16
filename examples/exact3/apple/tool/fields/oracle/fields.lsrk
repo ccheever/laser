@@ -12,3 +12,12 @@ fn at_fields_queue(source, field: Slice[u8]) -> bool:
 	let start=base_find(s: field, needle: helper, start: 0)
 	if start<0: return false
 	return at_devices_prefix(a: field.tail(as_u32(start)+helper.len), b: body)
+
+fn at_fields_product_text(plist: bool, data: Slice[u8]) -> bool:
+	facets fuel
+	if not plist:
+		return base_find(s: data, needle: b"exact_clock_shown_field_edit_queued", start: 0)>=0 and base_find(s: data, needle: b"exact_images_clock_shown_field_edit_queued", start: 0)<0
+	if base_find(s: data, needle: b"ExactFieldSubmit", start: 0)>=0: return false
+	if base_find(s: data, needle: b"ExactTestIdentifiers", start: 0)>=0: return false
+	if base_find(s: data, needle: b"ExactDialogFeatures", start: 0)>=0: return false
+	return base_find(s: data, needle: b"ExactAuthoredInert", start: 0)<0
