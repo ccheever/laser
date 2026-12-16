@@ -59,7 +59,7 @@ def verify(group, fresh, report=None):
     modules = {'page': 'slab', 'slots': 'directory', 'ties': 'ties', 'holds': 'holds'}
     bindings = {'store'} | {modules[k] for k in owners}
     if group == 'store':
-        bindings.add('schema')
+        bindings.update(('schema', 'history'))
     entries = [name for name in r3['bypass']['rejected']
                if name.partition('.')[0] in bindings and name.partition('.')[2] in funcs]
     if stats['by_rung']['3']['files']:

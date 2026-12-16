@@ -2,6 +2,34 @@
 
 This is a **partial port** on `lane/game-store-lead`. The full crate has no rung 3 claim. Shipping Rust stays. The original public interface, plan and shared record file were frozen together at `18252870`. SHA-256 of types.lsrk remains `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131`. All 61 paths and physical line counts match BRIEF.md.
 
+## History and retained schemas at 6af607bf61
+
+The build dispatch for the original failure at `9103dc16d5` has landed. Two later group updates at `2eb275736a` exposed a new failure in a clean integration checkout.
+
+```text
+ValueError: store/history_owner.lsrk: unresolved column.lsrk import gs_column_turn
+```
+
+The [driver](oracle/build.py) in `2dd887e83f` resolves a public declaration in the importing file's directory first, then in shared modules. It requires GsHistory alongside the six earlier owners. Omitting any owner, omitting both store owners from the earlier gate together or trying to supply a missing local declaration from an unrelated group all failed.
+
+| Clean integration checkout with local changes | Native64 bytes | Wasm32 bytes | Lean approvals per target | Runtime checks per target | Elapsed |
+|---|---:|---:|---:|---:|---:|
+| `2eb275736a` plus only the driver | 78,160 | 57,755 | 1,058 / 1,690 | 632 | 2.331 s |
+| `6af607bf61` plus only the driver | 78,160 | 57,755 | 1,058 / 1,690 | 632 | 3.875 s |
+| `6af607bf61` fast-forwarded to the lead at `406cfba1b7` | 78,496 | 58,047 | 1,061 / 1,693 | 632 | 3.756 s |
+
+All three compiled 81 production K files and seven owners. The last run started with an empty cache and executed only two Lean release builds. Forcing either build to fail stopped the command. The checkout stayed clean. The coordinator still needs to merge the driver into the published branch.
+
+The first full check then failed at `store/src/holds.rs:84:42` with `error[E0615]: attempted to take value of method fallback on type &column::Column`. The [combined adapter](oracle/adapter/overlay.py) now reads the retained schema through the column accessor. Each group can still apply its own adapter to stock Rust. The next release check passed for store and core without the two earlier warnings.
+
+The full [combined check](evidence.json) passed in 11 minutes 48 seconds on compiler `3214567e`. It exercised all eight groups, including 350 individually traced cases and 700 detected omissions. The Rust suites passed 370 store and 887 core tests with 24 ignored. All 2,548 inputs to the saved check matched the lead tree after updating the fault record. The six group-owned directories stayed byte-for-byte identical. The [current totals](#current-integrated-checkpoint) cover only the operations named in the [group ledgers](#results-by-group).
+
+The [component sweep](base/component-audit.json) detected 39 of 40 changes after a new maximum-base case caught a missed overflow boundary. The remaining change repeats the identical failing read. The [experiment](research.md#direct-list-slots-and-page-history) records both attempts and the deferred vendor refresh.
+
+The separate `./check.sh groups` run finished in 4 minutes 19 seconds. The aggregate, all eight group reports, the tools and client evidence and the fault record matched the first run byte for byte. All eight groups passed again.
+
+The first repository gate reported `LLP references and metadata: spawnSync python3 ETIMEDOUT` and `2 check(s) failed in 60.02s.` All seven budget checks, 22 regression tests and issue formatting passed. An independent `python3 ref-check` took 119.69 seconds and passed with 337 LLP documents, 2,549 references in 83,005 files and zero unchecked references. The unmodified `npm run check` subsequently passed in 32.78 seconds with the same reference counts.
+
 ## Joined owner check at abb2834c40
 
 I omitted both store owners from a scratch copy of `e7b2565e3f`. The old build accepted 78 files with only four owners. Lean approved 981 of 1,538 checks on each target. Both output sizes matched those of the complete program, so size alone could not expose the omission.
@@ -125,9 +153,9 @@ The first integration attempts found `AssertionError: Group vectors differ from 
 
 ## Current integrated checkpoint
 
-The integrated check used Update 7, `3214567e`. The [consumer check](oracle/adapter/consumers.py) verified 164 bindings at 203 Rust call sites. It rejected 30 individual file restorations and two in-memory edits to the new source, including a local Rust length calculation after the K call. See the [comparison](research.md#joining-holds-and-store-at-9103dc16d5).
+The integrated check used Update 7, `3214567e`. The [consumer check](oracle/adapter/consumers.py) verified 169 bindings at 208 Rust call sites. It rejected all 30 individual file restorations and four in-memory edits to direct slot lookup, schema lookup, history publication and fallback access. See the [comparison](research.md#direct-list-slots-and-page-history).
 
-All 164 linked entries have runtime omission controls. The suite also replaced 15 runtime results with deliberately wrong answers. For other substitutions the check compares the complete emitted Rust files against the reviewed source. The [negative control](BLOCKERS.md#fallback-negative-control) still passes without a K call. The [separate group report](store/miri.json) covers the alias witness in sound.rs.
+All 169 linked entries have runtime omission controls. The suite also replaced 15 runtime results with deliberately wrong answers. For other substitutions the check compares the complete emitted Rust files against the reviewed source. The [negative control](BLOCKERS.md#fallback-negative-control) still passes without a K call. The [separate group report](store/miri.json) covers the alias witness in sound.rs.
 
 The index edit transitions added 22 Lean approvals each on joined native, portable native and portable Wasm. No previously measured approval count decreased.
 
@@ -136,14 +164,14 @@ On compiler `3214567e` the [inventory](SEAMS.tsv) ranks outstanding shared work 
 | Check | Result |
 |---|---|
 | Portable replay | 9,806 vectors across 66 families with 66 isolated positive controls |
-| Optimized native, sanitizers and Pilot | 95 main, 36 bounded and 33 shared client entries |
+| Optimized native, sanitizers and Pilot | 98 main, 39 bounded and 33 shared client entries |
 | Native owner sessions | Slab, directory, holds, work and the typed witness client passed |
-| Wasm in Node | 131 exports including 29 dynamic owner tests, plus 56 record round trips and 33 shared client tests |
+| Wasm in Node | 137 exports including 32 dynamic owner tests, plus 56 record round trips and 33 shared client tests |
 | Generated comparisons | 7,000,000 inputs including refusals |
-| Deliberate faults | Verified prior refusals by exact input hash for 302 portable faults and 47 owner faults. Detected 164 skipped calls and 15 result replacements in the current run. |
+| Deliberate faults | 305 portable faults and 49 owner faults detected. One control and nine portable faults reused prior executions with matching input hashes. Detected 169 skipped calls and 15 result replacements. |
 | Rust store and core | Release checks passed. 370 and 887 tests passed, 5 and 19 ignored, none failed. |
 
-The joined native build compiled 558 declarations with 33 imports. Lean approved 594 of 815 sites in that entry and 534 of 720 on both portable targets. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
+The joined native build compiled 559 declarations with 33 imports. Lean approved 595 of 816 sites in that entry and 535 of 721 on both portable targets. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
 
 The [earlier rounded-key sample](bench.json) recorded a median paired K time change of -19.08% and a Rust repeat change of +0.36%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
 
@@ -188,10 +216,10 @@ The original eight group directories contain their own checks, ledgers and evide
 
 | Group ledger | Files reaching rung 3 | Portable families | Portable rows | Detected call skips |
 |---|---:|---:|---:|---:|
-| [base](base/coverage.csv) | 7 of 7 | 25 | 4,393 | 73 |
+| [base](base/coverage.csv) | 7 of 7 | 25 | 4,393 | 74 |
 | [index](index/coverage.csv) | 7 of 7 | 7 | 807 | 10 |
 | [holds](holds/coverage.csv) | 9 of 9 | 3 | 288 | 17 |
-| [store](store/coverage.csv) | 7 of 7 | 9 | 715 | 27 |
+| [store](store/coverage.csv) | 7 of 7 | 9 | 715 | 31 |
 | [save](save/coverage.csv) | 9 of 10 | 6 | 1,432 | 7 |
 | [marks](marks/coverage.csv) | 6 of 7 | 5 | 204 | 11 |
 | [query](query/coverage.csv) | 4 of 6 | 5 | 281 | 8 |
