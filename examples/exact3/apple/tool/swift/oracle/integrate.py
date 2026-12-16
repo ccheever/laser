@@ -1,6 +1,6 @@
 from pathlib import Path
 import re,os,shutil,subprocess
-from adapter.install import install
+from adapter.install import install,closing,base
 
 def suite(copy,work,package,label,options,filters=(),path=None):
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package,*options,'--','--test-threads=1',*filters]
@@ -22,6 +22,7 @@ def suite(copy,work,package,label,options,filters=(),path=None):
               failed=sum(int(row[1]) for row in totals),summaries=totals)
     item.update(step=label,reference=label.startswith('stock'),ignored=sum(int(row[2]) for row in totals),
                 filtered=sum(int(row[4]) for row in totals))
+    item['failed_names']=sorted(re.findall(r'^---- (\S+) stdout ----$',output,re.M))
     if result.returncode or item['passed']==0:
         failures=re.findall(r'^test .*? \.\.\. FAILED$|^.*Swift has [^\n]*|ApplierApply\.swift:\d+:\d+: error: [^\\\n]+',output,re.M)
         item['failures']=list(dict.fromkeys(line.replace(str(work),'WORK') for line in failures)) or [output[-1600:].replace(str(work),'WORK')]
@@ -31,6 +32,14 @@ def suite(copy,work,package,label,options,filters=(),path=None):
 def linked(tree,copy,tool,work,run):
     shutil.copyfile('oracle/adapter/constants.rs',work/'constants.rs')
     install(tree,work,tool,run)
+    # Every body exercised by the per-entry probes must be the body linked
+    # into the unmodified tests, even if installation changes later.
+    for module,tag in [('swift_hooks','swift'),('row_raster','row'),('sdui','sdui')]:
+        source=(tool/'src/build'/(module+'.rs')).read_text()
+        for part in (base/(tag+'.in')).read_text().strip('\n').split('\n\n'):
+            name,body=part.split('\n',1)
+            left=source.index('{',source.index('fn '+name+'('))
+            assert source[left+1:closing(source,left)].strip()==body.strip(),name
     return suite(copy,work,'exact-apple-tool','linked',['--lib'],['build::swift_hooks::','build::sdui::'])
 
 def rows(copy,work,label):
@@ -62,16 +71,30 @@ os.execv({actual!r},[{actual!r},*sys.argv[1:]])
         result['passed']=max(0,result['passed']-1)
     return result
 
+def library(copy,work,label):
+    return suite(copy,work,'exact-apple-tool',label,['--lib'],
+                 ['--skip','terminating_an_exited_process_is_done_and_a_refused_signal_is_not'])
+
 def stock(copy,work):
     hooks=suite(copy,work,'exact-apple-tool','stock',['--lib'],['build::swift_hooks::','build::sdui::'])
-    limit=suite(copy,work,'exact-apple-tool','stock-limit',['--lib'],
-                ['a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result'])
-    timeout=suite(copy,work,'exact-apple-tool','stock-timeout',['--lib'],['builder_wait_times_out_with_one_notice'])
-    return [hooks,limit,timeout,rows(copy,work,'stock-rows')]
+    return [hooks,rows(copy,work,'stock-rows'),suite(copy,work,'exact-macos','stock-macos',['--lib']),
+            library(copy,work,'stock-library')]
 
 def wider(copy,work):
-    row_results=rows(copy,work,'rows')
-    mac=suite(copy,work,'exact-macos','macos',['--lib'])
-    library=suite(copy,work,'exact-apple-tool','library',['--lib'],
-                  ['--skip','terminating_an_exited_process_is_done_and_a_refused_signal_is_not'])
-    return [row_results,mac,library]
+    return [rows(copy,work,'rows'),suite(copy,work,'exact-macos','macos',['--lib']),
+            library(copy,work,'library')]
+
+def compare(checks):
+    by_name={c['label']:c for c in checks}
+    agreement={}
+    for label in ('linked','rows','macos','library'):
+        a=by_name['stock' if label=='linked' else 'stock-'+label]
+        b=by_name[label]
+        def valid(c):
+            return (c['passed']>0 and len(c['summaries'])==(3 if label=='rows' else 1)
+                    and c['failed']==len(c['failed_names']) and not c.get('device_requested')
+                    and c['exit']==(101 if c['failed'] else 0))
+        agreement[label]=(valid(a) and valid(b) and a['failed_names']==b['failed_names']
+                          and a['summaries']==b['summaries'] and a['command']==b['command'])
+        print('paired',label,agreement[label],a['failed_names'],b['failed_names'],flush=True)
+    return agreement

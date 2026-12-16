@@ -73,11 +73,23 @@ def write(evidence):
     evidence['commands']=[x.replace(laser,'laser').replace(str(here.parent),'apple/tool') for x in commands]
     (work/'progress.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
+def snapshots():
+    root=Path(os.environ.get('AT_BASE_SNAPSHOTS','../../../base/snapshot'))
+    latest=max((d for d in root.iterdir() if d.is_dir() and d.name.isdigit()),key=lambda d:int(d.name))
+    found={}
+    for f in sorted(Path('vendor/base').rglob('*.lsrk')):
+        assert (latest/f.name).read_bytes()==f.read_bytes(),f'update {f} from {latest}'
+        print(f,'matches base',latest.name,flush=True)
+        found[str(f)]=latest.name
+    assert set(found)=={p for p in Path('order').read_text().splitlines() if p.startswith('vendor/base/')}
+    return found
+
 def main():
     from verify import approvals,differential
     from adapter.install import remove
     from harvest import harvest
-    import edges,integrate
+    import edges,integrate,study
+    base=snapshots()
     if mode not in ([],['build'],['bench'],['mutations']):
         raise SystemExit('usage: ./check.sh [build|bench|mutations]')
     src=source()
@@ -86,7 +98,7 @@ def main():
         print(result)
         return int(not result['explained'])
     version=run(laser,'--version').strip()
-    evidence=dict(compiler_pin=re.search(r'git=(\w+)',version)[1], compiler=version,host=platform.platform())
+    evidence=dict(vendored=base,compiler_pin=re.search(r'git=(\w+)',version)[1], compiler=version,host=platform.platform())
     (work/'swift.lsrk').write_text(src)
     build=run(laser,'build','swift.lsrk','--release','--lean','--static-lib','libswiftk.a','--emit-abi','abi')
     evidence['rung1']=approvals(build)
@@ -111,6 +123,11 @@ def main():
     evidence['rung2']=differential(work,laser,run,src,sdk)
     print(evidence['rung2'],flush=True)
     write(evidence)
+    evidence['rung2']['overflow']=study.overflow(tree,work,run)
+    study_results=study.exercise(tree,copy,tool,work,run,1_000_000)
+    evidence['rung2']['study']=study_results
+    print(study_results,flush=True)
+    write(evidence)
     checks=evidence['checks']=integrate.stock(copy,work)
     write(evidence)
     try:
@@ -119,11 +136,12 @@ def main():
         checks.extend(integrate.wider(copy,work))
     finally:
         remove(tree,tool)
-    evidence['rung3']=dict(claimed=False,live_simulator=False,pid_one=False)
+    agreement=integrate.compare(checks)
+    evidence['rung3']=dict(claimed=False,live_simulator=False,pid_one=False,agreement=agreement)
     write(evidence)
     evidence['rung2']['mutations']=faults(src)
     write(evidence)
     shutil.copyfile(work/'progress.json','evidence.json')
-    return int(any(c['exit'] or not c['passed'] for c in checks) or not evidence['rung2']['mutations']['explained'])
+    return int(not all(agreement.values()) or not evidence['rung2']['mutations']['explained'])
 
 if __name__=='__main__': sys.exit(main())

@@ -1,6 +1,6 @@
 """Compile a second, test-only surface beside the original private functions."""
 from pathlib import Path
-import json,os,re,shutil,subprocess
+import os,re,shutil,subprocess
 from adapter.install import closing,base
 from harvest import reset
 from interface import shared
@@ -58,7 +58,6 @@ def exercise(tree,copy,tool,work,run,total):
             if tag=='swift':
                 code+=shared(root,False)+'\n'+(base/'emit.rs').read_text()
                 code+='\n#[cfg(test)] mod generated {include!("../generate.rs");}\n'
-                prefix='use super::*;'
             if tag=='sdui':code+='\n'+(base/'command.rs').read_text()
             file.write_text(src+'\n'+code+'\n'+cases)
         (tool/'src/generate.rs').write_text(Path('oracle/generate.rs').read_text())
@@ -79,7 +78,8 @@ def exercise(tree,copy,tool,work,run,total):
         seen=re.findall(r'R9 (\w+) refused',text)
         generated={k:int(n) for k,n in re.findall(r'R11 (\w+) (\d+)',text)}
         assert sorted(seen)==sorted(entries),(seen,entries)
-        assert generated and min(generated.values())>=total,generated
+        expected=set(re.findall(r'check!\(\s*(\w+),',Path('oracle/generate.rs').read_text()))|{'emit','emit_host_hooks'}
+        assert set(generated)==expected and min(generated.values())>=total,generated
         return dict(command=' '.join(cmd),entries=sorted(entries),bypass_refused=len(seen),
                     discarded_refused=len(seen),generated=generated)
     finally:
