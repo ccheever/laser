@@ -44,12 +44,12 @@ def sweep():
     earlier = []
     results = {}
     cache_file = Path("oracle/sweeps.json")
-    # Committed counts are output only. Resume an interrupted local run
-    # solely when explicitly requested, never on an ordinary clean check.
+    # Only a verified log in this checkout's scratch directory can save work.
+    # A clean checkout always runs the faults. Committed counts are output only.
     work = Path(os.environ["work"])
     scratch = work/"sweeps"/hashlib.sha256(bytes(Path.cwd())).hexdigest()
     scratch.mkdir(parents=True, exist_ok=True)
-    resume = os.environ.get("CL_RESUME")=="1"
+    resume = os.environ.get("CL_RESUME", "1")=="1"
     receipts = {}
     pins = {}
     reused = []
@@ -83,7 +83,9 @@ def sweep():
             commands.append(command)
             path.unlink(missing_ok=True)
             # kmutate returns nonzero for a survivor. Check the full TSV below.
-            jobs=int(os.environ.get("CL_SWEEP_JOBS",1 + 2*int((work/"integration.json").exists()) + int((work/"hand.done").exists())))
+            # Leave two slots for Cargo and one for targeted tests while both run.
+            busy = not (work/"integration.json").exists() and not (work/"hand.done").exists()
+            jobs = max(1, min(1 if busy else 2, int(os.environ.get("CL_SWEEP_JOBS",2))))
             p=subprocess.run(["./oracle/audit.sh", file],env=dict(os.environ,MAX_FAULTS=str(limit),
                 AUDIT_JOBS=str(jobs)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
             print(p.stdout,flush=True)

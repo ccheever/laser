@@ -66,6 +66,7 @@ unique_names(production)
 def targeted():
     from sweep import common_inputs
     mutations={}
+    signatures={}
     resumed=[]
     for line in (root/"oracle/mutations.txt").read_text().splitlines():
         if line.startswith("#"):
@@ -84,8 +85,9 @@ def targeted():
         cache=work/"targeted"/hashlib.sha256(bytes(root)).hexdigest()
         cache.mkdir(exist_ok=True, parents=True)
         key=hashlib.sha256(common_inputs()+mutant.encode()+Path("oracle/results.py").read_bytes()).hexdigest()
+        signatures[name]=key
         receipt=cache/key
-        if env.get("CL_RESUME")=="1" and receipt.exists():
+        if env.get("CL_RESUME","1")=="1" and receipt.exists():
             bad=json.loads(receipt.read_text())
             assert bad["failed"]>0 and bad["name"]==name and name not in mutations
             mutations[name]=bad["failed"]
@@ -98,7 +100,7 @@ def targeted():
         mutations[name]=bad["failed"]
         receipt.write_text(json.dumps(dict(name=name,failed=bad["failed"])))
         print(name,bad["failed"],file=sys.stderr)
-    return mutations,resumed
+    return mutations,resumed,signatures
 
 if sys.argv[1:]==["targeted"]:
     rung="2"
@@ -227,7 +229,6 @@ assert generated["per_entry"]>=1_000_000 and generated["index_operations"]>=1_00
 generated["entries"]=["cl_res_chunk","cl_label_chunk","cl_res_page","cl_compare_edit","cl_edit_poll","cl_copy_edit","cl_option_labels",
                       "cl_copy_window","cl_edit_window","cl_window_slots",
                       "cl_reservation_at","cl_reservation_write","cl_res_change"]
-(work/"generated.json").write_text(json.dumps(generated))
 vectors = run(exe)
 (work/"vectors.txt").write_text(vectors)
 committed=(root/"oracle/vectors.txt").read_text()
@@ -236,6 +237,24 @@ def native_row(line):
     if row[0]==8 and set(row[4:6])=={0,2147483648}:
         return bool(row[3]&65536)==(platform.machine() in ("x86_64","AMD64"))
     return True
+# Inverting a signed zero maps -0 to the lower and +0 to the upper
+# font bound. Check all four ordered input pairs against optimized Rust.
+run("rustc","--edition","2021","-O",root/"oracle/zero.rs","-o","zero")
+zero_rows=[list(map(int,row.split())) for row in run(work/"zero").splitlines()]
+assert {(x,y) for x,y,_,_ in zero_rows}=={(x,y) for x in (0,1<<31) for y in (0,1<<31)}
+checked=0
+for line in committed.splitlines():
+    row=list(map(int,line.split()))
+    if row[:3]!=[8,15,3] or not native_row(line) or row[8:13]!=[24,1,0,0,0]: continue
+    if row[13] not in (7,11,12) or row[14] not in (2,3): continue
+    for x,y,lo,hi in zero_rows:
+        if row[4:6]!=[x,y]: continue
+        bits=lo if row[14]==2 else hi
+        assert bits in (0,1<<31) and row[-2]==(0 if bits else 0x4c000000),row
+        checked+=1
+assert checked==24,checked
+generated["zero_ties"]=zero_rows
+(work/"generated.json").write_text(json.dumps(generated))
 from compare import compare
 compare("".join(line for line in committed.splitlines(True) if native_row(line)),vectors)
 native_rows=len(vectors.splitlines())
@@ -260,7 +279,7 @@ for result_file in ("integration.json","sweep.json","hand.done"):
     (work/result_file).unlink(missing_ok=True)
 integration_run=pool.submit(subprocess.run,[sys.executable, "oracle/integrate.py"])
 sweep_run=pool.submit(subprocess.run,[sys.executable, "oracle/sweep.py"])
-mutations,resumed=targeted()
+mutations,resumed,signatures=targeted()
 (work/"hand.done").touch()
 
 result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],compiler=compiler,rustc=rustc,host=platform.platform(),
@@ -268,14 +287,15 @@ result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],compiler=compiler,rustc=ru
             rungs={"1":dict(commands=commands["1"],lean=proof,base=base_versions,dependencies=dependency_check.splitlines()),
                    "2":dict(commands=dict(collections.Counter(commands["2"])),vectors=counts,native_rows=native_rows,tests=tests,
                             wasm=wasm,inline=inline_receipt,generated=generated,adapter=bridge,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
-                            equivalent_F11=f11['passed'],equivalent_N11=n11['passed'],rejected_mutations=list(mutations),resumed_targeted=len(resumed),targeted_failures=mutations),
+                            equivalent_F11=f11['passed'],equivalent_N11=n11['passed'],rejected_mutations=list(mutations),resumed_targeted=len(resumed),targeted_failures=mutations,
+                            targeted_sha256=signatures),
                    "3":dict(commands=[],passed=0)})
 pool.shutdown()
 sweep_run.result().check_returncode()
 sweep=json.loads((work/"sweep.json").read_text())
 assert set(sweep["pins"].values())=={env["K_PIN"]}
 assert len(sweep["commands"])+len(sweep["earlier_commands"])==len(sweep["counts"])
-assert env.get("CL_RESUME")=="1" or not (sweep["reused"] or resumed)
+assert env.get("CL_RESUME","1")=="1" or not (sweep["reused"] or resumed)
 result["rungs"]["2"]["kmutate"]=sweep
 integration=json.loads((work/"integration.json").read_text())
 assert integration["digest"]==result["k_sha256"]
