@@ -146,6 +146,8 @@ def check():
     report['rung2']['generated']=generated()
     print('Replay',report['rung2'],flush=True)
     report['owner']=check_owner('holds',work,run,verify,digest)
+    runpy.run_path(str(here/'slot_check.py'))['check'](work,run)
+    report['owner']['slot_projection']='passed'
     print('Owner',report['owner'],flush=True)
     driver.phase='rung3'
     report['rung3']=overlay['compare'](rust,work,target,run)

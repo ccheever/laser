@@ -28,11 +28,19 @@ def audit(work):
             assert row['reason']
             notes.add(tuple(row[k] for k in ('file','line','was','became')))
     result=dict(inputs(),command='./check.sh audit',seed=1,maximum=40,files={})
+    prior=json.loads(Path('holds/oracle/initial-audit.json').read_text())
     unknown=[]
     for file in sorted(Path('holds').glob('*.lsrk')):
+        previous=prior['files'].get(str(file),{})
+        if (previous.get('sha256')==hashlib.sha256(file.read_bytes()).hexdigest()
+                and prior['compiler_pin']==result['compiler_pin'] and prior['rust_pin']==result['rust_pin']):
+            result['files'][str(file)]=dict(previous,origin='oracle/initial-audit.json')
+            continue
         target=work/(file.stem+'.tsv')
         target.unlink(missing_ok=True)
         runner='python3 -B oracle/mutation.py '+str(file)
+        if file.stem=='owner':
+            runner='python3 -B holds/oracle/slot_check.py'
         if (Path(os.environ.get('LANE_ROOT',''))/'lane-env.sh').exists():
             runner='source "$LANE_ROOT/lane-env.sh" && '+runner
         args=['kmutate',file,'--root','.', '--run',runner,'--jobs','1','--timeout','90',
