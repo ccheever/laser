@@ -23,3 +23,11 @@ In the lead adapter, use oracle/adapter/overlay.py's adapter() to replace
 the number macro through its last invocation. Retain only one generated
 binding module in the final binary. Include the K-built track.wgsl
 as the constant. The test adapter here links the standalone subset.
+
+For slice.rs the test-local Drift client owns its body, phase and reach
+columns together in SliceMover rows. The field module owns SlicePoint.
+Please bind a Drift setup/tick pair and its five-field numeric arguments
+plus Seeded mode to a new registration in shared/calls and History.
+The game ID must come from the provider. The lane's probe uses 4 only
+as the first unrecognized tag. Retain per-body generations and dirty
+page marks when the joined World lends those rows for editing.

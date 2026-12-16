@@ -1,0 +1,4 @@
+file	line	was	became	equivalence
+oracle/flight/step.lsrk	60	==	!=	The extra addressed roll is pure and its result is discarded. Only the separate stream branch advances state.
+oracle/flight/step.lsrk	60	extra==i+1	true	The extra addressed roll is pure and its result is discarded. Only the separate stream branch advances state.
+oracle/flight/step.lsrk	60	extra==i+1	false	The extra addressed roll is pure and its result is discarded. Only the separate stream branch advances state.

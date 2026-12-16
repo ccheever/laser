@@ -93,3 +93,26 @@ release suites report 0 where the copy audit expects 16. Both
 development suites need the missing Bun launcher. Neither failure
 is credited as a passing case. The comparison command reports
 regressions separately from these two stock failures.
+
+## Drift state and chance
+
+The slice client owns an array of nested rows across a module boundary.
+K computes setup, wind changes, jitter, heading, turns at the edge,
+integration, derived distances and crossing counts. It processes the
+script's press ticks including the press and release together at 200.
+The comparison links the original Drift, World and Delivery. It checks
+body state through tick 600, including the 50-tick addressed versus
+shared-stream experiment with and without the extra roll. The undrawn
+fixture has no Transform. The K fixture does not compute the full save
+hash, render the bodies or run the deliberately unordered hash map.
+The local implementation uses Game Math's unchanged turn.lsrk and
+types.lsrk. No Drift K crate is present at this revision.
+
+Each of eight floating inputs receives signed zeros, both infinities,
+a NaN and a subnormal. Compare non-NaN words bitwise and NaNs by
+class under R4. The initial sweep missed a tangent at the edge and
+exact zero crossings. Adding both signs of zero, an endpoint calculated
+from Rust's first displacement, a zero dot product and crossing counts
+distinguished both strict tests. Only changing whether a discarded
+pure roll runs still survives. The stream version is stateful and the
+same omission changes subsequent rows.
