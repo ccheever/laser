@@ -1,6 +1,7 @@
 // Adapt only forwarded.rs. Keep the public struct and its typed fields,
 // including the original Debug implementation.
 fn storage_overlay(text: &mut String) {
+    bind_fields(text);
     let start = text.find("impl InheritedStyle {").unwrap();
     let end = text[start..].find("\n}\n").unwrap() + start + 2;
     let mut locals = String::new();
@@ -74,5 +75,72 @@ fn storage_overlay(text: &mut String) {
         "let mut steps=[0;256];
         let count=laser_style::ks_style_props_encode_patch(&self.mask.words,&mut steps).unwrap();
         self.k_write_steps(self.mask,self.written,self,w,&steps[..count as usize]);",
+    );
+}
+
+// Generate only the transport arms from the schema. Numeric values
+// cross as raw words. Optional payloads carry a separate presence bit.
+fn bind_fields(text: &mut String) {
+    let start = text.find("    pub fn get(&self, id: StyleId)").unwrap();
+    let end = start + text[start..].find("\n    }").unwrap() + 6;
+    let mut args = String::new();
+    let mut arms = String::new();
+    for line in text[start..end]
+        .lines()
+        .map(str::trim)
+        .filter(|s| s.starts_with("StyleId::"))
+    {
+        let (id, expr) = line.split_once(" => ").unwrap();
+        if let Some(value) = expr.strip_prefix("RowValue::Number(") {
+            let field = value.strip_suffix(" as f64),").unwrap();
+            args.push_str(&format!("{id} => (StorageWord::raw({field}),true),\n"));
+        } else if let Some((field, tail)) = expr.split_once(".map(") {
+            if tail.starts_with("|n|") {
+                args.push_str(&format!(
+                    "{id} => ({field}.unwrap_or_default() as u32,{field}.is_some()),\n"
+                ));
+            } else {
+                args.push_str(&format!("{id} => (0,{field}.is_some()),\n"));
+                arms.push_str(&format!(
+                    "{id} => RowValue::ColorValue({field}.unwrap()),\n"
+                ));
+            }
+        } else {
+            arms.push_str(&format!("{id} => {expr}\n"));
+        }
+    }
+    text.replace_range(
+        start..end,
+        &include_str!("read.inc")
+            .replace("/* input */", &args)
+            .replace("/* typed */", &arms),
+    );
+    text.push_str(include_str!("words.inc"));
+
+    let from = text
+        .find("        let Some(value) = metric.as_ref()")
+        .unwrap();
+    let end = text[from..].find("        Ok(())").unwrap() + from;
+    let mut calls = String::new();
+    let mut action = 2;
+    let region = &text[from..end];
+    let begin = region.find("        match id {\n").unwrap() + "        match id {\n".len();
+    let stop = region
+        .find("\n        }\n        self.relative.put(")
+        .unwrap();
+    for line in region[begin..stop].lines() {
+        if line.starts_with("            StyleId::") {
+            let (_, body) = line.split_once(" => ").unwrap();
+            calls.push_str(&format!("{action} => {body}\n"));
+            action += 1;
+        } else {
+            calls.push_str(line);
+            calls.push('\n');
+        }
+    }
+    assert_eq!(action, 130);
+    text.replace_range(
+        from..end,
+        &include_str!("dynamic.inc").replace("/* actions */", &calls),
     );
 }

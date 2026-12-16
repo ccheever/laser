@@ -15,3 +15,8 @@ patch-grid	id>36 and id<=41	id>36 and id<41
 patch-seam	id==36:	id==35:
 patch-encode	steps[n]=256|id	steps[n]=id
 patch-short	patch.len!=4 or steps.len<256	patch.len!=4 or steps.len<255
+domain-shape	offset>KS_DOMAIN_RULES.len or (offset	offset>KS_DOMAIN_RULES.len and (offset
+field-signed	number=number-4294967296.0	number=number-4294967295.0
+field-group	return as_u32(KS_STORAGE_WRITE[id])	return as_u32(KS_STORAGE_WRITE[0])
+field-color	as_u64(kind-41)	as_u64(kind-40)
+field-commit	staged[word]|(as_u64(1)<<(id&63))	staged[word]&(as_u64(1)<<(id&63))

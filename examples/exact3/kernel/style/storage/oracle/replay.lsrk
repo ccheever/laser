@@ -114,6 +114,7 @@ fn test_ks_storage_refusal() -> bool:
 	if ks_style_props_validate_domain(mask:,last: 0x10206,valid: true)!=0: return false
 	if ks_style_props_validate_domain(mask:,last: 0x20206,valid: true)!=0: return false
 	if ks_style_props_validate_domain(mask:,last: 0x30206,valid: true)!=0: return false
+	if ks_style_props_validate_domain(mask:,last: 0xfffe0000,valid: true)!=0: return false
 	if ks_style_props_validate_domain(mask:,last: 0xffffffff,valid: true)!=0: return false
 	if changed[0]!=42 or ids[0]!=5 or steps[0]!=7: return false
 	if ks_style_props_validate_domain(mask:,last: 0,valid: true)!=1: return false
@@ -137,4 +138,50 @@ fn test_ks_storage_basis() -> bool:
 					else: expected=y
 				if ks_storage_basis(unit: i,vw: x,vh: y,screen:,sw: y,sh: x,second: true)!=expected: return false
 		if ks_storage_basis(unit: i,vw: 1,vh: minus,screen: false,sw: 0,sh: 0,second: true)!=ks_viewport_unit_basis(unit: i,vw: 1,vh: minus,screen: false,sw: 0,sh: 0): return false
+	return true
+
+@export_abi
+fn test_ks_storage_fields() -> bool:
+	var mask: FixedArray[u64,5]=fixed_new()
+	var dst: FixedArray[u64,5]=fixed_new()
+	let full=mask.as_slice().take(4)
+	if KS_ST_FIELDS.len!=768: return false
+	for id in 0..<256:
+		let row=ks_style_props_get(id:,raw: 0,present: KS_ST_FIELDS[id*3]!=0)
+		if row.tag!=as_u32(KS_ST_FIELDS[id*3+1]) or row.payload!=id: return false
+		let dst4=ks_style_props_set_dynamic(id:,metric: true,mask: full,edit staged: dst.as_mut_slice().take_mut(4))
+		if dst4!=as_u32(KS_ST_FIELDS[id*3+2]): return false
+		for i in 0..<4:
+			var want: u64=0
+			if i==id/64: want=as_u64(1)<<(id%64)
+			if dst[i]!=want: return false
+	for j in 0..<(KS_ST_NUMBERS.len/13):
+		let offset=j*13
+		let row=ks_style_props_get(id: as_u32(KS_ST_NUMBERS[offset]),raw: KS_ST_NUMBERS.read_u32_le(offset+1),present: true)
+		if row.tag!=29 or row.bits!=KS_ST_NUMBERS.read_u64_le(offset+5): return false
+	return true
+
+@export_abi
+fn test_ks_storage_field_guard() -> bool:
+	var mask: FixedArray[u64,5]=fixed_new()
+	var dst: FixedArray[u64,5]=fixed_new()
+	dst[0]=42
+	mask[0]=7
+	mask[3]=11
+	let full=mask.as_slice().take(4)
+	for n in 0..<6:
+		if n==4: continue
+		if ks_style_props_set_dynamic(id: 0,metric: true,mask: mask.as_slice().take(n),edit staged: dst.as_mut_slice().take_mut(4))!=0: return false
+		if ks_style_props_set_dynamic(id: 0,metric: true,mask: full,edit staged: dst.as_mut_slice().take_mut(n))!=0: return false
+	if ks_style_props_set_dynamic(id: 256,metric: true,mask: full,edit staged: dst.as_mut_slice().take_mut(4))!=0: return false
+	if ks_style_props_set_dynamic(id: 0,metric: false,mask: full,edit staged: dst.as_mut_slice().take_mut(4))!=1: return false
+	if dst[0]!=42 or dst[3]!=0: return false
+	if ks_style_props_set_dynamic(id: 3,metric: true,mask: full,edit staged: dst.as_mut_slice().take_mut(4))!=3: return false
+	if dst[0]!=15 or dst[3]!=11: return false
+	if ks_style_props_get(id: 256,raw: 1,present: true).tag!=0xffffffff: return false
+	if ks_style_props_get(id: 35,raw: 1,present: false).bits!=1: return false
+	if ks_style_props_get(id: 47,raw: 1,present: false).bits!=0: return false
+	if ks_style_props_get(id: 58,raw: 1,present: false).bits!=1: return false
+	if ks_style_props_get(id: 58,raw: 1,present: true).tag!=30: return false
+	if ks_style_props_get(id: 47,raw: 1,present: true).tag!=30: return false
 	return true

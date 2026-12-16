@@ -13,8 +13,12 @@ def code():
     viewport=(root/'style_viewport.lsrk').read_text()
     start=viewport.index('@export_abi\nfn ks_viewport_unit_basis')
     base=viewport[start:viewport.index('fn ks_viewport_suffix')]
-    return base+'\n'.join((here.parent/name).read_text() for name in
-                           (here.parent/'SOURCES.txt').read_text().splitlines())
+    import re
+    types=(root/'types.lsrk').read_text()
+    row=re.search(r"pub record KsRowValue:\n(?:\t.*\n)+",types)[0]
+    modules='\n'.join((here.parent/name).read_text() for name in
+                      (here.parent/'SOURCES.txt').read_text().splitlines())
+    return row+base+re.sub('^from .* import .*$', '', modules, flags=re.M)
 
 
 def literal(data):
@@ -27,9 +31,12 @@ def focused():
         key,payload=line.split()
         if key=='project':
             rows.append(bytes.fromhex(payload))
+        if key=='fields': fields=bytes.fromhex(payload)
+        if key=='numbers': numbers=bytes.fromhex(payload)
         if key=='rules':
             rules=bytes.fromhex(payload)
     text=f'const KS_ST_RULES: Slice[u8]={literal(rules)}\n'+(here/'replay.lsrk').read_text()
+    text+=f'\nconst KS_ST_FIELDS: Slice[u8]={literal(fields)}\nconst KS_ST_NUMBERS: Slice[u8]={literal(numbers)}\n'
     for i in range(0,len(rows),20):
         data=literal(b''.join(rows[i:i+20]))
         text+=f'\n@export_abi\nfn test_ks_storage_project_{i}() -> bool:\n\treturn ks_st_project({data})\n'

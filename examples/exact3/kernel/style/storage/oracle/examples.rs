@@ -146,6 +146,7 @@ fn wire() {
 }
 
 fn main() {
+    fields();
     projection(StyleMask::EMPTY, StyleMask::ALL);
     projection(StyleMask::ALL, StyleMask::EMPTY);
     projection(StyleMask::ALL, StyleMask::ALL);
@@ -169,3 +170,4 @@ fn main() {
     domain();
     wire();
 }
+include!("storage_reference.inc");

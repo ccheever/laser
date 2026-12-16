@@ -32,3 +32,19 @@ position. Encoding chooses a source separately for each set bit.
 The first focused replay passed 18 tests. The first example compile
 failed with `couldn't read kernel/style/examples/../../../tables/schema.json`.
 Correcting the include path fixed the stock example.
+
+## Generated field routing
+
+The initial overlay and the stock control each passed 153 style and 30
+SVG tests. The parallel evidence collector then raised `KeyError: 'vectors'`
+because the other process had yet to publish its report. The joint runner
+now derives record counts directly from its own comparison input.
+
+Adding get and set_dynamic exposed a red `test_ks_storage_fields` on all
+three arms. The input fixture treated two present default colors as
+missing. Two table entries reversed AnimationRange and TimelineScope.
+The fixture now supplies the original presence and K uses the declaration
+order. All 20 focused tests passed. The dynamic table routes the 256 IDs
+to the 128 emitted conversion groups. Rust still holds typed columns and
+performs conversions pending their individual owners. K stages a mask
+independently of the committed mask.

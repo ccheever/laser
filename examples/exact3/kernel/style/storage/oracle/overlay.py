@@ -7,7 +7,7 @@ here = Path(__file__).parent
 def apply(dest):
     root=dest/'kernel/style'
     build=root/'k_build'
-    for name in ('inherited','domain','decode','encode'):
+    for name in ('inherited','domain','decode','encode','read','words','dynamic'):
         shutil.copyfile(here/(name+'.inc'),build/(name+'.inc'))
     path=build/'mask_overlay.rs'
     text=path.read_text()

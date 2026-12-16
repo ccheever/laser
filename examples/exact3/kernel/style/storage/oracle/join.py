@@ -96,6 +96,10 @@ def checks(env):
         return
     select(c)
     stock=c.work/'stock'
+    if (stock/'kernel/style/examples/storage.rs').exists():
+        # A previous standalone invocation had already installed accessors.
+        shutil.rmtree(stock)
+        c.harvest()
     writers.install(stock)
     c.stage=c.report['rung3']
     compare('stock',None)
@@ -110,7 +114,9 @@ def checks(env):
     print(c.stage['overlay'],flush=True)
     c.stage['regressions']=regressions.audit(c.cargo,c.run,c.work,env)
     c.stage['dependent']=regressions.dependent(c.cargo,c.run,c.work,env)
-    c.report['setup']['vectors']=json.loads((c.work/'foundations.json').read_text())['setup']['vectors']
+    from collections import Counter
+    c.report['setup']['vectors']=Counter(line.split()[0] for line in
+        (c.oracle/'vectors.txt').read_text().splitlines())
     c.stage['adapter_replay']=c.adapter_replay(env)
     print('adapter',c.stage['adapter_replay'],flush=True)
     sources=[p for p in Path('oracle/adapter').glob('*.rs') if p.name!='viewport.rs']

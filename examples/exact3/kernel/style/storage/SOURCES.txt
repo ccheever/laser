@@ -2,3 +2,4 @@ basis.lsrk
 inherit.lsrk
 domain.lsrk
 patch.lsrk
+fields.lsrk
