@@ -154,6 +154,7 @@ def main(mode):
     seen=set()
     work=Path(tempfile.mkdtemp(dir=os.environ['TMPDIR'],prefix='joined_'))
     report['shared']=probe(root,work/'shared')
+    report['transfers']=probe(root/'shared',work/'transfers','cli_transfers.lsrk')
     sys.path.insert(0,str(root/'shared'))
     from check import check_shared
     report['seams']=check_shared(root,work/'seams')
@@ -181,8 +182,8 @@ def main(mode):
         report['groups'][group]=dict(command=args,exit=run.returncode)
         ok &= run.returncode==0
         if mode=='all' and group in ('parse','catalog','fix','admission','release') and not run.returncode:
-            # The lead owns this group and its evidence. Leave every other
-            # writer's evidence in the private workspace.
+            # Read inherited checks in the private tree. Only refresh
+            # evidence in directories still owned by this lane.
             evidence=overlay/group/'evidence.json'
             summary=json.loads(evidence.read_text())
             assert summary['compiler']==report['compiler'] and summary['exact3']==report['exact3']
@@ -190,7 +191,7 @@ def main(mode):
             report['groups'][group]['faults']=len(summary['mutations'])
             current=inputs(overlay/group)==inputs(root/group) and inputs(overlay/'shared')==inputs(root/'shared')
             report['groups'][group]['inputs_current']=current
-            if current:
+            if current and row["state"] in ("lead", "done"):
                 shutil.copyfile(evidence,root/group/'evidence.json')
     report['joined']=build(work,rows,overlay if overlay.is_dir() else root)
     print('Shared records:',report['shared']['tests'],'Joined:',report['joined'],flush=True)

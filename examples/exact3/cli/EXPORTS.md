@@ -199,3 +199,42 @@ order:,names:,at:,edit files:,edit groups:) after saving a file.
 Lend at least bound file slots and used bytes. A short loan leaves
 the pending request untouched. Give groups up to used to the
 grouping operation after binding all requests.
+
+## Shared transfers for release, admission and catalog
+
+Use the unchanged [Contract definitions](admission/vendor/session/shared.lsrk)
+for `CliCompileSession`, `CliStore`, `CliRequest`, `CliCompletion` and
+`CliResult`. Stage as contract_cli.lsrk as in oracle/join.py. The Contract
+owner retains the graph and overlay state. See admission/session.lsrk for
+call and resume. The outstanding graph driver is tracked in NEEDS.md.
+
+Import the following records from [cli_transfers.lsrk](shared/cli_transfers.lsrk).
+These are CLI request and completion fields. Where a field identifies
+a provider object, supply a nonzero invocation-local handle to the
+provider's unchanged value. Keep the provider and all byte loans live
+until terminal publication or cancellation, then release them together.
+A zero offset or handle means absent. Empty text still has an offset.
+Use the v1 framing in PLAN.md for bytes and lists. A list of rows is a
+list of offsets to packed fields in declaration order. Flags are 0 or 1.
+Validate lengths, UTF-8 for text and provider handles at ingestion.
+These declarations confer no file coverage. A published seam still
+needs a consumer.
+
+| Record | Producer and lifetime |
+|---|---|
+| XcliFaultAndArchive | Release retains the fault path spelling and resolved archive path. Phase 0 requests a fault, 1 reports its error, 2 holds a Delivery fault handle and requests an archive, 3 reports its error, 4 lends both handles to the resolver. Only errors carry a message. |
+| XcliAdmissionPlan | Keep the provider plan and source map together. Platform uses xcli_check_platform 1 through 5. An admitted collection sets is_origin. |
+| XcliRefusal | Host callback supplies message and optional key, hint and site list. Use admission_sites triples and preserve their order until ranges are resolved. |
+| XcliDiagnosticEdit, XcliDiagnosticFile, XcliDiagnosticReplacement | Check retains the title and applicability in diagnostic declaration order, files in source order, displayed paths and revisions and the ordered replacement lists. Byte intervals are half open. |
+| XcliReportAccumulator | Check owns findings, text lines and holes. Freeze previous at the finding count before host callbacks. Preserve error count and ok separately. |
+| XcliParseFailure | Catalog retains the table path or schema label and original parser message. First and end delimit the input byte span, both all ones if unavailable. |
+| XcliInspectionReceipt | Module lends target text, provider release handle, selected link strings and optional output name through receipt publication. |
+| XcliManifestError | Module owns the message, optional parse failure offset and operation 1 for inspect or 2 for create. |
+| XcliFormatCompletion | Fmt receives formatted text on success or a provider diagnostic on failure with optional source path and provider span. |
+| XcliProviderSuccess | Update retains provider result handle and display text. Supply the original provider request step 5 through 12. The age warning is an input bit on update only. |
+| XcliSessionReplays | Verify keeps committed and pending Next lists separate. A valid claim appends all pending commands at once. Invalid input discards that claim. Fact is a text offset. |
+| XcliReceiptLookup | Build why retains directory, optional app root and revision. Completion carries exactly one build handle or error text. |
+| XcliBufferSet, XcliBuffer | For the editor input, first is a zero-based row index into a loan of Buffer rows. Check count against remaining rows. Path and source are UTF-8 offsets. Release after overlay insertion or refusal. |
+
+The joined check tests all fields in separate producer and consumer
+modules, including edits of local arrays through row slices.
