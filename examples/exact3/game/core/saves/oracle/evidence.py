@@ -123,15 +123,21 @@ assert digest(integration/'wide_stock.tsv')==digest(integration/'wide_integrated
 wide=(integration/'wide_stock.tsv').read_text().splitlines()
 assert wide
 result_faults=json.loads((integration/'result-faults.json').read_text())
-assert {'gc_saves_'+n for n in ['words','queue','value','unpack']}<=set(result_faults)<=set(bypass)
-assert {'gc_saves_'+n for n in ['registered','scalar','scalar_bytes','members','events','hooks','loaded','observe','column','wire','typed','convert','fragment']}<=set(result_faults)
+assert len(result_faults)==len(set(result_faults))
+assert set(result_faults)==set(bypass)-{'gc_saves_head'}
+assert digest(integration/'decisions_stock.tsv')==digest(integration/'decisions_integrated.tsv')
+decisions=json.loads((integration/'decision-results.json').read_text())
+assert {'gc_saves_classes','classes_index','classes_slot','classes_name','gc_saves_parse',
+        'gc_saves_inspect','gc_saves_digest','gc_saves_restore'}<=decisions.keys()
+assert 'test save::save_loan_boundaries ... ok' in core
 assert digest(integration/'pages_stock.tsv')==digest(integration/'pages_integrated.tsv')
 assert digest(integration/'providers_stock.tsv')==digest(integration/'providers_integrated.tsv')
 assert len((integration/'providers_stock.tsv').read_text().splitlines())==6
 assert digest(integration/'closed_stock.tsv')==digest(integration/'closed_integrated.tsv')
 assert len((integration/'closed_stock.tsv').read_text().splitlines())==3
 assert (integration/'migration-shape.log').read_text().strip()=='skip refused, replacement refused'
-evidence['rung3']=dict(migration_shape_controls=4,result_faults=result_faults,release_checked=release[-1]['success'],head_results=head_results,
+evidence['rung3']=dict(decision_results=decisions,decision_sha256=digest(integration/"decisions_stock.tsv"),
+               migration_shape_controls=4,result_faults=result_faults,release_checked=release[-1]['success'],head_results=head_results,
                page_sha256=digest(integration/"pages_stock.tsv"),provider_rows=6,provider_sha256=digest(integration/'providers_stock.tsv'),
                closed_rows=3,closed_sha256=digest(integration/"closed_stock.tsv"),
                wide_rows=len(wide),wide_sha256=digest(integration/'wide_stock.tsv'),

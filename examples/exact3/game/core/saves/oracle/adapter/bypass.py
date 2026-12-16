@@ -9,9 +9,20 @@ import re
 import subprocess
 import sys
 
+import results
+
 
 CAP_TEST = 'save_loading::an_earlier_capability_registration_order_still_loads'
 RESULT_FAULTS = {
+    **{k:('decisions',v) for k,v in results.DECISIONS.items()},
+    **{k:('transcript',v) for k,(_,v) in results.TRANSCRIPTS.items()},
+    **results.UNIT,
+    'gc_saves_nested': ('save_evolution_017::nested_record_load_report','out_ret=0;'),
+    'gc_saves_rewrite': ('save_evolution_017::chained_migration_routes','out_ret=4;'),
+    'gc_events_hash_moves': ('held::held_moves_hash_canonically', 'out_ret=0;'),
+    'gc_saves_hops': ('save_evolution_017::chained_migration_routes', 'out_ret=0;'),
+    'gc_saves_plan': ('save_evolution_017::chained_migration_routes', 'out_ret.count=0;'),
+    'gc_saves_prepare': ('save_evolution_017::chained_migration_routes', 'out_ret=0;'),
     'gc_saves_fragment': ('fragment', 'if error==1 && out_ret.size>0 { dst[0]=84; }'),
     'gc_saves_convert': ('providers', 'if out_ret==1 { dst[0]=2; }'),
     'gc_saves_hooks': (CAP_TEST, 'if out_ret==34 && bodies[0]==2 { dst[9]^=1; }'),
@@ -76,11 +87,13 @@ def instrument(out):
     }
     Ok(out_ret)''')
     abi=abi[:start]+head+abi[end:]
-    for name, (_, edit) in RESULT_FAULTS.items():
+    edits={name:edit for name,(_,edit) in RESULT_FAULTS.items()}
+    for key,edit in {**edits,**results.CLASS_VARIANTS}.items():
+        name='gc_saves_classes' if key in results.CLASS_VARIANTS else key
         start=abi.index('pub fn '+name+'(')
         pos=abi.index('    Ok(out_ret)',start)
         assert pos<abi.index('\n}',start)
-        fault='    if std::env::var("GC_SAVES_FAULT").as_deref()==Ok("result_'+name+'") { '+edit+' }\n'
+        fault='    if std::env::var("GC_SAVES_FAULT").as_deref()==Ok("result_'+key+'") { '+edit+' }\n'
         abi=abi[:pos]+fault+abi[pos:]
     # Isolate calls from migration.rs even when the same entry is also
     # used by save, debug validation and ordinary load in this process.
@@ -164,8 +177,17 @@ def check(out):
         (bins['suite.rs'],['autosave_019::','content_initialisers::','held_move']),
     ]
     tests.extend((p,[]) for p in sorted(out.glob('extra_*')) if p.is_file() and os.access(p,os.X_OK))
+    assert set(RESULT_FAULTS)==names-{'gc_saves_head'}
+    results.decisions(out)
     rejected=[]
     for name,(case,_) in RESULT_FAULTS.items():
+        if case=='decisions':
+            rejected.append(name)
+            continue
+        if case=='transcript':
+            results.changed(out,name,results.TRANSCRIPTS[name][0])
+            rejected.append(name)
+            continue
         if case=='fragment':
             args=[str(out/'probe_integrated')]
             original=(out/'probe_stock.tsv').read_bytes().splitlines()
@@ -226,7 +248,7 @@ def check(out):
             assert original.startswith(b'continued ') and changed.startswith(expected), (name,changed)
             rejected.append(name)
             continue
-        args=[str(bins['suite.rs']),'--exact',case,'--test-threads=1']
+        args=[str(bins['src/lib.rs' if name in results.UNIT else 'suite.rs']),'--exact',case,'--test-threads=1']
         control=subprocess.run(args,capture_output=True,check=True)
         assert b'1 passed' in control.stdout
         negative=subprocess.run(args,env=dict(os.environ,GC_SAVES_FAULT='result_'+name),capture_output=True)
