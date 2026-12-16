@@ -20,4 +20,4 @@ def selection():
             body[:body.index('// A heading suppresses')])
 
 def math():
-    return project('vendor/vector/vendor/libm/roots','base_m_square_tail base_hypot')
+    return project('vendor/vector/vendor/libm/cube','base_m_abs')+project('vendor/vector/vendor/libm/roots','base_m_square_tail base_hypot')

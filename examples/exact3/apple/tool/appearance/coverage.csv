@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/tests/appearance.rs,1075,test,untouched,0,,Interface mapped only
-apple/tool/tests/appearance/paint.rs,255,test,untouched,0,,Interface mapped only
-apple/tool/tests/appearance/paint_pixels.rs,470,test,untouched,0,,Interface mapped only
+apple/tool/tests/appearance.rs,1075,test,partial,1,../selection/styles.lsrk,Original appearance and hover binding rows. Missing simulator readbacks and hit probe.
+apple/tool/tests/appearance/paint.rs,255,test,partial,1,paint.lsrk ../selection/styles.lsrk,Original paint and scope plans plus census failures. Missing UIKit observations.
+apple/tool/tests/appearance/paint_pixels.rs,470,test,partial,1,pixels.lsrk corner.lsrk,Blank and presented frame plus corner and raster boundary probes. No live captures.
 apple/tool/tests/appearance/solid_direct_corner_radius.rs,237,test,untouched,0,,Interface mapped only
-apple/tool/tests/box_shadow.rs,76,test,untouched,0,,Interface mapped only
-apple/tool/tests/coretext_measure_parity.rs,412,test,untouched,0,,Interface mapped only
+apple/tool/tests/box_shadow.rs,76,test,partial,1,../selection/styles.lsrk,Four original contracts reach appearance selection. Product and Swift build remain Rust.
+apple/tool/tests/coretext_measure_parity.rs,412,test,partial,1,style.lsrk ../selection/styles.lsrk,Readbacks plus stateful and selectable contracts. Resident session outstanding.
 apple/tool/tests/text_styles.rs,433,test,partial,1,style.lsrk,Readback failures and boundaries. Product and resident cases pending.
 apple/tool/tests/video_object_fit.rs,137,test,replayed,1,video.lsrk,Original source and both removals plus all Swift fit calls. Awaiting mutation checks.

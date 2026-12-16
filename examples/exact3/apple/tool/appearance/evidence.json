@@ -5,8 +5,14 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native": {
     "command": "laser build appearance.lsrk --release --lean --static-lib libappearance.a --emit-abi abi",
-    "approved": 32,
-    "residual": 9
+    "approved": 104,
+    "residual": 38
+  },
+  "libm": {
+    "inputs": 153,
+    "hypot_differences": 0,
+    "max_ulp": 0,
+    "corner_differences": 0
   },
   "swift": {
     "command": "xcrun swiftc video.swift -o video && ./video",
@@ -15,13 +21,13 @@
   "harvest": "cargo run --offline --locked -p exact-apple-tool --example appearance_oracle",
   "replay": {
     "command": "laser test cases.lsrk --json",
-    "passed": 166
+    "passed": 420
   },
   "wasm": {
     "command": "laser build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-    "approved": 654,
-    "residual": 9,
-    "passed": 166
+    "approved": 1153,
+    "residual": 38,
+    "passed": 420
   },
   "generated_contract_valid_broken_non_utf8": [
     7875,

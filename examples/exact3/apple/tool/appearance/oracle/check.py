@@ -31,6 +31,8 @@ def prepare():
     tests = rust/'apple/tool/tests'
     for path in [work/'needles.in',Path('oracle/contract.rs')]:
         shutil.copyfile(path,examples/path.name)
+    import prepare as inputs
+    inputs.extract(tests,examples)
     style = (tests/'text_styles.rs').read_text()
     snippet = style[style.index('const TEXT:'):style.index('fn fixture(')].replace('#[test]','')
     for anchor, var in [('assert!(compare(&good)', 'good'), ('assert!(compare(&row)', 'row'),
@@ -48,6 +50,19 @@ def bits(n):
     return 'f64_from_bits(0x'+struct.pack('>d',n).hex()+')'
 
 def assertion(row):
+    op=row[0]
+    if op=='corner':
+        from pixel import corner_call
+        return corner_call(row)
+    if op=='plan':
+        _,name,bindings,appearance,effects,refusals=row
+        data=literal(bindings)
+        return f'at_selection_appearance({data})=={str(appearance).lower()} and at_selection_appearance_effects({data})=={str(effects).lower()}'
+    if op=='plain':
+        _,rgb,width,height,channels,x,y,w,h,present=row
+        return f'at_appearance_plain(rgb: {literal(rgb)}, width: {width}, height: {height}, channels: {channels}, x: {x}, y: {y}, w: {w}, h: {h})=={int(present)}'
+    if op=='census':
+        return f'at_appearance_census({literal(row[1])})=={row[2]}'
     if row[0]=='contract':
         return f'at_appearance_contract({literal(row[1].encode())})=={row[2]}'
     op,v,want,names=row
@@ -61,7 +76,7 @@ def assertion(row):
     return 'at_appearance_style('+', '.join(k+': '+a for k,a in zip(labels.split(),args))+')=='+str(want)
 
 def source():
-    return providers.base()+'\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines())
+    return providers.base()+providers.math()+providers.selection()+providers.devices()+'\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines())
 
 def replay(rows):
     from video import video_check
@@ -87,7 +102,13 @@ def main():
     program=source()
     (work/'appearance.lsrk').write_text(program)
     evidence['native']=build('appearance.lsrk',['--static-lib','libappearance.a','--emit-abi','abi'])
+    if mode==['bench']:
+        from pixel import bench
+        bench()
+        return
     if mode!=['build']:
+        from pixel import pixels
+        corners,evidence['libm']=pixels()
         from video import video
         layouts=video()
         prepare()
@@ -98,7 +119,7 @@ def main():
             evidence['swift']='not run on this host, replaying committed Swift outputs'
         else:
             evidence['swift']=dict(command='xcrun swiftc video.swift -o video && ./video',rows=len(layouts))
-        data+=''.join(json.dumps(row,separators=(',',':'))+'\n' for row in layouts)
+        data+=''.join(json.dumps(row,separators=(',',':'))+'\n' for row in layouts+corners)
         if mode==['record']: vectors.write_text(data)
         if vectors.read_text()!=data: raise RuntimeError('oracle vectors differ')
         evidence['harvest']=cmd
