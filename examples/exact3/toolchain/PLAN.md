@@ -157,13 +157,23 @@ production group to supply source. It assembles one xtc.lsrk, verifies
 it with Lean and builds both the native archive and the wasm32 module
 with Lean. The build uses no Rust workspace, test fixtures or test runs.
 
-The [whole-crate assembler](oracle/joined.py) adds the 18 modules in
-[the publication list](shared/published.tsv) to the group graph, once
-per module. It joins their definitions and combines imports because K
-rejects an import without a caller. On adoption, remove the published
-entry and stage the sibling in the consuming group. Only the ordinary
-group graph and its consumers participate in the adapter comparisons.
-The full check exercises each waiting interface separately.
+Use [production.assemble](oracle/production.py) for the complete group
+graph. It stages the published dependencies of storage and transport
+under their original names in a temporary search path. It reads
+storage/imports.lsrk once before the group bodies. The underlying
+source.py and the groups' isolated replay recipes retain their pinned
+bytes. [assembly.py](oracle/assembly.py) exposes this same entry to
+transport's existing import. Its integrated audit must see the storage
+imports too.
+
+The [whole-crate assembler](oracle/joined.py) also joins the 13 modules
+that still lack callers. It combines their imports because K rejects
+unused imports. A shared module already in the graph stays a sibling,
+even when another operation in it awaits adoption. In particular the
+stamp index is live, while the Files and qualification users of that
+index are still pending. The normal adapter uses the production graph.
+Rotation links the whole archive. The full check also runs the probes
+for parent and complete because the storage check runs only places.
 
 The lead stages one unedited types.lsrk beside all consumers. Put
 production source stems in a whitespace-separated group order file,

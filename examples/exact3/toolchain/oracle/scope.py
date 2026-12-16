@@ -77,7 +77,7 @@ def check_shared(group, data):
               'catalog': ('signatures', 'verified'),
               'archive': ('parts',),
               'client': ('app',),
-              'transport': ('commit', 'deadline', 'origin', 'archive'),
+              'transport': ('commit', 'deadline', 'origin', 'archive', 'download', 'transfer'),
               'origin': ('prepared', 'sync', 'floor', 'chain', 'authenticated'),
               'publish': ('paths', 'checkpoint', 'pages', 'reader', 'durable', 'headlog', 'held', 'staged', 'signer', 'backup', 'trustledger')}
     root = group.parent
@@ -189,7 +189,9 @@ def published(root):
     with (root/'shared/published.tsv').open(newline='') as f:
         rows=list(csv.DictReader(f,delimiter='\t'))
     assert len(rows)==len(names) and {r['seam'] for r in rows}==names
-    for suite in sorted({r['suite'] for r in rows}):
+    # Storage consumes these two but runs only the places probe itself.
+    # Keep exercising the other two suites until its check takes them over.
+    for suite in sorted({r['suite'] for r in rows} | {'complete', 'parent'}):
         assert re.fullmatch('[a-z_]+',suite)
         yield root/'shared'/suite
 

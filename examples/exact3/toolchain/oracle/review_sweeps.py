@@ -15,6 +15,10 @@ def review(root):
     print('Verified fast samples',verify(root))
     groups = [root / row['group'] for row in read(root / 'GROUPS.tsv')]
     sources = {p for folder in groups for p in folder.glob('*.lsrk')}
+    imports = root/'storage/imports.lsrk'
+    if imports.is_file():
+        assert all(line.startswith('from "') for line in imports.read_text().splitlines())
+        sources.remove(imports)
     sources.update(p for p in (root / 'shared').rglob('*.lsrk') if p.name != 'probe.lsrk')
     pins = {root / row['file']: row for row in read(root / 'oracle/sweep-pins.tsv')}
     assert pins.keys() == sources, pins.keys() ^ sources
@@ -32,6 +36,7 @@ def review(root):
                 assert row['reason'].strip(), key(row)
                 notes[key(row)] += 1
     sweeps = [p / 'oracle/mutation-sweep.tsv' for p in [root, *groups]]
+    sweeps.extend((root/'storage/oracle/samples').glob('*.tsv'))
     sweeps.extend((root / 'shared').rglob('mutation-sweep.tsv'))
     for file in sweeps:
         if not file.exists():

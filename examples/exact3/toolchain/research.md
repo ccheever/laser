@@ -2610,3 +2610,37 @@ every_cli_id_is_produced_by_its_fixture. The overlay logged 31 calls.
 The [combined check](combined.json) and the saved-report review both
 returned 1. The 25 uncalled bindings listed in [the lead notes](LEAD-NOTES.md)
 still block rung 3. No coverage row changed.
+
+### Storage and transport at 9103dc16d5
+
+[observed] The next integration branch added 75 storage files or
+changes and 49 in transport. Its clean `./check.sh build` exited 1
+with `ValueError: transport must stage the dependency xtc_download.lsrk in its join.order`.
+The parent also had to read storage/imports.lsrk once and stage the
+complete, parent and index definitions. I retained the low-level
+assembler pinned by both groups' sweep manifests. A temporary module
+search path in [production.py](oracle/production.py) supplies the
+shared files without changing the base snapshot. The isolated entry
+and every imported module match each group's evidence hashes.
+
+[observed] A clean local fast-forward to 6dced5f31b built both targets
+in 22.198 seconds with empty target and cache directories and no
+RUST_TREE. Both reported 6,949 approvals and 3,407 residual checks.
+The entry SHA-256 was c73f74c5f24404fc67f5f48c7bd7a933bad70ebad8dee93b84c39dcf223efe98.
+The native and Wasm export sets agreed on 467 functions, including
+185 public group functions and 65 from the remaining 13 modules with
+no callers. A separate Cargo build compiled all test binaries against
+the new bindings. The adapter now requires 165 symbols, including
+xtc_place_chain, xtc_cache_pack and xtc_cache_payload.
+
+I verified storage's pinned inputs and 234 retained samples and all
+15 transport file receipts. The consolidated ledger covers 150 K
+implementations, 1,125 refusals and 13 documented equivalents.
+The storage import list has no executable K. The old storage notes
+in the root survivor file now live in the group's own ledger.
+The archived walker log records 40 fast refusals and zero slow runs.
+I verified its previous digest against e6b97b9ee9, then compared the
+isolated assembled files, all vendor K, scripts, vectors and verdicts
+before recording that stage explicitly. A change to a different
+group no longer invalidates these isolated results. No retrospective
+claim covers an edit that reached the slow stage.

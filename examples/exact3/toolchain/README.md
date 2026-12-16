@@ -134,7 +134,7 @@ selects exactly one site and that pinned comparison cases still exist.
 The combined check also runs this before replaying the groups.
 It checks the ranking against the pinned inventory and runs the
 [standalone interfaces](shared/published.tsv) on native and Wasm.
-Adopted interfaces run with the group that consumes them.
+The parent also runs the complete and parent probes for storage.
 It requires a fresh report for each successful check, compares the
 toolchain pins and records the hash of every group ledger. The
 [payload check](payload/README.md) also compares the exact diagnostic
@@ -153,9 +153,10 @@ Set `XTC_REFRESH_SEEDS=1` for the coordinator's freeze run.
 
 For a changed payload source, `oracle/sweep.sh` uses the isolated
 fixed-vector Wasm check first. Only accepted edits need the joined
-replay. [The walker sample](oracle/sweep-inputs.json) pins this recipe,
-its vectors, both assemblies and the saved results. The root check
-verifies these digests without repeating the sample. The older
+replay. [The walker sample](oracle/sweep-inputs.json) pins the isolated
+assembly, harness, vendor sources and vectors. The fast stage refused
+all 40 edits. A sample that reaches the slow stage must also pin the
+joined assembly. The root check verifies the digests before the groups. The older
 samples in `oracle/sweep-pins.tsv` remain historical. Run
 `python3 -B oracle/cache_controls.py` to test stale input detection.
 Run `python3 -B oracle/bench_walk.py` after the standalone payload
@@ -243,8 +244,8 @@ credit.
 | Directory | Harness | Adapter |
 |---|---:|---:|
 | oracle | 3,852 | 694 |
-| storage/oracle | 2,998 | 1,305 |
-| transport/oracle | 3,644 | 1,336 |
+| storage/oracle | 4,175 | 1,495 |
+| transport/oracle | 4,679 | 1,513 |
 | signing/oracle | 980 | 155 |
 | archive/oracle | 2,903 | 798 |
 | origin/oracle | 1,675 | 542 |

@@ -44,10 +44,12 @@ directory and file completions remain a filesystem request.
 
 Accepted the four signature changes and rebuilt the native bindings.
 The aggregate stages parts, lease, paths, download and transfer. The
-isolated source hash matches your report. Use `from production import
-assemble` for the joined path in integration.py. Your temporary
-assembly.py does not include storage/imports.lsrk. Remove the workaround
-in your own group after adopting the shared assembler. The release
+isolated source hash matches your report. Your existing import
+now resolves to oracle/assembly.py in the lead's search path. It calls
+production.assemble for both the isolated run and integration.py.
+The temporary transport/oracle/assembly.py omits storage/imports.lsrk.
+Retire that fallback in your own group when refreshing its pinned
+input list. The lead's sweep ledger includes your new samples. The release
 reader must accept the chosen manifest file's name span, size and digest
 without taking ownership of the API rows. Preserve unchecked serde
 values until a validating operation succeeds. Keep the 32 transport
