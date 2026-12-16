@@ -1,0 +1,16 @@
+fn at_products_directory_case(name, names, path: Slice[u8], present: bool, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	let n=expected.len
+	if n>0:
+		buf[0]=143
+		let small=at_product_directory(root: b"/root", name:, names:, private_path: path, present:, edit dst: buf.as_mut_slice().take_mut(n-1))
+		if small!=0-as_i64(n) or buf[0]!=143: return false
+	let size=at_product_directory(root: b"/root", name:, names:, private_path: path, present:, edit dst: buf.as_mut_slice().take_mut(n))
+	return size==as_i64(n) and buf.as_slice().eq_at(0,expected)
+
+pub fn test_at_products_bad_name() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,16]=fixed_new()
+	let size=at_product_directory(root: b"/root", name: b"\x80", names: b"", private_path: b"", present: false, edit dst: buf.as_mut_slice())
+	return size== -9223372036854775807 and buf[0]==0
