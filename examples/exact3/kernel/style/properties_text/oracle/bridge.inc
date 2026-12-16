@@ -35,14 +35,13 @@ pub fn between(before: &str, after: &str) -> Edit {
     }
 }
 pub fn resolve(d: &Decorations, s: &str) -> Resolved {
-    let change = edit(&d.value, s);
     let mut packed = d
         .spans
         .iter()
         .map(|v| v.range.start as u64 | ((v.range.end as u64) << 32))
         .collect::<Vec<_>>();
     let mut ids = vec![0; packed.len()];
-    let result = k::ks_decorations_resolve(&change, &mut packed, &mut ids).unwrap();
+    let result = k::ks_decorations_reconcile(d.value.as_bytes(), s.as_bytes(), &mut packed, &mut ids).unwrap();
     assert!(result.provisional <= 1);
     let mut spans = Vec::with_capacity(result.count as usize);
     for i in result.first..result.first + result.count {

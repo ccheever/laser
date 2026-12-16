@@ -39,7 +39,7 @@ fn ks_pt_test_edits(s,t,w: Slice[u8]) -> bool:
 		if spans[i]!=w.read_u64_le(128+i*24): return false
 	var names: FixedArray[u32,11]=fixed_new()
 	for i in 0..<11: spans[i]=w.read_u64_le(112+i*24)
-	let result=ks_decorations_resolve(change: change.as_slice(),edit spans: spans.as_mut_slice(),edit names: names.as_mut_slice())
+	let result=ks_decorations_reconcile(before: s,after: t,edit spans: spans.as_mut_slice(),edit names: names.as_mut_slice())
 	if result.provisional!=change[5] or result.first!=0: return false
 	var kept: u32=0
 	for i in 0..<11:
@@ -370,6 +370,8 @@ fn test_ks_pt_publication() -> bool:
 	if bytes[0]!=0 or not ks_pt_copy_text(s: b"xy",edit dst: bytes.as_mut_slice()): return false
 	if not bytes.as_slice().eq_at(0,b"xy"): return false
 	spans[0]=1
+	let bad=ks_decorations_reconcile(before: b"x",after: b"\xff",edit spans: spans.as_mut_slice(),edit names: names.as_mut_slice())
+	if bad.provisional!=SC_NONE or bad.first!=0 or bad.count!=0 or spans[0]!=1: return false
 	for i in 0..<9:
 		var len: u32=6
 		var capacity: u32=1
