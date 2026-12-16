@@ -7,6 +7,8 @@ scratch = Path(os.environ['EA_BUILD'])
 source = (scratch / 'api.lsrk').read_text()
 source += Path('oracle/replay.lsrk').read_text() + (scratch/'small.lsrk').read_text()
 mutants = [
+    ("clock duplicate", "(state.mask&bit)!=0", "(state.mask&bit)==0"),
+    ("clock scalar", "if state.mask==4: next.observed", "if state.mask==3: next.observed"),
     ("refusal update", "info.owner+=1", "info.owner+=2"),
     ("state before scene", "if base_compare(a: before, b: after)!=0", "if base_compare(a: before, b: after)==0"),
     ("response suffix", "dst[end]=125\n\treturn as_i64(end+1)", "dst[end]=93\n\treturn as_i64(end+1)"),

@@ -619,3 +619,10 @@ record EaDispatch:
 	method: u32
 	receiver: u32
 	payload: EaRange
+
+// Raw format events. Unlike EaArrival these may be malformed. A scalar
+// uses mask 4, a map uses the two low bits and mask 8 is a sticky error.
+pub record EaClockFields:
+	mask: u32
+	ingress: u64
+	observed: u64

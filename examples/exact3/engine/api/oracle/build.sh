@@ -20,6 +20,7 @@ PYTHON
 fi
 export PATH="$s:$PATH"
 python3 oracle/rejections.py
+"$LASER" test shared_tests.lsrk --target=native64
 python3 oracle/join.py "$s/api.lsrk"
 python3 oracle/audit.py "$s/api.lsrk"
 if [[ ${1:-} == replay ]]; then

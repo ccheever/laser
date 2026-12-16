@@ -40,7 +40,7 @@ check('ea_wire',pick(b'image_read',b'draw_wire'),
       'field_count field_name field_index seen_field fields_complete failure_shape encode_image image_request image_sizes',
       stdin=(s/'batches').read_bytes())
 check('ea_probe',(s/'probe.stock').read_bytes(),"""
-    ack_words arrival_equal arrival_ms canvas_check capture_fields capture_policy checked_reading
+    clock_field clock_finish clock_emit field_index ack_words arrival_equal arrival_ms canvas_check capture_fields capture_policy checked_reading
     compare_step current_observation default_method default_value draw_field draw_step fence firing_request
     issue_words lookup_edges lookup_segment mint_step observation_text observe owner_status sample_status
     scene_generation scroll stamp_equal stamp_valid ticket_request valid_segment view_default view_message view_project""")

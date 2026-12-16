@@ -8,6 +8,7 @@ vendor/base/json.lsrk
 types.lsrk
 model.lsrk
 reply_authority.lsrk
+clock.lsrk
 arrival.lsrk
 viewport.lsrk
 drawing.lsrk

@@ -75,6 +75,12 @@ lock=lock[:at]+lock[at:].replace(' "exact-core-engine",',' "exact-collection-doo
 (root/'Cargo.lock').write_text(lock[:at]+' "ea-k",\n'+lock[at:]+f'\n[[package]]\nname = "ea-k"\nversion = "{version}"\n')
 
 lib = (stock/'lib.rs').read_text()
+# Remove the private untagged derive and the conversions used by it.
+start=lib.index('#[derive(Clone, Copy, Serialize, Deserialize)]\n#[serde(try_from = "ArrivalRecord"')
+lib=lib[:start]+'#[derive(Clone, Copy)]\n'+lib[lib.index('pub struct Arrival',start):]
+lib=lib[:lib.index('#[derive(Serialize, Deserialize)]\n#[serde(untagged)]')]+lib[lib.index('impl Arrival {'):]
+lib=lib[:lib.index('impl TryFrom<ArrivalRecord>')]+lib[lib.index('impl From<Arrival> for f64'):]
+lib+=Path('oracle/adapter/clock.rs').read_text()
 lib = splice(lib,'fn try_from(ms: f64)',"""
     let bits=ea_k::ea_checked_reading(ms.to_bits()).unwrap();
     let ingress_bits=NonZeroU64::new(bits).ok_or("supply a finite reading on the session clock")?;
