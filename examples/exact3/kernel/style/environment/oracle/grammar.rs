@@ -14,6 +14,7 @@ fn encode(term: Result<Option<Dimension>, env::EnvRefusal>, name: &str) -> u32 {
     }
 }
 fn environment(rng: &mut Rng, i: u32, num: &str) {
+    browser(i);
     if i == 500_000 {
         env::link()
     }
@@ -172,4 +173,50 @@ fn extra(rng: &mut Rng, i: u32, name: &str, cell: &str) {
         other => panic!("{other:?}"),
     };
     assert_eq!(expected, got, "of {i} {id:?} {cell:?}");
+}
+
+fn browser(i: u32) {
+    let mut r = Rng(0x5ba771813139278f ^ i as u64);
+    let prefix = r.pick(&[
+        "-exact-",
+        "\\2d exact-",
+        "-\\65 xact-",
+        "-\\000065xact-",
+        "-\\45 xact-",
+    ]);
+    let region = r.pick(&[
+        "layout-margins",
+        "safe-area-corners",
+        "readable-content",
+        "layout-margins-corners",
+        "readable-content-corners",
+    ]);
+    let side = r.pick(&[
+        "left",
+        "right",
+        "top",
+        "bottom",
+        "\\6c eft",
+        "Left",
+        "ri\\67 ht",
+        "top0",
+        "t\\6f p",
+        "x",
+    ]);
+    let before = r.pick(&[
+        "env(", "[", "{(", "url(", "URL( ", "@", "#", "1.5e+4", "1.", "/*", "'", "\"", "var(-",
+        " ", "\n\r", "ß", "-->", "<!--", " + ",
+    ]);
+    let after = r.pick(&[
+        "", "(", ")", " )", "'", "\"", "*/", " ]", "\\", "-", "\0", "\n", ",2px)",
+    ]);
+    let text = format!(
+        "{before}{prefix}{region}-inset-{side}{after} env(-exact-layout-margins-inset-top)"
+    );
+    let want = exact_kernel_style::style::probe_browser(&text);
+    let mut dst = [0; 512];
+    let mut stack = [0; 256];
+    let n = k::ks_style_env_browser_css(text.as_bytes(), &mut stack, &mut dst).unwrap();
+    assert_eq!(want.len() as u64, n, "browser {i} {text:?} {want:?}");
+    assert_eq!(want.as_bytes(), &dst[..n as usize], "browser {i} {text:?}");
 }

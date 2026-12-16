@@ -10,7 +10,7 @@ pub fn space(px: f32, cell: f32) -> f32 {
 pub fn gap(env: &Env, px: f32, cell: f32) -> f32 {
     f32::from_bits(k::ks_style_cells_gap(env.cell_spaces, px.to_bits(), cell.to_bits()).unwrap())
 }
-fn projection(d: &Dimension) -> k::KsDimension {
+pub(super) fn projection(d: &Dimension) -> k::KsDimension {
     let (tag, a, b) = match d {
         Dimension::Points(v) => (2, *v, 0.),
         Dimension::Calc(p, v) => (4, *p, *v),

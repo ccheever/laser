@@ -170,3 +170,30 @@ pub fn browser_css(c: super::Comparison, out: &mut String) {
         dst.resize(len, 0);
     }
 }
+fn readers(s: &crate::StyleProps) -> (bool, crate::StyleMask) {
+    let mut rows = [255u32; 256];
+    for id in s.mask.iter() {
+        rows[id as usize] = match s.get(id) {
+            crate::RowValue::Dimension(Dimension::Compare(c)) => {
+                let tree = c
+                    .node()
+                    .map(|n| super::calc::bridge::flattened(n, None))
+                    .unwrap_or_default();
+                9 | (k::ks_env_dependencies(&tree).unwrap() << 8)
+            }
+            crate::RowValue::Dimension(d) => super::cells::projection(&d).tag,
+            crate::RowValue::Tracks(t) => 254 | (u32::from(t.reads_rem()) << 9),
+            _ => 255,
+        }
+    }
+    let mut result = crate::StyleMask::EMPTY;
+    let flag = k::ks_env_readers(&s.mask.words, &rows, &mut result.words).unwrap();
+    assert!(flag <= 1);
+    (flag == 1, result)
+}
+pub fn uses_env(s: &crate::StyleProps) -> bool {
+    readers(s).0
+}
+pub fn root_font_readers(s: &crate::StyleProps) -> crate::StyleMask {
+    readers(s).1
+}

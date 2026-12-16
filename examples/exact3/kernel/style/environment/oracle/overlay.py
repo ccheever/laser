@@ -72,3 +72,5 @@ def apply(dest):
     p.write_text(c)
     c=c[:c.index("/// A calculation's CSS text")]+c[c.index('/// Whether a style reads'):]
     p.write_text(c)
+    c=c[:c.index("/// Whether a style reads")]+c[c.index('impl Env {',c.index("/// Whether a style reads")):]
+    p.write_text(c)

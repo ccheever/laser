@@ -97,3 +97,11 @@ escape reader and calc number scanner. The K scanner preserves
 strings, comments, hashes, at-keywords, dimensions, functions and
 URLs. A byte stack closes implicit blocks at EOF. The 241 added
 stock examples and a K short-storage check passed all three arms.
+
+[observed] The reader scan uses the parent property table, the four
+style mask words and the shared comparison dependency flags. It ran
+80 additional oracle examples, including a grid carrying rem while a
+percentage-only grid is present. The adapter matched 5,117 examples.
+All 37 observed bindings changed the result or stopped the example
+when skipped. GridTracks::reads_rem and comparison serialization
+are calls to the external owners of those methods.

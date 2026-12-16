@@ -6,3 +6,4 @@ snapshot.lsrk
 names.lsrk
 session.lsrk
 browser.lsrk
+readers.lsrk

@@ -94,6 +94,7 @@ fn row(i: StyleId, s: &str, text: bool) {
 }
 fn main() {
     local_probe();
+    readers();
     browser_cases();
     labels();
     snapshots();
@@ -798,5 +799,63 @@ fn browser_cases() {
         "-exact- /*-*/x",
     ] {
         emit(19, &[], s, &probe_browser(s));
+    }
+}
+
+fn readers() {
+    use exact_kernel_style::{Edge, GridTrack, GridTracks, StyleProps, ViewportUnit};
+    let compare = |s| match Dimension::parse_calc(s).unwrap() {
+        Dimension::Compare(c) => c,
+        d => panic!("{s}: {d:?}"),
+    };
+    let rem = compare("min(2rem, 3%)");
+    let plain = compare("min(4px, 2%)");
+    let mut s = StyleProps::default();
+    s.rare.grid_template_columns = GridTracks::from_tracks(vec![GridTrack::Calc(rem.clone())]);
+    s.rare.grid_template_rows = GridTracks::from_tracks(vec![GridTrack::Calc(plain.clone())]);
+    for (tag, d) in [
+        (0, Dimension::Auto),
+        (2, Dimension::Points(3.)),
+        (3, Dimension::Percent(10.)),
+        (4, Dimension::Calc(20., 4.)),
+        (5, Dimension::Env(Edge::Left, 0.)),
+        (
+            6,
+            Dimension::Region(env::Region::LayoutMargins, Edge::Bottom, 1.),
+        ),
+        (7, Dimension::Segment(SegmentVar::Right, 0, 1, 1.)),
+        (8, Dimension::Viewport(ViewportUnit::Vh, 4.)),
+        (9, Dimension::Compare(plain.clone())),
+        (10, Dimension::Compare(rem.clone())),
+    ] {
+        s.width = d;
+        for mask in 0..8u32 {
+            s.mask = Default::default();
+            for (i, id) in [
+                StyleId::Width,
+                StyleId::GridTemplateColumns,
+                StyleId::GridTemplateRows,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                if mask & (1 << i) != 0 {
+                    s.mask.set(id)
+                }
+            }
+            let flags = env::root_font_readers(&s);
+            emit(
+                20,
+                &[
+                    tag,
+                    mask,
+                    env::uses_env(&s) as u32,
+                    flags.words[0] as u32,
+                    (flags.words[0] >> 32) as u32,
+                ],
+                "",
+                "",
+            );
+        }
     }
 }

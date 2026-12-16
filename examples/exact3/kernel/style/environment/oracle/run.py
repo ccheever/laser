@@ -6,6 +6,13 @@ sys.path.insert(0,str(root/'oracle'))
 
 def tests(only=None):
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
+    scans=[v for v in vectors if v[0]==20]
+    assert len(scans)==len([v for v in vectors if v[0]>=20])
+    readers=(here/'readers.lsrk').read_text()
+    for i in range(0,len(scans),8):
+        word=''.join('\\x%02x'%c for c in b''.join(scans[i:i+8]))
+        readers+=f'\n@export_abi\nfn test_ks_readers_{i}() -> bool:\n\tfacets fuel\n\treturn ks_env_rows_replay(b"{word}")\n'
+    if only=='readers': return readers
     css=[v for v in vectors if v[0]==19]
     browser=(here/'browser.lsrk').read_text()
     for i in range(0,len(css),20):
@@ -24,7 +31,7 @@ def tests(only=None):
         word=''.join('\\x%02x'%c for c in b''.join(snap[i:i+60]))
         text+=f'\n@export_abi\nfn test_ks_snap_{i}() -> bool:\n\tfacets fuel\n\treturn ks_snapshot_replay(b"{word}")\n'
     if only=='snapshot': return text
-    text+='\n'+browser+'\n'+names+'\n'+(here/'replay.lsrk').read_text()
+    text+='\n'+readers+'\n'+browser+'\n'+names+'\n'+(here/'replay.lsrk').read_text()
     for i in range(0,len(vectors),80):
         raw=b''.join(vectors[i:i+80])
         word=''.join('\\x%02x'%c for c in raw)
@@ -47,7 +54,8 @@ if __name__=='__main__' and sys.argv[1:]==['--joined']:
     sys.argv.pop()
     import check as c, writers, json
     c.work.mkdir(parents=True,exist_ok=True)
-    result=writers.mutation_pass(here,code(),tests(),c.run,c.laser,c.arms,c.work)
+    from faults import mutation_pass
+    result=mutation_pass(c,sys.modules[__name__],code(),tests())
     result['commands']=c.stage['commands']
     (here.parent/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result['tests'],len(result['refused']))
