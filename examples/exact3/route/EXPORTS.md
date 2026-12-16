@@ -72,7 +72,11 @@ Vendor the same joined `route.lsrk`. [api.lsrk](api.lsrk) exports
 once with `indexed=true` for a checked index or `pattern_index=true` for
 an unchecked one. Retain the successful prefix through `h[4]` exclusive.
 Lend a fresh writable copy with spare space to each `route_again` call.
-The published index is reused. `lookup` returns a row ID or null, excluding
+The published index is reused. For a single call, `route_run` accepts
+`op="lookup"`, a table and a URL in `arg`. It builds the same pattern index
+even when the table has not been checked. For example, a second route
+with pattern `/x/../a` matches `/a` at row 1. A checked publication would
+reject this declaration. `lookup` returns a row ID or null, excluding
 fallback. `pattern` returns a name and decoded parameters or null. `match`
 includes fallback. `names` lists parameters, and `canonical` runs through
 `route_run`. The publication result is the fallback ID or null. See the

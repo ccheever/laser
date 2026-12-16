@@ -300,3 +300,37 @@ credit its waiting lines to route.
 and base_validate bodies to the joined route module. The current pinned
 compiler bundles std/fmt_bytes.lsr during Rust compilation, so the Pilot
 build includes std in the same pinned archive as crates.
+
+## Round 3 on 3214567e49
+
+An unchecked pattern index is observable even on a table rejected by
+check. The linear matcher applies its first-segment filter to the raw
+pattern. A trie walks normalized segments. For the second declaration
+`/x/../a`, direct lookup of `/a` used to return null while the published
+index returned 1. Seven reduced failures and three misses now cover both
+the normalization and the missing-index branch. Building the trie once
+also keeps publication visit accounting distinct from launch indexing.
+
+The typed JSON reader and writer have different limits. The reader
+compares against the reference Value decoder and rejects the 128th open
+container. The writer can emit 128. The generated test compares unsigned
+wire requests, including damaged bytes inside an unused member. It does
+not model arbitrary serde visitors. A typed serde visitor may ignore a
+deep unknown member, whereas decoding to Value first can reject that
+member. The visitor required for a public Rust record is therefore still
+part of the partial row even though the K wire codec passes these cases.
+
+An equal-answer substitution in the adapter goes undetected in a pure
+value comparison. For each computing entry we now check the stock result
+and observe an actual generated binding call. A digest of both reviewed
+adapter sources detects call-then-substitute edits. It does not replace
+review of an intentional change to these sources. The runtime tests
+compare observations of opaque handles, such as fallback and successful
+construction, rather than their private layout.
+
+On this shared macOS arm64 machine, three Rust samples for 200 traces
+took 63.44, 69.01 and 61.08 ms. Three K samples took 54.58, 56.42 and
+46.52 ms. Median peak RSS was 4,571,136 bytes for Rust and 4,014,080
+for K. K used 352,304 bytes of region storage. Each sample processed
+2,048 input bytes per trace and produced 5,474,600 output bytes in all.
+These concurrent-load samples do not establish a stable speed ranking.
