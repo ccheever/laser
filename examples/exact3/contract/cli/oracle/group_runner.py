@@ -91,7 +91,7 @@ def rustc(driver, name, *args, deps=()):
     run(2,'compile_'+name,['rustc','@'+name+'.args'])
 
 
-def wasm_replay(root, modules):
+def wasm_replay(root, modules, *, stack_bytes=None):
     """Run the same zero-argument tests in one linked Wasm instance."""
     headers, bodies = [], []
     for module in modules:
@@ -101,12 +101,24 @@ def wasm_replay(root, modules):
                     headers.append(line)
             else:
                 bodies.append(line)
+    if stack_bytes is not None:
+        # The Wasm linker accepts stack sizing only for a single source
+        # when the plan codec borrows arenas across its API.
+        assert modules==('round',)
+        assert all(line.startswith(('from "records.lsrk"', 'from "plan.lsrk"')) for line in headers)
+        records=(work/'records.lsrk').read_text()
+        plan=(work/'plan.lsrk').read_text()
+        assert plan.count('from "records.lsrk"')==1
+        headers=[records]+[line.removeprefix("pub ") for line in plan.splitlines() if not line.startswith('from "records.lsrk"')]
     entry = root+'.lsrk'
     (work / entry).write_text('\n'.join(headers+bodies)+'\n')
     names = [re.fullmatch(r'pub fn (test_cli_\w+)\(\) -> bool:', line)[1]
              for line in bodies if line.startswith('pub fn test_')]
     assert len(set(names)) == len(names) > 0
     args = [arg for test in names for arg in ('--wasm-export', 'laser_'+test)]
+    if stack_bytes is not None:
+        assert stack_bytes>0 and stack_bytes%16==0
+        args.append(f'--wasm-ld-arg=-zstack-size={stack_bytes}')
     run(1, 'build_'+root, [laser,'build',entry,'--release','--lean','--target=wasm32',
                            *args,'-o',root+'.wasm'])
     output = run(2, 'wasm_'+root, ['node',repo.parent/'shared/oracle/wasm.js',

@@ -32,7 +32,7 @@ def main():
     for m in ['tokens','round','results']:
         g.run(2,m,[g.laser,'test',m+'_test.lsrk'])
     g.run(2,'depth',[g.laser,'test','depth_test.lsrk','--pilot-fuel','12000000000'])
-    g.wasm_replay('round_wasm',('round',))
+    g.wasm_replay('round_wasm',('round',),stack_bytes=1048576)
     g.wasm_replay('results_wasm',('results',))
     controls.run(arguments=False)
 

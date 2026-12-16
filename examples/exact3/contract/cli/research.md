@@ -1212,3 +1212,20 @@ representation. A byte arena owns the reconstructed source. The raw
 scanner borrows it and a fixed scratch array of 262,144 u32 values.
 The streaming path asserts continuity through the last token. The
 ordinary generator remains the default for all other groups.
+
+The plan codec needs five scratch words per derive plus storage
+for slots, resources, pages and arguments. The alias and 3,000-derive
+fixtures exceeded 4,096 words. All three passed with a larger loan.
+The group now reserves 32,768 words. The resulting 136,672-byte
+Wasm frame exceeds the default stack. Optional stack sizing in
+the replay helper joins the records and plan source, dropping the
+records import and making plan functions private to the test.
+Only the zero-argument test functions need export. All 461 comparisons
+passed with 1 MiB. This keeps the producer's original contents in
+vendor/plan. The Wasm linker rejects custom arguments with arena
+loans between modules. Native continues to use the normal imports.
+
+The depth scanner now lends the scratch slice to a helper around
+the entire raw-token loop. The generator marks any source containing
+a backtick for the larger template stack. All 27 cases passed in
+122 seconds on the first complete run with this change.
