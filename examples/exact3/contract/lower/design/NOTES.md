@@ -8,6 +8,28 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### theme.rs and role reads on 2eb275736a
+
+The only parses call in the original source is for profile candidates
+before binding. cl_theme_color_read calls ks_theme_color with that
+unbound table plus the current profile names and limited-host flag.
+Scan alias and canonical rows now call ks_theme_role_named. The parent
+qualifies this as cl_params_ks_ks_theme_role_named. The staged selector
+checks all 216 transitive declarations against the collections API.
+The scratch adapter exposes a read-only projection of the actual
+thread-local profile list. It never supplies a parse result.
+
+For bound reads, oracle/colors.lsrk puts a local token in an active
+table, uses ks_theme_bind, resolves with and without its profile, checks
+the original range and first reason and restores the previous thread
+binding. That consumer still needs the kernel's live installed table,
+style ID and value rows for each actual generation. Profile lookup
+returns a source ordinal. It does not publish the host's process-wide
+interned ID, enforce its capacity or retain an ICC asset and intent.
+Expose the current scope, profile identities and remaining intern
+capacity when moving the other consumers. Keep the host publication
+and the lifetime of any TypeFace alive through the last style read.
+
 ### scan.rs on 2eb275736a
 
 The five typing sites now use cl_theme_scan_ident for direct identifiers.

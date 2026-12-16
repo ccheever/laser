@@ -79,6 +79,16 @@ def array(name,values):
 
 def private(case):
     tag,*data=case
+    if tag=='paint':
+        active,text,want=data
+        profiles=byte_string(packed('--brand')) if active else 'b""'
+        body=[f'var scratch: FixedArray[u8,{len(text.encode())}]=fixed_new()']
+        call=f'cl_theme_color_read(text: {literal(text)},profiles: {profiles},limited: false,edit scratch: scratch.as_mut_slice())'
+        if active and text=='color(--brand 1 0 0)':
+            for bad,answer in [(call.replace('limited: false','limited: true'),'0'),
+                               (call.replace('scratch.as_mut_slice()', 'scratch.as_mut_slice().take_mut(0)'),'CL_NONE')]:
+                body.append(f'if {bad}!={answer}: return false')
+        return body+[f'return {call}=={int(want)}']
     if tag=='scope_ident':
         kind,depth,want=data
         index=[9,4,5,2,1,3,6,0,0,0,8][kind]

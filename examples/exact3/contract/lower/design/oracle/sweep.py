@@ -4,7 +4,7 @@ from pathlib import Path
 from design_replay import replay
 from join_design import root,siblings,fingerprints
 
-tags={'scope_lookup':'scope_ident','declared':'declared','scan_fonts':'font_frame','role_rows':'role_rows','file_input':'document','forest':'walk classrows','visits':'read','conditions':'condition','mentions':'mentions','messages':'pkgerr','origins':'origin','index':'keys','read':'read','packages':'span base ns merge reference','retained':'retain carry','bind':'fold bind profiles','roles':'role admit mode','literals':'literals','scheme':'scheme','theme':'lint pins leaves kind number measure profile','scan':'words expr selected'}
+tags={'theme_color':'paint','scope_lookup':'scope_ident','declared':'declared','scan_fonts':'font_frame','role_rows':'role_rows','file_input':'document','forest':'walk classrows','visits':'read','conditions':'condition','mentions':'mentions','messages':'pkgerr','origins':'origin','index':'keys','read':'read','packages':'span base ns merge reference','retained':'retain carry','bind':'fold bind profiles','roles':'role admit mode','literals':'literals','scheme':'scheme','theme':'lint pins leaves kind number measure profile','scan':'words expr selected'}
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()

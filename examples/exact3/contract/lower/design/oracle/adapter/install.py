@@ -90,6 +90,11 @@ def install(lower,work):
     original_types=loan.read_text()
     loan.unlink()
     loan.write_text(original_types+(here/'frame_loan.inc').read_text())
+    profiles=lower.parents[1]/'kernel/style/src/style/profiled.rs'
+    assert profiles.is_symlink() and profiles.is_relative_to(work/'overlay')
+    data=profiles.read_text()
+    profiles.unlink()
+    profiles.write_text(data+(here/'profile_loan.inc').read_text())
     with (src/'theme/rows.rs').open('a') as f:
         f.write((here/'scope.inc').read_text())
     assert original.count('super::rows::typed(')==5
