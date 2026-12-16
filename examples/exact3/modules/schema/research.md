@@ -1270,3 +1270,70 @@ sampled faults failed tests. Lean approved 6,801 sites and retained
 149 archived input hashes matched before and after. The repository
 check then passed in 23.83 seconds. No Apple application, platform
 build or simulator execution is claimed.
+
+## Independent audit of 31a620780c
+
+An input can be valid TOML and still require a refusal from the schema
+visitor. The two error formats diverged because the visitor rendered its
+decoded input as JSON. A NUL exposed the difference between \u0000 and
+\0. The scanner was correct. The type diagnostic now calls ms_debug
+with the existing pinned Unicode table, leaving JSON generation alone.
+
+### Which visitor sees a number
+
+The presence of an i128 on the tape is insufficient to predict failure.
+A direct unknown predicate field goes through IgnoredAny. The flattened
+schema passes through Content. The latter has no wide integer variant.
+A tagged expression in the predicate can introduce its own buffering.
+The scan consequently needs the root at which buffering changes, and
+it must resume the caller's policy for the following sibling. Otherwise
+the same number can produce a spurious refusal or hide the first error.
+
+The 228 new fixed responses were captured from the Rust tree at fa6a2bcc.
+On the previous K, 27 module and 54 protocol results disagreed. Three of
+the latter rejected documents that Rust accepted. These additional cases
+omit the bad activation variant so the ignored integer is tested alone.
+The old control and new K were run on the same bytes. The corrected K
+agreed with all 2,330 cases. The public replay compares serialized bytes.
+The generated comparisons materialize successful TOML results before
+checking their typed bytes.
+
+### Failures that looked covered
+
+A mutation in a grouped-import guard needs a plain import followed by a
+closing brace on another line. A fixed test with that combination failed
+the edit. Another trial disabled the special message for a lone leading
+surrogate. A direct reason-code comparison now distinguishes it. The
+TOML tests check boundary integer classes, capacity at and just below
+the input length, and whether a walk can escape a nested table. Invalid
+range syntax is recorded separately. The two remaining sampled edits
+and the audit's N3 are documented in mutation-survivors.tsv.
+
+The first refusal now ends the development replay for an altered entry.
+For the first two files accepted without another test change, all 16
+refusals occurred in that stage. The original harness hashes are kept
+for those trials. Only the other three files needed a repeat after the
+boundary tests were added. Each run used two jobs and eight seed-1 edits
+per file. The retained results for unchanged files are historical. See
+oracle/prior-trials.json for the original pins, scripts and joined digest.
+The optional provider's reachable K and its fixture answers matched
+b15441c639. Its existing two samples and 14 named trials were retained.
+
+### Size and timing
+
+A direct slug operation can cross a 64 KiB loan boundary in the middle
+of a word. Splitting and concatenating without context would capitalize
+an extra letter. The adapter overlaps one scalar between loans, asks K
+for its output length and discards just that prefix. A separate linked
+comparison used 13 offsets at each of three boundaries with eight
+different suffixes. All 312 complete strings matched pinned Rust.
+The regular surface includes a word, a separator and a split UTF-8
+sequence. General framed rows, raw file hashes and TOML documents still
+have the contiguous u32 limitation. Replaying a suffix as a fresh document
+would lose parser state and change diagnostics. No 4 GiB case was run.
+
+For compiler 3214567e the seven paired measurements of 500,000 short
+slug conversions gave medians of 28,262,417 ns in K and 50,456,541 ns
+in Rust. Median process RSS was 2,179,072 bytes in both cases. This is
+a small direct binding workload under shared load. It measures neither
+segmentation nor full schema decoding. See oracle/baseline.json.

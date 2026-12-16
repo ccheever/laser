@@ -1,5 +1,82 @@
 # Independent audit response
 
+## Follow-up to the audit of 31a620780c
+
+The latest audit concerns two TOML readers and the fixed Contract replay.
+The original reviewer's generator and scratch file were unavailable in this
+checkout. The inputs below reproduce the reported failures, including
+the offending token at line 41, column 7. The new randomized comparison
+is an independent population. Earlier audit responses below describe
+their own revisions.
+
+### F6. Type errors in both TOML readers
+
+Commit c538892415 captured 228 additional answers from pinned Rust
+before the K fix. The old K disagreed on 27 module and 54 protocol
+answers. This includes the reported NUL in an integer minimum, ESC,
+a private-use scalar, BOM and U+001F. The test matrix in
+oracle/vectors_toml.inc also puts each string in list, element and
+predicate slots. In fae7e6ac02, ms_t_message calls ms_debug with the
+decoded string. It now uses the same pinned Unicode data as the other
+Debug diagnostics. This leaves the JSON writer unchanged. The committed
+NUL case ends in `invalid type: string "\0", expected i64`.
+
+### F7. Error order and direct predicate fields
+
+The reconstructed 50-line conflict has an invalid activation kind and a
+later unknown predicate property containing the reported negative i128.
+The protocol reader now reports the activation variant at 1:1. An ignored
+field inside a directly visited predicate can hold an i128 or u128. It
+does not pass through the intermediate serde Content representation
+used for the flattened schema. The earlier scan could even reject valid
+protocols when that property was the only unusual input.
+
+ms_t_pending now distinguishes those two paths and restores buffering on
+return to the next root field. The local scan of a tagged value still
+buffers it, and the TOML reader can still reject a number outside its
+own domain. The vectors include nested ignored data, a typed operand,
+a later bad predicate, a following root table, and both sides of the
+u128 limit. The fixed replay compares exact locations and whole messages.
+The extra seed 8888 comparison in oracle/review.inc generates 500,000
+documents for both readers, varying the order, wide numbers, escaped
+strings and newlines. It checks accepted records after materialization.
+
+### F8. Surviving edits
+
+- N4 now fails the option boolean default test. The refusal is
+  `line 3: default has wrong type for x`. False and null are also covered.
+- N5 changes the recursion diagnostic. Nested defaults at depths 126,
+  127, 128, 129 and 1,000 check the transition and the full message.
+- With both changes applied separately to copies, oracle/fault.py
+  reported one failure in 359 parse tests for N4 and three in 518
+  affected tests for N5. The unchanged copy passed. Both edits are
+  also named in oracle/mutations, alongside F6 and F7.
+- N3 preserves the answer. The decimal magnitude has already passed the
+  u64 bound, so ten times each prefix fits as well. The precise site and
+  proof are in mutation-survivors.tsv.
+
+A seed-1 sample of eight edits each in toml, toml_decode, interface,
+parse and invalid found five more test gaps. New tests in
+oracle/boundaries.lsrk check the i64 and u64 cutoffs, exact retry
+capacity, leaving a nested table, a plain import before a type and
+the lone-leading-surrogate diagnostic. Repeating the three affected
+samples left 37 failing tests across the five files, two equivalent
+edits and one invalid range token. A syntax error earns no test credit.
+The other equivalent edit at toml.lsrk:74 cannot observe zero because
+the first successful allocation is the document root.
+
+### Scope and limits
+
+The runtime control demonstrates dependence on K for exercised inputs.
+Pilot remains important for detecting bad fixed-array stores. All ten
+vendored base files were compared byte for byte with snapshot 007.
+The adapter can lend long Pascal slugs in pieces across UTF-8 boundaries.
+One overlapping scalar supplies context and K computes its output width.
+The structured row and TOML tape formats still require u32 offsets.
+There is no general continuation protocol for arbitrarily large framed
+documents or results. The adapter can still fail at that limit. No
+multi-gigabyte run or claim of unrestricted size parity is made.
+
 ## Follow-up to the audit of 03cc742837
 
 The findings describe the reviewed revision. The following are lane
