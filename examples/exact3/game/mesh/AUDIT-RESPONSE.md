@@ -2,7 +2,7 @@
 
 ## F3. Mesh and Easel
 
-The reviewer’s Mac stopped while compiling the stock Metal dependency. On Linux the stock and overlay runs each passed 13 mesh tests and 71 Easel tests. All 17 skipped entries caused their selected binary to fail. The seeded generator also checked a million model admissions and 512 rendered frames. All three rows retain rung 3.
+The reviewer’s Mac stopped while compiling the stock Metal dependency. On Linux the stock and overlay runs each passed 13 mesh tests and 71 Easel tests. The original suites reached 16 entries. The separate linear constructor test reached gmsh_linear. All 17 skipped entries caused their selected binary to fail. The seeded generator also checked a million model admissions and 512 rendered frames. All three rows retain rung 3.
 
 The reviewer rejected M1 through M6. Projection adds a positive half before conversion to pixels, so the opposite-signed zero tie in the provider minimum cannot occur on that path. No model math or storage changed in this round.
 

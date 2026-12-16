@@ -45,12 +45,14 @@
       "exact-game-clips-indexed": {
         "passed": 0,
         "failed": 0,
-        "ignored": 0
+        "ignored": 0,
+        "failures": []
       },
       "exact-game-clips": {
         "passed": 99,
         "failed": 0,
-        "ignored": 4
+        "ignored": 4,
+        "failures": []
       }
     }
   },
@@ -124,95 +126,51 @@
       "code": 0
     },
     {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "laser test mutant.lsrk",
-      "code": 1
-    },
-    {
-      "command": "cargo test --offline --locked -p exact-game-clips-indexed",
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-clips-indexed",
       "code": 0
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-clips",
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-clips",
       "code": 0
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-clips-indexed",
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-clips-indexed",
       "code": 0
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-clips",
+      "command": "cargo test --no-fail-fast --offline --locked -p exact-game-clips",
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/54dc35ff78a819d0/out/indexed-54dc35ff78a819d0 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/352ddcddba06b2a2/out/indexed-352ddcddba06b2a2 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/f22785aab5e0906b/out/alloc-f22785aab5e0906b --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/76f79a33f56ab66d/out/alloc-76f79a33f56ab66d --test-threads=1",
+      "code": 101
+    },
+    {
+      "command": "cargo test --no-run --offline --locked -p exact-game-clips --test port_answer --message-format=json",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/ff444a4e5bc28369/out/port_answer-ff444a4e5bc28369 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/ff444a4e5bc28369/out/port_answer-ff444a4e5bc28369 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/ff444a4e5bc28369/out/port_answer-ff444a4e5bc28369 --exact uses_answer --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/ff444a4e5bc28369/out/port_answer-ff444a4e5bc28369 --exact uses_answer --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/ff444a4e5bc28369/out/port_answer-ff444a4e5bc28369 --exact uses_answer --nocapture",
       "code": 101
     },
     {
@@ -244,15 +202,56 @@
     "sample_nodes": 1000002,
     "sample_joints": 1000002
   },
+  "sweeps": {
+    "pair.lsrk": {
+      "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "key": "817493e9bad59740bdb864cbe1c112e26126305de2da7b6ecf752e0913e09c8f",
+      "rows": 21,
+      "current": false
+    },
+    "sample.lsrk": {
+      "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "key": "817493e9bad59740bdb864cbe1c112e26126305de2da7b6ecf752e0913e09c8f",
+      "rows": 40,
+      "current": false
+    }
+  },
+  "fixed": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "086229f9cf5dd4cccc7c76ad9a0d9f2938d9f5998d4e88333132fd1aa05dbd3a",
+    "stage": "three arms in 4f2cac4236",
+    "rejected": [
+      "id",
+      "length",
+      "weight",
+      "range",
+      "entry",
+      "joint",
+      "clamp",
+      "search",
+      "cubic",
+      "rotation",
+      "step",
+      "mean",
+      "rest",
+      "nodes",
+      "missing",
+      "short-entry",
+      "joint-end"
+    ],
+    "cached": true
+  },
   "stock": {
     "passed": 0,
     "failed": 0,
-    "ignored": 0
+    "ignored": 0,
+    "failures": []
   },
   "stock_dependent": {
     "passed": 99,
     "failed": 0,
-    "ignored": 4
+    "ignored": 4,
+    "failures": []
   },
   "integration_calls": [
     "gci_pair",
@@ -267,5 +266,9 @@
       "test": "tests/alloc.rs",
       "exit": 101
     }
+  },
+  "refused_stock_answers": {
+    "gci_pair": 101,
+    "gci_sample": 101
   }
 }
