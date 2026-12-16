@@ -143,3 +143,11 @@ Five stock feature diagnostics reach sc_font_error. The K prefix
 view distinguishes empty, full and overcapacity lists of both kinds.
 163 tests passed on three arms. The schema types in the adapter
 transport the prefix as Rust pairs and lend the corresponding slice.
+
+[observed] The typed stream adds exact payloads including i64::MIN,
+negative zero and a NaN payload. The stock string cases check the
+23-byte cutoff and pointer identity across a clone. The K checks
+exercise count saturation and release after a clone. Rust still owns
+the public SmolStr in an enum and the Vec needed to lend real
+PropValue references. An explicit project parameter for a returned
+slice is rejected by this compiler. See BLOCKERS.md in the lane.

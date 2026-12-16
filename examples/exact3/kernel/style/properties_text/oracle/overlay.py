@@ -18,7 +18,15 @@ def apply(dest):
             end=s.index('\n'+indent+'}',j)
             s=s[:j]+'\n'+indent+'    '+body+s[end:]
         p.write_text(s)
+    props=style/'props.rs'
+    raw=props.read_text()
+    props.write_text(raw[:raw.index('impl PropValue {')]+
+                     (here/'values.inc').read_text()+raw[raw.index("/// One node's props"):])
     forward('props',[
+        ('PropList','len(','laser_style::ks_pt_prefix(self.entries.len() as u32,false).unwrap() as u32 as usize'),
+        ('PropList','is_empty(','laser_style::ks_pt_prefix(self.entries.len() as u32,false).unwrap()>>32!=0'),
+        ('PropList','clear(','self.entries.truncate(laser_style::ks_pt_prefix(self.entries.len() as u32,true).unwrap() as u32 as usize)'),
+        ('PropList','iter(','self.entries[..self.len()].iter().map(|(k,v)| (*k,v))'),
         ('PropList','set(','crate::pt::update(&mut self.entries,id,Some(value))'),
         ('PropList','remove(','crate::pt::update(&mut self.entries,id,None)'),
         ('PropList','position(','''let mut keys=[0;PropId::ALL.len()];

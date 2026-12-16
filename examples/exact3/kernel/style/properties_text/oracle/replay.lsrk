@@ -138,6 +138,12 @@ fn ks_replay_properties_text(data: Slice[u8]) -> bool:
 			if not ks_pt_test_numbers(s:,t:,w:,positiveTie: m==15): return false
 		else if m<11:
 			if not ks_pt_test_props(kind: m,s:,t:,r: body.tail(a+b).take(c),w:): return false
+		else if m==20:
+			if not ks_pt_test_strings(s:,t:,heap: w.read_u32_le(0)!=0): return false
+		else if m==21:
+			if not ks_pt_test_value(w:): return false
+		else if m==22:
+			if ks_pt_prefix(count: w.read_u32_le(0),clear: w.read_u32_le(4)!=0)!=w.read_u64_le(8): return false
 		else if m==18:
 			var error: FixedArray[u8,128]=fixed_new()
 			let code=w.read_u32_le(0)
@@ -371,3 +377,47 @@ fn test_ks_pt_font_limits() -> bool:
 	if ks_pt_font_error(code: 16,edit dst: buf.as_mut_slice())!=SC_NONE: return false
 	if ks_pt_font_error(code: 22,edit dst: buf.as_mut_slice())!=SC_NONE: return false
 	return ks_pt_font_error(code: 17,edit dst: buf.as_mut_slice())==SC_SHORT
+
+fn ks_pt_test_strings(s,t: Slice[u8],heap: bool) -> bool:
+	var local: FixedArray[u8,23]=fixed_new()
+	var shared: FixedArray[u8,3072]=fixed_new()
+	let size=ks_pt_shared_capacity(s.len)
+	if (size!=0)!=heap: return false
+	let text=ks_pt_string(s:,edit local: local.as_mut_slice(),edit shared: shared.as_mut_slice().take_mut(size))
+	if text.refs!=1 or text.count!=t.len or text.first!=0: return false
+	if not heap: return local.as_slice().eq_at(0,t)
+	var item=text
+	if not ks_pt_retain(edit item:) or item.refs!=2: return false
+	if not ks_pt_release(edit item:) or item.refs!=1 or item.count!=s.len: return false
+	if not shared.as_slice().eq_at(item.first,t): return false
+	if not ks_pt_release(edit item:) or item.refs!=0 or item.count!=0 or item.first!=SC_NONE: return false
+	return not ks_pt_retain(edit item:) and not ks_pt_release(edit item:)
+
+fn ks_pt_test_value(w: Slice[u8]) -> bool:
+	let tag=w.read_u32_le(0)
+	let bits=w.read_u64_le(8)
+	let value=ks_pt_read_value(tag:,bits:,text: 1,want: SC_NONE)
+	if value.tag!=w.read_u32_le(4) or value.bits!=bits: return false
+	for i in 0..<4:
+		let v=ks_pt_read_value(tag:,bits:,text: 1,want: i)
+		if (v.tag!=SC_NONE)!=(w.read_u32_le(16+i*12)!=0): return false
+		if v.bits!=w.read_u64_le(20+i*12): return false
+	return true
+
+@export_abi
+fn test_ks_pt_value_guards() -> bool:
+	var local: FixedArray[u8,23]=fixed_new()
+	var shared: FixedArray[u8,23]=fixed_new()
+	let a=ks_pt_string(s: b"012345678901234567890123",edit local: local.as_mut_slice(),edit shared: shared.as_mut_slice())
+	let b=ks_pt_string(s: b"\xff",edit local: local.as_mut_slice(),edit shared: shared.as_mut_slice())
+	if a.refs!=0 or a.first!=SC_NONE or b.refs!=0 or b.first!=SC_NONE: return false
+	var full=KsText(first: 0,count: 24,refs: SC_NONE)
+	if ks_pt_retain(edit item: full) or full.refs!=SC_NONE: return false
+	let x=ks_pt_read_value(tag: 0,bits: 1,text: SC_NONE,want: 0)
+	let y=ks_pt_read_value(tag: 1,bits: 2,text: 0,want: 1)
+	let z=ks_pt_read_value(tag: 4,bits: 0,text: 0,want: SC_NONE)
+	if x.tag!=SC_NONE or y.tag!=SC_NONE or z.tag!=SC_NONE: return false
+	let list=KsPropList(first: 0xfffffffe,count: 3)
+	if ks_prop_list_iter(list:,index: 0)!=0xfffffffe or ks_prop_list_iter(list:,index: 1)!=SC_NONE: return false
+	if ks_prop_list_iter(list:,index: 2)!=SC_NONE: return false
+	return ks_prop_list_iter(list: ks_prop_list_new(),index: 0)==SC_NONE

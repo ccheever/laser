@@ -727,6 +727,96 @@ fn extra_controls() {
     set_column(Column::Web);
 }
 
+fn typed_props() {
+    let long = "界".repeat(1024);
+    let mut list = PropList::new();
+    for s in [
+        "",
+        "a",
+        "界é",
+        "12345678901234567890123",
+        "123456789012345678901234",
+        &long,
+    ] {
+        let v = PropValue::from(s);
+        let PropValue::Str(ref text) = v else {
+            unreachable!()
+        };
+        let cloned = v.clone();
+        let heap = text.is_heap_allocated();
+        if heap {
+            assert_eq!(
+                v.as_str().unwrap().as_ptr(),
+                cloned.as_str().unwrap().as_ptr()
+            );
+        }
+        assert_eq!(PropValue::from(s.to_string()), v);
+        drop(v);
+        emit(20, s, cloned.as_str().unwrap(), &[], &[heap as u32]);
+    }
+    let mut values = vec![
+        PropValue::from("x"),
+        true.into(),
+        false.into(),
+        3i64.into(),
+        i64::MIN.into(),
+        i64::MAX.into(),
+        1.5f64.into(),
+        (-0.0f64).into(),
+        f64::from_bits(0x7ff8000012345678).into(),
+    ];
+    for v in values.drain(..) {
+        let (tag, bits) = match &v {
+            PropValue::Str(s) => (0, s.len() as u64),
+            PropValue::Bool(b) => (1, *b as u64),
+            PropValue::Int(i) => (2, *i as u64),
+            PropValue::Float(f) => (3, f.to_bits()),
+        };
+        let mut words = vec![tag, v.kind() as u32];
+        pair(&mut words, bits);
+        for answer in [
+            v.as_str().map(|s| s.len() as u64),
+            v.as_bool().map(u64::from),
+            v.as_int().map(|i| i as u64),
+            v.as_float().map(f64::to_bits),
+        ] {
+            words.push(answer.is_some() as u32);
+            pair(&mut words, answer.unwrap_or_default());
+        }
+        emit(21, "", "", &[], &words);
+    }
+    for (id, v) in [
+        (PropId::TestId, "b".into()),
+        (PropId::Text, "a".into()),
+        (PropId::Disabled, true.into()),
+    ] {
+        list.set(id, v);
+    }
+    assert_eq!(list.str(PropId::Text), Some("a"));
+    assert_eq!(list.bool(PropId::Disabled), Some(true));
+    assert_eq!(list.set(PropId::Text, "c".into()), Some("a".into()));
+    assert_eq!(list.remove(PropId::Disabled), Some(true.into()));
+    assert_eq!(list.remove(PropId::Disabled), None);
+    for clear in [false, true, true] {
+        let count = list.len();
+        if clear {
+            list.clear();
+        }
+        emit(
+            22,
+            "",
+            "",
+            &[],
+            &[
+                count as u32,
+                clear as u32,
+                list.len() as u32,
+                list.is_empty() as u32,
+            ],
+        );
+    }
+}
+
 fn main() {
     changes();
     invalid_bounds();
@@ -753,4 +843,5 @@ fn main() {
         emit(18, text, error, &[], &[font(text, false).0]);
     }
     extra_controls();
+    typed_props();
 }

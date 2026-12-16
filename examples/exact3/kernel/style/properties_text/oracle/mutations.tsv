@@ -92,3 +92,10 @@ spanCount	return KsResolved(provisional: change[5]	return KsResolved(provisional
 nameCopy	dst[i]=s[i]	dst[i]=0
 fontEmpty	if count==0: return 0x100000000	if count==0: return 0
 fontError	return sc_font_error(code:,edit dst:)	return sc_font_error(code: 17,edit dst:)
+typedBool	value.bits>1	value.bits>0
+typedInt	ks_prop_value_kind(value)==2	ks_prop_value_kind(value)==3
+typedFloat	ks_prop_value_kind(value)==3	ks_prop_value_kind(value)==2
+inlineCutoff	if bytes<=23: return 0	if bytes<23: return 0
+stringClone	item.refs+=1	item.refs+=2
+stringDrop	item.refs-=1	item.refs-=0
+clearCount	list.count=0	list.count=1
