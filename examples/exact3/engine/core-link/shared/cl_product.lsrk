@@ -1,0 +1,55 @@
+from "types.lsrk" import CpLinks, CpStyleUnit, CpSourceLinks
+from "links.lsrk" import cp_links_selection
+
+// Slots are in the field's own dispatch table. ~0 denotes no product.
+// The parser and paint are specialized when a style unit is made.
+// Later Links::in_column changes the session column only.
+pub record ClProduct:
+	links: CpLinks
+	style: CpStyleUnit
+	sources: CpSourceLinks
+	paint_rows: u32
+	region_rows: u32
+	style_choices: u32
+	selection: u32
+
+pub fn cl_style_column(column: u32) -> bool:
+	return column<6
+
+pub fn cl_select_product(p: ClProduct) -> u32:
+	let l=p.links
+	let s=p.style
+	return cp_links_selection(mask: l.property_mask, styles: l.styles!=~0, bind: s.bind!=~0, paint: s.paint!=~0, paint_bind: true, baked: s.baked!=~0, borders: s.borders!=~0, run: l.run!=~0, columns: l.columns!=~0, schedule: p.sources.schedule!=0)
+
+fn cl_dynamic_for(column: u32, images: bool) -> ClProduct:
+	requires column<6
+	// BOUND_ROWS = UNREAD_ROWS | GUARD_CALLS. Region delivery
+	// always uses IMAGE_ROWS | COMPONENTS, even for plain paint.
+	var rows: u32=0x0c008600
+	var paint: u32=1
+	if images:
+		rows=rows|0x20000
+		paint=2
+	let style=CpStyleUnit(borders: 1, block: 1, display_scope: 1, grid: 1, offsets: 1, math: 1, font_math: 1, typography: 1, insets: 1, named: 1, metric: 1, baked: 1, paint:, parse: column+1, bind: 1)
+	let links=CpLinks(product: ~0, clipboard: 1, style_column: column, property_mask: 0xffdfff82, body: 1, opcodes: 1, layout: 1, run: 1, styles: column+1+6*(paint-1), routes: 1, regions: 1, clips: 1, data: 1, fetches: 1, theme: 1, columns: 1, native: 1)
+	// SOURCES with members, pages, viewport, host facts and page.
+	let sources=CpSourceLinks(viewport: 0, terminal_surface: ~0, host_facts: 2, page: 1, accounts: 0, members: 1, paginated: 1, lower: 15, sends: 1, calls: 1, schedule: 1)
+	var p=ClProduct(links:, style:, sources:, paint_rows: rows, region_rows: 0x0c128600, style_choices: 0x03008000, selection: 0)
+	p.selection=cl_select_product(p)
+	return p
+
+pub fn cl_dynamic(column: u32) -> ClProduct:
+	requires column<6
+	return cl_dynamic_for(column:, images: false)
+
+pub fn cl_dynamic_images(column: u32) -> ClProduct:
+	requires column<6
+	return cl_dynamic_for(column:, images: true)
+
+pub fn cl_in_column(product: ClProduct, column: u32) -> ClProduct:
+	requires column<6
+	var p=product
+	var links=p.links
+	links.style_column=column
+	p.links=links
+	return p
