@@ -43,7 +43,20 @@ fn load(bytes: &[u8]) -> u128 {
     u128::from_le_bytes(b)
 }
 
+// Track the actual dynamic load, even when the values in the two lanes
+// are equal. An indexed store consumes its trace before writing a byte.
+#[derive(Clone, Copy)]
+struct Reload {
+    pc: usize,
+    source: usize,
+    byte: usize,
+    lane: usize,
+    value: u128,
+    confirmed: u64,
+    add: Option<usize>,
+}
 struct Machine {
+    trace: [Option<Reload>; 16],
     bits: [u128; V + 1],
     // Pointer registers contain byte offsets into one owned argument.
     origin: [Option<usize>; 16],
@@ -54,6 +67,7 @@ impl Machine {
     fn start(region: &Region, args: &[Val], data: Vec<Vec<u8>>) -> Result<Self> {
         let mut m = Self {
             bits: [0; V + 1],
+            trace: [None; 16],
             origin: [None; 16],
             data,
             versions: vec![0; args.len()],
@@ -97,6 +111,7 @@ impl Machine {
     fn write(&mut self, r: usize, n: u128) {
         self.bits[r] = n;
         if r < 16 {
+            self.trace[r] = None;
             self.origin[r] = None
         }
     }
@@ -239,7 +254,50 @@ impl Machine {
         Ok(())
     }
 
-    fn access(&mut self, m: Access, params: &[Param], claim: Option<&str>) -> Result<()> {
+    // @ref LLP 0047.001#follow-the-validated-field — validate the
+    // concrete connection independently of the symbolic positions.
+    fn check_loan(
+        &self,
+        pc: usize,
+        loan: &super::flow::Loan,
+        m: Access,
+        params: &[Param],
+    ) -> Result<()> {
+        let r = self.trace[m.base].ok_or("missing reloaded index")?;
+        let src = loan.immutable;
+        let dst = loan.destination;
+        if pc * 4 != loan.access
+            || r.source != src
+            || params[src].edit
+            || self.versions[src] != 0
+            || r.pc * 4 != loan.reload
+            || r.lane != loan.lane
+            || r.byte % (4 * loan.stride) != 0
+            || r.confirmed & (1u64 << loan.validation) == 0
+            || self.data[src].is_empty()
+            || load(&self.data[src][r.byte..r.byte + 4]) != r.value
+            || r.add.map(|n| n * 4) != Some(loan.add)
+            || self.origin[m.base] != Some(dst)
+            || params[dst].bytes != loan.element_bytes
+            || self.bits[m.base] != r.value * loan.element_bytes as u128
+            || self.bits[m.base] + m.size() as u128 > self.data[dst].len() as u128
+        {
+            return Err(format!(
+                "invalid {} lane {} to {} loan",
+                loan.source, loan.lane, loan.target
+            ));
+        }
+        Ok(())
+    }
+
+    fn access(
+        &mut self,
+        pc: usize,
+        confirmed: u64,
+        m: Access,
+        params: &[Param],
+        claim: Option<&str>,
+    ) -> Result<()> {
         let i = self.origin[m.base].ok_or("address has no live loan")?;
         let p = &params[i];
         if claim != Some(p.name.as_str()) {
@@ -266,6 +324,17 @@ impl Machine {
             if m.load {
                 let value = load(bytes);
                 self.write(r, value);
+                if r < 16 && m.bytes == 4 && !p.edit {
+                    self.trace[r] = Some(Reload {
+                        pc,
+                        source: i,
+                        byte: start,
+                        lane: j,
+                        value,
+                        confirmed,
+                        add: None,
+                    });
+                }
             } else {
                 bytes.copy_from_slice(&self.bits[r].to_le_bytes()[..m.bytes]);
             }
@@ -274,6 +343,7 @@ impl Machine {
             self.versions[i] += 1
         }
         if m.updates() {
+            self.trace[m.base] = None;
             self.bits[m.base] = next as u128
         }
         Ok(())
@@ -306,13 +376,21 @@ impl Machine {
             ));
         }
         self.bits[d] = value & Width::X.mask();
+        self.trace[d] = None;
         self.origin[d] = origin;
         Ok(())
     }
 
     // Edge 0 is taken for an unconditional instruction. A conditional
     // branch uses index 1 for fallthrough even when the targets coincide.
-    fn step(&mut self, op: Op, params: &[Param], claim: Option<&str>) -> Result<usize> {
+    fn step(
+        &mut self,
+        pc: usize,
+        confirmed: u64,
+        op: Op,
+        params: &[Param],
+        claim: Option<&str>,
+    ) -> Result<usize> {
         use Op::*;
         let x = Width::X.mask();
         match op {
@@ -326,10 +404,21 @@ impl Machine {
                 };
                 return Ok((!taken) as usize);
             }
-            Memory(m) => self.access(m, params, claim)?,
+            Memory(m) => self.access(pc, confirmed, m, params, claim)?,
             Move(d, k) => self.write(d, k as u128),
             Lsr(d, a, k) => self.write(d, ((self.bits[a] as u32) >> k) as u128),
-            Add(d, a, b, k) => self.add_offset(d, a, self.bits[b] << k, params)?,
+            Add(d, a, b, k) => {
+                let index = self.trace[b];
+                let root = self.origin[a].is_some() && self.bits[a] == 0;
+                self.add_offset(d, a, self.bits[b] << k, params)?;
+                if let Some(mut r) = index
+                    && root
+                    && r.add.is_none()
+                {
+                    r.add = Some(pc);
+                    self.trace[d] = Some(r);
+                }
+            }
             AddImm(d, a, k) => self.add_offset(d, a, k as u128, params)?,
             Lsl(d, a, b) => self.write(d, (self.bits[a] << (self.bits[b] & 63)) & x),
             Splat(d, byte) => self.write(d, u128::from_le_bytes([byte; 16])),
@@ -422,18 +511,27 @@ impl Region<'_> {
                 ));
             }
             left -= 1;
-            if let Op::Memory(m) = self.code[pc].op
-                && let Some(span) = site
-                    .memory
-                    .as_ref()
-                    .and_then(|foot| foot.conditional.as_ref())
-            {
+            let span = site
+                .memory
+                .as_ref()
+                .and_then(|foot| foot.conditional.as_ref());
+            let report_error = |e: String| format!("line {} (+{}): {e}", site.line, pc * 4);
+            if let (Op::Memory(m), Some(span)) = (self.code[pc].op, span) {
                 machine
                     .validate_span(m, span, &args, &self.params, confirmed)
-                    .map_err(|e| format!("line {} (+{}): {e}", site.line, pc * 4))?;
+                    .map_err(report_error)?;
+                if let Some(loan) = &site.loan {
+                    machine
+                        .check_loan(pc, loan, m, &self.params)
+                        .map_err(report_error)?;
+                }
+            } else if site.loan.is_some() {
+                return Err(report_error("field loan without a covered access".into()));
             }
             let index = machine
                 .step(
+                    pc,
+                    confirmed,
                     self.code[pc].op,
                     &self.params,
                     site.memory.as_ref().and_then(|m| m.view.as_deref()),

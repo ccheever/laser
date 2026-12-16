@@ -1,7 +1,9 @@
 //! @ref LLP 0046.044.001#revision — bounded inference for whole views.
 //! First solve without any knowledge of memory contents. Only that
 //! solution may propose immutable field predicates for a second pass.
+mod loans;
 mod numbers;
+pub use loans::Loan;
 mod validation;
 
 use super::super::isa::{Access, C, Op, Reg, Test, Width, Z};
@@ -201,9 +203,7 @@ impl State {
                 }
             }
             Test::Bit(flag, sense) => {
-                // Only a unique immediate incoming instruction can supply
-                // both the flags and the operands still in these registers.
-                let Some(before) = super::spans::previous(p.g, pc) else {
+                let Some(before) = p.g[pc].incoming.and_then(|s| s.guard(p.r, flag)) else {
                     return;
                 };
                 let yes = sense == taken;
@@ -450,6 +450,7 @@ pub(super) fn analyze(r: &Region, g: &[Point], report: &mut Report) {
                 published: s.published,
             },
         });
+        site.loan = loans::find(&p, &states, pc, m);
     }
     report.validations = passes;
 }

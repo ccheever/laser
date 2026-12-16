@@ -929,6 +929,26 @@ fresh zeroed storage or both. The three-bit constructor summary
 in the fused experiment must describe this exact invocation.
 Do not call these specializations on arbitrary slices.
 
+[The field checks](loans.py) require the same validated slot
+in the two solver schedules and both lanes of a separate
+swaps loop. They compare the proposed words to LLVM, run
+seven conditional Lean checks and challenge the checker with
+thirteen altered instances. To check just the solver claim
+from the Laser root, use the [field query](../../direct/README.md#checking-the-field-used-in-an-address).
+
+```sh
+d=examples/ibex3/bytecode
+u=$(mktemp)
+target/release/laser query region "$d/carry.lsrk" "$d/solver.lsrm" \
+  --loan-proof edges 580 0 incoming 588 > "$u" &&
+  (cd lean/LaserCheck && lean -j2 --stdin < "$u")
+```
+
+The remaining row premise is important. At the reload the
+cursor must address an even edge index with room for two
+u32s. The validation of edge targets alone cannot tell us
+which pair the handler will read.
+
 [Paired times](alternatives.csv) are ns per batch repetition.
 [Allocation counts and peaks](alternatives.memory) use the same
 left and right order. A ratio below one favors the right. `rows_`

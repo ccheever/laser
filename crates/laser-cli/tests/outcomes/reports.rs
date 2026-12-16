@@ -556,3 +556,56 @@ fn region_query_has_no_native_selection_and_keeps_the_bad_edge() {
     query(&["--replay", "cases"], false);
     assert!(!t.0.join("selection.json").exists());
 }
+
+// @ref LLP 0047.001#follow-the-validated-field — emission never
+// changes the report into selection or a successful proof.
+#[test]
+fn region_loan_selects_one_existing_claim() {
+    let t = Trial::new("loan");
+    t.write(
+        "k.lsrk",
+        include_str!("../../../../examples/direct/holdouts/swaps.lsrk"),
+    );
+    t.write(
+        "g.lsrm",
+        include_str!("../../../../examples/direct/holdouts/swaps.lsrm"),
+    );
+    let query = |args: &[&str], ok| {
+        let mut cmd = vec!["query", "region", "k.lsrk", "g.lsrm"];
+        cmd.extend_from_slice(args);
+        t.run(LASER, &cmd, ok)
+    };
+    let report = query(&["--json"], true);
+    assert!(report.contains(r#""reload":40,"lane":1,"add":48,"access":64"#));
+    assert!(report.contains(r#""flag_origin":"+20","guard_offset":20"#));
+    let unit = query(&["--loan-proof", "pairs", "40", "1", "a", "64"], true);
+    t.write("empty", "[0] [] => 1 [0]\n");
+    query(
+        &["--loan-proof", "pairs", "40", "1", "a", "64", "--replay", "empty"],
+        false,
+    );
+    assert!(unit.contains("def claim : Claim") && unit.contains("#print axioms checkedLoan"));
+    for args in [
+        &["--loan-proof"][..],
+        &["--loan-proof", "pairs", "40", "1", "a"],
+        &["--loan-proof", "pairs", "40", "0", "a", "64"],
+        &["--loan-proof", "pairs", "40", "1", "a", "64", "--json"],
+        &[
+            "--loan-proof",
+            "pairs",
+            "40",
+            "1",
+            "a",
+            "64",
+            "--loan-proof",
+            "pairs",
+            "40",
+            "1",
+            "a",
+            "64",
+        ],
+    ] {
+        query(args, false);
+    }
+    assert!(!t.0.join("selection.json").exists());
+}

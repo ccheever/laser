@@ -645,3 +645,41 @@ stride, predicates and count of nonempty calls checked in
 prevent the fact. A call with an empty view needs no visit.
 The query starts over at the next call and retains all the
 entry obligations above.
+
+### Checking the field used in an address
+
+A branch can see live flags after an intervening register
+write has destroyed an operand. `flag_origin` reports the
+writer. `guard_offset` requires the compared values or the
+subtract result to have survived on every incoming path.
+
+[LLP 0047.001](../../llp/0047.001-checked-edits.rfc.md#follow-the-validated-field)
+adds a conditional `loan` for some indexed accesses. It names
+the source, successful validation edge, stride in elements,
+reload, lane, address calculation and destination. Offsets
+are in bytes. The lane is zero based. Ask for one existing
+claim using those exact coordinates. The following example
+checks the second store through `pairs` lane 1.
+
+```sh
+d=examples/direct/holdouts
+u=$(mktemp)
+target/release/laser query region "$d/swaps.lsrk" "$d/swaps.lsrm" \
+  --loan-proof pairs 40 1 a 64 > "$u" &&
+  (cd lean/LaserCheck && lean -j2 --stdin < "$u")
+```
+
+The first command emits a standalone Lean obligation. Check
+the second command's exit status and axiom list. Emission
+alone establishes nothing. The generated `claim` uses parameter
+numbers and word indices. It concerns the supplied source
+words, conditional on the stated ABI, path, memory and
+cutpoint assumptions. Each intervening bounded edit preserves
+the source in this model. A paired u32 reload and a scaled
+u64 address are supported. A candidate can fall outside
+the Lean model. A failed check leaves the obligation open.
+Supplying `--replay` also requires an actual visit to the
+requested access in a successful comparison. Without replay,
+the model witness establishes a route in the projected graph
+only. `--json` is a separate reporting mode. Both modes leave
+native execution and every guard unchanged.

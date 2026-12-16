@@ -43,7 +43,8 @@ A solver query now costs about 12 ms against 9 ms before discovery.
 [observed] Moving the decrement between the index comparison and its
 branch, preserving carry and branching on the new count, changes just
 three words. LLVM agrees on both encodings. Both schedules match all
-521 replay results. The second loses the inferred bound at byte 588.
+521 replay results. Before the [field experiment](0047.001-checked-edits.rfc.md#field-results)
+the second lost the inferred bound at byte 588.
 Setting flags on the moved decrement instead changes the result on
 the third input. The legal and illegal edits are almost identical.
 Sampling alone cannot distinguish every such pair.
@@ -318,7 +319,7 @@ obligations at shared entries and exits. Independent range
 discovery can audit the result. It need not reconstruct every
 property from the final instruction order.
 
-[inferred] The next discriminating implementation is one
+[inferred] The next discriminating implementation proposed here was one
 constructor-to-use connection. Let a checked traversal establish
 a property of an immutable view. Instantiate it at a later
 reload in two legal schedules. Require a stale edit or a wrong
@@ -329,3 +330,21 @@ removal and the linked implementation with the same integrated
 Rust controls. An unchecked Rust ceiling, whole-solver machine
 proof, matched instrumentation, full application timings and
 a second architecture remain open.
+
+## Follow-up on the constructor-to-use connection
+
+[observed] [The first connection](0047.001-checked-edits.rfc.md#field-results)
+now survives both instruction orders. The independent swaps
+example needs no new compiler case. A branch can retain its
+flags after losing the value that was compared. Tracking
+these separately allowed useful rescheduling. Stronger
+checking exposed ambiguities that replay of correct results
+alone could miss, including a change in which lane produced
+a still-valid address.
+
+[inferred] Keep this route open for authors. One missing link
+in the solver is now quite specific. The row traversal must
+supply the aligned position of each edge reload. Prove that
+invariant across the first entry and the back edge before
+attempting to remove any check. A linked implementation must
+still discharge the other premises and be measured end to end.

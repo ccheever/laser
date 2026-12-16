@@ -1,12 +1,12 @@
 //! @ref LLP 0046.045#2-bind-a-fact-to-an-edge-and-a-storage-version
 //! Definite definitions and loan facts meet across *all* incoming edges.
 //! Liveness flows backwards independently, including through back edges.
-use super::isa::{self, FLAGS, Op, Reg, Test, V, Width};
+use super::isa::{self, FLAGS, Op, Reg, Test, V, Width, Z};
 use super::{Edge, Footprint, Region, Report, Site, Source};
 use std::collections::VecDeque;
 mod ranges;
 mod spans;
-pub use ranges::Validation;
+pub use ranges::{Loan, Validation};
 
 fn bit(r: Reg) -> u64 {
     1 << r
@@ -97,12 +97,16 @@ struct State {
     // All currently admitted flag writers define the entire NZCV quartet.
     // A partial writer will need a producer per bit.
     last_flags: Option<usize>,
+    // @ref LLP 0047.001#follow-the-validated-field — the flags can be
+    // live even when a W or X write has retired an operand's value.
+    overwritten: u64,
 }
 impl State {
     fn meet(mut self, other: Self) -> Self {
         self.nonempty &= other.nonempty;
         self.low_only |= other.low_only;
         self.cleared &= other.cleared;
+        self.overwritten |= other.overwritten;
         if self.last_flags != other.last_flags {
             self.last_flags = None
         }
@@ -129,7 +133,10 @@ impl State {
         next.low_only &= !writes;
         next.cleared = (next.cleared & !writes) | extended(op);
         if writes & FLAGS != 0 {
-            next.last_flags = Some(4 * pc)
+            next.last_flags = Some(pc);
+            next.overwritten = 0;
+        } else {
+            next.overwritten |= writes & 0xffff;
         }
         for r in registers(writes) {
             next.cell[r] = Bits
@@ -150,6 +157,18 @@ impl State {
             _ => (),
         }
         next
+    }
+    // For a subtract the zero flag describes the result. It does
+    // not matter whether a different source has since been reused.
+    fn guard(&self, region: &Region, flag: Reg) -> Option<usize> {
+        let pc = self.last_flags?;
+        let needs = match region.code[pc].op {
+            Op::Cmp(a, b) => bit(a) | bit(b),
+            Op::Cmn(a, _) => bit(a),
+            Op::Sub(d, _, _, true) if flag == Z => bit(d),
+            _ => return None,
+        };
+        (self.overwritten & needs == 0).then_some(pc)
     }
     fn along(mut self, op: Op, taken: bool) -> Self {
         if let Op::Branch(Test::Zero(r, w, zero), _) = op
@@ -237,6 +256,7 @@ fn solve(region: &Region) -> Vec<Point> {
         low_only: 0,
         cleared: 0,
         last_flags: None,
+        overwritten: 0,
     };
     for &(r, src) in &region.bindings {
         if matches!(src, Source::Length(..))
@@ -299,6 +319,8 @@ pub(super) fn inspect(region: &Region) -> Report {
                 .collect(),
             zero_extends: names(extended(i.op)),
             flag_origin: None,
+            guard: None,
+            loan: None,
             writes: names(p.writes),
             inputs: names(p.live),
             edges: vec![],
@@ -317,14 +339,18 @@ pub(super) fn inspect(region: &Region) -> Report {
             low_only: 0,
             cleared: 0,
             last_flags: None,
+            overwritten: 0,
         });
         if p.reads & FLAGS != 0 {
+            if let Op::Branch(Test::Bit(flag, _), _) = i.op {
+                site.guard = state.guard(region, flag).map(|pc| pc * 4);
+            }
             site.flag_origin = Some(if !state.missing(p.reads & FLAGS, 0).is_empty() {
                 "undefined".into()
             } else {
                 state
                     .last_flags
-                    .map_or_else(|| "multiple".into(), |offset| format!("+{offset}"))
+                    .map_or_else(|| "multiple".into(), |pc| format!("+{}", pc * 4))
             })
         }
         for r in registers(p.reads) {

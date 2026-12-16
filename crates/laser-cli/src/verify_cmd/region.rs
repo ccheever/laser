@@ -24,6 +24,12 @@ fn site_json(pc: usize, s: &Site) -> String {
         format!(r#"{{"view":{},"store":{},"bytes":{},"offset":{},"update":{update},"extent":"{}","span":{span}}}"#,
             maybe(m.view.as_deref()),m.store,m.bytes,m.offset,m.extent)
     });
+    let guard = s
+        .guard
+        .map_or_else(|| "null".to_string(), |pc| pc.to_string());
+    let loan=s.loan.as_ref().map_or_else(||"null".to_string(),|l|format!(
+        r#"{{"status":"conditional","source":{},"target":{},"start":{},"branch":{},"edge":"fallthrough","stride_elements":{},"slot":0,"reload":{},"lane":{},"add":{},"access":{},"element_bytes":{}}}"#,
+        jstr(&l.source),jstr(&l.target),l.start,l.exit,l.stride,l.reload,l.lane,l.add,l.access,l.element_bytes));
     let edges = s
         .edges
         .iter()
@@ -40,7 +46,7 @@ fn site_json(pc: usize, s: &Site) -> String {
         .collect::<Vec<_>>()
         .join(",");
     format!(
-        r#"{{"offset":{},"label":{},"line":{},"instruction":{},"word":"0x{:08x}","reads":{},"writes":{},"zero_extends":{},"flag_origin":{},"live_in":{},"edges":[{edges}],"memory":{memory},"visits":{}}}"#,
+        r#"{{"offset":{},"label":{},"line":{},"instruction":{},"word":"0x{:08x}","reads":{},"writes":{},"zero_extends":{},"flag_origin":{},"guard_offset":{guard},"loan":{loan},"live_in":{},"edges":[{edges}],"memory":{memory},"visits":{}}}"#,
         pc * 4,
         maybe(s.label.as_deref()),
         s.line,
@@ -54,12 +60,29 @@ fn site_json(pc: usize, s: &Site) -> String {
         s.visits
     )
 }
+struct Request<'a> {
+    source: &'a str,
+    reload: usize,
+    lane: usize,
+    target: &'a str,
+    access: usize,
+}
+fn request<'a>(it: &mut impl Iterator<Item = &'a str>) -> Option<Request<'a>> {
+    Some(Request {
+        source: it.next()?,
+        reload: it.next()?.parse().ok()?,
+        lane: it.next()?.parse().ok()?,
+        target: it.next()?,
+        access: it.next()?.parse().ok()?,
+    })
+}
 fn inspect(
     file: &str,
     path: &str,
     replay: Option<&str>,
     budgets: (u64, u64),
     json: bool,
+    proof: Option<Request<'_>>,
 ) -> Result<(String, bool), String> {
     let source = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
     let graph = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
@@ -92,6 +115,21 @@ fn inspect(
         if cases == 0 {
             return Err("empty replay file".into());
         }
+    }
+    if let Some(q) = proof {
+        let unit = region.loan_proof(q.source, q.reload, q.lane, q.target, q.access)?;
+        let visits = region.report().instructions[q.access / 4].visits;
+        if replay.is_some() && visits == 0 {
+            return Err("supplied replay did not exercise the requested access".into());
+        }
+        return Ok((
+            format!(
+                "-- replayed calls {cases}, access visits {visits}\n-- source_blake3 {}\n-- region_blake3 {}\n{unit}",
+                blake3_hex(source.as_bytes()),
+                blake3_hex(graph.as_bytes())
+            ),
+            true,
+        ));
     }
     let name = region.name();
     let report = region.report();
@@ -175,6 +213,12 @@ fn inspect(
         if let Some(origin) = &s.flag_origin {
             writeln!(text, "  flags from {origin}").unwrap()
         }
+        if let Some(g) = s.guard {
+            writeln!(text, "  unchanged guard operands from +{g}").unwrap()
+        }
+        if let Some(l) = &s.loan {
+            writeln!(text,"  conditional {} slot 0 stride {} from +{}..+{} fallthrough, reload +{} lane {}, add +{} into {} ({} bytes per element)",l.source,l.stride,l.start,l.exit,l.reload,l.lane,l.add,l.target,l.element_bytes).unwrap()
+        }
         if !s.zero_extends.is_empty() {
             writeln!(text, "  zero extends {:?}", s.zero_extends).unwrap()
         }
@@ -219,7 +263,8 @@ fn inspect(
     Ok((text, clean))
 }
 pub(super) fn query(args: &[String], json: bool) -> i32 {
-    let usage = "usage: laser query region <file.lsrk> <graph.lsrm> [--replay cases [--budgets graph pilot]] [--strict] [--json]";
+    let usage = "usage: laser query region <file.lsrk> <graph.lsrm> [--replay cases [--budgets graph pilot]] [--strict] [--json | --loan-proof source reload-byte lane target access-byte]";
+    let mut proof = None;
     let mut strict = false;
     let mut budgets = None;
     let mut replay = None;
@@ -228,7 +273,14 @@ pub(super) fn query(args: &[String], json: bool) -> i32 {
     let positive = |s: Option<&str>| s.and_then(|s| s.parse::<u64>().ok()).filter(|n| *n > 0);
     while let Some(a) = it.next() {
         match a {
-            "--json" => (),
+            "--json" if proof.is_none() => (),
+            "--loan-proof" if !json && proof.is_none() => {
+                let Some(q) = request(&mut it) else {
+                    eprintln!("{usage}");
+                    return 2;
+                };
+                proof = Some(q);
+            }
             "--strict" if !strict => strict = true,
             "--replay" if replay.is_none() => {
                 let Some(path) = it.next().filter(|s| !s.starts_with('-')) else {
@@ -265,6 +317,7 @@ pub(super) fn query(args: &[String], json: bool) -> i32 {
         replay,
         budgets.unwrap_or((1_000_000, 1_000_000)),
         json,
+        proof,
     ) {
         Ok((s, clean)) => {
             println!("{s}");

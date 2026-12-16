@@ -2,6 +2,7 @@
 //! and differential replay. They are deliberately absent from native selection.
 mod flow;
 mod isa;
+mod proof;
 mod replay;
 #[cfg(test)]
 mod tests;
@@ -67,6 +68,8 @@ pub struct Site {
     pub writes: Vec<String>,
     pub zero_extends: Vec<String>,
     pub flag_origin: Option<String>,
+    pub guard: Option<usize>,
+    pub loan: Option<flow::Loan>,
     pub inputs: Vec<String>,
     pub edges: Vec<Edge>,
     pub memory: Option<Footprint>,

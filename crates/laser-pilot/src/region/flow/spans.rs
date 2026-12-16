@@ -163,7 +163,7 @@ impl Candidate {
                 f.producers.record(pc)
             }
             Op::Branch(Test::Bit(Z, sense), _) => {
-                let Some(prev) = previous(g, pc) else {
+                let Some(prev) = g[pc].incoming.and_then(|s| s.guard(r, Z)) else {
                     return f;
                 };
                 let equal = sense == taken;
@@ -310,7 +310,7 @@ fn guarded(r: &Region, g: &[Point], pc: usize, m: Access) -> Option<Span> {
     if g[branch].edges[lower].1 != add {
         return None;
     }
-    let cmp = previous(g, branch)?;
+    let cmp = g[branch].incoming?.guard(r, C)?;
     let Op::Cmp(a, cap) = r.code[cmp].op else {
         return None;
     };
