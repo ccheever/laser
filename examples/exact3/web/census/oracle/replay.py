@@ -68,7 +68,7 @@ def tests():
     for i,row in enumerate(Path('oracle/vectors.tsv').read_text().splitlines()):
         body = replay(row).replace('\n','\n\t')
         groups.append(f'pub fn test_web_census_{i}() -> bool:\n\t{body}\n')
-    return '\n'.join(groups) + '\n' + Path('oracle/boundaries.lsrk').read_text() + '\n' + claim_tests()
+    return '\n'.join(groups) + '\n' + Path('oracle/boundaries.lsrk').read_text() + '\n' + claim_tests() + '\n' + Path('oracle/issue_tests.lsrk').read_text()
 
 
 def claim_tests():

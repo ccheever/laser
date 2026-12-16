@@ -39,16 +39,16 @@ The workload is 20,000 alternating letter and badge rasterizations, summing all 
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 39.44 | 24.42–48.48 | 9984–10752 |
-| K | 62.86 | 32.76–91.54 | 9984–11520 |
+| Rust | 30.62 | 23.66–48.10 | 9984–11520 |
+| K | 34.52 | 31.55–69.42 | 9984–10752 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 323 Rust comparisons in 8 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 8 WebAssembly groups. The suite rejected 47 source mutations. Lean approved 215 sites with 223 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All four native tests passed. Stock and overlay Chronobounce both passed five tests and failed one. The separate Vector Swarm probe is excluded from rung counts.
+[Evidence](evidence.json) records 328 Rust comparisons in 9 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 9 WebAssembly groups. The suite rejected 59 source mutations. Lean approved 283 sites with 277 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All four native tests passed. Stock and overlay Chronobounce both passed five tests and failed one. The separate Vector Swarm probe is excluded from rung counts.
 
 ## Generated comparisons
 
-The seeded run compared 10,000,000 results across 10 operations. Inputs are shared across related operations. [The generator](oracle/generated.rs) defines the grammar and seed. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 18 skipped calls.
+The seeded run compared 13,003,000 results across 13 operations. Inputs are shared across related operations. [The packet and layout generator](oracle/generated.rs) and [the Apple generator](oracle/apple_probe.rs) define the input grammars and seeds. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 18 skipped integration calls. The Apple harness separately requires seven more K returns and rejects a skip of each.
 
 ## Scripted Apple inputs
 

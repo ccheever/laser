@@ -1,0 +1,147 @@
+// Six words per row: kind, spelling span, three attributes. A module
+// header (0) precedes function scopes (1), bindings (2) with resolved
+// uses (3), symbols (4), unresolved uses (5) and required names (6).
+// Rows 7-13 carry Oxc diagnostics. The caller retains the template keys.
+record WebChunksModule:
+	start: u32
+	count: u32
+	begin: u32
+	end: u32
+
+fn web_chunks_modules(store: Slice[u8], rows: Slice[u32], edit modules: Arena[WebChunksModule]) -> i64:
+	facets fuel
+	if rows.len<6 or rows.len%6!=0 or rows[0]!=0: return -3
+	let total=rows.len/6
+	for i in 0..<total:
+		let row=rows.tail(6*i)
+		let start=row[1]
+		let count=row[2]
+		if row[0]>13 or not web_chunks_span(store:, start:, count:): return -3
+		if base_validate(store.tail(start).take(count))!=as_u64(count): return -2
+		if row[0]==0:
+			if modules.len!=0:
+				var prior=modules.at(modules.len-1)
+				prior.end=i
+				modules[modules.len-1]=prior
+			if not modules.push(WebChunksModule(start:, count:, begin: i+1, end: total)): return -1
+		if row[0]==3 and row[3]>1: return -3
+		if row[0]==5:
+			let size=modules.at(modules.len-1).count
+			if row[3]>=size or row[4]>2 or row[5]>3: return -3
+	return 0
+
+// Pick the first function, then fold references of each binding in
+// that scope. Helpers instead start with the supplied names (a multiset).
+fn web_chunks_scopes(store: Slice[u8], rows: Slice[u32], helpers: bool, edit names: Arena[WebChunksName], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len>0 and rows[0]==7: return web_chunks_parser_error(store:, rows:, edit dst:)
+	var keys: Arena[WebChunksKey]=arena_new(0)
+	var found=false
+	var scope: u32=0
+	var selected=false
+	for i in 0..<rows.len/6:
+		let row=rows.tail(6*i)
+		let kind=row[0]
+		if kind==1 and not found:
+			found=true
+			scope=row[3]
+		if kind==2 or kind==6:
+			selected=(helpers and kind==6) or (not helpers and kind==2 and found and row[3]==scope)
+			if selected:
+				if not keys.push(WebChunksKey(start: row[1], count: row[2], row: i, begin: 0, size: 0)): return -1
+		if kind==3 and selected and row[3]==1:
+			var key=keys.at(keys.len-1)
+			key.size=1
+			keys[keys.len-1]=key
+	if not helpers and not found:
+		let n=web_chunks_closure_message(code: -9, name: b"", edit dst:)
+		if n<0: return n
+		return -4-n
+	web_chunks_sort(store:, edit keys:)
+	for i in 0..<keys.len:
+		let key=keys.at(i)
+		if i!=0 and web_chunks_key_compare(store:, a: keys.at(i-1), b: key)==0: continue
+		if not names.push(WebChunksName(start: key.start, count: key.count, live: as_u8(key.size), used: 0)): return -1
+	return 0
+
+// The spelling comes from the scope graph, the insertion point from
+// the original source. They may differ in byte length.
+fn web_chunks_free(store: Slice[u8], rows: Slice[u32], start: u32, helpers: bool, edit names: Arena[WebChunksName], edit points: Arena[WebChunksPoint], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len>0 and rows[0]==7: return web_chunks_parser_error(store:, rows:, edit dst:)
+	var keys: Arena[WebChunksKey]=arena_new(0)
+	for i in 0..<rows.len/6:
+		let row=rows.tail(6*i)
+		let text=store.tail(row[1]).take(row[2])
+		if not helpers and row[0]==4 and web_chunks_equal(a: text, b: WEB_CONTEXT):
+			let n=web_chunks_closure_message(code: -10, name: b"", edit dst:)
+			if n<0: return n
+			return -4-n
+		if row[0]!=5: continue
+		let slot=web_chunks_lower(store:, names:, text:)
+		if slot==names.len: continue
+		var name=names.at(slot)
+		if web_chunks_compare(store:, name:, text:)!=0: continue
+		name.used=1
+		if row[5]>=2: name.live=1
+		names[slot]=name
+		if helpers: continue
+		if row[4]==2:
+			var pos: u32=0
+			if not web_chunks_put(edit dst:, edit pos:, text: b"A chunk destructures into the session name "): return -1
+			if not web_chunks_put(edit dst:, edit pos:, text:): return -1
+			return -4-as_i64(pos)
+		var shorthand: u32=0
+		if row[4]==1: shorthand=row[5]%2
+		// Equal empty keys leave the source offset as the sort key.
+		if not keys.push(WebChunksKey(start: 0, count: 0, row: start+row[3], begin: slot, size: shorthand)): return -1
+	web_chunks_sort(store:, edit keys:)
+	for i in 0..<keys.len:
+		let key=keys.at(i)
+		if not points.push(WebChunksPoint(start: key.row, name: key.begin, shorthand: as_u8(key.size))): return -1
+	return 0
+
+// 0 session, 1 templates, 2 helpers. A nonnegative return is the result
+// length, -1 short buffer, -2 bad UTF-8, -3 malformed input. A public
+// error is returned as -4 minus its byte length, with its text in dst.
+@export_abi
+pub fn web_chunks_resolve(op: u32, store: Slice[u8], rows: Slice[u32], edit dst: Slice[u8], edit ends: Slice[u32]) -> i64:
+	facets fuel
+	var modules: Arena[WebChunksModule]=arena_new(0)
+	var names: Arena[WebChunksName]=arena_new(0)
+	var points: Arena[WebChunksPoint]=arena_new(0)
+	let checked=web_chunks_modules(store:, rows:, edit modules:)
+	if checked!=0: return checked
+	if op>2 or (op!=1 and modules.len!=1): return -3
+	if op==1 and ends.len<modules.len: return -1
+	let session=modules.at(0)
+	let facts=rows.take(6*session.end).tail(6*session.begin)
+	let bound=web_chunks_scopes(store:, rows: facts, helpers: op==2, edit names:, edit dst:)
+	if bound!=0: return bound
+	var pos: u32=0
+	if op==0:
+		if not web_chunks_names(store:, names:, mode: 0, edit dst:, edit pos:): return -1
+		if not web_chunks_put(edit dst:, edit pos:, text: b"|"): return -1
+		if not web_chunks_names(store:, names:, mode: 1, edit dst:, edit pos:): return -1
+		return as_i64(pos)
+	if op==2:
+		let rc=web_chunks_free(store:, rows: facts, start: session.start, helpers: true, edit names:, edit points:, edit dst:)
+		if rc!=0: return rc
+		if not web_chunks_names(store:, names:, mode: 2, edit dst:, edit pos:): return -1
+		return as_i64(pos)
+	ends[0]=0
+	for i in 1..<modules.len:
+		let item=modules.at(i)
+		let rc=web_chunks_free(store:, rows: rows.take(6*item.end).tail(6*item.begin), start: item.start, helpers: false, edit names:, edit points:, edit dst:)
+		if rc!=0: return rc
+		ends[0]+=1
+		ends[i]=points.len
+	var begin: u32=0
+	for i in 1..<modules.len:
+		let item=modules.at(i)
+		let end=ends[i]
+		if not web_chunks_close(source: store, store:, start: item.start, count: item.count, names:, points:, begin:, end:, edit dst:, edit pos:): return -1
+		begin=end
+		ends[i]=pos
+	if not web_chunks_context(store: store, names:, edit dst:, edit pos:): return -1
+	return as_i64(pos)

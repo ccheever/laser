@@ -1,3 +1,5 @@
+lookup	if v==id: return i	if v==id: return rows.len
+draft	if c.count==0: return gcx_fault(code: 804	if c.count==0: return gcx_fault(code: 803
 length	gd_hash_str(v: gd_hasher()	gd_hash_raw(v: gd_hasher()
 seam	if x==0: x=period	if x==0: x=0
 high	((a.hi%period)<<16)	((a.hi%period)<<15)
@@ -60,3 +62,7 @@ series_terms	for n in 1..<13:	for n in 1..<11:
 split_unit	gcx_abs(part)>1.0	gcx_abs(part)>=1.0
 turn_product	if exponent>947:	if exponent>948:
 skip_equal	gcx_abs(cross)<=1.0e-12*trace	gcx_abs(cross)<1.0e-12*trace
+named_seek	pos: cursor.pos)	pos: 0)
+walk_seam	w.seam=seam_twice	w.seam=false
+walk_root	sum.y+y	sum.y-y
+admission	let limit=1.0e-6*longest	let limit=1.0e-8*longest

@@ -22,3 +22,48 @@ pub fn test_dg_schema_refusals() -> bool:
 	var dst: FixedArray[u8,16]=fixed_new()
 	if dg_codec(s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xffffffff: return false
 	return dg_codec(s: b"{}", edit t: nodes.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())==0xffffffff
+
+pub fn test_dg_schema_fields() -> bool:
+	facets no_gc, fuel
+	if not dg_rejects(s: b"\"invalid\"", code: 8): return false
+	if not dg_rejects(s: b"{\"id\":\"x\",\"class\":\"usage\"}", code: 10): return false
+	if not dg_rejects(s: b"{\"id\":\"x\",\"class\":\"usage\",\"severity\":\"error\",\"message\":\"x\",\"related\":[],\"fixes\":[]}", code: 10): return false
+	if not dg_rejects(s: b"{\"file\":\"x\",\"start\":0,\"end\":0}", code: 11): return false
+	if not dg_rejects(s: b"{\"file\":\"x\",\"start\":0,\"end\":0,\"line\":1}", code: 11): return false
+	if not dg_rejects(s: b"{\"host\":\"x\"}", code: 13): return false
+	if not dg_rejects(s: b"{\"title\":\"x\",\"applicability\":\"none\"}", code: 14): return false
+	var t: FixedArray[u64,32]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	if dg_codec(s: b"1", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	var p=dg_state()
+	let n=dg_parse(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s: b"{}", code: 4)
+	if n==0: return false
+	if dg_field(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), n:, key: b"h", code: 1, optional: true): return false
+	if p.err!=1: return false
+	var w=dg_writer()
+	w.full=true
+	return not dg_json(t: t.as_slice(), b: b.as_slice(), root: n, edit w:, edit dst: dst.as_mut_slice()) and w.full
+
+pub fn test_dg_required_fields() -> bool:
+	facets no_gc, fuel
+	if not dg_rejects(s: b"{\"id\":\"x\",\"class\":\"usage\",\"message\":\"\",\"related\":[],\"fixes\":[],\"doc\":\"x\",\"consequences\":[]}", code: 10): return false
+	if not dg_rejects(s: b"{\"id\":\"x\",\"class\":\"usage\",\"severity\":\"error\",\"message\":\"x\",\"related\":[],\"fixes\":[],\"consequences\":[]}", code: 10): return false
+	if not dg_rejects(s: b"{\"file\":\"x\",\"start\":0,\"end\":0,\"column\":1}", code: 11): return false
+	if not dg_refusal(op: 23, s: b"[\"a\",\"bad\",\"error\"]", aux: b""): return false
+	var t: FixedArray[u64,64]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	var p=dg_state()
+	let n=dg_parse(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s: b"{}", code: 4)
+	return n!=0 and dg_field(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), n:, key: b"a", code: 1, optional: true)
+
+pub fn test_dg_scalar_failures() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,1]=fixed_new()
+	var p=dg_state()
+	if dg_scalar(edit p:, edit b: b.as_mut_slice(), u: 55296) or p.err!=2: return false
+	if dg_scalar(edit p:, edit b: b.as_mut_slice(), u: 233) or p.err!=2: return false
+	p=dg_state()
+	if dg_scalar(edit p:, edit b: b.as_mut_slice(), u: 233) or p.err!=1: return false
+	p=dg_state()
+	return dg_escape(edit p:, s: b"b", edit b: b.as_mut_slice(), json: true) and b[0]==8

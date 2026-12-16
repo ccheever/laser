@@ -89,6 +89,7 @@ def generated():
     print("Generated",stats,flush=True)
     assert stats["cases"]>=1_000_000 and min(stats.values())>0
     assert stats["preserved"]==stats["cases"]
+    assert stats["visits"]==stats["cases"]
     section["generated"]=stats
     section["generator_sha256"]=sha(Path("oracle/generated.rs").read_text())
 
@@ -149,8 +150,8 @@ def test():
     actual=probe(True)
     assert expected_probe==actual,(expected_probe,actual)
     recovery=Path(os.environ.pop("SESSION_RECOVERY"))
-    assert not recovery.exists(), ("Rust recovered a refused K record",recovery)
-    section["successful_original_frame_recoveries"]=0
+    section["original_frame_recovered"]=recovery.exists()
+    assert not section["original_frame_recovered"], ("Rust recovered a refused K record",recovery)
     # Use the smaller installed harnesses before whole Cargo suites.
     order=["vectors","probe",package,dep]
     negative(calls,section,{k:controls[k] for k in order if k in controls},workspace)

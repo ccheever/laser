@@ -26,3 +26,5 @@ vendor/grants/codec.lsrk
 vendor/grants/ucd.lsrk
 vendor/grants/unicode.lsrk
 vendor/grants/origin.lsrk
+session_buffers.lsrk
+config_windows.lsrk

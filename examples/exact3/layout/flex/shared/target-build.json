@@ -1,15 +1,15 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "command": "./check.sh build",
   "imports": {
     "sha256": {
       "shared.lsrk": "04a7aead15ac206861c8bc352bba5c153bf6e5a1ef058442467da14e65c40885",
       "shared/targets.lsrk": "f08d988cc10925c45fbb3fe9eea3d085fd15128b0d12284cad5bb331d92e1473",
-      "shared/test_targets.lsrk": "fdd186e70f8a0ec190f9143148e63fbb60d4cee99b5ecc110afbf8e593480fc9"
+      "shared/test_targets.lsrk": "a383967b40f053c917c4b92294c3b0743ae8d857cade1587e6a14df3704dec8d"
     },
     "wasm32": {
-      "approved": 16,
-      "total": 24,
+      "approved": 18,
+      "total": 26,
       "exports": [
         "fx_targets_borrow",
         "fx_targets_read",
@@ -17,10 +17,10 @@
         "fx_targets_lookup"
       ]
     },
-    "tests": 1,
+    "tests": 2,
     "native64": {
-      "approved": 16,
-      "total": 24,
+      "approved": 18,
+      "total": 26,
       "exports": [
         "fx_targets_borrow",
         "fx_targets_read",
@@ -31,18 +31,18 @@
   },
   "targets": {
     "native64": {
-      "symbols": 3368,
-      "sha256": "40cc0f413e321aaae07249f7ca9c1ea1ace61845a8f77990d2e95aff1f360fb1",
-      "total": 21307,
-      "approved": 12305,
-      "residual": 9002
+      "symbols": 3434,
+      "sha256": "3537df5214687f531b3b8f6fb6bf8cb25e09ff3f42c8d30fcacd7bf7a707c80c",
+      "total": 21831,
+      "approved": 12568,
+      "residual": 9263
     },
     "wasm32": {
-      "symbols": 3337,
-      "sha256": "6e887cc7ff8944ee7da3fe3b7d985fa8a57206fcb790845e7de931c946b8f908",
-      "total": 21140,
-      "approved": 12174,
-      "residual": 8966
+      "symbols": 3403,
+      "sha256": "3fbddba7514e6f14a4870d1d23b0233b5ca15c97895d1efc93c19c3ed8bb9a28",
+      "total": 21664,
+      "approved": 12437,
+      "residual": 9227
     }
   }
 }

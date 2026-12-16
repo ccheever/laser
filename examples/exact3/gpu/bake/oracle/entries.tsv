@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+entries.lsrk	5	1	count==0	false	refused	6	if count==0: return 0
+entries.lsrk	5	1	==	!=	refused	6	if count==0: return 0
+entries.lsrk	5	1	count==0	true	refused	6	if count==0: return 0
+entries.lsrk	5	3	0	1	refused	7	if count==0: return 0
+entries.lsrk	6	1	base_validate(name)!=as_u64(name.len)	true	refused	6	if base_validate(name)!=as_u64(name.len): return GM_NONE
+entries.lsrk	6	1	base_validate(name)!=as_u64(name.len)	false	refused	6	if base_validate(name)!=as_u64(name.len): return GM_NONE
+entries.lsrk	6	1	!=	==	refused	6	if base_validate(name)!=as_u64(name.len): return GM_NONE
+entries.lsrk	7	3	0	1	refused	6	var n=gm_add(edit dst:, at: 0, text: b"WGSL override ")
+entries.lsrk	8	1	named	false	refused	6	if named: n=gm_add(edit dst:, at: n, text: name)
+entries.lsrk	8	1	named	true	refused	6	if named: n=gm_add(edit dst:, at: n, text: name)
+entries.lsrk	15	1	or	and	refused	6	if reflected==0 or reflected!=entries: return 1
+entries.lsrk	15	1	==	!=	refused	6	if reflected==0 or reflected!=entries: return 1
+entries.lsrk	15	1	reflected==0 or reflected!=entries	false	refused	7	if reflected==0 or reflected!=entries: return 1
+entries.lsrk	15	1	reflected==0 or reflected!=entries	true	refused	7	if reflected==0 or reflected!=entries: return 1
+entries.lsrk	15	1	!=	==	refused	7	if reflected==0 or reflected!=entries: return 1
+entries.lsrk	16	1	>	>=	refused	7	if layouts>30: return 2
+entries.lsrk	16	1	layouts>30	false	refused	7	if layouts>30: return 2
+entries.lsrk	16	1	layouts>30	true	refused	6	if layouts>30: return 2
+entries.lsrk	16	3	2	3	refused	7	if layouts>30: return 2
+entries.lsrk	16	3	2	1	refused	7	if layouts>30: return 2
+entries.lsrk	24	3	0	1	refused	7	var r=GMReader(p: 0, err: 0)
+entries.lsrk	28	1	and	or	refused	6	while r.p<s.len and r.err==0:
+entries.lsrk	28	1	r.p<s.len and r.err==0	false	refused	6	while r.p<s.len and r.err==0:
+entries.lsrk	28	1	<	<=	refused	8	while r.p<s.len and r.err==0:
+entries.lsrk	28	1	==	!=	refused	7	while r.p<s.len and r.err==0:
+entries.lsrk	32	1	!=	==	refused	6	if r.err!=0: return GM_NONE
+entries.lsrk	32	1	r.err!=0	true	refused	6	if r.err!=0: return GM_NONE
+entries.lsrk	32	1	r.err!=0	false	refused	7	if r.err!=0: return GM_NONE
+entries.lsrk	32	3	0	1	refused	7	if r.err!=0: return GM_NONE
+entries.lsrk	33	3	0	1	SURVIVED	7	let e=gd_ShaderEntryReflection(name: 0, stage:, bindings: 0, vertex_inputs: inputs)
+entries.lsrk	34	1	gm_serves(s:, e:, layouts:)	false	refused	6	if gm_serves(s:, e:, layouts:):
+entries.lsrk	34	1	gm_serves(s:, e:, layouts:)	true	refused	7	if gm_serves(s:, e:, layouts:):
+entries.lsrk	35	1	n>=held.len	false	refused	6	if n>=held.len: return GM_NONE
+entries.lsrk	35	1	>=	>	refused	6	if n>=held.len: return GM_NONE
+entries.lsrk	35	1	n>=held.len	true	refused	7	if n>=held.len: return GM_NONE
+entries.lsrk	37	3	1	0	refused	6	n+=1
+entries.lsrk	38	3	1	2	refused	7	i+=1
+entries.lsrk	39	1	r.err!=0	false	refused	6	if r.err!=0: return GM_NONE
+entries.lsrk	39	1	r.err!=0	true	refused	6	if r.err!=0: return GM_NONE
+entries.lsrk	39	1	!=	==	refused	6	if r.err!=0: return GM_NONE

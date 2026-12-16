@@ -1,5 +1,41 @@
 ## For the lead
 
+On 03cc742837 the walk recipe also needs web_active_index from
+active/auth.lsrk. Without it the last two queries in active/walk.lsrk
+fail LSR0102. oracle/peers.py selects the original private definition.
+The shared Code and active walk now cover command resources, both
+instruction walks and slot access. To finish commands.rs expose the
+view and cold root lists, per-name module disposition, and a build
+session for expr::collect_with_sites that returns ordered errors,
+HandlerSite capture changes, row IDs, dialog copies and publication
+effects. Neither Code nor View has these. The adapter still needs the
+non-transitive body-only proof and shared scope and publication stores.
+
+The plan view covers events.rs. Its Plan is exact_plan::Plan, so
+the host passes empty route inputs. The K interface also tests the
+remapping path for web::Plan callers. The detached handler arguments
+of key_record and menu_record have no ID and may already be remapped.
+They are a one-row view with the original action index.
+
+Focus now uses web_view_binding, web_view_literal and web_view_str_is
+for ID matching. A missing binding is distinct from a nonliteral.
+For the latter, props::literal may still lower the program to a JSON
+string. Provide the default-scope expression string result for such
+bindings. web_focus_path uses parent precedence and records the
+intervening arms that web_view_up intentionally skips. Still needed
+are scoped expr::constant for When and Each, regions::included with
+route and live state, repeated identity and the shared alias map.
+The view supplies none of these answers.
+
+Destructive uses the view for the global property test, first binding
+lookup, authored ink and the parent/arm walk. Computed ListStyle
+needs the same default-scope string result as focus. For live() the
+missing provider results are routes::input and joined, active::writable,
+regions::selection over DevStyleSnapshot, regions::included under
+route-arm overrides, and scoped constants for When subjects and for
+destructive property expressions. The timer and mutation store probe
+now uses web_active_walk in K.
+
 No frozen declaration changes. WebEvent.dom is a one-based spelling index
 in the events table. Its descriptor is valid only for a lowered row.
 Census and expression lowering must supply per-site action results and

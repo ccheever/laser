@@ -34,3 +34,8 @@ walk-cap	walk_limits	b>w.arg or c>1	b>=w.arg or c>1
 walk-empty	walk_empty	as_u64(a)+4>as_u64(bytes.len-w.base)	as_u64(a)+4>=as_u64(bytes.len-w.base)
 json-terminal	terminal	event>19	event>=19
 completion	completion	log[previous.pos+i]=row[i]	log[i]=row[i]
+pin-pop	pin_walk	s.open=rows[row.parent-1].parent	s.open=row.parent
+pin-count	pin_payload	reply.size>as_u64(row.bytes)	reply.size>=as_u64(row.bytes)
+pin-ticket	pin_identity	reply.sequence!=s.sequence	false
+pin-leaf	pin_capacity	name[i]==47 or name[i]==0	name[i]==0
+pin-release	pin_release	if s.sequence>18446744073709551615-as_u64(s.depth)	if s.sequence>=18446744073709551615-as_u64(s.depth)

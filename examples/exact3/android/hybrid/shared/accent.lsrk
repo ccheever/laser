@@ -1,0 +1,52 @@
+// Sorted reverse edges keyed by (ancestor, text node). The forward
+// map retains the exact chain, including repeated ancestor IDs.
+pub record AhAccentIndex:
+	edges: u32
+
+pub fn ah_accent_create(edit bank: Slice[u32]) -> AhAccentIndex:
+	requires bank.len>0
+	bank[0]=0
+	return AhAccentIndex(edges:0)
+
+fn ah_edge_lower(s: AhAccentIndex,bank: Slice[u32],anc,id: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=s.edges
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let at=1+mid*2
+		if bank[at]<anc or (bank[at]==anc and bank[at+1]<id): lo=mid+1
+		else: hi=mid
+	return lo
+
+pub fn ah_accent_find(s: AhAccentIndex,bank: Slice[u32],anc: u32) -> u64:
+	facets fuel
+	requires s.edges<bank.len
+	if s.edges>(bank.len-1)/2: return 0xffffffffffffffff
+	let start=ah_edge_lower(s:,bank:,anc:,id:0)
+	var end=start
+	while end<s.edges and bank[1+2*end]==anc: end+=1
+	return (as_u64(start)<<32)|as_u64(end-start)
+
+pub fn ah_accent_edge(edit s: AhAccentIndex,edit bank: Slice[u32],anc,id: u32,add: bool) -> bool:
+	facets fuel
+	requires s.edges<bank.len
+	if s.edges>(bank.len-1)/2: return false
+	let rank=ah_edge_lower(s:,bank:,anc:,id:)
+	let k=1+rank*2
+	let found=rank<s.edges and bank[k]==anc and bank[k+1]==id
+	if found==add: return true
+	if add:
+		if s.edges==(bank.len-1)/2: return false
+		var i=1+2*s.edges
+		while i>k:
+			i-=1
+			bank[i+2]=bank[i]
+		bank[k]=anc
+		bank[k+1]=id
+		s.edges+=1
+	else:
+		s.edges-=1
+		for i in k..<(1+2*s.edges): bank[i]=bank[i+2]
+	bank[0]=s.edges
+	return true

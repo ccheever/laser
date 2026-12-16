@@ -295,3 +295,84 @@ because even a short pool returned the expected failure on a valid
 input. A malformed first byte with only 15 words tests the priority
 of the capacity check. That case passed on the original program and
 failed on the changed one. The final count is 23 rejected, one timeout.
+
+## File names and identities
+
+[observed] On 3214567e the [paired check](file_name-comparison.json)
+matched 4,007 lists, 48 file decisions, 20 schedules, 40 path
+examples and 84 handler examples. The controls leave filesystem
+identity intact. Skipping the K read or replacing the answer with
+a different spelling changed all 14 schedules that produced items.
+
+[correctness] The first sweep missed a reversed shift for the high
+length byte and an equality on an empty input suffix. A Wasm probe
+now supplies an opaque path of 16,777,217 bytes plus a spelling
+and checks both prefixes, every copied byte and a guard beyond
+the destination. It executes 98 calls including short completions
+and empty pairs. The rerun refused 39 of 40 shared changes and
+all four client changes. The remaining equality was already
+covered by the following short-header test.
+
+[ergonomics] The two offsets are usable as direct input to
+xcli_fix_rows. The adapter can preserve the same representation
+across the model boundary. Repeated typed materialization still
+costs a copy, so inspect that cost in the integrated optimization
+pass. The item and outcome stores have their own seams.
+
+The [paired timings](oracle/file_name-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| rows | 4,007 | 1.778 | 8.923 | +240.47 [+139.49, +652.43] | -1.79 [-42.46, +2.23] | 3,096,576 / 3,571,712 |
+| envelope | 4,007 | 57.747 | 68.846 | +32.94 [+17.53, +83.15] | -8.51 [-29.27, +7.42] | 3,932,160 / 4,341,760 |
+| schedule | 48 | 121.095 | 136.912 | +17.78 [-17.05, +54.26] | +13.58 [-2.16, +63.04] | 3,145,728 / 3,653,632 |
+| apply | 4 | 393.315 | 395.103 | +3.26 [-56.39, +36.87] | -2.92 [-32.86, +26.11] | 3,080,192 / 3,407,872 |
+| dry | 4 | 175.293 | 283.664 | +73.73 [+18.37, +209.91] | +11.21 [-2.30, +88.53] | 3,047,424 / 3,407,872 |
+| handler | 4 | 623.311 | 411.801 | -19.29 [-50.20, +58.93] | -13.75 [-41.05, +41.38] | 7,979,008 / 8,683,520 |
+
+Rows, envelope projection and rehearsal regressed. The schedule,
+apply and complete handler comparisons remain unresolved. Retain
+the shipping Rust implementation.
+
+## Requested edits
+
+[observed] The [comparison](asked-comparison.json) matched 4,007
+lists, 48 decisions, 20 schedules, 40 path examples and 84 handler
+examples. Skipping the open call and replacing its answer with an
+empty list both changed all 14 nonempty schedules.
+
+[correctness] The first shared test used offset 11 for a second
+file starting at 12. Correcting the fixture let the tests reach
+all three arms. Additions after the first sweep cover illegal
+levels, closed and invalid states and exact loan capacities.
+The second sweep refused 38 of 40 shared changes. At exactly four
+order bytes there are no complete rows. At exactly four free bytes
+a level fits but the length-prefixed identity cannot. The next
+guard handles both cases. All three client changes were refused.
+The Wasm replay made 428 calls including failed reservations.
+
+[ergonomics] Keeping the ordinal table immutable lets K expose a
+pending edit without lending a mutable reference to the diagnostic
+forest. Resolving each link crosses the generated ABI. Measure
+batching those reads with their consumers in the integrated pass.
+
+The [paired timings](oracle/asked-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| schedule | 48 | 135.372 | 176.273 | +33.71 [+16.44, +81.71] | +0.26 [-19.70, +91.48] | 3,129,344 / 3,571,712 |
+| apply | 4 | 181.144 | 194.666 | +2.92 [-10.67, +23.60] | -3.43 [-19.10, +29.77] | 3,063,808 / 3,473,408 |
+| dry | 4 | 168.687 | 150.801 | -2.21 [-26.39, +24.49] | -1.66 [-34.01, +34.14] | 3,047,424 / 3,391,488 |
+| handler | 4 | 197.573 | 162.930 | -6.45 [-14.39, +16.55] | -2.79 [-13.36, +7.98] | 7,913,472 / 8,650,752 |
+
+Scheduling regressed. The other three intervals cross zero. The
+unchanged Rust controls also varied substantially. Leave Rust in
+place and repeat under lower load before deciding on adoption.

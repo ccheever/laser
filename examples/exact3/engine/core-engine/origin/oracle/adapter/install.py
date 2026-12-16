@@ -20,6 +20,7 @@ def install_source(src):
         path=src/(source+".rs")
         text=methods(path.read_text(),files)
         if source=="terminal_companion": text=properties(text)
+        if source=="terminal_reload": text+="\n"+P("oracle/adapter/reason.rs").read_text()
         if source=="origin_hooks": text+="\n"+P("oracle/adapter/reader.rs").read_text()
         if shared_shell and source=="origin_hooks":
             text=re.sub(r"    fn origin_shell\(.*?^    }",

@@ -251,9 +251,8 @@ The aggregate builder currently accepts only files below each group's
 root and checks for unresolved calls before resolving sibling imports.
 It uses portable.lsrk with the original local slot and field operations.
 The group's linked job and direct tests use the published modules.
-The parent's check.sh build on this checkout stops at "update the
-recorded compiler pin" because its own compiler-pin is 335a4d45.
-The tree group checks its recorded pin against the actual binary.
+The parent has moved to the same 3214567e pin. The previous failure
+at "update the recorded compiler pin" with 335a4d45 is historical.
 
 ### Remaining typed data
 
@@ -272,3 +271,29 @@ The full nested values and matching float formatters are missing. K
 writes the dependency and keyword records, all locally produced
 refusals and escaped UTF-8. These changes supersede the Update 5
 description of six host formatters.
+
+
+## Published field and removed-row follow-up
+
+The group imports shared/fields.lsrk and uses the published field
+and removal operations. The linked adapter no longer keeps a second
+TreeNode or an epoch and ordinal stack. K takes the row and holds the
+rewind entries in a single loan. Rust still carries a typed child vector,
+refusal bitmap, anonymous style cache and borrowed style and source views.
+The job converts a refusal handle back to its original typed variant.
+A linked removal needs 68 + 5*n u64 words, including lazy child keys.
+The u32 span needs paging for more than floor((2^32-1-68)/5) children.
+The tighter directory bound above applies first.
+
+AncestorUndo remains open. Rust still combines the returned old and
+new contributions into the stock walks and selects the kind of shared
+style change using typed calc and grid values. See NOTES.md for the
+requested record fields and journal changes.
+
+The parent seam test reads the two reference loops by name from
+tree/undo.lsrk. Moving those loops to portable.lsrk caused a failure
+at oracle/seams.py:143 with `ValueError: not enough values to unpack
+(expected 1, got 0)`. The reference loops now remain in undo.lsrk.
+The group uses journal.lsrk instead. In a unified module build the
+transaction rewind needs to pass edit h: because la_removed_child
+takes an editable heap loan for both directions.

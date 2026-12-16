@@ -1,0 +1,176 @@
+pub fn test_ses_resident_replay_stamps() -> bool:
+	let seen=SesRevisions(engine: 0, applied: 0, presented: 0)
+	var r=SesResidentReplay(taken: 0, taken_revision: 0, applied: 0, applied_revision: 0, seen:)
+	if not ses_resident_replayed(edit replay: r, op: 17, stamp: 41, revision: 2, accepted: true): return false
+	if ses_resident_stamp(replay: r, op: 19, revision: 2)!=41: return false
+	if ses_resident_stamp(replay: r, op: 19, revision: 1)!=0: return false
+	if ses_resident_replayed(edit replay: r, op: 19, stamp: 42, revision: 2, accepted: true): return false
+	if not ses_resident_replayed(edit replay: r, op: 19, stamp: 41, revision: 2, accepted: false): return false
+	if r.taken!=41 or r.applied!=0: return false
+	if not ses_resident_replayed(edit replay: r, op: 19, stamp: 41, revision: 2, accepted: true): return false
+	if r.taken!=0 or r.applied!=41: return false
+	if not ses_resident_replayed(edit replay: r, op: 17, stamp: 42, revision: 3, accepted: true): return false
+	if ses_resident_stamp(replay: r, op: 20, revision: 2)!=0: return false
+	if ses_resident_stamp(replay: r, op: 19, revision: 2)!=41: return false
+	if ses_resident_stamp(replay: r, op: 18, revision: 3)!=0: return false
+	if not ses_resident_replayed(edit replay: r, op: 20, stamp: 42, revision: 3, accepted: true): return false
+	let latest=r.seen
+	if latest.engine!=3 or latest.presented!=2 or latest.applied!=3 or r.taken!=0: return false
+	if ses_resident_replayed(edit replay: r, op: 18, stamp: 0, revision: 0, accepted: false): return false
+	if ses_resident_replayed(edit replay: r, op: 8, stamp: 0, revision: 0, accepted: false): return false
+	if not ses_resident_replayed(edit replay: r, op: 48, stamp: 0, revision: 0, accepted: true): return false
+	let reset=r.seen
+	return reset.engine==3 and reset.presented==0 and r.applied==0 and r.taken==0
+
+pub fn test_ses_resident_replay_actions() -> bool:
+	for i in 0..<22:
+		let action=ses_resident_replay_action(tag: 1, verdict: i, observed: true, has_reply: false, held: false)
+		if (action==2)!=(i==0 or i==4 or i==15): return false
+		if ses_resident_replay_action(tag: 1, verdict: i, observed: false, has_reply: true, held: true)!=1: return false
+	if ses_resident_replay_action(tag: 0, verdict: 1, observed: true, has_reply: false, held: false)!=0: return false
+	if ses_resident_replay_action(tag: 2, verdict: 0, observed: true, has_reply: false, held: false)!=3: return false
+	if ses_resident_replay_action(tag: 3, verdict: 0, observed: false, has_reply: true, held: true)!=4: return false
+	if ses_resident_replay_action(tag: 3, verdict: 0, observed: false, has_reply: true, held: false)!=5: return false
+	if ses_resident_replay_action(tag: 3, verdict: 0, observed: false, has_reply: false, held: true)!=6: return false
+	return ses_resident_replay_action(tag: 4, verdict: 0, observed: false, has_reply: true, held: true)==6
+
+pub fn test_ses_resident_restore_files() -> bool:
+	var f=SesResidentFile(path: 0, opened: 1, written: 2, external: 0)
+	if ses_resident_preimage(file: f, edited: false, readable: false, written: b"", current: b"")!=0: return false
+	if ses_resident_preimage(file: f, edited: true, readable: true, written: b"", current: b"")!=1: return false
+	f.path=3
+	if ses_resident_preimage(file: f, edited: true, readable: true, written: b"x", current: b"x")!=0: return false
+	if ses_resident_preimage(file: f, edited: true, readable: true, written: b"x", current: b"y")!=2: return false
+	f.external=1
+	if ses_resident_preimage(file: f, edited: true, readable: true, written: b"x", current: b"x")!=2: return false
+	var r=ses_resident_restore_start(design: 1, typed: 2)
+	if ses_resident_restore_step(edit r:, command: 2, error: 1): return false
+	if not ses_resident_restore_step(edit r:, command: 1, error: 0): return false
+	if not ses_resident_restore_step(edit r:, command: 2, error: 7): return false
+	if r.phase!=0 or r.refusal!=7: return false
+	for i in 0..<2:
+		r=ses_resident_restore_start(design: 1, typed: 2)
+		for j in 1..<4:
+			var error: u32=0
+			if j==3: error=i
+			if not ses_resident_restore_step(edit r:, command: j, error:): return false
+		var action: u32=6
+		if i==1: action=4
+		if not ses_resident_restore_step(edit r:, command: action, error: 0): return false
+		if not ses_resident_restore_step(edit r:, command: action+1, error: 0): return false
+		if r.phase!=0 or r.refusal!=i: return false
+	return true
+
+pub fn test_ses_resident_rebuild() -> bool:
+	var actor=ses_state_new(1)
+	var calls: FixedArray[SesResidentCall,1]=fixed_new()
+	if ses_resident_schema(edit actor:, epoch: 1, result: 0)!=0: return false
+	if ses_resident_schema(edit actor:, epoch: 1, result: 8)!=8: return false
+	if ses_resident_schema(edit actor:, epoch: 1, result: 9)!=8: return false
+	var candidate=actor.state
+	candidate.engine=2
+	let point=actor.tip
+	let seen=SesRevisions(engine: 3, applied: 3, presented: 2)
+	actor.edits=5
+	for i in 0..<4:
+		let rejected=ses_resident_rebuild(edit actor:, epoch: 1, candidate:, point:, seen:, turns_ok: i!=0, url_ok: i!=1, releases_ok: i!=2, edits_ok: i!=3, reset: true, edit between: calls.as_mut_slice())
+		let old=actor.state
+		if rejected!=5 or old.engine!=1 or actor.schema!=8 or old.between!=0: return false
+	if ses_resident_rebuild(edit actor:, epoch: 1, candidate:, point:, seen:, turns_ok: true, url_ok: true, releases_ok: true, edits_ok: true, reset: true, edit between: calls.as_mut_slice())!=0: return false
+	let fresh=actor.state
+	let cleared=actor.seen
+	let marker=calls[0]
+	let entry=marker.entry
+	if fresh.engine!=2 or fresh.generation!=2 or fresh.between!=1 or actor.schema!=0 or actor.edits!=5: return false
+	if cleared.presented!=0 or cleared.engine!=3 or entry.tag!=2: return false
+	if ses_resident_schema(edit actor:, epoch: 1, result: 9)!=0: return false
+	if ses_resident_rebuild(edit actor:, epoch: 1, candidate:, point:, seen:, turns_ok: true, url_ok: true, releases_ok: true, edits_ok: true, reset: true, edit between: calls.as_mut_slice())!=2: return false
+	return ses_resident_rebuild(edit actor:, epoch: 2, candidate: fresh, point:, seen:, turns_ok: true, url_ok: true, releases_ok: true, edits_ok: true, reset: true, edit between: calls.as_mut_slice())==1
+
+pub fn test_ses_resident_requeue() -> bool:
+	var old: FixedArray[SesResidentRelease,3]=fixed_new()
+	var fresh: FixedArray[SesResidentRelease,3]=fixed_new()
+	var journal: FixedArray[SesResidentTurn,1]=fixed_new()
+	var queue: FixedArray[SesResidentQueue,3]=fixed_new()
+	for i in 0..<3:
+		let c=ses_resident_test_cap(as_u64(i))
+		var row=SesResidentRelease(cap: c, work: i+1, source: 1, args: 2, call: 1, live: 1, retired: 0, dispatched: 1, saved: 0, reoffered: 1, offer: 1)
+		if i==0: row.call=0
+		old[i]=row
+		var cap=c
+		cap.generation=4
+		row.cap=cap
+		row.dispatched=0
+		fresh[i]=row
+	let entry=SesEntry(tag: 3, payload: 0, arrival: 0)
+	let mounts=SesMounts(added: 0, removed: 0, ended: 0)
+	let a=ses_state_new(1)
+	journal[0]=SesResidentTurn(entry:, ticket: 2, reply: 17, revisions: a.seen, mounts:, point: a.tip)
+	let p=ses_resident_requeue(edit old: old.as_mut_slice(), previous: 3, edit fresh: fresh.as_mut_slice(), n: 3, journal: journal.as_slice(), cut: 0, end: 1, edit queue: queue.as_mut_slice())
+	if p.published!=2 or p.remaining!=1 or p.status!=0 or p.attempts!=3: return false
+	let http=queue[0]
+	let ask=queue[1]
+	let recovered=fresh[2]
+	let cap=recovered.cap
+	if http.ticket!=0 or http.route!=0 or ask.ticket!=2 or ask.route!=2: return false
+	if cap.generation!=3 or recovered.saved!=17 or recovered.dispatched!=1 or recovered.offer!=0 or recovered.reoffered!=1: return false
+	fresh[1].work=10
+	let mismatch=ses_resident_requeue(edit old: old.as_mut_slice(), previous: 3, edit fresh: fresh.as_mut_slice(), n: 3, journal: journal.as_slice(), cut: 0, end: 1, edit queue: queue.as_mut_slice())
+	return mismatch.status==5 and mismatch.detail==1 and mismatch.published==0
+
+pub fn test_ses_resident_parallel_stamps() -> bool:
+	let seen=SesRevisions(engine: 4, applied: 4, presented: 2)
+	var r=SesResidentReplay(taken: 7, taken_revision: 4, applied: 6, applied_revision: 2, seen:)
+	if not ses_resident_replayed(edit replay: r, op: 17, stamp: 0, revision: 5, accepted: true): return false
+	let same=r.seen
+	if same.engine!=4 or r.taken!=7: return false
+	if not ses_resident_replayed(edit replay: r, op: 19, stamp: 6, revision: 2, accepted: true): return false
+	return r.taken==7 and r.applied==6
+
+pub fn test_ses_resident_optional_files() -> bool:
+	for i in 0..<2:
+		var r=ses_resident_restore_start(design: 0, typed: i)
+		if r.phase!=3-i: return false
+		if i==1:
+			if not ses_resident_restore_step(edit r:, command: 2, error: 0): return false
+		if not ses_resident_restore_step(edit r:, command: 3, error: 0): return false
+		if r.phase!=7*i: return false
+		if not ses_resident_restore_step(edit r:, command: 7, error: 1) and i!=0: return false
+		if r.phase!=0 or r.refusal!=0: return false
+	var a=ses_state_new(1)
+	var calls: FixedArray[SesResidentCall,1]=fixed_new()
+	var candidate=a.state
+	candidate.engine=0
+	let seen=a.seen
+	let point=a.tip
+	return ses_resident_rebuild(edit actor: a, epoch: 1, candidate:, point:, seen:, turns_ok: true, url_ok: true, releases_ok: true, edits_ok: true, reset: false, edit between: calls.as_mut_slice())==2
+
+pub fn test_ses_resident_requeue_limits() -> bool:
+	var old: FixedArray[SesResidentRelease,1]=fixed_new()
+	var fresh: FixedArray[SesResidentRelease,1]=fixed_new()
+	var journal: FixedArray[SesResidentTurn,1]=fixed_new()
+	var queue: FixedArray[SesResidentQueue,1]=fixed_new()
+	let c=ses_resident_test_cap(1)
+	let row=SesResidentRelease(cap: c, work: 1, source: 1, args: 2, call: 0, live: 1, retired: 0, dispatched: 1, saved: 0, reoffered: 1, offer: 1)
+	old[0]=row
+	fresh[0]=row
+	let a=ses_state_new(1)
+	let entry=SesEntry(tag: 3, payload: 0, arrival: 0)
+	let mounts=SesMounts(added: 0, removed: 0, ended: 0)
+	journal[0]=SesResidentTurn(entry:, ticket: 1, reply: 5, revisions: a.seen, mounts:, point: a.tip)
+	for i in 0..<6:
+		var previous: u32=1
+		var n: u32=1
+		var cut: u32=0
+		var end: u32=1
+		if i==0: previous=2
+		if i==1: n=2
+		if i==2: cut=2
+		if i==3: end=2
+		if i==4: previous=0
+		let p=ses_resident_requeue(edit old: old.as_mut_slice(), previous:, edit fresh: fresh.as_mut_slice(), n:, journal: journal.as_slice(), cut:, end:, edit queue: queue.as_mut_slice())
+		if i<4 and p.status!=2: return false
+		if i==4 and p.status!=5: return false
+		if i==5 and p.status!=0: return false
+	let http=fresh[0]
+	return http.saved==0

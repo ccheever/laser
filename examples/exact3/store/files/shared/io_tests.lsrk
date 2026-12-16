@@ -1,0 +1,73 @@
+from "io.lsrk" import SflRequest, SflReply, SflRefusal, SflIo, sfl_refusal, sfl_code_reply, sfl_len, sfl_read, sfl_write, sfl_truncate, sfl_flush, sfl_read_into, sfl_advise, sfl_io_new, sfl_io_ask, sfl_io_submit, sfl_io_holds, sfl_io_answer, sfl_io_complete, sfl_io_take
+
+fn sfl_test_fields(req: SflRequest, op, file: u32, at, bytes: u64) -> bool:
+	return req.op==op and req.file==file and req.at==at and req.bytes==bytes
+
+@export_abi
+pub fn test_sfl_operations() -> bool:
+	var buf: FixedArray[u8, 3]=fixed_new()
+	let max: u64=18446744073709551615
+	let a=sfl_len(4294967295)
+	if not sfl_test_fields(req: a, op: 1, file: 4294967295, at: 0, bytes: 0): return false
+	let b=sfl_read(file: 8, at: max, edit dst: buf.as_mut_slice())
+	if not sfl_test_fields(req: b, op: 2, file: 8, at: max, bytes: 3): return false
+	let c=sfl_write(file: 2, at: 42, src: b"four")
+	if not sfl_test_fields(req: c, op: 3, file: 2, at: 42, bytes: 4): return false
+	let d=sfl_truncate(file: 7, len: max)
+	if not sfl_test_fields(req: d, op: 4, file: 7, at: max, bytes: 0): return false
+	if not sfl_test_fields(req: sfl_flush(3), op: 5, file: 3, at: 0, bytes: 0): return false
+	let e=sfl_read_into(file: 4, at: 4294967296, bytes: 4294967297)
+	if not sfl_test_fields(req: e, op: 6, file: 4, at: 4294967296, bytes: 4294967297): return false
+	let f=sfl_advise(file: 5, at: 42, bytes: max)
+	return sfl_test_fields(req: f, op: 7, file: 5, at: 42, bytes: max)
+
+fn sfl_test_reason(err: SflRefusal, reply: SflReply, status, code: u32) -> bool:
+	return err.status==status and err.reason==code and reply.status==status and reply.reason==code
+
+@export_abi
+pub fn test_sfl_refusal_codes() -> bool:
+	for i in 1..<6:
+		var code: u32=0
+		if i>=4: code=4294967295
+		let err=sfl_refusal(status: i, reason: code)
+		let reply=sfl_code_reply(status: i, length: 42, reason: code)
+		if not sfl_test_reason(err:, reply:, status: i, code:) or reply.length!=42: return false
+		var row=sfl_io_new()
+		if not sfl_io_submit(edit r: row, req: sfl_flush(7), tag: i, count: 1): return false
+		if not sfl_io_complete(edit r: row, reply:): return false
+		if row.answer!=as_u64(i): return false
+		let state=sfl_io_take(edit r: row)
+		if i==2 and state!=3: return false
+		if i!=2 and state!=4: return false
+	let zero=sfl_refusal(status: 0, reason: 0)
+	let bad=sfl_code_reply(status: 3, length: 42, reason: 1)
+	let unknown=sfl_refusal(status: 6, reason: 1)
+	let success=sfl_code_reply(status: 0, length: 42, reason: 1)
+	if zero.status!=6 or zero.reason!=0 or bad.length!=0: return false
+	if not sfl_test_reason(err: unknown, reply: bad, status: 6, code: 0): return false
+	return success.status==6 and success.length==0 and success.reason==0
+
+fn sfl_test_free(r: SflIo) -> bool:
+	return r.state==0 and r.op==0 and r.file==0 and r.offset==0 and r.length==0 and r.answer==0 and r.tag==0 and r.count==0
+
+@export_abi
+pub fn test_sfl_io_turn() -> bool:
+	var r=sfl_io_new()
+	if not sfl_test_free(r) or sfl_io_holds(r:, op: 0, tag: 0): return false
+	if sfl_io_take(edit r:)!=0 or sfl_io_answer(edit r:, state: 2, answer: 0): return false
+	if sfl_io_ask(edit r:, op: 0, file: 2, offset: 1, length: 0, tag: 0, count: 0): return false
+	let req=sfl_read_into(file: 7, at: 4294967296, bytes: 4294967297)
+	if not sfl_io_submit(edit r:, req:, tag: 12, count: 3): return false
+	if sfl_io_submit(edit r:, req: sfl_flush(1), tag: 13, count: 1) or sfl_io_take(edit r:)!=0: return false
+	if not sfl_io_holds(r:, op: 6, tag: 12) or sfl_io_holds(r:, op: 6, tag: 1) or sfl_io_holds(r:, op: 7, tag: 12): return false
+	if r.file!=7 or r.offset!=4294967296 or r.length!=4294967297 or r.count!=3 or r.state!=1: return false
+	if sfl_io_answer(edit r:, state: 1, answer: 4) or sfl_io_answer(edit r:, state: 5, answer: 6): return false
+	let bad=SflReply(status: 1, length: 0, reason: 1)
+	if sfl_io_complete(edit r:, reply: bad) or r.state!=1 or r.answer!=0: return false
+	let reply=sfl_code_reply(status: 0, length: 18446744073709551615, reason: 0)
+	if not sfl_io_complete(edit r:, reply:) or sfl_io_answer(edit r:, state: 3, answer: 0): return false
+	if sfl_io_take(edit r:)!=2 or r.answer!=18446744073709551615 or r.state!=0: return false
+	if not sfl_io_ask(edit r:, op: 13, file: 1, offset: 3, length: 4, tag: 2, count: 1): return false
+	if r.answer!=0 or not sfl_io_answer(edit r:, state: 4, answer: 4): return false
+	if not sfl_io_submit(edit r:, req:, tag: 1, count: 2): return false
+	return r.answer==0 and r.state==1

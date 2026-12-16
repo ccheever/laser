@@ -8,6 +8,34 @@ import subprocess
 # The successful binding is the only thing changed. Each challenge has a
 # separate process and a precise public answer, including the Option tag.
 CHALLENGES = {
+    "api_fields": ("sa_struct", {
+        "api_key": ("if event==1 && out_ret==2 {fields.seen &= !2; out_ret=0;}", "missing"),
+    }),
+    "record_order": ("sa_struct", {
+        "record_fields": ("if event==0 && (1..=2).contains(&out_ret) {out_ret=3-out_ret;}", '{"presented":2,"engine":1}'),
+    }),
+    "visit_order": ("sa_visit", {
+        "reorder": ("if event==0 && (1..=2).contains(&out_ret) {out_ret=3-out_ret;}", '{"text":"OK","result":1,"findings":[]}'),
+    }),
+    "visit_names": ("sa_visit", {
+        "unknown": ("if event==1 && out_ret==2 {fields.seen &= !2; out_ret=0;}", "missing"),
+    }),
+    "routing": ("sa_plan", {
+        "reroute": ("plan.kind=49;", '{"unsaved":1,"refused":2,"unconfirmed":3,"within_ms":4}'),
+    }),
+    "zero": ("sa_is_zero", {
+        "omit": ("out_ret=false;", '{"unsaved":1,"refused":2,"unconfirmed":3,"within_ms":4,"unstored_replies":0}'),
+    }),
+    "read_status": ("sa_receive", {"empty": ("out_ret=0;", "None")}),
+    "fill": ("sa_fill", {"fill_digit": ("if !dst.is_empty() {dst[0]=b'7';}", "Some(7)")}),
+    "write_status": ("sa_write", {"finish": ("out_ret=2<<32;", "false")}),
+    "limit": ("sa_problem", {"short": ("out_ret=4;", "Host")}),
+    "display": ("sa_format", {
+        "display_text": ("dst[6] = b'D';", "press Demo"),
+    }),
+    "citation": ("sa_cite", {
+        "turn": ("dst[8] = b'7';", "7 point"),
+    }),
     "checkpoint": ("sa_checkpoint", {
         "digit": ("dst[0] = b'7';", "72.000000000000dead"),
         "length": ("out_ret -= 1;", "12.000000000000dea"),
@@ -212,13 +240,16 @@ def negative(root, section, commands, workspace):
 
 def entry_checks(exe, installed, work, run, section):
     """Compare each public operation separately with the Rust oracle."""
-    receive = ("sa_fill", "sa_receive", "sa_encode")
+    receive = ("sa_fill", "sa_receive", "sa_plan", "sa_encode")
     entries = {"receive": receive, "receive_handle": receive, "receive_deep": receive, "receive_record": receive,
-               "send": ("sa_encode", "sa_send", "sa_write"),
-               "display": ("sa_encode", "sa_render")}
+               "send": ("sa_plan", "sa_encode", "sa_send", "sa_write")}
     for label in ("send_deep", "send_value", "send_record"):
         entries[label] = entries["send"]
     entries.update({key: (name,) for key, (name, _) in CHALLENGES.items()})
+    entries["receive"] += ("sa_struct",)
+    entries["receive_handle"] += ("sa_visit",)
+    entries["send_deep"] += ("sa_visit",)
+    entries["display"] = ("sa_plan", "sa_format")
     results = {}
     if installed:
         section["entry_skip_rejected"] = {}

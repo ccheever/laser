@@ -330,3 +330,67 @@ with two test threads and no MODULES_TRACE. Their original outputs are
 in oracle/matrix-binaries.json. The linked suite's two BadColor failures
 remain unexplained. Neither the repeated standalone successes nor the
 matching failures elsewhere establish integrated parity.
+
+## Shared publication files on 3214567e
+
+The lead now supplies WebFile and the flat-list converters. All five
+publication operations call K. Rust packs and unpacks the host maps.
+The K owner loads, edits and stores its sorted index and owns its byte
+pool for the duration of a call. The wire format preserves empty values
+and arbitrary binary contents. UTF-8 validation applies to paths.
+A failed operation discards the scratch output. A failed *read* still
+publishes earlier reads, as the Rust caller can observe them on error.
+The K bundle writer emits that prefix separately from completed assets.
+The world builder merges it before returning the error.
+
+The new generated comparison runs all five operations on one stream
+of a million cases, seeded with 1241. It uses the actual adapter, the
+reference crate's canonical artifact digest, sha2 0.10 and the reference
+preview script. Rust performs the expected map edits in the probe.
+The comparison exercises map replacement and order, cached bridge
+bytes, empty files, truncated records, failed reads, absent late files
+and changing preview state. The probe supplies the rows the file API
+would receive. It does not exercise path resolution, schema production,
+plan lowering or a real filesystem. No operation differed. Both
+omission and replacement of each exported result failed the smaller
+control replay. The unmodified linked tests provide separate evidence.
+
+The first sample of 16 edits to publication.lsrk missed two checks on
+inconsistent read replies and one equivalent comparison. The additional
+cases distinguish a missing file with late loading disabled, an unknown
+status, bytes for a missing file and a surplus end offset. The older
+sample results remain attributed to 335a4d45. Their source, reference
+and fixed vector hashes are checked before reuse. The new private cases
+exercise only the added publication operations.
+
+The owner-only slice rule led to a separate validation pass at the map
+boundary. Splitting the bundle loops cleared a Lean cutpoint failure.
+Both functions use the owner's arenas directly. The existing language
+and map interface were sufficient. I propose no syntax change. A useful
+follow-up is to batch a walk's insertions in one K call while preserving
+the read prefix on failure. The present adapter reconstructs the whole
+map for each file. Retaining it across host requests would require a
+defined owner for handles and a release protocol.
+
+### Timing the replacement operation
+
+On 3214567e, oracle/publication_bench.rs times an overwrite of file-07
+among 16 files of 128 bytes each with a new body of 256 bytes. The
+packed comparison starts and ends with the shared flat representation.
+Rust unpacks, overwrites and repacks. K uses the generated binding.
+The integrated comparison starts with an identical cloned map and
+returns a map. The reference uses the shipping BTreeMap insertion.
+The other side includes all adapter conversions. Both pairs check
+the returned values first. The input construction cost in the second
+pair includes cloning on both paths. This measures one insertion,
+not a complete web build.
+
+The medians of the seven paired ratios were 4.40 and 15.07 respectively.
+The repeated Rust controls spanned 0.17–7.59 and 0.05–1.80. Large host
+variation makes the size of the gap uncertain. No pair showed parity.
+The Rust allocator observed fewer requests in bytes on the packed
+K path, but the counter excludes K's native arena allocations. The
+integrated K path requested 29,888,000 bytes per 2,000 calls through
+Rust alone, versus 8,302,000 for the reference. No memory advantage
+is established. The new pagehide and send samples are in REPORT.md.
+The older ratios in this study describe the earlier pin.

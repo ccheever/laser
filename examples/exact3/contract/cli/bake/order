@@ -25,3 +25,5 @@ session
 live
 projection
 batch
+leases
+publication
