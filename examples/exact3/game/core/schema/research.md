@@ -885,3 +885,86 @@ reconciled [evidence.json](evidence.json) with the test logs.
 The group ledger accepted all 166 paths. The offline repository
 gate passed 22 size tests, issue formatting and 2,305 references
 in 337 LLP documents. These results are from Linux x86-64.
+
+## Audit follow-up on 03cc742837
+
+The [audit response](AUDIT-RESPONSE.md) records the new P8 witness.
+Skipping the first initializer originally passed 57 of 57 relevant
+tests. On the full updated replay it passed 208 of 209. The only
+failure was the new inclusive starting-index case. P3 and N6 each
+passed 209/209 in separate three-arm runs. The payload read rejects
+a stale root before writing regardless of the initial redundant
+check. The generation table limits the count before the saturation
+value could change the decision.
+
+The original engine sample missed an independent malformed UTF-8
+input for the two names of a denial. Replacing the disjunction
+with a conjunction survived. A valid name paired with an invalid
+capability and the converse now both fail the altered guard. The
+test also checks a valid exact buffer and a short one. The registry
+and engine samples refused 40/40 each. Only these two implementations
+gained K witnesses. The [sample ledger](mutation-inputs.tsv) pairs
+each of the retained results with the matching archived evidence
+and the entire Exact3 source tree, including vendored sources.
+
+### Cold resource digests
+
+A resource is a single byte string for the purpose of the hash.
+Reapplying gd_hash_bytes to each window produced a length prefix
+for every piece. The split test caught that error. The final code
+enters the full length with gd_word just once, then uses gd_hash_raw
+for each window. Six u64 state words hold the unfinalized digest
+and partial word. The scratch adapter passes at most 64 KiB on
+each call, including an empty final input if needed. The count,
+digest computation and pending bytes are all in K. The cache and
+the typed encoder belong to Resources. A cache hit reuses the cell
+and a paged callback still provides its own digest.
+
+The stream test splits a 17-byte string at every position with
+an empty intermediate update. A 2^32 prefix is checked separately
+without allocating a four GiB value. A million Rust comparisons
+include lengths 65,535 through 65,537. The integrated engine
+probe reads a cold Source and then reads the same cache entry.
+Changing the returned hash must change both observations.
+
+### New comparisons and controls
+
+The extra decoder population covers bool, u8, i16, u32, u64, f32,
+f64, an optional two-byte array, a list of optional u16s and a
+tagged enum. Every type receives thirteen fixed inputs and 140,000
+generated ones. The comparison uses the full DecodeError on refusal
+and re-encodes accepted values canonically. The scalar argument
+comparison separately compares NaNs by class. A further two million
+cases check saved ordinals and supplied initializer selection,
+including derived columns, repeated identifiers and an exhausted
+start index.
+
+For each instrumented entry the harness first records stock Rust's
+answer and requires the integrated answer to match. It then changes
+the first K result and requires a particular caller-visible difference.
+The second build includes the original Rust bodies. In each process
+exactly one fallback is enabled. Its K result is still altered and
+observed, but the original result reaches the caller. The difference
+must vanish. The negative build is removed before compiling the
+unmodified test suites. The custom saved-row differential continues
+to exercise arbitrary registered decoders through a scratch Store.
+
+### Cost and portability
+
+The Rust-free schema build approved 743 sites with 498 residual
+on each architecture. This gained 17 approvals, and the same 17
+appeared in the aggregate build with 7,441 of 13,367 approved on
+each target. The aggregate Wasm exported all 886 public functions.
+The compiler was 3214567e. The [nine pairs](oracle/bench.csv) for
+128,000 Drift lookups had median times of 1.856 ms in Rust and
+6.426 ms in K, with a median paired ratio of 3.45. Every checksum
+was 688,000. The lookup loop used no heap scratch. The K table
+borrowed 960 descriptor bytes. The sample variance on the shared
+host precludes a reliable comparison between successive runs.
+
+I compared the eight pinned private inputs with all 36 files in
+Base 007. None matched. The three Base files from the core join
+matched the newest snapshot by content. In an isolated negative
+test I gave the same snapshot a new number, then changed each
+of these eleven source files one at a time. The new label alone
+passed and every changed file was rejected.

@@ -160,7 +160,12 @@ The full core join includes the rest of delivery and the other groups.
 * `engine.lsrk` admits writes, filters changed entities, selects live
   activity samples, builds half-open page ranges, formats refusal text
   and decides derived cache invalidation and cost.
-  The cold resource digest runs in differential tests. Rust still owns
+  The integrated scratch Resources store calls K on a cold ordinary
+  digest. Typed encoding supplies the presence byte. The first call
+  writes the full u64 length once into the hash, and later calls
+  continue with raw bytes. Six u64 words retain the stream across
+  64 KiB windows. A single window takes the same path as the original
+  byte digest test. A cache hit needs no new hash. Rust still owns
   caching, paged dispatch, delivery of effective mark streams,
   publication, tree changes, entity resolution, typed writes, loans,
   component names for panic messages and capability instances.
@@ -226,7 +231,9 @@ immutable loans together until final release. No slice escapes a K call.
 The [private dependency manifest](oracle/vendor/README.md) pairs the
 replay with Delivery's reader layout. It uses no live sources from
 Game Data or Content. The runner verifies the fixture hashes and
-reads Base helpers from published snapshot 007.
+selects the newest published Base snapshot by number. The check
+compares the three core Base files byte for byte with that snapshot
+and reports all byte matches between the private inputs and Base.
 
 ## Reproduction
 
@@ -244,22 +251,31 @@ The runner also checks for that version in the user's versioned Bun directory.
 * `./check.sh build` verifies and builds native64 and wasm32 without Rust.
 * `./check.sh` also harvests Rust answers, requires an exact vector match,
   runs three-arm tests and standalone Wasm, overlays a scratch copy of
-  registry and engine with simulation and hierarchy call sites, runs
+  registry, engine, resource, simulation and hierarchy call sites, runs
   core and Drift tests, checks individual
   K mutations, compares Camp row runs on the native ABI, replays the
   [Camp trace](oracle/trace.txt) and links the unmodified data and
   derive_names tests to the alternate row entry. The final gate writes
   [evidence.json](evidence.json). The run checks stock and integrated
   depth and allocation limits, observes successful ABI calls, requires
-  rejection of skipped calls and discarded answers, and runs 17
-  seeded million-case comparisons. Each of the six argument families
-  checks both decode and encode. These include the public registration
+  rejection of skipped calls and discarded answers, and runs 20
+  seeded million-case comparisons plus 140,013 standalone decodes
+  per type for ten types. The digest case has no refusal branch.
+  The supplied-ID selector includes an exact starting-index hit.
+  Each of the six argument families checks decode and encode.
+  Other comparisons include the public registration
   entry on custom and PagedMap rows, a roster comparison by ordinal
   and a comparison with downcasts of byte-backed AnyResource values.
   The payload, closed and scalar entries also build through actual K
   sibling imports on both targets. Their tests run again in the join.
   [The observation program](oracle/effects.rs) checks which caller
   outputs change after each K binding returns an altered result.
+  A second scratch build installs the [Rust fallbacks](oracle/adapter/fallback.py).
+  One process per binding calls K, corrupts its answer and returns
+  the original Rust result. The ordinary output now agrees with Rust
+  while the required change disappears. The check must catch this
+  for every entry. The catalog and alternate data entry use separate
+  skip, change and discard controls.
   The check removes the private observation helpers before running the
   full suites so the original public API inventory still applies.
   The scratch store exposes one additional getter for the payload offset.
@@ -271,6 +287,12 @@ The runner also checks for that version in the user's versioned Bun directory.
   and 26 in `scalar.lsrk`. It runs the transitively
   affected tests from the committed vectors and private checks. Review
   the equivalent cases in [mutation-survivors.tsv](mutation-survivors.tsv).
+  [Sample provenance](mutation-inputs.tsv) identifies the matching
+  evidence revisions. The input hash is SHA-256 of the first six
+  fields in order, each followed by LF. The Exact3 Git tree includes
+  the implementation, tests, scripts, private inputs and shared sources.
+  These are historical observations. The command always runs the
+  requested sample, with no reuse of prior verdicts.
 * `../check.sh build` verifies the combined group join.
 * `./check.sh bench` measures alternating runs of registered name lookups
   for Drift. See [the paired samples](oracle/bench.csv).
