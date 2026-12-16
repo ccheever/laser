@@ -38,4 +38,4 @@ def install(src):
         if !k::rc_payload_retire(held,next).unwrap(){crate::refusal::payload_generations();}
 '''+s[j:]
     assert 'self.free.pop_first()' not in s and 'KeySet' not in s
-    p.write_text(s+'\n#[cfg(all(test, not(debug_assertions)))] use exact_game_core::data::KeySet;\n')
+    p.write_text(s.replace('KeyMap, OrderedMap','KeyMap')+'\n#[cfg(all(test, not(debug_assertions)))] use exact_game_core::data::{KeySet,OrderedMap};\n')

@@ -24,15 +24,20 @@ join. It stages the original crate and dependent in scratch and writes
 only records/evidence.json. The driver compares test totals, failure
 names and expected missing-tool diagnostics against stock Rust. An
 `integration_attempt` section records failures separately from rungs.
-The standalone check exits nonzero when either suite or layout check
-fails. It keeps both outcomes even when the adapter passes a case
-that stock Rust fails.
+New failures fail the check. Baseline failures remain in evidence and
+prevent rung 3. All debug cases must match. The two release tests run
+on both builds even if only the adapter passes one of them.
 
 * `RC_JOIN_CHECK=1 ./check.sh` runs just the group differential.
 * `./check.sh smoke` runs the vector comparison and both targets.
-* `./check.sh sweep` refreshes the 40-fault-per-file sample with two
-  workers. The default check validates the input fingerprint and
-  [equivalence notes](mutation-survivors.tsv).
+* `./check.sh sweep directory` refreshes just the named module using
+  kmutate --fast, at most 40 edits and two workers. The default check
+  validates the recorded fingerprints and [equivalence notes](mutation-survivors.tsv).
+  The original six unedited modules keep their original joined receipt.
+* With RUST_TREE set, `python3 oracle/trial.py indices` runs 4,096
+  generated operations. Full checks always restore the million-case
+  comparison. The driver also checks arithmetic with overflow checks
+  disabled and debug assertions enabled.
 * `./check.sh bench` prints raw rotating samples for the counted index.
 
 The helper shared with sync predates the group split. Its sole
@@ -66,12 +71,12 @@ groups own their implementations.
 |---|---|---|
 | MAX_CLIPS, ClipId, ClipId::slot | RC_MAX_CLIPS, RcClipId, rc_clip_id_slot | Producer table issues a 1-based slot and generation bound to owner and renderer. |
 | Records::alloc_clip, update_clip, free_clip | rc_records_alloc_clip, rc_records_update_clip, rc_records_free_clip | ClipTable owns live slots, rectangle words and generations. Renderer receives wake requests. |
-| ClipTable::alloc, validate, update, free, has_active_refs | rc_clip_alloc, rc_clip_valid, rc_clip_change, rc_clip_active, rc_clip_refs and rc_scissor | Table owns the active count. Each clip owns a scope AVL. |
+| ClipTable::alloc, validate, update, free, has_active_refs | rc_clip_alloc, rc_clip_valid, rc_clip_change, rc_clip_active, rc_clip_refs, rc_clip_arithmetic and rc_scissor | Table owns the active count. Each clip owns a scope AVL. |
 | SpanList, SplitClips, DrawClipped, ClipHooks, HOOKS | rc_clip_split, rc_scissor, device rc_emit_clip | Pass lends order positions, device owns draw and scissor commands. |
 | counted::draw, Counts::new, next | rc_count_index, rc_count_next, rc_count_vertices, rc_count_layout, rc_count_range, rc_count_select, rc_count_policy, rc_count_step, rc_count_push | Batch owns the AVL and comparison count. Pass lends admitted pipelines, ordinary batches and a command sink. |
 | Record and pose, payload, words, poses, sort, clip, count | RcRecord, rc_record_encode, RECORD_BYTES = 20 | Store owns CPU rows. Only the five shader words go to the mirror. |
 | Users, Payloads::new, named, high, allocate, take, give | rc_user_get, rc_user_change, rc_user_step, RcPayloadLease, rc_payload_vacant, rc_payload_named, rc_payload_extent, rc_payload_issue, rc_next_generation, rc_payload_retire, storage runs and mirror | Producer holds leases past truncation. Pose and payload owners lend their scope maps. |
-| Key, Row, PoseUse, Store::new, find, get, keys, view_keys, key_comparisons, seeded | RcEntityLink, RcRowState, rc_store_find, rc_store_link, rc_store_unlink | Store owns entity chains. Host retains typed Owner keys, debug counters and faults. |
+| Key, Row, PoseUse, Store::new, find, get, keys, view_keys, key_comparisons, seeded | RcEntityLink, RcRowState, RcRecordKey, rc_store_find, rc_store_link, rc_store_unlink, rc_key_search, rc_key_splice, rc_key_span | Store owns entity chains. Host retains typed Owner keys, debug counters and faults. |
 | Store::set, remove, entities, high, ordered | rc_record_set, rc_record_order, rc_store_set, rc_store_remove, storage runs | Store publishes row, name and subscription edits. Storage owns mirror, poses, chunks and free runs. |
 | Store::len, drawn, order_clip, spans, Pass::sort_key_prefixes | storage rc_list_query and rc_list_answer, rc_record_in_scope, rc_clip_split | Host lends live lists, typed iterators and keys. |
 | Store::watch, moved, clear_pending, reorder_with | rc_store_watch, rc_store_queue, rc_store_reorder, rc_store_sort, rc_store_revision | Store owns pending flags and revision. Renderer supplies poses and the producer's rule. |
@@ -82,9 +87,9 @@ groups own their implementations.
 
 ## Remaining ownership
 
-The host retains the instance and overlay OrderedMap, scope-to-list and
+The host retains canonical owner byte loans, scope-to-list and
 pending queue maps, typed rows and producer loans between calls. K owns
-the entity chains and live indexed scope uses. The adapter executes
+the entity chains, sorted instance and overlay keys and live indexed scope uses. The adapter executes
 observer, pose, target filter, ordinary pass and device callbacks and
 publishes batches and typed change tuples. See [NOTES.md](NOTES.md)
 for the three missing group interfaces. None of the four source rows

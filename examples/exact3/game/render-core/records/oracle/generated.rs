@@ -1,0 +1,323 @@
+#![allow(dead_code, unused_imports)]
+include!(concat!(env!("OUT_DIR"), "/original.rs"));
+mod k {
+    include!("abi/unit.rs");
+}
+
+fn next(state: &mut u32) -> u32 {
+    *state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+    *state
+}
+
+mod directory {
+    use super::{k, next, Scope, ScopeKey, ViewId};
+    use exact_game_core::{data::OrderedMap, Entity, Owner};
+    type Key = (Scope, Owner, u32);
+    struct Row {
+        scope: Scope,
+        owner: Owner,
+        part: u32,
+    }
+    struct Store {
+        keys: Directory,
+        rows: Vec<Option<Row>>,
+    }
+    struct Users;
+    impl Users {
+        fn scope(sk: ScopeKey) -> u64 {
+            sk.0.map_or(0, |v| u64::from(v.0) + 1)
+        }
+    }
+    include!(concat!(env!("OUT_DIR"), "/directory.rs"));
+
+    pub fn run(n: usize) -> usize {
+        let mut state = 19941;
+        let mut store = Store {
+            keys: Directory::default(),
+            rows: (0..128).map(|_| None).collect(),
+        };
+        let mut original = OrderedMap::<Key, u32>::new();
+        let mut seen = 0;
+        for i in 0..n {
+            let x = next(&mut state) >> 25;
+            let scope = match x % 4 {
+                0 => None,
+                1 => Some(ViewId(0)),
+                2 => Some(ViewId(u32::MAX)),
+                _ => Some(ViewId(19)),
+            };
+            let owner = if x & 4 == 0 {
+                Owner::Entity(Entity {
+                    index: x / 32,
+                    generation: (x >> 3) & 1,
+                })
+            } else {
+                Owner::Instance {
+                    scope: (x & 1, u32::MAX),
+                    key: vec![0, 255, (x >> 5) as u8].into(),
+                }
+            };
+            let key = (scope, owner, x & 24);
+            let pos = store.keys.seek(&store.rows, &key);
+            let got = (pos.code == 2).then_some(pos.slot);
+            let expected = original.get(&key).copied();
+            assert_eq!(got, expected, "seek {i} {key:?}");
+            if expected.is_none() {
+                original.insert(key.clone(), x);
+                store.keys.insert(&store.rows, &key, x);
+                store.rows[x as usize] = Some(Row {
+                    scope,
+                    owner: key.1.clone(),
+                    part: key.2,
+                });
+            } else if next(&mut state) >> 30 != 0 {
+                assert_eq!(
+                    store.keys.remove(&store.rows, &key),
+                    original.remove(&key),
+                    "erase {i} {key:?}"
+                );
+                store.rows[x as usize] = None;
+            }
+            if i % 127 == 0 {
+                let want = original
+                    .keys()
+                    .filter(|k| k.0 == scope)
+                    .cloned()
+                    .collect::<Vec<_>>();
+                let mut visits = 0;
+                let list = store.scoped_keys(scope, i % 2 == 0, &mut visits);
+                assert_eq!(list, want, "span {i} {key:?}");
+            }
+            seen += 1;
+        }
+        seen
+    }
+}
+
+fn clips(n: usize) -> usize {
+    let mut seed = 23317;
+    let specials = [
+        0u32, 0x80000000, 0x7f800000, 0xff800000, 0x7fc12345, 1, 0x80000001, 0x7f7fffff,
+    ];
+    let mut seen = 0;
+    let mut valid = 0;
+    while valid < n {
+        let i = seen;
+        let mut bits = [
+            next(&mut seed),
+            next(&mut seed),
+            next(&mut seed) & 0x7fffffff,
+            next(&mut seed) & 0x7fffffff,
+            next(&mut seed),
+        ];
+        if i < 40 {
+            bits = [1.0f32.to_bits(); 5];
+            bits[i / 8] = specials[i % 8];
+        }
+        let [x, y, width, height, scale] = bits;
+        let rect = [x, y, width, height].map(f32::from_bits);
+        let mut table = [0; 385];
+        let id = k::rc_clip_alloc(
+            &mut table,
+            k::RcTile {
+                x,
+                y,
+                width,
+                height,
+            },
+        )
+        .unwrap();
+        seen += 1;
+        assert_eq!(id != 0, valid_rect(rect), "clip #{i} {bits:x?}");
+        if id == 0 {
+            assert_eq!(table, [0; 385]);
+            continue;
+        }
+        assert_eq!(&table[2..6], &bits[..4], "stored bits #{i}");
+        let mut rust = ClipTable::default();
+        let slot = rust.alloc(rect, "clips", 7, 4).slot();
+        let bounds = if i % 2 == 0 {
+            [0, 0, u32::MAX, u32::MAX]
+        } else {
+            [3, 4, 129, 69]
+        };
+        let bounds = if i % 43 == 0 {
+            [1, 2, u32::MAX, u32::MAX]
+        } else {
+            bounds
+        };
+        let expect = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            rust.scissor(slot, bounds, f32::from_bits(scale))
+                .map_or([0; 4], |r| [r.x, r.y, r.width, r.height])
+        }))
+        .ok();
+        let [x, y, width, height] = bounds;
+        let tile = k::RcTile {
+            x,
+            y,
+            width,
+            height,
+        };
+        let status = k::rc_clip_arithmetic(&table, id as u32, tile, scale).unwrap();
+        let actual = std::panic::catch_unwind(|| clip_overflow(status))
+            .ok()
+            .map(|overflow| {
+                if overflow {
+                    return [0; 4];
+                }
+                let r = k::rc_scissor(&table, id as u32, tile, scale).unwrap();
+                [r.x, r.y, r.width, r.height]
+            });
+        assert_eq!(actual, expect, "scissor #{i} {bits:x?} {bounds:?}");
+        valid += 1;
+    }
+    valid
+}
+
+fn records(n: usize) -> usize {
+    let mut seed = 29128;
+    let mut seen = 0;
+    for i in 0..n {
+        let mut mirror = [0; 80];
+        let mut order = Vec::new();
+        for j in 0..4 {
+            let index = next(&mut seed);
+            let present = index & 32 != 0;
+            let payload = present.then_some(PayloadId {
+                index,
+                len: 1,
+                generation: 0,
+                owner: 7,
+                renderer: 4,
+            });
+            let r = Record {
+                pose: next(&mut seed),
+                words: [next(&mut seed), next(&mut seed)],
+                clip: (next(&mut seed) >> 24) % 65,
+                payload,
+                poses: None,
+                sort: 0,
+                count: None,
+            };
+            order.push(r.clip);
+            let dst = &mut mirror[20 * j..20 * j + 20];
+            assert!(k::rc_record_encode(
+                r.pose, present, index, r.words[0], r.words[1], r.clip, dst
+            )
+            .unwrap());
+            assert_eq!(dst, r.encode(), "record #{i} {j}");
+        }
+        let mut clips = ClipTable::default();
+        clips.active_refs = 1;
+        let store = Store {
+            clips: Some(Box::new(clips)),
+            order,
+        };
+        let (spans, ids) = split_spans(&store, vec![(0, 4)]);
+        let mut at = 0;
+        let mut any = false;
+        for (j, (lo, hi)) in spans.into_iter().enumerate() {
+            let run = k::rc_clip_split(
+                &[0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0],
+                &mirror,
+                at,
+                4,
+                any,
+            )
+            .unwrap();
+            assert_eq!(
+                (at, run.end, run.clip, run.invalid),
+                (lo, hi, ids.get(j).copied().unwrap_or(0) as u32, 0),
+                "cut #{i} {:?}",
+                store.order
+            );
+            at = run.end;
+            any = run.any_clipped != 0;
+        }
+        assert_eq!(at, 4);
+        seen += 1;
+    }
+    seen
+}
+
+fn policy(n: usize) -> usize {
+    let mut seed = 18819;
+    let mut seen = 0;
+    let names = [
+        "",
+        "\0",
+        "a",
+        "ab",
+        "\n",
+        "\u{10ffff}",
+        "é",
+        "a\0",
+        "e\u{301}",
+        "水",
+        "\r\n",
+    ];
+    let pack = |list: &[&str]| {
+        let mut out = vec![];
+        for s in list {
+            out.extend_from_slice(&(s.len() as u32).to_le_bytes());
+            out.extend_from_slice(s.as_bytes());
+        }
+        out
+    };
+    for i in 0..n {
+        let mut one = || names[next(&mut seed) as usize % names.len()];
+        let samples = [one(), one(), one()];
+        let reads = [one(), one(), one()];
+        let s = &samples[..(i >> 2) % 4];
+        let r = &reads[..i % 4];
+        let check = next(&mut seed);
+        let enabled = check & 1 != 0;
+        let force = check & 2 != 0;
+        let validate = check & 4 != 0;
+        let a = (check >> 3) & 1;
+        let b = (check >> 4) & 1;
+        let expected = if !enabled && !force {
+            0
+        } else if a != b {
+            244
+        } else if !validate {
+            0
+        } else {
+            s.iter()
+                .position(|name| !r.contains(name))
+                .map_or(0, |j| 247 | ((j as u64) << 32))
+        };
+        let got = k::rc_count_policy(enabled, force, validate, a, b, &pack(s), &pack(r)).unwrap();
+        assert_eq!(got, expected, "policy #{i} {s:?} {r:?} {check}");
+        seen += 1;
+    }
+    seen
+}
+
+include!(concat!(env!("OUT_DIR"), "/arithmetic.rs"));
+fn main() {
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if !info.to_string().contains("with overflow") {
+            previous(info)
+        }
+    }));
+    let n = std::env::var("RECORDS_TRIALS")
+        .ok()
+        .map(|x| x.parse().unwrap())
+        .unwrap_or(1_000_000);
+    let only = std::env::var("RECORDS_ONLY").unwrap_or_default();
+    let mut report = vec![];
+    for (name, run) in [
+        ("indices", directory::run as fn(usize) -> usize),
+        ("scissor", clips),
+        ("record_cuts", records),
+        ("policy", policy),
+    ] {
+        if only.is_empty() || name == only {
+            report.push(format!("\"{name}\":{}", run(n)))
+        }
+    }
+    assert!(!report.is_empty());
+    println!("{{{}}}", report.join(","));
+}

@@ -64,7 +64,7 @@ def install(src):
         p=src/name
         p.write_text(adapt(p.read_text()))
     p=src/'clip.rs'
-    p.write_text(splice(p.read_text().replace('        self.slot\n','        k::rc_clip_id_slot(&self.raw()).unwrap().try_into().unwrap()\n'),'struct ClipSlot {','pub(crate) type SpanList',(here/'clip.rs').read_text()))
+    p.write_text(splice(p.read_text().replace('        self.slot\n','        k::rc_clip_id_slot(&self.raw()).unwrap().try_into().unwrap()\n'),'struct ClipSlot {','pub(crate) type SpanList',(here/'clip.rs').read_text()+(here/'adapter/arithmetic.rs').read_text()))
     p.write_text(splice(p.read_text(),'fn split_spans(', 'impl crate::Records', (here/'adapter/split.rs').read_text()))
     p=src/'renderer/sync.rs'
     s=p.read_text()

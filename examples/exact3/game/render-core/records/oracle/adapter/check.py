@@ -10,9 +10,11 @@ import tempfile
 
 group = Path.cwd()
 root = group.parent
-sys.path[:0] = [str(root/'oracle'), str(root/'oracle/adapter')]
+sys.path[:0] = [str(group/'oracle/adapter'), str(root/'oracle'), str(root/'oracle/adapter')]
 import join
 import overlay
+import bypass
+import controls
 
 rust = Path(os.environ['RUST_TREE']).resolve()
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -96,6 +98,7 @@ def exercise(tree, log, entries):
     # Trace only positive witnesses. Run every original case above, including
     # the workspace registration test even where the Bun process is missing.
     witnesses = {}
+    replacements = {}
     for binary in re.findall(r'Running (?:unittests src/lib.rs|tests/(?:suite|screen_hud).rs) \((.*)\)',log):
         exe=Path(binary)
         if not exe.name.startswith(('exact_game_render_core-','suite-','screen_hud-')): continue
@@ -108,21 +111,29 @@ def exercise(tree, log, entries):
         passed=set(re.findall(r'^test ([\w:]+) \.\.\. ok$',trace,re.M))
         for case,body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|\Z)',trace,re.M|re.S):
             if case not in passed: continue
-            for entry in sorted(set(re.findall(r'ENTERED (rc_\w+)',body)) & entries - witnesses.keys()):
-                response=run('env','RC_CHECK_CALL='+entry,exe,'--exact',case,'--test-threads=1',
-                             cwd=cwd,compare=True,label='skip-'+entry+'.log')
-                if commands[-1]['exit'] and 'BYPASSED '+entry in response and 'test result: FAILED' in response:
-                    witnesses[entry]=case
-    assert entries<=witnesses.keys(), sorted(entries-witnesses.keys())
-    return cases,witnesses
+            for entry in sorted(set(re.findall(r'ENTERED (\w+)',body)) & entries):
+                for prefix,marker,found in [('', 'BYPASSED', witnesses),('replace_', 'REPLACED', replacements)]:
+                    if entry in found: continue
+                    response=run('env','RC_CHECK_CALL='+prefix+entry,exe,'--exact',case,'--test-threads=1',
+                                 cwd=cwd,compare=True,label='skip-'+prefix+entry+'.log')
+                    if commands[-1]['exit'] and marker+' '+entry in response and 'test result: FAILED' in response:
+                        found[entry]=case
+    assert entries<=witnesses.keys(),sorted(entries-witnesses.keys())
+    assert entries<=replacements.keys(),sorted(entries-replacements.keys())
+    return cases,witnesses,replacements
 
-entries = {'rc_payload_issue','rc_payload_retire','rc_payload_vacant','rc_payload_extent'}
+entries = {'gd_tree','rc_payload_issue','rc_payload_retire','rc_payload_vacant','rc_payload_extent'}
 for path in join.sources(group):
     entries.update(re.findall(r'@export_abi\npub fn (rc_\w+)',path.read_text()))
+controls.entries=entries
+bypass.instrument=controls.install
 stock = layout(rust,'stock-release')
 control,stock_log = suite(rust,'stock')
 tree,digest=overlay.prepare(run,work,rust,target,laser,trace=True)
-os.environ['CARGO_TARGET_DIR']=str(work/'adapter-target')
+assert controls.actual(tree)==entries,controls.actual(tree)^entries
+# Keep the adapter cache separate from stock. Each run links a fresh
+# archive-specific rlib, and every entry must be observed at runtime.
+os.environ['CARGO_TARGET_DIR']=str(target/'records-adapter')
 result,log=suite(tree,'adapter')
 assert control==result,(control,result)
 def outcomes(text):
@@ -131,12 +142,12 @@ def outcomes(text):
     return sorted(re.findall(r'^test (.+) \.\.\. (ok|FAILED|ignored)\b',text,re.M))
 
 assert outcomes(stock_log)==outcomes(log), 'different debug cases or outcomes'
-cases,witnesses=exercise(tree,log,entries)
+cases,witnesses,replacements=exercise(tree,log,entries)
 adapted=layout(tree,'adapter-release')
 assert set(adapted['failures'])<=set(stock['failures']),(stock,adapted)
 report=json.loads((group/'evidence.json').read_text())
 proof=dict(archive_sha256=digest,control=control,adapter=result,cases=cases,
-           refused_bypasses=witnesses,release_layout=dict(stock=stock,adapter=adapted),commands=commands)
+           refused_bypasses=witnesses,refused_replacements=replacements,release_layout=dict(stock=stock,adapter=adapted),commands=commands)
 proof['join']=dict(command='python3 oracle/adapter/check.py',sha256=joined['sha256'])
 for name in ('native64','wasm32'):
     proof['join'][name]={k:v for k,v in joined[name].items() if isinstance(v,int)}
@@ -147,5 +158,4 @@ else:
     report['integration_attempt']=proof
 (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(len(witnesses),'records bypasses refused. Integration passed:',proof['passed'])
-if not proof['passed']:
-    sys.exit('Integration failed. See integration_attempt in evidence.json and the stock and adapter logs.')
+print(len(replacements),'post-call replacements refused. No new failures against stock.')

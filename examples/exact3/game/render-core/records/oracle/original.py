@@ -81,7 +81,7 @@ type Key=(super::Scope,Owner,u32);
 type Index=(Option<u32>,u32);
 const NONE:u32=u32::MAX;
 struct Row {part:u32, owner:Owner, next:u32}
-struct Store {by_entity:Vec<u32>, rows:Vec<Option<Row>>, keys:OrderedMap<Key,u32>}
+struct Store {steps:std::cell::Cell<u64>,by_entity:Vec<u32>, rows:Vec<Option<Row>>, keys:OrderedMap<Key,u32>}
 enum RenderFault {RecordKeySearch}
 impl Store {
     fn seeded(&self,_:RenderFault)->bool { false }
@@ -89,7 +89,7 @@ impl Store {
             records[records.index('    pub(crate) fn find('):records.index("    /// How many records a scope")]+'''
 }
 pub fn run()->Vec<u32>{
-    let mut store=Store{by_entity:vec![],rows:vec![],keys:OrderedMap::new()};
+    let mut store=Store{steps:Default::default(),by_entity:vec![],rows:vec![],keys:OrderedMap::new()};
     let mut trace=vec![];
     for (op,index,generation,part) in [
         (1,3,0,0),(1,1,0,1),(1,1,1,0),(1,1,0,0),(0,1,1,0),(0,1,2,0),
@@ -113,3 +113,7 @@ pub fn run()->Vec<u32>{
 }
 }
 ''')
+    import shutil
+    from pathlib import Path
+    shutil.copyfile(Path(__file__).parent/'adapter/directory.rs',work/'directory.rs')
+    shutil.copyfile(Path(__file__).parent/'adapter/arithmetic.rs',work/'arithmetic.rs')

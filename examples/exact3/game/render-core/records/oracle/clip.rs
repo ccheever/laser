@@ -125,6 +125,17 @@ impl ClipTable {
         }
     }
     fn scissor(&self, clip: u16, [x, y, width, height]: [u32; 4], scale: f32) -> Option<Rect> {
+        let bounds = k::RcTile {
+            x,
+            y,
+            width,
+            height,
+        };
+        if clip_overflow(
+            k::rc_clip_arithmetic(&self.state, clip.into(), bounds, scale.to_bits()).unwrap(),
+        ) {
+            return None;
+        }
         let r = k::rc_scissor(
             &self.state,
             clip.into(),

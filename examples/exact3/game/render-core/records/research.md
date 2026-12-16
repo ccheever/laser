@@ -229,3 +229,72 @@ Browser execution was outside this comparison.
 | counted.frame | 9947 | f2519ba14dab27a0084879659613ee51f79f5484d73ac92644f925d97a35d0b7 |
 | seeded/counted.frame | 9947 | 2427f459be90a8beb77be41459d2248ffb767097c0ff8daed9f772cb9f86e806 |
 | target.frame and seeded/target.frame | 68 each | c217a6ad93f3f8dfeefb7f0bd12f93cdce045c7e8f6542679eb86f8002e5fec5 |
+
+## Update 7 ownership pass
+
+The pre-change rerun used 3214567e again. The original three-arm
+and Wasm counts, stock failures, release sizes and integrated debug
+results were reproducible. The comparison now fails on any new test
+failure, recording stock problems separately. Equal failing suites
+cannot earn rung 3. Each ABI entry also receives a successful wrong
+reply after the real K call, independently of the early error. This
+catches use of a locally computed Rust answer in place of K's result.
+
+The instance and overlay directory is now an editable array of
+RcRecordKey. World is 0, ViewId(0) is 1 and ViewId(u32::MAX) is
+2^32. K compares scope, variant and both identity words, requests the
+live owner bytes by slot, compares each canonical byte window and
+finally compares the part. A search can request successive owners
+without charging the same comparison twice. Insertion and removal
+move the sorted suffix in K. Lookup is logarithmic, ordered insertion
+and removal can move a linear number of rows. This is a potential
+regression against the original tree on descending keys. The separate
+world entity chains still serve the hot path. K also sorts world parts
+for debug enumeration and computes the visit count for forgetting
+one view. The adapter no longer has an OrderedMap or partition_point
+in those paths. It still lends canonical Owner bytes from a live row.
+The shared instance arena is available to sibling K clients within an
+invocation. It is absent from the joined persistent renderer interface.
+
+The new oracle checks a million seeded directory operations against
+Exact3 OrderedMap, including generation and part collisions, names
+with zero and 0xff, removals and world and view enumeration. Separate
+million-case loops compare encoded records and cuts, scissor results,
+and the Rust slice membership rule for counted texture reads. The
+latter compares the typed Rust rule on valid str values. K-only tests
+also exercise malformed transport lengths. The clip generator includes
+signed zeros, NaN, both infinities and subnormals in each component
+and scale. Valid rectangles retain all four raw bit patterns. The
+only observable min/max outputs are unsigned pixels after conversion.
+Both zero signs become zero pixels.
+
+Negative scales exposed a real discrepancy. The original scissor
+constructs its Rect eagerly inside then_some. A reversed edge can panic
+at `width: x1 - x0` even for an invisible rectangle. Rust first printed
+`attempt to subtract with overflow` at extracted original.rs:262.
+K now reports addition and subtraction overflow independently before
+the adapter translates them in the actual Rust arithmetic mode. The
+oracle includes wrapping viewport sums and compares panic versus value.
+It runs one million scissors with overflow checks on and debug assertions
+off, then repeats with those settings reversed. No panic is accepted
+where Rust produced a value.
+
+The first directory sweep exposed a missed second byte loan. The
+surviving part equality is unreachable after the hit return. A changed
+binary-search stop test also looped indefinitely. The Wasm replay now
+bounds each mutant Node invocation to eight seconds. The replacement
+run used that bound. The bounds sweep exposed absent inactive-slot and
+unequal-origin checks. Both are now tested. Naming the width and height
+locals separately preserves the original origin fault seed. The initial
+duplicate expression had stopped the seeded check at its uniqueness
+assertion. The isolated generated debug build needed a steps cell in the
+private chain fixture because the original method charges visits there.
+
+The directory checkpoint passed 33 tests per arm, 54 named faults,
+50 early returns and 50 wrong successful replies. The first reply
+probe for rc_user_get used 1, which a witness could accept. Setting
+the count to u32::MAX exposes the next checked increment. Local Lean
+approved 254 of 424 sites, combined 2,298 of 3,109 per target. With
+the directory replacing OrderedMap, both release checks now fail on
+the adapter (920 against 1,008 and 1,152). This is a regression against
+the previous adapter field-sum check. Both failures match stock by name.

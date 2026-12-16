@@ -6,11 +6,13 @@ cd "$(dirname "$0")"
 export RUST_TREE="${RUST_TREE:-${LANE_ROOT:-.}/rust}"
 export CARGO_NET_OFFLINE=true PYTHONDONTWRITEBYTECODE=1 PATH="$HOME/.bun-1.4.5/bin:$PATH"
 case "${1:-check}" in
-    sweep) exec python3 oracle/sweep.py sweep ;;
+    sweep) exec python3 oracle/units.py sweep "${2:?name of changed module}" ;;
     check)
-        python3 oracle/sweep.py audit
+        unset RECORDS_TRIALS RECORDS_ONLY
         python3 ../oracle/group.py check
         python3 oracle/attach.py
+        python3 oracle/units.py check
+        python3 oracle/trial.py scissor --wrapping
         if [[ "${RC_JOIN_CHECK:-}" != 1 ]]; then
             exec python3 oracle/adapter/check.py
         fi ;;
