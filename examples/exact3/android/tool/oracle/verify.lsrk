@@ -408,3 +408,25 @@ pub fn test_exports_refuse_non_utf8() -> bool:
 	text[m]=32
 	text[m+1]=0xff
 	return not at_exports(s: text.as_slice().take(m+2),delivery: false)
+
+// The local header at offset 4: the entry's data must end by the limit,
+// not by the limit plus the offset. A 46-byte central record has an offset,
+// and a five-word row is refused before anything is written.
+pub fn test_entry_limit() -> bool:
+	var row: FixedArray[u32,6]=fixed_new()
+	let data=b"\x78\x78\x78\x78\x50\x4b\x03\x04\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x02\x03\x04\x02\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x61\x68\x69"
+	let central=b"\x50\x4b\x01\x02\x14\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x02\x03\x04\x02\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x61"
+	if not at_entry(data:,limit: 37,central:,edit row: row.as_mut_slice()): return false
+	if row[3]!=35 or row[4]!=2 or row[5]!=47: return false
+	if at_entry(data:,limit: 36,central:,edit row: row.as_mut_slice()): return false
+	if at_entry_offset(central: central.take(46))!=4: return false
+	var short: FixedArray[u32,5]=fixed_new()
+	if at_entry_local(local: data.tail(4),available: 33,central:,edit row: short.as_mut_slice()): return false
+	return at_entry_local(local: data.tail(4),available: 33,central:,edit row: row.as_mut_slice())
+
+// A block length of 23 and a head for a 31-byte block are refused at the
+// ABI, though at_signature cannot reach either.
+pub fn test_signature_bounds() -> bool:
+	let n23=b"\x17\x00\x00\x00\x00\x00\x00\x00APK Sig Block 42"
+	if at_signature_footer(footer: n23,directory: 0x100000000)!=0: return false
+	return not at_signature_head(head: b"\x17\x00\x00\x00\x00\x00\x00\x00",len: 31)

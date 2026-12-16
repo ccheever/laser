@@ -99,6 +99,9 @@ pub fn cases() {
         original.replace("dex = 4096", "dex = 4096\nextra = 1"),
         original.replace("dex = 4096", "wrong = 4096"),
         original.replace("dex = 4096", "dex ="),
+        // A 53rd node after every ledger key: the reader stops with a full
+        // buffer after indexing all 52, so only the event count refuses it.
+        format!("{original}extra = 1\n"),
     ] {
         assert!(Ledger::read(&invalid).is_err());
         emit("toml",invalid.as_bytes(),"var m: FixedArray[u64,21]=fixed_new()|var c: FixedArray[u64,21]=fixed_new()|var text: FixedArray[u8,1800]=fixed_new()|return at_read_ledger(s:,edit text: text.as_mut_slice(),edit measured: m.as_mut_slice(),edit ceiling: c.as_mut_slice())==0xfffffffe".into())
