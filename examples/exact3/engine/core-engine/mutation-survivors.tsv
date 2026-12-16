@@ -24,3 +24,4 @@ shared/build_store.lsrk	49	>=	>	At equality the fallback runs the empty half-ope
 shared/build_store.lsrk	49	bytes.len>=size	false	The counted range starts at bytes.len and stops before size. If bytes.len is at least size it executes zero times, giving the same success as the fast path.
 shared/shown.lsrk	50	held.len<words.len	true	When storage already has enough words the half-open growth range held.len..<words.len executes zero times. Both versions then replace the occupied prefix.
 shared/shown.lsrk	59	>	>=	At equality the retained interval already has length two. Assigning two leaves the same count.
+shared/commands.lsrk	64	n==0	false	With no acknowledged rows, subtracting zero preserves the resolved count and the loop writes every row back at its own index. Both paths return the empty span.

@@ -12,7 +12,11 @@ import replay
 
 home = Path.cwd()
 sys.path.insert(0, str(home.parent / 'oracle'))
-import check as c
+os.chdir(home.parent)
+try:
+    import check as c
+finally:
+    os.chdir(home)
 
 work = c.scratch
 stock = work / 'stock'
