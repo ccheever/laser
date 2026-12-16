@@ -1611,3 +1611,14 @@ shared_mutations_by_file the results total 640 seeded, 543 direct
 refusals, 87 additional refusals and ten equivalent variants recorded
 in mutation-survivors.tsv. The tests cover the published services.
 They do not establish adoption in the downstream CLI.
+
+## 557 production inputs after 03cc742837
+
+The corrected pre-sites join is recorded in join_557_03cc.
+The same source passed verification and both release builds at
+31,809/50,072 Lean sites, with 18,263 residual. The 27 service
+consumers passed 85 tests per target, 94 contract refusals and
+27 capacity cases. The import probes passed for 143 records and
+647 fields. Three joined Wasm calls and all 66 CLI consumer cases
+passed. This snapshot precedes the additional sites and expression
+visitor modules. No Rust suites ran in shared mode.
