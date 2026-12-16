@@ -122,3 +122,22 @@ pub fn test_cp_invoke_cleanup() -> bool:
 			if step!=j+1: return false
 		if cp_session_invoke_reply(request: 6, action:, index: 3, error: 0, edit cursor: c.as_mut_slice())!=8: return false
 	return true
+
+fn cp_boundary_trace(key: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let status=as_u32(msg[0])
+	let site=msg[1]
+	let width=as_u32(msg[2])
+	let n=as_u32(msg[3])
+	if width>key.len or n>key.len-width: return 8
+	let name=key.tail(width).take(n)
+	var text: FixedArray[u8,255]=fixed_new()
+	var tag: u64=0
+	if site==2: tag=cp_session_slot_fault(typed: status==2, name:, edit dst: text.as_mut_slice())
+	else: tag=cp_session_fault(status:, argument: site==0, action: key.take(width), name:, edit dst: text.as_mut_slice())
+	let expected=key.tail(width+n)
+	if expected.len!=n+as_u32(tag>>32) or not text.as_slice().eq_at(0,expected): return 8
+	msg[0]=tag&0xffffffff
+	msg[1]=tag>>32
+	msg[2]=as_u64(n)
+	return 0

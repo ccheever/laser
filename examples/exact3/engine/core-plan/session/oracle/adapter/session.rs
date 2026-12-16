@@ -816,7 +816,6 @@ impl Invocation {
 pub(super) fn invoke(
     p: &super::Plan, action: super::ActionsId, params: &[super::Value],
 ) -> Result<Invocation, super::ActionError> {
-    use exact_core_eval::ValueError;
     use super::ActionError;
     let row = p.actions.get(action.0 as usize);
     let range = row.map(|r| r.params).unwrap_or_default();
@@ -863,13 +862,7 @@ pub(super) fn invoke(
         }
         phase = call.reply(1, status != 0);
         if phase == 10 {
-            let error = match status {
-                1 => ValueError::Type,
-                2 => ValueError::NonFinite,
-                3 => ValueError::StringTooLong,
-                _ => panic!("parameter status {status}"),
-            };
-            return Err(ActionError::argument(error, p.str(row.unwrap().name), name));
+            return Err(boundary(status, Some(p.str(row.unwrap().name)), name, None));
         }
     }
 }

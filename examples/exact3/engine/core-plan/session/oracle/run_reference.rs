@@ -83,3 +83,29 @@ pub fn sends() {
         }
     }
 }
+
+pub fn boundaries() {
+    use exact_core_plan::ActionError;
+    use exact_core_eval::ValueError;
+    for (action, name) in [("", ""), ("café", "@客户"), ("answer", "slot"), ("😀a", "Ω\0")] {
+        for site in 0..3 {
+            for (status, error) in [(1, ValueError::Type), (2, ValueError::NonFinite),
+                                    (3, ValueError::StringTooLong)] {
+                if site == 2 && status == 3 { continue; }
+                let err = if site == 0 { ActionError::argument(error, action, name) }
+                    else { ActionError::write(error, name) };
+                let (tag, a, n) = match err {
+                    ActionError::ArgumentType{action, param} => (5, action, param),
+                    ActionError::NonFiniteValue{name} => (6, String::new(), name),
+                    ActionError::SlotType{slot} => (8, String::new(), slot),
+                    ActionError::StringTooLong{name} => (9, String::new(), name),
+                    _ => panic!("unexpected boundary variant"),
+                };
+                let key = [action, name, &a, &n].concat();
+                super::record("value_boundary", 149, &key, &[],
+                    &[status, site, action.len() as u64, name.len() as u64],
+                    0, &[tag, a.len() as u64, n.len() as u64]);
+            }
+        }
+    }
+}

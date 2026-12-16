@@ -11,9 +11,9 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 3,776 production K lines. The index handoff preserves 1,770
+with 3,801 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
-group is ready. Shared modules contain 2,441 production lines.
+group is ready. Shared modules contain 2,501 production lines.
 Ten collaborator directories have landed through 03cc742837. The
 lead answered their notes without changing the shared layout. All
 499 vendored K files and three bridge files match upstream. All
@@ -1679,3 +1679,14 @@ native owners linked together. The joined verifier certified 9,823
 of 17,055 sites. The remaining 7,232 sites retain checks. See
 joined-evidence.json. This run includes the action send reader and
 precedes the new invocation cursor.
+
+## Clock effects and value failures
+
+The core boundary stage passed 427/427 tests on both native three-arm
+and wasm32, including 32 new Rust cases for 12,913 vectors. Wasm32
+LEAN certified 7,717/10,523 sites. The adapter passed rustc metadata
+checking. The separate presentation tests passed 3/3 on both targets
+with all 48 sites certified on wasm32. The first build reported
+`K line 9: index a named slice` on a byte literal. Naming each slice
+fixed it. The initial mutation pass refused 211/244. Expanded tests
+exercise short cursors, invalid replies and terminal states.

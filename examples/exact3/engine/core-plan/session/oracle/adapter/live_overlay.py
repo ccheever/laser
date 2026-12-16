@@ -31,3 +31,36 @@ def install_snapshot(root, replace):
         assert old in text, old
         text = text.replace(old, new)
     source.write_text(text)
+    replace(source, "        let mut cursor = [0; 5];", "        dispatch(k::cp_clocks_layout(&rows, 0, &mut sizes))?", """        let mut cursor = [0; 5];
+        let mut call = [0; 8];
+        assert!(k::cp_present_open(1, 2, &mut call).unwrap());
+        let mut fault = None;
+        let mutated = loop {
+            let op = k::cp_session_present(
+                &rows, &effects, bytes.len() as u64, &mut cursor, &mut call,
+            ).unwrap();
+            let id = slot(call[2]);
+            let text = || core::str::from_utf8(&bytes[call[3] as usize..call[4] as usize]).unwrap();
+            let enabled = call[5] != 0;
+            let mut answer = 0;
+            let response = match (op, call[1]) {
+                (0, _) => break false,
+                (1, 1) => turn.set_text_reservation(id, enabled.then(text)),
+                (2, 1) => turn.text_present(id, enabled),
+                (3, 1) => turn.set_text(id, text()),
+                (4, 2) => {
+                    answer = u32::from(names.role(id).is_some());
+                    Ok(())
+                }
+                (5, 2) => names.show(id, enabled),
+                (10, _) => return Err(fault.unwrap_or(CoreFault::InvalidPlan)),
+                (11, _) => break true,
+                _ => return Err(CoreFault::InvalidPlan),
+            };
+            if let Err(error) = response {
+                fault = Some(error);
+                answer = 2;
+            }
+            assert_eq!(k::cp_present_reply(op, call[1] as u32, bits(id), answer, &mut call).unwrap(), answer);
+        };
+""")

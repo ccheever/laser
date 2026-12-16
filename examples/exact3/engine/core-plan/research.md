@@ -1909,3 +1909,21 @@ action, parameter index or phase cannot advance the cursor. The
 adapter substitutes the entire actions module and lends the typed
 Image from the state provider. Tests cover each failure point and
 the final legal parameter id.
+
+## Presentation and fault providers
+
+The clock provider expands effects in the order required by Rust.
+The shared presentation cursor binds that sequence to a Turn and
+Names pair. In particular a role lookup on a retired generation
+cannot authorize show on its replacement. Restoring an empty span
+on clear prevents reuse of a preceding reservation. Core supplies
+the typed writes and retains the fault object through rejection.
+
+The vendored core action provider selects the three checked-value
+errors at both argument and slot boundaries. Join its declaration
+blocks unchanged and retain only the output name bytes. Region
+SlotValue traps supply typedness directly. The Rust probe calls
+ActionError::argument and ActionError::write with empty, ASCII,
+multibyte and embedded-NUL names. The K replay compares tags and
+both byte spans. The remaining typed Image and evaluator loans still
+require Rust for general action execution.

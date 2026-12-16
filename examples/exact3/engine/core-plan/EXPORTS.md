@@ -738,3 +738,19 @@ cp_context_changed. Each context has its own backing bytes.
 cp_session_time_stage takes the four number bit patterns and separate
 locale and zone slices directly. Without a live clock it returns
 false. A tick always stages a live clock.
+
+## Live presentation
+
+Import cp_present_open, cp_present_issue and cp_present_reply from
+shared/presentation.lsrk. Start a fresh eight-word cursor per turn
+with nonzero loan ids for the Turn and Names providers.
+Use cp_session_present in the joined session to advance the five-word
+clocks cursor. It checks the byte span and selects the provider.
+Call words 0 through 5 hold the operation, provider, full slot id,
+start, end and enabled bit. Operations 1 through 5 select reservation,
+presence, text, role lookup and show. Command 0 completes an unchanged
+turn, 11 completes a changed turn and 10 returns the provider fault.
+Command 12 is an invalid loan. Return the operation, provider, slot
+and result to cp_present_reply. Result 0 acknowledges a write or an
+absent role, 1 reports a present role and 2 retains a fault. A stale
+answer returns 3 and leaves the original request outstanding.

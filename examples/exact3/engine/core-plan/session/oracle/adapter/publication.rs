@@ -32,17 +32,6 @@ impl TypeCheck {
             extra.resize(size, 0);
         }
     }
-
-    pub(super) fn write(&self, p: &super::Plan, ty: exact_plan::TypesId, v: &super::Value) -> Result<(), exact_core_eval::ValueError> {
-        use exact_core_eval::ValueError;
-        Err(match self.check(p, 1, ty, v) {
-            0 => return Ok(()),
-            1 => ValueError::Type,
-            2 => ValueError::NonFinite,
-            3 => ValueError::StringTooLong,
-            n => panic!("write status {n}"),
-        })
-    }
 }
 
 pub(super) fn fold(
@@ -262,4 +251,32 @@ pub(super) fn region_changes(input:impl ExactSizeIterator<Item=usize>,tick:bool,
         std::eprintln!("K region change {raw:?} {keys:?} {ids:?} {}",hit as u8);
     }
     Ok((keys.into_iter().map(|k|k as usize).collect(),hit))
+}
+
+// Project the core's chosen variant and the exact UTF-8 bytes copied
+// by that provider. A slot trap carries typedness in place of a code.
+pub(super) fn boundary(
+    status: u32, action: Option<&str>, name: &str, typed: Option<bool>,
+) -> super::ActionError {
+    use super::ActionError;
+    let mut dst = vec![0; name.len() + action.unwrap_or_default().len()];
+    let result = if let Some(typed) = typed {
+        native::ffi::cp_session_slot_fault(typed, name.as_bytes(), &mut dst)
+    } else {
+        native::ffi::cp_session_fault(
+            status, action.is_some(), action.unwrap_or_default().as_bytes(), name.as_bytes(), &mut dst,
+        )
+    }.unwrap();
+    let split = (result >> 32) as usize;
+    dst.truncate(split + name.len());
+    let mut action = String::from_utf8(dst).unwrap();
+    let name = action.split_off(split);
+    match result as u32 {
+        3 => ActionError::Core(super::CoreVerdict::ResourceExhausted),
+        5 => ActionError::ArgumentType { action, param: name },
+        6 => ActionError::NonFiniteValue { name },
+        8 => ActionError::SlotType { slot: name },
+        9 => ActionError::StringTooLong { name },
+        tag => panic!("action fault {tag}"),
+    }
 }

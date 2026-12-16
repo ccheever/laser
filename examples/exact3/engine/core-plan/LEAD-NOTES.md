@@ -1073,3 +1073,10 @@ supports shared immutable frame prefixes.
 Use shared/context.lsrk with the original CpTimeContext. The session
 checks locale and zone separately even if their combined formatting
 key is unchanged. The clock provider still owns presentation caching.
+
+## Live time publication
+
+The clock adapter now drives cp_clocks_advance through cp_session_present.
+The shared presentation cursor carries the exact slot generation for
+a role query and its subsequent show. Keep both the Turn and Names
+loans until completion. Their typed storage is still supplied by core.

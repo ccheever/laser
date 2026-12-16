@@ -704,13 +704,17 @@ def install_fold(state, settle):
             for (id, value) in &writes {
                 let row = self.plan.slot(*id);
                 let name = self.plan.str(row.name);
-                checker.write(&self.plan, row.ty, value)
-                    .map_err(|e| refuse(ActionError::write(e, name), CoreFault::TypeMismatch))?;
+                let status = checker.check(&self.plan, 1, row.ty, value);
+                if status != 0 {
+                    return Err(refuse(port::boundary(status, None, name, None), CoreFault::TypeMismatch));
+                }
             }
             let (final_writes, pos) = port::fold(writes, self.plan.router);
             let router_value = pos.map(|i| &final_writes[i].1);
             if !admits(state, &self.plan, router_value) {
 """)
+    replace(settle, "            let cause = if typed {", "\n        }",
+            "            port::boundary(0, None, plan.str(plan.slots[slot].name), Some(typed))")
     replace(settle, "                        let next_val = final_writes.get(&slot)?;", "\n",
             "                        let next_val = router_value?;")
     replace(settle, "                                let mut check = BTreeMap::new();", "                                    return Err(refuse(",

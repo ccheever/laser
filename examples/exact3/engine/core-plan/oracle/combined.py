@@ -160,6 +160,8 @@ def joined(landed):
         from session.oracle.source import region_declarations, data_declarations, frame_declarations, location_declarations
         fragments.extend(region_declarations())
         fragments.extend(data_declarations())
+        from session.oracle.source import fault_declarations
+        fragments.extend(fault_declarations())
         from session.oracle.source import value_declarations, shared_declarations
         fragments.extend(shared_declarations())
         fragments.extend(value_declarations())

@@ -250,6 +250,7 @@ fn main() {
     source_cases();
     run_reference::cases(&stateful);
     run_reference::sends();
+    run_reference::boundaries();
     timer_reference::cases(&stateful);
     style_reference::cases();
     clock_reference::cases();

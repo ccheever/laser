@@ -121,6 +121,20 @@ def frame_declarations():
             yield "vendor/plan/" + module + ".lsrk", block
 
 
+def fault_declarations():
+    """Use the core's error variants and allocation rules for both sites."""
+    vendor = Path(__file__).resolve().parents[2] / "vendor/engine/core"
+    types = (vendor / "types.lsrk").read_text()
+    for start, end in [("const CORE_OK:", "fn core_fault_code("),
+                       ("fn core_fault(code:", "// Indices are local"),
+                       ("record CoreSpan:", "record CoreText:"),
+                       ("sum CoreValueError:", "// Descriptors are supplied")]:
+        yield "vendor/engine/core/types.lsrk", types[types.index(start):types.index(end, types.index(start))]
+    bits = (vendor / "lead/action_bits.lsrk").read_text()
+    yield "vendor/engine/core/lead/action_bits.lsrk", bits[bits.index("fn core_action_error("):]
+    yield "vendor/engine/core/lead/action.lsrk", (vendor / "lead/action.lsrk").read_text()
+
+
 def data_declarations():
     import re
     vendor = Path(__file__).resolve().parents[2] / "vendor/engine/core-data"
@@ -161,7 +175,7 @@ def shared_declarations():
                      "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk", "hook_types.lsrk", "hooks.lsrk",
                      "derive_types.lsrk", "derives.lsrk", "demands.lsrk", "view_types.lsrk", "views.lsrk", "before_types.lsrk", "before.lsrk", "prepared_types.lsrk", "prepared.lsrk",
                      "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk",
-                     "live_types.lsrk", "live.lsrk", "context.lsrk", "intent_types.lsrk", "intents.lsrk",
+                     "live_types.lsrk", "live.lsrk", "context.lsrk", "presentation.lsrk", "intent_types.lsrk", "intents.lsrk",
                      "write_types.lsrk", "writes.lsrk", "state_types.lsrk", "mounted_state.lsrk"):
         path = folder / filename
         source = path.read_text()
@@ -247,6 +261,7 @@ def implementation():
     chunks.extend(code for _, code in frame_declarations())
     chunks.extend(code for _, code in location_declarations())
     chunks.extend(code for _, code in data_declarations())
+    chunks.extend(code for _, code in fault_declarations())
     chunks.extend(code for _, code in value_declarations())
     chunks.append((root / "../bytecode/scan.lsrk").read_text())
     chunks.extend(code for _, code in region_declarations())

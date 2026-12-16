@@ -31,7 +31,7 @@ Anchor survivor and resolve callbacks	callback	engine/core-plan/src/lists/index/
 SizeIndex Debug view	object	engine/core-plan/src/lists/index/geometry.rs	1177	published
 SizeIndex borrowed ordered keys	payload	engine/core-plan/src/lists/index/geometry.rs	1177	published
 TimeContext carrier and comparisons	payload	engine/core-plan/src/live_time.rs,engine/core-plan/src/state/turns.rs	1161	published
-Live time core and name effects	callback	engine/core-plan/src/live_time.rs	558	open
+Live time core and name effects	callback	engine/core-plan/src/live_time.rs	558	published
 KeptLinks occurrence downcast	object	engine/core-plan/src/links.rs	548	open
 Repeated bound_edges dispatch	callback	engine/core-plan/src/links.rs	548	open
 Timer boot ActionError diagnostic	payload	engine/core-plan/src/state/timers.rs	515	open
