@@ -57,7 +57,9 @@ absent numbers from zero and projects closed, revisions and relaunched
 answers only when their two revision numbers are present. The adapter keeps the original line for nested payloads. Valid control
 messages and unit answers require no Rust JSON tree. The million-case
 native comparison runs the same receiver with its generic decoder
-disabled. Rust still renders diagnostics, parses editReloaded and
+disabled. The original tests also inspect arbitrary JSON through
+Web::read. That test-only projection decodes the validated line into
+a Rust Value. Rust still renders diagnostics, parses editReloaded and
 Reopened and decodes other Answer payloads. An offer ID is spent
 before claiming a write. Only the matching offer can publish the parked
 revisions. The driver holds the corresponding source, token or replacement
@@ -129,6 +131,6 @@ failures when build and lookup are bypassed.
 
 There are 1,129 authored K implementation lines and two lines of generated
 role data. The harness has 2,941 lines directly under oracle. The local
-adapter has 1,837 lines and the vendored session sources adapter adds 577. The four
+adapter has 1,845 lines and the vendored session sources adapter adds 577. The four
 [executable boundary examples](repro/) add 34 lines. Harness, adapter
 and example lines receive no Rust coverage credit.

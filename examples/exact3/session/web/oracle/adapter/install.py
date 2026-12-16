@@ -113,6 +113,14 @@ def install(src):
     assert src.count('Result<serde_json::Value, String>')==2
     src=src.replace('Result<serde_json::Value, String>', 'Result<Vec<u8>, String>')
     change('let reply: serde_json::Value = sw_receive','let reply = sw_receive')
+    # The original raw carrier probe inspects arbitrary JSON from Web::read.
+    assert src.count('.read()')==7
+    src=src.replace('.read()', '.read_line_bytes()')
+    change('fn read(&mut self) -> Result<Vec<u8>, String> {','''#[cfg(test)]
+    fn read(&mut self) -> Result<serde_json::Value, String> {
+        sw_other(&self.read_line_bytes()?).map_err(|error| error.to_string())
+    }
+    fn read_line_bytes(&mut self) -> Result<Vec<u8>, String> {''')
     change('serde_json::from_value(reply["editReloaded"].clone())',
            'sw_other(&reply).and_then(|v|serde_json::from_value(v["editReloaded"].clone()))')
     change('Reopened = serde_json::from_value(reply)', 'Reopened = sw_other(&reply).and_then(serde_json::from_value)')

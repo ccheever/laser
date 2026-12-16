@@ -624,3 +624,12 @@ Answer, Reopened, editReloaded and outgoing Record types still need
 host serialization. The checked web token policy returns a decision
 code but cannot create a checked publication. Both source rows remain
 partial. No K mutation input changed in this adapter-only pass.
+
+The first fresh checkout of 3f547fe049 failed while compiling the
+original units. Rust reported E0308 at tests/support/carrier.rs:196,
+"expected Value, found Vec<u8>". The raw test probe reads arbitrary
+JSON through Web::read. It keeps that private interface under cfg(test)
+and decodes the result of read_line_bytes, the same K-backed read used
+by all seven production calls. None of the Rust tests changed. A focused
+rerun compiled the 90 listed tests, passed six linked cases and saw the
+three expected failures with calls bypassed.
