@@ -442,3 +442,30 @@ fn edge_transcript() {
     );
     std::fs::write(std::env::var_os("MUSIC_TRACE").unwrap(), records).unwrap();
 }
+
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn oversized_loans() {
+    // Zero-filled VM only touches the header and the final block. Exercise
+    // a genuine >4 GiB Rust borrow without reading or writing its middle.
+    let mut blob=vec![0u8;40+4_194_305*1031usize];
+    let total=0x1_0000_0001u64;
+    blob[..4].copy_from_slice(b"EXM1");
+    blob[4]=2;
+    blob[8]=1;
+    blob[12..20].copy_from_slice(&total.to_le_bytes());
+    blob[28..36].copy_from_slice(&total.to_le_bytes());
+    blob[36]=1;
+    let h=parse_exm1_header(&blob).unwrap();
+    let mut q=StreamQueue::new(h,1);
+    q.seek(total-1);
+    assert_eq!(q.feed_from_blob(&blob),Ok(1));
+    assert_eq!(q.next_block_to_fetch(),0);
+    assert_eq!(decode_exm1_block(&h,0,&blob,&mut []),Err(BlockError::Truncated));
+    let over=vec![0f32;1usize<<32];
+    let meta=TrackMeta{channels:2,sample_rate:0,frames_per_bar:1,loop_start_frame:0,loop_end_frame:1};
+    assert_eq!(encode_exm1(&over,meta),Err(BlockError::InvalidRate));
+    let mut out=vec![];
+    assert_eq!(mix_pre_clamp(&over,&[1.,2.],1.,1.,&mut out),1);
+    assert_eq!(out,[1.,1.]);
+}

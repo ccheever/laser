@@ -59,29 +59,30 @@ impl Exm1Header {
     }
 }
 pub fn encode_exm1(src: &[f32], m: TrackMeta) -> Result<Vec<u8>, BlockError> {
-    let write = |dst: &mut [u8]| {
-        k::game_music_track(
-            src,
-            dst,
-            m.channels.into(),
-            m.sample_rate,
-            m.frames_per_bar,
-            m.loop_start_frame,
-            m.loop_end_frame,
-        )
-        .unwrap()
-    };
-    let h = write(&mut []);
-    if h.error != 7 {
-        result(h, h.error, 0)?;
-    }
-    let mut dst = vec![0; k::game_music_bytes(h.blocks, h.channels).unwrap() as usize];
-    let h = write(&mut dst);
+    let h = k::game_music_plan(
+        src.len() as u64,
+        m.channels.into(),
+        m.sample_rate,
+        m.frames_per_bar,
+        m.loop_start_frame,
+        m.loop_end_frame,
+    )
+    .unwrap();
     result(h, h.error, 0)?;
+    let mut dst = vec![0; k::game_music_bytes(h.blocks, h.channels).unwrap() as usize];
+    assert!(k::game_music_header(&h, &mut dst[..40]).unwrap());
+    let stride = k::game_music_stride(h.channels).unwrap() as usize;
+    let mut state = 0xffff;
+    for (block, slot) in src
+        .chunks(1024 * h.channels as usize)
+        .zip(dst[40..].chunks_exact_mut(stride))
+    {
+        state = k::game_music_encode(block, slot, h.channels, state).unwrap();
+    }
     Ok(dst)
 }
 pub fn parse_exm1_header(src: &[u8]) -> Result<Exm1Header, BlockError> {
-    let h = k::game_music_parse(src).unwrap();
+    let h = k::game_music_parse(&src[..src.len().min(40)]).unwrap();
     result(h, h.error, 0)?;
     Ok(Exm1Header {
         channels: u16::try_from(h.channels).unwrap(),
@@ -100,12 +101,33 @@ pub fn decode_exm1_block(
     dst: &mut [f32],
 ) -> Result<usize, BlockError> {
     let n = h.valid_frames(index);
-    let code = k::game_music_decode(src, dst, h.channels.into(), u32::try_from(n).unwrap()).unwrap();
+    let out = dst.len().min(2048);
+    let code = k::game_music_decode(
+        block_loan(src),
+        &mut dst[..out],
+        h.channels.into(),
+        u32::try_from(n).unwrap(),
+    )
+    .unwrap();
     if code == 2 {
         return Err(BlockError::BufferTooSmall);
     }
     result((*h).into(), code, index)?;
     Ok(n)
+}
+// Preserve overlength errors with one byte beyond the longest legal block.
+fn block_loan(bytes: &[u8]) -> &[u8] {
+    &bytes[..bytes.len().min(1032)]
+}
+
+// Even lengths keep stereo frames together. Tests lower the loan size
+// without changing the track, request, or scheduler span.
+fn loan() -> usize {
+    if std::env::var_os("PORT_SMALL_LOANS").is_some() {
+        254
+    } else {
+        u32::MAX as usize - 1
+    }
 }
 pub struct StreamQueue {
     h: Exm1Header,
@@ -162,7 +184,7 @@ impl StreamQueue {
             &mut self.pcm,
             g,
             i,
-            src,
+            block_loan(src),
             self.fault,
         )
         .unwrap();
@@ -171,9 +193,16 @@ impl StreamQueue {
     }
     pub fn feed_from_blob(&mut self, blob: &[u8]) -> Result<usize, BlockError> {
         let old = self.q.used;
-        self.q = k::game_music_feed(&self.h.into(), &self.q, &mut self.tags, &mut self.pcm, blob)
-            .unwrap();
-        result(self.h.into(), self.q.error, self.q.failed.try_into().unwrap())?;
+        loop {
+            let b = k::game_music_fetch(&self.h.into(), &self.q, &self.tags, blob.len() as u64)
+                .unwrap();
+            if b.error == 10 {
+                break;
+            }
+            result(self.h.into(), b.error, b.index)?;
+            let src = &blob[b.offset as usize..][..self.h.block_bytes()];
+            self.push_block(self.generation(), b.index, src)?;
+        }
         Ok((self.q.used - old) as usize)
     }
     pub fn next_block_to_fetch(&self) -> u32 {
@@ -188,23 +217,45 @@ impl StreamQueue {
         .unwrap_or_else(|_| panic!("attempt to add with overflow"))
     }
     pub fn render_add(&mut self, n: usize, g: f32, dst: &mut [f32]) {
-        self.q = k::game_music_render_wide(
-            &self.q,
-            &self.tags,
-            &self.pcm,
-            dst,
-            n as u64,
-            g,
-            self.h.loop_start_frame,
-            self.h.loop_end_frame,
-        )
-        .unwrap();
-        match self.q.error {
-            0 => {}
-            2 => panic!("index out of bounds: the len is {} but the index is {}", dst.len(), self.q.failed),
-            3 => panic!("attempt to add with overflow"),
-            4 => panic!("attempt to multiply with overflow"),
-            code => panic!("unexpected render status {code}"),
+        let mut done = 0;
+        let limit = loan();
+        loop {
+            let base = done * 2;
+            let available = dst.len() - base;
+            let frames = if available > limit {
+                (n - done).min(limit / 2)
+            } else {
+                n - done
+            };
+            self.q = k::game_music_render_wide(
+                &self.q,
+                &self.tags,
+                &self.pcm,
+                &mut dst[base..][..available.min(limit)],
+                frames as u64,
+                g,
+                self.h.loop_start_frame,
+                self.h.loop_end_frame,
+            )
+            .unwrap();
+            match self.q.error {
+                0 => {}
+                2 => panic!(
+                    "index out of bounds: the len is {} but the index is {}",
+                    dst.len(),
+                    self.q
+                        .failed
+                        .checked_add(base as u64)
+                        .expect("attempt to multiply with overflow")
+                ),
+                3 => panic!("attempt to add with overflow"),
+                4 => panic!("attempt to multiply with overflow"),
+                code => panic!("unexpected render status {code}"),
+            }
+            done += frames;
+            if done == n {
+                break;
+            }
         }
     }
 }
@@ -218,10 +269,18 @@ pub fn tick_frame_count(t: Tick, rate: u32, hz: u32) -> usize {
     }
 }
 pub fn mix_pre_clamp(a: &[f32], b: &[f32], bus: f32, master: f32, dst: &mut Vec<f32>) -> u64 {
-    let n =
-        k::game_music_mix_count(a.len().try_into().unwrap(), b.len().try_into().unwrap()).unwrap();
-    dst.resize(n as usize, 0.);
-    k::game_music_mix(a, b, dst, bus, master).unwrap().into()
+    let n = k::game_music_common(a.len() as u64, b.len() as u64).unwrap() as usize;
+    dst.resize(n, 0.);
+    let limit = loan();
+    let mut clips = 0u64;
+    for ((left, right), out) in a[..n]
+        .chunks(limit)
+        .zip(b[..n].chunks(limit))
+        .zip(dst.chunks_mut(limit))
+    {
+        clips += u64::from(k::game_music_mix(left, right, out, bus, master).unwrap());
+    }
+    clips
 }
 pub struct MusicScheduler {
     s: k::MusicScheduler,
@@ -300,7 +359,8 @@ impl MusicScheduler {
         let mut at = out.len();
         out.resize(at + 2 * n, 0.);
         while at < out.len() {
-            let frames = k::game_music_until(&self.s, u32::try_from((out.len() - at) / 2).unwrap()).unwrap();
+            let frames =
+                k::game_music_until(&self.s, u32::try_from((out.len() - at) / 2).unwrap()).unwrap();
             if frames == 0 {
                 self.supply(&mut make);
                 continue;
@@ -308,9 +368,23 @@ impl MusicScheduler {
             for i in 0..self.s.count {
                 let l = k::game_music_layer(&self.s, i).unwrap();
                 let q = self.slots[l.slot as usize].as_ref().unwrap();
-                let next =
-                    k::game_music_render_one(&l, &q.tags, &q.pcm, &mut out[at..], frames).unwrap();
-                assert_eq!(next.queue.error, 0, "queue or fade refusal");
+                let mut next = l;
+                let mut parts = out[at..][..2 * frames as usize]
+                    .chunks_mut(loan())
+                    .peekable();
+                while let Some(part) = parts.next() {
+                    let commit = if parts.peek().is_none() { frames } else { 0 };
+                    next = k::game_music_part(
+                        &next,
+                        &q.tags,
+                        &q.pcm,
+                        part,
+                        (part.len() / 2) as u32,
+                        commit,
+                    )
+                    .unwrap();
+                    assert_eq!(next.queue.error, 0, "queue or fade refusal");
+                }
                 self.s = k::game_music_store(&self.s, i, &next).unwrap();
             }
             self.s = k::game_music_finish(&self.s, frames).unwrap();

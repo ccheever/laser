@@ -127,4 +127,9 @@ integration['passed']=len(sensitive)
 integration['failed_at_disabled_entry']=by_package
 integration['outside_entry_count']=len(positive)-len(sensitive)
 integration['count_scope']='Primary cases and music supplements that passed and then failed at a disabled K binding. Excludes repeated spatial drivers.'
+entries=json.loads(read('entries.json'))
+assert entries['refused']==entries['observed']==len(entries.pop('cases'))>0
+integration['single_entry_controls']=entries
+assert counts('small-loans.log')==primary['music']+refusals
+integration['small_loan_tests']=counts('small-loans.log')
 (root/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')

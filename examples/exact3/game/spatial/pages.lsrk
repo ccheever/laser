@@ -1,0 +1,77 @@
+// Packed rows, memberships or adjacency can independently exhaust the
+// u32 loan. The alternate owner indexes 65536 pages of 65536 envelopes.
+// Each row has a distinct adjacency loan (at most 2^32-1 other IDs).
+// A scan in page order preserves the public order without a global hit loan.
+@export_abi
+pub fn game_space_page_address(id: u32) -> SpaceGraphSpan:
+	facets no_gc
+	return SpaceGraphSpan(at: id>>16, count: id&65535)
+
+// Move a packed row with its existing edge order, skipping vacancies.
+// The host borrows eight words at the returned slot plus its edge span.
+@export_abi
+pub fn game_space_page_source(rows: Slice[u32], first: u32) -> SpaceGraphSpan:
+	facets no_gc
+	let n=rows.len/14
+	for i in first..<n:
+		let at=i*14
+		if rows[at]!=0: return SpaceGraphSpan(at: i, count: rows[at+11])
+	return SpaceGraphSpan(at: n, count: 0)
+
+// 1 refits, 0 retains, 3 and 4 refuse without touching the old envelope.
+// The eight-word row has exactly the prefix of a packed row.
+@export_abi
+pub fn game_space_page_set(edit row: Slice[u32], generation: u32, b: SpaceBox3, margin: SpacePoint3, erase: bool) -> u32:
+	facets no_gc
+	if erase:
+		row[0]=0
+		return 0
+	if not game_space_meet(lo: b.lo, hi: b.hi, other_lo: b.lo, other_hi: b.hi): return 3
+	if not (margin.x>=0.0 and margin.y>=0.0 and margin.z>=0.0): return 3
+	if row[0]!=0 and row[1]==generation:
+		let old=game_space_graph_box(rows: row, p: 0)
+		if game_space_contains(lo: old.lo, hi: old.hi, other_lo: b.lo, other_hi: b.hi): return 0
+	let lo=SpacePoint3(x: b.lo.x-margin.x, y: b.lo.y-margin.y, z: b.lo.z-margin.z)
+	let hi=SpacePoint3(x: b.hi.x+margin.x, y: b.hi.y+margin.y, z: b.hi.z+margin.z)
+	if not game_space_finite(p: lo) or not game_space_finite(p: hi): return 4
+	row[0]=1
+	row[1]=generation
+	row[2]=f32_to_bits(lo.x)
+	row[3]=f32_to_bits(lo.y)
+	row[4]=f32_to_bits(lo.z)
+	row[5]=f32_to_bits(hi.x)
+	row[6]=f32_to_bits(hi.y)
+	row[7]=f32_to_bits(hi.z)
+	return 1
+
+@export_abi
+pub fn game_space_page_box(row: Slice[u32]) -> SpaceBox3:
+	facets no_gc
+	return game_space_graph_box(rows: row, p: 0)
+
+@export_abi
+pub fn game_space_page_scan(rows: Slice[u32], page: u32, b: SpaceBox3, except: u64, edit hits: Slice[u64]) -> u32:
+	facets no_gc
+	var n: u32=0
+	let size=rows.len/8
+	for i in 0..<size:
+		let at=i*8
+		let id=(page<<16)|i
+		if as_u64(id)!=except and game_space_graph_cross(rows:, p: at, b:):
+			hits[n]=(as_u64(id)<<32)|as_u64(rows[at+1])
+			n+=1
+	return n
+
+@export_abi
+pub fn game_space_page_edge(edit edges: Slice[u32], id: u32, add: bool) -> u32:
+	facets no_gc
+	if add:
+		edges[edges.len-1]=id
+		return edges.len
+	var n: u32=0
+	for i in 0..<edges.len:
+		let other=edges[i]
+		if other!=id:
+			edges[n]=other
+			n+=1
+	return n

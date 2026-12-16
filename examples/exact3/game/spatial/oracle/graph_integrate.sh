@@ -6,6 +6,12 @@ cargo test --offline --locked -p exact-game-spatial --test graph_abi capture::gr
 cmp spatial/capture-graph "$dir/vectors/capture-graph"
 cat "$here/oracle/sparse_ids.rs" >>spatial/tests/graph_abi/graph_edges.rs
 cargo test --offline --locked -p exact-game-spatial --test graph_abi graph_edges:: 2>&1 | tee "$dir/graph-edges.log"
+PORT_OBSERVE=1 PORT_SMALL_PAGES=1 cargo test --offline --locked -p exact-game-spatial --test graph_abi capture::graph graph_edges:: -- --test-threads=1 --show-output >"$dir/migration.log" 2>&1 || { cat "$dir/migration.log"; exit 1; }
+cmp spatial/capture-graph "$dir/vectors/capture-graph"
+python3 "$here/oracle/entries.py" primary.log migration.log
+if PORT_SMALL_PAGES=1 PORT_SKIP_ENTRY=game_space_page_scan PORT_STOP_AT_ENTRY=1 cargo test --offline --locked -p exact-game-spatial --test graph_abi capture::graph -- --exact >"$dir/skip-pages.log" 2>&1; then exit 1; fi
+grep -q 'skipped game_space_page_scan' "$dir/skip-pages.log"
+grep -q 'test result: FAILED' "$dir/skip-pages.log"
 if PORT_SKIP_K=1 cargo test --offline --locked -p exact-game-spatial --test graph_abi capture::graph -- --exact --test-threads=1 >"$dir/skip.log" 2>&1; then exit 1; fi
 grep -q 'skipped game_space_graph_init' "$dir/skip.log"
 grep -q 'test result: FAILED' "$dir/skip.log"

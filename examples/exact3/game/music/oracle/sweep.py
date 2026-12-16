@@ -21,7 +21,11 @@ for name in files:
            f'cat {quote(str(folder / "before"))} {quote(str(module))} {quote(str(folder / "after"))} '
            'oracle/boundaries.lsrk >probe.lsrk && '
            '"$LASER" test probe.lsrk --target=native64 >probe.log 2>&1')
-    result = subprocess.run(['kmutate',module,'--root','.', '--max','3','--seed',os.environ.get('MUTATION_SEED','2'),
+    fast = ('export PATH="$PWD/oracle:$PATH"; '
+            'cat types.lsrk tick.lsrk exm1.lsrk stream.lsrk schedule.lsrk track.lsrk layers.lsrk session.lsrk '
+            'vendor/math/types.lsrk vendor/math/turn.lsrk owned.lsrk oracle/boundaries.lsrk >bounds.lsrk && '
+            '"$LASER" test bounds.lsrk --target=native64 >bounds.log 2>&1')
+    result = subprocess.run(['kmutate',module,'--root','.', '--max','40','--jobs','2','--fast',fast,'--seed',os.environ.get('MUTATION_SEED','2'),
                              '--run',cmd,'--out',folder / 'result.tsv'])
     status |= result.returncode
 sys.exit(status)

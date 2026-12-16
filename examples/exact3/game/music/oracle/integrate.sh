@@ -17,11 +17,11 @@ diff -r "$RUST_TREE/game/music/tests" "$tree/game/music/tests"
 diff -r "$RUST_TREE/game/player" "$tree/game/player"
 cd "$tree/game"
 export CARGO_TARGET_DIR="$dir/adapter-target" RUSTFLAGS="-L native=$dir -l static=music"
-cargo test --release --locked --offline -p exact-game-music -p exact-game-audio-player --features music 2>&1 | tee "$dir/primary.log"
+PORT_OBSERVE=1 cargo test --release --locked --offline -p exact-game-music -p exact-game-audio-player --features music -- --show-output 2>&1 | tee "$dir/primary.log"
 # Keep the supplementary cases separate from the original suite.
 cp "$here/oracle/refusals.rs" music/tests/port_refusals.rs
 trap 'mv music/tests/port_refusals.rs "$dir/port_refusals.rs"' EXIT
-MUSIC_TRACE="$dir/edges-integrated.txt" cargo test --release --locked --offline -p exact-game-music --test port_refusals 2>&1 | tee "$dir/refusals-integrated.log"
+PORT_OBSERVE=1 MUSIC_TRACE="$dir/edges-integrated.txt" cargo test --release --locked --offline -p exact-game-music --test port_refusals -- --show-output 2>&1 | tee "$dir/refusals-integrated.log"
 cmp "$dir/edges-reference.txt" "$dir/edges-integrated.txt"
 # Stop at entry so a disabled clock cannot leave a renderer spinning.
 # Run every test executable, then pair each failure with its positive run.
@@ -31,3 +31,6 @@ grep -q 'test result: FAILED' "$dir/bypass.log"
 if PORT_SKIP_K=1 cargo test --release --locked --offline -p exact-game-music --test port_refusals clock_fault_order -- --exact >"$dir/skip.log" 2>&1; then exit 1; fi
 grep -q 'skipped game_music_checked_tick' "$dir/skip.log"
 grep -q 'test result: FAILED' "$dir/skip.log"
+PORT_SMALL_LOANS=1 MUSIC_TRACE="$dir/small-loan-edges.txt" cargo test --release --offline --locked -p exact-game-music >"$dir/small-loans.log" 2>&1 || { tail -50 "$dir/small-loans.log"; exit 1; }
+cmp "$dir/edges-reference.txt" "$dir/small-loan-edges.txt"
+python3 "$here/oracle/entries.py" primary.log refusals-integrated.log

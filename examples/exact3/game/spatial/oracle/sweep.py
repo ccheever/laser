@@ -6,6 +6,7 @@ from shlex import quote
 os.environ.setdefault('HOST_CLANG', shutil.which('clang') or 'clang')
 out = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'spatial-run'
 cases = {
+    'pages': 'pages_check',
     'oracle/caller': 'caller_check',
     'capability': 'live_check',
     'axis': 'live_check',
@@ -35,7 +36,7 @@ if not sys.argv[1:] or 'active' in files:
         cmd = ('export PATH="$PWD/oracle:$PATH"; '
                'cat active.lsrk $(cat modules) laws.lsrk roots.lsrk oracle/boundaries.lsrk >probe.lsrk && '
                '"$LASER" test probe.lsrk --target=native64 >probe.log 2>&1')
-        status |= subprocess.run(['kmutate', 'active.lsrk', '--root', '.', '--max', '3',
+        status |= subprocess.run(['kmutate', 'active.lsrk', '--root', '.', '--max', '40','--jobs','2','--fast',cmd,
                                  '--seed', os.environ.get('MUTATION_SEED', '2'),
                                  '--run', cmd, '--out', dest / 'result.tsv'], cwd=root).returncode
 for name in files:
@@ -61,7 +62,12 @@ for name in files:
         cmd=cmd.replace('oracle/boundaries.lsrk >>bounds.lsrk', 'oracle/boundaries.lsrk oracle/live_test.lsrk >>bounds.lsrk')
     if name == 'oracle/caller':
         cmd=cmd.replace('test probe.lsrk', 'test probe.lsrk --pilot-fuel 40000000')
-    result = subprocess.run(['kmutate',module,'--root','.', '--max','3','--seed',os.environ.get('MUTATION_SEED','2'),
+    fast,rest=cmd.split(' && cat '+quote(str(folder / "before")),1)
+    cmd='export PATH="$PWD/oracle:$PATH"; cat '+quote(str(folder / "before"))+rest
+    if name=='pages':
+        fast=('export PATH="$PWD/oracle:$PATH"; python3 oracle/page_vectors.py >bounds.lsrk && '
+              '"$LASER" test bounds.lsrk --target=native64 >bounds.log 2>&1')
+    result = subprocess.run(['kmutate',module,'--root','.', '--max','40','--jobs','2','--fast',fast,'--seed',os.environ.get('MUTATION_SEED','2'),
                              '--run',cmd,'--out',folder / 'result.tsv'])
     status |= result.returncode
 sys.exit(status)

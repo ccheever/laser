@@ -1,6 +1,6 @@
 types.lsrk shape.lsrk order.lsrk points.lsrk world.lsrk components.lsrk cells.lsrk members.lsrk index.lsrk near.lsrk contacts.lsrk query.lsrk search.lsrk
 overlap.lsrk batch.lsrk
-graph_store.lsrk
+graph_store.lsrk pages.lsrk
 runs.lsrk member_ops.lsrk
 table.lsrk
 rounds.lsrk
