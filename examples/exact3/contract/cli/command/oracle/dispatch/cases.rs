@@ -11,7 +11,12 @@ fn observed(input: Option<&str>, output: Option<&str>, flags:u32, name:Option<&s
     ExitCode::from(42)
 }
 
-fn compare(args:&[String]) -> (usize,u32,Option<View>) {
+fn compare(args:&mut [String]) -> (usize,u32,Option<View>) {
+    // Rust's empty strings can share the same dangling pointer.
+    // Give each a distinct allocation before observing borrowed offsets.
+    for arg in args.iter_mut() {
+        if arg.is_empty() { arg.reserve(1); }
+    }
     let id = args.first().and_then(|s| VERBS.iter().position(|&v|v==s)).unwrap_or(0);
     let tail = args.get(1..).unwrap_or_default();
     let code=match id {
@@ -69,8 +74,8 @@ fn main() {
     if bin.parse::<usize>().is_err() {
         let cases:Vec<Vec<String>>=serde_json::from_str(include_str!("dispatch.json")).unwrap();
         let mut seen=std::collections::BTreeSet::new();
-        for args in cases {
-            let (id,action,row)=compare(&args);
+        for mut args in cases {
+            let (id,action,row)=compare(&mut args);
             let message=if action!=0 && seen.insert((id,action)) {
                 let r=Command::new(&bin).args(&args).output().unwrap();
                 assert_eq!(r.status.code(),Some(if action==1 {0} else {2}));
@@ -86,6 +91,7 @@ fn main() {
         }
         return;
     }
+    compare(&mut ["build".into(), "--stdin-as".into(), String::new(), String::new()]);
     let mut seed=0x5ca1e7u64;
     let mut pick=|n:usize|{seed=seed.wrapping_mul(0x5851f42d4c957f2d).wrapping_add(1); (seed>>32) as usize % n};
     let words=["","x","φ","--help","-h","-o","--name","--components","--editor","--stdin",
@@ -95,7 +101,7 @@ fn main() {
     for i in 0..bin.parse::<usize>().unwrap() {
         let mut args=vec![VERBS[i%VERBS.len()].to_owned()];
         for _ in 0..pick(9) {args.push(words[pick(words.len())].to_owned());}
-        let (_,action,_)=compare(&args);
+        let (_,action,_)=compare(&mut args);
         counts[action as usize]+=1;
     }
     std::println!("{} {:?}",counts.iter().sum::<usize>(),counts);
