@@ -1906,3 +1906,15 @@ also passed. [Direct checks](shared/handoff.json) include commands
 and output hashes. Repeating the 91-record audit through the original
 path and recomposing all 26 production and replay inputs reproduced
 the provider comparison byte for byte.
+
+## Matching the newest base snapshot by content
+
+The 17:20 review notes described the same issue that stopped the two
+earlier checks on 006. The guard already compared digests, but also
+required the local directory name to be the newest label. It now
+chooses the newest publication by numeric order and requires each
+digest to match that publication. A missing file cannot fall back to
+an older version. All three staged 006 files matched identical bytes
+in 007, 9 and 10. Changed upstream bytes, a missing upstream file,
+an empty latest directory and a changed local copy each failed.
+The offline manifest and the current 007 directory both passed.
