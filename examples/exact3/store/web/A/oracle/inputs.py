@@ -50,3 +50,28 @@ def prepare_vectors(harness, web, shared, env):
         +main[main.index("fn matrix()"):] + multipart
         +"fn main(){\n"+arch+"crc(); matrix(); codecs::tests(); codecs::words(); slot::tests(); slot::edges(); slot::meters(); multipart(); edges::tests(); }\n")
     shutil.copy("oracle/edges.rs",harness)
+
+
+def host_vectors(fresh, recorded):
+    """Replay both hosts if the CPU feature queries returned different answers."""
+    import re
+    def shape(text):
+        # Only the arch query and the Rust observer's choice of CRC form
+        # can vary. Every byte, size, table length and other answer must match.
+        text = re.sub(r'return sw_ieee_instructions\(arm: (?:true|false), available: (?:true|false)\)==(?:true|false)',
+                      'feature query', text)
+        return re.sub(r'sw_a_form\(op: ([012]), available: (true|false), testing: false, size: (\d+)\)(!=[012]:)?',
+                      lambda m: f'form({m[1]}, {m[3]})' + (':' if m[4] else ''), text)
+
+    current = fresh.split("@export_abi")
+    previous = recorded.split("@export_abi")
+    more = []
+    for live, saved in zip(current, previous, strict=True):
+        if live == saved:
+            continue
+        name = re.search(r'pub fn test_sw_(arch|edges_work)_0\(', live)
+        assert name and shape(live) == shape(saved), live[:100]
+        query = r"sw_ieee_instructions\(.*?\)" if name[1]=="arch" else r"sw_a_form\(op: 0, available: \w+"
+        assert re.search(query, live)[0] != re.search(query, saved)[0]
+        more.append("@export_abi" + saved.replace(name[0], name[0].replace("_0(", "_99(")))
+    return fresh + "".join(more)

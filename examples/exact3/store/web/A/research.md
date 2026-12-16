@@ -63,3 +63,51 @@ Counting from the last present byte makes every offset representable
 and gives useful small tests for the last unit. This follows the
 fixed-width guidance of LLP 0041.004, Conversions. The final partial
 header is inspected when it has all 16 bytes.
+
+## Reproduction and misses
+
+[observed] The lead's vendor/api and vendor/files and shared types
+supply this group's dependency prefix. The join uses their exact text.
+There is no new external library or missing dependency stand-in. The
+new local helpers are checked integer reads, entry capacity, form and
+table size selection, instruction operands, a copy into an output loan
+and the IEEE cursor. Existing K includes both CRC tables and constructs
+the additional CRC-32C tables. There is no build-time Rust table extractor.
+The combined 97-source crate program passed `laser check` with four
+modules and zero diagnostics. The A prefix is the scope of the Lean
+counts and the native library in [evidence.json](evidence.json).
+
+[observed] 377 tests passed the optimized native, sanitizer and Pilot
+arms, then Node running release Wasm. Lean approved 496 of 787 sites on
+each target, leaving 291 checked at runtime. The final generator matched
+all 1,000,000 comparisons again. Its random coverage is of codecs and
+slots. It does not generate arbitrary processor or observer traces.
+
+[observed] The initial hand-selected fault run stopped with
+`RuntimeError: negative control survived: node oracle/refuse.js $TMPDIR/fault_ieee_index.wasm`.
+Adding misuse cases had included both multipart cursors in that suite.
+A first-match edit changed the earlier CRC-32C function, whose normal
+transitions have their own suite. The two IEEE index edits now start
+at the declaration of sw_a_ieee_next. The repeat rejected all 91
+faults after successful Wasm compilation. Both IEEE edits failed
+test_sw_edges_work_3. The supplementary automatic survey also needed
+an exactly eight-byte CPU word, an exactly 16-byte header loan and a
+zero-byte read at the end of the input.
+
+[observed] The native integration depends on Unix processor feature
+APIs. A simulated alternate CPU fixture passed 379 tests in the three
+arms, including the original host's answers. The harness keeps both
+when a feature query differs. On a host lacking CRC instructions the
+bypass control disables the CRC-32C cursor. This simulation does not
+exercise ARM instructions or verify the host adapter on that machine.
+
+[inferred] The two meters cover different work. The native CRC-32
+counter includes enclosing sums even for a rejected slot. READ_BYTES
+classifies direct CRC-32C dispatch. A self-summed header inside the
+K codec calls the K table directly. The original Rust header calls
+checksum and opens a separate span when observing. Such internal
+calls cannot provide the same per-thread processor and clock trace
+through this ABI. The integrated observation test exercises log
+extension, so it cannot establish nested span parity. All three source
+rows remain partial. The reference CRC32 constant in the scratch adapter
+is compiled only for the crate's independent test comparator.

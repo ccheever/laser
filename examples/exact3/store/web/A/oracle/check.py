@@ -12,7 +12,7 @@ import shlex
 import shutil
 import subprocess as sp
 import sys
-from inputs import prepare_vectors
+from inputs import prepare_vectors, host_vectors
 
 env = os.environ.copy()
 laser = env["LASER"]
@@ -142,14 +142,8 @@ if sys.argv[1:] == ["record"]:
 from mutations import check
 from integrate import integrate
 
-# Only the arch vector encodes the actual target architecture. The original
-# crate supplies that answer afresh on each host.
-def portable(text):
-    return re.sub(r'return sw_ieee_instructions\(arm: (?:true|false), available: (?:true|false)\)==(?:true|false)',
-                  "host feature selection",text)
-
-
-assert portable(vectors)==portable(gzip.decompress(Path("oracle/vectors.gz").read_bytes()).decode())
+has_crc = "sw_a_form(op: 1, available: true, testing: false, size: 0)!=2" in vectors
+vectors = host_vectors(vectors, gzip.decompress(Path("oracle/vectors.gz").read_bytes()).decode())
 proof["rung2"]["suites"]=dict(Counter(re.findall(r"pub fn test_sw_(\w+)_\d+\(",vectors)))
 if sys.argv[1:] == ["seeds"]:
     check(run,shared,src.read_text(),vectors,d,laser,proof["rung2"])
@@ -159,7 +153,7 @@ replay(vectors)
 build()
 generate()
 check(run,shared,src.read_text(),vectors,d,laser,proof["rung2"])
-integrate(rust,d,env,run,proof["rung3"])
+integrate(rust,d,env,run,proof["rung3"],has_crc)
 assert src.read_text()==prefix+raw
 assert env["K_PIN"] in sp.check_output([laser,"--version"],text=True)
 out=Path("evidence.json.tmp")

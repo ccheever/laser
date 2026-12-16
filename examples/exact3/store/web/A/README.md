@@ -19,7 +19,8 @@ and adapter are needed to run the comparisons.
 
 Use `./check.sh record` only to regenerate `oracle/vectors.gz` from the
 reference and private loan checks. The default run compares these with
-freshly collected answers. The host feature vector is collected afresh.
+freshly collected answers. On a CPU feature change both the saved and current
+feature-dependent cases run.
 `./oracle/sweep.sh` reruns the separate kmutate survey on all nine K files.
 Pass a stem such as `layout` to rerun just that file. The script checks
 the result against [mutation-survivors.tsv](mutation-survivors.tsv).
@@ -88,7 +89,7 @@ Scaffolding by physical line count, excluded from the port totals
 |---|---:|
 | Rust collectors in oracle | 524 |
 | Private K loan and cursor tests | 162 |
-| Six Python harness files in oracle | 405 |
+| Six Python harness files in oracle | 424 |
 | Shell runners and JavaScript refusal check | 46 |
 | Rust adapter fragments and Python installer | 284 |
 
