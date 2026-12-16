@@ -1393,3 +1393,20 @@ and prefixed diagnostic with the exact Vec<(String, usize)> visitor.
 A standalone run against the scratch Cargo graph found 728,179 errors
 and 271,821 successes, with no differences. This tests short replies
 on a 64-bit host. It does not establish large-input memory behavior.
+
+## Buffer growth and Canvas workspace
+
+Rust lends storage and K decides when to request more. The former
+doubling policy could skip the final representable u32 length. The new
+adapter helper reaches that length and rejects a retry that cannot make
+progress. The arithmetic tests exercise zero and both sides of 2^31
+without allocating that much memory. They say nothing about available
+physical memory. Single slices still require lengths representable in
+u32.
+
+A successful roster tuple needs at least six input bytes for two
+brackets, two quotes, a comma and a digit. Even on an invalid suffix,
+only a complete tuple can publish three words. Reserving three words
+per six bytes instead of per byte avoids a premature slice overflow.
+Colour and stream buffers start small and follow the K size requests.
+The saved worker completion remains available during each retry.
