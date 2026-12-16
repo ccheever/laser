@@ -37,6 +37,8 @@ def cases():
         'size':(create+append,'a.size(0)','12'),
         'publish':(create+append,publish,'1'),
         'finish':(create+append+publish+'.unwrap();','a.finish(0,0)','true'),
+        'candidate':(bucket,'b.candidate(0,1,0,&[0;14],&[0;26],false,0,0,2,0,0,0,1,0)','4294967295u64'),
+        'window_slot':(bucket,'b.window_slot(0,129)','1'),
         'commit':(bucket,commit,'true'),
         'hit':(bucket+commit+'.unwrap();','b.hit(0,b"x",&[0;26],2,0,&mut [0;3])','true')})
     flow='let mut f=flow::host::Session::new(1).unwrap();f.create(0).unwrap();'
@@ -123,7 +125,7 @@ def live_trace():
         target.write_text(staged)
         for scope,package,args,required in [
             ('styled','session',['--test','styled'],{'append','publish','finish','size'}),
-            ('cache','session',['--lib','mac_text::tests'],{'hit','commit','apple_text_label','apple_text_for_plan'}),
+            ('cache','session',['--lib','mac_text::tests'],{'hit','commit','candidate','window_slot','apple_text_for_plan'}),
             ('dependent','origin',['--lib'],set())]:
             log=run(['cargo','test','--offline','--locked','-p','exact-apple-'+package,*args,
                      '--','--nocapture','--test-threads=1'],cwd=tree)

@@ -12,19 +12,17 @@ struct Labels {
 
 impl StyledPlatform for Labels {
     fn measure(&self, request: &Measurement<'_>) -> Metrics {
-        let [run]=request.runs else {return self.platform.measure(request)};
-        let flags=1 | (((run.style==request.paragraph.strut) as u32)<<1)
-            | ((run.inline.is_none() as u32)<<2) | ((run.edges.is_empty() as u32)<<3)
-            | (((request.height==AxisOffer::MaxContent) as u32)<<4)
-            | ((request.exclusions.is_empty() as u32)<<5) | (((request.atoms==Default::default()) as u32)<<6);
+        let Some(run)=request.runs.first() else {return self.platform.measure(request)};
         let text=run.text.as_ref();
-        if !crate::k_text::apple_text_label(text.len() as u64,flags).unwrap() {
-            return self.platform.measure(request);
-        }
         let (kind,bits)=crate::text::axis(request.width);
-        let offer=match kind {1=>u32::MAX,2=>u32::MAX-1,_=>bits};
-        let index=(self.hash.hash_one((text,offer,run.style.font_size.to_bits())) as usize%BUCKETS) as u32;
         let key=crate::text::paragraph_input(request.paragraph);
+        let code=self.entries.borrow_mut().candidate(0,request.runs.len() as u64,text.len() as u64,
+            &crate::text::input(run.style),&key,run.inline.is_some(),
+            run.edges.start.to_bits(),run.edges.end.to_bits(),crate::text::axis(request.height).0,
+            request.exclusions.len() as u64,request.atoms.kinds.len() as u64,request.atoms.faces.len() as u64,kind,bits).unwrap();
+        if code==u64::MAX {return self.platform.measure(request);}
+        let hash=self.hash.hash_one((text,code as u32,(code>>32) as u32));
+        let index=self.entries.borrow_mut().window_slot(0,hash).unwrap();
         let mut dst=[0u32;3];
         if self.entries.borrow_mut().hit(index,text.as_bytes(),&key,kind,bits,&mut dst).unwrap() {
             return Metrics{width:f32::from_bits(dst[0]),height:f32::from_bits(dst[1]),baseline:f32::from_bits(dst[2])};

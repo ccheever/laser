@@ -9,6 +9,13 @@ def paired(name,count):
         inputs=(root/'oracle/adapter/input.rs').read_text()
         code=code.replace('// INPUT',inputs).replace('// CANDIDATE',candidate)
         libraries=['styled']
+    elif name=='window':
+        src=(Path(os.environ['RUST_TREE'])/'apple/src/mac_text.rs').read_text()
+        stock=src[:src.index('pub(super) fn for_plan')]+src[src.index('fn cached('):src.index('#[cfg(test)]')]
+        code=code.replace('// STOCK',stock).replace('// INPUT',(root/'oracle/adapter/input.rs').read_text())
+        code=code.replace('// CANDIDATE',(root/'oracle/adapter/mac.rs').read_text())
+        libraries=['bucket']
+    else:raise ValueError(name)
     module='trace_'+name
     path=tree/'apple/examples'/(module+'.rs')
     for lib in libraries:
@@ -16,7 +23,12 @@ def paired(name,count):
     path.write_text(code)
     try:
         run(['cargo','rustc','--offline','--locked','-p','exact-apple-session','--example',module,'--','-O','-Lnative='+str(work)],cwd=tree)
-        n=int(run([work.parent/('debug/examples/'+module),str(count)]))
+        out=run([work.parent/('debug/examples/'+module),str(count)])
+        if name=='window':
+            total,low=map(int,out.split())
+            assert min(total,low)>=count
+            return dict(measurements=total,per_binding=low)
+        n=int(out)
         assert n>=count
         return n
     finally:

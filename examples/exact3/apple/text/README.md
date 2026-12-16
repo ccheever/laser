@@ -32,12 +32,12 @@ describe exercised work. The lead owns the shared types in ../types.lsrk.
 | StyledMeasure, PlatformStyledMeasure, StyledPlatform::measure | apple_measure, apple_text_offer, apple_text_span | A call owns the run and paragraph rows, ordered UTF-8 slab and operation 401. The foreign callback borrows them synchronously and edits the initially NaN answer. |
 | Session::boot_styled, boot_styled_inputs, boot_styled_selected | apple_text_boot_styled, apple_boot_styled_inputs, apple_text_boot_styled_selected | The session consumes one measurer and registry. Only the engine owner publishes a prepared engine. |
 | create_styled, styled_input_constructors!, exact_session_create_styled | apple_text_create_styled, apple_session_create_styled | The ABI consumes links even for an empty plan. The caller owns the resulting session or failed handle. |
-| mac_text::for_plan, cached, Labels::measure | apple_text_for_plan, apple_text_label, apple_text_store, apple_shared_label_find and insert | Each window owns 128 buckets with eight answers each. Compare complete keys. Hits do not refresh order. Release on window drop. |
+| mac_text::for_plan, cached, Labels::measure | apple_text_for_plan, AppleBucket.candidate, window_slot, hit, commit, apple_shared_label_find and insert | Each window owns 128 buckets with eight answers each. Compare complete keys. Hits do not refresh order. Release on window drop. |
 | SharedCoreTextShaper, install | apple_text_install | Session and driver share the shaper. The host retains CTFont objects and handles platform effects. |
-| appkit::DrawFonts, Clone, Default, project, get | AppleFont, apple_tier2_text_project, apple_tier2_text_get | A frame retains the catalogue and lends font pointers through frame release. |
+| appkit::DrawFonts, Clone, Default, project, get | AppleFont, AppleTextFonts.font_add, font_get, font_read, font_pop | A frame retains the catalogue and lends font pointers through frame release. |
 | exact_session_font_ref, exact_session_tier2_invalidate_env | apple_session_font_ref, apple_session_tier2_invalidate_env | The session lends the font, resets caches and advances its wrapping revision. |
 | exact_session_tier2_benchmark, exact_tier2_benchmark_into | apple_session_tier2_benchmark, apple_tier2_benchmark_into | The session owns JSON until replacement. The second form borrows caller capacity. |
-| exact_session_stress_prepare, exact_session_stress_reflow | apple_session_stress_prepare, apple_session_stress_reflow, apple_text_budget, apple_text_visible | A window releases the prior corpus before preparation. Reflow replaces the wire loan. |
+| exact_session_stress_prepare, exact_session_stress_reflow | AppleTextFlow.flow_begin, flow_step, flow_end, apple_session_stress_prepare, apple_session_stress_reflow | A window releases the prior corpus before preparation. Reflow replaces the wire loan. |
 
 ## Implemented boundaries
 
@@ -52,8 +52,12 @@ keeps the final aligned buffers alive through the foreign call. Session
 boot, typed construction, canvas and engine dispatch remain with Rust.
 
 AppleBucket stores the full paragraph words, UTF-8 keys, answers and FIFO
-order. Rust chooses the bucket using the original RandomState and supplies
-the typed guard comparisons. AppleTextFonts owns the sorted frame catalogue and AppleTextFlow owns
+order. The candidate operation compares the run with the strut, checks the
+edges, atoms, height and exclusions, and constructs the hash inputs.
+The host lends a RandomState hash. K selects its bucket. The host calls
+StyledPlatform on a miss with no outstanding borrow of bucket storage.
+
+AppleTextFonts owns the sorted frame catalogue and AppleTextFlow owns
 paragraph rows, progress and pass selection. The host retains platform
 objects and serializes frame access. K selects the stress samples, computes
 layout progress, visibility, sweep widths, truncation and revision numbers
@@ -62,7 +66,7 @@ JSON or the session's output buffer.
 
 The ASCII test replays raw slices and the three Swift files through K.
 AppKit still generates advances. The tests run in their original languages.
-The local scaffold includes 586 Rust oracle lines and 228 Rust adapter
-lines. The 1,145 lines of Python include the Tier-2 installation script.
+The local scaffold includes 767 Rust oracle lines and 226 Rust adapter
+lines. The 1,161 lines of Python include the Tier-2 installation script.
 They drive generation, builds, installation and comparison.
 Generated bindings, scaffolding and vendored providers earn no port credit.

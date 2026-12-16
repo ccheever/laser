@@ -5,8 +5,7 @@
   },
   "bucket": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "inputs_sha256": "9e1f98375e9ee00e978a17a888d984f4cba10c467480760cd13b7574f19a64e8",
-    "isolated_sha256": "f3295f493c44deaa5f8bbc7b526268a2ea75ee5ca5d8231158e347346e80c886"
+    "inputs_sha256": "ffeb63beefa102ea46852bb4a2f3e383fdf8fcb82aa54e1d68f0c232d26f7ccd"
   },
   "cache": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -15,7 +14,8 @@
   },
   "callback": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "inputs_sha256": "1c3937d96cdfe7bafb748d86801c8cbf5bfd384ac2189b1fa7d3156cddb91fc7"
+    "inputs_sha256": "1c3937d96cdfe7bafb748d86801c8cbf5bfd384ac2189b1fa7d3156cddb91fc7",
+    "isolated_sha256": "bee262edfcf2bdf73db23d718c5a452ba84955a5282f6a8ba7261bbfd364f4fc"
   },
   "corpus": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",

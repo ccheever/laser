@@ -18,6 +18,8 @@ def main():
     report['styled_vectors']=len(probe.capture())
     report['cache_observations']=probe.cache_capture()
     report['generated_styled']=differential.paired('paired',1000000)
+    report['generated_cache']=differential.paired('window',1000000)
+    report['bucket_guards']=check('bucket_probe',providers()+library('cache')+library('bucket')+(root/'oracle/bucket_private.lsrk').read_text())
     wire.capture_wire()
     report['generated_records']=wire.records(1000000)
     report['wire']=check('wire',tier_source()+wire.wire_tests())

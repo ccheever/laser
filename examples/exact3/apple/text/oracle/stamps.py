@@ -30,7 +30,7 @@ def isolated(name):
     h.update(library(name).encode())
     paths=sorted((root/'vendor').rglob('*.lsrk'))+[root.parent/'types.lsrk',root.parent/'oracle/wasm.js']
     if name=='bucket':h.update((root/'oracle/owner.rs').read_text().split('let mut b=bucket::')[1].encode())
-    elif name=='callback':paths.append(root/'oracle/owner.rs')
+    elif name=='callback':h.update((root/'oracle/owner.rs').read_text().split('let mut b=bucket::')[0].encode())
     elif name=='styled':h.update((mutate.tests()+(root/'oracle/private.lsrk').read_text()).encode())
     elif name=='cache':h.update((mutate.cache()+(root/'oracle/private.lsrk').read_text()).encode())
     elif name=='corpus':

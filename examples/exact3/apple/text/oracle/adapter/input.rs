@@ -1,4 +1,4 @@
-fn input(s: TextStyle) -> Vec<u32> {
+pub(crate) fn input(s: TextStyle) -> Vec<u32> {
     let axes = s.font_variations.axes();
     let features = s.font_features.features();
     let mut row = vec![s.font_size.to_bits(), s.font_weight.into(), s.font_style as u32,

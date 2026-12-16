@@ -138,3 +138,29 @@ and subnormal values. The Rust API requires valid UTF-8. Invalid bytes
 are a private owner refusal test. The generated owner binding limits a
 single borrowed slice to i32::MAX elements. Oversized styled slabs and
 live engine dispatch remain outside the claim.
+
+## Per-window admission
+
+The host formerly decided whether a style matched the strut and passed
+six Boolean answers alongside the length. AppleBucket now compares the
+style words and axis values itself. It reads both edge bit patterns and
+the atom and exclusion lengths. A miss sentinel cannot collide with a
+valid hash request because a font size of all one bits is NaN, which
+cannot equal the strut. Signed zeros compare equally in a paragraph.
+The exact font-size bits still select the hash input.
+
+The window generator runs the private pinned cache implementation with
+the installed adapter's code and two counting platforms. Each history
+holds text, width offer and font-size bits fixed. Two independent keyed
+hashes then still force the same collisions. This exercises typed guards,
+replacement and finite admission without observing secret keys. A separate
+binding loop includes invalid UTF-8, byte lengths 0, 256 and 257, every
+byte value, nonfinite measurements and out-of-order hits. The caller
+never holds an edited cache across the real platform call. The host keeps
+the RandomState object. No K analogue can use its private random keys.
+
+The first bucket mutation sample missed changes that treated integer
+fields as floats. A per-slot guard now tries two representations of zero
+and a repeated NaN payload in each style position. Integer keys compare
+by bits. Numeric fields compare with f32 equality. The axis range ends
+at an even index, so the upper endpoint cannot be an odd value slot.
