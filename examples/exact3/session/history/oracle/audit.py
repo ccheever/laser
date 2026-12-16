@@ -41,6 +41,10 @@ def audit():
         rows=list(csv.DictReader(f))
     assert len({r["rust_path"] for r in rows})==len(rows)==10
     assert sum(int(r["rust_lines"]) for r in rows)==2201
+    assert len(b["walks"])==len(a["walks"])==12
+    for name,entry in b["walks"].items():
+        assert entry["matches_stock"] and "ses_record" in entry["bindings"]
+        assert all(entry[k]==v for k,v in a["walks"][name].items())
     for r in rows:
         assert all(Path(k).is_file() for k in r["k_paths"].split())
         if r["kind"]=="src":
@@ -48,7 +52,7 @@ def audit():
             continue
         cases=b["exact-session"]["assigned"][r["rust_path"]]
         passed=all(s=="ok" and b["individual"][case]["result"]=="ok"
-                   and b["individual"][case]["exit"]==0 and b["individual"][case]["bindings"]
+                   and b["individual"][case]["exit"]==0 and (b["individual"][case]["bindings"] or case in b["walks"])
                    for case,s in cases.items())
         assert (r["status"]=="replayed")==passed,r["rust_path"]
         assert r["rung"]==("2" if passed else "0")

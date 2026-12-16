@@ -101,3 +101,37 @@ bench.json. The median of nine samples was 980750 ns for Rust and
 checksums were 750000. Variation on the shared machine was large.
 The descriptor footprint is unchanged. Neither run includes payload
 storage, actor dispatch, the complete state read or the CLI.
+
+## Joining the providers
+
+The eight-group check in joined.json includes checks, archive, sources,
+waits, carriers, jobs, editing and history. The 197 portable cases plus
+an archive hit/miss and mounted caller check passed on all four arms.
+Lean approved 3,449 sites with 2,310 residual checks per joined target.
+The history-only entry has 56 approved sites and 36 residual checks.
+The archive's RAM hit carries the row index, which can differ from the
+payload. My first assertion expected payload 9, while the correct
+result is row 1. The corrected probe checks the public RAM lookup.
+
+The Wasm build rejected the lead's stack override when modules lent
+arena storage. Without that override a 135,968-byte local frame exceeded
+the 65,536-byte limit. The same K function now runs with a fixed array
+in native and Pilot, and a Wasm linear-memory loan supplied by Node.
+The Wasm slice argument is a pointer to a two-word descriptor. Passing
+the two words as individual arguments produced a false predicate.
+The runtime validates both return status and value.
+
+## Scroll observations
+
+The separate observer places unchanged libtest executables alongside
+a forwarding CLI in a private scratch profile. Each action returns
+the original output. The observer also asks the same running session
+for its entire record after a successful scroll, press, type, answer,
+clock step or reopen. The walk may use a seeded proxy. Its original
+assertions still run. The two profile directories have different
+process IDs. Since directories::id hashes the app's canonical path,
+the comparison numbers the eight-hex-digit session IDs in order of
+appearance in each walk. All command arguments, checkpoint strings,
+record text and nested turns participate. A failed read or an absent
+ses_record hit fails the observation. The default run also executes
+both suites without these extra reads.

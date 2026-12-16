@@ -160,9 +160,12 @@ def main():
     (work/"portable.json").write_text(json.dumps(report,indent=2))
     if mode=="k-only": return
     if mode=="all":
-        import integration
+        import integration, walks
         for phase in ["stock","rung3"]:
             integration.suite(work,ws,run,report.setdefault(phase,{}),phase=="rung3")
+            report[phase]["walks"]=walks.observe(work,ws,phase=="rung3")
+            if phase=="rung3":
+                report[phase]["ok"] &= all(r["matches_stock"] for r in report[phase]["walks"].values())
             integration.dialogs(work,ws,run,report[phase],phase=="rung3")
             integration.dialog_control(work,ws,run,report[phase],phase=="rung3")
             (work/(phase+"-stage.json")).write_text(json.dumps(report,indent=2))

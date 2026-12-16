@@ -71,6 +71,6 @@ Run `python3 oracle/audit.py` to check the reported row totals, test attribution
 mutation count, bypass markers and the failed record text.
 See [research.md](research.md) for the measured outcomes and limitations.
 The adapter directory has 1,044 handwritten lines including 65 lines of
-test probes. Other oracle sources have 1,490 lines plus the 14-line
+test probes. Other oracle sources have 1,587 lines plus the 14-line
 launcher. These counts exclude vectors, reports, TSV data and generated
 bindings. None count as ported source.
