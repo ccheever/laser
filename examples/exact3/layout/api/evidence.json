@@ -564,6 +564,16 @@
       "python3 -B oracle/seams.py",
       "laser test peers.lsrk --target=native64 --native-timeout-ms 3600000 --json"
     ],
+    "unit_product": "core/product.lsrk",
+    "wasm": {
+      "bytes": 471526,
+      "clang_flags": [
+        "-mbulk-memory"
+      ],
+      "products": 66112,
+      "imports": 0,
+      "exports": 387
+    },
     "accepted_roots": {
       "calls": 29,
       "row_bytes": 12,
@@ -633,7 +643,7 @@
         "shared/metal_manifest.lsrk": "d2e68549ebc9d6e2dac90963c8450cbddfffc8abbcdb3f8865123534b6ad2221",
         "shared/metal_manifest_tests.lsrk": "f5a93e94265b0dff5ff8ba3972917f7aa8864f347d7c9baae8fc9043ca8cd4a2",
         "shared/node_journal.lsrk": "3f4349923cf500e22fc5efb1ae10365d718aecda19c5529c17c8878dedae85d0",
-        "shared/node_journal_tests.lsrk": "98f48ea5f0f1bacdf044821585f0eccd539724e9381fd4d81dfaca9c7a6e23d0",
+        "shared/node_journal_tests.lsrk": "2186ec5097cee2242d61788ccfc66841ec1ad8fe1d7b8a92c2f36eb72d4abb2c",
         "shared/paged_text.lsrk": "3fe35f9d66917a81a07ea72ed3c18f9762e69474cd3302cf881f22ccf94fc582",
         "shared/paged_text_tests.lsrk": "bf0f543f833f61d25a75f0d28152ba3b839202fc33d8cea0f47db5016dd73cb3",
         "shared/paged_tree.lsrk": "7372b6dfff8edb01e4c8a6b87fd257bf9947ebd4a52e1c732a9ca8e81d28d1f8",
@@ -796,13 +806,13 @@
         "pilot"
       ],
       "native64": {
-        "approved": 7577,
-        "total": 12063,
+        "approved": 7583,
+        "total": 12069,
         "residual": 4486
       },
       "wasm32": {
-        "approved": 7577,
-        "total": 12063,
+        "approved": 7583,
+        "total": 12069,
         "residual": 4486
       },
       "stock_pages": 822,
@@ -852,16 +862,6 @@
         "replace_overlay"
       ]
     },
-    "unit_product": "core/product.lsrk",
-    "wasm": {
-      "products": 66112,
-      "imports": 0,
-      "exports": 387,
-      "bytes": 471526,
-      "clang_flags": [
-        "-mbulk-memory"
-      ]
-    },
     "calls": {
       "host": 1024,
       "forward": 480,
@@ -877,7 +877,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "cb834f73b94459696c193e66a27ea212f35e53b7",
+  "source_revision": "85440972afd00d25f00ce3835e7e804c3f218ab2",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",

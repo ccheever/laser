@@ -2435,6 +2435,47 @@ detected all 31 bypasses.
 The additional journal boundaries at 43df973299 passed the separate
 consumer run. All 127 tests, 822 stock page operations and 39 negative
 controls passed. Both targets approved 7,583/12,069 sites with 4,486
-residual. The checked-in joined evidence names its earlier archive.
+residual. The earlier joined run used cb834f73b9.
 The independent suite failures in LEAD-NOTES.md still prevent a full
 gate pass.
+
+### Clean integration build on 16 December
+
+A new clone at aa4e82d684f rejected the join in one second with
+`unresolved joined calls ['la_tree_bind_removed', 'la_tree_take_removed']`.
+The two operations live in tree/journal.lsrk. The production list
+omitted that source. The fixes at 70afd15c05 and 5313df6c71 include it
+with the tree provider and session, use its restore operation with a
+writable heap and preserve the separate tree reference loops for testing.
+Omitting the journal alone from the repaired list reproduces precisely
+the same two unresolved calls.
+
+After a local fast-forward to 85440972af, `./check.sh build` completed
+in 111 seconds with an empty compiler cache and RUST_TREE pointing
+to a missing directory. The clean working tree produced libcombined.a
+and a 471,526-byte combined.wasm. Each target approved 8,246/14,516
+Lean sites with 6,270 residual. This command ends after the two builds.
+The product, accepted root and consumer probes still run under
+`./check.sh joined` and the full gate. The generated entry, its
+exchange module and all thirteen siblings were byte-identical across
+the separate build and replay directories.
+
+A fresh three-module import experiment on 3214567e again accepted
+130/138 records on both targets. The first LSR0203 diagnostic on each
+of the other eight identifies a sum field in the record or a required
+nested record. The per-record sources, reader, constructor and diagnostics
+are listed in the lead's BLOCKERS.md. The layouts and preamble are
+unchanged.
+
+The independent joined replay on 85440972af built the same Wasm bytes
+and matched 66,112 products, 1,914 stock rows and 294 additional owner
+rows with zero imports. It passed 127 shared tests, 822 page operations
+and all 39 negative controls. The consumer approved 7,583/12,069 Lean
+sites on each target with 4,486 residual. Native O3, ASan/UBSan and
+Pilot replayed 1,024 host and 480 forwarding cases in 24 batches, 41
+private session tests and 205 projection pairs in 13 batches.
+
+The refreshed evidence.json records only this joined replay. Separate
+suite issues in lists, graph, scene and txn remain in LEAD-NOTES.md.
+The coverage totals are unchanged. The build change edited no K file
+or vector, so the existing mutation results still apply.
