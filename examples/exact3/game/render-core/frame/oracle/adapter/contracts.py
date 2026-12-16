@@ -7,6 +7,32 @@ import subprocess
 import sys
 import tempfile
 
+def share_storage(work):
+    # The imported graph includes the same storage objects as the join.
+    # A cdylib can pull both archives in full. Resolve the storage calls
+    # once from the production join, including in the native probe.
+    joined=work.parent/'libjoined.a'
+    if not joined.exists(): return []
+    def symbols(archive):
+        out=subprocess.check_output(['nm','-A','-g','--defined-only',archive],cwd=work,text=True)
+        for line in out.splitlines():
+            label,kind,name=line.split()
+            yield label.rsplit(':',2)[1],name
+    provided={name for _,name in symbols('../libjoined.a')}
+    objects={}
+    for member,name in symbols('libborrowed.a'):
+        objects.setdefault(member,set()).add(name)
+    removed=[]
+    for member,names in objects.items():
+        if not names & provided: continue
+        assert names<=provided and all(n.startswith(('laser_rc_dirty_', 'laser_rc_mirror_')) for n in names)
+        removed.append(member)
+    if removed:
+        subprocess.run(['ar','d','libborrowed.a',*removed],cwd=work,check=True)
+    assert not any(n in provided for _,n in symbols('libborrowed.a'))
+    return ['-Lnative=..','-lstatic=joined']
+
+
 def build(src):
     here=Path(__file__).resolve().parents[2]/'contracts'
     sys.path.insert(0,str(here))
@@ -32,10 +58,11 @@ def build(src):
         if p.returncode: raise RuntimeError(p.stdout[-1800:])
     run(os.environ['LASER'],'build','borrowed.lsrk','--release','--lean',
         '--emit-abi','abi','--static-lib','libborrowed.a')
+    libraries=share_storage(work)
     binding=work/'abi/borrowed.rs'
     if (work.parent/'witness.rs').exists():
         from runner import controls
-        controls(work,binding,1000000)
+        controls(work,binding,1000000,libraries)
         binding=work/"witness.rs"
     digest=hashlib.sha256((work/'libborrowed.a').read_bytes()+binding.read_bytes()).hexdigest()
     native='rc_contract_'+digest[:16]

@@ -114,6 +114,11 @@ def present(s):
 
 def report(s):
     from pathlib import Path
+    import re
+    pattern=r'let payload = record\s+\.payload\s+\.map\(\|(\w+)\| self.store.payloads.mirror.get\(\1.index\)\)(?:\s+\.unwrap_or\(&\[\]\))?;'
+    s,n=re.subn(pattern,'let payload = self.store.payloads.mirror.report_payload(record.payload);',s)
+    assert n==3 and s.count('payload: payload.unwrap_or(&[])')==2
+    s=s.replace('payload: payload.unwrap_or(&[])','payload')
     placed = (Path(__file__).parent/'adapter/placed.rs').read_text()
     s=splice(s,'    pub fn new(rect:', '\n}\n\n/// One record a view draws', placed)
     s=s.replace('k::RcPlaced','crate::rc_native::RcPlaced')
@@ -179,3 +184,5 @@ def install(src):
         assert result!=text
         p.write_text(result if name=='producer/sync' else result.replace('k::rc_','crate::rc_native::rc_').replace('k::RcStamp','crate::rc_native::RcStamp'))
     runpy.run_path(str(Path(__file__).parent/'adapter/lifecycle.py'))['install'](src)
+    with (src/'mirror.rs').open('a') as out:
+        out.write((Path(__file__).parent/'adapter/payload.rs').read_text())

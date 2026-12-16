@@ -76,14 +76,32 @@ includes an ABI crossing per requested pass and 16 bytes of cursor.
 
 ## Admission and device bytes
 
-The renderer now supplies the lifetime comparison and selected seat
+The renderer supplies the lifetime comparison and selected seat
 fields. K decides refusal order, including multiple simultaneous errors.
 256 combinations cover stale worlds, unread views, absent cameras and
-empty surfaces. The frame uses the shared writer in one-command windows
-and the actual checked batch range for each plan. An independent native
-library in scratch uses the lead's writer and pass contracts. Shared
-dependencies come from the production join and its vendored sources.
+empty surfaces. The scratch overlay takes the actual seat through
+reservation, publication, unwind, reread and removal. A vacant position
+keeps its generation. Exhausted positions are skipped. A single RcWriter
+keeps the byte and command prefixes through submission. Where a u32
+window ends, K starts another and preserves the u64 upload charge.
+The host still enforces the pinned start-offset conversion and supplies
+the backing vectors. A failed fill discards the frame.
+
+The companion archive imports provider modules with the same schema.
+It keeps their function names and call labels, including rc_plan_push
+and rc_mirror_get. The host lends the plan's current checked batches.
+K checks the two parallel ranges before publishing a row and queries
+only the resulting batch subrange. The pipeline work list has no
+synthetic maximum or reserved id. In-place heapsort takes O(n log n)
+comparisons and O(1) auxiliary words, followed by linear deduplication.
+The renderer still collects the batch vectors and interns names.
 There is no new external crate or local math substitute.
+
+The report header borrows the seat generation and serial. A stale
+ticket leaves the output untouched. The phase travels as bits, including
+signed zero and NaN payloads. The payload read uses just the first
+record in a present allocation, even for a longer lease. Testing the
+retained lease count here would incorrectly expose truncated rows.
 
 K writes all 336 base bytes, preserving matrix payloads and zeroing
 unused slots. The 20 comparisons vary matrix count, the two-matrix
@@ -100,7 +118,7 @@ crate calls. They cannot establish equality of entire frames or callback
 effects. The unchanged native tests supply the real scenes and observe
 the exported calls. See [the report](REPORT.md) for missing readbacks.
 
-## Whole-process baseline
+## Whole-process baseline before the shared record changes
 
 Build the stock executable from the pinned game workspace with
 `cargo test --offline --locked --release -p exact-game-render-core --test measure --no-run`.
@@ -129,8 +147,49 @@ No cost can be attributed solely to the frame changes here.
 
 The maximum u32 pass count exposed a real gap in the first sweep.
 The new boundary replay starts the last pass directly and rejects
-the off-by-one limit. The current sweep covers nine files with
+the off-by-one limit. The original sweep covers nine files with
 at most 40 changes each. All three survivors are equivalent under
 the adjacent guards, as detailed in mutation-survivors.tsv. The
 verification step checks compiler, source, shared schema, input,
 driver and result hashes. A bounded sweep leaves untried mutations.
+
+## Shared record checks
+
+Each new module has a separate bounded sweep in contracts. The cache
+identifies the compiler, source, tests, transitive imports, runner,
+wasm driver and results. The only survivor changes a tie between two
+identical u32 values. Choosing either child preserves the heap invariant
+and yields the same sorted prefix. There is no payload attached to an
+id that could reveal the choice.
+
+The first full payload build failed at the exact-game-web cdylib
+link. The storage and companion archives both supplied dirty and
+mirror symbols. A two-call executable had linked successfully because
+its link order pulled only the objects it needed. The corrected build
+uses GNU nm to compare exported symbols, then ar to omit only redundant
+dirty and mirror objects from the scratch companion archive. It checks
+that every omitted definition exists in the join and fails on a mixed
+object or any other collision. Both the probe and renderer now resolve
+the payload read through the production storage object. A cdylib with
+the companion first in link order called both paths successfully.
+
+The first focused integration trial refused 51 skipped calls and 43
+of 51 successful replies that had been changed. A swap of two bones
+preserves the bounding box of both. The new fault returns the missing
+bone response for a valid joint. Other changes target the post enable
+bit and placement depth because the frame ignores the filter bit and
+producers can overwrite tint. The trace also includes specific tests
+of geometry users, camera selection after reopening an attachment,
+per-view draw totals, scheduled ranges and retirement.
+
+The native probe uses seed 0x09cdb301 for 1,000,000 rounds. It compiles
+the original Writer methods, stride and Mirror::get out of the pinned
+tree, with stand-ins for the resource and byte loans. Rust slice sort
+and deduplication supply the input list reference. State transitions,
+routing and ranges use explicit expected values. The probe checks the
+generated bindings individually for early errors and changed successful
+answers. The integration driver separately changes results in unmodified
+Rust tests and lists any entries without a failing case. These numeric
+and raw byte operations do not implement a text or binary parser.
+The probe cannot establish equivalence for unrepresented callback
+effects, arbitrary Owner values or pixel results.

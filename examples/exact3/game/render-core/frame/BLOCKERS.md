@@ -6,10 +6,10 @@ run together. Completing the public owner still requires these interfaces.
 | Source | Missing owner or operation | Current boundary |
 |---|---|---|
 | src/lib.rs | Reexports of sibling types with feature visibility, Rust trait bounds and negative compile tests | The Rust facade still links the joined K archive. Draw's builder is exercised through that export. Its implementation file belongs to producer. |
-| src/frame.rs | The sync owner has to lend an actual RcSeatSlot and generation. Pass and device owners have to supply issued typed handles and a command table with retirement and unwind. | The host locates the seat, stores command and byte vectors, invokes hooks and resolves GPU resources. K checks the supplied state, selects dispatch and fills bytes. |
-| src/frame/plan.rs | Producer::draw populates a borrowed Pass with live checked batches, clips and spans and queries step_pipelines. The common range contract needs those rows from passes. | K owns histories and validation. Rust lends target identities and collects the still-dynamic batches. |
-| src/frame/report.rs | The producer has to implement draw, report and deadline requests against its actual store. Retirement needs live consumer and device tables. | The K cursor and deadline protocol select work. Host callbacks, culling inputs, seat traversal and report storage remain. |
-| src/report.rs | Reported::each_many and each_effect lend Posed, store payloads, per-instance owner bytes and a nested sink to caller-supplied code. | K chooses tick, range and placement. The host still walks drawn records, clones owners and appends seen, particle, rejection and effect outputs. |
+| src/frame.rs | Device commands, typed attachments, per-view geometry membership and draw, prepare and movement requests are missing. | K owns the generational seat and hooks, live writer prefixes and upload accounting. Rust retains the seat payload map, typed device resources, command and byte buffers, and callback bodies. |
+| src/frame/plan.rs | Producer::draw populates a borrowed Pass and can change checked batches. Step pipelines and immutable declaration names have no shared lookup by renderer and producer. | K checks current batch ranges, plans and pipeline requests, and orders sampled ids. Rust still interns names, collects dynamic batches and lends the latest spans and clips. |
+| src/frame/report.rs | The producer has to implement report and draw requests against its actual store. Retirement needs live consumer and device tables. | K validates the seat serial, builds the header and selects count, deadline and retirement actions. Rust supplies culling, callbacks, seat traversal and report storage. |
+| src/report.rs | The drawn cursor lacks the live Owner and Record loans and the nested placement and effect sinks. | K chooses tick, bone, payload range from the active mirror and placement. Rust walks records, clones owners and appends seen, particle, rejection and effect outputs. |
 
 The seat, hook and contract handoff is in [NOTES.md](NOTES.md). Shared
 files and the provider implementations are outside the group assignment.
@@ -37,7 +37,7 @@ It leaves the crate-wide manifest check for the lead.
 ## Friction
 
 The following minimal files were run with `$LASER verify FILE --lean`
-at 3214567e. The diagnostics below are the compiler output.
+at 3214567e. The files are in [repro](repro). The diagnostics below are the compiler output.
 
 ### Borrowed report payload
 

@@ -10,7 +10,8 @@
                 first: batch.range.0, count: batch.range.1, base_vertex: batch.range.2,
                 spans: 0, span_count: batch.spans.len().try_into().unwrap(),
                 clips: 0, clip_count: batch.clips.len().try_into().unwrap(),
-                scope: batch.scope.map_or(0, |v| v.0), deferred: batch.deferred.into(),
+                // Local scope index into [world, batch view]. ViewId(0) is valid.
+                scope: u32::from(batch.scope.is_some()), deferred: batch.deferred.into(),
             };
             assert!(c::rc_frame_batch(&mut range, &mut rows, plan.producer.try_into().unwrap(),
                 start.try_into().unwrap(), &b, b.span_count, b.clip_count).unwrap());

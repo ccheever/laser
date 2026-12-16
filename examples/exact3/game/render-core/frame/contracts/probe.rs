@@ -7,6 +7,8 @@ struct ByteRange { offset:u32, length:u32 }
 enum Command { Marker, WriteBuffer { buffer:Handle<Buffer>, offset:u64, bytes:ByteRange } }
 include!("stock.rs");
 
+include!("stock_mirror.rs");
+
 fn main() {
     let count: u32=std::env::args().nth(1).unwrap().parse().unwrap();
     let mut tickets=[k::RcSeatSlot::default(); 2];
@@ -15,8 +17,25 @@ fn main() {
     let mut seed=0x9cdb301u32;
     let mut hooks=k::RcPassHooks::default();
     let mut layers=0;
+    let mut oracle=Mirror{bytes:Vec::with_capacity(256),fill:vec![0xff;4]};
     for i in 0..count {
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let elements=(seed>>20)%17;
+        let stride=4*(1+(seed>>10)%4);
+        oracle.fill.resize(stride as usize,0xff);
+        oracle.bytes.resize((elements*stride) as usize,0);
+        for (n,v) in oracle.bytes.iter_mut().enumerate(){ *v=n as u8; }
+        let m=k::RcMirror{elements,stride:stride.into(),bytes:oracle.bytes.len() as u64,..Default::default()};
+        let index=match i%8{0=>u32::MAX,1=>elements,2=>0,_=>seed%20};
+        let id=k::RcPayloadId{index,len:seed%9+1,generation:i,..Default::default()};
+        let present=seed&8!=0;
+        let span=k::rc_frame_payload(present,&id,&m).unwrap();
+        let bytes=match span {
+            0=>&[][..], u64::MAX=>oracle.fill.as_slice(),
+            _=>&oracle.bytes[(span>>32) as usize..span as u32 as usize],
+        };
+        assert_eq!(bytes,if present {oracle.get(index)} else {&[]},
+            "payload seed={seed} index={index} elements={elements} stride={stride} present={present}");
         let kind=seed>>30;
         let size=if kind==0 {0} else {(seed>>11)%48};
         let at=k::rc_frame_reserve(&mut w,kind,size).unwrap();

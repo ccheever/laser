@@ -22,6 +22,7 @@ def stage(work, name, test=False):
         copied[src.name]=sha(dst)
         for module in re.findall(r'^from "([^"]+)" import',dst.read_text(),re.M):
             provider=root/'shared/contracts'/module
+            if module in ('mirror.lsrk','dirty.lsrk'): provider=root/'storage'/module
             add(provider if provider.is_file() else here/module)
     add(here/(name+('_test' if test else '')+'.lsrk'))
     return copied
@@ -70,14 +71,17 @@ if __name__=='__main__':
         data['rungs']['2']['consumers']=results
         report.write_text(json.dumps(data,indent=2)+'\n')
 
-def controls(work, binding, count):
+def controls(work, binding, count, libraries):
     # Test-only caller. Execution and a successful but changed result are
     # separate faults. None of these branch modes ships in the K archive.
     names=re.findall(r'^pub fn (rc_frame_\w+)\(',binding.read_text(),re.M)
     assert names
     for name in names:
         signature=binding.read_text().split('pub fn '+name+'(',1)[1].splitlines()[0]
-        if 'Result<bool,' in signature: bypass.replacements[name]='out_ret=!out_ret;'
+        # Frame dispatch observes the enabled bit. The report route reads
+        # the filter bit through the K function internal to its own call.
+        if name=='rc_frame_actions': bypass.replacements[name]='out_ret^=4;'
+        elif 'Result<bool,' in signature: bypass.replacements[name]='out_ret=!out_ret;'
         elif 'Result<u' in signature: bypass.replacements[name]='out_ret^=1;'
         else: raise AssertionError(signature)
     bypass.instrument(work,binding)
@@ -85,8 +89,12 @@ def controls(work, binding, count):
     source=(Path(os.environ['RUST_TREE'])/'game/render-core/src/frame.rs').read_text()
     writer=source[source.index('#[derive(Default)]'):source.index('    /// Writes the runs of a mirror')]
     (work/'stock.rs').write_text(writer+'}\n')
+    mirror=(Path(os.environ['RUST_TREE'])/'game/render-core/src/mirror.rs').read_text()
+    methods=mirror[mirror.index('    pub fn stride('):mirror.index('    pub fn byte_len(')]
+    methods+=mirror[mirror.index('    pub fn get('):mirror.index('    /// The bytes of the elements')]
+    (work/'stock_mirror.rs').write_text('struct Mirror { bytes: Vec<u8>, fill: Vec<u8> } impl Mirror {'+methods+'}')
     shutil.copyfile(here/'probe.rs',work/'probe.rs')
-    subprocess.run(['rustc','--edition=2021','-O','probe.rs','-Lnative=.','-lstatic=borrowed','-o','probe'],cwd=work,check=True)
+    subprocess.run(['rustc','--edition=2021','-O','probe.rs','-Lnative=.','-lstatic=borrowed',*libraries,'-o','probe'],cwd=work,check=True)
     total=int(subprocess.check_output(['./probe',str(count)],cwd=work))
     assert total==count
     for name in names:

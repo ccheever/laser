@@ -142,7 +142,10 @@ With the lane environment sourced, run `./check.sh` here. It checks
 the group, calls the production join and overlay in scratch, runs
 render-core, 2d and scenario, and verifies the cached mutation sweep.
 When the lead sets `RC_JOIN_CHECK=1`, the shared driver supplies the
-integrated check. Use `./check.sh sweep` when the bound inputs change,
+integrated check. Use `./check.sh sweep` for changes to the nine
+sources.order files or their bound inputs. Use `./check.sh sweep NAME`
+for one changed contract consumer, where NAME is state, reporting,
+planning or payloads. The check verifies the unchanged caches. Use
 `./check.sh build` for Lean verification with no Rust tree and
 `./check.sh bench` for the release depth scan. Build artifacts live
 under CARGO_TARGET_DIR and LASER_CACHE_DIR. Set RUST_TREE to the
@@ -181,22 +184,39 @@ test asks Bun about source paths. It provides no renderer input.
 * Admission checks, dispatch flags, dimension selection, the four
   read matrices and all base uniform bytes run in K. The shared K
   writer charges uploads. The host still allocates typed commands
-  and owns the frame until submission. The seat provider gap and
-  companion contract build are recorded in [NOTES.md](NOTES.md).
+  and owns the frame until submission. The shared seat generation
+  follows sync reservation, publication and unwind. The K hook state
+  holds the registration decisions through presentation.
+* The companion build stages unchanged imports and combines the local
+  consumer functions in one root. The Linux link step uses nm and ar to
+  leave the storage objects in the production join. It exports the following calls.
+  See [NOTES.md](NOTES.md) for missing provider operations.
+
+| Rust caller | K consumer in contracts |
+|---|---|
+| Writer::arena, push, write and upload | rc_frame_reserve |
+| Renderer::seat, read, drop guard and removal | rc_frame_take, rc_frame_publish, rc_frame_visible, rc_frame_forget |
+| Renderer registration and dispatch | rc_frame_install_post, rc_frame_install_layers, rc_frame_actions |
+| Renderer::report and report_scheduled | rc_frame_report_open |
+| Plan, has_draws and pipeline input preparation | rc_frame_batch, rc_frame_plan_draws, rc_frame_prepare, rc_frame_inputs |
+| Reported::each, each_effect and each_many | rc_frame_payload |
 
 The standalone check compares failed test names, package counts and
 skip notices against stock Rust whenever hardware is missing. Both
 Cargo statuses and the whole-suite result remain in [evidence](evidence.json).
-Each local K export also has a passing integration case that fails
-when its ABI call is intercepted. The [report](REPORT.md) distinguishes
+For every local K entry the integration check requires a passing case
+to fail separately on a skipped call and a changed successful reply.
+It records cases with only pre-device execution separately. The
+standalone probe also checks both faults on the new bindings.
+The [report](REPORT.md) distinguishes
 the integrated slices from the missing GPU evidence.
 
 ## Scaffolding size
 
 Excluding fixtures, logs and generated bindings, the local Rust
-adapter templates total 299 lines. Overlay preparation and contract
-linking add 209 Python lines. The reference and benchmark total 247
-Rust lines, extraction 214 Python lines and K test replay 338 lines.
-Integration, mutation and memory drivers add 286 Python lines and
-check.sh adds 23 shell lines. These exclude the lead's shared harness
-and the 362 lines of production K.
+adapter templates total 339 lines. Overlay preparation and contract
+linking add 335 Python lines. The reference, probe and benchmark total
+348 Rust lines. Extraction, integration, mutation, test and memory
+drivers add 682 Python lines. The K tests total 530 lines. The check
+script adds 25 lines. These exclude the lead's harness and the
+362 lines of production K plus 178 lines of contract consumers.

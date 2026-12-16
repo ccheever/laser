@@ -1,0 +1,2 @@
+record RcProducer:
+	draw: fn(u32) -> bool

@@ -58,3 +58,32 @@ Please expose that loan and the actual post-culling batch, span and
 clip arrays. At present Rust collects and may rewrite those arrays
 during callbacks. K consumes the current lengths and batch descriptors
 at the draw query. Span and clip offsets start at zero per vector.
+
+### report.rs
+
+Import RcPayloadId and RcMirror. The three report visitors now use
+rc_mirror_get on the live prefix. A present id outside the prefix
+gets fill even if a held lease remains. An absent id gets empty
+bytes. No new generation test belongs in this read. The store still
+needs a drawn(scope) cursor returning each original Owner, Record,
+pose pair and optional payload in draw order. The shared store index
+and lease rows alone do not supply those values. Please publish the
+cursor and scope loans plus the nested placement and effect sinks.
+
+### Owners used across rows
+
+The production overlay keeps rc_slot_bind and rc_slot_commit with the
+renderer. The frame uses the committed owner index. It does not rebuild
+a second routing table. The GPU provides the epoch admitted through
+rc_device_restore or rc_device_retarget. Records owns rc_payload_issue,
+rc_payload_named and rc_payload_retire. The frame only needs the active
+mirror extent. The instance lookup in instance_rows.lsrk compares
+retained identities but has no traversal over all drawn owners. In
+particular, frame/plan.rs and frame/report.rs still rely on Store::len
+for the selected scope. Please provide the live list length and its
+draw-order range together, including entity owners and empty scopes.
+
+When integrating the frame consumers into the main graph, resolve
+mirror and dirty from storage once. The Linux overlay removes the
+duplicate provider objects from the companion archive and links both
+callers to the production definitions. No provider source was edited.

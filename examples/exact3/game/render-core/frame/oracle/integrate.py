@@ -139,12 +139,17 @@ def check():
     assert {'draw_builder_example','scheduled_pass_builder_example','every_test_file_is_registered'}<=set(tested['suite'])
     exe = re.search(r'Running tests/suite.rs \((.+)\)',log)[1]
     trace = run(exe,'--test-threads=1','--show-output','hostless::','arena::','defects::',
-                'passes::','producer_time::','draw_builder_example','mips::','lazy_pipelines::',cwd=tree/'game/render-core',
+                'passes::','producer_time::','draw_builder_example','mips::','lazy_pipelines::',
+                'scopes3::','schedule2::an_empty_colour_reopen','frame_buffers::reports_and_',
+                'frame_buffers::synthetic','frame_buffers::scheduled_ranges','schedule2::retiring_a',
+                cwd=tree/'game/render-core',
                 env=dict(os.environ,RC_CHECK_CALL='trace'),label='trace.log',suite=True)
     positive = set(re.findall(r'^test ([\w:]+) \.\.\. ok$',trace,re.M))
     entered = {}
+    partial=set()
     for case,body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|^failures:|\Z)',trace,re.M|re.S):
         if case not in positive: continue
+        if 'NOT RUN:' in body: partial.add(case)
         for name in re.findall('ENTERED (rc_\\w+)',body):
             entered.setdefault(name,[]).append(case)
     consumers=set(summary['contracts']['controls']['entries'])
@@ -152,7 +157,20 @@ def check():
     def witnesses(prefix, marker):
         seen={}
         for name in sorted(exports|consumers):
-            for case in dict.fromkeys(entered.get(name,[])):
+            cases_for_call=list(dict.fromkeys(entered.get(name,[])))
+            if name in ('rc_frame_geometry','rc_plan_emits'):
+                cases_for_call.sort(key=lambda c:not c.startswith('scopes3::a_view_settled'))
+            preferred={'rc_frame_plan_draws':'schedule2::an_empty_colour_reopen',
+                       'rc_frame_blend':'frame_buffers::scheduled_ranges',
+                       'rc_retire_action':'schedule2::retiring_a',
+                       'rc_renderer_report':'frame_buffers::reports_and_',
+                       'rc_placed_new':'hostless::a_camera_is_drawn'}
+            if name in preferred:
+                cases_for_call.sort(key=lambda c:not c.startswith(preferred[name]))
+            # Prefer cases that ran to completion. Record pre-device
+            # witnesses separately, with no credit for a skipped readback.
+            cases_for_call.sort(key=lambda c:c in partial)
+            for case in cases_for_call:
                 fault = run(exe,'--exact',case,cwd=tree/'game/render-core',
                             env=dict(os.environ,RC_CHECK_CALL=prefix+name),
                             label=('change-' if prefix else 'skip-')+name+'.log',suite=True)
@@ -161,13 +179,17 @@ def check():
                     break
         return seen
     bypassed=witnesses('', 'BYPASSED ')
-    assert exports<=bypassed.keys(), sorted(exports-bypassed.keys())
+    assert (exports|consumers)==bypassed.keys(), sorted((exports|consumers)-bypassed.keys())
     summary['refused_bypasses']=bypassed
     summary['unwitnessed_bypasses']=sorted((exports|consumers)-bypassed.keys())
     replacements=witnesses('replace_', 'REPLACED ')
+    summary['pre_device_only']={
+        key:[n for n,case in calls.items() if case in partial]
+        for key,calls in [('bypass',bypassed),('replace',replacements)]}
     summary['refused_replacements']=replacements
     summary['unwitnessed_replacements']=sorted((exports|consumers)-replacements.keys())
     print(len(replacements),'successful replies changed and refused, gaps',summary['unwitnessed_replacements'],flush=True)
+    assert not summary['unwitnessed_replacements'], summary['unwitnessed_replacements']
     summary['not_run_messages'] = dict(stock=stock.count('NOT RUN:'),adapter=log.count('NOT RUN:')) if 'stock' in summary else {}
     summary['failure_output'] = [line for line in log.splitlines() if line.startswith('test result: FAILED')]
     print(len(bypassed),'K bypasses refused',flush=True)

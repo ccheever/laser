@@ -1,0 +1,2 @@
+record RcReportItem:
+	payload: Slice[u8]
