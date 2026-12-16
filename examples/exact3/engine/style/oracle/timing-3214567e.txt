@@ -18,7 +18,7 @@ llvm-ar rcs libkstyle.a style.o
 $LASER verify style.lsrk --target=wasm32 --lean --json
 $LASER build style.lsrk --target=wasm32 --lean --release -o style.wasm
 cargo rustc --offline --locked --release -p exact-style --example k_style_bench -- -L $WORK -lstatic=kstyle
-time -l /Users/ccheever/k-port/lanes/engine-style-and1/scratch/target/release/examples/k_style_bench
+time -l $CARGO_TARGET_DIR/release/examples/k_style_bench
              2228224  maximum resident set size
 style_property 50000 hits, Rust ns, K ns, checksum
 6305833 67107375 3090000

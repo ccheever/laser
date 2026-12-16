@@ -23,7 +23,7 @@ llvm-ar rcs libkcarrier.a carrier.o
 $LASER verify carrier.lsrk --target=wasm32 --lean --json
 $LASER build carrier.lsrk --target=wasm32 --lean --release -o carrier.wasm
 cargo rustc --offline --locked --release -p exact-engine-carrier --example k_carrier_bench -- -L $WORK -lstatic=kcarrier
-time -l /Users/ccheever/k-port/lanes/engine-style-and1/scratch/target/carrier/release/examples/k_carrier_bench
+time -l $CARGO_TARGET_DIR/carrier/release/examples/k_carrier_bench
              2228224  maximum resident set size
 Adapter empty list echo 50000 calls, Rust ns, K adapter ns, checksum
 3129542 3349625 250000
