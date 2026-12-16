@@ -31,6 +31,8 @@ fn k_value<'a>(v: &'a StyleValue<'_>) -> (u32, f64, &'a [u8]) {
     match v {
         StyleValue::Number(n) => (0, *n, &[]),
         StyleValue::Text(t) => (1, 0., t.as_bytes()),
-        _ => (2, 0., &[]),
+        StyleValue::Percent(n) => (2, *n, &[]),
+        StyleValue::Auto => (3, 0., &[]),
+        StyleValue::Vec2(..) => (4, 0., &[]),
     }
 }

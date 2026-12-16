@@ -113,3 +113,16 @@ extra_math_output	tag==6 or tag==7	tag==6 or tag==8
 extra_edge_text	if current==selected: return num_bytes	if current!=selected: return num_bytes
 extra_height_scalar	tag<=2 and ((ks_rows_height	tag<2 and ((ks_rows_height
 extra_dim_scalar	if action==6: return (ks_rows_dim	if action==5: return (ks_rows_dim
+extra_rgba	as_u32(r)<<24	as_u32(r)<<23
+extra_channel	as_u8(rgba>>((3-index)*8))	as_u8(rgba>>((3-index)*7))
+extra_clamp	high: 15.999	high: 15.9
+extra_round	base_round(f64_to_bits(v*scale))	base_trunc(f64_to_bits(v*scale))
+extra_alpha	high: 1.0,scale: 255.0	high: 1.0,scale: 254.0
+extra_linear	i64_to_f64(n)/2048.0	i64_to_f64(n)/2047.0
+extra_scheme	if tag==4: return 2	if tag==3: return 2
+extra_dark	if dark: return p.bits>>32	if not dark: return p.bits>>32
+extra_override	phase<2: return as_u64(phase+1)	phase<1: return as_u64(phase+1)
+extra_pair	if second==0: return bad	if first==0: return bad
+extra_profile	phase==5: return 6	phase==5: return 4
+extra_color	n<=4294967295.0 and base_trunc	n<4294967295.0 and base_trunc
+extra_keyword	if id==155: return 2	if id==154: return 2

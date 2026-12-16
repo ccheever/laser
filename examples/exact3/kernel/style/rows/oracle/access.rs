@@ -22,3 +22,11 @@ pub fn ks_rows_admits(id: StyleId) -> bool {
 pub fn ks_rows_check(v: RowValue<'_>) -> bool {
     v.is_finite()
 }
+#[doc(hidden)]
+pub fn ks_rows_pair_info(s:&str)->(Option<usize>,Option<ColorValue>){
+    (top_level_comma(s), ColorValue::parse_pair(s))
+}
+#[doc(hidden)]
+pub fn ks_rows_keyword_info(v:StyleValue<'_>,id:StyleId,k:&str)->Result<Option<ColorValue>,StyleValueError>{
+    v.keyword_color(id,k)
+}

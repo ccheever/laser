@@ -547,6 +547,7 @@ fn main() {
     heights();
     finite();
     output();
+    colors();
 }
 fn output(){
     for s in ["auto","text","cap","ex","text-alphabetic","cap-alphabetic","ex-alphabetic","","wrong"]{
@@ -593,5 +594,53 @@ fn output(){
         let mut out=String::new();
         assert!(css::relative_into(&mut out,cap,n,None));
         emit(15,&[258,5,f(n),f(base)],&[],out.as_bytes())
+    }
+}
+fn colors(){
+    for raw in [0u32,1,255,0x0102_0304,0x89ab_cdef,u32::MAX]{
+        let [r,g,b,a]=raw.to_be_bytes();
+        let col=Color::rgba(r,g,b,a);
+        let bits=u32::from_be_bytes([col.r(),col.g(),col.b(),col.a()]);
+        let value=ColorValue::from(col);
+        emit(18,&[raw.into(),col.0.into(),bits.into(),flag(value.is_scheme_aware()),value.resolve(false).0.into()],&[],&[]);
+    }
+    for x in [-17.,-16.,-15.999,-1.,-0.5/2048.,-0.,0.,0.5/2048.,0.5,1.,15.999,16.,f64::INFINITY,f64::NEG_INFINITY,f64::NAN]{
+        let v=ColorValue::moving([x,-x,1.],x);
+        let ColorValue::Moving([r,g,b],a)=v else{panic!()};
+        let raw=r as u16 as u64 | (g as u16 as u64)<<16 | (b as u16 as u64)<<32 | (a as u64)<<48;
+        let ([r,g,b],a)=v.moving_linear().unwrap();
+        emit(19,&[x.to_bits(),(-x).to_bits(),raw,flag(v.is_scheme_aware())],&[],&[r,g,b,a].into_iter().flat_map(f64::to_le_bytes).collect::<Vec<_>>());
+    }
+    for s in ["", "  #abc", "transparent", "red", "bad", "x,y", "rgb(0,0,0),x",
+              "light-dark()", "light-dark(a)", "light-dark(#fff,#1234)", "light-dark(red,blue)",
+              "light-dark(rgb(0,0,0),red)", "light-dark(red,x)", "light-dark(x,red)", "light-dark(#fff,#000",
+              "light-dark(#fff,#000) ", "Light-Dark(red,blue)", "light-dark(transparent, transparent)",
+              "-exact-platform-color(", "CoLoR(--", "color(--xyz 1 0 0)", "x),("]{
+        let (comma,pair)=style::ks_rows_pair_info(s);
+        let mut words=[comma.map_or(u32::MAX,|i|i as u32) as u64,0,0,0,0,0];
+        if let Some(ColorValue::LightDark(l,r))=pair{
+            let v=pair.unwrap();
+            words[1]=1;
+            words[2]=l.0 as u64 | (r.0 as u64)<<32;
+            words[3]=v.resolve(false).0.into();
+            words[4]=v.resolve(true).0.into();
+            assert!(v.is_scheme_aware());
+            assert_eq!(ColorValue::parse_light_dark(s),pair)
+        }else{assert_eq!(pair,None);let _=ColorValue::parse_light_dark(s);}
+        words[5]=Color::parse(s).map_or(0,|c|1<<32 | c.0 as u64);
+        emit(20,&words,s.as_bytes(),&[]);
+    }
+    for n in [-1.,-0.,0.,1.5,255.,4294967295.,4294967296.,f64::NAN,f64::INFINITY]{
+        let c=match StyleValue::Number(n).color_value(StyleId::TextColor){
+            Ok(ColorValue::Fixed(c))=>1<<32|c.0 as u64,
+            Err(StyleValueError::WrongKind{style:StyleId::TextColor,expected:"color"})=>2<<32,
+            _=>panic!()
+        };
+        emit(21,&[n.to_bits(),c],&[],&[])
+    }
+    for (id,s,key) in [(StyleId::TextColor,"AuTo","auto"),(StyleId::TextColor,"red","auto"),(StyleId::TextStrokeColor,"1px blue","currentColor"),(StyleId::TextStrokeColor,"currentcolor","currentColor")]{
+        let v=style::ks_rows_keyword_info(StyleValue::Text(s.into()),id,key).unwrap();
+        let action=if v.is_none(){0}else if id==StyleId::TextStrokeColor{2}else{1};
+        emit(22,&[id.bit() as u64,action],s.as_bytes(),key.as_bytes())
     }
 }

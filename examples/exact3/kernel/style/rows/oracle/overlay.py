@@ -66,6 +66,8 @@ def apply(dest):
     s=body(s,'takes_text','''use crate::generated::StyleCodec;
     let codec=match style.codec(){StyleCodec::F32=>1,StyleCodec::U16=>2,StyleCodec::U32=>3,StyleCodec::I32=>4,_=>0};
     laser_style::ks_rows_takes(style.bit(),codec).unwrap()''',indent='')
+    import runpy
+    s=runpy.run_path(str(here/"color.py"))["apply"](s,body)
     p.write_text(s)
     # The build still writes the exact production schema for byte comparison.
     # Only the separately compiled copy requests K's ordered traversal.

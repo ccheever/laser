@@ -141,3 +141,10 @@ overlay. This times the shared parser, not individual rows.
 states and the comparison and relative spellings. The initial
 focused join missed ks_append, ks_calc_sign and ks_calc_digits.
 The focused runner now reads position_try and calc/syntax too.
+
+[observed] The first five kmutate sweeps ran 200 faults on a K Wasm
+replay and refused 198. The two equivalent changes remain listed in
+mutation-survivors.tsv. All 107 hand-seeded core faults produced actual
+assertion failures. The full fixed vectors remain in the replay for
+each change, with no Rust rebuild. The independent stock grammar
+comparison reported 262,653 successful snapshots on Linux.
