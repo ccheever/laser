@@ -17,7 +17,7 @@ def suite(name,package,args,filters=()):
     home.mkdir(exist_ok=True)
     isolated.setdefault("CARGO_HOME",str(Path.home()/".cargo"))
     isolated.setdefault("RUSTUP_HOME",str(Path.home()/".rustup"))
-    isolated.update(HOME=str(home),TMPDIR=str(work.parent.parent),CLANG_MODULE_CACHE_PATH=str(work/"clang"),SWIFT_MODULECACHE_PATH=str(work/"swift"))
+    isolated.update(HOME=str(home),TMPDIR=str(Path(os.environ["LANE_ROOT"])/"scratch" if "LANE_ROOT" in os.environ else work),CLANG_MODULE_CACHE_PATH=str(work/"clang"),SWIFT_MODULECACHE_PATH=str(work/"swift"))
     cmd=["cargo","test","--offline","--locked","-p",package,*args,"--","--test-threads=1",*filters]
     log,row=run(name,cmd,3,tree,None,isolated)
     summary=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; \d+ measured; (\d+) filtered out",log)

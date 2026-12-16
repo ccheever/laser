@@ -17,7 +17,7 @@ pub fn plan_rows(plan:&Plan) -> Vec<u8> {
     let mut p=Vec::new();
     let nb=24+28*plan.nodes.len();
     let na=nb+20*plan.bindings.len();
-    for n in [size(plan.nodes.len()),size(plan.arms.len()),plan.router.is_some() as u32,
+    for n in [size(plan.nodes.len()),size(plan.arms.len()),plan.router.is_some() as u32 + 2*u32::from(cfg!(exact_scene_admission)),
               size(nb),size(plan.bindings.len()),size(na)] {put(&mut p,n)}
     p.resize(na,0);
     for arm in plan.arms.iter(){

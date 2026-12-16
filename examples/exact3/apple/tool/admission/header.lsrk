@@ -111,7 +111,7 @@ fn at_admission_menus(p: Slice[u8], edit f: Slice[u32], edit ends: Slice[u32], e
 	let n=p.read_u32_le(0)
 	for i in 0..<n:
 		if not accepted.push(0): return false
-	if p.read_u32_le(8)==0: return true
+	if (p.read_u32_le(8)&1)==0: return true
 	if f.len!=n or ends.len!=n or shape.len<10 or n>(shape.len-10)/3: return false
 	for root in 0..<n:
 		if not at_admission_root(p:, id: root): continue

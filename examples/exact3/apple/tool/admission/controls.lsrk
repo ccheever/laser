@@ -5,7 +5,7 @@ fn at_admission_presented(role,native_role: u32, menu: bool) -> bool:
 	if role==18 or role==70 or role==77: return role==native_role
 	if role==47 or role==49 or role==50: return menu
 	if role<=8 or role==37 or role==39 or role==41: return true
-	if role>=57 and role<=60: return true
+	if role>=57 and role<=59: return true
 	return role==69 or role==72 or role==78 or role==80 or role==81
 
 fn at_admission_role_name(role: u32) -> u32:
@@ -22,6 +22,7 @@ fn at_admission_role(p: Slice[u8], id,role,native_role: u32, menu: bool, edit ro
 		let at=at_admission_word(p:, b: role, j:)
 		let raw=p.tail(at+4).take(p.read_u32_le(at))
 		let r=scene_authored(value: raw, images: true)
+		if r==60 and (p.read_u32_le(8)&2)!=0: continue
 		if r==0xfffffffe or at_admission_presented(role: r, native_role:, menu:): continue
 		if r==AT_ADMISSION_NONE:
 			let key=at_admission_text(edit buf:, s: b"host.ios.invalid-role")

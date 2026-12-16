@@ -112,6 +112,24 @@ def replay(source, cases):
     row["passed"]=int(log.split()[0])
     print(log.strip(),flush=True)
 
+def compare(stock,linked):
+    assert len(stock)==len(linked)==4
+    for a,b in zip(stock,linked):
+        assert a["suites"] and a["passed"] and b["suites"] and b["passed"]
+        for key in ("passed","ignored","filtered","failures","failed","exit","suites"):
+            assert a[key]==b[key],(a["step"],key,a[key],b[key])
+        if a["exit"]:
+            assert a["step"]=="stock_lib" and a["failed"]==1
+            assert a["failures"]==["ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"]
+            assert all("Swift has 23066 lines, ceiling 23000" in r["output"] for r in (a,b))
+    evidence["matching_host_results"]=True
+    evidence["rung3"]=False
+    evidence["exclusions"]=["simulator and ignored tests","PID 1 test","other apple/tool integration targets"]
+
+def save():
+    assert compiler==sp.check_output([laser,"--version"],text=True).strip()
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
 def main():
     source=join()
     evidence["source_sha256"]=hashlib.sha256(source.encode()).hexdigest()
@@ -129,6 +147,8 @@ def main():
     vectors=harvest()
     replay(source,tests(vectors)+cases(lit))
     benchmark()
+    from mutate import audit
+    audit()
     from link import archive,install
     from suites import restore,group
     archive()
@@ -136,12 +156,15 @@ def main():
     stock=group("stock")
     install()
     linked=group("linked")
-    for a,b in zip(stock,linked):
-        assert a["suites"] and a["passed"] and b["suites"] and b["passed"]
-        assert a["failures"]==b["failures"] and a["failed"]==b["failed"]
-        assert not a["exit"] or a["failures"]
-        assert not b["exit"] or b["failures"]
-    assert compiler==sp.check_output([laser,"--version"],text=True).strip()
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    from bypass import exercise
+    exercise()
+    compare(stock,linked)
+    if any(row["exit"] for row in stock+linked):
+        raise SystemExit("Stock and linked library suites both failed. See evidence.json.")
 
-if __name__=="__main__": main()
+if __name__=="__main__":
+    if len(sys.argv)==1:
+        try: main()
+        finally: save()
+    elif sys.argv[1:] in (["replay"],["build"],["bench"]): main()
+    else: raise SystemExit("usage: ./check.sh [build|bench|replay]")

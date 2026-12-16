@@ -106,11 +106,11 @@ mod originals {
             let (dir,p)=compile_ios_plan(&format!("component App:\n  view:\n    input type=\"time\" value=\"{v}\" aria-label=\"Time\"\n"));
             let _=check_ios_plan(&p,dir.path(),false,false);
         }
-        for role in ["article","combobox","status","slider","menu","menuitem","switch","alertdialog","doc-noteref","table"] {
+        for role in ["region","article","combobox","status","slider","menu","menuitem","switch","alertdialog","doc-noteref","table"] {
             let (dir,p)=compile_ios_plan(&format!("component App:\n  view:\n    main:\n      row role=\"{role}\" aria-label=\"Choice\":\n        text \"A\"\n      row role=\"{role}\" aria-label=\"Choice\":\n        text \"B\"\n"));
             let _=check_ios_plan(&p,dir.path(),false,false);
         }
-        let (dir,p)=compile_ios_plan("component App:\n  view:\n    text \"Welcome\"\n");
+        let (_dir,p)=compile_ios_plan("component App:\n  view:\n    text \"Welcome\"\n");
         let stable=Path::new("target/admission-manifest");
         fs::create_dir_all(stable).unwrap();
         for data in [r#"{"app":{"id":"org.exact.test","name":"Test"},"apple":{"haptics":{"tap":"missing.ahap"}}}"#,r#"{"app":{"id":"org.exact.test","name":"Test"},"worlds":{"x":"world"}}"#,"{"] {
@@ -118,6 +118,18 @@ mod originals {
             let _=admit_ios_plan(&p,stable,false);
         }
         let _=product_refusals(&p,false,true);
+        for source in [
+            "component App:\n  view:\n    progress value=0.5 aria-label=\"Loading\"\n",
+            "component App:\n  view:\n    progress aria-label=\"Loading\"\n",
+            "component App:\n  view:\n    text \"Hello\" corner-shape=\"bevel\"\n",
+            "component App:\n  view:\n    text \"Hello\" overflow-wrap=\"anywhere\"\n",
+            "component App:\n  action copy:\n    copyText(\"diary entry\")\n  view:\n    button \"Copy\" press=copy\n",
+        ] {
+            let (_dir,plan)=compile_ios_plan(source);
+            fs::write(stable.join("app.json"),r#"{"app":{"id":"org.example.diary","name":"Diary"},"grants":["clipboard.read"]}"#).unwrap();
+            let _=admit_ios_plan(&plan,stable,false);
+            let _=check_ios_plan(&plan,stable,true,false);
+        }
         for element in ["input type=\"file\" aria-label=\"File\"", "canvas", "svg width=40 height=40 viewBox=\"0 0 100 100\":\n        path d=\"M0 0 L1 1\""] {
             let (dir,plan)=compile_ios_plan(&format!("component App:\n  view:\n    main:\n      {element}\n"));
             for canvas in [false,true] { let _=product_refusals(&plan,canvas,false); }
