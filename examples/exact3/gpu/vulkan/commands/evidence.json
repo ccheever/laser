@@ -209,6 +209,10 @@
       "exit": 101
     },
     {
+      "command": "GV_BYPASS=gv_commands_view_retire $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a52b31462ee0e9a7/out/gv_commands-a52b31462ee0e9a7 --test-threads=1",
+      "exit": 101
+    },
+    {
       "command": "GV_BYPASS=gv_preflight_begin $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a52b31462ee0e9a7/out/gv_commands-a52b31462ee0e9a7 --test-threads=1",
       "exit": 101
     },
@@ -305,6 +309,10 @@
       "exit": 101
     },
     {
+      "command": "GV_RUST_ANSWER=gv_commands_view_retire $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
       "command": "GV_RUST_ANSWER=gv_commands_viewport $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
       "exit": 101
     },
@@ -343,15 +351,17 @@
   ],
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "extended_lean": {
-    "approved": 1191,
-    "total": 2046,
-    "residual": 855,
-    "sha256": "875c3955120983402171d5621157521a3c5733af23674be7230fd180f5b29958"
+    "approved": 1300,
+    "total": 2214,
+    "residual": 914,
+    "sha256": "da75969124a975ee598d228194c9aaf5abcef7f1b8c0855b04c42627ef7f0a87"
   },
   "extended": {
     "cases": [
+      "borrowed::messages",
       "borrowed::retirement",
       "borrowed::submissions",
+      "borrowed::targets",
       "classify::lazy",
       "compute::dispatches",
       "compute::pipeline",
@@ -364,6 +374,7 @@
       "native::paths",
       "pool::caches",
       "record::leases",
+      "record::view_lifetimes",
       "render::draw_states",
       "render::refused_draws",
       "render::transitions",
@@ -391,19 +402,20 @@
       "gv_commands_regions",
       "gv_commands_graphics",
       "gv_commands_barriers",
+      "gv_commands_view_retire",
       "gv_preflight_begin"
     ],
-    "sha256": "ceeeb0cf16fadae111e918a5944f9e01bbc4fa570dcbd6daba4d931f3749c7c9"
+    "sha256": "4d4210203773d2f92469c66d91f2584818cd31315b9513e844cc679a07636476"
   },
   "extended_replay": {
-    "vectors": 762,
-    "tests": 173,
+    "vectors": 846,
+    "tests": 186,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 173
+    "wasm": 186
   },
   "extended_mutations": {
     "pool.lsrk": {
@@ -641,9 +653,9 @@
     "borrowed.lsrk": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "files": {
-        "borrowed.lsrk": "75eebbc896f75005fb6f8e734e0143a7ad76a4231c0767b73c57002522059723",
-        "prefix": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-        "tests": "602dd18c322ef9a3820cdbed27964585b039aa73d57f2ed581aec775e2057947",
+        "borrowed.lsrk": "bf207ff2cd71717a48a5fa43689d9e3f459e60f4120753d071af7f0cc192191c",
+        "prefix": "363403a3ed6cf30748d1c95458869caea06260108e371200925bfaa3163e4c1e",
+        "tests": "0e22c385f1141bb2ee764c346aed51be4f04bc544cd3ff127308f7d679ea849c",
         "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
       },
       "command": [
@@ -666,7 +678,7 @@
         "--out",
         "../mutants.tsv"
       ],
-      "inputs_sha256": "91fffead24888eebc40842a812fc7f24b406040b9a75379c54baa112b4a01858",
+      "inputs_sha256": "5c6ff2f823a8f5889c8fafbad1f38e55637c984149b08fef3a9075ad85016a84",
       "seeded": 40,
       "refused": 40,
       "fast_refused": 40,
@@ -996,6 +1008,43 @@
           "if result!=0: return result"
         ]
       ]
+    },
+    "views.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "files": {
+        "flight.lsrk": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
+        "prefix": "553cb9dba2ad3c401ede6af372c030ebc7bcaa252188f59b446d95ddecf01726",
+        "tests": "b2a18b35025313c8d09a91abf4a6dc445ee319d06f3fb7c683fa8b376b469c45",
+        "view_lease.lsrk": "580a76cd101010f426d4f04826aaf2bb79e06fb22009faf108cbb496f63474ab",
+        "views.lsrk": "e99b1634e4d1eab2cab2eaff7fd01ebb431b2ad8312ae1dc52130395f5ed9df3",
+        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+      },
+      "command": [
+        "kmutate",
+        "views.lsrk",
+        "--root",
+        ".",
+        "--jobs",
+        "2",
+        "--max",
+        "40",
+        "--seed",
+        "1",
+        "--timeout",
+        "60",
+        "--fast",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix views.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+        "--run",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix views.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+        "--out",
+        "../mutants.tsv"
+      ],
+      "inputs_sha256": "39b2b168654fd1ceb0d5d7eead63511637a9a5513e0695f5f456fa6d9cd7f9a3",
+      "seeded": 40,
+      "refused": 40,
+      "fast_refused": 40,
+      "full_runs": 0,
+      "equivalent": []
     }
   },
   "base_snapshots": {
@@ -1003,6 +1052,8 @@
   },
   "generated": {
     "counts": {
+      "result_text": 1000000,
+      "targets": 1000000,
       "viewport": 1000000,
       "classify": 1000000,
       "zero": 1000000,
@@ -1011,6 +1062,8 @@
       "graphics": 1000000,
       "barriers": 1000000,
       "image": 1000000,
+      "recording": 1000000,
+      "views": 1000000,
       "draws": 1000000,
       "scopes": 1000000,
       "transfers": 1000000,
@@ -1035,6 +1088,7 @@
       "gv_commands_scopes",
       "gv_commands_session",
       "gv_commands_upload",
+      "gv_commands_view_retire",
       "gv_commands_viewport",
       "gv_commands_zero",
       "gv_preflight_begin",
@@ -1042,16 +1096,16 @@
     ]
   },
   "manifest_graph": {
-    "sources": 60,
+    "sources": 61,
     "native64": {
-      "approved": 3476,
-      "total": 5199,
-      "residual": 1723
+      "approved": 3559,
+      "total": 5329,
+      "residual": 1770
     },
     "wasm32": {
-      "approved": 3476,
-      "total": 5199,
-      "residual": 1723
+      "approved": 3559,
+      "total": 5329,
+      "residual": 1770
     }
   },
   "integration": {
@@ -1073,10 +1127,11 @@
         ],
         "entries": [
           "gv_classify",
+          "gv_commands_borrowed",
           "gv_commands_classify",
           "gv_commands_zero"
         ],
-        "calls": 2038
+        "calls": 2042
       }
     },
     "exact-gpu-census": {
@@ -1098,11 +1153,11 @@
     "rung3": false
   },
   "totals": {
-    "vectors": 1148,
-    "tests": 214,
-    "wasm": 214,
-    "seeded": 640,
-    "refused": 631,
-    "bypasses_refused": 22
+    "vectors": 1232,
+    "tests": 227,
+    "wasm": 227,
+    "seeded": 680,
+    "refused": 671,
+    "bypasses_refused": 23
   }
 }

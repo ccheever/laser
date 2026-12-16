@@ -1,6 +1,7 @@
 #[test]
 fn generated_draws(){
     let mut seed=0x5bad_f00d;
+    let mut observed=0u64;
     for _ in 0..crate::trials(){
         let x=crate::next(&mut seed);
         let y=crate::next(&mut seed);
@@ -16,6 +17,7 @@ fn generated_draws(){
             _=>DrawIndexedIndirect(Handle::new(2,1),y),
         });
         run(&pass,true);
+        observed+=1;
     }
-    println!("generated draws {}",crate::trials());
+    println!("generated draws {observed}");
 }

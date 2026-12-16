@@ -133,7 +133,7 @@ compares each remaining pair. The queue must keep the original loan.
 An extra status check on the internal pool call is defensive. Its only
 refusals have already been excluded by the retirement preconditions.
 
-## Results and limitations
+## Baseline before the Update 7 follow-up
 
 The command group uses the parent snapshots of device and manifest
 and the published core slots implementation. Device geometry replaced
@@ -312,4 +312,36 @@ each native arm and Wasm, plus 12,000,000 generated comparisons.
 The two controls each refused 22 substitutions. Mutation campaigns
 refused 631 of 640. See mutation-survivors.tsv for the rest.
 Lean approved 1,191 of 2,046 extended and 3,476 of 5,199 manifest sites.
+The stock and overlay suites retained the same outcomes.
+
+## Borrowed submission and release
+
+K reads the supplied command triples, checks the target before asking
+the queue to run and preserves unrelated host errors. The test-only
+presentation check retains the full classifier. The active submission
+path checks its frame in the same K call as the image. Stage 5 now
+takes the raw bits from ash. The 47 names follow the pinned ash 0.38
+Result table. The vendored base formatter handles the magnitude of
+unknown values, including i32::MIN. All names, numeric limits and
+one million generated raw results are compared with the original
+drain_images. The adapter has no Debug formatting or concatenation.
+
+The original draw method places its destination view in the transient
+loan. The release fixture uses the original VulkanDevice::reap against
+a completion provider, with other owners' unrelated cleanup stubbed.
+Popping a flight drops the destination and returns its other resources.
+K owns an arena of GvFlightEntry and one of GvViewLease. It returns
+only the completed prefix, preserving submission and resource identity.
+The initial sweep exposed a missing short-row test and unobserved
+resource fields. The stale full run was stopped during replay. The
+new test checks a one-word shortage and every returned field. A separate
+exact-fit suffix test caught the message capacity comparison. Both
+changed units refused 40 of 40 mutations. The final full check requires
+every generated family by name and counts the cases run.
+
+The full check measured 1,232 fixed vectors and 227 tests on
+each native arm and Wasm, plus 16,000,000 generated comparisons.
+The two controls each refused 23 substitutions. Mutation campaigns
+refused 671 of 680. See mutation-survivors.tsv for the rest.
+Lean approved 1,300 of 2,214 extended and 3,559 of 5,329 manifest sites.
 The stock and overlay suites retained the same outcomes.

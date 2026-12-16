@@ -41,13 +41,15 @@ def prepare(data,mode):
     if mode!="record":shutil.copyfile(path,folder/"vectors")
     files=Path("join.txt").read_text().splitlines()[1:]
     prefix='from "shared.lsrk" import GvSlot, GvView\n'+Path("../core/slots.lsrk").read_text()+"\n"
+    shutil.copyfile("../shared/flight.lsrk",work/"flight.lsrk")
+    prefix='from "flight.lsrk" import GvFlightEntry, gv_flight_prefix\n'+prefix
     shutil.copyfile("../shared/view_lease.lsrk",work/"view_lease.lsrk")
     prefix='from "view_lease.lsrk" import GvViewLease, gv_view_lease_release\n'+prefix
     shutil.copyfile("../shared/encoder.lsrk",work/"encoder.lsrk")
     prefix='from "encoder.lsrk" import GvEncoderLease, gv_encoder_release\n'+prefix
     shutil.copyfile("../shared/presentation.lsrk",work/"presentation.lsrk")
     prefix='from "presentation.lsrk" import GvPictureEntry, gv_presentation_take\n'+prefix
-    source=prefix+Path("commands.lsrk").read_text()+"\n"+join(files)
+    source=prefix+Path("../vendor/base/006/radix.lsrk").read_text()+"\n"+Path("commands.lsrk").read_text()+"\n"+join(files)
     providers=["../vendor/device/types.lsrk","../core/convert.lsrk"]
     providers+=["../admission/"+p for p in Path("../admission/join.txt").read_text().splitlines()[:5]]
     source+="\n"+next(line for line in Path("../vendor/manifest/bytes.lsrk").read_text().splitlines() if line.startswith("const GM_SPACE:"))+"\n"
@@ -99,9 +101,13 @@ def sweep(file):
     if name=="lease":
         files["encoder.lsrk"]=Path("../shared/encoder.lsrk").read_bytes()
         prefix='from "encoder.lsrk" import GvEncoderLease, gv_encoder_release\n'+join(["pool.lsrk","encoder.lsrk"])
-    if name=="record":
+    if name=="borrowed":prefix=Path("../vendor/base/006/radix.lsrk").read_text()
+    if name in ("record","views"):
         files["view_lease.lsrk"]=Path("../shared/view_lease.lsrk").read_bytes()
         prefix='from "view_lease.lsrk" import GvViewLease, gv_view_lease_release\n'
+    if name=="views":
+        files["flight.lsrk"]=Path("../shared/flight.lsrk").read_bytes()
+        prefix+='from "flight.lsrk" import GvFlightEntry, gv_flight_prefix\n'
     if name=="classify":prefix=Path("commands.lsrk").read_text()
     if name=="scopes":
         prefix=prefix.replace("import GvSlot\n","import GvSlot, GvView\n")+Path("render.lsrk").read_text()

@@ -25,6 +25,7 @@ def stage(crate):
     (src/"graphics_calls.rs").write_text(take("ffi/encode.rs","impl Encoder {"))
     (src/"transfer_calls.rs").write_text(take("ffi/copies.rs","impl Encoder {","    pub fn draw(")+"}\n"+take("ffi/copies.rs","fn region2"))
     (src/"encoder_body.rs").write_text(take("ffi/commands.rs","pub struct SharedPool","#[test]"))
+    (src/"reap.rs").write_text("impl Queue {\n"+take("lib.rs","    fn reap(","    fn complete_front(")+"}\n")
     (src/"target_body.rs").write_text(take("ffi/borrowed.rs","pub(crate) struct Target","impl VulkanDevice {")+take("ffi/borrowed.rs","impl Target {","#[cfg(test)]"))
     (src/"range.rs").write_text(take("resources.rs","impl Texture {","    pub fn new(cx: &Rc<ffi::Context>, desc: &TextureDesc")+"}\n")
     extent=take("resources.rs","pub(super) fn extent(","pub(super) struct View")

@@ -69,7 +69,7 @@ def integrated():
             print(name,runs[label],flush=True)
         assert cases[0]==cases[1] and not runs["stock"]["entries"]
         if workspace=="gpu":
-            assert {"gv_classify","gv_commands_zero","gv_commands_classify"}<=set(runs["overlay"]["entries"])
+            assert {"gv_classify","gv_commands_zero","gv_commands_classify","gv_commands_borrowed"}<=set(runs["overlay"]["entries"])
         data[pkg]=runs
     for r in data.values():
         assert set(r["stock"]["failures"]) <= {"vulkan_astc_negotiation_and_compressed_zero_init_pass_validation"}

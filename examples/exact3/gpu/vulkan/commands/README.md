@@ -18,7 +18,7 @@ objects and lends admitted command data through recording.
 | ffi/compute · Context::compute_pipeline, Encoder::bind_compute_pipeline, bind_compute_group, dispatch, dispatch_indirect | gv_commands_pipeline, gv_commands_compute | Publish success or destroy failed non-null pipeline. Dispatch borrows bound sets and native buffers |
 | ffi/encode · Encoder::barrier, zero_buffer, zero_image, start_pass, start_legacy_pass, end_pass, viewport, blend_constants, scissor, bind_pipeline, bind_set, bind_vertex, bind_index | gv_commands_graphics, gv_commands_barriers, gv_commands_native, gv_commands_render | K selects call and arguments from profile and pass. Host dispatch borrows the encoder |
 | ffi/copies · Encoder::copy_buffer, write_image, read_image, blit_window, copy_image, draw, draw_indexed, draw_indirect | gv_commands_regions, gv_commands_native, gv_commands_render | K owns lowering and range arithmetic. Vulkan borrows region and draw arguments synchronously |
-| ffi/borrowed · VulkanDevice::submit_to_image, drain_images, Target, draw | gv_commands_borrowed, gv_commands_classify, gv_record_step | Queue keeps the destination view through retirement. Lender retains the image even on failure |
+| ffi/borrowed · VulkanDevice::submit_to_image, drain_images, Target, draw | gv_commands_borrowed, gv_commands_classify, gv_record_step, gv_commands_view_retire | K holds destination views through the completed queue prefix. Lender retains the image even on failure |
 | tests/support/draw_states · SHADER, WIDTH, DENSE, SPARSE, GROUPS, SMALL, launch_in, pipeline, group, vertices, instances, narrow, wide, draw, indexed, indirect, start, frame, launch, changes, Change, Invalid, name, change, pass, refusal, invalid | Rust fixture → gv_commands_render | Test owns the generated frames. Admission owns validation of invalid draws |
 | tests/support/tests · clear, ffi/borrowed/tests · source | Rust fixtures → gv_commands_frame, gv_commands_scopes, gv_commands_classify | Oracle owns the frame and the driver pixel check |
 
@@ -145,6 +145,20 @@ Device operations use device wire tags. See the Rust logging methods
 in [frame.in](oracle/frame.in) and [scopes.in](oracle/scopes.in) for
 the ordered access, transfer, timestamp and presentation arguments.
 
+Borrowed stage 0 accepts either a presentation verdict or the command
+count plus two at word 5, followed by command triples at word 11.
+Stage 7 checks presentation alone. On a reap error word 1 holds the
+raw result bits. K writes the complete error in the word 11 byte span.
+Foreign run, wait and surface errors return unchanged. A 96-word
+output accommodates every named result and any signed 32-bit fallback.
+
+View retirement uses a count, completed serial and number released.
+Fourteen-word rows contain serial, submission, descriptor, pool, source
+view, destination view, framebuffer, held flag and six returned arguments.
+Only the ordered completed prefix may be removed. The queue dispatches
+the returned drops and retains the other rows. The caller's image is
+never one of the returned release arguments.
+
 ## Ownership still outside this group
 
 The shared GvWork and GvRecording are target exchange types. Current
@@ -153,13 +167,13 @@ and objects must lend resource records and keep the live device,
 native pool handles, flight payloads and native error tokens. Access must
 allocate and map the staging chunks, track subresources and publish
 reads. Ash must bind the native structs and execute driver calls.
-The K tests import the lead's slots, device geometry, view and encoder
-leases and the admission pass checks. No new dependency snapshot is
+The K tests import the lead's slots, device geometry, flight and picture
+records, view and encoder leases and the admission pass checks. No new dependency snapshot is
 maintained here. See [NOTES.md](NOTES.md) for missing connections.
 
-There are 1,470 production K lines. Scaffolding includes
-1,979 Rust fixture lines, 263 generator lines, 220 adapter lines,
-109 other Rust lines including the benchmark, 584 K guard lines,
-507 Python lines, 24 JavaScript lines and 26 shell lines.
+There are 1,600 production K lines. Scaffolding includes
+2,091 Rust fixture lines, 301 generator lines, 238 adapter lines,
+109 other Rust lines including the benchmark, 646 K guard lines,
+515 Python lines, 24 JavaScript lines and 26 shell lines.
 These counts exclude generated bindings, extractions, reproducers,
 vectors, saved reports and the parent harness.

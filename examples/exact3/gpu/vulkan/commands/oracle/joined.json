@@ -20,18 +20,19 @@
     "gv_commands_scopes",
     "gv_commands_session",
     "gv_commands_upload",
+    "gv_commands_view_retire",
     "gv_commands_viewport",
     "gv_commands_zero",
     "gv_preflight_begin",
     "gv_record_step"
   ],
   "sha256": {
-    "vulkan.lsrk": "3f27fe14a13c9e36005f4eb69fef6aae3c39c9b731b2140c87f305a78452d821",
+    "vulkan.lsrk": "a13655a4bb7c3e9252cd90a5336fceb4bbc779c83e8e70a44f9ecbdcf7640b84",
     "interfaces.lsrk": "ba6cc2d180a285b1c1405b6d0fa7944870301880ee52bfe2e5f60a761011f84c",
     "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b"
   },
-  "native64": 1148,
-  "wasm32": 1148,
+  "native64": 1232,
+  "wasm32": 1232,
   "commands": [
     {
       "command": "GV_INTERFACE=$CARGO_TARGET_DIR/vulkan_join/abi/vulkan.rs GV_CALLS=$S/linked/calls.rs rustc --edition=2024 -O oracle/linked.rs -L native=$CARGO_TARGET_DIR/vulkan_join -lstatic=vulkan -o $S/linked/native",

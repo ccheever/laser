@@ -1,6 +1,7 @@
 #[test]
 fn generated_sessions(){
     let mut seed=0x9ca7_9ed0;
+    let mut observed=0u64;
     for _ in 0..crate::trials(){
         let x=crate::next(&mut seed);
         let width=(1+(x>>1)%7) as usize;
@@ -8,6 +9,7 @@ fn generated_sessions(){
         let b=1792+(x>>24)%8;
         if x&1==0{session::<Plain>(x,width,a,b)}
         else{session::<Paced>(x,width,a,b)}
+        observed+=1;
     }
-    println!("generated session {}",crate::trials());
+    println!("generated session {observed}");
 }

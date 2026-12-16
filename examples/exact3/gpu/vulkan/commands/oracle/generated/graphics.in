@@ -1,6 +1,7 @@
 #[test]
 fn generated_graphics(){
     let mut seed=0x6bb2_8e74;
+    let mut observed=0u64;
     for i in 0..crate::trials(){
         let x=crate::next(&mut seed);
         let mode=x&1;
@@ -8,9 +9,10 @@ fn generated_graphics(){
         let (op,edge)=if i<16{(7+i/8,i%8)}else{(1+x%11,i)};
         graphics(op,mode,ext,x,edge as usize);
         barrier(mode,ext,((x>>16)%6) as usize,((x>>25)%5) as usize,x);
+        observed+=1;
     }
-    println!("generated graphics {}",crate::trials());
-    println!("generated barriers {}",crate::trials());
+    println!("generated graphics {observed}");
+    println!("generated barriers {observed}");
 }
 
 // Capture the arguments before calling the original Encoder, then

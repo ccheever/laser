@@ -17,7 +17,7 @@ impl Readback{
         let missing=check_presentation(f).is_err();
         // SAFETY: this test device records calls and never touches a live image.
         let error=unsafe{d.submit_to_image(SubmissionId(1),f,image.raw(),format,size)}.err().unwrap_or_default();
-        let mut q=[0u64;68];
+        let mut q=[0u64;96];
         q[..6].copy_from_slice(&[0,image.raw().as_raw(),format.as_raw() as u64,size.width as u64,size.height as u64,missing as u64]);
         let events=d.events.into_inner();
         check(q,&events,&error);
@@ -39,4 +39,18 @@ fn readback_inputs(){
         Readback(cmd).replay();
         println!("readback input {provider}");
     }
+}
+
+#[test]
+fn generated_borrowed(){
+    let mut seed=0xdd38_1239;
+    let mut observed=0u64;
+    for _ in 0..crate::trials(){
+        let x=crate::next(&mut seed);
+        message(x as i32);
+        target(x,x&1!=0);
+        observed+=1;
+    }
+    println!("generated result_text {observed}");
+    println!("generated targets {observed}");
 }

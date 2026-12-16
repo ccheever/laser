@@ -1,13 +1,15 @@
 #[test]
 fn generated_transfers(){
     let mut seed=0x488a_785b;
+    let mut observed=0u64;
     for _ in 0..crate::trials(){
         let x=crate::next(&mut seed);
         let op=7+x%5;
         let n=if op==7{((x>>16)%66) as usize}else{1};
         transfer(op,(x>>8)&1,x&512!=0,n,x);
+        observed+=1;
     }
-    println!("generated transfers {}",crate::trials());
+    println!("generated transfers {observed}");
 }
 
 pub(super) fn readback_image(cmd:u64,src:vk::Image,dst:vk::Buffer,r:vk::BufferImageCopy){

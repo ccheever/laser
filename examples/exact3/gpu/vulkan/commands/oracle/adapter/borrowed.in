@@ -1,8 +1,23 @@
-fn check_presentation(frame:&Frame)->Result<(),String> {
-    let mut q=vec![0;4];
-    for cmd in &frame.commands {
+fn borrowed_frame(frame:&Frame)->Vec<u64>{
+    let mut q=vec![0;11];
+    q[5]=frame.commands.len() as u64+2;
+    for cmd in &frame.commands{
         q.extend(crate::encode::fields(cmd,|_|false));
     }
-    assert_eq!(super::k::gv_commands_classify(&mut q).unwrap(),0);
-    if q[3]==0 { Ok(()) } else {Err("present exactly one shared texture to the borrowed image".into())}
+    q.resize(q.len().max(96),0);
+    q
+}
+#[allow(dead_code)]
+fn check_presentation(frame:&Frame)->Result<(),String>{
+    let mut words=vec![0;4];
+    for cmd in &frame.commands{words.extend(crate::encode::fields(cmd,|_|false));}
+    assert_eq!(super::k::gv_commands_classify(&mut words).unwrap(),0);
+    let mut q=[0u64;96];
+    q[0]=7;
+    q[5]=words[3];
+    match super::k::gv_commands_borrowed(&mut q).unwrap(){
+        0=>Ok(()),
+        2=>Err(borrowed_reason(&q,String::new())),
+        _=>unreachable!()
+    }
 }
