@@ -1,46 +1,75 @@
-"""Mutate staged copies only. Release lookups have no text dependencies."""
+"""Only the changed files are swept. A fast replay never invokes Cargo."""
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
-from render import replay
+from render import replay,journal,live
+from providers import stage
+
+
+def focus(name,all_cases):
+    host=Path("oracle/hosts.lsrk").read_text()
+    a=host.index("@export_abi\npub fn test_ses_host_releases")
+    b=host.index("@export_abi\npub fn test_ses_host_wait")
+    if name=="releases.lsrk":
+        return host[a:b]
+    if name=="hosts.lsrk":
+        return host[:a]+host[b:]
+    if name=="replay.lsrk":
+        return all_cases.split(host)[0]
+    if name=="journal.lsrk":
+        return journal()+"\n"+live()
+    return Path("oracle",name).read_text()
 
 
 def sweep(name):
     with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as tmp:
         d=Path(tmp)
+        stage(d)
         shutil.copy("../types.lsrk",d)
-        if name=="names.lsrk":
-            tests=Path("oracle/names.lsrk").read_text()
-            shutil.copy(name,d)
-            names=[name]
-        elif name=="releases.lsrk":
-            # Keep the index sweep independent of the text and JSON providers.
-            src=Path("oracle/hosts.lsrk").read_text()
-            tests=src[src.index("@export_abi\npub fn test_ses_host_releases"):src.index("@export_abi\npub fn test_ses_host_wait")]
-            (d/"header.lsrk").write_text('from "types.lsrk" import SesCapability, SesReleaseKey\nconst SES_HOST_NONE: u32=4294967295\n')
-            shutil.copy(name,d)
-            names=["header.lsrk",name]
-        else:
-            from providers import stage
-            stage(d)
-            for f in Path("sources.order").read_text().split():
+        shutil.copy("oracle/wasm.js",d)
+        names=[]
+        for f in Path("sources.order").read_text().split():
+            if not f.startswith("vendor/"):
                 shutil.copy(f,d)
-            names=[Path(f).name for f in Path("sources.order").read_text().split() if not f.startswith("vendor/")]
-            tests=replay()
-        (d/"vectors.lsrk").write_text("\n"+tests)
-        command='cat '+ " ".join(names)+' vectors.lsrk > cases.lsrk && "$LASER" test cases.lsrk --pilot-fuel 200000000 --json'
-        result=subprocess.run(["kmutate",str(d/name),"--root",tmp,"--run",command,"--timeout",os.getenv("SWEEP_TIMEOUT","600"),"--max",os.getenv("SWEEP_LIMIT","40"),
-                         "--out",str(Path.cwd()/"oracle"/(name+".tsv"))]).returncode
-
-
-        if result==0:
+                names.append(Path(f).name)
+        cases=replay()
+        (d/"vectors.lsrk").write_text("\n"+cases)
+        selected=focus(name,cases)
+        assert "pub fn test_ses_" in selected
+        (d/"focused.lsrk").write_text("\n"+selected)
+        minimal={
+            "releases.lsrk":'from "types.lsrk" import SesCapability, SesReleaseKey\nconst SES_HOST_NONE: u32=4294967295\n',
+            "replay.lsrk":'from "types.lsrk" import SesRequest, SesCompletion\n',
+            "names.lsrk":"",
+        }
+        files=names
+        if name in minimal:
+            (d/"header.lsrk").write_text(minimal[name])
+            files=["header.lsrk",name]
+        fast=('cat '+" ".join(files)+' focused.lsrk > fast.lsrk && '
+              '"$LASER" build fast.lsrk --release --target=wasm32 -o fast.wasm && '
+              'node wasm.js fast.wasm')
+        command=('cat '+" ".join(names)+' vectors.lsrk > cases.lsrk && '
+                 '"$LASER" test cases.lsrk --pilot-fuel 200000000 --json')
+        limit=int(os.getenv("SWEEP_LIMIT","40"))
+        assert 0<limit<=40
+        path=Path("oracle",name+".tsv")
+        result=subprocess.run(["kmutate",str(d/name),"--root",tmp,"--fast",fast,
+                               "--run",command,"--jobs","2","--max",str(limit),
+                               "--out",str(path.resolve())])
+        if result.returncode==0:
             from mutations import save
             save(name)
-        return result
+        return result.returncode
 
 
-files=[f for f in Path("sources.order").read_text().split() if "/" not in f and f!="imports.lsrk"]
-sys.exit(max(sweep(name) for name in (sys.argv[1:] or files)))
+if __name__=="__main__":
+    if len(sys.argv)<2:
+        sys.exit("name each changed .lsrk file to sweep")
+    for source in sys.argv[1:]:
+        status=sweep(source)
+        if status:
+            sys.exit(status)

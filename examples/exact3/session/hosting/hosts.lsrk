@@ -2,10 +2,10 @@
 // even for consecutive markers that could not be observed.
 pub record SesHostPoint:
 	checkpoint: SesCheckpoint
-	observation: u32
-	first_secure: u32
+	observation: u64
+	first_secure: u64
 	answer: u64
-	released: u32
+	released: u64
 
 pub record SesRunning:
 	owner: u32
@@ -19,14 +19,14 @@ pub fn ses_host_new(owner, dir: u32) -> SesRunning:
 	return SesRunning(owner:, dir:, sent: 0, epoch: 0, count: 0)
 
 @export_abi
-pub fn ses_host_initial(digest, answer: u64, released: u32) -> SesHostPoint:
+pub fn ses_host_initial(digest, answer: u64, released: u64) -> SesHostPoint:
 	let checkpoint=SesCheckpoint(turns: 0, digest:)
 	return SesHostPoint(checkpoint:, observation: 0, first_secure: 0, answer:, released:)
 
 @export_abi
-pub fn ses_host_publish(prior: SesHostPoint, tag: u32, input: Slice[u8], observed: bool, answer: u64, released: u32) -> SesHostPoint:
-	requires prior.checkpoint.turns<4294967295
-	let n=as_u32(prior.checkpoint.turns)+1
+pub fn ses_host_publish(prior: SesHostPoint, tag: u32, input: Slice[u8], observed: bool, answer: u64, released: u64) -> SesHostPoint:
+	requires prior.checkpoint.turns<18446744073709551615
+	let n=prior.checkpoint.turns+1
 	var digest=prior.checkpoint.digest
 	if prior.answer!=answer:
 		var buf: FixedArray[u8,8]=fixed_new()
@@ -42,17 +42,19 @@ pub fn ses_host_publish(prior: SesHostPoint, tag: u32, input: Slice[u8], observe
 		if tag==SES_HOST_RESET: cut=0
 	var observation=prior.observation
 	if observed: observation=n
-	let checkpoint=SesCheckpoint(turns: as_u64(n), digest:)
+	let checkpoint=SesCheckpoint(turns: n, digest:)
 	return SesHostPoint(checkpoint:, observation:, first_secure: cut, answer:, released:)
 
-// Caller lends the entire log and point table. A short loan leaves both
+// The point window starts at an arbitrary 64-bit prefix. A short loan leaves both
 // unchanged. A secure event never acquires the submitted payload.
 @export_abi
-pub fn ses_host_append(edit events: Slice[SesSent], edit points: Slice[SesHostPoint], n: u32, event: SesSent, input: Slice[u8], observed: bool, answer: u64, released: u32) -> u32:
+pub fn ses_host_append(edit events: Slice[SesSent], edit points: Slice[SesHostPoint], n: u32, event: SesSent, input: Slice[u8], observed: bool, answer: u64, released: u64) -> u32:
 	if n>=events.len or n>=points.len or points.len-n<2: return 1
 	let prior=points[n]
-	if prior.checkpoint.turns!=as_u64(n) or event.tag>SES_HOST_SELECTION: return 2
-	if prior.observation>n or prior.first_secure>n: return 2
+	let turns=prior.checkpoint.turns
+	if turns==18446744073709551615 or turns<as_u64(n): return 2
+	if turns-as_u64(n)!=points[0].checkpoint.turns or event.tag>SES_HOST_SELECTION: return 2
+	if prior.observation>turns or prior.first_secure>turns: return 2
 	var sent=event
 	if sent.tag==SES_HOST_SECURE: sent.payload=0
 	let next=ses_host_publish(prior:, tag: sent.tag, input:, observed:, answer:, released:)
@@ -65,16 +67,16 @@ pub fn ses_host_checkpoint(point: SesCheckpoint, edit dst: Slice[u8]) -> u32:
 	return sa_checkpoint(turns: point.turns, digest: point.digest, edit dst:)
 
 @export_abi
-pub fn ses_host_known(id: Slice[u8], count: u32) -> u32:
+pub fn ses_host_known(id: Slice[u8], count: u64) -> u64:
 	var pair: FixedArray[u64,2]=fixed_new()
-	if not sa_parse(id:, edit pair: pair.as_mut_slice()): return SES_HOST_NONE
-	if pair[0]>as_u64(count): return SES_HOST_NONE
-	return as_u32(pair[0])
+	if not sa_parse(id:, edit pair: pair.as_mut_slice()): return 18446744073709551615
+	if pair[0]>count: return 18446744073709551615
+	return pair[0]
 
 // Check the exact checkpoint spelling before the carrier can observe a
 // replay request. Busy takes precedence over unknown, after the secure cut.
 @export_abi
-pub fn ses_host_reopen(known, busy, scoped, in_place: bool, cut, wanted: u32) -> u32:
+pub fn ses_host_reopen(known, busy, scoped, in_place: bool, cut, wanted: u64) -> u32:
 	if known and cut!=0 and wanted>=cut: return 1
 	if busy: return 2
 	if not known: return 3
@@ -83,7 +85,7 @@ pub fn ses_host_reopen(known, busy, scoped, in_place: bool, cut, wanted: u32) ->
 	return 6
 
 @export_abi
-pub fn ses_host_reads(points: Slice[u32], wanted: u32) -> SesSpan:
+pub fn ses_host_reads(points: Slice[u64], wanted: u64) -> SesSpan:
 	var first: u32=0
 	var end=points.len
 	while first<end:

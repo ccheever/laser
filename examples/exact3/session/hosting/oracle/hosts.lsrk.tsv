@@ -1,9 +1,17 @@
 file	line	class	was	became	result	seconds	source
-hosts.lsrk	71	1	>	>=	refused	6	if pair[0]>as_u64(count): return SES_HOST_NONE
-hosts.lsrk	78	1	>=	>	refused	6	if known and cut!=0 and wanted>=cut: return 1
-hosts.lsrk	113	1	name[end]==35 and first==name.len	true	refused	6	if name[end]==35 and first==name.len: first=end
-hosts.lsrk	157	1	or	and	refused	8	if entry.name==0 or entry.held.host==0 or entry.held.epoch==0: return 2
-hosts.lsrk	157	1	==	!=	refused	6	if entry.name==0 or entry.held.host==0 or entry.held.epoch==0: return 2
-hosts.lsrk	158	1	run.count==rows.len	true	refused	6	if run.count==rows.len: return 1
-hosts.lsrk	159	1	==	!=	refused	6	if replace==1:
-hosts.lsrk	160	1	or	and	refused	7	if before>=run.count or rows[before].name!=entry.name: return 2
+hosts.lsrk	39	1	cut==0	false	refused	3	if cut==0: cut=n
+hosts.lsrk	42	1	tag==SES_HOST_RESET	true	refused	3	if tag==SES_HOST_RESET: cut=0
+hosts.lsrk	55	1	turns==18446744073709551615 or turns<as_u64(n)	true	refused	2	if turns==18446744073709551615 or turns<as_u64(n): return 2
+hosts.lsrk	80	1	>=	>	refused	3	if known and cut!=0 and wanted>=cut: return 1
+hosts.lsrk	111	1	!=	==	refused	2	if name.len==0 or name[0]==47 or base_validate(name)!=as_u64(name.len): return SES_HOST_NONE
+hosts.lsrk	114	1	!=	==	refused	3	while end<name.len and name[end]!=47:
+hosts.lsrk	117	1	==	!=	refused	3	if end==1 and name[0]==46: return SES_HOST_NONE
+hosts.lsrk	136	1	==	!=	refused	3	if count>rows.len or name==0: return 0
+hosts.lsrk	158	1	run.count>rows.len or before>run.count or replace>1	true	refused	3	if run.count>rows.len or before>run.count or replace>1: return 2
+hosts.lsrk	160	1	run.count==rows.len	true	refused	3	if run.count==rows.len: return 1
+hosts.lsrk	160	1	==	!=	refused	3	if run.count==rows.len: return 1
+hosts.lsrk	170	1	rows[i].name==entry.name	false	refused	3	if rows[i].name==entry.name: return 2
+hosts.lsrk	172	1	>	>=	refused	3	while index>before:
+hosts.lsrk	187	1	verb>=3 and verb<=8	false	refused	16	if verb>=3 and verb<=8: return 1
+hosts.lsrk	190	1	==	!=	refused	17	if verb==20: return 4
+hosts.lsrk	199	1	==	!=	refused	3	if outstanding[i]==wanted: return 1

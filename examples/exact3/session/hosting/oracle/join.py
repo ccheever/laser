@@ -13,12 +13,33 @@ os.chdir("..")
 sys.path.insert(0,"oracle")
 from combined import assemble
 
-groups=[g for g in "checks archive sources waits carriers transport jobs editing host_edits hosting".split()
+groups=[g for g in "checks archive sources waits carriers transport jobs editing selection history resident host_edits hosting origin driver inspect".split()
         if Path(g,"sources.order").exists() or list(Path(g).glob("*.lsrk"))]
+if "--dependencies" in sys.argv:
+    groups=["waits","carriers","jobs","editing","host_edits","hosting"]
 report=dict(groups=groups, compiler_pin=os.environ["K_PIN"])
 with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as td:
     root=Path(td)
-    assemble(groups,root,report)
+    if "--dependencies" in sys.argv:
+        # Use the exact transitive edit provider for host_edits/splice.
+        # The default above still assembles the full editing group.
+        session=Path.cwd()
+        subset=root/"subset"
+        subset.mkdir()
+        for item in [*groups,"types.lsrk","shared"]:
+            if item!="editing":
+                (subset/item).symlink_to(session/item)
+        (subset/"editing").mkdir()
+        provider="editing/lines.lsrk"
+        shutil.copyfile(provider,subset/provider)
+        report["editing_subset"]=[provider]
+        os.chdir(subset)
+        try:
+            assemble(groups,root,report)
+        finally:
+            os.chdir(session)
+    else:
+        assemble(groups,root,report)
     for target in ("native64","wasm32"):
         cmd=[os.environ["LASER"],"verify","session.lsrk","--lean","--target="+target,"--json"]
         p=subprocess.run(cmd,cwd=root,text=True,capture_output=True)

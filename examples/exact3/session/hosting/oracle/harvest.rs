@@ -166,6 +166,11 @@ fn restored_routes() {
     assert!(matches!(r.holds("staged",&Until::Settled(7)),Hold::Pending(_)));
     let held=r.get("staged").unwrap();
     assert_eq!(held.checkpoint(0),api::checkpoint(0,crate::digest(0,b"staged")));
+    // The linked test splits this event across multiple ABI loans.
+    let sent=Sent::Record(Record::Press("abc".repeat(40)));
+    let digest=crate::digest(crate::digest(0,b"staged"),sent.digest_input().as_bytes());
+    held.publish(sent,Reached::default());
+    assert_eq!(held.checkpoint(1),api::checkpoint(1,digest));
     let before=[item(7,1),item(2,1),item(3,1),item(7,2)];
     let mut after=[item(7,3),item(2,3),item(3,3),item(7,4)];
     after[1].cacheable=true;

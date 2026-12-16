@@ -12,4 +12,5 @@ for (const name of Object.keys(k).filter(x => x.startsWith("laser_test_ses_"))) 
     if (status !== 0 || output[0] !== 1) throw Error(name+" status "+status+" value "+output[0])
     ++n
 }
+if (!n) throw Error("no hosting tests exported")
 console.log(n)

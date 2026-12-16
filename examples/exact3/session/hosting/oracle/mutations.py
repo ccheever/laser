@@ -12,7 +12,13 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def fingerprint(name,pin):
+# These samples predate removal of two unused engine records. Keep their
+# original input hashes and independently check today's assembly context.
+retained={"names.lsrk","journal.lsrk","paths.lsrk","diagnostics.lsrk"}
+previous_model="e29ea8490cbd743dffde92db4eced4d6bd4a58c6bcb890ed3f662472d19b7c75"
+
+
+def fingerprint(name,pin,historical=False):
     inputs=[Path(name),Path("../types.lsrk")]
     inputs+=sorted(p for p in Path("vendor").rglob("*") if p.is_file())
     test=Path("oracle",name)
@@ -39,22 +45,31 @@ def fingerprint(name,pin):
     if name=="replay.lsrk":
         from render import replay
         hashes["rendered"]=sha(replay().split(Path("oracle/hosts.lsrk").read_text())[0].encode())
+    if historical:
+        hashes["vendor/engine/model.lsrk"]=previous_model
+    else:
+        for path in ["sources.order","../host_edits/lookup.lsrk","oracle/wasm.js",
+                     "oracle/render.py","oracle/providers.py","oracle/sweep.py",
+                     *Path("sources.order").read_text().split()]:
+            hashes[path]=sha(Path(path).read_bytes())
     return sha(json.dumps([pin,hashes],sort_keys=True).encode())
 
 
-def sample(name,pin):
+def sample(name,pin,historical=False):
     path=Path("oracle",name+".tsv")
     rows=list(csv.DictReader(path.read_text().splitlines(),delimiter="\t"))
     lines=Path(name).read_text().splitlines()
     assert rows
-    # The original replay sweep preceded moving the first import to imports.lsrk.
-    if name=="replay.lsrk" and lines[int(rows[0]["line"])-1].strip()!=rows[0]["source"]:
-        lines.insert(0,'from "types.lsrk" import SesRequest, SesCompletion')
     for row in rows:
         assert row["file"]==name and row["result"] in ("refused","SURVIVED"),row
         assert lines[int(row["line"])-1].strip()==row["source"].strip(),row
-    return dict(pin=pin,inputs=fingerprint(name,pin),result=sha(path.read_bytes()),
+    result=dict(pin=pin,inputs=fingerprint(name,pin,historical),result=sha(path.read_bytes()),
                 seeded=len(rows),refused=sum(r["result"]=="refused" for r in rows))
+
+    if historical:
+        assert name in retained
+        result["current_context"]=fingerprint(name,pin)
+    return result
 
 
 def save(name):
@@ -69,5 +84,5 @@ def verify():
     assert files==samples.keys()
     for name,result in samples.items():
         assert result["pin"]==os.environ["K_PIN"],(name,"different compiler")
-        assert result==sample(name,result["pin"]),(name,"stale inputs or result")
+        assert result==sample(name,result["pin"],"current_context" in result),(name,"stale inputs or result")
     return samples

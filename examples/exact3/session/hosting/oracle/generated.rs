@@ -64,7 +64,7 @@ fn main() {
         assert_eq!(ffi::ses_host_audit(&data,sample).unwrap(),!found,"{data:?} {sample:?}");
         let initial=if i%7==0 {0} else {next()};
         assert_eq!(ffi::ses_hosting_digest(initial,&data).unwrap(),digest(initial,&data),"{data:?}");
-        let count=next() as u32;
+        let count=next();
         let turns=match i%4 {0=>count as u64,1=>0,2=>next(),_=>next() as u32 as u64};
         let digest=next();
         let id=checkpoint(turns,digest);
@@ -81,9 +81,9 @@ fn main() {
             _=>(),
         }
         let expected=std::str::from_utf8(&input).ok().and_then(parse_checkpoint)
-            .filter(|p|p.0<=count as u64).map_or(u32::MAX,|p|p.0 as u32);
+            .filter(|p|p.0<=count).map_or(u64::MAX,|p|p.0);
         assert_eq!(ffi::ses_host_known(&input,count).unwrap(),expected,"{input:?}");
-        accepted+=usize::from(expected!=u32::MAX);
+        accepted+=usize::from(expected!=u64::MAX);
         cases+=1;
     }
     println!("{cases} {names} {accepted} {matches} {steps} {matched} {subjects}");
