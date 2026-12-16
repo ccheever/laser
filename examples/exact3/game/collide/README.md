@@ -6,7 +6,7 @@ Rust still owns game registration, World and View storage, mark enumeration, res
 
 ## Shared records and host boundaries
 
-K tracks owner generations, ignores stale marks and processes the dirty stream without a second copy. Stable hit sorting moves entire CoHitRow records, including the original float bits. CoTransition represents one contact per ABI element. The differential harness compares both the flat and typed sorts against 65,536 Rust events.
+K tracks owner generations, ignores stale marks and processes the dirty stream without a second copy. Stable hit sorting moves entire CoHitRow records, including the original float bits. CoTransition represents one contact per ABI element. The differential harness compares both the flat and typed sorts against 65,536 Rust events. A second [generator](oracle/hit_order.rs) checks 65,536 hits using Rust Hit::order. It verifies each field by bits and each original ordinal on stable ties.
 
 K stores grid and audit records, requests keys for overlap lookup and formats nested shapes, poses and vectors from scalar tokens. The engine still supplies World and View objects, open callbacks, Data registration and typed panic delivery. The caller lends backing storage. All six affected files remain partial.
 
@@ -20,7 +20,7 @@ The small standalone `oracle/ties.rs` probe uses rustc without an Exact3 checkou
 
 NaN results compare by class. Every other floating result compares by bits, including signed zero. Packed input words, hashes and diagnostic payloads retain their exact bytes. `env -u RUST_TREE ./check.sh build` needs no Exact3 sources. `./check.sh bench` records 11 paired samples with joint peak RSS. `./check.sh harvest` writes candidate Rust vectors. The scripts print the output directory, normally `${PORT_WORK:-$CARGO_TARGET_DIR/exact3}/collide/`. Copy reviewed evidence, vectors or timings explicitly. The scripts never refresh tracked files in place.
 
-The oracle and check driver contain 1648 physical lines and the adapter contains 773. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
+The oracle and check driver contain 1718 physical lines and the adapter contains 773. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
 
 ## Adapter verification
 

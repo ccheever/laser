@@ -3,6 +3,7 @@
 use exact_game_collide::{Contact, Contacts, Phase};
 use exact_game_core::Entity;
 mod k { include!(concat!(env!("S"), "/abi/port.rs")); }
+mod hit_order;
 fn key(e: Entity) -> u64 {
     (u64::from(e.index)<<32) | u64::from(e.generation)
 }
@@ -10,6 +11,7 @@ fn words(c: &Contact) -> [u64;3] {
     [key(c.low),key(c.high),c.phase as u64]
 }
 fn main() {
+    hit_order::compare();
     let mut events=Vec::new();
     for round in 0..8 {
         for i in (0..8192).rev() {
