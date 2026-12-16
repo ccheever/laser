@@ -19,3 +19,13 @@ wide.lsrk	74	<	<=	n is at least the 8-byte header or negative. It is never 0.
 web_keep.lsrk	41	false	true	Unreachable. The scratch arena starts at size 0 with no budget, so push fails only when the allocator itself fails. No input selects that branch.
 web_keep.lsrk	59	prefix<0	false	A negative prefix is -1 from a short destination. The final web_history_add receives it as pos and returns it unchanged, after replacements that only fill scratch arenas.
 web_keep.lsrk	59	<	<=	web_web_keep_emit always writes its constant prefix, so a successful prefix is never 0.
+bytes.lsrk	41	s.len>view.len	false	A shortcut only. Without it the scratch buffer is sized from view.len, base_quote cannot fit the quoted text (at least s.len+2 bytes), and line 50 returns the same -1.
+bytes.lsrk	41	>	>=	When s.len equals view.len the quoted text (s.len+2 bytes or more) cannot fit either, so the early -1 equals the later one.
+bytes.lsrk	45	as_u64(i)>=maxlen	false	Scratch sizing only. The quote buffer takes view.len bytes instead of at most 6*len+2. base_quote writes the same bytes and returns the same length.
+bytes.lsrk	45	>=	>	Scratch sizing only. The buffer gains one unused byte.
+bytes.lsrk	48	true	true	kmutate replaced the literal condition true with true. The program is unchanged.
+bytes.lsrk	100	false	true	Unreachable. The scratch arena starts at size 0 with no budget, so push fails only when the allocator itself fails.
+bytes.lsrk	109	<	<=	At start==s.len the extra pass finds an empty line, appends nothing and breaks at edge==s.len.
+bytes.lsrk	114	stop>start and s[stop-1]<=32	false	Every text given to web_history_lines is assembled from K string constants (route_kept.lsrk lines 40-55 and 100-116, route_split.lsrk 120-181). In no selection of arms does a line end in a byte <=32 before its newline, so there is nothing to trim at the end.
+bytes.lsrk	114	<=	<	Same constants. No line ends in a space, so the two comparisons agree on every byte the loop sees.
+bytes.lsrk	117	edge==s.len	false	Without the break, start becomes s.len+1 and the while test ends the loop with the same output.
