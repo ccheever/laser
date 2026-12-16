@@ -10,6 +10,8 @@ shutil.copytree(reference,root,symlinks=True)
 src=root/'game/core/src'
 from operations import install
 install(root)
+from codec import install_data
+install_data(root)
 reg=src/'registry.rs'
 s=reg.read_text()
 i=s.index('        None',s.index('    fn until(&self)'))
@@ -25,6 +27,9 @@ s=s.replace('rows.log.partition_point(|(serial, _)| *serial <= since)',
 s=s.replace('self.log.partition_point(|(at, _)| *at + 1 < serial)',
             'crate::looks::log_boundary(self.log.len(), serial, true, |i| self.log[i].0)')
 assert s.count('crate::looks::log_boundary(')==2
+assert s.count('let bytes = data::encode(value);')==1
+s=s.replace('let bytes = data::encode(value);','let bytes = encode_registered(value);')
+s+='\n'+(here/'codec.rs').read_text()
 s=s.replace('published != requested','!same_shape(&published,&requested)')
 s=s.replace('(self.shape)() == (other.shape)()', 'same_shape(&(self.shape)(),&(other.shape)())')
 assert s.count('same_shape(')==3
@@ -32,7 +37,7 @@ a=s.index('            return Err(format!(',s.index('pub fn read_publication'))
 b=s.index('\n    }',a)
 s=s[:a]+'''            return Err(Rows::diagnostic(name,&published,format!("{requested:?}"),false));
         }
-        data::decode(value.bytes()).map(Some).map_err(|why|
+        decode_registered(value.bytes()).map(Some).map_err(|why|
             Rows::diagnostic(name,&published,why.to_string(),true))'''+s[b:]
 a=s.index('#[derive(Clone)]\nenum Pending')
 s=s[:a]+s[s.index('/// Publication names to their places',a):]

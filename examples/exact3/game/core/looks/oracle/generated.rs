@@ -23,6 +23,7 @@ include!(concat!(env!("LOOKS_WORK"), "/adapter_limit.rs"));
 
 include!("wide.rs");
 include!("float.rs");
+include!("codec.rs");
 include!("shape.rs");
 mod reader;
 include!("adapter/log.rs");
@@ -204,6 +205,7 @@ fn compare_log(seed: &mut Seed, i: usize) {
 
 fn main() {
     let mut operations = Seed(3861);
+    let mut numeric = Seed(3861);
     assert_eq!(gc::gc_looks_until(true, 1, &[]).unwrap().status, 0);
     let mut seed = Seed(3861);
     let mut keys: Vec<&'static str> =
@@ -228,6 +230,7 @@ fn main() {
         compare_log(&mut logs, i);
         compare_floats(&mut floats, i);
         compare_dispatch(&mut operations, i);
+        compare_codec(&mut numeric, i);
         input.clear();
         let shape = payload(&mut seed, i, &mut input);
         compare_shapes(&shape,i);

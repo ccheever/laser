@@ -57,9 +57,19 @@ now consume these records from the generated ABI. Keep the PLAN join
 for integration. oracle/graph.lsrk imports the records by name to
 exercise the same public types across files.
 
-Content also needs a per-declaration provider for Data::shape,
-Data::encode and Data::decode plus a means to return owned T. Please
-expose a stable type handle and operations when those exist in shared/.
+For src/publish.rs the GdsGraph reader and writer cover Data events.
+The overlay now uses them for primitive values and fixed arrays of
+primitives. To remove the remaining Rust, please supply a producer
+for each custom Data declaration, including default and named fields,
+About metadata, alternate encodings, callback refusal positions and
+construction and rollback of owned T. Matching a Shape alone cannot
+select a decoder. A game can intentionally reject otherwise valid bytes.
+GcTypedLook returns a u64 and cannot loan a Published with its Rc byte
+claim, static name, lazy shape callback and optional refusal. We need
+that projection and its retain and release operations across both the
+live list and the ordered change log. Formatting also needs the game's
+exact Shape Debug and DecodeError Display fragments.
+
 The group now compares the actual shape rows, including names. A
 wire shape omits names, so it cannot substitute for the live declaration.
 
@@ -176,3 +186,15 @@ gc_looks_scalar_history now pins a second key claim until final
 settlement. Its prepared map stores slot and birth. It charges one
 lookup per edit and replays insertions and withdrawals. Supplying five
 extra result words returns lookups, replays, visits, copies and allocations.
+
+## Registered publication values
+
+gc_looks_encode and gc_looks_decode use the game/data leaf tags 0
+through 10 for bool, integers and floats. Set array for a single fixed
+array of those elements. Supply one u64 per primitive, low bits first,
+and the exact byte extent. The writer canonicalizes NaNs. The reader
+retains the input bits. Successful decode returns zero. Failure returns
+the byte position in the upper half and a reason in the lower half
+(1 short input, 2 invalid bool, 3 trailing bytes, 4 invalid layout).
+Discard detached storage on failure. Only the concrete implementations
+in the scratch Data crate supply these conversion hooks.

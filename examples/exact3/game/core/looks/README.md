@@ -133,11 +133,25 @@ import test in oracle/graph.lsrk uses the same records across modules.
 current and previous values and publication history for a game with
 one u32 instance and the same u32 published under one name. It uses
 the Core shared providers for interning, comparison, cloning, typed
-reads and retirement. The log reads through a separate claim after
+reads, prepared map publication, work counters and retirement. The log reads through a separate claim after
 replacement or removal. The K run compares six observations at each
 of 16 presentations with [the Rust game](oracle/scalar.rs). See
 [the calling convention](NOTES.md) for capacity and lifetime.
 This closed path is separate from the generic Cargo adapter.
+
+The live [track operations](dispatch.lsrk) use the registered K
+interpolation routines for primitive, vector, quaternion, pose and array
+fields. A Track passes its eased weight once. The derive lends the Timed
+track fields for the K deadline calculation. Empty boxes and Still have
+no deadline. The game's own callbacks remain available for other types.
+
+[The publication codec](codec.lsrk) uses the shared graph, reader and
+writer for all eleven numeric and boolean primitives and fixed arrays
+of those primitives. The Rust bridge supplies typed bit conversions
+and detached output storage. The driver compares one million generated
+inputs, including truncated values, trailing bytes, invalid booleans,
+NaN payloads and signed zeros. An independent million comparisons use
+the original Lerp and Track deadline implementations.
 
 For the host projection, GcLooksPending rows and GcLooksBatch record
 the order of sets and withdrawals. K issues the next slot or retained
@@ -209,14 +223,13 @@ The check resolves libraries through Cargo artifact messages and uses
 the emitted Rust ABI. The scratch overlay retains the original test
 bodies. The negative control selects one forwarding entry per process,
 returns a fixed value before its K call and requires the corresponding
-original test to pass normally and fail with the bypass. A separate
-control changes only the answer to an observer query after K returns.
+original test to pass normally and fail with the bypass. Additional controls
+replace the answer after K returns for the observer, interpolation,
+track deadlines and both directions of the publication codec.
 The [observer driver](oracle/observer.rs) also challenges both tag and
 tick and checks a deliberately substituted Rust answer. An unmodified
 Rust observer is the independent reference in the ordinary run.
-The adapter
-builds no generated or derived Rust codec for these controls.
-Rust still supplies the generic Data implementations for Publish::new
+Rust still supplies custom Data implementations for Publish::new
 and Looks::read_publication, the declaration metadata, Debug formatting,
 user-defined TrackValue and Lerp bodies, and the integrated frame buffers.
 See [NOTES](NOTES.md) for what a K game must provide.
@@ -257,9 +270,9 @@ The generic game graph, unwinding and weak references remain Rust observations.
 
 ## Size accounting
 
-The fifteen production sources listed in join have 1,925 lines. The
-adapter has 705 lines, comprising 419 Rust lines and 286 Python lines.
-The other harness sources and check.sh have 3,900 lines, including 1,874
+The seventeen production sources listed in join have 2,049 lines. The
+adapter has 888 lines, comprising 462 Rust lines and 426 Python lines.
+The other harness sources and check.sh have 4,190 lines, including 1,973
 lines of K test fixtures. Counts use wc -l and exclude data files,
 generated programs and the two intentional compiler failures in repro/.
 Only the production sources count as the port.

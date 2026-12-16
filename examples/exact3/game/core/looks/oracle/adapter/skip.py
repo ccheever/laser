@@ -8,6 +8,8 @@ work=('exact_game_session','publications::tests::cumulative_work_crosses_u32_max
 hints=('suite','hints::')
 handoffs=('exact_game_core','handoffs_use_the_completed_set_in_both_orders')
 queries={
+    'gc_looks_encode':reader,
+    'gc_looks_decode':reader,
     'gc_looks_mix':('suite','track_phase::interpolation_keeps_a_fraction_finer_than_phase_units'),
     'gc_looks_until':('suite','track_deadline::a_declared_look_ends_at_its_last_track_and_an_unending_one_stays_awake'),
     'gc_looks_enqueue':reader,
@@ -43,6 +45,8 @@ queries={
 }
 
 answers={
+    'gc_looks_encode':'dst.fill(0);',
+    'gc_looks_decode':'dst.fill(0);',
     'gc_looks_mix':'a.fill(0.0); x.fill(0);',
     'gc_looks_until':'return Ok(Default::default());',
 }
@@ -56,7 +60,7 @@ def instrument(work,src):
     for name in queries:
         pos=abi.index('{',abi.index('pub fn '+name+'('))+1
         value='1' if name=='gc_looks_cursor' else 'Default::default()'
-        if name=='gc_looks_mix': value='true'
+        if name in ('gc_looks_mix','gc_looks_encode'): value='true'
         if name=='gc_looks_claimed': value='GcLooksStamp { present:1, space:0, ..Default::default() }'
         abi=abi[:pos]+f'''
     if super::looks_skip("{name}") {{ return Ok({value}); }}

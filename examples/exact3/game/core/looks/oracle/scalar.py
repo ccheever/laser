@@ -18,6 +18,10 @@ def index():
     return ''.join(internal(core/'shared'/(part+'.lsrk'))+'\n'
                    for part in ('banks','meter'))
 
+def codec():
+    return ''.join(internal(core/'shared'/(part+'.lsrk'))+'\n'
+                   for part in ('records','shapes','values'))
+
 def replay():
     lines = (here/'scalar.txt').read_text().splitlines()
     tests = ['pub fn test_gc_looks_scalar_score() -> bool:',

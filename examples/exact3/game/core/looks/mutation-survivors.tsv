@@ -29,3 +29,5 @@ scalar.lsrk	63	false	true	The successful prepare immediately precedes publish wi
 scalar.lsrk	75	false	true	A pending box starts empty and has the committed look type. This plain clone retains a live claim shared by at most the slot, the insertion copy and a log copy, far below the reference limit.
 scalar.lsrk	91	false	true	Every nonempty last box owns an independent claim. A plain release of that claim or of an empty box cannot fail. This check precedes assignment of pending.
 scalar.lsrk	96	false	true	At exit the sole slot is absent, empty, or still owns its current and optional before claims. Removal uses only plain releases and handles all three cases.
+dispatch.lsrk	21	0	1	Only the Fragile rule reads remaining. The wrapper accepts only Still and Tracks.
+dispatch.lsrk	22	1	2	The private pool holds at most one box. Its limit is an upper bound and does not reserve space. No second fill is attempted.
