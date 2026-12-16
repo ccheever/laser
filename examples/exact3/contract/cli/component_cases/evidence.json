@@ -1,0 +1,60 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build component.lsrk --release --lean --static-lib libcomponent.a --emit-abi abi",
+        "exit": 0,
+        "approved": 1,
+        "residual": 1
+      },
+      {
+        "command": "$LASER build component.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_component_growth -o component.wasm",
+        "exit": 0,
+        "approved": 1,
+        "residual": 1
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo test --offline --locked -p contract --test compiled_components --test it --no-run --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc @growth.args",
+        "exit": 0
+      },
+      {
+        "command": "./growth",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 0,
+        "passed": 42,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test growth_fault.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 40,
+        "failed": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      }
+    ],
+    "3": []
+  },
+  "growth_vectors": 42
+}

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/tests/compiled_components.rs,924,test,untouched,0,,component_cases
+contract/cli/tests/compiled_components.rs,924,test,partial,2,growth.lsrk,Encoded growth predicate only. Plans supplied by Rust.
 contract/cli/tests/compiled_components/generated_styles.rs,279,test,untouched,0,,component_cases
 contract/cli/tests/compiled_components/reviewed.rs,1140,test,untouched,0,,component_cases
 contract/cli/tests/it/child_derive_costs.rs,110,test,untouched,0,,component_cases

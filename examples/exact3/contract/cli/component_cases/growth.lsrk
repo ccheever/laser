@@ -1,0 +1,5 @@
+// The two fixtures differ by 350 uses. A smaller encoding also passes.
+@export_abi
+pub fn cli_component_growth(before, after: u64) -> bool:
+	if after<=before: return true
+	return after-before<=350*64
