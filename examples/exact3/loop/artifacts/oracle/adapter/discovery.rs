@@ -14,7 +14,7 @@ fn resolve(
     input.extend_from_slice(manifest.as_bytes());
     input.extend_from_slice(tracked.as_bytes());
     let mut state=[0;20];
-    let mut bytes=vec![0;input.len().saturating_mul(4).saturating_add(4096).min(u32::MAX as usize)];
+    let mut bytes=vec![0;manifest.len().saturating_mul(2).saturating_add(64).min(u32::MAX as usize)];
     let mut reply=[0;6];
     let mut action=0;
     let mut stat_error=String::new();
@@ -34,7 +34,11 @@ fn resolve(
                     (1,2)=>Err(cargo_error),
                     (1,3)=>Err(format!("resolve tracked manifest {manifest}: {stat_error}")),
                     (1,4)=>Err("cargo locate-project returned no workspace root".into()),
-                    (1,5)=>Err("invalid cargo locate-project response".into()),
+                    (1,5)=>{
+                        let doc=&bytes[dest..dest+state[12] as usize];
+                        let failure=super::art_abi::lo_artifacts_metadata(doc,&[],&[],false,&mut vec![0;doc.len()]).unwrap();
+                        Err(super::artifact_json_error(doc,failure))
+                    },
                     _=>Err(format!("workspace resolution refused: {}",state[15])),
                 }
             }
@@ -65,7 +69,11 @@ fn resolve(
             }
             _=>unreachable!()
         };
-        if payload.len()>state[10] as usize {return Err("workspace reply exceeds loan".into())}
+        let needed=(dest+payload.len()).saturating_mul(2).min(u32::MAX as usize);
+        if needed>bytes.len(){
+            bytes.resize(needed,0);
+            assert!(super::art_abi::lo_artifacts_extend(&mut state,needed as u32).unwrap());
+        }
         bytes[dest..dest+payload.len()].copy_from_slice(&payload);
         reply[5]=payload.len() as u64;
         action=1;

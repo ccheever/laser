@@ -25,7 +25,8 @@ def check(folder,work):
         for f in Path('vendor/base').glob('*.lsrk'):
             shutil.copy(f,d)
         def build(fault=None,change=None):
-            source='\n'.join(change if f==fault else f.read_text() for f in files())
+            from assembly import assemble
+            source=assemble(fault,change)
             (d/'artifacts.lsrk').write_text(source)
             subprocess.run([os.environ['LASER'],'build','artifacts.lsrk','--dev','--lean','--target=wasm32','-o','fault.wasm'],cwd=d,check=True,stdout=subprocess.DEVNULL)
             return exercise(d/'fault.wasm')
