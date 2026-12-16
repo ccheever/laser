@@ -220,3 +220,34 @@ sample is historical. Normal checks verify the per-source hashes, pins,
 shared modules, vendors, command inputs, vectors and ledger digests
 in [the summary](mutation-summary.json). Input digests for the older
 results were recorded at this refresh. Those files were not swept again.
+
+### G1. Linked and stock rerun
+
+The full check finished on compiler 3214567e. The [linked evidence](evidence.json)
+includes the unchanged routing tests (41 passed, three ignored, all 71
+trace counts unchanged), cold transport (passed), requests (seven passed,
+one failed), the shell (one failure), the dependent (85 passed, six failed,
+21 ignored), web (1,038 passed, 46 failed, 250 ignored) and the walk
+(passed, 4,848 publication rows and 8,500 session builds). The web run
+recorded 60 threads completing duplicate lookup. Each stock control had
+the same test counts and failure names as the linked run. The mechanism
+matrix passed on both. The earlier intermittent failures are preserved
+in [the isolated runs](oracle/failures/matrix-replay.txt).
+
+The [joined run](providers.json) approved 5,157 sites and kept 1,810
+runtime checks on each target. It matched its own seven passes and
+one failure against stock and matched all 505 output files. The isolated
+encoder verified 1,480 documents in 501 accepted publications.
+
+The full check exited zero. The raw suites still have failures and both
+completion flags remain false. The new comparison checks status,
+multiplicity, counts and failure names and rejects missing summaries.
+The paired gate also exercises synthetic missing tests, changed names,
+missing repeated failures and exits inconsistent with the results.
+The failure logs are in [oracle/failures](oracle/failures).
+
+A clean export built with a nonexistent Rust tree and reproduced
+the same native and Wasm counts and source hash. The six vendored
+base files match snapshot 007. The exported check accepted the
+committed mutation ledger and refused it after I changed options.tsv
+in the scratch copy.

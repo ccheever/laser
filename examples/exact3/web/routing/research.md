@@ -437,3 +437,27 @@ validation from duplicate detection. A compiled route query that
 borrows the shared table could avoid two full JSON projections on each
 lookup. Both need ownership and lifetime agreements with the providers.
 Keep these optimizations separate from the audit fixes.
+
+### Integrated publication after the second audit
+
+[observed] Four alternating [pairs](publication-cost.json) ran the
+same publish_route_requests test with the joined K providers and
+stock Rust. Both executables used Cargo's test profile with debug
+information disabled. K used its release build. Each arm exceeded
+the same size ceilings. All 505 files matched in the separate
+correctness comparison.
+
+| Joined / stock | Median paired ratio | Observed range |
+|---|---:|---:|
+| CPU time | 1.220 | 1.213–1.230 |
+| Elapsed time | 1.388 | 1.112–1.434 |
+| Peak RSS | 1.009 | 0.973–1.037 |
+
+[observed] Median peak RSS was 203.90 MiB for the joined executable
+and 201.35 MiB for stock. The ranges are sample extrema. Four pairs
+under shared load leave substantial uncertainty in elapsed time.
+CPU time rose in every pair. This measurement includes history,
+expressions, mutation and routespec alongside routing. It cannot
+isolate routing's contribution or demonstrate optimized parity.
+Keep the Rust implementation while the owner interfaces and the
+optimized integrated comparison remain open.
