@@ -132,6 +132,7 @@ mod nodes;
 mod product;
 mod projection;
 mod tier;
+mod shared_bindings;
 mod values;
 fn features(p: &Plan) {
     use projection::*;

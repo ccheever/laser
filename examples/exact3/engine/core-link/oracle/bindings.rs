@@ -17,7 +17,26 @@ impl Random {
         self.0 as usize % limit
     }
 }
+mod shared_bindings;
+
+fn check_shared() {
+    let mut checked = 0;
+    for n in [1,2,3,5] {
+        let p = shared_bindings::plan(n);
+        let expected = r::plan_tier2_text_promotions(&p);
+        assert_eq!(expected.len(),n);
+        assert_eq!(expected,k::plan_tier2_text_promotions(&p));
+        assert_eq!(r::plan_needs_tier2_text(&p),k::plan_needs_tier2_text(&p));
+        for skip in [None,Some(BTreeSet::new()),Some(BTreeSet::from([0]))] {
+            assert_eq!(r::tier2::promotions_skipping(&p,skip.as_ref()),
+                k::tier2::promotions_skipping(&p,skip.as_ref()));
+        }
+        checked += 1;
+    }
+    println!("shared_plans={checked}");
+}
 fn main() {
+    check_shared();
     store_checks();
     border_checks(&mut Random(0x36981));
     easing_checks(&mut Random(0xaa3328));
