@@ -49,7 +49,7 @@ The Rust fixture tree stays unchanged. Node runs the WebAssembly replay.
   changed replay inputs.
 
 The seven original K files contain 706 lines. Scaffolding is excluded.
-There are 826 lines in oracle/adapter, 1,114 other non-vector lines in
+There are 826 lines in oracle/adapter, 1,115 other non-vector lines in
 oracle and eight in check.sh. The counts include the copied observation
 and location mirrors. The generated ABI, archives, drivers and scratch
 sources are build outputs. Production sources follow [join.list](join.list).
