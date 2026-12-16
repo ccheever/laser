@@ -33,6 +33,28 @@ fn cp_session_return_value(bytes: Slice[u8], edit dst: Slice[u8]) -> u32:
 // until it receives a final count and the entire byte prefix.
 fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8], args: Slice[u64], edit msg: Slice[u64], mode: u32, edit intents: Slice[u64], edit output: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	var heap: FixedArray[u8,2310]=fixed_new()
+	return cp_session_evaluate_heap(edit roots:, code:, tags:, args:, edit msg:, mode:, edit intents:, edit output:, edit heap: heap.as_mut_slice())
+
+// Retain the fixed stack for ordinary calls. A longer input needs
+// room for the original values and a collected copy for a command.
+// The new loan is private to one attempt. A full buffer still returns
+// status 6 before any staged effect can be published.
+pub fn cp_session_value_space(size: u64) -> u32:
+	facets no_gc
+	if size<=1149: return 0
+	if size>(0x7fffffff-2310)/2: return 0xffffffff
+	return 2310+2*as_u32(size)
+
+pub fn cp_session_value_loan(code, loans: Slice[u8], rows: Slice[u64], edit msg: Slice[u64], edit stores: Slice[u64], edit output, edit heap: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if msg.len<6: return 8
+	if heap.len<6: return 6
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	return cp_session_evaluate_heap(edit roots:, code:, tags: loans, args: rows, edit msg:, mode: CP_ACTION_VALUES, edit intents: stores, edit output:, edit heap:)
+
+fn cp_session_evaluate_heap(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8], args: Slice[u64], edit msg: Slice[u64], mode: u32, edit intents: Slice[u64], edit output: Slice[u8], edit heap: Slice[u8]) -> u32:
+	facets no_gc, fuel
 	let action=msg[0]
 	let preflight=cp_session_preflight(action:, total: msg[1], expected: msg[2], actual: msg[3])
 	if preflight==11:
@@ -66,10 +88,9 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 	if as_u32(lowered>>32)==CE_SPACE: return 6
 	if lowered>256: return 8
 	var mem: FixedArray[u32,512]=fixed_new()
-	var heap: FixedArray[u8,2310]=fixed_new()
 	var frame=ce_frame(n: as_u32(lowered), limit: 256, depth: 0)
-	var writer=ce_writer(2310)
-	if ce_init(edit h: heap.as_mut_slice(), edit w: writer, edit mem: mem.as_mut_slice(), edit f: frame, locals: b"")!=0: return 6
+	var writer=ce_writer(as_u64(heap.len))
+	if ce_init(edit h: heap, edit w: writer, edit mem: mem.as_mut_slice(), edit f: frame, locals: b"")!=0: return 6
 	if mode!=CP_ACTION_DERIVE and not values:
 		let status=cp_session_stage(edit roots:, action: true, edit msg:)
 		if status!=0: return status
@@ -91,7 +112,7 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 				if frame.sp!=1: return 12
 				let top=mem[0]
 				if heap[top]!=0: return 12
-				let result=heap.as_slice().read_u64_le(top+1)
+				let result=heap.read_u64_le(top+1)
 				if not cp_session_finite(result):
 					msg[0]=msg[5]
 					return 14
@@ -127,7 +148,7 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 				cursor+=2
 				let count_args=as_u32(arg)&65535
 				if count_args>frame.sp: return 8
-				let pack=ce_collect(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, count: count_args, t: 14)
+				let pack=ce_collect(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap, edit w: writer, count: count_args, t: 14)
 				if pack==CE_WORDS or pack==CE_SPACE: return 6
 				if pack!=0: return 12
 			else:
@@ -142,11 +163,11 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 			frame.sp-=1
 			let at=mem[frame.sp]
 			if values:
-				let end=ce_end(s: heap.as_slice().take(writer.pos), at:)
+				let end=ce_end(s: heap.take(writer.pos), at:)
 				if end==CE_BAD: return 8
 				let size=end-at
 				if size>output.len-used or written>=intents.len/3: return 6
-				if cp_session_return_value(bytes: heap.as_slice().tail(at).take(size), edit dst: output.tail_mut(used))!=0: return 8
+				if cp_session_return_value(bytes: heap.tail(at).take(size), edit dst: output.tail_mut(used))!=0: return 8
 				if 6+written<msg.len:
 					let replies=(cursor-as_u32(msg[5]))/2
 					msg[6+written]=cp_session_origin(sources: sources.as_slice().take(replies), at:)
@@ -162,7 +183,7 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 			if tag>1 or heap[at]!=tag: return 12
 			var value: u64=0
 			if tag==1: value=as_u64(heap[at+1])
-			else: value=heap.as_slice().read_u64_le(at+1)
+			else: value=heap.read_u64_le(at+1)
 			if invalid==0xffffffffffffffff and not cp_session_finite(value): invalid=arg
 			let id=as_u32(arg)
 			var slot=roots.at(id)
@@ -178,7 +199,7 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 			continue
 		var err: u32=0
 		if values and op==33:
-			err=cp_session_call(edit frame:, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, id: as_u32(head)>>8, n: as_u32(arg))
+			err=cp_session_call(edit frame:, edit mem: mem.as_mut_slice(), edit h: heap, edit w: writer, id: as_u32(head)>>8, n: as_u32(arg))
 		else if values and op==13:
 			// The lowered operand is a plan type id. Record construction
 			// takes its field count, independently of the borrowed bytes.
@@ -190,7 +211,7 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 			if args[cursor]!=key or args[cursor+1]>0xffffffff: return 8
 			let width=as_u32(args[cursor+1])
 			cursor+=2
-			err=ce_collect(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, count: width, t: 13)
+			err=ce_collect(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap, edit w: writer, count: width, t: 13)
 		else if values and (op==2 or op==6 or op==9):
 			if op==6 and arg>=as_u64(limit): return 8
 			if op==9 and arg>=as_u64(count): return 8
@@ -205,9 +226,9 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 			let start=writer.pos
 			sources[(cursor-as_u32(msg[5]))/2]=start
 			let size=end-offset
-			if not ce_put(edit dst: heap.as_mut_slice(), edit w: writer, s: tags.tail(offset).take(size)): return 6
-			if cp_session_retag(edit value: heap.as_mut_slice().tail_mut(start).take_mut(size))!=0: return 8
-			if not ce_valid_value(s: heap.as_slice().tail(start).take(size)): return 8
+			if not ce_put(edit dst: heap, edit w: writer, s: tags.tail(offset).take(size)): return 6
+			if cp_session_retag(edit value: heap.tail_mut(start).take_mut(size))!=0: return 8
+			if not ce_valid_value(s: heap.tail(start).take(size)): return 8
 			if op==2 and heap[start]!=2: return 8
 			cursor+=2
 			offset=end
@@ -231,14 +252,14 @@ fn cp_session_evaluate(edit roots: Arena[CpSessionNumber], code, tags: Slice[u8]
 				if value>1: return 8
 				err=ce_push_bool(edit f: frame, edit mem: mem.as_mut_slice(), value: value!=0)
 			else if tag!=0: return 12
-			else: err=ce_push_number(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, bits: value)
+			else: err=ce_push_number(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap, edit w: writer, bits: value)
 		else:
 			if op>=37 and op<=39:
-				err=ce_callback(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, steps: steps.as_slice(), arg: arg)
+				err=ce_callback(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap, edit w: writer, steps: steps.as_slice(), arg: arg)
 			else:
 				let extra=values and ((op>=3 and op<=5) or op==12 or op==14 or op==28 or op==31 or op==32)
 				if not extra and op>1 and (op<15 or op>27) and op!=29 and op!=30 and op!=36: return 12
-				err=ce_expression(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit w: writer, steps: steps.as_slice(), arg:)
+				err=ce_expression(edit f: frame, edit mem: mem.as_mut_slice(), edit h: heap, edit w: writer, steps: steps.as_slice(), arg:)
 		if err==CE_WORDS or err==CE_SPACE: return 6
 		if err!=0: return 12
 	return 8

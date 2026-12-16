@@ -1490,3 +1490,10 @@ EDITS.update({
     'page_mount_scope': ('if id>deriving or id>=flats.len/2', 'if id>=deriving or id>=flats.len/2'),
     'page_mount_index': ('cd_length_index(has_field: op==7', 'cd_length_index(has_field: op==8'),
 })
+
+EDITS.update({
+    'loan_heap_space': ('var writer=ce_writer(as_u64(heap.len))', 'var writer=ce_writer(2310)'),
+    'loan_heap_limit': ('if size>(0x7fffffff-2310)/2', 'if size>=(0x7fffffff-2310)/2'),
+    'loan_heap_small': ('if size<=1149: return 0', 'if size<1149: return 0'),
+    'loan_heap_copy': ('return 2310+2*as_u32(size)', 'return 2310+as_u32(size)'),
+})

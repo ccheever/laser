@@ -349,10 +349,9 @@ fn pack_nodes(mut loan:Loan<'_>, dst:&mut Vec<u8>, limit:usize, live:bool) -> bo
     }
 }
 
-pub(super) fn value_action(
+pub(super) fn value_action<const DATA:bool>(
     plan:&super::Plan, state:&super::State, id:super::ActionsId,
-    params:&[super::Value], writes:&mut Vec<(super::SlotsId,super::Value)>,
-    commands:&mut Vec<(String, Vec<super::Value>)>,
+    params:&[super::Value], scope:&mut super::Image<'_, DATA>,
 ) -> bool {
     use super::{SlotsId,Value};
     let row=&plan.actions[id.0 as usize];
@@ -368,13 +367,25 @@ pub(super) fn value_action(
     state.session_port.as_ref().unwrap().declaration_page(id, &mut keys[..used]);
     let mut input=Vec::new();
     let mut stores=[0;768];
-    let mut output=[0;2310];
+    let mut inline_bytes=[0;2310];
+    let mut heap=Vec::new();
+    let mut large=Vec::new();
     let mut sources:[Option<&Value>;256]=[None;256];
     for attempt in 0..=256 {
         let mut msg=[0;262];
         msg[..6].copy_from_slice(&[id.0 as u64,plan.actions.len() as u64,row.params.len as u64,
                      params.len() as u64,plan.slots.len() as u64,row.writes.len as u64]);
-        let status=native::ffi::cp_session_values(code,&input,&keys[..used],&mut msg,&mut stores,&mut output).unwrap();
+        let space=native::ffi::cp_session_value_space(input.len() as u64).unwrap();
+        if space==u32::MAX {return false;}
+        let (status,output)=if space==0 {
+            let status=native::ffi::cp_session_values(code,&input,&keys[..used],&mut msg,&mut stores,&mut inline_bytes).unwrap();
+            (status,&inline_bytes[..])
+        } else {
+            heap.resize(space as usize,0);
+            large.resize(space as usize,0);
+            let status=native::ffi::cp_session_value_loan(code,&input,&keys[..used],&mut msg,&mut stores,&mut large,&mut heap).unwrap();
+            (status,&large[..])
+        };
         if status==15 && attempt<256 {
             let key=msg[0];
             let index=key as u32;
@@ -411,7 +422,7 @@ pub(super) fn value_action(
                 }
                 _=>return false,
             };
-            let remaining=2304-input.len();
+            let remaining=i32::MAX as usize-input.len();
             if !pack_loan(loan,&mut input,remaining) {return false;}
             keys[used]=key;
             keys[used+1]=input.len() as u64;
@@ -439,7 +450,7 @@ pub(super) fn value_action(
                 let name=(entry[0]>>16) as u32;
                 let Value::List(items)=value else {return false;};
                 assert_eq!(items.len(),entry[0] as u16 as usize);
-                emitted.push((plan.strings[name as usize].to_string(),items.iter().cloned().collect()));
+                emitted.push((exact_plan::StrId(name),items.iter().cloned().collect(),entry[2] as u32 as usize));
             } else {
                 staged.push((SlotsId(entry[0] as u32),value,entry[2]));
             }
@@ -449,9 +460,17 @@ pub(super) fn value_action(
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
             std::eprintln!("K value {} {attempt} {} {:?}",id.0,msg[0],&output[..begin]);
         }
-        commands.extend(emitted);
+        // The real Image performs the same command access check for
+        // small and large inputs. No command escapes a refused attempt.
+        let prior=scope.commands.len();
+        for (name,args,pc) in emitted {
+            if super::Scope::command(scope,name,args,pc).is_err() {
+                scope.commands.truncate(prior);
+                return false;
+            }
+        }
         for (slot,value,pc) in staged {
-            writes.push((slot,value));
+            scope.writes.push((slot,value));
             port.store_pc(slot,pc);
         }
         return true;
