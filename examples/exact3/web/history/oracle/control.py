@@ -37,7 +37,7 @@ def generated(work,run):
     import json
     r=json.loads(run(work/'generated'))
     r['entries']=['persist_init','persist_commit','fragment_href','route_instances','split_stack','kept_wire','instance_edit','kept_session']
-    r['part_cases']=dict(total=r['per_entry'],valid_per_writer=r['per_entry']-r['invalid_scripts'],writers=['persist_commit','persist_init','fragment_href'])
+    r['part_cases']=dict(total=r['per_entry'],valid_per_writer=r['per_entry']-r['invalid_scripts'],writers=['persist_commit','persist_init','fragment_href','code_replace','kept_wire','instance_edit'])
     assert r['per_entry']>=1000000
     print(r,flush=True)
     return r

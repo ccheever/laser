@@ -1,0 +1,52 @@
+from "classes.lsrk" import ClClassSource, cl_classes_add, cl_classes_find
+from "inherit_ops.lsrk" import cl_theme_inherit_partition
+
+// Apply the design group's inherited-dial test before publishing a
+// declaration. Keep the three ranges in the same class source. Work,
+// kept and omitted are disposable scratch. Attr handles index names
+// in the same generation. Each projection is four words in inherit.lsrk.
+pub fn cl_filter_declare(edit sources: Arena[ClClassSource], edit attrs: Arena[u32], generation: u64, declaration, span: u32, raw: Slice[u32], data: Slice[u8], dials, projection: Slice[u32], styles: Slice[u8], capture: bool, edit kept: Slice[u32], edit omitted: Slice[u32], edit work: Slice[u64]) -> u32:
+  facets fuel
+  requires declaration<4294967295 and span<4294967295
+  if projection.len/4!=raw.len: return 4294967295
+  var mode: u32=1
+  if capture: mode=2
+  let status=cl_theme_inherit_partition(data:, dials:, attrs: projection, styles:, mode:, edit kept:, edit omitted:, edit work:)
+  if status!=0: return 4294967295
+  let a=as_u32(work[3])
+  let b=as_u32(work[4])
+  for i in 0..<a:
+    kept[i]=raw[kept[i]]
+  for i in 0..<b:
+    omitted[i]=raw[omitted[i]]
+  return cl_classes_add(edit sources:, edit attrs:, generation:, declaration:, span:, raw:, kept: kept.take(a), omitted: omitted.take(b))
+
+// class::rows for a named style. The explicit element names suppress
+// *every* matching declaration. Keep other repeated rows in order.
+// Use raw for pre-bind reads, kept for the active lowering pass.
+pub fn cl_filter_class(sources: Arena[ClClassSource], attrs, slots: Arena[u32], generation: u64, handle: u32, raw: bool, names, own: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  let id=cl_classes_find(sources:, slots:, generation:, handle:)
+  if id==none: return none
+  let row=sources.at(id)
+  var start=row.kept
+  var end=row.omitted
+  if raw:
+    start=row.raw
+    end=row.kept
+  if end>attrs.len: return none
+  var n: u32=0
+  for i in start..<end:
+    let at=attrs.at(i)
+    if at>=names.len or names[at]==none: return none
+    var explicit=false
+    for j in 0..<own.len:
+      if names[at]==own[j]:
+        explicit=true
+        break
+    if not explicit:
+      if n>=dst.len: return none
+      dst[n]=at
+      n+=1
+  return n

@@ -1,0 +1,32 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_attr_at
+from "syntax_index.lsrk" import ClSyntaxUse, cl_syntax_index, cl_syntax_visit
+from "occurrences.lsrk" import ClOccurrence
+
+// The caller lends one parent and its attribute projection. Preserve
+// each local occurrence even when multiple names or spans coincide.
+@export_abi
+pub fn cl_motion_rows(parent: u32, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit selected: Slice[u32]) -> u32:
+  facets fuel
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  let lease=cl_params_document(edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  if lease.generation==0 or parent>=lease.rows: return CL_NONE
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  if not cl_syntax_index(lease:, edit entries:, edit links:, cells:, edit uses:, generation: lease.generation, root: lease.root): return CL_NONE
+  let count=uses.len
+  var ordinal: u32=0
+  var n: u32=0
+  for i in 0..<count:
+    let attr=uses.at(i)
+    if not attr.attr: continue
+    if cs_attr_at(lease:, edit entries:, edit links:, parent:, index: ordinal)!=attr.node: return CL_NONE
+    let at=attr.name*2
+    let name=text.tail(ranges[at]).take(ranges[at+1]-ranges[at])
+    if cl_motion_is_row(name:):
+      let id=cl_syntax_visit(lease:, uses:, edit visits:, id: i+1, parent: CL_NONE, scope: parent)
+      if id==CL_NONE or visits.at(id).node!=attr.value or n==selected.len: return CL_NONE
+      selected[n]=ordinal
+      n=n+1
+    ordinal=ordinal+1
+  return n

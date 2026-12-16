@@ -275,3 +275,28 @@ over 200 traces. Both programs consumed the same 2,048-byte request per trace.
 The median was 46.45 ms for Rust and 47.91 ms for K. The K minus Rust
 difference changed sign between pairs. The machine was shared and mutation
 testing was in progress, so these samples support no general speed claim.
+
+## Checked table loans
+
+[observed] The typed builder in contract/types already supplies a table
+offset in the route arena. Its caller previously discarded that offset
+after validation. The shared module now publishes the same offset on
+success. Shape construction can borrow the original region, including its
+name index, global parameter order and each pattern's local key order.
+There is no second table or new routing algorithm. See
+[the stable interface](EXPORTS.md) and [the builder tests](oracle/shared_builder.lsrk).
+
+[observed] The sibling import tests exercise the checked index, fallback,
+read-only name lookup, parameter order and reuse with route_again. The
+typed tests distinguish a rule violation that returns its diagnostic
+from a short region that cannot hold that diagnostic. At integrated
+revision 03cc742837 a scratch probe joined the unchanged ct_routes_build
+and its existing route dependencies with shared/route_table.lsrk. All
+three test builds kept the original handle and read row and parameter
+IDs after checking. This probe did not change the consumer's source or
+credit its waiting lines to route.
+
+[observed] The base 007 text snapshot supplies byte-identical base_scalar
+and base_validate bodies to the joined route module. The current pinned
+compiler bundles std/fmt_bytes.lsr during Rust compilation, so the Pilot
+build includes std in the same pinned archive as crates.

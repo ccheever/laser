@@ -122,8 +122,9 @@ pub fn cl_resource_args(source, method, body, document: Slice[u8], flags, argc, 
     n+=2
   if identity!=CL_NONE:
     dst[n]=10
-    if identity>argc or argc-identity>65535: dst[n]=27
-    else: dst[n+1]=argc-identity
+    let context=cl_sources_context(argc:, identity:)
+    if context==CL_NONE: dst[n]=27
+    else: dst[n+1]=context
     n+=2
   return n/2
 
@@ -168,3 +169,7 @@ pub fn cl_sources_resource_message(reason: u32, name, source, method, extra: Sli
   let size=cl_sources_walk_message(reason:, name: extra, edit dst: dst.tail_mut(n))
   if size==CL_NONE: return CL_NONE
   return cl_put(edit dst:, pos: n+size, part: b". A kept answer is shown at the next launch only for the request that launch sends, which it computes before any answer lands")
+
+fn cl_sources_context(argc, identity: u32) -> u32:
+  if identity>argc or argc-identity>65535: return CL_NONE
+  return argc-identity

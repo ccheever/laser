@@ -1,0 +1,28 @@
+@export_abi
+pub fn test_ce_inspect_catalog() -> bool:
+	var s=CeInspectFiles(count:0,used:0)
+	var d: FixedArray[u8,5]=fixed_new()
+	var e: FixedArray[u32,3]=fixed_new()
+	if ce_inspect_file_add(edit store:s,edit data:d.as_mut_slice(),edit ends:e.as_mut_slice(),path:b"")!=0: return false
+	if ce_inspect_file_add(edit store:s,edit data:d.as_mut_slice().take_mut(2),edit ends:e.as_mut_slice(),path:b"a/b")!=-1: return false
+	if s.used!=0 or s.count!=1: return false
+	if ce_inspect_file_add(edit store:s,edit data:d.as_mut_slice(),edit ends:e.as_mut_slice(),path:b"a/b")!=1: return false
+	if ce_inspect_file_add(edit store:s,edit data:d.as_mut_slice(),edit ends:e.as_mut_slice(),path:b"cde")!=-1: return false
+	if ce_inspect_file_add(edit store:s,edit data:d.as_mut_slice(),edit ends:e.as_mut_slice(),path:b"c\xff")!=2: return false
+	if ce_inspect_file_add(edit store:s,edit data:d.as_mut_slice(),edit ends:e.as_mut_slice(),path:b"a///./b/")!=1: return false
+	if ce_inspect_file_add(edit store:s,edit data:d.as_mut_slice(),edit ends:e.as_mut_slice(),path:b"x")!=-1: return false
+	if s.count!=3 or s.used!=5 or e[1]!=3 or e[2]!=5 or not d.as_slice().eq_at(0,b"a/bc\xff"): return false
+	let a=ce_inspect_file_get(store:s,ends:e.as_slice(),index:0)
+	let b=ce_inspect_file_get(store:s,ends:e.as_slice(),index:2)
+	if a.first!=0 or a.count!=0 or b.first!=3 or b.count!=2: return false
+	if ce_inspect_file_get(store:s,ends:e.as_slice(),index:3).first!=4294967295: return false
+	e[1]=6
+	if ce_inspect_file_add(edit store:s,edit data:d.as_mut_slice(),edit ends:e.as_mut_slice(),path:b"x")!=-2: return false
+	if ce_inspect_file_get(store:s,ends:e.as_slice(),index:1).first!=4294967295: return false
+	if ce_inspect_file_get(store:s,ends:e.as_slice(),index:2).first!=4294967295: return false
+	let expected=b"x: the source differs from the mounted publication; reopen the app"
+	var msg: FixedArray[u8,80]=fixed_new()
+	if ce_inspect_revision_error(file:b"\xff",edit dst:msg.as_mut_slice())!= -2: return false
+	if ce_inspect_revision_error(file:b"x",edit dst:msg.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	if ce_inspect_revision_error(file:b"x",edit dst:msg.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len): return false
+	return msg.as_slice().eq_at(0,expected)

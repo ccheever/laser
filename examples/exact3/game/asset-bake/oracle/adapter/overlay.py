@@ -247,14 +247,6 @@ substitute('usize::from(k.clamp(1, 5))','ab_bridge::ab_declaration(k as u32).unw
 replace('bake.rs','    for a in &inputs.declared {', '    let files = assets.keys()', (here/'names.rs').read_text())
 replace('bake.rs','fn kind_name(', 'fn hash(bytes:', (here/'name_error.rs').read_text())
 replace('bake.rs','/// The refusals of a rectangle', '/// Decodes one file and makes its record', '')
-substitute('        match text(p, b).map(|t| settings::settings(&t)) {','''        let issue=|s:&Settings|ab_bridge::ab_setting_for(*kind as u32,s.pack_pcm.is_some(),s.aseprite.is_some(),s.grid.is_some(),
-            !s.rects.is_empty(),s.filter.is_some(),s.whole.is_some(),s.group.as_deref().unwrap_or("start").as_bytes()).unwrap();
-        match text(p, b).map(|t| settings::settings(&t)) {''')
-replace('bake.rs','            Ok(Ok(Settings {', '                let message = "`pack-pcm`','''            Ok(Ok(s)) if issue(&s)==1=>{
-                let line=s.pack_pcm.unwrap();''')
-replace('bake.rs','            Ok(Ok(s))\n                if (*kind', '                let message = if *kind', '            Ok(Ok(s)) if issue(&s)==2=>{')
-replace('bake.rs','            Ok(Ok(s))\n                if *kind == Kind::Sound', '                let message = "puts a sound', '            Ok(Ok(s)) if issue(&s)==3=>{')
-substitute('if s.grid.is_some() || !s.rects.is_empty() || s.whole.is_some() {','if issue(&s)==4 {')
 replace('aseprite/timing.rs','fn join_track<','fn collect_sheets(',(here/'layers.rs').read_text())
 replace('bake.rs','            let shape = format!(', '        };\n        work.hashed', (here/'shape.rs').read_text())
 replace('bake.rs','    let named: BTreeSet<&str>','    let mut images =',(here/'schedule.rs').read_text())
@@ -317,6 +309,15 @@ replace('bake.rs','    let assets: BTreeMap<','        let Some((kind, _)) = ass
     for entry in index.imports.chunks_exact(2){
         let (p,b)=&inputs.files[entry[0] as usize];
         let target=&p[..entry[1] as usize];''')
+replace('bake.rs','        let Some((kind, _)) = assets.get(target)','    let kind = |k: u8|', (here/'imports.rs').read_text())
+replace('bake.rs','        match refs {','                    images.insert(picture);', '''
+        match refs {
+            Err(why) => refused.push(bake_issue(14,0,0,0,0,&why,"","").0.at(at(path),0)),
+            Ok(refs) => {
+                for picture in refs {
+                    if !assets.contains_key(picture.path.as_str()) {
+                        refused.push(bake_issue(6,0,0,0,0,&picture.path,"","").0.at(at(path),0));
+                    }''')
 substitute('    let mut images = BTreeSet::new();','    let mut refs_pending = Vec::new();')
 substitute('                    images.insert(picture);','                    refs_pending.push(picture);')
 replace('bake.rs','    let mut notes: Vec<String> = (assets.keys())','    let mut counts=[0;3];','''
@@ -333,8 +334,8 @@ with (src/'bake.rs').open('a') as f:
 replace('disk.rs','    let mut files = Vec::new();','/// Writes a prepared bake into',(here/'prepare.rs').read_text())
 replace('disk.rs','    write_dir(out, prepare_dir(',None,'    directory(assets,out,declared,named,hz,seeds,true)\n}')
 replace('settings.rs','    fn default() -> Manifest {','type Errors =','    fn default()->Manifest{manifest("").unwrap()}\n}\n')
-replace('bake.rs','        String::from_utf8(b.to_vec()).map_err(', '    };\n    let faults_at', '''
-        if !ab_bridge::gd_utf8(b).unwrap(){return Err(fault.at(at(p),0));}
+replace('bake.rs','        let fault = Fault::new("A-syntax", "is not UTF-8 text"', '    };\n    let faults_at', '''
+        if !ab_bridge::gd_utf8(b).unwrap(){return Err(bake_issue(7,0,0,0,0,"","","").0.at(at(p),0));}
         Ok(String::from_utf8(b.to_vec()).unwrap())''')
 replace('bake.rs','    let mut picture_joint_keys:', '    let mut extra_records:', '''
     let mut picture_keys=vec![Vec::<u64>::new();held.len()];

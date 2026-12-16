@@ -356,6 +356,8 @@ fn gs_directory_limits() -> bool:
 
 fn gs_node_limits() -> bool:
 	facets fuel
+	if not gs_layout_cases(): return false
+	if not gs_path_ties(): return false
 	var parent: FixedArray[u32, 3]=fixed_new()
 	var first: FixedArray[u32, 3]=fixed_new()
 	var counts: FixedArray[u32, 3]=fixed_new()
@@ -622,3 +624,83 @@ fn gs_hole_cases() -> bool:
 		if reader.pos!=expected: return false
 	bytes[41]=3
 	return gs_holes(data: bytes.as_slice(), at: 29)==GS_NONE
+
+fn gs_layout_cases() -> bool:
+	facets fuel
+	var nodes: FixedArray[GsNode, 2]=fixed_new()
+	var paths: FixedArray[u32, 2]=fixed_new()
+	var rows: FixedArray[GsRowPlan, 3]=fixed_new()
+	var holes: FixedArray[GsHolePath, 7]=fixed_new()
+	var tags: FixedArray[u32, 5]=fixed_new()
+	tags[0]=3
+	tags[1]=1
+	tags[2]=1
+	tags[3]=3
+	tags[4]=1
+	for i in 0..<16:
+		nodes[0]=GsNode(parent: GS_NONE, first: 0, count: 1)
+		nodes[1]=GsNode(parent: 0, first: 1, count: 2)
+		paths[0]=1
+		paths[1]=1
+		rows[0]=GsRowPlan(node: 77, begin: 77, end: 77)
+		holes[0]=GsHolePath(row: 0, start: 0, size: 1, ordinal: 9)
+		holes[1]=GsHolePath(row: 0, start: 1, size: 2, ordinal: 9)
+		holes[2]=GsHolePath(row: 0, start: 4, size: 1, ordinal: 9)
+		holes[3]=GsHolePath(row: 0, start: 2, size: 2, ordinal: 9)
+		holes[4]=GsHolePath(row: 0, start: 5, size: 0, ordinal: 9)
+		holes[5]=GsHolePath(row: 2, start: 1, size: 2, ordinal: 9)
+		holes[6]=GsHolePath(row: 2, start: 1, size: 2, ordinal: 9)
+		var expected: u32=0
+		var n: u32=1
+		if i==1: nodes[1]=GsNode(parent: 1, first: 1, count: 2)
+		if i==2: nodes[1]=GsNode(parent: 0, first: 0, count: 2)
+		if i==3: nodes[1]=GsNode(parent: 0, first: 1, count: GS_NONE)
+		if i==4: nodes[1]=GsNode(parent: 0, first: 1, count: 1)
+		if i==5: paths[0]=2
+		if i==6: n=2
+		if i==7: paths[0]=0
+		if i==8 or i==12: nodes[1]=GsNode(parent: GS_NONE, first: 1, count: 2)
+		if i==9: holes[6]=GsHolePath(row: 2, start: 6, size: 0, ordinal: 9)
+		if i==10: holes[6]=GsHolePath(row: 2, start: 5, size: 1, ordinal: 9)
+		if i==11: holes[6]=GsHolePath(row: 1, start: 5, size: 0, ordinal: 9)
+		if i==13: n=0
+		if i==14:
+			n=2
+			paths[0]=0
+		if i==15:
+			n=2
+			paths[1]=0
+		if i>=1 and i<=3: expected=1
+		if i>=4 and i<=6 or i==15: expected=2
+		if i==7 or i==8: expected=3
+		if i==9 or i==10: expected=4
+		let code=gs_layout(nodes: nodes.as_slice(), paths: paths.as_slice().take(n), prefab: i!=12 and i!=14, tags: tags.as_slice(), edit holes: holes.as_mut_slice(), edit rows: rows.as_mut_slice())
+		if code!=expected: return false
+		if code!=0:
+			if rows.at(0).node!=77 or holes.at(0).ordinal!=9: return false
+		else:
+			if rows.at(0).node!=0 or rows.at(1).node!=1 or rows.at(2).node!=1: return false
+			if rows.at(0).begin!=0 or rows.at(0).end!=5: return false
+			if rows.at(1).begin!=5 or rows.at(1).end!=5 or rows.at(2).begin!=5: return false
+			if (rows.at(2).end==6)!=(i==11): return false
+			if holes.at(0).ordinal!=4 or holes.at(1).ordinal!=2 or holes.at(2).ordinal!=1: return false
+			if holes.at(3).ordinal!=3 or holes.at(4).ordinal!=0: return false
+			if holes.at(5).ordinal!=0: return false
+			if i!=11 and holes.at(6).ordinal!=1: return false
+	return true
+
+// With equal paths the input ordinal decides every child comparison.
+// A second ascending sequence forces a heap descent through the right child.
+fn gs_path_ties() -> bool:
+	facets fuel
+	var holes: FixedArray[GsHolePath, 7]=fixed_new()
+	var tags: FixedArray[u32, 7]=fixed_new()
+	for pass in 0..<2:
+		for i in 0..<7:
+			tags[i]=i*pass
+			holes[i]=GsHolePath(row: 0, start: i, size: 1, ordinal: i)
+		if gs_before(a: holes.at(3), b: holes.at(2), tags: tags.as_slice()): return false
+		let ordered=gs_order_paths(edit holes: holes.as_mut_slice(), tags: tags.as_slice(), base: 0, n: 7)
+		for i in 0..<7:
+			if holes.at(i).ordinal!=i: return false
+	return true

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+symbols.lsrk	28	1	base_compare(a: key, b: b"definitions")==0	false	refused	8	if base_compare(a: key, b: b"definitions")==0: return 32
+symbols.lsrk	35	1	tag==4	true	refused	10	if tag==4: return 128
+symbols.lsrk	46	1	tag==0 or tag>=16	false	SURVIVED	5	if tag==0 or tag>=16: return false
+symbols.lsrk	46	1	or	and	SURVIVED	12	if tag==0 or tag>=16: return false
+symbols.lsrk	47	1	==	!=	refused	11	if st[1]==depth: return true
+symbols.lsrk	48	1	false	true	SURVIVED	6	return false
+symbols.lsrk	52	1	!=	==	refused	5	if tag!=3 and (tag!=1 or reference): return false
+symbols.lsrk	52	1	false	true	refused	13	if tag!=3 and (tag!=1 or reference): return false
+symbols.lsrk	54	1	reference	true	refused	5	if reference: wanted=31
+symbols.lsrk	58	1	==	!=	refused	5	if tag==1:
+symbols.lsrk	59	1	==	!=	refused	11	if seen==7: return base_pull(s:, edit state: st)==2
+symbols.lsrk	64	1	==	!=	refused	14	if key==255: return false
+symbols.lsrk	68	1	(seen&key)!=0	true	refused	8	if (seen&key)!=0: return false
+symbols.lsrk	71	1	==	!=	refused	8	if key==1 or key==8:
+symbols.lsrk	71	1	==	!=	refused	11	if key==1 or key==8:
+symbols.lsrk	75	1	==	!=	refused	7	if key==1:
+symbols.lsrk	78	1	base_compare(a: text.tail(st[3]).take(as_u32(n)), b: b"fn")==0	false	refused	6	else if base_compare(a: text.tail(st[3]).take(as_u32(n)), b: b"fn")==0:
+symbols.lsrk	78	1	base_compare(a: text.tail(st[3]).take(as_u32(n)), b: b"fn")==0	true	refused	11	else if base_compare(a: text.tail(st[3]).take(as_u32(n)), b: b"fn")==0:
+symbols.lsrk	85	1	!=	==	refused	11	if st[6]!=0: return false
+symbols.lsrk	85	1	false	true	SURVIVED	11	if st[6]!=0: return false
+symbols.lsrk	86	1	key==2	false	refused	7	if key==2: row.line=st[5]
+symbols.lsrk	87	1	==	!=	refused	7	if key==4: row.col=st[5]
+symbols.lsrk	94	1	!=	==	refused	8	if base_pull(s:, edit state: st)!=1: return -2
+symbols.lsrk	95	1	true	false	refused	6	while true:
+symbols.lsrk	99	1	not web_bindings_location(s:, tag:, reference:, edit st:, edit text:, edit row:)	false	refused	7	if not web_bindings_location(s:, tag:, reference:, edit st:, edit text:, edit row:): return -2
+symbols.lsrk	101	1	not defs.push(row)	false	refused	5	if not defs.push(row): return -1
+symbols.lsrk	101	1	not defs.push(row)	true	refused	8	if not defs.push(row): return -1
+symbols.lsrk	102	1	==	!=	refused	7	else if row.call==1 and row.line==line and row.col==col:
+symbols.lsrk	103	1	base_compare(a: text.tail(row.start).take(row.count), b: file)==0	false	refused	6	if base_compare(a: text.tail(row.start).take(row.count), b: file)==0: target=row.target
+symbols.lsrk	103	1	==	!=	refused	13	if base_compare(a: text.tail(row.start).take(row.count), b: file)==0: target=row.target
+symbols.lsrk	115	1	!=	==	refused	14	if tag!=3 and tag!=1: return -2
+symbols.lsrk	121	1	tag==1	false	refused	8	if tag==1:
+symbols.lsrk	122	1	seen==96	true	refused	7	if seen==96:
+symbols.lsrk	128	1	==	!=	refused	13	if key==128: break
+symbols.lsrk	129	1	==	!=	refused	7	if key==255: return -2
+symbols.lsrk	130	1	key!=32 and key!=64	true	refused	6	if key!=32 and key!=64:
+symbols.lsrk	130	1	key!=32 and key!=64	false	refused	5	if key!=32 and key!=64:
+symbols.lsrk	133	1	(seen&key)!=0	false	refused	9	if (seen&key)!=0: return -2
+symbols.lsrk	135	1	==	!=	refused	9	let status=web_bindings_symbol_list(s:, file:, line:, col:, reference: key==64, edit st: state.as_mut_slice(), edit text:, edit defs:, edit target:)
+symbols.lsrk	137	1	or	and	refused	6	if seen!=96 or base_pull(s:, edit state: state.as_mut_slice())!=0: return -2

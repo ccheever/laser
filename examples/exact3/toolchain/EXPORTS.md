@@ -467,3 +467,145 @@ positive stage slots. Start with `xtc_objects_new()` and append with
 through 5 for record preparation, archive and record installation,
 commits directory sync and origin sync. Supply the optional record
 slot on the first completion. States 6 and 7 are success and failure. Run `./shared/objects/check.sh`.
+
+## shared/keypair/xtc_keypair.lsrk
+
+Use `xtc_pair_new` with a live service slot and generation after
+the public pin check. `xtc_pair_begin` borrows a nonzero message slot.
+Zero means busy, exhausted or released. `xtc_pair_finish` checks the
+identity and ticket. It returns 0 for an unrelated reply, 1 for a
+failed operation or wrong length, and 2 for a completed 64-byte loan.
+`xtc_pair_release` hands the slot back once when idle. Retire the
+generation before reuse. No private key bytes cross this interface.
+
+## shared/pending/xtc_pending.lsrk
+
+Use `xtc_trust_bridge_args_make` for three retained path slots.
+`xtc_bridge_path` maps 1 through 3 to root, targets and timestamp.
+`xtc_pending_make` keeps a path, stage, full byte count and the
+inspection result. Use 0 for absence, 1 for other bytes and 2 for
+another object. `xtc_pending_installed` consumes the matching stage
+on either outcome. Only success returns a notice. A stale completion
+returns 255 without consuming anything.
+
+## shared/staged_at/xtc_staged_at.lsrk
+
+`xtc_staged_at_make` pairs a borrowed directory with a retained temporary
+name. Pass active 1 after successful creation. `xtc_staged_at_take`
+disarms once and yields the name slot. On drop, unlink only a nonzero
+result. During install, transfer the name before calling the linker.
+An install failure leaves cleanup with that operation.
+
+## shared/page/xtc_page.lsrk
+
+Build the frozen XtcCatalogPage with `xtc_catalog_page_make`.
+Use zero for both absent head fields on history pages. After checking
+each sequence, call `xtc_page_ready` with the decoded row count.
+It checks page width, predecessor presence and head consistency.
+Start `xtc_catalog_verifier_make` with zero seen and valid. For each
+signature in order, `xtc_catalog_request` returns 0 for an unknown
+key, 1 to verify, 2 for a duplicate or 255 for an invalid role slot.
+Feed the verification result to `xtc_catalog_reply` only on 1.
+Call `xtc_catalog_pass` after all signatures.
+
+## shared/update/xtc_update.lsrk
+
+Build XtcUpdate with `xtc_update_make`. Status 0 means current,
+1 available and 2 updated. `xtc_update_time` replaces both unsigned
+differences and the three-day warning. `xtc_update_applied` moves
+available to updated once. For `xtc_saved_release_make`, zero denotes
+an absent receipt. `xtc_saved_slot` selects applied or verified.
+`xtc_saved_receipt_make` retains the original hash slot and separate
+presence flag for signed time. Validate the saved hash before use.
+
+## shared/entries/xtc_entries.lsrk
+
+`xtc_directory_entries_make` takes a nonzero stack floor and top
+for one directory. `xtc_entries_push` checks the incoming length and
+each inspected descriptor before shifting anything. Offsets identify
+length-prefixed byte names. The comparison uses raw bytes including
+non-UTF-8. The greatest offset in the active stack by position holds
+the next name in ascending order. Pop before entering a child frame.
+
+## shared/journal/xtc_journal.lsrk
+
+Use `xtc_identity_make` for widened device and inode numbers.
+`xtc_recorded_make` retains identity and digest slots. After a regular
+file read, `xtc_recorded_matches` compares held and named identities,
+mode, declared and actual byte counts and both raw digests.
+`xtc_app_checkpoint_make` binds the directory identity to recorded
+state. `xtc_app_pending_make` attaches that optional checkpoint to
+the original and staged rows. `xtc_trust_update_make` retains an
+optional timestamp, targets and verified outcome. Zero means absent.
+Start `xtc_enrollment_clock_make` at state 0. `xtc_clock_complete`
+accepts one reply, state 1 for a time or 2 to forward the clock error.
+
+## shared/download/xtc_download.lsrk
+
+`xtc_transport_policy_make` separates debug loopback and development
+CA permission. `xtc_download_make` and `xtc_directory_make` borrow a
+deadline slot. `xtc_download_config` selects exact, curl, macOS file
+or platform roots in that order. Empty environment values must retain
+a slot for the downstream error. `xtc_directory_read_make` starts at
+state 0. `xtc_read_resolve` consumes a matching ticket once, marking
+1 for completion and 2 for timeout.
+
+## shared/transfer/xtc_transfer.lsrk
+
+`xtc_archive_transfer_make` starts at phase 1 with empty data and
+file slots. `xtc_transfer_finish` consumes fetch, unpack, manifest
+check and accept in order. It returns 0 on progress, 1 to prefix a
+failure with the archive name, 2 to forward it and 255 on misuse.
+`xtc_transfer_view` authorizes `xtc_verified_archive_make` only for
+the expected hash during accept. Zero files denotes Windows.
+
+## shared/parent/xtc_parent.lsrk
+
+Use `xtc_parent_make` with kind and slot both zero for WorkingDirectory.
+Kind 1 requires a held slot. Reserve 0xffffffff for an invalid reply from
+`xtc_parent_held`. `xtc_place_confirm` distinguishes path checks from
+handle checks when no original identity exists. Keep XtcStamp with its
+XtcStampNanos row. `xtc_stamp_equal` compares values under the same
+path using canonical identity slots, signed seconds and nanoseconds.
+
+## shared/index/xtc_index.lsrk
+
+Use `xtc_file_make` with retained name and data slots. For
+`xtc_path_index_make`, kind 1 indexes archive files, 2 cache stamps,
+3 decoded keys in one JSON object. Start with count zero and a free
+stack offset. `xtc_index_put` takes one-based IDs, bytes and exclusive
+ends in original row order. It maintains ascending byte order and
+returns zero on insertion, the prior ID on duplicate or 0xffffffff
+on bad input, full storage or the archive entry limit. Only kind 2
+replaces an existing value. Reserve the sentinel ID.
+
+## shared/streams/xtc_streams.lsrk
+
+Start `xtc_gzip_writer_make` at phase 1. `xtc_gzip_advance`
+accepts bounded writes then one finish, returning 3 for completion,
+4 for failure and 255 for misuse. `xtc_tar_reader_make` retains the
+raw archive. After header validation, `xtc_tar_next` advances over the
+header and padded payload only if both fit. `xtc_bootstrap_command_make`
+borrows argument and environment slots. A zero result from
+`xtc_command_airgap` requests removal of the inherited variable.
+
+## shared/qualification/xtc_qualification.lsrk
+
+Use the `xtc_*_make` constructors for decoded commands, hourly
+evidence, requirements and results. Execution values 1 through 5 are
+artifacts, declared build, undeclared, shell and previous Cargo.
+`xtc_command_execution` checks exit and digest presence using the
+digest validator result. Gate evidence (1) takes precedence over
+hourly (2) in `xtc_evidence_hourly`. `xtc_leg_matches` compares all
+four canonical string IDs. Keep the empty scope interned.
+
+## shared/transaction/xtc_transaction.lsrk
+
+Use `xtc_cache_update_make` to keep all rollback lists and the optional
+lock together. `xtc_cache_rollback` authorizes cleanup before commit
+only if unlocked or confirmed. `xtc_install_op_make` uses kinds 1 to 10
+in Rust declaration order from StageAll to CleanupStale. Start result at
+zero. `xtc_on_op` matches kind, object and ticket, then records success
+(1) or failure (2) once. `xtc_stored_trust_state_make` keeps the two
+optional timestamp slots separate. `xtc_stored_history` checks history
+presence, count and the result of decoding all keys.

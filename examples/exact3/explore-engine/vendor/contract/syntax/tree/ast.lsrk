@@ -129,11 +129,30 @@ pub fn cs_file_remap_source_id(source_id: u32, edit spans: Slice[u32]) -> bool:
 // Return an index into the map's values. Occurrence is excluded.
 @export_abi
 pub fn cs_name_spans_name(keys, span: Slice[u32]) -> u32:
+  facets fuel
   if span.len<4 or keys.len%4!=0: return CS_NONE
-  let count=keys.len/4
-  for i in 0..<count:
+  var lo: u32=0
+  var hi=keys.len/4
+  // Each step halves a u32-sized interval.
+  for step in 0..<32:
+    if lo>=hi: break
+    let i=lo+(hi-lo)/2
     let at=i*4
-    if keys[at]==span[0] and keys[at+1]==span[1] and keys[at+2]==span[2] and keys[at+3]==span[3]: return i
+    var less=false
+    if keys[at]!=span[0]:
+      less=keys[at]<span[0]
+    else if keys[at+1]!=span[1]:
+      less=keys[at+1]<span[1]
+    else if keys[at+2]!=span[2]:
+      less=keys[at+2]<span[2]
+    else if keys[at+3]==span[3]:
+      return i
+    else:
+      less=keys[at+3]<span[3]
+    if less:
+      lo=i+1
+    else:
+      hi=i
   return CS_NONE
 
 // High half selects the source row. Low half is the zero-based occurrence.

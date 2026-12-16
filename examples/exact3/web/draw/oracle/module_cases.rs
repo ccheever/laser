@@ -180,6 +180,40 @@ pub fn vectors() {
     ] {
         check(&whole(1, &format!("{heap} {types} {run}")), 1);
     }
+    // WAT writes `sub final` without supertypes as a bare 0x60. Splice the
+    // explicit forms into the type section of a plain drawer instead.
+    for prefix in [&[0x4fu8, 0x00][..], &[0x4e, 0x01, 0x4f, 0x00], &[0x4e, 0x01, 0x50, 0x00]] {
+        let bytes = whole(1, &format!("{heap} {layout_fn} {run}"));
+        let (mut at, mut out) = (8, bytes[..8].to_vec());
+        while at < bytes.len() {
+            let id = bytes[at];
+            let (mut len, mut shift, mut p) = (0usize, 0, at + 1);
+            loop {
+                let b = bytes[p];
+                len |= usize::from(b & 127) << shift;
+                shift += 7;
+                p += 1;
+                if b < 128 {
+                    break;
+                }
+            }
+            let mut body = bytes[p..p + len].to_vec();
+            if id == 1 {
+                let first = body.iter().position(|&b| b == 0x60).unwrap();
+                body.splice(first..first, prefix.iter().copied());
+            }
+            out.push(id);
+            let mut n = body.len();
+            while n >= 128 {
+                out.push((n as u8 & 127) | 128);
+                n >>= 7;
+            }
+            out.push(n as u8);
+            out.extend(body);
+            at = p + len;
+        }
+        check(&out, 1);
+    }
     for (pages, global) in [
         (65536, r#"(global (export "__heap_base") i32 (i32.const -2147483648))"#),
         (65536, r#"(global (export "__heap_base") i32 (i32.const 2147483640))"#),

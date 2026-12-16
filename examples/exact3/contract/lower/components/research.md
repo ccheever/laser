@@ -297,3 +297,69 @@ default and three explicit width tests. exact-core-eval passed 25.
 Separate traces contain 43, five and three distinct exports respectively.
 The entry points without a default-suite trace remain covered by the
 direct probes. These counts establish the tested boundaries only.
+
+## Shared services and compiler update 7
+
+The three changes landed in descending source size. Commit 41693ad845
+replaces copied lexical scopes in the view and derive walks with edge
+binders and parent links. Calls and hidden names still contribute to
+derive depth. Repeated places retain all their contexts before selection.
+Commit 82070f53e7 builds per-owner syntax equality requests followed by
+ordered per-instance thunk insertions. It also emits and commits checked
+reference and literal region subjects. Commit e29380213c reads the
+current class declaration by one-based handle and preserves the
+attribute order. Frame reads with the same span and name in different
+origins stay distinct. None of these records produces the missing
+checked expansion, expression traversal or provider callbacks listed
+in NOTES.md. All three production rows therefore remain partial.
+
+### Integration observations
+
+Flattening the base table twice produced LSR0203 on its exports. Once
+the typed service was imported, separate joins for expressions and
+style folds then conflicted on base_Decimal. The standalone build
+now imports the table once and shares a single set of Num, Plan and
+expression definitions with the typed service, as the parent does.
+The first Rust smoke check hit E0425 on cl_styles_fold_next and the
+sibling's crate::tags::record instrumentation. Including fold_requests
+and adapting both fold helpers fixed it. The 109 library cases passed.
+
+The aggregate at 6c8b588dd5 and the earlier 3dfd1fda9d stop at the
+controls color alias before compilation. For a separate compatibility
+check, the lead's a74ebc4b9a lacked ClExpansionOwner and gave LSR0101.
+The lead's 0d7ce79bf2 adds the missing expansion service. With the
+present components group staged over that snapshot, 458 source paths
+built together as a release static library with 26,492 of 41,517 Lean
+sites approved. This is a compatibility result only.
+
+### Checks on the added boundaries
+
+The generator checks bit-for-bit literal serialization, lexical
+shadowing and sibling scope exit, stable span ranks, thunk chains,
+frame origin distinctions and class replacement. In the broad sweep
+we retained the 660 earlier trials and ran 40 each for visits, thunks,
+subjects and class_rows. The first two files each had three 40-second
+timeouts under contention. Independent unchanged copies passed and
+the same six changes failed on rerun. The ledger counts 796 refused
+and 24 equivalent out of 820. The four new equivalents are redundant
+checks of the expansion head, tail capacity and typed projection length.
+The compiler changed from 335a4d45 to 3214567e during the three early
+sweeps. The archived results record both versions. The class run and
+the final group check use 3214567e.
+
+The repository reference check exceeded its 60-second budget on the
+first run. The unchanged retry passed 22 regression cases and checked
+2,288 references in 58,253 files.
+
+The standalone K pass ran 136 tests on Native -O3, ASan/UBSan,
+Pilot and Wasm. It rejected all 62 injected decisions. The native
+library approved 3,317 of 5,398 Lean sites and the Wasm suite
+approved 5,207 of 7,448. The updated integration pass ran 205
+default lower tests, all three explicitly selected operand limits
+and 25 exact-core-eval tests. They reached 48, seven and five
+distinct exports respectively. The dependent reached the thunk
+chain producer. All six added functions participated in the
+million-case generator and binding probes. The default lower
+tests reached five of the six. The class source enumeration
+is covered directly by the generator, K cases and bypass probe.
+Each of the 62 skipped bindings failed its probe.

@@ -1,0 +1,71 @@
+from "frames.lsrk" import LaFramePayload, LaChildResult, LaFrameCall, la_frame_blank
+from "solvers.lsrk" import LaSolverReply, la_solver_reply
+from "factories.lsrk" import LaFactoryBinding, LaFactoryCall, la_factory_binding, la_factory_begin, la_factory_absent, la_factory_answer
+
+// Named test providers. Parent asks intrinsic, measure and layout in
+// order. The measured child produces a provisional answer for empty
+// text. A proof is needed even if the last layout was a cache hit.
+fn la_nested_parent(call: LaFrameCall, stage: u32, child: u64) -> LaSolverReply:
+	if stage==1 and call.child.tag!=2: return la_solver_reply(5)
+	if stage>=2 and (call.child.tag!=1 or call.child.proof!=2): return la_solver_reply(5)
+	if stage<3:
+		var ask=la_solver_reply(1)
+		ask.solver=LA_SOLVER_FLEX
+		ask.node=child
+		ask.kind=2-stage
+		return ask
+	if stage!=3: return la_solver_reply(5)
+	var done=la_solver_reply(3)
+	done.answer=call.child
+	return done
+
+fn la_nested_child(call: LaFrameCall, stage: u32, length: u64) -> LaSolverReply:
+	if stage!=0: return la_solver_reply(5)
+	var done=la_solver_reply(3)
+	let width=as_i32(as_u32(length))
+	done.answer.minimum=width
+	done.answer.maximum=width
+	done.answer.tag=1
+	done.answer.proof=2
+	if call.frame.kind==2:
+		done.answer.tag=2
+		done.answer.proof=0
+	return done
+
+// The frame_stack factory uses the low node index. Each service owns
+// its own state slot. The adapter supplies text length or the leaf key.
+fn la_nested_invoke(edit state: Slice[u64], node: u64, kind: u32, input: u64, child,fragment,proof: u32) -> u32:
+	let parent=as_u32(node)==0
+	var solver=LA_SOLVER_FLEX
+	if parent: solver=LA_SOLVER_BLOCK
+	let target=la_factory_binding(operation: solver, service: 0)
+	let absent=la_factory_absent()
+	var factory=la_factory_begin(node:, solver:, kind:, ordinary: target, configured: absent, leaf: absent, measured: false)
+	if not la_factory_answer(edit call: factory, tag: 1, value: 0): return 0
+	var call=la_frame_blank()
+	call.frame=factory.frame
+	call.child.tag=child
+	call.child.fragment=fragment
+	call.child.proof=proof
+	let stage=as_u32(state[0])
+	var reply=la_solver_reply(5)
+	if factory.target.operation==LA_SOLVER_BLOCK:
+		reply=la_nested_parent(call:, stage:, child: input)
+	else:
+		reply=la_nested_child(call:, stage:, length: input)
+	if reply.tag==5: return 0
+	state[0]=as_u64(stage)+1
+	state[1]=reply.node
+	state[2]=as_u64(reply.kind)
+	state[3]=as_u64(reply.solver)
+	state[4]=as_u64(reply.answer.tag)
+	state[5]=as_u64(reply.answer.fragment)
+	state[6]=as_u64(reply.answer.proof)
+	state[7]=as_u64(as_u32(reply.answer.minimum))
+	state[8]=as_u64(as_u32(reply.answer.maximum))
+	state[9]=0
+	if not parent and input==0 and kind!=2: state[9]=7
+	if reply.tag==1: return 1
+	if parent: return 2
+	if reply.answer.tag==2: return 3
+	return 4

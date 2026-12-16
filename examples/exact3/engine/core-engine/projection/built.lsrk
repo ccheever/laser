@@ -1,0 +1,100 @@
+from "types.lsrk" import CeStaged, CeSpan
+from "../shared/epochs.lsrk" import CeBuilt, ce_built_begin
+from "candidate.lsrk" import CeProjectionRank
+from "structure.lsrk" import ce_projection_holder
+
+// Both indexes are local to the candidate. Rank by node for locating a
+// newly created child, by visit for enumerating the possible bindings.
+fn ce_projection_lower(rows: Arena[CeProjectionRank], key: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		if rows.at(m).major<key: lo=m+1
+		else: hi=m
+	return lo
+
+// The changed prefix is in node order and includes deleted keys.
+// Ignore the old binding even when its replacement has no key.
+fn ce_projection_overridden(changes: Slice[u64], node: u64) -> bool:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=changes.len/5
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		if changes[m*5]<node: lo=m+1
+		else: hi=m
+	return lo<changes.len/5 and changes[lo*5]==node
+
+// Fresh rows are (node, run, offset). Changed then held rows are
+// (node, key, outlet, present, old position or u64::MAX). Visit IDs
+// come from the occupied entry prefix. Return the exact work count.
+@export_abi
+pub fn ce_projection_bind_built(starts,held,fresh: Slice[u32], visits,rows: Slice[u64], changed: u32, edit bindings: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if held.len%4!=0 or fresh.len%3!=0 or rows.len%5!=0: return 18446744073709551615
+	if changed>rows.len/5 or visits.len>bindings.len/2: return 18446744073709551615
+	var built=ce_built_begin(CeStaged(dialog_updates:0,items:0,rows:0,removals:0))
+	built.splices=CeSpan(first:0,count:starts.len)
+	built.held=CeSpan(first:0,count:held.len/4)
+	built.fresh=CeSpan(first:0,count:fresh.len/3)
+	built.rebuilt=CeSpan(first:0,count:changed)
+	var created: Arena[CeProjectionRank]=arena_new(0)
+	var choices: Arena[CeProjectionRank]=arena_new(0)
+	let runs=built.splices
+	let news=built.fresh
+	let edits=built.rebuilt
+	let existing=built.held
+	for i in 0..<news.count:
+		if fresh[i*3+1]>=runs.count: return 18446744073709551615
+		if not created.push(CeProjectionRank(major:as_u64(fresh[i*3]),minor:0,ordinal:i)): return 18446744073709551615
+	ce_projection_rank(edit rows:created)
+	for i in 0..<rows.len/5:
+		let j=5*i
+		if rows[j+3]==0: continue
+		if i>=edits.count and ce_projection_overridden(changes:rows.take(5*edits.count),node:rows[j]): continue
+		// Equal positions keep an unchanged key before a changed one.
+		var group: u64=0
+		if i<edits.count: group=1
+		if not choices.push(CeProjectionRank(major:rows[j+1],minor:group,ordinal:i)): return 18446744073709551615
+	ce_projection_rank(edit rows:choices)
+	var work: u64=0
+	for i in 0..<visits.len:
+		var key=visits[i]
+		if (key>>63)!=0: key=9223372036854775808
+		var cursor=ce_projection_lower(rows:choices,key:)
+		var best=CeProjectionPlace(position:18446744073709551615,run:0,offset:0,item:0)
+		bindings[2*i]=0
+		bindings[2*i+1]=0
+		while cursor<choices.len:
+			let found=choices.at(cursor)
+			if found.major!=key: break
+			let j=found.ordinal*5
+			let node=rows[j]
+			let f=ce_projection_lower(rows:created,key:node)
+			var place=CeProjectionPlace(position:0,run:0,offset:0,item:0)
+			if f<created.len and created.at(f).major==node:
+				let k=created.at(f).ordinal*3
+				let r=fresh[k+1]
+				place.position=as_u64(starts[r])*2
+				place.run=r
+				place.offset=fresh[k+2]
+			else:
+				if rows[j+4]>4294967295: return 18446744073709551615
+				let old=as_u32(rows[j+4])
+				let loc=ce_projection_holder(index:held.take(existing.count*4),i:old)
+				place.position=as_u64(old)*2+1
+				if loc!=0:
+					let r=as_u32(loc>>32)-1
+					if r>=runs.count: return 18446744073709551615
+					place.position=as_u64(starts[r])*2
+					place.run=r
+					place.offset=as_u32(loc)
+			if ce_projection_before(a:place,b:best):
+				best=place
+				bindings[2*i]=as_u32(node)
+				bindings[2*i+1]=as_u32(rows[j+2])
+			cursor+=1
+			work+=1
+	return work

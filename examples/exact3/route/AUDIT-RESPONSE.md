@@ -1,8 +1,9 @@
 # Response to the independent route audit
 
-The first audit covered a4758abd on the previous compiler. The rerun uses
-Laser 378c10b8 and the Exact3 toolchain rustc 1.100.1. See
-[evidence.json](evidence.json) for the full pins and counts. The original
+The first audit covered a4758abd. The audit rerun used Laser 378c10b8
+and the Exact3 toolchain rustc 1.100.1. The latest
+[evidence.json](evidence.json) includes the subsequent shared table
+checks on the compiler identified in that file. The original
 Rust source is unchanged. Only the coordinator can assign rung 4.
 
 ## Round 2
@@ -14,7 +15,7 @@ implementation are unchanged in this round.
 | Finding | Change and verification |
 |---|---|
 | R2-1 | Vector 5609 checks row 1 with parent walk 1 → 2 → 3 → 2. Rust and K report `route-parent-param` on row 1. The three-arm sample includes this input. In a separate native run, N3 (`h[marks+p]=p+1`) matched all 5,609 earlier vectors and timed out after five seconds on 5609 alone. The 62 named mutations count only mismatches and exclude this timeout. |
-| R2-2 | The evidence writer now keeps the Lean site total separate from each test batch size and checks the recorded total against approved plus residual sites. The certificate reports 1,694 approved and 277 residual, giving the integer 1,971. |
+| R2-2 | The evidence writer now keeps the Lean site total separate from each test batch size and checks the recorded total against approved plus residual sites. The audit certificate reported 1,694 approved and 277 residual, giving the integer 1,971. |
 | R2-3 | The README identifies the separate 560-edit sweep, its command and its ledger. The sweep figures below are from the first round. |
 | F7 | The README gives the first refusal for the six-digit parent chain and distinguishes the measured K boundary from inferred Rust acceptance. |
 

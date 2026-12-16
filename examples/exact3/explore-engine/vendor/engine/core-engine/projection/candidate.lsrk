@@ -1,0 +1,147 @@
+// Rows are ordered by two unsigned keys. The input ordinal makes ties
+// stable, including equal positions contributed by two different runs.
+pub record CeProjectionRank:
+	major: u64
+	minor: u64
+	ordinal: u32
+
+fn ce_projection_less(a,b: CeProjectionRank) -> bool:
+	if a.major!=b.major: return a.major<b.major
+	if a.minor!=b.minor: return a.minor<b.minor
+	return a.ordinal<b.ordinal
+
+fn ce_projection_sift(edit rows: Arena[CeProjectionRank], root,n: u32) -> unit:
+	facets no_gc, fuel
+	var i=root
+	let row=rows.at(i)
+	while i<n/2:
+		var child=i*2+1
+		if child+1<n and ce_projection_less(a: rows.at(child), b: rows.at(child+1)): child+=1
+		let top=rows.at(child)
+		if not ce_projection_less(a: row, b: top): break
+		rows[i]=top
+		i=child
+	rows[i]=row
+	return
+
+fn ce_projection_rank(edit rows: Arena[CeProjectionRank]) -> unit:
+	facets no_gc, fuel
+	var n=rows.len
+	var leaf=n/2
+	while leaf>0:
+		leaf-=1
+		ce_projection_sift(edit rows:, root: leaf, n:)
+	while n>1:
+		n-=1
+		let first=rows.at(0)
+		let last=rows.at(n)
+		rows[0]=last
+		rows[n]=first
+		ce_projection_sift(edit rows:, root: 0, n:)
+	return
+
+// The private staging table retains the candidate, including both
+// children descriptor words, until every row has been classified.
+record CeProjectionEdit:
+	at: u32
+	node: u32
+	generation: u32
+	kind: u32
+	flags: u32
+	x: u32
+	y: u32
+	w: u32
+	h: u32
+	start: u32
+	count: u32
+
+// Rust Node derives PartialEq. Opposite zeroes compare equal and a NaN
+// is different even from the same payload. Preserve original output bits.
+fn ce_projection_scalar_equal(a,b: u32) -> bool:
+	if (a&2147483647)>2139095040: return false
+	return a==b or ((a|b)&2147483647)==0
+
+fn ce_projection_same_record(a,b: Slice[u32]) -> bool:
+	requires a.len==10 and b.len==10
+	for i in 0..<4:
+		if a[i]!=b[i]: return false
+	for i in 4..<8:
+		if not ce_projection_scalar_equal(a: a[i], b: b[i]): return false
+	return a[8]==b[8] and a[9]==b[9]
+
+// Each input is a place followed by a held and a candidate node.
+// The result is the sorted changed prefix, eleven words per item.
+@export_abi
+pub fn ce_projection_stage_edits(pairs: Slice[u32], edit result: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if pairs.len%21!=0: return 4294967295
+	var changes: Arena[CeProjectionEdit]=arena_new(0)
+	var ranks: Arena[CeProjectionRank]=arena_new(0)
+	let n=pairs.len/21
+	for i in 0..<n:
+		let row=pairs.tail(i*21)
+		let old=row.tail(1).take(10)
+		let fresh=row.tail(11).take(10)
+		if ce_projection_same_record(a: old,b: fresh): continue
+		let pos=row[0]
+		if not ranks.push(CeProjectionRank(major: as_u64(pos), minor: 0, ordinal: changes.len)): return 4294967295
+		let item=CeProjectionEdit(at: pos, node: fresh[0], generation: fresh[1], kind: fresh[2], flags: fresh[3], x: fresh[4], y: fresh[5], w: fresh[6], h: fresh[7], start: fresh[8], count: fresh[9])
+		if not changes.push(item): return 4294967295
+	if changes.len>result.len/11: return 4294967295
+	ce_projection_rank(edit rows: ranks)
+	for i in 0..<changes.len:
+		let item=changes.at(ranks.at(i).ordinal)
+		let j=i*11
+		result[j]=item.at
+		result[j+1]=item.node
+		result[j+2]=item.generation
+		result[j+3]=item.kind
+		result[j+4]=item.flags
+		result[j+5]=item.x
+		result[j+6]=item.y
+		result[j+7]=item.w
+		result[j+8]=item.h
+		result[j+9]=item.start
+		result[j+10]=item.count
+	return changes.len
+
+fn ce_projection_field_size(value: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n=value.len
+	var total=as_u64(n)+2
+	while n>=10:
+		total+=1
+		n=n/10
+	return total
+
+fn ce_projection_write_field(value: Slice[u8], start: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let end=start+as_u32(ce_projection_field_size(value))
+	let first=end-value.len
+	var i=first-1
+	dst[i]=58
+	var n=value.len
+	while n>=10:
+		i-=1
+		dst[i]=as_u8(48+n%10)
+		n=n/10
+	dst[start]=as_u8(48+n)
+	for j in 0..<value.len: dst[first+j]=value[j]
+	return end
+
+// No placement and no shortcut means no row. Count UTF-8 bytes, and
+// prefer the published label to fallback text. Failure leaves dst intact.
+@export_abi
+pub fn ce_projection_command(place,shortcut,label,text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if place.len==0 and shortcut.len==0: return 0
+	if base_validate(place)!=as_u64(place.len) or base_validate(shortcut)!=as_u64(shortcut.len): return 4294967295
+	let need=ce_projection_field_size(place)+ce_projection_field_size(shortcut)
+	if label.len>0:
+		if base_validate(label)!=as_u64(label.len) or need+ce_projection_field_size(label)>as_u64(dst.len): return 4294967295
+	else:
+		if base_validate(text)!=as_u64(text.len) or need+ce_projection_field_size(text)>as_u64(dst.len): return 4294967295
+	let a=ce_projection_write_field(value: place, start: 0, edit dst:)
+	let b=ce_projection_write_field(value: shortcut, start: a, edit dst:)
+	if label.len>0: return ce_projection_write_field(value: label, start: b, edit dst:)
+	return ce_projection_write_field(value: text, start: b, edit dst:)

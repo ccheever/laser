@@ -13,11 +13,7 @@ pub struct Client(RefCell<Line>);
 struct Line {
     from: Option<BufReader<UnixStream>>,
     to: Option<UnixStream>,
-    state: k::SesClient,
-    q: k::SesRequest,
-    checkpoint: Vec<u8>,
-    rows: Vec<u32>,
-    messages: Vec<u8>,
+    state: k::host::Session,
 }
 
 fn message(kind: u32, actual: u64, expected: u64, detail: &str) -> String {
@@ -32,62 +28,23 @@ fn closed(e: io::Error) -> Refused {
 }
 
 impl Line {
-    fn completion(&self, status: u32) -> k::SesCompletion {
-        k::SesCompletion {
-            session: self.q.session,
-            epoch: self.q.epoch,
-            serial: self.q.serial,
-            resource: self.q.resource,
-            status,
-            payload: 0,
-            count: 0,
-        }
-    }
-
-    fn done(&mut self, failed: bool) -> u32 {
-        let c = self.completion(failed as u32);
-        k::ses_client_done(&mut self.q, &mut self.state, &c).unwrap()
-    }
-
-    fn release(&mut self) {
-        while self.q.op != 0 {
-            match self.q.op {
+    fn release(&mut self, mut op: u32) {
+        while op != 0 {
+            match op {
                 14 => drop(self.from.take()),
                 15 => drop(self.to.take()),
                 _ => unreachable!(),
             }
-            self.done(false);
-        }
-    }
-
-    fn record(&mut self, r: Refused) {
-        loop {
-            match k::ses_client_record(
-                &mut self.state,
-                r.code as u32,
-                r.message.as_bytes(),
-                &mut self.rows,
-                &mut self.messages,
-            )
-            .unwrap()
-            {
-                0 => return,
-                1 => {
-                    self.rows.resize(self.rows.len() * 2 + 3, 0);
-                    self.messages
-                        .resize(self.messages.len() * 2 + r.message.len(), 0);
-                }
-                _ => unreachable!(),
-            }
+            op = self.state.completed(0, 0).unwrap();
         }
     }
 }
 
 impl Drop for Line {
     fn drop(&mut self) {
-        if k::ses_client_detach(&mut self.q, &self.state).unwrap() {
-            self.release();
-        } else if !std::thread::panicking() {
+        if !std::thread::panicking() {
+            let op = self.state.detach(0).unwrap();
+            self.release(op);
             assert!(self.from.is_none() && self.to.is_none());
         }
     }
@@ -102,17 +59,16 @@ impl Client {
     }
 
     fn attach(dir: Option<&Path>, stream: Option<UnixStream>) -> io::Result<Client> {
+        let mut state = k::host::Session::new(1).unwrap();
+        state.create(0).unwrap();
+        let mut op = state.attach(0, stream.is_some()).unwrap();
         let mut line = Line {
-            q: k::ses_client_attach(1, 1, stream.is_some()).unwrap(),
-            state: k::ses_client_new().unwrap(),
+            state,
             from: stream.map(BufReader::new),
             to: None,
-            checkpoint: vec![],
-            rows: vec![],
-            messages: vec![],
         };
         loop {
-            let result = match line.q.op {
+            let result = match op {
                 10 => UnixStream::connect(crate::socket(dir.unwrap()))
                     .map(|s| line.from = Some(BufReader::new(s))),
                 11 => line
@@ -124,12 +80,13 @@ impl Client {
                     .map(|s| line.to = Some(s)),
                 _ => unreachable!(),
             };
-            let next = line.done(result.is_err());
+            op = line.state.completed(0, result.is_err() as u32).unwrap();
             if let Err(e) = result {
-                line.release();
+                line.release(op);
                 return Err(e);
             }
-            if next == 0 {
+            if op == 0 {
+                assert!(line.from.is_some() && line.to.is_some());
                 return Ok(Client(RefCell::new(line)));
             }
         }
@@ -137,14 +94,14 @@ impl Client {
 
     pub fn call(&self, op: Op) -> Result<Answer, Refused> {
         let line = &mut *self.0.borrow_mut();
-        assert!(k::ses_client_call(&mut line.q, &mut line.state, op_tag(&op)).unwrap());
-        assert_eq!(line.q.op, 12);
-        let seq = line.state.seq;
+        let seq = line.state.begin_call(0, op_tag(&op)).unwrap();
+        assert_ne!(seq, 0);
         let sent = api::send(line.to.as_mut().unwrap(), &Request { seq, op });
-        if line.done(sent.is_err()) == 2 {
-            return Err(closed(sent.unwrap_err()));
+        match line.state.completed(0, sent.is_err() as u32).unwrap() {
+            0 => return Err(closed(sent.unwrap_err())),
+            13 => (),
+            _ => unreachable!(),
         }
-        assert_eq!(line.q.op, 13);
         let received: io::Result<Option<api::Reply>> = api::receive(line.from.as_mut().unwrap());
         let (status, actual, text) = match &received {
             Ok(Some(reply)) => (
@@ -154,38 +111,23 @@ impl Client {
             ),
             _ => (2, 0, &[][..]),
         };
-        let c = line.completion(status);
-        loop {
-            match k::ses_client_reply(
-                &mut line.q,
-                &mut line.state,
-                &c,
-                actual,
-                text,
-                &mut line.checkpoint,
-            )
-            .unwrap()
-            {
-                0 | 1 => return received.unwrap().unwrap().result,
-                2 => {
-                    return Err(closed(
-                        received
-                            .err()
-                            .unwrap_or_else(|| io::ErrorKind::UnexpectedEof.into()),
-                    ))
-                }
-                3 => return Err(Refused::new(Code::OutOfOrder, message(1, actual, seq, ""))),
-                5 => line.checkpoint.resize(text.len(), 0),
-                _ => unreachable!(),
-            }
+        match line.state.receive(0, status, actual, text).unwrap() {
+            0 | 1 => received.unwrap().unwrap().result,
+            2 => Err(closed(
+                received
+                    .err()
+                    .unwrap_or_else(|| io::ErrorKind::UnexpectedEof.into()),
+            )),
+            3 => Err(Refused::new(Code::OutOfOrder, message(1, actual, seq, ""))),
+            _ => unreachable!(),
         }
     }
 
     pub fn checkpoint(&self) -> String {
-        let l = self.0.borrow();
-        let mut buf = vec![0; l.checkpoint.len()];
-        let n = k::ses_client_checkpoint(&l.state, &l.checkpoint, &mut buf).unwrap();
-        buf.truncate(n.try_into().unwrap());
+        let state = &mut self.0.borrow_mut().state;
+        let mut buf = vec![0; state.checkpoint_size(0).unwrap() as usize];
+        let n = state.checkpoint(0, &mut buf).unwrap();
+        assert_eq!(n, buf.len() as i64);
         String::from_utf8(buf).unwrap()
     }
 
@@ -202,13 +144,13 @@ impl Client {
             Busy,
             EditRefused,
         ];
-        let l = self.0.borrow();
-        let mut buf = vec![0; l.messages.len()];
-        (0..l.state.refusals)
+        let state = &mut self.0.borrow_mut().state;
+        (0..state.error_count(0).unwrap())
             .map(|i| {
-                let n = k::ses_client_refusal(&l.state, i, &l.rows, &l.messages, &mut buf).unwrap();
-                let text = std::str::from_utf8(&buf[..(n as u32) as usize]).unwrap();
-                Refused::new(codes[(n >> 32) as usize], text)
+                let mut buf = vec![0; state.error_size(0, i).unwrap() as usize];
+                let n = state.error_copy(0, i, &mut buf).unwrap();
+                assert_eq!(n as u32 as usize, buf.len());
+                Refused::new(codes[(n >> 32) as usize], String::from_utf8(buf).unwrap())
             })
             .collect()
     }
@@ -225,7 +167,12 @@ impl Client {
             Ok(a) => Refused::new(Code::Malformed, message(2, 0, 0, &format!("{a:?}"))),
             Err(r) => r,
         };
-        self.0.borrow_mut().record(r);
+        assert!(self
+            .0
+            .borrow_mut()
+            .state
+            .record_error(0, r.code as u32, r.message.as_bytes())
+            .unwrap());
         Err(action)
     }
 

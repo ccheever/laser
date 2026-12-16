@@ -24,3 +24,8 @@ m[48]==1 and m[59]!=0 and oa_ready(m)==0	m[48]==1 and oa_ready(m)==0
 (seen&45)!=45	(seen&13)!=13
 if ev==7 and (field==1 or field==4)	if ev==7 and (field==1 or field==4 or field==2)
 if pc<=83:	if pc<83:
+if bytes!=as_u64(oa_len(m[OA_SECRET])): n=0	if bytes==as_u64(oa_len(m[OA_SECRET])): n=0
+if stream.written==0:	if stream.written!=0:
+if base.len>dst.len: return 0	if base.len>=dst.len: return 0
+if rows>size: size=rows	if rows<size: size=rows
+if auth[0]==91: return true	if auth[0]==91: return false
