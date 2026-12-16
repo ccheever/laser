@@ -7,7 +7,17 @@ REPLACEMENTS={
     'cli_constant':'reply[0] ^= 1;',
     'cli_query_sources':'files[0] ^= 1;',
     'cli_query_overlay':'held[3] ^= 1;',
+    'cli_span_label':'location[1] ^= 1;',
+    'cli_component_links':'dst[0] ^= 1;',
     'cli_report':'dst[1] ^= 1;',
+    'cli_eval_route_pages':'h[3] = owner;',
+    'cli_page_list':'ranges[0] = 0;',
+    'cli_page_lease':'out_ret ^= 1;',
+}
+CONDITIONS={
+    'cli_eval_route_pages':'out_ret==17',
+    'cli_page_list':'out_ret==3',
+    'cli_page_lease':'out_ret!=u32::MAX',
 }
 
 def instrument(work):
@@ -26,7 +36,7 @@ def instrument(work):
         start=edited.index('pub fn '+name+'(')
         at=edited.index('    Ok(out_ret)',start)
         edited=edited[:at]+f"""
-    if crate::SKIP.load(std::sync::atomic::Ordering::Relaxed)=={1001+i} && out_ret {{
+    if crate::SKIP.load(std::sync::atomic::Ordering::Relaxed)=={1001+i} && {CONDITIONS.get(name,'out_ret')} {{
         eprintln!("changed answer {name}");
         {change}
     }}

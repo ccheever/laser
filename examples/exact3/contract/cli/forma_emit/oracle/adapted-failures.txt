@@ -1,14 +1,20 @@
+---- compile_cost stdout ----
+...
+thread 'compile_cost' (1052565579) panicked at contract/cli/tests/compile_cost.rs:87:23:
+called `Result::unwrap()` on an `Err` value: "apps/notes/app.contract: 34448688 instructions exceed 33762858; reduce compile work"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
 ---- llp1248_wave1_bit_identical_plans_across_flagship_apps stdout ----
   OK apps/hello/app.contract: bit-identical Plan (257 B)
   OK apps/notes/app.contract: bit-identical Plan (6271 B)
 
-thread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' (1031170626) panicked at contract/cli/tests/llp1248_wave1.rs:29:37:
+thread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' (1052711715) panicked at contract/cli/tests/llp1248_wave1.rs:29:37:
 format_slate failed on $SCRATCH/emit-tree/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `module`
 note: run with `RUST_BACKTRACE=1
 
 ---- plain_plans_keep_their_wire_image stdout ----
 
-thread 'plain_plans_keep_their_wire_image' (1031185384) panicked at contract/cli/tests/pages.rs:317:5:
+thread 'plain_plans_keep_their_wire_image' (1052715077) panicked at contract/cli/tests/pages.rs:317:5:
 assertion `left == right` failed
   left: "5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a"
  right: "394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b"
@@ -16,7 +22,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- a_ported_entry_that_keeps_no_omissions_is_refused stdout ----
 
-thread 'a_ported_entry_that_keeps_no_omissions_is_refused' (1031194035) panicked at contract/cli/tests/ported.rs:159:5:
+thread 'a_ported_entry_that_keeps_no_omissions_is_refused' (1052718851) panicked at contract/cli/tests/ported.rs:159:5:
 [
     "$SCRATCH/emit-tree/contract/cli/../../apps/forma-starter/app.contract: the omission records differ",
     "$SCRATCH/emit-tree/contract/cli/../../apps/frame/app.contract: the plan bytes differ",
@@ -25,32 +31,260 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- every_app_compiles_to_the_same_plan_through_the_ported_entry stdout ----
 
-thread 'every_app_compiles_to_the_same_plan_through_the_ported_entry' (1031200254) panicked at contract/cli/tests/ported.rs:125:76:
+thread 'every_app_compiles_to_the_same_plan_through_the_ported_entry' (1052720945) panicked at contract/cli/tests/ported.rs:125:76:
 called `Result::unwrap()` on an `Err` value: ["$SCRATCH/emit-tree/contract/cli/../../apps/frame/app.contract: the plan bytes differ"]
 
 ---- llp1223_001::llp1223_first_class_typed_ast stdout ----
 
-thread 'llp1223_001::llp1223_first_class_typed_ast' (1031234958) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:
+thread 'llp1223_001::llp1223_first_class_typed_ast' (1052734885) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:
 runner boot: "Refusal { reason: Table, detail: \"unrepresented style alternative for style.transition\", fix: \"repair the plan or launch URL, or regenerate its evaluator links\" }"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- llp1223_001::llp1223_zero_silent_drop_styles_and_media stdout ----
 
-thread 'llp1223_001::llp1223_zero_silent_drop_styles_and_media' (1031235005) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:
+thread 'llp1223_001::llp1223_zero_silent_drop_styles_and_media' (1052734901) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:
 runner boot: "Refusal { reason: Table, detail: \"unrepresented style alternative for style.transition\", fix: \"repair the plan or launch URL, or regenerate its evaluator links\" }"
 
 ---- llp1223_003::llp1223_real_app_vnext_dogfooding stdout ----
 
-thread 'llp1223_003::llp1223_real_app_vnext_dogfooding' (1031235069) panicked at contract/cli/tests/vnext/llp1223_003.rs:765:9:
+thread 'llp1223_003::llp1223_real_app_vnext_dogfooding' (1052734954) panicked at contract/cli/tests/vnext/llp1223_003.rs:765:9:
 assertion `left == right` failed: apps/shop/app.contract drifted from `contract fmt --canonical`
   left: "use normalize as normalizeItemCode from \"local/item-code\"\nuse item-entry from \"local/item-entry\"\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \"./parts.contract\"\nuse ProductScreen from \"./product.contract\"\nuse {\n  Card,\n  CardRow,\n  ResultRow,\n  OptionValue,\n  ProductOption,\n  Variant,\n  ProductDetail,\n  Collection,\n  Home,\n  CollectionPage,
 
 ---- style_chrome_a11y_api_query stdout ----
 
-thread 'style_chrome_a11y_api_query' (1031235608) panicked at contract/cli/tests/vnext/main.rs:38:6:
+thread 'style_chrome_a11y_api_query' (1052735036) panicked at contract/cli/tests/vnext/main.rs:38:6:
 runner boot: "implement missing format-7 constructs: {\"regions.style-binding.computed\": 1}"
 
-thread '<unknown>' (1031159092) has overflowed its stack
+---- styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name stdout ----
+
+thread 'styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name' (1052756866) panicked at contract/cli/tests/it/styles.rs:334:6:
+called `Result::unwrap()` on an `Err` value: "Refusal { reason: Table, detail: \"unrepresented style alternative for style.background_image\", fix: \"repair the plan or launch URL, or regenerate its evaluator links\" }"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- styles_rows::a_class_choice_is_the_class_it_chooses stdout ----
+
+thread 'styles_rows::a_class_choice_is_the_class_it_chooses' (1052757252) panicked at contract/cli/tests/it/styles_rows.rs:675:10:
+called `Result::unwrap()` on an `Err` value: "implement missing format-7 constructs: {\"style-binding.computed\": 2}"
+
+---- styles_rows::explicit_clear_intent_differs_from_a_missing_class_row stdout ----
+
+thread 'styles_rows::explicit_clear_intent_differs_from_a_missing_class_row' (1052757692) panicked at contract/cli/tests/it/styles_rows.rs:190:17:
+assertion `left == right` failed: static inherit,
+  left: (false, false, Role(1))
+ right: (false, true, Role(1))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount stdout ----
+
+thread 'styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount' (1052757714) panicked at contract/cli/tests/it/styles_rows.rs:830:9:
+assertion `left == right` failed
+  left: (0.0, 0.0)
+ right: (124.0, 3.0)
+
+---- styles_rows::non_web_hosts_accept_and_ignore_containment_properties stdout ----
+
+thread 'styles_rows::non_web_hosts_accept_and_ignore_containment_properties' (1052757720) panicked at contract/cli/tests/it/styles_rows.rs:1248:10:
+called `Result::unwrap()` on an `Err` value: "implement missing format-7 constructs: {\"surface.non-gui\": 1}"
+
+---- styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again stdout ----
+
+thread 'styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again' (1052757727) panicked at contract/cli/tests/it/styles_rows.rs:242:5:
+assertion `left == right` failed
+  left: (200.0, 0.0)
+ right: (0.0, 100.0)
+
+---- tables::a_rows_cells_may_come_from_a_for stdout ----
+
+thread 'tables::a_rows_cells_may_come_from_a_for' (1052758738) panicked at contract/cli/tests/it/tables.rs:286:5:
+assertion `left == right` failed: three 42 px columns
+  left: [0.0, 0.0, 0.0]
+ right: [2.0, 46.0, 90.0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- theme::a_plan_without_overrides_leaves_another_sessions_its_own stdout ----
+
+thread 'theme::a_plan_without_overrides_leaves_another_sessions_its_own' (1052759031) panicked at contract/cli/tests/it/theme.rs:398:9:
+assertion `left == right` failed
+  left: None
+ right: Some(Fixed(Color(16843263)))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- theme::a_refused_boot_keeps_the_threads_overrides stdout ----
+
+thread 'theme::a_refused_boot_keeps_the_threads_overrides' (1052759037) panicked at contract/cli/tests/it/theme.rs:428:5:
+assertion `left == right` failed
+  left: Color(255)
+ right: Color(16843263)
+
+---- theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles stdout ----
+
+thread 'theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles' (1052759038) panicked at contract/cli/tests/it/theme.rs:508:5:
+assertion `left == right` failed
+  left: None
+ right: Some(Fixed(Color(16843263)))
+
+---- theme::a_reload_with_other_overrides_re_presents stdout ----
+
+thread 'theme::a_reload_with_other_overrides_re_presents' (1052759041) panicked at contract/cli/tests/it/theme.rs:469:5:
+assertion `left != right` failed
+  left: 0
+ right: 0
+
+---- theme::a_role_replaced_by_a_tint_role_paints_the_tint stdout ----
+
+thread 'theme::a_role_replaced_by_a_tint_role_paints_the_tint' (1052759042) panicked at contract/cli/tests/it/theme.rs:439:5:
+assertion `left == right` failed
+  left: Color(255)
+ right: Color(4278190335)
+
+---- theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it stdout ----
+
+thread 'theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it' (1052759098) panicked at contract/cli/tests/it/theme.rs:209:5:
+assertion `left == right` failed
+  left: Color(255)
+ right: Color(305420031)
+
+---- theme::an_unbound_resolve_beside_another_session_asserts stdout ----
+
+thread 'theme::an_unbound_resolve_beside_another_session_asserts' (1052759101) panicked at contract/cli/tests/it/theme.rs:552:5:
+assertion failed: exact_kernel_style::style::roles::overridden(canvas_text).is_some()
+note: panic did not contain expected string
+      panic message: "assertion failed: exact_kernel_style::style::roles::overridden(canvas_text).is_some()"
+ expected substring: "no session bound while several live on this thread"
+
+---- theme::two_plans_each_read_their_own_names stdout ----
+
+thread 'theme::two_plans_each_read_their_own_names' (1052759117) panicked at contract/cli/tests/it/theme.rs:269:9:
+assertion `left == right` failed
+  left: Color(255)
+ right: Color(16843263)
+
+---- theme::white_on_an_accent_fill_is_not_one_scheme stdout ----
+
+thread 'theme::white_on_an_accent_fill_is_not_one_scheme' (1052759124) panicked at contract/cli/tests/it/theme.rs:329:5:
+assertion `left == right` failed: the bubble's own fill
+  left: 1
+ right: 0
+
+---- timelines::a_row_outside_its_grammar_is_refused_by_name stdout ----
+
+thread 'timelines::a_row_outside_its_grammar_is_refused_by_name' (1052759133) panicked at contract/cli/tests/it/timelines.rs:203:10:
+called `Result::unwrap_err()` on an `Ok` value: Plan { kernel_schema_digest: 6041662791703958465, compiler_identity: 17448073093385030936, app_id: "", router: None, locale: None, format: None, snapshot_entry: "", surface: "gui", snapshot_refresh: None, strings: ["flex", "column", "0% 0%"], code: [4, 40, 2, 0, 0, 0, 0, 40, 2, 1, 0, 0, 0, 40, 2, 2, 0, 0, 0, 40], data: [], types: [], fields: [], faces: [], families: [], stacks: [StacksRow { members: StackMembersRange { start: 0, len: 1 } },
+
+---- top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert stdout ----
+
+thread 'top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert' (1052759147) panicked at contract/cli/tests/it/top_layer_inheritance.rs:40:6:
+called `Result::unwrap()` on an `Err` value: "implement missing format-7 constructs: {\"stdlib.elementFromPoint\": 1}"
+
+---- top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events stdout ----
+
+thread 'top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events' (1052759148) panicked at contract/cli/tests/it/top_layer_inheritance.rs:40:6:
+called `Result::unwrap()` on an `Err` value: "implement missing format-7 constructs: {\"layout.positioned-viewport-geometry\": 1, \"stdlib.elementFromPoint\": 1}"
+
+---- transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values stdout ----
+
+thread 'transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values' (1052759177) panicked at contract/cli/tests/it/transform_binding.rs:630:9:
+implement missing format-7 constructs: {"style-binding.computed": 1}
+
+---- typography::text_box_trims_a_paragraph_to_its_edges stdout ----
+
+thread 'typography::text_box_trims_a_paragraph_to_its_edges' (1052759964) panicked at contract/cli/tests/it/typography.rs:275:5:
+Frame { x: 0.0, y: 19.0, width: 18.0, height: 12.0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else stdout ----
+
+thread 'visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else' (1052760142) panicked at contract/cli/tests/it/visible_fields.rs:626:55:
+called `Result::unwrap_err()` on an `Ok` value: Plan { kernel_schema_digest: 6041662791703958465, compiler_identity: 17448073093385030936, app_id: "", router: None, locale: None, format: None, snapshot_entry: "", surface: "gui", snapshot_refresh: None, strings: ["bool", "on", "flip", "flex", "column", "Field", "exact-selection-color", "red"], code: [4, 40, 1, 1, 40, 6, 0, 0, 0, 0, 27, 34, 0, 0, 0, 0, 40, 2, 3, 0, 0, 0, 40, 2, 4, 0, 0, 0, 40, 2, 5, 0,
+
+---- visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared stdout ----
+
+thread 'visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared' (1052760378) panicked at contract/cli/tests/it/visible_fields.rs:46:6:
+called `Result::unwrap()` on an `Err` value: "Refusal { reason: Table, detail: \"unrepresented style alternative for style.background_image\", fix: \"repair the plan or launch URL, or regenerate its evaluator links\" }"
+
+---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----
+
+thread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1052760925) panicked at contract/cli/tests/it/vocab.rs:572:5:
+outline-width: style attribute
+  rows outline_width
+  f32, default 0
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- vocab::contextual_attributes_are_refused_elsewhere stdout ----
+
+thread 'vocab::contextual_attributes_are_refused_elsewhere' (1052761286) panicked at contract/cli/tests/it/vocab.rs:531:5:
+assertion `left == right` failed: every CONTEXTUAL entry needs a case
+  left: ["keyboardgeometrychange", "datetime", "format", "start", "end", "sandbox", "src", "load", "message", "document", "historyswipe", "reachstart", "reachend", "text-transform", "transform", "selectionchange", "beforeinput", "name", "markup", "-exact-lift-shape", "-exact-lift-background", "draggable", "dataTransfer", "dragstart", "dragend", "metadata", "seekbackward", "seekforward", "seekto", "previoustrack", "nexttrack", "stop",
+
+---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----
+
+thread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1052761386) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:
+$SCRATCH/emit-tree/contract/cli/../reference/docs/recipes/native-views.md still references `ExactModule`
+
+---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----
+
+thread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1052761734) panicked at contract/cli/tests/it/vocab.rs:1147:5:
+[
+    "toast:15: [lower-material-placement] Move `backgroundMaterial` from `text` to an enclosing `box`, `row` or `column`.",
+]
+
+---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----
+
+thread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1052763184) panicked at contract/cli/tests/it/vocab.rs:868:9:
+negative `min` gives the pad its ± key missing:
+Look up: `contract vocab <name> …`; list: `--all`.
+
+functions: call -> result
+  xs.at(i) -> T?  (-1 is last)
+  back(router) -> Router
+  calendarDiff(from, to, "years"|"months") -> number?  (whole; YYYY-MM-DD)
+  ceil(n) -> number
+  xs.concat(ys) -> T[]
+  cos(rad) -> number
+  depth(router) -> number
+  elementFromPoint(x, y) -> option<string>
+  elementsFromPoint(x, y) -> string[]
+  encodeRouteSegment(text) -> string
+  encodeURIComponent(text) ->
+
+---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----
+
+thread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1052763425) panicked at contract/cli/tests/it/vocab.rs:1048:9:
+`send` answers in 1241 bytes
+
+---- when::a_refresh_while_idle_asks_nothing stdout ----
+
+thread 'when::a_refresh_while_idle_asks_nothing' (1052764421) panicked at contract/cli/tests/it/when.rs:85:41:
+called `Result::unwrap()` on an `Err` value: "ReplyRefused"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- when::a_store_write_settles_while_a_store_reader_sleeps stdout ----
+
+thread 'when::a_store_write_settles_while_a_store_reader_sleeps' (1052764436) panicked at contract/cli/tests/it/when.rs:250:5:
+assertion `left == right` failed
+  left: Some(Str("ada"))
+ right: Some(Str("pal"))
+
+---- when::closing_lets_go_of_the_request_and_keeps_the_value stdout ----
+
+thread 'when::closing_lets_go_of_the_request_and_keeps_the_value' (1052764442) panicked at contract/cli/tests/it/when.rs:85:41:
+called `Result::unwrap()` on an `Err` value: "ReplyRefused"
+
+---- when::opening_asks_and_its_answer_is_current stdout ----
+
+thread 'when::opening_asks_and_its_answer_is_current' (1052764452) panicked at contract/cli/tests/it/when.rs:85:41:
+called `Result::unwrap()` on an `Err` value: "ReplyRefused"
+
+---- when::waking_asks_again_and_is_not_current_until_it_answers stdout ----
+
+thread 'when::waking_asks_again_and_is_not_current_until_it_answers' (1052764455) panicked at contract/cli/tests/it/when.rs:85:41:
+called `Result::unwrap()` on an `Err` value: "ReplyRefused"
+
+error: test failed, to rerun pass `-p contract --test compile_cost`
+
+thread '<unknown>' (1052709287) has overflowed its stack
 
 error: test failed, to rerun pass `-p contract --test it`
 
@@ -62,4 +296,6 @@ error: test failed, to rerun pass `-p contract --test ported`
 
 error: test failed, to rerun pass `-p contract --test vnext`
 
-error: 5 targets failed:
+error: 6 targets failed:
+
+thread '<unknown>' (1052743891) has overflowed its stack

@@ -1,3 +1,4 @@
+mod large;
 mod domains;
 extern crate exact_core_engine;
 use exact_plan::Value;
@@ -35,7 +36,7 @@ fn reference(tag: u32, bytes: &[u8]) -> Output {
 
 fn actual(tag: u32, bytes: &[u8]) -> Output {
     let mut dst = [99; 13];
-    let code = k::ce_parse_core_gesture_commit(tag, true, bytes, &mut dst).unwrap();
+    let code = k::ce_parse_core_gesture_commit(tag, true, bytes.len() as u64, bytes.chunks(256).next().unwrap_or_default(), &mut dst).unwrap();
     (code, dst)
 }
 
@@ -106,6 +107,7 @@ fn bench() {
 
 fn main() {
     match std::env::args().nth(1).as_deref() {
+        Some("large") => large::compare(),
         Some("bench") => bench(),
         Some("domains") => domains::vectors(),
         Some("mixed") => domains::campaign(),

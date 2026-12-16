@@ -1,0 +1,65 @@
+// Single capture in each column. Numeric fallback and physical sources
+// must agree at every operation, including absent rows after restoration.
+fn gs_bytes_compare(events: Slice[u8]) -> bool:
+	var left: Arena[GsByteSlot]=arena_new(0)
+	var right: Arena[GsByteSlot]=arena_new(0)
+	var src: Arena[u8]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var a: u32=0
+	var b: u32=0
+	var v: FixedArray[u8,4]=fixed_new()
+	for i in 0..<(events.len/32):
+		let p=i*32
+		let op=events.read_u32_le(p)
+		let index=events.read_u32_le(p+4)
+		let value=events.tail(p+8).take(4)
+		if op==0 or op==2:
+			if not gs_bytes_put(edit table: left, edit bytes: src, width: 64, stride: 4, limit: 1920, index:, erase: op==2, value:): return false
+		if op==1 or op==3:
+			if not gs_bytes_put(edit table: right, edit bytes: dst, width: 64, stride: 4, limit: 1920, index:, erase: op==3, value:): return false
+		if op==4 or op==7 or op==8:
+			var action: u32=1
+			if op==7: action=2
+			if op==8: action=3
+			if not gs_bytes_snapshot(edit table: left, edit held: a, action:): return false
+			if not gs_bytes_snapshot(edit table: right, edit held: b, action:): return false
+		var snapshot: u32=0
+		if op==6:
+			if a!=1 or b!=1: return false
+			snapshot=1
+		let found=gs_bytes_get(table: left, edit bytes: src, width: 64, index:, snapshot:, edit dst: v.as_mut_slice())
+		if found!=(events.read_u32_le(p+16)!=0): return false
+		if found and v.as_slice().read_u32_le(0)!=events.read_u32_le(p+20): return false
+		let own=gs_bytes_get(table: right, edit bytes: dst, width: 64, index:, snapshot:, edit dst: v.as_mut_slice())
+		if own!=(events.read_u32_le(p+12)!=0): return false
+		let route=gs_store_route(own:, bound: true, source: found)
+		if (route!=0)!=(events.read_u32_le(p+24)!=0): return false
+		if route!=0 and v.as_slice().read_u32_le(0)!=events.read_u32_le(p+28): return false
+	return a==0 and b==0
+
+@export_abi
+pub fn test_gs_byte_refusals() -> bool:
+	var table: Arena[GsByteSlot]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var held: u32=0
+	var buf: FixedArray[u8,1]=fixed_new()
+	if gs_bytes_snapshot(edit table:, edit held:, action: 2): return false
+	if gs_bytes_put(edit table:, edit bytes:, width: 0, stride: 1, limit: 576, index: 1, erase: false, value: b"x"): return false
+	if gs_bytes_get(table:, edit bytes:, width: 0, index: 1, snapshot: 0, edit dst: buf.as_mut_slice()): return false
+	if gs_bytes_put(edit table:, edit bytes:, width: 512, stride: 1, limit: 576, index: GS_NONE, erase: false, value: b"x"): return false
+	if gs_bytes_put(edit table:, edit bytes:, width: 512, stride: 1, limit: 576, index: 1, erase: false, value: b""): return false
+	if gs_bytes_put(edit table:, edit bytes:, width: 512, stride: 1, limit: 576, index: 1, erase: true, value: b""): return false
+	if gs_bytes_put(edit table:, edit bytes:, width: 512, stride: 1, limit: 575, index: 514, erase: false, value: b"x"): return false
+	if table.len!=0 or bytes.len!=0: return false
+	if not gs_bytes_put(edit table:, edit bytes:, width: 512, stride: 1, limit: 576, index: 511, erase: false, value: b"x"): return false
+	if gs_bytes_put(edit table:, edit bytes:, width: 512, stride: 1, limit: 576, index: 1, erase: true, value: b""): return false
+	if not gs_bytes_snapshot(edit table:, edit held:, action: 1): return false
+	if gs_bytes_snapshot(edit table:, edit held:, action: 1): return false
+	if gs_bytes_snapshot(edit table:, edit held:, action: 4): return false
+	if gs_bytes_put(edit table:, edit bytes:, width: 512, stride: 1, limit: 576, index: 511, erase: true, value: b""): return false
+	for i in 0..<2:
+		if not gs_bytes_get(table:, edit bytes:, width: 512, index: 511, snapshot: i, edit dst: buf.as_mut_slice()): return false
+		if buf[0]!=120: return false
+	var tiny: Arena[GsByteSlot]=arena_new(40)
+	if gs_bytes_grow(edit table: tiny, count: 3): return false
+	return tiny.len==0 and table.len==3 and bytes.len==576

@@ -298,3 +298,38 @@ two generator edits, an inserted allocation and four extra integration
 controls. The crate passed 33 tests on both surfaces and the dependent
 passed 19 on the adapter. The separate source sweep and the four
 equivalence arguments are recorded in AUDIT-RESPONSE.md.
+
+## Published module
+
+[observed] The Metal table has seven requests for device and manifest
+types. Its header was copied into the store operation request list.
+There is no operation dependency in Metal. The only direct Cargo
+dependent is exact-agent-mcp. Its source join already includes the
+operation implementation. The new EXPORTS.md records the public names
+and the lifetime of each loan. No GPU layout was introduced.
+
+[observed] The standalone K file builds with RUST_TREE unset. Its 16
+exported C signatures match those from the larger source join. The
+test join includes the whole vendored base to retain its regression
+suite. The distributed file needs only UTF-8 validation and hex. A
+byte comparison during the build ties it to the same source and a
+separate signature list fixes the API.
+
+[observed] The base refresh from 002 to 007 changes the leading digit
+accepted by base_unhex. A plus sign before a hex digit is now legal
+there. Exact3 rejects it at every position in a receipt. The new test
+failed on all three arms before the receipt guard and passed on all
+three with it. The decoder checks for a plus at each pair start before
+publication. The native differential also compared one million forms
+and one million receipts with Rust against both the test and distributed
+modules. The new compiler's test report distinguishes rejected files,
+invalidated runs and failed tests. The reader now requires each named
+entry to complete, even for the mandatory runtime mutants.
+
+[observed] The separate source sweep on compiler 3214567e seeded 40
+edits each in receipt.lsrk and the two updated base files. It refused
+110, timed out on zero and left ten. Reapplying the survivors after
+expanding the boundary cases gave nine failures and one equivalent
+scratch-size edit. See oracle/seed-refresh.tsv. The Round 2 table
+records the files as they were at compiler 378c10b8. Its receipt
+scratch declaration moved from line 11 to line 14.

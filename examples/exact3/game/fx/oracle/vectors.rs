@@ -1,3 +1,4 @@
+mod seeds;
 mod state;
 mod wide;
 use exact_game_fx::*;
@@ -55,6 +56,7 @@ fn sort_edges() {
 }
 
 fn main() {
+    std::fs::write("seed.bin", seeds::cases()).unwrap();
     sort_edges();
     scalar();
     std::fs::write("rounding.bin", wide::rounding()).unwrap();

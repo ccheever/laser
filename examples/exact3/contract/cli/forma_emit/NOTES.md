@@ -1,22 +1,66 @@
 ## For the lead
 
-### CSS admission
+### Source discovery and reading
 
-Stage context, session_state, compile_call and diagnostics as siblings
-of shared.lsrk. cli_fe_css_turn now owns one admission attempt, including
-the source choice, session, design overlay, diagnostic batch and retry.
-Stage 11 still requires an implementation of admission_with_overlay and
-the isolated app builder. Supply the folded design, app and SVG leases,
-the actual app source, a stage-11 result with plan or errors, path and
-span IDs, and the evaluated token list. Keep path equality canonical on
-both sides of each error. The host currently converts those observations
-and executes the selected producer. The public admission callback returns
-diagnostic tuples and drops the successful plan. Our local handle 0 then
-means successful unit. It cannot be used as a real Plan lease. The K
-session belongs to one attempt and the controlled continuation is rebuilt
-from the immutable loan at completion. The Rust compiler still needs its
-own internal session until its real entry accepts the shared context.
-No layout change is needed for the entries already available.
+The published CliImportWalk and CliImportSource suffice for directory
+order, selection, overflow and accumulation. Stage source_steps with
+shared/oracle/stage_sources.py before importing shared/import_sources.lsrk.
+sources.lsrk supplies the selector to the helper. Join sort.lsrk directly.
+The walk calls cli_import_begin, cli_import_entry and cli_import_supply.
+cli_fe_sources sorts the final packet including ties by contents.
+
+The host still needs path handles, metadata including file-link targets,
+an iterator retained across reads, next-entry and UTF-8 read completions,
+lossy relative path conversion and original OS errors. No arena pointer
+survives a call. The current ABI reconstructs prior rows for file events.
+For large inputs please expose an entry method with the existing source
+count and a supply method that appends to a fresh segment, or supply a
+persistent K-owned walk with an effect continuation. The current packet
+requires name and text bytes plus the index to fit u32. A segmented byte
+store is needed beyond that limit. The full command also needs checked
+DTCG and other importer results, the isolated worker, baseline recognition
+and JSON request and response handling.
+
+### CSS admission and session::with_cx
+
+At aa4e82d684 the CSS path imports CliCssAdmission from
+shared/css_admission.lsrk. The app row flows to cli_css_admit after
+folding. The host probes is_file only on the M request. cli_css_file
+returns that result, cli_css_dispatch stages a design only for the
+app route, and cli_css_finish consumes the completed diagnostics or
+the producer failure. The standalone route never installs a design.
+The shared selector is sufficient. The compiler and evaluator, SVG
+copy effects and isolated build described below still need producers.
+
+The CSS path uses CliSessionCall, cli_call_new,
+cli_call_open and cli_call_resume from shared/with_context.lsrk.
+The session owner's cli_compile_session_check_path_source creates
+operation 34. The overlay is a design, so it is installed by
+cli_session_design. There are no Contract file overrides. The lead's
+shared/oracle/stage_session.py supplies request and resume but stops
+before the public request constructors. Please include the op 34
+constructor in that helper. Until then oracle/deps.py stages that
+one unmodified function from session/callbacks.lsrk after the helper.
+
+Each checked candidate gets one synchronous attempt. The context holds
+the selected design, an empty contract overlay store and cache 0. No
+policy or observation collection is enabled in this command. The
+request returns route, compile stage, operation, sequence, source and
+cache slot. The host lends the same cache until the completion and any
+diagnostics have returned. The completion echoes the route, operation,
+sequence and stage. K replays the immutable open on these same inputs,
+then validates and closes it under the shared protocol. No arena
+pointer crosses the ABI. Separate evaluator failures predate a request.
+
+The Rust overlay path no longer constructs a CompileSession or runs
+with_cx. The scratch bridge calls compile_path_all_in with the chosen
+source and one borrowed compiler cache. The admission selector is now published. Supply the real app compiler
+accepting the shared context, a cache lease it can use, and ordered errors
+with original file, line, column, ID and text. The isolated path still
+needs a temporary workspace with the app, design and confined SVGs.
+The caller also needs params_of, the fold and vocabulary providers and
+file operations. The returned success is unit, so ID 0 cannot be used
+as a Plan by another consumer. No shared record layout change is needed.
 
 ### Published parameter table
 
@@ -43,7 +87,7 @@ forma_is_name and cl_var_tokens_whole_var. CliFeWinner is public within the grou
 The CLI run functions currently implement argv selection only. Each
 receives a private packet and a four-element u32 loan, returning 0 for
 success, 1 for gen help and 2 for usage. Please arrange request slots for
-design discovery, params, compile, admission with overlay, and isolated
+design discovery, params, compile, isolated admission and isolated
 import plus completion handles for the design, Folding, and Import rows
 when those providers are available. There is no change to shared.lsrk.
 Do not wire the argument phase as the whole command.

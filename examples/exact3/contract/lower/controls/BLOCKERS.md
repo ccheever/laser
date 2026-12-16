@@ -41,7 +41,7 @@ recorder now tracks the beginning of the checked list. K can retain an
 offset in a generation. A typed borrowed subtree with stable occurrence
 identity would avoid rebuilding a byte packet on every adapter call.
 
-## Shared assembly
+## Shared assembly at the earlier revision
 
 At 549c1a092f the unmodified root oracle/groups.py assemble() raised
 ValueError on groups/vendor/color/common.lsrk differing from
@@ -51,3 +51,15 @@ also exposed duplicate MOTION_VELOCITY_WINDOW in graphics and groups.
 The sibling manifests and shared assembler are outside the lane.
 A separate join without warnings_content or graphics passed laser check
 on 410 files. No shared file was changed. See controls/NOTES.md.
+
+## Integration update
+
+The lead now resolves color and motion through shared provider paths.
+Controls uses those exact color and motion files and the published
+libm dependencies. The earlier assembly conflict is resolved. The
+audit found no incorrect control result or missing policy body.
+
+The 553-file parent assembly on 03cc742837 with the controls changes
+passed laser check on Update 7 with zero diagnostics. The standalone
+test driver also verifies both the parent vendor and base snapshot
+bytes before compilation.

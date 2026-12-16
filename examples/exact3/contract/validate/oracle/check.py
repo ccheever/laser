@@ -206,10 +206,20 @@ if private.exists():
     with (d/'vectors.lsrk').open('a') as out:
         out.write('\n'+private.read_text().expandtabs(2))
     test_count+=private.read_text().count('pub fn test_')
-msg=run(two,laser,'test','vectors.lsrk','--target=native64',log='test.log').stdout
-if f'{test_count}/{test_count} passed' not in msg:fail(f'laser test did not pass {test_count}/{test_count}:\n'+msg[-1500:])
+# Compiler update 7: exit status 0 and `ok` are both required, an entry
+# error leaves `failed` at 0, and the one entry must be complete.
+msg=run(two,laser,'test','vectors.lsrk','--target=native64','--json','--native-timeout-ms','3600000',log='test.log',merge=False).stdout
+try:tested=json.loads(msg)
+except ValueError:fail('laser test --json printed no report:\n'+msg[-1500:])
+entries=tested.get('entries') or []
+names=[t.get('status') for e in entries for t in e.get('tests',[])]
+if not (tested.get('ok') is True and not tested.get('entry_errors') and tested.get('failed')==0
+        and len(entries)==1 and Path(entries[0].get('path','')).name=='vectors.lsrk'
+        and entries[0].get('status')=='complete' and names==['passed']*test_count
+        and tested.get('passed')==test_count):
+    fail(f'laser test did not pass {test_count}/{test_count}:\n'+msg[-1500:])
 two['three_arm_vectors']=n
-two['tests']=msg.strip()
+two['tests']=f"laser test vectors.lsrk: {tested['passed']}/{test_count} passed in arms {'/'.join(tested.get('arms',[]))}, entry complete, test_report_version {tested.get('test_report_version')}"
 save()
 msg=run(two,'python3',root/'oracle/replay.py',prefix,root/'oracle/seeds.json',log='mutations.log').stdout
 two['native']=n

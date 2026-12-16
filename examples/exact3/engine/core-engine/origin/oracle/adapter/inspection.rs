@@ -11,7 +11,7 @@
         #[cfg(all(feature = "development", not(exact_core_product)))]
         let walked;
         let tables = match k::ce_origin_geometry(
-            self.session.is_some(),
+            self.is_open(),
             needed,
             self.view.last.is_some(),
             dev,
@@ -84,11 +84,11 @@
     }
 
     pub fn scrollable(&self) -> Vec<u32> {
-        self.origin_nodes(k::ce_scrollable)
+        self.origin_nodes(false)
     }
 
     pub fn image_nodes(&self) -> Vec<u32> {
-        self.origin_nodes(k::ce_image_nodes)
+        self.origin_nodes(true)
     }
 
     pub fn test_identifiers(
@@ -98,7 +98,7 @@
     ) -> Option<(u64, u64)> {
         let session = self.session.as_ref()?;
         let reader = session.reader();
-        let state = (self.view.scene.session(), reader.epoch());
+        let state = (self.session(), reader.epoch());
         let old = since.unwrap_or_default();
         if !k::ce_test_identifiers(true, since.is_some(), state.0, state.1, old.0, old.1).unwrap() {
             return None;
@@ -112,43 +112,46 @@
     }
 
     pub fn field_edit_queued(&self, target: Target) -> bool {
-        self.queue.iter().any(|entry| {
-            let (tag, node, generation, kind, resolved) = match &entry.event {
+        let live = self
+            .session
+            .as_ref()
+            .and_then(|s| self.view.numbers.resolve(&s.reader(), target.node));
+        let mut rows = [k::CeOriginEvent::default(); QUEUE_BOUND];
+        for (row, item) in rows.iter_mut().zip(self.queue.iter()) {
+            *row = match &item.event {
                 Event::Shown {
                     generation, input, ..
                 } => match input.as_ref() {
-                    Event::Text { node, .. } => (1, *node, *generation, 0, true),
-                    _ => return false,
+                    Event::Text { node, .. } => k::CeOriginEvent {
+                        tag: 1,
+                        node: *node,
+                        generation: *generation,
+                        kind: 0,
+                    },
+                    _ => continue,
                 },
-                Event::Text { node, .. } => {
-                    let live = self
-                        .session
-                        .as_ref()
-                        .and_then(|s| self.view.numbers.resolve(&s.reader(), target.node));
-                    (
-                        2,
-                        *node,
-                        live.map(|s| s.generation).unwrap_or_default(),
-                        0,
-                        live.is_some(),
-                    )
-                }
-                Event::Observed { record, .. } => {
-                    (3, record.node, record.node_generation, record.kind, true)
-                }
-                _ => return false,
-            };
-            k::ce_field_edit_queued(
-                tag,
-                node,
-                generation,
-                kind,
-                target.node,
-                target.generation,
-                resolved,
-            )
-            .unwrap()
-        })
+                Event::Text { node, .. } => k::CeOriginEvent {
+                    tag: 2,
+                    node: *node,
+                    ..Default::default()
+                },
+                Event::Observed { record, .. } => k::CeOriginEvent {
+                    tag: 3,
+                    node: record.node,
+                    generation: record.node_generation,
+                    kind: record.kind,
+                },
+                _ => continue,
+            }
+        }
+        k::ce_origin_pending(
+            &rows[..self.queue.len()],
+            target.node,
+            target.generation,
+            live.is_some(),
+            live.map_or(0, |id| id.generation),
+        )
+        .unwrap()
     }
 
     pub fn post_observation(&mut self, input: ShownInput) -> Verdict {
@@ -215,7 +218,7 @@
             1 => self.view.scene.set_generation(generation),
             #[cfg(exact_native)]
             2 => {
-                if let Ok(scene) = Scene::new(self.view.scene.session(), generation) {
+                if let Ok(scene) = Scene::new(self.session(), generation) {
                     self.view.scene = scene;
                 }
             }
@@ -236,13 +239,13 @@
             let fresh = self
                 .receiver
                 .epoch
-                .construction(self.view.scene.session())
+                .construction(self.session())
                 .stamp
                 .scene_generation();
             if k::ce_finish_journal_replay(true, discarded, fresh.is_ok()).unwrap() == 2 {
                 let fresh = fresh.unwrap();
                 self.view.generation = fresh;
-                if let Ok(scene) = Scene::new(self.view.scene.session(), fresh) {
+                if let Ok(scene) = Scene::new(self.session(), fresh) {
                     self.view.scene = scene;
                 }
             }

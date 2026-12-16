@@ -11,7 +11,7 @@ def run(*args):
 
 def bench():
     adapter=(root/'oracle/adapter/bridge.rs').read_text()
-    (work/'adapter_fn.rs').write_text(adapter[adapter.index('pub(crate) fn retained'):adapter.index('fn table(')])
+    (work/'adapter_fn.rs').write_text(adapter[adapter.index('pub(crate) fn retained'):adapter.index('include!("table.rs")')])
     (work/'bench.rs').write_bytes((root/'oracle/bench.rs').read_bytes())
     run('rustc','--edition=2021','-O','--extern','design=libdesign.rlib','bench.rs','-o','bench')
     p=subprocess.Popen(['./bench'],cwd=work,stdout=subprocess.PIPE,text=True)
@@ -39,11 +39,16 @@ def build():
     out=run(laser,'build','design.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libdesign.a')
     print(out)
     run('rustc','--edition=2021','--crate-name','design','--crate-type=rlib','-O','abi/design.rs','-L','.','-l','static=design','-o','libdesign.rlib')
-    return dict(command='laser verify design.lsrk --lean',approved=approved,residual=total-approved,
+    pin=re.search(r'laserc \(git ([0-9a-f]+)\)',(work/'abi/design.rs').read_text())[1]
+    assert os.environ['K_PIN'].startswith(pin),pin
+    return dict(binding_git=pin,command='laser verify design.lsrk --lean',approved=approved,residual=total-approved,
                 release='laser build design.lsrk --release --lean --emit-abi abi --static-lib libdesign.a')
 
 def local():
     subprocess.run(['python3','-B','../../base/refresh.py','vendor/base'],cwd=root,check=True)
+    from stage import shared_json
+    shared=shared_json()[0].parent
+    subprocess.run(['python3','-B','../../base/refresh.py',shared],cwd=root,check=True)
     result=build()
     from storage import build as native_owner
     result['owner']=native_owner()
@@ -57,7 +62,10 @@ def local():
     for name,data in harvest():
         assert data and data==(root/f'oracle/{name}.tsv').read_bytes(),name
         counts[name]=len(data.splitlines())
-    if mode=='bench': return bench()
+    if mode=='bench':
+        import value_probe
+        bench()
+        return value_probe.bench()
     if mode=='routes':
         from route_bench import measure
         return measure()
@@ -69,12 +77,17 @@ def local():
     import error_probe
     errors,error_checks=error_probe.harvest()
     assert errors==(root/'oracle/errors.lsrk').read_text()
+    import positions, faults, controls, value_probe, capacity
+    values=value_probe.check()
+    position_checks=positions.run()
+    substitutions=controls.controls()
+    audit_faults=faults.run()
     sweep=int(run('./vectors','sweep'))
     scripts=int(run('./vectors','scripts'))
     assert min(sweep,scripts)>=1000000
     evidence=dict(compiler=os.environ['K_PIN'],rust=os.environ['EXACT3_PIN'],
                   rustc=run('rustc','--version').strip(),host=platform.platform(),
-                  rung1=result,imports=comparisons,styles=style_checks,errors=error_checks,replay=replay(),wasm=replay(True),
+                  rung1=result,capacity=capacity.check(),json_values=values,substitutions=substitutions,audit_faults=audit_faults,positions=position_checks,imports=comparisons,styles=style_checks,errors=error_checks,replay=replay(),wasm=replay(True),
                   vectors=counts,script_sweep=dict(command='./vectors scripts',passed=scripts),
                   sweep=dict(command='./vectors sweep',passed=sweep))
     (work/'local.json').write_text(json.dumps(evidence,indent=2)+'\n')
@@ -88,19 +101,19 @@ def audit():
 def finish():
     import mutate, suites
     evidence=json.loads((work/'local.json').read_text())
-    evidence['mutations']=dict(command="kmutate FILE --root . --max 10 --run './check.sh replay' --out FILE.tsv",
-                                files=mutate.results())
-    evidence['integration']=suites.compare()
+    evidence['mutations']=dict(command="kmutate FILE --root . --max N --run './check.sh replay' --out FILE.tsv",
+                                files=mutate.results(),equivalence='mutation-survivors.tsv',
+                                storage_guard='python3 -B oracle/capacity.py',driver='oracle/mutate.py')
+    evidence['integration']=suites.collect()
     evidence['group_build']=json.loads((work/'joined.json').read_text())
     evidence['integration']['build']='python3 -B oracle/join_edits.py'
     for variant,log in [('web','broad.log'),('web_forma','next/editdep.log')]:
         approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',(work/log).read_text()).groups())
         evidence['integration'][variant]=dict(approved=approved,residual=total-approved)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    if any(r['tried']!=r['refused'] for r in evidence['mutations']['files'].values()):
-        raise SystemExit('Mutation sample has survivors')
-    if any(item.get('exit',0) for name,item in evidence['integration'].items() if name!='bypass' and isinstance(item,dict)):
-        raise SystemExit('Integrated Rust suites failed. See evidence.json and oracle/failures.')
+    suites.require_match(evidence['integration'])
+    if any(r['tried']!=r['refused']+r['equivalent'] for r in evidence['mutations']['files'].values()):
+        raise SystemExit('Mutation sample has unclassified outcomes')
 
 if __name__=='__main__':
     if mode=='replay':

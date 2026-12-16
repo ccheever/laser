@@ -251,9 +251,8 @@ The aggregate builder currently accepts only files below each group's
 root and checks for unresolved calls before resolving sibling imports.
 It uses portable.lsrk with the original local slot and field operations.
 The group's linked job and direct tests use the published modules.
-The parent's check.sh build on this checkout stops at "update the
-recorded compiler pin" because its own compiler-pin is 335a4d45.
-The tree group checks its recorded pin against the actual binary.
+The parent has moved to the same 3214567e pin. The previous failure
+at "update the recorded compiler pin" with 335a4d45 is historical.
 
 ### Remaining typed data
 
@@ -272,3 +271,79 @@ The full nested values and matching float formatters are missing. K
 writes the dependency and keyword records, all locally produced
 refusals and escaped UTF-8. These changes supersede the Update 5
 description of six host formatters.
+
+
+## Published field and removed-row follow-up
+
+The group imports shared/fields.lsrk and uses the published field
+and removal operations. The linked adapter no longer keeps a second
+TreeNode or an epoch and ordinal stack. K takes the row and holds the
+rewind entries in a single loan. Rust still carries a typed child vector,
+refusal bitmap, anonymous style cache and borrowed style and source views.
+The job converts a refusal handle back to its original typed variant.
+A linked removal needs 68 + 5*n u64 words, including lazy child keys.
+The u32 span needs paging for more than floor((2^32-1-68)/5) children.
+The tighter directory bound above applies first.
+
+AncestorUndo remains open. Rust still combines the returned old and
+new contributions into the stock walks and selects the kind of shared
+style change using typed calc and grid values. See NOTES.md for the
+requested record fields and journal changes.
+
+The parent seam test reads the two reference loops by name from
+tree/undo.lsrk. Moving those loops to portable.lsrk caused a failure
+at oracle/seams.py:143 with `ValueError: not enough values to unpack
+(expected 1, got 0)`. The reference loops now remain in undo.lsrk.
+The group uses journal.lsrk instead. In a unified module build the
+transaction rewind needs to pass edit h: because la_removed_child
+takes an editable heap loan for both directions.
+
+## Friction on 3214567e with the shared owners
+
+A fixed array of records can be passed intact. A dynamic prefix of
+that same record slice yields LSR0107, unknown method take. The
+calculation adapter uses la_calcs_encode on the 64-record array
+and takes a prefix of its scalar output before la_calc_install.
+A record prefix would let it call la_calcs_install directly.
+
+```
+record Item:
+	code: u32
+fn size(items: Slice[Item]) -> u32:
+	return items.len
+pub fn test_record_prefix() -> bool:
+	var a: FixedArray[Item, 2]=fixed_new()
+	return size(a.as_slice().take(1))==1
+```
+
+The shared journal still names saved.style after the txn node save
+moved that hold into saved.fields.styles. The tree group assembles
+the published declarations with the two current member paths. To
+retain a journal arena across separate ABI calls the job needs an
+owned K session. Each boxed field currently holds one serialized row.
+The page API supplies each writable slot by absolute index, while
+the field operations still need a projected header and a rebased key.
+The live free-list head must be hidden in this one-row view. The
+old absolute free link exceeded one and the shared slot validator
+refused capture and child restoration in two Rust rollback tests.
+Both pass with the projected free link cleared and the original link
+preserved on return.
+
+On integration base aa4e82d684 the parent join initially reported
+`ValueError: unresolved joined calls ['la_tree_bind_removed', 'la_tree_take_removed']`.
+Moving those operations into provider.lsrk fixed the missing names.
+The remaining parent build error is the assertion at
+`oracle/groups.py:121` that rejects `file=="fields.lsrk"`.
+The generated preamble and published sibling claim the same name.
+See NOTES.md for the requested change. The tree check stages only
+the published sibling and keeps the preamble in the entry.
+
+### Freestanding ancestor and node journal bindings
+
+The generated C of the linked adapter now uses LaserArena. With
+only -DLASER_FREESTANDING the generated header hides its definitions
+and clang reports `owner.c:2504:97: error: unknown type name 'LaserArena'`.
+The K Wasm build passed independently. Compiling the binding objects
+with -DLASER_WASM_STORAGE as well made the same generated runtime
+available to the Rust workspace. A generated ABI build recipe could
+supply that flag whenever the entry uses an arena.

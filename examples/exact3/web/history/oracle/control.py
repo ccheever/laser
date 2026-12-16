@@ -37,7 +37,7 @@ def generated(work,run):
     import json
     r=json.loads(run(work/'generated'))
     r['entries']=['persist_init','persist_commit','fragment_href','route_instances','split_stack','kept_wire','instance_edit','kept_session']
-    r['part_cases']=dict(total=r['per_entry'],valid_per_writer=r['per_entry']-r['invalid_scripts'],writers=['persist_commit','persist_init','fragment_href'])
+    r['part_cases']=dict(total=r['per_entry'],valid_per_writer=r['per_entry']-r['invalid_scripts'],writers=['persist_commit','persist_init','fragment_href','code_replace','kept_wire','instance_edit'])
     assert r['per_entry']>=1000000
     print(r,flush=True)
     return r
@@ -82,8 +82,11 @@ def boundaries(work,root):
         return split[i:split.index('\n}',i)+2]
     start=split.index('        let mut style = String::from(',split.index('fn style_for('))
     style=split[start:split.index('        return style;',start)]
+    a=ins.index('    let mut depths = vec![0isize; reached.len()];')
+    depths=ins[a:ins.index('    if !plan.facts.flat_view.get()',a)]
+    walk+='\n depths[0]}\nfn all_depths(plan:&Plan,reached:&[u32],slots:&Kept)->(Vec<isize>,bool){\n'+depths+'    (depths,framed_slots)\n'
     dst=work/'boundary-source.rs'
     dst.write_text('fn ancestor(plan:&Plan,mut arm:Option<usize>)->isize {let i=0;let mut depths=[0isize];\n'+walk+
-        '\n depths[0]}\n'+function('is_ancestor_route')+'\n'+function('has_resizable')+
+        '}\n'+function('is_ancestor_route')+'\n'+function('has_resizable')+
         '\nfn declared(plan:&Plan,embed:bool,container:&str)->String{\n'+style+'style}\n')
     return str(dst)

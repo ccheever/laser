@@ -28,6 +28,8 @@ sys.path.insert(0,str(Path('inline/oracle').resolve()))
 from debug import verify
 result['commands']=list(COMMANDS)
 evidence['rung3']['debug_inline']=verify(env)
+from consumption import verify as check_replies
+evidence['rung3']['inline_replies']=check_replies(env)
 path.write_text(json.dumps(evidence,indent=2)+'\n')
 if evidence['rung3']['debug_inline']['adapter']['exit']:
     raise SystemExit(3)

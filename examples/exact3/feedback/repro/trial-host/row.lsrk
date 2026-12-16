@@ -1,0 +1,6 @@
+// A single scalar field stands in for the borrowed RowValue.
+extern fn style_get(id: u32) -> RowValue
+record RowValue:
+	kind: u32
+pub fn kind(id: u32) -> u32:
+	return style_get(id).kind

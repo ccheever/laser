@@ -1,0 +1,225 @@
+from "shared.lsrk" import T262Span, T262Row
+
+// Run mask: sloppy, strict, module, dropped sloppy. Higher codes are
+// terminal exclusions (16 sloppy, 32 and 64 blocking policy).
+@export_abi
+pub fn t262_plan(sloppy,block,yes,no,raw,strict,modu,only,never: bool) -> u32:
+	if block and no: return 32
+	if not block and yes: return 64
+	if modu: return 4
+	var kinds: u32=0
+	if raw:
+		kinds=1
+		if strict: kinds=2
+	else:
+		if not only: kinds=1
+		if not never: kinds+=2
+	if sloppy: return kinds
+	if kinds<2: return 16
+	if kinds==3: return 10
+	return kinds
+
+@export_abi
+pub fn t262_verdict(count: u32, dropped: bool, state: u32) -> u32:
+	if count==0: return 7
+	if state!=0: return state
+	if dropped: return 1
+	return 0
+
+@export_abi
+pub fn t262_passed(state: u32) -> bool:
+	return state<2
+
+fn t262_loaded(s: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<s.len:
+		let lf=t262_byte(s:, p:, ch: 10)
+		let end=t262_end(s:, p:, lf:)
+		if t262_eq(a: s.take(end).tail(p), b: b"Test262:HarnessLoaded"): return true
+		p=t262_next(s:, lf:)
+	return false
+
+fn t262_fail(n: u32) -> u64:
+	return (as_u64(2)<<32)|as_u64(n)
+
+fn t262_async(s: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var p: u32=0
+	var done=false
+	while p<s.len:
+		let lf=t262_byte(s:, p:, ch: 10)
+		let end=t262_end(s:, p:, lf:)
+		let line=s.take(end).tail(p)
+		if t262_at(s: line, p: 0, word: b"Test262:AsyncTestFailure:"):
+			return t262_fail(t262_put(edit dst:,pos: 0,s: line))
+		if t262_eq(a: line,b: b"Test262:AsyncTestComplete"): done=true
+		p=t262_next(s:, lf:)
+	if done: return 0
+	return t262_fail(t262_put(edit dst:,pos: 0,s: b"async: $DONE not called"))
+
+fn t262_phase_name(edit dst: Slice[u8], pos,phase: u32) -> u32:
+	if phase==1: return t262_put(edit dst:,pos:,s: b"Parse ")
+	if phase==2: return t262_put(edit dst:,pos:,s: b"Resolution ")
+	return t262_put(edit dst:,pos:,s: b"Runtime ")
+
+fn t262_observed(raw,printed,called: bool, log: Slice[u8], offset: u64) -> bool:
+	if not printed or not called or offset>as_u64(log.len): return false
+	let n=as_u32(offset)
+	if n<log.len and (log[n]&192)==128: return false
+	return raw or t262_loaded(log.take(n))
+
+// End tags: completed 0, compile error 1, unsupported 2, trapped 3,
+// runtime refusal 4, threw 5. State occupies the upper word. The low
+// word publishes bytes for Failed and Unsupported, or refuses capacity.
+@export_abi
+pub fn t262_judge(phase: u32, expect: Slice[u8], raw,async_run: bool, end,actual: u32, named: bool, name,detail: Slice[u8], known: bool, at,start: u64, printed: bool, log: Slice[u8], called: bool, builtin: Slice[u8], offset: u64, edit dst: Slice[u8]) -> u64:
+	if end==2: return as_u64(3)<<32
+	if end==3: return as_u64(4)<<32
+	var n: u32=0
+	if end==1:
+		let own=known and at>=start
+		if own and phase==actual and t262_eq(a: expect,b: name): return 0
+		n=t262_phase_name(edit dst:, pos: n, phase: actual)
+		n=t262_put(edit dst:,pos: n,s: name)
+		if not own:
+			n=t262_put(edit dst:,pos: n,s: b" outside the test's text (")
+			if known:
+				n=t262_put(edit dst:,pos: n,s: b"Some(")
+				n=t262_dec(edit dst:,pos: n,value: at)
+				n=t262_put(edit dst:,pos: n,s: b")")
+			else:
+				n=t262_put(edit dst:,pos: n,s: b"None")
+			n=t262_put(edit dst:,pos: n,s: b")")
+		n=t262_put(edit dst:,pos: n,s: b": ")
+		return t262_fail(t262_put(edit dst:,pos: n,s: detail))
+	if phase==1 or phase==2:
+		n=t262_put(edit dst:,pos: n,s: b"expected ")
+		n=t262_phase_name(edit dst:,pos: n,phase:)
+		n=t262_put(edit dst:,pos: n,s: expect)
+		return t262_fail(t262_put(edit dst:,pos: n,s: b", compiled"))
+	if t262_observed(raw:, printed:, called:, log:, offset:):
+		n=t262_put(edit dst:,pos: n,s: b"calls ")
+		n=t262_put(edit dst:,pos: n,s: builtin)
+		return (as_u64(6)<<32)|as_u64(n)
+	if end==4: return as_u64(3)<<32
+	let loaded=raw or (printed and t262_loaded(log))
+	if end==5:
+		if not loaded:
+			n=t262_put(edit dst:,pos: n,s: b"harness: ")
+		else:
+			if phase==3:
+				if named and t262_eq(a: expect,b: name): return 0
+				n=t262_put(edit dst:,pos: n,s: b"expected ")
+				n=t262_put(edit dst:,pos: n,s: expect)
+				n=t262_put(edit dst:,pos: n,s: b", ")
+			n=t262_put(edit dst:,pos: n,s: b"threw ")
+		if named:
+			n=t262_put(edit dst:,pos: n,s: name)
+		else:
+			n=t262_put(edit dst:,pos: n,s: b"unnamed")
+		n=t262_put(edit dst:,pos: n,s: b": ")
+		return t262_fail(t262_put(edit dst:,pos: n,s: detail))
+	if not loaded: return t262_fail(t262_put(edit dst:,pos: n,s: b"completed without the harness's marker"))
+	if phase==3:
+		n=t262_put(edit dst:,pos: n,s: b"expected runtime ")
+		n=t262_put(edit dst:,pos: n,s: expect)
+		return t262_fail(t262_put(edit dst:,pos: n,s: b", completed"))
+	if async_run: return t262_async(s: log,edit dst:)
+	return 0
+
+@export_abi
+pub fn t262_harness(index,includes: u32,raw,async_run: bool) -> u32:
+	if raw: return 0
+	if index==0: return 1
+	if index==1: return 2
+	var base: u32=2
+	if async_run:
+		if index==2: return 3
+		base=3
+	if index-base>=includes: return 0
+	return 4+(index-base)
+
+@export_abi
+pub fn t262_program(kind: u32,raw,async_run: bool,prelude,source: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var n: u32=0
+	if not raw:
+		if kind==2: n=t262_put(edit dst:,pos:0,s:b"\x22use strict\x22;\x0a")
+		n=t262_put(edit dst:,pos:n,s:prelude)
+		if async_run: n=t262_put(edit dst:,pos:n,s:b"globalThis.$DONE = $DONE;\x0a")
+		n=t262_put(edit dst:,pos:n,s:b"print('Test262:HarnessLoaded');\x0a")
+	let total=t262_put(edit dst:,pos:n,s:source)
+	return (as_u64(n)<<32)|as_u64(total)
+
+@export_abi
+pub fn t262_attribution(kind: u32,raw: bool,at: u64,ends: Slice[u64]) -> u32:
+	var p=at
+	if kind==2 and not raw:
+		p=0
+		if at>14: p=at-14
+	for i in 0..<ends.len:
+		if p<ends[i]: return i
+	return ends.len
+
+// A loan consists of the path exclusions, the unsupported features
+// and the candidate features, in that order. Prefix checks precede
+// feature tests, which follow the test's own declaration order.
+@export_abi
+pub fn t262_screen(path,data: Slice[u8],rows: Slice[T262Row]) -> u32:
+	var start: u32=0
+	for i in 0..<rows.len:
+		let r=rows[i]
+		let text=data.take(r.key.hi).tail(r.key.lo)
+		if r.tag==0:
+			if t262_prefix(path:,prefix:text): return i
+			start=i+1
+		if r.tag==2:
+			for j in start..<i:
+				let candidate=rows[j]
+				if candidate.tag!=1: break
+				if t262_eq(a:text,b:data.take(candidate.key.hi).tail(candidate.key.lo)): return i
+	return rows.len
+
+// One slot per scheduled run. 0 terminates the stream, 1/2/4 request a
+// particular kind, 8 records the missing sloppy alternative.
+@export_abi
+pub fn t262_schedule(mask: u32,edit slots: Slice[u32]) -> u32:
+	requires slots.len>=4
+	var n: u32=0
+	for i in 0..<3:
+		let kind=as_u32(1)<<i
+		if (mask&kind)==0: continue
+		slots[n]=kind
+		n+=1
+	slots[3]=mask&8
+	return n
+
+// A short completion cannot publish the line or advance its interval.
+@export_abi
+pub fn t262_stage(index: u32,text: Slice[u8],edit ends: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if index>=ends.len: return 0xffffffffffffffff
+	var pos: u64=0
+	if index!=0: pos=ends[index-1]
+	if pos>4294967295: return 0xffffffffffffffff
+	let size=pos+as_u64(text.len)+1
+	if size>as_u64(dst.len): return size
+	let end=t262_put(edit dst:,pos:as_u32(pos),s:text)
+	dst[end]=10
+	ends[index]=size
+	return size
+
+@export_abi
+pub fn t262_context(tag: u32,name,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if tag==16: return t262_put(edit dst:,pos:0,s:b"sloppy mode")
+	if tag==32: return t262_put(edit dst:,pos:0,s:b"CanBlockIsFalse")
+	if tag==64: return t262_put(edit dst:,pos:0,s:b"CanBlockIsTrue")
+	if tag==7: return t262_put(edit dst:,pos:0,s:b"the file asks for no run")
+	var n: u32=0
+	if tag==1: n=t262_put(edit dst:,pos:0,s:b"harness file ")
+	if tag==2: n=t262_put(edit dst:,pos:0,s:b"in harness ")
+	if tag==3: n=t262_put(edit dst:,pos:0,s:b"calls ")
+	if tag==4: n=t262_put(edit dst:,pos:0,s:b"metadata")
+	n=t262_put(edit dst:,pos:n,s:name)
+	if tag==3: return n
+	n=t262_put(edit dst:,pos:n,s:b": ")
+	return t262_put(edit dst:,pos:n,s:detail)

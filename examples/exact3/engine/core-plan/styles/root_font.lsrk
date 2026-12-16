@@ -1,0 +1,102 @@
+@export_abi
+pub fn cp_styles_readers(styles,named,selected,used:bool) -> u32:
+	if not styles: return 0
+	if named: return 1
+	if selected and used: return 2
+	return 0
+
+// Font words are size tag, fixed f32 bits or share f64 bits, host f32
+// bits. Resolve a candidate before replacing the pending preference.
+@export_abi
+pub fn cp_styles_effective(tag:u32, payload:u64, host:u32) -> u64:
+	if tag==0: return as_u64(host)
+	var points=f32_from_bits(as_u32(payload))
+	if tag==2:
+		points=f64_to_f32(f32_to_f64(f32_from_bits(host))*f64_from_bits(payload))
+	else if tag!=1 or payload>0xffffffff: return 0x100000000
+	if core_range_font_size(f64_to_bits(f32_to_f64(points)))==CORE_FONT_REFUSED: return 0x200000000
+	if f32_to_f64(points)<=0.0: return 0x100000000
+	return as_u64(f32_to_bits(points))
+
+@export_abi
+pub fn cp_styles_stage(number:bool, bits:u64, text:Slice[u8], host:u32, forward:bool, edit pending:Slice[u64]) -> u32:
+	if pending.len<3: return 3
+	var tag:u32=0
+	var payload:u64=0
+	if number:
+		tag=1
+		payload=as_u64(f32_to_bits(f64_to_f32(f64_from_bits(bits))))
+	else if text.len!=6 or not text.eq_at(0,b"medium"):
+		let share=num_css_percent(text)
+		if share.status!=0: return 0
+		tag=2
+		payload=share.bits
+	let body=cp_styles_effective(tag:,payload:,host:)
+	if body>0xffffffff: return 0
+	pending[0]=as_u64(tag)
+	pending[1]=payload
+	pending[2]=body
+	if forward: return 2
+	return 1
+
+@export_abi
+pub fn cp_session_root_font_preference(enabled,mounted,with_font,has_font:bool) -> bool:
+	return enabled and mounted and with_font and has_font
+
+@export_abi
+pub fn cp_styles_resized(selected,accepted,present:bool, host:u32, edit font:Slice[u64]) -> bool:
+	if not selected or not accepted or not present or font.len!=3: return false
+	font[2]=as_u64(host)
+	return true
+
+@export_abi
+pub fn cp_styles_parts(stateful,root,mounted,paired,plain:bool) -> u32:
+	if not stateful or not mounted: return 0
+	if root:
+		if paired: return 2
+		return 0
+	if plain: return 1
+	return 0
+
+@export_abi
+pub fn cp_styles_font_new(order,parents:Slice[u32], edit roots:Slice[u32]) -> u64:
+	var n:u32=0
+	for i in 0..<order.len:
+		let id=order[i]
+		if id>=parents.len: return 0x100000000
+		if parents[id]!=0xffffffff: continue
+		if n==roots.len: return 0x200000000
+		roots[n]=i
+		n+=1
+	return as_u64(n)
+
+// Input rows name the command, arity, value tag, numeric payload and
+// string payload. Dispositions preserve input order. The last accepted
+// size survives a later refusal. A failed turn drops the entire stage.
+@export_abi
+pub fn cp_styles_commands(pool:Slice[u8], commands:Slice[u64], host:u32, forward:bool, edit decisions:Slice[u32], edit pending:Slice[u64]) -> u32:
+	if commands.len%5!=0 or pending.len<3 or decisions.len<commands.len/5: return 3
+	var result:u32=0
+	for i in 0..<commands.len/5:
+		let k=i*5
+		let key=commands[k]
+		let lo=as_u32(key)
+		let hi=as_u32(key>>32)
+		if lo>hi or hi>pool.len: return 3
+		let head=pool.take(hi)
+		let name=head.tail(lo)
+		if base_validate(name)!=as_u64(name.len): return 3
+		if not cp_styles_exact(s:name,word:b"setRootFontSize"):
+			decisions[i]=2
+			continue
+		decisions[i]=0
+		if commands[k+1]!=1 or commands[k+2]>1: continue
+		let span=commands[k+4]
+		let a=as_u32(span)
+		let b=as_u32(span>>32)
+		if a>b or b>pool.len: return 3
+		let prefix=pool.take(b)
+		let action=cp_styles_stage(number:commands[k+2]==1,bits:commands[k+3],text:prefix.tail(a),host:,forward:,edit pending:)
+		if action!=0: result=1
+		decisions[i]=action
+	return result

@@ -41,7 +41,49 @@ pub fn sample(text: &str, replacement: &str, start: usize, end: usize) {
     );
 }
 
+fn headers() {
+    for (text, line, col, end, source, last) in [
+        (
+            "component App\n  view\n    column // keep\n      text \"Child\"\n",
+            3,
+            5,
+            11,
+            0,
+            3,
+        ),
+        ("column:\n  text \"abc\"\n", 1, 1, 7, 0, 1),
+        ("column {\n  text \"abc\"\n}\n", 1, 1, 7, 0, 1),
+        ("column { text \"abc\" }\n", 1, 1, 7, 0, 1),
+        ("column: gap=8\n", 1, 1, 7, 0, 1),
+        ("column\n  testId=\"é\"\n  gap=10\n", 1, 1, 7, 0, 3),
+        ("column\n  testId=\"é\"\n  gap=10\n", 1, 1, 7, 0, 4),
+        ("column\n  text \"é\"\n", 1, 1, 7, 0, 2),
+        ("column testId=\"é\" // x\r\n", 1, 1, 7, 0, 1),
+        ("column gap=10", 1, 1, 7, 0, 1),
+        ("column\ntext \"Child\"\n", 1, 7, 7, 0, 1),
+        ("column:\n  text \"Child\"\n", 1, 1, 7, 0, 2),
+        ("column \":\"\n", 1, 1, 7, 0, 1),
+        ("column \"{\"\n", 1, 1, 7, 0, 1),
+        ("column \"::\"\n", 1, 1, 7, 0, 1),
+        ("column:", 1, 1, 7, 0, 1),
+        ("column\n", 1, 1, 7, 9, 1),
+        ("column\n", 5, 1, 7, 0, 1),
+        ("column\n", 1, 1, 1, 0, 1),
+        ("", 1, 1, 1, 0, 1),
+        ("column \"unterminated", 1, 1, 7, 0, 1),
+        ("\tcolumn\n", 1, 2, 8, 0, 1),
+    ] {
+        let point = header_end(text, Span::at(line, col, end, source), last);
+        let packed = point.map_or(0, |p| (u64::from(p.line) << 32) | u64::from(p.col));
+        println!(
+            "{}",
+            serde_json::json!(["header", text, line, col, end, source, last, packed])
+        );
+    }
+}
+
 pub fn cases() {
+    headers();
     for (text,target,replacement) in [
         ("component App\r\n  view\r\n    column testId=\"target\" gap=8.0\r\n      text \"A\"\r\n      text \"B\"\r\n","8.0","16.00"),
         ("component App\r\n  view\r\n    text \"é\" testId=\"target\" // comment\r\n"," //"," font-size=\"20px\" //"),
@@ -189,8 +231,13 @@ pub fn generated() {
         }
         count += 1;
     }
+    let values = crate::component::generated_values();
+    let spellings = crate::component::generated_spellings();
+    let style_reads = crate::component::generated_styles();
+    let publication = crate::publication::generated();
+    let (headers, rejected) = crate::generate::compare();
     println!(
         "{}",
-        serde_json::json!({"iterations":count,"invalid_utf8":bad})
+        serde_json::json!({"values":values,"spellings":spellings,"publication":publication,"style_reads":style_reads,"iterations":count,"invalid_utf8":bad,"headers":headers,"instructions":headers,"compiler_diagnostics":headers,"input_diagnostics":headers,"names":headers,"invalid_instructions":rejected})
     );
 }

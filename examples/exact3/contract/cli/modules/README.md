@@ -86,7 +86,20 @@ and locked, Python 3, Node, kmutate and the pinned Laser and Lean tools.
   It writes [evidence.json](evidence.json) and exits unsuccessfully if
   either suite fails. Logs remain in `$CARGO_TARGET_DIR/cli-modules`.
 * `./check.sh harvest` emits the reference to `harvest.log` there for
-  inspection. `./check.sh bench` writes [paired samples](baseline.txt).
+  inspection. Both `./check.sh bench` and the full check write
+  [paired samples](baseline.txt).
+
+The harness checks the version 2 Laser test report against every test
+name in the joined input. A missing or invalidated test fails the run.
+A targeted mutation must finish the suite and fail a named test.
+
+By default the full check runs kmutate on every implementation file.
+For a compiler refresh with new tests only in selected areas, set
+`CLI_MODULES_AUDIT_FROM` to a previous evidence commit and
+`CLI_MODULES_RESAMPLE` to the comma-separated K filenames whose
+vectors or tests changed. This optional mode requires git history.
+It verifies the old vectors remain a prefix and resamples changed
+sources too. Each retained record names the original commit and pin.
 
 [Join order](sources.txt) places helpers before the API. The join selects
 referenced declarations from the shared CLI schema and vendored K files,
@@ -99,7 +112,7 @@ No operation returns a computed floating-point value. Numeric literals
 in an ordinary Rust syntax file are finite.
 
 The group implementation has 1,758 K lines. Scaffolding excluded from
-coverage includes 2,516 oracle lines (Rust, K, Python and JavaScript)
+coverage includes 2,633 oracle lines (Rust, K, Python and JavaScript)
 and 866 adapter lines (828 Rust and 38 Python), counted with `wc -l`
 without vectors, generated bindings, the shell entry point or shared
 lead helpers. See the [study](research.md) and [report](REPORT.md).

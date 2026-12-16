@@ -119,3 +119,110 @@ fn routespec_href_decode() {
         save(17, packet, [result.map_or(2, |v| v as u8)]);
     }
 }
+
+// Capture hooks for admit (op 18) and reject (op 19). The answer is what
+// the unmodified Rust decided: admit's input kind and site, and reject's
+// full message and fix. Kinds: 1 query, 2 fragment, 3 url, 4 query or
+// fragment. Sites are one-based with 0 for none.
+fn url_kind(input: &str) -> u8 {
+    match input {
+        "query" => 1,
+        "fragment" => 2,
+        "url" => 3,
+        "query or fragment" => 4,
+        _ => unreachable!("{input}"),
+    }
+}
+
+fn save_admit(plan: &Plan, snapshot: bool, answer: &Result<(), Box<Diagnostic>>) {
+    let (kind, site) = match answer {
+        Ok(()) => (0, 0u32),
+        Err(d) => {
+            let (owner, rest) = d.message.split_once(" needs URL ").unwrap();
+            let input = rest.split_once(" binding lowering").unwrap().0;
+            let site = owner.strip_prefix("Node ").map_or(0, |n| n.parse::<u32>().unwrap() + 1);
+            (url_kind(input), site)
+        }
+    };
+    let mut answer = vec![snapshot as u8, kind];
+    answer.extend(site.to_le_bytes());
+    save(18, inputs(plan, None, false), answer);
+}
+
+fn save_reject(input: &str, site: Option<usize>, d: &Diagnostic) {
+    let owner = site.map_or_else(|| "A region".to_string(), |s| format!("Node {s}"));
+    let base = format!("{owner} needs URL {input} binding lowering");
+    let failure = d.message.strip_prefix(&base).unwrap();
+    let failure = failure.strip_prefix("; ").unwrap_or(failure);
+    let mut p = Packet::default();
+    p.0.extend((url_kind(input) as u32).to_le_bytes());
+    p.0.extend(site.map_or(0, |s| s as u32 + 1).to_le_bytes());
+    p.0.extend(failure.as_bytes());
+    save(19, p, format!("{}\0{}", d.message, d.fixes[0].title));
+}
+
+#[test]
+fn routespec_admissions() {
+    // A relative source path keeps provenance failures ("Source PATH lies
+    // outside the app tree") the same on every machine. Cargo runs tests
+    // in the package directory of the disposable tree.
+    let dir = Path::new("routespec-admissions");
+    std::fs::create_dir_all(dir).unwrap();
+    let entry = dir.join("app.contract");
+    for body in [
+        "text \"plain\"",
+        "text top(nav).url",
+        "text top(nav).fragment",
+        "column\n      text \"a\"\n      text top(nav).fragment",
+        "column\n      if top(nav).url == \"/\":\n        text \"home\"",
+        "column\n      if top(nav).fragment == \"abc\":\n        text \"anchor\"\n      text top(nav).url",
+        "link href=top(nav).fragment\n      text \"Here\"",
+    ] {
+        let source = format!("routes nav\n  home \"/\"\ncomponent App\n  view\n    {body}\n");
+        std::fs::write(&entry, source).unwrap();
+        let (raw, map) = contract::compile_path_mapped(&entry).unwrap();
+        let plan = Plan::new(&raw);
+        for snapshot in [false, true] {
+            let _ = admit(&plan, &map, dir, snapshot);
+        }
+        // An app root that does not hold the source makes provenance fail.
+        let _ = admit(&plan, &map, Path::new("elsewhere/app"), false);
+    }
+}
+
+// Bindings inside nested each-regions over the router's tabs and stack
+// entries, and inside a match on an entry: reads resolve through arm
+// frames (LoadItem, LoadBound) to Entry, list and option types.
+#[test]
+fn routespec_admissions_in_regions() {
+    let dir = tempfile::tempdir().unwrap();
+    let entry = dir.path().join("app.contract");
+    let mut compiled = 0;
+    for body in [
+        "text e.url",
+        "text e.fragment",
+        "text e.name",
+        "text t.name",
+        "if e.fragment == \"x\"\n              text \"y\"",
+        "if e.name == \"home\"\n              text e.url",
+        "link href=e.url\n              text \"z\"",
+        "link href=e.name\n              text \"z\"",
+    ] {
+        let source = format!(
+            "routes nav\n  tab home \"/\"\n  tab away \"/away\"\n  notfound\ncomponent App\n  view\n    main navigationKey=`${{top(nav).id}}`\n      for t in nav.tabs key=t.name\n        for e in t.stack key=e.id\n          column navigationKey=`${{e.id}}`\n            {body}\n"
+        );
+        std::fs::write(&entry, source).unwrap();
+        let Ok((raw, map)) = contract::compile_path_mapped(&entry) else {
+            eprintln!("routespec_admissions_in_regions: {body:?} does not compile");
+            continue;
+        };
+        compiled += 1;
+        let plan = Plan::new(&raw);
+        for snapshot in [false, true] {
+            let _ = admit(&plan, &map, dir.path(), snapshot);
+        }
+        let _ = needed(&plan);
+        let _ = shared_hrefs(&plan);
+    }
+    assert!(compiled >= 6, "only {compiled} region sources compiled");
+}

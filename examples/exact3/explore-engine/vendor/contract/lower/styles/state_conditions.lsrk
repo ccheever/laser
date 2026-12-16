@@ -1,0 +1,51 @@
+// Fixed order of checked inputs, independent of author order. Slot zero
+// carries disabled. Each slot holds the last ordinal (one based) and an
+// expression instruction. Bit 3 appends to the previous condition by OR.
+fn cl_condition_slot(a: Slice[u8], p: u32) -> u32:
+  facets no_gc, fuel
+  if cl_tags_named(a:, p:, name: b"disabled"): return 0
+  if cl_tags_named(a:, p:, name: b"checked"): return 2
+  if cl_tags_named(a:, p:, name: b"aria-checked"): return 4
+  if cl_tags_named(a:, p:, name: b"aria-selected"): return 6
+  if cl_tags_named(a:, p:, name: b"aria-pressed"): return 8
+  return CL_NONE
+
+fn cl_condition_value(a: Slice[u8], p, slot: u32) -> u32:
+  facets no_gc, fuel
+  if slot<4: return 1
+  if a[p]==1:
+    if cl_tags_is(a:, p:, word: b"true"): return 3
+    if slot==8 or cl_tags_is(a:, p:, word: b"false"): return 2
+  if slot==8 and a[p]!=2 and a[p]!=3: return 5
+  return 1
+
+// Only a dynamic winning aria-pressed needs its expression type. Return
+// its one-based ordinal to request that service. Reply 1 means Bool,
+// reply 2 requests comparison with the string "true".
+@export_abi
+pub fn cl_styles_state_conditions(attrs: Slice[u8], reply: u32, edit plan: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if plan.len<10 or reply>2 or not cl_tags_valid(attrs): return CL_NONE
+  for i in 0..<10:
+    plan[i]=0
+  var p: u32=0
+  var index: u32=0
+  while p<attrs.len:
+    index+=1
+    let slot=cl_condition_slot(a: attrs, p:)
+    if slot!=CL_NONE:
+      plan[slot]=index
+      plan[slot+1]=cl_condition_value(a: attrs, p:, slot:)
+    p=cl_tags_after(a: attrs, p:)
+  if plan[9]==5:
+    if reply==0: return plan[8]
+    plan[9]=1
+    if reply==2: plan[9]=4
+  else:
+    if reply!=0: return CL_NONE
+  var combine: u32=0
+  for i in 1..<5:
+    if plan[2*i]!=0:
+      plan[2*i+1]+=combine
+      combine=8
+  return 0

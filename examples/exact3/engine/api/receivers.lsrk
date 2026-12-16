@@ -1,0 +1,42 @@
+from "types.lsrk" import EaProtocolRow
+
+// All three lists and the compiler's set are NUL-separated names.
+// Compare entire names, so a method cannot be covered by a prefix.
+fn receiver_has(names, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<names.len:
+		if names[i]!=0: continue
+		if i-start==key.len:
+			var same=true
+			for j in 0..<key.len:
+				if names[start+j]!=key[j]:
+					same=false
+					break
+			if same: return true
+		start=i+1
+	return false
+
+pub fn receiver_errors(rows: Slice[EaProtocolRow], data, config, found: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var errors: u32=0
+	var start: u32=0
+	for i in 0..<found.len:
+		if found[i]!=0: continue
+		let key=found.tail(start).take(i-start)
+		var count: u32=0
+		for j in 0..<rows.len:
+			let r=rows[j]
+			if not receiver_has(names: data.tail(r.config).take(r.protocol-r.config), key: config): continue
+			if receiver_has(names: data.tail(r.protocol).take(r.via-r.protocol), key:): count+=1
+		if count!=1: errors+=1
+		start=i+1
+	for j in 0..<rows.len:
+		let r=rows[j]
+		if not receiver_has(names: data.tail(r.config).take(r.protocol-r.config), key: config): continue
+		start=r.protocol
+		for i in r.protocol..<r.end:
+			if data[i]!=0: continue
+			if not receiver_has(names: found, key: data.tail(start).take(i-start)): errors+=1
+			start=i+1
+	return errors

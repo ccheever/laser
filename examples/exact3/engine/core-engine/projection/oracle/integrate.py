@@ -8,6 +8,8 @@ def bridge():
     install(src)
     # Inject bypasses into this test-only copy. No switch enters the K sources.
     for name,marker,early in [
+        ('publication','let code=self.0.borrow_mut().finish','return Err("no accepted projection".into());'),
+        ('routing','let mut work=vec![0;3*self.rows.visits.len()]', 'return Rows::default();'),
         ('image_sizes','let (loan,bytes,slots)', 'return Verdict::Idle;'),
         ('publication','let (nodes,edges,roots,mut rows)', 'return Ok(Vec::new());'),
         ('publication/structure','let mut input=Vec::with_capacity(slots.len()*3);',
@@ -15,8 +17,9 @@ def bridge():
         path=src/(name+'.rs')
         text=path.read_text()
         assert text.count(marker)==1
+        test_key='epoch' if 'borrow_mut().finish' in marker else name
         path.write_text(text.replace(marker,
-            'if std::env::var("CE_PROJECTION_SKIP").as_deref()==Ok("'+name+'"){'+early+'}\n        '+marker))
+            'if std::env::var("CE_PROJECTION_SKIP").as_deref()==Ok("'+test_key+'"){'+early+'}\n        '+marker))
     path=src/'publication.rs'
     text=path.read_text()
     needle='let count=ce_bindings::ce_projection_stage_edits'
@@ -25,6 +28,9 @@ def bridge():
         .replace('(&pending,&mut output).unwrap();','(&pending,&mut output).unwrap()};'))
     path=src/'image_sizes.rs'
     text=path.read_text()
+    marker='let before=self.view.epoch.active(self.view.generation);'
+    assert text.count(marker)==1
+    text=text.replace(marker,'let before=if std::env::var("CE_PROJECTION_SKIP").as_deref()==Ok("reader"){0}else{self.view.epoch.active(self.view.generation)};')
     call='assert!(self.host.image_intrinsics.0.get_mut().commit(0,&loan,&update).unwrap());'
     assert text.count(call)==1
     path.write_text(text.replace(call,'if std::env::var("CE_PROJECTION_SKIP").as_deref()!=Ok("commit"){'+call+'}'))
@@ -52,6 +58,9 @@ def run(short=False):
         negative=[]
         for name,opts in [('image_sizes',['--test','wave2_image_sizes']),
                           ('publication',['--test','native_views']),
+                          ('epoch',['--test','native_views']),
+                          ('routing',['--lib','routing_tests::']),
+                          ('reader',['--test','wave2_image_sizes']),
                           ('commit',['--test','wave2_image_sizes']),
                           ('schedule',['--lib','kept_tests::generated::']),
                           ('stage',['--lib','a_moved_row_republishes_only']),
@@ -75,10 +84,13 @@ def fixture(result,key):
     errors=[line for line in text.splitlines() if line.startswith('error[')]
     assert result['exit']==101 and errors==['error[E0063]: missing field `clipboard` in initializer of `Links`'],text[-900:]
     site=next(x.strip() for x in text.splitlines() if 'core-link/tests/fixtures/body.expr:1:1' in x)
+    causes=[line for line in text.splitlines() if line.startswith('error:')]
+    assert len(causes)==1 and '(test "contract")' in causes[0] and '1 previous error' in causes[0],causes
     result['error']=errors[0]+' '+site
+    result['failures']=[dict(test='contract',phase='compile',diagnostic=result['error'])]
 
 def reference():
     prepare()
-    result=cargo('stock_contract','exact-core-engine','--test','contract')
+    result=cargo('stock_contract','exact-core-engine')
     if result['exit']: fixture(result,'stock_contract')
     return result

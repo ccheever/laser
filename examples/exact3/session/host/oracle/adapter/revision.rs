@@ -22,7 +22,7 @@ pub fn revision(app: &Path) -> Result<String, String> {
             0 => return Ok(revision_of(&design, &entry)),
             1 => {
                 let json = std::fs::read(app.join("app.json")).unwrap_or_default();
-                let mut name = vec![0; json.len() + 16];
+                let mut name = vec![0; (json.len() + 16).min(u32::MAX as usize)];
                 let n = crate::k::host_design(&json, false, &mut name).unwrap();
                 if n >= 0 {
                     selected = Some(app.join(std::str::from_utf8(&name[..n as usize]).unwrap()));
@@ -57,7 +57,7 @@ pub fn revision(app: &Path) -> Result<String, String> {
                 let (path, e) = error.unwrap();
                 let name = path.display().to_string();
                 let message = e.to_string();
-                let mut buf = vec![0; name.len() + message.len() + 48];
+                let mut buf = vec![0; (name.len() + message.len() + 48).min(u32::MAX as usize)];
                 let n = crate::k::host_read_failure(name.as_bytes(), message.as_bytes(), &mut buf)
                     .unwrap();
                 buf.truncate(n as usize);

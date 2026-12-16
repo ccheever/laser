@@ -1,0 +1,152 @@
+from "advice.lsrk" import ct_handler_target, ct_handler_parameter, ct_advice_record, ct_advice_display
+from "lexical.lsrk" import ct_scope_create, ct_scope_child, ct_scope_edit
+
+pub fn test_ct_handler() -> bool:
+	var t: FixedArray[u32,19]=fixed_new()
+	var e: FixedArray[u32,3]=fixed_new()
+	var b: FixedArray[u32,16]=fixed_new()
+	var s: FixedArray[u32,11]=fixed_new()
+	var a: FixedArray[u32,5]=fixed_new()
+	let generation: u32=41
+	t[0]=generation
+	t[1]=4
+	t[2]=3
+	t[3]=3
+	t[7]=4
+	t[11]=11
+	t[12]=1
+	t[13]=2
+	t[15]=11
+	t[16]=4294967295
+	e[1]=1
+	if not ct_scope_create(edit scopes: s.as_mut_slice(),generation:): return false
+	for i in 0..<4:
+		var ty: u32=2
+		var kind: u32=4
+		if i==1:
+			ty=3
+			kind=5
+		if i==2: ty=0
+		if i==3: kind=10
+		if not ct_scope_edit(edit scopes: s.as_mut_slice(),edit bindings: b.as_mut_slice(),generation:,scope: 0,position: i,name: 7+i,kind:,index: 13+i,ty:): return false
+	let scope=ct_scope_child(edit scopes: s.as_mut_slice(),generation:,parent: 0,kind: 2)
+	for j in 0..<5:
+		let status=ct_handler_target(scopes: s.as_slice(),bindings: b.as_slice(),types: t.as_slice(),generation:,scope:,name: 7+j,edit answer: a.as_mut_slice())
+		if j<2:
+			if status!=2 or a[0]!=4+j or a[1]!=13+j or a[2]!=2+j or a[4]!=0: return false
+			if j==0 and a[3]!=2: return false
+			if j==1 and a[3]!=4294967295: return false
+		else if status!=0: return false
+	if ct_handler_target(scopes: s.as_slice(),bindings: b.as_slice(),types: t.as_slice(),generation:,scope:,name: 7,edit answer: a.as_mut_slice().take_mut(4))!=3: return false
+	if ct_handler_target(scopes: s.as_slice(),bindings: b.as_slice(),types: t.as_slice(),generation:,scope:,name: 4294967295,edit answer: a.as_mut_slice())!=3: return false
+	for j in 0..<4:
+		var expected: u32=4294967295
+		if j==0: expected=1
+		if j==1: expected=0
+		if ct_handler_parameter(types: t.as_slice(),edges: e.as_slice(),generation:,declared: 2,position: j)!=expected: return false
+	if ct_handler_parameter(types: t.as_slice(),edges: e.as_slice(),generation:,declared: 3,position: 0)!=4294967295: return false
+	if ct_handler_parameter(types: t.as_slice(),edges: e.as_slice(),generation:,declared: 1,position: 0)!=4294967293: return false
+	if ct_handler_parameter(types: t.as_slice(),edges: e.as_slice().take(2),generation:,declared: 2,position: 0)!=4294967293: return false
+	e[2]=2
+	if ct_handler_parameter(types: t.as_slice(),edges: e.as_slice(),generation:,declared: 2,position: 1)!=4294967293: return false
+	t[12]=2
+	return ct_handler_parameter(types: t.as_slice(),edges: e.as_slice(),generation:,declared: 2,position: 0)==4294967293
+
+pub fn test_ct_advice() -> bool:
+	let generation: u32=2
+	var r: FixedArray[u32,7]=fixed_new()
+	var p: FixedArray[u8,12]=fixed_new()
+	var t: FixedArray[u32,11]=fixed_new()
+	t[0]=generation
+	t[1]=2
+	t[3]=3
+	t[7]=4
+	if ct_advice_record(edit ranges: r.as_mut_slice(),edit pool: p.as_mut_slice(),types: t.as_slice(),generation:,ty: 1,spelling: b"string")!=3: return false
+	if ct_advice_record(edit ranges: r.as_mut_slice().take_mut(4),edit pool: p.as_mut_slice(),types: t.as_slice(),generation:,ty: 0,spelling: b"number")!=1: return false
+	if ct_advice_record(edit ranges: r.as_mut_slice(),edit pool: p.as_mut_slice(),types: t.as_slice(),generation:,ty: 0,spelling: b"")!=3: return false
+	if ct_advice_record(edit ranges: r.as_mut_slice(),edit pool: p.as_mut_slice(),types: t.as_slice(),generation:,ty: 0,spelling: b"number")!=2: return false
+	if ct_advice_record(edit ranges: r.as_mut_slice(),edit pool: p.as_mut_slice().take_mut(11),types: t.as_slice(),generation:,ty: 1,spelling: b"string")!=1: return false
+	if r[1]!=1 or r[2]!=6: return false
+	if ct_advice_record(edit ranges: r.as_mut_slice(),edit pool: p.as_mut_slice(),types: t.as_slice(),generation:,ty: 1,spelling: b"string")!=2: return false
+	if ct_advice_record(edit ranges: r.as_mut_slice(),edit pool: p.as_mut_slice(),types: t.as_slice(),generation:,ty: 0,spelling: b"numbeR")!=3: return false
+	if ct_advice_record(edit ranges: r.as_mut_slice(),edit pool: p.as_mut_slice(),types: t.as_slice(),generation:,ty: 1,spelling: b"string")!=2: return false
+	let names=b"numberstring"
+	for j in 0..<12:
+		if names[j]!=p[j]: return false
+	if r[0]!=2 or r[1]!=2 or r[2]!=12 or r[3]!=0 or r[4]!=6 or r[5]!=6 or r[6]!=6: return false
+	var f: FixedArray[u32,7]=fixed_new()
+	var s: FixedArray[u32,7]=fixed_new()
+	var e: FixedArray[u32,18]=fixed_new()
+	var b: FixedArray[u32,4]=fixed_new()
+	var a: FixedArray[u32,3]=fixed_new()
+	if not ct_scope_create(edit scopes: s.as_mut_slice(),generation:): return false
+	if not ct_scope_edit(edit scopes: s.as_mut_slice(),edit bindings: b.as_mut_slice(),generation:,scope: 0,position: 0,name: 5,kind: 6,index: 0,ty: 0): return false
+	f[0]=generation
+	f[1]=2
+	f[5]=2
+	e[0]=1
+	e[2]=1
+	e[9]=2
+	e[11]=4294967294
+	for i in 0..<8:
+		var name: u32=4294967295
+		if i==0: name=5
+		if i==4: r[0]=0
+		if i==5:
+			r[0]=generation
+			r[5]=7
+		if i==6: r[6]=0
+		if i==7: r[1]=3
+		var occurrence=i
+		if i>=4: occurrence=1
+		let status=ct_advice_display(file: f.as_slice(),entries: e.as_slice(),scopes: s.as_slice(),bindings: b.as_slice(),types: t.as_slice(),ranges: r.as_slice(),pool: p.as_slice(),generation:,occurrence:,scope: 0,name:,edit answer: a.as_mut_slice())
+		if i<2:
+			if status!=2 or a[0]!=i or a[1]!=i*6 or a[2]!=6: return false
+		else if i==2:
+			if status!=1: return false
+		else if i==3:
+			if status!=0: return false
+		else if status!=3: return false
+	return a[0]==1 and a[1]==6 and a[2]==6
+
+pub fn test_ct_advice_limits() -> bool:
+	var t: FixedArray[u32,7]=fixed_new()
+	var b: FixedArray[u32,4]=fixed_new()
+	var s: FixedArray[u32,7]=fixed_new()
+	var r: FixedArray[u32,5]=fixed_new()
+	var f: FixedArray[u32,7]=fixed_new()
+	var e: FixedArray[u32,9]=fixed_new()
+	var a: FixedArray[u32,5]=fixed_new()
+	var p: FixedArray[u8,1]=fixed_new()
+	let generation:u32=4
+	t[0]=generation
+	if not ct_scope_create(edit scopes: s.as_mut_slice(),generation:): return false
+	if not ct_scope_edit(edit scopes: s.as_mut_slice(),edit bindings: b.as_mut_slice(),generation:,scope: 0,position: 0,name: 9,kind: 4,index: 8,ty: 0): return false
+	if ct_handler_target(scopes: s.as_slice(),bindings: b.as_slice(),types: t.as_slice().take(3),generation:,scope: 0,name: 9,edit answer: a.as_mut_slice())!=3: return false
+	if ct_handler_parameter(types: t.as_slice().take(3),edges: b.as_slice(),generation:,declared: 0,position: 0)!=4294967293: return false
+	t[1]=1
+	t[3]=12
+	r[0]=generation
+	r[1]=2
+	r[2]=1
+	r[4]=1
+	p[0]=63
+	if ct_advice_record(edit ranges: r.as_mut_slice(),edit pool: p.as_mut_slice(),types: t.as_slice(),generation:,ty: 0,spelling: b"?")!=3: return false
+	r[1]=1
+	r[2]=2
+	if ct_advice_record(edit ranges: r.as_mut_slice(),edit pool: p.as_mut_slice(),types: t.as_slice(),generation:,ty: 0,spelling: b"?")!=3: return false
+	f[0]=generation
+	f[1]=2
+	f[5]=1
+	for j in 0..<5:
+		r[1]=1
+		r[2]=1
+		r[0]=generation
+		if j==0: r[2]=2
+		if j==1: r[1]=0
+		if j==2: r[1]=2
+		if j==3: r[0]=1
+		var expected:u32=3
+		if j==4: expected=2
+		if ct_advice_display(file: f.as_slice(),entries: e.as_slice(),scopes: s.as_slice(),bindings: b.as_slice(),types: t.as_slice(),ranges: r.as_slice(),pool: p.as_slice(),generation:,occurrence: 0,scope: 0,name: 4294967295,edit answer: a.as_mut_slice().take_mut(3))!=expected: return false
+	return a[0]==0 and a[1]==0 and a[2]==1

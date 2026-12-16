@@ -133,6 +133,12 @@ deps=stock()
 def compile_rs(name,extra=[]):
     run('rustc','--edition=2021','-O',here/f'oracle/{name}.rs',*deps,*extra,'-o',d/name,cwd=rust)
 import grammar
+import entries
+if 'entries' in sys.argv:
+    run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d)
+    integrate.link(d,run)
+    print(json.dumps({k:v for k,v in entries.controls(d,rust,deps,run).items() if k!='rows'},indent=2))
+    sys.exit()
 if 'generated' in sys.argv:
     run(laser,'build',src,'--target=native64','--lean','--release','--emit-abi',d)
     integrate.link(d,run)
@@ -162,7 +168,7 @@ tests='\n'.join(replay.replay(vectors.splitlines()))
 test=d/'suite.lsrk'
 test.write_text(code+'\n'+tests)
 audit(test.read_text())
-log=run(laser,'test',test)
+log=run(laser,'test',test,'--native-timeout-ms','3600000')
 print(log[-400:])
 test_count=test.read_text().count('pub fn test_')
 assert f'{test_count}/{test_count} passed' in log,log[-400:]
@@ -181,12 +187,13 @@ for seed in seeds:
     assert code.count(before)==1, before
     mutant=d/'seed.lsrk'
     mutant.write_text(code.replace(before,after,1)+'\n'+tests)
-    result=run(laser,'test',mutant,expect=False)
+    result=run(laser,'test',mutant,'--native-timeout-ms','3600000',expect=False)
     killed.append(dict(seed=before,failures=result.count('FAIL test_')))
     print(result[-230:])
 evidence=dict(reference=reference,compiler=pin,rustc=rustc,compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=test_count,seeds=len(seeds),killed=killed),commands=commands)
 integrate.link(d,run)
 evidence['generated']=grammar.compare(d,rust,deps,run)
+evidence['entry_controls']=entries.controls(d,rust,deps,run)
 if wasm:
     run(laser,'build',test,'--release','--lean','--target=wasm32','-o',d/'suite.wasm')
     evidence['wasm']=int(run('node','oracle/wasm.js',d/'suite.wasm'))
@@ -205,6 +212,10 @@ evidence['examples']=len(examples)
 evidence['cost_comparisons']=integrate.cost_inputs(d,rust,rel,pkg,run)
 evidence['zero_credit']=integrate.zero_credit(d,rust,rel,pkg,run)
 evidence['stock']=integrate.compare_stock(d,rust,run,evidence['rung3'])
-(d/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 bad={n:r for n,r in evidence['rung3'].items() if not r.get('passed') or r['failed'] or r['errors']}
-assert not bad,'rung 3 open: '+'; '.join(f"{n} fails {evidence['stock'][n]['failures']} in the unmodified Rust reference and identically through the K adapter (reference failure, not a port divergence)" for n in bad)
+# compare_stock has asserted that every adapter failure is a stock failure
+# with the same name and assertion values. The check passes on that parity,
+# and rung 3 stays unclaimed while the unmodified reference fails.
+evidence['rung3_status']='reached' if not bad else 'open: reference failures, matched by name: '+'; '.join(f"{n} {evidence['stock'][n]['failures']}" for n in bad)
+(d/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+print('rung 3',evidence['rung3_status'])

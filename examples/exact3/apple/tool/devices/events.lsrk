@@ -23,7 +23,8 @@ pub fn at_events_next(s, waiting: Slice[u8], received: bool, edit pid: Slice[i32
 	if at_devices_eq(b:, token: sub, key: b"org.exact.skeleton") or at_devices_eq(b:, token: sub, key: b"org.exact.launch"):
 		let process=t.at(at_devices_member(b:, t:, parent: 1, key: b"processID"))
 		var st: FixedArray[u32,135]=fixed_new()
-		while true:
+		// Slot 7 holds a sticky error. Never ask pull to advance past it.
+		while st[7]==0:
 			let tag=base_pull(s: message, edit state: st.as_mut_slice())
 			if tag==0: break
 			if tag>=16:

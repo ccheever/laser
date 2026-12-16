@@ -1,0 +1,22 @@
+fn gb_order_test(keys: Slice[u8], width: u32, unique: bool, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32, 12]=fixed_new()
+	let n=gb_key_order(keys:, width:, unique:, edit dst: dst.as_mut_slice())
+	return n==expected.len/4 and gb_same(words: dst.as_slice().take(n), expected:)
+
+pub fn test_target_invalid() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u8, 65]=fixed_new()
+	var dst: FixedArray[u32, 1]=fixed_new()
+	if gb_key_order(keys: rows.as_slice(), width: 32, unique: false, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gb_key_order(keys: rows.as_slice().take(64), width: 32, unique: false, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gb_key_order(keys: rows.as_slice().take(64), width: 16, unique: true, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gb_key_order(keys: rows.as_slice().take(64), width: 32, unique: true, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if gb_target(mode: 3, count: 1, stages: b"\x00")!=1: return false
+	if gb_target(mode: 2, count: 2, stages: b"\x03\x03")!=2: return false
+	if gb_target(mode: 2, count: 1, stages: b"\x03\x03")!=1: return false
+	if gb_target(mode: 1, count: 1, stages: b"\x01")!=0: return false
+	if gb_dxc_open(ok: true, version: b"")!=1: return false
+	if gb_dxc_open(ok: true, version: b"dxcompiler.dll: 1.8 - 1.8.2502.11 ")!=2: return false
+	return true

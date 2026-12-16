@@ -37,16 +37,20 @@ if (raw !== 29) throw Error("Unexpected raw row count " + raw);
 console.log("Matched raw ABI triples", raw);
 // Exercise the exported K contracts themselves, including the first
 // invalid space. Input and output storage must not overlap.
+let boundary = 0;
 const out = ptr + 128;
 for (const tag of [17, 18, 19, 0xffffffff]) {
     const expected = tag < 18 ? 0 : 4;
     for (const convert of [api.laser_color_to_linear_srgb, api.laser_color_from_linear_srgb]) {
         if (convert(tag, ptr, out) !== expected) throw Error("bad space guard " + tag);
+        ++boundary;
     }
     if (api.laser_color_new(tag, ptr, 1, out) !== expected) throw Error("bad constructor guard");
+    ++boundary;
 }
 for (const method of [3, 4]) {
     if (api.laser_color_hue(0, 1, method, 1, out) !== (method === 3 ? 0 : 4))
         throw Error("bad hue guard");
+    ++boundary;
 }
-console.log("Matched 14 ABI boundary calls");
+console.log("Matched", boundary, "ABI boundary calls");

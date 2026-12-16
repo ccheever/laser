@@ -1,0 +1,204 @@
+// Wrap each durable call around its K transition. Slots are retained in a
+// companion table, indexed only after selection or successful publication.
+record GcAutosaveTracker:
+	history: u64
+	baseline: u64
+	adopted: u32
+	active: u32
+	valid: u32
+	next: u64
+	generation: u64
+	attempt: u64
+	rows: u32
+	uncertain: u32
+	owed: u32
+
+record GcAutosaveDelta:
+	revision: u64
+	history: u64
+	generation: u64
+	attempt: u64
+	full: u32
+	page_rows: u32
+	spans: u64
+	rows: u64
+
+record GcAutosaveStats:
+	generation: u64
+	attempt: u64
+	spans_encoded: u64
+	rows_encoded: u64
+	compacted_spans: u64
+	delta_bytes: u64
+	root_bytes: u64
+	puts: u32
+	reclaimed_blobs: u32
+
+record GcAutosaveError:
+	status: u32
+	detail: u32
+
+@export_abi
+pub fn gc_autosave_tracker_new() -> GcAutosaveTracker:
+	return GcAutosaveTracker(history: 1, baseline: 0, adopted: 0, active: 1, valid: 0, next: 1, generation: 0, attempt: 0, rows: 0, uncertain: 0, owed: 0)
+
+@export_abi
+pub fn gc_archives_observe(t: GcAutosaveTracker, key: u64) -> GcAutosaveTracker:
+	var s=t
+	if key>=s.next: s.next=gd_sat_add(a: key, b: 1)
+	return s
+
+@export_abi
+pub fn gc_autosave_tracker_open(t: GcAutosaveTracker, slot: u32, root: Slice[u8], tick_at: u32) -> GcAutosaveTracker:
+	var s=t
+	s.uncertain=0
+	s.valid=0
+	s.generation=0
+	s.attempt=0
+	s.rows=0
+	if slot<2:
+		s.active=slot
+		s.valid=1
+		s.generation=root.read_u64_le(16)
+		s.attempt=root.read_u64_le(24)
+		s.rows=root.read_u32_le(tick_at+16)
+	return s
+
+@export_abi
+pub fn gc_autosave_tracker_adopt_loaded_sim(t: GcAutosaveTracker, root: Slice[u8], index: Slice[u32], logic, content: u64, hz, rows: u32, tick, seed, hash: u64, columns: Slice[u8]) -> bool:
+	if t.valid==0 or rows!=t.rows: return false
+	if root.read_u64_le(32)!=logic or root.read_u64_le(40)!=content or root.read_u32_le(48)!=hz: return false
+	let at=index[0]
+	if root.read_u64_le(at)!=tick or root.read_u64_le(at+8)!=seed or root.read_u64_le(at+24)!=hash: return false
+	let n=index[1]
+	var pos: u32=0
+	for i in 0..<n:
+		let p=16+i*4
+		let size=index[p+1]-index[p]
+		if size>columns.len-pos: return false
+		let suffix=root.tail(index[p])
+		if not columns.eq_at(pos, suffix.take(size)): return false
+		pos+=size
+	return pos==columns.len
+
+@export_abi
+pub fn gc_archives_adopt(t: GcAutosaveTracker, revision: u64) -> GcAutosaveTracker:
+	var s=t
+	s.adopted=1
+	s.baseline=revision
+	return s
+
+@export_abi
+pub fn gc_autosave_tracker_invalidate_history(t: GcAutosaveTracker) -> GcAutosaveTracker:
+	var s=t
+	s.history+=1
+	s.adopted=0
+	return s
+
+@export_abi
+pub fn gc_autosave_tracker_is_uncertain(t: GcAutosaveTracker) -> bool:
+	return t.uncertain!=0
+@export_abi
+pub fn gc_autosave_tracker_reclaim_owed(t: GcAutosaveTracker) -> bool:
+	return t.owed!=0
+
+@export_abi
+pub fn gc_autosave_tracker_capture_delta(t: GcAutosaveTracker, revision: u64, page_rows: u32) -> GcAutosaveDelta:
+	var full: u32=0
+	if t.adopted==0 or t.valid==0 or page_rows!=t.rows: full=1
+	return GcAutosaveDelta(revision:, history: t.history, generation: t.generation, attempt: t.attempt, full:, page_rows:, spans: 0, rows: 0)
+
+@export_abi
+pub fn gc_autosave_delta_captured_revision(d: GcAutosaveDelta) -> u64:
+	return d.revision
+@export_abi
+pub fn gc_autosave_delta_spans_encoded(d: GcAutosaveDelta) -> u64:
+	return d.spans
+@export_abi
+pub fn gc_autosave_delta_rows_encoded(d: GcAutosaveDelta) -> u64:
+	return d.rows
+
+@export_abi
+pub fn gc_archives_count_span(d: GcAutosaveDelta, raw: Slice[u8], column: bool) -> GcAutosaveDelta:
+	var result=d
+	result.spans+=1
+	if column and raw.len>=4:
+		let n=raw.read_u32_le(0)
+		if n<=raw.len-4:
+			for i in 0..<n:
+				if i>=(raw.len-4)/8: break
+				result.rows+=as_u64(raw.read_u32_le(8+i*8))
+	return result
+
+@export_abi
+pub fn gc_archives_resource(content, bytes, full, marked, present: bool) -> u32:
+	if content and not bytes: return 0
+	if not full and not marked: return 3
+	if present: return 2
+	return 1
+
+// 1 requests recovery. Refuse superseded history before any store reads.
+@export_abi
+pub fn gc_autosave_tracker_commit(t: GcAutosaveTracker, d: GcAutosaveDelta) -> u32:
+	if d.history!=t.history: return GC_AR_STALE
+	if t.uncertain!=0: return 1
+	if d.full==0 and (t.valid==0 or d.attempt!=t.attempt or d.generation!=t.generation): return GC_AR_STALE
+	return 0
+
+@export_abi
+pub fn gc_archives_recovered(t: GcAutosaveTracker, d: GcAutosaveDelta) -> GcAutosaveTracker:
+	var s=t
+	if gc_autosave_tracker_commit(t:, d:)!=0: s.adopted=0
+	return s
+
+@export_abi
+pub fn gc_archives_begin(t: GcAutosaveTracker, d: GcAutosaveDelta) -> GcAutosaveStats:
+	return GcAutosaveStats(generation: gd_sat_add(a: t.generation, b: 1), attempt: t.next, spans_encoded: d.spans, rows_encoded: d.rows, compacted_spans: 0, delta_bytes: 0, root_bytes: 0, puts: 0, reclaimed_blobs: 0)
+
+@export_abi
+pub fn gc_archives_target(t: GcAutosaveTracker) -> u32:
+	return 1-t.active
+
+@export_abi
+pub fn gc_archives_contains(live: Slice[u64], attempt: u64) -> bool:
+	let n=live.len/2
+	for i in 0..<n:
+		if live[i*2]==attempt: return true
+	return false
+
+@export_abi
+pub fn gc_archives_plan(stats: GcAutosaveStats, live: Slice[u64], root, delta, compacted: u64) -> GcAutosaveStats:
+	var r=stats
+	r.root_bytes=root
+	r.compacted_spans=compacted
+	r.puts=1
+	if gc_archives_contains(live:, attempt: stats.attempt):
+		r.puts=2
+		r.delta_bytes=delta
+	return r
+
+@export_abi
+pub fn gc_archives_ack(t: GcAutosaveTracker, d: GcAutosaveDelta, stats: GcAutosaveStats, success: bool) -> GcAutosaveTracker:
+	var s=t
+	if not success:
+		s.uncertain=1
+		return s
+	s.active=gc_archives_target(t)
+	s.valid=1
+	s.attempt=stats.attempt
+	s.generation=stats.generation
+	s.rows=d.page_rows
+	s.owed=0
+	return gc_archives_adopt(t: s, revision: d.revision)
+
+@export_abi
+pub fn gc_archives_reclaim(prefix, name: Slice[u8], a, b: Slice[u64]) -> bool:
+	let key=gc_archives_attempt(prefix:, name:)
+	if key.found==0: return false
+	return not gc_archives_contains(live: a, attempt: key.value) and not gc_archives_contains(live: b, attempt: key.value)
+
+@export_abi
+pub fn gc_archives_debt(t: GcAutosaveTracker) -> GcAutosaveTracker:
+	var s=t
+	s.owed=1
+	return s

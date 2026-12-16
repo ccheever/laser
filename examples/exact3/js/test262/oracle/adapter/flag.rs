@@ -1,0 +1,1 @@
+        flag_in(&self.flags,name)

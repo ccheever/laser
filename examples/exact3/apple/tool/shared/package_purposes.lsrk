@@ -1,0 +1,10 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName, at_input_name_put
+
+// Each provider extends the same map. Keep the original spelling of
+// an existing key while replacing its purpose with the later value.
+pub fn at_package_purposes(edit rows: Arena[AtInputName], bytes: Arena[u8], additions: Slice[AtInputName], values: u32) -> bool:
+	facets fuel
+	for i in 0..<additions.len:
+		if not at_input_name_put(edit rows:, bytes:, entry: additions[i], values:): return false
+	return true

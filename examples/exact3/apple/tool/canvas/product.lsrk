@@ -1,0 +1,96 @@
+from "types.lsrk" import AtCanvasProduct
+
+// Event tags are the provider's Change, Key, Blur, Focus and Hover.
+// Selection loans use the same 33-byte validated node rows as fields.lsrk.
+// The other nine answers are in the order documented in NOTES.md.
+@export_abi
+pub fn at_canvas_configuration(nodes, events, providers, tags: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires providers.len==9
+	requires tags.len==5
+	var bits: u32=0
+	if providers[0]!=0: bits=bits|1
+	if providers[1]!=0: bits=bits|4
+	if at_selection_field_handles(nodes:, events:, event: tags[0]): bits=bits|8
+	if at_selection_field_submit(nodes:, events:): bits=bits|16
+	if at_selection_field_handles(nodes:, events:, event: tags[1]): bits=bits|32
+	for i in 0..<events.len:
+		if events[i]==tags[4]: bits=bits|64
+	if (bits&120)!=0 or providers[2]!=0 or providers[3]!=0 or at_selection_field_handles(nodes:, events:, event: tags[2]) or at_selection_field_handles(nodes:, events:, event: tags[3]): bits=bits|2
+	for j in 4..<9:
+		if providers[j]!=0: bits=bits|(1<<(j+3))
+	return bits
+
+fn at_canvas_bit(bits, i: u32) -> u8:
+	return as_u8((bits>>i)&1)
+
+// Only the job holding the manifest completion may adopt these handles.
+fn at_canvas_product(archive, flags, features, drawers: u32, id: Slice[u8], bits: u32) -> AtCanvasProduct:
+	var fixture: u8=0
+	if base_compare(a: id, b: b"org.exact.resident-canvas")==0: fixture=1
+	return AtCanvasProduct(archive:, rust_flags: flags, rust_features: features, drawers:, fixture:, images: at_canvas_bit(bits:, i: 0), clock: at_canvas_bit(bits:, i: 11), field_events: at_canvas_bit(bits:, i: 1), secure_field: at_canvas_bit(bits:, i: 2), field_change: at_canvas_bit(bits:, i: 3), field_submit: at_canvas_bit(bits:, i: 4), field_keys: at_canvas_bit(bits:, i: 5), hover: at_canvas_bit(bits:, i: 6), accessibility_hidden: at_canvas_bit(bits:, i: 7), status_announcements: at_canvas_bit(bits:, i: 8), authored_inert: at_canvas_bit(bits:, i: 9), prompt_fields: at_canvas_bit(bits:, i: 10))
+
+@export_abi
+pub fn at_canvas_clock(bits: u32, swift: bool, edit dst: Slice[u8]) -> i64:
+	if (bits&2048)==0: return 0
+	var pos: u64=0
+	if swift:
+		pos=num_bytes(edit dst:, pos:, s: b"let exact_session_deadline = exact_canvas_deadline\nlet exact_session_wake = exact_canvas_wake\n")
+	else:
+		pos=num_bytes(edit dst:, pos:, s: b"bool exact_canvas_deadline(void *, double, double *, double *, ExactArmedDeadline **);\nbool exact_canvas_wake(void *, const ExactArmedDeadline *, double, bool *);\n")
+	return at_canvas_size(pos:, cap: dst.len)
+
+@export_abi
+pub fn at_canvas_inputs(bits: u32, edit dst: Slice[u8]) -> i64:
+	var pos: u64=0
+	if (bits&2)!=0: pos=num_bytes(edit dst:, pos:, s: b"-D\x00CANVAS_FIELD_EVENTS")
+	if (bits&2048)!=0:
+		if pos!=0: pos=num_byte(edit dst:, pos:, c: 0)
+		pos=num_bytes(edit dst:, pos:, s: b"-D\x00CAPTURED_CLOCK")
+	return at_canvas_size(pos:, cap: dst.len)
+
+// Append to the resident provider's existing arguments without deduplication.
+@export_abi
+pub fn at_canvas_defines(bits: u32, edit dst: Slice[u8]) -> i64:
+	var pos=num_bytes(edit dst:, pos: 0, s: b"-D\x00FIELD_POLICY\x00-D\x00FIELD_INPUT")
+	if (bits&128)!=0: pos=num_bytes(edit dst:, pos:, s: b"\x00-D\x00ACCESSIBILITY_HIDDEN")
+	if (bits&256)!=0: pos=num_bytes(edit dst:, pos:, s: b"\x00-D\x00STATUS_ANNOUNCEMENTS")
+	if (bits&512)!=0: pos=num_bytes(edit dst:, pos:, s: b"\x00-D\x00AUTHORED_INERT")
+	if (bits&1024)!=0: pos=num_bytes(edit dst:, pos:, s: b"\x00-D\x00PROMPT_FIELDS")
+	if (bits&32)!=0: pos=num_bytes(edit dst:, pos:, s: b"\x00-D\x00FIELD_KEYS")
+	if (bits&64)!=0: pos=num_bytes(edit dst:, pos:, s: b"\x00-D\x00HOVER")
+	if (bits&1)!=0: pos=num_bytes(edit dst:, pos:, s: b"\x00-D\x00IMAGES\x00-D\x00IMAGE_CONTROL_HIT")
+	return at_canvas_size(pos:, cap: dst.len)
+
+@export_abi
+pub fn at_canvas_flags(bits: u32, recipe: Slice[u8], edit dst: Slice[u8]) -> i64:
+	requires recipe.len>0
+	var pos=num_bytes(edit dst:, pos: 0, s: recipe.take(recipe.len-1))
+	if (bits&1)!=0: pos=num_bytes(edit dst:, pos:, s: b",'--cfg','exact_canvas_images'")
+	if (bits&2)!=0: pos=num_bytes(edit dst:, pos:, s: b",'--cfg','exact_canvas_field_events'")
+	if (bits&2048)!=0: pos=num_bytes(edit dst:, pos:, s: b",'--cfg','exact_canvas_seek'")
+	pos=num_byte(edit dst:, pos:, c: 93)
+	return at_canvas_size(pos:, cap: dst.len)
+
+@export_abi
+pub fn at_canvas_args(command, target, directory, manifest, flags: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u64=0
+	if not canvas_utf8(directory):
+		pos=num_bytes(edit dst:, pos:, s: b"!canvas build output path is not UTF-8")
+	else if not canvas_utf8(manifest):
+		pos=num_bytes(edit dst:, pos:, s: b"!canvas manifest path is not UTF-8")
+	else:
+		pos=num_byte(edit dst:, pos:, c: 43)
+		if command.len!=0:
+			pos=num_bytes(edit dst:, pos:, s: command)
+			pos=num_byte(edit dst:, pos:, c: 0)
+		pos=num_bytes(edit dst:, pos:, s: b"--offline\x00--release\x00--lib\x00--target\x00")
+		pos=num_bytes(edit dst:, pos:, s: target)
+		pos=num_bytes(edit dst:, pos:, s: b"\x00--target-dir\x00")
+		pos=num_bytes(edit dst:, pos:, s: directory)
+		pos=num_bytes(edit dst:, pos:, s: b"\x00--manifest-path\x00")
+		pos=num_bytes(edit dst:, pos:, s: manifest)
+		pos=num_bytes(edit dst:, pos:, s: b"\x00--config\x00toolchain/device/release.toml\x00--config\x00build.rustflags=")
+		pos=num_bytes(edit dst:, pos:, s: flags)
+	return at_canvas_size(pos:, cap: dst.len)

@@ -1,0 +1,70 @@
+from "bindings.lsrk" import ClBindingBatch, cl_bind_begin, cl_bind_push, cl_bind_extend, cl_bind_read
+
+pub fn test_cl_bind_owners() -> bool:
+  facets fuel
+  var cells: Arena[u64]=arena_new(0)
+  var a=cl_bind_begin(generation: 10)
+  var b=cl_bind_begin(generation: 11)
+  var row: FixedArray[u32,5]=fixed_new()
+  if cl_bind_push(edit batch: a, edit cells:, generation: 11, kind: 1, id: 0, offset: 0, length: 0, written: false, limit: 16): return false
+  if not cl_bind_push(edit batch: a, edit cells:, generation: 10, kind: 1, id: 65535, offset: 33, length: 2, written: true, limit: 16): return false
+  if not cl_bind_push(edit batch: b, edit cells:, generation: 11, kind: 0, id: 17, offset: 9, length: 1, written: false, limit: 16): return false
+  if cl_bind_push(edit batch: a, edit cells:, generation: 10, kind: 0, id: 270, offset: 41, length: 3, written: false, limit: 15): return false
+  if a.first!=0 or a.count!=1 or cells.len!=8: return false
+  if not cl_bind_push(edit batch: a, edit cells:, generation: 10, kind: 0, id: 270, offset: 41, length: 3, written: false, limit: 16): return false
+  if a.first!=8 or a.count!=2 or b.first!=4 or b.count!=1 or cells.len!=16: return false
+  if cl_bind_read(batch: a, cells:, generation: 11, index: 0, edit row: row.as_mut_slice()): return false
+  if cl_bind_read(batch: a, cells:, generation: 10, index: 2, edit row: row.as_mut_slice()): return false
+  if not cl_bind_read(batch: a, cells:, generation: 10, index: 0, edit row: row.as_mut_slice()): return false
+  if row[0]!=1 or row[1]!=65535 or row[2]!=33 or row[3]!=2 or row[4]!=1: return false
+  if not cl_bind_read(batch: a, cells:, generation: 10, index: 1, edit row: row.as_mut_slice()): return false
+  if row[0]!=0 or row[1]!=270 or row[2]!=41 or row[3]!=3 or row[4]!=0: return false
+  if not cl_bind_read(batch: b, cells:, generation: 11, index: 0, edit row: row.as_mut_slice()): return false
+  if row[1]!=17: return false
+  cells.pop()
+  return not cl_bind_read(batch: a, cells:, generation: 10, index: 0, edit row: row.as_mut_slice())
+
+pub fn test_cl_bind_prefix() -> bool:
+  facets fuel
+  var cells: Arena[u64]=arena_new(0)
+  var batch=cl_bind_begin(generation: 2)
+  var rows: FixedArray[u32,10]=fixed_new()
+  rows[0]=1
+  rows[1]=65535
+  rows[2]=2147483648
+  rows[3]=3
+  rows[4]=1
+  rows[6]=270
+  rows[7]=19
+  rows[8]=2
+  if cl_bind_extend(edit batch:, edit cells:, generation: 1, rows: rows.as_slice().take(0), limit: 12): return false
+  if not cl_bind_extend(edit batch:, edit cells:, generation: 2, rows: rows.as_slice().take(0), limit: 12): return false
+  if cl_bind_extend(edit batch:, edit cells:, generation: 2, rows: rows.as_slice().take(9), limit: 12): return false
+  if batch.count!=0: return false
+  if cl_bind_extend(edit batch:, edit cells:, generation: 2, rows: rows.as_slice(), limit: 7): return false
+  if batch.count!=1 or cells.len!=4: return false
+  if not cl_bind_extend(edit batch:, edit cells:, generation: 2, rows: rows.as_slice(), limit: 12): return false
+  if batch.count!=3 or cells.len!=12: return false
+  var row: FixedArray[u32,5]=fixed_new()
+  for i in 0..<3:
+    if not cl_bind_read(batch:, cells:, generation: 2, index: i, edit row: row.as_mut_slice()): return false
+    var at: u32=0
+    if i==2: at=5
+    for j in 0..<5:
+      if row[j]!=rows[at+j]: return false
+  return true
+
+pub fn test_cl_bind_bad_row() -> bool:
+  facets fuel
+  var cells: Arena[u64]=arena_new(0)
+  var batch=cl_bind_begin(generation: 9)
+  var rows: FixedArray[u32,10]=fixed_new()
+  rows[5]=2
+  if cl_bind_extend(edit batch:, edit cells:, generation: 9, rows: rows.as_slice(), limit: 16): return false
+  rows[5]=1
+  rows[6]=65536
+  if cl_bind_extend(edit batch:, edit cells:, generation: 9, rows: rows.as_slice(), limit: 16): return false
+  rows[6]=1
+  rows[9]=2
+  if cl_bind_extend(edit batch:, edit cells:, generation: 9, rows: rows.as_slice(), limit: 16): return false
+  return batch.count==3 and cells.len==12

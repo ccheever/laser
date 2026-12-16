@@ -1,0 +1,2 @@
+pub record AndroidShell:
+	address:u64

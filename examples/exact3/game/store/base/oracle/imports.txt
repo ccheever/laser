@@ -1,1 +1,2 @@
 shared/kind.lsrk
+shared/lifecycle.lsrk

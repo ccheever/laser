@@ -43,7 +43,7 @@ fn saved_queue(sim:&Sim, calls:Calls, shape:&Shape, wire:&Wire, pending:&mut Pen
             for bytes in pending.arguments() {
                 let args=(calls.args)(bytes,wire)?;
                 let mut canonical=Writer::new();
-                (calls.encode_args)(&*args,&mut canonical);
+                encode_saved(calls,&*args,&mut canonical);
                 assert_eq!(canonical.as_bytes().len(),width);
                 raw.extend_from_slice(canonical.as_bytes());
                 decoded.push(args);
@@ -91,6 +91,8 @@ fn saved_value(world:&World,slot:usize,id:u64,shape:&Shape,w:&mut Writer) {
     let start=if sequence {5} else {1};
     let value=if present {&raw.as_bytes()[start..]} else {&[]};
     let mut dst=Scratch::<u8,64>::new(if present {raw.as_bytes().len()} else {1});
+    let mut buffer=[0;64];
+    let value=if present && !sequence {typed_bytes(shape,value,&mut buffer)} else {value};
     assert!(crate::ks::gc_saves_value(id,present,sequence,value,&mut dst).unwrap());
     w.raw(&dst);
 }

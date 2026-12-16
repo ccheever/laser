@@ -1,0 +1,47 @@
+from "rows.lsrk" import WebEvent, WebPoint
+
+// Encode the session's typed holding sample in delivery order. The
+// data writer canonicalizes NaNs only here, never on event input.
+@export_abi
+pub fn gw_snapshot(rows: Slice[WebEvent], pool: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p=gw_word(edit dst:, pos: 0, width: 4, bits: as_u64(rows.len))
+	for i in 0..<rows.len:
+		let e=rows[i]
+		let tag=e.tag
+		if tag>7: return GW_BAD
+		p=gw_word(edit dst:, pos: p, width: 8, bits: e.tick)
+		p=gw_word(edit dst:, pos: p, width: 1, bits: as_u64(e.player))
+		p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(tag))
+		if tag<=2 or tag==5:
+			if e.name>pool.len or e.length>pool.len-e.name: return GW_BAD
+			p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(e.length))
+			p=gd_copy(edit dst:, at: p, src: pool.tail(e.name).take(e.length))
+		if tag==2:
+			p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(gd_canonical32(as_u32(e.a))))
+			p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(gd_canonical32(as_u32(e.b))))
+		if tag==4 or tag==5:
+			if e.data>pool.len or e.size>pool.len-e.data: return GW_BAD
+			p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(e.size))
+			p=gd_copy(edit dst:, at: p, src: pool.tail(e.data).take(e.size))
+		if tag==6:
+			p=gw_word(edit dst:, pos: p, width: 8, bits: e.a)
+			p=gw_word(edit dst:, pos: p, width: 8, bits: e.b)
+		if tag==3 or tag==7:
+			if tag==7: p=gw_word(edit dst:, pos: p, width: 4, bits: e.a)
+			let pt=e.point
+			p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(pt.x))
+			p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(pt.y))
+			p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(pt.width))
+			p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(pt.height))
+			p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(pt.view))
+			p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(pt.phase))
+			p=gw_word(edit dst:, pos: p, width: 1, bits: as_u64(pt.ray))
+			if pt.ray!=0:
+				p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(pt.ox))
+				p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(pt.oy))
+				p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(pt.oz))
+				p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(pt.dx))
+				p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(pt.dy))
+				p=gw_word(edit dst:, pos: p, width: 4, bits: as_u64(pt.dz))
+	return p

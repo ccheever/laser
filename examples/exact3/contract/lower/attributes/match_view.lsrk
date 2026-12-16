@@ -1,3 +1,11 @@
+from "publication.lsrk" import ClRegionReceipt, cl_publication_region, cl_publication_reply
+from "records.lsrk" import PlanAsm, PlanCode
+from "asm.lsrk" import plan_asm_new, plan_asm_bool, plan_asm_failed_mutation, plan_asm_failed_resource, plan_asm_failure_mutation, plan_asm_failure_resource, plan_asm_field, plan_asm_load_slot, plan_asm_pending_mutation, plan_asm_pending_resource, plan_asm_simple, plan_asm_str
+from "inferred.lsrk" import ct_ty_create, ct_ty_intern
+from "lexical.lsrk" import ct_scope_create
+from "scope_walk.lsrk" import ClScopeWalk, ClWalkFrame, cl_walk_open, cl_walk_step, cl_walk_resolve
+from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push, cl_locals_find
+from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_add, cl_occ_resolve, cl_occ_begin, cl_occ_infer, cl_occ_clear
 from "types.lsrk" import ClMatchSubject, ClArmBindingSource
 
 // An inherited frame stream is flattened outermost first. Preserve the
@@ -182,8 +190,17 @@ pub fn cl_emit_arm_binding_value(source: u32,edit dst: Slice[u8]) -> u32:
 // when present. Scope mismatches precede all expression service requests.
 @export_abi
 pub fn cl_attributes_subject(outcome,reference,inferred: u32,optional: bool,name,display: Slice[u8],edit reply: Slice[u32],edit dst: Slice[u8]) -> u64:
+  facets fuel
   if outcome>2 or reference>2 or inferred>3 or not cl_text(name) or not cl_text(display) or reply.len<2: return CL_TAGS_BAD
-  let k=cl_classify_subject(outcome:,reference:,inferred:,payload:0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation:1)
+  let subject=cl_occ_add(edit rows:visits,generation:1,node:0,parent:CL_NONE,scope:0)
+  if subject==CL_NONE: return CL_TAGS_BAD
+  if outcome==0:
+    if not cl_occ_infer(edit rows:visits,edit memo:,scope:0,id:subject,type_id:inferred): return CL_TAGS_BAD
+  let answer=visits.at(subject)
+  if not cl_occ_clear(edit rows:visits,edit memo:): return CL_TAGS_BAD
+  let k=cl_classify_subject(outcome:,reference:,inferred:answer.inferred_type,payload:0)
   if k.tag==CL_NONE:
     if outcome==0:
       return cl_attributes_diag(p:1,fmt:b"lower-match-subject\x00exhaustive `match` needs a declared `enum`, string `enum<...>`, `string`, or outcome, given `\x01`",a:display,b:b"",c:b"",edit dst:)
@@ -240,32 +257,104 @@ pub fn cl_attributes_bindings(kind,index: u32,variant,names,shapes: Slice[u8],co
     p=cl_tags_after(a:names,p:)
   return emitted
 
-// Events are a projection of scoped operands and child lists. A binder
-// opens a scope, an identifier is a leaf, and an opaque event closes a
-// scope. Pending ends hold stack links until their closing event arrives.
+// The only spelling queried by a let-use scan has ID 0. Other
+// spellings need no entry. Each matching binder masks that capture
+// until its own pop. Keep the lexical stack separate from the single
+// capture slot so nesting is not limited by the VM operand width.
 @export_abi
-pub fn cl_attributes_reads(events,name: Slice[u8],edit reads: Slice[u8],edit ends: Slice[u32]) -> u32:
+pub fn cl_attributes_reads(events,name: Slice[u8],edit scopes: Slice[u32],edit bindings: Slice[u32]) -> u32:
   facets fuel
-  if not cl_tags_valid(events) or not cl_text(name): return CL_NONE
+  if scopes.len<7 or not cl_tags_valid(events) or not cl_text(name): return CL_NONE
+  if not ct_scope_create(edit scopes:,generation:1): return CL_NONE
+  var walk=cl_walk_open(generation:1,component:0)
+  var stack: Arena[ClWalkFrame]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var pair: FixedArray[u32,2]=fixed_new()
+  // The queried name has no checked type in a syntactic scan. Intern
+  // Ty::Unknown, leaving inference absent on every read.
+  var types: FixedArray[u32,7]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  if not ct_ty_create(edit types:types.as_mut_slice(),generation:1): return CL_NONE
+  pair[1]=ct_ty_intern(edit types:types.as_mut_slice(),edit edges:edges.as_mut_slice(),generation:1,tag:12,first:0,aux:0,items:pair.as_slice().take(0))
+  let frame=cl_locals_push(edit frames:,edit names:,generation:1,parent:CL_NONE,scope:0,base:0,mode:0,motion:false,pairs:pair.as_slice())
+  if frame==CL_NONE: return CL_NONE
   var p: u32=0
   var n: u32=0
-  var top=CL_NONE
   while p<events.len:
     let kind=events[p]
-    if kind==0:
-      if top==CL_NONE: return CL_NONE
-      let previous=ends[top]
-      ends[top]=n
-      top=previous
+    if kind>2: return CL_NONE
+    let matches=cl_tags_named(a:events,p:,name:)
+    if kind==1:
+      if matches:
+        let id=cl_occ_add(edit rows:visits,generation:1,node:p,parent:CL_NONE,scope:walk.scope)
+        if id==CL_NONE: return CL_NONE
+        if not cl_walk_resolve(walk:,scopes:,bindings:,edit visits:,name:0,visit:id):
+          let hit=cl_locals_find(frames:,names:,generation:1,frame:,name:0)
+          if hit==CL_NONE: return CL_NONE
+          let capture=names.at(hit)
+          if not cl_occ_resolve(edit rows:visits,generation:1,scope:walk.scope,id:,kind:10,target:capture.slot,type_id:capture.type_id): return CL_NONE
+          n+=1
     else:
-      if n>=reads.len or n>=ends.len or kind>2: return CL_NONE
-      reads[n]=0
-      if cl_tags_named(a:events,p:,name:): reads[n]=kind
+      var op: u32=2
+      var size: u32=0
       if kind==2:
-        ends[n]=top
-        top=n
-      else: ends[n]=n+1
-      n+=1
+        op=68
+        if matches: size=2
+      if not cl_walk_step(edit walk:,edit stack:,edit scopes:,edit bindings:,op:,pairs:pair.as_slice().take(size)): return CL_NONE
     p=cl_tags_after(a:events,p:)
-  if top!=CL_NONE: return CL_NONE
-  return cl_lower_let_node(reads:reads.take(n),ends:ends.take(n))
+  if stack.len!=0 or walk.scope!=0: return CL_NONE
+  return n
+
+// The active assembler retains branch patches across calls to child
+// expressions. Borrow the resolved Plan operand for each leaf.
+fn cl_attributes_leaf(state: PlanAsm,edit dst: Arena[u8],op: u8,operand: u32) -> bool:
+  facets fuel
+  if op==84: return plan_asm_bool(state:,edit dst:,value:true)
+  if op==70: return plan_asm_bool(state:,edit dst:,value:false)
+  if op==118: return plan_asm_str(state:,edit dst:,value:operand)
+  if op==108: return plan_asm_str(state:,edit dst:,value:operand)
+  if op==122: return plan_asm_field(state:,edit dst:,value:0)
+  if op==105: return plan_asm_field(state:,edit dst:,value:operand)
+  if op==80: return plan_asm_pending_resource(state:,edit dst:,value:operand)
+  if op==68: return plan_asm_failed_resource(state:,edit dst:,value:operand)
+  if op==77: return plan_asm_pending_mutation(state:,edit dst:,value:operand)
+  if op==82: return plan_asm_failed_mutation(state:,edit dst:,value:operand)
+  if op==83: return plan_asm_load_slot(state:,edit dst:,value:operand)
+  if op==109: return plan_asm_failure_mutation(state:,edit dst:,value:operand)
+  if op==114: return plan_asm_failure_resource(state:,edit dst:,value:operand)
+  if op==33: return plan_asm_simple(state:,edit dst:,op:27)
+  if op==61: return plan_asm_simple(state:,edit dst:,op:21)
+  if op==45: return plan_asm_simple(state:,edit dst:,op:36)
+  if op==85: return plan_asm_simple(state:,edit dst:,op:32)
+  return false
+
+@export_abi
+pub fn cl_match_leaf(op: u8,operand: u32,edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var bytes: Arena[u8]=arena_new(0)
+  if not cl_attributes_leaf(state:plan_asm_new(),edit dst:bytes,op:,operand:): return CL_NONE
+  if bytes.len>dst.len: return CL_NONE
+  for i in 0..<bytes.len: dst[i]=bytes.at(i)
+  return bytes.len
+
+// One synchronous transaction. Rebuild the private receipt from at
+// most six completed (action, handle) replies without repeating effects.
+// A failed child aborts. Only completion publishes the region and arms.
+@export_abi
+pub fn cl_match_region(builder: u32,sites: bool,replies: Slice[u32],edit result: Slice[u32]) -> u32:
+  facets fuel
+  if builder==CL_NONE or replies.len>12 or replies.len%2!=0 or result.len<6: return CL_NONE
+  var job=cl_publication_region(generation:1,builder:,kind:2,origin:false,sites:,route:false)
+  for i in 0..<replies.len/2:
+    if not cl_publication_reply(edit job:,generation:1,builder:,action:replies[2*i],handle:replies[2*i+1]): return CL_NONE
+  if job.action!=0: return job.action
+  if job.first==CL_NONE or job.second!=job.first+1: return CL_NONE
+  result[0]=job.subject
+  result[1]=job.key
+  result[2]=job.region
+  result[3]=job.site
+  result[4]=job.first
+  result[5]=job.second
+  return 0

@@ -1,0 +1,151 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add
+
+// Populate a generation's row and place tables in first-offer order.
+// The caller lends one key and one offer per occurrence. Each offer has
+// the seven offer fields followed by the authored span. The value
+// span is in the key. Place lists are disjoint [lo,hi) ranges.
+@export_abi
+pub fn cl_rows_materialize(keys,offers: Slice[u32],edit ids: Slice[u32],edit rows: Slice[u32],edit places: Slice[u32]) -> u32:
+  let n=keys.len/6
+  if keys.len%6!=0 or offers.len%8!=0 or n!=offers.len/8: return CL_NONE
+  if n>places.len/6: return CL_NONE
+  let count=cl_rows_grouped(keys:,edit dst: ids)
+  if count==CL_NONE or count>rows.len/6: return CL_NONE
+  var cursor: Arena[u32]=arena_new(0)
+  for i in 0..<count:
+    if not cursor.push(0): return CL_NONE
+  for i in 0..<n:
+    let j=ids[i]
+    cursor[j]=cursor.at(j)+1
+  var at: u32=0
+  for i in 0..<count:
+    let start=at
+    at+=cursor.at(i)
+    cursor[i]=start
+    rows[i*6+1]=start
+    rows[i*6+5]=at
+  // The representative is the parent of every visit, including the
+  // first one. A node indexes the input expression and its offer.
+  // The computed handle identifies the loan of the typing scope.
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  for i in 0..<n:
+    let j=ids[i]
+    let r=j*6
+    let slot=cursor.at(j)
+    cursor[j]=slot+1
+    var scope=offers[i*8+2]
+    if scope==CL_NONE: scope=0
+    if slot==rows[r+1]:
+      let parent=cl_occ_add(edit rows: visits,generation: 1,node: i,parent: CL_NONE,scope:)
+      if parent==CL_NONE: return CL_NONE
+      rows[r]=parent
+    let id=cl_occ_add(edit rows: visits,generation: 1,node: i,parent: rows[r],scope:)
+    if id==CL_NONE: return CL_NONE
+    places[slot*6]=id
+  for i in 0..<count:
+    let r=i*6
+    let rep=visits.at(rows[r])
+    let p=rep.node*8
+    let row=ClRow(attr: offers[p],places: rows[r+1],fonts: offers[p+1],computed: offers[p+2],within: offers[p+3])
+    rows[r]=row.attr
+    rows[r+2]=row.fonts
+    rows[r+3]=row.computed
+    rows[r+4]=row.within
+  for slot in 0..<n:
+    let id=places[slot*6]
+    let i=visits.at(id).node
+    let p=i*8
+    let s=ClDesignSaid(attr: offers[p],fonts: offers[p+1],computed: offers[p+2],within: offers[p+3],element: offers[p+4],order: offers[p+5],index: offers[p+6])
+    let literal=keys[i*6+4]
+    let kind=keys[i*6+3]
+    if kind>2: return CL_NONE
+    var site=offers[p+7]
+    if kind==1: site=literal
+    let place=ClPlace(row: offers[p+7],at: site,literal:,element: s.element,order: s.order,index: s.index)
+    let q=slot*6
+    places[q]=place.row
+    places[q+1]=place.at
+    places[q+2]=place.literal
+    places[q+3]=place.element
+    places[q+4]=place.order
+    places[q+5]=place.index
+  return count
+
+// A synchronous font probe owns no open handles. The generation leases
+// one file at a time. Request 5 resolves the authored path. Request 2
+// stats the recorded resolution. Completion data holds the resolved ID
+// for op 5, and a time ID for op 2. File sizes stay u64.
+@export_abi
+pub fn cl_rows_font_step(generation,base: u64,phase: u32,canceled: bool,echo,serial: u64,error: i32,data,resolved: u32,length,observed: u64,time: u32,edit request: Slice[u64]) -> u32:
+  if canceled: return 4
+  if phase>2 or base==18446744073709551615: return 5
+  if phase!=0:
+    let reply=ClCompletion(generation: echo,serial:,error:,handle: CL_NONE,count: 0,data:)
+    if reply.generation!=generation or reply.serial!=base+as_u64(phase-1): return 5
+    if reply.error!=0: return 1
+    if phase==2:
+      if cl_rows_stale(resolved: as_u64(resolved),current: as_u64(resolved),length:,observed:,time: as_u64(time),modified: as_u64(reply.data)): return 1
+      return 0
+    if reply.data!=resolved: return 1
+  if request.len<4: return 2
+  var op: u32=5
+  var path: u32=0
+  if phase==1:
+    op=2
+    path=resolved
+  let req=ClRequest(generation:,serial: base+as_u64(phase),op:,handle: CL_NONE,path:,flags: 0,offset: 0,length: 0)
+  request[0]=req.generation
+  request[1]=req.serial
+  request[2]=as_u64(req.op)
+  request[3]=as_u64(req.path)
+  return 3
+
+// Type program over preorder (let value/body, conditional yes/no,
+// member object). Pairs are opcode and expression ID. Enter a checked
+// root (10), push a let binding (6), leave that scope (11), or request
+// a shape from the type provider. No scope escapes the invocation.
+record ClDrShape:
+  node: u32
+  second: bool
+
+@export_abi
+pub fn cl_rows_program(kinds: Slice[u8],edit code: Slice[u32]) -> u32:
+  if kinds.len==0: return CL_NONE
+  var pending: Arena[ClDrShape]=arena_new(0)
+  var root=true
+  var n: u32=0
+  for i in 0..<kinds.len:
+    let k=as_u32(kinds[i])
+    if i!=0 and pending.len==0: return CL_NONE
+    if k==6 and not root: return 0
+    if root and k!=6:
+      if n>=code.len/2: return CL_NONE
+      code[n*2]=10
+      code[n*2+1]=i
+      n+=1
+    root=k==6
+    if k==6 or k==4 or k==9:
+      if not pending.push(ClDrShape(node: i,second: false)): return CL_NONE
+      continue
+    if k!=2 and k!=3 and k!=7 and k!=8: return 0
+    if n>=code.len/2: return CL_NONE
+    code[n*2]=k
+    code[n*2+1]=i
+    n+=1
+    while pending.len!=0:
+      let frame=pending.at(pending.len-1)
+      pending.pop()
+      let j=frame.node
+      var op=as_u32(kinds[j])
+      if op!=9 and not frame.second:
+        if not pending.push(ClDrShape(node: j,second: true)): return CL_NONE
+        if op==4: break
+        root=true
+      else if op==6: op=11
+      if n>=code.len/2: return CL_NONE
+      code[n*2]=op
+      code[n*2+1]=j
+      n+=1
+      if op==6: break
+  if pending.len!=0: return CL_NONE
+  return n

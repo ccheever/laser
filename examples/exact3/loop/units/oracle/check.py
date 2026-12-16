@@ -90,6 +90,8 @@ filters.append('tests::selection_follows_paths_and_widens_on_what_is_unknown')
 filters.extend(['tests::budgets::measurements_bound_selections_and_explicit_rows_refuse_missing_readings', 'hourly::pool_tests::pooled_limits_refuse_zero_and_default_to_their_settings'])
 filters.extend(['hourly::pool_tests::the_early_target_pool_name_is_reserved', 'hourly::platform_tests::a_hostless_row_runs_on_macos_and_linux_refuses_apple_rows_and_unbudgeted_timing', 'hourly::platform_tests::a_linux_row_needs_its_own_processor_budget'])
 filters.append("hourly::schedule::checks::resource_tests::")
+# Unit::missing_requirements through the output table, unmodified.
+filters.append('tests::followup::requirements_resolve_the_configured_executable_in_the_working_tree')
 cargo = ['cargo','test','--offline','--locked','-p','exact-loop','--lib','--']
 
 
@@ -103,8 +105,14 @@ def run(args, cwd=root, env=None, reject=False):
 
 def build(path):
     (path/'base.lsrk').write_text(base_source)
+    # Fault builds compile single module sources that import these by name.
+    for module in ['text.lsrk','number.lsrk','fields.lsrk']:
+        shutil.copy(shared.with_name(module),path)
     shutil.copy('../types.lsrk',path)
     shutil.copy('../shared/unit_catalog.lsrk',path)
+    shutil.copy('../shared/unit_load.lsrk',path)
+    shutil.copy('../shared/unit_owner.lsrk',path)
+    shutil.copy('../shared/process_output.lsrk',path)
     shutil.copy('../schedule/admission.lsrk',path/'schedule.lsrk')
     policy=Path('../process/policy.lsrk').read_text().splitlines(keepends=True)
     assert policy[0].startswith('from "text.lsrk" import ')
@@ -316,6 +324,9 @@ def compare(path, files, transcripts, rankings, graphs, cases, products, options
     (path/'replay.lsrk').write_text(source+'\n'+tests)
     out = json.loads(run([laser,'test','replay.lsrk','--json'],cwd=path))
     assert out['ok'] and out['passed'] and len(out['arms'])==3
+    # Update 7: an entry error leaves failed at 0. Require the one entry complete.
+    assert out['entry_errors']==0 and [e['path'].rsplit('/',1)[-1] for e in out['entries']]==['replay.lsrk'] and out['entries'][0]['status']=='complete', out['entries']
+    assert len(out['entries'][0]['tests'])==out['passed'] and all(t['status']=='passed' for t in out['entries'][0]['tests'])
     observations = int(run(['node','oracle/wasm.js',path/'units.wasm',*files]))
     assert observations==sum(len(f.read_text().splitlines()) for f in files)
     prices['wasm_events'] = int(run(['node','oracle/budget.js',path/'units.wasm',*transcripts]))
@@ -388,8 +399,9 @@ def compare(path, files, transcripts, rankings, graphs, cases, products, options
         wasm=int(run(['node','oracle/timing.js',path/'units.wasm',*obs_timing])),
         command='node oracle/timing.js units.wasm oracle/timing.jsonl timing.jsonl')
     decoded=run(['node','oracle/decode.js',path/'units.wasm','oracle/decode.jsonl',obs_decode]).split('\n')
-    calls,retries,least,numbers,deferred=map(int,decoded[0].split())
-    found_decode=dict(distinct=decode_count, k_cases=decode_k, wasm=calls, short_loans=retries, least_loans=least,
+    calls,retries,least,numbers,deferred,dense,tight,floors=map(int,decoded[0].split())
+    found_decode=dict(distinct=decode_count, k_cases=decode_k, wasm=calls, short_loans=retries, least_loans=least, dense_loans=dense,
+        tight_least_loans=tight, least_loans_at_a_documented_floor=floors,
         numbers=dict(rows=numbers, differ=deferred, sources=json.loads(decoded[1]), blocker='BLOCKERS.md#vendored-toml-converts-scalars-while-reading'),
         command='node oracle/decode.js units.wasm oracle/decode.jsonl decode.jsonl')
     found_declared=dict(distinct=declared_count,
@@ -445,6 +457,9 @@ def main():
                     schedule_sha256=hashlib.sha256(Path('../schedule/admission.lsrk').read_bytes()).hexdigest(),
                     types_sha256=hashlib.sha256(Path('../types.lsrk').read_bytes()).hexdigest(),
                     unit_catalog_sha256=hashlib.sha256(Path('../shared/unit_catalog.lsrk').read_bytes()).hexdigest(),
+                    unit_load_sha256=hashlib.sha256(Path('../shared/unit_load.lsrk').read_bytes()).hexdigest(),
+                    unit_owner_sha256=hashlib.sha256(Path('../shared/unit_owner.lsrk').read_bytes()).hexdigest(),
+                    process_output_sha256=hashlib.sha256(Path('../shared/process_output.lsrk').read_bytes()).hexdigest(),
                     report_sha256=hashlib.sha256(Path('oracle/report.jsonl').read_bytes()).hexdigest(),
                     process_policy_sha256=hashlib.sha256(Path('../process/policy.lsrk').read_bytes()).hexdigest(),
                     timing_sha256=hashlib.sha256(Path('oracle/timing.jsonl').read_bytes()).hexdigest(),

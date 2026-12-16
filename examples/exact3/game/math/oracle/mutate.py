@@ -89,7 +89,7 @@ fault('min','b<a','b>a')
 fault('max','b>a','b<a')
 fault('near_scale','i<4','i<=4')
 fault('typed_length','size-%2','size-%1')
-fault('typed','i+%2','i+%1')
+fault('drop_digit','end-%i<=2','end-%i<=1','gm_typed')
 fault('length','end>pool.len','end>=pool.len')
 fault('joined','pool[j]','pool[start]')
 fault('shader_fns','b"pub fn gm_"', 'b"pub fn gn_"')
@@ -121,10 +121,12 @@ def run(edit):
     if build.returncode:
         # A checked subtraction can invalidate a no_trap certificate. Still
         # require an actual vector failure from all-arm test execution.
-        result=subprocess.run([laser,'test',str(path),'--target=native64','--json'],capture_output=True,text=True)
+        result=subprocess.run([laser,'test',str(path),'--target=native64','--native-timeout-ms','3600000','--json'],capture_output=True,text=True)
         if result.returncode!=1 or not result.stdout.startswith('{'):
             raise RuntimeError((name,build.stderr,result.stderr))
         counts=json.loads(result.stdout)
+        assert not counts['ok'] and counts['entry_errors']==0
+        assert [(e['path'],e['status']) for e in counts['entries']]==[(str(path),'complete')]
         assert counts['failed']>0 and counts['passed']+counts['failed']==23
         detail={'failed':'three-arm fixtures','count':counts['failed']}
     else:

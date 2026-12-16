@@ -34,17 +34,46 @@ Rust files. The names here omit the web_ prefix too.
 | File | What runs in K | What remains outside K |
 |---|---|---|
 | activation_cache | activation_cache_eligible, transaction_cache and transaction_merge_flags own sorted keys, lookup and publication, hit and miss accounting, activation and shape bytes, and flag union. | Rust lends storage across calls, obtains provider output, retains the remaining opaque objects and captures and replays collection deltas. |
-| region_tx | transaction_region_gate, transaction_region_plan, transaction_region_actions, transaction_guarded_split and transaction_active own eligibility and closure. transaction_constant_candidates, transaction_literal and transaction_folded select and render settled values. transaction_shapes, transaction_session_probe, transaction_session and transaction_bound select the session. region_tx_emit builds the patched HTML. transaction_region_errors writes the extraction and duplicate marker diagnostics. | Rust invokes projection, route and engine settlement services, passes Oxc results, closes the templates and publishes split documents. |
-| tx_lazy | transaction_timers_off visits timers, active bodies, gates and slot initializers. transaction_lazy_eligible checks plan facts. transaction_documents merges keys. transaction_single and transaction_lazy_batch own the payloads, wrapping and ordered pending files. | Rust supplies projected provider facts, asks exact_plan for frozen plan bytes for kept resources, lends file contents and transfers accepted files. |
-| tx_opt | transaction_mutation_closure resolves sends and continuations. transaction_prune follows nonfolded derives and renders smaller records. transaction_url_map orders and quotes URLs. transaction_nav_rows selects roots and escapes their names for inline scripts. transaction_navigation_errors formats the failures. transaction_body_ops, transaction_route_name and transaction_expr_pure_static check code. tx_opt, transaction_mutation_row, transaction_emit_cold_boot and the navigation writers emit bytes. | Rust still selects static keeps, assembles source tables, initial navigation, hoists and sibling registrations and returns the static apply_write string. Plan::route_static_pages decodes page arguments. The static_pages provider expands dynamic patterns. Control hooks finish adoption. |
+| region_tx | transaction_region_gate, transaction_region_plan, transaction_region_actions, transaction_guarded_split and transaction_active own eligibility and closure. transaction_constant_candidates, transaction_literal and transaction_folded select and render settled values. transaction_shapes, transaction_session_probe, transaction_session and transaction_bound select the session. region_tx_emit builds the patched HTML. transaction_region_errors writes the extraction and duplicate marker diagnostics. transaction_files_nav, transaction_files_read, transaction_files_modules and transaction_files_publish own document lookup, paths, replacement and import-map placement. | Rust invokes projection, route and engine settlement services, passes Oxc results, closes the templates, supplies import-map markup and collects the ranges and census records. |
+| tx_lazy | transaction_timers_off visits timers, active bodies, gates and slot initializers. transaction_lazy_eligible checks plan facts. transaction_files_lazy selects input files, calls transaction_lazy_batch and publishes the ordered HTML and JS. transaction_single owns individual wrapping. | Rust supplies projected provider facts, asks exact_plan for frozen plan bytes for kept resources, and converts the file map on entry and return. |
+| tx_opt | transaction_mutation_closure resolves sends and continuations. transaction_prune follows nonfolded derives and renders smaller records. transaction_url_map orders and quotes URLs. transaction_nav_rows selects roots and escapes their names for inline scripts. transaction_navigation_errors formats the failures. transaction_body_ops, transaction_route_name and transaction_expr_pure_static check code. tx_opt, transaction_apply_write, transaction_mutation_row, transaction_emit_cold_boot and the navigation writers emit bytes. | Rust still selects static keeps, assembles source tables, initial navigation, hoists and sibling registrations. Eight OnceLock slots preserve the static lifetime of K output, indexed by the three input flags. Every call runs K and checks the bytes. Plan::route_static_pages decodes page arguments. The static_pages provider expands dynamic patterns. Control hooks finish adoption. |
 | tx_patch | transaction_wire_cold_patch, transaction_patch_anchor and transaction_patch_error own ordered edits and error bytes. | The caller lends distinct scratch, retries capacity refusal and takes the returned string. |
-| tx_wake | transaction_maybe_defer_boot and transaction_boot_url select the boot, rewrite both artifacts, compute both paths and integrity, and return lengths. | The caller marshals the DeferredBoot fields, inserts the file and takes the returned HTML and integrity entry. |
+| tx_wake | transaction_maybe_defer_boot and transaction_boot_url select the boot, rewrite both artifacts, compute both paths and integrity, and return lengths. | transaction_files_publish inserts the boot file in K. The Rust caller presents sorted integrity pairs, marshals DeferredBoot and takes the returned HTML and integrity entry. |
 
 WEB_TRANSACTION_BOOT, WEB_TRANSACTION_VALUE and WEB_TRANSACTION_NAV
 hold the corresponding marker bytes. The full nav handler remains in Rust.
 The frozen WebTxDoc and WebActivationCache declarations are imported from
 the lead. The full key and return values travel as scalar and slice
 arguments. There is no separate shared DeferredBoot declaration.
+
+## Publication files
+
+The [web map](../shared/file_map.lsrk) defines WebFile. The group
+imports it once in the joined transaction source via 00_imports.lsrk.
+The isolated build hard-links the same module into its temporary
+directory, staging the same bytes across devices. The Rust boundary imports [flat and unflat](../shared/adapter/file_map.rs)
+through the private workspace. Both crossings preserve binary bodies.
+Each K operation loads its own path index and byte arena. Only a
+successful store replaces the flat result. A short output retries
+with a larger loan. A missing file and an empty file are distinct.
+
+A split converts the map once on entry and once on return, even for a
+later error. K tests navigation markers, reads current document bytes,
+computes module paths in navigation-first order and inserts the module
+set. Both the wake helper and the cold publisher use the same K write
+operation. The latter also finds the last head closer, falls back to
+the last inline opener and splices the import-map markup. The caller
+records K's returned range with the provider's digest. A missing anchor
+leaves the last successful version in place, including any boot module.
+
+The lazy root takes the flat file list and a separate ordered set of
+requested paths. For each path K looks up the shared row, copies its body
+into a snapshot and remembers the request ordinal. Missing paths and
+binary documents are skipped. An insertion may shift later rows, so K
+uses the ordinal to recover the original path from the request bytes.
+After the batch returns, K publishes accepted rows in order, then stores
+the entire map. The adapter has no pending-file loop or path lookup.
+transaction_documents remains available as a direct key-merge utility.
 
 ## Ownership and failure
 
@@ -64,7 +93,7 @@ mask. A folded derive ends a separate field walk. One unprojected read
 prevents that record from being pruned. The caller lends flattened plan
 columns, string bytes and code. The shared build uses [order](order).
 
-The batch takes one UTF-8 byte store and exclusive end offsets. K skips
+The inner batch takes one byte store and exclusive end offsets. K skips
 invalid documents. It allocates candidate IDs, hashes, modes, offsets
 and sizes in local arenas. The caller lends three info words, a leader
 and four result words per input plus disjoint temporary and result bytes.
@@ -72,7 +101,7 @@ Each accepted row names the input index, HTML offset, HTML length and
 optional JS length. A positive JS length means that a 54-byte path and
 the JS follow that HTML. Duplicate paths emit once. A negative status
 discards the entire draft. On capacity refusal (-1) the adapter grows
-the buffers and starts again. A zero-row result has no file transfers.
+the buffers and starts again. A zero-row batch leaves the file list unchanged.
 The publisher commits in row order after success only.
 
 ## Reproduction
@@ -93,30 +122,48 @@ bash check.sh
 The first command needs no Rust source. The differential command
 compares the committed vectors with the pinned private bodies, runs
 laser test, checks the native ABI on generated inputs and replays
-the predicates on native and wasm32. The two timing commands write
+the predicates on native and wasm32. With shared arena imports the Wasm
+linker requires its default stack. Nine large replay-only byte buffers
+use zeroed arenas of the same sizes. Each predicate gets an independent
+export whose name, return status and boolean result are checked. The two timing commands write
 [section samples](baseline.txt) and [publication samples](publication.txt).
-The default verifies saved mutation input hashes and runs kmutate only
-for new or changed implementations or tests. The recorded pin and sites
-for each file are in [mutation history](oracle/mutation-history.json) or
-[evidence](evidence.json). Removing a history entry requests a fresh sweep.
-The seed and per-file maximum are fixed at one and four.
+The default runs [five targeted mutations](oracle/audit.py), then kmutate
+on each file that declares a function. Every run starts with a clean copy
+and fresh tests. Seed 1 selects twelve faults each in tx_patch and tx_wake
+and four in each other implementation. Each copy runs the native release
+probe against committed cases. The generated differential runs on the
+unmodified sources. The [evidence](evidence.json) records the pin, sites,
+and a hash over the pin, order, implementation, vendors, shared modules,
+test code and vectors. No saved results enter the decision.
 
-Before running Cargo the check verifies the six reviewed overlays against
+Before running adapted Rust the check verifies the six reviewed overlays against
 [their hashes](oracle/adapter/overlay.json). It rejects a simulated default
 answer at each call site and restoration of each shipping module. Test-only
 binding wrappers record each successful ABI call. The check requires the
 [observed entry list](oracle/adapter/receipts.json) and repeats the matching
-test with each call suppressed. The plan decoder and route-name predicate have separate generated
-comparisons. Direct cases check the two diagnostic writers at exact and
-one-byte-short capacities. The latter four entries have no runtime
-receipt requirement in the assigned Rust tests.
+test with each call suppressed. For the file map, a second pass changes
+the answer after a real K call. It requires a failing test or different
+output files in each trial. The plan decoder and route-name predicate
+have separate generated comparisons. The three error writers have
+direct cases. These five entries have no receipt in the assigned tests.
 Timing uses the generated binding without instrumentation. Unit and adoption
 tests keep their assertions. A Node fixture's explicit temporary directory
-is redirected to scratch. The default preserves Cargo failures and returns
-nonzero for them.
+is redirected to scratch. The default requires green focused and bake suites.
+It runs routes and the entire web suite twice, first in a pristine copy
+and then with the adapter. The [gate](oracle/adapter/gate.py) compares
+the Cargo command, target inventory, counts, failed names and panic sites.
+Missing results, different failures and unexpected Cargo errors fail the
+check. Evidence keeps both raw statuses. Matching known failures cannot
+earn a clean rung 3 result.
 
-There are 2,424 lines of group production K, excluding vendor. The
-harness and check script have 2,350 lines and the adapter has 976,
+Native and Wasm bindings carry u32 slice lengths. The patch and wake
+adapters check offsets and retry sizes before crossing. A request beyond
+the ABI returns an explicit limit error. The differential checks size
+arithmetic at the limit without allocating multi-gigabyte arrays. No
+claim covers Rust strings or flat maps beyond this address range.
+
+There are 2,594 lines of group production K, excluding vendor. The
+harness and check script have 2,801 lines and the adapter has 1,241,
 excluding generated bindings and vector data. Neither count earns
 port credit. The test files remain Rust. The direct replay does not
 simulate a full compiler, browser or publication. See [research](research.md)

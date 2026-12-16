@@ -12,7 +12,9 @@ fn text(id: u32) -> String {
     loop {
         let n = ffi::at_gradle_text(id, &mut dst).unwrap();
         if n == -1 {
-            dst.resize(dst.len() * 2, 0);
+            let next = (dst.len() * 2).min(u32::MAX as usize);
+            assert!(next > dst.len(), "K output exceeds the u32 slice limit");
+            dst.resize(next, 0);
             continue;
         }
         dst.truncate(usize::try_from(n).unwrap());

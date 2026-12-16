@@ -1,0 +1,93 @@
+// Host storage uses the generated binding. Only K initializes or edits it.
+pub record AndroidState:
+	low:u64
+	high:u64
+	recovery:u64
+
+@export_abi
+pub fn and_start(key:Slice[u8],edit state:AndroidState) -> u32:
+	if key.len!=16: return 0
+	state.low=key.read_u64_le(0)
+	state.high=key.read_u64_le(8)
+	state.recovery=0
+	return 65
+
+fn and_positive(x:f32) -> bool:
+	let zero:f32=0.0
+	return x>zero and (f32_to_bits(x)&0x7fffffff)<0x7f800000
+
+@export_abi
+pub fn and_viewport(width,height,density,scale:f32,edit dst:Slice[u32]) -> bool:
+	if dst.len<3 or not and_positive(density): return false
+	let w=width/density
+	let h=height/density
+	let points:f32=17.0
+	let f=points*scale
+	if not and_positive(w) or not and_positive(h) or not and_positive(f): return false
+	dst[0]=f32_to_bits(w)
+	dst[1]=f32_to_bits(h)
+	dst[2]=f32_to_bits(f)
+	return true
+
+@export_abi
+pub fn and_gate(same,open:bool) -> u32:
+	if not same: return 1
+	if not open: return 2
+	return 0
+
+@export_abi
+pub fn and_receive(work,cancelled:bool) -> bool:
+	return not work and not cancelled
+
+@export_abi
+pub fn and_present(live:bool,stage:u32) -> u32:
+	if live: return 1
+	if stage==0: return 2
+	if stage==1: return 3
+	return 4
+
+@export_abi
+pub fn and_ticket(state:AndroidState,revision:u64) -> u64:
+	return state.low^revision
+
+@export_abi
+pub fn and_revision(state:AndroidState,live:bool,revision,low,high:u64) -> bool:
+	return live and high==state.high and low==and_ticket(state:,revision:)
+
+@export_abi
+pub fn and_settle(revision:u64,generation:u32,want:u64,epoch:u32,ok:bool) -> u32:
+	if revision!=want or generation!=epoch: return 0
+	if ok: return 1
+	return 2
+
+@export_abi
+pub fn and_posted(edit state:AndroidState,success,ok,whole:bool) -> bool:
+	if not success: return false
+	if not ok: state.recovery=1
+	else if whole: state.recovery=0
+	return true
+
+// Upper word is an action or refusal. Low word holds the node id.
+@export_abi
+pub fn and_input(s:Slice[u8],state:AndroidState) -> u64:
+	if s.len==0 or s[0]>1: return 17179869184
+	if s[0]==1 and s.len==1: return 4294967296
+	if s[0]!=0 or s.len!=5: return 12884901888
+	if state.recovery!=0: return 8589934592
+	return as_u64(s.read_u32_le(1))
+
+// The host serializes both requests with the same lock. A close
+// publishes the tombstone before releasing either the worker or loans.
+@export_abi
+pub fn and_wake(edit closed:Slice[u8],close:bool) -> bool:
+	if closed.len==0: return false
+	if close: closed[0]=1
+	return closed[0]==0
+
+@export_abi
+pub fn and_shown(found:bool,revision:u64,generation:u32,edit event:Slice[u64]) -> bool:
+	if event.len<2: return false
+	if not found: return false
+	event[0]=revision
+	event[1]=as_u64(generation)
+	return true
