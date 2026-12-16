@@ -109,6 +109,11 @@ No file reached rung 3.
   each target. These cases are separate from the 1,558 joined cases.
   The new sample rejected 46 of 48 changes. The remaining two
   remove an early exit on an exhausted attribute list.
+* The new declaration lookup passed three more cases on each arm.
+  Rank zero trapped on native O3, ASan/UBSan and Pilot. Lean approved
+  21 sites in the test entry and left six residual checks per target.
+  The lookup consumes a published Contract file and walks component
+  views in order. The full parser and edit proof still run in Rust.
 
 ### Group reproductions
 

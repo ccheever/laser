@@ -95,3 +95,28 @@ vendor/contract/syntax/shared/document.lsrk and ../shared/source_files.lsrk
 side by side in an empty scratch directory. From there run
 `kmutate attribute.lsrk --root . --run "python3 attribute.py" --jobs 1 --max 48`.
 Compare the two exhausted-list changes with mutation-survivors.tsv.
+
+## Recorded declarations
+
+`declaration.lsrk` reads the same source capture and syntax lease.
+`ses_edit_declaration_at` checks the pool, generation and revision,
+then maps a byte offset to one-based coordinates. The file is valid
+UTF-8 on entry. End of file is a valid boundary. Starting inside a
+multibyte character is invalid. Only LF advances the line.
+
+`ses_edit_element_at` walks each component view in file order before
+the optional members view. The Contract visitor walks the tree in
+preorder. The first element at those coordinates returns its original
+node ID. A use at the same position is skipped. Absence and a failed
+loan return u32::MAX. An invalid traversal stops the whole search.
+Use the same lease with `cs_ast_span` to read the authored span.
+The independent K consumer exercises this path before a complete
+parser and compiler connection is available. The edit row remains
+partial.
+
+The group check builds the fixture with
+`python3 oracle/declaration_fixture.py`. For mutation sampling, place
+its stdout in declaration_test.lsrk beside declaration.lsrk,
+oracle/declaration_bad.lsrk, oracle/attribute.py and the two providers
+above in scratch. Run
+`kmutate declaration.lsrk --root . --run "python3 attribute.py declaration" --jobs 1 --max 24`.

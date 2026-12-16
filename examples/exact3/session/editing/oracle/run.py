@@ -86,6 +86,7 @@ def main():
         return
     from attribute import check
     report.setdefault(phase,{})["attributes"]=check(dest,mode,run)
+    report[phase]["declarations"]=check(dest,mode,run,"declaration")
     if mode=="all":
         from differential import compare
         report[phase].update(compare(run,tree,target,dest))

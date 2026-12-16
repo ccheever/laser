@@ -729,3 +729,24 @@ A duplicate ordinal test now uses the same operation tag twice so a
 clear versus set mismatch cannot mask an ordering bug. The final
 sample left only the eight-word header equivalence documented in
 shared/mutation-survivors.tsv.
+
+## Recovering the authored declaration for replay
+
+The edit.rs lookup takes a byte prefix of UTF-8 source. A valid start
+on the third byte of a line is column three even if the first two
+bytes encode one character. I placed an element at the intervening
+column as well. A coordinate query finds that element, while the
+offset query must reject the split encoding. The source loan begins
+two bytes into the pool and includes a CRLF and an ordinary LF.
+
+The fixture uses the syntax owner's unmodified document schema and
+opens a real CsAstLease. It publishes two components and a members
+component. A use and a later element at the same coordinates check
+the node tag, and a duplicate member distinguishes the walk order.
+The visitor's depth and failure must be checked separately. Running
+out of frame storage must stop the walk before another component can
+claim the same coordinates. A successful lookup returns the original
+node ID so that cs_ast_span can recover its exact authored span.
+The separate consumer has three portable tests and a bad rank call.
+These cases exercise the K lookup on supplied trees. They do not
+establish end-to-end parsing or complete edit.rs.
