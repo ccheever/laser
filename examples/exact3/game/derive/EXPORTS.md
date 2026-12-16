@@ -51,7 +51,7 @@ for i in 1..<3:
 
 ## Values
 
-gdr_encode consumes Slice[GdrValue] with op 3 to open (n is field or
+gdr_encode consumes the first used rows of Slice[GdrValue] with op 3 to open (n is field or
 item count, option presence or enum tag), 1 for scalar bits, 2 for a
 UTF-8 range at offset at of length n in text, 4 to close. Identity
 opens with n=2, sends logic then content, then closes. For 257 and 42

@@ -6,4 +6,5 @@ mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/gdr.XXXXXX")"
 echo "$TMPDIR"
 if [[ $(uname -s) == Darwin ]]; then export CCC_OVERRIDE_OPTIONS="#x-fuse-ld=lld"; fi
+if [[ ${1:-} == sweep ]]; then exec python3 oracle/sweep.py; fi
 python3 oracle/check.py "$@"

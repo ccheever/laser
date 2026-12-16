@@ -34,11 +34,12 @@ pub fn gdr_skip(graph: GdsGraph, words: Slice[u64], shape: u32, src: Slice[u8]) 
 	return gdr_read(graph:, words:, shape:, src:, keep: false, whole: false, edit events: scratch.as_mut_slice())
 
 @export_abi
-pub fn gdr_encode(graph: GdsGraph, words: Slice[u64], shape: u32, events: Slice[GdrValue], text: Slice[u8], edit dst: Slice[u8]) -> GdrResult:
+pub fn gdr_encode(graph: GdsGraph, words: Slice[u64], shape: u32, events: Slice[GdrValue], used: u32, text: Slice[u8], edit dst: Slice[u8]) -> GdrResult:
 	var stack: FixedArray[u32, 528]=fixed_new()
 	var w=gds_write_begin(graph:, words:, shape:, start: 0)
 	var count: u32=0
 	for i in 0..<events.len:
+		if i==used: break
 		let e=events[i]
 		var ok=false
 		if e.op==1: ok=gds_write_number(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: e.bits)
@@ -48,16 +49,13 @@ pub fn gdr_encode(graph: GdsGraph, words: Slice[u64], shape: u32, events: Slice[
 		if e.op==4: ok=gds_write_close(graph:, words:, edit w:, edit stack: stack.as_mut_slice())
 		if not ok: break
 		count+=1
-	if w.code==0 and (w.done==0 or count!=events.len):
+	if w.code==0 and (w.done==0 or count!=used):
 		w.code=9
 		w.why=6
 	return GdrResult(code: w.code, at: w.pos, why: w.why, tag: 0, ty: 0, pos: w.pos, count:)
 
 pub fn gdr_evolve(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], old, now: u32, src: Slice[u8], edit dst: Slice[u8], edit offsets: Slice[u32]) -> GdsStatus:
-	let decl=gds_shape_read(graph:, words:, shape: now)
-	let plan=gds_shape_evolved(graph:, words:, old:, now:, ty: decl.id, edit mapping: offsets)
-	if plan.code!=0: return plan
-	return gds_shape_evolve(graph:, words:, bytes:, old:, now:, src:, edit dst:, edit offsets:, fault: 0, read_limit: GDR_NONE)
+	return gdr_migrate(graph:, words:, bytes:, old:, now:, src:, edit dst:, edit offsets:)
 
 pub fn gdr_graph() -> GdsGraph:
 	return gds_graph()

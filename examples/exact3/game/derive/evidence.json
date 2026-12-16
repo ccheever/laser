@@ -13,22 +13,25 @@
       ],
       "omitted": [],
       "modules": 4,
-      "cache_hits": 4,
+      "cache_hits": 1,
       "opt": "-O3",
       "verification_mode": "lean4",
-      "elapsed_ms": 432.677,
-      "checks_elided": 372,
-      "checks_emitted": 847,
-      "cache_bytes": 1644859,
-      "lean_approved": 733,
-      "lean_total": 1614,
-      "residual": 881
+      "elapsed_ms": 6392.486,
+      "checks_elided": 410,
+      "checks_emitted": 923,
+      "cache_bytes": 12420648,
+      "lean_approved": 805,
+      "lean_total": 1763,
+      "residual": 958
     }
   },
   "rung2": {
     "command": "python3 oracle/stock.py && tracks && laser test suite.lsrk --json",
-    "tests": 2,
+    "tests": 16,
     "vectors": 7,
-    "mutants_refused": 1
+    "records": 594,
+    "stress": 1000574,
+    "wasm": 16,
+    "mutants_refused": 2
   }
 }

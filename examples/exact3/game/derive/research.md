@@ -27,3 +27,19 @@ the repository source cap. types and digest come from game/data, UTF-8
 validation from base snapshot 007. assemble.py takes only the two UTF-8
 functions and joins the digest with its private types. The graph and value
 modules share types by native sibling imports. No Rust input builds K.
+
+## Generated value comparison
+
+The original derive builds Identity, Packet, Scalars and Prior. The
+independent K declarations must reproduce the entire wire shape before
+reading any input. Each vector checks decode and skip errors, refusal
+details, position and canonical re-encoding. The release native comparison
+adds a million inputs, including all low variant bytes, corrupt lengths,
+non-UTF-8, float payloads and trailing data. This is a sample, not proof
+for custom field implementations. The replay checks four schema changes
+against the actual Rust cursor. The generic game/data evolving reader
+refuses a retired field even after schema comparison accepts it. The local
+gdr_walk in evolve.lsrk adapts that K loop and skips those fields by their
+saved shape. No vendored source changed. The accompanying ordered plan
+check refuses changes to unplanned enum variants. More complex interacting
+changes and per-type constructors need separate evidence.

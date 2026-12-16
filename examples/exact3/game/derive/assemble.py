@@ -6,6 +6,8 @@ def join(dest, full=True):
     if full:
         for name in ("records", "shapes", "values"):
             shutil.copyfile(root/f"vendor/{name}.lsrk", dest/f"{name}.lsrk")
+        with (dest/"shapes.lsrk").open("a") as f:
+            f.write((root/"evolve.lsrk").read_text())
     parts=["imports"] if full else []
     parts+=["types","vendor/types","vendor/digest","list","data"]
     if full: parts+=["codec"]
