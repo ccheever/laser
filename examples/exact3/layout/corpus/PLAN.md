@@ -172,7 +172,12 @@ The full `./check.sh` runs the lead suite, every landed group check in
 manifest order and both joined builds. A failing suite does not skip the
 others. Run `./check.sh joined` to add provider, record and shared-module
 probes to the portable build without the group suites. List relative,
-ordered portable sources in each group's join.txt, including needed vendors. One path per line, # for comments.
+ordered portable sources in each group's join.txt, including needed
+vendors. Use one path per line and # for comments. The build reports
+unlisted portable files before compiling. Frames uses SOURCES in
+oracle/check.py for its list. Keep standalone owners out of the portable
+list, and keep test inputs under tests or oracle. Without a manifest the
+build discovers production files in sorted path order.
 The root automatically drops byte-identical copies. Owner modules and
 tests use the group's separate check. LEAD-NOTES.md carries decisions
 and integration failures. A finished implementation in GROUPS.tsv keeps

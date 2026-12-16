@@ -34,7 +34,9 @@ Use `./check.sh build` at the crate root to compile the complete native
 and wasm32 libraries with Lean. This command runs no tests or Rust builds.
 For the portable joined build put a join.txt in your directory
 listing the production K files, including needed vendors, in order relative
-to your directory. Exclude standalone owners. The group check must still
+to your directory. If the build reports “omits portable K”, add the
+listed production files in dependency order. Keep test helpers under
+tests or oracle. Exclude standalone owners. The group check must still
 build and exercise each owner. Without a manifest the lead discovers
 production .lsrk files outside vendor, oracle, tests, fixtures and repro.
 Do not redeclare shared types. Post requests under `## For the lead` in

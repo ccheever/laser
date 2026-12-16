@@ -13,21 +13,38 @@ from vendor import check_base
 from scope import coverage
 
 
+def production_files(folder):
+    for path in sorted(folder.rglob('*.lsrk')):
+        parts=path.relative_to(folder).parts
+        if {'vendor','oracle','tests','fixtures','repro','target'} & set(parts): continue
+        if path.stem=='tests' or path.stem.endswith('_test'): continue
+        yield path
+
+
 def candidates(folder):
+    # A partial join.txt must never hide a new portable implementation.
     manifest=folder/'join.txt'
-    if manifest.is_file():
+    if folder.name=='frames':
+        inputs=list(map(Path,SOURCES))
+        origin='SOURCES in oracle/check.py'
+    elif manifest.is_file():
+        inputs=[]
+        origin=str(manifest)
         for line in manifest.read_text().splitlines():
             relative=line.split('#',1)[0].strip()
             if not relative: continue
             path=folder/relative
             if not path.resolve().is_relative_to(folder.resolve()) or not path.is_file():
                 raise ValueError(f'invalid entry in {manifest}: {relative}')
-            yield path
-        return
-    for p in sorted(folder.rglob('*.lsrk')):
-        if {'vendor','oracle','tests','fixtures','repro','target'} & set(p.parts): continue
-        if p.stem=='tests' or p.stem.endswith('_test'): continue
-        yield p
+            inputs.append(path)
+    else:
+        return list(production_files(folder))
+    listed={p.resolve() for p in inputs}
+    missing=[str(p) for p in production_files(folder) if p.resolve() not in listed
+             and not re.search(rb'^owner ',p.read_bytes(),re.M)]
+    if missing:
+        raise ValueError(f'{origin} omits portable K: {", ".join(missing)}')
+    return inputs
 
 
 def compile_only(code, evidence):
@@ -83,9 +100,15 @@ def main():
                             errors.append(f'{name} produced evidence for a different {pin}')
             else:
                 errors.append(f'{name}/check.sh missing')
-        inputs=SOURCES if name=='frames' else candidates(folder)
+        try:
+            inputs=candidates(folder)
+        except ValueError as exc:
+            if mode==['build']:
+                raise SystemExit(str(exc)) from None
+            errors.append(str(exc))
+            continue
         taken=[]
-        for path in map(Path,inputs):
+        for path in inputs:
             raw=path.read_bytes()
             digest=hashlib.sha256(raw).hexdigest()
             if digest in unique: continue

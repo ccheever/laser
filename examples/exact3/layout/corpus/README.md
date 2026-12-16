@@ -30,7 +30,8 @@ selects the system linker for native tests.
   builds and needs no Rust checkout. Under the output directory,
   `libcorpus.a` and `corpus.wasm` contain the joined implementation.
   `build.json` records the ordered sources, source hash, compiler commands
-  and Lean counts only after every build succeeds. The full check links
+  and Lean counts only after every build succeeds. An omitted portable
+  file fails the build with the name of its source list and missing path. The full check links
   inline separately for its Rust adapter and builds the complete portable
   library under `combined/`.
 * `./check.sh replay` runs the committed inputs on optimized native,
@@ -203,7 +204,7 @@ Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
 
 | Group | Rust bridge | Rust oracle | K replay | Scripts |
 |---|---:|---:|---:|---:|
-| frames | 579 | 752 | 443 | 2,277 |
+| frames | 579 | 752 | 443 | 2,324 |
 | styles | 312 | 182 | 62 | 68 |
 | generator | 632 | 269 | 117 | 142 |
 | engine | 261 | 332 | 143 | 187 |
