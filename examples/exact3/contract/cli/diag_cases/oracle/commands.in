@@ -1,0 +1,64 @@
+from "json.lsrk" import base_accept
+from "text.lsrk" import base_compare
+
+fn cli_equal(s, word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return base_compare(a: s,b: word)==0
+
+fn cli_help(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cli_equal(s:,word: b"-h") or cli_equal(s:,word: b"--help")
+
+fn cli_usage(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return s.len>=6 and s.eq_at(0,b"usage:")
+
+// Read the original arguments, including the empty operand in "test ''".
+// Compiler and filesystem failures arrive as observed replies.
+fn cli_process(cmd, args: Slice[u8], status: u32, stdout, stderr: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let build=cli_equal(s: cmd,word: b"build")
+  let run_test=cli_equal(s: cmd,word: b"test")
+  var start: u32=0
+  var argc: u32=0
+  var files: u32=0
+  var outputs: u32=0
+  var as_json=false
+  var needs_path=false
+  var usage=false
+  var help=cli_help(s: cmd)
+  for i in 0..<args.len:
+    if args[i]!=0: continue
+    let arg=args.tail(start).take(i-start)
+    start=i+1
+    argc=argc+1
+    if cli_help(s: arg): help=true
+    if build and cli_equal(s: arg,word: b"--json"):
+      if as_json or needs_path: usage=true
+      as_json=true
+    else if build and cli_equal(s: arg,word: b"-o"):
+      if outputs>0 or needs_path: usage=true
+      needs_path=true
+    else if arg.len==0 or arg[0]==45:
+      usage=true
+    else if needs_path:
+      outputs=outputs+1
+      needs_path=false
+    else:
+      files=files+1
+  if start!=args.len: return false
+  if help and argc<=1: return status==0 and stderr.len==0 and cli_usage(s: stdout)
+  if files!=1 or needs_path: usage=true
+  if not build and not run_test: usage=true
+  if usage:
+    if status!=2: return false
+  else if status>1:
+    return false
+  if as_json:
+    if stderr.len!=0 or stdout.len<2 or stdout[0]!=91 or not base_accept(s: stdout): return false
+    return (status==0)==cli_equal(s: stdout,word: b"[]\n")
+  if usage: return stdout.len==0 and cli_usage(s: stderr)
+  if status==1: return stdout.len==0 and stderr.len>0
+  if stderr.len!=0 or stdout.len==0: return false
+  if run_test: return stdout[0]==123 and base_accept(s: stdout)
+  return true

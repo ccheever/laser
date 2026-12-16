@@ -1229,3 +1229,20 @@ The depth scanner now lends the scratch slice to a helper around
 the entire raw-token loop. The generator marks any source containing
 a backtick for the larger template stack. All 27 cases passed in
 122 seconds on the first complete run with this change.
+
+## Diagnostic and spelling inputs
+
+The subprocess observer records the actual command arguments, process
+status and both output streams. Absolute paths can appear twice in
+one response, first in their ordinary form and again inside JSON.
+Canonical and noncanonical temporary paths both need normalization.
+Successive runs agreed on the call and command digests after that
+change. The K checks cover usage, help, JSON and human report channels.
+They retain observed messages and validate the shape of the response.
+They do not reconstruct every diagnostic's prose.
+
+The first Wasm spelling build failed the two no_alloc certificates
+on the imported style name functions. The vocabulary group's approach
+also works here. Joining the base text module in the same source
+makes the calls visible to Lean. The style and syntax providers
+retain their original algorithms and both certificates.

@@ -1,0 +1,43 @@
+
+fn cli_prefix(s, word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return base_find(s:,needle: word,start: 0)==0
+
+fn cli_kind(name, origin: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cli_prefix(s: origin,word: b"css ") or cli_prefix(s: origin,word: b"shipped "):
+    if origin[origin.len-1]==32: return false
+    return name.len>0 and name[0]!=45
+  if cli_prefix(s: origin,word: b"browser webkit "):
+    if origin.len<=15 or origin[15]==32: return false
+    return cli_prefix(s: name,word: b"-webkit-") or cli_prefix(s: name,word: b"-apple-")
+  if cli_prefix(s: origin,word: b"exact LLP "):
+    return cli_prefix(s: name,word: b"-exact-") or cli_prefix(s: name,word: b"--exact-")
+  return cl_same(a: origin,b: b"internal") or cli_prefix(s: origin,word: b"internal ")
+
+fn cli_hint(index: u32, old, fresh: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_tags_attr(name: old)!=CL_NONE: return false
+  let ordinal=cl_tags_renamed(old:)
+  if ordinal==CL_NONE: return false
+  var buf: FixedArray[u8,256]=fixed_new()
+  let n=cl_rename_entry(ordinal: index,edit dst: buf.as_mut_slice())
+  if n!=2+old.len+fresh.len: return false
+  let s=buf.as_slice()
+  if as_u32(s[0])!=old.len or as_u32(s[1])!=fresh.len: return false
+  if not s.eq_at(2,old) or not s.eq_at(2+old.len,fresh): return false
+  var payload: FixedArray[u8,256]=fixed_new()
+  let size=cl_tags_entry(ordinal:,edit dst: payload.as_mut_slice())
+  return size==fresh.len and payload.as_slice().eq_at(0,fresh)
+
+fn cli_style_value(property, value: Slice[u8], allowed: bool) -> bool:
+  facets no_gc, fuel
+  var bytes: FixedArray[u8,256]=fixed_new()
+  let ordinal=cl_style_names_lookup(name: property)
+  let n=cl_style_entry(ordinal:,edit dst: bytes.as_mut_slice())
+  if n==CL_NONE or n<4: return false
+  let src=bytes.as_slice()
+  let ids=src.tail(4).take(as_u32(src[3]))
+  if property.len>=10 and property.eq_at(0,b"transition") and value.len>=12 and value.eq_at(0,b"--"):
+    return allowed==(cl_style_names_lookup(name: value.take(12))!=CL_NONE)
+  return allowed==(cl_style_names_renamed_token(value:,rows: ids)==CL_NONE)
