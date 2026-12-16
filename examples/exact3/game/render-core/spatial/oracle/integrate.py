@@ -34,33 +34,10 @@ def run(*cmd, cwd=work, label=None, mode=None, fail=False):
     return proc.stdout
 
 
-def witnesses(log, game, names):
-    calls = {}
-    for path in re.findall(r'Running (?:unittests src/lib.rs|tests/suite.rs) \((.*)\)', log):
-        if not Path(path).name.startswith(('exact_game_render_core-', 'suite-')):
-            continue
-        trace = run(path, 'spatial', '--show-output', '--test-threads=1',
-                    cwd=game/'render-core', mode='trace', label=Path(path).name+'.log')
-        passed = set(re.findall(r'^test ([\w:]+) \.\.\. ok$', trace, re.M))
-        for case, body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|\Z)', trace, re.M|re.S):
-            if case not in passed:
-                continue
-            if case.startswith(('spatial_bound::', 'spatial_transition::')):
-                assert 'ADAPTER:' in body and 'NOT RUN:' not in body, case
-            for name in set(re.findall(r'ENTERED (rc_\w+)', body)) & names:
-                calls.setdefault(name, []).append(('ADAPTER:' in body, path, case))
-    result = {}
-    for name in sorted(calls):
-        for _, path, case in sorted(calls[name]):
-            fault = run(path, '--exact', case, '--show-output', '--test-threads=1',
-                        cwd=game/'render-core', mode=name, fail=True, label=name+'.log')
-            assert 'BYPASSED '+name in fault and 'test result: FAILED' in fault, name
-            result[name] = case
-            break
-    return result
-
-
 def main():
+    import hashlib
+    from group import source
+    source_hash=hashlib.sha256(source(group).encode()).hexdigest()
     with (root/'GROUPS.tsv').open() as f:
         groups = list(csv.DictReader(f, delimiter='\t'))
     with (group/'coverage.csv').open() as f:
@@ -72,12 +49,19 @@ def main():
     assert all(counts[r['rust_path']]==r['rust_lines'] for r in ledger)
     from retirement import exercise
     stock = exercise(rust/'game', work, 'stock')
+    import bypass
+    import controls
+    bypass.replacements.update(controls.faults)
+    cmd = 'cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2'
+    stock_log=run(*cmd.split(),cwd=rust/'game',label='stock-suite.log')
     build = join.join([r['group'] for r in groups])
     overlay, digest = prepare(run, work, rust, target, os.environ['LASER'], trace=True)
     game = overlay/'game'
-    os.environ['CARGO_TARGET_DIR'] = str(work/'adapter-target')
-    cmd = 'cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2'
+    os.environ['CARGO_TARGET_DIR'] = str(target/'spatial-integration')
+    active=controls.entries(game/'render-core/src')
+    assert active<=controls.faults.keys(),active-controls.faults.keys()
     log = run(*cmd.split(), cwd=game, label='adapter.log')
+    assert controls.outcomes(stock_log)==controls.outcomes(log)
     packages = {}
     programs = 0
     for line in log.splitlines():
@@ -99,7 +83,14 @@ def main():
     exports = set()
     for name in (group/'sources.order').read_text().splitlines():
         exports.update(re.findall(r'@export_abi\npub fn (rc_\w+)', (group/name).read_text()))
-    refused = witnesses(log, game, exports)
+    assert active|exports==controls.faults.keys(),(active|exports)^controls.faults.keys()
+    import observed
+    assert observed.focused<=active
+    signals=observed.compare(work,game,rust/'game')
+    refused,replaced,shadows=controls.witnesses(run,work,log,stock_log,game,rust/'game',active-observed.focused)
+    for name in observed.focused:
+        replaced[name]=refused[name]=shadows[name]='oracle/adapter/observed.rs'
+    assert active==shadows.keys()
     missing = exports - refused.keys()
     assert exports
     # Signed zero ties and the arrival table are outside ordinary fixtures.
@@ -111,19 +102,20 @@ def main():
     for name in missing:
         assert 'ENTERED '+name+'\n' in trace, name
         assert 'BYPASSED '+name in run(exe, mode=name, fail=True), name
-        refused[name] = 'oracle/adapter/probe.rs'
+        assert 'REPLACED '+name in run(exe, mode='replace_'+name,fail=True),name
+        replaced[name]=refused[name]='oracle/adapter/probe.rs'
     adapted = exercise(game, work, 'adapted')
     assert adapted==stock,(adapted,stock)
     report = dict(retirement=stock.splitlines(),command=cmd, archive_sha256=digest, programs=programs,
                   packages=packages, cases=cases, refused_bypasses=refused,
+                  adapter_entries=sorted(active),refused_replacements=replaced,
+                  observed=signals,stock_controls=shadows, matched_stock_outcomes=sum(controls.outcomes(log).values()),
                   joined={key:build[key] for key in ('sha256','native64','wasm32')})
     (work/'report.json').write_text(json.dumps(report, indent=2)+'\n')
     print('Refused', len(refused), 'early returns', flush=True)
     path = group/'evidence.json'
     evidence = json.loads(path.read_text())
-    import hashlib
-    from group import source
-    assert evidence['source_sha256']==hashlib.sha256(source(group).encode()).hexdigest()
+    assert evidence["source_sha256"]==source_hash==hashlib.sha256(source(group).encode()).hexdigest()
     evidence['rungs']['3'] = report
     path.write_text(json.dumps(evidence, indent=2)+'\n')
 

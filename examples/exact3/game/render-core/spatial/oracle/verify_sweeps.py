@@ -28,6 +28,20 @@ def run(text, fault=False):
     return validate(p.stdout, 'edges.lsrk',mutation=fault)
 
 
+def boundary(text, name, fault=False):
+    import shutil
+    trial=Path(tempfile.mkdtemp(dir=work))
+    (trial/'unit.lsrk').write_text(text)
+    shutil.copyfile(oracle/name,trial/name)
+    subprocess.run([laser,'build','unit.lsrk','--release','--lean','--emit-abi','abi',
+                    '--static-lib','libunit.a'],cwd=trial,check=True,stdout=subprocess.DEVNULL)
+    subprocess.run(['rustc','--edition=2021','-O',name,'-Lnative=.',
+                    '-lstatic=unit','-o','boundary'],cwd=trial,check=True)
+    p=subprocess.run(['./boundary'],cwd=trial,text=True,stderr=subprocess.PIPE)
+    assert (p.returncode!=0)==fault,p.stderr[-600:]
+    if fault: assert 'panicked' in p.stderr
+
+
 def mutation(text, entry):
     lines = text.splitlines(keepends=True)
     i = int(entry['line'])-1
@@ -43,11 +57,14 @@ def mutation(text, entry):
 if __name__=='__main__':
     raw = sweep.text()
     count = run(raw)
+    if "edges" in sys.argv: sys.exit(0)
     subprocess.run([laser,'build','edges.lsrk','--release','--lean','--target=wasm32',
                     '-o','tests.wasm'], cwd=work,check=True,stdout=subprocess.DEVNULL)
     wasm=int(subprocess.check_output(['node',group.parent/'oracle/schedule/wasm.js'],cwd=work))
     assert wasm==count
     stats = {}
+    checks={'bands.lsrk':'full_rows.rs','planes.lsrk':'full_planes.rs'}
+    for test in checks.values(): boundary(raw,test)
     seen=set()
     summary=['file\tline\twas\tbecame\tresult\treason']
     with Path('mutation-survivors.tsv').open() as f:
@@ -74,7 +91,9 @@ if __name__=='__main__':
             variants=list(mutation(original,entry))
             assert variants
             for v in variants:
-                run(raw.replace(unit,re.sub(r'^from .*','',v,flags=re.M)),True)
+                changed=raw.replace(unit,re.sub(r'^from .*','',v,flags=re.M))
+                if name in checks: boundary(changed,checks[name],True)
+                else: run(changed,True)
         for r in faults:
             key=(name,r['line'],r['was'],r['became'])
             same=r['result']=='SURVIVED' and key in reasons
@@ -87,6 +106,6 @@ if __name__=='__main__':
         path = Path('evidence.json')
         info=json.loads(path.read_text())
         assert info['source_sha256']==hashlib.sha256(raw.encode()).hexdigest()
-        info['rungs']['2'].update(sweeps=stats,extra_edges=count,extra_edges_wasm=wasm,
-            sweep_commands=['python3 oracle/sweep.py sweep','python3 oracle/verify_sweeps.py'])
+        info['rungs']['2'].update(sweeps=stats,full_rows=list(checks.values()),extra_edges=count,extra_edges_wasm=wasm,
+            sweep_commands=['python3 oracle/samples.py','python3 oracle/verify_sweeps.py'])
         path.write_text(json.dumps(info,indent=2)+'\n')

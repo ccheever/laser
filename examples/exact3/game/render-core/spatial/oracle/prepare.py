@@ -21,9 +21,8 @@ def install(src):
 
     path=src/'spatial.rs'
     s=path.read_text()
-    s=s[:s.index('impl Band {')]+s[s.index('#[cfg(all(test, debug_assertions))]'):]
-    s=s[:s.index('    pub fn touch(')]+Path(__file__).with_name('observer.rs').read_text()+s[s.index('    #[inline]'):]
-    s=s[:s.index('            let ends_before')]+Path(__file__).with_name('filter.rs').read_text()+s[s.index('        }\n        spans.clear()'):]
+    import runpy
+    s=runpy.run_path(str(Path(__file__).with_name('tables.py')))['adapter'](s)
     s=s[:s.index('#[derive(Default)]\nstruct Pending')]+s[s.index('pub(crate) struct Spatial {'):]
     s=s.replace('Vec<Pending>', 'Vec<u32>').replace('Pending::default()', '0')
     s=s[:s.index('impl Spatial {')]+Path(__file__).with_name('queue.rs').read_text()+'\nimpl Spatial {\n'+s[s.index('    pub fn evaluate('):]
@@ -42,7 +41,6 @@ def install(src):
     s=s[:s.index('        if self.ids[index')]+"""        let inside = self.cells[index as usize].is_some_and(|c| c.contains(pose));
         if k::rc_spatial_observe(&self.ids, index, 0, 2, &[], inside).unwrap() == 2 {
 """+s[s.index('            self.queue(index);'):]
-    import runpy
     s=runpy.run_path(str(Path(__file__).with_name('bounds.py')))['methods'](s)
     s=s.replace('let had_bound = table.ids[i as usize] != u32::MAX;', 'let edge=k::rc_rebind(table.ids[i as usize],id).unwrap();')
     s=s.replace('if table.ids[i as usize] != id {','if edge!=0 {')

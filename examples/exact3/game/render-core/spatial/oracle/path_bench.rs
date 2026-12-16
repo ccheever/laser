@@ -46,3 +46,9 @@ pub fn sample(wide: bool) -> (u128, u64, usize) {
         + boxes.dirty.capacity()*4;
     (elapsed,sum,retained)
 }
+
+pub fn directory_bytes() -> usize {
+    let mut boxes = Boxes::default();
+    boxes.touch(0,Some(0));
+    boxes.chunks.capacity()*std::mem::size_of::<ChunkBox>()
+}

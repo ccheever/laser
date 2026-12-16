@@ -1,6 +1,5 @@
 """Report the observer samples from the same optimized executable as placement."""
 import csv
-import os
 from pathlib import Path
 import random
 import statistics
@@ -14,10 +13,8 @@ def summary(path):
     for name in ['seek','refit']:
         cases = [r for r in rows if r['workload']==name]
         assert len(cases)==21
-        if os.environ.get('RC_SPATIAL_TRIAL') == '1':
-            assert all(int(r['k_bytes'])>=int(r['rust_bytes'])+2048 for r in cases)
-        else:
-            assert all(r['rust_bytes']==r['k_bytes'] for r in cases)
+        # bench.rs also checks the exact capacity difference from both runtime layouts.
+        assert all(0 < int(r['k_bytes']) < int(r['rust_bytes']) for r in cases)
         for arm in ['k_ns','control_ns']:
             changes = [100*(int(r[arm])/int(r['rust_ns'])-1) for r in cases]
             rng = random.Random(387)

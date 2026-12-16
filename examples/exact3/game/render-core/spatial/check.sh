@@ -19,7 +19,10 @@ case "$mode" in
     *) echo 'usage: ./check.sh [build|smoke|check|bench|record]' >&2; exit 2 ;;
 esac
 python3 ../oracle/group.py check
-python3 oracle/sweep.py sweep
+python3 oracle/rowcheck.py check bands.lsrk
+python3 oracle/planecheck.py check
+python3 oracle/compare.py
+python3 oracle/samples.py
 python3 oracle/verify_sweeps.py
 if [[ "${RC_JOIN_CHECK:-}" != 1 ]]; then
     python3 oracle/integrate.py

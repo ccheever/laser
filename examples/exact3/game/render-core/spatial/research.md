@@ -214,3 +214,53 @@ tries a foreign id both alone and in a batch, then retries.
 The [fixed extent proposal](fixed-extent.rfc.md) remains a draft.
 The lane disallows reviewers and remote commands. The three design
 seats remain open. There is no independent confirmation or rung 4.
+
+## Retained typed bands on Update 7
+
+[observed] The pre-change rerun reproduced the evidence at 544993f72b
+byte for byte. The pin remained 3214567e. The new K declarations are
+RcSpatialHead and RcSpatialBand. The latter embeds the shared RcBox3.
+A single exclusive loan compacts keyed samples into the front of the
+input array. The retained prefix has no second copy of the ends. A
+read-only loan handles all binary probes, clipping, visibility and
+span coalescing for a span. The host supplies the live order entries
+and fitted values and copies the returned prefix. Only two Rust
+fixtures still construct Band and ChunkBox, behind the test cfg.
+
+[observed] A 512-row local K array exceeds 4,096 bytes. The host lends
+an initialized input array (20,480 bytes) and a separate 4,096-byte
+output scratch area on the filter path. The native boundary tests use
+512 and 513 rows. Small K arrays suffice to replay all 488 original
+band vectors on three native arms and Wasm, including the exact
+number of reads and copies. The added guards for full and short
+outputs are checked with real ABI calls. The header stores the most
+recent representative even for an already-dirty chunk.
+
+[observed] In the first [paired placement run](paired-table.csv)
+K cost 115.8% more than shipping Rust [113.9, 138.6] and 83.4% more
+than flat Rust [82.6, 89.2]. The [observer samples](paths-table.csv)
+gave +587.3% [561.0, 748.3] for seek and +66.6% [58.1, 69.2] for
+refit with filtering. The A/A changes were +1.9% [0.4, 6.3] and
++0.02% [−0.08, 0.10]. The old equality assertion on retained capacity
+failed. The new layout saved 192 bytes in the four reserved directory
+slots (24,720 versus 24,912 bytes overall). The benchmark checks the
+measured difference against the actual directory capacities times
+their element sizes. This is the dense 512-band fixture. A chunk with
+one band now needs separate row storage. Stack and allocator costs
+preclude inferring a general memory saving.
+
+[observed] The generated comparison found a false keep at seed step
+5,700. When the low coordinate was NaN and a finite high coordinate
+was selected, the old magnitude comparison kept NaN. Rust max selects
+the finite operand. The fix checks the first operand for NaN before
+using the second. The clipped corner comparison remains >=, since
+choosing the other endpoint of a zero coefficient can now multiply
+NaN by zero. Two small regressions exercise both cases. Unions are
+still sensitive to the target's zero tie rule. Raw stored values
+are checked by bits, arithmetic NaNs by class.
+
+[inferred] Fewer ABI calls did not make seeking competitive. The
+fixed scratch initialization, disjoint row layout and request cursor
+remain costs to profile separately. The end-column trial is archived
+at 544993f72b. No new language change is justified. A checked
+fixed-extent loan remains the existing proposal.

@@ -151,6 +151,7 @@ mod port {
 
 fn paths() {
     use std::io::Write;
+    let expected_delta = stock::directory_bytes() - port::directory_bytes();
     let mut file = std::fs::File::create("paths.csv").unwrap();
     writeln!(file, "workload,sample,first,rust_ns,k_ns,control_ns,digest,rust_bytes,k_bytes").unwrap();
     for (name,wide) in [("seek",false),("refit",true)] {
@@ -163,6 +164,8 @@ fn paths() {
             let [a,b,c] = samples;
             assert_eq!(a.1,b.1);
             assert_eq!(a.1,c.1);
+            assert_eq!(a.2,c.2);
+            assert_eq!(a.2,b.2+expected_delta);
             if i>=3 {
                 writeln!(file,"{},{},{},{},{},{},{},{},{}",name,i-3,i%3,a.0,b.0,c.0,a.1,a.2,b.2).unwrap();
             }

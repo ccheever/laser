@@ -35,3 +35,14 @@ sweep, including cases caught by the additional tests, is in
 spatial/oracle/sweeps/. Record the public retirement probe separately
 from the unchanged suite count. One of the 31 negative controls,
 rc_arrived, uses a direct ABI probe because K calls it internally.
+
+### Update 7 spatial integration
+
+The typed observer consumes RcBox3 and exposes RcSpatialHead and
+RcSpatialBand in bands.lsrk. The slice ABI succeeded on both targets.
+The group now calls rc_spatial_filter once per span. Update the
+aggregate required.tsv witness for rc_span_step to rc_spatial_filter
+when integrating this branch. rc_span_step, rc_spatial_plan,
+rc_spatial_touch and rc_spatial_refit now execute within K. Direct
+controls for those ABI exports stay in the spatial probe. The lead
+owns required.tsv and the aggregate survivor ledger.

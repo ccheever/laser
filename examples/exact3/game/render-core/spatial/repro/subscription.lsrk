@@ -1,0 +1,9 @@
+pub record Subscription:
+	scope: u32
+	owner: u32
+	pose: u32
+	index: u32
+
+@export_abi
+pub fn deliver(row: Subscription, append: fn(u32) -> bool) -> bool:
+	return append(row.index)

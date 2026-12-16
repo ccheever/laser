@@ -33,11 +33,11 @@ impl Spatial {
         here = Path(__file__).parent
         workload = (here/'path_bench.rs').read_text()
         (work/'stock.rs').write_text(boxes + workload)
-        adapted = boxes[:boxes.index('impl Band {')] + boxes[boxes.index('#[cfg(all(test, debug_assertions))]'):]
-        adapted = adapted[:adapted.index('    pub fn touch(')] + (here/'observer.rs').read_text() + adapted[adapted.index('    #[inline]'):]
-        adapted = adapted[:adapted.index('            let ends_before')] + (here/'filter.rs').read_text() + adapted[adapted.index('        }\n        spans.clear()'):]
+        adapted = runpy.run_path(str(here/'tables.py'))['adapter'](boxes)
+        workload=workload.replace('boxes.chunks.capacity()*std::mem::size_of::<ChunkBox>()',
+            'boxes.chunks.0.capacity()*std::mem::size_of::<SpatialChunk>()').replace(
+            'boxes.chunks[0].rest.capacity()*std::mem::size_of::<Band>()',
+            'boxes.chunks.0[0].bands.capacity()*std::mem::size_of::<k::RcSpatialBand>()')
         adapted += workload
-        if os.environ.get('RC_SPATIAL_TRIAL') == '1':
-            adapted = runpy.run_path(str(here/'trial.py'))['adapt'](work,adapted)
         (work/'port.rs').write_text(adapted)
         (work/'geometry_bridge.rs').write_text((here/'geometry.rs').read_text().replace('crate::rc_native','crate::k'))

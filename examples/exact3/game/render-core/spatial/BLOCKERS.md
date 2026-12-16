@@ -74,3 +74,32 @@ The test now lends short.as_mut_slice() from a separate one-word
 FixedArray. A checked, exclusive fixed extent loan could express
 the intended operation. See the spatial group's fixed-extent.rfc.md.
 This does not block either complete file.
+
+## Update 7 remaining files
+
+* game/render-core/src/spatial.rs has 542 physical lines (543 in the
+  lead inventory). One missing capability keeps the file partial,
+  a retained K observer shared by the records and frame callers in
+  the ordinary joined ABI. See repro/observer.lsrk and the LSR0101
+  and LSR0107 output above. A pub record in a mutable slice solves
+  the chunk representation and edits. It cannot retain its own
+  allocation between calls. Renderer::write_present_run and the pass
+  reports still need the live renderer.
+* game/render-core/src/spatial/store.rs has 146 physical lines (147
+  in the inventory). It needs a callback with the live records store
+  as context. In repro/subscription.lsrk the compiler emits LSR0105
+  for append, "function parameters require a private function".
+  A concrete wrapper can call another K function, but cannot clone
+  the current Owner, append the subscription or reacquire a bucket
+  through ScopeKey after the external list changes. The lead retains
+  these callbacks pending publication of the live store interface.
+
+The counts identify files held at partial, including the work already
+in K. Both reproducers use the ordinary build command above, substituting
+the input filename. Neither requires the renderer dependencies.
+
+### Friction in the new typed path
+
+The comparison `if action>>33!=0` produced LSR0010. The explicit
+`if (action>>33)!=0` works. A diagnostic suggesting parentheses
+around the shift would locate the intended expression.

@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "1c1f7d0796dd09af08bc03ab7ac4c0d996f53e10b568211efb2476b7fed14a02",
+  "source_sha256": "39292b2a1ec20e3b19c65786907e3521ae86e97a855de8f775f5e55428cc34b3",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -350,15 +350,15 @@
     "1": {
       "native64": {
         "verified_fns": 105,
-        "lean_total_sites": 536,
-        "lean_approved_sites": 491,
-        "residual_sites": 45
+        "lean_total_sites": 568,
+        "lean_approved_sites": 509,
+        "residual_sites": 59
       },
       "wasm32": {
         "verified_fns": 105,
-        "lean_total_sites": 536,
-        "lean_approved_sites": 491,
-        "residual_sites": 45
+        "lean_total_sites": 568,
+        "lean_approved_sites": 509,
+        "residual_sites": 59
       }
     },
     "2": {
@@ -417,6 +417,45 @@
         "revision",
         "zero"
       ],
+      "typed_tables": {
+        "bands.lsrk": {
+          "native": 33,
+          "wasm": 33,
+          "arms": 3,
+          "replayed_bands": 488
+        }
+      },
+      "plane_regressions": {
+        "native": 48,
+        "arms": 3,
+        "wasm": 48
+      },
+      "generated": {
+        "overflow_yes_debug_no": {
+          "placement": 1000000,
+          "contains": 1000000,
+          "key": 1000000,
+          "morton": 1000000,
+          "world": 1000000,
+          "union": 1000000,
+          "planes": 1000000,
+          "outside": 1000000,
+          "mirror_le": 1000000,
+          "observer": 1000000
+        },
+        "overflow_no_debug_yes": {
+          "placement": 1000000,
+          "contains": 1000000,
+          "key": 1000000,
+          "morton": 1000000,
+          "world": 1000000,
+          "union": 1000000,
+          "planes": 1000000,
+          "outside": 1000000,
+          "mirror_le": 1000000,
+          "observer": 1000000
+        }
+      },
       "sweeps": {
         "geometry.lsrk": {
           "seeded": 40,
@@ -425,8 +464,8 @@
         },
         "planes.lsrk": {
           "seeded": 40,
-          "edge_rechecks": 0,
-          "equivalent": 2
+          "edge_rechecks": 5,
+          "equivalent": 1
         },
         "cell.lsrk": {
           "seeded": 40,
@@ -457,12 +496,21 @@
           "seeded": 38,
           "edge_rechecks": 1,
           "equivalent": 0
+        },
+        "bands.lsrk": {
+          "seeded": 40,
+          "edge_rechecks": 3,
+          "equivalent": 1
         }
       },
+      "full_rows": [
+        "full_rows.rs",
+        "full_planes.rs"
+      ],
       "extra_edges": 4,
       "extra_edges_wasm": 4,
       "sweep_commands": [
-        "python3 oracle/sweep.py sweep",
+        "python3 oracle/samples.py",
         "python3 oracle/verify_sweeps.py"
       ]
     },
@@ -475,7 +523,7 @@
         "retry ok"
       ],
       "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
-      "archive_sha256": "48d38bcac58f381978562a427b4c2558adafc15b4d6b2c476c6cf9d29307be1e",
+      "archive_sha256": "7c972f1cd65bf02f6fb0f6ba4745b86c656880a3d0f5619518200ba3e103c80a",
       "programs": 38,
       "packages": {
         "exact_game_2d": {
@@ -514,52 +562,167 @@
           "bound_follows_an_unordered_draw"
         ],
         "spatial_transition": [
-          "late_instance_bound_reaches_the_origin",
           "late_entity_bound_reaches_the_origin",
-          "recycled_instance_bound_follows_its_first_place",
-          "overflow_flip_keeps_the_previous_scale"
+          "overflow_flip_keeps_the_previous_scale",
+          "late_instance_bound_reaches_the_origin",
+          "recycled_instance_bound_follows_its_first_place"
         ]
       },
       "refused_bypasses": {
-        "rc_band_key": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_box_union": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_box_valid": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_box_valid": "spatial::geometry::tests::a_subnormal_clip_coefficient_keeps_the_cell",
         "rc_cell_contains": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_grid_key": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_kept": "spatial_transition::late_entity_bound_reaches_the_origin",
         "rc_morton": "spatial::geometry::tests::spatial_codes_interleave_cells_and_isolate_overflow",
-        "rc_outside": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_outside": "spatial::geometry::tests::a_subnormal_clip_coefficient_keeps_the_cell",
         "rc_pending": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_place_cell": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_planes": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_planes": "spatial::edit_tests::inserts_refit_the_first_entry_and_each_shifted_band",
+        "rc_pose_admit": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_rebind": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_span_step": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_spatial_bound": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_spatial_entry": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_compact": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_filter": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_spatial_install": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_spatial_keep": "spatial_bound::bound_follows_a_y_ordered_draw",
+        "rc_spatial_mark": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_spatial_named": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_spatial_observe": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_spatial_place": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_spatial_plan": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_spatial_queue": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_spatial_refit": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_spatial_settle": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_spatial_sort": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_spatial_sync": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
-        "rc_spatial_touch": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_spatial_view": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_width": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_world_box": "spatial::geometry::tests::swept_box_contains_the_mesh_at_each_phase",
-        "rc_arrived": "oracle/adapter/probe.rs"
+        "rc_band_key": "oracle/adapter/observed.rs",
+        "rc_box_union": "oracle/adapter/observed.rs",
+        "rc_spatial_keep": "oracle/adapter/observed.rs",
+        "rc_spatial_entry": "oracle/adapter/observed.rs",
+        "rc_spatial_refit": "oracle/adapter/probe.rs",
+        "rc_arrived": "oracle/adapter/probe.rs",
+        "rc_spatial_plan": "oracle/adapter/probe.rs",
+        "rc_spatial_touch": "oracle/adapter/probe.rs",
+        "rc_span_step": "oracle/adapter/probe.rs"
       },
+      "adapter_entries": [
+        "rc_band_key",
+        "rc_box_union",
+        "rc_box_valid",
+        "rc_cell_contains",
+        "rc_grid_key",
+        "rc_kept",
+        "rc_morton",
+        "rc_outside",
+        "rc_pending",
+        "rc_place_cell",
+        "rc_planes",
+        "rc_pose_admit",
+        "rc_rebind",
+        "rc_spatial_bound",
+        "rc_spatial_compact",
+        "rc_spatial_entry",
+        "rc_spatial_filter",
+        "rc_spatial_install",
+        "rc_spatial_keep",
+        "rc_spatial_mark",
+        "rc_spatial_named",
+        "rc_spatial_observe",
+        "rc_spatial_place",
+        "rc_spatial_queue",
+        "rc_spatial_settle",
+        "rc_spatial_sort",
+        "rc_spatial_sync",
+        "rc_spatial_view",
+        "rc_width",
+        "rc_world_box"
+      ],
+      "refused_replacements": {
+        "rc_box_valid": "spatial::geometry::tests::a_subnormal_clip_coefficient_keeps_the_cell",
+        "rc_cell_contains": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_grid_key": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_kept": "spatial_transition::late_entity_bound_reaches_the_origin",
+        "rc_morton": "spatial::geometry::tests::spatial_codes_interleave_cells_and_isolate_overflow",
+        "rc_outside": "spatial::geometry::tests::a_subnormal_clip_coefficient_keeps_the_cell",
+        "rc_pending": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_place_cell": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_planes": "spatial::edit_tests::inserts_refit_the_first_entry_and_each_shifted_band",
+        "rc_pose_admit": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_rebind": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_bound": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_compact": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_filter": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_install": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_mark": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_named": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_observe": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_place": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_queue": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_settle": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_sort": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_sync": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_view": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_width": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_world_box": "spatial::geometry::tests::swept_box_contains_the_mesh_at_each_phase",
+        "rc_band_key": "oracle/adapter/observed.rs",
+        "rc_box_union": "oracle/adapter/observed.rs",
+        "rc_spatial_keep": "oracle/adapter/observed.rs",
+        "rc_spatial_entry": "oracle/adapter/observed.rs",
+        "rc_spatial_refit": "oracle/adapter/probe.rs",
+        "rc_arrived": "oracle/adapter/probe.rs",
+        "rc_spatial_plan": "oracle/adapter/probe.rs",
+        "rc_spatial_touch": "oracle/adapter/probe.rs",
+        "rc_span_step": "oracle/adapter/probe.rs"
+      },
+      "observed": [
+        "union [3212836864, 3212836864, 3212836864, 1073741824, 1073741824, 1073741824]",
+        "entry Entry((4294967304, 33, 3), 19)",
+        "keep false 18446744073709551615 3",
+        "keep true 0 4",
+        "keep true 0 4",
+        "keep false 1 5",
+        "bands [(0, 1)]"
+      ],
+      "stock_controls": {
+        "rc_box_valid": "spatial::geometry::tests::a_subnormal_clip_coefficient_keeps_the_cell",
+        "rc_cell_contains": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_grid_key": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_kept": "spatial_transition::late_entity_bound_reaches_the_origin",
+        "rc_morton": "spatial::geometry::tests::spatial_codes_interleave_cells_and_isolate_overflow",
+        "rc_outside": "spatial::geometry::tests::a_subnormal_clip_coefficient_keeps_the_cell",
+        "rc_pending": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_place_cell": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_planes": "spatial::edit_tests::inserts_refit_the_first_entry_and_each_shifted_band",
+        "rc_pose_admit": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_rebind": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_bound": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_compact": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_filter": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_install": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_mark": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_named": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_observe": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_place": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_queue": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_settle": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_sort": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_sync": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_spatial_view": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_width": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_world_box": "spatial::geometry::tests::swept_box_contains_the_mesh_at_each_phase",
+        "rc_band_key": "oracle/adapter/observed.rs",
+        "rc_box_union": "oracle/adapter/observed.rs",
+        "rc_spatial_keep": "oracle/adapter/observed.rs",
+        "rc_spatial_entry": "oracle/adapter/observed.rs"
+      },
+      "matched_stock_outcomes": 746,
       "joined": {
-        "sha256": "e0d67d50a1b52468590d6a3a71586fb6aab3cfbd0e3d33c9829ef67d929d0888",
+        "sha256": "f386bfb6dddfa7e6bb0adcbe1346d960ec6f602d7773b071fc5f6002a53cbf43",
         "native64": {
           "verified_fns": 394,
-          "lean_approved_sites": 2330,
-          "lean_total_sites": 3107,
-          "residual_sites": 777,
+          "lean_approved_sites": 2348,
+          "lean_total_sites": 3139,
+          "residual_sites": 791,
           "residuals_by_function": {
             "base_decimal_fast": 1,
             "base_decimal_slow": 8,
@@ -687,6 +850,9 @@
             "rc_slot_index": 2,
             "rc_snippet_blend": 14,
             "rc_snippet_pack": 9,
+            "rc_spatial_compact": 4,
+            "rc_spatial_filter": 9,
+            "rc_spatial_mark": 1,
             "rc_spatial_observe": 1,
             "rc_spatial_plan": 5,
             "rc_spatial_queue": 1,
@@ -708,9 +874,9 @@
         },
         "wasm32": {
           "verified_fns": 394,
-          "lean_approved_sites": 2330,
-          "lean_total_sites": 3107,
-          "residual_sites": 777,
+          "lean_approved_sites": 2348,
+          "lean_total_sites": 3139,
+          "residual_sites": 791,
           "residuals_by_function": {
             "base_decimal_fast": 1,
             "base_decimal_slow": 8,
@@ -838,6 +1004,9 @@
             "rc_slot_index": 2,
             "rc_snippet_blend": 14,
             "rc_snippet_pack": 9,
+            "rc_spatial_compact": 4,
+            "rc_spatial_filter": 9,
+            "rc_spatial_mark": 1,
             "rc_spatial_observe": 1,
             "rc_spatial_plan": 5,
             "rc_spatial_queue": 1,
