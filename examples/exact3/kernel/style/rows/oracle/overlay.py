@@ -20,17 +20,20 @@ def apply(dest):
             names=re.search(r'KS_ROWS_EDGES: Slice\[u8\]=b"([^"]+)"',(here.parent/'output.lsrk').read_text())[1]
             code=code.replace("K_EDGE_NAMES",",".join(map(json.dumps,names.split("|"))))
         p.write_text(prefix+code+'\n'+tail)
+    bridge=src/'style/calc/bridge.rs'
+    bridge.write_text(bridge.read_text().replace("pub(super) fn fields(", "pub(crate) fn fields(").replace("pub(super) fn context(", "pub(crate) fn context("))
     p=src/'style.rs'
     s=p.read_text()
     s=body(s,'admitted','laser_style::ks_rows_intrinsic(style.bit()).unwrap()')
     s=body(s,'is_finite','''let (tag,[a,b,_,_],_)=crate::row_json::dim(self);
         laser_style::ks_rows_dim(tag,a as u32,b as u32,false).unwrap()&1!=0''')
     s=body(s,'has_percent','''let (tag,[a,b,_,_],_)=crate::row_json::dim(self);
-        let tree=matches!(self,Dimension::Compare(c) if c.has_percent());
+        let tree=matches!(self,Dimension::Compare(c) if k_tree(c,0,None,None).0==3);
         laser_style::ks_rows_dim(tag,a as u32,b as u32,tree).unwrap()&2!=0''')
     s=body(s,'at_basis','''let resolved=self.resolve(env);
         let (tag,[a,b,_,_],_)=crate::row_json::dim(&resolved);
-        let tree=if let Dimension::Compare(c)=&resolved{c.wide(env,Some(basis as f64)).unwrap_or(0.)}else{0.};
+        let tree=if let Dimension::Compare(c)=&resolved{let (status,bits)=k_tree(c,2,Some(env),Some(basis as f64));
+            if status==1{f64::from_bits(bits)}else{0.}}else{0.};
         f32::from_bits(laser_style::ks_rows_basis(tag,a as u32,b as u32,basis,tree.to_bits()).unwrap())''')
     s=body(s,'lp_is_zero','''let (tag,[a,b,_,_],_)=crate::row_json::dim(&self.resolve(env));
         laser_style::ks_rows_dim(tag,a as u32,b as u32,false).unwrap()&4!=0''')
@@ -78,24 +81,3 @@ def apply(dest):
     text.push_str("];");
     text.replace(from, "self.k_check_finite()")
 }''',1))
-
-    # The environment adapter still passes an environment to flattened.
-    # Bridge the two revisions only in the temporary integration crate.
-    bridge=src/'style/calc/bridge.rs'
-    if bridge.exists() and 'fn flattened(n: &Node)' in bridge.read_text():
-        for module in ('env','cells'):
-            target=src/'style'/(module+'.rs')
-            text=target.read_text()
-            if 'super::calc::bridge::flattened(' in text and ('flattened(n, None)' in text or 'Some(env),\n            );' in text):
-                target.write_text(text.replace('super::calc::bridge::flattened(', 'super::calc::bridge::rows_projection('))
-        with bridge.open('a') as out:
-            out.write("""
-pub(crate) fn rows_projection(n:&Node, env:Option<&Env>)->Vec<u64>{
-    let mut tree=flattened(n);
-    if let Some(e)=env {
-        let f=fields(e,k::ks_calc_dependencies(&tree).unwrap(),true);
-        if !f.is_empty(){assert_eq!(k::ks_calc_resolve(&mut tree,&f).unwrap(),1)}
-    }
-    tree
-}
-""")

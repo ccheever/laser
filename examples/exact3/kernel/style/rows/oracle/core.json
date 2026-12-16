@@ -1,5 +1,5 @@
 {
-  "stamp": "d8b962fb4a4c33ce883391c2d3b0220baec8b351062c358310f042e319bd117c",
+  "stamp": "ca0663f278ddf766600a68e23c830b9fc19847477b0e3278db2f0ebae498ac9b",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "command": "laser build candidate.lsrk --lean --dev --target=wasm32 -o candidate.wasm --json && node oracle/wasm.mjs candidate.wasm",
   "refused": {

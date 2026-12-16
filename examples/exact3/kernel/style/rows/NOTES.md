@@ -75,3 +75,29 @@ calc adapter exposes flattened(n). In the disposable build only, rows
 supplies rows_projection to call flattened and the newly separate
 ks_calc_resolve with projected fields for Some(env). Remove this glue
 when the two groups agree on one signature.
+
+## For the lead
+
+At 2eb275736a the root check and shared/vendor.py stop at
+`AssertionError: storage` in oracle/groups.py. Please populate the
+header-only storage/coverage.csv from the twelve root assignments
+or let groups.py read those twelve paths from coverage.csv. The rows
+runner verifies that subset against the root table and uses every
+group manifest in GROUPS order. The root join now adapts both old
+environment calls. The earlier local rows_projection is gone.
+
+The new rows code consumes the linked value, dimension, calculation,
+insets and paint declarations in the production join. The scoped
+borrow uses key 1 for one call. To retain it across calls we need a
+lease from the calc owner with an entry kind, real registration key,
+immutable pair range or authored text and release after a snapshot
+swap. Expose the corresponding theme table, palette and report rows
+for the current thread plus holds for platform, wide and profile IDs.
+The plain color functions cannot recreate that state from an ID.
+The generated snapshot needs a typed get, detach and commit interface
+for ordinary, cold, rare and animation blocks, including the default
+payload and both masks. The grid parser consumes external tokens
+and comparison references. Please expose the token pool, track and
+placement holds and canonical row spans together with the live wire
+cursor. The row-local code cannot mint those handles. No extra copy
+of a shared declaration is needed.

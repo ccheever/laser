@@ -17,7 +17,7 @@ impl ColorValue {
         let mut current=self;
         let mut phase=0;
         loop {
-            let action=laser_style::ks_rows_resolve_color(&current.k_lanes(),dark,phase).unwrap();
+            let action=laser_style::ks_rows_session(&current.k_lanes(),dark,phase).unwrap();
             phase=(action>>32) as u32;
             match phase {
                 0=>return Color(action as u32),
@@ -53,7 +53,7 @@ impl ColorValue {
             match phase {
                 0=>return None,
                 1=>if let Some(result)=theme::resolved(text,|t|Self::parse_light_dark(t).or_else(||Color::parse(t).map(Self::Fixed))){return result},
-                2=>if let Some(id)=roles::role(text){return Some(Self::Role(id))},
+                2=>if let Ok(id)=u8::try_from(laser_style::ks_rows_named(text.as_bytes(),&mut vec![0;text.len()]).unwrap()){return Some(Self::Role(id))},
                 3=>return roles::parse_platform(text),
                 4=>return profiled::parse_profiled(text),
                 5=>if let Some(pair)=Self::parse_pair(text){return Some(pair)},

@@ -7,3 +7,5 @@ output.lsrk
 color.lsrk
 values.lsrk
 dispatch.lsrk
+borrow.lsrk
+palette.lsrk

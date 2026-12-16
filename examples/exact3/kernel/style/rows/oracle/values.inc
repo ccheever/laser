@@ -54,14 +54,18 @@ impl StyleValue<'_> {
         let mut parsed=None;
         if d.tag==12{
             let t=self.text(style)?;
-            if calc::substitutes(t).map_err(refusal)?{
-                d=ask(1);
-            }else{
-                parsed=match calc::parse(t).map_err(refusal)?{
-                    Some(value)=>Some(value),
-                    None=>env::parse(t).map_err(|refusal|StyleValueError::BadEnv{style,refusal})?
+            let mut action=laser_style::ks_rows_grammar(0,false).unwrap();
+            loop {
+                let found=match action{
+                    1=>calc::substitutes(t).map_err(refusal)?,
+                    2=>{parsed=calc::parse(t).map_err(refusal)?;parsed.is_some()},
+                    3=>{parsed=env::parse(t).map_err(|refusal|StyleValueError::BadEnv{style,refusal})?;parsed.is_some()},
+                    4=>{d=ask(1);break},
+                    5=>break,
+                    6=>{d=ask(2);break},
+                    _=>unreachable!()
                 };
-                if parsed.is_none(){d=ask(2)}
+                action=laser_style::ks_rows_grammar(action,found).unwrap();
             }
         }
         let value=match d.tag{
@@ -91,23 +95,43 @@ impl Dimension {
         let mut phase=0;
         let mut basis=0;
         loop {
-            let (tag,[a,_,_,_],_)=crate::row_json::dim(&current);
+            let (tag,[a,b,c,_],_)=crate::row_json::dim(&current);
             let request=laser_style::ks_rows_resolve(tag,a as u32,basis,phase).unwrap();
             match (request>>32,&current){
                 (0,_)=>return Self::Points(f32::from_bits(request as u32)),
-                (1,_)=>return env::resolve_inset(current,env),
+                (1,_)=>{
+                    let (h,words)=env::snapshot(env);
+                    let value=laser_style::ks_rows_environment(tag,a as u32,b as u32,c as u32,&h,&words).unwrap();
+                    assert_eq!(value.tag,2);
+                    return Self::Points(f32::from_bits(value.aBits))
+                },
                 (2,Self::Segment(v,x,y,n))=>return env::resolve(*v,*x,*y,*n,env),
                 (3,Self::Viewport(unit,_))=>{basis=unit.basis(env).to_bits();phase=1},
-                (4,Self::Compare(c))=>{if c.undefined(env){return Self::Auto}phase=1},
-                (5,Self::Compare(c))=>match c.substituted(env){
-                    Some(Self::Compare(t)) if &t==c=>phase=2,
-                    Some(d)=>{current=d;phase=0},
-                    None=>return Self::Auto
-                },
-                (6,Self::Compare(c))=>{if let Some(v)=c.value(env,None){return Self::Points(v)}phase=3},
-                (7,Self::Compare(c))=>match c.localized(env){
-                    Some(d)=>{current=d;phase=0},None=>return current
-                },
+                (op @ 4..=7,Self::Compare(c))=>{
+                    let mut replacement=None;
+                    let mut points=None;
+                    let present=match op{
+                        4=>c.undefined(env),
+                        5=>{replacement=c.substituted(env);replacement.is_some()},
+                        6=>{
+                            let (status,bits)=k_tree(c,1,Some(env),None);
+                            points=(status==1).then_some(f64::from_bits(bits) as f32);
+                            points.is_some()
+                        },
+                        7=>{replacement=c.localized(env);replacement.is_some()},
+                        _=>unreachable!()
+                    };
+                    let same=matches!(&replacement,Some(Self::Compare(t)) if t==c);
+                    phase=laser_style::ks_rows_compare(op as u32,present,same).unwrap();
+                    match phase{
+                        1..=3=>(),
+                        4=>return Self::Auto,
+                        5=>{current=replacement.unwrap();phase=0},
+                        6=>return Self::Points(points.unwrap()),
+                        7=>return current,
+                        _=>unreachable!()
+                    }
+                }
                 (8,_)=>return current,
                 _=>unreachable!()
             }

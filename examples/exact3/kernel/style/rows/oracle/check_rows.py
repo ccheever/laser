@@ -5,7 +5,7 @@ from statistics import median
 
 sys.path.insert(0, str(Path("oracle").resolve()))
 import check as c
-import writers, bypass, snapshot
+import writers, bypass, snapshot, link
 from run import code, tests
 
 here = Path("rows/oracle")
@@ -62,7 +62,7 @@ def benchmark(env, report=report):
                   warmup=7000, samples=samples, outputs=expected,
                   paired_change_pct=median(100*(r["integrated"]["ns"]/r["stock"]["ns"]-1) for r in samples))
 
-def audit(env):
+def audit(mode):
     # Omit each rows binding independently. A mismatched vector, failed
     # assertion or a different generated constant must expose every skip.
     paths = [here/"overlay.py", here/"values.py", here/"color.py", *here.glob("*.inc")]
@@ -77,7 +77,7 @@ def audit(env):
         path=work/"forwarded.rs"
         path.unlink(missing_ok=True)
         p=subprocess.run([program],cwd=dest,capture_output=True,timeout=60,
-            env=dict(os.environ,OUT_DIR=str(work),KS_SKIP_K=key,KS_TRACE_PATH=str(trace)))
+            env=dict(os.environ,OUT_DIR=str(work),KS_TRACE_PATH=str(trace),**{mode:key}))
         raw=p.stdout+(path.read_bytes() if path.exists() else b'')
         return set(trace.read_text().splitlines()),p.returncode,hashlib.sha256(raw).hexdigest()
     refused={}
@@ -103,7 +103,7 @@ def verify_rows(body,env):
     runpy.run_path(str(here/"generated.py"))["generated"](c.cargo,ex,c.stage,env)
     c.stage=report["rung2"]
     replay=work/"rows_replay.lsrk"
-    replay.write_text(code()+"\n"+tests())
+    replay.write_text(link.fixtures(c,body))
     result=json.loads(c.run(c.laser,"test",replay,"--json"))
     assert result["ok"] and result["arms"]==c.arms and result["passed"]>0
     c.stage.update(arms=c.arms,passed=result["passed"])
@@ -133,21 +133,29 @@ def verify_rows(body,env):
                 c.stage[pkg]=sorted({x for x in actual if x.startswith("ks_rows_")})
                 assert c.stage[pkg],pkg
     assert c.stage["stock"]==c.stage["integrated"]
-    c.stage["bypass"]=audit(env)
+    c.stage["bypass"]=audit("KS_SKIP_K")
+    c.stage["replaced"]=audit("KS_REPLACE_K")
     print("binding skips refused",len(c.stage["bypass"]),flush=True)
     import faults,sweep
     c.stage=report["rung2"]
     c.stage["faults"]=[faults.check(core) for core in (True,False)]
     files=(here.parent/"SOURCES.txt").read_text().splitlines()
     import dispatch
-    sweep.sweep([p for p in files if p!="dispatch.lsrk"],False)
+    import shared_cases
+    link.previous(files[:8])
+    c.stage["providers"]={}
+    for file in files[9:]:
+        key=Path(file).stem
+        shared_cases.sweep(c,body,key)
+        source,case,_=shared_cases.cases(c,body,key)
+        c.stage["providers"][key]=writers.mutation_pass(here/key,source,case,c.run,c.laser,c.arms,work)
     dispatch.sweep()
     parts,fixture=dispatch.inputs()
     body=(here.parent/"dispatch.lsrk").read_text().join(parts)
     c.stage["routing"]=writers.mutation_pass(here/"dispatch",body,fixture,c.run,c.laser,c.arms,work)
     import results
     c.stage["sweeps"]=results.totals(files)
-    print("targeted faults",sum(len(d["refused"]) for d in c.stage["faults"])+len(c.stage["routing"]["refused"]))
+    print("targeted faults",sum(len(d["refused"]) for d in c.stage["faults"])+len(c.stage["routing"]["refused"])+sum(len(p["refused"]) for p in c.stage["providers"].values()))
 
 def main():
     work.mkdir(parents=True,exist_ok=True)
@@ -158,7 +166,7 @@ def main():
         assert report["rustc"].split()[1] == os.environ["RUSTUP_TOOLCHAIN"]
         assert report["rust_pin"] and c.rust
     assert Path("shared/types.lsrk").read_bytes()==Path("types.lsrk").read_bytes()
-    body = c.production(c.prepare(work, {}, False))
+    body = link.production(c,c.stage)
     c.declared(body)
     src = work/"style.lsrk"
     src.write_text(body)
@@ -176,7 +184,7 @@ def main():
     if c.standalone:
         return
     if not c.bench:
-        bypass.instrument(abi/"style.rs")
+        link.instrument(abi/"style.rs",bypass)
     c.run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
           abi/"style.rs","-Lnative="+str(abi),"-lstatic=style","--out-dir",abi)
     flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"

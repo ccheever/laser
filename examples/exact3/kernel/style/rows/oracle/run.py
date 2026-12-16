@@ -36,6 +36,7 @@ def code(core=None):
         body+=runpy.run_path(str(root/"shapes/oracle/provider.py"))["providers"](source)
         body+=source(["colors/color_parse"])
     if core is False: files=files[:8]
+    if core is None: files=files[:9]
     main=source(["rows/"+p[:-5] for p in (files[:5] if core else files)])
     return focus(body+main,main,tests(core))
 

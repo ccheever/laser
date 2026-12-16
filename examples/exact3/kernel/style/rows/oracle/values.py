@@ -10,12 +10,23 @@ def apply(s,body):
     # Remove documentation attached to replaced methods in this copy.
     s=s.replace('    #[doc(hidden)]\n\n    /// Whether a padding','    /// Whether a padding')
     s=body(s,'unpadded','''let (down,across)=(cells::ROW,cells::COLUMN);
-        [self.padding_top.spaced(env,down),self.padding_right.spaced(env,across),
-         self.padding_bottom.spaced(env,down),self.padding_left.spaced(env,across)]
-        .iter().all(|d|{
-            let (tag,[a,_,_,_],_)=crate::row_json::dim(&d.resolve(env));
-            laser_style::ks_rows_padding(tag,a as u32).unwrap()
-        }) && self.border_widths().into_iter().all(|w|laser_style::ks_rows_padding(29,w.to_bits()).unwrap())''')
+        let pads=[self.padding_top.spaced(env,down),self.padding_right.spaced(env,across),
+                  self.padding_bottom.spaced(env,down),self.padding_left.spaced(env,across)];
+        let mut borders=None;
+        let mut step=laser_style::ks_rows_box(0,false).unwrap();
+        loop {
+            let (tag,bits)=match step{
+                0=>return false,
+                1=>return true,
+                2..=5=>{
+                    let (tag,[a,_,_,_],_)=crate::row_json::dim(&pads[(step-2) as usize].resolve(env));
+                    (tag,a as u32)
+                }
+                6..=9=>(29,borders.get_or_insert_with(||self.border_widths())[(step-6) as usize].to_bits()),
+                _=>unreachable!()
+            };
+            step=laser_style::ks_rows_box(step,laser_style::ks_rows_padding(tag,bits).unwrap()).unwrap();
+        }''')
     s=body(s,'has_undefined_segment','self.k_segments(env,None)')
     s=body(s,'with_initial_segments','''let mut out=self.clone();
         self.k_segments(env,Some(&mut out));
