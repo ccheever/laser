@@ -1,5 +1,5 @@
         let w=&self.width;
-        let leading=w.leading_end<self.fit_end as u32 && w.breaks!=0;
+        let leading=w.leading_end<paint_index(self.fit_end) && w.breaks!=0;
         let count=if leading {w.leading_count}else{0};
         let v=engine_k::te_paint_visual(cfg!(target_arch="aarch64"), self.origin,self.used,self.x,self.available,base.into(),
             p.styles[0].text_align as u32,self.b.kind as u32,w.spaces,

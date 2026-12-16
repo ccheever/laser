@@ -5,6 +5,11 @@ import platform
 import statistics
 import subprocess
 
+from audit import identity
+from contextlib import redirect_stdout
+import sys
+with redirect_stdout(sys.stderr):
+    version = identity()
 root = Path.cwd()
 work = Path(os.environ['TMPDIR'])/'measure'
 work.mkdir(exist_ok=True)
@@ -17,8 +22,6 @@ body = (root/'oracle/bench.rs').read_text()
 for name,ty in [('stock','Glyph'),('packed','Pair')]:
     body += f'\n#[inline(never)] fn {name}(mut pen:f64,run_glyphs:&[{ty}],rtl:bool)->f64{{\n'+loop+'\npen}\n'
 (work/'bench.rs').write_text(body)
-import sys
-sys.path.insert(0,str(root.parent/'oracle'))
 from groups import fragment, members
 import runpy
 support = runpy.run_path(str(root/'oracle/stage.py'))['support']
@@ -29,7 +32,7 @@ run('ar','rcs','libkernel.a','kernel.o')
 run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','engine_k','abi/kernel.rs','-Lnative=.','-lstatic=kernel')
 run('rustc','--edition=2021','-O','bench.rs','--extern','engine_k=libengine_k.rlib','-Lnative=.')
 memory,*samples = run('./bench').splitlines()
-report = dict(host=platform.platform(),compiler=os.environ['K_PIN'],rustc=run('rustc','--version').strip(),
+report = dict(laser_version=version,host=platform.platform(),compiler=os.environ['K_PIN'],rustc=run('rustc','--version').strip(),
               bytes=dict(zip(['glyphs','projection'],map(int,memory.split()))),
               columns=['stock','packed','K','K_with_copy','stock_control'])
 for key,flag in [('ltr','false'),('rtl','true')]:

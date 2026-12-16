@@ -1,4 +1,4 @@
-use super::paint::te_ink;
+use super::paint::{paint_index, te_ink};
 use engine_k as k;
 pub(super) type Leaf = k::TeLeaf;
 type Map = te_ink::host::Session;
@@ -33,7 +33,11 @@ impl Pieces {
         arena.retire_list(core::mem::take(&mut self.members));
     }
     fn index(&mut self, id: usize) -> usize {
-        self.keys.as_mut().unwrap().key(0, id as u32, 0, 0).unwrap() as usize
+        self.keys
+            .as_mut()
+            .unwrap()
+            .key(0, paint_index(id), 0, 0)
+            .unwrap() as usize
     }
     pub(super) fn observe(
         &mut self,
@@ -46,12 +50,12 @@ impl Pieces {
         let b = &p.itemization.boxes[index];
         let [l, r] = b.boundaries;
         let info = k::TePaintBox {
-            id: index as u32,
+            id: paint_index(index),
             node: b.node.index,
             generation: b.node.generation,
-            style: b.style as u32,
-            start: b.cells.start as u32,
-            end: b.cells.end as u32,
+            style: paint_index(b.style),
+            start: paint_index(b.cells.start),
+            end: paint_index(b.cells.end),
             flags: l as u32
                 | (r as u32) << 1
                 | ((b.direction == Direction::Rtl) as u32) << 2
@@ -62,7 +66,7 @@ impl Pieces {
         let member = self
             .keys
             .get_or_insert_with(map)
-            .key(0, index as u32, 0, 1)
+            .key(0, paint_index(index), 0, 1)
             .unwrap();
         assert!(member <= self.state.count);
         if member == self.state.count {
@@ -74,9 +78,9 @@ impl Pieces {
             &mut self.state,
             &mut self.members,
             &info,
-            cell as u32,
-            line.start as u32,
-            line.end as u32,
+            paint_index(cell),
+            paint_index(line.start),
+            paint_index(line.end),
             p.flow.cells[cell].ch() as u32,
             content,
             p.settings.applies(PlaceRule::CollapsedBox),
@@ -85,7 +89,7 @@ impl Pieces {
     }
     pub(super) fn attachment(&self, i: usize) -> Option<[(usize, f64); 2]> {
         let mut edges = [0.; 2];
-        if !k::te_piece_attachment(&self.members, i as u32, &mut edges).unwrap() {
+        if !k::te_piece_attachment(&self.members, paint_index(i), &mut edges).unwrap() {
             return None;
         }
         let p = &self.members[i];
@@ -93,7 +97,7 @@ impl Pieces {
     }
     pub(super) fn sets_baseline(&mut self, index: usize, cell: usize) -> bool {
         let i = self.index(index);
-        k::te_piece_sets(&self.members[i], cell as u32).unwrap()
+        k::te_piece_sets(&self.members[i], paint_index(cell)).unwrap()
     }
     pub(super) fn place(
         &mut self,
@@ -105,7 +109,7 @@ impl Pieces {
         let i = self.index(index);
         assert!(k::te_piece_interval(
             &mut self.members[i],
-            cell as u32,
+            paint_index(cell),
             baseline.unwrap_or_default().raw(),
             interval
         )
@@ -125,8 +129,8 @@ impl Pieces {
                 &mut self.state,
                 &mut self.members[i],
                 &mut self.parts,
-                cell as u32,
-                visual as u32,
+                paint_index(cell),
+                paint_index(visual),
                 before,
                 after,
                 l,
@@ -142,7 +146,7 @@ impl Pieces {
     }
     pub(super) fn descendant(&mut self, index: usize) -> Leaf {
         let i = self.index(index);
-        k::te_piece_descendant(&self.members[i], i as u32).unwrap()
+        k::te_piece_descendant(&self.members[i], paint_index(i)).unwrap()
     }
     pub(super) fn leaf(
         &mut self,
@@ -178,13 +182,13 @@ impl Pieces {
                 &mut self.members[i],
                 &mut self.runs,
                 key,
-                item as u32,
+                paint_index(item),
                 level.map_or(256, u32::from),
                 l,
                 r,
-                visual as u32,
+                paint_index(visual),
                 baseline.raw(),
-                style as u32,
+                paint_index(style),
             )
             .unwrap()
             {

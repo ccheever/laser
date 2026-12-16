@@ -66,7 +66,7 @@ def full():
             return [n for n in names if n in ('__pycache__', 'target') or
                     (Path(folder)/n).resolve() == scratch.resolve()]
         shutil.copytree(here, engine, ignore=ignore)
-        snapshot = here.parents[1] / 'base/snapshot'
+        snapshot = Path(os.environ.get('ENGINE_BASE_SNAPSHOTS', here.parents[1] / 'base/snapshot'))
         shutil.copytree(snapshot, exact / 'base/snapshot', ignore=ignore)
         work = engine / 'paint'
         for cmd in [['../oracle/section.py', 'paint'], ['oracle/sweep.py', 'verify'], ['oracle/finish.py']]:

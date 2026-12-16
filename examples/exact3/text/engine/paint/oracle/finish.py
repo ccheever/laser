@@ -9,6 +9,8 @@ from run import compiler_pin,run,scratch,commands,test,laser
 from many import check as streams
 from sweep import verify
 import vendor
+import answer
+import re
 
 def zeros():
     run('rustc','-O',root/'oracle/zero.rs','-o','zeros')
@@ -35,7 +37,7 @@ def finish():
     result['internal_session']['commands']=commands.copy()
     start=len(commands)
     probe,rows=zeros()
-    extra=[(root/'oracle/ink_test.lsrk'),*sorted((root/'oracle/guards').glob('*.lsrk'))]
+    extra=[root/'oracle/ink_test.lsrk',root/'oracle/refusals.lsrk',*sorted((root/'oracle/guards').glob('*.lsrk'))]
     src=(scratch/'session.lsrk').read_text()+'\n'+'\n'.join(p.read_text() for p in extra)+'\n'+probe
     count=test(src,'guards')
     run(laser,'build','guards.lsrk','--target=wasm32','--release','--lean','-o','replay.wasm')
@@ -43,6 +45,18 @@ def finish():
     assert wasm==count and count>=8
     result['owner']=dict(lean=json.loads((scratch/'ink.json').read_text()),passed_per_arm=count,
                          wasm=wasm,zero_pairs=rows,commands=commands[start:])
+    result['line_comparison']=answer.check()
+    first=len(commands)
+    counts={}
+    for checks in ('yes','no'):
+        run('rustc','--edition=2021','--test','-O','-C','overflow-checks='+checks,
+            root/'oracle/limits.rs','--extern','engine_k=libengine_k.rlib','-Lnative=.','-o','limits')
+        log=run('./limits')
+        passing=re.findall(r'^test (\S+).* \.\.\. ok$',log,re.M)
+        expected=re.findall(r'#\[test\]\s*(?:#\[should_panic.*?\]\s*)?fn (\w+)',(root/'oracle/limits.rs').read_text())
+        assert sorted(passing)==sorted(expected) and expected,log
+        counts[checks]=len(passing)
+    result['limit_tests']=dict(passed_by_overflow_checks=counts,commands=commands[first:])
     result['generated']=streams(1_000_000)
     cases=verify()
     with (root/'mutation-sample.tsv').open() as f:
