@@ -32,7 +32,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 8024.549,
+          "elapsed_ms": 8242.21,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -1273,7 +1273,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 4503.77,
+          "elapsed_ms": 5471.676,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -2419,7 +2419,7 @@
               "ignored": 0
             }
           ],
-          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (214864549) panicked at apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (214864559) panicked at apple/tests/source_contract.rs:40:13:\n$CARGO_TARGET_DIR/apple-gestures/integrated/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED\nerror: test failed, to rerun pass `-p exact-apple-session --test source_contract`\nerror: 1 target failed:"
+          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (215311489) panicked at apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (215311499) panicked at apple/tests/source_contract.rs:40:13:\n$CARGO_TARGET_DIR/apple-gestures/integrated/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED\nerror: test failed, to rerun pass `-p exact-apple-session --test source_contract`\nerror: 1 target failed:"
         },
         "stock-contract": {
           "exit": 101,
@@ -2428,7 +2428,7 @@
             "failed": 2,
             "ignored": 0
           },
-          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (214871305) panicked at $RUST_TREE/apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (214871306) panicked at $RUST_TREE/apple/tests/source_contract.rs:40:13:\n$RUST_TREE/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED"
+          "diagnostics": "test applier_and_swift_stay_within_their_ceilings ... FAILED\ntest source_limits_and_session_ownership_hold ... FAILED\n---- applier_and_swift_stay_within_their_ceilings stdout ----\nthread 'applier_and_swift_stay_within_their_ceilings' (215315650) panicked at $RUST_TREE/apple/tests/source_contract.rs:76:5:\nSwift has 23066 lines, ceiling 23000\n---- source_limits_and_session_ownership_hold stdout ----\nthread 'source_limits_and_session_ownership_hold' (215315651) panicked at $RUST_TREE/apple/tests/source_contract.rs:40:13:\n$RUST_TREE/apple/native-views/ModuleCarrier.swift contains process state: static var\ntest result: FAILED"
         }
       },
       "failures": [
@@ -2459,7 +2459,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 1101.936,
+          "elapsed_ms": 666.262,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -3495,7 +3495,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 1270.223,
+          "elapsed_ms": 1076.921,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -4882,7 +4882,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 844.535,
+          "elapsed_ms": 827.318,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -5563,7 +5563,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 1080.101,
+          "elapsed_ms": 1296.127,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -6794,7 +6794,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 2441.771,
+          "elapsed_ms": 2467.089,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -9349,7 +9349,7 @@
             "pilot"
           ],
           "failures": [],
-          "elapsed_ms": 948.463,
+          "elapsed_ms": 1805.805,
           "test_report_version": 2,
           "entry_errors": 0,
           "entries": [
@@ -9940,7 +9940,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 2574.832,
+      "elapsed_ms": 4588.017,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
