@@ -2554,3 +2554,18 @@ Both K import tests passed on the three native arms and Wasm. All 300
 observations of error, cursor, error position, length and bits matched
 on both targets. Both negative controls failed comparison. Lean
 approved 199 of 271 checks per target with 72 residual.
+
+[observed] The capability codec mutation run refused 54 of 55 edits
+without timeouts. Its finish operation ignores the size argument,
+as recorded in shared/mutation-survivors.tsv.
+
+### Renderer client across a failed publication
+
+The combined client imports the nine sibling modules and uses all four
+interfaces in a single transaction. It reads a view event using a direct
+loan and a key search, compares the signed-zero camera and pose bits,
+abandons the first attempt, retries and retains an instance key past
+the commit. Prior cursors, expiry and release are checked together.
+The new test passed all three native arms and Wasm. Lean approved 116
+of 191 checks per target with 75 residual. The focused suites remain
+the Rust comparisons. The joint client tests the K ownership protocol.

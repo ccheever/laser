@@ -379,6 +379,16 @@ state with the callback registration.
 An empty box does not dispatch. An overflowing end suppresses the
 whole deadline. Zero is a valid returned tick when status is 1.
 
+## Renderer client
+
+[render_test.lsrk](shared/render_test.lsrk) imports all four interfaces
+together. Vendor the nine siblings named by its import lines. The first
+attempt fails after reading a view change. The second uses a fresh
+ticket on the sealed image, checks the direct and searched values,
+clones the owner and commits both cursors. Jobs can keep that owner
+past the read. The camera loan lasts until the view's next update
+or clear, independently of the read ticket.
+
 ## Owner for game/render-core
 
 Vendor [owner.lsrk](shared/owner.lsrk), [instance.lsrk](shared/instance.lsrk)

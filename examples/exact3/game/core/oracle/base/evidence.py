@@ -201,6 +201,7 @@ def shared_checks():
     verify_trace('boundary', 3, 'words', 112, 'boundary observations')
     verify_trace('proof', 5, 'words', 120, 'proof observations')
     verify_trace('change', 4, 'words', 54, 'look change observations')
+    assert 'test_gc_render_retry' in reports['render']['names']
     verify_trace('arguments', 4, 'words', 192, 'argument observations')
     verify_trace('equality', 3, 'cases', 378, 'comparison and retry cases', 'compare/', 'compare')
     verify_trace('boxes', 4, 'cases', 29, 'clone and cleanup histories', 'compare/box-')
