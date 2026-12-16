@@ -112,7 +112,11 @@ impl Lowerer<'_> {
         {
             0 => None,
             1 => Some((
-                &self.collection_file.fns[pair[0] as usize],
+                collection_document::function(
+                    self.collection_generation,
+                    &self.collection_file.fns,
+                    pair[0],
+                ),
                 &self.collection_shared[pair[1] as usize],
             )),
             _ => panic!("invalid function projection"),

@@ -11,7 +11,7 @@ sys.path.insert(0,str(here/"adapter"))
 from integrate import integrate, counts
 from mutate import focus
 from generate import generated as generate_cases
-from faults import mutations
+from faults import inputs, mutations
 from concurrent.futures import ThreadPoolExecutor
 
 env = os.environ
@@ -32,7 +32,7 @@ def run(name, *args, cwd=work, rung=2, refuse=False):
     (work/(name+'.log')).write_text(p.stdout)
     commands[rung].append(' '.join(str(a).replace(str(work), '$WORK').replace(laser, 'laser')
                                    .replace(str(src), '.') for a in args))
-    if (p.returncode!=0) != refuse:
+    if p.returncode != (1 if refuse else 0):
         print(p.stdout[-3000:])
         sys.exit(f'{name} exited {p.returncode}')
     return p.stdout
@@ -231,11 +231,26 @@ if __name__=='__main__':
     missing=owned-functions(focus(suite))
     assert not missing,missing
     Path('parity.lsrk').write_text(suite)
-    result=run('parity',laser,'test','parity.lsrk')
-    print(result[-250:])
-    passed,n=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
-    names=re.findall(r'^(?:pub )?fn (test_\w+)\(',suite,re.M)
-    assert passed==n==len(names)>0 and '3-arm parity' in result
+    def test_report(label,path,refuse=False):
+        log=run(label,laser,'test',path,'--json','--native-timeout-ms','3600000',refuse=refuse)
+        report=json.loads(log)
+        assert report['test_report_version']==2 and report['entry_errors']==0
+        assert report['arms']==['native-o3','native-asan-ubsan','pilot']
+        entry,=report['entries']
+        assert entry['path']==path and entry['status']=='complete' and entry['error'] is None
+        names=re.findall(r'^(?:pub )?fn (test_\w+)\(',Path(path).read_text(),re.M)
+        assert names and sorted(t['name'] for t in entry['tests'])==sorted(names)
+        states=collections.Counter(t['status'] for t in entry['tests'])
+        assert states['passed']+states['failed']==len(names)
+        assert states['passed']==report['passed'] and states['failed']==report['failed']
+        assert report['ok']==(not refuse) and bool(report['failed'])==refuse
+        if refuse:
+            assert any(t['status']=='failed' and t['name'].startswith('test_cl_values_') for t in entry['tests'])
+        else:
+            print('Three-arm parity',report['passed'],'/',len(names),flush=True)
+        return names
+    names=test_report('parity','parity.lsrk')
+    n=len(names)
     Path('suite.lsrk').write_text(suite.replace('pub fn test_cl_values_', '@export_abi\npub fn test_cl_values_'))
     run('wasm',laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
         *[a for name in names for a in ('--wasm-export','laser_'+name)])
@@ -246,8 +261,10 @@ if __name__=='__main__':
     # One mutation job runs alongside the two-job Cargo overlay. The
     # mutation driver only reads the pinned inputs and uses private copies.
     with ThreadPoolExecutor(max_workers=1) as pool:
-        sweep=pool.submit(mutations,src,work)
+        sweep=pool.submit(mutations,src,work,*inputs(src,code,raw,groups,replay,focus))
         seeds=[
+            ('role','or c==40 or c==41:', 'or c==40:'),
+            ('role','    start=14\n','    start=13\n'),
             ('guard','let pct=s.len>0 and s[s.len-1]==37','let pct=v.len>0 and v[v.len-1]==37'),
             ('abs',r'\x90\x93\x94\x9f"',r'\x90\x93\x94\xa0"'),
             ('edit','if s.len!=0 and s[0]==45: i=1','if false: i=1'),
@@ -276,13 +293,12 @@ if __name__=='__main__':
             impl=code[code.index("// HTML target names"): ]
             assert impl.count(old)==1,old
             Path('fault.lsrk').write_text(focus(code[:-len(impl)]+impl.replace(old,new)+replay({key:groups[key]})))
-            refused=run('fault'+str(i),laser,'test','fault.lsrk',refuse=True)
-            assert 'FAIL test_cl_values_' in refused,refused[:500]
+            test_report('fault'+str(i),'fault.lsrk',refuse=True)
         info=integrate(tree,work,run)
         parser_counts,wide_bytes=generate_cases(tree,work,run)
         fault_counts=sweep.result()
     assert sha(compiler.read_bytes())==compiler_hash, 'compiler changed during check'
-    evidence=dict(base=base,bindings_sha256=sha((here/'bindings.txt').read_bytes()),rung3=dict(commands=commands[3],suites=info),pins=dict(exact3=env['EXACT3_PIN'],laser=env['K_PIN']),
+    evidence=dict(base=base,bindings_sha256=sha((here/'bindings.txt').read_bytes()),rung3=dict(commands=commands[3],suites=info,installed_manifest_sha256=sha((here/'adapter/installed.sha256').read_bytes())),pins=dict(exact3=env['EXACT3_PIN'],laser=env['K_PIN']),
         compiler_sha256=compiler_hash,rust=subprocess.check_output(['rustc','--version'],text=True).strip(),
         host=platform.platform(),source_sha256=sha(code.encode()),vectors_sha256=sha(raw.encode()),
         rung1=dict(commands=commands[1],approved=approved,residual=total-approved),

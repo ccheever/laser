@@ -1,0 +1,207 @@
+const CL_DESIGN_SYNTHETIC: u32=1073741824
+
+// One failed Forma attempt. Keep the original list live while delivering
+// callbacks. Do not commit any drops on a non-synthetic diagnostic.
+@export_abi
+pub fn cl_theme_fold(strict: Slice[u8], lines: Slice[u32], edit said, edit kept: Slice[u32]) -> u64:
+  if said.len<lines.len or kept.len<strict.len: return 0xffffffffffffffff
+  var n: u32=0
+  var fatal=false
+  for i in 0..<strict.len:
+    kept[i]=i
+  for i in 0..<lines.len:
+    let line=lines[i]
+    if line<CL_DESIGN_SYNTHETIC:
+      fatal=true
+    else:
+      let j=line-CL_DESIGN_SYNTHETIC
+      if j>=strict.len: return 0xffffffffffffffff
+      kept[j]=CL_NONE
+      if strict[j]==0: continue
+    said[n]=i
+    n+=1
+  if fatal:
+    for i in 0..<strict.len: kept[i]=i
+    return (as_u64(n)<<32)|as_u64(CL_NONE)
+  var count: u32=0
+  for i in 0..<strict.len:
+    if kept[i]!=CL_NONE:
+      kept[count]=i
+      count+=1
+  return (as_u64(n)<<32)|as_u64(count)
+
+@export_abi
+pub fn cl_theme_synthetic(i: u32, edit text: Slice[u8]) -> u64:
+  if i>CL_NONE-CL_DESIGN_SYNTHETIC or text.len<2: return 0xffffffffffffffff
+  text[0]=126
+  let n=cl_decimal(edit dst: text, pos: 1, value: i)
+  if n==CL_NONE: return 0xffffffffffffffff
+  return (as_u64(CL_DESIGN_SYNTHETIC+i)<<32)|as_u64(n)
+
+
+// Interned CSS handles preserve exact string equality. A profile replaces
+// every occurrence of the default stand-in, including later tuples.
+// Disposition 0 means no values, 1 mixed inheritance, 2 varying role.
+// Otherwise bits 2..4 report admission, inheritance and tuple variation.
+@export_abi
+pub fn cl_theme_bind(css: Slice[u32], inherited: Slice[u8], profile: u32, role: bool, edit values: Slice[u32]) -> u32:
+  if css.len!=inherited.len or values.len<css.len: return CL_NONE
+  if css.len==0: return 0
+  var flags: u32=4
+  for i in 0..<css.len:
+    if inherited[i]>1 or css[i]==CL_NONE: return CL_NONE
+    if inherited[i]!=inherited[0]: return 1
+  if inherited[0]!=0: flags=flags|8
+  let stand=css[0]
+  for i in 0..<css.len:
+    var v=css[i]
+    if profile!=CL_NONE and v==stand: v=profile
+    values[i]=v
+    if v!=values[0]: flags=flags|16
+  if role and (flags&16)!=0: return 2
+  return flags
+
+// An inherited entry never reaches the plan. Duration and easing are
+// consumed by the motion pass. A literal synthetic always needs a row.
+@export_abi
+pub fn cl_theme_plan(kind: u32, inherited, synthetic, retained: bool) -> u32:
+  if inherited or not (synthetic or retained): return CL_NONE
+  return cl_theme_kernel_kind(kind)
+
+// The plan stores full tuple order, the measure index keeps only the
+// first occurrence of each distinct text (default first).
+fn cl_theme_measure_distinct(ids: Slice[u32], edit dst: Slice[u32]) -> u32:
+  var n: u32=0
+  for i in 0..<ids.len:
+    var seen=false
+    for j in 0..<n:
+      if ids[dst[j]]==ids[i]:
+        seen=true
+        break
+    if not seen:
+      if n>=dst.len: return CL_NONE
+      dst[n]=i
+      n+=1
+  return n
+
+// Each row carries two normalized keys, a bounded flag, conditional
+// count and a reply from the external colour parser. Keep the lowest
+// currently ready ordinal first, including lower ordinals exposed by
+// a later definition. One heap slot per token, one value per name.
+fn cl_design_enqueue(edit work: Slice[u32], base, count, value: u32) -> unit:
+  facets fuel
+  var i=count
+  while i>0:
+    let j=(i-1)/2
+    if work[base+j]<=value: break
+    work[base+i]=work[base+j]
+    i=j
+  work[base+i]=value
+
+fn cl_design_dequeue(edit work: Slice[u32], base, left: u32) -> u32:
+  facets fuel
+  let first=work[base]
+  let last=work[base+left]
+  var i: u32=0
+  while i<left/2:
+    var j=2*i+1
+    if j+1<left and work[base+j+1]<work[base+j]: j+=1
+    if last<=work[base+j]: break
+    work[base+i]=work[base+j]
+    i=j
+  work[base+i]=last
+  return first
+
+@export_abi
+pub fn cl_theme_profiles(keys: u32, rows: Slice[u32], text: Slice[u8], edit work, edit result: Slice[u32]) -> u32:
+  facets fuel
+  let count=rows.len/5
+  if rows.len%5!=0 or count>result.len/2: return CL_NONE
+  if keys>work.len/2 or count>(work.len-2*keys)/2: return CL_NONE
+  let links=2*keys
+  let heap=links+count
+  for i in 0..<links: work[i]=CL_NONE
+  var at: u32=0
+  var size: u32=0
+  for i in 0..<count:
+    let p=5*i
+    let name=rows[p]
+    let key=rows[p+1]
+    let end=cl_design_end(data: text, i: at)
+    if name>=keys or key>=keys or end==0: return CL_NONE
+    let s=text.tail(at+4).take(end-at-4)
+    at=end
+    if rows[p+2]==0: continue
+    if rows[p+4]!=0 and ks_word(text: s, first: 0, end: 8, pattern: b"color(--"):
+      cl_design_enqueue(edit work:, base: heap, count: size, value: i)
+      size+=1
+    else if rows[p+3]==0:
+      work[links+i]=work[key]
+      work[key]=i
+  if at!=text.len: return CL_NONE
+  var n: u32=0
+  while size>0:
+    size-=1
+    let i=cl_design_dequeue(edit work:, base: heap, left: size)
+    let name=rows[5*i]
+    if work[keys+name]!=CL_NONE: continue
+    let key=rows[5*i+1]
+    var origin=work[keys+key]
+    if origin==CL_NONE: origin=i
+    result[n]=i
+    result[n+1]=origin
+    n+=2
+    work[keys+name]=origin
+    var j=work[name]
+    while j!=CL_NONE:
+      cl_design_enqueue(edit work:, base: heap, count: size, value: j)
+      size+=1
+      j=work[links+j]
+  return n/2
+
+// Each admitted row supplies name, optional role, default, kind,
+// inherited and cumulative tuple end, all in the same text namespace.
+// Output triples hold the destination (0 omitted, 1 measure, 2 motion),
+// default and exclusive end in the distinct measure list.
+@export_abi
+pub fn cl_theme_entry_index(generation: u64, data, tuples: Slice[u32], edit output, edit distinct, edit scratch, edit indices: Slice[u32]) -> u32:
+  facets fuel
+  if data.len%6!=0 or data.len/6>output.len/3: return CL_NONE
+  let source=cl_design_note(generation:,design: 0,packages: CL_NONE,theme: CL_NONE)
+  var store=cl_theme_begin(generation: source.generation)
+  var rows: Arena[ClThemeEntry]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var start: u32=0
+  for i in 0..<data.len/6:
+    let p=6*i
+    let end=data[p+5]
+    if end<start or end>tuples.len or data[p+4]>1: return CL_NONE
+    if data[p]==CL_NONE or data[p+2]==CL_NONE or data[p+3]>8: return CL_NONE
+    let id=cl_theme_add(edit store:,edit rows:,edit values:,generation:,inherited: data[p+4]==1,name: data[p],role: data[p+1],value: data[p+2],kind: FormaKind(tag: data[p+3]),span: i,tuples: tuples.tail(start).take(end-start))
+    if id==CL_NONE: return CL_NONE
+    start=end
+  if start!=tuples.len: return CL_NONE
+  var n: u32=0
+  for i in 0..<store.entries:
+    let row=rows.at(i)
+    let value=cl_theme_value(store:,rows:,values:,generation:,id: i,mode: CL_NONE)
+    if value==CL_NONE: return CL_NONE
+    var target: u32=0
+    if row.inherited==0 and row.kind!=0:
+      if row.kind==5 or row.kind==6:
+        target=2
+      else:
+        target=1
+        let size=cl_theme_count(store:,rows:,values:,generation:,id: i)
+        if size>=scratch.len: return CL_NONE
+        scratch[0]=value
+        for j in 0..<size:
+          scratch[j+1]=cl_theme_value(store:,rows:,values:,generation:,id: i,mode: j)
+        let added=cl_theme_measure_distinct(ids: scratch.take(size+1),edit dst: indices)
+        if added==CL_NONE or added>distinct.len-n: return CL_NONE
+        for j in 0..<added: distinct[n+j]=scratch[indices[j]]
+        n+=added
+    output[3*i]=target
+    output[3*i+1]=value
+    output[3*i+2]=n
+  return n

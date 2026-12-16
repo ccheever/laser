@@ -1,0 +1,122 @@
+from "types.lsrk" import CeVectorNodeRow
+from "paint_reads.lsrk" import ce_vector, ce_written, ce_stack_charge
+
+// Three separate maps share a layout. Visit keys are node numbers.
+// Retained input and parent-site keys include the slot generation.
+// A zero written handle disables accounting. A clone shares the handle.
+pub record CePaintMap:
+	count: u32
+	written: u32
+
+pub record CePaintEntry:
+	key: u64
+	value: u64
+
+pub fn ce_paint_map(written: u32) -> CePaintMap:
+	return CePaintMap(count:0,written:)
+
+pub fn ce_paint_slot(slot, generation: u32) -> u64:
+	return (as_u64(generation)<<32)|as_u64(slot)
+
+fn ce_paint_position(edit rows: Arena[CePaintEntry], count: u32, key: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let item=rows.at(mid)
+		if item.key<key: lo=mid+1
+		else: hi=mid
+	return lo
+
+pub fn ce_paint_find(map: CePaintMap, edit rows: Arena[CePaintEntry], key: u64) -> u32:
+	requires map.count<=rows.len
+	let at=ce_paint_position(edit rows:,count:map.count,key:)
+	if at==map.count: return 0
+	let item=rows.at(at)
+	if item.key!=key: return 0
+	return at+1
+
+fn ce_paint_count(edit counters: Arena[u64], id, size, op: u32) -> unit:
+	if id==0: return
+	let before=counters.at(id-1)
+	counters[id-1]=ce_written(before:,size:,op:)
+
+pub fn ce_paint_store(edit map: CePaintMap, edit rows: Arena[CePaintEntry], edit counters: Arena[u64], key, value: u64) -> bool:
+	facets fuel
+	requires map.count<=rows.len and map.written<=counters.len
+	let index=ce_paint_position(edit rows:,count:map.count,key:)
+	let item=CePaintEntry(key:,value:)
+	var fresh=true
+	if index<map.count:
+		let old=rows.at(index)
+		fresh=old.key!=key
+	if fresh:
+		if map.count==rows.len:
+			let ok=rows.push(item)
+			if not ok: return ok
+		var i=map.count
+		while i>index:
+			let copy=rows.at(i-1)
+			rows[i]=copy
+			i-=1
+		map.count+=1
+	rows[index]=item
+	ce_paint_count(edit counters:,id:map.written,size:0,op:1)
+	return true
+
+pub fn ce_paint_erase(edit map: CePaintMap, edit rows: Arena[CePaintEntry], key: u64) -> bool:
+	facets fuel
+	requires map.count<=rows.len
+	let pos=ce_paint_find(map:,edit rows:,key:)
+	if pos==0: return false
+	for i in pos..<map.count:
+		let copy=rows.at(i)
+		rows[i-1]=copy
+	map.count-=1
+	return true
+
+pub fn ce_paint_clone(map: CePaintMap, edit rows: Arena[CePaintEntry], edit counters: Arena[u64], edit target: Arena[CePaintEntry], edit owner: CePaintMap) -> bool:
+	facets fuel
+	requires map.count<=rows.len and map.written<=counters.len and target.len==0
+	for i in 0..<map.count:
+		if not target.push(rows.at(i)): return false
+	ce_paint_count(edit counters:,id:map.written,size:map.count,op:2)
+	owner=map
+	return true
+
+pub fn ce_paint_compare(edit counters: Arena[u64], id, children: u32) -> unit:
+	requires id<=counters.len
+	if id==0: return
+	let prior=counters.at(id-1)
+	counters[id-1]=prior+ce_stack_charge(n:children)
+
+// Borrowed by ce_stack_project. Refuse short loans before any writes.
+pub fn ce_paint_pack(map: CePaintMap, edit rows: Arena[CePaintEntry], edit words: Slice[u64]) -> bool:
+	facets fuel
+	requires map.count<=rows.len
+	if words.len==0 or map.count>(words.len-1)/2: return false
+	words[0]=as_u64(map.count)
+	for i in 0..<map.count:
+		let item=rows.at(i)
+		words[1+i*2]=item.key
+		words[2+i*2]=item.value
+	return true
+
+// The parent index holds declarations, including declaration zero.
+// Absence is represented by a zero position, never by a declaration.
+pub fn ce_vector_site(map: CePaintMap, edit rows: Arena[CePaintEntry], slot, generation: u32, edit declaration: u32) -> bool:
+	let pos=ce_paint_find(map:,edit rows:,key:ce_paint_slot(slot:,generation:))
+	if pos==0: return false
+	let item=rows.at(pos-1)
+	if item.value>4294967295: return false
+	declaration=as_u32(item.value)
+	return true
+
+pub fn ce_vector_resolve(src: Slice[u32], edit vectors: Arena[CeVectorNodeRow]) -> u32:
+	var row: FixedArray[u32,11]=fixed_new()
+	let status=ce_vector(src:,edit dst:row.as_mut_slice())
+	if status!=0: return status
+	let item=CeVectorNodeRow(node:row[0],site:row[1],current_kind:row[2],current_light:row[3],current_dark:row[4],fill_kind:row[5],fill_light:row[6],fill_dark:row[7],stroke_kind:row[8],stroke_light:row[9],stroke_dark:row[10])
+	if not vectors.push(item): return 3
+	return 0

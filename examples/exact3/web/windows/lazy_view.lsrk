@@ -1,0 +1,29 @@
+from "plan_view.lsrk" import web_view_event, web_view_binding, web_view_nodes, web_view_regions
+
+// Walk the same raw node, handler and binding columns as the pitch
+// check. The provider supplies only form, drawing and world facts.
+@export_abi
+pub fn web_window_view_lazy(nodes, regions, arms, bindings, handlers, inputs, compact, walk, facts, owners, access: Slice[u32], root, site, mask: u32, pages: bool, key: Slice[u8], edit parents: Slice[u32], edit states: Slice[u32]) -> i32:
+	facets fuel
+	if walk.len%2!=0 or facts.len!=walk.len/2+1 or root>=arms.len: return -2
+	if parents.len!=arms.len or states.len!=facts.len: return -1
+	for i in 0..<arms.len:
+		if arms[i]>=web_view_regions(regions): return -2
+		let arm=regions[10*arms[i]+2]
+		parents[i]=0
+		if arm!=0xffffffff: parents[i]=arm+1
+	for j in 0..<facts.len:
+		var id=site
+		if j!=0: id=walk[(j-1)*2]
+		if id>=web_view_nodes(nodes): return -2
+		let p=id*8
+		let first=nodes[p+6]
+		let count=nodes[p+7]
+		if first>handlers.len/4 or count>handlers.len/4-first: return -2
+		var value=nodes[p]
+		if facts[j]!=0 or count>1: value=value|256
+		if count==1 and web_view_event(handlers:,inputs:,h: first)!=0: value=value|256
+		if web_view_binding(nodes:,bindings:,site: id,kind: 0,id: 112)!=0xffffffff: value=value|256
+		if web_view_binding(nodes:,bindings:,site: id,kind: 0,id: 170)!=0xffffffff: value=value|256
+		states[j]=value
+	return web_window_lazy_policy(root: root+1,site:,arm: nodes[site*8+2],regions: compact,parents:,owners:,nodes: states,pages:,key:,access:,mask:)

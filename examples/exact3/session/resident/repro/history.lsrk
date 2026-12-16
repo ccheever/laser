@@ -1,0 +1,3 @@
+// The posted-arrival test needs the committed session record.
+pub fn ses_resident_read_turn(turn: u32) -> u32:
+	return ses_record(range: SesSpan(first: turn, count: 1))

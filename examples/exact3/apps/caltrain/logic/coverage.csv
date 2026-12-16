@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apps/caltrain/logic/src/lib.rs,5,src,untouched,0,,The entire crate declares exports with two macros.

@@ -17,6 +17,7 @@ fn post_cases(plan: &Plan) {
         )
         .unwrap()
     };
+    assert!(!requires_draws(plan, &["unregistered"]));
     let mut stamp = DrawSession::new(1);
     let mut seed = 0x5eed_u64;
     for i in 0..64 {
@@ -74,6 +75,32 @@ fn post_cases(plan: &Plan) {
     }
     let draws = e.take_draws().unwrap();
     let req = &draws[0];
+    let mut reopened = CoreDrawing::new(core(), stamp.advance(), &["chart"], 1.).unwrap();
+    reopened.open("/").unwrap();
+    // Give the new incarnation the same live key and version. Otherwise
+    // a stale version can mask a bypass of the incarnation check.
+    let first = reopened.take_canvas_revision().unwrap().unwrap();
+    reopened.acknowledge_canvas(&first.acknowledgement);
+    let calls = reopened.take_calls();
+    let value = exact_plan::Value::record(vec![exact_plan::Value::Number(12.)]).to_bytes();
+    assert_eq!(
+        reopened.deliver(&calls[0].capability, Reply::Called(Ok(value))),
+        exact_engine_api::Verdict::Accepted
+    );
+    let live = reopened.take_draws().unwrap();
+    let key =
+        |id: &exact_engine_api::DrawIdentity| (id.session, id.node, id.generation, id.version);
+    assert_eq!(key(&req.identity), key(&live[0].identity));
+    assert_eq!(
+        reopened.deliver(
+            &req.capability,
+            Reply::Drawn(Ok(DrawList {
+                lists: vec![],
+                wants_frame: false
+            }))
+        ),
+        exact_engine_api::Verdict::StaleGeneration
+    );
     println!(
         "draw {:?} {:?}",
         req.args,

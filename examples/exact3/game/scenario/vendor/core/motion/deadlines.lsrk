@@ -70,6 +70,9 @@ pub fn gc_motion_copy(s: Slice[u64], edit dst: Slice[u64]) -> bool:
 	return true
 
 // Check size and row count as wide values before converting to offsets.
+fn gc_motion_fits(words: u64) -> bool:
+	return words<=4294967295
+
 fn gc_motion_extent(b: Slice[u64]) -> bool:
 	if b[0]<16 or b[0]>as_u64(b.len) or b[0]%16!=0: return false
 	return b[1]<(b[0]>>4)
@@ -108,7 +111,7 @@ pub fn gc_motion_stage(s: Slice[u64], edit batch: Slice[u64], source: u32, insta
 		if source==0 or s[1]==0: return 0
 	let size=gc_motion_blocks(key.len)<<4
 	let need=batch[0]+size
-	if need>4294967295: return 1
+	if not gc_motion_fits(need): return 1
 	if need>as_u64(batch.len): return need
 	let row=as_u32(batch[0])
 	batch[row]=0
@@ -143,6 +146,7 @@ pub fn gc_motion_stage(s: Slice[u64], edit batch: Slice[u64], source: u32, insta
 
 @export_abi
 pub fn gc_motion_replay(s, batch: Slice[u64]) -> bool:
+	if s.len<16 or batch.len<16: return false
 	return s[5]==4 and batch[1]>0
 
 fn gc_motion_need(s, batch, prior: Slice[u64]) -> u64:
@@ -162,7 +166,7 @@ pub fn gc_motion_seal(edit s: Slice[u64], edit batch: Slice[u64], prior: Slice[u
 	if s.len<16 or batch.len<16: return 0
 	if not gc_motion_extent(s) or not gc_motion_extent(batch) or batch[4]!=0: return 0
 	let need=gc_motion_need(s:,batch:,prior:)
-	if need>4294967295: return 0
+	if not gc_motion_fits(need): return 0
 	if s[6]!=0:
 		if batch[1]>18446744073709551615-s[4]: return 0
 		s[4]=s[4]+batch[1]
@@ -230,6 +234,7 @@ pub fn gc_motion_publish(edit s: Slice[u64], edit batch: Slice[u64], prior: Slic
 // The dense prefix [0,used) is sufficient even with multi-block keys.
 @export_abi
 pub fn gc_motion_retain(s: Slice[u64], staged: bool, capacity: u32) -> u32:
+	if s.len<16: return capacity
 	var used=s[0]
 	if staged: used=16+(s[14]<<4)
 	if s[5]!=5 and gc_motion_contract(capacity: as_u64(capacity),used: used): return as_u32(used)
@@ -253,7 +258,7 @@ pub fn gc_sim_looks_until(s: Slice[u64], serial: u64) -> u32:
 
 @export_abi
 pub fn gc_motion_running(s: Slice[u64], row: u32, tick: u64, paused: bool) -> bool:
-	if paused or row==0: return false
+	if paused or not gc_motion_cursor(s:,row:): return false
 	return tick==0 or s[row+3]>=tick-1
 
 // Result 2 requests overlay values. In particular, a paused or already
@@ -281,15 +286,21 @@ pub fn gc_motion_size(s: Slice[u64]) -> u32:
 	if s.len<16 or not gc_motion_extent(s): return 0
 	return as_u32(s[0])
 
+// Only published row starts can be cursors. Test the wide extent before
+// indexing, including the zero-length and stale-tail cases.
+fn gc_motion_cursor(s: Slice[u64], row: u32) -> bool:
+	if s.len<16 or row<16 or row%16!=0: return false
+	if s[0]>as_u64(s.len) or as_u64(row)+16>s[0]: return false
+	return s[row]<2
+
 @export_abi
 pub fn gc_motion_end(s: Slice[u64], row: u32) -> u64:
-	if row==0: return 0
+	if not gc_motion_cursor(s:,row:): return 0
 	return s[row+3]
 
 @export_abi
 pub fn gc_motion_row(s: Slice[u64], row: u32, edit fields: Slice[u64]) -> bool:
-	if s.len<16 or s[0]>as_u64(s.len) or row<16 or as_u64(row)>=s[0] or row%16!=0 or fields.len<6: return false
-	if s[row]==2: return false
+	if fields.len<6 or not gc_motion_cursor(s:,row:): return false
 	fields[0]=s[row]
 	fields[1]=s[row+1]>>32
 	fields[2]=s[row+1]&4294967295

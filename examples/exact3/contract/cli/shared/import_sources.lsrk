@@ -1,0 +1,51 @@
+from "source_steps.lsrk" import cli_fe_source_step
+
+pub record CliImportSource:
+	name: u32
+	text: u32
+
+pub record CliImportWalk:
+	root: u32
+	path: u32
+	op: u32
+
+// Loans are private to the walk. Operation 1 reads a directory,
+// 2 reads one path, 3 reports overflow and 4 requests the next entry.
+pub fn cli_import_begin(root: u32, directory: bool) -> CliImportWalk:
+	requires root!=4294967295
+	var op: u32=2
+	if directory: op=1
+	return CliImportWalk(root: root,path: root,op: op)
+
+pub fn cli_import_entry(edit walk: CliImportWalk, edit pending: Arena[u32], sources: Arena[CliImportSource], path,kind: u32, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if walk.op!=1 and walk.op!=4: return false
+	if path==4294967295:
+		if pending.len==0:
+			walk.op=0
+			return true
+		walk.path=pending.at(pending.len-1)
+		pending.pop()
+		walk.op=1
+		return true
+	let next=cli_fe_source_step(kind:,used: sources.len,name:)
+	if next==1 and not pending.push(path): return false
+	walk.op=4
+	if next==2 or next==3:
+		walk.op=next
+		walk.path=path
+	return true
+
+pub fn cli_import_supply(edit walk: CliImportWalk, edit sources: Arena[CliImportSource], name,text: u32) -> bool:
+	facets no_gc
+	if walk.op!=2 or name==4294967295 or text==4294967295: return false
+	if not sources.push(CliImportSource(name: name,text: text)): return false
+	walk.op=4
+	if walk.path==walk.root: walk.op=0
+	return true
+
+pub fn cli_import_find(sources: Arena[CliImportSource], name: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<sources.len:
+		if sources.at(i).name==name: return i
+	return 4294967295

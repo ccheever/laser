@@ -22,13 +22,13 @@ def vectors(literal):
     tests=[]
     for i,((initial,limit),group) in enumerate(itertools.groupby(rows,lambda r:tuple(r[:2]))):
         tests.append(f'pub fn test_web_pages_known_{i}() -> bool:')
-        steps=['var data: FixedArray[u8,64]=fixed_new()', 'var ends: FixedArray[u32,12]=fixed_new()',
+        steps=['var index: FixedArray[u32,17]=fixed_new()', 'var data: FixedArray[u8,64]=fixed_new()', 'var ends: FixedArray[u32,12]=fixed_new()',
                'var state: FixedArray[u64,2]=fixed_new()', 'var msg: FixedArray[u8,128]=fixed_new()',
                f'state[0]={initial}', f'state[1]={limit}', 'ends[1]=6']
         steps.extend(f'data[{k}]={b}' for k,b in enumerate(b'/shell'))
         n=1
         for _,_,url,code,count,credit,total,store,error in group:
-            steps.append(f'if web_pages_admit(url: {literal(bytes.fromhex(url))}, edit bytes: data.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut({n+2}), edit state: state.as_mut_slice())!= {code}: return false')
+            steps.append(f'if web_pages_admit(url: {literal(bytes.fromhex(url))}, edit bytes: data.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut({n+2}), edit state: state.as_mut_slice(), edit index: index.as_mut_slice())!= {code}: return false')
             n=int(total)
             steps.append(f'if state[0]!={count} or state[1]!={limit} or ends[{n}]!={len(store)//2}: return false')
             if int(count)<=int(limit):

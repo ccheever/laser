@@ -1,0 +1,17 @@
+pub fn test_gc_saves_scalar() -> bool:
+	var reason: FixedArray[u8, 64]=fixed_new()
+	let invalid=gc_saves_scalar(tag: 6, src: b"", edit reason: reason.as_mut_slice())
+	if invalid.code!=3 or invalid.bits!=0 or invalid.at!=0 or invalid.why!=0 or invalid.length!=0: return false
+	if gc_saves_scalar(tag: 0, src: b"", edit reason: reason.as_mut_slice().take_mut(63)).code!=3: return false
+	if gc_saves_scalar(tag: 0, src: b"", edit reason: reason.as_mut_slice()).code!=0: return false
+	let bad=gc_saves_scalar(tag: 1, src: b"\x02", edit reason: reason.as_mut_slice())
+	if bad.code!=2 or bad.why!=1 or bad.length!=29 or bad.at!=0 or not reason.as_slice().eq_at(23,b"a bool"): return false
+	let extra=gc_saves_scalar(tag: 2, src: b"abcde", edit reason: reason.as_mut_slice())
+	if extra.at!=4 or extra.why!=5 or extra.code!=2: return false
+	let short=gc_saves_scalar(tag: 3, src: b"abc", edit reason: reason.as_mut_slice())
+	if short.at!=3 or short.code!=1: return false
+	var raw: FixedArray[u8, 8]=fixed_new()
+	if gc_saves_scalar_bytes(tag: 4, bits: 4294967295, edit dst: raw.as_mut_slice())!=4: return false
+	if gc_saves_scalar(tag: 4, src: raw.as_slice().take(4), edit reason: reason.as_mut_slice()).bits!=2143289344: return false
+	if gc_saves_scalar_bytes(tag: 5, bits: 18446744073709551615, edit dst: raw.as_mut_slice())!=8: return false
+	return gc_saves_scalar(tag: 5, src: raw.as_slice(), edit reason: reason.as_mut_slice()).bits==9221120237041090560

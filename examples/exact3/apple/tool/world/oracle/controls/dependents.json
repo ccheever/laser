@@ -1,0 +1,68 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "signature": "bb279c1e98126578e4c92062933cb32cfd779d949a8f54315dfdd0e7197c6386",
+  "macos_repeat": {
+    "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+    "status": 101,
+    "suites": 14,
+    "passed": 127,
+    "failed": 1,
+    "ignored": 77,
+    "nested_reports": 0,
+    "refusal": "---- appkit_navigation_scroll_keeps_native_range_and_indicator_clearance stdout ----\n\nthread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (208995399) panicked at host/macos/tests/navigation_insets.rs:60:5:\nmain/main.swift:2895: Precondition failed: only the resting offset is due\n",
+    "failures": [
+      "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
+    ]
+  },
+  "macos_stock": {
+    "command": "cargo test --offline --locked -p exact-macos --test navigation_insets appkit_navigation_scroll_keeps_native_range_and_indicator_clearance -- --test-threads=1 --exact",
+    "status": 101,
+    "suites": 1,
+    "passed": 0,
+    "failed": 1,
+    "ignored": 0,
+    "nested_reports": 0,
+    "refusal": "---- appkit_navigation_scroll_keeps_native_range_and_indicator_clearance stdout ----\n\nthread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (208971214) panicked at host/macos/tests/navigation_insets.rs:60:5:\nmain/main.swift:2895: Precondition failed: only the resting offset is due\n",
+    "failures": [
+      "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
+    ]
+  },
+  "macos_last": {
+    "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+    "status": 0,
+    "suites": 14,
+    "passed": 128,
+    "failed": 0,
+    "ignored": 77,
+    "nested_reports": 0
+  },
+  "ios": {
+    "command": "cargo test --offline --locked -p exact-session-ios --no-fail-fast -- --test-threads=1",
+    "status": 101,
+    "suites": 12,
+    "passed": 71,
+    "failed": 2,
+    "ignored": 86,
+    "nested_reports": 1,
+    "refusal": "---- resident_tests::replacement_compile_refusal_leaves_no_output stdout ----\n\nthread 'resident_tests::replacement_compile_refusal_leaves_no_output' (209065930) panicked at session/ios/src/resident_tests.rs:723:5:\n$LANE_ROOT/scratch/ex-ios-compile-replace-51391/started/source/design/ink.forma:0:0 [forma-unreadable] the app's design `$LANE_ROOT/scratch/ex-ios-compile-replace-51391/started/source/design/ink.forma`: No such file or directory (os error 2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n---- a_refused_publication_or_fixture_leaves_both_journeys_observable stdout ----\nError: Internal(\"seed anchor \\\"  action save\\\\n\\\" matched 0 times\")\n\n\nest across a typed replay and a checkpoint reopen\ntest seeded_stale_host_cannot_overwrite_another_hosts_edit ... ignored, a simulator host observes the source shared with a second host\ntest seeded_unwritable_source_preserves_file_checkpoint_and_uikit ... ignored, real iOS file and checkpoint transaction\ntest typed_properties_round_trip_with_presentation_seeds ... ignored, creates and deletes one iOS simulator at a time\ntest typed_replay_keeps_a_compiler_selected_design ... ignored, replays a fixture with a manifest-selected Forma input on UIKit\n\ntest result: ok. 0 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_session_ios\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 2 targets failed:\n    `-p exact-session-ios --lib`\n    `-p exact-session-ios --test navigation_forms`\n",
+    "failures": [
+      "a_refused_publication_or_fixture_leaves_both_journeys_observable",
+      "resident_tests::replacement_compile_refusal_leaves_no_output"
+    ]
+  },
+  "ios_stock": {
+    "command": "cargo test --offline --locked -p exact-session-ios --lib --test navigation_forms --no-fail-fast -- --test-threads=1 --exact resident_tests::replacement_compile_refusal_leaves_no_output a_refused_publication_or_fixture_leaves_both_journeys_observable",
+    "status": 101,
+    "suites": 2,
+    "passed": 0,
+    "failed": 2,
+    "ignored": 0,
+    "nested_reports": 0,
+    "refusal": "---- resident_tests::replacement_compile_refusal_leaves_no_output stdout ----\n\nthread 'resident_tests::replacement_compile_refusal_leaves_no_output' (209301172) panicked at session/ios/src/resident_tests.rs:723:5:\n$LANE_ROOT/scratch/ex-ios-compile-replace-39627/started/source/design/ink.forma:0:0 [forma-unreadable] the app's design `$LANE_ROOT/scratch/ex-ios-compile-replace-39627/started/source/design/ink.forma`: No such file or directory (os error 2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n---- a_refused_publication_or_fixture_leaves_both_journeys_observable stdout ----\nError: Internal(\"seed anchor \\\"  action save\\\\n\\\" matched 0 times\")\n\n\ntest failed, to rerun pass `-p exact-session-ios --lib`\n     Running tests/navigation_forms.rs ($TREE-target/debug/build/exact-session-ios/08f31b4cb18da947/out/navigation_forms-08f31b4cb18da947)\n\nrunning 1 test\ntest a_refused_publication_or_fixture_leaves_both_journeys_observable ... FAILED\n\nfailures:\n\n---- a_refused_publication_or_fixture_leaves_both_journeys_observable stdout ----\nError: Internal(\"seed anchor \\\"  action save\\\\n\\\" matched 0 times\")\n\n\nfailures:\n    a_refused_publication_or_fixture_leaves_both_journeys_observable\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p exact-session-ios --test navigation_forms`\nerror: 2 targets failed:\n    `-p exact-session-ios --lib`\n    `-p exact-session-ios --test navigation_forms`\n",
+    "failures": [
+      "a_refused_publication_or_fixture_leaves_both_journeys_observable",
+      "resident_tests::replacement_compile_refusal_leaves_no_output"
+    ]
+  }
+}

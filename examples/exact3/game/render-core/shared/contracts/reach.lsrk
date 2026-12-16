@@ -1,0 +1,59 @@
+from "types.lsrk" import RcGeometry, RcGeometryId
+
+// One cache per indexed geometry, with an ordered prefix of borrowed rows.
+// Rebuild indices only after clearing that prefix.
+pub record RcReach:
+	first: u32
+	count: u32
+	low: u32
+	high: u32
+
+pub record RcReachTable:
+	id: RcGeometryId
+	used: u32
+
+pub fn rc_reach_table(id: RcGeometryId) -> RcReachTable:
+	return RcReachTable(id:,used: 0)
+
+pub fn rc_reach_clear(edit table: RcReachTable, id: RcGeometryId) -> bool:
+	if table.id.renderer!=id.renderer or table.id.owner!=id.owner or table.id.index!=id.index: return false
+	table.used=0
+	return true
+
+fn rc_reach_less(row: RcReach, first, count: u32) -> bool:
+	return ((as_u64(row.first)<<32)|as_u64(row.count))<((as_u64(first)<<32)|as_u64(count))
+
+// Return the matching row, or used on a miss.
+pub fn rc_reach_find(table: RcReachTable, rows: Slice[RcReach], first, count: u32) -> u32:
+	requires table.used<=rows.len
+	var lo=0
+	var hi=table.used
+	for step in 0..<32:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		if rc_reach_less(row: rows[mid],first:,count:):
+			lo=mid+1
+		else:
+			hi=mid
+	if lo<table.used and rows[lo].first==first and rows[lo].count==count: return lo
+	return table.used
+
+// Duplicate ranges must have the same result until an index write.
+pub fn rc_reach_add(edit table: RcReachTable, edit rows: Slice[RcReach], geometry: RcGeometry, value: RcReach) -> bool:
+	requires table.used<=rows.len
+	if value.first>geometry.elements or value.count>geometry.elements-value.first: return false
+	var pos=table.used
+	for visited in 0..<table.used:
+		let at=table.used-1-visited
+		let prev=rows[at]
+		if rc_reach_less(row: prev,first: value.first,count: value.count): break
+		if prev.first==value.first and prev.count==value.count:
+			return prev.low==value.low and prev.high==value.high
+		pos=at
+	if table.used==rows.len: return false
+	for shifted in 0..<table.used-pos:
+		let i=table.used-shifted
+		rows[i]=rows[i-1]
+	rows[pos]=value
+	table.used+=1
+	return true

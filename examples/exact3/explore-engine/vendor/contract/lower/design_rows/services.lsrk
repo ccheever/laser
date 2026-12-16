@@ -1,0 +1,43 @@
+// K chooses when a row needs a font provider or a leaf walk. An
+// unreadable enclosing family defers the whole row. The provider
+// keeps only the last successful own-font reply, never an ancestor's.
+@export_abi
+pub fn cl_rows_service(name: Slice[u8],target,ancestors,completed: u32,inherited,unread,fonts,computed: bool,numeric: u32) -> u32:
+  if completed>ancestors and (not fonts or completed-ancestors!=1): return CL_NONE
+  if numeric>2: return CL_NONE
+  if not inherited and not unread:
+    if completed<ancestors: return 8
+    if fonts and completed==ancestors: return 9
+  let op=cl_rows_judge(name:,target:,inherited:,unread:,fonts:,computed:,numbers: numeric==2)
+  if op==7 and numeric==0: return 10
+  return op
+
+// Map physical span ordinals to first equal sites before comparing
+// elements or looking up the diagnostic's position in a representative.
+fn cl_dr_relocate(sites: Slice[u32],edit after: Slice[u32],edit places: Slice[u32]) -> bool:
+  requires places.len%7==0
+  for i in 0..<places.len/7:
+    for j in 1..<4:
+      let p=i*7+j
+      let v=places[p]
+      if v>=sites.len: return false
+      places[p]=sites[v]
+  for i in 0..<after.len:
+    let v=after[i]
+    if v>=CL_NONE-2: continue
+    if v>=sites.len: return false
+    after[i]=sites[v]
+  return true
+
+// Return the next request in the low word and the exact size of the
+// lazy before batch in the high word. All ones refuses a bad loan.
+@export_abi
+pub fn cl_rows_review(first,stale: bool,reached: u32,cells: Slice[u64],ends: Slice[u32],edit sites: Slice[u32],edit after: Slice[u32],edit places: Slice[u32],edit ids: Slice[u32]) -> u64:
+  if sites.len!=ends.len or places.len%7!=0: return 18446744073709551615
+  if cl_rows_identify(cells:,ends:,edit dst: sites)==CL_NONE: return 18446744073709551615
+  if not cl_dr_relocate(sites:,edit after:,edit places:): return 18446744073709551615
+  let op=cl_rows_request(first:,stale:,reached:,after:)
+  if op!=2: return as_u64(op)
+  let count=cl_rows_before(after:,places:,edit ids:)
+  if count==CL_NONE: return 18446744073709551615
+  return (as_u64(count)<<32)+2

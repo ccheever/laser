@@ -130,6 +130,11 @@ pub fn test_cl_term_span_refusal() -> bool:
   if cl_term_test_spans(edit m: m.as_mut_slice(), p: p.as_slice(), spans: dirs.as_slice().take(40), seed: 0)!=5: return false
   dirs[6]=1
   if cl_term_test_spans(edit m: m.as_mut_slice(), p: p.as_slice(), spans: dirs.as_slice().take(44), seed: 0)!=5: return false
+  // A first directory at 41 means 18 directories: the checked half is
+  // validated too.
+  dirs[23]=46
+  if cl_term_test_spans(edit m: m.as_mut_slice(), p: p.as_slice(), spans: dirs.as_slice(), seed: 0)!=5: return false
+  dirs[23]=0
   return cl_term_test_spans(edit m: m.as_mut_slice(), p: p.as_slice(), spans: dirs.as_slice(), seed: 0)==0
 
 pub fn test_cl_term_buffer_edges() -> bool:

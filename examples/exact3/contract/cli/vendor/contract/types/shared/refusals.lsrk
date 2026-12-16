@@ -1,0 +1,63 @@
+// Slot zero counts the ordered rows. A row refers to two UTF-8 ranges
+// and to the original static diagnostic identifier for host publication.
+pub record CtRefusalRow:
+	id_at: u32
+	id_len: u32
+	message_at: u32
+	message_len: u32
+	line: u32
+	col: u32
+	end_col: u32
+	source_id: u32
+	expression: u32
+	identifier: u32
+
+pub fn ct_refusal_create(entry: Slice[u32]) -> CtRefusalRow:
+	requires entry.len>=10
+	return CtRefusalRow(id_at: entry[0], id_len: entry[1], message_at: entry[2], message_len: entry[3], line: entry[4], col: entry[5], end_col: entry[6], source_id: entry[7], expression: entry[8], identifier: entry[9])
+
+pub fn ct_refusal_find(w: Slice[u32], index: u32) -> CtRefusalRow:
+	requires w.len>=1 and index*10+11<=w.len
+	return ct_refusal_create(w.tail(1+index*10))
+
+pub fn ct_refusal_edit(edit w: Slice[u32], index: u32, row: CtRefusalRow) -> bool:
+	requires w.len>=1 and index*10+11<=w.len
+	if index>w[0]: return false
+	let i=1+index*10
+	w[i]=row.id_at
+	w[i+1]=row.id_len
+	w[i+2]=row.message_at
+	w[i+3]=row.message_len
+	w[i+4]=row.line
+	w[i+5]=row.col
+	w[i+6]=row.end_col
+	w[i+7]=row.source_id
+	w[i+8]=row.expression
+	w[i+9]=row.identifier
+	if index==w[0]: w[0]+=1
+	return true
+
+// Return the suffix by narrowing the live prefix. Rows at and beyond
+// the cut survive only until the caller resumes editing the store.
+pub fn ct_refusal_cut(edit w: Slice[u32], at: u32) -> u32:
+	requires w.len>=1
+	if at>w[0] or w[0]>(w.len-1)/10: return 4294967295
+	let count=w[0]-at
+	w[0]=at
+	return count
+
+pub fn ct_refusal_retain(edit w: Slice[u32], keep: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	requires w.len>=1
+	if w[0]>(w.len-1)/10 or keep.len!=w[0]: return false
+	for i in 0..<keep.len:
+		if keep[i]>1: return false
+	var dst: u32=0
+	for i in 0..<keep.len:
+		if keep[i]==0: continue
+		if dst!=i:
+			let row=ct_refusal_find(w:, index: i)
+			if not ct_refusal_edit(edit w:, index: dst, row:): return false
+		dst+=1
+	w[0]=dst
+	return true

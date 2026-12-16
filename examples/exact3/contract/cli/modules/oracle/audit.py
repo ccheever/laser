@@ -44,10 +44,37 @@ def replay_copy():
         return p.stdout
     native.wasm(root,root,os.environ['LASER'],run)
 
+def retained_samples(files):
+    # Opt in only when the caller can identify which files gained tests.
+    # An ordinary checkout always runs the entire sweep.
+    revision=os.environ.get('CLI_MODULES_AUDIT_FROM')
+    if not revision:
+        return {}
+    commit=subprocess.check_output(['git','rev-parse','--verify',revision+'^{commit}'],text=True).strip()
+    def previous(path):
+        return subprocess.check_output(['git','show',commit+':./'+path])
+    old=json.loads(previous('evidence.json'))
+    assert old['exact3_pin']==os.environ['EXACT3_PIN']
+    assert Path('oracle/vectors.tsv').read_bytes().startswith(previous('oracle/vectors.tsv'))
+    changed=set(os.environ['CLI_MODULES_RESAMPLE'].split(','))
+    assert changed and changed<=set(files)
+    retained={}
+    for record in old['rungs']['2']:
+        if not record['name'].startswith('audit_'):
+            continue
+        name=record['name'][6:]
+        if name in files and name not in changed and previous(name)==Path(name).read_bytes():
+            assert record['baseline']['exit']==0 and record['results']
+            record.setdefault('retained_from',commit)
+            record.setdefault('compiler_pin',old['compiler_pin'])
+            retained[name]=record
+    return retained
+
 def audit(w,code,replay,slots):
     root=w/'audit'
     root.mkdir(exist_ok=True)
     files=Path('sources.txt').read_text().splitlines()
+    retained=retained_samples(files)
     own='\n'.join(Path(f).read_text() for f in files)
     assert code.endswith(own)
     for f in files:
@@ -59,6 +86,9 @@ def audit(w,code,replay,slots):
     cmd='if [ -f "${LANE_ROOT:-}/lane-env.sh" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
     cmd+='cat prelude.lsrk '+' '.join(files)+' suite.lsrk > tests.lsrk && exec python3 -B audit.py copy'
     def sample(f):
+        if f in retained:
+            print('retaining',f,retained[f]['compiler_pin'],flush=True)
+            return retained[f]
         path=w/(f+'.tsv')
         path.unlink(missing_ok=True)
         log=w/(f+'.test.jsonl')
@@ -89,7 +119,7 @@ def audit(w,code,replay,slots):
             if run['step']=='wasm' and run['exit'] and 'test' not in run:
                 raise RuntimeError(str(result))
         return dict(name='audit_'+f,command=shlex.join(args).replace(str(w),'$WORK'),
-                    cwd='$WORK/audit',exit=p.returncode,baseline=runs[0],results=results)
+                    cwd='$WORK/audit',compiler_pin=env['K_PIN'],exit=p.returncode,baseline=runs[0],results=results)
     with ThreadPoolExecutor(max_workers=4) as pool:
         yield from pool.map(sample,files)
 

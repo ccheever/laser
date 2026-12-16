@@ -1,0 +1,37 @@
+// Rows hold 32-byte shader keys or 64-byte shader/layout pairs.
+// Find the first missing row, preserving the caller's selection order.
+pub fn gb_missing(expected,actual:Slice[u8],width:u32) -> u32:
+	if width==0 or expected.len%width!=0 or actual.len%width!=0: return GM_NONE
+	let n=expected.len/width
+	let m=actual.len/width
+	for i in 0..<n:
+		let tail=expected.tail(i*width)
+		let row=tail.take(width)
+		var found=false
+		for j in 0..<m:
+			if actual.eq_at(j*width,row):
+				found=true
+				break
+		if not found: return i
+	return n
+
+pub fn gb_unique(rows:Slice[u8],width:u32) -> u32:
+	if width==0 or rows.len%width!=0: return GM_NONE
+	var count:u32=0
+	for i in 0..<rows.len/width:
+		let tail=rows.tail(i*width)
+		let row=tail.take(width)
+		var fresh=true
+		for j in 0..<i:
+			if rows.eq_at(j*width,row):
+				fresh=false
+				break
+		if fresh: count+=1
+	return count
+
+pub fn gb_count(target:u32,keys,pairs:Slice[u8],layouts:bool) -> u32:
+	if target==0:
+		if layouts: return gb_unique(rows:pairs,width:64)
+		return keys.len/32
+	if layouts: return pairs.len/64
+	return gb_unique(rows:keys,width:32)

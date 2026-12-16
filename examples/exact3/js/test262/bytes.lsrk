@@ -1,0 +1,111 @@
+// All input text is borrowed from Rust str or validated at the byte entry.
+fn t262_eq(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn t262_at(s: Slice[u8], p: u32, word: Slice[u8]) -> bool:
+	if p>s.len: return false
+	if word.len>s.len-p: return false
+	return s.eq_at(p,word)
+
+fn t262_find(s: Slice[u8], p: u32, word: Slice[u8]) -> u32:
+	facets fuel
+	var i=p
+	while i<s.len:
+		if t262_at(s:, p: i, word:): return i
+		i+=1
+	return s.len
+
+fn t262_byte(s: Slice[u8], p: u32, ch: u8) -> u32:
+	for i in p..<s.len:
+		if s[i]==ch: return i
+	return s.len
+
+fn t262_left(s: Slice[u8], p: u32) -> u32:
+	facets fuel
+	var i=p
+	while i<s.len:
+		let x=base_scalar(s:, at: i)
+		if not base_whitespace(as_u32(x)): break
+		i=as_u32(x>>32)
+	return i
+
+fn t262_right(s: Slice[u8], lo,hi: u32) -> u32:
+	facets fuel
+	var i=hi
+	while i>lo:
+		var j=i-1
+		while j>lo and (s[j]&192)==128: j=j-1
+		if not base_whitespace(as_u32(base_scalar(s:, at: j))): break
+		i=j
+	return i
+
+fn t262_end(s: Slice[u8], p,lf: u32) -> u32:
+	if lf<s.len and lf>p and s[lf-1]==13: return lf-1
+	return lf
+
+fn t262_next(s: Slice[u8], lf: u32) -> u32:
+	if lf<s.len: return lf+1
+	return lf
+
+// A failed append poisons the cursor, so the caller discards the entire loan.
+fn t262_put(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	if pos>dst.len or s.len>dst.len-pos: return 0xffffffff
+	for i in 0..<s.len: dst[pos+i]=s[i]
+	return pos+s.len
+
+fn t262_dec(edit dst: Slice[u8], pos: u32, value: u64) -> u32:
+	facets fuel
+	var buf: FixedArray[u8,20]=fixed_new()
+	var i: u32=20
+	var x=value
+	while true:
+		i=i-1
+		buf[i]=as_u8(48+(x%10))
+		x=x/10
+		if x==0: break
+	return t262_put(edit dst:, pos:, s: buf.as_slice().tail(i))
+
+fn t262_escape(x: u32) -> bool:
+	facets fuel
+	let table=T262_ESC
+	var lo: u32=0
+	var hi=table.len/3
+	while lo<hi:
+		let mid=lo+((hi-lo)/2)
+		if x<base_word24(data:table,i:mid*3):
+			hi=mid
+		else:
+			lo=mid+1
+	return lo%2==1
+
+fn t262_escape_scalar(edit dst: Slice[u8],pos,c: u32,original: Slice[u8]) -> u32:
+	facets fuel
+	if c==34: return t262_put(edit dst:,pos:,s:b"\x5c\x22")
+	if c==92: return t262_put(edit dst:,pos:,s:b"\x5c\x5c")
+	if c==0: return t262_put(edit dst:,pos:,s:b"\x5c0")
+	if c==10: return t262_put(edit dst:,pos:,s:b"\x5cn")
+	if c==9: return t262_put(edit dst:,pos:,s:b"\x5ct")
+	if c==13: return t262_put(edit dst:,pos:,s:b"\x5cr")
+	if not t262_escape(c): return t262_put(edit dst:,pos:,s:original)
+	let digits=b"0123456789abcdef"
+	var hex: FixedArray[u8,6]=fixed_new()
+	var k: u32=6
+	var x=c
+	while x>0:
+		k=k-1
+		hex[k]=digits[x%16]
+		x=x/16
+	var n=t262_put(edit dst:,pos:,s:b"\x5cu{")
+	n=t262_put(edit dst:,pos:n,s:hex.as_slice().tail(k))
+	return t262_put(edit dst:,pos:n,s:b"}")
+
+fn t262_debug(edit dst: Slice[u8],pos: u32,s: Slice[u8]) -> u32:
+	facets fuel
+	var n=t262_put(edit dst:,pos:,s:b"\x22")
+	var p: u32=0
+	while p<s.len:
+		let x=base_scalar(s:,at:p)
+		let q=as_u32(x>>32)
+		n=t262_escape_scalar(edit dst:,pos:n,c:as_u32(x),original:s.take(q).tail(p))
+		p=q
+	return t262_put(edit dst:,pos:n,s:b"\x22")

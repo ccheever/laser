@@ -374,10 +374,10 @@ exchange only.
 
 | Themes scaffolding | Handwritten lines |
 |---|---:|
-| Rust boundary and callback adapter | 530 |
-| Input packets, Rust examples and stress tests | 1069 |
-| K replay | 526 |
-| Python setup, case transcripts and binding checks | 421 |
+| Rust boundary and callback adapter | 558 |
+| Input packets, Rust examples and stress tests | 1216 |
+| K replay | 650 |
+| Python setup, case transcripts and binding checks | 478 |
 | Shell launcher | 14 |
 
 Themes uses the exchange packets and checker design loan. The table
@@ -385,15 +385,17 @@ counts the additional source under themes only.
 
 | Shared interface tests | Handwritten lines |
 |---|---:|
-| K sibling probes | 411 |
-| Rust input and callback oracle | 82 |
-| Python and JavaScript verification, vendoring, callback replay and shell launcher | 331 |
+| K sibling probes | 792 |
+| Rust input and callback oracles | 125 |
+| Python and JavaScript verification, vendoring, callback replay and shell launcher | 490 |
 
 See [EXPORTS.md](EXPORTS.md) for stable shared K imports and
 [SEAMS.tsv](SEAMS.tsv) for the consumers of each interface.
 Run `./shared/check.sh` for the imported APIs and the recorded three-probe
 case. Run `./shared/check.sh lower` alongside contract/lower for its
-design arena consumer. The themes integration check compares the stock
+design arena consumer and `./shared/check.sh cli` with contract/cli
+for its cache integration. The DTCG and Pen transfer journal retains
+the caller’s baseline across provider calls. The themes integration check compares the stock
 Rust probes with K-materialized inputs in the K-backed checker. Use `python3 oracle/vendor.py "$dst"`
 to stage the parser and public modules. The combined build includes the
 shared modules on both native64 and wasm32.

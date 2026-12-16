@@ -269,6 +269,29 @@ mod typed {
         pub after: u8,
     }
 
+    // A shader parameter record as render-core packs one.
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.tint")]
+    pub struct Tint {
+        pub color: [f32; 4],
+        pub strength: f32,
+        pub mode: u32,
+        pub offset: [i16; 2],
+        pub on: bool,
+        pub inner: Inner,
+        pub layers: [[u8; 3]; 2],
+        pub big: u64,
+        pub small: i8,
+    }
+
+    pub fn tints() -> Vec<Tint> {
+        let inner = Inner { x: 0.5, y: 2.0 };
+        vec![
+            Tint { color: [1.0, 0.5, 0.25, 1.0], strength: 0.75, mode: 3, offset: [-2, 9], on: true, inner, layers: [[1, 2, 3], [4, 5, 6]], big: u64::MAX, small: -1 },
+            Tint { color: [0.0; 4], strength: 0.0, mode: 0, offset: [0, 0], on: false, inner, layers: [[0; 3]; 2], big: 0, small: 0 },
+        ]
+    }
+
     pub fn units() -> Vec<Unit> {
         let mut ring = Seq::new();
         ring.push(7).unwrap();
@@ -478,4 +501,169 @@ pub fn decode_errors() {
         w.str(&e.to_string());
         emit("gdsdecode", w);
     }
+}
+
+// Shared sorts through one warmed scratch, as a renderer reuses it. Mode
+// 0 sorts by key; mode 1 by a comparison (descending key). Each row
+// holds mode, fault, n, the keys, then the original indices in Rust's
+// sorted order.
+pub fn sorts() {
+    let mut scratch = SortScratch::new();
+    let mut seed = 0x2468ace1u32;
+    for n in [0u32, 1, 2, 3, 4, 5, 8, 13, 16, 17, 31, 32, 33, 64, 100, 255, 256, 257] {
+        for spread in [2u64, 5, u64::MAX] {
+            let keys: Vec<u64> = (0..n)
+                .map(|_| {
+                    seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                    let x = ((seed as u64) << 32) | seed.rotate_left(13) as u64;
+                    if spread == u64::MAX { x } else { x % spread }
+                })
+                .collect();
+            for mode in [0u8, 1] {
+                for fault in [SortFault::None, SortFault::ReverseEqual] {
+                    let mut items: Vec<(u64, u32)> = keys.iter().copied().zip(0..).collect();
+                    scratch.set_fault(fault);
+                    if mode == 0 {
+                        shared_sort_by_key_with(&mut items, &mut scratch, |p| p.0);
+                    } else {
+                        shared_sort_by_with(&mut items, &mut scratch, |a, b| b.0.cmp(&a.0));
+                    }
+                    let mut w = Writer::new();
+                    w.u8(mode);
+                    w.u8((fault == SortFault::ReverseEqual) as u8);
+                    w.u32(n);
+                    for &k in &keys {
+                        w.u64(k);
+                    }
+                    for &(_, i) in &items {
+                        w.u32(i);
+                    }
+                    emit("gdssort", w)
+                }
+            }
+        }
+    }
+    scratch.set_fault(SortFault::None);
+}
+
+fn size<T: Data>(v: &T) -> u32 {
+    let mut w = Writer::new();
+    v.encode(&mut w);
+    w.as_bytes().len() as u32
+}
+
+fn whole<T: Data>(v: &T) -> u32 {
+    size(v)
+}
+
+fn record_fields(s: &Shape) -> Vec<(u32, u8, &'static str)> {
+    let Shape::Record(r) = s else { panic!("not a record") };
+    r.fields.iter().map(|f| (f.tag, shape_bytes(&f.shape)[0], f.name)).collect()
+}
+
+// One layout row: the declaration, each field's tag, wire kind and name,
+// then each sample's encoded size of every field.
+fn layout_row(s: &Shape, samples: &[Vec<u32>]) {
+    let fields = record_fields(s);
+    let mut w = Writer::new();
+    w.u8(0);
+    w.section(|w| declaration(s, w));
+    w.u32(fields.len() as u32);
+    for &(tag, kind, name) in &fields {
+        w.u32(tag);
+        w.u8(kind);
+        w.str(name);
+    }
+    w.u32(samples.len() as u32);
+    for sizes in samples {
+        assert_eq!(sizes.len(), fields.len());
+        for &x in sizes {
+            w.u32(x);
+        }
+    }
+    emit("gdsfields", w)
+}
+
+// The snippet check: Rust accepts a declared list exactly when it equals
+// the record's names in order. code, index and field are the K detail.
+fn match_row(s: &Shape, declared: &[&str]) {
+    let names: Vec<&str> = record_fields(s).iter().map(|f| f.2).collect();
+    let mut expect = (0u32, declared.len() as u32, 0u32);
+    for (i, d) in declared.iter().enumerate() {
+        match names.iter().position(|n| n == d) {
+            None => { expect = (3, i as u32, 0); break }
+            Some(j) if j != i => { expect = (4, i as u32, j as u32); break }
+            _ => {}
+        }
+    }
+    if expect.0 == 0 && declared.len() < names.len() {
+        expect = (5, declared.len() as u32, declared.len() as u32);
+    }
+    let mut w = Writer::new();
+    w.u8(1);
+    w.section(|w| declaration(s, w));
+    w.section(|w| {
+        for d in declared {
+            w.str(d)
+        }
+    });
+    w.u8((declared == names.as_slice()) as u8);
+    assert_eq!(declared == names.as_slice(), expect.0 == 0);
+    w.u32(expect.0);
+    w.u32(expect.1);
+    w.u32(expect.2);
+    emit("gdsfields", w)
+}
+
+fn lists(s: &Shape) {
+    let names: Vec<&str> = record_fields(s).iter().map(|f| f.2).collect();
+    let n = names.len();
+    match_row(s, &names);
+    match_row(s, &[]);
+    match_row(s, &names[..n - 1]);
+    let mut swapped = names.clone();
+    swapped.swap(0, 1);
+    match_row(s, &swapped);
+    let mut late = names.clone();
+    late.swap(n - 2, n - 1);
+    match_row(s, &late);
+    let mut extra = names.clone();
+    extra.push(names[0]);
+    match_row(s, &extra);
+    let mut unknown = names.clone();
+    unknown[n / 2] = "zz";
+    match_row(s, &unknown);
+    let mut case = names.clone();
+    let upper = names[1].to_uppercase();
+    case[1] = &upper;
+    match_row(s, &case);
+}
+
+pub fn fields() {
+    let tints = typed::tints();
+    let samples: Vec<Vec<u32>> = tints
+        .iter()
+        .map(|t| {
+            let v = vec![size(&t.color), size(&t.strength), size(&t.mode), size(&t.offset), size(&t.on), size(&t.inner), size(&t.layers), size(&t.big), size(&t.small)];
+            assert_eq!(v.iter().sum::<u32>(), whole(t));
+            v
+        })
+        .collect();
+    layout_row(&typed::Tint::shape(), &samples);
+    let units = typed::units();
+    let samples: Vec<Vec<u32>> = units
+        .iter()
+        .map(|u| {
+            let v = vec![size(&u.alive), size(&u.hp), size(&u.name), size(&u.code), size(&u.path), size(&u.ring), size(&u.grid), size(&u.spot), size(&u.state), size(&u.bytes), size(&u.big)];
+            assert_eq!(v.iter().sum::<u32>(), whole(u));
+            v
+        })
+        .collect();
+    layout_row(&typed::Unit::shape(), &samples);
+    let inner = typed::Inner { x: 1.5, y: -2.0 };
+    assert_eq!(size(&inner.x) + size(&inner.y), whole(&inner));
+    layout_row(&typed::Inner::shape(), &[vec![size(&inner.x), size(&inner.y)]]);
+    lists(&typed::Tint::shape());
+    lists(&typed::Unit::shape());
+    lists(&typed::Inner::shape());
 }

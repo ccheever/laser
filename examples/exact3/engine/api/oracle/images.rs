@@ -1,4 +1,6 @@
 fn image_reads() {
+    let missing=serde_json::from_str::<exact_image_api::ImageSize>(r#"{"session":1}"#).err().unwrap();
+    assert!(missing.to_string().starts_with("missing field `revision`"));
     let cases=[
         r#"{"width":1.25,"height":-0.0,"node":4,"generation":7,"session":5,"revision":2,"source":"\uD83C\uDF4E","extra":{"unknown":[{},4]}}"#,
         r#"[18446744073709551615,0,4294967295,0,"a\tb",0.0,-1.25]"#,
