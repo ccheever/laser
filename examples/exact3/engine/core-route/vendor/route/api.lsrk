@@ -2,6 +2,13 @@ fn rtRequest(req: u32, edit h: Slice[u32]) -> u32:
   facets no_gc, fuel
   let op=rtGet(a: req, key: b"op", h: h)
   let a=rtGet(a: req, key: b"arg", h: h)
+  if rtIs(a: op, s: b"scalars", h: h):
+    let width=rtField(a: req, key: b"width", h: h)
+    let regular=route_regular(width: width)
+    let open=route_is_open(width: width, minimum: rtField(a: req, key: b"minimum", h: h), dual: rtFlag(a: req, key: b"dual", h: h))
+    let answer=rtNew(kind: RT_LIST, edit h: h)
+    let pair=rtPair(a: answer, k: rtN(n: rtHinge(req: req, h: h), edit h: h), v: rtBool(v: regular, edit h: h), edit h: h)
+    return rtPair(a: pair, k: rtN(n: route_default_width(regular: regular), edit h: h), v: rtBool(v: open, edit h: h), edit h: h)
   if rtIs(a: op, s: b"canonical", h: h): return rtCanonical(a: a, edit h: h)
   if rtIs(a: op, s: b"location", h: h): return rtIncoming(a: a, edit h: h)
   if rtIs(a: op, s: b"fragment", h: h): return rtFragment(a: a, edit h: h)
@@ -15,6 +22,9 @@ fn rtRequest(req: u32, edit h: Slice[u32]) -> u32:
     let enc=rtSegment(a: a, edit h: h)
     if enc==0: return rtPathError(msg: rtStr(s: b"a path parameter cannot be empty, `.` or `..`", edit h: h), edit h: h)
     return enc
+  if rtIs(a: op, s: b"insert", h: h):
+    let old=rtInsert(a: a, key: rtName(row: req, h: h), v: rtGet(a: req, key: b"value", h: h), edit h: h)
+    return rtPair(a: rtNew(kind: RT_LIST, edit h: h), k: old, v: a, edit h: h)
   if rtIs(a: op, s: b"slot", h: h):
     let key=rtName(row: req, h: h)
     let p=rtLower(a: a, key: key, h: h)
@@ -23,6 +33,7 @@ fn rtRequest(req: u32, edit h: Slice[u32]) -> u32:
   let checked=rtFlag(a: req, key: b"checked", h: h) or rtFlag(a: req, key: b"indexed", h: h)
   if checked:
     let err=rtCheck(t: t, edit h: h)
+    h[8]=rtAt(a: t, i: 9, h: h)
     if err!=0: return err
   if rtFlag(a: req, key: b"indexed", h: h):
     let ignored26=rtIndex(t: t, launch: true, edit h: h)
@@ -40,3 +51,14 @@ pub fn route_run(src: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u32
   if h[5]!=0 or h[req]!=RT_MAP: return 0
   let value=rtRequest(req: req, edit h: h)
   return rtFinish(value: value, edit dst: dst, edit h: h)
+
+// The adapter asks for this answer with a separate fixed reserve only
+// after exhausting its retry budget. Never publish a partial table.
+@export_abi
+pub fn route_capacity(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let msg: Slice[u8]=b"{\"code\":\"route-capacity\",\"route\":0,\"message\":\"route workspace exhausted\"}"
+  if dst.len<msg.len: return 0
+  for i in 0..<msg.len:
+    dst[i]=msg[i]
+  return msg.len
