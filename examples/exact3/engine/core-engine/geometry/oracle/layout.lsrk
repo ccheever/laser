@@ -39,6 +39,14 @@ fn test_ce_geometry_guards() -> bool:
 	row[27]=1
 	row[28]=1
 	if ce_geometry_eval(src:row.as_slice())!=0: return false
+	row[6]=1
+	row[7]=1
+	row[8]=4
+	row[27]=0
+	if ce_geometry_eval(src:row.as_slice())!=0: return false
+	row[27]=1
+	row[28]=0
+	if ce_geometry_eval(src:row.as_slice())!=0: return false
 	row[25]=4
 	if ce_geometry_eval(src:row.as_slice())!=0: return false
 	row[25]=5
@@ -48,4 +56,5 @@ fn test_ce_geometry_guards() -> bool:
 	row[27]=1
 	if ce_geometry_eval(src:row.as_slice())!=0: return false
 	row[25]=0
+	row[27]=0
 	return ce_geometry_eval(src:row.as_slice())==0

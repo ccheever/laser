@@ -5,13 +5,13 @@
 The partial port assigns 116 files to twenty fixed groups. The lead
 owns paint, engine and the geometry replay. The combined build includes
 fourteen production groups. No test-only group supplies a production
-body. The six geometry rows are awaiting verification.
+body. Two of the six geometry files now have complete engine replay.
 
 | Highest rung | Files | Census lines | Status |
 | --- | ---: | ---: | --- |
-| 0 | 53 | 26,007 | Untouched |
+| 0 | 51 | 25,526 | Untouched |
 | 1 | 2 | 1,325 | Two partial |
-| 2 | 61 | 34,068 | 19 complete, 22 partial and 20 replayed |
+| 2 | 63 | 34,549 | 19 complete, 22 partial and 22 replayed |
 | 3 | 0 | 0 | Stock fixture fails to compile |
 | 4 | 0 | 0 | Coordinator review |
 | Total | 116 | 61,400 | Each path counted once |
@@ -35,7 +35,8 @@ Its individual group checks continue independently. The top-level
 evidence.json describes a previous revision.
 
 [The integration result](shared/integration-evidence.json) uses the
-189-input archive with all fourteen landed group adapters. The public
+195-input archive with all fourteen landed group adapters and the
+facts update request protocol. The public
 trace matched 551 rows. All 41 worker tests passed. The original engine
 library roster had 89 passes and four ignored, plus two passing adapter
 probes. Both stock and adapted contract builds failed with E0063 at
@@ -1736,3 +1737,14 @@ in each run belong to viewport. The assigned tests produced 430 and
 20 distinct input and result tuples. Repetition checks the operation
 history against a fresh adapted capture. None of these counts by
 themselves establish coverage of the six dependency-only cases.
+
+Both adapted configurations ran every test from their original target.
+All 430 portable and 445 native observations matched byte for byte.
+The 28 sample tests passed on every arm and Wasm. Changing the width
+to the height failed all 28. Only captions and local_regions have
+all cases represented in that run. Their 481 census lines now have
+rung 2 evidence in geometry/evidence.json.
+
+The joined 195-input integration evidence now has the same production
+hash as shared/evidence.json. Its separate regenerated-fixture run
+finished with 328 passes and six ignored. The stock failure is unchanged.

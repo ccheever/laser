@@ -1,1 +1,2 @@
 file	line	was	became	reason
+env_ops.lsrk	40	>	>=	The previous branch handles selector five. At this comparison five is impossible, so the two guards reject the same selectors.
