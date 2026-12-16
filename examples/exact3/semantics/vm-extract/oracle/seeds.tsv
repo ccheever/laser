@@ -26,3 +26,7 @@ missing result	if reply==0: return vm_trap(edit io:, code: VM_NO_RESULT	if reply
 pagination	if op>=VM_OP_MORE_RESOURCE:	if op>VM_OP_MORE_RESOURCE:
 run continuation	status==VM_DONE and s.mode==7	status==VM_DONE and s.mode==6
 return default	phase: VM_UNIT_RETURN, tag: VM_NEW_UNIT	phase: VM_UNIT_RETURN, tag: VM_NEW_NONE
+borrowed pair	child: VM_ROOT_ITEM, y:	child: VM_CHILD, y:
+saved caller	caller_end=inner.caller	caller_end=s.base
+saved output	output_end=inner.first	output_end=kept.len
+number sign	tag: VM_NEW_NUMBER, a: ins.number	tag: VM_NEW_NUMBER, a: ins.number & 0x7fffffffffffffff

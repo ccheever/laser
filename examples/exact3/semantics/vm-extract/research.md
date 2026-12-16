@@ -18,6 +18,10 @@ The small Host and Val implementations in oracle are test inputs.
 one holds frames, one holds output shared by nested callbacks and one
 holds comparison paths. Every frame delimits the previous operand and
 output suffixes. This avoids allocating a new caller stack per item.
+K returns the two ranges for each saved frame directly. The adapter
+no longer walks the frame stack backwards and reverses it. A comparison
+pair records whether to request a slice item or a child of a value. This
+removes synthetic list roots and handle arithmetic from the adapter.
 K checks each push. A failed allocation aborts the session, distinct
 from a VM trap. Session destruction releases the arenas. The concrete
 values and extents belong to the caller. The Rust adapter holds those
@@ -40,27 +44,28 @@ produce false even when the first items have incompatible kinds.
 
 [observed] [check.sh](check.sh) produced [evidence.json](evidence.json).
 Both source files reached rung 2. The native owner passed Lean replay
-at 162/247 sites with 85 residual checks. The portable Wasm replay
-approved 192/285 with 93 residual checks. These counts cover different
+at 200/255 sites with 55 residual checks. The portable Wasm replay
+approved 230/293 with 63 residual checks. These counts cover different
 entry units. The original Rust extraction theorems do not transfer to K.
 
 [observed] There were 24 leaf pairs in the first slice. Reversing the
-boolean decision failed its replay. The broader client exercises 197
-equal, 36 equal_items, 613 exec, 42 step and 46 run cases. It includes
+boolean decision failed its replay. The broader client exercises 211
+equal, 39 equal_items, 781 exec, 50 step and 53 run cases. It includes
 128 seeded instructions, all 61 opcodes, all 21 trap variants, nested
-callbacks, retry after Pending, scalar edge cases, explicit malformed
-frames, a depth-150 comparison and a 140-element map. The 934 Rust
-answers include ordered Host calls, effects, remaining credit and the
-public machine after success or trap. The stock answers are independent
-of the K run. The 1,612 session traces are adapter observations including
-empty constructors. Only after matching the Rust answers did we record
-them. They test the exact boundary protocol and carry less independent
+callbacks, retry after Pending, 196 binary64 edge cases, malformed
+frames, a depth-150 comparison and a 140-element map. A missing fetch
+leaves three nested callers with distinct saved stacks and output.
+The 1,134 Rust answers include ordered Host calls, effects, remaining
+credit and the public machine after success or trap. The stock answers
+are independent of the K run. The 1,995 session traces are adapter
+observations including empty constructors. We recorded them only
+after matching the Rust answers. They test the exact boundary protocol and carry less independent
 evidence than the Rust comparisons. Optimized native, checked sanitizer
-and Pilot passed 31 tests each. Node replayed every session on Wasm.
+and Pilot passed 38 tests each. Node replayed every session on Wasm.
 The native owner is target-specific. Wasm uses the same exchange logic
 with local arenas.
 
-[observed] All 27 directed K mutations and seven adapter early returns
+[observed] All 31 directed K mutations and seven adapter early returns
 were rejected. In an exploratory opcode sweep, 27 of 121 literal edits
 survived because contiguous ranges share a decision. Testing every wire
 identity closed that gap. An exploratory machine sweep was discarded
@@ -104,13 +109,13 @@ inside each process and whole-process high-water RSS from wait4.
 
 | Measurement | Rust | K with adapter |
 |---|---:|---:|
-| Median time for 4,000 evaluations | 5.334 ms | 54.022 ms |
-| Median peak RSS | 2,179,072 B | 2,326,528 B |
+| Median time for 4,000 evaluations | 3.937 ms | 20.761 ms |
+| Median peak RSS | 2,195,456 B | 2,326,528 B |
 
-[observed] The median of paired K/Rust ratios was 6.05, with quartiles
-2.75 and 18.19. An extra Rust run divided by the paired Rust time had
-median 1.18 and quartiles 0.78 and 3.03. A prior development run
-measured 5.15 for K/Rust. Shared-host noise is large. This baseline
+[observed] The median of paired K/Rust ratios was 5.26, with quartiles
+4.60 and 5.65. An extra Rust run divided by the paired Rust time had
+median 1.09 and quartiles 0.95 and 1.14. A prior development run
+measured 6.05 for K/Rust. Shared-host noise is large. This baseline
 includes session allocation, image transport, trait calls and cleanup.
 The RSS reading includes the process and does not isolate arena bytes.
 

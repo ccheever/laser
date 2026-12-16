@@ -165,9 +165,7 @@ impl<V: Val, E: Copy> Bridge<V, E> {
         m.pos = p[0] as usize;
         m.stack = self.read(11, p[1], p[2]);
         m.locals = self.read(12, 0, p[3]);
-        let mut caller_end = p[1];
-        let mut output_end = p[5];
-        for i in (0..p[4]).rev() {
+        for i in 0..p[4] {
             let f = self.image(&[14, i]);
             m.callbacks.push(Callback {
                 pc: f[0] as usize,
@@ -179,13 +177,10 @@ impl<V: Val, E: Copy> Bridge<V, E> {
                 next: f[6] as usize,
                 extent: self.extents[f[7] as usize],
                 locals: f[8] as usize,
-                caller: self.read(11, f[9], caller_end),
-                out: self.read(13, f[10], output_end),
+                caller: self.read(11, f[9] & 0xffff_ffff, f[9] >> 32),
+                out: self.read(13, f[10] & 0xffff_ffff, f[10] >> 32),
             });
-            caller_end = f[9];
-            output_end = f[10];
         }
-        m.callbacks.reverse();
     }
     fn value(&mut self, tag: u32, p: Packet) -> Packet {
         let [a, b, c, ..] = p;
@@ -399,7 +394,10 @@ pub fn run<V: Val, H: Host<V>>(host: &mut H, m: &mut Machine<V, H::Extent>) -> R
 fn compare<V: Val>(values: Vec<V>, slices: Option<[&[V]; 2]>) -> Option<bool> {
     let mut b = Bridge::<V, ()>::new();
     b.values = values;
-    let mut msg = packet(&[8, 0, 1]);
+    let mut msg = match slices {
+        Some([xs, ys]) => packet(&[8, width(xs.len()), width(ys.len()), 1]),
+        None => packet(&[8, 0, 1]),
+    };
     loop {
         let (tag, p) = b.exchange(msg);
         if tag == 2 {
@@ -411,32 +409,12 @@ fn compare<V: Val>(values: Vec<V>, slices: Option<[&[V]; 2]>) -> Option<bool> {
                 _ => unreachable!(),
             };
         }
-        if let Some(roots) = slices {
-            // Synthetic roots expose two borrowed slices through Kind::List.
-            if p[0] < 2 && (tag == 10 || tag == 11) {
-                let root = roots[p[0] as usize];
-                msg = if tag == 10 {
-                    packet(&[0, 6, width(root.len())])
-                } else {
-                    let id = b.save(root[p[1] as usize].clone());
-                    packet(&[0, id + 2])
-                };
-                continue;
-            }
-            let mut mapped = p;
-            if matches!(tag, 10 | 11 | 20) {
-                mapped[0] -= 2;
-            }
-            if tag == 20 {
-                mapped[1] -= 2;
-            }
-            msg = b.value(tag, mapped);
-            if tag == 11 {
-                msg[1] += 2;
-            }
+        msg = if tag == 23 {
+            let root = slices.unwrap()[p[0] as usize];
+            packet(&[0, b.save(root[p[1] as usize].clone())])
         } else {
-            msg = b.value(tag, p);
-        }
+            b.value(tag, p)
+        };
     }
 }
 pub fn equal<V: Val>(a: &V, b: &V) -> Option<bool> {

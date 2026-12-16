@@ -106,8 +106,13 @@ def project(name):
 def compare(stock, adapter):
     ops = run(stock, 'ops')
     assert ops == Path('oracle/ops.txt').read_text()
-    vectors = run(stock)
+    vectors = run(stock, 'fixed')
     assert vectors == Path('oracle/vectors.txt').read_text(), 'stock reference drift'
+    # Host arithmetic can generate platform-specific NaNs. Always compare
+    # the actual result bits to the stock executable on this very host.
+    floats = run(stock, 'floats')
+    assert floats
+    vectors += floats
     trace = work/'trace.bin'
     actual = run(adapter, env=dict(os.environ, VM_TRACE=str(trace)))
     if vectors != actual:
@@ -119,10 +124,11 @@ def compare(stock, adapter):
     assert packets == Path('oracle/packets.bin').read_bytes(), 'request or state trace changed'
     reached = set(re.findall(r'^exec Instruction .*?op: (\w+),', vectors, re.M))
     assert reached == {line.split()[1] for line in ops.splitlines()}
-    return dict(opcodes=len(reached), cases=len(vectors.splitlines()),
-                by_entry=Counter(row.split()[0] for row in vectors.splitlines()),
-                traps=Counter(re.findall(r'=> Err\((\w+)', vectors)),
-                packet_sha256=hashlib.sha256(packets).hexdigest())
+    return vectors, dict(
+        opcodes=len(reached), cases=len(vectors.splitlines()), float_cases=len(floats.splitlines()),
+        by_entry=Counter(row.split()[0] for row in vectors.splitlines()),
+        traps=Counter(re.findall(r'=> Err\((\w+)', vectors)),
+        packet_sha256=hashlib.sha256(packets).hexdigest())
 
 
 def replay():
@@ -179,12 +185,13 @@ if action == 'bench':
     bench(stock, adapter)
     sys.exit()
 
-diff = evidence['rung_2'] = compare(stock, adapter)
+reference, diff = compare(stock, adapter)
+evidence['rung_2'] = diff
 diff['laser_test'] = replay()
 diff['wasm'] = wasm()
 print(diff, flush=True)
 evidence['integration'] = integration()
-diff['adapter_bypasses_refused'] = bypass(work/'adapter', work, Path('oracle/vectors.txt').read_text(),
+diff['adapter_bypasses_refused'] = bypass(work/'adapter', work, reference,
                                          Path('oracle/packets.bin').read_bytes(), run)
 diff['k_seeds_refused'] = mutations(work, portable, run, laser)
 diff['k_seed_check'] = 'node oracle/wasm.js $WORK/seed.wasm oracle/packets.bin private'

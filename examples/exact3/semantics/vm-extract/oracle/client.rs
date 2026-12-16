@@ -385,6 +385,71 @@ fn misc() {
         direct(i, stack, "")
     }
 }
+fn image_edges() {
+    // A failed fetch leaves three distinct caller and output ranges live.
+    let mut m = M::new();
+    for n in 1..=3 {
+        m.callbacks.push(Callback {
+            pc: n,
+            filter: n == 2,
+            start: 1,
+            end: 9,
+            list: list(),
+            len: 2,
+            next: 1,
+            out: vec![V::B(true); n],
+            extent: 11,
+            locals: 0,
+            caller: vec![V::index(n); n],
+        });
+    }
+    m.stack = vec![V::None];
+    observe("step", &mut H::new(vec![], ""), &mut m, None);
+    // Return from a nested comparison to a sibling in the borrowed slice.
+    let xs = [list(), V::S("a".into())];
+    for y in [V::S("a".into()), V::S("b".into()), V::None] {
+        let ys = [list(), y];
+        println!("items {xs:?} {ys:?} => {:?}", equal_items(&xs, &ys));
+    }
+}
+
+fn float_edges() {
+    // V::N preserves the raw result bits, including sign and NaN payload.
+    for bits in [
+        0,
+        1 << 63,
+        f64::INFINITY.to_bits(),
+        f64::NEG_INFINITY.to_bits(),
+        0x7ff8_0000_0000_0abc,
+        1,
+        (1 << 63) | 1,
+    ] {
+        let mut i = ins(Number, 0);
+        i.number = f64::from_bits(bits);
+        direct(i, vec![], "");
+        for entry in ["step", "run"] {
+            let mut h = H::new(vec![i, ins(Return, 0)], "");
+            observe(entry, &mut h, &mut M::new(), None);
+        }
+        direct(ins(Opcode::Neg, 0), vec![V::N(bits)], "");
+        for (x, y) in [(V::N(bits), V::number(2.0)), (V::number(2.0), V::N(bits))] {
+            println!("equal {x:?} {y:?} => {:?}", equal(&x, &y));
+            for op in [Add, Sub, Mul, Div, Rem, Lt, Le, Gt, Ge, Eq, Ne] {
+                direct(ins(op, 0), vec![x.clone(), y.clone()], "");
+            }
+        }
+    }
+}
+
+fn fixed() {
+    equality();
+    dispatch();
+    callbacks();
+    boundaries();
+    misc();
+    image_edges();
+}
+
 fn bench() {
     let mut ops = vec![(Number, 0)];
     for _ in 0..32 {
@@ -413,12 +478,11 @@ fn main() {
                 println!("{} {op:?}", op as u8)
             }
         }
+        Some("fixed") => fixed(),
+        Some("floats") => float_edges(),
         _ => {
-            equality();
-            dispatch();
-            callbacks();
-            boundaries();
-            misc()
+            fixed();
+            float_edges();
         }
     }
 }

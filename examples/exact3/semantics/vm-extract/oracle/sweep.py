@@ -21,7 +21,7 @@ def rows(path):
 
 def sweep(work):
     root = work/'frozen'
-    receipt = {'sha256': {}, 'runs': []}
+    receipt = {'compiler_pin': os.environ['K_PIN'], 'sha256': {}, 'runs': []}
     for name in INPUTS:
         dest = root/name
         dest.parent.mkdir(parents=True, exist_ok=True)

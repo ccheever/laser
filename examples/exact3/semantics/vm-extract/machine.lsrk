@@ -35,6 +35,7 @@ record VmCallback:
 	caller: u32
 
 record VmPair:
+	child: u32
 	left: u32
 	right: u32
 	next: u32
@@ -80,6 +81,7 @@ const VM_NUM_EQ: u32=19
 const VM_STR_EQ: u32=20
 const VM_CONCAT: u32=21
 const VM_STR_CMP: u32=22
+const VM_ROOT_ITEM: u32=23
 const VM_FETCH: u32=30
 const VM_CODE_LEN: u32=31
 const VM_STRING: u32=32
@@ -198,7 +200,7 @@ fn vm_eq_finish(edit s: VmState, edit pairs: Arena[VmPair], edit io: Slice[u64],
 			let index=p.next
 			p.next+=1
 			pairs[i]=p
-			return vm_ask(edit s:, edit io:, phase: VM_EQ_CHILD_A, tag: VM_CHILD, a: as_u64(p.left), b: as_u64(index), c: 0)
+			return vm_ask(edit s:, edit io:, phase: VM_EQ_CHILD_A, tag: p.child, a: as_u64(p.left), b: as_u64(index), c: 0)
 		pairs.pop()
 	if s.mode==8:
 		io[0]=as_u64(result)
@@ -207,13 +209,21 @@ fn vm_eq_finish(edit s: VmState, edit pairs: Arena[VmPair], edit io: Slice[u64],
 	let truth=(s.op==VM_OP_EQ)==(result==1)
 	return vm_boolean(edit s:, edit io:, value: truth)
 
+// A pair addresses either two caller slices or two Val handles. Nested
+// pairs always ask the value provider for children of the selected items.
+fn vm_equal_items(edit s: VmState, edit pairs: Arena[VmPair], edit io: Slice[u64], child: u32, y: u64) -> u32:
+	facets fuel
+	if s.x!=y: return vm_eq_finish(edit s:, edit pairs:, edit io:, result: 0)
+	if not pairs.push(VmPair(child:, left: s.left, right: s.right, next: 0, len: as_u32(y))): return VM_REFUSED
+	return vm_eq_finish(edit s:, edit pairs:, edit io:, result: 1)
+
 fn vm_equal(edit s: VmState, edit pairs: Arena[VmPair], edit io: Slice[u64]) -> u32:
 	facets fuel
 	let v=as_u32(io[1])
 	if s.phase==VM_EQ_CHILD_A:
 		s.left=v
 		let p=pairs.at(pairs.len-1)
-		return vm_ask(edit s:, edit io:, phase: VM_EQ_CHILD_B, tag: VM_CHILD, a: as_u64(p.right), b: as_u64(p.next-1), c: 0)
+		return vm_ask(edit s:, edit io:, phase: VM_EQ_CHILD_B, tag: p.child, a: as_u64(p.right), b: as_u64(p.next-1), c: 0)
 	if s.phase==VM_EQ_CHILD_B:
 		s.right=v
 		return vm_eq_start(edit s:, edit io:)
@@ -229,9 +239,7 @@ fn vm_equal(edit s: VmState, edit pairs: Arena[VmPair], edit io: Slice[u64]) -> 
 	if answer!=VM_COMPARE: return vm_eq_finish(edit s:, edit pairs:, edit io:, result: answer)
 	if v==VM_NUMBER: return vm_ask(edit s:, edit io:, phase: VM_EQ_SCALAR, tag: VM_NUM_EQ, a: x, b: y, c: 0)
 	if v==VM_STR: return vm_ask(edit s:, edit io:, phase: VM_EQ_SCALAR, tag: VM_STR_EQ, a: as_u64(s.left), b: as_u64(s.right), c: 0)
-	if s.x!=y: return vm_eq_finish(edit s:, edit pairs:, edit io:, result: 0)
-	if not pairs.push(VmPair(left: s.left, right: s.right, next: 0, len: as_u32(y))): return VM_REFUSED
-	return vm_eq_finish(edit s:, edit pairs:, edit io:, result: 1)
+	return vm_equal_items(edit s:, edit pairs:, edit io:, child: VM_CHILD, y:)
 
 const VM_MAP_LEN: u32=30
 const VM_LIST_KIND: u32=31
@@ -543,6 +551,7 @@ fn vm_reply(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], ed
 // Loading a public Machine image proceeds from the outermost frame inwards.
 // Caller words precede that frame and its output words follow it.
 fn vm_image(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], edit frames: Arena[VmCallback], edit kept: Arena[u32], edit io: Slice[u64]) -> u32:
+	requires io.len>=11
 	let cmd=io[0]
 	let n=as_u32(io[1])
 	if cmd==1:
@@ -576,8 +585,16 @@ fn vm_image(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], ed
 		io[6]=as_u64(f.next)
 		io[7]=as_u64(f.extent)
 		io[8]=as_u64(f.locals)
-		io[9]=as_u64(f.caller)
-		io[10]=as_u64(f.first)
+		// Return both half-open ranges. An inner frame, when present,
+		// marks the end of this frame's saved stack and output.
+		var caller_end=s.base
+		var output_end=kept.len
+		if n+1<frames.len:
+			let inner=frames.at(n+1)
+			caller_end=inner.caller
+			output_end=inner.first
+		io[9]=(as_u64(caller_end)<<32)|as_u64(f.caller)
+		io[10]=(as_u64(output_end)<<32)|as_u64(f.first)
 	return VM_ACK
 
 fn vm_exchange(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], edit frames: Arena[VmCallback], edit kept: Arena[u32], edit pairs: Arena[VmPair], edit io: Slice[u64]) -> u32:
@@ -592,6 +609,12 @@ fn vm_exchange(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32],
 	else:
 		s.mode=as_u32(cmd)
 		if cmd==8:
+			if io[3]==1:
+				s.left=0
+				s.right=1
+				s.x=io[1]
+				let y=io[2]
+				return vm_equal_items(edit s:, edit pairs:, edit io:, child: VM_ROOT_ITEM, y:)
 			s.left=as_u32(io[1])
 			s.right=as_u32(io[2])
 			return vm_eq_start(edit s:, edit io:)
