@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+web.lsrk	4	1	!=	==	refused	62	return word!=0
+web.lsrk	10	1	<	<=	SURVIVED	114	if old<bytes.len:
+web.lsrk	10	1	old<bytes.len	true	SURVIVED	82	if old<bytes.len:
+web.lsrk	11	1	<	<=	refused	18	for i in old..<bytes.len: bytes[i]=0
+web.lsrk	16	1	false	true	refused	80	return ply_bank(plain: false, seeded: false, failed: false)
+web.lsrk	16	1	false	true	refused	73	return ply_bank(plain: false, seeded: false, failed: false)
+web.lsrk	20	1	false	true	SURVIVED	76	return ply_bank(plain: true, seeded: false, failed: false)
+web.lsrk	33	1	which>=counts.len	true	refused	73	if which>=counts.len: return 18446744073709551615

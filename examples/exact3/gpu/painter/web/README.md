@@ -1,13 +1,13 @@
 # gpu/painter/web in Laser K
 
-The module owns a temporary driver per call. A turn releases held replies only on return. K checks poll and submission counts and the replay, pending and trim laws. The dependency supplies actual rendering and validation.
+The module owns a temporary driver per call. A turn releases held replies only on return. K checks poll and submission counts and the replay, pending and trim laws. The differential oracle supplies actual rendering and validation. The K driver specializes to stripes.
 
 ## Interface
 
 | Rust item | K counterpart or boundary | State and effects |
 |---|---|---|
-| painter_steps | gpw_call, gpw_step, gpw_law | K owns turn accounting and progress limits. The painter owns the replay, resources and frame. |
-| waits | gpw_setup | K supplies the one-row device and painter settings. Rust checks absence of inherent blocking methods at Wasm compile time. |
+| painter_steps | painter_steps, gpw_drive, gpw_law | K owns turn accounting and progress limits. The painter owns the replay, resources and frame. |
+| waits | gpw_setup | K supplies the row count only. Rust checks absence of inherent blocking methods at Wasm compile time. |
 
 ## Reproduction
 

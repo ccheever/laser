@@ -27,7 +27,7 @@ counts = evidence["counts"]
 
 def clean(msg):
     for path, label in [(str(work),"$WORK"),(str(target),"$CARGO_TARGET_DIR"),(str(shared),"$DRIVER"),
-                        (str(here),"$CRATE"),(str(root),"$RUST_TREE"),(laser,"$LASER")]:
+                        (str(here),"$CRATE"),(str(exact),"$EXACT3"),(str(root),"$RUST_TREE"),(laser,"$LASER")]:
         msg = msg.replace(path,label)
     return msg
 
@@ -173,6 +173,18 @@ for k,v in c.vendors.items():
     assert read(k)==(exact/(v+".lsrk")).read_text(),k
 if P("vendor/base").exists():
     print(run("python3",exact/"base/refresh.py","vendor/base"))
+if mode=="supplement":
+    saved=work/"evidence.json"
+    previous=json.loads(saved.read_text())
+    for key in ("laser_pin","rust_pin","rustc","crate"):
+        assert evidence[key]==previous[key]
+    assert previous["vector_sha256"]==hashlib.sha256(recorded().encode()).hexdigest()
+    c.supplement(globals())
+    previous["commands"].extend(evidence["commands"])
+    previous["counts"].update(counts)
+    saved.write_text(json.dumps(previous,indent=2)+"\n")
+    print(counts)
+    sys.exit()
 if mode!="record": native()
 if mode=="build": sys.exit()
 if mode=="bench":
@@ -220,6 +232,7 @@ counts["refused_mutations"]=len(c.seeds)
 if hasattr(c,"stock"): c.stock(globals(),libs)
 else: tests(package,cargo("test",[package],"--lib"))
 if P("oracle/adapter/lib.rs").exists(): integrate(libs)
+if hasattr(c,"supplement"): c.supplement(globals())
 counts["rust_passed"]=sum(t["passed"] for t in evidence["tests"].values())
 counts["rust_ignored"]=sum(t["ignored"] for t in evidence["tests"].values())
 (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
