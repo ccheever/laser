@@ -223,3 +223,18 @@ execution. The K owner has no persistent wasm interface. The example
 frames are checked on the host and in Node without a browser pointer.
 The pinned compiler rejects an exported runtime function parameter
 with LSR0105. The lane blocker file includes both minimal reproducers.
+
+## Repository rerun after adding all files
+
+The final Node 24.18.0 attempt passed budgets and then printed
+
+    caps tests: spawnSync node ETIMEDOUT
+    issues: spawnSync node ETIMEDOUT
+    LLP references and metadata: spawnSync python3 ETIMEDOUT
+    Gate exceeded its 60-second budget.
+    4 check(s) failed in 61.52s.
+
+Separate commands on these tracked files returned "All budgets within
+cap. 7 categories inspected.", "22/22 passed", "Issue format passed."
+and "ref-check: ok — 337 LLP docs, 2378 refs in 66428 files, 0 errors,
+0 unchecked". The 60-second gate remains a failed check.
