@@ -16,3 +16,6 @@ if rc_split_digest(s:, at: impl_key):|if false:
 (c<97 or c>102)|(c<96 or c>102)
 return mask>=4096|return false
 by_offset: true)|by_offset: false)
+if op==7: return rc_scan_output|if op==8: return rc_scan_output
+dst[p+4]=as_u8(pattern)|dst[p+4]=as_u8(0)
+if not compact or (emitted&(1<<i))==0:|if true:

@@ -468,3 +468,116 @@ cargo test --offline --locked -p contract --test it \
   forma_rows_check::a_worst_case_write_is_checked_within_the_budget \
   -- --exact --test-threads=1
 ```
+
+## Bounded Directory walks for contract/cli
+
+[observed] The consumer at merge 549c1a092f already has a K policy
+walk. Its host retains a stack of Directory and Vec<String> pairs
+between requests. [The shared module](EXPORTS.md) gives that caller
+a K-owned descriptor stack, pending ticket, bound, error, selection
+and release protocol. The consumer must still adopt it. No change to
+contract/cli or its coverage is claimed here.
+
+The batch is the table that fs_api operation 6 already writes. Each
+child borrows the suffix after its parent's table. The walk reads
+names by offset, so no additional name list is needed. The test
+driver splits a Rust byte vector to fit the existing host interface.
+The walk itself stores six u32 fields per frame. A stale completion
+cannot publish a handle. A failed close still consumes its frame.
+Admission reserves one ticket per eventual close.
+
+[observed] Directly borrowing a local fixed row array as editable
+failed with LSR0107. Forwarding an editable row borrow as a read
+view failed with LSR0105. The public functions now forward one
+exclusive loan. Pure K tests exercise individual record transitions.
+A separate sibling import uses the generated row ABI on zero to
+three frames. The native example compares 39 bounded batches with
+the stock library, including retained handles after a path swap.
+
+The first sample found missing cases for a short row loan and empty
+buffers. The extra tests cover those and the final close ticket.
+The pilot sample also found two equivalent comparisons. Their
+explanations are in mutation-survivors.tsv. Untouched files keep
+the sweep at a13882479 with its pin and input hashes. A full rebuild
+still runs the named faults and all live comparisons.
+
+### Process diagnostics
+
+[observed] The host used to select the EOF category, format line
+and column twice and construct the fallback error string.
+The K terminal function now supplies the category plus both Debug
+and Display strings. The Rust error implementation forwards those
+strings and converts category tags to io::ErrorKind. The guard on
+label allocation is a fast exit. Removing it still propagates the
+same sticky allocation error. This was the sole survivor among
+29 seeded changes in this file. The adapter still transports lines
+and cannot pass one input or output wider than the u32 loan.
+
+### Directory completions
+
+[observed] The old shim saturated the entry limit in Rust, appended
+six words to the history and recognized which results should run
+the stream continuation. K now checks the history cursor and row
+length before an edit. It appends the completion and returns the
+next request. Rust supplies initialized physical storage, raw syscall
+results, opaque streams, owned File conversions and open-ended caller
+closures. The shared bound helper handles the u64 entry limit. The
+first completion sweep rejected all 14 edits. The NT implementation
+and its test suite still require a Windows host. PORTING.md leaves
+these platform files untouched.
+
+### Current check on cd28128f64
+
+Compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 with rustc 1.100.1 (20ddd0171 2026-11-25)
+and Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. All eight base files match snapshot 007.
+Native Lean approved 1,859 of 2,534 sites with 675 checks remaining.
+Wasm approved 1,873 of 2,580. The separate two-module import
+test approved 13 of 43 sites. The [evidence](evidence.json) records the
+generated interface hash and commands.
+
+The reference passed 18 tests. The harvest passed 22 tests.
+All 112 guard decisions matched. Each of the optimized, sanitizer
+and Pilot runs passed 231 tests. Wasm passed 53 private tests and
+178 replay traces under Node. The 173 snapshots and five fatal
+requests matched. Five distinct racing inputs had stable fixtures.
+Four imported walk tests and 39 live bounded batches passed. The
+three decoder entries matched on one million generated inputs each.
+K matched 846 process executions and 21 scaling cases.
+
+All 36 named mutations were rejected. The new sweeps rejected 40 of
+40 Directory edits, 14 of 14 completion edits and 28 of 29 diagnostic
+edits with no timeouts. The sole equivalent change preserved the
+sticky error. The two unsampled equivalent Directory changes were
+rechecked. The earlier 13 files retain 480 seeded edits with 469
+rejected and 11 equivalent on the same pin. Four earlier equivalents
+were checked separately in that run. See mutation-survivors.tsv.
+The adapter passed 19 tests with 18 public observations matching.
+The generated entry wrappers observed 26 entries. All 27 bypasses
+were detected, including the equivalent host substitutions.
+
+The full check returned 1. Only the two contract commands failed,
+both with exit 101. K passed 2,274, failed 117 and ignored 4.
+Stock Rust passed 2,274, failed 117 and ignored 4.
+The same 117 tests failed on both backends and in the pre-change baseline.
+Rung 3 remains blocked. Shipping Rust remains in place.
+
+### Matched workloads on cd28128f64
+
+[observed] The three pairs from `./check.sh bench` each read the same
+4,096-byte file 256 times through the resident reader. The driver
+checked every reply. Times include process startup. Peak RSS is from
+GNU time on Linux. No speed threshold was applied.
+
+~~~csv
+pair,first,rust_ns,k_ns,rust_peak_kib,k_peak_kib
+1,rust-filesystem,21443821,42644626,2304,2304
+2,filesystem,44414624,44895475,2304,2304
+3,rust-filesystem,33353148,58250212,2304,2304
+~~~
+
+In the scale check the 4,000-entry names request took 0.0339 s
+with K and 0.0229 s with Rust. Inventory of the 4,294,967,297-byte
+sparse file matched in both count and digest. K took 43.3735 s
+and Rust took 5.4616 s. These are individual samples on a shared
+host. The streaming window bounds payload storage for inventory.
+Unbounded single loans and aggregate outputs remain unresolved.

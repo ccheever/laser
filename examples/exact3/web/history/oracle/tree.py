@@ -58,7 +58,22 @@ def collect(run,generate=False):
     log=run(exe,'history_vectors','--nocapture',cwd=tree/'web',env=dict(env,HISTORY_TRACE=str(trace)))
     assert '1 passed' in log
     print(log[:250])
-    return ''.join(sorted(set(trace.read_text().splitlines(keepends=True))))
+    lines=trace.read_text().splitlines(keepends=True)
+    # Single-part answers come from the very same Rust calls as the
+    # tab and fragment vectors. Add only the transport header here.
+    for line in list(lines):
+        name,m,data,answer=line.rstrip('\n').split('\t')
+        if name=='tab_emit' and m.endswith(',1'):
+            args='3,1,1,0,'+m
+            carry=0
+        elif name=='fragment_href':
+            args='2,1,1,0'
+            carry=1+int(answer[:2],16)
+            answer=answer[2:]
+        else: continue
+        header=(len(data)//2).to_bytes(4,'little')+carry.to_bytes(4,'little')
+        lines.append(f'history_part\t{args}\t{data}\t{header.hex()}{answer}\n')
+    return ''.join(sorted(set(lines)))
 
 def probe_executable():
     artifacts=(work/'probe-artifacts.jsonl').read_text()

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+draw_records.lsrk	29	1	q.len<CE_DRAW_HEAD	true	refused	2	if q.len<CE_DRAW_HEAD: return 0
+draw_records.lsrk	33	1	slot==0 or slot>ce_drawing_slots(q)	false	refused	3	if slot==0 or slot>ce_drawing_slots(q): return 0
+draw_records.lsrk	33	1	or	and	refused	4	if slot==0 or slot>ce_drawing_slots(q): return 0
+draw_records.lsrk	35	1	q[p+CE_DRAW_LIVE]==0	false	refused	4	if q[p+CE_DRAW_LIVE]==0: return 0
+draw_records.lsrk	48	1	q[p]==key	false	refused	4	if q[p]==key: return i+1
+draw_records.lsrk	83	1	false	true	refused	3	ce_drawing_invalidate(edit q:, p:, cause: 1, gamut: false)
+draw_records.lsrk	114	1	resource==0	false	refused	3	if resource==0: return
+draw_records.lsrk	118	1	q[p+CE_DRAW_LIVE]!=0 and q[p+CE_DRAW_WAIT]==as_u64(resource)	false	refused	4	if q[p+CE_DRAW_LIVE]!=0 and q[p+CE_DRAW_WAIT]==as_u64(resource):
+draw_records.lsrk	129	1	!=	==	refused	3	if q[2]!=0 and q[2]!=theme:
+draw_records.lsrk	129	1	!=	==	refused	3	if q[2]!=0 and q[2]!=theme:
+draw_records.lsrk	132	1	!=	==	refused	3	if q[CE_DRAW_HEAD+i*CE_DRAW_STEP+CE_DRAW_LIVE]!=0: q[4]+=1
+draw_records.lsrk	142	1	p==0 or layout.len!=6	false	refused	3	if p==0 or layout.len!=6: return 8
+draw_records.lsrk	142	1	!=	==	refused	3	if p==0 or layout.len!=6: return 8
+draw_records.lsrk	143	1	!=	==	refused	4	let had=q[p+CE_DRAW_BOX]!=0
+draw_records.lsrk	146	1	true	false	refused	3	if f32_from_bits(as_u32(q[p+CE_DRAW_X+i]))!=f32_from_bits(as_u32(layout[i])): moved=true
+draw_records.lsrk	148	1	and	or	refused	3	if not moved and q[p+CE_DRAW_COLOR]==layout[4] and not gamut: return 0
+draw_records.lsrk	148	1	==	!=	refused	3	if not moved and q[p+CE_DRAW_COLOR]==layout[4] and not gamut: return 0
+draw_records.lsrk	151	1	moved	false	refused	3	if moved:
+draw_records.lsrk	162	1	as_u32(a)==as_u32(b)	false	refused	3	if as_u32(a)==as_u32(b): return a<b
+draw_records.lsrk	162	1	==	!=	refused	2	if as_u32(a)==as_u32(b): return a<b
+draw_records.lsrk	172	1	q[p+CE_DRAW_LIVE]==0	false	refused	4	if q[p+CE_DRAW_LIVE]==0: continue
+draw_records.lsrk	173	1	==	!=	refused	3	if q[p+field]==0 and (not changes or q[p+CE_DRAW_CLEAR]==0): continue
+draw_records.lsrk	173	1	not	(removed)	refused	4	if q[p+field]==0 and (not changes or q[p+CE_DRAW_CLEAR]==0): continue
+draw_records.lsrk	173	1	or	and	refused	3	if q[p+field]==0 and (not changes or q[p+CE_DRAW_CLEAR]==0): continue
+draw_records.lsrk	174	1	or	and	refused	3	if first==0 or ce_drawing_before(a: q[p], b: key):
+draw_records.lsrk	189	1	q[1]!=0	true	refused	3	if q[1]!=0: slot=ce_drawing_first(q:, field:, changes: false)
+draw_records.lsrk	190	1	slot!=0	false	refused	3	if slot!=0:
+draw_records.lsrk	195	1	false	true	refused	3	slot=ce_drawing_first(q:, field:, changes: false)
+draw_records.lsrk	216	1	w*f64_from_bits(scale)<0.5 or h*f64_from_bits(scale)<0.5	true	refused	4	if w*f64_from_bits(scale)<0.5 or h*f64_from_bits(scale)<0.5:
+draw_records.lsrk	222	1	q[p+CE_DRAW_RECORDER]==0	false	refused	3	if q[p+CE_DRAW_RECORDER]==0: q[p+CE_DRAW_RECORDER]=q[0]
+draw_records.lsrk	231	1	p==0	true	refused	3	if p==0: return 8
+draw_records.lsrk	233	1	q[p+CE_DRAW_PENDING]==0	true	refused	3	if q[p+CE_DRAW_PENDING]==0: return 12
+draw_records.lsrk	250	1	reply>4	true	refused	3	if reply>4: return 15
+draw_records.lsrk	253	1	reply==1	true	refused	3	if reply==1:
+draw_records.lsrk	258	1	reply!=0	false	refused	3	if reply!=0: ce_drawing_retire(edit q:, p:)
+draw_records.lsrk	270	1	!=	==	refused	4	return images and ce_drawing_first(q:, field: CE_DRAW_MOUNT, changes: false)!=0
+draw_records.lsrk	277	1	==	!=	refused	4	if slot==0: return 0
+draw_records.lsrk	280	1	q[p+CE_DRAW_LIST]!=0	true	refused	3	if q[p+CE_DRAW_LIST]!=0:
+draw_records.lsrk	303	1	<	<=	refused	4	if q.len<CE_DRAW_HEAD: return
+draw_records.lsrk	303	1	q.len<CE_DRAW_HEAD	false	refused	3	if q.len<CE_DRAW_HEAD: return

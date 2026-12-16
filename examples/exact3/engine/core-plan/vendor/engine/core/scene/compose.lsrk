@@ -1,0 +1,216 @@
+// The pending delta's bookkeeping and the scene's publication state
+// (src/scene_delta.rs `Pending::compose`, `splice_edits`, `Scene::take`,
+// `ack`, `freeze_reader`; src/scene_delta_host.rs `HostPublication`).
+//
+// Pending state, three words: updates in place, the XOR of their slots,
+// and the bytes the delta encodes to.
+//
+// Scene state, three words: the acknowledged epoch, 1 where an epoch is in
+// flight, and that epoch.
+
+const CORE_SP_UPDATES: u32=0
+const CORE_SP_SLOTS: u32=1
+const CORE_SP_BYTES: u32=2
+const CORE_SP_WORDS: u32=3
+
+// Edit kinds: none, created, updated, removed.
+const CORE_SE_NONE: u32=0
+const CORE_SE_CREATED: u32=1
+const CORE_SE_UPDATED: u32=2
+const CORE_SE_REMOVED: u32=3
+// An update's record notes that the row it began from had a border,
+// scroll bounds or typography.
+const CORE_SE_ORIGINAL: u64=0x80
+
+// What compose is told about the slot, as bits.
+const CORE_SC_OLD: u64=1
+const CORE_SC_NEW: u64=2
+const CORE_SC_CHANGED: u64=4
+const CORE_SC_BASE_EXTENDED: u64=8
+const CORE_SC_SAME_EXTENDED: u64=16
+const CORE_SC_EXTENDED: u64=32
+const CORE_SC_BASE_DIRECTED: u64=64
+// The old row (CORE_SC_OLD) has a parent.
+const CORE_SC_OLD_PARENT: u64=128
+const CORE_SC_DIRECTED: u64=256
+const CORE_SC_LAYOUT: u64=512
+
+// The bytes that follow a record's layout for these extended bits
+// (Extended::wire_size).
+@export_abi
+pub fn core_scene_extended_size(bits: u64) -> u64:
+	facets no_gc
+	var n: u64=0
+	if bits!=0: n=1
+	n+=(bits&1)*49
+	n+=((bits>>1)&1)*28
+	n+=((bits>>2)&1)*11
+	n+=(bits>>3)&1
+	return n
+
+// The bytes a record encodes to (EditRecord::bytes): `size` is the text,
+// properties and layout of a created or updated row.
+@export_abi
+pub fn core_scene_record_bytes(kind: u32, size, extended: u64, directed, promoted: bool) -> u64:
+	facets no_gc
+	if kind==CORE_SE_NONE: return 0
+	var n: u64=13
+	if kind!=CORE_SE_REMOVED: n+=size
+	if kind==CORE_SE_CREATED: n+=4
+	n+=core_scene_extended_size(bits: extended&~CORE_SE_ORIGINAL)
+	if promoted: n+=4
+	if directed and kind!=CORE_SE_UPDATED: n-=4
+	return n
+
+// Compose a row's change with the record the pending delta holds for its
+// slot. `previous` is that record's kind (CORE_SE_NONE for none), with its
+// extended byte and bytes. `facts` describes the row the delta began from
+// and the new row (CORE_SC_*), `size` the new row's encoded size and
+// `extended` its extended bits. The state does not change: on CORE_OK
+// res[0] is the record's kind (none to clear the slot), res[1] whether it
+// is directed, res[2] whether it is promoted to the root list, res[3] its
+// extended byte, res[4] whether it keeps the original row, res[5] its
+// bytes and res[6] the delta's bytes with it.
+@export_abi
+pub fn core_scene_compose(pending: Slice[u64], previous: u32, previous_extended, previous_bytes, facts, size, extended: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc
+	if pending.len<CORE_SP_WORDS or res.len<7 or previous>CORE_SE_REMOVED: return CORE_OUT_OF_BOUNDS
+	let has_previous=previous!=CORE_SE_NONE
+	let was_update=previous==CORE_SE_UPDATED
+	let old=(facts&CORE_SC_OLD)!=0
+	let new=(facts&CORE_SC_NEW)!=0
+	var had=false
+	var extended_differs=(facts&CORE_SC_EXTENDED)!=0
+	if was_update: had=(previous_extended&CORE_SE_ORIGINAL)!=0
+	if not has_previous:
+		had=(facts&CORE_SC_BASE_EXTENDED)!=0
+		extended_differs=(facts&CORE_SC_SAME_EXTENDED)==0
+	var old_directed=(facts&CORE_SC_BASE_DIRECTED)!=0
+	if has_previous: old_directed=(facts&CORE_SC_OLD_PARENT)!=0
+	let asked=(facts&CORE_SC_DIRECTED)!=0
+	let promoted=old_directed and new and not asked
+	let directed=asked or (old_directed and not new)
+	var kind=CORE_SE_NONE
+	if old and not new: kind=CORE_SE_REMOVED
+	if new and not old: kind=CORE_SE_CREATED
+	if old and new and ((facts&CORE_SC_CHANGED)!=0 or extended_differs or (had and has_previous)): kind=CORE_SE_UPDATED
+	let is_update=kind==CORE_SE_UPDATED
+	var bits: u64=0
+	if kind!=CORE_SE_NONE and kind!=CORE_SE_REMOVED and (facts&CORE_SC_LAYOUT)!=0 and (facts&CORE_SC_EXTENDED)!=0: bits=extended&0xff
+	if is_update and had: bits=bits|CORE_SE_ORIGINAL
+	let bytes=core_scene_record_bytes(kind:, size:, extended: bits, directed:, promoted:)
+	let held=pending[CORE_SP_BYTES]
+	if previous_bytes>held: return CORE_INTEGER_OVERFLOW
+	let rest=held-previous_bytes
+	if rest>0xffffffffffffffff-bytes: return CORE_ALLOCATION_REFUSED
+	res[0]=as_u64(kind)
+	res[1]=0
+	if directed: res[1]=1
+	res[2]=0
+	if promoted: res[2]=1
+	res[3]=bits
+	res[4]=0
+	if is_update: res[4]=1
+	res[5]=bytes
+	res[6]=rest+bytes
+	return CORE_OK
+
+// Install a composed record's counts once the directory holds it.
+@export_abi
+pub fn core_scene_composed(edit pending: Slice[u64], slot: u32, previous, kind: u32, bytes: u64) -> u32:
+	facets no_gc
+	if pending.len<CORE_SP_WORDS: return CORE_OUT_OF_BOUNDS
+	let was_update=previous==CORE_SE_UPDATED
+	let is_update=kind==CORE_SE_UPDATED
+	if is_update!=was_update:
+		if is_update:
+			pending[CORE_SP_UPDATES]=pending[CORE_SP_UPDATES]+1
+		else:
+			if pending[CORE_SP_UPDATES]==0: return CORE_INTEGER_OVERFLOW
+			pending[CORE_SP_UPDATES]=pending[CORE_SP_UPDATES]-1
+		pending[CORE_SP_SLOTS]=pending[CORE_SP_SLOTS]^as_u64(slot)
+	pending[CORE_SP_BYTES]=bytes
+	return CORE_OK
+
+// A parent's child splices replace `old` bytes of the delta with `new`.
+@export_abi
+pub fn core_scene_resize(edit pending: Slice[u64], old, new: u64) -> u32:
+	facets no_gc
+	if pending.len<CORE_SP_WORDS: return CORE_OUT_OF_BOUNDS
+	let held=pending[CORE_SP_BYTES]
+	if old>held: return CORE_INTEGER_OVERFLOW
+	let rest=held-old
+	if rest>0xffffffffffffffff-new: return CORE_INTEGER_OVERFLOW
+	pending[CORE_SP_BYTES]=rest+new
+	return CORE_OK
+
+// The slot whose original a taken delta releases alone: 1 and the slot
+// where one update stands, 2 where every record must be walked, 0 where
+// none; the counts start again. res[0] is the slot.
+@export_abi
+pub fn core_scene_release_originals(edit pending: Slice[u64], edit res: Slice[u64]) -> u32:
+	facets no_gc
+	if pending.len<CORE_SP_WORDS or res.len<1: return 0
+	let updates=pending[CORE_SP_UPDATES]
+	res[0]=pending[CORE_SP_SLOTS]
+	pending[CORE_SP_UPDATES]=0
+	pending[CORE_SP_SLOTS]=0
+	if updates==0: return 0
+	if updates==1: return 1
+	return 2
+
+const CORE_SS_ACKED: u32=0
+const CORE_SS_FLYING: u32=1
+const CORE_SS_FLIGHT: u32=2
+const CORE_SS_WORDS: u32=3
+
+// Whether the next delta can be taken without waiting for a receipt.
+@export_abi
+pub fn core_scene_has_revision(scene: Slice[u64], any: bool) -> bool:
+	facets no_gc
+	return scene.len>=CORE_SS_WORDS and scene[CORE_SS_FLYING]==0 and any
+
+// Take the pending delta at the head's epoch: false where one is in
+// flight or nothing is pending. res[0] is the acknowledged base.
+@export_abi
+pub fn core_scene_take(edit scene: Slice[u64], epoch: u64, any: bool, edit res: Slice[u64]) -> bool:
+	facets no_gc
+	if scene.len<CORE_SS_WORDS or res.len<1: return false
+	if scene[CORE_SS_FLYING]!=0 or not any: return false
+	scene[CORE_SS_FLYING]=1
+	scene[CORE_SS_FLIGHT]=epoch
+	res[0]=scene[CORE_SS_ACKED]
+	return true
+
+// The host acknowledges the epoch in flight.
+@export_abi
+pub fn core_scene_ack(edit scene: Slice[u64], epoch: u64) -> u32:
+	facets no_gc
+	if scene.len<CORE_SS_WORDS: return CORE_OUT_OF_BOUNDS
+	if scene[CORE_SS_FLYING]==0 or scene[CORE_SS_FLIGHT]!=epoch: return CORE_STALE_BASE
+	scene[CORE_SS_ACKED]=epoch
+	scene[CORE_SS_FLYING]=0
+	scene[CORE_SS_FLIGHT]=0
+	return CORE_OK
+
+// Freeze the head's epoch for an external publication. The epoch in
+// flight must be `previous` (none where `flying` is false).
+@export_abi
+pub fn core_scene_freeze(edit scene: Slice[u64], flying: bool, previous, epoch: u64) -> u32:
+	facets no_gc
+	if scene.len<CORE_SS_WORDS: return CORE_OUT_OF_BOUNDS
+	let now=scene[CORE_SS_FLYING]!=0
+	if now!=flying or (now and scene[CORE_SS_FLIGHT]!=previous): return CORE_STALE_BASE
+	scene[CORE_SS_FLYING]=1
+	scene[CORE_SS_FLIGHT]=epoch
+	return CORE_OK
+
+// The scene's splice base: res[0] acknowledged, res[1] 1 where frozen,
+// res[2] the frozen epoch.
+@export_abi
+pub fn core_scene_base(scene: Slice[u64], edit res: Slice[u64]) -> bool:
+	facets no_gc
+	if scene.len<CORE_SS_WORDS or res.len<3: return false
+	for k in 0..<CORE_SS_WORDS:
+		res[k]=scene[k]
+	return true

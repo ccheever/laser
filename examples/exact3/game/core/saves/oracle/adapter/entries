@@ -26,6 +26,7 @@ gc_saves_parse
 gc_saves_payload
 gc_saves_plan
 gc_saves_prepare
+gc_saves_queue
 gc_saves_rate
 gc_saves_refusal
 gc_saves_removed
@@ -35,6 +36,9 @@ gc_saves_routes
 gc_saves_slot
 gc_saves_step
 gc_saves_target
+gc_saves_unpack
+gc_saves_value
+gc_saves_words
 gc_saves_write
 gc_section_capacity
 gd_added

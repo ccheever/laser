@@ -23,8 +23,8 @@
         "cwd": "$WORK",
         "command": "$LASER build values.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libvalues.a",
         "exit": 0,
-        "approved": 942,
-        "residual": 644
+        "approved": 961,
+        "residual": 663
       },
       {
         "name": "verify_faces",
@@ -39,8 +39,8 @@
         "cwd": "$WORK",
         "command": "$LASER build faces.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libfaces.a",
         "exit": 0,
-        "approved": 989,
-        "residual": 730
+        "approved": 1008,
+        "residual": 749
       },
       {
         "name": "verify_manifest_value",
@@ -55,8 +55,8 @@
         "cwd": "$WORK",
         "command": "$LASER build manifest_value.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libmanifest_value.a",
         "exit": 0,
-        "approved": 1006,
-        "residual": 703
+        "approved": 1025,
+        "residual": 722
       },
       {
         "name": "verify_projection",
@@ -71,8 +71,8 @@
         "cwd": "$WORK",
         "command": "$LASER build projection.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libprojection.a",
         "exit": 0,
-        "approved": 1050,
-        "residual": 742
+        "approved": 1069,
+        "residual": 761
       },
       {
         "name": "verify_mcp",
@@ -87,8 +87,8 @@
         "cwd": "$WORK",
         "command": "$LASER build mcp.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libmcp.a",
         "exit": 0,
-        "approved": 1042,
-        "residual": 714
+        "approved": 1061,
+        "residual": 733
       },
       {
         "name": "verify_web",
@@ -103,8 +103,8 @@
         "cwd": "$WORK",
         "command": "$LASER build web.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libweb.a",
         "exit": 0,
-        "approved": 1075,
-        "residual": 795
+        "approved": 1094,
+        "residual": 814
       },
       {
         "name": "verify_face_read",
@@ -119,8 +119,8 @@
         "cwd": "$WORK",
         "command": "$LASER build face_read.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libface_read.a",
         "exit": 0,
-        "approved": 791,
-        "residual": 633
+        "approved": 810,
+        "residual": 652
       },
       {
         "name": "verify_effects",
@@ -135,8 +135,8 @@
         "cwd": "$WORK",
         "command": "$LASER build effects.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libeffects.a",
         "exit": 0,
-        "approved": 270,
-        "residual": 174
+        "approved": 289,
+        "residual": 193
       },
       {
         "name": "verify_schema",
@@ -151,8 +151,8 @@
         "cwd": "$WORK",
         "command": "$LASER build schema.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libschema.a",
         "exit": 0,
-        "approved": 1118,
-        "residual": 870
+        "approved": 1137,
+        "residual": 889
       },
       {
         "name": "verify_tool_schema",
@@ -167,8 +167,8 @@
         "cwd": "$WORK",
         "command": "$LASER build tool_schema.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libtool_schema.a",
         "exit": 0,
-        "approved": 1160,
-        "residual": 935
+        "approved": 1179,
+        "residual": 954
       },
       {
         "name": "verify_routes",
@@ -183,8 +183,8 @@
         "cwd": "$WORK",
         "command": "$LASER build routes.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libroutes.a",
         "exit": 0,
-        "approved": 1184,
-        "residual": 988
+        "approved": 1203,
+        "residual": 1007
       },
       {
         "name": "verify_agent_manifest",
@@ -199,8 +199,8 @@
         "cwd": "$WORK",
         "command": "$LASER build agent_manifest.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libagent_manifest.a",
         "exit": 0,
-        "approved": 1344,
-        "residual": 1167
+        "approved": 1363,
+        "residual": 1186
       }
     ],
     "2": [
@@ -582,7 +582,7 @@
         "command": "kmutate values.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/values-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test values_test.lsrk'",
         "exit": 1,
         "reused": true,
-        "inputs_sha256": "6054c0ec34111001c80b120c3173a32bf811bb5c20901624e3450fd624631aea",
+        "inputs_sha256": "93a0b3647292d666f6ba0065cfdd74120b7ba92c40b236b760fa228c02992e7f",
         "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 450,
         "seeded": 40,
@@ -595,7 +595,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "20",
+            "seconds": "11",
             "source": "if k<0: return k"
           }
         ],
@@ -609,6 +609,8 @@
         "reused": true,
         "inputs_sha256": "8cdb08698bcd17e64bfb563df73124dba7ebec50fa125f402ea8cac0334265c9",
         "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "current_inputs_sha256": "406ccf2134ea7c8cb29b65bc9da6016eaec6c4983ccae29f7dcf18f25f98b42b",
+        "replay_sha256": "cb3db3dfac58e9dc330eea2407066e4cf097b4d4d5dbeb427adc6ab452839b7c",
         "possible": 356,
         "seeded": 40,
         "refused": 35,
@@ -674,6 +676,8 @@
         "reused": true,
         "inputs_sha256": "f126a6280d3a67e284eedb0439208c93fa944b037b39e9d31ea39653fc8f3943",
         "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "current_inputs_sha256": "141fda1eabd32a2b1e92944bd49edf884655fc891e412db537835e4cad1a891a",
+        "replay_sha256": "441a1b2fd5b65b1dc18529fd482828e3f0b48507eed45e9c3c3ab16021a0a36a",
         "possible": 458,
         "seeded": 40,
         "refused": 40,
@@ -688,6 +692,8 @@
         "reused": true,
         "inputs_sha256": "c680849005ac379dac138ce71012101ffc810decef3ea3a4c99b1ac670b5c56b",
         "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "current_inputs_sha256": "cb5087e01664ccdbb6cfd2fb768a473969c016f4899b0d474c6b13fbd498b2bb",
+        "replay_sha256": "75becfcf632ce924e5d20f60daf33ea22da940fc188b81c13dc92c2568e57c6a",
         "possible": 371,
         "seeded": 40,
         "refused": 40,
@@ -702,6 +708,8 @@
         "reused": true,
         "inputs_sha256": "4a32a538fbab46567487121bb4e05811811d565cd668054e34526b7c74e20c32",
         "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "current_inputs_sha256": "b810e6c94774109ab3dfbf308e99b452683f4014aff8e84c92916bc5c79309c6",
+        "replay_sha256": "ca23d0d9b827fe61e1750e9ade5a8b9c5f9d33cfda8c2127a8fd3fa6e360aa2e",
         "possible": 576,
         "seeded": 40,
         "refused": 35,
@@ -767,6 +775,8 @@
         "reused": true,
         "inputs_sha256": "158760595fa2168362f5cd06c4e574044bba13208e23b1726e56178e17c1d5bf",
         "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "current_inputs_sha256": "e921973517ad1ae07f0e1e7abfcc39f23309b8fa6d9599887a468b068ee9a696",
+        "replay_sha256": "fe321043c804d1445b553abdf98bb8b87dc9a0735116dc50b7faa284b9714ac4",
         "possible": 203,
         "seeded": 40,
         "refused": 38,
@@ -802,6 +812,8 @@
         "reused": true,
         "inputs_sha256": "73b046e69ce915e779bfcc6c1d5cc1c96c4523ff6e1c8af299f15031864c1b4e",
         "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "current_inputs_sha256": "c671229869dc2c306328ec3409f978a4260135145e403afef7dcbaf015406ce2",
+        "replay_sha256": "3d877f507d4054acda97a4512f626472a67795009a4b5653acdf0868bd679d42",
         "possible": 213,
         "seeded": 40,
         "refused": 40,
@@ -816,6 +828,8 @@
         "reused": true,
         "inputs_sha256": "decf8058d265724138f90dd5cfaf446d7dec6affc9c3e4f7caf6411da29db4bc",
         "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "current_inputs_sha256": "2697edbbe3ca32d70f1eaaf3ba62395a4db71f1b1dc9ceae0330c28fa871d5c9",
+        "replay_sha256": "a6e12ca796c843f62e8ee900dafe650bb5b85b1e83f88f92a58c52f7af2b1dda",
         "possible": 35,
         "seeded": 35,
         "refused": 33,
@@ -851,6 +865,8 @@
         "reused": true,
         "inputs_sha256": "1c86102681c97f614dbaeb357a7527c448fc883ad2cec2c6e0945c06332fc202",
         "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "current_inputs_sha256": "662eae0f850e57cb8163ac5acdcd1750e03e72e7cf5ab466f0694594220c4a8b",
+        "replay_sha256": "2a1aedc08e6d1b77098c77b1de6630d1cef42a3f8030eac9b6b617a337f96890",
         "possible": 431,
         "seeded": 40,
         "refused": 40,
@@ -865,6 +881,8 @@
         "reused": true,
         "inputs_sha256": "d43f459b5fe61e195b3a42991f27096acfb31d57d05f1f5f2cb96a92f02e353a",
         "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "current_inputs_sha256": "9c860f48c0d0d9e7ab87a874e87efc28a1100481e991f20579bd0b684b7edf0d",
+        "replay_sha256": "519bb87768edb68cb478f6c751c2e67d47cced51a5f24b4c18aab0c67051ae87",
         "possible": 395,
         "seeded": 40,
         "refused": 38,
@@ -900,6 +918,8 @@
         "reused": true,
         "inputs_sha256": "e5a942cdf44d1e9e59f5299ed970666de1ce09114e6ac0de346e3c22accf9b71",
         "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "current_inputs_sha256": "102f56db8ed8e53e8837da81b234823aface88e790bb733f2b1695ce36b72272",
+        "replay_sha256": "85501d01d90e49c345bb13242b7a31ce578d352371dd5959a0434b563556753b",
         "possible": 460,
         "seeded": 40,
         "refused": 39,
@@ -925,6 +945,8 @@
         "reused": true,
         "inputs_sha256": "d794ca3512f8c7f348e8fabc65726376d1cbb6334b5d1eb10eafe1d77b6f6b5e",
         "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "current_inputs_sha256": "5f04eb72aa2ab295e8263c959f1ccbd538f3b66cd908ea35af73fc15cb715105",
+        "replay_sha256": "e17233faef07ea38732eb5693747a995bd18fb14954cc5325262b375de290ea1",
         "possible": 441,
         "seeded": 40,
         "refused": 37,

@@ -50,6 +50,13 @@ pub(super) fn run(){
         events.extend([(0,1,a),(0,2,a),list,(1,2,a),(1,0,b),(1,3,b),list,(0,0,b),see,list]);
         trace(None,stale,&events);
     }
+    // Keep the sparse list live while two fresh ids enter the same leaf
+    // neighbourhood. The lower moved id must emit their pair first.
+    for limit in [None,Some(0),Some(1),Some(2),Some(3)]{
+        trace(limit,false,&[(0,23,b),list,(0,7,a),(0,2,a),list,(0,2,b),list]);
+        trace(limit,false,&[(0,23,a),(0,21,a),list,(0,1,a),(0,5,a),list,(1,1,a),list]);
+        trace(limit,false,&[(0,23,a),list,(0,3,a),(0,7,a),(0,9,a),list]);
+    }
     // A containment boundary on each axis and the next outward value.
     for axis in [V::X,V::Y,V::Z]{
         let edge=V::splat(1.05);
@@ -81,6 +88,7 @@ pub(super) fn run(){
         trace(if seed%3==0{Some((seed%7) as usize)}else{None},false,&events);
     }
     predictions();
+    materials();
 }
 use exact_game_core::{Game,Identity,Registration,Sim,Input};
 struct Scene;
@@ -189,6 +197,43 @@ fn predictions(){
             row.push(index.held(&body) as u32);
             put(&mut row,index.cold_bound(&proxy));
             emit("candidate",row);
+        }
+    });
+}
+
+struct RollingScene;
+impl Game for RollingScene{
+    type Args=();
+    fn registration()->Registration{register_rolling(Registration::new())}
+    fn setup(w:&mut World,_:&()){initialize(w,None);}
+    fn tick(_: &mut World,_:&Input,_:&()){}
+}
+fn materials(){
+    use exact_game_collide::{Collider,Shape};
+    let mut sim=Sim::new::<RollingScene>((),0,Identity::default()).unwrap();
+    sim.edit(|w|{
+        let tiny=f32::from_bits(1);
+        for (friction,restitution,arm) in [
+            (0.,0.,0.),(-0.,-0.,-0.),(tiny,1.,tiny),(1.,0.25,0.5),(f32::MAX,1.,f32::MAX),
+            (-tiny,1.,1.),(f32::INFINITY,0.,0.),(f32::NAN,1.,tiny),(0.,-tiny,0.),
+            (0.,f32::from_bits(0x3f800001),tiny),(0.,f32::NAN,0.),
+            (0.,1.,-tiny),(0.,1.,f32::INFINITY),(0.,1.,f32::NAN),
+        ]{
+            for present in [false,true]{
+                let e=w.spawn((Transform(Pose::default()),Material{friction,restitution},RollingResistance{arm}));
+                if present {w.insert(e,Collider::new(Shape::Box{half:V::ONE}));}
+                for enabled in [false,true]{
+                    let result=Proxy::read(w,e,e,Pose::default(),PhysicsConfig::default(),enabled);
+                    let status=match result{
+                        Ok(_)=>0,Err(StepError::Invalid("nonfinite scalar"))=>1,
+                        Err(StepError::Invalid("material"))=>2,
+                        Err(StepError::Invalid("rolling resistance on a root with no collider"))=>3,
+                        Err(StepError::Invalid("rolling resistance"))=>4,
+                        Err(e)=>panic!("{e:?}"),
+                    };
+                    emit("material",vec![11,friction.to_bits(),restitution.to_bits(),arm.to_bits(),present as _,enabled as _,status]);
+                }
+            }
         }
     });
 }

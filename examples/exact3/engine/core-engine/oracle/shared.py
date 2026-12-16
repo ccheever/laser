@@ -1,6 +1,9 @@
 """Check the published interfaces as sibling modules and in the joined library."""
 import hashlib
 import clock_link
+import paint_link
+import publication_link
+import scope_link
 import json
 import os
 from pathlib import Path
@@ -15,11 +18,12 @@ def stage(root):
     root.mkdir(exist_ok=True, parents=True)
     shutil.copy('types.lsrk', root)
     (root / 'clock_reads.lsrk').write_text(clock_link.source())
-    # Exercise the unchanged snapshot consumer on frame exports.
-    snapshot = Path('snapshot/snapshot.lsrk').read_text()
-    begin = snapshot.index('@export_abi\npub fn ce_snapshot_scope_read(')
-    end = snapshot.index('// Resolve the source of a derive', begin)
-    (root / 'scope.lsrk').write_text(snapshot[begin:end])
+    (root / "paint_reads.lsrk").write_text(paint_link.sibling())
+    (root / "build_cursor.lsrk").write_text("pub " + paint_link.cursor())
+    (root / "drive_clock.lsrk").write_text("pub " + clock_link.drive())
+    (root / "publication.lsrk").write_text(publication_link.sibling())
+    (root / "scope.lsrk").write_text(scope_link.source())
+    (root / "drain.lsrk").write_text("pub " + publication_link.drain())
     for path in Path('shared').glob('*.lsrk'):
         shutil.copy(path, root)
 
@@ -95,6 +99,7 @@ def probe(c):
     root = c.scratch / 'shared'
     stage(root)
     results = {}
+    import build_probe
     for path in sorted(Path('shared').glob('*_test.lsrk')):
         name = path.name.removesuffix('_test.lsrk')
         source = root / path.name
@@ -128,6 +133,7 @@ def probe(c):
     data['joined_wasm'] = int(c.run('node', 'shared/posted_wasm.js', c.scratch / 'combined.wasm'))
     assert data['joined_native'] == data['joined_wasm'] == data['sibling_wasm'] > 0
     data.update(posted_adapter(c))
+    results["build_store"].update(build_probe.probe(c))
     return results
 
 def shell_adapter(c):

@@ -122,3 +122,99 @@ result, including after a successful rename.
 ### File lock
 
 `shared/lock.lsrk` publishes `AtStoreLock(path, file, held)` and `at_lock_new`, `at_lock_opened`, `at_lock_acquired`, `at_lock_take`, `at_lock_find`. The missing file is `u32::MAX`. Opened files stay with the host until K requests close or ownership transfer. Taking the slot twice yields the missing value on the second call.
+
+## World archive product
+
+`shared/world_product.lsrk` supplies `AtWorldSource` with surface, package, directory, asset and shader name and byte handles. Use `at_world_source_new`, `at_world_source_find`, `at_world_source_attach` and `at_world_source_bundles` in ordered arena storage. A negative bundle count requests a larger loan without writes. `AtWorldArchiveProduct` stores the manifest, archive, isolated object, Darwin flag and published handle. Use `at_world_product_new` and `at_world_product_report` with successful stages 17 and 27. The absent handle is u32::MAX.
+
+## World lockfile selection
+
+`shared/world_lock.lsrk` publishes `AtWorldLockChoice` and `at_world_lock_new`, `at_world_lock_find`, `at_world_lock_path`, `at_world_lock_advance` and the three-word `at_world_lock_step` ABI. The app lockfile wins over the game workspace. An existing output is never replaced. A failed copy propagates its original error.
+
+## World staging
+
+`shared/world_stage.lsrk` publishes `AtWorldStaging(directory, manifest, source, action, failure)`, `at_world_stage_new`, `at_world_stage_find`, `at_world_stage_advance`, `at_world_stage_manifest` and `at_world_stage_path`. The path routine accepts raw Unix bytes. Kinds 1 through 7 select the table directory, manifest, source, output lock, app lock, game lock and isolated object. Negative sizes request a larger buffer with no writes.
+
+## Catalogue entry
+
+`shared/entry.lsrk` publishes `AtCatalogueEntry(recipe, archive, key)` and `AtRecipeDirectory(argument, name)`. Append an existing recipe range and two interned handles using `at_entry_append`. Find the first matching archive with `at_entry_find`. `at_entry_directory` returns the local argument index and a name span into the recipe byte arena. The missing argument is u32::MAX. A present argument with a zero-length name has no final file name.
+
+## Recipe execution
+
+`shared/execute.lsrk` exports `AtRecipeExecution(request, status, payload)`, `at_recipe_execute_begin`, `at_recipe_execute_find`, `at_recipe_execute_complete` and `at_recipe_execute_take`. Operation 19 carries the zero-based recipe, worker and u64 job share. Only matching completions consume the request. Taking the result twice yields u32::MAX. The queue remains with the catalogue inputs scheduler.
+
+## Recipe outcomes
+
+`shared/outcome.lsrk` publishes `AtRecipeOutcome(entry, hit, unkeyable)` and `AtCatalogueTotals(entries, hits, private)`. Use `at_outcome_new`, `at_outcome_verify`, `at_outcome_find`, `at_outcome_append`, `at_outcome_totals`, `at_outcome_join` and `at_outcome_ready`. One arena belongs to one worker. An oversized batch leaves totals unchanged.
+
+## Archive command
+
+`shared/archive_command.lsrk` publishes `AtArchiveCommand(recipe, wrapper, key, position, directory, launcher)`, `at_archive_command_new`, `at_archive_command_add`, `at_archive_command_find`, `at_archive_build_directory` and `at_archive_config`. Supply the four catalogue selector words and decoded target argument. Discard partial byte writes on a negative size. The renderer uses the 16-word TOML provider.
+
+## Host artifact records
+
+`shared/host_inputs.lsrk` uses the frozen `AtHostInputs` and publishes `AtHostArtifact(stream, path)`, `at_host_inputs_new`, `at_host_artifact`, `at_host_offer`, `at_host_record`, `at_host_missing`, `at_host_error`, `at_host_inputs_find` and `at_host_inputs_publish`. Feed decoded Cargo fields in order. Streams 1, 2 and 3 distinguish examples, session and development. A path handle of zero is present. u32::MAX is absent.
+
+## Cargo metadata and workspace membership
+
+`shared/cargo_metadata.lsrk` exports `AtCargoRange(first, count)`, `at_cargo_range`, `at_cargo_fits` and `at_cargo_slot` for checked slices of a job arena. `AtCargoMetadata(packages, resolve, members)` has `at_metadata_new`, `at_metadata_include`, `at_metadata_member`, `at_metadata_publish` and `at_metadata_find` by resolve slot. Membership deduplicates IDs and only the tail set can grow. Failed lookup returns u32 MAX.
+
+## Cargo package rows
+
+`shared/cargo_package.lsrk` exports `AtCargoPackage(id, name, version, source, manifest_path, targets)` and `at_cargo_package_new`, `at_cargo_package_append`, `at_cargo_package_local`, `at_cargo_package_find`. String and path handles share the job’s intern table. u32 MAX marks absent source or lookup failure. Empty strings remain present. Targets are checked against their typed arena before publication.
+
+## Cargo targets and source normalization
+
+`shared/cargo_target.lsrk` exports `AtCargoTarget(kind, src_path)`, `at_cargo_target_new`, `at_cargo_target_append`, `at_cargo_target_find` by path within a package, `at_cargo_target_probe`, `at_cargo_target_normalize` and `at_cargo_target_kind`. Two absent canonical identities compare equal. Accepted kind bytes are lib, rlib, staticlib, custom-build and proc-macro.
+
+## Cargo resolution ranges
+
+`shared/cargo_resolve.lsrk` exports `AtCargoResolve(nodes)`, `at_cargo_resolve_new`, `at_cargo_resolve_add`, `at_cargo_resolve_publish`, `at_cargo_resolve_find` by contained node and `at_cargo_resolve_node` by index. The range is contiguous, and lookups return u32 MAX on a miss.
+
+## Cargo graph nodes
+
+`shared/cargo_node.lsrk` exports `AtCargoNode(id, deps, features)`, `at_cargo_node_new`, `at_cargo_node_append` and `at_cargo_node_find`. Both child ranges are validated at append. The last duplicate ID wins within the requested resolution. Missing IDs return u32 MAX.
+
+## Cargo dependency rows
+
+`shared/cargo_dependency.lsrk` exports `AtCargoDependency(name, pkg, dep_kinds)`, `at_cargo_dependency_new`, `at_cargo_dependency_append` and `at_cargo_dependency_find`. Empty kind ranges are legal. Missing pairs return u32 MAX. Lookup is restricted to the given node.
+
+## Cargo dependency kinds
+
+`shared/cargo_kind.lsrk` exports `AtCargoKind(kind, target)`, `at_cargo_kind_new`, `at_cargo_kind_append`, `at_cargo_kind_find` by exact optional pair, `at_cargo_kind_used` and `at_cargo_kinds_used`. Missing kind is eligible. The empty string and absence remain distinct in pair lookup.
+
+## Archive verification inputs
+
+`shared/archive_inputs.lsrk` exports `AtArchiveInputs(hash, roots, watch, listing)`, `at_archive_inputs_new`, `at_archive_inputs_scope`, `at_archive_inputs_publish` and `at_archive_inputs_find` by hash. Empty path selections clear the listing. Empty scoped names can still belong to a present listing. Invalid ranges and unknown listing slots cannot be published.
+
+## File observations and optional digests
+
+`shared/file_state.lsrk` exports `AtFileState`, `at_file_state_new`, `at_file_state_digest`, `at_file_state_publish`, `at_file_state_find` and `at_file_state_write`. Digest words are little endian. The destination receives the existing 12-word or 16-word observation including presence and link identity. Short output returns zero unchanged. A missing slot returns u32 MAX.
+
+## Discovery settings
+
+`shared/settings.lsrk` uses the frozen `AtSettings(hash, bypass, wrapper, sysroot, host)` layout. `at_settings_new` starts with an unresolved hash, `at_settings_bypass` retains the first reason, `at_settings_publish` stores a copy with the final digest and `at_settings_find` searches by digest handle. Slot zero is valid throughout.
+
+## Compiler loader dispatcher
+
+`shared/dispatcher.lsrk` exports `AtDispatcher(target, executable, parent)`, `at_dispatcher_new`, `at_dispatcher_executable`, `at_dispatcher_publish`, `at_dispatcher_find` and `at_dispatcher_options`. Missing handles use MAX. Loader bits 1, 2, 4 and 8 indicate a dispatcher, its executable parent, a configured target and HOME respectively.
+
+## Package name lookup
+
+`shared/input_names.lsrk` exports `AtInputName(key, value)` with `at_input_name_new`, `at_input_name_put` and `at_input_name_find`. Borrow the key spans from the same byte arena. Rows stay in lexicographic byte order and retain the first key span and last value on duplicate keys. Values must name existing rows. This map orders strings and single path components. Full paths require component ordering.
+
+## Path coverage by package roots
+
+`shared/covered_inputs.lsrk` exports `AtCoveredInput(path, root)`, `at_covered_new`, `at_covered_include`, `at_covered_find` and `at_covered_matches`. The job interns paths using component equality. Duplicate edges are idempotent. Known missing files stay in the watch set but do not satisfy the coverage predicate.
+
+## Target library inputs
+
+`shared/target_inputs.lsrk` exports `AtTargetInputs(hash, directory)`, `at_target_inputs_new`, `at_target_inputs_publish` and `at_target_inputs_find`. A host target takes the common host digest without adding another directory. A non-host target missing its directory yields an unpublished row. The map borrows the same byte arena as other input name maps.
+
+## Snapshot file map
+
+`shared/snapshot_files.lsrk` combines `AtWatchedInput` and `AtFileState` in two job-owned arenas. `at_snapshot_capture` retains only the first visit, including absence. `at_snapshot_observation` returns 0 for known absence, 12 or 16 for a present observation, −1 for a missing key or invalid state slot and −2 for a short buffer.
+
+## Library directory snapshots
+
+`shared/library_directories.lsrk` exports `AtLibraryDirectory(path, files)`, `at_library_directory_new`, `at_library_directory_capture`, `at_library_directory_find` and `at_library_directory_same`. A replacement updates the directory slot and leaves earlier loans valid. Empty directories have a present zero-length range. An empty filename fails capture.

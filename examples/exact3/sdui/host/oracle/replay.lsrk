@@ -748,3 +748,67 @@ pub fn test_sh_label_limit() -> bool:
 			let error=b"accessible label is 65536 bytes (limit 65535); shorten the svg aria-label to at most 65,535 UTF-8 bytes"
 			if sh_chart_error(status: result,edit b: b.as_mut_slice())!=error.len or not b.as_slice().eq_at(0,error): return false
 	return true
+
+// PRJ1 requires a matching previous revision and stable node topology.
+// A current revision request is always an empty delta.
+fn sh_expect_frame(cur,old: Slice[u64],since,kind,count,first: u32) -> bool:
+	var b: FixedArray[u8,12288]=fixed_new()
+	let r=sh_prj_encode(cur:,old:,data: b"xy",since:,edit b: b.as_mut_slice())
+	if as_u32(r)!=0 or as_u32(b[5])!=kind: return false
+	if as_u32(b[23])+256*as_u32(b[24])!=count: return false
+	if count==0: return sw_len(r)==25
+	return sw_len(r)>25 and as_u32(b[25])+256*as_u32(b[26])==first
+
+pub fn test_sh_delta_topology() -> bool:
+	var a: FixedArray[u64,14852]=fixed_new()
+	var p: FixedArray[u64,14852]=fixed_new()
+	a[3]=8
+	for i in 0..<512:
+		let j=4+29*i
+		for k in 0..<29:
+			a[j+k]=SH_ABSENT
+		a[j]=as_u64(i)
+		a[j+2]=as_u64(i)
+		a[j+3]=1
+		a[j+4]=4
+		a[j+5]=0
+		a[j+6]=0
+		a[j+7]=sw_span(p: 0,n: 1)
+		a[j+25]=0
+		a[j+28]=0
+	for i in 0..<14852:
+		p[i]=a[i]
+	p[3]=6
+	p[40]=sw_span(p: 1,n: 1)
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 5,kind: 1,count: 2,first: 0): return false
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 6,kind: 2,count: 1,first: 1): return false
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 7,kind: 1,count: 2,first: 0): return false
+	p[40]=a[40]
+	p[8]=5
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 6,kind: 1,count: 2,first: 0): return false
+	if not sh_expect_frame(cur: a.as_slice().take(62),old: p.as_slice().take(62),since: 8,kind: 2,count: 0,first: 0): return false
+	p[8]=4
+	if not sh_expect_frame(cur: a.as_slice(),old: p.as_slice(),since: 6,kind: 2,count: 0,first: 0): return false
+	p[8708]=5
+	return sh_expect_frame(cur: a.as_slice(),old: p.as_slice(),since: 6,kind: 1,count: 512,first: 0)
+
+pub fn test_sh_island_tags() -> bool:
+	var dst: FixedArray[u8,16]=fixed_new()
+	if sh_tag(kind: 127,edit dst: dst.as_mut_slice())!=0: return false
+	if sh_tag(kind: 128,edit dst: dst.as_mut_slice().take_mut(15))!=0: return false
+	if sh_tag(kind: 128,edit dst: dst.as_mut_slice())!=16 or not dst.as_slice().eq_at(0,b"component-island"): return false
+	if sh_tag(kind: 129,edit dst: dst.as_mut_slice())!=13 or not dst.as_slice().eq_at(0,b"deferred-slot"): return false
+	return sh_tag(kind: 130,edit dst: dst.as_mut_slice())==0
+
+pub fn test_sh_plot_bounds() -> bool:
+	var raw: FixedArray[u64,4]=fixed_new()
+	raw[1]=f64_to_bits(1.0)
+	raw[2]=f64_to_bits(5.0e-13)
+	raw[3]=f64_to_bits(2.0)
+	let tiny=sh_domain(mark: 0,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
+	if tiny.dx!=1.0 or tiny.ymin!=1.0: return false
+	raw[2]=f64_to_bits(1.0e-12)
+	let edge=sh_domain(mark: 1,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
+	if edge.dx!=1.0e-12 or f64_to_bits(edge.ymin)!=0: return false
+	let area=sh_domain(mark: 2,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
+	return f64_to_bits(area.ymin)==0

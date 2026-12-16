@@ -123,6 +123,9 @@ interrupt 5 2 2 4 4
 interrupt 6 2 2 4 4
 retire 2 2 2 1 2
 retire 9 2 2 2 29
+retry 0 5 1 1938434 true true false true true 2
+retry 2 5 1 3845058 true true false true true 4
+retry 7 5 1 8611618 true true false true true 9
 physics 0 18314452369309669465
 physics 1 10589747919174461772
 physics 2 10535796078920350080

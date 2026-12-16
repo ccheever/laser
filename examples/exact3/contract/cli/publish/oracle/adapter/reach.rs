@@ -53,7 +53,7 @@ fn token(doc: &[u8], pos: u32) -> String {
     let n = cli_k::base_unquote(doc, pos, &mut [0], &mut bytes).unwrap();
     String::from_utf8(bytes[..n as usize].to_vec()).unwrap()
 }
-fn faces(intents: &Value, plan: &mut Plan) -> Result<(), (String, String)> {
+fn faces(intents: &Value, plan: &mut Plan) -> Result<(), (i64, String)> {
     let Some(tools) = intents.get("tools").and_then(Value::as_object) else {
         return Ok(());
     };
@@ -100,8 +100,7 @@ fn faces(intents: &Value, plan: &mut Plan) -> Result<(), (String, String)> {
             )
             .unwrap();
             let text = std::str::from_utf8(&msg[..count as usize]).unwrap();
-            let (id, detail) = text.split_once(": ").unwrap();
-            return Err((id.into(), detail.into()));
+            return Err((n, text.into()));
         }
         let mut tags = vec![0; n as usize];
         let count = cli_k::cli_reach_doors(&dst[..n as usize], &mut tags).unwrap();
@@ -119,6 +118,101 @@ fn faces(intents: &Value, plan: &mut Plan) -> Result<(), (String, String)> {
     Ok(())
 }
 
+// Borrow one compiler dictionary set for the entire auth callback. No
+// source text or OS path is encoded into a K pointer.
+pub(crate) struct SourceLease<'a> {
+    src: &'a crate::sources::Sources,
+    columns: Vec<u32>,
+}
+impl<'a> SourceLease<'a> {
+    pub(crate) fn new(src: &'a crate::sources::Sources) -> Self {
+        let mut columns = Vec::new();
+        for (i, _) in src.paths().iter().enumerate() {
+            let id = u32::try_from(i).unwrap();
+            columns.extend([
+                id,
+                id,
+                if src.home(i).is_some() { id } else { u32::MAX },
+                id,
+                id,
+            ]);
+        }
+        Self { src, columns }
+    }
+    pub(crate) fn unit(&self, id: u32) -> (&Path, &crate::resolve::Origin) {
+        let mut ids = [u32::MAX; 2];
+        assert_eq!(
+            cli_k::cli_reach_source(&self.columns, id, &mut ids).unwrap(),
+            1
+        );
+        assert!((ids[0] as usize) < self.src.paths().len());
+        (
+            &self.src.paths()[ids[0] as usize],
+            &self.src.origins[ids[1] as usize],
+        )
+    }
+    pub(crate) fn path(&self, span: contract_syntax::Span) -> &Path {
+        self.unit(span.source_id).0
+    }
+    pub(crate) fn resolve(&self, mut e: CompileError) -> CompileError {
+        let mut paths: Vec<_> = self.src.paths().iter().map(|p| p.as_path()).collect();
+        let mut locations = Vec::new();
+        for (span, file) in std::iter::once((e.span, e.file.as_deref()))
+            .chain(e.related.iter().map(|r| (r.span, r.file.as_deref())))
+        {
+            let slot = file.map_or(u32::MAX, |p| {
+                paths.push(p);
+                u32::try_from(paths.len() - 1).unwrap()
+            });
+            locations.extend([span.line, span.col, span.end_col, span.source_id, slot]);
+        }
+        let mut words = vec![u32::MAX; 1 + e.related.len()];
+        assert_eq!(
+            cli_k::cli_reach_resolve(&self.columns, &locations, &mut words).unwrap(),
+            1
+        );
+        assert!(words.iter().all(|&i| (i as usize) < paths.len()));
+        let resolved: Vec<_> = words
+            .iter()
+            .map(|&i| paths[i as usize].to_path_buf())
+            .collect();
+        let mut files = resolved.into_iter();
+        e.file = Some(files.next().unwrap().into_boxed_path());
+        for (item, path) in e.related.iter_mut().zip(files) {
+            item.file = Some(path);
+        }
+        e
+    }
+}
+fn refusal(
+    path: &Path,
+    op: u32,
+    code: i64,
+    current: &str,
+    wanted: &str,
+    cause: &str,
+) -> Vec<CompileError> {
+    let mut words = [u32::MAX; 6];
+    let mut text = vec![0; current.len() + wanted.len() + cause.len() + 256];
+    let n = cli_k::cli_reach_failure(
+        op,
+        code,
+        current.as_bytes(),
+        wanted.as_bytes(),
+        cause.as_bytes(),
+        &mut words,
+        &mut text,
+    )
+    .unwrap();
+    assert!(n >= 0 && n as usize <= text.len());
+    text.truncate(n as usize);
+    vec![crate::publication::diagnostic::error(
+        words,
+        String::from_utf8(text).unwrap(),
+        &[path],
+    )]
+}
+
 pub(crate) fn from_manifest(
     path: &Path,
     root: &Path,
@@ -127,16 +221,6 @@ pub(crate) fn from_manifest(
     manifest: &Manifest,
     sources: &crate::sources::Sources,
 ) -> Result<(), Vec<CompileError>> {
-    let refuse = |id: &str, message: String| {
-        vec![CompileError {
-            pass: "app",
-            id: id.into(),
-            message,
-            span: Default::default(),
-            file: Some(path.into()),
-            related: Box::new([]),
-        }]
-    };
     let mut state = [0; 4];
     let mut nav = false;
     let mut extensions = Vec::new();
@@ -155,37 +239,56 @@ pub(crate) fn from_manifest(
         )
         .unwrap();
         match op {
-            0=>return Ok(()),
-            1|2=>crate::manifest::auth::check_build(path,root,file,plan,(op==1).then_some(manifest),sources)?,
-            3=>for (word,platforms) in native::hatch_rows(manifest).map_err(|m|refuse("app-manifest",m))?{
-                plan.add_hatch(&word,platforms)
-            },
-            4=>{
-    nav = file.components.first().is_some_and(|root| {
-        root.view.iter().any(|node| match node {
-            Node::Element { attrs, .. } => attrs
-                .iter()
-                .any(|a| cli_k::cli_reach_navigation(0, 1, a.name.as_bytes()).unwrap()),
-            _ => false,
-        })
-    });
-    extensions = plan
-        .modules
-        .iter()
-        .map(|m| cli_k::cli_reach_extension(plan.str(m.extension).as_bytes()).unwrap())
-        .collect();
-
+            0 => return Ok(()),
+            1 | 2 => crate::manifest::auth::check_build(
+                path,
+                root,
+                file,
+                plan,
+                (op == 1).then_some(manifest),
+                &SourceLease::new(sources),
+            )?,
+            3 => {
+                for (word, platforms) in
+                    native::hatch_rows(manifest).map_err(|m| refusal(path, op, 0, "", "", &m))?
+                {
+                    plan.add_hatch(&word, platforms)
+                }
             }
-            5=>substitute(plan,state[1] as usize-1,1,&doc[state[2] as usize..state[3] as usize]),
-            6=>items=catalog(root,&token(doc,state[2])).map_err(|m|refuse("purchases-catalog",m))?,
-            7=>substitute(plan,state[1] as usize-1,3,&items),
-            8=>faces(&manifest.json["intents"],plan).map_err(|(id,m)|refuse(&id,m))?,
-            9=>{plan.app_id.clone_from(&manifest.id);return Ok(())}
-            10=>return Err(refuse("app-identity",format!("the plan names app {}, but app.json names {}",plan.app_id,manifest.id))),
-            11=>return Err(refuse("quick-actions-root","a quick action opens its url at the navigation root, and the root component's outermost node has no `navigate=` (LLP 1133.023 D1; docs/recipes/navigation-stack.md)".into())),
-            12=>return Err(refuse("search-index-root","a search result opens its entry's url at the navigation root, and the root component's outermost node has no `navigate=` (LLP 1133.023 D1; docs/recipes/navigation-stack.md)".into())),
-            13=>return Err(refuse("purchases-catalog","`purchases.catalog` names a JSON file beside app.json".into())),
-            _=>unreachable!()
+            4 => {
+                nav = file.components.first().is_some_and(|root| {
+                    root.view.iter().any(|node| match node {
+                        Node::Element { attrs, .. } => attrs
+                            .iter()
+                            .any(|a| cli_k::cli_reach_navigation(0, 1, a.name.as_bytes()).unwrap()),
+                        _ => false,
+                    })
+                });
+                extensions = plan
+                    .modules
+                    .iter()
+                    .map(|m| cli_k::cli_reach_extension(plan.str(m.extension).as_bytes()).unwrap())
+                    .collect();
+            }
+            5 => substitute(
+                plan,
+                state[1] as usize - 1,
+                1,
+                &doc[state[2] as usize..state[3] as usize],
+            ),
+            6 => {
+                items = catalog(root, &token(doc, state[2]))
+                    .map_err(|m| refusal(path, op, 0, "", "", &m))?
+            }
+            7 => substitute(plan, state[1] as usize - 1, 3, &items),
+            8 => faces(&manifest.json["intents"], plan)
+                .map_err(|(code, m)| refusal(path, op, code, "", "", &m))?,
+            9 => {
+                plan.app_id.clone_from(&manifest.id);
+                return Ok(());
+            }
+            10..=13 => return Err(refusal(path, op, 0, &plan.app_id, &manifest.id, "")),
+            _ => unreachable!(),
         }
     }
 }

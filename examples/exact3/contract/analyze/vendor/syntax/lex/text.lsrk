@@ -16,7 +16,7 @@ fn cs_alpha(b: u8) -> bool:
   return (b>=65 and b<=90) or (b>=97 and b<=122)
 
 fn cs_digit(b: u8) -> bool:
-  return b>=48 and b<=57
+  return base_nibble(as_u32(b))<10
 
 fn cs_ident_byte(b: u8) -> bool:
   return cs_alpha(b) or cs_digit(b) or b==95 or b==45
@@ -27,12 +27,6 @@ fn cs_space(b: u8) -> bool:
 fn cs_line_break(src: Slice[u8], i: u32) -> bool:
   if i>=src.len: return false
   return src[i]==10 or (src[i]==13 and i+1<src.len and src[i+1]==10)
-
-fn cs_hex(b: u8) -> u32:
-  if cs_digit(b): return as_u32(b)-48
-  let lower=as_u32(b)|32
-  if lower>=97 and lower<=102: return lower-87
-  return CS_NONE
 
 // Template frames hold CS_NONE. Interpolation frames count nested braces.
 // UTF-8 continuation bytes cannot be quotes, escapes, delimiters or newlines.
