@@ -8,7 +8,8 @@ def collect(c,here,report):
     with open('GROUPS.tsv') as groups:
         group,=[r for r in csv.DictReader(groups,delimiter='\t') if r['group']=='storage']
     assigned=group['paths'].split(',')
-    tables=[Path('coverage.csv'), *sorted(Path('.').glob('*/coverage.csv'))]
+    # The parent CSV is the aggregate of the group ledgers.
+    tables=sorted(Path('.').glob('*/coverage.csv'))
     rows={}
     for table in tables:
         with table.open() as stream:
@@ -21,27 +22,25 @@ def collect(c,here,report):
                 assert row['rung']=='3'
                 if row['kind']=='test':
                     assert row['status']=='replayed'
-                # The lead counts the empty string after the final newline.
-                # Apply the brief's wc -l convention to the group report.
                 lines=(c.rust/name).read_bytes().count(b'\n')
-                assert int(row['rust_lines']) in (lines,lines+1)
+                assert int(row['rust_lines']) ==lines
                 bucket=report.setdefault('coverage',{}).setdefault(row['status'],dict(files=0,lines=0))
                 bucket['files']+=1
                 bucket['lines']+=lines
                 rows[name]=str(table)
     assert sorted(rows)==sorted(assigned) and len(rows)==12
     report['coverage_sources']=rows
-    report['coverage_sha256']=digest(Path('coverage.csv'))
+    report['coverage_sha256']=digest(here/'coverage.csv')
 
     # The parent sweep covers the generator, diagnostics and parser files.
     # Preserve its original results separately from fresh group sweeps.
     with open('oracle/sweeps.tsv') as stream:
         sweeps={row['file']:row for row in csv.DictReader(stream,delimiter='\t')}
     covered=set()
-    with Path('coverage.csv').open() as stream:
+    with (here/'coverage.csv').open() as stream:
         for row in csv.DictReader(stream):
             if row['rust_path'] in rows and row['status']=='complete':
-                covered.update(k for k in row['k_paths'].split() if k.endswith('.lsrk'))
+                covered.update(k[3:] for k in row['k_paths'].split() if k.startswith('../') and k.endswith('.lsrk'))
     assert covered and covered<=sweeps.keys()
     report['setup']['parent_inventory']={k:dict(sha256=digest(Path(k)),record=sweeps[k])
                                           for k in sorted(covered)}
