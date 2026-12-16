@@ -13,6 +13,9 @@ def answers(files,mode):
     (work/'declaration_ref.rs').write_text(head+'#[path="json.rs"] mod json;\nuse self::json::{is_json,json_holds};\n'+dec[dec.index('fn shapes('):])
     groups=(src/'declaration/implementation.rs').read_text()
     (work/'groups_ref.rs').write_text(groups[groups.index('pub(crate) fn group_members('):]+'\n'+dec[dec.index('fn object('):])
+    (work/'providers_ref.rs').write_text(groups[groups.index('fn package_manifest('):groups.index('/// The declared names')])
+    shutil.copyfile(oracle/'shapes.rs',work/'shapes.rs')
+    shutil.copyfile(oracle/'providers.rs',work/'providers.rs')
     views=(src/'package_views.rs').read_text()
     resolve=(src/'resolve.rs').read_text()
     export=resolve[resolve.index('pub(crate) fn export<'):resolve.index('#[cfg(test)]',resolve.index('pub(crate) fn export<'))]
@@ -30,7 +33,7 @@ def answers(files,mode):
     serde=next(p for m in messages if m.get('target',{}).get('name')=='serde_json' and 'raw_value' in m['features']
                for p in m['filenames'] if p.endswith('.rlib'))
     args=re.sub(r'(?m)^serde_json=.*','serde_json='+serde,args)
-    for dep in ['contract_syntax','exact_module_schema','exact_plan','exact_kernel_style','contract_lower']:
+    for dep in ['serde','contract_syntax','exact_module_schema','exact_plan','exact_kernel_style','contract_lower']:
         path=next(p for p in files if re.fullmatch('lib'+dep+r'(-[a-f0-9]+)?\.rlib',p.name))
         args+='--extern\n'+dep+'='+str(path)+'\n'
     (work/'readers.args').write_text(args)
@@ -43,7 +46,25 @@ def answers(files,mode):
     if mode!='harvest': assert log==(oracle/'placed.tsv').read_text()
     evidence['rungs']['2'][-1]['vectors']=len(log.rstrip('\n').split('\n'))
 
+    log=run(2,'providers',['./readers','providers'])
+    if mode!='harvest': assert log==(oracle/'providers.tsv').read_text()
+    evidence['rungs']['2'][-1]['vectors']=len(log.rstrip('\n').split('\n'))
+
+    log=run(2,'shapes',['./readers','shapes'])
+    if mode!='harvest': assert log==(oracle/'shapes.tsv').read_text()
+    evidence['rungs']['2'][-1]['vectors']=len(log.rstrip('\n').split('\n'))
+
 def replay(literal):
+    from shapes import shape_tests
+    shape_tests(literal)
+    code=(oracle/'providers_test.in').read_text()
+    for i,case in enumerate((oracle/'providers.tsv').read_text().rstrip('\n').split('\n')):
+        op,a,b,status,value=json.loads(case)
+        payload=(bytes([status]) if op!=2 else b'')+value.encode()
+        code+=f'\npub fn test_cli_provider_{op}_{i}() -> bool:\n\tfacets fuel\n'
+        code+=f'\treturn cli_provider_matches(op: {op}, a: {literal(a)}, b: {literal(b)}, expected: {literal(payload)})\n'
+    (work/'providers_test.lsrk').write_text(code)
+
     code='from "placed.lsrk" import cli_placed\n'
     for i,case in enumerate((oracle/'placed.tsv').read_text().rstrip('\n').split('\n')):
         kind,prop,body,result=json.loads(case)

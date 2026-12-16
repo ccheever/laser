@@ -119,6 +119,7 @@
 [6,"{\"schemaVersion\":1,\"name\":\"local/p\",\"operations\":[{}]}","0123",1,"operation missing `name`"]
 [6,"{\"schemaVersion\":1,\"name\":\"local/p\",\"operations\":[{\"name\":\"f\"}]}","0123",1,"operation missing `slice`"]
 [6,"{\"schemaVersion\":1,\"name\":\"local/p\",\"operations\":[{\"name\":\"f\",\"slice\":\"hi\"}]}","0123",0,"[[{\"answers\":null,\"options\":null,\"send\":\"f\",\"substitute\":{\"schemaShapes\":null,\"schemaWire\":null}},\"local/p\",\"schema:hi:0123\"]]"]
+[6,"{\"schemaVersion\":1,\"name\":\"local/\",\"operations\":[{\"name\":\"f\",\"slice\":\"hi\"}]}","0123",0,"[[{\"answers\":null,\"options\":null,\"send\":\"f\",\"substitute\":{\"schemaShapes\":null,\"schemaWire\":null}},\"local/\",\"schema:hi:0123\"]]"]
 [6,"{\"schemaVersion\":1,\"name\":\"@exact/ui\",\"shapes\":{},\"operations\":[{\"name\":\"f\",\"slice\":\"α\",\"options\":{\"n\":\"number\"},\"answers\":\"bool\"},{\"name\":\"g\",\"slice\":\"s\"}]}","0123",0,"[[{\"answers\":\"bool\",\"options\":{\"n\":\"number\"},\"send\":\"f\",\"substitute\":{\"schemaShapes\":{},\"schemaWire\":{\"n\":\"number\"}}},\"ui\",\"schema:α:0123\"],[{\"answers\":null,\"options\":null,\"send\":\"g\",\"substitute\":{\"schemaShapes\":{},\"schemaWire\":null}},\"ui\",\"schema:s:0123\"]]"]
 [8,"[{\"kind\":\"module-schema\",\"name\":\"other\"},null,false]","",1,"declaration `other` does not match the selected first-party package None"]
 [8,"[{\"kind\":\"interface\",\"name\":\"other\"},null,false]","",0,""]

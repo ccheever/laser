@@ -13,6 +13,7 @@ mod root {
 
 mod declaration {
     include!("declaration_ref.rs");
+    pub fn shape_input(v:&Value,at:Span)->Result<Vec<ShapeDecl>,String>{shapes(v,at)}
     pub fn images(v:&Value) -> Result<String,String> {
         images_checked(v.as_object().unwrap()).map(|_| String::new())
     }
@@ -104,7 +105,13 @@ fn emit(op:u32,src:&str,arg:&str) {
 }
 
 mod placed;
+mod providers;
+mod shapes;
+mod resolve { pub(crate) use super::views::export; }
+use contract::plan_digest;
 fn main() {
+    if std::env::args().nth(1).as_deref()==Some("shapes"){return shapes::cases()}
+    if std::env::args().nth(1).as_deref()==Some("providers"){return providers::cases()}
     if std::env::args().nth(1).is_some() {return placed::cases()}
     std::panic::set_hook(Box::new(|_|{}));
     fs::create_dir_all(root::sdk_root().join("packages/pkg")).unwrap();
@@ -151,6 +158,7 @@ fn main() {
               r#"{"schemaVersion":1,"name":"local/p","operations":[{}]}"#,
               r#"{"schemaVersion":1,"name":"local/p","operations":[{"name":"f"}]}"#,
               r#"{"schemaVersion":1,"name":"local/p","operations":[{"name":"f","slice":"hi"}]}"#,
+              r#"{"schemaVersion":1,"name":"local/","operations":[{"name":"f","slice":"hi"}]}"#,
               r#"{"schemaVersion":1,"name":"@exact/ui","shapes":{},"operations":[{"name":"f","slice":"α","options":{"n":"number"},"answers":"bool"},{"name":"g","slice":"s"}]}"#] {
         emit(6,s,"0123");
     }

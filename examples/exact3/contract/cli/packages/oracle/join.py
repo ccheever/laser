@@ -28,7 +28,7 @@ def join(repo,files):
 
 reader_files=['declaration','implementation','package_views','schema','reader']
 
-def reader(repo):
-    deps=join(repo,['store']+reader_files)
+def reader(repo,parts=reader_files):
+    deps=join(repo,['store']+parts)
     types=(repo/'json_types.lsrk').read_text().split('\n',1)[1].replace('@export_abi\n','')
     return deps.replace('import base_compare','import base_compare, base_scalar, base_whitespace, base_validate, base_encode_scalar').replace('import base_unquote','import base_unquote, base_quote\nfrom "number.lsrk" import base_digits, base_display\n'+types)

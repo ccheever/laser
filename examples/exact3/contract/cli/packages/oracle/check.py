@@ -8,7 +8,8 @@ from group_runner import (evidence, run, finish, repo, work, rust, laser, oracle
 
 mode=(sys.argv[1:] or ['all'])[0]
 cli=rust/'contract/cli'
-modules=['json_types','permissions','files','reader','placed']
+integrated=['json_types','permissions','files','reader','placed']
+modules=integrated+['providers','shapes']
 import readers
 import capture
 from join import join,reader,reader_files
@@ -46,7 +47,9 @@ def build():
         shutil.copyfile(path,work/path.name)
     for name in modules:
         file=name+'.lsrk'
-        if name=='reader':
+        if name=='shapes':
+            (work/file).write_text(reader(repo,['declaration','shapes']))
+        elif name=='reader':
             (work/file).write_text(reader(repo))
         elif name=='permissions':
             (work/file).write_text(join(repo,['store','permissions']))
@@ -108,18 +111,32 @@ def main():
         reference()
         if mode=='harvest': return
         if mode=='bench': return bench()
+        from probe import controls
+        controls(integrated)
         n=run(2,'generated',['./answers','generate'])
         assert int(n)==100000
         evidence['rungs']['2'][-1]['generated']=int(n)
     replay()
     for module in modules:
         file=module+'_test.lsrk'
-        run(2,'test_'+module,[laser,'test',file])
-        assert evidence['rungs']['2'][-1]['passed']==(work/file).read_text().count('pub fn test_cli_')>0
-    wasm_replay('pkg_wasm',[m for m in modules if m!='reader'])
+        names=re.findall(r'^pub fn (test_cli_\w+)\(', (work/file).read_text(), re.M)
+        report=json.loads(run(2,'test_'+module,[laser,'test',file,'--json']))
+        assert report['test_report_version']==2 and report['ok'] and not report['entry_errors']
+        assert report['arms']==['native-o3','native-asan-ubsan','pilot']
+        entry,=report['entries']
+        assert entry['path']==file and entry['status']=='complete'
+        assert entry['tests']==[dict(name=n,status='passed') for n in names]
+        assert report['passed']==len(names)>0
+        evidence['rungs']['2'][-1].update(passed=len(names),tests=len(names),arms=report['arms'])
+    wasm_replay('pkg_wasm',[m for m in modules if m not in ('reader','shapes')])
     wasm_replay('pkg_reader',['reader'])
+    wasm_replay('pkg_shapes',['shapes'])
     if mode in ('all','diff'):
+        from audit_gate import before_audit
+        before_audit()
         from audit import sample
+        sample('shapes',['shapes'],20)
+        sample('providers',['providers'],24)
         sample('placed',['placed'],20)
         sample('reader',reader_files)
         sample('files',['files'],16)
@@ -127,7 +144,7 @@ def main():
         sample('json_types',['json_types'],40)
     if mode=='all':
         from suites import suites
-        suites(modules)
+        suites(integrated)
 
 if mode in ('all','diff'): finish(main)
 elif mode in ('k','bench','harvest','quick'): main()

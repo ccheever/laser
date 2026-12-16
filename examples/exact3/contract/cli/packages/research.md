@@ -69,3 +69,81 @@ caller and stable, nonshrinking loans.
 switching between checkouts. rustc reported E0460 for exact_svg_parse.
 The stock package-design child process also failed to find its own
 executable. The reference now builds in a dedicated subdirectory.
+
+## Package input and metadata
+
+[observed] The reader stages the module store, its JSON parser and
+selected syntax lexer helpers in scratch. The JSON types join omits
+their separate ABI annotations. Shape and field records match module
+kinds 33 and 37. TypeExpr rows have kind 38 and carry the caller's span.
+An explicit stack records list and option wrappers. The declaration
+type tests distinguish string aliases from nominal names and preserve
+the order of enum members. Shape tests read each row and field back,
+including the span, repeated names and the first diagnostic. A malformed
+shape map fails before local validation. A record with one object
+member named record uses optional fields, including MIME names.
+
+[observed] Agent words only expose validity and a JSON value, so a
+mutation returning the wrong successful type went undetected. A
+private row check now reads both an alias and a primitive. The other
+misses in the initial reader sample involved a local package with no
+suffix and a malformed extension query. The extra Rust schema case
+and K transport test exercise these boundaries.
+
+[observed] For operation schema input the Rust observer retains the
+entry passed to the actual module constructor and the returned
+extension and request. K builds the same entry and strings. That
+comparison covers neither the other ModuleDecl fields nor the local
+commands, streams or published values. The shared schema vendor has
+ms_view_tag and ms_type_string. They expect schema rows, while the
+reader takes JSON and still lacks the ViewCommandDecl conversion,
+including its refusal behavior. The full declaration reader still
+needs the target group's preflight issues and package requirements,
+module policy and substitute validation, origin resolution, use rows
+and publication of a syntax document.
+
+[observed] A group member object without an over key panics in the
+original Map index. A declared over with no field also panics. The
+private observer catches these cases and records a distinct outcome.
+The query transports it separately from ordinary bad groups. The
+adapter raises it again. The provider cases use the original exported
+owner and endorsement functions with temporary files. File reads are
+recorded in a stand-in. K receives the already matched key and selected
+target, checks each path segment, decides whether to request a file,
+and computes a lowercase SHA-256 digest on its original bytes via the
+base snapshot. Canonical matching, export iteration, target policies
+and merging shared shapes still belong to Rust.
+
+[observed] An initial provider run passed 69 of 83. Pilot reported
+`slice.eq_at(0, len=2) out of bounds (slice len=1)` on the root key.
+The guard now checks length first. All 83 passed on rerun. The
+generator originally named a local `out` and got LSR0002. The K
+reader needed separate `edit` annotations for its two byte loans.
+A combined Wasm test emitted LSR0203 for the public JSON functions in
+multiple private joins. Separate Wasm links retain all the assertions.
+
+## Package views and integrated checks
+
+[observed] The dependencies oracle creates package.json in a temporary
+SDK fixture. The Rust standard lookup scans the fixture directory.
+K checks the selected document. A separate observer calls declared_with
+to check the first duplicate-tag error, keeping a prior declaration and
+inserting a new one. The placed oracle uses a real PlanBuilder case
+followed by 54 controls from the pinned instruction decoder. The
+predicate accepts exactly Str(u32), Return on the module-name property.
+Rust lends binding bytes and resolves the accepted string ID. It
+retains the plan, sorted set, ancestor walks, package selection,
+declared props and events, layout rejection and local scope rewriting.
+
+[observed] The full stock and adapted runs on separate builds reported
+the same 118 failing test names. Both had 2,273 passing Contract tests,
+four ignored, and 19 passing exact-agent-mcp tests. All 55 assigned
+test outcomes agreed, including the three inline cases. The adapter
+counted completed binding calls by named test thread. Every packages.rs
+case ran at least one. Early refusals, child processes and graph-only
+cases can leave no named binding trace. Without evidence for the
+remaining icon and design cases neither file has a replay claim.
+The probe uses a scratch copy of the generated Rust bindings and
+substitutes a bad result at one adapter call per run. It covers the
+adapter transports in isolation. It cannot show that every private
+Rust body was replaced during the suite.

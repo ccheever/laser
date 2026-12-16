@@ -38,12 +38,14 @@ def sample(module,files,limit=8):
         path.unlink(missing_ok=True)
         args=['kmutate',f,'--root','.', '--max',str(limit),'--seed','1',
               '--timeout','150','--jobs','2','--out',path,'--run',cmd]
-        run(2,'audit_'+f,args,cwd=root,exits=(0,1))
+        log=run(2,'audit_'+f,args,cwd=root,exits=(0,1))
+        count=re.search(r'(\d+) possible faults, trying (\d+)',log)
+        assert count and int(count[2])==min(limit,int(count[1]))>0
         changes=list(csv.DictReader(path.open(),delimiter='\t'))
-        assert changes
+        assert len(changes)==int(count[2])
         bad=[r for r in changes if r['result']!='refused']
         entry=evidence['rungs']['2'][-1]
-        entry.update(seeded=len(changes),refused=len(changes)-len(bad),survivors=bad)
+        entry.update(possible=int(count[1]),seeded=len(changes),refused=len(changes)-len(bad),survivors=bad)
         known={tuple(r[:4]) for r in csv.reader((repo/'mutation-survivors.tsv').open(),delimiter='\t')
                if len(r)>4 and r[4] and r[0]==f}
         got={(r['file'],r['line'],r['was'],r['became']) for r in bad if r['result']=='SURVIVED'}

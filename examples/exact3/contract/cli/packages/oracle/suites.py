@@ -45,3 +45,9 @@ def suites(modules):
                                  r['dependent']['failed']==0 for r in pairs)
     if evidence['new_failures'] or set(a['assigned'])!=set(b['assigned']) or a['dependent']!=b['dependent']:
         failures.append('integration regression')
+
+    replayed={k for k in b['assigned'] if k.startswith('packages::')}
+    if len(replayed)!=16 or any(seen.get(k,0)==0 for k in replayed):
+        failures.append('missing packages.rs binding replay')
+    if not evidence['rung3_passed']:
+        failures.append('stock or adapted tests failed')
