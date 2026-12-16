@@ -549,6 +549,7 @@ fn main() {
     starts();
     initial_examples();
     query_examples();
+    document_examples();
 }
 
 fn starts() {
@@ -949,5 +950,84 @@ fn query_examples() {
                 emit(16, v)
             }
         }
+    }
+}
+
+fn document_examples() {
+    let mut t = StyleTree::new();
+    let mut s = StyleProps::default();
+    s.set_dynamic(
+        StyleId::PaddingTop,
+        &StyleValue::Text("-exact-hairline".into()),
+    )
+    .unwrap();
+    t.apply(&[
+        operation(0, 1, 0, &[]),
+        patch(1, s),
+        operation(4, 1, 0, &[]),
+    ])
+    .unwrap();
+    let mut v = vec![];
+    for (root, x) in [
+        (true, 16.),
+        (false, 1.),
+        (true, 26.),
+        (false, 2.),
+        (false, -1.),
+        (true, 0.),
+        (true, 16.),
+        (false, 3.),
+        (true, f32::NAN),
+        (false, f32::INFINITY),
+    ] {
+        let result = if root {
+            t.set_root_font_size(x)
+        } else {
+            t.set_display_scale(x)
+        };
+        let n = t.node(1).unwrap();
+        let (font, mask) = n.computed_row(StyleId::FontSize, |s| {
+            (s.font_size, s.mask.has(StyleId::FontSize))
+        });
+        let Dimension::Points(device) = n.style.padding_top else {
+            unreachable!()
+        };
+        words(
+            &mut v,
+            &[
+                root as u32,
+                x.to_bits(),
+                result.is_ok() as u32,
+                font.to_bits(),
+                mask as u32,
+                device.to_bits(),
+            ],
+        );
+    }
+    emit(17, v);
+    for set in [false, true] {
+        let mut t = StyleTree::new();
+        let mut s = StyleProps::default();
+        if set {
+            s.set_dynamic(StyleId::TextColor, &StyleValue::Text("#abcd12".into()))
+                .unwrap();
+        }
+        t.apply(&[
+            operation(0, 1, 0, &[]),
+            operation(0, 2, 1, &[]),
+            patch(1, s),
+            operation(3, 1, 0, &[2]),
+        ])
+        .unwrap();
+        let node = t.node(2).unwrap();
+        let mut v = vec![];
+        let id = StyleId::TextColor;
+        words(&mut v, &[id.bit()]);
+        let source = node.computed_row(id, |s| s.mask);
+        let result = node.computed_style(StyleMask::of(id)).mask;
+        for n in source.words.into_iter().chain(result.words) {
+            v.extend(n.to_le_bytes())
+        }
+        emit(18, v);
     }
 }

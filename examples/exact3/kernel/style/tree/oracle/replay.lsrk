@@ -122,6 +122,8 @@ fn ks_tt_source(s: Slice[u8],mode: u32) -> u32:
 fn ks_tt_case(tag: u32,s: Slice[u8]) -> bool:
 	facets fuel
 	if tag==1: return ks_tt_graph(s)
+	if tag==17: return ks_tt_document(s)
+	if tag==18: return ks_tt_transfer(s)
 	if tag==11: return ks_tt_platform(s)
 	if tag==12: return ks_tt_insets(s)
 	if tag==13: return ks_tt_initial(s)
@@ -158,7 +160,11 @@ fn ks_tt_case(tag: u32,s: Slice[u8]) -> bool:
 		let n=ks_tree_copy(requested: request.as_slice(),inherited: inherited.as_slice(),own: own.as_slice(),edit ids: ids.as_mut_slice())
 		return n==s.read_u32_le(96) and ids.as_slice().eq_at(0,s.tail(100))
 	if tag==7:
-		return ks_tt_bool(ks_tree_matches(present: x!=0,s: s.tail(12).take(z),query: s.tail(16+z)))==y
+		let text=s.tail(12).take(z)
+		let query=s.tail(16+z)
+		if ks_tree_match_step(first: true,present: x!=0,text:,query:)!=2*y: return false
+		if ks_tree_match_step(first: false,present: x!=0,text:,query:)!=y: return false
+		return ks_tt_bool(ks_tree_matches(present: x!=0,s: text,query:))==y
 	if tag==8:
 		let output=ks_tree_cascade(mode: 1,own: false,written: false,inherited: true,parent: false,start: y,document: false)
 		if x!=0: return output==3 and z==1
@@ -490,3 +496,55 @@ fn test_ks_tree_query_bounds() -> bool:
 	if ks_tree_font_basis(font: true,parent: false,own: false,root: 11,inherited: 12,computed: 13,resolved: 14)!=11: return false
 	if ks_tree_font_basis(font: false,parent: true,own: false,root: 11,inherited: 12,computed: 13,resolved: 14)!=13: return false
 	return ks_tree_font_basis(font: false,parent: false,own: true,root: 11,inherited: 12,computed: 13,resolved: 14)==14
+
+fn ks_tt_document(s: Slice[u8]) -> bool:
+	var settings=ks_tree_settings()
+	var mask: FixedArray[u64,4]=fixed_new()
+	mask[1]=0x8000000000000002
+	if settings.rootFontBits!=0x41800000 or settings.displayScaleBits!=0x3f800000: return false
+	for i in 0..<(s.len/24):
+		let v=s.tail(i*24)
+		let root=v.read_u32_le(0)!=0
+		let action=ks_tree_configure(edit settings:,edit mask: mask.as_mut_slice(),root:,px: f32_from_bits(v.read_u32_le(4)))
+		if ks_tt_bool(action!=0)!=v.read_u32_le(8): return false
+		if action!=0 and action!=1+ks_tt_bool(root): return false
+		if settings.rootFontBits!=v.read_u32_le(12): return false
+		if mask[1]!=(0x8000000000000002|as_u64(v.read_u32_le(16))): return false
+		if f32_to_bits(1.0/f32_from_bits(settings.displayScaleBits))!=v.read_u32_le(20): return false
+	return mask[0]==0 and mask[2]==0 and mask[3]==0
+
+fn ks_tt_transfer(s: Slice[u8]) -> bool:
+	var source: FixedArray[u64,4]=fixed_new()
+	var selected: FixedArray[u64,4]=fixed_new()
+	var any=false
+	for i in 0..<4:
+		source[i]=s.read_u64_le(4+8*i)
+		if s.read_u64_le(36+8*i)!=0: any=true
+	if ks_tree_transfer(id: s.read_u32_le(0),source: source.as_slice(),edit selected: selected.as_mut_slice())!=any: return false
+	for i in 0..<4:
+		if selected[i]!=s.read_u64_le(36+8*i): return false
+	return true
+
+@export_abi
+fn test_ks_tree_document_bounds() -> bool:
+	var settings=ks_tree_settings()
+	var mask: FixedArray[u64,5]=fixed_new()
+	var result: FixedArray[u64,5]=fixed_new()
+	if ks_tree_configure(edit settings:,edit mask: mask.as_mut_slice(),root: true,px: 24.0)!=0: return false
+	if ks_tree_configure(edit settings:,edit mask: mask.as_mut_slice().take_mut(3),root: false,px: 2.0)!=0: return false
+	if settings.rootFontBits!=0x41800000 or settings.displayScaleBits!=0x3f800000: return false
+	for i in 0..<5:
+		mask[i]=0xffffffffffffffff
+		result[i]=123
+	if ks_tree_transfer(id: 255,source: mask.as_slice().take(4),edit selected: result.as_mut_slice()): return false
+	if ks_tree_transfer(id: 0,source: mask.as_slice(),edit selected: result.as_mut_slice().take_mut(4)): return false
+	if ks_tree_transfer(id: 256,source: mask.as_slice().take(4),edit selected: result.as_mut_slice().take_mut(4)): return false
+	for i in 0..<5:
+		if result[i]!=123: return false
+	for id in 0..<256:
+		if not ks_tree_transfer(id:,source: mask.as_slice().take(4),edit selected: result.as_mut_slice().take_mut(4)): return false
+		for j in 0..<4:
+			if j==id/64:
+				if result[j]!=(as_u64(1)<<(id%64)): return false
+			else if result[j]!=0: return false
+	return result[4]==123

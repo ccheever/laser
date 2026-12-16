@@ -147,3 +147,16 @@ font_parent	if parent: return inherited	if not parent: return inherited
 font_computed	if own: return resolved	if not own: return resolved
 scheme_light	if scheme==1: return 1	if scheme==1: return 3
 scheme_dark	if scheme==2: return 3	if scheme==2: return 1
+boot_font	rootFontBits: 0x41800000	rootFontBits: 0x41000000
+boot_density	displayScaleBits: 0x3f800000	displayScaleBits: 0x40000000
+configure_invalid	change==0 or mask.len!=4	change==0 and mask.len!=4
+configure_scale	settings.displayScaleBits=f32_to_bits(px)	settings.displayScaleBits=0
+configure_font	settings.rootFontBits=f32_to_bits(px)	settings.rootFontBits=0
+configure_medium	if change==2: mask[1]	if change==1: mask[1]
+configure_keep	mask[1]=mask[1]|1	mask[1]=1
+transfer_source	(source[at]&bit)==0	(source[at]&bit)!=0
+transfer_limit	id>=256 or source.len!=4	id>256 or source.len!=4
+transfer_word	let at=id>>6	let at=id>>5
+transfer_bit	selected[at]=bit	selected[at]=1
+match_first	if first: return 2	if not first: return 2
+match_absent	if not ks_tree_matches(present:,s: text,query:):	if ks_tree_matches(present:,s: text,query:):

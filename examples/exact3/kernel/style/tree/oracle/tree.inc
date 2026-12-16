@@ -28,33 +28,6 @@ impl StyleTree {
         self.resolve_relative();
         Ok(())
     }
-    pub fn set_root_font_size(&mut self, px: f32) -> Result<(), String> {
-        let change = k::ks_tree_setting(true, px).unwrap();
-        if change == 0 {
-            return Err(graph_error(1, 0));
-        }
-        self.document_style.font_size = px;
-        self.ios_starts.take();
-        if change == 2 {
-            self.document_style.mask = self
-                .document_style
-                .mask
-                .minus(StyleMask::of(StyleId::FontSize))
-        } else {
-            self.document_style.mask.set(StyleId::FontSize)
-        }
-        self.env.root_font_size = px;
-        self.resolve_relative();
-        Ok(())
-    }
-    pub fn set_display_scale(&mut self, scale: f32) -> Result<(), String> {
-        if k::ks_tree_setting(false, scale).unwrap() == 0 {
-            return Err(graph_error(2, 0));
-        }
-        self.display_scale = scale;
-        self.resolve_relative();
-        Ok(())
-    }
     pub fn set_segments(
         &mut self,
         cols: u8,
@@ -113,20 +86,6 @@ impl StyleTree {
             style: &self.nodes[v.style as usize - 1].style,
         })
     }
-    fn find_prop(&self, id: PropId, key: &str) -> Vec<u32> {
-        self.graph
-            .order()
-            .into_iter()
-            .filter(|&i| Graph::matches(self.nodes[i].props.str(id), key))
-            .map(|i| self.graph.record(i).id)
-            .collect()
-    }
-    pub fn find_by_id(&self, elem_id: &str) -> Vec<u32> {
-        self.find_prop(PropId::Id, elem_id)
-    }
-    pub fn find_by_test_id(&self, test_id: &str) -> Vec<u32> {
-        self.find_prop(PropId::TestId, test_id)
-    }
     pub fn select_chosen(&self, view: u32) -> Option<Choice> {
         let n = &self.nodes[self.graph.slot(view)?];
         let choices = self.select_choices(view);
@@ -139,8 +98,8 @@ impl StyleTree {
         choices.get(slot as usize).cloned()
     }
     fn resolve_relative(&mut self) {
-        let device = device_pixel(self.display_scale);
-        let root = self.document_style.font_size;
+        let device = device_pixel(f32::from_bits(self.settings.displayScaleBits));
+        let root = f32::from_bits(self.settings.rootFontBits);
         for idx in self.graph.order() {
             if self.nodes[idx].style.relative.is_empty() {
                 continue;

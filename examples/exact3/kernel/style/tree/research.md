@@ -119,3 +119,26 @@ caused a difference. All ten targeted query faults and 40 generated
 query mutations were detected. The six tree sweeps total 240 seeds,
 239 detections and one equivalent change. These focused results
 are independent of the combined check.
+
+## Settings and transfer
+
+At the next step one K record owns both root and scale. The generated
+ABI passes a mutable settings record and four document mask words.
+The default FontSize bit is removed at 16 px. The explicit document
+test sets both valid and invalid values, returns to the default,
+and checks both the effective font and a resolved device pixel after
+every call. Two source masks check whether an inherited color is
+copied. The private test also walks all 256 mask positions, dirty
+output and short and overlong buffers. Search distinguishes a hit
+that continues from a hit that ends the query.
+
+The first incremental adapter comparison printed “adapter 737 False”
+because it compared the previous 737-record binary with a new 749-line
+fixture. The old 737 lines matched the old reference byte for byte.
+Grouping the ten settings events into one stateful trace and rebuilding
+both binaries produced identical 740-record outputs. All 49 focused
+tests passed on optimized native, ASan and UBSan, Pilot and Node.
+Wasm Lean approved 504 of 792 sites. All 28 omitted bindings and
+13 targeted mutations were detected. The document sweep refused
+40 of 40. Total for seven modules is 279 detections and one equivalent
+change out of 280.

@@ -544,7 +544,7 @@ for types that belong to other providers.
 | `StyleNodeRef` | [KsStyleNodeRef](shared/types.lsrk) | Pin the tree, property and style snapshots while reading. | 1,052 |
 | `StyleNodeRef::child_nodes` | [KsChildCursor](shared/records.lsrk) | Borrow the child ID range of a stable tree until the iterator expires. | 1,052 |
 | `StyleOp` | [KsStyleOp](shared/types.lsrk) | Ordered declaration tags. Only SetChildren uses the child range. | 1,052 |
-| `StyleTree` | [KsStyleTree](shared/types.lsrk), [KsStyleNode](shared/types.lsrk) | Keep node, lookup and root tables at the same revision. | 1,052 |
+| `StyleTree` | [KsStyleTree](shared/types.lsrk), [KsStyleNode](shared/types.lsrk), [KsTreeSettings](shared/records.lsrk) | Keep node, lookup and root tables at the same revision. | 1,052 |
 | `StyleTree::initial_styles` | [KsInitialStyles](shared/records.lsrk) | All handles address style snapshots or runs of snapshots in column order. | 1,052 |
 | `wide::WideMark` | [KsWideMark](shared/types.lsrk) | Retain the mark range through the next published sweep. | 977 |
 | `Env::local_inset_diagnostic` | [KsInsetDiagnostic](shared/records.lsrk) | Store strict and warned once per process. | 937 |

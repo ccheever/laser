@@ -83,3 +83,16 @@ ks_tree_font_basis returns raw font bits. For FontSize it selects the
 parent or root. For other rows it reads the element's resolved font
 when present and the computed font otherwise. ks_tree_scheme returns
 zero for normal, one for light, three for dark and all ones on refusal.
+
+Initialize KsTreeSettings with ks_tree_settings. ks_tree_configure
+changes either the display scale or the document's root font. Pass the
+four document mask words. On refusal it returns zero with no writes.
+One updates the scale. Two updates the root font and FontSize bit.
+For two copy the new root to the document and environment, then release
+the cached iOS rows. Re-resolve relative values after either update.
+Replacing the page environment alone leaves the document root intact.
+
+ks_tree_transfer projects one bit of the source into a four-word output
+mask for the typed row copy. A false result leaves that mask untouched.
+ks_tree_match_step returns zero to ignore the string, one to include
+and continue or two to include and stop.
