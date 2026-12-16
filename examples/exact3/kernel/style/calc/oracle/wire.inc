@@ -1,5 +1,7 @@
 pub(super) fn decode(r: &mut Reader<'_>, row: StyleId) -> Result<Comparison, DecodeError> {
-    let s = r.clone().bytes(r.remaining())?;
+    // Only borrow the next field. Tag 9 is bounded by the style string
+    // limit, and 2,112 nodes occupy less than this window as well.
+    let s = r.clone().bytes(r.remaining().min(16_777_221))?;
     let mut detail = [0; 2];
     let status = laser_style::ks_calc_entry(s, &mut detail).unwrap();
     r.bytes(status as u32 as usize)?;
@@ -11,6 +13,8 @@ pub(super) fn decode(r: &mut Reader<'_>, row: StyleId) -> Result<Comparison, Dec
         },
         1 => {
             let text = std::str::from_utf8(&s[5..status as u32 as usize]).unwrap();
+            let tag=laser_style::ks_calc_request(text.as_bytes(),row as u32,false,&mut [0;3]).unwrap();
+            if tag!=1 { return Err(invalid); }
             let value = crate::StyleValue::Text(text.into()).dimension(row, row.admits_auto());
             if let Ok(crate::Dimension::Compare(c)) = value {
                 if laser_style::ks_calc_text_accept(text.as_bytes(), &c.0.key, row as u32).unwrap()

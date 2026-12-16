@@ -247,7 +247,7 @@ fn unpack(it: &mut std::slice::ChunksExact<'_, u64>) -> Node {
 }
 
 pub(super) fn scan(r: &mut Reader<'_>) -> Option<Node> {
-    let s = r.clone().bytes(r.remaining()).unwrap();
+    let s = r.clone().bytes(r.remaining().min(wire::MAX_NODES * 10)).unwrap();
     let mut tree = vec![0; s.len().min(wire::MAX_NODES) * 2];
     let result = k::ks_calc_read(s, &mut tree).unwrap();
     r.bytes(result as u32 as usize).unwrap();
