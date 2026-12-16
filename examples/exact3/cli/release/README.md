@@ -21,10 +21,14 @@ lists the provider and integration work still needed.
 
 ## Replay interface
 
-The provider retains the session result. The adapter serializes the
-typed value once. K reads the compact JSON, visits claims before
-properties and accepts a counterexample only if every command can be
-issued. A packet is a sequence of length-prefixed explanations, each
+The provider retains the session result. xcli_session_step requests
+borrowed fields by collection, claim and input ordinal. It visits
+claims before properties and accepts a counterexample only if every
+command can be issued. XcliSessionReplays holds the committed and
+pending extents, fact offset and validity. A bad input rolls the
+cursor back to the committed boundary. Only committed bytes reach
+the Next constructor. The compact JSON entries xcli_verify and
+xcli_wait remain available for callers with serialized documents. A packet is a sequence of length-prefixed explanations, each
 followed by a count and a list of argument vectors. Counts and byte
 lengths are little-endian u32. A negative length of −1 requests space.
 Zero means no commands. The caller drops all bytes on a short result.

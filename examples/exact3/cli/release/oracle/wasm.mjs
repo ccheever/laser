@@ -456,4 +456,24 @@ for (const [step,parts,doc,text] of JSON.parse(fs.readFileSync('catalog.json')))
     assert.equal(mem.toString('utf8',at(6)+8,at(6)+off),doc)
     assert.equal(mem.toString('utf8',at(6)+off+4,at(6)+mem.readUInt32LE(at(0))),text)
 }
+for (const [kind,raw,expected] of JSON.parse(fs.readFileSync('verify.json'))) {
+    if (kind!=='replays') continue
+    const doc=JSON.parse(raw), rows=base+176
+    mem.fill(0,rows,rows+16)
+    mem.fill(0,at(0),at(0)+24)
+    const read=i=>mem.readUInt32LE(at(0)+4*i)
+    for(let steps=0; ;steps++) {
+        assert.ok(steps<4096)
+        const list=doc?.[['claims','properties'][read(0)]], claim=list?.[read(1)]
+        const inputs=claim?.counterexample?.inputs
+        const cell=[null,claim?.verdict,claim?.fact,inputs?.[read(4)]][read(2)]
+        const items=read(2)===0?list:inputs
+        call(k.laser_xcli_session_step(rows,slice(0,6),Array.isArray(items)?items.length:0,
+             loan(1,typeof cell==='string'?cell:''),slice(2,2048),slice(3,4096),base+128))
+        const next=mem.readInt32LE(base+128)
+        if(next===0) break
+        assert.equal(next,1)
+    }
+    assert.deepEqual(mem.subarray(at(3),at(3)+mem.readUInt32LE(rows)),Buffer.from(expected))
+}
 console.log(calls)

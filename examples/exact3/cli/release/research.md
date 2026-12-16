@@ -836,3 +836,34 @@ cursor differs from a short append. The fast stage refused all 40.
 The adapter borrows provider rows directly and the K writer retains
 both publication cursors. The aggregate packet is still limited to
 a single u32-sized transfer.
+
+## Typed session traversal
+
+[observed] The borrowed Value path avoids serializing every field in
+the session outcome. This also removes the compact reader's nesting
+limit for unrelated session fields. K chooses claims before properties,
+requests each input, and rolls back the uncommitted command packet on
+failure. The adapter constructs Next directly in the caller's list.
+Both compact and typed paths remain tested. The focused run matched
+196 fixtures, 5,000 generated input strings and 162 documents. The
+full comparison matched 1,000,000 strings and 32,259 documents. The
+group join ran 3,238 tests and 22,728 Wasm calls with 6,992 approvals
+and 3,793 residuals on each target.
+
+[observed] Two mutations forced the phase test on line 12 or 22 to
+true, repeating the same step. I interrupted the stalled trial and
+bounded the fixture transcript. The unchanged fixtures completed in
+that budget. The next sweep refused 38 of 40 changes. Lines 31 and
+41 still accepted a stricter length comparison. The focused capacity
+regression now includes exact-fit explanation and command loans.
+
+[observed] The exact-fit regression ran with the focused transfer
+prefix. Its 107 tests passed and all 40 changes were refused. The
+first whole comparison caught a mismatch. Stock exact-session-verify
+had 23 passed, 3 failed and 7 ignored, while the adapter had 24 passed,
+2 failed and 7 ignored. The additional stock failure was
+a_handle_answers_at_once_and_wait_takes_the_receipt. At cli.rs:134:66
+the program called Option::unwrap() on a None value. The harness
+stopped at AssertionError on exact-session-verify. No result from the
+failed comparison was substituted into evidence. A fresh stock run
+passed that case. The underlying cause is unknown.

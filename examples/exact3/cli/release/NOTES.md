@@ -39,3 +39,7 @@ Keep the request open for typed Delivery decoding.
 XcliProviderSuccess now covers all steps 5 through 12. The remaining
 catalog dependency is the foreign verified source. The adapter
 exposes its borrowed pin rows to K. It no longer formats the catalog.
+
+The verify and wait adapter now uses XcliSessionReplays in
+xcli_session_step. The session retains its result. K requests fields
+by ordinal and the host borrows only the selected scalar or length.

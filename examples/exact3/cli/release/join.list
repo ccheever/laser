@@ -19,3 +19,4 @@ vendor/client/update.lsrk
 success.lsrk
 archive.lsrk
 catalog_writer.lsrk
+session_rows.lsrk

@@ -1,0 +1,25 @@
+// Focused mutation regression for the explanation and final command edges.
+pub fn test_xcli_session_exact() -> bool:
+	facets fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	var tmp: FixedArray[u8,4]=fixed_new()
+	var s: FixedArray[u32,6]=fixed_new()
+	var rows=XcliSessionReplays(committed: 0,pending: 0,fact: 0,valid: 0)
+	var n: u32=256
+	for i in 0..<2:
+		s[2]=2
+		s[5]=1
+		if xcli_session_step(edit rows:,edit cursor: s.as_mut_slice(),count: 0,value: b"f",edit tmp: tmp.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(n))!=1: return false
+		n=rows.pending
+		rows.pending=0
+	for j in 0..<2:
+		rows.pending=n
+		rows.committed=0
+		s[0]=0
+		s[1]=0
+		s[2]=3
+		s[3]=1
+		s[4]=0
+		if xcli_session_step(edit rows:,edit cursor: s.as_mut_slice(),count: 0,value: b"back",edit tmp: tmp.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(n+21))!=1: return false
+		if rows.committed!=n+21: return false
+	return true
