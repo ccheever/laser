@@ -308,6 +308,15 @@ pub fn test_ses_edit_candidates_{i}_{j}() -> bool:
 	return ses_edit_test_candidates(plan: {lit(words(p))},bytes: {lit(raw)},aliases: {lit(words(derives))},sites: {lit(words(nodes))},authored: {lit(words(authored))},expr: {lit(expr)},replies: {lit(answers)},id: {lit(key)},expected: {lit(want)})
 """
             continue
+        if row[0]=="walk":
+            _,text,moved,members,roots,edges,order=row
+            pack=lambda seq:b"".join(x.to_bytes(4,"little") for x in seq)
+            assert len(edges)==2*len(order) and len(order)<=256
+            s+=f"""
+pub fn test_ses_edit_walk_{i}() -> bool:
+	return ses_edit_test_walk(members: {members},roots: {roots},edges: {lit(pack(edges))},wanted: {lit(pack(order))})
+"""
+            continue
         if row[0]=="mounted_site":
             _,source,root,path,resolved,mapped,called,named,bound,message,diagnostic=row
             assert diagnostic=="session.no-target"

@@ -174,3 +174,6 @@ if not resolved or not mapped or not called: return 1	if not resolved or not map
 if not named or not bound: return 1	if not named: return 1
 if not mapped: return 0	if not mapped: return 1
 line: last,col: end_col	line: line,col: end_col
+stack[i]=roots-1-(i-members)	stack[i]=i
+stack[top+i]=first+(size-1-i)	stack[top+i]=first+i
+if node>=end or edges[node*2]!=end	if node>end or edges[node*2]!=end

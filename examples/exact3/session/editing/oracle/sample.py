@@ -17,6 +17,7 @@ prefixes={
     "header": ("header",),
     "compile_range": ("range",),
     "mounted_site": ("mounted",),
+    "walk": ("walk",),
     "preflight": ("preflight",),
     "dispatch": ("dispatch",),
     "publication": ("overlay",),

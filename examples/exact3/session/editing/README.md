@@ -552,3 +552,15 @@ The 24 failure probes use four component bindings with six missing or
 inconsistent source projections each. Three additional cases compare
 the complete call range. The 1,110-answer adapter matched stock Rust.
 All 1,187 tests passed on O3, ASan/UBSan, Pilot and wasm32.
+
+## Node order
+
+The Contract provider supplies borrowed nodes breadth first with
+the optional members roots at the front. Each child list is a slice
+of the next level. K validates that the slices partition all nonroots
+and exclude cycles. A stack walks each component in preorder, then
+the members block. The published indices address the original nodes.
+Tests compare pointer identity and order with Node::walk. Five probes
+move the final component to the members field to exercise nonempty
+views there, which the current source grammar disallows in a members
+block. A sixth fixture uses a real members declaration with no view.

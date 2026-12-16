@@ -20,6 +20,8 @@ def install(tree):
     edited=edited[:edited.index("pub(crate) fn check_target<")]+Path("oracle/adapter/preflight.rs").read_text()+edited[edited.index("pub(crate) fn locate<"):]
     edited=edited[:edited.index("fn locate_in_with<")]+Path("oracle/adapter/locate.rs").read_text()+edited[edited.index("impl Edit {"):]
     edited=edited[:edited.index("/// Replay an already admitted edit")]+Path("oracle/adapter/recorded.rs").read_text()+edited[edited.index("fn nodes("):]
+    walk=Path("oracle/adapter/node_table.rs").read_text()+Path("oracle/adapter/walk.rs").read_text()
+    edited=edited[:edited.index("fn nodes(")]+walk+edited[edited.index("struct Target {"):]
     target=Path("oracle/adapter/expression.rs").read_text()+Path("oracle/adapter/target.rs").read_text()
     edited=edited[:edited.index("impl Targets {")]+target+edited[edited.index("type SourceFiles"):]
     edited=edited[:edited.index("pub fn restored_token_value(")]+Path("oracle/adapter/restore.rs").read_text()+edited[edited.index("/// Keep the compiler's repair."):]
@@ -80,7 +82,10 @@ def prepare_calls(tree):
     examples=tree/"session/examples"
     parent=(tree/"session/src/edit.rs").read_text()
     source=(tree/"session/src/edit_component.rs").read_text()
-    helpers=parent[parent.index("fn nodes("):parent.index("struct Target {")]
+    helpers=Path("oracle/adapter/node_table.rs").read_text()
+    helpers+="#[cfg(not(adapted))]\n"+parent[parent.index("fn nodes("):parent.index("struct Target {")]
+    helpers+="#[cfg(adapted)]\n"+Path("oracle/adapter/walk.rs").read_text()
+    helpers+=Path("oracle/walk_cases.rs").read_text()
     helpers+=parent[parent.index("type SourceFiles"):parent.index("fn apply_to(")]
     helpers+="fn fixture(count:usize)->String {\n"
     helpers+=source[source.index("            let mut source ="):source.index("            std::fs::write(&path,")]
