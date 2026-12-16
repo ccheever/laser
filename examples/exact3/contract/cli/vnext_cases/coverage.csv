@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/tests/it/llp1259.rs,196,test,untouched,0,,vnext_cases
+contract/cli/tests/it/llp1259.rs,196,test,partial,1,scan.lsrk,20 raw streams compared. Driver missing.
 contract/cli/tests/it/llp1261.rs,131,test,untouched,0,,vnext_cases
 contract/cli/tests/vnext/llp1223_001.rs,1101,test,untouched,0,,vnext_cases
 contract/cli/tests/vnext/llp1223_002.rs,822,test,untouched,0,,vnext_cases
