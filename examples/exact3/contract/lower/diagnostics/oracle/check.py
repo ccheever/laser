@@ -210,6 +210,17 @@ if mode!='sample':
     assert env['K_PIN'].startswith(commit),commit
     evidence['emitted_commit']=commit
 if mode in ('build','combined'):sys.exit()
+if mode=='stress':
+    ref,src=stage()
+    integrate.link(work,ref,src)
+    integrate.install(src,test=True)
+    (src/'lint').mkdir(exist_ok=True)
+    shutil.copyfile(here/'stress.rs',src/'lint/stress.rs')
+    with (src/'lint.rs').open('a') as f:f.write('\n#[cfg(test)] mod stress;\n')
+    log=run('stress',cargo+['--lib','--jobs','1','lint::stress::stress','--','--nocapture'],ref)
+    assert 'lint::stress::stress ... ok' in log
+    print(log[-500:])
+    sys.exit()
 if mode=='bench':
     import bench
     bench.benchmark(work,run,stage);sys.exit()

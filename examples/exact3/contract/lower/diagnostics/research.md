@@ -52,16 +52,15 @@ selection can still take quadratic time. The layout and navigation
 bridges both named a module forward. Only the scratch navigation module
 and its imports are renamed.
 
-The new warning providers exposed an unrelated parent assembly conflict
-at 549c1a092f. Two sibling colour snapshots disagree in the NaN branch
-of color_hsl_channel. The combined build uses the lead copy once.
-[Notes for the lead](NOTES.md) give the paths. The parent check remains separate from this
-combined diagnostic build.
+The parent assembler now resolves the colour and motion conflicts
+through reviewed vendor aliases. The standalone library keeps one
+copy of each declaration. [Notes for the lead](NOTES.md) explain the
+different joins and the private colour snapshot.
 
 ## Evidence and limits
 
-The reference run has 25 tests. The 1,560 unique vector rows contain
-1,015 directly encoded Rust answers and 545 additional intermediate
+The reference run has 30 tests. The 1,650 unique vector rows contain
+1,029 directly encoded Rust answers and 621 additional intermediate
 protocol observations. Empty replies use a dash. The latter observations
 pin ordering, spans, selected indices and requests whose final native
 outputs are checked against Rust. They are weaker than independent Rust
@@ -83,7 +82,8 @@ The first sweep exposed missing witnesses for view and statement bindings,
 a computed rename, conditional arm removal, an imported name, a match
 binding in a different arm, CSS gap relationships and a sibling just
 outside a route. The new cases exercise those distinctions. The check
-also disables each operation at the shared adapter call. As an additional
+also disables each operation at the shared adapter call and separately
+discards its reply after K returns. As an additional
 control, suppressing the helper lookup makes the native comparison against
 the original parent fail. The integrated K navigation visitor performs
 the corresponding lookup internally.
