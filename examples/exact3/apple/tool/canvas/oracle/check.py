@@ -47,6 +47,11 @@ def join():
     sources=[]
     for p in Path('order').read_text().splitlines():
         src=Path(p).read_text()
+        if p=='num_rows.lsrk':
+            records=Path('vendor/num/records.lsrk').read_text()
+            assert records.endswith(src.split('\n',1)[1])
+            sources.append(records)
+            src=Path('vendor/num/decimal.lsrk').read_text()
         if p=='../vendor/plan/types.lsrk':
             src=selected(src,'PLAN_NONE PlanCode plan_code_fit')
         if p=='../vendor/plan/code/unsettled.lsrk':
@@ -93,7 +98,8 @@ def wasm(source, vectors):
     shutil.copy('oracle/wasm.js',work)
     count=int(run(['node','wasm.js']))
     assert count==body.count('pub fn test_at_canvas_')
-    return count
+    a,n=map(int,re.search(r'(?:LEAN )?(\d+)/(\d+)(?: CheckIr sites approved by Lean|\))',log).groups())
+    return count,dict(approved=a,residual=n-a)
 
 
 def main():
@@ -144,6 +150,7 @@ def main():
     fixture = Path('oracle/vectors.json')
     if mode == 'harvest':
         fixture.write_text(json.dumps(rows, indent=1)+'\n')
+        return
     assert rows == json.loads(fixture.read_text())
     from streams import streams
     from shims import shims
@@ -157,14 +164,14 @@ def main():
     assert rust_streams>=1000000
     body=cases(vectors,data)
     tests=test(source,vectors)
-    wasm_tests=wasm(source,vectors)
+    wasm_tests,wasm_lean=wasm(source,vectors)
     assert tests==wasm_tests
     mutations=exercise(source,body,work,laser,run,native)
     results = dict(compiler_pin=os.environ['K_PIN'], rust_pin=os.environ['EXACT3_PIN'],
                    rustc=run(['rustc','--version']).strip(), host=platform.platform(),
                    lean=lean, generated_recordings=comparisons, generated_cargo_streams=rust_streams,
                    recorded_and_header=len(rows),plan_count=len(data['plans']),
-                   native_tests=tests, wasm_tests=wasm_tests, differential=body.count('pub fn test_'),
+                   native_tests=tests, wasm_tests=wasm_tests, wasm_lean_with_tests=wasm_lean, differential=body.count('pub fn test_'),
                    negative_controls=mutations,
                    commands=commands)
     save(results)

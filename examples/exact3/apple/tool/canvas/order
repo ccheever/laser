@@ -1,6 +1,5 @@
 vendor/base/007/text.lsrk
-vendor/num/records.lsrk
-vendor/num/decimal.lsrk
+num_rows.lsrk
 vendor/num/writer.lsrk
 vendor/num/digits.lsrk
 vendor/num/text.lsrk
