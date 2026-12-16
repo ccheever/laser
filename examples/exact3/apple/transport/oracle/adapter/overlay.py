@@ -97,9 +97,10 @@ unsafe fn copy_text(ptr:*const c_char)->String {
     file=folder/'tests/bridge.rs'
     s=file.read_text()
     section('    let value=serde_json::json!', '    let bytes = value.into_bytes()', '''    use serde_json::json;
-    let fields=[json!(body),json!(capability.info()),json!(headers),json!(method),json!(target),json!(url)].map(|v|v.to_string());
-    let [b,c,h,m,t,u]=fields.each_ref().map(|s|s.as_bytes());
-    let value=render(|dst|at_debug(b,c,h,m,t,u,*forced,dst).unwrap());
+    let encoded=render(|dst|at_debug_body(body,dst).unwrap());
+    let fields=[json!(capability.info()),json!(headers),json!(method),json!(target),json!(url)].map(|v|v.to_string());
+    let [c,h,m,t,u]=fields.each_ref().map(|s|s.as_bytes());
+    let value=render(|dst|at_debug(encoded.as_bytes(),c,h,m,t,u,*forced,dst).unwrap());
 ''')
     replace('    for id in ["list", "row-1", "row-2", "title", "save", "error"] {','''    for i in 0.. {
         let id=render(|dst|at_probe(i,dst).unwrap());

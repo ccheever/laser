@@ -20,8 +20,10 @@ The poll shim consumes the original loader vectors directly. The exported C ABI 
 
 AtBody holds a u64 cursor. K selects each loan size and copies bytes into the final response allocation. The carrier exercise compares real calls one byte below the window, at the window and one byte beyond it. The generated probe checks a million byte inputs. The first sweep missed a shifted threshold. The replay now covers 1,048,577 explicitly. The three other threshold changes give identical lengths at equality. The ABI must still transfer an actual Box<Reply>. Both apple/inputs/worker_carrier.rs and apple/inputs/captured.rs recover it with Box::from_raw. Replacing it with a private K handle would invalidate their casts. The callback targets and contexts arrive from outside K.
 
+The debug projection now lends raw request bytes to at_debug_body. K writes every decimal digit using unmodified base 007 radix. The independent oracle compares the same million arrays with serde_json separately under the transport and inputs dependency graphs. The live callback still compares the complete object with the original Rust expression and fails when the body writer is omitted. The remaining typed JSON values and ownership split keep this row partial.
+
 ## Measured baseline
 
-With Laser 3214567e on macOS arm64, 34 cases passed per execution on O3, sanitizer, Pilot and Wasm. In 15 paired samples the median K/Rust ratio was 7.64, ranging from 1.11 to 165.26. The Rust repeat divided by the first Rust sample ranged from 0.06 to 22.90. These are observed extrema on a shared machine. Parity remains unproven. Keep shipping Rust.
+With Laser 3214567e on macOS arm64, 35 cases passed per execution on O3, sanitizer, Pilot and Wasm. In 15 paired samples the median K/Rust ratio was 7.23, ranging from 2.78 to 9.64. The Rust repeat divided by the first Rust sample ranged from 0.65 to 1.92. These are observed extrema on a shared machine. Parity remains unproven. Keep shipping Rust.
 
-Peak test process RSS in MiB was 24.52 stock and 25.00 mixed for inputs. This includes fixtures and linked code. Mixed binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.
+Peak test process RSS in MiB was 24.73 stock and 24.72 mixed for inputs. This includes fixtures and linked code. Mixed binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.

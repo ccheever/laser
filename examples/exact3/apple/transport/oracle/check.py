@@ -196,10 +196,18 @@ def save():
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
 probe('')
-controls('at_window_body at_write_body at_open_error at_transfer at_verdict at_binding at_window at_fragment at_span at_base at_piece at_build at_word at_arg at_specimen at_lossy at_pair at_free at_location at_launch at_ceiling at_reply at_poll at_change at_kept at_link at_probe at_debug at_state'.split(),'')
+controls('at_debug_body at_window_body at_write_body at_open_error at_transfer at_verdict at_binding at_window at_fragment at_span at_base at_piece at_build at_word at_arg at_specimen at_lossy at_pair at_free at_location at_launch at_ceiling at_reply at_poll at_change at_kept at_link at_probe at_debug at_state'.split(),'')
 integration.install(work)
 import adapter.overlay
 artifacts('exact-apple-transport')
+def compare_debug(label):
+    # Use the serde_json artifact selected by each Cargo consumer.
+    exe='debug_'+label
+    compile_rs(root/'oracle/debug.rs',exe,'serde_json')
+    count=int(run('./'+exe))
+    assert count>=1_000_000
+    report.setdefault('debug_comparisons',{})[label]=count
+compare_debug('transport')
 shutil.copyfile(tree/'apple/link_table.rs',work/'link_table.rs')
 outputs=[]
 for mode_name in ['stock_carrier','mixed_carrier']:
@@ -236,6 +244,7 @@ sandbox=work/'consumer'
 if sandbox.exists(): shutil.rmtree(sandbox)
 shutil.copytree(inputs,sandbox/'inputs')
 shutil.copytree(work/'mixed_carrier',sandbox/'transport')
+compare_debug('inputs')
 shutil.copyfile(tree/'apple/link_table.rs',sandbox/'link_table.rs')
 with (sandbox/'inputs/lib.rs').open('a') as f: print('\ninclude!(env!("BINDINGS"));',file=f)
 deps='exact_apple_session exact_engine_api exact_engine_worker exact_loader exact_scene serde_json contract exact_core_engine exact_plan'
@@ -253,7 +262,8 @@ module=folder/'carrier.rs'
 module.write_text(module.read_text().replace('mod checks;', 'pub(crate) mod checks;'))
 (folder/'live.rs').write_text((crate/'lib.rs').read_text()+'\ninclude!(env!("BINDINGS"));\n'+(root/'oracle/live.rs').read_text())
 compile_rs(folder/'live.rs','live',deps,'--cfg','mixed')
-report['live']=observe(work,report,'live','at_open_error at_location at_launch at_poll at_transfer at_debug at_state at_probe at_kept',lambda:run('./live')).strip()
+report['live']=observe(work,report,'live','at_open_error at_location at_launch at_poll at_transfer at_debug_body at_debug at_state at_probe at_kept',lambda:run('./live')).strip()
 assert report['live']==report['live_stock']
 omit(report,run,'at_location','./live')
+omit(report,run,'at_debug_body','./live')
 save()
