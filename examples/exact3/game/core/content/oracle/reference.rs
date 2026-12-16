@@ -1,3 +1,7 @@
+#[cfg(content_adapter)]
+mod closed_game {
+    include!(env!("CONTENT_ABI"));
+}
 mod content;
 mod content_initialisers;
 mod look_bake;
@@ -45,7 +49,7 @@ fn main() {
     .unwrap_err();
     assert_eq!(
         err.downcast_ref::<String>().unwrap(),
-        &refusals::sample(499, "", digest, 0)
+        &refusals::stock(499, "", digest, 0).to_string()
     );
     std::panic::take_hook();
     parts::harvest();
@@ -67,7 +71,16 @@ fn main() {
     source.each(|digest, bytes| println!("hash {digest} {}", hex(bytes)));
     for code in [121, 490, 491, 492, 493, 494, 495, 496, 497, 498, 499] {
         let name = "🚀_a";
-        let txt = refusals::sample(code, name, digest, 0x76543210);
+        let f = refusals::stock(code, name, digest, 0x76543210);
+        let txt = f.to_string();
+        let (argument, wire, pairs) = refusals::project(code, name, &f);
+        println!(
+            "fragment {code} {} {digest} 1985229328 {} {} {}",
+            hex(argument.as_bytes()),
+            hex(txt.as_bytes()),
+            hex(&wire),
+            words(&pairs)
+        );
         println!(
             "refusal {code} {} {digest} 1985229328 {}",
             hex(name.as_bytes()),
@@ -102,6 +115,46 @@ fn field(node: u32) -> Member {
         ..Default::default()
     }
 }
+fn command_cases<'a>(d: &'a Description, prefix: &'static str) -> impl Fn(u32, &[u8]) + 'a {
+    let p = pack::Packed::from_description(d);
+    println!(
+        "{prefix}nodes {} {} {} {} {} {}",
+        words(&p.nodes),
+        words(&p.members),
+        words(&p.defaults),
+        hex(&p.data),
+        words(&p.spans),
+        hex(&p.names)
+    );
+    move |node: u32, b: &[u8]| {
+        let text = d.check_command_value(node, b).err().unwrap_or_default();
+        let code = if text.is_empty() {
+            0
+        } else if text.contains("invalid command shape") {
+            1
+        } else if text.contains("bytes end") {
+            2
+        } else if text.contains("a bool") {
+            3
+        } else if text.contains("a length") {
+            4
+        } else if text.contains("UTF-8") {
+            5
+        } else if text.contains("outside extent") {
+            6
+        } else if text.contains("end of the value") {
+            7
+        } else {
+            panic!("{text}")
+        };
+        println!(
+            "{prefix}command {node} {code} {} {}",
+            hex(b),
+            hex(text.as_bytes())
+        );
+    }
+}
+
 fn commands() {
     let mut d = Description {
         format: 2,
@@ -171,39 +224,7 @@ fn commands() {
         hint(8, f64::NEG_INFINITY, -9223372036854777856.),
     ]);
     describe(&d);
-    let p = pack::Packed::from_description(&d);
-    println!(
-        "nodes {} {} {} {} {} {}",
-        words(&p.nodes),
-        words(&p.members),
-        words(&p.defaults),
-        hex(&p.data),
-        words(&p.spans),
-        hex(&p.names)
-    );
-    let case = |node: u32, b: &[u8]| {
-        let text = d.check_command_value(node, b).err().unwrap_or_default();
-        let code = if text.is_empty() {
-            0
-        } else if text.contains("invalid command shape") {
-            1
-        } else if text.contains("bytes end") {
-            2
-        } else if text.contains("a bool") {
-            3
-        } else if text.contains("a length") {
-            4
-        } else if text.contains("UTF-8") {
-            5
-        } else if text.contains("outside extent") {
-            6
-        } else if text.contains("end of the value") {
-            7
-        } else {
-            panic!("{text}")
-        };
-        println!("command {node} {code} {} {}", hex(b), hex(text.as_bytes()));
-    };
+    let case = command_cases(&d, "");
     for (node, n) in [1, 1, 2, 4, 8, 1, 2, 4, 8, 4, 8].into_iter().enumerate() {
         for size in [n - 1, n, n + 1] {
             case(node as u32, &vec![0; size]);
@@ -266,6 +287,7 @@ fn commands() {
         case(30, &(v as f32).to_le_bytes());
         case(31, &v.to_le_bytes());
     }
+    drop(case);
     for node in 0..=d.nodes.len() as u32 {
         d.tools = vec![Tool {
             role: Role::Commands,
@@ -288,6 +310,61 @@ fn commands() {
             hex(e.as_bytes())
         );
     }
+    // Independent small graph for the audit edges. Exercise both record
+    // forms with identical members and both sides of each sign bit.
+    let x = || Member {
+        name: "x".into(),
+        ..field(1)
+    };
+    d.nodes = (0..=10).map(Node::Leaf).collect();
+    d.nodes.extend([
+        hint(10, f64::NEG_INFINITY, f64::INFINITY), // 11
+        hint(9, f64::NEG_INFINITY, f64::INFINITY),
+        Node::Record(1, vec![], Form::Named, vec![x()]),
+        Node::Record(1, vec![], Form::Positional, vec![x()]),
+        hint(13, 0., 1.), // 15
+        hint(14, 0., 1.),
+        hint(7, 0., 3e9),
+        hint(6, 0., 65535.),
+        hint(5, 0., 255.),
+        hint(7, i32::MIN as f64, -1.),
+    ]);
+    let edge = command_cases(&d, "edge_");
+    for v in [
+        f64::INFINITY,
+        f64::MAX,
+        f64::NEG_INFINITY,
+        f64::MIN,
+        f64::NAN,
+    ] {
+        edge(11, &v.to_le_bytes());
+    }
+    for v in [
+        f32::INFINITY,
+        f32::MAX,
+        f32::NEG_INFINITY,
+        f32::MIN,
+        f32::NAN,
+    ] {
+        edge(12, &v.to_le_bytes());
+    }
+    for n in [15, 16] {
+        for v in [0, 1, 2] {
+            edge(n, &[v]);
+        }
+    }
+    for n in [17, 20] {
+        for v in [i32::MAX, i32::MIN, i32::MAX - 1, i32::MIN + 1, -1, 0] {
+            edge(n, &v.to_le_bytes());
+        }
+    }
+    for v in [i16::MAX, i16::MIN, -1, 0] {
+        edge(18, &v.to_le_bytes());
+    }
+    for v in [i8::MAX, i8::MIN, -1, 0] {
+        edge(19, &v.to_le_bytes());
+    }
+    drop(edge);
     let mut numeric = Vec::new();
     for count in 0..=2 {
         d.nodes = vec![

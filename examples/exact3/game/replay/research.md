@@ -910,3 +910,171 @@ It exercised all 15 replay implementations, 40 trials each, with a
 successful unchanged copy per file. After the extra event and text
 checks and rerunning the one timed-out capsule trial, 596 failed and
 the remaining four are equivalent. See AUDIT-RESPONSE.md for details.
+
+## Frame event ownership on compiler 3214567e
+
+The third audit at 549c1a092 verified the six completed units and fourteen
+test files. Integration had changed one event provider, two data files and
+the base snapshot name. The join now includes those peer files from
+e8e8008207 and the four matching files from snapshot 007. It grew from
+1,720 Lean approvals and 1,021 residuals per target to 1,749 and 1,056.
+The pinned compiler changed at the same time as the join, so these totals
+cannot isolate an effect of the prover alone.
+
+The Rust capsule reader and Data reader both consume an ordinal followed
+by a list. Their count policies differ. Capsule checks for at least 17
+remaining bytes per event. Its debug seed deliberately skips this check
+and reserves against the count, which the original malformed test detects
+by measuring peak allocation. Data bounds count by the number of bytes
+left and can then report a short event. The new reader preserves all three
+paths. It never derives an index into the variable fields until the core
+event reader accepts the event.
+
+The ABI lends 32 GrEventRow records per call. Each row contains the
+scalar fields and two offsets with lengths into the original input. Byte
+payloads can span the whole frame independent of the row window. K returns
+the next byte and remaining count, or the first typed refusal. The two-row
+K tests and the 65-event comparison both exercise the continuation path.
+The ABI test also lends no space and checks that a nonempty cursor stays
+put. A final truncated event tests refusal after two successful loans.
+The overlay retains the public Rust Vec, InputEvent and owned payloads.
+It still has to deliver them into a live Rust Sim.
+
+That sample used 40 changes each for search and payload. All 80
+failed in the copied K tests. The other 560 outcomes follow their earlier
+compiler pins. Of 640 samples, 636 failed and four are equivalent. The
+two independent audit survivors on search are separate from these 640.
+The interval tests now include both sides of the equality, equality
+itself and the largest reachable multiplication. See AUDIT-RESPONSE.md
+for the successful-answer substitution controls and linker limitation.
+
+## Replay tables, headers and text on 3214567e
+
+Before the first edit the clean check of de4f83dc77 passed 72 tests
+on all three native arms and Wasm, 1,682 rows in 60 vector families,
+144 named mutants and 170 early returns. Lean approved 1,749 sites
+and retained 1,056 checks per target. The Cargo totals were 101 replay
+and 61 scenario in release, 147 and 68 in debug and 99 two-contact
+library tests. The first changes addressed the largest files first.
+
+### What moved
+
+* Replay supplies one immutable declaration slice. K keeps the first
+  match for each of the tag and fingerprint, including duplicate and
+  absent keys. The Rust projection keeps the registered game's labels.
+* Recorder and history lend lengths. K computes the prefix charges,
+  record charges and total. Seven bytes belong to each tagged part.
+  The u64 maximum is a saturation sentinel. Actual admitted capsule
+  sizes are bounded by the 16 MiB wire limit.
+* Rollback lends both the tree and its backing words to a bounded K
+  walk. The inclusive upper tick becomes an exclusive end after K
+  excludes u64::MAX. Only indices for the matching range return to Rust.
+* Events uses index and width slices to select fields and reject empty
+  names. K compacts the sorted adjacent comparisons to retained indices
+  and reports conflicts. The owner of a static label is still game/core.
+* Codec uses the K data reader for identity, tick rate, ticks, hashes,
+  counts and chain values. The corresponding writer also handles frames,
+  tagged bytes and all InputKind variants. History and capsule use it for
+  the archive, record chains and pending events. The host lends raw
+  strings, blobs and label spans and constructs the public Rust objects.
+* The public core save reader now checks saves on all three paths.
+  Replay imports unchanged copies of the core LZ helpers and decoder,
+  chance id, pending input and four save files. The join selects the
+  declaration prefix from the encoder and chance file. Including the
+  entire encoder would add an unused 16 KiB hash table. The stack audit
+  remains in force. A short workspace returns a retry size. The adapter
+  exposes argument bytes only after validation succeeds.
+* Text uses a K cursor for the active tick and input-shape selection.
+  In particular an optional part with tag 20 must never establish a
+  required tick. K owns delimiter positions, line endings, field widths,
+  frame and part budgets, escaping and numeric conversion. The Rust
+  bridge lends byte storage, builds the public String and calls the
+  codec and event providers requested by K. Their use here gives no
+  credit to the remaining Rust graph in those other files.
+* The root has K limits and fault dispatch. The reexports still need
+  the actual game providers. No replacement game or new local model of
+  the public Sim has been introduced.
+
+### Evidence and limits
+
+There are 295 additional stock vector rows. The axis matrix crosses
+positive and negative zero, both infinities, two NaN encodings, positive
+and negative subnormals and one. Every serialized byte must match,
+including the canonical NaN bit pattern. The older text atom parser
+compares NaNs by class, as required by R4. The events row remains partial.
+
+The generator now compares the rendered text of every accepted capsule
+as well as binary and debug output. A seventh million-input stream
+corrupts a real checkpoint and compares ordinary and capsule inspection
+with Rust, including the tick, argument bytes and debug representation
+of failures. The fixed seed f63ed136f31614a4 accepted 530,710. Fixed
+and generated tests sample the format. They do not exhaust all schema,
+content and checkpoint combinations. The in-memory ABI still expects
+individual borrowed objects to fit u32. No 4 GiB allocation was tested.
+
+The first declaration test failed on all arms. Its reader used offsets
+56 and 57 inside the fingerprint. The final reader checks bytes 60 and
+61 of the same Rust vectors. A temporary vector driver initially missed
+CARGO_PKG_NAME and compiled the debug-only seed against a release
+library. Using the stock release configuration resolved both errors.
+The first overlay compile got E0308 for a borrowed GrTextCursor.
+The generated binding takes that record by value.
+
+The first independent sample of encoding rejected 32 of 40 changes.
+All eight survivors were in the save status translation. The added
+probe distinguishes a request for nine column rows from pending error
+9, forces version 3 to upgrade an eight-byte queue with 15 and 16
+bytes of space, retains an unknown variant's tag, and compares the
+reserved topic under ordinary, development and delivery inspection.
+A named borrow originally blocked subsequent edits with LSR1003.
+Inlining the short loans fixed the test. All 40 changes then failed.
+The earlier archive was stopped with status 143 after parity so the
+new tests and four additional targeted mutations would be included.
+
+The catalog rejected 38 of 40. The two equality changes both give
+u64::MAX whether the result is saturated immediately or summed exactly.
+See mutation-survivors.tsv. The stored sample keeps all 640 prior rows
+byte for byte under their recorded pins. With the 80 new trials this
+gives 714 rejections and six equivalent changes. No timeout counts as
+a rejection. For the two new files the input digest hashes the preceding
+tab-separated fields of sweep-inputs.tsv without a newline. The provider
+digest covers sorted path, tab, SHA-256 and newline for every vendor
+file. The probe digest covers the actual native entry source including
+test code and vector bytes. The catalog ran before the unused GrTextCursor
+declaration was added. Removing that declaration from the current probe
+reproduces the original probe byte for byte.
+
+### Final checks and row attribution
+
+The archive of 3569bbc5a9 started with empty Cargo and Laser caches.
+The 130 source and fixture files inside the archived replay directory
+kept identical SHA-256 hashes. The standalone no-Rust build produced
+byte-identical K. All 28 providers matched the checkout. Each target
+has 2,019 Lean approvals and 1,264 residual sites. The 1,977 rows in
+69 families produced 83 passing native, sanitizer, Pilot and Wasm
+tests. Each of the 177 targeted mutations failed its named test.
+The release, debug and two-contact totals matched the baseline.
+
+The added stock control ran as a separate final stage from a fresh
+archive on the same traces. The only change to check.sh adds this
+invocation before the case report. Its 184 library and integration
+entries share one unmodified debug suite. Three example entries share
+the stock vector executable. Each corresponding Rust test must pass
+and the trace must reject its substitution for the observed K entry.
+The 16 reviewed source digests guard changes that leave calls visible
+but replace the result. These checks complement the 187 runtime
+early returns, the four private text bypasses, the discarded search
+comparison and five deliberately altered successful answers. The
+runtime substitutions do not independently corrupt every successful
+answer. A matching source digest requires review of the underlying code.
+
+The new text comparison catches loss of the active tick, the last byte
+of a rendered line and the first byte of a scalar field. The stock
+comparison and these controls support raising text.rs to rung 3.
+The inventory was regenerated against the measured traces after the
+promotion. Rung 3 now covers 21 files and 5,912 lines including 14
+replayed test files. The eight remaining partial files cover 3,332
+lines. Five test files totaling 1,225 lines have at least one missing
+case or no independent case. See coverage.csv and the reductions in
+repro/. The crate still needs public live-game operations and typed
+storage before it can claim full coverage.

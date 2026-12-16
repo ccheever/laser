@@ -1,0 +1,23 @@
+// Answer 0 starts lookup, 1 means no markers, 2 a present list
+// (including an empty one). Only request 1 may borrow the hook.
+// The upper word of request 7 is the authored graph prefix.
+pub fn cp_session_hook_mode(provider, action, answer: u32, authored, graph: u64) -> u64:
+	facets no_gc
+	var call=cp_hook_action(provider:, action:)
+	if call.phase==1:
+		if answer==0: return 1
+		if answer>2: return 0
+		if not cp_hook_markers(edit call:, provider:, action:, present: answer==2): return 0
+	else if answer!=0: return 0
+	if call.phase!=3: return 6
+	var width=authored
+	if graph<width: width=graph
+	if width>0xffffffff: return 0
+	return (width<<32)|7
+
+// Each settle invocation has its own conclusion. The caller must
+// send the result after rollback and before installing a success.
+pub fn cp_session_hook_commit(provider: u32, refused: bool) -> u64:
+	facets no_gc
+	var commit=cp_hook_commit(provider:)
+	return cp_hook_commit_concluded(edit commit:, refused:)

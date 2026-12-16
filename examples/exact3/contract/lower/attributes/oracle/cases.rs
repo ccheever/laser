@@ -651,7 +651,7 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
             };
             let selected = l.with_style_defaults(tag, Some(parent), &existing);
             assert!(selected.iter().all(|a| !a.written));
-            let ordinals: Vec<_> = selected.iter().map(|a| u8::try_from((a.span.line - 1)).unwrap()).collect();
+            let ordinals: Vec<_> = selected.iter().map(|a| u8::try_from(a.span.line - 1).unwrap()).collect();
             answer(
                 "defaults",
                 format!(
@@ -786,6 +786,9 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     handler_bound(l,scope);
     control_guards(l,scope);
     transfer_prefix(l,scope);
+    path_ops(l,scope);
+    ordinary_rows(l,scope);
+    handler_literals(l,scope);
 }
 fn bytecode(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     use crate::match_view::{ArmBindingSource as Source, MatchSubject as Subject};
@@ -1194,7 +1197,18 @@ fn drag(l: &mut Lowerer<'_>) {
                 expected.place(end);
                 expected.str(l.b.str(""));
                 expected.call(Stdlib::Join);
-                assert_eq!(l.b.code(asm), l.b.code(expected));
+                let code=l.b.code(asm);
+                assert_eq!(code, l.b.code(expected));
+                let nl=l.b.str("\n").0;
+                let empty=l.b.str("").0;
+                let at=code.offset as usize;
+                answer("drag_bytes",format!("cl_attributes_drag_bytes(start:0,nl:{nl},empty:{empty},expected:{})",lit(&l.b.plan().code[at..at+code.len as usize-1])));
+                let mut nested=Asm::new();
+                nested.bool(false);
+                let start=nested.position();
+                crate::attrs::attribute_drag(l,span,&ty,&mut nested,&mut 11).unwrap();
+                let bytes=nested.finish();
+                answer("drag_bytes",format!("cl_attributes_drag_bytes(start:{start},nl:{nl},empty:{empty},expected:{})",lit(&bytes[start as usize..bytes.len()-1])));
             }
             answer("drag", format!("cl_attributes_drag_case(list:{list},element:{element},msg:{})", diag(error)));
         }

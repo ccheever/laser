@@ -4,9 +4,9 @@ import re
 
 
 def instrument(work, src):
-    sources = [src / p for p in ('checkpoints.rs', 'sim.rs', 'sim/types.rs')]
-    entries = sorted({fn for p in sources for fn in
-                      re.findall(r'\b(?:k|crate::history)::(gc_\w+)\(', p.read_text())})
+    from entries import ENTRIES, check_installation
+    check_installation(src)
+    entries = ENTRIES
     assert 0 < len(entries) < 64
     (work / 'entries').write_text('\n'.join(entries) + '\n')
     abi = (work / 'abi/history.rs').read_text()

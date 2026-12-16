@@ -1,0 +1,99 @@
+from "tree_digest.lsrk" import lo_digest, lo_digest_size, lo_content_key
+
+// Host entries for the Wasm replay.
+@export_abi
+pub fn lo_digest_abi(parts: Slice[u64], text: Slice[u8], edit scratch: Slice[u8], edit hex: Slice[u8]) -> u64:
+	return lo_digest(parts:, text:, edit scratch:, edit hex:)
+
+@export_abi
+pub fn lo_content_key_abi(identity: u64, names: Slice[u64], prints: Slice[u64], text: Slice[u8], edit scratch: Slice[u8], edit hex: Slice[u8]) -> u64:
+	return lo_content_key(identity:, names:, prints:, text:, edit scratch:, edit hex:)
+
+fn lo_digest_t_span(start, count: u32) -> u64:
+	return as_u64(start)<<32|as_u64(count)
+
+// Digests Python's hashlib gives for the same parts.
+pub fn test_lo_digest_known() -> bool:
+	var parts: FixedArray[u64,2]=fixed_new()
+	var scratch: FixedArray[u8,64]=fixed_new()
+	var hex: FixedArray[u8,64]=fixed_new()
+	// workspace (0, 9), apps/a (9, 6), id (15, 2), x (17, 1), y (18, 1),
+	// f1 (19, 2); a is (9, 1).
+	let text=b"workspaceapps/aidxyf1"
+	if lo_digest(parts: parts.as_slice().take(0), text:, edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=0: return false
+	if not hex.as_slice().eq_at(0, b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"): return false
+	parts[0]=lo_digest_t_span(start: 9, count: 1)
+	if lo_digest(parts: parts.as_slice().take(1), text:, edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=9: return false
+	if not hex.as_slice().eq_at(0, b"ae6121c88ba555f64c3d812123eb799d128015541f850c5e9bf1d54c08ad8481"): return false
+	parts[0]=lo_digest_t_span(start: 0, count: 9)
+	parts[1]=lo_digest_t_span(start: 9, count: 6)
+	if lo_digest(parts: parts.as_slice(), text:, edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=31: return false
+	if not hex.as_slice().eq_at(0, b"28626c0c668cd1d0887ce18fff8c7ad6ca9b3d982d872bab246293e5377b7f65"): return false
+	parts[0]=lo_digest_t_span(start: 21, count: 0)
+	if lo_digest(parts: parts.as_slice().take(1), text:, edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=8: return false
+	return hex.as_slice().eq_at(0, b"af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc")
+
+// A short scratch asks for its size; a part outside the text is refused.
+// Neither writes the digest.
+pub fn test_lo_digest_refusals() -> bool:
+	var parts: FixedArray[u64,2]=fixed_new()
+	var scratch: FixedArray[u8,30]=fixed_new()
+	var hex: FixedArray[u8,64]=fixed_new()
+	for i in 0..<hex.len:
+		hex[i]=9
+	// workspace (0, 9), apps/a (9, 6), id (15, 2), x (17, 1), y (18, 1),
+	// f1 (19, 2); a is (9, 1).
+	let text=b"workspaceapps/aidxyf1"
+	parts[0]=lo_digest_t_span(start: 0, count: 9)
+	parts[1]=lo_digest_t_span(start: 9, count: 6)
+	if lo_digest_size(parts: parts.as_slice())!=31: return false
+	if lo_digest(parts: parts.as_slice(), text:, edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=31: return false
+	parts[1]=lo_digest_t_span(start: 16, count: 6)
+	if lo_digest(parts: parts.as_slice(), text:, edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=0x8000000000000002: return false
+	parts[0]=lo_digest_t_span(start: 22, count: 0)
+	if lo_digest(parts: parts.as_slice(), text:, edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=0x8000000000000001: return false
+	for i in 0..<hex.len:
+		if hex[i]!=9: return false
+	return true
+
+// content_key with a present and an absent input, and with none.
+pub fn test_lo_content_key() -> bool:
+	var names: FixedArray[u64,2]=fixed_new()
+	var prints: FixedArray[u64,2]=fixed_new()
+	var scratch: FixedArray[u8,91]=fixed_new()
+	var short: FixedArray[u8,90]=fixed_new()
+	var hex: FixedArray[u8,64]=fixed_new()
+	// workspace (0, 9), apps/a (9, 6), id (15, 2), x (17, 1), y (18, 1),
+	// f1 (19, 2); a is (9, 1).
+	let text=b"workspaceapps/aidxyf1"
+	let identity=lo_digest_t_span(start: 15, count: 2)
+	names[0]=lo_digest_t_span(start: 17, count: 1)
+	names[1]=lo_digest_t_span(start: 18, count: 1)
+	prints[0]=lo_digest_t_span(start: 19, count: 2)
+	prints[1]=0xffffffffffffffff
+	for i in 0..<hex.len:
+		hex[i]=9
+	if lo_content_key(identity:, names: names.as_slice(), prints: prints.as_slice(), text:, edit scratch: short.as_mut_slice(), edit hex: hex.as_mut_slice())!=91 or hex[0]!=9: return false
+	if lo_content_key(identity:, names: names.as_slice(), prints: prints.as_slice(), text:, edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=91: return false
+	if not hex.as_slice().eq_at(0, b"1b92c7367dcc0af6b8ce8bc45686d3068f6c57462fd6cdbca426406904845090"): return false
+	if lo_content_key(identity: lo_digest_t_span(start: 0, count: 0), names: names.as_slice().take(0), prints: prints.as_slice().take(0), text:, edit scratch: short.as_mut_slice(), edit hex: hex.as_mut_slice())!=0: return false
+	if not hex.as_slice().eq_at(0, b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"): return false
+	// Refusals, in the order they are checked.
+	for i in 0..<hex.len:
+		hex[i]=9
+	if lo_content_key(identity:, names: names.as_slice(), prints: prints.as_slice().take(1), text:, edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=0x8000000000000000: return false
+	if lo_content_key(identity: lo_digest_t_span(start: 20, count: 2), names: names.as_slice(), prints: prints.as_slice(), text:, edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=0x8000000000000001: return false
+	names[1]=lo_digest_t_span(start: 21, count: 1)
+	if lo_content_key(identity:, names: names.as_slice(), prints: prints.as_slice(), text:, edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=0x8000000000000003: return false
+	names[1]=lo_digest_t_span(start: 18, count: 1)
+	prints[0]=lo_digest_t_span(start: 20, count: 2)
+	if lo_content_key(identity:, names: names.as_slice(), prints: prints.as_slice(), text:, edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=0x8000000000000004: return false
+	return hex[0]==9 and hex[63]==9
+
+// The Wasm replay calls every test through this entry: zero or the failed test.
+@export_abi
+pub fn lo_digest_selftest() -> u32:
+	if not test_lo_digest_known(): return 1
+	if not test_lo_digest_refusals(): return 2
+	if not test_lo_content_key(): return 3
+	return 0

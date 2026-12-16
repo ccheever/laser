@@ -39,8 +39,8 @@ cargo build --offline --locked -p exact-game-core --message-format=json > "$TMPD
 libs=()
 while IFS= read -r item; do libs+=("$item"); done < <(python3 -c 'import sys,json,os;print(*sorted({"-Ldependency="+os.path.dirname(f) for l in sys.stdin for f in json.loads(l).get("filenames",[])}),sep="\n")' < "$TMPDIR/artifacts")
 libs+=("-Lnative=$TMPDIR")
-. "$GROUP/oracle/harvest.sh"
+CONTENT_ADAPTER=1 . "$GROUP/oracle/harvest.sh"
 "$TMPDIR/reference" > "$TMPDIR/adapter-vectors"
 cmp "$TMPDIR/adapter-vectors" "$TMPDIR/vectors"
-(cd "$TMPDIR"; python3 "$GROUP/oracle/adapter/skip.py")
 . "$GROUP/oracle/adapter/dependent.sh"
+(cd "$TMPDIR"; python3 "$GROUP/oracle/adapter/skip.py")

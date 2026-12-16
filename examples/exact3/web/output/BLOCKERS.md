@@ -9,7 +9,7 @@
   options. The mixed adapter executes workers and uses brotlic for actual
   compression. K accepts completions and aggregates the results.
 - `web/src/output.rs` needs a single owner of the image cache, recorded
-  receipt, ordered file table and outcome. The joined images and records
+  receipt and outcome. K now owns the ordered file table. The joined images and records
   modules provide group functions. They do not hand this adapter the
   Rust build's live fingerprint and temp-directory handles. The mixed
   adapter still bridges file buffers, paths, diagnostics, byte counts and
@@ -17,12 +17,14 @@
   no persistent host handle. That leaves publication partial.
 - `web/src/agent_manifest.rs` still enters the Rust build and census,
   materializes a Rust plan and maps diagnostics. Contract agent projection
-  and canonical serialization run in K. The opt-in fixture passes.
+  and canonical serialization run in K. The shared K map now owns
+  the sidecar insertion as well.
 - `web/src/delivery.rs` depends on the delivery startup adapter. It still
   uses typed serde decoding, URL validation and typed Rust errors.
   No available K dependency owns the exact field diagnostics. K owns
   canonical encoding, file merging, framing and the outer error text.
   Rust reads files, updates the enclosing digest and converts map rows.
+  K now owns both insertions and every HTML splice.
 - `web/src/output_tests.rs` has an early bake diagnostic in another group.
   It completes before any output call. `web/tests/delivery.rs` requires a
   local IP server and has two hourly browser cases ignored by Rust.
@@ -33,14 +35,41 @@
   lint and 11 focused web tests all pass together.
 - Both Cargo packages exit 101. The current web run has 46 failures.
   All 46 also failed on stock, with matching normalized output for 45.
-  The remaining Bun setup hook timed out in both workspaces. Its
-  build and timing lines differed. The six routes failures match the stock panic lines and next diagnostic.
+  For seeded_text_geometry the archived stock Bun hook timed out at
+  60 seconds. This mixed run reached the std_site loopback bind at
+  browser_fixture.rs line 288 and received PermissionDenied. The six
+  routes failures match the stock panic lines and next diagnostic.
   The network restriction prevents the loopback and browser tests from
   establishing equivalence. See the comparisons and captured failures
   in oracle/. The repository gate also timed out at 60 seconds even
-  though all four component checks passed separately.
+  though all four component checks passed separately. The log is in
+  oracle/gate-map.txt.
 
 ## Friction
+
+- In sidecar_files.lsrk I tried to append file and asset names into one
+  byte arena with offsets in an Arena[u32]. Passing the latter to
+  web_output_agent_packet as limits.as_slice() failed on 3214567e49a7.
+
+      [LSR0107] unknown Arena method `as_slice`
+
+  A borrowed Slice[u32] on an arena would express the first attempt.
+  The final code walks the file rows directly, then lends the original
+  asset slice. It needs only one fixed offset for a colliding file.
+- The compiler rejected a symlink for the shared K module. Staging now
+  uses a scratch hard link, which requires the same volume. An explicit
+  import directory would avoid that constraint. A separate scratch
+  symlink named file_map.rs collided with the generated ABI of the same
+  name. That build overwrote the lead's Rust converter. I restored the
+  converter from the clean checkout and verified no diff under shared.
+  The host imports use a Rust path attribute in a distinct module now.
+- WebFile rows and the flat encoding use u32 offsets and lengths. A
+  single large body or the aggregate can exceed that range. A splice
+  keeps both old and new bytes in the draft pool. The current host
+  converter uses checked conversions with expect. An oversized site
+  needs segmented transport or an explicit size refusal across the
+  whole build. The map interface also conflates allocation and decoding
+  failure. See NOTES.md for the three requests to the lead.
 
 - For the preload loop of `web/src/output.rs::open_document`, the combined
   builder originally stopped at the following diagnostic.
@@ -64,6 +93,23 @@
   Moving the unmodified adapter-only vendor trees under oracle/adapter
   separated that search from the public web imports. A five-group join
   now passes. No new shared record or language request.
+- A script of 4 GiB or more cannot cross as one `Slice[u8]`, whose length is
+  a `u32`, and its word rows can exceed what one K arena indexes. K could not
+  own those rows, so `local_parts.lsrk` (297 lines) is a resumable lexer and
+  scope walk. It keeps 20 words of state, takes 16-byte or larger loans and
+  asks for rows by index, which the host lends zero-filled. It repeats the
+  whole tokenizer of `local_delivery.lsrk` as a state machine, and the sweep
+  needed separate vectors for each copy. The K I wrote:
+
+      pub fn web_local_delivery_part(s: Slice[u8], last: bool, edit st: Slice[u64], edit row: Slice[u64], edit dst: Slice[u8]) -> i64
+
+  The K I wished for: `pub fn web_local_delivery_check(script: Slice64[u8], ...)`
+  with an `Arena` indexed by `u64`, so one body serves every size.
+- A Rust bounds panic has no K counterpart that a host can observe and
+  repeat with the same text. K returns -3 minus the word count, and the
+  adapter raises `index out of bounds: the len is N but the index is N`
+  after the call returns. I wished for a K `panic` with a message that the
+  ABI turns into a host panic.
 
 ## Update 6 cases
 

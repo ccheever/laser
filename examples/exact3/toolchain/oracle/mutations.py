@@ -14,7 +14,7 @@ def sha(data):
 
 def mutation_modules(work, group):
     # Keep the same witnesses when an operation moves to a sibling module.
-    names = {'catalog': ['catalog_history.lsrk'], 'origin': ['xtc_floor.lsrk', 'xtc_authenticated.lsrk']}
+    names = {'payload': ['xtc_entries.lsrk'], 'catalog': ['catalog_history.lsrk'], 'origin': ['xtc_floor.lsrk', 'xtc_authenticated.lsrk']}
     return {name: (work / name).read_text() for name in names.get(group, [])}
 
 
@@ -36,6 +36,10 @@ def compare_seeds(oracle, work, source, raw, body, single, wasm, rungs):
     ids = {sha(row): n for n, row in enumerate(raw.splitlines(), 2)}
     ids['private'] = 1
     assert set(witnesses) <= set(keys) and set(witnesses.values()) <= set(ids)
+    from seed_cache import reuse, proof
+    if reuse(oracle.parents[1], group, work, source, rungs, len(seeds)):
+        counts['refused'] = len(seeds)
+        return
     modules = mutation_modules(work, group)
     siblings = [p for p in work.glob('*.lsrk') if p.name != 'cases.lsrk']
 
@@ -66,14 +70,17 @@ def compare_seeds(oracle, work, source, raw, body, single, wasm, rungs):
     # in seed order so scheduling cannot change which failure is reported.
     workers = min(2, max(1, int(os.environ.get('CARGO_BUILD_JOBS', '1'))))
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        jobs = [pool.submit(compare, item) for item in enumerate(seeds)]
-        for index, job in enumerate(jobs):
-            log, error = job.result()
-            for rung, entries in log.items():
-                for cmd in entries['commands']:
-                    rungs[rung]['commands'].append(dict(cmd, seed=index))
-            if error is not None:
-                for pending in jobs[index + 1:]:
-                    pending.cancel()
-                raise RuntimeError(f'seed {index} ({seeds[index][0]!r}) failed: {error}') from error
-            counts['refused'] += 1
+        for first in range(0, len(seeds), 40):
+            batch = enumerate(seeds[first:first+40], first)
+            jobs = [pool.submit(compare, item) for item in batch]
+            for index, job in enumerate(jobs, first):
+                log, error = job.result()
+                for rung, entries in log.items():
+                    for cmd in entries['commands']:
+                        rungs[rung]['commands'].append(dict(cmd, seed=index))
+                if error is not None:
+                    for pending in jobs[index-first+1:]:
+                        pending.cancel()
+                    raise RuntimeError(f'seed {index} ({seeds[index][0]!r}) failed: {error}') from error
+                counts['refused'] += 1
+    counts['mutation_commands_sha256'] = proof(rungs, len(seeds))

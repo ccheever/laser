@@ -1,0 +1,65 @@
+from "file_map.lsrk" import WebFile, web_files_load, web_files_count, web_files_find, web_files_none, web_files_splice, web_files_stored_len, web_files_store
+from "text.lsrk" import base_find, base_validate
+
+// The first four geometry words are the default (no activation).
+// Each following entry has path end, geometry length, then the geometry
+// web_css_sheet_emit expects. Keep metadata for paths outside this draft.
+fn web_css_locations(index: Arena[WebFile], bytes: Arena[u8], names: Slice[u8], geometry: Slice[u32], edit locations: Arena[u32]) -> i64:
+	facets fuel
+	if geometry.len<4 or geometry[0]!=0: return -3
+	for i in 0..<web_files_count(index:):
+		if not locations.push(0): return -1
+	var at: u32=4
+	var start: u32=0
+	while at<geometry.len:
+		if geometry.len-at<6: return -3
+		let end=geometry[at]
+		let size=geometry[at+1]
+		at+=2
+		if end<start or end>names.len or size<4 or size>geometry.len-at: return -3
+		let kind=geometry[at]
+		if kind!=1 and kind!=2: return -3
+		let r=web_files_find(index:, bytes:, path: names.tail(start).take(end-start))
+		if r!=web_files_none():
+			if kind>geometry[locations[r]]: locations[r]=at
+		start=end
+		at+=size
+	if start!=names.len: return -3
+	return 0
+
+// The map and all intermediate edits die here on refusal. The caller
+// takes both outputs only after the complete sorted map fits.
+@export_abi
+pub fn web_css_publish(s: Slice[u32], data, flat, names: Slice[u8], geometry: Slice[u32], edit updated: Slice[u32], edit flags: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_css_valid(s:, data:) or s[1]!=1: return -3
+	if updated.len<geometry.len or flags.len<s[3]: return -1
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+	var locations: Arena[u32]=arena_new()
+	let status=web_css_locations(index:, bytes:, names:, geometry:, edit locations:)
+	if status<0: return status
+	for i in 0..<geometry.len:
+		updated[i]=geometry[i]
+	for r in 0..<web_files_count(index:):
+		let f=index[r]
+		let at=locations[r]
+		var size: u32=4
+		if at!=0: size=geometry[at-1]
+		var n: i64=0
+		if true:
+			let text=bytes.as_slice().tail(f.body).take(f.body_len)
+			if base_find(s: text, needle: WEB_CSS_MARK, start: 0)<0: continue
+			if base_validate(text)!=as_u64(text.len): continue
+			var room=f.body_len
+			if room>dst.len: room=dst.len
+			while true:
+				n=web_css_sheet_emit(s:, data:, text:, geometry: geometry.tail(at).take(size), edit updated: updated.tail_mut(at).take_mut(size), edit flags:, edit dst: dst.take_mut(room))
+				if n!=-1 or room==dst.len: break
+				if room>dst.len/2: room=dst.len
+				else: room=room*2
+		if n<0: return n
+		if not web_files_splice(edit index:, edit bytes:, r:, at: 0, remove: f.body_len, insert: dst.take(as_u32(n))): return -1
+	if web_files_stored_len(index:)>as_u64(dst.len): return -1
+	return web_files_store(index:, bytes:, edit dst:)

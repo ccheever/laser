@@ -31,7 +31,15 @@ def oracle():
     if mode!='bench': parts.extend([writers.harvest(src,work),graph.source(src)])
     if mode!='bench':
         import lazy_compare
-        parts.append(lazy_compare.source(src))
+        region=(src/'region_tx.rs').read_text()
+        defer=region[region.index('    let defer_nav = tx_docs.iter()'):region.index('    // 2. Intersect')]
+        insert=region[region.index('            let insert_at = patched'):region.index('            import_map.insert(')]
+        published=Path("oracle/region_files.rs").read_text().replace('// DEFER',defer).replace('// SPLICE',insert)
+        parts.extend(['mod tx_opt {pub const TX_COLD_NAV_MARK:&str=super::TX_COLD_NAV_MARK;}',
+                      'mod publication_test {',published,'}'])
+        lazy=lazy_compare.source(src)
+        assert lazy.rstrip().endswith('}')
+        parts.extend([lazy.rstrip()[:-1],Path('oracle/lazy_files.rs').read_text(),'}'])
         parts.append(lazy_compare.timers(src))
         body=re.search(r'(?ms)^fn js_value\(.*?^}',(src/'region_tx.rs').read_text())[0]
         parts+=['mod literals {',Path('oracle/literal_fuzz.rs').read_text(),body,'}']
@@ -106,33 +114,64 @@ def replay(arm=mode):
     p.write_text(source+'\n'+'\n'.join(tests)+'\n')
     if arm in ('probe','wasm'):
         program=p.read_text()
+        if arm=='wasm':
+            # Borrowed arenas preclude a custom Wasm stack. Move only large
+            # replay fixtures to zeroed arenas, preserving byte capacities.
+            def fixture(m):
+                name,count=m.groups()
+                return (f'\tvar {name}: Arena[u8]=arena_new(0)\n'
+                        f'\tfor fill_{name} in 0..<{count}:\n'
+                        f'\t\tif not {name}.push(0): return false')
+            before,tests=program[:len(source)],program[len(source):]
+            tests,changed=re.subn(r'(?m)^\tvar (docs|tmp|dst): FixedArray\[u8,(48228|52000)\]=fixed_new\(\)$',fixture,tests)
+            stage['wasm_arena_buffers']=changed
+            program=before+tests
         names=re.findall(r'^pub fn (test_web_transaction_\w+)\(',program,re.M)
         assert len(names)==len(rows)+checks
-        program=program.replace('pub fn test_web_transaction_', 'fn web_transaction_case_')
-        entry='\n@export_abi\npub fn web_transaction_run() -> u32:\n\tfacets fuel\n'
-        for start in range(0,len(names),10):
-            program+=f'\nfn web_transaction_batch_{start}() -> u32:\n\tfacets fuel\n'
-            entry+=f'\tlet r{start}=web_transaction_batch_{start}()\n\tif r{start}!=0: return r{start}\n'
-            for i,name in enumerate(names[start:start+10],start):
-                program+='\tif not '+name.replace('test_web_transaction_', 'web_transaction_case_')+'(): return '+str(i+1)+'\n'
-            program+='\treturn 0\n'
-        p.write_text(program+entry+'\treturn 0\n')
-        if arm=='probe':
+        if arm=='wasm':
+            # Separate ABI invocations give each case its own arena lifetime.
+            p.write_text(program.replace('pub fn test_web_transaction_','@export_abi\npub fn test_web_transaction_'))
+            run(laser,'build',p,'--lean','--release','--target=wasm32','-o',work/'probe.wasm')
+            (work/'wasm-tests.json').write_text(json.dumps(names))
+            print(run('node','oracle/run.mjs',work/'probe.wasm',work/'wasm-tests.json'))
+        else:
+            program=program.replace('pub fn test_web_transaction_', 'fn web_transaction_case_')
+            entry='\n@export_abi\npub fn web_transaction_run() -> u32:\n\tfacets fuel\n'
+            for start in range(0,len(names),10):
+                program+=f'\nfn web_transaction_batch_{start}() -> u32:\n\tfacets fuel\n'
+                entry+=f'\tlet r{start}=web_transaction_batch_{start}()\n\tif r{start}!=0: return r{start}\n'
+                for i,name in enumerate(names[start:start+10],start):
+                    program+='\tif not '+name.replace('test_web_transaction_', 'web_transaction_case_')+'(): return '+str(i+1)+'\n'
+                program+='\treturn 0\n'
+            p.write_text(program+entry+'\treturn 0\n')
             run(laser,'build',p,'--lean','--release','--static-lib',work/'libprobe.a')
             run('cc','-ffp-contract=off','oracle/runner.c',work/'libprobe.a','-lm','-o',work/'probe')
             print(run(work/'probe'))
-        else:
-            run(laser,'build',p,'--lean','--release','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o',work/'probe.wasm')
-            print(run('node','oracle/run.mjs',work/'probe.wasm'))
         stage[arm+'_tests']=len(names)
         return
-    result=json.loads(run(laser,'test',p,'--pilot-fuel','200000000','--json'))
-    print(result)
+    result=json.loads(run(laser,'test',p,'--pilot-fuel','200000000','--native-timeout-ms','3600000','--json'))
+    assert result['test_report_version']==2 and not result['entry_errors']
+    entries=result['entries']
+    assert len(entries)==1 and Path(entries[0]['path']).resolve()==p.resolve()
+    assert entries[0]['status']=='complete' and len(entries[0]['tests'])==len(rows)+checks
+    assert all(t['status']=='passed' for t in entries[0]['tests'])
+    stage['test_report_version']=2
+    stage['test_entry']=entries[0]['status']
+    print({k:result[k] for k in ('passed','failed','arms')},flush=True)
     assert result['ok'] and result['passed']==len(rows)+checks
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(tests=result['passed'],arms=result['arms'],span_vectors=sum(r.count('\t') for r in rows))
 
-shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),work/"types.lsrk")
+types=Path(env.get("WEB_TYPES","../types.lsrk")).resolve()
+shutil.copyfile(types,work/"types.lsrk")
+shared=types.parent/"shared/file_map.lsrk"
+link=work/"file_map.lsrk"
+if link.is_symlink() or link.exists():link.unlink()
+try:os.link(shared,link)
+except OSError:
+    # The compiler expects a real sibling even on a different build volume.
+    shutil.copyfile(shared,link)
+data['file_map_sha256']=hashlib.sha256(shared.read_bytes()).hexdigest()
 for path in Path('vendor').glob('*/*.lsrk'):
     if path.parent.name in ('regions','events','history','mutation','num','plan_code'): continue
     shutil.copyfile(path,work/('routing_bytes.lsrk' if path.parent.name=='routing' else path.name))
@@ -194,9 +233,11 @@ oracle()
 replay()
 stage['generated_comparisons']=int(run(work/'oracle','fuzz'))
 if mode=='harvest':sys.exit()
+stage['region_publication']=json.loads(run(work/'oracle','region-files'))
 stage['writer_comparisons']=json.loads(run(work/'oracle','writer-fuzz'))
 stage['literal_comparisons']=json.loads(run(work/'oracle','literal-fuzz'))
 stage['lazy_comparisons']=json.loads(run(work/'oracle','lazy-fuzz'))
+stage['lazy_publication']=json.loads(run(work/'oracle','lazy-files'))
 stage["timer_comparisons"]=json.loads(run(work/"oracle","timer-fuzz"))
 stage['route_comparisons']=json.loads(run(work/'oracle','route-fuzz'))
 stage['graph_comparisons']=json.loads(run(work/'oracle','graph-fuzz'))
@@ -209,9 +250,12 @@ def save():
 save()
 if mode=='differential':sys.exit()
 differential=stage
-import seeds
-faults,changed=seeds.plan()
-differential['mutation_retained']=sorted(faults)
+import audit,seeds
+differential['commands'].append('python3 -B oracle/audit.py')
+differential['audit_refused_cases']=audit.probe()
+assert all(differential['audit_refused_cases'].values())
+changed=seeds.required()
+differential['mutation_inputs']=seeds.inputs()
 differential['mutation_rerun']=changed
 differential['commands'].append(shlex.join(['bash','oracle/mutations.sh',*changed]))
 log=work/'seeds.log'
@@ -224,17 +268,20 @@ stage=data['rung3']=dict(commands=['python3 -B oracle/adapter/stage.py'],suites=
 failed=False
 try:
     for name,report in bridge.checks():
+        if 'stock' in report: stage['commands'].append('stock '+report['stock']['command'])
         stage['commands'].append(report['command'])
         stage['suites'][name]=report
-        failed=failed or report['code']!=0 or report['passed']==0
+        failed=failed or not report['accepted']
         save()
 finally:
     result.wait()
 print(log.read_text(),flush=True)
-faults.update(seeds.collect(work,changed,data['compiler_pin']))
-differential.update(mutation_seed=1,mutation_max_per_file=4,mutations=faults,mutation_exit=result.returncode)
-required={p.stem for p in Path('.').glob('*.lsrk') if 'fn web_' in p.read_text()}
+faults=seeds.collect(work,changed,data['compiler_pin'],differential['mutation_inputs'])
+differential.update(mutation_seed=1,mutation_max_per_file={k:12 if k in ("tx_patch","tx_wake") else 4 for k in changed},mutations=faults,mutation_exit=result.returncode)
+required=set(seeds.required())
 failed=failed or result.returncode!=0 or set(faults)!=required
-failed=failed or any(r['seeded']==0 or r['seeded']!=r['refused'] for r in faults.values())
+failed=failed or any(r['seeded']!=differential['mutation_max_per_file'][k] or r['seeded']!=r['refused']
+                     for k,r in faults.items())
+data['accepted']=not failed
 save()
 sys.exit(int(failed))

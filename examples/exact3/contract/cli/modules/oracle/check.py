@@ -1,5 +1,6 @@
 """Rebuild private Rust oracle and replay the recorded rows in three K builds."""
 import csv
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -30,19 +31,37 @@ def clean(s):
             s=s.replace(str(path),'$'+name)
     return s
 
-def run(rung, name, args, cwd=w, refuse=False, bypass=False, substitute=False, discard=False):
+def run(rung, name, args, cwd=w, refuse=False, bypass=False, substitute=False, discard=False, records=None):
     print(name,flush=True)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     (w/(name+'.log')).write_bytes(p.stdout)
     s=p.stdout.decode(errors='replace')
     item=dict(name=name,command=clean(shlex.join(map(str,args))),cwd=clean(str(cwd)),exit=p.returncode)
-    evidence['rungs'][str(rung)].append(item)
+    if records is None:
+        records=evidence['rungs'][str(rung)]
+    records.append(item)
     if m:=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',s):
         item.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     if m:=re.search(r'LEAN (?:CHECKED \(.*?ms, )?(\d+)/(\d+)',s):
         item.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
-    if m:=re.search(r'(\d+)/(\d+) passed \(Native',s):
-        item.update(passed=int(m[1]),tests=int(m[2]))
+    if args[:2]==[laser,'test']:
+        report=json.loads(s)
+        entry,=report['entries']
+        assert report['test_report_version']==2 and report['entry_errors']==0
+        assert entry['path']==args[2] and entry['status']=='complete' and entry['error'] is None
+        assert report['arms']==['native-o3','native-asan-ubsan','pilot']
+        assert report['fuel_exhausted']==0
+        expected=re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(', (cwd/args[2]).read_text())
+        tests=entry['tests']
+        assert expected and [t['name'] for t in tests]==expected
+        assert all(t['status'] in ('passed','failed') for t in tests)
+        failed=[t['name'] for t in tests if t['status']=='failed']
+        assert report['failed']==len(failed) and report['passed']==len(tests)-len(failed)
+        assert report['ok']==(not failed) and p.returncode==int(bool(failed))
+        item.update(passed=report['passed'],tests=len(tests),status=entry['status'],arms=report['arms'])
+        if refuse:
+            item['failed_tests']=failed
+            item['refused']=any(t.startswith('test_cli_') for t in failed)
     if substitute or discard:
         reason='discarded K answer for op 3' if discard else 'no K call for op 3'
         item['refused']=bool(p.returncode and reason in s)
@@ -50,9 +69,6 @@ def run(rung, name, args, cwd=w, refuse=False, bypass=False, substitute=False, d
             item['matching_rows']=sum(line.count('\t')==5 for line in s.splitlines())
     if bypass:
         item["refused"]=bool(p.returncode and "assertion `left == right` failed" in s and "4294967295" in s)
-    if refuse:
-        item['failed_tests']=re.findall(r'FAIL (test_cli_\w+)',s)
-        item['refused']=bool(p.returncode and 'FAIL test_cli_' in s)
     if not (item['refused'] if (refuse or bypass or substitute or discard) else p.returncode==0):
         item['error']=clean(s[-1600:])
         print(s[-2500:])
@@ -134,11 +150,23 @@ def build():
     run(1,'build',[laser,'build','modules.lsrk','--release','--lean','--static-lib','libmodules.a','--emit-abi','abi'])
     return code,replay
 
-def faults(code,replay):
-    for name,before,after in csv.reader((oracle/'faults.tsv').open(),delimiter='\t'):
+def test_command(path):
+    return [laser,'test',path,'--json','--native-timeout-ms','3600000']
+
+def faults(code,replay,slots):
+    def seed(row):
+        name,before,after=row
         assert code.count(before)==1, before
-        (w/'fault.lsrk').write_text(code.replace(before,after)+'\n'+replay)
-        run(2,'fault_'+name,[laser,'test','fault.lsrk'],refuse=True)
+        path='fault_'+name+'.lsrk'
+        records=[]
+        with slots:
+            (w/path).write_text(code.replace(before,after)+'\n'+replay)
+            run(2,'fault_'+name,test_command(path),refuse=True,records=records)
+        return records[0]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        rows=list(csv.reader((oracle/'faults.tsv').open(),delimiter='\t'))
+        assert len({row[0] for row in rows})==len(rows)
+        evidence['rungs']['2'].extend(pool.map(seed,rows))
 
 def mutations(code,replay,slots):
     from audit import audit
@@ -156,12 +184,11 @@ def mutations(code,replay,slots):
                 evidence['failed_steps'].append(record['name'])
         if not any('test' in r['replay'] for r in record['results']):
             evidence['failed_steps'].append(record['name']+' no failing test')
-    evidence['rungs']['2'].extend(results)
+    return results
 
 def main(mode):
     import native
     import suites
-    from concurrent.futures import ThreadPoolExecutor
     evidence['failed_steps']=[]
     if mode=='harvest':
         reference()
@@ -170,13 +197,13 @@ def main(mode):
         assert reference()==(oracle/'vectors.tsv').read_text(), 'Rust reference changed'
     code,replay=build()
     if mode=='k':
-        run(2,'replay',[laser,'test','tests.lsrk'])
+        run(2,'replay',test_command('tests.lsrk'))
         return
     native.compile_native(w,oracle,rust,run)
+    output=run(2,'benchmark',['./native','bench'])
+    Path('baseline.txt').write_text(output)
     if mode=='bench':
-        output=run(2,'benchmark',['./native','bench'])
         print(output,end='')
-        Path('baseline.txt').write_text(output)
         return
     checked=native.adapter_vectors(w,oracle,run)
     evidence['rungs']['2'][-1]['cases']=checked
@@ -184,10 +211,6 @@ def main(mode):
     timings=[dict(zip(('keys','rust_ns','k_ns'),map(int,line.split()))) for line in wide.splitlines() if line[:1].isdigit()]
     assert [t['keys'] for t in timings]==[10000,20000,40000]
     evidence['rungs']['2'][-1]['timings']=timings
-    native.bypass(w,oracle,run)
-    cycles=run(2,'cycles',['./native','cycles'])
-    assert cycles==(oracle/'cycles.tsv').read_text()
-    evidence['rungs']['2'][-1]['cases']=len(cycles.splitlines())
     from threading import Semaphore
     slots=Semaphore(1)
     def integrate():
@@ -198,20 +221,24 @@ def main(mode):
     with ThreadPoolExecutor(max_workers=2) as pool:
         # Cargo has two jobs. Run at most two separate K processes alongside it.
         integrated=pool.submit(integrate)
-        run(2,'replay',[laser,'test','tests.lsrk'])
-        assert evidence['rungs']['2'][-1]['passed']==replay.count('pub fn test_cli_')
         audit=pool.submit(mutations,code,replay,slots)
+        native.bypass(w,oracle,run)
+        cycles=run(2,'cycles',['./native','cycles'])
+        assert cycles==(oracle/'cycles.tsv').read_text()
+        evidence['rungs']['2'][-1]['cases']=len(cycles.splitlines())
+        run(2,'replay',test_command('tests.lsrk'))
+        assert evidence['rungs']['2'][-1]['passed']==replay.count('pub fn test_cli_')
         n=native.wasm(w,oracle,laser,run)
         evidence['rungs']['2'][-1]['passed']=n
         counts=native.generated(w,oracle,laser,run)
         evidence['generated']=dict(line.split(' ',1) for line in counts.splitlines())
         assert set(evidence['generated'])=={'debug','color','utf8','json'}
         evidence['json']=evidence['generated']['json']
-        faults(code,replay)
         slots.release()
+        faults(code,replay,slots)
         if not integrated.result():
             evidence['failed_steps'].append('integration')
-        audit.result()
+        evidence['rungs']['2'].extend(audit.result())
     if evidence['failed_steps']:
         print('Failed:',', '.join(evidence['failed_steps']))
         raise SystemExit(1)

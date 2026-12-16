@@ -233,13 +233,11 @@ impl Receipt {
             old_digest = prior.digest;
             old = prior.old;
         }
-        let mut raw = vec![];
+        let raw = crate::records_files::flat(&inputs);
         let mut media = vec![];
-        for (file, v) in inputs {
-            row(&mut raw, &file, 0, &v);
-        }
         for (file, v) in assets {
-            row(&mut media, file, 2, v.digest.as_bytes());
+            field(&mut media, file.as_bytes());
+            field(&mut media, v.digest.as_bytes());
         }
         let mut changes = vec![];
         let mut len = [0];

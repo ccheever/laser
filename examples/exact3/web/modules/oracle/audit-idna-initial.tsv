@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+idna.lsrk	63	1	==	!=	refused	5	if label[j]==45:
+idna.lsrk	69	1	false	true	refused	5	var rtl=false
+idna.lsrk	84	1	at>=label.len	false	SURVIVED	5	if at>=label.len: return 3
+idna.lsrk	91	1	>	>=	SURVIVED	5	if weight>0xffffffff or index+digit*weight>0xffffffff: return 3
+idna.lsrk	101	1	n>0x10ffff or web_modules_lookup(data: WEB_MODULES_IDNA_MAP, cp: as_u32(n))!=as_u32(n)	false	refused	6	if n>0x10ffff or web_modules_lookup(data: WEB_MODULES_IDNA_MAP, cp: as_u32(n))!=as_u32(n): return 3
+idna.lsrk	104	1	index==count	true	SURVIVED	6	if index==count: last=scalar
+idna.lsrk	105	1	>=	>	SURVIVED	5	if scalar>=0x621 and scalar<=0x64a: rtl=true
+idna.lsrk	118	1	not dst.push(120) or not dst.push(110) or not dst.push(45) or not dst.push(45)	true	refused	5	if not dst.push(120) or not dst.push(110) or not dst.push(45) or not dst.push(45): return false
+idna.lsrk	140	1	true	false	refused	5	while true:
+idna.lsrk	142	1	<	<=	SURVIVED	5	if q<t: break
+idna.lsrk	185	1	<	<=	SURVIVED	9	if cp<128 and cp!=45 and (cp<48 or cp>57) and (cp<97 or cp>122): return false
+idna.lsrk	185	1	!=	==	refused	5	if cp<128 and cp!=45 and (cp<48 or cp>57) and (cp<97 or cp>122): return false

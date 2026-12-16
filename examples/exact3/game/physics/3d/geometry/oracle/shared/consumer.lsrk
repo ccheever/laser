@@ -1,0 +1,117 @@
+// Exercise the published directory and frame owners using the observer's
+// real table bytes, placements and sweep grants. No owner crosses the ABI.
+fn p3_gt_directory(s: Slice[u32]) -> bool:
+	facets fuel
+	var rows: Arena[P3ShapeSpan]=arena_new(0)
+	var surfaces: Arena[P3MeshView]=arena_new(0)
+	var at: u32=3
+	for group in 0..<2:
+		let n=s[group]
+		for ordinal in 0..<n:
+			let size=p3_shapes_item(s: s.tail(at), mesh: group==1)
+			if size==0 or size>as_u64(s.len-at): return false
+			let length=as_u32(size)
+			let row=p3_shape_span(kind: group+1, ordinal:, start: at, length:)
+			if not p3_shape_append(edit rows:, row:, total: s.len): return false
+			if group==1:
+				let view=p3_mesh_open(words: s, ordinal:, start: at, length:)
+				if view.length==0 or not p3_mesh_bind(edit meshes: surfaces, view:): return false
+			at=at+length
+	if at!=s.len: return false
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		let index=p3_shape_find(rows:, hulls: s[0], kind: r.kind, ordinal: as_u64(r.ordinal))
+		if index!=i: return false
+		let item=s.tail(r.start).take(r.length)
+		if r.kind==1:
+			if p3_hull_words(n: item[0], f: item[1], corners: item[2])!=as_u64(r.length): return false
+		else:
+			let k=p3_mesh_lookup(meshes: surfaces, ordinal: r.ordinal)
+			if k==surfaces.len: return false
+			let view=surfaces.at(k)
+			if view.start!=r.start or view.length!=r.length: return false
+			for part in 0..<view.clusters:
+				let root=p3_mesh_cluster_root(view:, words: s, cluster: part)
+				if root>=s.len or root!=view.node_at+8*item[p3_mesh_view(item).clusters.start+part]: return false
+	return p3_shape_reset(edit rows:)==s[0]+s[1] and rows.len==0
+
+fn p3_gt_publish(f: P3ConvexFrame, key: u64) -> P3GeometryRow:
+	return P3GeometryRow(key:, kind: f.tag, ordinal: 0, radius: f.radius, half_x: f.half.x, half_y: f.half.y, half_z: f.half.z, cx: f.centre.x, cy: f.centre.y, cz: f.centre.z, xx: f.x.x, xy: f.x.y, xz: f.x.z, yx: f.y.x, yy: f.y.y, yz: f.y.z, zx: f.z.x, zy: f.z.y, zz: f.z.z, parts: 0)
+
+fn p3_gt_resolve(d: Slice[u8], s: Slice[u32], i: u32, f: P3ConvexFrame, pose: GMPose) -> bool:
+	facets fuel
+	var bodies: Arena[P3BodyRow]=arena_new(0)
+	var proxies: Arena[P3ProxyRow]=arena_new(0)
+	var frames: Arena[P3GeometryRow]=arena_new(0)
+	let key: u64=4294967303
+	var body=p3_gt_body_loan(7)
+	body.pose_t_x=pose.t.x
+	body.pose_t_y=pose.t.y
+	body.pose_t_z=pose.t.z
+	body.pose_q_x=pose.q.x
+	body.pose_q_y=pose.q.y
+	body.pose_q_z=pose.q.z
+	body.pose_q_w=pose.q.w
+	body.pose_s_x=pose.s.x
+	body.pose_s_y=pose.s.y
+	body.pose_s_z=pose.s.z
+	if not p3_body_store(edit rows: bodies, row: body): return false
+	if not p3_proxy_store(edit rows: proxies, loan: p3_gt_proxy(key:, root: body.id)): return false
+	let count=p3_geo_len(frame: f, s:)
+	if not p3_geometry_store(edit rows: frames, frame: p3_gt_publish(f:, key:), clusters: count): return false
+	let child=proxies.at(p3_proxy_find(rows: proxies, key:))
+	let root=bodies.at(p3_body_find(rows: bodies, id: child.root, mode: 0))
+	let slot=p3_geometry_find(rows: frames, key: child.key)
+	let t=GMV3(x: root.pose_t_x, y: root.pose_t_y, z: root.pose_t_z)
+	let q=GMQuat(x: root.pose_q_x, y: root.pose_q_y, z: root.pose_q_z, w: root.pose_q_w)
+	let local=frames.at(slot)
+	let frame=P3ConvexFrame(tag: local.kind, radius: local.radius, half: GMV3(x: local.half_x, y: local.half_y, z: local.half_z), centre: GMV3(x: local.cx, y: local.cy, z: local.cz), x: GMV3(x: local.xx, y: local.xy, z: local.xz), y: GMV3(x: local.yx, y: local.yy, z: local.yz), z: GMV3(x: local.zx, y: local.zy, z: local.zz))
+	let accepted=GMPose(t:, q:, s: GMV3(x: root.pose_s_x, y: root.pose_s_y, z: root.pose_s_z))
+	if p3_gt_word(d:, i: 0)==2:
+		if local.kind!=3: return p3_gt_query(d:, s:, i:, frame:, pose: accepted)==0
+		// A query vector lends a single hull without the table header.
+		let size=p3_shapes_item(s:, mesh: false)
+		if size==0 or size>as_u64(s.len): return false
+		let row=p3_shape_span(kind: 1, ordinal: local.ordinal, start: 3, length: as_u32(size))
+		var spans: Arena[P3ShapeSpan]=arena_new(0)
+		if not p3_shape_append(edit rows: spans, row:, total: 3+s.len): return false
+		let index=p3_shape_find(rows: spans, hulls: 1, kind: 1, ordinal: as_u64(local.ordinal))
+		if index==spans.len: return false
+		let range=spans.at(index)
+		return p3_gt_query(d:, s: s.tail(range.start-3).take(range.length), i:, frame:, pose: accepted)==0
+	if p3_gt_word(d:, i: 0)==4: return p3_gt_support(d:, s:, i:, frame:, pose: accepted)==0
+	if local.parts!=p3_gt_word(d:, i: i+50): return false
+	let placed=p3_geo_place(frame:, origin: t, q:)
+	if not p3_geometry_move(edit rows: frames, slot:, frame: p3_gt_publish(f: placed, key:)): return false
+	let result=frames.at(slot)
+	if result.parts!=count or result.kind!=placed.tag: return false
+	if p3_geometry_move(edit rows: frames, slot:, frame: p3_gt_publish(f:, key: body.id)): return false
+	if not p3_gt_xyz(d:, i: i+22, v: GMV3(x: result.cx, y: result.cy, z: result.cz)): return false
+	if not p3_gt_xyz(d:, i: i+25, v: GMV3(x: result.xx, y: result.xy, z: result.xz)): return false
+	if not p3_gt_xyz(d:, i: i+28, v: GMV3(x: result.yx, y: result.yy, z: result.yz)): return false
+	return p3_gt_xyz(d:, i: i+31, v: GMV3(x: result.zx, y: result.zy, z: result.zz))
+
+fn p3_gt_motion(f: P3ConvexFrame, p, v, spin: GMV3, dt: f32) -> P3GeoTravel:
+	facets fuel
+	var rows: Arena[P3BodyRow]=arena_new(0)
+	var body=p3_gt_body_loan(4294967303)
+	body.p_x=p.x
+	body.p_y=p.y
+	body.p_z=p.z
+	body.v_x=v.x
+	body.v_y=v.y
+	body.v_z=v.z
+	body.state_rate_x=spin.x
+	body.state_rate_y=spin.y
+	body.state_rate_z=spin.z
+	let stored=p3_body_store(edit rows:, row: body)
+	let row=rows.at(p3_body_find(rows:, id: body.id, mode: 0))
+	return p3_capsule_travel(frame: f, p: GMV3(x: row.p_x, y: row.p_y, z: row.p_z), v: GMV3(x: row.v_x, y: row.v_y, z: row.v_z), spin: GMV3(x: row.state_rate_x, y: row.state_rate_y, z: row.state_rate_z), dt:)
+
+fn p3_gt_grants(best: P3GeoBest, ranks: Slice[f32], axes: Slice[u32], count: u32) -> bool:
+	facets fuel
+	var winner=p3_region_begin()
+	for i in 0..<count:
+		let improved=p3_region_offer(edit best: winner, index: i, gap: ranks[2*i], present: true, time: ranks[2*i+1])
+	if winner.index==0xffffffff: return best.time==winner.time
+	return best.gap==winner.gap and best.time==winner.time and f32_to_bits(best.share)==axes[4*winner.index+3]

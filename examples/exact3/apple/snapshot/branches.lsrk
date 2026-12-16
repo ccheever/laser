@@ -1,0 +1,90 @@
+from "types.lsrk" import AppleSpan
+from "branch.lsrk" import AppleBranch
+
+// The arena belongs to a single proposed revision. Drop the entire candidate
+// on failure. The borrowed payload is also the sparse pixel grid's forest.
+fn apple_branch_find(index: Arena[AppleBranch], id: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=index.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=index.at(mid)
+		if row.node<id: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn apple_branch_span(index: Arena[AppleBranch], id: u32) -> u64:
+	facets fuel
+	let pos=apple_branch_find(index:, id:)
+	if pos==index.len: return 0
+	let row=index.at(pos)
+	if row.node!=id: return 0
+	return as_u64(row.children.start)|(as_u64(row.children.len)<<32)
+
+fn apple_branch_add(edit index: Arena[AppleBranch], row: AppleBranch) -> bool:
+	facets fuel
+	let pos=apple_branch_find(index:, id: row.node)
+	var end=index.len
+	if pos<end:
+		let old=index.at(pos)
+		if old.node==row.node: return false
+	if not index.push(row): return false
+	while end>pos:
+		let prev=index.at(end-1)
+		index[end]=prev
+		end-=1
+	index[pos]=row
+	return true
+
+fn apple_branch_build(edit index: Arena[AppleBranch], rows, geom: Slice[u32], edit links: Slice[u32], edit ids: Slice[u32], edit coords: Slice[f64]) -> bool:
+	requires rows.len>=8
+	facets fuel
+	let n=rows[5]
+	if index.len!=0 or n>(rows.len-8)/8 or n>geom.len/5: return false
+	if ids.len<n or coords.len/2<n or links.len<1+2*n or rows[7]>n: return false
+	links[0]=rows[7]
+	var start=1+rows[7]
+	for i in 0..<n:
+		let p=8+i*8
+		let node=rows[p]
+		ids[i]=node
+		coords[i*2]=f32_to_f64(f32_from_bits(geom[i*5]))
+		coords[i*2+1]=f32_to_f64(f32_from_bits(geom[i*5+1]))
+		var count: u32=0
+		for j in 0..<n:
+			let c=8+j*8
+			if rows[c+5]!=0 and rows[c+3]==node: count+=1
+		if start>=links.len or count>links.len-start-1: return false
+		links[start]=count
+		let span=AppleSpan(start: start+1, len: count)
+		if not apple_branch_add(edit index:, row: AppleBranch(node:, children: span)): return false
+		start+=1+count
+	if start!=1+2*n: return false
+	// scene_apply_catalogue has already checked rank uniqueness.
+	for i in 0..<n:
+		let p=8+i*8
+		let rank=rows[p+4]
+		var span=AppleSpan(start: 1, len: rows[7])
+		if rows[p+5]!=0:
+			let parent=rows[p+3]
+			let pos=apple_branch_find(index:, id: parent)
+			if pos==n: return false
+			let row=index.at(pos)
+			if row.node!=parent: return false
+			span=row.children
+		if rank>=span.len: return false
+		links[span.start+rank]=rows[p]
+	return true
+
+owner AppleBranches:
+	index: Arena[AppleBranch]=arena_new(0)
+
+	fn stage(rows, geom: Slice[u32], edit links: Slice[u32], edit ids: Slice[u32], edit coords: Slice[f64]) -> bool:
+		facets fuel
+		if rows.len<8: return false
+		return apple_branch_build(edit index:, rows:, geom:, edit links:, edit ids:, edit coords:)
+
+	fn span(id: u32) -> u64:
+		facets fuel
+		return apple_branch_span(index:, id:)

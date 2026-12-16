@@ -74,6 +74,10 @@ fn snapshot(list: &ChildList, source: &ChildList) -> String {
         stored += 1;
     }
     write!(out, " end={:?}", list.get(stored)).unwrap();
+    // A list past its stored children formats them by position.
+    if stored != list.len() {
+        write!(out, " {list:?}").unwrap();
+    }
     out
 }
 
@@ -87,13 +91,14 @@ fn main() {
     let mode = std::env::args().nth(1);
     let sample = matches!(mode.as_deref(), Some("sample" | "sample-debug"));
     let lengths: &[usize] = if mode.as_deref() == Some("sample") {
-        &[0, 1, 4, 5, 32, 33, 65, 130]
+        &[0, 1, 4, 5, 32, 33, 65, 97]
     } else {
         &[3, 33, 65]
     };
     let near = |i: usize, n: usize| {
         !sample
-            || [0, 32, 33, usize::MAX].contains(&i)
+            || i % 32 == 0
+            || [33, usize::MAX].contains(&i)
             || i + 1 == n
             || i == n
             || i == n + 1

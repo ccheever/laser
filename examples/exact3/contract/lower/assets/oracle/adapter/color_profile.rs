@@ -10,31 +10,26 @@ impl Lowerer<'_> {
         let default = std::str::from_utf8(&buf[..n as usize]).unwrap();
         let mut declarations = vec![];
         for p in &file.color_profiles {
-            // Every exact comparison is at most 21 bytes. A cut through
-            // a Unicode scalar still leaves at least 29 bytes.
-            fn prefix(s: &str) -> &str {
-                &s[..s.floor_char_boundary(32)]
-            }
             let mut state = [0; 3];
             let mut remaining = p.attrs.as_slice();
             loop {
                 let (page, rest) = remaining.split_at(remaining.len().min(128));
-                let mut attrs = Vec::new();
-                let mut text = String::new();
-                for a in page {
-                    text.push_str(prefix(&a.name));
-                    attrs.push(u32::try_from(text.len()).unwrap());
-                    if let Expr::Str(x, _) = &a.value {
-                        text.push_str(prefix(x));
-                    }
-                    attrs.extend([
-                        u32::try_from(text.len()).unwrap(),
-                        u32::from(matches!(a.value, Expr::Str(..))),
-                    ]);
-                }
+                let mut d = crate::asset_document::Document::default();
+                d.attributes(page, Some((&p.name, p.span)));
+                let mut data = vec![0; d.text.len()];
+                let mut attrs = vec![0; page.len() * 3];
+                let mut sites = vec![0; page.len() * 2];
+                let count = asset_ffi::cl_assets_syntax_attrs(
+                    &d.rows, &d.cells, &d.ranges, &d.kinds, &d.edges, &d.text, 14, &mut data,
+                    &mut attrs, &mut sites,
+                )
+                .unwrap();
+                assert_ne!(count, u32::MAX);
+                attrs.truncate(count as usize * 3);
+                data.truncate(attrs.last_chunk::<3>().map_or(0, |r| r[1] as usize));
                 let mut result = [0; 129];
                 let n = asset_ffi::cl_declare_color_profiles(
-                    text.as_bytes(),
+                    &data,
                     &attrs,
                     rest.is_empty(),
                     &mut state,
@@ -42,9 +37,31 @@ impl Lowerer<'_> {
                 )
                 .unwrap();
                 for &i in &result[..n as usize] {
-                    let (attr, span) = page
-                        .get(i as usize)
-                        .map_or(("", p.span), |a| (&*a.name, a.span));
+                    let (attr, span) = if i == u32::MAX {
+                        let mut owner = [0; 2];
+                        let mut name = [0; 32];
+                        let n = asset_ffi::cl_assets_declarations(
+                            &d.rows,
+                            &d.cells,
+                            &d.ranges,
+                            &d.kinds,
+                            &d.edges,
+                            &d.text,
+                            14,
+                            &mut name,
+                            &mut [0],
+                            &mut owner,
+                        )
+                        .unwrap();
+                        assert_eq!(n, 1);
+                        ("", d.site(owner[0], owner[1]))
+                    } else {
+                        let i = i as usize;
+                        (
+                            page[i].name.as_str(),
+                            d.site(sites[i * 2], sites[i * 2 + 1]),
+                        )
+                    };
                     // Ask K for a template. Insert caller-owned strings
                     // after splitting, so embedded NULs stay literal.
                     let mut dst = [0; 256];
@@ -75,10 +92,38 @@ impl Lowerer<'_> {
                     _ => unreachable!(),
                 }
             };
-            if let Some(source) = value(state[0]) {
-                let intent = value(state[1]).unwrap_or(default);
-                self.b.color_profile(&p.name, source, intent);
-                declarations.push((p.name.as_str(), source, intent));
+            let strings = [
+                p.name.as_str(),
+                value(state[0]).unwrap_or(""),
+                value(state[1]).unwrap_or(""),
+                default,
+            ];
+            // Limit the transaction's byte loan. Larger values stay in the
+            // owner's string pool and travel by handle, including on wasm32.
+            let wide = strings
+                .iter()
+                .fold(0usize, |n, s| n.saturating_add(s.len()))
+                > 65536;
+            let loan = |i: usize| if wide { &[][..] } else { strings[i].as_bytes() };
+            let mut handles = [0; 3];
+            let status = asset_ffi::cl_assets_plan_profile(
+                &state,
+                wide,
+                loan(0),
+                loan(1),
+                loan(2),
+                loan(3),
+                &mut handles,
+            )
+            .unwrap();
+            match status {
+                0 => continue,
+                1 => {
+                    let [name, source, intent] = handles.map(|id| strings[id as usize]);
+                    self.b.color_profile(name, source, intent);
+                    declarations.push((name, source, intent));
+                }
+                _ => unreachable!("invalid profile loan"),
             }
         }
         exact_kernel_style::style::profiled::declarations(declarations.into_iter())

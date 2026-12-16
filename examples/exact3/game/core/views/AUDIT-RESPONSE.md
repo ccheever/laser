@@ -4,6 +4,104 @@ Run `./check.sh` with the environment in [README.md](README.md).
 The two partial source rows stay partial. The [ledger](coverage.csv)
 distinguishes integrated work from portable specializations.
 
+## Review of 03cc742837 on compiler 3214567e
+
+The independent review found one surviving control-flow change,
+two uncompleted checks and a missing target-specific panic branch.
+The earlier audit below refers to a different revision.
+
+### F1. After-hook without a tick
+
+The review removed `and ticked` from the advance cursor. Its 119
+ordinary tests passed. [The recorder](oracle/around.rs) now pauses
+a real simulation from a successful before-hook at tick zero or
+one, requesting one, two or nineteen steps. Six new rows preserve
+the hook order and final clock. The previous ordinary steps exercise
+the other arm. The K replay budgets a final attempted step even when
+no game tick or after-hook is logged. The isolated cursor passed
+15/15. With M16 applied it passed 13/15 and failed groups 100 and
+110 on optimized native, sanitized native and Pilot. The permanent
+[named mutation](oracle/mutations.py) also runs on wasm32.
+
+The new advance sweep refused all 149 candidates with no timeout.
+The [joined input hash](oracle/mutation-inputs.tsv) includes the
+shared prelude, tests and rendered vectors. The other fourteen
+samples keep their original compiler pins. The combined historical
+sample has 672 refusals and seven equivalent changes out of 679.
+The separate A7 review change is also explained in the
+[survivor table](mutation-survivors.tsv).
+
+### G1. Clean rerun
+
+The Mac review stopped in the generated comparison under heavy load.
+The new Linux x86-64 check uses a Git export of game/core, fresh
+Cargo targets and no checkout-relative lane variables. A separate
+build with RUST_TREE unset reproduced the same thirteen artifacts.
+The receipt and [run notes](research.md) give the final counts.
+The macOS integration remains unmeasured here.
+
+### G2. Lens panic on wasm32
+
+The [validator adapter](oracle/adapter/lens.rs) now uses the same
+target and debug-assertion conditions as Rust. Before the fix a
+zero height produced the full height diagnostic where Rust returned
+`E0001`. [The check](oracle/lens_wasm.py) compiles the original
+method and the adapter body under the actual wasm32 target, with
+overflow checks enabled in both configurations. The adapter calls
+the freestanding K export. A panic hook records the payload before
+the trap. Both configurations matched for two valid and six invalid
+lenses, including competing invalid fields. This exercises the
+validator in isolation. The complete game suites run natively.
+
+### G3. Discarded pixel answer and R9
+
+The previous combined build lacked `gd_describe`. The current join
+includes the lead's wire provider. In a separate exported checkout
+I seeded the reviewer's exact expression in the overlay. The adapter
+build reached the probe, observed the native pixel return and failed
+with exit 1 at `gc_views_pixels` because skipping it exited normally.
+
+[discard.py](oracle/adapter/discard.py) now compiles this change in
+scratch on every integration run. It requires the complete baseline
+and the specific accepted skip. A failed build, missing site, timeout
+or other failure cannot count. It restores the source before the
+ordinary build. The restored pixel skip must fail behaviorally.
+
+[The contract](oracle/adapter/sites.tsv) supplies 36 entries at
+39 locations. Each entry is checked against its stock Rust provider
+in isolation at build admission. All 36 replacements lose their
+required site and are refused before Cargo. For the compiled adapter
+each of 36 skips, five individual skips and 36 post-return changes
+must exit 42 from a behavioral failure. Only the baseline checks
+counters and makes direct binding assertions. The negative runs
+touch only calls originating at the registered sites. Four old
+zero skips had depended on direct assertions. Those seeds now force
+a reset, an overflow refusal or an invalid Tree operation.
+
+The per-entry stock checks are source checks. The behavioral variants
+share one instrumented native build. Only the pixel control recompiles
+the exact call-and-discard Rust answer in this run. Several cursor
+operations have no standalone Rust body with that ABI. The original
+Rust implementation supplies the end-to-end reference.
+
+### Other review checks
+
+* Cargo JSON supplies dependency locations. The receipt reads tool
+  identities, test summaries and native site returns from this run.
+* The generated corpus now compares ordered ordinals with stock
+  `Owner::ordered_ordinal`, including malformed and trailing bytes,
+  oversized length declarations, mismatches and both owner kinds.
+  Each of twelve operations receives a million inputs.
+* Float comparisons preserve all non-NaN bits. The optimized Rust
+  clamp uses a fixed positive zero as its second operand. A separate
+  check covers all four pairs of signed-zero size and inset values.
+  The workspace enables overflow checks in both profiles.
+* This group owns no vendored base copy, Unicode table, platform
+  math replacement or adapter codec. The shared provider files
+  come from the parent join. Both partial rows retain the open
+  provider work described in [NOTES.md](NOTES.md), including the
+  size limit of the single-loan instance key.
+
 ## Audit on 9d7587d8
 
 This section records the original findings and their reproduction.

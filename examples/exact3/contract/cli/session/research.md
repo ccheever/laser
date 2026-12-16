@@ -304,3 +304,188 @@ was 35,127,112 in the staged build and 34,661,137 in the control.
 Both exceeded the unchanged limit of 33,762,858. These single
 instruction counts suggest a regression. Paired driver timing is still needed.
 The reports in oracle/failures now refer to this rerun.
+
+## Shared session types and the audit on update 7
+
+[observed] The checkout at 03cc742837 supplies the shared K definitions.
+The compiler reports 3214567e49a7c269f30b969994aa3e2fde1541a2.
+The four partial rows now borrow the same context, session, policy,
+retention, compile, diagnostic and cache records as their sibling groups.
+The native join stages modules unchanged and emits a single continuation
+from callbacks.lsrk. A failed release build caught a dependency on the
+test-only storage constructor. It now lives in storage.lsrk. The context
+can hold an active policy while the Rust producer returns an ordinary
+refusal. Driver stages 10 and 11 select read and lowered output for the
+single-error and all-errors path calls. Warning ranking and budget charging
+have direct K vectors. Real warning production and workspace reads still
+take place in other groups.
+
+[observed] I reproduced the two audit failures in separate processes with
+the original and adapted cache modules linked together. In the first,
+step 1026 counted a miss instead of a hit. Step 1027 supplied the wrong
+file even though the cumulative counters agreed again. The second
+unwrapped an absent slot. The live table's spill metadata belonged to the
+last load even as the caller supplied an older load's Arc vector. Now a
+load has its own path bytes and digests. Eviction copies the victim path
+before its session ID can be recycled. Promotion reuses the corresponding
+hole or retires it when no old victim is eligible. A clear keeps the
+private load alive. The four traces in oracle/loads.rs compare File,
+all four FileRefSummary sets and both counters after every read.
+
+[inferred] The loan approach fixes the observed traversal conflict but
+still pays for a private 6,146-word table per active file load, plus
+name storage. The load reclaims those bytes on drop. The 1,024-row
+bound assumes one session and no tick wrap during a traversal. A
+FileLoad moved between sessions or a wrap while 1,024 older victims
+are held has no parity proof. Shared cache_tables reserves an arena for
+each transfer. The ABI cannot yet hold the same arena across calls.
+Neither the storage bound nor the opaque Arc lifetimes satisfy R12 for
+an unrestricted replacement.
+
+### Observation ordering and cost
+
+[observed] The old insertion loop moved the whole prefix for descending
+paths. The replacement checks direction first, then uses heapsort for
+mixed input. One forward pass deduplicates and selects the lowest
+encounter ID of equal paths. This takes constant extra sorting space,
+linear work on monotone inputs and O(n log n) comparisons otherwise.
+The comparator walks Unix path components, so longer common prefixes
+increase the cost of a comparison. An order-equivalent spelling remains
+a risk where Rust's unstable sort selects a different representative.
+
+[observed] The [scale trial](scale-shared.csv) uses eleven alternating
+pairs after warmup, with the shipping Rust API and the K observation
+adapter. Both include recording and materializing the result. Both
+must equal the independently ordered paths. The input uses distinct,
+equal-width ASCII names. Times are medians in milliseconds. Ratios
+are the median and observed range of paired K time divided by Rust time.
+
+| Order | Paths | Rust | K | Ratio | Range |
+|---|---:|---:|---:|---:|---:|
+| Descending | 20,000 | 1.24 | 1.80 | 1.59 | 1.43–1.70 |
+| Descending | 40,000 | 2.50 | 3.62 | 1.47 | 0.36–5.10 |
+| Descending | 80,000 | 5.04 | 7.26 | 1.44 | 0.55–2.32 |
+| Mixed | 20,000 | 8.91 | 19.95 | 2.35 | 1.12–2.80 |
+| Mixed | 40,000 | 20.46 | 58.72 | 2.71 | 1.82–3.80 |
+| Mixed | 80,000 | 62.90 | 176.86 | 2.91 | 1.49–3.89 |
+
+[observed] On [10,000 nested turns](bench-shared.csv), K divided by
+optimized Rust on 16 interned IDs measured 5.11 (4.87–11.90). The
+Rust repeat measured 1.004 (0.928–1.028). The adapter including conversion
+versus shipping Rust measured 1.39 (0.50–3.05). The Rust ID control
+still uses ordered insertion and has a short fixed input. It cannot
+predict large-path performance. The [allocator trial](memory-shared.csv)
+counted zero requests for both ID loops, 25 requests for 1,222 bytes in
+shipping Rust and 24 for 1,252 bytes in the adapter for one nested turn.
+These are Rust allocator requests, excluding stack, allocator internals
+and any memory directly requested by the K runtime.
+
+[inferred] The shared machine produced wide ranges. The descending trial
+supports removing the quadratic loop. None of the primary comparisons
+establishes parity. Keep shipping Rust and profile full compilation,
+including callback conversion, table reservation and file remapping in
+a separate integrated pass. The existing closure and arena workarounds
+cover this experiment. No language change is proposed. The lane fence
+kept all review seats open.
+
+### Rechecking ownership before the Kept join
+
+[observed] The [implementation table](oracle/failures/mutations.tsv)
+and [additional samples](oracle/failures/ownership-mutations.tsv)
+previously contained one final outcome per sampled fault. The retained sample
+appears once. Of 619 entries, 600 were refused and 19 preserved the
+tested results. No sample timed out. Update 7 accounts for 339 entries,
+including 324 refusals. Earlier samples cover unchanged implementations.
+The original combined update 5 and 6 file did not record a per-row pin,
+so its historical compiler field gives both possibilities.
+
+[observed] The reruns rejected 12 file-load, six lease, two context and
+one overlay fault that originally survived. New tests exercise malformed
+bulk offsets, mixed validity of the two snapshot row spans, live-key
+priority, private spill retirement, refusal and exact transfer limits.
+The [remaining cases](mutation-survivors.tsv) include shortcuts whose
+removal changes runtime but leaves the output intact. Two branches concern
+the first insertion into a fresh arena. They do not establish handling of
+allocator exhaustion. The native callback check pins all four rendered
+sources and compiles the extracted graph method. Reinstating the early
+Rust return left the name counts unchanged and suppressed both expected
+stub failures. The new source digest refused the change.
+
+[observed] The update 7 integrated run reached all 33 suites. The
+unmodified control reproduced all 118 ordinary failures at the same
+Rust panic locations and the isolated stack overflow. The eight
+assigned cases passed in each build and all 19 dependent tests passed
+in the integrated run. The check remains red. These results leave
+the source rows at rung 2, with the native test file at rung 0.
+
+## Shared retained rows
+
+[observed] The session now binds a slot once and asks K to resolve it
+on each access. A mutable Rust caller can take, replace or clone the
+value without a callback. A cached K presence flag would be stale after
+such a write. The cell test exercises the rendered getters around an
+external take. A lease guard would help only if callers could accept
+a different Rust return type.
+
+[observed] K now chooses a generation above the current cursor and
+the incoming loan. The cursor travels with the session through each
+compilation. A new standalone context can inherit an offered generation.
+Checks lacking a result never publish a header. A checked pair uses the
+same generation in its file and checked headers. The shared functions
+consume a valid offer once, transfer the scan on save and preserve the
+old backing on refusal. Tests cover distinct type and expansion IDs,
+disabled keep, an unrelated root, stale generation and exhausted IDs.
+
+[observed] The authored loan contains one opaque root. The Rust caller
+can identify the Checked.file borrow but cannot export the private
+syntax fields of a File. K seals and releases a local seven-word header.
+That validates this transfer only. It cannot detect an already stale
+Rust result that arrives with the same file reference. The checker
+and parser must provide their original tables and generations for that
+claim. Numeric handles do not implement Rust object ownership.
+
+[observed] The two changed implementations contributed 52 sampled
+faults. The slot test rejected all 12. The retention tests rejected
+37 of 40. Replacing a strict maximum comparison with a non-strict one
+leaves an equal ID unchanged. Deferring generation rejection to the
+syntax and type owners costs extra work on a refusal. No valid first
+push into a fresh arena exhausts its indices. Allocation failure was
+not simulated. The combined tables now contain 631 rows with 610
+refusals, 21 survivors and zero timeouts. All other samples were kept.
+
+### Public retained checks and baseline
+
+[observed] [One driver](oracle/kept.rs) exercised the unchanged Cargo
+release library and a release build of the staged CLI linked against the
+same optimized dependencies. Both use one codegen unit, abort on panic
+and disabled LTO. We compared 30 public observations in each of two
+modes, normal and EXACT_FORMA_RETENTION_VERIFY=1. All matched. The
+[trace](oracle/kept-trace.txt) covers both stops, a syntax error, a
+missing file, restoration, a cloned loan transferred to another session,
+a Forma alias edit, a malformed design and its repair. A temporary path
+is removed only after comparing the complete lines. The unchanged SDK
+also passed all 26 forma_retention_reuse cases.
+
+[observed] The [baseline](bench-kept.csv) and [repeat](bench-kept-repeat.csv)
+each alternate order over 11 pairs. Each process warms ten checks and
+then times 200 check_path_reusing calls at Stop::View with retained
+take, write and read. The tiny app uses the unchanged overlay-A fixture
+on disk. Reuse must succeed without a refusal. Verification is disabled
+during timing. The first run overlapped integration. Its median paired
+adapter/Rust ratio was 1.072, range 0.249–3.283. After the lane's other
+runs ended, the median ratio was 1.166, range 0.687–1.624. Median peak
+RSS from macOS time -l in the repeat was 8.42 MiB for the adapter and
+7.67 MiB for the Cargo release. This measures the entire process.
+
+[inferred] The relative cost includes other adapted modules, the cache
+and the language boundary. A bare loan operation has no equivalent
+public Rust entry. These runs establish neither a speedup nor parity.
+Keep Rust and measure full compilation separately before adoption.
+The issue is producer access and durable ownership. No new syntax is
+needed to represent the borrowed IDs.
+
+[observed] For this join the integrated run again passed 2,292 tests
+including eight incremental cases and 19 dependent cases. The original
+control reproduced all 118 ordinary failures at the same panic locations
+and the isolated stack abort. No source row advances. The remaining
+producer and mutable borrow requirements are recorded in NOTES.md.

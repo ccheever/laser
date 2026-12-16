@@ -127,6 +127,8 @@ pub fn vectors() {
         r#"(global $base i32 (i32.const -1))
         (data (i32.add (i32.mul (i32.sub (global.get $base) (i32.const -129)) (i32.const 2)) (i32.const 0)) "\ff\80\40\ff") (data (i32.const 120) "earlier") (data "passive")"#,
         r#"(data (i32.const -1) "abcd")"#,
+        r#"(data (i32.const -64) "abcd")"#,
+        r#"(data (i32.const -8192) "abcd")"#,
         r#"(func $initialize) (start $initialize)"#,
         r#"(@custom "x" "private") (@custom "z" "hidden")"#,
         r#"(@custom "exact.drawer.layout" "more")"#,
@@ -180,10 +182,47 @@ pub fn vectors() {
     ] {
         check(&whole(1, &format!("{heap} {types} {run}")), 1);
     }
+    // WAT writes `sub final` without supertypes as a bare 0x60. Splice the
+    // explicit forms into the type section of a plain drawer instead.
+    for prefix in [&[0x4fu8, 0x00][..], &[0x4e, 0x01, 0x4f, 0x00], &[0x4e, 0x01, 0x50, 0x00]] {
+        let bytes = whole(1, &format!("{heap} {layout_fn} {run}"));
+        let (mut at, mut out) = (8, bytes[..8].to_vec());
+        while at < bytes.len() {
+            let id = bytes[at];
+            let (mut len, mut shift, mut p) = (0usize, 0, at + 1);
+            loop {
+                let b = bytes[p];
+                len |= usize::from(b & 127) << shift;
+                shift += 7;
+                p += 1;
+                if b < 128 {
+                    break;
+                }
+            }
+            let mut body = bytes[p..p + len].to_vec();
+            if id == 1 {
+                let first = body.iter().position(|&b| b == 0x60).unwrap();
+                body.splice(first..first, prefix.iter().copied());
+            }
+            out.push(id);
+            let mut n = body.len();
+            while n >= 128 {
+                out.push((n as u8 & 127) | 128);
+                n >>= 7;
+            }
+            out.push(n as u8);
+            out.extend(body);
+            at = p + len;
+        }
+        check(&out, 1);
+    }
     for (pages, global) in [
         (65536, r#"(global (export "__heap_base") i32 (i32.const -2147483648))"#),
         (65536, r#"(global (export "__heap_base") i32 (i32.const 2147483640))"#),
         (65536, r#"(global (export "__heap_base") i32 (i32.const -8))"#),
+        // Sweep survivor wasm.lsrk:37: a last LEB byte of exactly 0x40.
+        (65536, r#"(global (export "__heap_base") i32 (i32.const -64))"#),
+        (65536, r#"(global (export "__heap_base") i32 (i32.const -8192))"#),
         (1, r#"(global (export "__heap_base") (mut i32) (i32.const 1024))"#),
         (1, r#"(global (export "__heap_base") i32 (i32.const 1024))"#),
         (1, r#"(global (export "__heap_base") i64 (i64.const 1024))"#),
@@ -192,6 +231,7 @@ pub fn vectors() {
     ] {
         check(&whole(pages, &format!("{global} {layout_fn} {run}")), pages);
     }
+    check(&whole(1, &format!(r#"{heap} (func (export "draw_layout") (result i32) i32.const -64) {run}"#)), 1);
     check(b"broken", 1);
     check(&build(&sig, id ^ 1, 1, 256, run, ""), 1);
     for pages in [1, 17, 18, 65536] {

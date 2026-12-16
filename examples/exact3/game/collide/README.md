@@ -4,6 +4,12 @@ K computes ordered contacts, placement, nearest witnesses, separating axes, swee
 
 Rust still owns game registration, World and View storage, mark enumeration, result vectors, contact Data, source closures, debug cells and diagnostic delivery. A source supplies heights for each K request. K updates all six work counters and directs dirty-row ordering, list preparation, hit order and canonical contact encoding. The host retains const constructors and supplies Debug tokens for Unplaced. Rust stores the opaque audit handle. The generated bindings convert only fixed-width scalar, record and slice data.
 
+## Shared records and host boundaries
+
+K tracks owner generations, ignores stale marks and processes the dirty stream without a second copy. Stable hit sorting moves entire CoHitRow records, including the original float bits. CoTransition represents one contact per ABI element. The differential harness compares both the flat and typed sorts against 65,536 Rust events. A second [generator](oracle/hit_order.rs) checks 65,536 hits using Rust Hit::order. It verifies each field by bits and each original ordinal on stable ties.
+
+K stores grid and audit records, requests keys for overlap lookup and formats nested shapes, poses and vectors from scalar tokens. The engine still supplies World and View objects, open callbacks, Data registration and typed panic delivery. The caller lends backing storage. All six affected files remain partial.
+
 ## Reproduction
 
 Use the pinned Laser and Lean tools in `LASER` and `LASER_LEAN_CHECK`. Set `K_PIN` to the compiler revision, `RUSTUP_TOOLCHAIN=1.100.1` and `RUST_TREE` to the pinned checkout. An unpacked Rust tree needs `EXACT3_PIN` or the `exact3-pin` file under `KPORT`. Use absolute scratch directories for `CARGO_TARGET_DIR`, `LASER_CACHE_DIR` and optionally `PORT_WORK`. If omitted, the check uses the environment's `EXACT3_BASE` for the reference and creates a temporary output directory when needed. Python 3, Node, Clang, llvm-ar and the locked offline Cargo dependencies must be available. Select any required SDK in the environment.
@@ -14,11 +20,13 @@ The small standalone `oracle/ties.rs` probe uses rustc without an Exact3 checkou
 
 NaN results compare by class. Every other floating result compares by bits, including signed zero. Packed input words, hashes and diagnostic payloads retain their exact bytes. `env -u RUST_TREE ./check.sh build` needs no Exact3 sources. `./check.sh bench` records 11 paired samples with joint peak RSS. `./check.sh harvest` writes candidate Rust vectors. The scripts print the output directory, normally `${PORT_WORK:-$CARGO_TARGET_DIR/exact3}/collide/`. Copy reviewed evidence, vectors or timings explicitly. The scripts never refresh tracked files in place.
 
-The oracle and check driver contain 1480 physical lines and the adapter contains 697. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
+The oracle and check driver contain 1718 physical lines and the adapter contains 773. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
 
 ## Adapter verification
 
 Before compilation, `oracle/adapter/witness.py` checks the installed source hashes and ordered K call sites against [the reviewed manifest](oracle/adapter/entries.json). Any intentional change to an installed body requires review of its exact text, ordered calls and SHA-256. The check also tries restoring original files and deleting each call in memory. Only the integration library records entry flags, using atomic stores and writing a trace on process exit. Every direct K target in the manifest must run in the positive integration stage. The separate bypass test contributes no hits. Evidence lists the targets as `integration.bindings.entered`. A hit establishes entry, without proving every caller or branch executed.
+
+The [substitution check](oracle/adapter/substitutions.py) builds candidates from the stock Rust files. Each discards one generated call and retains every name in order. The source gate must refuse each candidate before compilation. The [record](oracle/substitutions.json) counts rejected source variants separately from compiled tests. The ordinary check writes substitutions.json alongside evidence.json.
 
 ## Mutation replay
 
@@ -26,28 +34,30 @@ With the tool environment exported and `TMPDIR` in scratch, run `kmutate FILE.ls
 
 The receipt and panic payload helpers have direct replay evidence at rung 2.
 
+The [per-file pins](oracle/kmutate-pins.tsv) distinguish retained samples from the new state.lsrk sweep. The public record declarations in rows.lsrk have no mutation sites. The check stages that import next to both programs and records its digest. The Laser v2 report must contain exactly the requested suite with a complete status and no entry errors.
+
 ## Interface
 
 The last column describes the owner. An entry marked host remains in the original package. Re-exports share the defining row. The planned name is retained for each missing operation. Input loans end on return. A trap discards unpublished output and leaves the charge unknown.
 
 | Rust item | K implementation or outstanding target | State and publication |
 |---|---|---|
-| contact · `Phase` | `co_contacts phase word` | Contact list owns stable pair order and validity |
-| contact · `Contact` | `co_contacts row` | Contact list owns stable pair order and validity |
+| contact · `Phase` | `co_transitions phase word` | Contact list owns stable pair order and validity |
+| contact · `Contact` | `co_transitions row` | Contact list owns stable pair order and validity |
 | contact · `Contact::new` | `co_pair_order` | Contact list owns stable pair order and validity |
-| contact · `Contacts` | `co_contacts` | Contact list owns stable pair order and validity |
-| contact · `Contacts::new` | `co_contacts` | Contact list owns stable pair order and validity |
-| contact · `Contacts::new_seeded` | `co_contacts with by_phase` | Contact list owns stable pair order and validity |
-| contact · `Contacts::len` | Host, planned `co_contacts_len` | Rust retains this interface and its storage |
-| contact · `Contacts::is_empty` | Host, planned `co_contacts_is_empty` | Rust retains this interface and its storage |
-| contact · `Contacts::iter` | Host, planned `co_contacts_iter` | Rust retains this interface and its storage |
+| contact · `Contacts` | `co_transitions` | Contact list owns stable pair order and validity |
+| contact · `Contacts::new` | `co_transitions` | Contact list owns stable pair order and validity |
+| contact · `Contacts::new_seeded` | `co_transitions with by_phase` | Contact list owns stable pair order and validity |
+| contact · `Contacts::len` | Host, planned `co_transitions_len` | Rust retains this interface and its storage |
+| contact · `Contacts::is_empty` | Host, planned `co_transitions_is_empty` | Rust retains this interface and its storage |
+| contact · `Contacts::iter` | Host, planned `co_transitions_iter` | Rust retains this interface and its storage |
 | lib · `Collider` | `co_place + co_publish inputs` | Capability owns marks, derived rows and work counts |
 | lib · `Collider::new` | Host, planned `co_collider_new` | Rust retains this interface and its storage |
 | lib · `Collider::sensor` | Host, planned `co_collider_sensor` | Rust retains this interface and its storage |
 | lib · `Collider::at` | Host, planned `co_collider_at` | Rust retains this interface and its storage |
 | lib · `Collider::on` | Host, planned `co_collider_on` | Rust retains this interface and its storage |
 | lib · `Collider::touches` | Host, planned `co_collider_touches` | Rust retains this interface and its storage |
-| lib · `Derived` | `co_derive marker bit` | Capability owns marks, derived rows and work counts |
+| lib · `Derived` | `co_update marker bit` | Capability owns marks, derived rows and work counts |
 | lib · `register` | Host, planned `co_register` | Rust retains this interface and its storage |
 | lib · `Collide` | Host, planned `co_collide` | Rust retains this interface and its storage |
 | lib · `Work` | `co_work` | K checks and increments six fields. Rust stores the typed cell |
@@ -61,7 +71,7 @@ The last column describes the owner. An entry marked host remains in the origina
 | lib · `of` | Host, planned `co_of` | Rust retains this interface and its storage |
 | lib · `record` | Host, planned `co_record` | Rust retains this interface and its storage |
 | lib · `ask_again` | Host, planned `co_ask_again` | Rust retains this interface and its storage |
-| lib · `refresh` | `co_refresh + co_columns + co_dirty + co_derive + co_publish` | Capability owns marks, derived rows and work counts |
+| lib · `refresh` | `co_refresh + co_columns + co_marked + co_dirty + co_update + co_publish` | Capability owns marks, derived rows and work counts |
 | lib · `inject` | `co_seed` | Host writes the capability mask |
 | near · `Core::shifted` | `co_shift` | Pair call owns witnesses and axis scratch |
 | near · `Core::reach` | `co_reach` | Pair call owns witnesses and axis scratch |
@@ -75,7 +85,7 @@ The last column describes the owner. An entry marked host remains in the origina
 | pair · `ray` | `co_pair op 2` | Pair call owns iteration and exhaustion |
 | pair · `ray_direction` | `co_ray_direction` | Pair call owns iteration and exhaustion |
 | placed · `Shape` | `co_place descriptor` | Checked placement owns core and radius |
-| placed · `Unplaced` | `co_place status 1 through 4 + co_unplaced` | Checked placement owns core and radius |
+| placed · `Unplaced` | `co_place status 1 through 4 + co_debug_value + co_unplaced` | Checked placement owns core and radius |
 | placed · `Placed` | `CoPlaced` | Checked placement owns core and radius |
 | placed · `Placed::new` | `co_place` | Checked placement owns core and radius |
 | placed · `Placed::bounds` | `co_limits` | Checked placement owns core and radius |
@@ -91,7 +101,7 @@ The last column describes the owner. An entry marked host remains in the origina
 | source · `Source::sweep` | `co_range + co_pair + co_source_hit for heightfields` | Source owns grid and revision, query borrows samples |
 | source · `Source::overlaps` | `co_pair for heightfields` | Source owns grid and revision, query borrows samples |
 | source · `Changes` | Host, planned `co_changes` | Rust retains this interface and its storage |
-| source · `Changes::changes` | `co_version + co_grid + co_window + co_digest + co_audit_result` | Source owns grid and revision, query borrows samples |
+| source · `Changes::changes` | `co_version + co_compare_grid + co_window + co_digest + co_observe` | Source owns grid and revision, query borrows samples |
 | source · `Heightfield` | `co_cell_request + co_height_request + co_triangles + co_window` | Source owns grid and revision, query borrows samples |
 | source · `Heightfield::new` | Host, planned `co_heightfield_new` | Rust retains this interface and its storage |
 | source · `Heightfield::versioned` | Host, planned `co_heightfield_versioned` | Rust retains this interface and its storage |
@@ -143,18 +153,18 @@ The last column describes the owner. An entry marked host remains in the origina
 | world · `Colliders::candidates` | Host, planned `co_colliders_candidates` | Rust retains this interface and its storage |
 | world · `Colliders::reader` | Host, planned `co_colliders_reader` | Rust retains this interface and its storage |
 | world · `Colliders::placed` | `co_place` | Caller lends rows. Rust owns View, buffers and results |
-| world · `Colliders::raycast` | `co_allows + co_pair + co_order + co_hit_order for lists` | Caller lends rows. Rust owns View, buffers and results |
-| world · `Colliders::raycast_each` | `co_allows + co_pair + co_order + co_hit_order for lists` | Caller lends rows. Rust owns View, buffers and results |
-| world · `Colliders::raycast_all` | `co_allows + co_pair + co_order + co_hit_order for lists` | Caller lends rows. Rust owns View, buffers and results |
-| world · `Colliders::raycast_all_each` | `co_allows + co_pair + co_order + co_hit_order for lists` | Caller lends rows. Rust owns View, buffers and results |
+| world · `Colliders::raycast` | `co_allows + co_pair + co_order + co_sort_hits for lists` | Caller lends rows. Rust owns View, buffers and results |
+| world · `Colliders::raycast_each` | `co_allows + co_pair + co_order + co_sort_hits for lists` | Caller lends rows. Rust owns View, buffers and results |
+| world · `Colliders::raycast_all` | `co_allows + co_pair + co_order + co_sort_hits for lists` | Caller lends rows. Rust owns View, buffers and results |
+| world · `Colliders::raycast_all_each` | `co_allows + co_pair + co_order + co_sort_hits for lists` | Caller lends rows. Rust owns View, buffers and results |
 | world · `Colliders::overlap` | `co_allows + co_pair` | Caller lends rows. Rust owns View, buffers and results |
 | world · `Colliders::overlap_each` | `co_allows + co_pair` | Caller lends rows. Rust owns View, buffers and results |
 | world · `Colliders::overlapping` | `co_allows + co_pair` | Caller lends rows. Rust owns View, buffers and results |
 | world · `Colliders::overlapping_each` | `co_allows + co_pair` | Caller lends rows. Rust owns View, buffers and results |
-| world · `Colliders::sweep` | `co_allows + co_pair + co_order + co_hit_order for lists` | Caller lends rows. Rust owns View, buffers and results |
-| world · `Colliders::sweep_each` | `co_allows + co_pair + co_order + co_hit_order for lists` | Caller lends rows. Rust owns View, buffers and results |
-| world · `Colliders::sweep_all` | `co_allows + co_pair + co_order + co_hit_order for lists` | Caller lends rows. Rust owns View, buffers and results |
-| world · `Colliders::sweep_all_each` | `co_allows + co_pair + co_order + co_hit_order for lists` | Caller lends rows. Rust owns View, buffers and results |
+| world · `Colliders::sweep` | `co_allows + co_pair + co_order + co_sort_hits for lists` | Caller lends rows. Rust owns View, buffers and results |
+| world · `Colliders::sweep_each` | `co_allows + co_pair + co_order + co_sort_hits for lists` | Caller lends rows. Rust owns View, buffers and results |
+| world · `Colliders::sweep_all` | `co_allows + co_pair + co_order + co_sort_hits for lists` | Caller lends rows. Rust owns View, buffers and results |
+| world · `Colliders::sweep_all_each` | `co_allows + co_pair + co_order + co_sort_hits for lists` | Caller lends rows. Rust owns View, buffers and results |
 | contact · Contacts Data, SavedField, IntoIterator | `co_contact_header + co_contact_bytes` and host Reader, shape and iter | Rust owns schema, iterators and registration |
 | lib · list, Collide Capability | Host, planned `co_list, co_capability` | Rust owns schema, iterators and registration |
 

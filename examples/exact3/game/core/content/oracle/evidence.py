@@ -16,24 +16,30 @@ delivery=int(subprocess.check_output(['node',group/'oracle/delivery.mjs'],text=T
 receipt['rung2']['delivery_wasm_calls']=delivery
 print("Wasm delivery calls",delivery)
 roots=int(subprocess.check_output(['node',group/'oracle/roots.mjs'],text=True))
+assert roots==41
 receipt['rung2']['root_wasm_calls']=roots
+receipt['rung2']['ordinary_observations']=sum(12 for row in Path('vectors').read_text().splitlines() if row.startswith('ordinary '))
+assert receipt['rung2']['ordinary_observations']==48
 print("Wasm argument and payload calls",roots)
 receipt['rung2']['native_decimal_calls']=int(Path("decimal.count").read_text())
 assert receipt['rung2']['native_decimal_calls']==16384
 receipt["rung2"]["isolated_bounds_checks"]=int(Path("bounds.count").read_text())
 receipt["rung2"]["isolated_bounds_mutations"]=sum(
     f"FAIL test_gc_content_private_{name}" in Path(f"bounds{i}.log").read_text()
-    for i,name in enumerate(["row_bounds","bake_bounds","capacity","capacity","row_overflow"],1))
-assert receipt["rung2"]["isolated_bounds_mutations"]==5
+    for i,name in enumerate(["row_bounds","bake_bounds","capacity","capacity","row_overflow","member_bounds","member_width"],1))
+assert receipt["rung2"]["isolated_bounds_mutations"]==7
 receipt["rung2"]["additional_commands"]=[
     "node oracle/wasm.mjs", "node oracle/delivery.mjs", "node oracle/roots.mjs",
     "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
     "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
     "oracle/generated.sh against the unmodified exact-game-core rlib",
-    "laser test bounds0.lsrk through bounds5.lsrk"]
-messages,endpoints=Path("boundaries.count").read_text().splitlines()
+    "laser test bounds0.lsrk through bounds7.lsrk"]
+messages,fragments,endpoints=Path("boundaries.count").read_text().splitlines()
 assert messages=="refusal messages 45056" and endpoints.startswith("float endpoints 6272 accepted ")
 receipt["rung2"]["refusal_messages"]=int(messages.split()[2])
+assert fragments.startswith("refusal fragments ")
+receipt["rung2"]["fragment_comparisons"]=int(fragments.split()[2])
+assert receipt["rung2"]["fragment_comparisons"]==2*receipt["rung2"]["refusal_messages"]
 receipt["rung2"]["float_endpoints"]={"total":int(endpoints.split()[2]),"accepted":int(endpoints.split()[4])}
 receipt["rung2"]["additional_commands"].append("oracle/boundaries.sh against the unmodified exact-game-core rlib")
 seed,*series=Path("generated.count").read_text().splitlines()
@@ -56,12 +62,19 @@ skips=Path('skipped').read_text().splitlines()
 bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
 queue_entries=["gc_content_offer","gc_content_latest","gc_content_take_due"]
 listing_entries=["gc_content_resource_sort","gc_content_list_entry","gc_content_eligible"]
-root_entries=["gc_content_owned_digest","gc_content_argument_words"]
+root_entries=["gc_content_setup_word","gc_content_owned_digest","gc_content_argument_words"]
 scope_entries=["gc_content_provider","gc_content_scope","gc_content_read_complete"]
-assert {"*",*root_entries,"gc_content_refusal",*scope_entries,"gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=26
-assert "2/2 passed" in Path("roots.log").read_text()
-receipt['rung2']['import_checks']=int(re.search(r'(\d+)/\d+ passed',Path("roots.log").read_text())[1])
-receipt["rung2"]["additional_commands"].append("oracle/imports.sh consuming shared/arguments and shared/payload")
+assert {"*","gc_content_registered","gc_content_ordinary",*root_entries,"gc_content_refusal",*scope_entries,"gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=29
+installed=Path("adapter.entries").read_text().splitlines()
+replaced=Path("replaced").read_text().splitlines()
+assert installed==replaced==skips[1:] and installed==sorted(set(installed))
+edges=[s for s in Path('vectors').read_text().splitlines() if s.startswith('edge_command ')]
+assert len(edges)==36
+receipt['rung2']['command_edges']=len(edges)
+imports=json.loads(Path("imports.json").read_text())
+assert imports["ok"] and imports["passed"]==5
+receipt['rung2']['import_checks']=imports["passed"]
+receipt["rung2"]["additional_commands"].append("oracle/imports.sh consuming shared/arguments, payload, calls, argwire and registration")
 receipt['rung2']['checkpoint_cases']=int(Path("open.count").read_text())
 assert receipt['rung2']['checkpoint_cases']>=3
 receipt['rung2']['additional_commands'].append('python3 oracle/history.py replay')
@@ -160,6 +173,10 @@ for name in ["gc_content_command_tool", "gc_content_extent_text", "gc_authoring_
     witnesses[name]=cases
 for entry in queue_entries:
     assert any(case.startswith("content_initialisers::") and entry in entries for case,entries in calls.items()),entry
+assert {'gc_content_registered','gc_content_ordinary'}<=set(calls["main"])
+registered,=[line.split() for line in Path('vectors').read_text().splitlines() if line.startswith("registered ")]
+receipt["rung2"]["ordinary_registration"]={"name":bytes.fromhex(registered[1]).decode(),
+    "shape":registered[2],"hz":int(registered[3]),"description_digest":registered[4]}
 receipt["rung3"]={
     "bake_calls":bakes,
     "sealed_calls":{sealed_case:root_entries},
@@ -169,11 +186,15 @@ receipt["rung3"]={
                           "results":targeted, "runtime_calls":witnesses},
     "command":"cargo test --offline --locked -p <package> -- --test-threads=2",
     "negative_control":"python3 oracle/adapter/skip.py", "detected_skips":skips,
+    "adapter_entries":len(installed), "detected_replacements":replaced,
     "cargo_bindings":sorted({entry for case,entries in calls.items() if case!="main" for entry in entries}),
     "harness_bindings":sorted(set(calls.get("main",[]))),
     "packages":totals,"assigned_tests":tests,"runtime_trace":trace,
     "adapter_vector_rows":len(Path("vectors").read_text().splitlines()),
     "scope":"Runtime calls for the subsets documented in README.md. Other game core owners and generic callbacks remain Rust."}
+runtime=receipt["rung3"]
+assert set(installed)==set(runtime["cargo_bindings"]) | set(runtime["harness_bindings"])
+assert runtime["adapter_entries"]==len(runtime["detected_replacements"])==len(runtime["detected_skips"])-1
 receipt['sha256']={name:hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in ('vectors','content.lsrk')}
 receipt["laser_sha256"],receipt["lean_checker_sha256"]=Path("compiler-pair").read_text().splitlines()
 assert receipt['compiler']==Path('compiler-pin').read_text().strip()

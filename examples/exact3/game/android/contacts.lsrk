@@ -1,0 +1,67 @@
+from "types.lsrk" import GaInput, GaEvent, GaContact
+
+// Direct index by physical key. Slots 51 and 52 carry the high-water
+// mark and free-list head. Links are one-based, zero means no contact.
+@export_abi
+pub fn ga_clear(edit heads: Slice[u32]) -> unit:
+	requires heads.len>=53
+	facets fuel
+	for i in 0..<53:
+		heads[i]=0
+
+// A growth request never publishes an event or alters the lookup table.
+@export_abi
+pub fn ga_contact(edit s: GaInput, edit q: Slice[GaEvent], edit heads: Slice[u32], edit rows: Slice[GaContact], key: u32, device,scan: i32, down: bool, time: u64) -> u32:
+	requires heads.len>=53 and q.len>=65 and key<51
+	facets fuel
+	let code=(as_u64(as_u32(device))<<32)|as_u64(as_u32(scan))
+	var link=heads[key]
+	var prev: u32=0
+	var visits: u32=1
+	for i in 0..<rows.len:
+		if link==0: break
+		let row=rows[link-1]
+		visits+=1
+		if row.code==code:
+			s.touches=visits
+			if down: return 0
+			if prev==0: heads[key]=row.next
+			else:
+				let before=prev-1
+				let rest=row.next
+				rows[before].next=rest
+			let at=link-1
+			let free=heads[52]
+			rows[at].next=free
+			heads[52]=link
+			if heads[key]==0:
+				s.keys-=1
+				ga_push(edit s:, edit q:, tag: 4, time:, wall: 0, device: 0, index: key, value: 0, x: 0.0, y: 0.0)
+			return 0
+		prev=link
+		link=row.next
+	s.touches=visits
+	if not down or not ga_derived(s) or not s.focused: return 0
+	let first=heads[key]==0
+	if first and ga_spare(s)<2:
+		s.drops+=1
+		return 0
+	var target=heads[52]
+	if target!=0:
+		heads[52]=rows[target-1].next
+	else:
+		if heads[51]==rows.len:
+			return ga_key_grow(rows.len)
+		target=heads[51]+1
+		heads[51]=target
+	rows[target-1]=GaContact(code:, next: heads[key])
+	heads[key]=target
+	if first:
+		s.keys+=1
+		ga_push(edit s:, edit q:, tag: 4, time:, wall: 0, device: 0, index: key, value: 1, x: 0.0, y: 0.0)
+	return 0
+
+fn ga_key_grow(n: u32) -> u32:
+	if n<8: return 8
+	if n>0x7fffffff: return 0xffffffff
+	return n*2

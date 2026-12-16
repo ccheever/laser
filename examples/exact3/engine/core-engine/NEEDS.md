@@ -52,7 +52,7 @@ A loan includes the generation for which the rows are valid.
 The dialog flight uses the same three-part receipt as the host batch.
 The exact-engine-api owner must provide DialogCommand and its target
 Node loan with the original identity through acknowledgement. This
-affects dialogs.rs (366 group lines), input.rs (1,496) and publish.rs
+affects input.rs (1,496) and publish.rs
 (620). The shared flight stores the receipt and count.
 
 ## Stock integration fixture
@@ -62,3 +62,58 @@ initializer for exact-core-plan::Links at the reference pin. Both the
 unmodified and the adapted contract targets report E0063 for clipboard.
 The separate scratch diagnostic in oracle/adapter/run.py never changes
 the pinned fixture and cannot qualify the original target for rung 3.
+
+## Geometry test dependencies
+
+The viewport bridge does not receive calls from six of the assigned
+tests. For layout_env_1245.rs, exact-core-layout needs the scalar
+environment path of math::eval_ops and contract-lower needs the
+keyboardgeometrychange placement rule from nodes.rs. The geometry
+group has temporary providers for those two paths. The owners test
+uses the attribute and value checks from contract-lower. The grouped
+replay checks mapped origins and shorthand errors on projected
+declarations. The inspector replay checks route lowering and edited
+plan decoding. The six cases have differential evidence. Replacing
+the capture harness still requires complete mapped source compilation
+and the combined route and plan providers.
+
+## Origin and inspection at 03cc742837
+
+Origin hooks, terminal handling, reload and development inspection add
+716, 684, 150 and 1,266 group lines respectively. They need a live
+exact-core-plan Session including terminal carry, the exact-engine-api
+Turn records and the exact-core reader and scene loans above. Terminal
+and inspection also need typed exact-plan values. Projection needs
+exact-scene Tables to borrow node, generation, kind, flags, four frame
+bit fields and child span until acknowledgement. Install moved items
+and fresh sides atomically, retaining the old generation on refusal.
+For Session.set_intrinsic_sizes supply a batch of slot, width bits,
+height bits and clear flag with one commit or refusal.
+
+Web's engine request is published in shared/web.lsrk. The live
+exact-core-eval operation remains the evaluator owner's responsibility.
+The four web callers account for 2,295 lines outside this crate.
+
+## Cross-crate requests at aa4e82d684
+
+* Core-plan should accept an ordered loan of canvas Plan IDs for
+  evaluate_canvas_surfaces and expose surface_by_node until mutation.
+  Data needs the typed HostFacts candidate, plan values, kept keys,
+  due transaction and answer delivery. Input needs shown_target,
+  pending-drop and measurement operations on that same session.
+* Core and scene should project an active entry by visit, node, outlet
+  and generation, with the matching NodeNumbers. Give the publication
+  owner an install or release operation for StagedNumbers with the
+  PublishedRows, child and native tables and moved Sides. Input needs
+  access to the Revision apply and fold operations for this token.
+* Engine API should lend authenticated Turn, ReplyEpoch, DrawIdentity,
+  DrawRequest, DrawList and dialog payloads, and run registered
+  collectors on the typed revision with its numbering grant.
+* Core-eval should consume CeDevScope with its live route metadata,
+  returning either a plan Value handle or the original trap and pc.
+  Kernel-style should provide ks_style_tree_node and ordered theme
+  token reads including missing names. Plan helpers still own property
+  conversion, keyframes, theme lookup and icon and face resolution.
+* Contract should transfer compiled source locations and directory
+  payloads together with the Plan. The live reader, token set and
+  active regions must refer to the same epoch for inspection.

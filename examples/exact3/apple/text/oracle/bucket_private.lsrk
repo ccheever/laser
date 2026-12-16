@@ -1,0 +1,19 @@
+
+@export_abi
+pub fn test_apple_bucket_guard() -> bool:
+	facets fuel
+	var b: AppleBucket=AppleBucket()
+	var style: FixedArray[u32, 14]=fixed_new()
+	var key: FixedArray[u32, 26]=fixed_new()
+	var result: FixedArray[u32, 3]=fixed_new()
+	let miss=~as_u64(0)
+	for i in 0..<14:
+		style[i]=1
+		if b.candidate(runs: 1, bytes: 256, style: style.as_slice(), key: key.as_slice(), inline: false, start: 0, end: 0, height: 2, exclusions: 0, kinds: 0, faces: 0, kind: 0, width: 0)!=miss: return false
+		style[i]=0
+	style[0]=0x80000000
+	if b.candidate(runs: 1, bytes: 256, style: style.as_slice(), key: key.as_slice(), inline: false, start: 0, end: 0x80000000, height: 2, exclusions: 0, kinds: 0, faces: 0, kind: 1, width: 0)!=0x80000000ffffffff: return false
+	if b.window_slot(hash: 0x123456789abcdef0)!=112: return false
+	if not b.commit(text: b"a", key: key.as_slice(), offer: 0, width: 0x80000000, w: 1, h: 2, b: 3): return false
+	if not b.hit(text: b"a", key: key.as_slice(), offer: 0, width: 0, edit dst: result.as_mut_slice()): return false
+	return result[0]==1 and result[1]==2 and result[2]==3

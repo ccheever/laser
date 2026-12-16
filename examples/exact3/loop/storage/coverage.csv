@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/src/hourly/storage.rs,328,src,partial,2,effects.lsrk walk.lsrk protect.lsrk step.lsrk messages.lsrk,K directs lock and space checks and postorder removal. Rust owns handles and projects paths and process arguments. Tables must fit a u32 loan.
+loop/src/hourly/storage_tests.rs,275,test,partial,1,oracle/adapter/storage.rs oracle/walk.rs,All eight run in the overlay. The duplicate target panic belongs to dispatch and never enters storage.
+loop/src/hourly/logs.rs,237,src,partial,2,names.lsrk excerpt.lsrk capture.lsrk publish.lsrk retention.lsrk step.lsrk messages.lsrk,K owns saved ranges and fallback selection and publication and retention order. Rust retains shared files and directory entries and calls subset and record services. Input must fit a u32 loan.
+loop/src/hourly/log_tests.rs,207,test,replayed,2,oracle/adapter/logs.rs oracle/harvest.rs oracle/replay.lsrk,All six original cases run with the K implementation including large output and retention.
+loop/tests/hourly_prune.rs,925,test,partial,1,oracle/adapter/storage.rs oracle/adapter/logs.rs,All 26 run in the overlay. Planning and catalog cases require other groups. The case-insensitive branch is conditional.

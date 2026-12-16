@@ -84,6 +84,10 @@ def assemble(groups, order):
         working.add(key)
         body = []
         lines = re.sub(r'^(  )+', lambda m: '\t' * (len(m[0]) // 2), data.decode(), flags=re.M)
+        # The snapshot session is private. Keep the public CeProjection
+        # row from types.lsrk available to every group in the same graph.
+        if relative == 'snapshot/mount.lsrk':
+            lines = lines.replace('owner CeProjection:', 'owner CeSnapshotMount:')
         for line in lines.splitlines():
             match = re.fullmatch(r'from "([^"]+)" import (.+)', line)
             if match:
@@ -223,9 +227,15 @@ def group_result(name, code, evidence):
     info = dict(command=f'cd {name} && bash check.sh', exit=code, passed=False)
     try:
         report = json.loads(evidence.read_text())
-        if not isinstance(report, dict) or not isinstance(report.get('rungs'), dict):
-            raise ValueError(f'{name} evidence has no rung results')
+        if not isinstance(report, dict):
+            raise ValueError(f'{name} evidence is not an object')
+        # Keep the original diagnostics from older ledgers even if their
+        # result shape cannot certify a passing run.
         info['evidence'] = report
+        if not isinstance(report.get('rungs'), dict):
+            reason = report.get('rung3')
+            detail = f' ({reason})' if isinstance(reason, str) else ''
+            raise ValueError(f'{name} evidence has no rung results{detail}')
         failed = report.get('passed') is False or any(
             isinstance(r, dict) and r.get('passed') is False for r in report['rungs'].values())
         info['passed'] = code == 0 and not failed
@@ -239,9 +249,12 @@ def group_result(name, code, evidence):
 def group_checks(c, groups, result):
     for group in groups:
         name = group['group']
-        if name == 'paint' or not Path(name).is_dir():
+        if not Path(name).is_dir():
             continue
         tests = Path(name) / 'check.sh'
+        if name == 'paint' and not tests.exists() and not Path('paint/coverage.csv').exists():
+            # Until the standalone handoff lands, check.py drives paint directly.
+            continue
         if not tests.is_file():
             result[name] = dict(passed=False, error='check.sh absent')
             continue
@@ -270,8 +283,15 @@ def group_checks(c, groups, result):
                                  env=env, pass_fds=(lock.fileno(),))
         info = group_result(name, run.returncode, evidence)
         if not info['passed']:
-            info.setdefault('error', log.read_text()[-2500:])
-            print(info['error'], flush=True)
+            tail = log.read_text(errors='replace')[-2500:]
+            if 'error' in info:
+                # Missing or incomplete evidence is often secondary to
+                # a failing compiler or fixture. Keep that diagnostic too.
+                info['log_tail'] = tail
+                print(info['error'], flush=True)
+            else:
+                info['error'] = tail
+            print(tail, flush=True)
         result[name] = info
         # Long group checks can span several coordinator merges.
         (c.scratch / 'group-results.json').write_text(json.dumps(result, indent=2) + '\n')
@@ -287,7 +307,10 @@ def check(c, full):
         source = assemble(groups, result['order'])
         result['sha256'] = hashlib.sha256(source.encode()).hexdigest()
         c.build('combined', source)
+        result['retained'] = ce_providers.retained(c)
         result['shared'] = shared.probe(c)
+        import shared_sweeps
+        result['sweeps'] = shared_sweeps.verify()
         c.run('rustc', '--edition=2021', '-O', 'oracle/threshold.rs', '-o', c.scratch / 'threshold')
         table = c.scratch / 'srgb.bin'
         table.write_bytes(struct.pack('<256I', *json.loads(Path('oracle/srgb/words.json').read_text())))
@@ -299,6 +322,15 @@ def check(c, full):
         result['error'] = traceback.format_exc()[-2000:]
         print(result['error'], flush=True)
     if full:
+        # Long group runs can outlive a merge. Save the finished interface
+        # stage separately, without granting a full or integrated pass.
+        if result['passed']:
+            c.check_pins()
+            stage = dict(c.report, mode='seams', passed=True,
+                         captured_by='full check before standalone groups',
+                         snapshot_sha256=os.environ.get('CE_SNAPSHOT_SHA256'))
+            path = c.scratch / 'seams-evidence.json'
+            path.write_text(json.dumps(stage, indent=2) + '\n')
         group_checks(c, groups, result['groups'])
         result['passed'] &= all(g['passed'] for g in result['groups'].values())
     return result['passed']

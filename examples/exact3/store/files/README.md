@@ -1,5 +1,7 @@
 # Numbered file interface in K
 
+[Numbered file I/O v1](EXPORTS.md) publishes the request, reply,
+refusal and pending I/O row in [shared/io.lsrk](shared/io.lsrk).
 Each trait object becomes a request and response exchanged synchronously
 with a concrete provider. The host retains actual storage, native names
 and I/O. K chooses each request, including the order and stopping point
@@ -9,7 +11,7 @@ request before asking for the next one.
 | Rust | K | Owner |
 |---|---|---|
 | FileNumber | u32 | provider |
-| Refusal NotFound, ShortRead, NoSpace, Host, AccessDenied | SflReply with status, optional validated UTF-8 reason loan, length for successful len | provider retains reason during response |
+| Refusal NotFound, ShortRead, NoSpace, Host, AccessDenied | SflRefusal with a reason code, SflReply with status and length, validated UTF-8 for the text adapter | provider retains reason during response |
 | FileLayer len, read, write, truncate, flush | sfl_len, sfl_read, sfl_write, sfl_truncate, sfl_flush returning SflRequest with file and u64 position or length | caller lends read destination or write source for that request, provider executes |
 | FileRequests needed, finished | two borrowed Slice[u32] lists, sfl_needed, sfl_finished | store, host opens or removes between calls |
 | FileInventory present, kept | sfl_present copies list, sfl_kept default false or provider override | host inventory, caller owns copy |
@@ -38,7 +40,10 @@ argument, the stopping point and the original error token.
 
 ## Using the K interface
 
-Join **types.lsrk**, **utf8.lsrk** and **files.lsrk** in this directory.
+For the numbered requests alone, import **shared/io.lsrk**. For the full
+provider join **shared/io.lsrk**, **types.lsrk**, **utf8.lsrk** and
+**files.lsrk** once each. Remove the prior private request and reply
+definitions when refreshing a vendor copy.
 For a byte-store consumer also join **../api/store.lsrk** once. The file
 provider alone has no dependency on the byte-store API. Supply a concrete
 handler of SflRequest returning SflReply, plus inventory and request lists.
@@ -61,7 +66,10 @@ macOS if the default SDK is incompatible with lld.
 Each seeded mutation has a 60-second deadline. A timeout fails the
 check. Direct Laser calls have 180 seconds and each reference or integration
 stage has 600 seconds, including its child processes.
-The full check also reharvests Rust, compares both frozen vectors and
+The check also runs the sibling import tests and, when the web fixtures
+are available, a scratch copy of the web value consumer with the shared
+I/O names substituted. The full check records these results under
+`rungs.2.shared`. The full check reharvests Rust, compares both frozen vectors and
 their K encoding, rejects mutations, compares native and Wasm outputs
 and runs Cargo integration. Results go to
 `$CARGO_TARGET_DIR/exact3-sfl/evidence.json`. The checked-in copy
@@ -69,8 +77,21 @@ records the last measured run. `./check.sh bench` adds three alternating
 pairs after a warmup. A trap invalidates unpublished work. Keep all
 editable storage disjoint.
 
-The differential harness has 134 local lines and 444 shared lines
-in store/api/oracle. The adapter has 109 local lines and 19
+The adapter probes compare the default inventory answer, both name
+operations and refusal equality. The generated cases include equal
+prefixes, different tags, control characters and non-ASCII reasons.
+
+The full check also compiles the staged adapter beside the original
+crate. Each probe requires the expected K entry counter to advance
+and the answer to match Rust. The generated comparisons and negative
+controls run in this separate binary. The join uses C locale ordering.
+After all stages run, a stale compiler or Rust pin, source hash, Lean
+total or required comparison count fails the check. Inspect the new
+report in the build directory before updating the committed copy.
+
+The differential harness has 327 local lines and 596 shared lines
+in store/api/oracle. These include the generated-input tests and call
+counter harness. The adapter has 110 local lines and 19
 shared lines. Counts exclude the entry script, mutation data, generated
 vectors and bindings, and original Rust declarations and tests copied
 during the run. None count as ported source.

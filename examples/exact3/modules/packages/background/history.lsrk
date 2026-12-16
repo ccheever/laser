@@ -1,0 +1,15 @@
+// Publish the typed ABI output with the revision. The host needs stable
+// addresses for &[(String, WakeOutcome)] until the next exclusive call.
+// On publication return the byte range, on borrow return the row range.
+@export_abi
+pub fn bg_history(s: Slice[u8], lend: bool) -> u64:
+	facets fuel
+	let first=bg_arg(a: s, i: 5)
+	if first>=s.len or s[first]!=91: return 0xffffffffffffffff
+	if not lend: return bg_pair(n: first, m: bg_end(s:, start: first))
+	var at=first+1
+	var rows: u32=0
+	while at<s.len and s[at]==91:
+		rows+=1
+		at=bg_after(s:, at:)
+	return as_u64(rows)

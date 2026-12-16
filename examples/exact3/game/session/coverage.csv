@@ -22,7 +22,7 @@ game/session/src/report.rs,96,src,complete,3,report.lsrk colours.lsrk vendor/gam
 game/session/src/seed.rs,175,src,complete,3,seed.lsrk,All 82 tags and debug selector in K. Public Rust enum retains the ABI.
 game/session/src/settings.rs,140,src,complete,3,settings.lsrk types.lsrk,"K owns levels, size limits, wire format, snapshot, binding failure order and restore. Input supplies binding text and parse results. Bridge lends payloads."
 game/session/src/tape.rs,279,src,complete,3,tape.lsrk held.lsrk,"K controls admission, failed release, tick batching, recorder install, rollback and detach. Rust lends the external Tape, Sim and renderer."
-game/session/src/views.rs,786,src,partial,3,views.lsrk types.lsrk,K validates insets and plans sparse dirty removal. Rust owns view table and target handles.
+game/session/src/views.rs,786,src,partial,3,views.lsrk slots.lsrk types.lsrk,"K validates insets. The K owner GsViewSlots owns the multi-view index: ids by slot, id table, dirty list and places, settled epoch and counters. Rust owns View values, seats and renderer target handles."
 game/session/tests/admit.rs,1041,test,untouched,0,,"Sim admission, tape callbacks and save ordering. Executed in the mixed overlay. No full K replay."
 game/session/tests/admit/transaction.rs,166,test,untouched,0,,Sim input refusal and rollback under a real tape. Executed in the mixed overlay. No full K replay.
 game/session/tests/alloc.rs,60,test,untouched,0,,Sim event insertion and warm allocation measurements. Executed in the mixed overlay. No full K replay.

@@ -62,3 +62,7 @@ epoch.lsrk	105	for j in 0..<4:	for j in 0..<3:	Leaves the high byte of a label l
 epoch.lsrk	114	if now<t: t=now	if now<=t: t=now	Equal values: same t.
 epoch.lsrk	115	if t<floor: return floor	if t<=floor: return floor	Equal values: same result.
 epoch.lsrk	120	issued>now and issued-now>SKEW	issued>=now and ...	issued==now gives issued-now=0, not above the skew; the result is false either way.
+release.lsrk	9	var ts_hash: FixedArray[u8,32]	FixedArray[u8,33]	trust_sha256_bytes accepts any destination of 32 bytes or more and writes 32; only bytes 0..31 of ts_hash are read.
+release.lsrk	10	var reset=false	var reset=true	reset is read only inside `if automated:`, which assigns it before reading it.
+release.lsrk	25	key_count>0	key_count>=0	With no timestamp key the threshold check above fails (Rust and K both return InsufficientSignatures with nothing to verify), so the reset line runs only with key_count of 1 or more. The r[7] and r[11] bounds are refused by verify_4831 and verify_4837.
+release.lsrk	42	root[11]<max_span	root[11]<=max_span	Equal values: max_span is the same.

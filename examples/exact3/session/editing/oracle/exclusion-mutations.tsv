@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/exclusion.lsrk	8	1	binding==CLI_USE_NONE	false	refused	14	if binding==CLI_USE_NONE: return false
+editing/exclusion.lsrk	8	1	binding==CLI_USE_NONE	true	refused	14	if binding==CLI_USE_NONE: return false
+editing/exclusion.lsrk	16	1	>	>=	refused	15	if start>bytes.len or size>bytes.len-start: return false
+editing/exclusion.lsrk	20	1	op[1]!=2	false	refused	18	if op[1]!=2: return ses_edit_id_excludes(op: as_u32(op[1]),operand: arg,name: b"",id:,text:,rows:)
+editing/exclusion.lsrk	22	1	field==CLI_USE_NONE	true	refused	13	if field==CLI_USE_NONE: return false
+editing/exclusion.lsrk	22	1	false	true	refused	14	if field==CLI_USE_NONE: return false
+editing/exclusion.lsrk	25	1	or	and	refused	11	if first>bytes.len or n>bytes.len-first: return false
+editing/exclusion.lsrk	25	1	>	>=	refused	13	if first>bytes.len or n>bytes.len-first: return false
+editing/exclusion.lsrk	36	1	or	and	refused	18	if cli_use_views_new(p:)==0 or sites.len%2!=0: return -1
+editing/exclusion.lsrk	36	1	==	!=	refused	15	if cli_use_views_new(p:)==0 or sites.len%2!=0: return -1
+editing/exclusion.lsrk	36	1	!=	==	refused	10	if cli_use_views_new(p:)==0 or sites.len%2!=0: return -1
+editing/exclusion.lsrk	38	1	>	>=	refused	13	if cursor==1 or cursor>count+1: return -1
+editing/exclusion.lsrk	38	1	==	!=	refused	13	if cursor==1 or cursor>count+1: return -1
+editing/exclusion.lsrk	39	1	==	!=	refused	13	if count==0: return 0
+editing/exclusion.lsrk	44	1	==	!=	refused	10	if not known or base_compare(a: value,b: id)==0:
+editing/exclusion.lsrk	45	1	not	(removed)	refused	16	if not ses_edit_binding_excludes(p:,derives:,bytes:,node:,id:,text:,rows:): return 0
+editing/exclusion.lsrk	49	1	>=	>	refused	21	if node>=cli_use_table(p:,k: 0) or sites[2*i+1]>1: return -1
+editing/exclusion.lsrk	49	1	or	and	refused	12	if node>=cli_use_table(p:,k: 0) or sites[2*i+1]>1: return -1
+editing/exclusion.lsrk	52	1	size== -1	true	refused	12	if size== -1: return -2
+editing/exclusion.lsrk	54	1	size==0	true	refused	17	if size==0: return 0

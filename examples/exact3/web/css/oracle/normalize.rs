@@ -47,9 +47,12 @@ fn main() {
     let mut state=0x42f4a3c1u32;
     let mut next=||{state=state.wrapping_mul(1664525).wrapping_add(1013904223);state>>8};
     let words=["x","x:","''","(",")","\\",":",";","\"","  ","a(b;c)","\r\n","gap:","row-gap:1;","column-gap:1;","padding-top:1;","\0","😀","’","'","height:1;","a:b;","/",";width:0","\\;","margin-right:;","margin-left:;","margin-bottom:;","margin-top:;"];
+    let mut compared=0u64;
     for i in 0..if cfg!(compare) {1_000_000} else {24} {
         let mut s=String::new();
         for _ in 0..next()%18 {s.push_str(words[next() as usize % words.len()])}
         case("p;",&s,next()&16383,i<24);
+        compared+=1;
     }
+    if cfg!(compare) {println!("compared {compared}")}
 }

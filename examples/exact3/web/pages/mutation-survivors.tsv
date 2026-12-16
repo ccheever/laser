@@ -1,3 +1,5 @@
 file	line	was	became	source	reason
 rows.lsrk	97	<=	<	if raw.len<=prefix.len or not raw.eq_at(0,prefix) or raw[end-1]!=125: return -3	Only equality differs. The full prefix is then in bounds. A mismatch refuses immediately and a match ends in colon (58), so the required closing brace (125) is absent. Both paths return -3 before changing the tag.
-head.lsrk	242	<	<=	if size<0: return size	Only zero would distinguish these branches. web_pages_file returns a negative capacity error or the length of head/ plus at least one decimal digit plus .html (11 to 30 bytes). It cannot return zero.
+head.lsrk	280	<	<=	if size<0: return size	Only zero would distinguish these branches. web_pages_file returns a negative capacity error or the length of head/ plus at least one decimal digit plus .html (11 to 30 bytes). It cannot return zero.
+publication.lsrk	72	false	true	var redirect=false	The depth-one branch overwrites redirect for every row before the only read, which requires depth two and row true. No path reads its initial value.
+head.lsrk	256	serial+1	serial+%1	state[4]=serial+1	The maximum serial returns -4 before this increment. Checked and wrapping addition agree on the remaining u32 values.

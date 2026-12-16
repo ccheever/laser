@@ -14,7 +14,7 @@ def count(suffix):
 lean = {}
 for target in ('native64', 'wasm32'):
     j = json.loads(read(target+'.json'))
-    assert j['ok'] and j['verification_mode']=='lean4'
+    assert j['ok'] and j['lean_certify_ok'] and j['verification_mode']=='lean4'
     n, total = j['lean_approved_sites'],j['lean_total_sites']
     lean[target] = dict(approved=n,residual=total-n,total=total)
 tests=json.loads(read('tests.json'))
@@ -40,6 +40,10 @@ diff=dict(commands=[
     native={arm:count(arm+'.count') for arm in ('debug','release')},
     wasm32={arm:count(arm+'.wasm-count') for arm in ('debug','release')} if wasm else 'skipped (no wasm-ld)',
     refused=len(mutations), mutations=mutations)
+if id in ('sfl','sapi'):
+    script='store/files/oracle/shared.py' if id=='sfl' else 'store/api/oracle/refusal.py'
+    diff['commands'].append('python3 ' + script + ' ' + sys.argv[-1])
+    diff['shared']=json.loads(read('shared.json'))
 if id=='gdur':
     diff['commands'].append('bash -eu -o pipefail game/durable/oracle/names.sh')
     archive=json.loads(read('archives.json'))
@@ -54,7 +58,7 @@ report=dict(crate='/'.join(d.parts[-2:]),rust_pin=os.environ['EXACT3_PIN'],
         '1':dict(commands=[f'laser verify {id}.lsrk --target=$target --lean --json',
             f'laser build {id}.lsrk --target=$target --release --lean (see store/api/oracle/run.sh)'],targets=lean),
         '2':diff,
-        '3':dict(commands=[line for line in (d/'oracle/adapter/run.sh').read_text().splitlines() if line.startswith('cargo ')],
+        '3':dict(adapter=json.loads(read('calls.json')),commands=[line for line in (d/'oracle/adapter/run.sh').read_text().splitlines() if line.startswith(('cargo ', 'python3 "$common/adapter/audit.py"'))],
                  passed=sum(r['passed'] for r in results),ignored=sum(r['ignored'] for r in results),suites=results)})
 if id!='sfl':
     owner = d.parents[1]/'store/api/native/backing.lsrk'
@@ -63,3 +67,22 @@ if id!='sfl':
 if wasm: assert diff['native']==diff['wasm32']
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(report['crate'],'rung 3',tests['passed'],'K tests',len(mutations),'refused',report['rungs']['3']['passed'],'integrated')
+
+# Write the new report even on drift so the maintainer can inspect it.
+# Host/version strings and optional suites can legitimately vary by checkout.
+saved=json.loads((d/'evidence.json').read_text())
+changes=[]
+def compare(key, current, previous):
+    if current != previous:
+        changes.append(key)
+
+for key in ('compiler_pin','rust_pin','joined_sha256','owner_sha256'):
+    compare(key, report.get(key), saved.get(key))
+for stage, keys in [('1',['targets']), ('2',['tests','arms','mutations','native','rust_vectors']),
+                    ('3',['adapter','passed','ignored'])]:
+    for key in keys:
+        compare(stage+'.'+key, report['rungs'][stage][key], saved['rungs'][stage].get(key))
+if id in ('sfl','sapi'):
+    compare('shared.sha256', diff['shared']['sha256'], saved['rungs']['2'].get('shared',{}).get('sha256'))
+if changes:
+    sys.exit(f"Stale {d.name}/evidence.json ({', '.join(changes)}). Review {Path('evidence.json').resolve()}")

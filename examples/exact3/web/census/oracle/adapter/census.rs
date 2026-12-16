@@ -47,9 +47,16 @@ impl Census {
             }
         }
         let mut dst = [0; 96];
-        let n = k::web_census_handler_count(&data, &dead, count.try_into().unwrap(),
+        let mut run=|checked| k::web_census_handler_count(&data, &dead, count.try_into().unwrap(),
             plan.handlers.len().try_into().unwrap(), selected.try_into().unwrap(),
-            routed, plan.facts.cold_region.is_some(), &mut dst).unwrap();
+            routed, plan.facts.cold_region.is_some(), checked, &mut dst).unwrap();
+        let mut n=run(true);
+        if n== -3 {
+            // Valid records and mask bits leave only planned - dead.
+            // Use this crate's arithmetic setting, independent of debug_assertions.
+            let _wrapped=std::hint::black_box(0usize)-std::hint::black_box(1usize);
+            n=run(false);
+        }
         census_error(n, &dst)
     }
 
@@ -126,7 +133,7 @@ impl Census {
             if mark == 1 { self.record(key,"build"); }
         }
         census_error(n, &dst).map_err(|msg| {
-            refusal(STATIC,msg,"Emit or settle every named item, or refuse its unsupported feature before publication").into()
+            crate::census_issue::decode(&crate::census_issue::issue(1,&msg,"")).into()
         })
     }
 }

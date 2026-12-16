@@ -1,0 +1,5 @@
+file	line	was	became	reason
+messages.lsrk	14	>	>=	A decimal always needs at least one byte. At pos equal to capacity base_digits gets an empty loan and returns -1. Returning -1 before that call has the same effect.
+messages.lsrk	16	<	<=	The unsigned base_digits function returns -1 or a positive digit count including one for zero. A return of zero is impossible.
+splice.lsrk	22	or	and	Both strings validated as UTF-8 and their prefixes before left are identical. Whether the prefix ends inside a scalar is determined by those shared bytes. Both predicates agree on each step.
+splice.lsrk	42	false	true	base_sha256 always returns 32 for SHA-256 on the fixed 32-byte destination. The failure path cannot be reached here.

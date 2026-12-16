@@ -1,0 +1,33 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName
+from "manifest_set.lsrk" import at_manifest_name, at_manifest_collect, at_manifest_same
+
+@export_abi
+pub fn test_at_manifest_paths() -> bool:
+	facets fuel
+	if not at_manifest_name(name: b"Cargo.toml") or not at_manifest_name(name: b"w//Cargo.toml/./"): return false
+	if not at_manifest_name(name: b"Cargo.toml/.") or not at_manifest_name(name: b"./Cargo.toml//"): return false
+	if at_manifest_name(name: b"") or at_manifest_name(name: b"/./") or at_manifest_name(name: b"cargo.toml"): return false
+	if at_manifest_name(name: b"xCargo.toml") or at_manifest_name(name: b"Cargo.tomlx"): return false
+	if at_manifest_name(name: b"Cargo.toml/..") or at_manifest_name(name: b"Cargo.toml/a/"): return false
+	if at_manifest_name(name: b"cargo.toml/") or at_manifest_name(name: b"Cargo.tomla/"): return false
+	if at_manifest_name(name: b"./Cargo.tom/") or at_manifest_name(name: b"a/Cargo.tom"): return false
+	if at_manifest_name(name: b"Cargo.toml/x") or at_manifest_name(name: b"/Cargo.toml/.x/"): return false
+	return true
+
+@export_abi
+pub fn test_at_manifest_sets() -> bool:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(0)
+	var saved: Arena[AtInputName]=arena_new(0)
+	var same: Arena[AtInputName]=arena_new(0)
+	var other: Arena[AtInputName]=arena_new(0)
+	if not at_manifest_collect(edit rows: saved, edit bytes:, listing: b"b/Cargo.toml\x00a\x00\x00Cargo.toml\x00b/Cargo.toml\x00"): return false
+	let first: AtSpan=saved.at(0).key
+	if first.start!=12: return false
+	if saved.len!=2 or saved.at(0).key.length!=10 or saved.at(1).key.length!=12: return false
+	if at_manifest_same(before: saved, after: other, bytes:): return false
+	if not at_manifest_collect(edit rows: same, edit bytes:, listing: b"Cargo.toml\x00b/Cargo.toml"): return false
+	if not at_manifest_same(before: saved, after: same, bytes:): return false
+	if not at_manifest_collect(edit rows: other, edit bytes:, listing: b"b//Cargo.toml\x00Cargo.toml"): return false
+	return not at_manifest_same(before: saved, after: other, bytes:)

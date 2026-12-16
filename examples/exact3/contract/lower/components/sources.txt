@@ -18,3 +18,13 @@ vertices.lsrk
 visits.lsrk
 thunks.lsrk
 subjects.lsrk
+class_rows.lsrk
+providers.lsrk
+documents.lsrk
+checked_types.lsrk
+scope_reads.lsrk
+families.lsrk
+design_cache.lsrk
+plan_rows.lsrk
+svg_calls.lsrk
+publication_calls.lsrk

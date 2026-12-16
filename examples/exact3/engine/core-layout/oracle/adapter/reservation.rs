@@ -2,37 +2,24 @@ use super::*;
 
 // Leaves address stable holds. Branch nodes never own an Rc.
 #[derive(Default, Clone)]
-pub(crate) struct Reservations {
+struct Page {
     tree: Vec<u32>,
     holds: Vec<Option<Rc<str>>>,
 }
 
-impl Reservations {
+impl Page {
     fn find(&self, id: &SlotId) -> Option<&Rc<str>> {
         let i = cl_abi::cl_res_find(&self.tree, id.slot, id.generation).unwrap();
         self.holds.get(i as usize).and_then(Option::as_ref)
     }
-    pub(crate) fn entry(&self, id: &SlotId) -> Option<&str> {
-        self.find(id).map(AsRef::as_ref)
-    }
-    pub(crate) fn get(&self, id: &SlotId) -> Option<Rc<str>> {
-        self.find(id).cloned()
-    }
-
     fn apply(&mut self, id: SlotId, text: Option<&str>) -> Result<(), CoreFault> {
         let index = loop {
             let n = cl_abi::cl_res_index(&mut self.tree, id.slot, id.generation, text.is_none())
                 .map_err(|_| CoreFault::IntegerOverflow)?;
             if n == u32::MAX - 1 {
-                let nodes = self
-                    .holds
-                    .len()
-                    .max(4)
-                    .checked_mul(2)
-                    .ok_or(CoreFault::IntegerOverflow)?;
-                if nodes > u32::MAX as usize / 3 {
-                    return Err(CoreFault::IntegerOverflow);
-                }
+                // The K page has at most 2^28 distinct keys. Its largest
+                // doubling fits the binding even with all branch records.
+                let nodes = self.holds.len().max(4) * 2;
                 self.tree.try_reserve_exact(3 * nodes - self.tree.len())?;
                 self.holds.try_reserve_exact(nodes - self.holds.len())?;
                 self.tree.resize(3 * nodes, 0);
@@ -48,34 +35,65 @@ impl Reservations {
     }
 }
 
-// Diagnostic projection only, in the tree's in-order sequence (state.rs).
-impl core::fmt::Debug for Reservations {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        let mut result = f.debug_map();
-        let mut stack = Vec::new();
-        if let Some(&root) = self.tree.first() {
-            if root != 0 {
-                stack.push(root);
-            }
-        }
-        while let Some(i) = stack.pop() {
-            let p = i as usize * 3;
-            if let Some(s) = &self.holds[i as usize] {
-                result.entry(
-                    &SlotId {
-                        slot: self.tree[p + 1],
-                        generation: self.tree[p + 2],
-                    },
-                    s,
-                );
-            } else {
-                stack.push(self.tree[p + 2]);
-                stack.push(self.tree[p + 1]);
-            }
-        }
-        result.finish()
+// K supplies a 36-bit loan address. Materialize only the occupied
+// prefixes. A page is lent as one slice regardless of total map size.
+type Pages = Vec<Vec<Vec<Vec<Option<Box<Page>>>>>>;
+#[derive(Default, Clone)]
+pub(crate) struct Reservations(Pages);
+
+fn address(id: &SlotId) -> [usize; 4] {
+    let page = cl_abi::cl_res_page(id.slot, id.generation).unwrap();
+    [27, 18, 9, 0].map(|shift| ((page >> shift) & 511) as usize)
+}
+fn lend<T: Default>(pool: &mut Vec<T>, i: usize) -> Result<&mut T, CoreFault> {
+    if pool.len() <= i {
+        pool.try_reserve_exact(i + 1 - pool.len())?;
+        pool.resize_with(i + 1, T::default);
+    }
+    Ok(&mut pool[i])
+}
+
+impl Reservations {
+    fn find(&self, id: &SlotId) -> Option<&Rc<str>> {
+        let [a, b, c, d] = address(id);
+        self.0.get(a)?.get(b)?.get(c)?.get(d)?.as_ref()?.find(id)
+    }
+    pub(crate) fn entry(&self, id: &SlotId) -> Option<&str> {
+        self.find(id).map(AsRef::as_ref)
+    }
+    pub(crate) fn get(&self, id: &SlotId) -> Option<Rc<str>> {
+        self.find(id).cloned()
+    }
+
+    fn apply(&mut self, id: SlotId, text: Option<&str>) -> Result<(), CoreFault> {
+        let [a, b, c, d] = address(&id);
+        let page = lend(lend(lend(lend(&mut self.0, a)?, b)?, c)?, d)?;
+        page.get_or_insert_with(Default::default).apply(id, text)
     }
 }
+
+// Only state.rs debug formatting needs a merged order across pages.
+impl core::fmt::Debug for Reservations {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let mut entries = Vec::new();
+        for page in self.0.iter().flatten().flatten().flatten().flatten() {
+            for (i, hold) in page.holds.iter().enumerate() {
+                if let Some(s) = hold {
+                    entries.push((
+                        SlotId {
+                            slot: page.tree[3 * i + 1],
+                            generation: page.tree[3 * i + 2],
+                        },
+                        s,
+                    ));
+                }
+            }
+        }
+        entries.sort_unstable_by_key(|item| item.0);
+        f.debug_map().entries(entries).finish()
+    }
+}
+
 impl crate::CoreLayoutDriver {
     pub(crate) fn clear_reservation(&mut self, id: SlotId) {
         self.change_reservation(id, 0, "").unwrap();
@@ -106,15 +124,32 @@ impl crate::CoreLayoutDriver {
             | (u32::from(self.reservations_before.is_some()) << 6)
             | (u32::from(m.is_some()) << 7);
         let old = self.reservations.entry(&id);
-        let action = cl_abi::cl_res_change(
-            kind,
-            flags,
-            op,
-            old.is_some(),
-            old.unwrap_or("").as_bytes(),
-            text.as_bytes(),
-        )
-        .map_err(|_| CoreFault::IntegerOverflow)?;
+        let previous = old.unwrap_or("").as_bytes();
+        let bytes = text.as_bytes();
+        let total = previous.len().max(bytes.len());
+        let action = if total <= 4096 {
+            cl_abi::cl_res_change(kind, flags, op, old.is_some(), previous, bytes)
+                .map_err(|_| CoreFault::IntegerOverflow)?
+        } else {
+            let mut at: usize = 0;
+            loop {
+                let part = |s: &[u8]| at.min(s.len())..(at + 4096).min(s.len());
+                let next = cl_abi::cl_res_chunk(
+                    kind,
+                    flags,
+                    op,
+                    old.is_some(),
+                    at + 4096 >= total,
+                    &previous[part(previous)],
+                    &bytes[part(bytes)],
+                )
+                .map_err(|_| CoreFault::IntegerOverflow)?;
+                if next != 6 {
+                    break next;
+                }
+                at += 4096;
+            }
+        };
         match action {
             0 => return Ok(()),
             4 => return Err(CoreFault::StaleSlot),

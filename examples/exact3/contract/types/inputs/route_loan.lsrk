@@ -1,0 +1,38 @@
+// h is the same region that ct_routes_check_table checked, including
+// the declaration domains. Never borrow unchecked or failed scratch.
+@export_abi
+pub fn ct_route_input_id(h: Slice[u32], name: Slice[u8], kind: u32) -> u32:
+	let table=route_table_borrow(h)
+	if kind==0: return route_table_route_id(table:,name:,h:)
+	if kind==1: return route_table_param_id(table:,name:,h:)
+	return 4294967295
+
+@export_abi
+pub fn ct_route_input_param(h: Slice[u32], route,position: u32) -> u32:
+	let table=route_table_borrow(h)
+	let decl=route_table_declaration(table:,id: route,h:)
+	if position>=decl.params: return 4294967295
+	return route_table_param_at(table:,route:,position:,h:)
+
+// Emit the Params fields in first-use order. Validate the whole
+// response size before copying any part of a name.
+@export_abi
+pub fn ct_route_input_fields(h: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let table=route_table_borrow(h)
+	if table.handle==0: return 4294967294
+	var end:u32=0
+	for i in 0..<table.params:
+		let text=route_table_param_name(table:,id: i,h:)
+		let n=route_table_text_len(table:,text:,h:)
+		if dst.len-end<4 or n>dst.len-end-4: return 4294967295
+		end+=4+n
+	var pos:u32=0
+	for i in 0..<table.params:
+		let text=route_table_param_name(table:,id: i,h:)
+		let n=route_table_text_len(table:,text:,h:)
+		pos=ct_routes_word(n:,pos:,edit dst:)
+		let size=route_table_text(table:,text:,h:,edit dst: dst.tail_mut(pos))
+		if size!=n: return 4294967294
+		pos+=size
+	return pos

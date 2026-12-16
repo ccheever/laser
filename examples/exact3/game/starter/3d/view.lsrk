@@ -1,0 +1,40 @@
+// The engine assigns each list a stable request tag. Emit lists in
+// registration order so high and low builds have reproducible schemas.
+pub fn ct_registration(low:bool,edit lists:Slice[u32]) -> u32:
+	var n:u32=11
+	if low: n=8
+	if lists.len<n: return 0
+	for i in 0..<n:
+		lists[i]=i
+	lists[n-1]=10
+	return n
+
+pub fn ct_view(low:bool,mood:u32,edit args:Slice[f32]) -> u32:
+	if args.len<7 or mood>=4: return 0
+	args[0]=0.64
+	args[1]=0.1
+	args[2]=0.38
+	args[3]=ct_strength(mood)
+	args[4]=38.0
+	args[5]=1.6
+	args[6]=0.62
+	if low: return 2
+	return 3
+
+// Keep the lighting and post requests paired for the same mood.
+pub fn ct_preset(mood:u32) -> u32:
+	if mood>=4: return 0
+	return mood+1
+
+pub fn ct_emission(shape,material:u32,values:Slice[f32],edit rgb:Slice[f32]) -> bool:
+	if material!=13 or values.len<6 or rgb.len<3: return false
+	if shape==6:
+		rgb[0]=values[3]
+		rgb[1]=values[5]
+	else if shape==15:
+		rgb[0]=values[0]
+		rgb[1]=values[1]
+	else:
+		return false
+	rgb[2]=values[2]
+	return true

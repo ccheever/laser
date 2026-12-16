@@ -62,8 +62,8 @@ fn run_walk(plan: &Plan, roots: Vec<Code>, mode: u32, op: Opcode, seeds: &[u32])
         )
         .unwrap();
         if n == -1 {
-            stack.resize(stack.len().checked_mul(2).unwrap(), 0);
-            dst.resize(dst.len().checked_mul(2).unwrap(), 0);
+            stack.resize(k::grow(stack.len()), 0);
+            dst.resize(k::grow(dst.len()), 0);
             continue;
         }
         dst.truncate(n.try_into().expect("invalid plan bytecode"));

@@ -1,0 +1,163 @@
+// Private generation. A failure discards the complete loan. Text is
+// immutable and the logical lengths are independent of scratch depth.
+record CsSu:
+  rows: u32
+  cells: u32
+  ranges: u32
+  edges: u32
+  bytes: u32
+  top: u32
+  fresh: u32
+  fault: u32
+  span: u32
+  detail: u32
+
+fn cs_su_field(id, i: u32, r: Slice[u32], c: Slice[u64]) -> u32:
+  return as_u32(c[r[id*4+2]+i])
+
+fn cs_su_is(a: u32, word: Slice[u8], g: Slice[u32], b: Slice[u8]) -> bool:
+  return a!=CS_NONE and cs_walk_len(id: a, ranges: g)==word.len and b.eq_at(g[a*2],word)
+
+fn cs_su_eq(a, z: u32, g: Slice[u32], b: Slice[u8]) -> bool:
+  if a==z: return true
+  if a==CS_NONE or z==CS_NONE or cs_walk_len(id: a, ranges: g)!=cs_walk_len(id: z, ranges: g): return false
+  return b.eq_at(g[a*2],b.tail(g[z*2]).take(cs_walk_len(id: z, ranges: g)))
+
+fn cs_su_has(list, name: u32, g: Slice[u32], e: Slice[u32], b: Slice[u8]) -> bool:
+  facets fuel
+  let n=cs_walk_len(id: list, ranges: g)
+  for i in 0..<n:
+    let item=e[g[list*2]+i]
+    if cs_su_eq(a: item, z: name, g:, b:): return true
+  return false
+
+fn cs_su_row(kind, tag, len: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64]) -> u32:
+  let id=x.rows
+  if id>=r.len/4 or len>c.len-x.cells: return CS_NONE
+  r[id*4]=kind
+  r[id*4+1]=tag
+  r[id*4+2]=x.cells
+  x.cells+=len
+  r[id*4+3]=x.cells
+  x.rows+=1
+  return id
+
+fn cs_su_list(n: u32, edit x: CsSu, edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32]) -> u32:
+  let id=x.ranges
+  if id>=g.len/2 or id>=h.len or n>e.len-x.edges: return CS_NONE
+  g[id*2]=x.edges
+  x.edges+=n
+  g[id*2+1]=x.edges
+  h[id]=1
+  x.ranges+=1
+  return id
+
+fn cs_su_text(start: u32, edit x: CsSu, edit g: Slice[u32], edit h: Slice[u8]) -> u32:
+  let id=x.ranges
+  if id>=g.len/2 or id>=h.len: return CS_NONE
+  g[id*2]=start
+  g[id*2+1]=x.bytes
+  h[id]=0
+  x.ranges+=1
+  return id
+
+fn cs_su_append(word: Slice[u8], edit x: CsSu, edit b: Slice[u8]) -> bool:
+  facets fuel
+  if word.len>b.len-x.bytes: return false
+  for i in 0..<word.len: b[x.bytes+i]=word[i]
+  x.bytes+=word.len
+  return true
+
+fn cs_su_copy(name: u32, shown: bool, edit x: CsSu, g: Slice[u32], edit b: Slice[u8]) -> bool:
+  facets fuel
+  var n=cs_walk_len(id: name, ranges: g)
+  if shown: n=cs_su_shown(b.tail(g[name*2]).take(n))
+  if n>b.len-x.bytes: return false
+  for i in 0..<n: b[x.bytes+i]=b[g[name*2]+i]
+  x.bytes+=n
+  return true
+
+fn cs_su_fresh(name, tag, serial: u32, edit x: CsSu, edit g: Slice[u32], edit h: Slice[u8], edit b: Slice[u8]) -> u32:
+  facets fuel
+  let start=x.bytes
+  if not cs_su_copy(name:, shown: false, edit x:, g:, edit b:): return CS_NONE
+  if not cs_su_append(word: b"@", edit x:, edit b:): return CS_NONE
+  if tag!=0:
+    if x.bytes>=b.len: return CS_NONE
+    b[x.bytes]=as_u8(tag)
+    x.bytes+=1
+  var div: u32=1
+  while div<=serial/10: div=div*10
+  while div!=0:
+    if x.bytes>=b.len: return CS_NONE
+    b[x.bytes]=as_u8(48+((serial/div)%10))
+    x.bytes+=1
+    div=div/10
+  return cs_su_text(start:, edit x:, edit g:, edit h:)
+
+fn cs_su_shallow(id: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64]) -> u32:
+  facets fuel
+  let start=r[id*4+2]
+  let n=r[id*4+3]-start
+  let dst=cs_su_row(kind: r[id*4], tag: r[id*4+1], len: n, edit x:, edit r:, edit c:)
+  if dst==CS_NONE: return dst
+  for i in 0..<n: c[r[dst*4+2]+i]=c[start+i]
+  return dst
+
+// Expand the work queue directly in the unpublished suffix. Every
+// appended row is visited once, including tuples and pattern lists.
+fn cs_su_clone(id: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32]) -> u32:
+  facets fuel
+  let root=cs_su_shallow(id:, edit x:, edit r:, edit c:)
+  if root==CS_NONE: return root
+  var j=root
+  let schema=CS_TREE_FIELDS
+  while j<x.rows:
+    let shape=cs_tree_shape(kind: r[j*4], tag: r[j*4+1])
+    let count=shape.end-shape.start
+    for i in 0..<count:
+      let pos=(shape.start+i)*2
+      let ty=schema[pos]
+      let link=ty==2 or (ty>=13 and ty<=201)
+      if not link and schema[pos+1]<2: continue
+      let slot=r[j*4+2]+i
+      let old=as_u32(c[slot])
+      if old==CS_NONE: continue
+      if schema[pos+1]>=2:
+        let n=cs_walk_len(id: old, ranges: g)
+        let dst=cs_su_list(n:, edit x:, edit g:, edit h:, edit e:)
+        if dst==CS_NONE: return CS_NONE
+        c[slot]=as_u64(dst)
+        for k in 0..<n:
+          var child=e[g[old*2]+k]
+          if link:
+            child=cs_su_shallow(id: child, edit x:, edit r:, edit c:)
+            if child==CS_NONE: return CS_NONE
+          e[g[dst*2]+k]=child
+      else:
+        let next=cs_su_shallow(id: old, edit x:, edit r:, edit c:)
+        if next==CS_NONE: return CS_NONE
+        c[slot]=as_u64(next)
+    j+=1
+  return root
+
+fn cs_su_operand(id, i: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32]) -> CsWalkItem:
+  var cur=cs_scoped_operands(id)
+  cur.front=i
+  return cs_walk_next(edit cur:, reverse: false, rows: r, cells: c, ranges: g, edges: e)
+
+fn cs_su_assign(item: CsWalkItem, value: u32, edit c: Slice[u64], edit e: Slice[u32]) -> unit:
+  if item.edge:
+    e[item.slot]=value
+  else:
+    c[item.slot]=as_u64(value)
+
+fn cs_su_let(name, value, body, span: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64]) -> u32:
+  let id=cs_su_row(kind: 58, tag: 22, len: 4, edit x:, edit r:, edit c:)
+  if id==CS_NONE: return id
+  let s=r[id*4+2]
+  c[s]=as_u64(name)
+  c[s+1]=as_u64(value)
+  c[s+2]=as_u64(body)
+  c[s+3]=as_u64(span)
+  return id

@@ -187,3 +187,17 @@ the data, exclusive ends and counts live through a retry. A nonnegative
 length commits only that prefix. Negative results discard the output.
 Code -1 requests more output, -2 refuses invalid UTF-8, -3 refuses a
 malformed span or count table and -4 requests more quoting storage.
+
+## Comparison harness
+
+The seven probes select 45 entries. For each one the harness requires
+both an early exit and a changed K reply to break the check. The
+scheduler probe carries the fault flag into its worker threads. A
+failed assertion, divergent verdict or missing batch must follow a
+witness from the changed binding. The third trial substitutes the Rust
+answer after the altered call. It must restore agreement at the
+[observed boundary](research.md).
+
+The local harness and adapter sources occupy 1,733 Rust lines, 848
+Python lines, 558 K replay lines and 19 shell lines. The shared reply
+proxy adds 54 Python lines at the crate root.

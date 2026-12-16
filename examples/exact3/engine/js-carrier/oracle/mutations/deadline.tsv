@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+deadline.lsrk	5	1	elapsed>limit	false	refused	8	if elapsed>limit: return 0
+deadline.lsrk	5	1	>	>=	refused	4	if elapsed>limit: return 0
+deadline.lsrk	5	1	elapsed>limit	true	refused	6	if elapsed>limit: return 0
+deadline.lsrk	7	1	elapsed==limit	true	refused	6	if elapsed==limit:
+deadline.lsrk	7	1	elapsed==limit	false	refused	4	if elapsed==limit:
+deadline.lsrk	7	1	==	!=	refused	10	if elapsed==limit:
+deadline.lsrk	8	1	>=	>	SURVIVED	10	if sub>=ns: return 0
+deadline.lsrk	8	1	sub>=ns	true	refused	4	if sub>=ns: return 0
+deadline.lsrk	8	1	sub>=ns	false	refused	3	if sub>=ns: return 0
+deadline.lsrk	10	1	limit-elapsed>1	false	refused	13	if limit-elapsed>1: return 5000000
+deadline.lsrk	10	1	>	>=	refused	7	if limit-elapsed>1: return 5000000
+deadline.lsrk	10	1	limit-elapsed>1	true	refused	3	if limit-elapsed>1: return 5000000
+deadline.lsrk	13	1	>	>=	SURVIVED	18	if left>5000000: return 5000000
+deadline.lsrk	13	1	left>5000000	false	refused	13	if left>5000000: return 5000000
+deadline.lsrk	13	1	left>5000000	true	refused	10	if left>5000000: return 5000000
+deadline.lsrk	22	1	==	!=	refused	11	if result==1:
+deadline.lsrk	22	1	result==1	false	refused	3	if result==1:
+deadline.lsrk	22	1	result==1	true	refused	4	if result==1:
+deadline.lsrk	23	1	==	!=	refused	7	if op==7 or op==8: return 10
+deadline.lsrk	23	1	op==7 or op==8	false	refused	4	if op==7 or op==8: return 10
+deadline.lsrk	23	1	or	and	refused	11	if op==7 or op==8: return 10
+deadline.lsrk	23	1	==	!=	refused	6	if op==7 or op==8: return 10
+deadline.lsrk	23	1	op==7 or op==8	true	refused	9	if op==7 or op==8: return 10
+deadline.lsrk	25	1	op==8	true	refused	11	if op==8:
+deadline.lsrk	25	1	op==8	false	refused	11	if op==8:
+deadline.lsrk	25	1	==	!=	refused	10	if op==8:
+deadline.lsrk	26	1	result==2	true	refused	11	if result==2: return 9
+deadline.lsrk	26	1	==	!=	refused	10	if result==2: return 9
+deadline.lsrk	26	1	result==2	false	refused	6	if result==2: return 9
+deadline.lsrk	28	1	op==9	true	refused	4	if op==9: return 7
+deadline.lsrk	28	1	op==9	false	refused	3	if op==9: return 7
+deadline.lsrk	28	1	==	!=	refused	14	if op==9: return 7
+deadline.lsrk	29	1	op==11	false	refused	8	if op==11: return 17
+deadline.lsrk	29	1	==	!=	refused	14	if op==11: return 17
+deadline.lsrk	29	1	op==11	true	refused	10	if op==11: return 17
+deadline.lsrk	34	1	limit.len!=2	true	refused	3	if limit.len!=2: return false
+deadline.lsrk	34	1	limit.len!=2	false	refused	4	if limit.len!=2: return false
+deadline.lsrk	34	1	false	true	refused	10	if limit.len!=2: return false
+deadline.lsrk	34	1	!=	==	refused	11	if limit.len!=2: return false
+deadline.lsrk	37	1	true	false	refused	3	return true

@@ -110,10 +110,9 @@ checks keys, extracts root motion and orders markers. The adapter
 projects the resulting slots into private Clip and CurveKey objects.
 
 ab_texture_fault supplies KTX2, chain and transcode refusal messages.
-The measured differential in evidence.json covers the 1601-vector
-snapshot, identified by commit and SHA-256. File indexing, animation
-traversal, the combined model writer and texture text have additional
-focused tests. Integrated runs remain mixed. No rung 3 claim.
+The 1919-vector suite at 2c61c77f0c passed on all three arms and
+wasm32. See evidence.json for the joined library and test hashes.
+The scratch adapter remains mixed. No rung 3 claim.
 
 The adapter projects fully written tag and glTF clips from ab_tag_clip
 and ab_motion_clip. ab_sprite_text, ab_layer_error, ab_tag_error and
@@ -130,4 +129,31 @@ The native adapter still keeps typed settings, sheets, private rig
 projections, public Rc and memo objects. It also produces some
 diagnostic text and drives the transitions between these passes.
 
-Scaffolding includes 2301 lines under oracle/adapter and 4951 lines directly under oracle.
+ab_import_action checks sidecars before a sheet is read. ab_bake_issue
+writes setting, collision, reference and budget errors. ab_deliveries
+returns over-budget rows in manifest order. Rust still supplies the
+individual settings and handles the separately owned record payloads.
+
+The integrated command runs stock test sources with Cargo offline,
+locked and serial. For scene-text it sets the package's test opt-level
+to 3, preserving debug assertions and the original timeout. Six
+negative-control invocations suppress calls at the generated binding
+boundary. They must fail with the sentinel error. Their intentional
+failures are separate from the ordinary Cargo test counts.
+
+Use `./check.sh internal` to run the two private checks alongside
+their neighboring vectors. `./check.sh replay` runs the saved corpus
+without the Rust source. For targeted kmutate runs set AB_GROUPS to
+the group names recorded in oracle/mutations.tsv. The two internal
+entries use `./check.sh internal` directly. The sample sizes, compiler
+windows and follow-up tests are recorded separately from the 88
+targeted mutations in the full check.
+
+Use `./check.sh capacity` for the three private workspace and error
+checks and their six negative controls. `./check.sh followup` also
+checks all 30 possible operator positions on the selected historical
+lines. The default check includes both. A deliberately changed
+program is expected to fail. A rejected or invalidated test entry
+cannot satisfy a negative control.
+
+Scaffolding includes 2354 lines under oracle/adapter and 5306 lines directly under oracle.

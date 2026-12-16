@@ -7,7 +7,7 @@ The public entry for the resolve operation is cli_use_views_resolve,
 as in the lead's README. cli_resolve consumes the private arena inside
 the module. Join with oracle/join.py. If combining several graphs,
 include each shared helper only once, including loader's Unicode table,
-base 006 and the core-eval subset. The adapter uses the existing
+base 007 and the core-eval subset. The adapter uses the existing
 SourceMap::component_use loan for the site selected by K.
 
 The two writers start after contract::tests. The test row now covers

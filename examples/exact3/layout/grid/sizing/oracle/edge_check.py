@@ -67,6 +67,12 @@ def altered_library(run,work,laser):
     run(laser,"build",src,"--owner","GdSizing","--lean","--release","--emit-abi",abi,"--static-lib",abi/"libgd.a")
     return measured_library(run,abi,folder)
 
+def core(data):
+    # The audit axes follow altered answers into other control paths, so the
+    # altered and discard controls use the remaining rows. The audit rows are
+    # compared with Rust directly.
+    return "".join(line for line in data.splitlines(True) if not line.startswith("audit\t"))
+
 def altered_answers(data):
     def bit(m):
         return str(int(m[0])^1)
@@ -77,8 +83,11 @@ def altered_answers(data):
     for line in data.splitlines():
         fields=line.split("\t")
         kind=fields[0]
-        if fields[-1]=="panic":
+        if fields[-1].startswith("panic"):
             pass
+        elif fields[1].startswith("panic"):
+            # The rows a panicking finalizer leaves are read back from K.
+            fields[2]=re.sub(r"\((-?\d+), (-?\d+), (true|false),",row,fields[2])
         elif kind=="axis":
             for j in (4,5,7):
                 fields[j]=re.sub(r"-?\d+",bit,fields[j])
@@ -136,7 +145,7 @@ def samples(run,rust,work,abi,laser):
         sizing.write_text(lend.adapter(code) if native else code)
         driver.write_text((lend.frame(frame) if native else frame)+"\nmod lend; mod edges; fn main(){edges::run();}\n")
         dest=work/(label+"_"+mode)
-        flags=["-O","-Cdebug-assertions=no","-Coverflow-checks=no"] if mode=="release" else ["-Cdebug-assertions=yes","-Coverflow-checks=yes"]
+        flags=config_flags(mode)
         if native: flags+=["--cfg","adapter"]
         run("rustc","--edition=2021",driver,*flags,
             *["-Ldependency="+str(d) for d in sorted({p.parent for p in libs})],
@@ -147,13 +156,15 @@ def samples(run,rust,work,abi,laser):
     # A full Rust fallback and the narrower A3 fallback produce the right
     # numbers. Both must fail the same call check as the real candidate.
     altered=altered_library(run,work,laser)
-    for mode in ("debug","release"):
+    refs={}
+    for mode in CONFIGS:
         ref,skips=execute(stock,mode,"rust")
+        refs[mode]=ref
         assert skips==METHODS,skips
         data,missing=execute(adapter,mode,"adapter")
         yield mode,ref,data,missing
         changed,missing=execute(adapter,mode,"altered",altered)
-        expected=altered_answers(ref)
+        changed,expected=core(changed),altered_answers(core(ref))
         assert not missing,missing
         if changed!=expected:
             diff="".join(difflib.unified_diff(expected.splitlines(True),changed.splitlines(True)))
@@ -161,12 +172,16 @@ def samples(run,rust,work,abi,laser):
     signature="pub(crate) fn finalize_simple_tracks("
     helpers=stock[stock.index("#[derive(Clone, Copy, Default)]"):stock.index("#[inline]\nfn merge_single")]
     skip=adapter[:adapter.index(signature)]+helpers+stock[stock.index(signature):]
+    # The bypass and discard variants are release builds.
+    ref=refs["release"]
     data,missing=execute(skip,"release","bypass")
-    assert data==ref and missing==["finish"],missing
+    assert missing==["finish"],missing
+    assert data==ref,"".join(difflib.unified_diff(ref.splitlines(True),data.splitlines(True)))[:2500]
     discarded=discard_result(adapter,stock)
     data,missing=execute(discarded,"release","discard")
     assert data==ref and not missing,missing
     changed,missing=execute(discarded,"release","discard_altered",altered)
+    changed,ref=core(changed),core(ref)
     expected=altered_answers(ref)
     assert not missing and changed!=expected
     assert changed.split("collect\t")[0]==ref.split("collect\t")[0]
@@ -184,9 +199,19 @@ def check_edges(run,rust,work,abi,laser):
     return dict(modes=modes,checked_methods=METHODS,rust_fallbacks_refused=METHODS,finalizer_only_refused=True,
                 altered_k_outputs=list(modes),discarded_finalizer_refused=True)
 
+# The four settings of debug assertions and overflow checks, set independently.
+# Debug assertions also select the dependency build: the step's debug charge
+# exists only in the dev profile of the layout crate.
+CONFIGS={"release":("no","no"),"debug":("yes","yes"),"debug_wrapping":("yes","no"),"release_checked":("no","yes")}
+
+def config_flags(mode):
+    assertions,checks=CONFIGS[mode]
+    return ["-O","-Cdebug-assertions="+assertions,"-Coverflow-checks="+checks]
+
 def release_sweep(run,rust,work,abi,target):
-    # Rust release wraps and Rust debug panics on overflow. The adapter passes
-    # the build mode to K, so both profiles are compared on the same inputs.
+    # Rust wraps on overflow without overflow checks and panics with them,
+    # whatever debug assertions say. The adapter learns which from Rust's own
+    # arithmetic, so the same inputs are compared in all four settings.
     src=work/"sweep_src"
     shutil.copytree(rust/"layout/grid/src",src)
     shutil.copyfile("oracle/sweep.rs",src/"sweep.rs")
@@ -195,11 +220,11 @@ def release_sweep(run,rust,work,abi,target):
     driver=src/"driver.rs"
     driver.write_text((src/"lib.rs").read_text()+"\nmod lend; mod candidate; mod sweep; fn main(){sweep::run();}\n")
     reports={}
-    for mode in ("release","debug"):
-        flags=["-O","-Cdebug-assertions=no","-Coverflow-checks=no"] if mode=="release" else ["-O","-Cdebug-assertions=yes","-Coverflow-checks=yes"]
+    for mode in CONFIGS:
+        flags=config_flags(mode)
         # The release profile aborts on panic. Catching a panic as a result
         # needs unwinding, in its own target directory; nothing else changes.
-        profile=["--release","--config",'profile.release.panic="unwind"',"--target-dir",str(target/"sweep-unwind")] if mode=="release" else []
+        profile=["--release","--config",'profile.release.panic="unwind"',"--target-dir",str(target/"sweep-unwind")] if CONFIGS[mode][0]=="no" else []
         logs=run("cargo","build","--offline","--locked",*profile,"-p","exact-layout-grid","--message-format=json",cwd=rust)
         libs=[Path(f) for line in logs.splitlines() for f in json.loads(line).get("filenames",[]) if f.endswith(".rlib")]
         layout,=[p for p in libs if p.name.startswith("libexact_layout-")]
@@ -231,6 +256,9 @@ def release_sweep(run,rust,work,abi,target):
         assert report["cases"]>=1_000_000 and report["axes"]>=1_000_000
         assert min(report[k] for k in ("max_weights","min_weights","frozen","axis_collects","axes_done","axes_with_saturated_factors"))>0
         reports[mode]=report
-    # Saturated products wrap in release and panic in debug, on both sides.
-    assert reports["debug"]["panics"]>0 and reports["release"]["panics"]<reports["debug"]["panics"]
+    # Saturated products and summed deltas wrap without overflow checks and
+    # panic with them, on both sides, whatever debug assertions say.
+    for checked,wrapping in (("debug","debug_wrapping"),("release_checked","release")):
+        assert reports[wrapping]["panics"]<reports[checked]["panics"], (checked,wrapping)
+        assert reports[wrapping]["axis_panics"]<reports[checked]["axis_panics"], (checked,wrapping)
     return dict(reports,generator_sha256=hashlib.sha256(Path("oracle/sweep.rs").read_bytes()).hexdigest())

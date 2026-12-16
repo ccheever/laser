@@ -8,6 +8,7 @@ import re
 import shlex
 import shutil
 import subprocess
+from audit_gate import run_checked_process
 import sys
 
 repo = Path.cwd()
@@ -55,7 +56,7 @@ def run(rung, name, args, cwd=work, exits=(0,), **env):
     if env:
         step['env'] = {k: clean(str(v)) for k,v in env.items()}
     evidence['rungs'][str(rung)].append(step)
-    result = subprocess.run(args,cwd=cwd,env={**os.environ, **env}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    result = run_checked_process(target,args,cwd=cwd,env={**os.environ, **env}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     (work / (name+'.log')).write_bytes(result.stdout)
     text = result.stdout.decode(errors='replace')
     step['exit'] = result.returncode

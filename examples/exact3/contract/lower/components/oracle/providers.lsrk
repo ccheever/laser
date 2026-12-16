@@ -1,0 +1,124 @@
+pub fn test_cl_components_scoped_view() -> bool:
+  facets fuel
+  var t: FixedArray[u32,28]=fixed_new()
+  var p: FixedArray[u32,2]=fixed_new()
+  var r: FixedArray[u32,4]=fixed_new()
+  var m: FixedArray[u32,3]=fixed_new()
+  var o: FixedArray[u32,3]=fixed_new()
+  p[0]=1
+  r[1]=1
+  r[2]=1
+  r[3]=2
+  m[1]=8
+  t[0]=13
+  t[1]=2
+  t[4]=4
+  t[7]=1
+  t[8]=13
+  t[9]=1
+  t[10]=2
+  t[11]=2
+  t[12]=3
+  t[14]=2
+  t[15]=3
+  t[16]=13
+  t[18]=2
+  t[19]=3
+  t[20]=13
+  t[22]=2
+  t[23]=3
+  t[24]=7
+  t[26]=2
+  t[27]=4
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=3: return false
+  if m[0]!=1 or m[1]!=0 or m[2]!=1 or o[0]!=1 or o[1]!=3 or o[2]!=6: return false
+  // The first binder is now on the outer list. The nested
+  // list must continue to hide it after opening a fresh frame.
+  t[2]=2
+  t[6]=2
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=3: return false
+  if m[1]!=0: return false
+  t[2]=0
+  t[6]=0
+  r[3]=1
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=3: return false
+  if m[1]!=1 or m[2]!=0: return false
+  if cl_components_forest(generation: 0,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  if cl_components_forest(generation: CL_NONE,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  if cl_components_forest(generation: 1,component: CL_NONE,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice().take(27),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice().take(24),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice().take(1),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice().take(3),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice().take_mut(1),edit order: o.as_mut_slice())!=CL_NONE: return false
+  t[0]=14
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  t[0]=13
+  t[0]=2
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  t[0]=13
+  t[1]=1
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  t[1]=2
+  t[10]=1
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  t[10]=2
+  t[10]=3
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  t[10]=2
+  t[14]=1
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  t[14]=2
+  t[15]=1
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  t[15]=3
+  t[6]=2
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  t[6]=0
+  t[27]=3
+  if cl_components_forest(generation: 1,component: 8,tree: t.as_slice(),pairs: p.as_slice(),reads: r.as_slice(),edit mask: m.as_mut_slice(),edit order: o.as_mut_slice())!=CL_NONE: return false
+  t[27]=4
+  return true
+
+pub fn test_cl_components_message() -> bool:
+  facets fuel
+  var span: FixedArray[u32,5]=fixed_new()
+  var w: FixedArray[u32,9]=fixed_new()
+  var b: FixedArray[u8,21]=fixed_new()
+  span[0]=6
+  span[4]=9
+  if cl_components_diagnostic(generation: 4,origin: 7,code: 0,span: span.as_slice(),message: b"!",edit words: w.as_mut_slice(),edit bytes: b.as_mut_slice())!=7: return false
+  if w[1]!=19 or w[4]!=6 or w[8]!=9 or b[19]!=33: return false
+  if cl_components_diagnostic(generation: 4,origin: 7,code: 1,span: span.as_slice(),message: b"!",edit words: w.as_mut_slice(),edit bytes: b.as_mut_slice())!=7: return false
+  if w[1]!=19 or w[4]!=6 or w[8]!=9 or b[19]!=33: return false
+  if cl_components_diagnostic(generation: 4,origin: 7,code: 2,span: span.as_slice(),message: b"!",edit words: w.as_mut_slice(),edit bytes: b.as_mut_slice())!=7: return false
+  if w[1]!=18 or w[4]!=6 or w[8]!=9 or b[18]!=33: return false
+  if cl_components_diagnostic(generation: 4,origin: 7,code: 3,span: span.as_slice(),message: b"!",edit words: w.as_mut_slice(),edit bytes: b.as_mut_slice())!=7: return false
+  if w[1]!=18 or w[4]!=6 or w[8]!=9 or b[18]!=33: return false
+  if cl_components_diagnostic(generation: 4,origin: 7,code: 4,span: span.as_slice(),message: b"!",edit words: w.as_mut_slice(),edit bytes: b.as_mut_slice())!=7: return false
+  if w[1]!=17 or w[4]!=6 or w[8]!=9 or b[17]!=33: return false
+  if cl_components_diagnostic(generation: 4,origin: 7,code: 5,span: span.as_slice(),message: b"!",edit words: w.as_mut_slice(),edit bytes: b.as_mut_slice())!=7: return false
+  if w[1]!=20 or w[4]!=6 or w[8]!=9 or b[20]!=33: return false
+  if cl_components_diagnostic(generation: 4,origin: 7,code: 6,span: span.as_slice(),message: b"!",edit words: w.as_mut_slice(),edit bytes: b.as_mut_slice())!=CL_NONE: return false
+  if cl_components_diagnostic(generation: 4,origin: CL_NONE,code: 1,span: span.as_slice(),message: b"!",edit words: w.as_mut_slice(),edit bytes: b.as_mut_slice())!=CL_NONE: return false
+  return cl_components_diagnostic(generation: 4,origin: 7,code: 1,span: span.as_slice(),message: b"!",edit words: w.as_mut_slice(),edit bytes: b.as_mut_slice().take_mut(19))==CL_NONE
+
+pub fn test_cl_components_pending_view() -> bool:
+  facets fuel
+  var state=cl_checked_open(generation: 2,checked: 0,syntax: 0,shapes: 0,lowerer: 0,builder: 0,sites: CL_NONE,options: 0)
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var limits: Arena[u32]=arena_new(0)
+  var rows: Arena[ClViewRow]=arena_new(0)
+  var scratch: FixedArray[u32,1]=fixed_new()
+  if cl_view_add(edit rows:,generation: 2,source: 4,scope: 0,kind: 13,width: 0)!=0: return false
+  let row=rows.at(0)
+  if not cl_components_open_list(edit state:,edit regions:,edit limits:,edit frames:,edit names:,gen: 2,row:,cursor: 0,component: 4,pairs: scratch.as_slice().take(0)): return false
+  if cl_components_open_list(edit state:,edit regions:,edit limits:,edit frames:,edit names:,gen: 2,row:,cursor: 0,component: 4,pairs: scratch.as_slice()): return false
+  var job=state.job
+  job.pending=0
+  state.job=job
+  if cl_components_close_lists(edit state:,regions:,limits:,gen: 2,cursor: 0): return false
+  return not cl_components_open_list(edit state:,edit regions:,edit limits:,edit frames:,edit names:,gen: 2,row:,cursor: 0,component: 4,pairs: scratch.as_slice().take(0))

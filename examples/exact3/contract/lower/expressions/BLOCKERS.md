@@ -56,32 +56,40 @@ reindexing test, keeping a named slice of the output across another
 index build caused LSR1003. Lending the short slice at each call avoids
 extending its lifetime past the last read.
 
+The first release build of the expanded consumer reported
+`cl_expr_typed (function 2) failed Lean cutpoint check, cl_expr_lookup (function 7) failed Lean cutpoint check`.
+Both used a local FixedArray for the file header alongside a traversal.
+Moving the fixed storage into cl_expr_lease and cl_expr_checked kept
+the loops, bounds and calls intact. A single function with fixed local
+headers and a variable-length walk would avoid these extra helpers.
+
 ## Remaining production dependency
 
-**contract/lower/src/expr.rs** remains partial. The lead's three
-published services now supply scoped occurrence storage, checked
-instruction and body emission, and function lookup. The checked
-visitor still has to supply their inputs.
+**contract/lower/src/expr.rs** is partial at rung 2. The published
+interfaces cover storage and operations on projected inputs. None
+supplies a live checked lowering job for a general expression.
 
-At the reference pin, contract/types/src/lib.rs:1017 computes the
-condition and branch types with the active Scope and Shapes. Its
-inference walk can short-circuit before visiting a sibling. The types
-group's shared/ternaries.lsrk accepts visit and return events and a
-caller-supplied type on close. It cannot infer the types of those
-branches from the syntax. The lowering adapter instruments the pinned
-inference walk in scratch to expose parent and child ordinals and
-optional results. It no longer uses a pointer-keyed FnBudget map.
+* Lines 145–440 still dispatch open syntax and obtain active builder
+  slots, property expansions, write-id sites, and checked services for
+  text, paths and origin. The function document is the authored fns
+  list. The expanded and rewritten bodies are still Rust loans.
+* Lines 503–749 still borrow the file-function expansion, checked
+  parameter and result types, lexical parent and open writer. K now
+  patches and interns completed expressions in the projected code pool.
+  The general visitor still selects instructions and places labels while
+  lowering children. The builder stores live in Rust between calls.
+  K assigns local slots and resolves ordinary names from raw frames.
+  A persistent checked environment would avoid projecting all frames
+  anew for every identifier.
+* The direct ternary inference at 841–855 still needs the producer at
+  contract/types/src/lib.rs:1017. The shared recorder consumes results
+  and marks failed open visits. It cannot infer a condition, unify two
+  branches or check an ascription from syntax. The scratch producer
+  exposes recursion events without expression-address keys.
+* The wider visitor through line 1196 overlaps K operations. The
+  ranges describe integration points and cannot be added as missing
+  line counts. The complete request is under For the lead in NOTES.md.
 
-The direct inference block spans 841–855 of the original 1,352 lines
-(15 lines, 1.11%). The wider visitor at 145–1196 spans 1,052 lines
-(77.81%) and overlaps the K paths. These counts describe integration
-scope. They do not estimate missing lines. Rust still walks general
-syntax, resolves lexical names, expands function and shared bodies,
-and supplies typed, path, text and builder services. The concrete
-missing inputs and publication boundary are in NOTES.md.
-
-Run `./check.sh replay` for repro/checked_scope.lsrk and the imported
-services. A local load in two scopes can have the same bytes while
-a nested carrier conversion needs a distinct checked result. The
-live adapter tests substitute malformed branches after checking to
-exercise exits from the left arm, right arm and a nested visit.
+Run `./check.sh replay` for the checked scope reproducer and service
+tests. The live comparison also repeats one nested function body and
+exercises errors on the left, right and nested ternary exits.

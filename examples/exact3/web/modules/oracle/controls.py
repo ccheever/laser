@@ -2,6 +2,18 @@
 import json
 
 SEEDS=[
+    ('M7 non-array record','if items==doc.len or doc[items]!=91:', 'if items==doc.len:', 'send'),
+    ('M8 JSON whitespace','while start<s.len and s[start]<=32:', 'while start<s.len and s[start]==32:', 'send'),
+    ('M9 error order','if not web_modules_uint(s: id, plus: true,',
+        'if argc>5: return web_modules_reason(edit why:, at: 0, s: b"sendGameMessage accepts at most one request ID")\n\tif not web_modules_uint(s: id, plus: true,', 'send'),
+    ('preview credentials','return info==0 or (info==1 and url[start]==58)', 'return true', 'origin'),
+    ('preview loopback','if not secure and not loopback:', 'if not secure and loopback:', 'origin'),
+    ('preview address','loopback=name.len>=4 and name.eq_at(0,b"127.")', 'loopback=name.len>=4', 'origin'),
+    ('inactive preview', 'if head_size==0 or live==0:', 'if head_size==0 and live==0:', 'preview_files'),
+    ('bundle input prefix', 'if status.len==ends.len:', 'if status.len!=ends.len:', 'bundle_files'),
+    ('local asset length', 'content: asset.take(size)', 'content: asset.take(0)', 'local_files'),
+    ('world delivery precedence', 'flat: delivery): return -3', 'flat: prior): return -3', 'world_files'),
+    ('module runtime path', 'path: b"exact-modules.mjs", content:', 'path: b"exact-module.mjs", content:', 'file_keys'),
     ('canonical policy', 'form==1 and ends.len!=1','form==1 and ends.len==1','policy'),
     ('bound origins', 'if bound!=0: limit=ends.len','if bound==0: limit=ends.len','head'),
     ('merge duplicate world','if relation<=0:', 'if relation!=0:', 'world_transfer'),
@@ -34,5 +46,5 @@ def directed(run,laser,tmp,body,tests):
         run(laser,'build',path,'--release','--lean','--target=wasm32','-o',wasm)
         result=json.loads(run('node','oracle/wasm.mjs',wasm,str(tests.count('pub fn test_')),reject=True))
         assert any(test.startswith('laser_test_web_modules_'+suite) for test in result['failures']), (name,result)
-        results.append({'edit':name,'rejections':len(result['failures'])})
+        results.append({'edit':name,'rejections':len(result['failures']),'tests':result['failures']})
     return results

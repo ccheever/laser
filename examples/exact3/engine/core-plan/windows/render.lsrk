@@ -1,0 +1,49 @@
+// 0 unchanged, 1 rerender, 2 request RowStyle::unchanged. Do not call
+// into the provider unless exactly one style-exclusive cell was dirty.
+@export_abi
+pub fn cp_windows_changed(dirty: Slice[u32], style: bool, only: u32) -> u32:
+	if dirty.len==0: return 0
+	if style and dirty.len==1 and only==dirty[0]: return 2
+	return 1
+
+@export_abi
+pub fn cp_windows_input(enclosing, fill, lazy, literal: bool) -> bool:
+	return enclosing or fill or (lazy and not literal)
+
+@export_abi
+pub fn cp_windows_allowance(left, bytes: u64, release: bool, edit dst: Slice[u64]) -> bool:
+	if dst.len==0: return false
+	if release:
+		dst[0]=cp_windows_add(a: left, b: bytes)
+	else:
+		if bytes>left: return false
+		dst[0]=left-bytes
+	return true
+
+fn cp_windows_read_capacity(body, style, capacity: u32) -> bool:
+	if body>4294967294 or style>4294967294-body: return false
+	return capacity>=body+style
+
+// Merge two sorted read sets and select the first style-only cell.
+// The caller owns the merged prefix even when no style can be cached.
+@export_abi
+pub fn cp_list_render(body, style: Slice[u32], edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if not cp_windows_read_capacity(body: body.len, style: style.len, capacity: dst.len): return 0xffffffffffffffff
+	var only: u32=4294967295
+	var b: u32=0
+	var s: u32=0
+	var n: u32=0
+	while b<body.len or s<style.len:
+		if s==style.len or (b<body.len and body[b]<style[s]):
+			dst[n]=body[b]
+			b+=1
+		else:
+			if b<body.len and style[s]==body[b]:
+				b+=1
+			else if only==4294967295:
+				only=style[s]
+			dst[n]=style[s]
+			s+=1
+		n+=1
+	return (as_u64(n)<<32)|as_u64(only)

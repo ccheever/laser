@@ -108,22 +108,33 @@ fn token_span_in(
         Origin::File(id) => (0, *id, &[][..]),
         Origin::Inline(spans) => (1, spans.len().try_into().unwrap(), spans.as_slice()),
     };
+    fn loan(items: impl Iterator<Item=Span>) -> Vec<u32> {
+        items.enumerate().flat_map(|(i,s)| {
+            let id = u32::try_from(i).unwrap();
+            [id,s.source_id,s.line,s.col,s.end_col,id]
+        }).collect()
+    }
+    let defaults=loan(params.iter().map(|p|p.param.default_span));
+    let lines=loan(inline.iter().copied());
     let mut s = [0; 5];
-    match crate::ffi::cl_theme_token_span(
-        package_sources,
-        params.len().try_into().unwrap(),
-        tag,
-        payload,
-        line,
-        col,
-        &mut s,
-    )
-    .unwrap()
-    {
+    let answer=crate::ffi::cl_theme_location(package_sources,&defaults,&lines,tag,payload,line,col,&mut s).unwrap();
+    let id=answer as u32 as usize;
+    match answer >> 32 {
         0 => Span::default(),
         1 => Span::at(s[1], s[2], s[3], s[0]),
-        2 => params[s[0] as usize].param.default_span,
-        3 => inline[s[0] as usize],
+        2 => params[id].param.default_span,
+        3 => inline[id],
         _ => unreachable!(),
     }
+}
+
+pub(crate) fn inline_design(theme: &contract_syntax::ThemeDecl) -> forma::Design {
+    let input=design_doc::Input::project(None,Some(theme));
+    let (rows,css)=input.read();
+    let tokens=rows[4..].chunks_exact(4).map(|r|{
+        let at=|value|forma::At{value,line:r[0],col:1};
+        let value=String::from_utf8(css[r[2] as usize..r[3] as usize].to_vec()).unwrap();
+        forma::Token{name:at(input.name(r[1])),kind:None,value:at(value),whens:vec![],meta:vec![]}
+    }).collect();
+    forma::Design{name:"app".into(),tokens,..Default::default()}
 }

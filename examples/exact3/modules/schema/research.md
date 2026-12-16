@@ -1041,3 +1041,232 @@ arm64 Mac. They do not time schema leasing or predict CLI performance.
 Raw pairs are in oracle/baseline.json. Filesystem operations remain
 in Rust for the same three partial rows. No independent review or
 other-platform result is claimed.
+
+## Apple local provider and typed readers
+
+The five requests in apple/tool/NEEDS.md overlap. They are consumer
+counts and do not add Rust rows to this port. The frozen lease stays
+unchanged. shared/provider.lsrk adds records whose offsets belong to
+the same immutable loan. They can travel with the lease alone. No
+Contract parser, code generator or Apple source is needed to import
+them. The kind and arity tables follow the typed schema rows. Missing
+offsets are distinct from the valid root offset zero. List, operation,
+published value, command and stream bindings all borrow the producer's
+bytes. A stream amount can occupy all 32 bits, even though a row offset
+cannot. An enum is a named type without a shape's field list.
+
+For discovery, join shared/local_build.lsrk after the complete schema
+implementation and provider reader. A host returns manifests, Contract
+text and filesystem observations. The K caller can repeatedly present
+the complete node list until the workspace resolves. It keeps the
+origins and view defaults through source attachment. Each source scan
+retains the receipt inputs, selects adapter paths, and distinguishes
+unavailable implementations from invalid scans. The existing K alias
+walker drives its own log. Validation and Apple grant checks precede
+registration. EXPORTS.md specifies the buffer lifetime, request format,
+status convention and order of calls.
+
+Two independent K units check their common bytes against the same Rust
+fixture. In one, the schema implementation builds the whole frame from
+Contract and app.json bytes, including imported Packet, its list and
+optional byte field, three stream policies, a view and a camera grant.
+In the other, apple/tool/packages consumes that frame with its own
+vendored schema readers. This avoids duplicating the Apple pump and
+recursive Swift layout logic or merging different base snapshots.
+The Swift references come from the pinned schema generator and the
+original Apple call and view writers. The tests also require the selected
+Swift source path. They do not execute an Xcode build, launch a simulator
+or claim that apple/tool has adopted the new files.
+
+The first standalone test had an unused import (LSR0202). The first
+build join used a reserved name, out (LSR0002). The pipeline template
+also needed the same two-space tab expansion as the implementation.
+The first consumer Wasm run reported “Error: laser_test_apple_rows_0”.
+The entry had returned status 0 and written 1. An arena grew memory
+and detached the JavaScript view, which then had byte length zero.
+The runner now reads from a new view after each call and reports the
+status and result on failure. The archived core Wasm tests were run
+again with this runner. All 2,019 and the sibling import passed.
+
+### Checking the five groups
+
+The clean provider run at cbc23130c4 and the separate named-fault
+run at cb5b827df9 use the same joined K and fixture bytes. The first
+named fault probe got 14 failures but failed its name-set assertion.
+Replacing calls after renaming a test produced test_fault_fault_schema_
+instead of test_fault_schema_. Changing the order fixed the generator.
+Each test calls a private copy with one altered expression. All 14
+expected names had status failed in a complete report with no entry
+errors or exhausted fuel. The independent samples changed a Boolean
+width check and disabled the scan-length rejection. They failed one
+of six and two of 100 tests respectively. Neither unchanged file
+failed. provider-evidence.json records the two runs together. The
+current check.sh providers command executes both groups in one run.
+
+The repository gate exceeded its 60-second budget twice on the shared
+machine. Both logs reported “4 check(s) failed in 60.20s” with ETIMEDOUT
+during caps tests, issues and reference checks. The seven budget
+categories passed. The remaining commands run separately passed 22/22
+cap tests, issue format and 2,305 references across 337 documents with
+zero errors and zero unchecked. The single timed gate did not pass.
+
+Across the 136 archived schema files all input hashes were unchanged.
+The Rust fixtures for iOS and macOS matched exactly. The standalone
+consumer passed six tests, the build join 100 (82 discovery, 16 alias
+and two local builds), and the Apple writers two, each on native O3,
+ASan/UBSan, Pilot and Wasm. Both the clean archive and a separate
+K-only run produced 37 schema_ bindings. Lean approved 6,641 of 9,849
+sites on each target, retaining 3,208 checks. The K-only command also
+matched the earlier core hash and proof counts. Core implementation,
+vector bytes, adapter and benchmark sources were unchanged from
+2b23005f9f. The earlier integrated and benchmark results remain the
+core evidence. No additional rung is claimed.
+
+## Independent audit of 03cc742837, second review
+
+Before editing K I ran the three original populations against the old
+library and the pinned Rust tree. I recorded 67,342 Contract, 112,390
+module TOML and 104,209 protocol TOML differences. An initial fixed
+replay with the added review cases failed on 32 Contract answers and
+nine answers from each TOML reader. The generated inputs and the
+historical index masks are committed. Each digest covers little-endian
+u32 input length, Rust output length and success flag, followed by the
+input and exact Rust output. The original seed, rate and iteration
+order are part of the regression corpus.
+
+Contract now scans a prefix or synthesized shape with the shared lexer.
+It recognizes import tokens independently of spaces, rotates the emitted
+name list after the path and delays duplicate-field reporting until the
+shape has parsed. The lexer and parser may fail on different lines.
+The earlier line wins and a lexical error takes priority on the same
+line. The development replay went from 67,342 differences to 254 to
+16 to one to zero. The last case had a multiline import followed by a
+bare CR. The diagnostic for a missing close must stay on the line of
+the unexpected token.
+
+The old TOML code guessed syntax categories from a byte position. The
+published reader supplies three diagnostic words. Its matching K
+formatter now consumes all three. The schema walk distinguishes tagged
+enum payloads from discriminants, buffered content from direct fields
+and the span of a list from an element within it. A conversion failure
+can occur inside an ignored field. It competes with the typed error in
+sorted map order. The retry preserves offsets by replacing each failed
+numeric token with a same-width padded placeholder, then restoring the
+original spans and kinds in the private tape. It reads only the three
+published diagnostic words on failure.
+
+The standalone Apple files are unchanged relative to aa4e82d684.
+The build uses the complete schema source list, including the TOML
+formatter. The export table names both dependencies for standalone
+receipt traversal and all three for target selection and discovery.
+A clean K-only archive at 9f99471796 built native64 and wasm32. Lean
+approved 6,454 sites with 3,184 residual in the core and 6,801 with
+3,281 residual in the Apple provider on each target. The archive's
+source manifest was unchanged after the run.
+
+### Adapter and mutation checks after the second review
+
+The native driver compared all three million review entries successfully.
+The recorded failing index sets yielded the three expected digests.
+All 448 schema functions were entered on a separate trace build.
+A four-case follow-up caught a distinction between a lexer refusal
+and the type parser's identical message. An unqualified substitution
+had exercised only the later parser, which the lexer normally bypasses.
+The check now tests both. The buffered wide-integer check has the
+same issue, so it too has a private case and a separate public fault.
+
+The aliased Rust fallback returned the original package ID despite
+K returning a different valid ID. It passed 34 tests and all 44 call
+markers, then failed the new challenge with “module_schema_from_toml
+ignored the changed K package ID”. Early challenge trials failed to
+observe seven results. Some callers observe only the success status.
+The surface now also checks those results, and the binding challenge
+can change status. All 75 independent Rust substitutions were rejected
+in a separate run. See AUDIT-RESPONSE.md for the limits of this check.
+
+A preliminary seed sweep found escapes on short buffers in the
+reserved-name formatter, core and view construction, boolean output,
+and the “one of ” prefix in TOML diagnostics. It also found an unchecked
+digit separator and an overly broad struct tag range. Added checks
+include direct calls to catch errors before public retry logic can
+mask them. The compiler caught the deliberately faulty boolean write
+with “bytes.set(0) out of bounds (len=0)” in Pilot and the native
+arms indicated traps. Three other surviving edits are equivalent.
+The reasons are in mutation-survivors.tsv.
+
+Clean archive 2a4b5c8e1d passed 2,102 vectors, 20 boundaries and 232
+named faults. It stopped at “AssertionError” on toml_decode.lsrk:206,
+where dropping “one of ” on a short buffer survived the independent
+sample. Archive 4f5bdb35a2 passed the 2,102 vectors and 21 boundaries.
+I stopped that run when the first run's per-trial logs showed two
+syntax rejections, “expected exclusive upper bound '..<'”. kmutate
+can change a range into ..<=, which is invalid K. It also prints rows
+in source order rather than trial order. The runner now associates
+outcomes with unique source lines, records both rejections separately
+and runs a fourth candidate in each affected file. Neither rejection
+counts as a test failure. Scratch copies containing only the candidate
+source were used to inspect the emitted edits. They supply no evidence.
+
+I compared all nine Contract and two Plan files byte for byte with
+their recorded aa1a78cb3 revisions. The frozen types also match the
+current integrated files. Two current Contract cursor files add public
+entry points and the Plan lookup file has changed since that pin.
+The Plan extension operation still takes arenas. The TOML formatter
+matches base/toml/diagnostic.lsrk, outside the numbered 007 snapshot.
+
+The next run at 0ad2675f3b passed 2,102 vectors and 21 boundaries,
+then refused 160 named faults before a development build failed with
+“Lean cutpoint check failed” in the capacity loop in the cloned TOML
+test. The runner gave that batch no credit. The fixed test compares
+the entire expected diagnostic, iterates over its 80-byte length and
+uses a fresh count in each iteration. The same fault library then
+built and the standalone test passed on all three arms.
+
+A separate clean run of ./check.sh providers at 0ad2675f3b matched
+the pinned Rust fixtures and passed six consumers, 100 joined tests
+and two Apple writers on the three native arms and Wasm. Both
+provider samples and all 14 named changes were refused. The archive's
+149 tracked inputs were unchanged. The repository gate first timed
+out after 60.01 seconds at ref-check. A separate ref-check and then
+the unchanged npm run check passed. The latter took 28.85 seconds
+with seven budget categories, 22 cap checks, issue format and 2,371
+references across 337 documents, zero errors and zero unchecked.
+
+### Clean verification at b15441c639
+
+The core linked library SHA-256 is
+56dc3de332b7af271738c1db3a81011ee8661617f93e76161c1ea15ece6b3aa3.
+All 10 base files matched snapshot 007. The freshly harvested corpus
+matched the 2,102 fixed vectors byte for byte. All vectors and 21
+boundaries passed on O3, ASan/UBSan, Pilot and Wasm. Lean approved
+6,454 sites and retained 3,184 checks on each target. The complete
+trace reached 448 schema functions. The 232 named faults all failed
+their own test. Of 38 fresh independent edits across 12 files, 33
+were caught, three equivalent and two invalid K. In addition 42
+earlier samples remain, 38 from 91ed8193 and four from 3214567e.
+The constant Unicode table has no candidate. No sample is exhaustive.
+
+All 15 million seeded grammar comparisons and 1,112,064 Unicode
+scalars passed. The 121,577 “panic” entries in the grammar ledger
+are expected -2 statuses on unsupported publication tags. The
+adapter maps that status to a panic. These are deliberate invalid
+frames. All three million independent review comparisons matched
+including the original 283,941 differences. All 2,102 linked calls,
+65 surface outputs, 34 schema tests, six receipts tests, 75 changed
+answer checks and 75 substitution controls passed. See the audit
+response for details of each negative control.
+
+In a separate clean bench run with the same production sources the
+500,000 Pascal slugs had median elapsed time of 95,856,084 ns and
+peak process RSS of 2,179,072 bytes for Rust and 71,235,166 ns and
+2,162,688 bytes for K. Seven alternating pairs after warmup are in
+oracle/baseline.json. This covers one naming loop on a shared host.
+
+The same unmodified ./check.sh finished with exit zero after checking
+the Apple extension. All 108 tests passed on O3, ASan/UBSan, Pilot
+and Wasm. The original Rust fixtures agreed. All 14 named and two
+sampled faults failed tests. Lean approved 6,801 sites and retained
+3,281 checks per target. All 37 schema bindings were present. All
+149 archived input hashes matched before and after. The repository
+check then passed in 23.83 seconds. No Apple application, platform
+build or simulator execution is claimed.

@@ -1,5 +1,5 @@
 fn ce_routes_empty_flight() -> CeRoutesFlight:
-	return CeRoutesFlight(selected: false, names: 0, pending: 0, flying: 0, active: false, session: 0, revision: 0, generation: 0)
+	return CeRoutesFlight(selected: false, names: 0, pending: 0, active:false, bound:ce_command_freeze(session:0,generation:0,revision:0,count:0))
 
 pub fn test_ce_routes_flight_ids() -> bool:
 	var state=ce_routes_empty_flight()
@@ -76,15 +76,15 @@ pub fn test_ce_routes_flight_revision() -> bool:
 		if i==3: b=1
 		let ok=ce_routes_deliver(bind: true, present: i!=1, session: 7, revision: 11, generation: 13, pending: p.as_slice().take(a), edit dst: f.as_mut_slice().take_mut(b), edit state:)
 		if ok!=(i!=2 and i!=3): return false
-		if i<4 and (state.active or state.pending!=2 or state.flying!=0): return false
-	if state.pending!=0 or not state.active or state.flying!=2 or f[0]!=p[0] or f[1]!=p[1]: return false
-	if state.session!=7 or state.revision!=11 or state.generation!=13: return false
+		if i<4 and (state.active or state.pending!=2 or state.bound.count!=0): return false
+	if state.pending!=0 or not state.active or state.bound.count!=2 or f[0]!=p[0] or f[1]!=p[1]: return false
+	if state.bound.session!=7 or state.bound.revision!=11 or state.bound.generation!=13: return false
 	if ce_routes_showing(state:, ids: p.as_slice(), pending: p.as_slice(), flight: f.as_slice().take(1)): return false
 	if not ce_routes_showing(state:, ids: p.as_slice(), pending: p.as_slice(), flight: f.as_slice()): return false
 	state.pending=1
 	if ce_routes_showing(state:, ids: p.as_slice(), pending: p.as_slice().take(0), flight: f.as_slice()): return false
 	if not ce_routes_deliver(bind: false, present: false, session: 0, revision: 0, generation: 0, pending: p.as_slice(), edit dst: answer.as_mut_slice(), edit state:): return false
-	if state.pending!=0 or state.flying!=2 or answer[0]!=p[0] or answer[1]!=0: return false
+	if state.pending!=0 or state.bound.count!=2 or answer[0]!=p[0] or answer[1]!=0: return false
 	for i in 0..<5:
 		var a: u32=2
 		var b: u32=2
@@ -95,29 +95,51 @@ pub fn test_ce_routes_flight_revision() -> bool:
 		let code=ce_routes_receive(accepted: i!=0, emit: true, session: 7, revision: 11, generation: g, flight: f.as_slice().take(a), edit dst: answer.as_mut_slice().take_mut(b), edit state:)
 		if i<2 and code!=i: return false
 		if (i==2 or i==3) and code!=3: return false
-		if i<4 and (not state.active or state.flying!=2): return false
+		if i<4 and (not state.active or state.bound.count!=2): return false
 		if i==4 and code!=2: return false
-	if state.flying!=0 or state.active or state.session!=0 or state.revision!=0 or state.generation!=0 or answer[0]!=p[0] or answer[1]!=p[1]: return false
+	if state.bound.count!=0 or state.active or state.bound.session!=0 or state.bound.revision!=0 or state.bound.generation!=0 or answer[0]!=p[0] or answer[1]!=p[1]: return false
 	state.names=1
 	state.pending=1
 	state.active=true
-	state.flying=1
+	state.bound=ce_command_freeze(session:9,generation:3,revision:5,count:1)
 	if ce_routes_release_dialog(open: true, edit state:)!=15: return false
-	return state.names==0 and state.pending==0 and not state.active and state.flying==0 and state.selected
+	return state.names==0 and state.pending==0 and not state.active and state.bound.count==0 and state.selected
 
 pub fn test_ce_routes_flight_clear_only() -> bool:
 	var state=ce_routes_empty_flight()
 	state.active=true
-	state.flying=1
+	state.bound=ce_command_freeze(session:9,generation:3,revision:5,count:1)
 	state.names=3
 	state.pending=2
-	state.session=9
-	state.revision=5
-	state.generation=3
 	if ce_routes_release_dialog(open: false, edit state:)!=0: return false
-	if not state.active or state.flying!=1 or state.names!=3 or state.pending!=2: return false
+	if not state.active or state.bound.count!=1 or state.names!=3 or state.pending!=2: return false
 	var f: FixedArray[u64,1]=fixed_new()
 	var dst: FixedArray[u64,1]=fixed_new()
 	f[0]=12884901889
 	if ce_routes_receive(accepted: true, emit: false, session: 9, revision: 5, generation: 3, flight: f.as_slice(), edit dst: dst.as_mut_slice().take_mut(0), edit state:)!=2: return false
-	return not state.active and state.flying==0 and state.names==3 and state.pending==2
+	return not state.active and state.bound.count==0 and state.names==3 and state.pending==2
+
+pub fn test_ce_routes_empty_receipt() -> bool:
+	var state=ce_routes_empty_flight()
+	state.selected=true
+	var src: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u64,1]=fixed_new()
+	if ce_routes_receive(accepted:true,emit:true,session:0,revision:0,generation:0,flight:src.as_slice(),edit dst:dst.as_mut_slice(),edit state:)!=1: return false
+	if not ce_routes_deliver(bind:true,present:true,session:0,revision:7,generation:0,pending:src.as_slice(),edit dst:dst.as_mut_slice(),edit state:): return false
+	if not state.active: return false
+	if ce_routes_receive(accepted:true,emit:true,session:0,revision:6,generation:0,flight:src.as_slice(),edit dst:dst.as_mut_slice(),edit state:)!=1: return false
+	if not state.active: return false
+	if ce_routes_receive(accepted:true,emit:true,session:0,revision:7,generation:0,flight:src.as_slice(),edit dst:dst.as_mut_slice(),edit state:)!=2: return false
+	return not state.active
+
+pub fn test_ce_routes_exact_buffers() -> bool:
+	var state=ce_routes_empty_flight()
+	var close: FixedArray[u64,1]=fixed_new()
+	var show: FixedArray[u64,1]=fixed_new()
+	close[0]=17179869185
+	show[0]=12884901889
+	state.names=1
+	state.pending=1
+	state.active=true
+	state.bound=ce_command_freeze(session:4,generation:2,revision:7,count:1)
+	return ce_routes_showing(state:,ids:close.as_slice(),pending:close.as_slice(),flight:show.as_slice())

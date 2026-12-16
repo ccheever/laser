@@ -1,5 +1,6 @@
 """Exercise every shared field through a real, unchanged native import."""
 from pathlib import Path
+from test_report import OPTIONS, validate as check_report
 import json
 import os
 import re
@@ -60,13 +61,13 @@ def probe(root, work, rust):
             raise SystemExit(p.stdout[-2300:])
         return p.stdout
     run('build','consumer.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libconsumer.a')
-    output = run('test','consumer.lsrk')
-    assert f'{len(records)}/{len(records)} passed' in output, output[-1000:]
+    count = check_report(run('test','consumer.lsrk',*OPTIONS),'consumer.lsrk')
+    assert count == len(records)
     from loans import exercise
     summary = dict(base_snapshots=base, record_loans=exercise(text, work, rust), native_imports=len(records), fields=sum(fields.values()), layouts=fields,
                    release_lean=True, test_arms=3)
     (work/'imports.json').write_text(json.dumps(summary,indent=2)+'\n')
-    print(f'{len(records)} native imports, {sum(fields.values())} fields.',output.strip())
+    print(f'{len(records)} native imports, {sum(fields.values())} fields.')
 
 
 if __name__ == '__main__':

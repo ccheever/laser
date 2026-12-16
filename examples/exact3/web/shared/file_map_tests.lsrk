@@ -187,3 +187,24 @@ pub fn test_web_files_flat_edges() -> bool:
 	let n=web_files_store(index:, bytes:, edit dst: exact.as_mut_slice())
 	if n!=19 or web_files_stored_len(index:)!=19: return false
 	return exact.as_slice().eq_at(0, b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00a\x02\x00\x00\x00bc")
+
+// A single row's path outside the arena is refused by valid itself, and
+// a path ordered after its own prefix is refused even when the byte after
+// the prefix in the arena is larger.
+pub fn test_web_files_valid_edges() -> bool:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if web_files_insert(edit index:, edit bytes:, path: b"a", content: b"z")!=0: return false
+	let a=index[0]
+	index[0]=WebFile(path: bytes.len+1, path_len: 0, body: a.body, body_len: a.body_len)
+	if web_files_valid(index:, bytes:): return false
+	index[0]=a
+	if web_files_insert(edit index:, edit bytes:, path: b"ab", content: b"1")!=1: return false
+	let ab=index[1]
+	index[0]=ab
+	index[1]=a
+	if web_files_valid(index:, bytes:): return false
+	index[0]=a
+	index[1]=ab
+	return web_files_valid(index:, bytes:)

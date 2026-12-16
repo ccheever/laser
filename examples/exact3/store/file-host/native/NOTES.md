@@ -21,6 +21,13 @@ only under cfg(test) on the parent explore_tests module. Preserve the
 inventory kind. A replayed status here describes the Rust cases only.
 The reference history generator and oracle remain in Rust.
 
+The six direct cases in r4_tests.rs pass the layout size to the K
+volume check. The three-slot case stops before partition operations.
+The five current files pass this check. The volume and native runs
+retain the original Rust assertions on all later behavior. See
+native/r4.json and run python3 -B checks/trace.py native from the
+crate root after both standalone integrations.
+
 ## Checks
 
 Run `./check.sh` in this directory. The shared runner records the Rust

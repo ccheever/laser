@@ -1,0 +1,186 @@
+from "shared.lsrk" import T262Span, T262Row
+
+fn t262_name(tag: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if tag==0: return t262_put(edit dst:,pos:,s:b"passed")
+	if tag==1: return t262_put(edit dst:,pos:,s:b"passed-strict")
+	if tag==2: return t262_put(edit dst:,pos:,s:b"failed")
+	if tag==3: return t262_put(edit dst:,pos:,s:b"refused")
+	if tag==4: return t262_put(edit dst:,pos:,s:b"trapped")
+	if tag==5: return t262_put(edit dst:,pos:,s:b"timed-out")
+	if tag==6: return t262_put(edit dst:,pos:,s:b"unsupported")
+	return 0xffffffff
+
+fn t262_flat(s: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	var n=t262_put(edit dst:,pos:,s:b"\x09")
+	if n>dst.len or s.len>dst.len-n: return 0xffffffff
+	for i in 0..<s.len:
+		var c=s[i]
+		if c==9 or c==10 or c==13: c=32
+		dst[n]=c
+		n+=1
+	return n
+
+@export_abi
+pub fn t262_reply(path: Slice[u8],with_path: bool,tag: u32,a,b: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var n: u32=0
+	if with_path:
+		n=t262_put(edit dst:,pos:n,s:path)
+		n=t262_put(edit dst:,pos:n,s:b"\x09")
+	n=t262_name(tag:,edit dst:,pos:n)
+	if tag==0 or tag==1 or tag==5: return n
+	n=t262_flat(s:a,edit dst:,pos:n)
+	if tag==3: return t262_flat(s:b,edit dst:,pos:n)
+	return n
+
+// A mismatched path retires the worker. An unknown state on the right
+// path is a trap for this case alone. The first payload uses [0,1),
+// the second starts at span 2 and includes all remaining tabs.
+@export_abi
+pub fn t262_read_reply(path,line: Slice[u8],edit spans: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if spans.len<3: return 9
+	let tab=t262_byte(s:line,p:0,ch:9)
+	if tab==line.len or not t262_eq(a:line.take(tab),b:path):
+		var n=t262_put(edit dst:,pos:0,s:b"worker answered ")
+		n=t262_debug(edit dst:,pos:n,s:line)
+		n=t262_put(edit dst:,pos:n,s:b" for ")
+		spans[0]=t262_put(edit dst:,pos:n,s:path)
+		return 7
+	let start=tab+1
+	let p=t262_byte(s:line,p:start,ch:9)
+	let a=t262_next(s:line,lf:p)
+	let end=t262_byte(s:line,p:a,ch:9)
+	spans[0]=a
+	spans[1]=end
+	spans[2]=t262_next(s:line,lf:end)
+	var buf: FixedArray[u8,16]=fixed_new()
+	for tag in 0..<7:
+		let len=t262_name(tag:,edit dst:buf.as_mut_slice(),pos:0)
+		if t262_eq(a:line.take(p).tail(start),b:buf.as_slice().take(len)): return tag
+	let n=t262_put(edit dst:,pos:0,s:b"worker wrote ")
+	spans[0]=t262_debug(edit dst:,pos:n,s:line.tail(start))
+	return 8
+
+@export_abi
+pub fn t262_command(first,second: Slice[u8],present: bool) -> u32:
+	if t262_eq(a:first,b:b"verify"): return 1
+	if t262_eq(a:first,b:b"run"): return 2
+	if t262_eq(a:first,b:b"worker"): return 3
+	if t262_eq(a:first,b:b"sample"):
+		if present and not t262_at(s:second,p:0,word:b"--"): return 4
+		return 5
+	return 0
+
+// Action 0 reuse, 1 kill and reap mismatch, 2 kill timeout, 3 reap crash.
+@export_abi
+pub fn t262_worker(event: u32,matched: bool) -> u32:
+	if event==1: return 2
+	if event==2: return 3
+	if not matched: return 1
+	return 0
+
+// Return one past the first matching argument. len is the absent
+// sentinel for a valued option, including a trailing flag without value.
+@export_abi
+pub fn t262_option(args: Slice[u8],ends: Slice[u32],key: u32) -> u32:
+	if key==2: return t262_lookup(data:args,ends:,name:b"--write-ledger")
+	var i=t262_lookup(data:args,ends:,name:b"--jobs")
+	if key==1: i=t262_lookup(data:args,ends:,name:b"--records")
+	if i>=ends.len: return ends.len
+	return i+1
+
+@export_abi
+pub fn t262_jobs(s: Slice[u8],cores: u64) -> u64:
+	facets fuel
+	if s.len>0:
+		let n=t262_number(s:)
+		if n!=0: return n
+		var p: u32=0
+		if s[0]==43: p=1
+		if p<s.len:
+			while p<s.len and s[p]==48: p+=1
+			if p==s.len: return 0
+	if cores==0: return 1
+	return (cores/2)+(cores&1)
+
+@export_abi
+pub fn t262_threads(requested: u64) -> u64:
+	if requested==0: return 1
+	return requested
+
+// Only the host lock is shared. Exhaustion never advances the cursor.
+@export_abi
+pub fn t262_claim(edit cursor: Slice[u64],count: u64) -> u64:
+	if cursor.len!=1 or cursor[0]>=count: return count
+	let i=cursor[0]
+	cursor[0]=i+1
+	return i
+
+@export_abi
+pub fn t262_feature(edit counts: Slice[u64],tag: u32) -> bool:
+	if counts.len!=3 or tag>=7: return false
+	var i=tag
+	if i>2: i=2
+	counts[i]+=1
+	return true
+
+// Sort observations once. Adjacent equal names form a group. The
+// bounded report retains the first forty groups by failure count,
+// preserving key order on ties. No per-feature heap or host map.
+@export_abi
+pub fn t262_features(data: Slice[u8],rows: Slice[T262Row],edit ids: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var counts: FixedArray[u64,3]=fixed_new()
+	if not t262_order(data:,rows:,values:counts.as_slice(),mode:0,edit ids:): return 0xffffffff
+	var keys: FixedArray[T262Row,40]=fixed_new()
+	var pass: FixedArray[u64,40]=fixed_new()
+	var strict: FixedArray[u64,40]=fixed_new()
+	var misses: FixedArray[u64,40]=fixed_new()
+	var kept: u32=0
+	var i: u32=0
+	while i<rows.len:
+		let first=rows[ids[i]]
+		let name=data.take(first.key.hi).tail(first.key.lo)
+		for c in 0..<3: counts[c]=0
+		while i<rows.len:
+			let r=rows[ids[i]]
+			if not t262_eq(a:name,b:data.take(r.key.hi).tail(r.key.lo)): break
+			if not t262_feature(edit counts:counts.as_mut_slice(),tag:r.tag): return 0xffffffff
+			i+=1
+		var k=kept
+		while k>0 and misses[k-1]<counts[2]:
+			if k<40:
+				keys[k]=keys[k-1]
+				pass[k]=pass[k-1]
+				strict[k]=strict[k-1]
+				misses[k]=misses[k-1]
+			k=k-1
+		if k<40:
+			keys[k]=first
+			pass[k]=counts[0]
+			strict[k]=counts[1]
+			misses[k]=counts[2]
+			if kept<40: kept+=1
+	var n: u32=0
+	for j in 0..<kept:
+		let span=keys[j].key
+		n=t262_put(edit dst:,pos:n,s:b"| ")
+		n=t262_put(edit dst:,pos:n,s:data.take(span.hi).tail(span.lo))
+		n=t262_put(edit dst:,pos:n,s:b" | ")
+		n=t262_dec(edit dst:,pos:n,value:pass[j])
+		n=t262_put(edit dst:,pos:n,s:b" | ")
+		n=t262_dec(edit dst:,pos:n,value:strict[j])
+		n=t262_put(edit dst:,pos:n,s:b" | ")
+		n=t262_dec(edit dst:,pos:n,value:misses[j])
+		n=t262_put(edit dst:,pos:n,s:b" |\x0a")
+	return n
+
+@export_abi
+pub fn t262_reason_row(index: u32,reason: Slice[u8],count: u64,edit dst: Slice[u8]) -> u32:
+	if index>=60: return 0
+	var n=t262_put(edit dst:,pos:0,s:b"| ")
+	for i in 0..<reason.len:
+		if reason[i]==124: n=t262_put(edit dst:,pos:n,s:b"\x5c")
+		n=t262_put(edit dst:,pos:n,s:reason.take(i+1).tail(i))
+	n=t262_put(edit dst:,pos:n,s:b" | ")
+	n=t262_dec(edit dst:,pos:n,value:count)
+	return t262_put(edit dst:,pos:n,s:b" |\x0a")

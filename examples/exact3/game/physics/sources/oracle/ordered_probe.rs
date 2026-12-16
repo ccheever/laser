@@ -89,10 +89,26 @@ pub(super) fn ordered_probe() {
             phased &= stage == 4;
             previous = Some(owner);
         }
+        let mut state=[0;3];
+        let mut receipt=0;
+        let mut valid=true;
+        let walked=loop {
+            let row=&rows[state[0] as usize];
+            let id=row.binding.collider;
+            match bridge::ps_saved_step(n.into(),key(id),receipt,valid,&mut state).unwrap(){
+                0=>break false,
+                1=>receipt=key(row.receipt.owner()),
+                2=>valid=row.motion.check(id).is_ok(),
+                3=>valid=true, // Generated slots are empty.
+                4=>break true,
+                5=>continue,
+                _=>unreachable!(),
+            }
+        };
         let data = exact_game_data::encode(&Obstacles::new(rows));
         let rust = exact_game_data::decode::<Obstacles>(&data).is_ok();
-        if (whole, phased) != (rust, rust) {
-            panic!("index mismatch at {case}, seed {seed}, Rust {rust}, K {whole} {phased}, input {data:?}");
+        if (whole, phased, walked) != (rust, rust, rust) {
+            panic!("index mismatch at {case}, seed {seed}, Rust {rust}, K {whole} {phased} {walked}, input {data:?}");
         }
         counts[rust as usize] += 1;
     }

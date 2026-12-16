@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -15,24 +15,24 @@
         "command": "$LASER build modules.lsrk --release --lean --static-lib libmodules.a --emit-abi abi",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 1952,
-        "residual": 571
+        "approved": 1953,
+        "residual": 570
       },
       {
         "name": "wasm_build",
-        "command": "$LASER build wasm.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --wasm-export laser_test_cli_modules_exhaustion --wasm-export laser_test_cli_modules_malformed --wasm-export laser_test_cli_modules_arities --wasm-export laser_test_cli_modules_publish --wasm-export laser_test_cli_modules_word_window --wasm-export laser_test_cli_modules_scalar_domains --wasm-export laser_test_cli_modules_schema_rows --wasm-export laser_test_cli_modules_import_window --wasm-export laser_test_cli_modules_order --wasm-export laser_test_cli_modules_guard_edges --wasm-export laser_test_cli_modules_query_guards --wasm-export laser_test_cli_modules_list_growth_boundary --wasm-export laser_test_cli_modules_typed_order --wasm-export laser_test_cli_modules_schema_0 --wasm-export laser_test_cli_modules_reason_1 --wasm-export laser_test_cli_modules_written_2 --wasm-export laser_test_cli_modules_schema_3 --wasm-export laser_test_cli_modules_written_4 --wasm-export laser_test_cli_modules_schema_5 --wasm-export laser_test_cli_modules_written_6 --wasm-export laser_test_cli_modules_reason_7 --wasm-export laser_test_cli_modules_written_8 --wasm-export laser_test_cli_modules_schema_9 --wasm-export laser_test_cli_modules_written_10 --wasm-export laser_test_cli_modules_schema_11 --wasm-export laser_test_cli_modules_written_12 --wasm-export laser_test_cli_modules_schema_13 --wasm-export laser_test_cli_modules_written_14 --wasm-export laser_test_cli_modules_schema_15 --wasm-export laser_test_cli_modules_written_16 --wasm-export laser_test_cli_modules_schema_17 --wasm-export laser_test_cli_modules_written_18 --wasm-export laser_test_cli_modules_schema_19 --wasm-export laser_test_cli_modules_written_20 --wasm-export laser_test_cli_modules_schema_21 --wasm-export laser_test_cli_modules_written_22 --wasm-export laser_test_cli_modules_schema_23 --wasm-export laser_test_cli_modules_written_24 --wasm-export laser_test_cli_modules_schema_25 --wasm-export laser_test_cli_modules_written_26 --wasm-export laser_test_cli_modules_reason_27 --wasm-export laser_test_cli_modules_written_28 --wasm-export laser_test_cli_modules_reason_29 --wasm-export laser_test_cli_modules_written_30 --wasm-export laser_test_cli_modules_reason_31 --wasm-export laser_test_cli_modules_written_32 --wasm-export laser_test_cli_modules_schema_33 --wasm-export laser_test_cli_modules_written_34 --wasm-export laser_test_cli_modules_schema_35 --wasm-export laser_test_cli_modules_written_36 --wasm-export laser_test_cli_modules_schema_37 --wasm-export laser_test_cli_modules_written_38 --wasm-export laser_test_cli_modules_schema_39 --wasm-export laser_test_cli_modules_written_40 --wasm-export laser_test_cli_modules_schema_41 --wasm-export laser_test_cli_modules_written_42 --wasm-export laser_test_cli_modules_schema_43 --wasm-export laser_test_cli_modules_written_44 --wasm-export laser_test_cli_modules_schema_45 --wasm-export laser_test_cli_modules_written_46 --wasm-export laser_test_cli_modules_schema_47 --wasm-export laser_test_cli_modules_written_48 --wasm-export laser_test_cli_modules_schema_49 --wasm-export laser_test_cli_modules_written_50 --wasm-export laser_test_cli_modules_schema_51 --wasm-export laser_test_cli_modules_written_52 --wasm-export laser_test_cli_modules_reason_53 --wasm-export laser_test_cli_modules_written_54 --wasm-export laser_test_cli_modules_reason_55 --wasm-export laser_test_cli_modules_written_56 --wasm-export laser_test_cli_modules_schema_57 --wasm-export laser_test_cli_modules_written_58 --wasm-export laser_test_cli_modules_schema_59 --wasm-export laser_test_cli_modules_written_60 --wasm-export laser_test_cli_modules_schema_61 --wasm-export laser_test_cli_modules_schema_62 --wasm-export laser_test_cli_modules_reason_63 --wasm-export laser_test_cli_modules_reason_64 --wasm-export laser_test_cli_modules_reason_65 --wasm-export laser_test_cli_modules_schema_66 --wasm-export laser_test_cli_modules_expand_67 --wasm-export laser_test_cli_modules_expand_68 --wasm-export laser_test_cli_modules_expand_69 --wasm-export laser_test_cli_modules_expand_70 --wasm-export laser_test_cli_modules_expand_71 --wasm-export laser_test_cli_modules_expand_72 --wasm-export laser_test_cli_modules_expand_73 --wasm-export laser_test_cli_modules_expand_74 --wasm-export laser_test_cli_modules_expand_75 --wasm-export laser_test_cli_modules_expand_76 --wasm-export laser_test_cli_modules_expand_77 --wasm-export laser_test_cli_modules_expand_78 --wasm-export laser_test_cli_modules_expand_79 --wasm-export laser_test_cli_modules_expand_80 --wasm-export laser_test_cli_modules_expand_81 --wasm-export laser_test_cli_modules_expand_82 --wasm-export laser_test_cli_modules_expand_83 --wasm-export laser_test_cli_modules_expand_84 --wasm-export laser_test_cli_modules_expand_85 --wasm-export laser_test_cli_modules_expand_86 --wasm-export laser_test_cli_modules_expand_87 --wasm-export laser_test_cli_modules_expand_88 --wasm-export laser_test_cli_modules_bind_89 --wasm-export laser_test_cli_modules_bind_90 --wasm-export laser_test_cli_modules_expand_91 --wasm-export laser_test_cli_modules_missing_scope_92 --wasm-export laser_test_cli_modules_missing_scope_93 --wasm-export laser_test_cli_modules_expand_94 --wasm-export laser_test_cli_modules_expand_95 --wasm-export laser_test_cli_modules_expand_96 --wasm-export laser_test_cli_modules_expand_97 --wasm-export laser_test_cli_modules_expand_98 --wasm-export laser_test_cli_modules_expand_99 --wasm-export laser_test_cli_modules_expand_100 --wasm-export laser_test_cli_modules_expand_101 --wasm-export laser_test_cli_modules_expand_102 --wasm-export laser_test_cli_modules_expand_103 --wasm-export laser_test_cli_modules_expand_104 --wasm-export laser_test_cli_modules_expand_105 --wasm-export laser_test_cli_modules_bind_106 --wasm-export laser_test_cli_modules_expand_107 --wasm-export laser_test_cli_modules_bind_108 --wasm-export laser_test_cli_modules_expand_109 --wasm-export laser_test_cli_modules_outer_110 --wasm-export laser_test_cli_modules_bind_111 --wasm-export laser_test_cli_modules_expand_112 --wasm-export laser_test_cli_modules_outer_113 --wasm-export laser_test_cli_modules_bind_114 --wasm-export laser_test_cli_modules_expand_115 --wasm-export laser_test_cli_modules_outer_116 --wasm-export laser_test_cli_modules_bind_117 --wasm-export laser_test_cli_modules_expand_118 --wasm-export laser_test_cli_modules_outer_119 --wasm-export laser_test_cli_modules_bind_120 --wasm-export laser_test_cli_modules_expand_121 --wasm-export laser_test_cli_modules_outer_122 --wasm-export laser_test_cli_modules_bind_123 --wasm-export laser_test_cli_modules_expand_124 --wasm-export laser_test_cli_modules_outer_125 --wasm-export laser_test_cli_modules_bind_126 --wasm-export laser_test_cli_modules_expand_127 --wasm-export laser_test_cli_modules_outer_128 --wasm-export laser_test_cli_modules_bind_129 --wasm-export laser_test_cli_modules_expand_130 --wasm-export laser_test_cli_modules_expand_131 --wasm-export laser_test_cli_modules_expand_132 --wasm-export laser_test_cli_modules_expand_133 --wasm-export laser_test_cli_modules_expand_134 --wasm-export laser_test_cli_modules_expand_135 --wasm-export laser_test_cli_modules_expand_136 --wasm-export laser_test_cli_modules_expand_137 --wasm-export laser_test_cli_modules_expand_138 --wasm-export laser_test_cli_modules_expand_139 --wasm-export laser_test_cli_modules_expand_140 --wasm-export laser_test_cli_modules_expand_141 --wasm-export laser_test_cli_modules_expand_142 --wasm-export laser_test_cli_modules_expand_143 --wasm-export laser_test_cli_modules_expand_144 --wasm-export laser_test_cli_modules_expand_145 --wasm-export laser_test_cli_modules_expand_146 --wasm-export laser_test_cli_modules_expand_147 --wasm-export laser_test_cli_modules_expand_148 --wasm-export laser_test_cli_modules_expand_149 --wasm-export laser_test_cli_modules_expand_150 --wasm-export laser_test_cli_modules_expand_151 --wasm-export laser_test_cli_modules_expand_152 --wasm-export laser_test_cli_modules_expand_153 --wasm-export laser_test_cli_modules_expand_154 --wasm-export laser_test_cli_modules_expand_155 --wasm-export laser_test_cli_modules_expand_156 --wasm-export laser_test_cli_modules_expand_157 --wasm-export laser_test_cli_modules_expand_158 --wasm-export laser_test_cli_modules_expand_159 --wasm-export laser_test_cli_modules_expand_160 --wasm-export laser_test_cli_modules_expand_161 --wasm-export laser_test_cli_modules_expand_162 --wasm-export laser_test_cli_modules_expand_163 --wasm-export laser_test_cli_modules_expand_164 --wasm-export laser_test_cli_modules_expand_165 --wasm-export laser_test_cli_modules_expand_166 --wasm-export laser_test_cli_modules_same_167 --wasm-export laser_test_cli_modules_same_168 --wasm-export laser_test_cli_modules_same_169 --wasm-export laser_test_cli_modules_same_170 --wasm-export laser_test_cli_modules_same_171 --wasm-export laser_test_cli_modules_same_172 --wasm-export laser_test_cli_modules_same_173 --wasm-export laser_test_cli_modules_same_174 --wasm-export laser_test_cli_modules_same_175 --wasm-export laser_test_cli_modules_same_176 --wasm-export laser_test_cli_modules_same_177 --wasm-export laser_test_cli_modules_same_178 --wasm-export laser_test_cli_modules_same_179 --wasm-export laser_test_cli_modules_same_180 --wasm-export laser_test_cli_modules_same_181 --wasm-export laser_test_cli_modules_same_182 --wasm-export laser_test_cli_modules_same_183 --wasm-export laser_test_cli_modules_same_184 --wasm-export laser_test_cli_modules_same_185 --wasm-export laser_test_cli_modules_same_186 --wasm-export laser_test_cli_modules_same_187 --wasm-export laser_test_cli_modules_same_188 --wasm-export laser_test_cli_modules_same_189 --wasm-export laser_test_cli_modules_same_190 --wasm-export laser_test_cli_modules_same_191 --wasm-export laser_test_cli_modules_same_192 --wasm-export laser_test_cli_modules_same_193 --wasm-export laser_test_cli_modules_same_194 --wasm-export laser_test_cli_modules_same_195 --wasm-export laser_test_cli_modules_same_196 --wasm-export laser_test_cli_modules_same_197 --wasm-export laser_test_cli_modules_same_198 --wasm-export laser_test_cli_modules_same_199 --wasm-export laser_test_cli_modules_same_200 --wasm-export laser_test_cli_modules_same_201 --wasm-export laser_test_cli_modules_same_202 --wasm-export laser_test_cli_modules_same_203 --wasm-export laser_test_cli_modules_same_204 --wasm-export laser_test_cli_modules_same_205 --wasm-export laser_test_cli_modules_same_206 --wasm-export laser_test_cli_modules_same_207 --wasm-export laser_test_cli_modules_same_208 --wasm-export laser_test_cli_modules_same_209 --wasm-export laser_test_cli_modules_same_210 --wasm-export laser_test_cli_modules_same_211 --wasm-export laser_test_cli_modules_same_212 --wasm-export laser_test_cli_modules_same_213 --wasm-export laser_test_cli_modules_same_214 --wasm-export laser_test_cli_modules_same_215 --wasm-export laser_test_cli_modules_same_216 --wasm-export laser_test_cli_modules_same_217 --wasm-export laser_test_cli_modules_same_218 --wasm-export laser_test_cli_modules_same_219 --wasm-export laser_test_cli_modules_same_220 --wasm-export laser_test_cli_modules_same_221 --wasm-export laser_test_cli_modules_same_222 --wasm-export laser_test_cli_modules_same_223 --wasm-export laser_test_cli_modules_same_224 --wasm-export laser_test_cli_modules_same_225 --wasm-export laser_test_cli_modules_same_226 --wasm-export laser_test_cli_modules_same_227 --wasm-export laser_test_cli_modules_same_228 --wasm-export laser_test_cli_modules_same_229 --wasm-export laser_test_cli_modules_same_230 --wasm-export laser_test_cli_modules_same_231 --wasm-export laser_test_cli_modules_same_232 --wasm-export laser_test_cli_modules_same_233 --wasm-export laser_test_cli_modules_same_234 --wasm-export laser_test_cli_modules_same_235 --wasm-export laser_test_cli_modules_same_236 --wasm-export laser_test_cli_modules_same_237 --wasm-export laser_test_cli_modules_same_238 --wasm-export laser_test_cli_modules_same_239 --wasm-export laser_test_cli_modules_bind_240 --wasm-export laser_test_cli_modules_expand_241 --wasm-export laser_test_cli_modules_expand_242 --wasm-export laser_test_cli_modules_expand_243 --wasm-export laser_test_cli_modules_expand_244 --wasm-export laser_test_cli_modules_expand_245 --wasm-export laser_test_cli_modules_expand_246 --wasm-export laser_test_cli_modules_expand_247 --wasm-export laser_test_cli_modules_expand_248 --wasm-export laser_test_cli_modules_expand_249 --wasm-export laser_test_cli_modules_expand_250 --wasm-export laser_test_cli_modules_expand_251 --wasm-export laser_test_cli_modules_expand_252 --wasm-export laser_test_cli_modules_expand_253 --wasm-export laser_test_cli_modules_expand_254 --wasm-export laser_test_cli_modules_invalid_sub_255 --wasm-export laser_test_cli_modules_invalid_sub_256 --wasm-export laser_test_cli_modules_invalid_sub_257 --wasm-export laser_test_cli_modules_invalid_sub_258 --wasm-export laser_test_cli_modules_schema_259 -o modules.wasm",
+        "command": "$LASER build wasm.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --wasm-export laser_test_cli_modules_exhaustion --wasm-export laser_test_cli_modules_malformed --wasm-export laser_test_cli_modules_arities --wasm-export laser_test_cli_modules_publish --wasm-export laser_test_cli_modules_word_window --wasm-export laser_test_cli_modules_scalar_domains --wasm-export laser_test_cli_modules_schema_rows --wasm-export laser_test_cli_modules_import_window --wasm-export laser_test_cli_modules_order --wasm-export laser_test_cli_modules_guard_edges --wasm-export laser_test_cli_modules_query_guards --wasm-export laser_test_cli_modules_list_growth_boundary --wasm-export laser_test_cli_modules_typed_order --wasm-export laser_test_cli_modules_schema_0 --wasm-export laser_test_cli_modules_reason_1 --wasm-export laser_test_cli_modules_written_2 --wasm-export laser_test_cli_modules_schema_3 --wasm-export laser_test_cli_modules_written_4 --wasm-export laser_test_cli_modules_schema_5 --wasm-export laser_test_cli_modules_written_6 --wasm-export laser_test_cli_modules_reason_7 --wasm-export laser_test_cli_modules_written_8 --wasm-export laser_test_cli_modules_schema_9 --wasm-export laser_test_cli_modules_written_10 --wasm-export laser_test_cli_modules_schema_11 --wasm-export laser_test_cli_modules_written_12 --wasm-export laser_test_cli_modules_schema_13 --wasm-export laser_test_cli_modules_written_14 --wasm-export laser_test_cli_modules_schema_15 --wasm-export laser_test_cli_modules_written_16 --wasm-export laser_test_cli_modules_schema_17 --wasm-export laser_test_cli_modules_written_18 --wasm-export laser_test_cli_modules_schema_19 --wasm-export laser_test_cli_modules_written_20 --wasm-export laser_test_cli_modules_schema_21 --wasm-export laser_test_cli_modules_written_22 --wasm-export laser_test_cli_modules_schema_23 --wasm-export laser_test_cli_modules_written_24 --wasm-export laser_test_cli_modules_schema_25 --wasm-export laser_test_cli_modules_written_26 --wasm-export laser_test_cli_modules_reason_27 --wasm-export laser_test_cli_modules_written_28 --wasm-export laser_test_cli_modules_reason_29 --wasm-export laser_test_cli_modules_written_30 --wasm-export laser_test_cli_modules_reason_31 --wasm-export laser_test_cli_modules_written_32 --wasm-export laser_test_cli_modules_schema_33 --wasm-export laser_test_cli_modules_written_34 --wasm-export laser_test_cli_modules_schema_35 --wasm-export laser_test_cli_modules_written_36 --wasm-export laser_test_cli_modules_schema_37 --wasm-export laser_test_cli_modules_written_38 --wasm-export laser_test_cli_modules_schema_39 --wasm-export laser_test_cli_modules_written_40 --wasm-export laser_test_cli_modules_schema_41 --wasm-export laser_test_cli_modules_written_42 --wasm-export laser_test_cli_modules_schema_43 --wasm-export laser_test_cli_modules_written_44 --wasm-export laser_test_cli_modules_schema_45 --wasm-export laser_test_cli_modules_written_46 --wasm-export laser_test_cli_modules_schema_47 --wasm-export laser_test_cli_modules_written_48 --wasm-export laser_test_cli_modules_schema_49 --wasm-export laser_test_cli_modules_written_50 --wasm-export laser_test_cli_modules_schema_51 --wasm-export laser_test_cli_modules_written_52 --wasm-export laser_test_cli_modules_reason_53 --wasm-export laser_test_cli_modules_written_54 --wasm-export laser_test_cli_modules_reason_55 --wasm-export laser_test_cli_modules_written_56 --wasm-export laser_test_cli_modules_schema_57 --wasm-export laser_test_cli_modules_written_58 --wasm-export laser_test_cli_modules_schema_59 --wasm-export laser_test_cli_modules_written_60 --wasm-export laser_test_cli_modules_schema_61 --wasm-export laser_test_cli_modules_schema_62 --wasm-export laser_test_cli_modules_reason_63 --wasm-export laser_test_cli_modules_reason_64 --wasm-export laser_test_cli_modules_reason_65 --wasm-export laser_test_cli_modules_schema_66 --wasm-export laser_test_cli_modules_expand_67 --wasm-export laser_test_cli_modules_expand_68 --wasm-export laser_test_cli_modules_expand_69 --wasm-export laser_test_cli_modules_expand_70 --wasm-export laser_test_cli_modules_expand_71 --wasm-export laser_test_cli_modules_expand_72 --wasm-export laser_test_cli_modules_expand_73 --wasm-export laser_test_cli_modules_expand_74 --wasm-export laser_test_cli_modules_expand_75 --wasm-export laser_test_cli_modules_expand_76 --wasm-export laser_test_cli_modules_expand_77 --wasm-export laser_test_cli_modules_expand_78 --wasm-export laser_test_cli_modules_expand_79 --wasm-export laser_test_cli_modules_expand_80 --wasm-export laser_test_cli_modules_expand_81 --wasm-export laser_test_cli_modules_expand_82 --wasm-export laser_test_cli_modules_expand_83 --wasm-export laser_test_cli_modules_expand_84 --wasm-export laser_test_cli_modules_expand_85 --wasm-export laser_test_cli_modules_expand_86 --wasm-export laser_test_cli_modules_expand_87 --wasm-export laser_test_cli_modules_expand_88 --wasm-export laser_test_cli_modules_bind_89 --wasm-export laser_test_cli_modules_bind_90 --wasm-export laser_test_cli_modules_expand_91 --wasm-export laser_test_cli_modules_missing_scope_92 --wasm-export laser_test_cli_modules_missing_scope_93 --wasm-export laser_test_cli_modules_expand_94 --wasm-export laser_test_cli_modules_expand_95 --wasm-export laser_test_cli_modules_expand_96 --wasm-export laser_test_cli_modules_expand_97 --wasm-export laser_test_cli_modules_expand_98 --wasm-export laser_test_cli_modules_expand_99 --wasm-export laser_test_cli_modules_expand_100 --wasm-export laser_test_cli_modules_expand_101 --wasm-export laser_test_cli_modules_expand_102 --wasm-export laser_test_cli_modules_expand_103 --wasm-export laser_test_cli_modules_expand_104 --wasm-export laser_test_cli_modules_expand_105 --wasm-export laser_test_cli_modules_bind_106 --wasm-export laser_test_cli_modules_expand_107 --wasm-export laser_test_cli_modules_bind_108 --wasm-export laser_test_cli_modules_expand_109 --wasm-export laser_test_cli_modules_outer_110 --wasm-export laser_test_cli_modules_bind_111 --wasm-export laser_test_cli_modules_expand_112 --wasm-export laser_test_cli_modules_outer_113 --wasm-export laser_test_cli_modules_bind_114 --wasm-export laser_test_cli_modules_expand_115 --wasm-export laser_test_cli_modules_outer_116 --wasm-export laser_test_cli_modules_bind_117 --wasm-export laser_test_cli_modules_expand_118 --wasm-export laser_test_cli_modules_outer_119 --wasm-export laser_test_cli_modules_bind_120 --wasm-export laser_test_cli_modules_expand_121 --wasm-export laser_test_cli_modules_outer_122 --wasm-export laser_test_cli_modules_bind_123 --wasm-export laser_test_cli_modules_expand_124 --wasm-export laser_test_cli_modules_outer_125 --wasm-export laser_test_cli_modules_bind_126 --wasm-export laser_test_cli_modules_expand_127 --wasm-export laser_test_cli_modules_outer_128 --wasm-export laser_test_cli_modules_bind_129 --wasm-export laser_test_cli_modules_expand_130 --wasm-export laser_test_cli_modules_expand_131 --wasm-export laser_test_cli_modules_expand_132 --wasm-export laser_test_cli_modules_expand_133 --wasm-export laser_test_cli_modules_expand_134 --wasm-export laser_test_cli_modules_expand_135 --wasm-export laser_test_cli_modules_expand_136 --wasm-export laser_test_cli_modules_expand_137 --wasm-export laser_test_cli_modules_expand_138 --wasm-export laser_test_cli_modules_expand_139 --wasm-export laser_test_cli_modules_expand_140 --wasm-export laser_test_cli_modules_expand_141 --wasm-export laser_test_cli_modules_expand_142 --wasm-export laser_test_cli_modules_expand_143 --wasm-export laser_test_cli_modules_expand_144 --wasm-export laser_test_cli_modules_expand_145 --wasm-export laser_test_cli_modules_expand_146 --wasm-export laser_test_cli_modules_expand_147 --wasm-export laser_test_cli_modules_expand_148 --wasm-export laser_test_cli_modules_expand_149 --wasm-export laser_test_cli_modules_expand_150 --wasm-export laser_test_cli_modules_expand_151 --wasm-export laser_test_cli_modules_expand_152 --wasm-export laser_test_cli_modules_expand_153 --wasm-export laser_test_cli_modules_expand_154 --wasm-export laser_test_cli_modules_expand_155 --wasm-export laser_test_cli_modules_expand_156 --wasm-export laser_test_cli_modules_expand_157 --wasm-export laser_test_cli_modules_expand_158 --wasm-export laser_test_cli_modules_expand_159 --wasm-export laser_test_cli_modules_expand_160 --wasm-export laser_test_cli_modules_expand_161 --wasm-export laser_test_cli_modules_expand_162 --wasm-export laser_test_cli_modules_expand_163 --wasm-export laser_test_cli_modules_expand_164 --wasm-export laser_test_cli_modules_expand_165 --wasm-export laser_test_cli_modules_expand_166 --wasm-export laser_test_cli_modules_same_167 --wasm-export laser_test_cli_modules_same_168 --wasm-export laser_test_cli_modules_same_169 --wasm-export laser_test_cli_modules_same_170 --wasm-export laser_test_cli_modules_same_171 --wasm-export laser_test_cli_modules_same_172 --wasm-export laser_test_cli_modules_same_173 --wasm-export laser_test_cli_modules_same_174 --wasm-export laser_test_cli_modules_same_175 --wasm-export laser_test_cli_modules_same_176 --wasm-export laser_test_cli_modules_same_177 --wasm-export laser_test_cli_modules_same_178 --wasm-export laser_test_cli_modules_same_179 --wasm-export laser_test_cli_modules_same_180 --wasm-export laser_test_cli_modules_same_181 --wasm-export laser_test_cli_modules_same_182 --wasm-export laser_test_cli_modules_same_183 --wasm-export laser_test_cli_modules_same_184 --wasm-export laser_test_cli_modules_same_185 --wasm-export laser_test_cli_modules_same_186 --wasm-export laser_test_cli_modules_same_187 --wasm-export laser_test_cli_modules_same_188 --wasm-export laser_test_cli_modules_same_189 --wasm-export laser_test_cli_modules_same_190 --wasm-export laser_test_cli_modules_same_191 --wasm-export laser_test_cli_modules_same_192 --wasm-export laser_test_cli_modules_same_193 --wasm-export laser_test_cli_modules_same_194 --wasm-export laser_test_cli_modules_same_195 --wasm-export laser_test_cli_modules_same_196 --wasm-export laser_test_cli_modules_same_197 --wasm-export laser_test_cli_modules_same_198 --wasm-export laser_test_cli_modules_same_199 --wasm-export laser_test_cli_modules_same_200 --wasm-export laser_test_cli_modules_same_201 --wasm-export laser_test_cli_modules_same_202 --wasm-export laser_test_cli_modules_same_203 --wasm-export laser_test_cli_modules_same_204 --wasm-export laser_test_cli_modules_same_205 --wasm-export laser_test_cli_modules_same_206 --wasm-export laser_test_cli_modules_same_207 --wasm-export laser_test_cli_modules_same_208 --wasm-export laser_test_cli_modules_same_209 --wasm-export laser_test_cli_modules_same_210 --wasm-export laser_test_cli_modules_same_211 --wasm-export laser_test_cli_modules_same_212 --wasm-export laser_test_cli_modules_same_213 --wasm-export laser_test_cli_modules_same_214 --wasm-export laser_test_cli_modules_same_215 --wasm-export laser_test_cli_modules_same_216 --wasm-export laser_test_cli_modules_same_217 --wasm-export laser_test_cli_modules_same_218 --wasm-export laser_test_cli_modules_same_219 --wasm-export laser_test_cli_modules_same_220 --wasm-export laser_test_cli_modules_same_221 --wasm-export laser_test_cli_modules_same_222 --wasm-export laser_test_cli_modules_same_223 --wasm-export laser_test_cli_modules_same_224 --wasm-export laser_test_cli_modules_same_225 --wasm-export laser_test_cli_modules_same_226 --wasm-export laser_test_cli_modules_same_227 --wasm-export laser_test_cli_modules_same_228 --wasm-export laser_test_cli_modules_same_229 --wasm-export laser_test_cli_modules_same_230 --wasm-export laser_test_cli_modules_same_231 --wasm-export laser_test_cli_modules_same_232 --wasm-export laser_test_cli_modules_same_233 --wasm-export laser_test_cli_modules_same_234 --wasm-export laser_test_cli_modules_same_235 --wasm-export laser_test_cli_modules_same_236 --wasm-export laser_test_cli_modules_same_237 --wasm-export laser_test_cli_modules_same_238 --wasm-export laser_test_cli_modules_same_239 --wasm-export laser_test_cli_modules_bind_240 --wasm-export laser_test_cli_modules_expand_241 --wasm-export laser_test_cli_modules_expand_242 --wasm-export laser_test_cli_modules_expand_243 --wasm-export laser_test_cli_modules_expand_244 --wasm-export laser_test_cli_modules_expand_245 --wasm-export laser_test_cli_modules_expand_246 --wasm-export laser_test_cli_modules_expand_247 --wasm-export laser_test_cli_modules_expand_248 --wasm-export laser_test_cli_modules_expand_249 --wasm-export laser_test_cli_modules_expand_250 --wasm-export laser_test_cli_modules_expand_251 --wasm-export laser_test_cli_modules_expand_252 --wasm-export laser_test_cli_modules_expand_253 --wasm-export laser_test_cli_modules_expand_254 --wasm-export laser_test_cli_modules_invalid_sub_255 --wasm-export laser_test_cli_modules_invalid_sub_256 --wasm-export laser_test_cli_modules_invalid_sub_257 --wasm-export laser_test_cli_modules_invalid_sub_258 --wasm-export laser_test_cli_modules_schema_259 --wasm-export laser_test_cli_modules_expand_260 --wasm-export laser_test_cli_modules_expand_261 --wasm-export laser_test_cli_modules_expand_262 --wasm-export laser_test_cli_modules_expand_263 --wasm-export laser_test_cli_modules_expand_264 --wasm-export laser_test_cli_modules_expand_265 --wasm-export laser_test_cli_modules_expand_266 --wasm-export laser_test_cli_modules_expand_267 --wasm-export laser_test_cli_modules_expand_268 --wasm-export laser_test_cli_modules_expand_269 --wasm-export laser_test_cli_modules_expand_270 --wasm-export laser_test_cli_modules_expand_271 --wasm-export laser_test_cli_modules_expand_272 --wasm-export laser_test_cli_modules_expand_273 --wasm-export laser_test_cli_modules_expand_274 --wasm-export laser_test_cli_modules_expand_275 -o modules.wasm",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 2418,
-        "residual": 672
+        "approved": 2439,
+        "residual": 676
       },
       {
         "name": "roundtrip_build",
         "command": "$LASER build roundtrip.lsrk --release --lean --static-lib libroundtrip.a --emit-abi abi",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 1969,
-        "residual": 576
+        "approved": 1970,
+        "residual": 575
       }
     ],
     "2": [
@@ -67,6 +67,12 @@
         "exit": 0
       },
       {
+        "name": "benchmark",
+        "command": "./native bench",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
         "name": "compile_verified",
         "command": "rustc @verified.args",
         "cwd": "$WORK",
@@ -77,7 +83,7 @@
         "command": "./verified",
         "cwd": "$WORK",
         "exit": 0,
-        "cases": 181
+        "cases": 197
       },
       {
         "name": "wide",
@@ -87,18 +93,18 @@
         "timings": [
           {
             "keys": 10000,
-            "rust_ns": 53011258,
-            "k_ns": 26189690
+            "rust_ns": 74281557,
+            "k_ns": 67231003
           },
           {
             "keys": 20000,
-            "rust_ns": 109435501,
-            "k_ns": 100133085
+            "rust_ns": 139448371,
+            "k_ns": 112498121
           },
           {
             "keys": 40000,
-            "rust_ns": 285132842,
-            "k_ns": 217536638
+            "rust_ns": 366790746,
+            "k_ns": 299926554
           }
         ]
       },
@@ -172,7 +178,7 @@
         "cwd": "$WORK",
         "exit": 101,
         "refused": true,
-        "matching_rows": 260
+        "matching_rows": 276
       },
       {
         "name": "build_discard_native",
@@ -199,7 +205,7 @@
         "cwd": "$WORK",
         "exit": 101,
         "refused": true,
-        "matching_rows": 260
+        "matching_rows": 276
       },
       {
         "name": "restore",
@@ -222,18 +228,24 @@
       },
       {
         "name": "replay",
-        "command": "$LASER test tests.lsrk",
+        "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 273,
-        "tests": 273
+        "passed": 289,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
       },
       {
         "name": "wasm",
-        "command": "node $GROUP/oracle/wasm.js modules.wasm 273",
+        "command": "node $GROUP/oracle/wasm.js modules.wasm 289",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 273
+        "passed": 289
       },
       {
         "name": "compile_generated",
@@ -249,11 +261,17 @@
       },
       {
         "name": "fault_same",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_same.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 261,
-        "tests": 273,
+        "passed": 277,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_same_189",
           "test_cli_modules_same_192",
@@ -272,11 +290,17 @@
       },
       {
         "name": "fault_schema",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_schema.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 266,
-        "tests": 273,
+        "passed": 281,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_schema_0",
           "test_cli_modules_schema_33",
@@ -284,17 +308,24 @@
           "test_cli_modules_schema_59",
           "test_cli_modules_expand_99",
           "test_cli_modules_expand_143",
-          "test_cli_modules_expand_148"
+          "test_cli_modules_expand_148",
+          "test_cli_modules_expand_275"
         ],
         "refused": true
       },
       {
         "name": "fault_written",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_written.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 265,
-        "tests": 273,
+        "passed": 281,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_written_18",
           "test_cli_modules_written_20",
@@ -309,11 +340,17 @@
       },
       {
         "name": "fault_handler",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_handler.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 271,
-        "tests": 273,
+        "passed": 287,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_bind_111",
           "test_cli_modules_expand_112"
@@ -322,11 +359,17 @@
       },
       {
         "name": "fault_tools",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_tools.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 272,
-        "tests": 273,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_148"
         ],
@@ -334,24 +377,37 @@
       },
       {
         "name": "fault_rewrite",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_rewrite.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 271,
-        "tests": 273,
+        "passed": 286,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_143",
-          "test_cli_modules_expand_148"
+          "test_cli_modules_expand_148",
+          "test_cli_modules_expand_275"
         ],
         "refused": true
       },
       {
         "name": "fault_order",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_order.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 207,
-        "tests": 273,
+        "passed": 222,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_order",
           "test_cli_modules_typed_order",
@@ -418,17 +474,24 @@
           "test_cli_modules_expand_246",
           "test_cli_modules_expand_247",
           "test_cli_modules_expand_248",
-          "test_cli_modules_schema_259"
+          "test_cli_modules_schema_259",
+          "test_cli_modules_expand_275"
         ],
         "refused": true
       },
       {
         "name": "fault_notification",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_notification.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 271,
-        "tests": 273,
+        "passed": 287,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_137",
           "test_cli_modules_expand_138"
@@ -437,11 +500,17 @@
       },
       {
         "name": "fault_bound",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_bound.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 271,
-        "tests": 273,
+        "passed": 287,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_100",
           "test_cli_modules_expand_145"
@@ -450,11 +519,17 @@
       },
       {
         "name": "fault_options",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_options.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
         "passed": 201,
-        "tests": 273,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_67",
           "test_cli_modules_expand_68",
@@ -527,17 +602,39 @@
           "test_cli_modules_expand_251",
           "test_cli_modules_expand_252",
           "test_cli_modules_expand_253",
-          "test_cli_modules_expand_254"
+          "test_cli_modules_expand_254",
+          "test_cli_modules_expand_260",
+          "test_cli_modules_expand_261",
+          "test_cli_modules_expand_262",
+          "test_cli_modules_expand_263",
+          "test_cli_modules_expand_264",
+          "test_cli_modules_expand_265",
+          "test_cli_modules_expand_266",
+          "test_cli_modules_expand_267",
+          "test_cli_modules_expand_268",
+          "test_cli_modules_expand_269",
+          "test_cli_modules_expand_270",
+          "test_cli_modules_expand_271",
+          "test_cli_modules_expand_272",
+          "test_cli_modules_expand_273",
+          "test_cli_modules_expand_274",
+          "test_cli_modules_expand_275"
         ],
         "refused": true
       },
       {
         "name": "fault_state",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_state.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 271,
-        "tests": 273,
+        "passed": 287,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_80",
           "test_cli_modules_expand_149"
@@ -546,11 +643,17 @@
       },
       {
         "name": "fault_empty_json",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_empty_json.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 271,
-        "tests": 273,
+        "passed": 287,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_order",
           "test_cli_modules_expand_149"
@@ -559,11 +662,17 @@
       },
       {
         "name": "fault_dispatch",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_dispatch.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 272,
-        "tests": 273,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_publish"
         ],
@@ -571,11 +680,17 @@
       },
       {
         "name": "fault_arity",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_arity.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 272,
-        "tests": 273,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_publish"
         ],
@@ -583,11 +698,17 @@
       },
       {
         "name": "fault_utf8",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_utf8.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 272,
-        "tests": 273,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_malformed"
         ],
@@ -595,11 +716,17 @@
       },
       {
         "name": "fault_needle",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_needle.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
         "passed": 86,
-        "tests": 273,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_word_window",
           "test_cli_modules_order",
@@ -787,17 +914,39 @@
           "test_cli_modules_invalid_sub_256",
           "test_cli_modules_invalid_sub_257",
           "test_cli_modules_invalid_sub_258",
-          "test_cli_modules_schema_259"
+          "test_cli_modules_schema_259",
+          "test_cli_modules_expand_260",
+          "test_cli_modules_expand_261",
+          "test_cli_modules_expand_262",
+          "test_cli_modules_expand_263",
+          "test_cli_modules_expand_264",
+          "test_cli_modules_expand_265",
+          "test_cli_modules_expand_266",
+          "test_cli_modules_expand_267",
+          "test_cli_modules_expand_268",
+          "test_cli_modules_expand_269",
+          "test_cli_modules_expand_270",
+          "test_cli_modules_expand_271",
+          "test_cli_modules_expand_272",
+          "test_cli_modules_expand_273",
+          "test_cli_modules_expand_274",
+          "test_cli_modules_expand_275"
         ],
         "refused": true
       },
       {
         "name": "fault_schema_rows",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_schema_rows.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 272,
-        "tests": 273,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_schema_rows"
         ],
@@ -805,11 +954,17 @@
       },
       {
         "name": "fault_M3_wide_limit",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_M3_wide_limit.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 271,
-        "tests": 273,
+        "passed": 287,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_68",
           "test_cli_modules_expand_69"
@@ -818,11 +973,17 @@
       },
       {
         "name": "fault_M4_same_owner",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_M4_same_owner.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 272,
-        "tests": 273,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_87"
         ],
@@ -830,11 +991,17 @@
       },
       {
         "name": "fault_M5_reserved",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_M5_reserved.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 272,
-        "tests": 273,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_86"
         ],
@@ -842,11 +1009,17 @@
       },
       {
         "name": "fault_M6_last_key",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_M6_last_key.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 272,
-        "tests": 273,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_86"
         ],
@@ -854,11 +1027,17 @@
       },
       {
         "name": "fault_M7_first_item",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_M7_first_item.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 271,
-        "tests": 273,
+        "passed": 287,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_75",
           "test_cli_modules_expand_76"
@@ -867,11 +1046,17 @@
       },
       {
         "name": "fault_M8_window",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_M8_window.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 272,
-        "tests": 273,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_import_window"
         ],
@@ -879,11 +1064,17 @@
       },
       {
         "name": "fault_M9_last_event",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_M9_last_event.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 271,
-        "tests": 273,
+        "passed": 287,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_bind_90",
           "test_cli_modules_expand_91"
@@ -892,11 +1083,17 @@
       },
       {
         "name": "fault_wire_kind",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_wire_kind.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 271,
-        "tests": 273,
+        "passed": 287,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_73",
           "test_cli_modules_expand_74"
@@ -905,11 +1102,17 @@
       },
       {
         "name": "fault_bool_true",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_bool_true.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 271,
-        "tests": 273,
+        "passed": 287,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_94",
           "test_cli_modules_expand_95"
@@ -918,11 +1121,17 @@
       },
       {
         "name": "fault_bool_false",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_bool_false.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 271,
-        "tests": 273,
+        "passed": 287,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_94",
           "test_cli_modules_expand_95"
@@ -931,11 +1140,17 @@
       },
       {
         "name": "fault_M1_limit",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_M1_limit.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 268,
-        "tests": 273,
+        "passed": 284,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_75",
           "test_cli_modules_expand_76",
@@ -947,11 +1162,17 @@
       },
       {
         "name": "fault_M2_signed_min",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_M2_signed_min.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 267,
-        "tests": 273,
+        "passed": 283,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_75",
           "test_cli_modules_expand_76",
@@ -964,11 +1185,17 @@
       },
       {
         "name": "fault_M10_signed_end",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_M10_signed_end.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 272,
-        "tests": 273,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_100"
         ],
@@ -976,11 +1203,17 @@
       },
       {
         "name": "fault_R4_keyed_last",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_R4_keyed_last.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 267,
-        "tests": 273,
+        "passed": 283,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_247",
           "test_cli_modules_expand_248",
@@ -993,11 +1226,17 @@
       },
       {
         "name": "fault_R6_typed_order",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_R6_typed_order.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 272,
-        "tests": 273,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_typed_order"
         ],
@@ -1005,13 +1244,191 @@
       },
       {
         "name": "fault_X08_parse_default",
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test fault_X08_parse_default.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 272,
-        "tests": 273,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "failed_tests": [
           "test_cli_modules_expand_241"
+        ],
+        "refused": true
+      },
+      {
+        "name": "fault_X09_null_target",
+        "command": "$LASER test fault_X09_null_target.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failed_tests": [
+          "test_cli_modules_expand_242"
+        ],
+        "refused": true
+      },
+      {
+        "name": "fault_X21_index",
+        "command": "$LASER test fault_X21_index.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 285,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failed_tests": [
+          "test_cli_modules_invalid_sub_255",
+          "test_cli_modules_invalid_sub_256",
+          "test_cli_modules_invalid_sub_257",
+          "test_cli_modules_invalid_sub_258"
+        ],
+        "refused": true
+      },
+      {
+        "name": "fault_R1_stability",
+        "command": "$LASER test fault_R1_stability.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 275,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failed_tests": [
+          "test_cli_modules_order",
+          "test_cli_modules_expand_241",
+          "test_cli_modules_expand_242",
+          "test_cli_modules_expand_243",
+          "test_cli_modules_expand_244",
+          "test_cli_modules_expand_245",
+          "test_cli_modules_expand_246",
+          "test_cli_modules_expand_247",
+          "test_cli_modules_expand_248",
+          "test_cli_modules_invalid_sub_255",
+          "test_cli_modules_invalid_sub_256",
+          "test_cli_modules_invalid_sub_257",
+          "test_cli_modules_invalid_sub_258",
+          "test_cli_modules_schema_259"
+        ],
+        "refused": true
+      },
+      {
+        "name": "fault_R2_compaction",
+        "command": "$LASER test fault_R2_compaction.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 282,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failed_tests": [
+          "test_cli_modules_order",
+          "test_cli_modules_expand_244",
+          "test_cli_modules_expand_245",
+          "test_cli_modules_expand_246",
+          "test_cli_modules_expand_247",
+          "test_cli_modules_expand_248",
+          "test_cli_modules_schema_259"
+        ],
+        "refused": true
+      },
+      {
+        "name": "fault_R3_lookup",
+        "command": "$LASER test fault_R3_lookup.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 284,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failed_tests": [
+          "test_cli_modules_order",
+          "test_cli_modules_expand_245",
+          "test_cli_modules_expand_246",
+          "test_cli_modules_expand_253",
+          "test_cli_modules_expand_254"
+        ],
+        "refused": true
+      },
+      {
+        "name": "fault_N2_round_odd",
+        "command": "$LASER test fault_N2_round_odd.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 286,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failed_tests": [
+          "test_cli_modules_expand_260",
+          "test_cli_modules_expand_261",
+          "test_cli_modules_expand_262"
+        ],
+        "refused": true
+      },
+      {
+        "name": "fault_N5_empty_name",
+        "command": "$LASER test fault_N5_empty_name.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failed_tests": [
+          "test_cli_modules_expand_275"
+        ],
+        "refused": true
+      },
+      {
+        "name": "fault_N11_merge_room",
+        "command": "$LASER test fault_N11_merge_room.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 288,
+        "tests": 289,
+        "status": "complete",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failed_tests": [
+          "test_cli_modules_order"
         ],
         "refused": true
       },
@@ -1128,7 +1545,9 @@
               "test": "test_cli_modules_order"
             }
           }
-        ]
+        ],
+        "retained_from": "6df33a115696524acb10bb600548da665a8e99c6",
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       {
         "name": "audit_types.lsrk",
@@ -1243,7 +1662,9 @@
               "test": "test_cli_modules_same_189"
             }
           }
-        ]
+        ],
+        "retained_from": "6df33a115696524acb10bb600548da665a8e99c6",
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       {
         "name": "audit_lists.lsrk",
@@ -1359,7 +1780,9 @@
               "test": "test_cli_modules_order"
             }
           }
-        ]
+        ],
+        "retained_from": "6df33a115696524acb10bb600548da665a8e99c6",
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       {
         "name": "audit_texts.lsrk",
@@ -1474,7 +1897,9 @@
               "test": "test_cli_modules_expand_131"
             }
           }
-        ]
+        ],
+        "retained_from": "6df33a115696524acb10bb600548da665a8e99c6",
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       {
         "name": "audit_written.lsrk",
@@ -1589,17 +2014,20 @@
               "test": "test_cli_modules_written_16"
             }
           }
-        ]
+        ],
+        "retained_from": "6df33a115696524acb10bb600548da665a8e99c6",
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       {
         "name": "audit_json.lsrk",
         "command": "kmutate json.lsrk --root . --run 'if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > tests.lsrk && exec python3 -B audit.py copy' --max 6 --seed 1 --timeout 240 --out $WORK/json.lsrk.tsv",
         "cwd": "$WORK/audit",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exit": 0,
         "baseline": {
           "step": "wasm",
           "exit": 0,
-          "message": "273 wasm replays passed"
+          "message": "289 wasm replays passed"
         },
         "results": [
           {
@@ -1626,7 +2054,7 @@
             "was": "v!=CLI_M_NONE",
             "became": "false",
             "result": "refused",
-            "seconds": "19",
+            "seconds": "23",
             "source": "if v!=CLI_M_NONE: d[cli_m_at(d:, id: v)]=bits",
             "replay": {
               "step": "wasm",
@@ -1643,7 +2071,7 @@
             "was": "not src.push(b[p+i])",
             "became": "false",
             "result": "refused",
-            "seconds": "20",
+            "seconds": "35",
             "source": "if not src.push(b[p+i]):",
             "replay": {
               "step": "wasm",
@@ -1660,7 +2088,7 @@
             "was": "i==0",
             "became": "true",
             "result": "refused",
-            "seconds": "18",
+            "seconds": "23",
             "source": "if i==0:",
             "replay": {
               "step": "wasm",
@@ -1677,7 +2105,7 @@
             "was": "==",
             "became": "!=",
             "result": "refused",
-            "seconds": "17",
+            "seconds": "32",
             "source": "else if k==1 or k==3:",
             "replay": {
               "step": "wasm",
@@ -1694,7 +2122,7 @@
             "was": "==",
             "became": "!=",
             "result": "refused",
-            "seconds": "20",
+            "seconds": "23",
             "source": "else if k==11:",
             "replay": {
               "step": "wasm",
@@ -1819,7 +2247,9 @@
               "test": "test_cli_modules_schema_0"
             }
           }
-        ]
+        ],
+        "retained_from": "6df33a115696524acb10bb600548da665a8e99c6",
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       {
         "name": "audit_walk.lsrk",
@@ -1934,7 +2364,9 @@
               "message": "wasm.lsrk: K line 2705: expected exclusive upper bound '..<'"
             }
           }
-        ]
+        ],
+        "retained_from": "6df33a115696524acb10bb600548da665a8e99c6",
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       {
         "name": "audit_events.lsrk",
@@ -2049,17 +2481,20 @@
               "test": "test_cli_modules_missing_scope_93"
             }
           }
-        ]
+        ],
+        "retained_from": "6df33a115696524acb10bb600548da665a8e99c6",
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       {
         "name": "audit_rewrite.lsrk",
         "command": "kmutate rewrite.lsrk --root . --run 'if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > tests.lsrk && exec python3 -B audit.py copy' --max 6 --seed 1 --timeout 240 --out $WORK/rewrite.lsrk.tsv",
         "cwd": "$WORK/audit",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exit": 0,
         "baseline": {
           "step": "wasm",
           "exit": 0,
-          "message": "273 wasm replays passed"
+          "message": "289 wasm replays passed"
         },
         "results": [
           {
@@ -2086,7 +2521,7 @@
             "was": "not cli_m_is(d:, b:, id: cli_m_lookup(d:, b:, obj: meta, key: b\"handlers\"), word: b\"tools[].name\")",
             "became": "false",
             "result": "refused",
-            "seconds": "18",
+            "seconds": "27",
             "source": "if not cli_m_is(d:, b:, id: cli_m_lookup(d:, b:, obj: meta, key: b\"handlers\"), word: b\"tools[].name\"): continue",
             "replay": {
               "step": "wasm",
@@ -2103,7 +2538,7 @@
             "was": "not",
             "became": "(removed)",
             "result": "refused",
-            "seconds": "18",
+            "seconds": "26",
             "source": "if cli_m_tag(d:, id: stmt)!=3 or not cli_m_equal(d:, b:, x: cli_m_get(d:, id: stmt, i: 1), y: cli_m_get(d:, id: m, i: 0)): continue",
             "replay": {
               "step": "wasm",
@@ -2120,7 +2555,7 @@
             "was": "cli_m_len(d:, id: inputs)>0",
             "became": "false",
             "result": "refused",
-            "seconds": "19",
+            "seconds": "29",
             "source": "if cli_m_len(d:, id: inputs)>0:",
             "replay": {
               "step": "wasm",
@@ -2137,7 +2572,7 @@
             "was": "cli_m_tag(d:, id: arg)==11 and cli_m_equal(d:, b:, x: cli_m_get(d:, id: arg, i: 0), y: rest)",
             "became": "true",
             "result": "refused",
-            "seconds": "18",
+            "seconds": "24",
             "source": "if cli_m_tag(d:, id: arg)==11 and cli_m_equal(d:, b:, x: cli_m_get(d:, id: arg, i: 0), y: rest):",
             "replay": {
               "step": "wasm",
@@ -2154,7 +2589,7 @@
             "was": "==",
             "became": "!=",
             "result": "refused",
-            "seconds": "19",
+            "seconds": "18",
             "source": "if target==CLI_M_NONE or cli_m_tag(d:, id: target)==4: return",
             "replay": {
               "step": "wasm",
@@ -2280,17 +2715,20 @@
             },
             "equivalent": "This follows a zero-payload row reservation. Failure leaves fewer than five words and status 2. Continuing can modify only discarded scratch. No row fits, the next write checks status again, and the pass returns the same retry with no published root."
           }
-        ]
+        ],
+        "retained_from": "6df33a115696524acb10bb600548da665a8e99c6",
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       {
         "name": "audit_bounds.lsrk",
         "command": "kmutate bounds.lsrk --root . --run 'if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prelude.lsrk store.lsrk types.lsrk lists.lsrk texts.lsrk written.lsrk json.lsrk schema.lsrk walk.lsrk events.lsrk rewrite.lsrk declarations.lsrk bounds.lsrk calls.lsrk expand.lsrk api.lsrk suite.lsrk > tests.lsrk && exec python3 -B audit.py copy' --max 6 --seed 1 --timeout 240 --out $WORK/bounds.lsrk.tsv",
         "cwd": "$WORK/audit",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exit": 0,
         "baseline": {
           "step": "wasm",
           "exit": 0,
-          "message": "273 wasm replays passed"
+          "message": "289 wasm replays passed"
         },
         "results": [
           {
@@ -2300,7 +2738,7 @@
             "was": "cli_m_tag(d:, id:)==9 and (raw>>63)!=0",
             "became": "true",
             "result": "refused",
-            "seconds": "17",
+            "seconds": "30",
             "source": "if cli_m_tag(d:, id:)==9 and (raw>>63)!=0:",
             "replay": {
               "step": "wasm",
@@ -2317,7 +2755,7 @@
             "was": "!=",
             "became": "==",
             "result": "refused",
-            "seconds": "17",
+            "seconds": "21",
             "source": "if n< -9223372036854775808.0 or n>=9223372036854775808.0 or i64_to_f64(f64_to_i64_sat(n))!=n:",
             "replay": {
               "step": "wasm",
@@ -2334,7 +2772,7 @@
             "was": "==",
             "became": "!=",
             "result": "refused",
-            "seconds": "18",
+            "seconds": "22",
             "source": "if cli_m_tag(d:, id: expr)==6: expr=cli_m_get(d:, id: expr, i: 0)",
             "replay": {
               "step": "wasm",
@@ -2351,7 +2789,7 @@
             "was": "t==0 or t==12",
             "became": "true",
             "result": "refused",
-            "seconds": "20",
+            "seconds": "22",
             "source": "if t==0 or t==12:",
             "replay": {
               "step": "wasm",
@@ -2368,7 +2806,7 @@
             "was": "!=",
             "became": "==",
             "result": "refused",
-            "seconds": "17",
+            "seconds": "22",
             "source": "if why!=CLI_M_NONE: return why",
             "replay": {
               "step": "wasm",
@@ -2385,7 +2823,7 @@
             "was": "cli_m_contains(d:, b:, obj: meta, option: b\"colorOptions\", name: option)",
             "became": "false",
             "result": "refused",
-            "seconds": "17",
+            "seconds": "27",
             "source": "if cli_m_contains(d:, b:, obj: meta, option: b\"colorOptions\", name: option):",
             "replay": {
               "step": "wasm",
@@ -2511,7 +2949,9 @@
             },
             "equivalent": "cli_m_argument creates one entry per platform only on a failed lookup and reuses it thereafter. The final lookup has at most one match in either direction."
           }
-        ]
+        ],
+        "retained_from": "6df33a115696524acb10bb600548da665a8e99c6",
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       {
         "name": "audit_expand.lsrk",
@@ -2626,7 +3066,9 @@
               "test": "test_cli_modules_expand_67"
             }
           }
-        ]
+        ],
+        "retained_from": "6df33a115696524acb10bb600548da665a8e99c6",
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       {
         "name": "audit_api.lsrk",
@@ -2741,93 +3183,9 @@
               "test": "test_cli_modules_query_guards"
             }
           }
-        ]
-      },
-      {
-        "name": "fault_X09_null_target",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 272,
-        "tests": 273,
-        "failed_tests": [
-          "test_cli_modules_expand_242"
         ],
-        "refused": true
-      },
-      {
-        "name": "fault_X21_index",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 269,
-        "tests": 273,
-        "failed_tests": [
-          "test_cli_modules_invalid_sub_255",
-          "test_cli_modules_invalid_sub_256",
-          "test_cli_modules_invalid_sub_257",
-          "test_cli_modules_invalid_sub_258"
-        ],
-        "refused": true
-      },
-      {
-        "name": "fault_R1_stability",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 259,
-        "tests": 273,
-        "failed_tests": [
-          "test_cli_modules_order",
-          "test_cli_modules_expand_241",
-          "test_cli_modules_expand_242",
-          "test_cli_modules_expand_243",
-          "test_cli_modules_expand_244",
-          "test_cli_modules_expand_245",
-          "test_cli_modules_expand_246",
-          "test_cli_modules_expand_247",
-          "test_cli_modules_expand_248",
-          "test_cli_modules_invalid_sub_255",
-          "test_cli_modules_invalid_sub_256",
-          "test_cli_modules_invalid_sub_257",
-          "test_cli_modules_invalid_sub_258",
-          "test_cli_modules_schema_259"
-        ],
-        "refused": true
-      },
-      {
-        "name": "fault_R2_compaction",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 266,
-        "tests": 273,
-        "failed_tests": [
-          "test_cli_modules_order",
-          "test_cli_modules_expand_244",
-          "test_cli_modules_expand_245",
-          "test_cli_modules_expand_246",
-          "test_cli_modules_expand_247",
-          "test_cli_modules_expand_248",
-          "test_cli_modules_schema_259"
-        ],
-        "refused": true
-      },
-      {
-        "name": "fault_R3_lookup",
-        "command": "$LASER test fault.lsrk",
-        "cwd": "$WORK",
-        "exit": 1,
-        "passed": 268,
-        "tests": 273,
-        "failed_tests": [
-          "test_cli_modules_order",
-          "test_cli_modules_expand_245",
-          "test_cli_modules_expand_246",
-          "test_cli_modules_expand_253",
-          "test_cli_modules_expand_254"
-        ],
-        "refused": true
+        "retained_from": "6df33a115696524acb10bb600548da665a8e99c6",
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       }
     ],
     "3": [
@@ -3150,21 +3508,21 @@
   ],
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "base": {
-    "fields.lsrk": "006",
-    "json.lsrk": "006",
-    "libm/cube.lsrk": "006",
-    "libm/integral.lsrk": "006",
-    "libm/power.lsrk": "006",
-    "libm/roots.lsrk": "006",
-    "libm/single.lsrk": "006",
-    "libm/trig.lsrk": "006",
-    "number.lsrk": "006",
-    "pull.lsrk": "006",
-    "radix.lsrk": "006",
-    "text.lsrk": "006"
+    "fields.lsrk": "007",
+    "json.lsrk": "007",
+    "libm/cube.lsrk": "007",
+    "libm/integral.lsrk": "007",
+    "libm/power.lsrk": "007",
+    "libm/roots.lsrk": "007",
+    "libm/single.lsrk": "007",
+    "libm/trig.lsrk": "007",
+    "number.lsrk": "007",
+    "pull.lsrk": "007",
+    "radix.lsrk": "007",
+    "text.lsrk": "007"
   },
-  "vectors": 260,
-  "declarations": 527,
+  "vectors": 276,
+  "declarations": 543,
   "generated": {
     "debug": "scalars 1112064",
     "color": "seed 1133005 generated 1000000 invalid 282128",

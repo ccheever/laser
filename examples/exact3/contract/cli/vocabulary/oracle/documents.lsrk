@@ -1,5 +1,5 @@
 // Test replay for the pinned LF guide corpus. Openings start at column zero.
-// The driver still has to compile the blocks and assemble marked fragments.
+// The driver still has to compile the blocks and the assembled source.
 fn cli_v_doc_scan(src: Slice[u8], edit rows: Arena[CliVDocBlock]) -> bool:
 	facets fuel
 	var pos: u32=0

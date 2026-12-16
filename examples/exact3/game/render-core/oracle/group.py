@@ -1,6 +1,7 @@
 """Independent group differential. Integration runs once for the combined production join."""
 import hashlib, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
+from test_report import OPTIONS, validate as check_report
 from providers import pose_math,receipts,key_data
 from join import sources,linked_source
 
@@ -171,9 +172,7 @@ pub fn rc_replay_{name}(v: Slice[u8]) -> bool:
             suite+=f'\npub fn test_rc_{name}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn rc_replay_{name}(b"{literal}")\n'
     (work/'tests.lsrk').write_text(src+suite)
     print('Vectors', {k:len(v) for k,v in tables.items()}, flush=True)
-    tests=run(laser,'test','tests.lsrk')
-    print(tests[-420:],flush=True)
-    n=int(re.search(r'(\d+)/(\d+) passed',tests)[1])
+    n=check_report(run(laser,'test','tests.lsrk',*OPTIONS),'tests.lsrk')
     assert n==wasm(run,laser,root)
     refused=[]
     if mode not in ('smoke','record'):

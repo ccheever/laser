@@ -1,0 +1,2 @@
+record GmPacingProbe:
+	link: Weak[u64]

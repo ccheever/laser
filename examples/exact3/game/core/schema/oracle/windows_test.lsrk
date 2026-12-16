@@ -1,0 +1,79 @@
+
+pub fn test_gc_schema_fallback() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 8]=fixed_new()
+	var b: FixedArray[u64, 8]=fixed_new()
+	var left: FixedArray[u64, 64]=fixed_new()
+	var right: FixedArray[u64, 64]=fixed_new()
+	a[0]=10
+	a[1]=9
+	a[3]=9
+	a[4]=6
+	a[5]=1
+	a[6]=6
+	a[7]=8
+	b[0]=12
+	b[1]=10
+	b[5]=24
+	b[7]=2
+	left[0]=9
+	left[1]=8
+	left[2]=6
+	right[3]=10
+	right[4]=9
+	for i in 0..<4:
+		if i==1: b[1]=6
+		if i==2: a[2]=8
+		if i==3: b[0]=5
+		let r=gc_engine_window(a: a.as_slice(), b: b.as_slice(), left: left.as_slice(), right: right.as_slice(), since: 6, first: i!=1, excess: i==2, every: i==1)
+		if i==0:
+			if r.changed!=27 or r.present!=10 or r.probes!=5 or r.pages!=2: return false
+		if i==1:
+			if r.changed!=3 or r.present!=2 or r.probes!=64 or r.pages!=0: return false
+		if i>=2:
+			if r.changed!=18446744073709551615 or r.present!=10 or r.probes!=0: return false
+			if i==2 and r.pages!=4: return false
+			if i==3 and r.pages!=1: return false
+	return true
+
+pub fn test_gc_schema_dense() -> bool:
+	facets no_gc, fuel
+	var mask: FixedArray[u64, 8]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	mask[0]=13835058055282163712
+	mask[1]=3
+	let src: Slice[u8]=b"abcdEFGH"
+	for i in 0..<8:
+		var len: u32=66
+		var rows: u32=512
+		var n: u32=8
+		var cap: u32=8
+		if i==1: rows=64
+		if i==2: rows=65
+		if i==3: len=62
+		if i==4: cap=7
+		if i==5: n=7
+		if i==6: mask[1]=2
+		if i==7: mask[0]=0
+		let got=gc_engine_fetch(start: 62, len:, rows:, width: 2, kind: 95, mask: mask.as_slice().take(rows/64), src: src.take(n), edit dst: dst.as_mut_slice().take_mut(cap))
+		if i==0:
+			if got!=4: return false
+			for j in 0..<8:
+				if dst[j]!=src[j]: return false
+		if i==3 or i==7:
+			if got!=0: return false
+		if i!=0 and i!=3 and i!=7:
+			if got!=4294967295: return false
+	mask[0]=13835058055282163712
+	return gc_engine_fetch(start: 126, len: 140, rows: 64, width: 2, kind: 11, mask: mask.as_slice().take(1), src: src.take(4), edit dst: dst.as_mut_slice())==2
+
+pub fn test_gc_schema_short_window() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 8]=fixed_new()
+	var short: FixedArray[u64, 63]=fixed_new()
+	var bytes: FixedArray[u8, 1]=fixed_new()
+	meta[0]=1
+	meta[1]=1
+	let r=gc_engine_window(a: meta.as_slice(), b: meta.as_slice(), left: short.as_slice(), right: short.as_slice(), since: 0, first: true, excess: false, every: true)
+	if r.pages!=0 or r.probes!=0 or r.changed!=0: return false
+	return gc_engine_fetch(start: 0, len: 0, rows: 0, width: 0, kind: 1, mask: meta.as_slice(), src: b"", edit dst: bytes.as_mut_slice())==0

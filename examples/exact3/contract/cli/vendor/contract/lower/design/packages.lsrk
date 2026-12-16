@@ -25,10 +25,9 @@ fn cl_design_decimal(message: Slice[u8], first: u32) -> u64:
     let c=message[end]
     if not cl_design_digit(c): break
     // Saturate beyond the interval, even for arbitrarily long runs.
-    if value<CL_DESIGN_PARAM:
-      let v=as_u64(value)*10+as_u64(c)-48
-      if v>=536870912: value=CL_DESIGN_PARAM
-      else: value=as_u32(v)
+    let v=as_u64(value)*10+as_u64(c)-48
+    if v>=536870912: value=CL_DESIGN_PARAM
+    else: value=as_u32(v)
     end+=1
   return (as_u64(end)<<32)|as_u64(value)
 
@@ -149,3 +148,26 @@ pub fn cl_theme_packages_references(context: u32, own, icon, shared, sibling, na
   if context>=4 and (icon or sibling): return false
   if context==3 or context==5: return named and not read_name
   return true
+
+// One ordered stream for tokens followed by icons. Each entry lends
+// name, value, then pairs of when and value lines. The override decision
+// applies to the whole entry. A missing first line drops it on return.
+@export_abi
+pub fn cl_theme_package_rows(band: u32, decisions: Slice[u8], ends: Slice[u32], edit lines: Slice[u32]) -> u32:
+  if band>=256 or decisions.len!=ends.len: return CL_NONE
+  let source=cl_design_note(generation: 0,design: CL_NONE,packages: band,theme: CL_NONE)
+  var pos: u32=0
+  var kept: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<=pos or end>lines.len or end%2!=0 or decisions[i]>1: return CL_NONE
+    if decisions[i]==1:
+      lines[pos]=CL_NONE
+    else:
+      for k in pos..<end:
+        if lines[k]>=CL_DESIGN_BAND: return CL_NONE
+        lines[k]=cl_package_band_line(band: source.source.packages,line: lines[k])
+      kept+=1
+    pos=end
+  if pos!=lines.len: return CL_NONE
+  return kept

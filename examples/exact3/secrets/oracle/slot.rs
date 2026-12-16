@@ -8,14 +8,19 @@ pub fn emit() {
     let dir = tmp.path().join("slots");
     let fb = JournaledFileFallback::open(dir.clone()).unwrap();
     let mut prior = String::new();
+    let mut seventh = String::new();
     for (i, (key, value)) in [
         ("z", Some("v1")),
         ("k", Some("v2")),
         ("a", Some("é😀\n\t\0\u{b}")),
         ("z", Some("a\"\\b")),
         ("k", None),
-        ("no", None),
+        ("z", None),
         ("a", Some("")),
+        ("", Some("")),
+        ("a", Some("\0\x7f/\x1f\u{2028}😀")),
+        ("a", Some("\x1e\x1f !")),
+        ("no", None),
     ]
     .into_iter()
     .enumerate()
@@ -27,12 +32,10 @@ pub fn emit() {
         let event = journal.split_inclusive('\n').last().unwrap();
         println!(
             "pub fn test_sec_codec_{i}() -> bool:\n\tfacets no_gc, fuel
-	var buf: FixedArray[u8,512]=fixed_new()
-	var tape: FixedArray[u32,512]=fixed_new()
 	var dst: FixedArray[u8,4096]=fixed_new()
 	var res: FixedArray[u64,2]=fixed_new()"
         );
-        let args="edit buf: buf.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice(),edit result: res.as_mut_slice()";
+        let args="edit dst: dst.as_mut_slice(),edit result: res.as_mut_slice()";
         let op = if value.is_some() { 2 } else { 3 };
         println!(
             "\tif sec_slot(s: {},key: {},value: {},op: {op},{args})!=0: return false",
@@ -67,9 +70,11 @@ pub fn emit() {
             event.len(),
             bytes(event)
         );
+        if seq == 7 { seventh = slot.clone(); }
         prior = slot;
     }
     fs::remove_file(dir.join("secrets.slot0.json")).unwrap();
+    let prior = seventh;
     let path = dir.join("secrets.slot1.json");
     for (i, s) in [
         prior.replace("\"seq\":7", "\"seq\":6"),
@@ -89,11 +94,9 @@ pub fn emit() {
             _ => panic!(),
         };
         println!("pub fn test_sec_damage_{i}() -> bool:\n\tfacets no_gc, fuel
-	var buf: FixedArray[u8,512]=fixed_new()
-	var tape: FixedArray[u32,512]=fixed_new()
 	var dst: FixedArray[u8,4096]=fixed_new()
 	var res: FixedArray[u64,2]=fixed_new()
-	return sec_slot(s: {},key: b\"\",value: b\"\",op: 0,edit buf: buf.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice(),edit result: res.as_mut_slice())=={status}",bytes(s));
+	return sec_slot(s: {},key: b\"\",value: b\"\",op: 0,edit dst: dst.as_mut_slice(),edit result: res.as_mut_slice())=={status}",bytes(s));
     }
 }
 

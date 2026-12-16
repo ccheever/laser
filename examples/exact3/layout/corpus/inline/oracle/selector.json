@@ -1,0 +1,69 @@
+{
+  "toolchain": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8"
+  },
+  "inputs": {
+    "inline/bidi_pieces.lsrk": "f1a5e2eb31605daf3ba512a0c83683d25a8797950c24e33227fb595d28b95b63",
+    "inline/bidi_wrap.lsrk": "9a7d63669cf446a2ec75df52ed8211f8ffe59e8209499935ad169faaf1450f4a",
+    "inline/cases.lsrk": "24d129eb2fd3c3e1a16f4bbdc7fd8f2faf118a2c59220ef341720b354c673965",
+    "inline/check.sh": "6eb8f0defd4827307f3cb5fc81104338ece37d36df0514c2c37cd685dff26d49",
+    "inline/compare.lsrk": "49490c5989c5b478791857579e4da4b293277e45dea0c7be93650fbde928b3db",
+    "inline/inline.lsrk": "c3b23dab9fbbf63c25a3ca9d7ba56fd81787a2192452e93edd72284edb2be0e5",
+    "inline/jobs.lsrk": "a837a58ba6a5696d65075785ac359f206caa9cb01cfa93fc61ae5d3fb0539939",
+    "inline/join.txt": "675d4a8adb2c0a6a5190a2c5fd5df93fb5e944b1d1b5b708b3eaeacc513bd405",
+    "inline/justify_spaces.lsrk": "162b8a3e88a311d4c527beb0c07945d3bba21182e902691c8dda3e3cebc61f2a",
+    "inline/leading.lsrk": "e9cfb3dd3f6bb33fac2c714138c84da730cd548293c228bc67d8529bf5f7cab6",
+    "inline/oracle/cases.jsonl.xz": "943564b46c09a91eb6c940457fe42274aa2c3479bd0447d6939c6a2ec42a01eb",
+    "inline/oracle/columns.jsonl.xz": "b8e32e983af2d5a99681fb7b768dbfe3d117760483227467bc9dce55199433b1",
+    "inline/oracle/columns.py": "2e0ca5a33ddcd007bb3d8f8ec1757ce69f18f9a3ab6691f500387f61c6f93620",
+    "inline/oracle/compare.lsrk": "a18b93b9ccde5bbed12cad050a9c7e4efe326029914daeb6cb70951cd3ddf6c3",
+    "inline/oracle/digests.jsonl.xz": "88fe68987c0ce6fb54230f88c6d3cd7db82b879d7db487a2c1d84513f702eadc",
+    "inline/oracle/events.jsonl.xz": "97141d6e52034e91273d3e573bfa8bebda9a9c4a845d7a9ac05d0e7cbc037c95",
+    "inline/oracle/mutations.sh": "d6f014b6be3172b807e9eb12c35c1344cda3924847e2b3ab1c6415445e122690",
+    "inline/oracle/protocol.lsrk": "9085e4b54da53f8de53beeea07d91318fc413fad4f8ef1555b8f677eea77cdc6",
+    "inline/oracle/protocol.py": "2445adaf70bda187126b5fb93a11fc54353ad88218707eed8ac5425a84858e0c",
+    "inline/oracle/replay.lsrk": "bd7df16bf602c9147f300d65e7018de5c29eac0d8ce2fd54226b2e1d32631027",
+    "inline/oracle/run.py": "a2223ba98b9350c2eb52985732c6a478b444e9145f2a5b3fb618ab292976a9f3",
+    "inline/oracle/selector.py": "23e257de5a80a37db97a4f1a5ea3937ec3f85922a4ba4698d3ff413d6ef21106",
+    "inline/oracle/tree.lsrk": "236e1a48df3de79438f6b3106d996e764ace685fe353732ef57afa260fdbfd52",
+    "inline/paragraph_edges.lsrk": "773694d700258653b0a8fa464b70647d84d7e7b9bb7d6cf00c67d4294f38687f",
+    "inline/repairs.lsrk": "493e3de4b6bede73fa3faa3ba81df872fa93863e29a9434a9d88a317b651ffeb",
+    "inline/seeds.lsrk": "02d19d944df5549b7583ef29f5c65f3fa58825cf6eb6fb7b516d65a20a76d8d1",
+    "inline/selector.lsrk": "0381ad67bf30d6231324d2311e8fe5b39a7682feb97e0447ec4c33dfe5b85142",
+    "inline/tags.lsrk": "4a471ffb50428a8fae377071d9f9a36aa5dd25f60cdbcbe81bfa89863d5fd345",
+    "inline/tape.lsrk": "50baf5ac74da09a40d07565b61713b73bd26e53b86a4fb470f9f0ac6d94e033a",
+    "inline/trailing_space.lsrk": "53deb019e77b58f1e60fe752ccd9fa80cab7c701a300675c902ee07030313439",
+    "inline/tree.lsrk": "ed169d323d5d93d64be155c183818ca3db8cad3098b0b9fd6f5db9e31e04dd10",
+    "inline/vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "inline/vertical_align.lsrk": "a826e159a9486178ae8f5ec4c4aa377e15bd480c7bfbf5fb25c2590453f57269",
+    "inline/wrapping.lsrk": "20ca727ee89984c399e514d37597cb9c630eba21bacd8323beeba25374f061ba",
+    "oracle/check.py": "ffb63725b21b1e2cbf3d264e6c46e309af214775f5827fd3924a64cf522a2f9b",
+    "oracle/vectors.py": "3074811e37a41ca76f1edf42afe8c0a8f746b4acf028a174c7780a4b1d9a21e9",
+    "shared/digests.lsrk": "f1ce8dbae3b74c92636c2b403e365af33d4d0c4cab7c56bd5c638599b872c476",
+    "shared.lsrk": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
+  },
+  "samples": "e1bf09c4fa3b61828b18b6898873a8bea830e4471863c256b3b4fc0dfaeea597",
+  "mutations": {
+    "selector/dispatch": {
+      "was": "lc_control_digest_kind(family:)==1",
+      "became": "lc_control_digest_kind(family:)==0",
+      "failed": 3,
+      "total": 3
+    },
+    "selector/paragraph pair": {
+      "was": "page: paragraph, font:",
+      "became": "page: browser, font: observation",
+      "failed": 2,
+      "total": 3
+    },
+    "selector/browser pair": {
+      "was": "page: browser, key: observation",
+      "became": "page: paragraph, key: font",
+      "failed": 1,
+      "total": 3
+    }
+  },
+  "results": "9e7e86bbd01429b5ab8e925822c4c731adda925839efd6a67d47e35a151bab1b"
+}

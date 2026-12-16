@@ -1,0 +1,68 @@
+@export_abi
+fn ks_style_cells_parse(text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var end=text.len
+	while p<end and ks_space(text[p]): p+=1
+	while end>p and ks_space(text[end-1]): end=end-1
+	if end-p<=2: return 0xffffffff
+	var scale: u32=0x41000000
+	if ks_word(text:, first: end-2, end:, pattern: b"lh"): scale=0x41800000
+	else if not ks_word(text:, first: end-2, end:, pattern: b"ch"): return 0xffffffff
+	let s=text.tail(p)
+	let n=ks_pixel_number(number: s.take(end-p-2), pixels: true)
+	if n==0xffffffff: return n
+	return f32_to_bits(f32_from_bits(n)*f32_from_bits(scale))
+
+@export_abi
+fn ks_style_cells_border(width, side: u32) -> u32:
+	if not (f32_from_bits(width)>f32_from_bits(0)): return 0
+	if (side&1)==0: return 0x41800000
+	return 0x41000000
+
+@export_abi
+fn ks_style_cells_space(px, cell: u32) -> u32:
+	let c=f32_to_f64(f32_from_bits(cell))
+	let ratio=f32_to_f64(f32_from_bits(px))/c
+	let a=f64_from_bits(base_fabs(f64_to_bits(ratio)))
+	let n=f64_from_bits(base_ceil(f64_to_bits(a-0.5)))
+	if not (n>0.0): return 0
+	return (f32_to_bits(f64_to_f32(n*c))&0x7fffffff)|(px&0x80000000)
+
+@export_abi
+fn ks_style_cells_gap(enabled: bool, px, cell: u32) -> u32:
+	if not enabled: return px
+	return ks_style_cells_space(px:, cell:)
+
+// Return 2^32 for an unchanged dimension. Inputs are the resolved tag,
+// two binary32 values and a mask of defined comparison basis samples.
+@export_abi
+fn ks_dimension_spaced(enabled: bool, cell, tag, a, b, mask: u32) -> u64:
+	if enabled:
+		if tag==2: return as_u64(ks_style_cells_space(px: a, cell:))
+		if tag==4 and (a&0x7fffffff)==0: return as_u64(ks_style_cells_space(px: b, cell:))
+		if tag==9 and mask==3 and f32_from_bits(a)==f32_from_bits(b): return as_u64(ks_style_cells_space(px: a, cell:))
+	return 4294967296
+
+// One entry per pinned StyleId. 0 refuses lengths, 1 permits only px,
+// 2 permits signed, 3 nonnegative, 4 nonnegative line-height.
+const KS_CELL_POLICY: Slice[u8]=b"3333333333222200000000302222330000000000000333300333300000000000300004200000000000000000000000300001000010002230223300000000000000000000000000000000000000100011000000000000000002000300000000000033330000000002222000000000020303020333300000000002222022220200"
+
+// High word is the outcome. 0 absent, 1 number, 2 text, 3..5 WrongKind.
+// For text the low word is the required byte length, otherwise binary32.
+@export_abi
+fn ks_style_cells_of(id: u32, isText: bool, text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not isText: return 0
+	let bits=ks_style_cells_parse(text)
+	if bits==0xffffffff: return 0
+	if id>=KS_CELL_POLICY.len: return as_u64(3)<<32
+	let policy=KS_CELL_POLICY[id]
+	if policy==48: return as_u64(3)<<32
+	if policy==49: return as_u64(4)<<32
+	if policy>=51 and bits>0x80000000: return as_u64(5)<<32
+	if policy==52:
+		let wide=f32_to_f64(f32_from_bits(bits))
+		let n=num_float(edit dst:,pos: 0,bits: f64_to_bits(wide),mode: 0,frac: 0)
+		return (as_u64(2)<<32)|ks_append(edit dst:,pos: n,word: b"px")
+	return (as_u64(1)<<32)|as_u64(bits)

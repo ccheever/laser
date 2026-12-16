@@ -1,7 +1,8 @@
 """Run from the crate directory. All generated inputs and builds stay in scratch."""
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
-import build, overlay, fixtures, integration, suite, recheck, runpy, apple_units
+from test_reports import checked
+import fields, build, overlay, fixtures, integration, suite, recheck, runpy, apple_units, samples
 
 root = Path.cwd()
 work = Path(os.environ['TMPDIR']).resolve()
@@ -14,6 +15,7 @@ record = {'host': platform.platform(), 'compiler': os.environ['K_PIN'],
 def run(args, cwd=work, fail=False, rung=0):
     args = list(map(str, args))
     env = os.environ.copy()
+    if args[:2]==[laser,'test']: args+=['--native-timeout-ms','3600000']
     if args[0] == laser and sys.platform == 'darwin' and args[1] == 'test':
         env['CCC_OVERRIDE_OPTIONS'] = 'x-fuse-ld=lld'
         record['test_linker'] = 'Apple ld via CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld'
@@ -26,6 +28,9 @@ def run(args, cwd=work, fail=False, rung=0):
     if fail is not None and (p.returncode == 0) == fail:
         print(log[-4500:])
         raise RuntimeError(cmd)
+    if args[:2]==[laser,'test']:
+        assert p.returncode in (0,1)
+        return json.dumps(checked(p.stdout, [args[2]], fail))
     return log
 
 def prepare():
@@ -47,6 +52,11 @@ def prepare():
 def restore():
     source=Path(os.environ['RUST_TREE']).resolve()
     assert not (source/'apple/build.rs').exists()
+    # An interrupted snapshot replay can leave a gestures-only example
+    # in this shared scratch workspace. Cargo auto-discovers it by default.
+    for file in ('shot_vectors.rs','projection.inc','snapshot_cases.inc','apple_generate.rs'):
+        if not (source/'apple/examples'/file).exists():
+            (tree/'apple/examples'/file).unlink(missing_ok=True)
     apple_units.restore(source,root,tree)
     (tree/'apple/build.rs').unlink(missing_ok=True)
     for name in ['src/lib.rs','src/links.rs','src/revision.rs','src/accessibility.rs','src/identifiers.rs','link_table.rs','src/snapshot.rs','src/observation.rs']:
@@ -124,7 +134,9 @@ def main():
         return
     if mode=='bench': return bench()
     record['rustc']=run(['rustc','--version']).strip()
+    record['verified_local_sweeps']={n:h for n in samples.names if (h:=samples.lookup(n,root,work))}
     data=oracle()
+    record['diagnostic_vectors']=fields.harvest(root,tree,work,run,mode=='refresh')
     suite.execute(root,work,laser,run,record,data)
     recheck.run_seeds(work,laser,run,record)
     integration.generated(root,tree,work,run,record,data)

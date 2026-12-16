@@ -9,8 +9,8 @@ published prefix. Snapshot 007 supplies FNV-1a and radix padding.
 The Cargo examples match on both stock and linked builds.
 
 The shared SesClient descriptor and request types cross the generated
-interface without duplicating declarations. K records byte ranges over
-host loans, so directory and client logic join in that order. The
+interface without duplicating declarations. The first version recorded byte ranges over
+host loans. The persistent owner below replaces those loans. The
 private state checks cover repeated completions, clone cleanup, buffer
 shortage and retirement. Session API send and receive are calls into the
 existing API boundary. This group does not replace the foreign serde
@@ -35,14 +35,11 @@ an already resolved prefix. The real filesystem check adds symlinks,
 missing components, a symlink loop, a non-directory, embedded NUL,
 exclusive creation, an existing ignore file and errors.
 
-Directory capacity and client message capacity are bounded by a u32
-slice. The reference can express a larger aggregate refusal log on a
-64-bit machine. A line with that much retained text would require
-paging and a different loan interface. No claim is made for that case.
-The filesystem provides absolute and canonical names, including symlink
-semantics. K selects the fallback, prefix walk and suffix reconstruction.
-The adapter performs the short-circuit transition to a canonical root
-after K rejects a lexical match.
+The initial implementation bounded total refusal bytes by one u32
+slice. The shared page directory described below removes that bound.
+The initial adapter supplied absolute and canonical names and made
+the short-circuit transition after a lexical miss. The directory
+revision below moves normalization and that transition to K.
 
 ## Reference boundaries
 
@@ -65,9 +62,8 @@ allocation.
 
 The script checks generated binding signatures against every K call in
 both adapter files. The first run rejected 22 early returns, including
-the poisoned empty line. The one default client sweep survivor changes
-an impossible zero midpoint in diagnostic formatting. See
-mutation-survivors.tsv and the raw sweep in oracle/client.tsv.
+the poisoned empty line. The earlier client sweep survivor changed
+an impossible zero midpoint in diagnostic formatting.
 
 ## Observed calls
 
@@ -90,16 +86,16 @@ integration tests.
 
 ## Baseline and mutations
 
-In bench.json, nine runs of 8,192 checked absent-path lookups gave
+In the first benchmark, nine runs of 8,192 checked absent-path lookups gave
 medians of 78.63 ms in Rust, 74.54 ms with K and 54.76 ms in the extra
 Rust control. The median of the paired differences was +10.58% for K
 with quartiles of -34.89% and +34.99%. Both process peaks were
 1,572,864 bytes. The noisy results and control preclude a speed claim.
 
-All 30 targeted mutations failed. The default kmutate samples rejected
+The first 30 targeted mutations failed. The first kmutate samples rejected
 39 of 40 changes to client.lsrk and 38 of 40 changes to directories.lsrk.
 The three survivors change strict checks on a length that cannot be
-zero. See mutation-survivors.tsv and the two sweep tables under oracle.
+zero. The original sweep tables are in commit fe4fb68ab8.
 Each sample is a subset of possible edits. The initial directory sweep
 also tested an extra iteration at the terminal prefix. That iteration
 always found a zero-length component and broke without reading a byte.
@@ -126,10 +122,150 @@ All four cases passed there, including reading a lease written by the
 resident. This extra executable substitutes the test's registry only.
 The CLI retains the original host provider.
 
-I ran the stages separately to overlap Cargo builds and portable checks
-on the shared machine. The recorded commands, results and failure text
-come from those runs. The selected browser summary has three filtered
+I initially ran the stages separately to overlap Cargo builds and
+portable checks on the shared machine. The pre-change rerun used the entire default entry point. The selected browser summary has three filtered
 cases and is counted as a parent when invoked explicitly. I recomputed
 the counts from both Cargo logs after correcting this distinction.
 The default runner performs the stages serially and returns a failing
 exit status on the recorded package failures.
+
+## Persistent client on compiler update 7
+
+The pre-change check ran end to end on 3214567e. Both Lean targets
+reported 77 approved and 50 residual sites. Both package runs failed
+the same eleven tests. The stock and linked controls each passed all
+36 assigned cases, including the browser lease. All four also passed
+with the K registry. That baseline is preserved in commit 2e42f2e7bb.
+
+SesTransportLine replaces three Rust vectors, the Rust growth loop
+and the host copies of the request and line descriptors. The owner
+initializes and clears all three arenas. Its methods construct the
+completion for the single synchronous request, return only the next
+operation or result and keep the typed error spans private. This
+eliminates the Rust triple indexing and the allocation of a scratch
+copy as large as the entire diagnostic log on every read. The new
+binding takes the exact length for each output message. The only
+Send assertion applies to the generated native binding. The slot
+remains exclusively borrowed.
+
+A seeded stock and linked comparison ran 15,625 independent socket
+pairs with 64 Engine calls each. It compared all 43,256,377 bytes of
+the transcripts, including every saved checkpoint and the ordered
+refusal codes and messages for each client. The generator covers
+empty and shorter replacements, multibyte and control characters,
+large strings, mismatched successes, mismatched refusals, malformed
+answers and sequence values up to u64::MAX. No floating point crosses
+the transport interface. The protocol is the existing typed API.
+
+## Directory ownership on update 7
+
+The original short circuit moved into the K component scanner. Each path
+has its own position and component phase, so a dot split from the next
+byte remains undecided until that byte arrives. The pair of cursors
+crosses the ABI as one nested numeric record. A failed canonical lookup
+is a terminal miss. Leading double slash, empty input, trailing slash,
+cwd, embedded NUL, parent components and dot removal are exercised
+against std::path::absolute. A fresh lexical match needs no filesystem
+access.
+
+The initial generator ran one million seeded pairs for each of ten entries.
+It compares the normalized spellings as raw Unix bytes, including
+invalid UTF-8. Fragmented scans use different window sizes on the two
+sides. There were 335,122 component prefix matches. The 29 filesystem
+fixtures include sizes on both sides of 64 KiB and 128 KiB. A K test
+starts both cursors one byte below the 32-bit boundary. No multi-GiB
+filesystem allocation was attempted. The zero-prefix lookup on an
+overlong Unix name depends on the platform's pathname limit. Host
+calls retain the original io::Error.
+
+The current bench.json contains nine checked pairs of 8,192 absent
+socket names. Median elapsed times are 73.21 ms in Rust, 79.76 ms in K
+and 65.38 ms for the Rust control. The median of paired differences is
+-3.58% with quartiles of -20.91% and 4.95%. The process maxima are
+1,572,864 bytes in Rust and 2,359,296 bytes in K. The noisy paired
+samples and unpaired medians give different rankings. These measurements
+cover socket naming only.
+
+## Faults and boundaries in the new code
+
+The first owner sweep let an empty append at capacity and a partial
+write pass after mutation. The revised writer enforces byte credit
+during append. A test exhausts the loan after a prefix, checks that
+the old row and length survive, then appends at exact capacity.
+A second case appends an empty message at the byte limit. The directory
+sweep exposed a missing assertion for adding a leaf to the filesystem
+root. The absolute-path sweep exposed a missing multi-byte component
+crossing two pages. All three have regression cases. A targeted
+change from a leading root token to a component-end token initially
+survived. The test now compares the complete token sequence.
+
+Before adoption, default sweeps rejected 38 client, 39 directory and 39
+absolute path mutations out of 40 each. kmutate returned 1 for each
+file. Four equivalent changes remain. See mutation-survivors.tsv for
+each reason and oracle/sweeps.json for the compiler pin and source
+hashes. The raw sample for each implementation is under oracle.
+A sweep samples faults and cannot establish exhaustive coverage.
+
+The first new binding run stopped with
+`AssertionError: ses_absolute_start`. A single absolute name made a
+skipped start indistinguishable from normal startup. The expanded
+probe compares empty, relative, double-root, repeated-slash and
+parent-component inputs with stock Rust before exercising the client.
+All 29 binding and owner method omissions were then detected.
+The main runner retains the original assertion on every generated
+entry point. A silent bypass fails the probe even when the adapter
+would otherwise return the expected value.
+
+## Shared refusal directory
+
+The published SesClientLog and SesClientPage types are used unchanged.
+The first prototype varied the byte credit with message size. The
+published contract requires identical credits on every page, so all
+pages now have a fixed u32 byte limit and 48 triple words. This also
+lets the native arenas grow on demand. A test supplies a full page
+descriptor with 4,294,967,295 bytes and verifies the next ordinal on
+another page. This simulates the boundary without a multi-GiB allocation.
+Other cases use real K writes, rejected codes, stale publications and
+reads from a captured prefix. Rust retains the allocation of directory
+loans and opaque page handles. K owns their logical contents.
+
+The compiler rejects executable dependencies in a native owner build.
+The normal graph imports the lead's functions. A second archive exposes
+just the stream and page methods. Both archives are identified by their
+contents in the scratch Cargo build. A fresh directory legitimately
+contains zeros, so the bypass probes use an incorrect nonzero count.
+The generated-call controls separately omit each binding and substitute
+its answer after executing the real call.
+
+Two early seeds were compile errors. Replacing the constructor made
+its import unused. Reading the live count during an edit violated the
+borrow rule. Both revised seeds compile and fail the replay, one by
+altering the initial count and one by changing the expected ordinal.
+The first shared-log sweep exposed two missing boundary checks. The
+storage test now checks empty and nonempty copies at exact capacity,
+a prefix shorter than its physical store and a missing physical row.
+
+## Shared canonical root
+
+The first join exposed a call in origin/policy.lsrk expecting the original
+two-argument ses_under_root. Both that entry and the paged transport call
+now use ses_transport_compare. On a completed comparison K calls the
+published ses_root_begin or ses_root_finish. The serial starts at one
+in each synchronous context. An outstanding request survives a refill.
+A stale ticket cannot change either cursor. A failed operation consumes
+the ticket before any comparison of the supplied path.
+
+The generated comparison now includes both the single-slice and paged
+entry points. Each lexical miss is also completed on independent copies
+with a matching canonical path, a nonmatching path and a failed lookup
+carrying matching input. The live adapter probe follows a symlink and
+compares both acceptance and rejection. An initial sweep exposed a
+missing interior-dot case for the suffix of canonical_destination.
+The added case resolves /a in /a/./b/. to /x and checks /x/b.
+
+The new sweeps cover the two edited implementations. Each rejected 38
+of 40 sampled changes, with no timeouts. Both returned 1 for the two
+equivalent survivors per file. The previous absolute.lsrk sample stays
+unchanged. The full binding probe now includes the single-loan function
+used in origin. All 35 skipped calls and 35 substituted answers were
+detected. The live example also checks canonical success through a symlink.
