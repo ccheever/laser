@@ -178,6 +178,35 @@ The third word retains the first failure status. The job terminates at
 
 ## Recording
 
+The fresh gate uses `dt_record_next`. Start with five zeroed u64
+words and keep them exclusive to the job. The words identify the next
+request, case, observation or program index, observation count and
+whether a quoted string continues. Supply the actual lengths of the
+three input columns and program list on every call. K stops at the
+shortest column, matching the original two zip operations.
+
+| Request | Loan |
+|---|---|
+| 0 | Start with empty data. |
+| 1 | Give the current case's observation count in lines and empty data. |
+| 2 | Lend the indexed observation. |
+| 3 | Lend the case name. |
+| 4 | Lend the replay hash. |
+| 5 | Lend the input digest. |
+| 6 | Lend the indexed program path. |
+| 7 | Publish the accumulated bytes. End the job. |
+
+Requests 2 through 6 accept UTF-8 fragments. Set more when another
+fragment of this field follows. An empty field needs one final empty
+fragment. The adapter lends at most 1,024 bytes at a time. Supply six
+times the fragment length plus two bytes for quoting and plus 64 for
+output. Append the returned prefix once. A negative result leaves the
+job unchanged. Discard that call's bytes before retrying. The status
+codes match the packed writer below, with -3 for a short job, invalid
+request or unexpected data on requests 0 and 1.
+
+### Packed input
+
 Pack each case as name, module hash and raw Lean observations. Pass the
 observation counts separately. Append the input digest and the program
 names after the last case. dt_record writes the version 2 JSON object in
@@ -198,6 +227,6 @@ witness from the changed binding. The third trial substitutes the Rust
 answer after the altered call. It must restore agreement at the
 [observed boundary](research.md).
 
-The local harness and adapter sources occupy 1,733 Rust lines, 848
-Python lines, 558 K replay lines and 19 shell lines. The shared reply
+The local harness and adapter sources occupy 1,765 Rust lines, 865
+Python lines, 648 K replay lines and 30 shell lines. The shared reply
 proxy adds 54 Python lines at the crate root.

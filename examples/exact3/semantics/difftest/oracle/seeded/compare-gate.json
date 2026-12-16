@@ -5,10 +5,10 @@
     "scripts_and_vectors": {
       "compare/check.sh": "96f701fc2a9c20779e3716b12896dfb0f33393e14962e9e058c7198ff8c0aa6c",
       "compare/gate.lsrk": "fe28562fd1936e2c75ff5aa8e350f34697083e80fc30d02b6eac341bae657d1c",
-      "compare/oracle/check.py": "5df9c9a933057e6207febf8b86c99ea461fc8bbc2b48613db27ed5b5d6c2179c",
+      "compare/oracle/check.py": "0ed6d212e46ce0f4dfd4c1b9c9d38a55edbe66927724c61b9fb3a8ff3f8a8176",
       "compare/oracle/gate.hex": "b9617f3f0a601321a6cba7c9d058f35d3748480bf42a598af85832f0a557348c",
       "compare/oracle/gate_replay.lsrk": "1f0d536768af818b4b92632b776aa0c32822a5c9639dc7e218b1b709393d325c",
-      "compare/oracle/harvest.py": "ca8cd3bdcc5c7d0083d0279d4337dcab86950ca09feaf98d73264dc674199b3f",
+      "compare/oracle/harvest.py": "aca80e8d1b7cc305a8afd348c078081edd2c492a72d9467edbadde12b2126e26",
       "compare/oracle/replay.py": "384b48ca5bf0771924a5aed96aa01eb9014b5369c0bae64ee74e2c5d5e14e638",
       "compare/oracle/responses.py": "ba27bfc6ca5e123de0391ac6f3dc2eae4f3b6d738f48e0f798849f913c629cca",
       "compare/oracle/stage.py": "8d3715e38a08c0036f00b2de1e6a7a237d164b3db0973e33818476a3add1d573",
@@ -107,5 +107,5 @@
     "laser_test_dt_gate_26 status=0 result=1",
     "laser_test_dt_gate_exact_fit status=0 result=2"
   ],
-  "sha256": "931f8a4daab899e85d3ce5fd97cfd1bdf35bad0f3cdbef19a11873b31183b5f8"
+  "sha256": "3576595b4eeb0a6a0664d5123f8fcf5c9895023cee1624d9521b3faffb6cd6b5"
 }

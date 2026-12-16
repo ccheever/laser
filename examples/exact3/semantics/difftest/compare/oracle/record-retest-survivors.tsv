@@ -1,0 +1,8 @@
+file	line	was	became	reason
+record.lsrk	15	<	<=	base_quote returns at least two bytes on success and a negative status otherwise.
+record.lsrk	23	<	<=	Every successful quoted value has added at least two bytes. A zero cursor is unreachable here.
+record.lsrk	23	n<0	false	Both append and value propagate a negative status without writing. Continuing the loop preserves every buffer and the result but costs iterations.
+record.lsrk	34	<	<=	At left equal to two only a zero count can fit. It leaves no digest and fails the final check.
+record.lsrk	34	>	>=	At equality the count consumes all remaining entries. The required digest is absent, so both versions reject.
+record.lsrk	56	n<0	false	All later writes and quotes short circuit on the sticky negative status. The prechecked counts bound all index updates. Only loop cost changes.
+record.lsrk	56	<	<=	A successfully emitted case includes object delimiters. Its end offset is positive.

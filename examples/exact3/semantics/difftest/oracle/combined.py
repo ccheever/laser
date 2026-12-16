@@ -187,7 +187,8 @@ def main(mode):
         print(result['checks'], flush=True)
         return int(any(result['checks'].values()))
     if mode != 'joined':
-        result['checks']['category_sample'] = sp.run([sys.executable, '-B', 'oracle/category_sample.py']).returncode
+        for sample in ['category_sample','record_sample']:
+            result['checks'][sample] = sp.run([sys.executable, '-B', f'oracle/{sample}.py']).returncode
         # Exercise independent groups before the expensive crate integration.
         for row in sorted(rows,key=lambda row:row['group']=='lead'):
             name = row['group']

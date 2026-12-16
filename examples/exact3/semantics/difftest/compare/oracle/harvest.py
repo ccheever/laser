@@ -267,4 +267,4 @@ fn stock(scripts:&[Scripted],prepared:&[Prepared],observations:&[Vec<String>],di
     cases,size=map(int,r.stderr.split())
     fault=sp.run([build/'records','8','skip'],cwd=build,capture_output=True)
     refused(fault,'dt_encode',build)
-    return r.stdout,dict(encodings=rounds,cases=cases,bytes=size,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))
+    return r.stdout,dict(encodings=rounds,streamed_encodings=rounds,zip_shapes=27,chunk_bytes=1024,cases=cases,bytes=size,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))

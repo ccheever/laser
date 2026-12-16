@@ -5,11 +5,11 @@
     "scripts_and_vectors": {
       "compare/check.sh": "96f701fc2a9c20779e3716b12896dfb0f33393e14962e9e058c7198ff8c0aa6c",
       "compare/corpus.lsrk": "bc959a5c76628d7e2413110eaaafba4ec9f3e09693a4593e616faae7b1175ecb",
-      "compare/oracle/check.py": "5df9c9a933057e6207febf8b86c99ea461fc8bbc2b48613db27ed5b5d6c2179c",
+      "compare/oracle/check.py": "0ed6d212e46ce0f4dfd4c1b9c9d38a55edbe66927724c61b9fb3a8ff3f8a8176",
       "compare/oracle/corpus.hex": "89838688492c7e0af5507a39a4bdb9534d0f96adc47a9bca37e59f3cd55da99b",
       "compare/oracle/corpus_replay.lsrk": "7976b99555004a0272bc857c9a2ce4b04c6159fece259a09edd6b7f2c02435ae",
       "compare/oracle/directory_replay.lsrk": "d909d0f8f662a470586a11de0cc2488350d4de771b5024eec87b6d66623ee0a7",
-      "compare/oracle/harvest.py": "ca8cd3bdcc5c7d0083d0279d4337dcab86950ca09feaf98d73264dc674199b3f",
+      "compare/oracle/harvest.py": "aca80e8d1b7cc305a8afd348c078081edd2c492a72d9467edbadde12b2126e26",
       "compare/oracle/replay.py": "384b48ca5bf0771924a5aed96aa01eb9014b5369c0bae64ee74e2c5d5e14e638",
       "compare/oracle/responses.py": "ba27bfc6ca5e123de0391ac6f3dc2eae4f3b6d738f48e0f798849f913c629cca",
       "compare/oracle/stage.py": "8d3715e38a08c0036f00b2de1e6a7a237d164b3db0973e33818476a3add1d573",
@@ -171,5 +171,5 @@
     "laser_test_dt_corpus_2 status=0 result=2",
     "laser_test_dt_directory_script status=0 result=6"
   ],
-  "sha256": "0fe51e390d69640029ce6c2abd9bcb60763e4718a41726b262b0dc69b59779a9"
+  "sha256": "7247db43b6eb9bc969c21b83d8839dc36832b0779551c6361e3c25cad232e7f9"
 }

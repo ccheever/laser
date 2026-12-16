@@ -1,3 +1,93 @@
+fn dt_record_stream(text: Slice[u8], ends, counts: Slice[u32], want: Slice[u8]) -> u32:
+	var job: FixedArray[u64,5]=fixed_new()
+	var quoted: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var digest: u32=0
+	for i in 0..<counts.len: digest+=counts[i]+2
+	var first: u32=0
+	var offset: u32=0
+	var pos: u32=0
+	let cases=as_u64(counts.len)
+	let programs=as_u64(ends.len-digest-1)
+	for step in 0..<512:
+		let request=job[0]
+		if request==7:
+			if pos!=want.len: return 3
+			return 0
+		var lines: u64=0
+		if request==1: lines=as_u64(counts[as_u32(job[1])])
+		var start: u32=0
+		var end: u32=0
+		if request>=2:
+			var field=first
+			if request==2: field=first+2+as_u32(job[2])
+			if request==4: field=first+1
+			if request==5: field=digest
+			if request==6: field=digest+1+as_u32(job[2])
+			if field!=0: start=ends[field-1]
+			end=ends[field]
+		start+=offset
+		// Supply exactly one scalar, including for the middle of a string.
+		var stop=start
+		if stop<end:
+			stop+=1
+			while stop<end and (text[stop]&192)==128: stop+=1
+		let more=stop<end
+		let n=dt_record_next(scripts: cases, prepared: cases, observed: cases, programs:, lines:, data: text.tail(start).take(stop-start), more:, edit job: job.as_mut_slice(), edit quoted: quoted.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n<=0 or n>as_i64(dst.as_slice().len): return 4
+		if not want.eq_at(pos,dst.as_slice().take(as_u32(n))): return 5
+		pos+=as_u32(n)
+		offset+=stop-start
+		if not more:
+			offset=0
+			if request==4: first+=counts[as_u32(job[1])-1]+2
+	return 6
+
+pub fn test_dt_record_retry() -> u32:
+	var job: FixedArray[u64,5]=fixed_new()
+	var q: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if dt_record_next(scripts: 0, prepared: 0, observed: 0, programs: 0, lines: 0, data: b"", more: false, edit job: job.as_mut_slice().take_mut(4), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 1
+	if dt_record_next(scripts: 0, prepared: 0, observed: 0, programs: 0, lines: 0, data: b"x", more: false, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 2
+	if dt_record_next(scripts: 0, prepared: 0, observed: 0, programs: 0, lines: 0, data: b"", more: true, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 3
+	if dt_record_next(scripts: 1, prepared: 1, observed: 0, programs: 0, lines: 0, data: b"", more: false, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=21: return 4
+	if job[0]!=5: return 5
+	if dt_record_next(scripts: 1, prepared: 1, observed: 0, programs: 0, lines: 0, data: b"\xff", more: false, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return 6
+	if dt_record_next(scripts: 1, prepared: 1, observed: 0, programs: 0, lines: 0, data: b"\x00", more: true, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice().take_mut(7), edit dst: dst.as_mut_slice())!=-4: return 7
+	if dt_record_next(scripts: 1, prepared: 1, observed: 0, programs: 0, lines: 0, data: b"\x00", more: true, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(7))!=7: return 8
+	if job[4]!=1 or job[0]!=5: return 9
+	for k in 0..<29:
+		if dt_record_next(scripts: 1, prepared: 1, observed: 0, programs: 0, lines: 0, data: b"", more: false, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(k))!=-1: return 10
+		if job[4]!=1 or job[0]!=5: return 11
+	if dt_record_next(scripts: 1, prepared: 1, observed: 0, programs: 0, lines: 0, data: b"", more: false, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(29))!=29: return 12
+	if dt_record_next(scripts: 1, prepared: 1, observed: 0, programs: 0, lines: 0, data: b"", more: false, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return 13
+	return 0
+
+pub fn test_dt_record_large_counts() -> u32:
+	var job: FixedArray[u64,5]=fixed_new()
+	var q: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	let high: u64=4294967296
+	if dt_record_next(scripts: 0, prepared: 1, observed: 1, programs: 0, lines: 0, data: b"", more: false, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=21: return 11
+	if job[0]!=5: return 12
+	job[0]=1
+	job[1]=high-1
+	if dt_record_next(scripts: high+1, prepared: high, observed: high+1, programs: high+1, lines: high+1, data: b"", more: false, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=10: return 1
+	if job[0]!=2 or job[3]!=high+1: return 2
+	job[2]=high-1
+	if dt_record_next(scripts: high+1, prepared: high, observed: high+1, programs: high+1, lines: 0, data: b"x", more: false, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return 3
+	if job[0]!=2 or job[2]!=high: return 4
+	if dt_record_next(scripts: high+1, prepared: high, observed: high+1, programs: high+1, lines: 0, data: b"y", more: false, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return 5
+	if job[0]!=3: return 6
+	job[0]=4
+	if dt_record_next(scripts: high+1, prepared: high, observed: high+1, programs: high+1, lines: 0, data: b"r", more: false, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice())<0: return 7
+	if job[0]!=5 or job[1]!=high: return 8
+	job[0]=6
+	job[2]=high
+	if dt_record_next(scripts: high+1, prepared: high, observed: high+1, programs: high+1, lines: 0, data: b"z", more: false, edit job: job.as_mut_slice(), edit quoted: q.as_mut_slice(), edit dst: dst.as_mut_slice())<0: return 9
+	if job[0]!=7 or job[2]!=high+1: return 10
+	return 0
+
 fn dt_record_test(text, sizes, lines, want: Slice[u8]) -> u32:
 	var ends: FixedArray[u32,32]=fixed_new()
 	var counts: FixedArray[u32,4]=fixed_new()
@@ -11,7 +101,7 @@ fn dt_record_test(text, sizes, lines, want: Slice[u8]) -> u32:
 	let n=dt_record(text:, ends: ends.as_slice().take(sizes.len), counts: counts.as_slice().take(lines.len), edit quoted: scratch.as_mut_slice(), edit dst: bytes.as_mut_slice())
 	if n!=as_i64(want.len): return 1
 	if not bytes.as_slice().eq_at(0,want): return 2
-	return 0
+	return dt_record_stream(text:, ends: ends.as_slice().take(sizes.len), counts: counts.as_slice().take(lines.len), want:)
 
 pub fn test_dt_record_errors() -> u32:
 	var ends: FixedArray[u32,3]=fixed_new()

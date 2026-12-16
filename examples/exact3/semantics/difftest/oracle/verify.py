@@ -229,7 +229,7 @@ def integrated(run,build):
     results['missing_calls']+=sorted(scheduler.difference(live))
     derivation=fresh_gate(run,build,'adapter')
     results['fresh_gate']={'adapter':derivation}
-    results['missing_calls']+=sorted({'cli_string','dt_cli_route','dt_record','dt_gate_hash','dt_gate_checksum','dt_gate_same'}.difference(derivation['calls']))
+    results['missing_calls']+=sorted({'cli_string','dt_cli_route','dt_record_next','dt_gate_hash','dt_gate_checksum','dt_gate_same'}.difference(derivation['calls']))
     if results['missing_calls'] or 'dt_rng_new' not in results['adapter'][packages[1]]['calls']:
         results['ok']=False
     results['cli']={'adapter':cli(run,build,'adapter')}

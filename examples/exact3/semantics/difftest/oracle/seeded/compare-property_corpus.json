@@ -4,8 +4,8 @@
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "scripts_and_vectors": {
       "compare/check.sh": "96f701fc2a9c20779e3716b12896dfb0f33393e14962e9e058c7198ff8c0aa6c",
-      "compare/oracle/check.py": "5df9c9a933057e6207febf8b86c99ea461fc8bbc2b48613db27ed5b5d6c2179c",
-      "compare/oracle/harvest.py": "ca8cd3bdcc5c7d0083d0279d4337dcab86950ca09feaf98d73264dc674199b3f",
+      "compare/oracle/check.py": "0ed6d212e46ce0f4dfd4c1b9c9d38a55edbe66927724c61b9fb3a8ff3f8a8176",
+      "compare/oracle/harvest.py": "aca80e8d1b7cc305a8afd348c078081edd2c492a72d9467edbadde12b2126e26",
       "compare/oracle/property_corpus.hex": "13c9856a36bbe25f58d296a3e31af3f9d0c4499aea461587aef3bcb38b27526d",
       "compare/oracle/property_corpus_replay.lsrk": "5636d036bd9f803bdf6d11deb3ae3fab8305233f6ce6de76b4f0a22ec5161524",
       "compare/oracle/replay.py": "384b48ca5bf0771924a5aed96aa01eb9014b5369c0bae64ee74e2c5d5e14e638",
@@ -105,5 +105,5 @@
     "laser_test_dt_sidecar_short_values status=1 result=4294967295",
     "laser_test_dt_sidecar_short_values status=0 result=1"
   ],
-  "sha256": "fa1bce5fdf1152103c28915ca4c476251c878024456b4ca19f3526e125be798c"
+  "sha256": "6dcfb020eb53de3cf68ec5a4a618886d02d12fcfb1e09a73ee9c3b48357085f8"
 }

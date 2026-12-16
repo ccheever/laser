@@ -6,6 +6,19 @@ fn dt_record_append(n: i64, data: Slice[u8], edit dst: Slice[u8]) -> i64:
 	for i in 0..<data.len: dst[as_u32(n)+i]=data[i]
 	return n+as_i64(data.len)
 
+// Both the column and incremental writers use the same JSON tokens.
+fn dt_record_mark(n: i64, tag: u32, edit dst: Slice[u8]) -> i64:
+	if tag==0: return dt_record_append(n:, data: b",", edit dst:)
+	if tag==1: return dt_record_append(n:, data: b"{\"cases\":[", edit dst:)
+	if tag==2: return dt_record_append(n:, data: b"{\"lean\":[", edit dst:)
+	if tag==3: return dt_record_append(n:, data: b"],\"name\":", edit dst:)
+	if tag==4: return dt_record_append(n:, data: b",\"replay\":", edit dst:)
+	if tag==5: return dt_record_append(n:, data: b"}", edit dst:)
+	if tag==6: return dt_record_append(n:, data: b"],\"inputs\":", edit dst:)
+	if tag==7: return dt_record_append(n:, data: b",\"programs\":[", edit dst:)
+	if tag==8: return dt_record_append(n:, data: b"],\"version\":2}\n", edit dst:)
+	return -3
+
 fn dt_record_value(n: i64, text: Slice[u8], ends: Slice[u32], item: u32, edit quoted: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if n<0: return n
 	var start: u32=0
@@ -18,7 +31,7 @@ fn dt_record_value(n: i64, text: Slice[u8], ends: Slice[u32], item: u32, edit qu
 fn dt_record_array(at: i64, text: Slice[u8], ends: Slice[u32], start, stop: u32, edit quoted: Slice[u8], edit dst: Slice[u8]) -> i64:
 	var n=at
 	for i in start..<stop:
-		if i!=start: n=dt_record_append(n:, data: b",", edit dst:)
+		if i!=start: n=dt_record_mark(n:, tag: 0, edit dst:)
 		n=dt_record_value(n:, text:, ends:, item: i, edit quoted:, edit dst:)
 		if n<0: return n
 	return n
@@ -41,22 +54,95 @@ fn dt_record_shape(size: u32, ends, counts: Slice[u32]) -> bool:
 @export_abi
 pub fn dt_record(text: Slice[u8], ends, counts: Slice[u32], edit quoted: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if not dt_record_shape(size: text.len, ends:, counts:): return -3
-	var n=dt_record_append(n: 0, data: b"{\"cases\":[", edit dst:)
+	var n=dt_record_mark(n: 0, tag: 1, edit dst:)
 	var first: u32=0
 	for i in 0..<counts.len:
-		if i!=0: n=dt_record_append(n:, data: b",", edit dst:)
-		n=dt_record_append(n:, data: b"{\"lean\":[", edit dst:)
+		if i!=0: n=dt_record_mark(n:, tag: 0, edit dst:)
+		n=dt_record_mark(n:, tag: 2, edit dst:)
 		let stop=first+2+counts[i]
 		n=dt_record_array(at: n, text:, ends:, start: first+2, stop:, edit quoted:, edit dst:)
-		n=dt_record_append(n:, data: b"],\"name\":", edit dst:)
+		n=dt_record_mark(n:, tag: 3, edit dst:)
 		n=dt_record_value(n:, text:, ends:, item: first, edit quoted:, edit dst:)
-		n=dt_record_append(n:, data: b",\"replay\":", edit dst:)
+		n=dt_record_mark(n:, tag: 4, edit dst:)
 		n=dt_record_value(n:, text:, ends:, item: first+1, edit quoted:, edit dst:)
-		n=dt_record_append(n:, data: b"}", edit dst:)
+		n=dt_record_mark(n:, tag: 5, edit dst:)
 		if n<0: return n
 		first=stop
-	n=dt_record_append(n:, data: b"],\"inputs\":", edit dst:)
+	n=dt_record_mark(n:, tag: 6, edit dst:)
 	n=dt_record_value(n:, text:, ends:, item: first, edit quoted:, edit dst:)
-	n=dt_record_append(n:, data: b",\"programs\":[", edit dst:)
+	n=dt_record_mark(n:, tag: 7, edit dst:)
 	n=dt_record_array(at: n, text:, ends:, start: first+1, stop: ends.len, edit quoted:, edit dst:)
-	return dt_record_append(n:, data: b"],\"version\":2}\n", edit dst:)
+	return dt_record_mark(n:, tag: 8, edit dst:)
+
+// An interior chunk contributes neither delimiter of the JSON string.
+fn dt_record_piece(n: i64, data: Slice[u8], continued, more: bool, edit quoted: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if n<0: return n
+	let size=base_quote(s: data, edit dst: quoted)
+	if size==-1: return -4
+	if size<2: return -2
+	var start: u32=0
+	var stop=as_u32(size)
+	if continued: start=1
+	if more: stop-=1
+	return dt_record_append(n:, data: quoted.tail(start).take(stop-start), edit dst:)
+
+// job = request, case, observation or program index, line count, continuation.
+// Loan one UTF-8 fragment at a time. On error the job is unchanged and
+// the caller may retry with more backing. Publish only after request 7.
+@export_abi
+pub fn dt_record_next(scripts, prepared, observed, programs, lines: u64, data: Slice[u8], more: bool, edit job: Slice[u64], edit quoted: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if job.len<5: return -3
+	let request=job[0]
+	if request>=7: return -3
+	var row=job[1]
+	var item=job[2]
+	var count=job[3]
+	var next=request
+	var n: i64=0
+	if request<2:
+		if more or data.len!=0: return -3
+		if request==0:
+			n=dt_record_mark(n:, tag: 1, edit dst:)
+		else:
+			if row!=0: n=dt_record_mark(n:, tag: 0, edit dst:)
+			n=dt_record_mark(n:, tag: 2, edit dst:)
+			count=lines
+			item=0
+			next=2
+			if count==0: next=3
+	else:
+		if job[4]==0:
+			if (request==2 or request==6) and item!=0: n=dt_record_mark(n:, tag: 0, edit dst:)
+			if request==3: n=dt_record_mark(n:, tag: 3, edit dst:)
+			if request==4: n=dt_record_mark(n:, tag: 4, edit dst:)
+		n=dt_record_piece(n:, data:, continued: job[4]!=0, more:, edit quoted:, edit dst:)
+		if not more:
+			if request==2:
+				item+=1
+				if item==count: next=3
+			if request==3: next=4
+			if request==4:
+				n=dt_record_mark(n:, tag: 5, edit dst:)
+				row+=1
+			if request==5:
+				n=dt_record_mark(n:, tag: 7, edit dst:)
+				item=0
+				next=6
+			if request==6: item+=1
+			if next==6 and item==programs:
+				n=dt_record_mark(n:, tag: 8, edit dst:)
+				next=7
+	// Mirror both zip operations, including unequal column lengths.
+	if request==0 or (request==4 and not more):
+		next=1
+		if row>=scripts or row>=prepared or row>=observed:
+			n=dt_record_mark(n:, tag: 6, edit dst:)
+			next=5
+	if n<0: return n
+	job[0]=next
+	job[1]=row
+	job[2]=item
+	job[3]=count
+	job[4]=0
+	if more: job[4]=1
+	return n

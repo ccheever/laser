@@ -4,8 +4,8 @@
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "scripts_and_vectors": {
       "compare/check.sh": "96f701fc2a9c20779e3716b12896dfb0f33393e14962e9e058c7198ff8c0aa6c",
-      "compare/oracle/check.py": "5df9c9a933057e6207febf8b86c99ea461fc8bbc2b48613db27ed5b5d6c2179c",
-      "compare/oracle/harvest.py": "ca8cd3bdcc5c7d0083d0279d4337dcab86950ca09feaf98d73264dc674199b3f",
+      "compare/oracle/check.py": "0ed6d212e46ce0f4dfd4c1b9c9d38a55edbe66927724c61b9fb3a8ff3f8a8176",
+      "compare/oracle/harvest.py": "aca80e8d1b7cc305a8afd348c078081edd2c492a72d9467edbadde12b2126e26",
       "compare/oracle/replay.py": "384b48ca5bf0771924a5aed96aa01eb9014b5369c0bae64ee74e2c5d5e14e638",
       "compare/oracle/responses.py": "ba27bfc6ca5e123de0391ac6f3dc2eae4f3b6d738f48e0f798849f913c629cca",
       "compare/oracle/shrink.hex": "b3bc15aa07fe21ce3621517b6bcf50b791490971745c579ae331326857a3028c",
@@ -84,5 +84,5 @@
     "laser_test_dt_shrink_last_cursor status=0 result=2",
     "laser_test_dt_shrink_last_cursor status=2 result=4294967295"
   ],
-  "sha256": "87c12ec53fb910a2bdde7a891864b785a2f9c25ce65b96da6bf73d41f1e3326e"
+  "sha256": "f1873125974251e70c7df8f1246c9065e69e44acb038ddf16c3f7e37c6745cba"
 }

@@ -216,7 +216,7 @@ real project is unchanged.
 
 ## Recording bytes
 
-The fresh derivation calls dt_record with one packed string column
+The initial fresh derivation called dt_record with one packed string column
 and lengths of each case's observation list. K checks the shape before
 writing, orders the object fields, borrows base_quote from snapshot 006,
 uses the exact compact JSON punctuation and appends the newline. Array
@@ -246,9 +246,9 @@ Two offset checks survived the initial sample because the final
 offset also differed from the byte count. A new test preserves the
 last offset while reversing adjacent ends inside the table. The
 repeat rejected 33 of 40 faults. The seven remaining cases are in
-[the equivalence table](mutation-survivors.tsv). Two skip early exits
+[the original equivalence table](oracle/record-retest-survivors.tsv). Two skip early exits
 but subsequent helpers preserve the failure without touching storage.
-The final writer suite runs 35 tests on each target and rejects all
+The original writer suite ran 35 tests on each target and rejected all
 19 selected changes, including the two changes to the offset check.
 
 The live adapter logged dt_record, dt_gate_same and dt_gate_checksum
@@ -300,3 +300,44 @@ range request. The collector failed at `assertion failed: ok`. Ending
 the ticket scope before executing the Rust fallback fixes the control.
 The worker still has to see the changed claim and the original
 comparison still has to reject it.
+
+
+## Streaming the fresh gate
+
+The original adapter concatenated every field and rejected a total
+over u32::MAX. Record expansion could also exceed that limit even
+when the input fit. The [incremental writer](record.lsrk) now drives
+the adapter using five u64 words. It borrows one fragment, quotes it
+with the same base implementation, and drops the leading or trailing
+quote at internal fragment boundaries. Both entry points use the same
+JSON tokens. The adapter retains the final String required by Rust and
+one replay hash while serving its request. The input columns remain
+with the caller. The producer of a replay hash and the gate reader
+still have independent single-slice limits.
+
+The native check compared each of a million generated JSON values with
+both entry points. The pinned encoder also checked all 27 combinations
+of column lengths zero through two, the 60,909-byte recording and long
+fields with a four-byte scalar spanning the initial 1,024-byte cut,
+2,048 NULs and repeated escaped text. All 32 committed vectors pass
+through the packed writer and the incremental writer one scalar at a
+time. The 37 tests on each build include counters crossing 2^32,
+invalid UTF-8, a short job, exact quoting space, every short final
+destination and a retry. The high counter tests set reachable state
+directly. They allocate no multi-gigabyte record.
+
+All 36 selected faults were rejected. The adapter probe again broke
+on skipping dt_encode and on changing the length returned by K.
+Substituting the stock result after the altered call restored agreement.
+The fresh derivation now requires a completed dt_record_next call.
+
+The [new sample](oracle/record-stream.tsv) rejected 38 of 40 changes
+at the Wasm stage with no timeouts. Both survivors also passed all
+three Laser test builds. Both change a strict negative check to include
+zero. A packed value starts after the header. The streaming writer can
+emit zero only for an empty interior fragment. Its request, case,
+index, count and continuation remain unchanged. The [survivor
+table](mutation-survivors.tsv) records these two cases. The root
+check verifies the [inputs and results](oracle/record-stream.json)
+against the new table. The first verification caught the seven rows
+from the older sample, now archived with that sample.

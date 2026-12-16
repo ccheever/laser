@@ -717,11 +717,14 @@
       ]
     },
     "record": {
-      "source_sha256": "d5f330efa3728f2f36bd285ecaa6dcadec41734cbfdad582c353dd6221710cf5",
-      "approved": 502,
-      "residual": 380,
+      "source_sha256": "0e95eed9f5b996a34280e4cab0a75cb0e8168b70d510033dab4990900c094a1d",
+      "approved": 542,
+      "residual": 387,
       "oracle": {
         "encodings": 1000000,
+        "streamed_encodings": 1000000,
+        "zip_shapes": 27,
+        "chunk_bytes": 1024,
         "cases": 24,
         "bytes": 60909,
         "bypasses": [
@@ -735,13 +738,13 @@
         ]
       },
       "vector_sha256": "f8626e53c516a4fdffa314d087cf0f9609e2821962621aabe07f60b69194ccf3",
-      "tests": 35,
+      "tests": 37,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 35,
+      "wasm": 37,
       "refused": [
         [
           "ends[i]<start or ends[i]>size",
@@ -818,6 +821,74 @@
         [
           "version\\\":2",
           "version\\\":1"
+        ],
+        [
+          "job.len<5",
+          "job.len<=5"
+        ],
+        [
+          "request>=7",
+          "request>7"
+        ],
+        [
+          "if more or data.len!=0",
+          "if more and data.len!=0"
+        ],
+        [
+          "if continued: start=1",
+          "if continued: start=0"
+        ],
+        [
+          "if more: stop-=1",
+          "if more: stop-=0"
+        ],
+        [
+          "if size<2: return -2",
+          "if size<2: return -4"
+        ],
+        [
+          "if count==0: next=3",
+          "if count==0: next=4"
+        ],
+        [
+          "count=lines",
+          "count=as_u64(as_u32(lines))"
+        ],
+        [
+          "if row!=0: n=",
+          "if row==0: n="
+        ],
+        [
+          "if item==count: next=3",
+          "if item+1==count: next=3"
+        ],
+        [
+          "if job[4]==0:",
+          "if job[4]!=0:"
+        ],
+        [
+          "if more: job[4]=1",
+          "if more: job[4]=0"
+        ],
+        [
+          "next==6 and item==programs",
+          "next==6 and item!=programs"
+        ],
+        [
+          "row>=scripts or",
+          "row>scripts or"
+        ],
+        [
+          "row>=prepared or",
+          "row>prepared or"
+        ],
+        [
+          "row>=observed:",
+          "row>observed:"
+        ],
+        [
+          "if n<0: return n\n\tjob[0]=next",
+          "if n>0: return n\n\tjob[0]=next"
         ]
       ]
     }
