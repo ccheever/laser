@@ -1,0 +1,149 @@
+// Spatial solver ledger order. Each entity is index:32 then generation:32.
+// The high half of parts is the low collider's subshape.
+pub record PcManifoldKey:
+	low: u64
+	high: u64
+	parts: u64
+
+pub record PcManifoldMeta3D:
+	nx: f32
+	ny: f32
+	nz: f32
+	count: u32
+	reserved: u32
+	f0: u64
+	f1: u64
+	f2: u64
+	f3: u64
+
+pub record PcManifoldImpulse3D:
+	n0: f32
+	n1: f32
+	n2: f32
+	n3: f32
+	u0: f32
+	u1: f32
+	u2: f32
+	u3: f32
+	v0: f32
+	v1: f32
+	v2: f32
+	v3: f32
+
+// The paired maps have identical keys at each accepted boundary.
+pub record PcManifoldRow3D:
+	key: PcManifoldKey
+	meta: PcManifoldMeta3D
+	impulse: PcManifoldImpulse3D
+
+pub record PcManifoldMetas3D:
+	revision: u64
+	loan: u64
+	ticket: u64
+
+pub fn pc3_map_new() -> PcManifoldMetas3D:
+	return PcManifoldMetas3D(revision: 0, loan: 0, ticket: 0)
+
+pub fn pc3_map_loan(edit root: PcManifoldMetas3D) -> u64:
+	if root.loan!=0 or root.ticket==0xffffffffffffffff: return 0
+	root.ticket+=1
+	root.loan=root.ticket
+	return root.loan
+
+pub fn pc3_map_release(edit root: PcManifoldMetas3D, ticket: u64) -> bool:
+	if ticket==0 or ticket!=root.loan: return false
+	root.loan=0
+	return true
+
+pub fn pc3_key(low, high: u64, first, second: u32) -> PcManifoldKey:
+	return PcManifoldKey(low:, high:, parts: (as_u64(first)<<32)|as_u64(second))
+
+pub fn pc3_order(a, b: PcManifoldKey) -> u32:
+	if a.low<b.low: return 0
+	if a.low>b.low: return 2
+	if a.high<b.high: return 0
+	if a.high>b.high: return 2
+	if a.parts<b.parts: return 0
+	if a.parts>b.parts: return 2
+	return 1
+
+pub fn pc3_face(key: PcManifoldKey, nx, ny, nz: f32) -> PcManifoldRow3D:
+	let meta=PcManifoldMeta3D(nx:, ny:, nz:, count: 0, reserved: 0, f0: 0, f1: 0, f2: 0, f3: 0)
+	let impulse=PcManifoldImpulse3D(n0: 0.0, n1: 0.0, n2: 0.0, n3: 0.0, u0: 0.0, u1: 0.0, u2: 0.0, u3: 0.0, v0: 0.0, v1: 0.0, v2: 0.0, v3: 0.0)
+	return PcManifoldRow3D(key:, meta:, impulse:)
+
+pub fn pc3_meta_same(a, b: PcManifoldMeta3D) -> bool:
+	return a.nx==b.nx and a.ny==b.ny and a.nz==b.nz and a.count==b.count and a.reserved==b.reserved and a.f0==b.f0 and a.f1==b.f1 and a.f2==b.f2 and a.f3==b.f3
+
+pub fn pc3_impulse_same(a, b: PcManifoldImpulse3D) -> bool:
+	if f32_to_bits(a.n0)!=f32_to_bits(b.n0) or f32_to_bits(a.n1)!=f32_to_bits(b.n1) or f32_to_bits(a.n2)!=f32_to_bits(b.n2) or f32_to_bits(a.n3)!=f32_to_bits(b.n3): return false
+	if f32_to_bits(a.u0)!=f32_to_bits(b.u0) or f32_to_bits(a.u1)!=f32_to_bits(b.u1) or f32_to_bits(a.u2)!=f32_to_bits(b.u2) or f32_to_bits(a.u3)!=f32_to_bits(b.u3): return false
+	if f32_to_bits(a.v0)!=f32_to_bits(b.v0) or f32_to_bits(a.v1)!=f32_to_bits(b.v1) or f32_to_bits(a.v2)!=f32_to_bits(b.v2) or f32_to_bits(a.v3)!=f32_to_bits(b.v3): return false
+	return true
+
+// A stale page hint must never address a different manifold.
+fn pc3_lower(rows: Arena[PcManifoldRow3D], key: PcManifoldKey, hint: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	if hint<hi:
+		let cmp=pc3_order(a: rows.at(hint).key, b: key)
+		if cmp==1: return hint
+		if cmp==0: lo=hint+1
+		else: hi=hint
+	for pass in 0..<32:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		if pc3_order(a: rows.at(mid).key, b: key)==0: lo=mid+1
+		else: hi=mid
+	return lo
+
+pub fn pc3_sorted_reader(root: PcManifoldMetas3D, rows: Arena[PcManifoldRow3D], ticket: u64, key: PcManifoldKey, hint: u32) -> u32:
+	facets fuel
+	if ticket==0 or root.loan!=ticket: return rows.len
+	let i=pc3_lower(rows:, key:, hint:)
+	if i<rows.len and pc3_order(a: rows.at(i).key, b: key)==1: return i
+	return rows.len
+
+// Dirty mask: bit zero metadata, bit one impulses, all ones refusal.
+// Preflight is complete before any store. Preserve equal metadata on
+// impulse-only writes (float equality treats opposite zero signs as equal).
+pub fn pc3_insert_hinted(edit root: PcManifoldMetas3D, edit rows: Arena[PcManifoldRow3D], row: PcManifoldRow3D, hint, limit: u32) -> u32:
+	facets fuel
+	if root.loan!=0 or row.key.low>=row.key.high or row.meta.count>4: return 0xffffffff
+	let i=pc3_lower(rows:, key: row.key, hint:)
+	let n=rows.len
+	if i<n and pc3_order(a: rows.at(i).key, b: row.key)==1:
+		var prior=rows.at(i)
+		var changed: u32=0
+		if not pc3_meta_same(a: prior.meta, b: row.meta):
+			prior.meta=row.meta
+			changed=1
+		if not pc3_impulse_same(a: prior.impulse, b: row.impulse):
+			prior.impulse=row.impulse
+			changed+=2
+		if changed!=0:
+			rows[i]=prior
+			root.revision=root.revision+%1
+		return changed
+	if n>=limit: return 0xffffffff
+	if not rows.push(row): return 0xffffffff
+	for j in 0..<(n-i):
+		let to=n-j
+		let old=rows.at(to-1)
+		rows[to]=old
+	rows[i]=row
+	root.revision=root.revision+%1
+	return 3
+
+pub fn pc3_map_remove(edit root: PcManifoldMetas3D, edit rows: Arena[PcManifoldRow3D], key: PcManifoldKey) -> bool:
+	facets fuel
+	if root.loan!=0: return false
+	let at=pc3_lower(rows:, key:, hint: rows.len)
+	if at==rows.len or pc3_order(a: rows.at(at).key, b: key)!=1: return false
+	for j in (at+1)..<rows.len:
+		let old=rows.at(j)
+		rows[j-1]=old
+	rows.pop()
+	root.revision=root.revision+%1
+	return true

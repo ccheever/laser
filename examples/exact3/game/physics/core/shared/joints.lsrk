@@ -1,0 +1,120 @@
+// Entity, first and second use the full index-high key of P3JointLink.
+pub record PcJoint3D:
+	first: u64
+	second: u64
+	ax: f32
+	ay: f32
+	az: f32
+	bx: f32
+	by: f32
+	bz: f32
+	rest_length: f32
+	hertz: f32
+	damping_ratio: f32
+
+pub record PcJointImpulse3D:
+	entity: u64
+	impulse: f32
+
+pub record PcJointRow3D:
+	entity: u64
+	joint: PcJoint3D
+	impulse: f32
+	present: u32
+	reseed: u32
+
+pub fn pc3_joint_new(entity, first, second: u64, rest: f32) -> PcJointRow3D:
+	let joint=PcJoint3D(first:, second:, ax: 0.0, ay: 0.0, az: 0.0, bx: 0.0, by: 0.0, bz: 0.0, rest_length: rest, hertz: 0.0, damping_ratio: 1.0)
+	return PcJointRow3D(entity:, joint:, impulse: 0.0, present: 0, reseed: 0)
+
+fn pc3_joint_lower(rows: Arena[PcJointRow3D], entity: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	for j in 0..<32:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		if rows.at(mid).entity<entity: lo=mid+1
+		else: hi=mid
+	return lo
+
+pub fn pc3_joint_find(rows: Arena[PcJointRow3D], entity: u64) -> u32:
+	facets fuel
+	let i=pc3_joint_lower(rows:, entity:)
+	if i<rows.len and rows.at(i).entity==entity: return i
+	return rows.len
+
+pub fn pc3_joint_put(edit rows: Arena[PcJointRow3D], row: PcJointRow3D, limit: u32) -> bool:
+	facets fuel
+	if row.joint.first==row.joint.second: return false
+	let i=pc3_joint_lower(rows:, entity: row.entity)
+	let n=rows.len
+	if i<n and rows.at(i).entity==row.entity:
+		rows[i]=row
+		return true
+	if n>=limit: return false
+	if not rows.push(row): return false
+	for j in 0..<(n-i):
+		let to=n-j
+		let old=rows.at(to-1)
+		rows[to]=old
+	rows[i]=row
+	return true
+
+// Retry indices and known indices are sorted. A deleted generation
+// never contributes its impulse to a replacement.
+pub fn pc3_joint_reseed(edit rows: Arena[PcJointRow3D], retry, known: Slice[u32]) -> u32:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	var count: u32=0
+	for slot in 0..<rows.len:
+		var row=rows.at(slot)
+		let id=as_u32(row.entity>>32)
+		while i<retry.len and retry[i]<id: i+=1
+		while j<known.len and known[j]<id: j+=1
+		row.reseed=0
+		if i<retry.len and j<known.len and retry[i]==id and known[j]==id:
+			row.reseed=1
+			count+=1
+		rows[slot]=row
+	return count
+
+pub fn pc3_joint_seed(row: PcJointRow3D, clear: bool) -> f32:
+	if clear or row.reseed!=0 or row.present==0: return 0.0
+	return row.impulse
+
+// Validate the whole batch before the first removal. Delete events
+// retain caller order. Writes retain solver order, even for repeats.
+pub fn pc3_joint_commit(edit rows: Arena[PcJointRow3D], deleted: Slice[u64], writes: Slice[PcJointImpulse3D]) -> u32:
+	facets fuel
+	let n=rows.len
+	for i in 0..<deleted.len:
+		if pc3_joint_find(rows:, entity: deleted[i])==n: return 0xffffffff
+		for j in 0..<i:
+			if deleted[i]==deleted[j]: return 0xffffffff
+	for i in 0..<writes.len:
+		let key=writes[i].entity
+		if pc3_joint_find(rows:, entity: key)==n: return 0xffffffff
+		for j in 0..<deleted.len:
+			if key==deleted[j]: return 0xffffffff
+	for i in 0..<deleted.len:
+		let at=pc3_joint_find(rows:, entity: deleted[i])
+		for j in (at+1)..<rows.len:
+			let old=rows.at(j)
+			rows[j-1]=old
+		rows.pop()
+	var changed: u32=0
+	for i in 0..<writes.len:
+		let w=writes[i]
+		let slot=pc3_joint_find(rows:, entity: w.entity)
+		var row=rows.at(slot)
+		var v=w.impulse
+		if v==0.0: v=0.0
+		if row.present==0 or f32_to_bits(row.impulse)!=f32_to_bits(v):
+			row.impulse=v
+			row.present=1
+			changed+=1
+		row.reseed=0
+		rows[slot]=row
+	return changed

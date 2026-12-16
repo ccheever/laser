@@ -1,0 +1,98 @@
+from "manifolds.lsrk" import PcManifoldKey, PcManifoldMetas3D, PcManifoldRow3D, PcManifoldMeta3D, PcManifoldImpulse3D, pc3_key, pc3_face, pc3_map_new, pc3_map_loan, pc3_map_release
+from "saved.lsrk" import PcSavedPairs, PcOwed3D, PcPairChange, pc3_saved_new, pc3_owed_new, pc3_saved_loan, pc3_owe, pc3_saved_refresh, pc3_settle
+
+pub fn test_retry() -> bool:
+	facets fuel
+	var state=pc3_saved_new()
+	var live=pc3_map_new()
+	var prior=pc3_map_new()
+	var edited: Arena[u32]=arena_new(0)
+	var targeted: Arena[u32]=arena_new(0)
+	var owed=pc3_owed_new()
+	var changes: Arena[PcPairChange]=arena_new(0)
+	var touching: Arena[PcManifoldKey]=arena_new(0)
+	var previous: Arena[PcManifoldKey]=arena_new(0)
+	var baseline: Arena[PcManifoldKey]=arena_new(0)
+	var now: Arena[PcManifoldRow3D]=arena_new(0)
+	var old: Arena[PcManifoldRow3D]=arena_new(0)
+	if pc3_saved_refresh(edit state:, touching:, previous:, baseline:, now:, old:, slots: 2, edit changes:): return false
+	if pc3_settle(edit state:, edit live:, edit prior:, edit owed:, edit edited:, edit targeted:, accepted: false, revision: 11): return false
+	if not pc3_owe(edit ids: edited, id: 8) or not pc3_owe(edit ids: edited, id: 2): return false
+	if not pc3_owe(edit ids: edited, id: 8) or not pc3_owe(edit ids: targeted, id: 9): return false
+	if edited.len!=2 or edited.at(0)!=2 or edited.at(1)!=8: return false
+	let lease=pc3_map_loan(edit root: prior)
+	if pc3_saved_loan(edit state:, edit live:, edit prior:, since: 7, has_prior: true) or live.loan!=0: return false
+	if not pc3_map_release(edit root: prior, ticket: lease): return false
+	if not pc3_saved_loan(edit state:, edit live:, edit prior:, since: 7, has_prior: true): return false
+	var stale=state
+	stale.live=0
+	if pc3_settle(edit state: stale, edit live:, edit prior:, edit owed:, edit edited:, edit targeted:, accepted: false, revision: 11): return false
+	stale=state
+	stale.prior=0
+	if pc3_settle(edit state: stale, edit live:, edit prior:, edit owed:, edit edited:, edit targeted:, accepted: false, revision: 11): return false
+	if live.loan!=state.live or prior.loan!=state.prior: return false
+	if pc3_saved_loan(edit state:, edit live:, edit prior:, since: 8, has_prior: false): return false
+	if pc3_settle(edit state:, edit live:, edit prior:, edit owed:, edit edited:, edit targeted:, accepted: true, revision: 11): return false
+	let a=pc3_key(low: 0, high: 4294967297, first: 0xffffffff, second: 0)
+	let b=pc3_key(low: 0, high: 4294967298, first: 0xffffffff, second: 0)
+	let c=pc3_key(low: 0, high: 8589934592, first: 0xffffffff, second: 0)
+	if not touching.push(a) or not touching.push(b) or not previous.push(b) or not previous.push(c): return false
+	let one=pc3_face(key: a, nx: 1.0, ny: 0.0, nz: 0.0)
+	let two=pc3_face(key: b, nx: 1.0, ny: 0.0, nz: 0.0)
+	let three=pc3_face(key: c, nx: 0.0, ny: 0.0, nz: 1.0)
+	if not now.push(one) or not now.push(three) or not old.push(two): return false
+	if pc3_saved_refresh(edit state:, touching:, previous:, baseline:, now:, old:, slots: 2, edit changes:) or changes.len!=0: return false
+	if not baseline.push(pc3_key(low: 1, high: 1, first: 0xffffffff, second: 0)): return false
+	if pc3_saved_refresh(edit state:, touching:, previous:, baseline:, now:, old:, slots: 3, edit changes:) or changes.len!=0: return false
+	baseline.pop()
+	if not pc3_settle(edit state:, edit live:, edit prior:, edit owed:, edit edited:, edit targeted:, accepted: false, revision: 11): return false
+	if live.loan!=0 or prior.loan!=0 or owed.since!=7 or owed.valid!=1 or edited.len!=2 or targeted.len!=1: return false
+	if not pc3_saved_loan(edit state:, edit live:, edit prior:, since: 7, has_prior: true): return false
+	if not pc3_saved_refresh(edit state:, touching:, previous:, baseline:, now:, old:, slots: 3, edit changes:): return false
+	if changes.len!=5 or changes.at(0).present!=1 or changes.at(1).present!=0 or changes.at(3).key.high!=b.high: return false
+	if pc3_saved_refresh(edit state:, touching:, previous:, baseline:, now:, old:, slots: 3, edit changes:): return false
+	if not pc3_settle(edit state:, edit live:, edit prior:, edit owed:, edit edited:, edit targeted:, accepted: true, revision: 11): return false
+	return edited.len==0 and targeted.len==0 and owed.since==11 and owed.valid==1 and live.loan==0 and prior.loan==0
+
+pub fn test_initial() -> bool:
+	facets fuel
+	var state=pc3_saved_new()
+	var live=pc3_map_new()
+	var prior=pc3_map_new()
+	var edited: Arena[u32]=arena_new(0)
+	var targeted: Arena[u32]=arena_new(0)
+	var owed=pc3_owed_new()
+	var changes: Arena[PcPairChange]=arena_new(0)
+	var small: Arena[PcPairChange]=arena_new(1)
+	var touching: Arena[PcManifoldKey]=arena_new(0)
+	var previous: Arena[PcManifoldKey]=arena_new(0)
+	var baseline: Arena[PcManifoldKey]=arena_new(0)
+	var now: Arena[PcManifoldRow3D]=arena_new(0)
+	var old: Arena[PcManifoldRow3D]=arena_new(0)
+	let a=pc3_key(low: 1, high: 2, first: 3, second: 4)
+	let row=pc3_face(key: a, nx: 0.0, ny: 0.0, nz: 0.0)
+	if not now.push(row) or not old.push(row) or not previous.push(a): return false
+	let token=pc3_map_loan(edit root: live)
+	if pc3_saved_loan(edit state:, edit live:, edit prior:, since: 0, has_prior: false): return false
+	if not pc3_map_release(edit root: live, ticket: token): return false
+	if not pc3_saved_loan(edit state:, edit live:, edit prior:, since: 0, has_prior: false): return false
+	if prior.loan!=0 or state.has_prior!=0 or state.live==0: return false
+	if not pc3_owe(edit ids: edited, id: 4) or not pc3_owe(edit ids: edited, id: 5): return false
+	var small_ids: Arena[u32]=arena_new(1)
+	if pc3_owe(edit ids: small_ids, id: 1): return false
+	if pc3_saved_refresh(edit state:, touching:, previous:, baseline:, now:, old:, slots: 1, edit changes: small): return false
+	if not pc3_saved_refresh(edit state:, touching:, previous:, baseline:, now:, old:, slots: 1, edit changes:): return false
+	if changes.len!=1 or changes.at(0).key.parts!=a.parts: return false
+	if not pc3_settle(edit state:, edit live:, edit prior:, edit owed:, edit edited:, edit targeted:, accepted: false, revision: 1): return false
+	if edited.len!=0 or owed.valid!=0: return false
+	changes.pop()
+	if not pc3_saved_loan(edit state:, edit live:, edit prior:, since: 5, has_prior: true): return false
+	if not pc3_saved_refresh(edit state:, touching:, previous:, baseline:, now:, old:, slots: 1, edit changes:): return false
+	return changes.len==1 and changes.at(0).present==0
+
+@export_abi
+pub fn pc_shared_test() -> u32:
+	facets fuel
+	if not test_retry(): return 1
+	if not test_initial(): return 2
+	return 0

@@ -1,0 +1,452 @@
+{
+  "inputs": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "check_joints.lsrk": "98a7b660f132821eb39ece68187a40c15cb3ece85c3bca05a78d5bfc4da4e2d7",
+      "joints.lsrk": "88f05c768d46d9b3bbd96504395733f81f286d7f0e3a35b0045e1ff30b7da87b",
+      "shared_trial.py": "bbb61ebcadb37ae0f3ace43f525544c5ce44ddf4c1a2928ba588e8cf084a0bae",
+      "shared.mjs": "fb82fb9be2a1e8746ed874dbd974fc82a9211f0fc56e2bf6b229b39ed2f4229b"
+    }
+  },
+  "tests": [
+    "test_joint_commit"
+  ],
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "native64": {
+    "approved": 19,
+    "total": 21
+  },
+  "wasm32": {
+    "approved": 19,
+    "total": 21
+  },
+  "sweep": {
+    "command": [
+      "kmutate",
+      "joints.lsrk",
+      "--root",
+      ".",
+      "--fast",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 shared_trial.py check_joints.lsrk",
+      "--run",
+      "if [ -n \"${PC_ENV:-}\" ]; then . \"$PC_ENV\"; fi; python3 shared_trial.py check_joints.lsrk --full",
+      "--max",
+      "40",
+      "--jobs",
+      "2",
+      "--seed",
+      "1",
+      "--timeout",
+      "120",
+      "--out",
+      "$S/shared-check/joints.tsv"
+    ],
+    "rows": [
+      {
+        "file": "joints.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for j in 0..<32:"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "lo>=hi",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if lo>=hi: break"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "lo>=hi",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if lo>=hi: break"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "37",
+        "class": "1",
+        "was": "rows.at(mid).entity<entity",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if rows.at(mid).entity<entity: lo=mid+1"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "i<rows.len and rows.at(i).entity==entity",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if i<rows.len and rows.at(i).entity==entity: return i"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if i<rows.len and rows.at(i).entity==entity: return i"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if i<n and rows.at(i).entity==row.entity:"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i<n and rows.at(i).entity==row.entity:"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "52",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i<n and rows.at(i).entity==row.entity:"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "55",
+        "class": "1",
+        "was": "n>=limit",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if n>=limit: return false"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not rows.push(row): return false"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if not rows.push(row): return false"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "not rows.push(row)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not rows.push(row): return false"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "71",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for slot in 0..<rows.len:"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "74",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "2",
+        "source": "while i<retry.len and retry[i]<id: i+=1"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "74",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "while i<retry.len and retry[i]<id: i+=1"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "while j<known.len and known[j]<id: j+=1"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "0",
+        "source": "while j<known.len and known[j]<id: j+=1"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "77",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i<retry.len and j<known.len and retry[i]==id and known[j]==id:"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "77",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i<retry.len and j<known.len and retry[i]==id and known[j]==id:"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "77",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i<retry.len and j<known.len and retry[i]==id and known[j]==id:"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "77",
+        "class": "1",
+        "was": "i<retry.len and j<known.len and retry[i]==id and known[j]==id",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if i<retry.len and j<known.len and retry[i]==id and known[j]==id:"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "84",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if clear or row.reseed!=0 or row.present==0: return 0.0"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "84",
+        "class": "1",
+        "was": "clear or row.reseed!=0 or row.present==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if clear or row.reseed!=0 or row.present==0: return 0.0"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "84",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if clear or row.reseed!=0 or row.present==0: return 0.0"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "84",
+        "class": "1",
+        "was": "clear or row.reseed!=0 or row.present==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if clear or row.reseed!=0 or row.present==0: return 0.0"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "93",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if pc3_joint_find(rows:, entity: deleted[i])==n: return 0xffffffff"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "95",
+        "class": "1",
+        "was": "deleted[i]==deleted[j]",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if deleted[i]==deleted[j]: return 0xffffffff"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "95",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if deleted[i]==deleted[j]: return 0xffffffff"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "95",
+        "class": "1",
+        "was": "deleted[i]==deleted[j]",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if deleted[i]==deleted[j]: return 0xffffffff"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "96",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<writes.len:"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "100",
+        "class": "1",
+        "was": "key==deleted[j]",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if key==deleted[j]: return 0xffffffff"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "100",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if key==deleted[j]: return 0xffffffff"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": "v==0.0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if v==0.0: v=0.0"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": "v==0.0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if v==0.0: v=0.0"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if v==0.0: v=0.0"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "114",
+        "class": "1",
+        "was": "row.present==0 or f32_to_bits(row.impulse)!=f32_to_bits(v)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if row.present==0 or f32_to_bits(row.impulse)!=f32_to_bits(v):"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "114",
+        "class": "1",
+        "was": "row.present==0 or f32_to_bits(row.impulse)!=f32_to_bits(v)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row.present==0 or f32_to_bits(row.impulse)!=f32_to_bits(v):"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "114",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row.present==0 or f32_to_bits(row.impulse)!=f32_to_bits(v):"
+      },
+      {
+        "file": "joints.lsrk",
+        "line": "114",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if row.present==0 or f32_to_bits(row.impulse)!=f32_to_bits(v):"
+      }
+    ],
+    "possible": 138
+  }
+}
