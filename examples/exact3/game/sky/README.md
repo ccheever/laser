@@ -12,7 +12,7 @@ which payload, replacement, removal and draw operations follow.
 | Producer.register | sky_shader, sky_register | K assembles shader text, version and vertices. Registrar binds typed resources |
 | Producer.sync, until, report, draw | sky_change, sky_until, sky_draw | Renderer executes commands, report has no body |
 | VolumetricVortex and Default | sky_vortex_default | Eight vec4 rows in field order from origin_base_r to haze_colour_enable |
-| VolumetricVortex.validate, Effect.parameters | sky_vortex_validate, sky_parameters | K refuses before publication. Post consumes the rows |
+| VolumetricVortex.validate, Effect.parameters | sky_vortex_validate, effect_refusal, effect_rows | K refuses before publication. Post consumes the rows |
 | Effect.NAME, DEPTH, GLOBALS, TIME, STEPS, WGSL, FIELDS | sky_effect, sky_label, sky_pass, sky_read and verbatim vortex.wgsl | The bridge materializes the Rust constants and binds opaque and interpolating enum variants |
 | Data and components derives | No K registry | Core owns type registration and codecs |
 
@@ -26,8 +26,8 @@ compiler and offline locked Cargo. Intermediates stay in the target tree.
 
 ## Adapter audit
 
-The harness contains 384 Rust lines and 305 Python and JavaScript lines.
-The adapter contains 61 Rust lines and 299 Python lines, including staged
+The harness contains 452 Rust lines and 368 Python and JavaScript lines.
+The adapter contains 61 Rust lines and 301 Python lines, including staged
 Rust snippets. Counts exclude generated bindings and staged copies.
 
 The check recompiles every entry with the original Rust answer using

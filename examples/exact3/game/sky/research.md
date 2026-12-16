@@ -85,3 +85,27 @@ Run python3 oracle/thresholds.py to reproduce the four additional
 refusals recorded in oracle/thresholds.log. At line 25 the additional
 branch x == 1 returns 1.0. Falling through returns the same f32 bits.
 The truth value for every other input, including NaN, is unchanged.
+
+## Vortex publication
+
+K validates the whole parameter block and writes eight typed EffectRow
+values only on success. Rust calls Parameters::vec4 with those rows.
+K emits all four failure strings. The differential varies every f32
+position including both signed zeros, infinities, a NaN and a subnormal.
+Invalid input must preserve the sentinel rows. The typed component
+registry, Effect trait and Data implementation remain in Rust.
+
+The single-worker publication sweep refused 38 of 40 edits. The private
+writer at line 4 sees four strings, none as long as the 64-byte buffer,
+so making its precondition strict has no observable effect. Allowing a
+63-byte destination on line 10 adds an out-of-contract call. Both callers
+always provide 64 bytes. No in-contract output changes. The original
+TSV records both survivors.
+
+
+## Lighting inputs
+
+python3 oracle/extra.py ran separately against the built library. Its
+250 inputs vary every consumed direction, environment, cloud and sun
+component. The check compares all output bits against the linked
+StormSky::from_lighting. The normal check includes this stage.

@@ -65,14 +65,15 @@
   },
   "vortex.parameters#0": {
     "calls": [
-      "sky_parameters"
+      "effect_rows"
     ],
-    "sha256": "553fbe222feae1bb083d8fdd349f8d8949af6c9eff171ecc35d22280d2ae266c"
+    "sha256": "3fa125abce3ca55f411544313efab4519bc8288d7c8292894fdcd22cade494d4"
   },
   "vortex.validate#0": {
     "calls": [
-      "sky_vortex_validate"
+      "sky_vortex_validate",
+      "effect_refusal"
     ],
-    "sha256": "d94206a710d3801deeb724d4273c4c6f102557122df25e7d1e7e311f5e650c89"
+    "sha256": "a0b5a4fb7565f3af31b9231df71a6bf5b3fd0d8861c0d3c2891a9ce34de398cc"
   }
 }

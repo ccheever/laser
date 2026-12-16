@@ -5,8 +5,8 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 427,
-    "residual": 84
+    "approved": 436,
+    "residual": 92
   },
   "commands": [
     "$LASER build $CARGO_TARGET_DIR/port-sky/sky.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/port-sky/abi --static-lib $CARGO_TARGET_DIR/port-sky/libsky.a",
@@ -22,11 +22,12 @@
     "$LASER test $OUT/bad.lsrk --json",
     "$LASER test $OUT/bad.lsrk --json",
     "$LASER test $OUT/bad.lsrk --json",
-    "python3 oracle/adapter/run.py $CARGO_TARGET_DIR/port-sky/artifacts.jsonl"
+    "python3 oracle/adapter/run.py $CARGO_TARGET_DIR/port-sky/artifacts.jsonl",
+    "python3 oracle/extra.py"
   ],
   "wasm": "sky one native-ABI call in WebAssembly passed",
   "replay": {
-    "passed": 15,
+    "passed": 16,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -47,10 +48,11 @@
       "test_change",
       "test_sky_errors",
       "test_sky_bounds",
-      "test_thresholds"
+      "test_thresholds",
+      "test_effect_rows"
     ]
   },
-  "float_comparisons": 100000,
+  "float_comparisons": 200000,
   "refused": [
     "v[3]<=0.0 => v[3]<0.0",
     "s[33]<=0.0 => s[33]<0.0",
@@ -66,6 +68,11 @@
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "seeded": 1,
       "refused": 1
+    },
+    "publication.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 40,
+      "refused": 38
     },
     "sky.lsrk": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -105,5 +112,6 @@
     "sky/sky_and_vortex.rs": 4,
     "fixtures/storm/review.rs": 1,
     "fixtures/storm/storm.rs": 2
-  }
+  },
+  "input_edges": 250
 }

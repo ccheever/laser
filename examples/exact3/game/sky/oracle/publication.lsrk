@@ -1,0 +1,25 @@
+pub fn test_effect_rows() -> bool:
+	var v:FixedArray[f32,32]=fixed_new()
+	var rows:FixedArray[EffectRow,8]=fixed_new()
+	var msg:FixedArray[u8,64]=fixed_new()
+	if not sky_vortex_default(edit v:v.as_mut_slice()): return false
+	if effect_rows(v:v.as_slice(),edit rows:rows.as_mut_slice(),edit error:msg.as_mut_slice())!=0: return false
+	for i in 0..<8:
+		let r=rows[i]
+		if r.x!=v[i*4] or r.y!=v[i*4+1] or r.z!=v[i*4+2] or r.w!=v[i*4+3]: return false
+	v[0]=-1.0
+	v[31]=f32_from_bits(0x7fc00000)
+	let a=b"VolumetricVortex contains non-finite parameters"
+	if effect_rows(v:v.as_slice(),edit rows:rows.as_mut_slice(),edit error:msg.as_mut_slice())!=a.len or not msg.as_slice().eq_at(0,a): return false
+	if rows[0].x!=0.0 or rows[7].w!=1.0: return false
+	v[31]=1.0
+	v[11]=0.0
+	let b=b"VolumetricVortex density must be positive when enabled"
+	if effect_rows(v:v.as_slice(),edit rows:rows.as_mut_slice(),edit error:msg.as_mut_slice())!=b.len or not msg.as_slice().eq_at(0,b): return false
+	v[4]=0.0
+	let c=b"VolumetricVortex top_radius_m and height_m must be positive"
+	if effect_rows(v:v.as_slice(),edit rows:rows.as_mut_slice(),edit error:msg.as_mut_slice())!=c.len or not msg.as_slice().eq_at(0,c): return false
+	v[3]=0.0
+	let d=b"VolumetricVortex base_radius_m must be positive"
+	if effect_rows(v:v.as_slice(),edit rows:rows.as_mut_slice(),edit error:msg.as_mut_slice())!=d.len or not msg.as_slice().eq_at(0,d): return false
+	return effect_refusal(code:0,edit error:msg.as_mut_slice())==0

@@ -39,10 +39,13 @@ files = P('order').read_text().split()
 src = '\n'.join(P(p).read_text() for p in files)
 imports,body=P('sky.lsrk').read_text().split('\n',1)
 src=imports+'\n'+src.replace(imports+'\n', '',1)
+(out/'rows.lsrk').write_bytes(P('rows.lsrk').read_bytes())
+src=P('publication.lsrk').read_text().split('\n',1)[0]+'\n'+src+'\n'+P('publication.lsrk').read_text().split('\n',1)[1]
 k = out / (name+'.lsrk')
 k.write_text(src)
 extra=''.join(P('oracle/'+unit+'.lsrk').read_text() for unit in units)
 extra+=P('oracle/thresholds.lsrk').read_text()
+extra+=P('oracle/publication.lsrk').read_text()
 def replay():
     suite = out/'suite.lsrk'
     suite.write_text(src+'\n'+P('oracle/vectors.lsrk').read_text()+P('oracle/private.lsrk').read_text()+'\n'+extra)
@@ -131,6 +134,8 @@ def save():
 save()
 if mode not in ('cached','record'):
     print(run('python3','oracle/adapter/run.py',art))
+    evidence['input_edges']=int(run('python3','oracle/extra.py',art))
+    assert evidence['input_edges']==250
     evidence['controls']=json.loads((out/'controls.json').read_text())
     evidence['adapter_bypass']='refused'
     evidence['integration']=json.loads((out/'integrated.json').read_text())

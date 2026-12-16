@@ -62,5 +62,40 @@ fn main() {
         }
     }
     std::panic::set_hook(old);
-    println!("{count}");
+    let mut valid=[0.;32];
+    assert!(k::sky_vortex_default(&mut valid).unwrap());
+    for i in 0..count {
+        let mut row=valid;
+        if i<32*special.len() {row[i%32]=special[i/32];}
+        else {row[next() as usize%32]=f32::from_bits(next());}
+        let record=exact_game_sky::VolumetricVortex {
+            origin_base_r:row[0..4].try_into().unwrap(),
+            funnel_shape:row[4..8].try_into().unwrap(),
+            sun_dir_density:row[8..12].try_into().unwrap(),
+            sun_colour_silver:row[12..16].try_into().unwrap(),
+            core_colour_dust_r:row[16..20].try_into().unwrap(),
+            dust_colour_dust_h:row[20..24].try_into().unwrap(),
+            wall_cloud:row[24..28].try_into().unwrap(),
+            haze_colour_enable:row[28..32].try_into().unwrap()
+        };
+        let untouched=k::EffectRow{x:3.,y:4.,z:5.,w:6.};
+        let mut rows=[untouched;8];
+        let mut msg=[0;64];
+        let n=k::effect_rows(&row,&mut rows,&mut msg).unwrap();
+        match record.validate() {
+            Err(expected)=>{
+                assert_eq!(expected.as_bytes(),&msg[..n as usize]);
+                assert_eq!(rows,[untouched;8]);
+            }
+            Ok(())=>{
+                assert_eq!(n,0);
+                for (chunk,r) in row.chunks_exact(4).zip(rows) {
+                    for (v,w) in chunk.iter().zip([r.x,r.y,r.z,r.w]) {
+                        assert_eq!(v.to_bits(),w.to_bits());
+                    }
+                }
+            }
+        }
+    }
+    println!("{}",count*2);
 }

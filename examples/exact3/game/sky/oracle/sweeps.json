@@ -43,6 +43,28 @@
     },
     "table": "oracle/mutations.tsv"
   },
+  "publication.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "effect.lsrk": "706ae897e616a9a434e4df15eb12f26ab8ead6c7230b6b858af5dea9f6e97b31",
+      "oracle/publication.lsrk": "174ea1a525d4d770b29378749bdc45b0cca10c22ce5b179febede8059dfe8308",
+      "oracle/publication.tsv": "4a989e4be136a11d53b6f21f7ad02dd76cdad22a879335272cef601558ad3a38",
+      "oracle/publication_fast.py": "209ac0478d748c14acb14556e1c1aeb252bce1f714aa096ba91f51fa994a2ffe",
+      "publication.lsrk": "a835487cc4e9c2334fc5d6cc6c8b5267669d7198b362234d605160ef4b55034c",
+      "rows.lsrk": "f0170e78afbb579c082852bc6406d09837deb73d063d5fed453f01def6f2553b",
+      "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb",
+      "vendor/math/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+      "vendor/math/mix.lsrk": "934b5d5ed0a2432a2a40acd90ad97115ce2b38f1e2a0fef72398b9507bec3ff2",
+      "vendor/math/scalar.lsrk": "c6b8cd8b30e249b355dea5fc088e239494c7daca0b7bf0ea496b918c784c0885",
+      "vendor/math/shader_fns.lsrk": "fa9d5523943e66b112b9b07e893cdee95c09c3d0ab56c50041313b2fce64abd9",
+      "vendor/math/shaders/definitions.lsrk": "a9f7ef6652e81c89a21c70ba3a26139c8ed246b3c70b31a4ea59d87f291487cf",
+      "vendor/math/turn.lsrk": "1edca2662742d1acf1a92a758b993e710329e2a00ce8b87291b9b4baccb9e3bb",
+      "vendor/math/types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+      "vendor/math/vector.lsrk": "783c0c3e7fd09c0344cf7a13319c6e4ba46dbaaa2da817ddfa8af68316d2974a",
+      "vortex.lsrk": "5a80274a4e1e54b04155388fd179d9410b55ed573bd900efe0e286de9b0d332b"
+    },
+    "table": "oracle/publication.tsv"
+  },
   "sky.lsrk": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "sha256": {

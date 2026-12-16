@@ -8,17 +8,19 @@ def adapt(source,dst,replace):
     fields=['origin_base_r','funnel_shape','sun_dir_density','sun_colour_silver','core_colour_dust_r','dust_colour_dust_h','wall_cloud','haze_colour_enable']
     s=replace(s,'fn default()', 'let mut row=[0.;32]; assert!(k::sky_vortex_default(&mut row).unwrap()); Self{'+','.join(f'{f}:row[{4*i}..{4*i+4}].try_into().unwrap()' for i,f in enumerate(fields))+'}')
     s=s.replace('impl VolumetricVortex {','impl VolumetricVortex { fn row(&self)->[f32;32]{let mut row=[0.;32];'+''.join(f'row[{4*i}..{4*i+4}].copy_from_slice(&self.{f});' for i,f in enumerate(fields))+'row}')
-    s=replace(s,'pub fn validate(','''match k::sky_vortex_validate(&self.row()).unwrap(){
-     0=>Ok(()),
-     1=>Err("VolumetricVortex contains non-finite parameters".into()),
-     2=>Err("VolumetricVortex base_radius_m must be positive".into()),
-     3=>Err("VolumetricVortex top_radius_m and height_m must be positive".into()),
-     4=>Err("VolumetricVortex density must be positive when enabled".into()),
-     _=>unreachable!()
-    }''')
-    s=replace(s,'fn parameters(','''let mut values=[0.;32];
-    if k::sky_parameters(&self.row(),&mut values).unwrap()!=0 { self.validate().expect("invalid VolumetricVortex parameters"); }
-    for row in values.chunks_exact(4){out.vec4(row.try_into().unwrap());}''')
+    s=replace(s,'pub fn validate(','''let code=k::sky_vortex_validate(&self.row()).unwrap();
+    if code==0 {return Ok(());}
+    let mut msg=[0;64];
+    let len=k::effect_refusal(code,&mut msg).unwrap();
+    Err(String::from_utf8(msg[..len as usize].to_vec()).unwrap())''')
+    s=replace(s,'fn parameters(','''let mut rows=[k::EffectRow::default();8];
+    let mut msg=[0;64];
+    let len=k::effect_rows(&self.row(),&mut rows,&mut msg).unwrap();
+    if len!=0 {
+        let reason=String::from_utf8(msg[..len as usize].to_vec()).unwrap();
+        Result::<(),_>::Err(reason).expect("invalid VolumetricVortex parameters");
+    }
+    for r in rows {out.vec4([r.x,r.y,r.z,r.w]);}''')
     p.write_text(s)
     p=dst/'sky.rs'
     s=p.read_text()
