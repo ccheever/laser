@@ -13,7 +13,87 @@ Rust work.
 | 1 | 0 | 0 | |
 | 0 | 3 | 1,617 | Other integration suites awaiting full replay |
 
-## Standalone audit and continued work
+## Plan admission and kernel style at aa4e82d684
+
+**No row was raised.** Both implementation rows remain partial at
+rung 3. [NOTES.md](NOTES.md) lists the exact shared operations and
+lifetime requirements still open.
+
+* **collection.rs** (30d930cab0) now admits pending code with
+  cl_admit_pending. The live pool and its indexed ranges are distinct
+  inputs. cl_admit_bindings validates the original batch and returns
+  a private PlanRange. K selects host columns, reads scale values,
+  scans whole names, groups substituted operands, evaluates the math
+  and converts point margins. Rust still provides the live node and
+  builder, syntax and type projections, composite inference, conditional
+  class pairing, template folding, theme callbacks, mixed and relative
+  codecs and some diagnostics.
+* **origin.rs** (8d57ac5f93 and d748b9dc08) uses PlanAsm to emit calls,
+  local instructions and records, patch branches, append Return and
+  intern the finished record. Status and write fragments are installed
+  unchanged. Rust supplies general checked expressions, live types
+  and fields, the account finalizer and final CollectionPlan admission.
+  The published account and paging writers need the same typed Plan,
+  declarations and sites as the original builder.
+* The other pending cases still need file parsing and expansion in
+  origin_lowering.rs, printing in origin_set.rs and served_lowering.rs,
+  and refresh and second-read diagnostics in served_lowering.rs.
+  The five probes in repro produced the expected missing-function
+  diagnostics. Both typed writer signatures were present.
+* The 592-file parent library built with collections/oracle/linked.py
+  applied before import_records. The parent driver still needs this call.
+  A direct import initially failed with LSR0203 on duplicate base
+  exports and private type names. The group helper checks common
+  layouts, stages the kernel bundle separately and includes the
+  missing Plan initialization and reader declarations.
+* The first comparison returned 92.2px for a depth-limited name that
+  should fail. It also exposed four terminal radii rendered as 0px
+  instead of 0ch. Both now match the reference. Skipping point
+  conversion alone still passes the original virtualized-list regression
+  because the host retries the value. The grouped-sum test checks the
+  result before that retry. I added it during the full check and ran
+  the updated theme step separately on the same instrumented library.
+  All six resolver skips failed. The original virtualized-list test
+  separately rejected skipping column selection and scale lookup.
+* The 51-case reference supplied 169 calls and 139 distinct inputs.
+  All 408 committed vectors matched. All 22,000,014 generated cases
+  passed, including a million complete records with forward jumps,
+  a million scale expressions and a million StyleValue point checks.
+  The regular suite used the two-worker Cargo setting with cached
+  registry artifacts. The standalone build without Rust tree variables
+  produced identical K source and native archive.
+* Lean certified 1,537 of 2,405 entry sites, 6,960 of 10,325 in the
+  30-module native library and 35,055 of 55,538 in the parent build.
+  The remaining 868, 3,365 and 20,483 checks stay active.
+  Repository checks passed 22 tests, issue formatting and 2,375
+  references across 337 LLP documents.
+* Only bodies, session, metrics and assembly were swept. Of 160
+  attempts, 150 failed the initial probe. Explicit mutations then
+  failed on an empty indexed span and a three-word class header.
+  Eight changes preserve the observable result. No new sample timed
+  out. The full ledger contains 738 attempts, including 710 initial
+  refusals, nine later targeted failures, 18 equivalent changes and
+  one historical timeout.
+
+* The first full run stopped in oracle/wasm.js with
+  `laser_test_cl_col_publish_rows: undefined !== 1`. The binding
+  allocation grew linear memory from 524,288 to 589,824 bytes,
+  detaching the old typed view. The call returned status 0 and wrote
+  1 at the original address. Reading the current view passed all 464
+  cases on that same Wasm binary. The complete check was restarted
+  with the corrected reader and the extra resolver bypass tests.
+* The fresh run passed 464 tests on optimized native, ASan/UBSan,
+  Pilot and Wasm. Lean certified 9,052 of 12,629 Wasm checks, leaving
+  3,577 active. All 80 named mutations failed their expected tests.
+  All 89 binding skips and eight supplemental guard changes were
+  rejected. The assigned-case trace table matched.
+* Hosted contract-lower passed 205 original cases and 13 additional
+  probes with three ignored. exact-engine-origin passed 177 including
+  its doctest with two ignored. The suites traced 8,650 and 2,145
+  stage events. See [the full evidence](evidence.json) and
+  [the theme comparison](oracle/theme-evidence.json).
+
+## Earlier standalone audit and continued work
 
 F1 was the sole finding. The group at 03cc742837 stopped during
 staging with `ModuleNotFoundError: No module named 'cli'`. I reproduced
