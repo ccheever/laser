@@ -6,7 +6,7 @@ def prepare(work,rust):
     assert len(names)==5
     s=s[s.index('use exact_data'):].replace('#[test]','')
     s+='\npub fn cases(){\n'
-    for i,f in enumerate(names[1:]+['extras','edges','reissue_history']):
+    for i,f in enumerate(names[1:]+['extras','edges','reissue_history','audit_paths','door_edges']):
         s+=f'println!("pub fn test_actor_trace_{i}() -> bool:\\n\\tfacets no_gc, fuel\\n\\tvar m: FixedArray[u64, {24576 if i==2 else 1024}]=fixed_new()\\n\\tvar q: FixedArray[u64, 22]=fixed_new()"); {f}(); println!("\\treturn true");\n'
     s+='}\n'
     path=work/'inputs.rs'

@@ -21,7 +21,7 @@ pub fn harvest() {
         }
         println!("seam_test_auth_callback(spec: {},i: {i},expected: 0,word: {})",lit(spec),lit(""));
     }
-    for raw in ["app:/cb","HTTPS://Me@HERE.Example/a","http://a:b@user@localhost:3000/"]{
+    for raw in ["https://@a.example/x","https://a.example/x","app:/cb","HTTPS://Me@HERE.Example/a","http://a:b@user@localhost:3000/"]{
         let url=Url::parse(raw).unwrap();
         let host=url.authority.unwrap_or_default();
         let scheme=raw.split_once(':').unwrap().0;
@@ -88,6 +88,8 @@ pub fn harvest() {
         );
     }
     for input in [
+        r#""url":"https://a.example","callback":"app:/cb","state":"s""#,
+        r#"{"url":"https://a.example","callback":"app:/cb","state":"s"}"#,
         "{}",
         &s.to_json(),
         r#"{"url":"https://good.example/auth","url":"https://evil.example/steal","callback":"myapp:/cb","state":"s1"}"#,
@@ -186,8 +188,15 @@ pub fn harvest() {
                 .unwrap_or_else(|e| e),
         );
     }
+    for url in ["https://a.example/x?client_id=1", "https://@a.example/x?client_id=1"] {
+        let session=Session{url:url.into(),callback:"app:/cb".into(),state:"s".into(),ephemeral:false,message:None};
+        case(2,&[url,&session.callback,&session.state,""],false,false,session.summary_with(None));
+    }
     for val in [
         grant,
+        "auth.session https://@a.example/x",
+        "auth.session https://a.example/x",
+        "auth.session https://a.example",
         "auth.session",
         "auth.session https://foo/a",
         "auth.sessions bar",
@@ -227,6 +236,9 @@ pub fn harvest() {
         "http://localhost:443/",
         "http://[::1]/",
         "https://a@b@HOST:42/path",
+        "https://@a.example/x",
+        "https://a.example/x",
+        "https://a@a.example/x",
         "app:/cb",
         "bad",
     ] {

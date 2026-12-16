@@ -10,6 +10,24 @@ fn at_draw_request(op: u32, word: Slice[u8], edit state: Slice[u32], edit dst: S
 	state[1]=word.len
 	return as_i64(op)
 
+// Count exactly what ls_lossy will emit. A valid UTF-8 payload above
+// one third of the slice limit still fits in a single output loan.
+fn at_selection_stderr_bytes(raw: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var offset: u32=0
+	var size: i64=0
+	while offset<raw.len:
+		let part=base_validate(raw.tail(offset))
+		let good=as_u32(part)
+		offset+=good
+		size+=as_i64(good)
+		if offset==raw.len: break
+		size+=3
+		let bad=as_u32(part>>32)
+		if bad==0: break
+		offset+=bad
+	return size
+
 // 1 probe the relative path, 2 obtain the drawing worker, 3 run it at
 // the app root with this argument, 4 decode stdout. Terminal 0 publishes
 // the decoded list. Terminal 6 gives the missing manifest diagnostic,
@@ -31,7 +49,7 @@ pub fn at_selection_canvas_fetch(event: u32, payload: Slice[u8], edit state: Sli
 		if event==2: return at_draw_request(op: 7, word: payload, edit state:, edit dst:)
 		if phase==2: return at_draw_request(op: 3, word: b"--drawers", edit state:, edit dst:)
 		if event==3:
-			let need=as_i64(payload.len)*3
+			let need=at_selection_stderr_bytes(payload)
 			if need>as_i64(dst.len): return -2-need
 			state[1]=ls_lossy(raw: payload, edit dst:)
 			state[0]=8

@@ -10,8 +10,8 @@ def span(module, first, last, replacement):
 
 def door():
     span('lib','#[derive(Clone, Copy)]\nstruct Issued','struct Pending',Path('oracle/adapter/door.rs').read_text()+'\n')
-    replace('lib','next: FIRST_TICKET,\n                issued: BTreeMap::new(),','log: Vec::new(),')
-    span('lib','        let read = self\n            .door','        let answer = self.answer', '        let read=k::eo_read(self.door.page(capability.ticket),k::eo_local(capability.ticket).unwrap()).unwrap();\n')
+    replace('lib','next: FIRST_TICKET,\n                issued: BTreeMap::new(),','book: Default::default(), log: Vec::new(),')
+    span('lib','        let read = self\n            .door','        let answer = self.answer', '        let read=k::eo_read(self.door.page(capability.ticket),capability.ticket).unwrap();\n')
     span('lib','        let ticket = self.door.next;', '        CollectionCapability {','''        let ticket=self.door.reserve(kind as u32+1,op,read);
         let (info, stamp) = self.door.epoch.issue_for_owner(self.session, ticket, OWNER);
 ''')
@@ -21,12 +21,18 @@ def door():
     replace('served','        self.door.next += 1;','        let ticket=self.door.reserve(0,None,0);')
 
 def source(body):
-    span('served','    asked: Option<(Ticket, Asked)>','    /// Rows a reply','    flight: [u64;9],\n')
+    span('served','    asked: Option<(Ticket, Asked)>','    /// Rows a reply','    pub(super) flight: k::EoFlight,\n')
     span('served','    /// Replaces released and not yet answered:', '    pub(super) counts:', '')
+    # The unmodified test-only convert_each_row injects its own cost here.
+    replace('served','    pub(super) counts: ServedCounts,','    #[cfg(test)]\n    pub(super) counts: ServedCounts,')
     span('served','/// Where the one request stands.', '/// Seeded excess', '')
-    span('served','            asked: None,','            counts: ServedCounts', '            flight: [0;9],\n            rows: None,\n')
+    span('served','            asked: None,','            counts: ServedCounts', '            flight: Default::default(),\n            rows: None,\n')
+    replace('served','            counts: ServedCounts::default(),','            #[cfg(test)]\n            counts: ServedCounts::default(),')
+    replace('served','return self.convert_each_row(&value);','''let seeded=self.convert_each_row(&value);
+            let n=std::mem::take(&mut self.counts.converted);
+            assert!(k::eo_account(&mut self.flight,0,0,0,n as u64,0).unwrap());
+            return seeded;''')
     span('served','        self.asked = Some((ticket, Asked::Out));','        let line = format!', '''        k::eo_source(&mut self.flight,1,ticket,false).unwrap();
-        self.counts.requests=self.flight[6] as usize;
 ''')
     body('served','pub fn close_served(','''        if let Some(s)=self.served.as_mut() {
             k::eo_source(&mut s.flight,3,0,s.paging.is_some()).unwrap();
@@ -39,7 +45,7 @@ def source(body):
         }''')
     body('served','pub fn unstored_replies(','''        self.served.as_ref().map_or(0,|s|k::eo_unstored_replies(&s.flight).unwrap() as usize)''')
     replace('served','served.out -= 1;', 'k::eo_source(&mut served.flight,9,0,false).unwrap();')
-    replace('served','served.asked.is_some()', 'served.flight[1]!=0')
+    replace('served','served.asked.is_some()', 'served.flight.status!=0')
     body('served','pub(crate) fn take_source_work(','''        let s=self.served.as_mut()?;
         if k::eo_source(&mut s.flight,2,0,false).unwrap()==0 {return None}
         s.work.take()''')
@@ -52,8 +58,7 @@ def source(body):
         }
 ''')
     replace('served','        self.counts.replaces += 1;\n        self.counts.replaced_rows += rows.len();','''        assert_eq!(k::eo_source(&mut self.flight,8,rows.len() as u64,false).unwrap(),1);
-        self.counts.replaces=self.flight[7] as usize;
-        self.counts.replaced_rows=self.flight[8] as usize;''')
+''')
     replace('served','n.unsigned_abs() > source::NUMBER_KEY_MAX','k::eo_inexact(*n).unwrap()')
     for mod in ['served','paged']:
         replace(mod,'(200..300).contains(&response.status)','k::eo_http_ok(response.status as u32).unwrap()')
@@ -62,15 +67,20 @@ def source(body):
             self.rows = Some(Vec::new());''')
 
     body('served','pub(crate) fn deliver_served(',Path('oracle/adapter/response.rs').read_text())
-    replace('served','pub(super) type DecodeMapped =','''impl ServedCounts {
-    pub(crate) fn account(&mut self,bytes:u64,numbers:u64,reread:u64,converted:usize){
-        let mut totals=[self.bytes,self.numbers,self.reread,self.converted as u64];
-        assert!(k::eo_account(&mut totals,bytes,numbers,reread,converted as u64).unwrap());
-        [self.bytes,self.numbers,self.reread]=[totals[0],totals[1],totals[2]];
-        self.converted=totals[3] as usize;
-    }
-}
-pub(super) type DecodeMapped =''')
+    body('served','pub fn served_counts(','''        self.served.as_ref().map(|s| {
+            let f=s.flight;
+            ServedCounts {
+                requests:f.requests as usize, bytes:f.bytes, numbers:f.numbers, reread:f.reread,
+                #[cfg(debug_assertions)]
+                kind_inspections:f.inspections as usize,
+                converted:f.converted as usize, replaces:f.replaces as usize, replaced_rows:f.replaced_rows as usize,
+            }
+        })''')
+    replace('served','self.counts.kind_inspections += counts.kind_inspections;', 'assert!(k::eo_account(&mut self.flight,0,0,0,0,counts.kind_inspections as u64).unwrap());')
+    replace('served','self.counts.kind_inspections += 1;', 'assert!(k::eo_account(&mut self.flight,0,0,0,0,1).unwrap());')
+    replace('served','self.counts.converted += list_len(&value);', 'assert!(k::eo_account(&mut self.flight,0,0,0,list_len(&value) as u64,0).unwrap());')
+    replace('served','self.counts.replaces += rows.len();','self.flight.replaces+=rows.len() as u64;')
+    replace('served','self.flight.replaces+=rows.len() as u64;\n            self.counts.replaced_rows += rows.len();','self.flight.replaces+=rows.len() as u64;\n            self.flight.replaced_rows+=rows.len() as u64;')
     replace('served','let is_key = slot.is_some_and(|slot| slot == self.key || Some(slot) == self.second_key);',
             'let is_key=k::eo_key_error(why.field.unwrap_or(0),self.key.try_into().unwrap(),self.second_key.map_or(u32::MAX,|n|n.try_into().unwrap())).unwrap();')
     replace('served','let value = match self.decode_mapped {\n            Some(decode) => {','''let route=k::eo_decode(0,self.decode_mapped.is_some(),false,false,false,false).unwrap();
@@ -82,10 +92,10 @@ pub(super) type DecodeMapped =''')
     s=p.read_text()
     cost='self.counts.bytes += counts.bytes;\n                self.counts.numbers += counts.numbers;'
     assert s.count(cost)==2
-    p.write_text(s.replace(cost,'self.counts.account(counts.bytes,counts.numbers,0,0);'))
+    p.write_text(s.replace(cost,'assert!(k::eo_account(&mut self.flight,counts.bytes,counts.numbers,0,0,0).unwrap());'))
     span('served','        let Some(value) = value else {','        #[cfg(all(test, debug_assertions))]','''        let conversion=k::eo_decode(route,false,value.is_some(),false,false,self.convert_ranked.is_some()).unwrap();
         if conversion==3 {
-            self.counts.account(0,0,response.body.len() as u64,0);
+            assert!(k::eo_account(&mut self.flight,0,0,response.body.len() as u64,0,0).unwrap());
             let fallback=ordinary(Outcome::Response(response));
             let action=k::eo_decode(3,false,false,field_failure.is_some(),fallback.code=="shape",false).unwrap();
             return Err(match action {
@@ -102,20 +112,20 @@ pub(super) type DecodeMapped =''')
             _=>unreachable!(),
         };
 ''')
-    replace('served','self.counts.converted += rows.len();','self.counts.account(0,0,0,rows.len());')
+    replace('served','self.counts.converted += rows.len();','assert!(k::eo_account(&mut self.flight,0,0,0,rows.len() as u64,0).unwrap());')
 
 def page():
-    span('paged','    /// The load the last answer', '    /// The next page, staged', '    ledger: std::cell::Cell<[u64;13]>,\n')
+    span('paged','    /// The load the last answer', '    /// The next page, staged', '    ledger: std::cell::Cell<k::EoPage>,\n')
     replace('paged','    closed: bool,','')
     replace('paged','    pub(crate) counts: PageCounts,','')
-    span('paged','        let mut counts = PageCounts::default();','        let state = Box::new', '''        let mut ledger=[0;13];
+    span('paged','        let mut counts = PageCounts::default();','        let state = Box::new', '''        let mut ledger=k::EoPage::default();
         k::eo_page(&mut ledger,1,0,0,false).unwrap();
 ''')
     replace('paged','            answered: std::cell::Cell::new(None),','            ledger: std::cell::Cell::new(ledger),')
     replace('paged','            closed: false,\n            counts,','')
     replace('paged','        page.closed = true;','        page.event(2,0,0,false);')
     replace('paged','        self.counts\n    }','''        let s=self.ledger.get();
-        PageCounts { requests:s[1] as usize, commits:s[2] as usize, answered:s[3] as usize, most_out:s[4] as usize, out:s[5] as usize }
+        PageCounts { requests:s.requests as usize, commits:s.commits as usize, answered:s.answered as usize, most_out:s.high as usize, out:s.outstanding as usize }
     }
 
     fn event(&self, event:u32, value:u64, number:u32, last:bool) -> u32 {
@@ -130,7 +140,7 @@ def page():
     span('paged','    let final_page = page.next.is_none();','    page.committing =','    let final_page=page.event(5,0,0,false)==2;\n')
     replace('paged','            page.counts.requests += 1;\n            page.counts.minted();','''            // Preserve the original out-of-order test fault in the private ledger.
             let mut s=page.ledger.get();
-            s[0]+=1; s[1]+=1; s[5]+=1; s[4]=s[4].max(s[5]); s[9]=0;
+            s.number+=1; s.requests+=1; s.outstanding+=1; s.high=s.high.max(s.outstanding); s.staged=0;
             page.ledger.set(s);''')
     span('paged','    page.answered\n','    let (number, rows)', '''    let decision=match &result {
         Ok(ack)=>page.event(6,ack.load_id,ack.page,ack.final_page),
@@ -148,8 +158,8 @@ def page():
     if resume!=2 { return }
     let url=next.unwrap().url;
     let state=page.ledger.get();
-    page.load_id=Some(state[8]);
-    page.page=state[0].try_into().expect("page number");
+    page.load_id=Some(state.load);
+    page.page=state.number.try_into().expect("page number");
 ''')
 
     replace('paged','    page.counts.requests += 1;\n    page.counts.minted();','')
@@ -167,7 +177,7 @@ def page():
             }
         }
 ''')
-    span('paged','    served.counts.bytes += counts.bytes;', '        Ok(decoded) => decoded,','''    served.counts.account(counts.bytes,counts.numbers,0,0);
+    span('paged','    served.counts.bytes += counts.bytes;', '        Ok(decoded) => decoded,','''    assert!(k::eo_account(&mut served.flight,counts.bytes,counts.numbers,0,0,0).unwrap());
     let failure_tag=match &decoded {
         Ok(_)=>0,Err(PageFailure::Rows(_))=>1,Err(PageFailure::CursorShape(..))=>2,
         Err(PageFailure::Link(..))=>3,Err(PageFailure::CrossOriginNext(..))=>4,
@@ -181,8 +191,8 @@ def page():
         replace('paged',token+' =>',f'({tag},{token}) =>')
     replace('paged','        Ok(decoded) => decoded,','        (1|2,Ok(decoded)) => decoded,')
     replace('paged','    };\n    let (number, max)', '        _=>unreachable!(),\n    };\n    let (number, max)')
-    replace('paged','served.counts.reread += response.body.len() as u64;', 'served.counts.account(0,0,response.body.len() as u64,0);')
-    replace('paged','served.counts.converted += rows.len();', 'served.counts.account(0,0,0,rows.len());')
+    replace('paged','served.counts.reread += response.body.len() as u64;', 'assert!(k::eo_account(&mut served.flight,0,0,response.body.len() as u64,0,0).unwrap());')
+    replace('paged','served.counts.converted += rows.len();', 'assert!(k::eo_account(&mut served.flight,0,0,0,rows.len() as u64,0).unwrap());')
     span('paged','    let rows = match served.convert_ranked','    let rows = rows.map_err', '''    let rows=match action {
         1=>served.convert.convert_flat(decoded),
         2=>(served.convert_ranked.unwrap())(&served.convert,decoded),
@@ -215,24 +225,21 @@ def callbacks(body):
     p=src/'links.rs'
     p.write_text(p.read_text().replace('hook::capture::<false>','false'))
     span('hook','use std::collections::{BTreeMap, BTreeSet};','use std::rc::Rc;', '''use std::collections::BTreeSet;
-pub(crate) struct Arguments { keys:Vec<u64>, heads:Vec<u32>, links:Vec<u32>, steps:Vec<Vec<Step>> }
+pub(crate) struct Arguments { rows:Vec<k::EoSite>, steps:Vec<Vec<Step>> }
 ''')
     p=src/'hook.rs'
     p.write_text(p.read_text().replace('BTreeMap<(u32, u32), Vec<Step>>','Arguments'))
-    span('hook','                    let arg_steps =','                    let mut snap', '''                    let index=k::eo_executable(&args.keys,&args.heads,&args.links,arg_code.offset,arg_code.len).unwrap();
+    span('hook','                    let arg_steps =','                    let mut snap', '''                    let index=k::eo_executable(&args.rows,arg_code.offset,arg_code.len).unwrap();
                     if index>>63!=0 {return Err(Trap::Malformed{pc:index as u32 as usize})}
                     let arg_steps=&args.steps[index as usize-1];
 ''')
-    span('hook','        let mut args = BTreeMap::new();','        Ok(Self {','''        let sites=&state.declaration().sites;
-        let mut args=Arguments{keys:vec![0;sites.len()],heads:vec![0;sites.len()],links:vec![0;sites.len()],steps:Vec::new()};
-        for site in sites {
-            let code=site.argument;
-            match k::eo_prepare(&mut args.keys,&mut args.heads,&mut args.links,args.steps.len().try_into().expect("argument count"),code.offset,code.len).unwrap(){
-                1=>continue,
-                2=>args.steps.push(exact_core_eval::lower(plan.code(code))?),
-                _=>unreachable!("one loan per site"),
-            }
-        }
+    span('hook','        let mut args = BTreeMap::new();','        Ok(Self {','''        let sites:Vec<_>=state.declaration().sites.iter().map(|site|
+            k::EoRange{offset:site.argument.offset,size:site.argument.len}).collect();
+        let mut rows=vec![k::EoSite::default();sites.len()];
+        let n=k::eo_prepare(&sites,&mut rows).unwrap() as usize;
+        let steps=rows[..n].iter().map(|row|exact_core_eval::lower(plan.code(
+            exact_plan::Code{offset:row.code.offset,len:row.code.size}))).collect::<Result<Vec<_>,_>>()?;
+        let args=Arguments{rows,steps};
 ''')
     body('hook','fn eval_marked(','''        let mut previous=0;
         let mut result=None;

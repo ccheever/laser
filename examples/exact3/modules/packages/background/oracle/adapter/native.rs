@@ -1,21 +1,20 @@
-use super::{bytes, decode, k, output, BackgroundError, SyncRegistration};
+use super::{bytes, decode, k, native_result, output, BackgroundError, SyncRegistration};
 use exact_module_door::{
     lease::{Admission, HostCoordinatorRegistry, LeaseId, WaiterId},
     CallOrigin, DoorError, ModuleDoor,
 };
-use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as Json};
-use std::{collections::BTreeMap, sync::OnceLock};
+use std::collections::BTreeMap;
 
 pub const WEB_DECLARED_REFUSAL: &str =
     "Web does not provide OS-scheduled headless background sync wakes (LLP 1209.003 D1)";
 pub type Woken = Vec<(u64, LeaseId)>;
-#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum DoorCallOutcome {
     Settled(Json, Woken),
     Queued { request_id: u64, waiter: WaiterId },
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HeadlessWakeBudget {
     pub max_duration_ms: u64,
     pub max_items: usize,
@@ -29,7 +28,7 @@ impl Default for HeadlessWakeBudget {
         }
     }
 }
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WakeOutcome {
     Drained {
         drained_count: usize,
@@ -44,7 +43,7 @@ pub enum WakeOutcome {
         remaining_items: usize,
     },
 }
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AccountSchedule {
     pub account_id: String,
     pub registration: SyncRegistration,
@@ -52,7 +51,8 @@ pub struct AccountSchedule {
 
 pub struct NativeBackgroundHost {
     state: Vec<u8>,
-    view: OnceLock<Vec<(String, WakeOutcome)>>,
+    // Immutable public output loan. Never used as input to a transition.
+    published: Box<[(String, WakeOutcome)]>,
 }
 
 fn project<T: serde::de::DeserializeOwned>(v: Json) -> T {
@@ -98,8 +98,9 @@ impl NativeBackgroundHost {
     fn apply(&mut self, cmd: &Json, c: Option<Json>) -> Json {
         let (next, answer) = invoke(&self.state, cmd, c);
         if !next.is_empty() {
+            let (start, end) = super::words(k::bg_history(&next, false).unwrap());
+            self.published = decode(&next[start..end]);
             self.state = next;
-            self.view.take();
         }
         answer
     }
@@ -111,7 +112,7 @@ impl NativeBackgroundHost {
     pub fn new(session_id: u64, generation: u64, budget: HeadlessWakeBudget) -> Self {
         let mut h = Self {
             state: vec![],
-            view: OnceLock::new(),
+            published: Box::default(),
         };
         h.apply(
             &json!([
@@ -143,22 +144,23 @@ impl NativeBackgroundHost {
     ) -> Result<(), BackgroundError> {
         let c = reg.constraints;
         let cmd = json!(["schedule",[acct,"registerSync",{"taskId":reg.task_id,"minIntervalMs":reg.min_interval_ms,"charging":c.charging,"unmetered":c.unmetered,"discretionary":c.discretionary}]]);
-        project::<Result<bool, _>>(self.apply(&cmd, None)).map(|_| ())
+        native_result::<bool>(self.apply(&cmd, None)).map(|_| ())
     }
     pub fn unregister_sync(&mut self, id: &str) -> Result<bool, BackgroundError> {
-        project(self.apply(
+        native_result(self.apply(
             &json!(["schedule",["","unregisterSync",{"taskId":id}]]),
             None,
         ))
     }
     pub fn cancel_account_schedules(&mut self, acct: &str) -> Result<usize, BackgroundError> {
-        project(self.apply(&json!(["cancelAccount", acct]), None))
+        native_result(self.apply(&json!(["cancelAccount", acct]), None))
     }
     pub fn active_task_ids(&self) -> Vec<String> {
         self.query(json!(["ids"]))
     }
     pub fn wake_history(&self) -> &[(String, WakeOutcome)] {
-        self.view.get_or_init(|| self.query(json!(["history"])))
+        let (start, end) = super::words(k::bg_history(&self.state, true).unwrap());
+        &self.published[start..end]
     }
     pub fn run_headless_wake(
         &mut self,
@@ -167,7 +169,7 @@ impl NativeBackgroundHost {
         cost: u64,
         stop: Option<usize>,
     ) -> Result<WakeOutcome, BackgroundError> {
-        project(self.apply(&json!(["wake", id, n, cost, stop]), None))
+        native_result(self.apply(&json!(["wake", id, n, cost, stop]), None))
     }
     pub fn destroy(&mut self) {
         self.apply(&json!(["destroy"]), None);
@@ -239,7 +241,19 @@ impl NativeBackgroundHost {
         owner: u64,
         origin: CallOrigin,
     ) -> Result<DoorCallOutcome, DoorError> {
-        project(self.drive(d, c, json!(["call", [acct, op, args, owner, origin]])))
+        let reply = self.drive(d, c, json!(["call", [acct, op, args, owner, origin]]));
+        project::<Result<Json, DoorError>>(reply).map(|mut tag| {
+            if let Some(pair) = tag.get_mut("Settled") {
+                let (value, woken) = project(pair.take());
+                DoorCallOutcome::Settled(value, woken)
+            } else {
+                let queued = &mut tag["Queued"];
+                DoorCallOutcome::Queued {
+                    request_id: project(queued["request_id"].take()),
+                    waiter: project(queued["waiter"].take()),
+                }
+            }
+        })
     }
     pub fn drain_woken(
         &mut self,

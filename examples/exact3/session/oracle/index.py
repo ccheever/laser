@@ -124,15 +124,31 @@ def prepare(name,library):
     # by relative path. Give it its own scratch root, including the
     # helpers, so no invoked check can update another writer's evidence.
     legacy=name in ("checks","sources","jobs","editing")
-    root=(library/("copy_"+name) if legacy else library)/"exact3/session"
+    root=library/("copy_"+name)/"exact3/session"
     root.mkdir(exist_ok=True,parents=True)
     shutil.copyfile("types.lsrk",root/"types.lsrk")
-    if legacy:
-        for sibling in ("oracle","shared","checks","sources","jobs","editing","archive","transport"):
-            if sibling!=name and Path(sibling).is_dir():
-                shutil.copytree(sibling,root/sibling,symlinks=True)
-        if Path("host").is_dir():
-            (root/"host").symlink_to(Path("host").resolve())
+    helpers={
+        "selection": ("oracle","checks"),
+        "resident": ("oracle","checks","waits","api"),
+        "history": ("oracle","checks"),
+        "host_edits": ("checks","host","editing","jobs"),
+        "origin": ("carriers","transport"),
+        "driver": ("checks",),
+    }
+    siblings=("oracle","shared","checks","sources","jobs","editing","archive","transport","host") if legacy else helpers.get(name,())
+    for sibling in siblings:
+        if sibling!=name and Path(sibling).is_dir():
+            shutil.copytree(sibling,root/sibling,symlinks=True)
+    if name=="origin":
+        provider=root/"transport/directories.lsrk"
+        # This version of origin imports the complete-path entry point.
+        # Keep the new transport implementation and adapt the import
+        # on its own scratch copy, leaving both checkouts unchanged.
+        if "ses_under_root(root:, dir: path)" in Path(name,"policy.lsrk").read_text():
+            source=provider.read_text().replace("ses_under_root(","ses_scan_under_root(")
+            helper=Path("oracle/resolved_root.lsrk").read_text().replace(
+                "ses_under_root(","ses_scan_under_root(").replace("ses_origin_resolved_root(","ses_under_root(")
+            provider.write_text(source+"\n"+helper)
     # Archive queries this sibling to report the browser already exposed
     # by execute(). Stage just the helper beside the group in scratch.
     if name=="archive":
@@ -147,7 +163,10 @@ def prepare(name,library):
     for item in Path("..").iterdir():
         if item.name!="session" and not (root.parent/item.name).exists():
             (root.parent/item.name).symlink_to(item.resolve())
-    return Path(shutil.copytree(name,root/name,symlinks=True))
+    group=Path(shutil.copytree(name,root/name,symlinks=True))
+    if name=="inspect" and not (group/"oracle/vectors.jsonl").exists():
+        shutil.copyfile("oracle/runs/inspect-vectors.jsonl",group/"oracle/vectors.jsonl")
+    return group
 
 
 def group_env(name):

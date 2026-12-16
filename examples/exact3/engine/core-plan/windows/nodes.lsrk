@@ -1,0 +1,78 @@
+// A wrapper owns a header and ordered (field, value kind, payload) words.
+// Field family in bits 16..23: written style, column, role. Column kind
+// is in 24..31. Text payloads name byte spans or the borrowed identity.
+fn cp_windows_style(edit dst: Slice[u64], at, prop: u32, tag, payload: u64) -> unit:
+	let p=4+3*at
+	dst[p]=65536+as_u64(prop)
+	dst[p+1]=tag
+	dst[p+2]=payload
+
+fn cp_windows_column(edit dst: Slice[u64], at, prop: u32, tag, payload: u64) -> unit:
+	let p=4+3*at
+	dst[p]=131072+as_u64(prop)+(as_u64(cp_carried_kind(prop))<<24)
+	dst[p+1]=tag
+	dst[p+2]=payload
+
+fn cp_windows_number(n: u32) -> u64:
+	return f64_to_bits(f64_from_bits(0x4330000000000000|as_u64(n))-4503599627370496.0)
+
+const CP_WINDOWS_TEXT: Slice[u8]=b"100%flexcolumnborder-boxlistitem"
+
+@export_abi
+pub fn cp_windows_view(space: bool, position, count, children: u32, height: u64, edit dst: Slice[u64], edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not space and position>=count: return 1
+	var fields: u32=10
+	if space: fields=4
+	if dst.len<4+3*fields or text.len<CP_WINDOWS_TEXT.len: return 2
+	for i in 0..<CP_WINDOWS_TEXT.len: text[i]=CP_WINDOWS_TEXT[i]
+	dst[0]=4294967295
+	dst[1]=0
+	dst[2]=as_u64(children)
+	dst[3]=as_u64(fields)
+	cp_windows_style(edit dst:, at: 0, prop: 1, tag: 2, payload: 4)
+	cp_windows_style(edit dst:, at: 1, prop: 13, tag: 0, payload: 0)
+	if space:
+		cp_windows_style(edit dst:, at: 2, prop: 2, tag: 0, payload: height)
+		cp_windows_column(edit dst:, at: 3, prop: 31, tag: 1, payload: 1)
+		return 0
+	cp_windows_style(edit dst:, at: 2, prop: 6, tag: 2, payload: 0x0408)
+	cp_windows_style(edit dst:, at: 3, prop: 7, tag: 2, payload: 0x080e)
+	cp_windows_style(edit dst:, at: 4, prop: 32, tag: 0, payload: 0)
+	cp_windows_style(edit dst:, at: 5, prop: 12, tag: 2, payload: 0x0e18)
+	cp_windows_column(edit dst:, at: 6, prop: 78, tag: 3, payload: as_u64(position))
+	cp_windows_column(edit dst:, at: 7, prop: 81, tag: 0, payload: cp_windows_number(position+1))
+	cp_windows_column(edit dst:, at: 8, prop: 82, tag: 0, payload: cp_windows_number(count))
+	dst[31]=196608
+	dst[32]=2
+	dst[33]=0x1820
+	return 0
+
+// Synthetic keys never alias user keys. Spare capacity is left untouched.
+@export_abi
+pub fn cp_windows_key(space: bool, position: u32, identity: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<4: return 0
+	if space:
+		var digits: FixedArray[u8,10]=fixed_new()
+		var n: u32=0
+		var value=position
+		while true:
+			digits[n]=as_u8(48+value%10)
+			n+=1
+			value=value/10
+			if value==0: break
+		if dst.len-4<n: return 0
+		dst[0]=103
+		dst[1]=97
+		dst[2]=112
+		dst[3]=47
+		for i in 0..<n: dst[4+i]=digits[n-1-i]
+		return 4+n
+	if identity.len>dst.len-4 or base_validate(identity)!=as_u64(identity.len): return 0
+	dst[0]=114
+	dst[1]=111
+	dst[2]=119
+	dst[3]=47
+	for i in 0..<identity.len: dst[4+i]=identity[i]
+	return 4+identity.len

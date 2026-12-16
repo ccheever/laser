@@ -1,0 +1,40 @@
+// A variant key concatenates shader and layout digests. Each field is
+// (variant, stage, start, length), with 4 added to stage for reflection.
+// Match the library slot and the reflection within the same variant.
+@export_abi
+pub fn gb_required(keys, names: Slice[u8], fields: Slice[u32], key: Slice[u8], stage: u32, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if key.len!=64 or keys.len%64!=0 or fields.len%4!=0 or stage>3: return 2
+	var variant=keys.len/64
+	for i in 0..<keys.len/64:
+		if keys.eq_at(64*i,key):
+			variant=i
+			break
+	if variant==keys.len/64: return 2
+	var library=false
+	var reflected=false
+	for i in 0..<fields.len/4:
+		let p=4*i
+		if fields[p]!=variant: continue
+		let tag=fields[p+1]
+		if tag!=stage and tag!=stage+4: continue
+		let start=fields[p+2]
+		let n=fields[p+3]
+		if start>names.len or n>names.len-start: return 2
+		if n!=name.len or not names.eq_at(start,name): continue
+		if tag==stage: library=true
+		else: reflected=true
+		if library and reflected: return 0
+	return 1
+
+@export_abi
+pub fn gb_required_error(stage: u32, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=gm_add(edit dst:, at: 0, text: b"a recorded pipeline names ")
+	if stage==0: n=gm_add(edit dst:, at: n, text: b"Vertex")
+	else if stage==1: n=gm_add(edit dst:, at: n, text: b"Fragment")
+	else if stage==3: n=gm_add(edit dst:, at: n, text: b"Compute")
+	else: return GM_NONE
+	n=gm_add(edit dst:, at: n, text: b" entry \x60")
+	n=gb_lossy(data: name, edit dst:, at: n)
+	return gm_add(edit dst:, at: n, text: b"\x60, which its vertex layouts do not serve; fix: supply every location the entry reads")

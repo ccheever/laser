@@ -58,6 +58,7 @@ pub fn test_gd_shader_modules() -> bool:
 	// A rebuild keeps the keys in order and waits for new modules.
 	if not gd_handles_reset(edit t:,edit rows: slots.as_mut_slice(),generation: 6,first: 0): return false
 	if gd_shader_modules_module(m:,rows: rows.as_slice(),t:,slots: slots.as_slice(),key: k1,edit module: got)!=38: return false
+	if gd_shader_modules_module(m:,rows: rows.as_slice(),t:,slots: slots.as_slice(),key: k4,edit module: got)!=38: return false
 	if not gd_shader_modules_rebuild(edit m:,generation: 6): return false
 	if gd_shader_modules_module(m:,rows: rows.as_slice(),t:,slots: slots.as_slice(),key: k1,edit module: got)!=39: return false
 	let d=gd_handle_new(kind: 4,index: 10,generation: 6)

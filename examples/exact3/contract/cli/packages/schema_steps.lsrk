@@ -1,0 +1,39 @@
+// The module constructor can reject a valid descriptor. Deliver every
+// complete row ahead of a later schema error. The consumer stops at the
+// first module refusal and observes d[7] only after the preceding rows.
+fn cli_schema_steps(edit d: Slice[u64], edit b: Slice[u8], obj: u32, digest: Slice[u8]) -> u32:
+	facets fuel
+	let input=cli_m_json(edit d:, event: 3)
+	let ops=cli_m_json(edit d:, event: 1)
+	let package=cli_m_lookup(d:, b:, obj:, key: b"name")
+	cli_m_prop(edit d:, edit b:, obj: input, key: b"schemaVersion", value: cli_m_lookup(d:, b:, obj:, key: b"schemaVersion"))
+	cli_m_prop(edit d:, edit b:, obj: input, key: b"name", value: package)
+	cli_m_prop(edit d:, edit b:, obj: input, key: b"shapes", value: cli_m_lookup(d:, b:, obj:, key: b"shapes"))
+	cli_m_prop(edit d:, edit b:, obj: input, key: b"operations", value: ops)
+	if d[3]!=0: return CLI_M_NONE
+	let results=cli_schema_read(edit d:, edit b:, obj: input, digest:)
+	if d[3]!=0 or results==CLI_M_NONE: return CLI_M_NONE
+	d[5]=as_u64(package)
+	d[6]=0
+	if cli_m_len(d:, id: package)>=6 and b.eq_at(cli_m_at(d:, id: package),b"local/"): d[6]=1
+	d[7]=as_u64(CLI_M_NONE)
+	let items=cli_pkg_field(d:, b:, obj:, key: b"operations", tag: 1)
+	cli_m_push(edit d:, id: ops, value: CLI_M_NONE)
+	for i in 0..<cli_m_len(d:, id: items):
+		if d[3]!=0: return CLI_M_NONE
+		cli_m_set(edit d:, id: ops, i: 0, value: cli_m_get(d:, id: items, i:))
+		let batch=cli_schema_read(edit d:, edit b:, obj: input, digest:)
+		if batch==CLI_M_NONE:
+			d[7]=d[4]
+			break
+		cli_m_push(edit d:, id: results, value: cli_m_get(d:, id: batch, i: 0))
+	return results
+
+fn cli_schema_request(edit d: Slice[u64], edit b: Slice[u8], part: u32, digest: Slice[u8]) -> u32:
+	facets fuel
+	let start=cli_m_mark(d:)
+	cli_m_put(edit d:, edit b:, word: b"schema:")
+	cli_m_copy(edit d:, edit b:, id: part)
+	cli_m_put(edit d:, edit b:, word: b":")
+	cli_m_put(edit d:, edit b:, word: digest)
+	return cli_m_finish(edit d:, start:)

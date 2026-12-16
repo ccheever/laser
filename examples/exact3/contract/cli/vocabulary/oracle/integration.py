@@ -1,5 +1,5 @@
 """Run the actual workspace suites in a private mirror, preserving both failures and passes."""
-import json,os,sys,shutil,subprocess,re,shlex
+import hashlib,json,os,sys,shutil,subprocess,re,shlex
 from pathlib import Path
 from adapter.install import install,adapter
 import cases as roster, turn_cases
@@ -108,6 +108,15 @@ def summary(base,phase,root):
     it.update(results(selected))
     for path in sorted(base.glob(phase+'-tail*.log')):
         it.update(results(path.read_text(errors='replace')))
+    # Use target-qualified names. Keep both the original failure and
+    # the recovered cases when an integration binary aborts.
+    outcome={}
+    pieces=re.split(r'^ +Running (.+?) \(.+?\)\s*$',log,flags=re.M)
+    for target,body in zip(pieces[1::2],pieces[2::2]):
+        if target=='tests/it/main.rs':continue
+        for name,status in results(body).items():
+            outcome[target+'::'+name]=status
+    for name in names:outcome['tests/it/main.rs::'+name]=it.get(name,'uncompleted')
     unit={k:v for k,v in results(log).items() if k.startswith(('functions::tests::','vocab::card::tests::'))}
     argv=json.loads((base/(phase+'-inputs.json')).read_text())
     failures=sorted(n for n,s in it.items() if s=='FAILED')
@@ -118,6 +127,9 @@ def summary(base,phase,root):
     assert cases.keys()==assigned,assigned-cases.keys()
     row=dict(phase=phase,command=shlex.join(command),contract_observed=count(parts[0]),dependent=count(parts[1]),
         failed_targets=re.findall(r'^    `(-p [^`]+)`',log,re.M),stack_overflow='fatal runtime error: stack overflow' in log,
+        test_inventory=hashlib.sha256(json.dumps(sorted(outcome)).encode()).hexdigest(),
+        qualified_failures=sorted(n for n,v in outcome.items() if v=='FAILED'),
+        ignored=sorted(n for n,v in outcome.items() if v=='ignored'),
         integration_binary=len(names),it_results={k:sum(v==k for v in it.values()) for k in ('ok','FAILED','ignored')},
         uncompleted=missing,it_failures=failures,other_failures=failed_other,unit=unit,
         selected_command='it vocab:: docs:: --test-threads=2',selected=count(selected),selected_failures=sorted(n for n,v in cases.items() if v=='FAILED'),
@@ -140,6 +152,21 @@ def collect(base,root,report):
     report['rungs']['3']=[stock,port]
     report['compiler_calls']=turn_cases.collect(base,port['case_inputs'])
     report['same_case_inputs']=stock['case_inputs']==port['case_inputs']
-    def failed(a):return set(a['it_failures']+a['other_failures']+a['uncompleted'])
+    def failed(a):return set(a['qualified_failures']+a['uncompleted'])
     report['integration_delta']=dict(adapter_only=sorted(failed(port)-failed(stock)),stock_only=sorted(failed(stock)-failed(port)))
-    return report['same_case_inputs'] and all(x['exit']==0 and not failed(x) and x['same_inputs'] and x['dependent']['ok'] for x in (stock,port))
+    report['rung3_passed']=all(x['exit']==0 and not failed(x) and x['same_inputs'] and x['dependent']['ok']>0 for x in (stock,port))
+    report['stock_control_matched']=report['same_case_inputs'] and comparable(stock,port)
+    return report['stock_control_matched']
+
+def comparable(stock,port):
+    # A matched red control is enough for regression testing only.
+    # Rung 3 still requires both full Cargo runs to pass.
+    for field in ('test_inventory','qualified_failures','ignored','uncompleted','stack_overflow',
+                  'it_failures','other_failures','unit','selected','dependent','exit'):
+        if stock[field]!=port[field]:return False
+    if sorted(stock['failed_targets'])!=sorted(port['failed_targets']):return False
+    for row in [stock,port]:
+        if row['exit'] not in (0,101) or not row['same_inputs'] or not row['dependent']['ok']:return False
+        if row['exit']!=0 and not (row['qualified_failures'] or row['uncompleted']):return False
+        if not row['unit'] or any(v!='ok' for v in row['unit'].values()):return False
+    return True

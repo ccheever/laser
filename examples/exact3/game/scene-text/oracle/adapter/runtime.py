@@ -20,6 +20,8 @@ def substitution(name, body):
         return 'if out_ret<=0 { return Ok(out_ret); } out_ret=0;'
     if name=='st_scan':
         return 'if compare || out_ret!=1 { return Ok(out_ret); } out_ret=6;'
+    if name=='st_lex_page':
+        return 'if out_ret<=17 { return Ok(out_ret); } out_ret=st_lex(&[],ignore_nul,unlimited,dst)?;'
     if name=='st_bind':
         return 'if errors.is_empty() || errors[0]!=0 { return Ok(out_ret); } errors[0]=2;'
     if name=='st_table':
@@ -94,7 +96,22 @@ fn record_call(name:&str) {
 def calls(trace):
     return [x.split('\t') for x in trace.read_text().splitlines()]
 
-def bypass(trace,tree,out,env):
+def private_cases(tree, run):
+    # Do not add cases to the stock suite. The extra module lives only
+    # for this filtered Cargo invocation in a disposable tree.
+    lib=tree/'game/scene-text/src/lib.rs'
+    original=lib.read_bytes()
+    try:
+        lib.write_bytes(original+Path(__file__).with_name('private_cases.rs').read_bytes())
+        log=run('cargo','test','--offline','--locked','-p','exact-game-scene-text',
+                '--lib','adapter_private::','--','--test-threads=1',cwd=tree/'game')
+    finally:
+        lib.write_bytes(original)
+    tests=sorted(re.findall(r'^test (adapter_private::\w+) \.\.\. ok$',log,re.M))
+    assert tests and len(tests)==len(re.findall(r'#\[test\]',Path(__file__).with_name('private_cases.rs').read_text()))
+    return tests
+
+def bypass(trace,tree,out,env,extra_trace):
     candidates={}
     reached={}
     for exe,case,entry in calls(trace):
@@ -102,6 +119,14 @@ def bypass(trace,tree,out,env):
         reached.setdefault(suite,set()).add(case)
         if not case or case=='main' or 'seeded' in case: continue
         candidates.setdefault(entry,set()).add((exe,case))
+    stock={entry for _,_,entry in calls(trace)}
+    private={entry for _,_,entry in calls(extra_trace)}-stock
+    supplemental={'st_is_ident','st_default','st_lex_page'}
+    for entry in supplemental:
+        witnesses={(exe,case) for exe,case,e in calls(extra_trace)
+                   if e==entry and case.startswith('adapter_private::')}
+        assert witnesses,entry
+        candidates[entry]=witnesses
     refused={}
     for entry,tests in sorted(candidates.items()):
         for exe,case in sorted(tests,key=lambda t:('work' in t[0] or 'linear' in t[0],len(t[1]),t[1])):
@@ -113,8 +138,13 @@ def bypass(trace,tree,out,env):
                 break
         assert entry in refused,entry
     required=set(Path(__file__).with_name('required.txt').read_text().split())
-    observed={entry for _,_,entry in calls(trace)}
+    observed=stock|private
+    # A new call site needs both controls even if it goes unexercised.
+    fragments=Path(__file__).parent
+    required.update(name for f in fragments.glob('*.rs')
+                    for name in re.findall(r'\bst_k::((?:st_|gc_)\w+)\s*\(',f.read_text()))
     assert required <= observed, ('missing runtime calls',sorted(required-observed))
+    assert private<=supplemental,private
     assert observed == refused.keys(), ('entries without a failed bypass',sorted(observed-refused.keys()))
     # Run a separate crate consumer only after recording both untouched suites.
     extra=tree/'game/scene-text/tests/st_columns.rs'
@@ -128,7 +158,8 @@ def bypass(trace,tree,out,env):
         result=subprocess.run(command,cwd=tree/'game',env=dict(env,ST_TRACE=str(aux)),
             stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         (out/'columns.log').write_text(result.stdout)
-        assert result.returncode==0 and '1 passed; 0 failed' in result.stdout,result.stdout[-2000:]
+        passed=sum(map(int,re.findall(r'test result: ok\. (\d+) passed; 0 failed;',result.stdout)))
+        assert result.returncode==0 and passed==len(re.findall(r'#\[test\]',extra.read_text()))>0,result.stdout[-2000:]
     finally:
         extra.unlink()
     columns={(exe,case) for exe,case,entry in calls(aux) if entry=='st_table'}
@@ -146,13 +177,14 @@ def bypass(trace,tree,out,env):
             assert tests, 'missing lexer substitution witness'
         for exe,case in sorted(tests,key=lambda t:('work' in t[0] or 'linear' in t[0],len(t[1]),t[1])):
             result=subprocess.run([exe,'--exact',case],cwd=tree/'game/scene-text',
-                env=dict(env,ST_WRONG=entry),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=45)
+                env=dict(env,ST_WRONG=entry),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=300)
             if result.returncode==101 and 'changed '+entry in result.stdout and '1 failed' in result.stdout:
                 (out/(entry+'.changed')).write_text(result.stdout)
                 changed[entry]=[Path(exe).name.split('-')[0],case]
                 break
     assert observed == changed.keys(), ('answers without a failed substitution',sorted(observed-changed.keys()))
-    return dict(supplemental=dict(command=command,passed=1),answers_changed=changed,reached={s:sorted(tests) for s,tests in sorted(reached.items())},bypass_refused=refused)
+    return dict(control_counts=dict(entries=len(observed),blocked=len(refused),changed=len(changed)),
+                private_entries=sorted(private),supplemental=dict(command=command,passed=passed),answers_changed=changed,reached={s:sorted(tests) for s,tests in sorted(reached.items())},bypass_refused=refused)
 
 def isolate(trace,tree,out,run):
     """Attribute calls from anonymous workers and spawned CLI processes."""

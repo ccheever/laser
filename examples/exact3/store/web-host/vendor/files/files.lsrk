@@ -1,0 +1,74 @@
+const SFL_NOT_FOUND: u32=1
+const SFL_SHORT_READ: u32=2
+const SFL_NO_SPACE: u32=3
+const SFL_HOST: u32=4
+const SFL_ACCESS_DENIED: u32=5
+
+fn sfl_len(file: u32) -> SflRequest:
+	return SflRequest(op: 1, file:, at: 0, bytes: 0)
+
+fn sfl_read(file: u32, at: u64, edit dst: Slice[u8]) -> SflRequest:
+	return SflRequest(op: 2, file:, at:, bytes: as_u64(dst.len))
+
+fn sfl_write(file: u32, at: u64, src: Slice[u8]) -> SflRequest:
+	return SflRequest(op: 3, file:, at:, bytes: as_u64(src.len))
+
+fn sfl_truncate(file: u32, len: u64) -> SflRequest:
+	return SflRequest(op: 4, file:, at: len, bytes: 0)
+
+fn sfl_flush(file: u32) -> SflRequest:
+	return SflRequest(op: 5, file:, at: 0, bytes: 0)
+
+fn sfl_reply(status: u32, length: u64, reason: Slice[u8]) -> SflReply:
+	facets no_gc, fuel
+	if status>SFL_ACCESS_DENIED or not sfl_utf8(reason): return SflReply(status: 6, length: 0, reason: 0)
+	if status<SFL_HOST and reason.len!=0: return SflReply(status: 6, length: 0, reason: 0)
+	return SflReply(status:, length:, reason: reason.len)
+
+fn sfl_needed(files: Slice[u32], index: u32) -> u32:
+	return files[index]
+
+fn sfl_finished(files: Slice[u32], index: u32) -> u32:
+	return files[index]
+
+fn sfl_present(files: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if dst.len<files.len: return false
+	for i in 0..<files.len:
+		dst[i]=files[i]
+	return true
+
+fn sfl_kept(file: u32) -> bool:
+	return false
+
+const SFL_SYNC_FILE: u32=1
+const SFL_RENAME: u32=2
+const SFL_SYNC_PARENT: u32=3
+const SFL_UNLINK: u32=4
+
+fn sfl_publish_name(from, to: u64) -> SflAction:
+	return SflAction(op: SFL_SYNC_FILE, name: from, to:, error: 0, failed: false)
+
+fn sfl_retire_name(name: u64) -> SflAction:
+	return SflAction(op: SFL_UNLINK, name:, to: name, error: 0, failed: false)
+
+// A zero error token can itself be an error. Terminal replies are stable.
+fn sfl_resume(action: SflAction, failed: bool, error: u64) -> SflAction:
+	if action.op==0: return action
+	if failed: return SflAction(op: 0, name: action.name, to: action.to, error:, failed: true)
+	if action.op==SFL_SYNC_FILE:
+		return SflAction(op: SFL_RENAME, name: action.name, to: action.to, error: 0, failed: false)
+	if action.op==SFL_SYNC_PARENT:
+		return SflAction(op: 0, name: action.name, to: action.to, error: 0, failed: false)
+	return SflAction(op: SFL_SYNC_PARENT, name: action.to, to: action.to, error: 0, failed: false)
+
+// A host failure and an access denial may carry identical reason bytes.
+@export_abi
+fn sfl_equal(a, b: u32, x, y: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let first=sfl_reply(status: a, length: 0, reason: x)
+	let second=sfl_reply(status: b, length: 0, reason: y)
+	if first.status==6 or first.status!=second.status or x.len!=y.len: return false
+	for i in 0..<x.len:
+		if x[i]!=y[i]: return false
+	return true

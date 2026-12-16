@@ -619,3 +619,60 @@ record EaDispatch:
 	method: u32
 	receiver: u32
 	payload: EaRange
+
+// Raw format events. Unlike EaArrival these may be malformed. A scalar
+// uses mask 4, a map uses the two low bits and mask 8 is a sticky error.
+pub record EaClockFields:
+	mask: u32
+	ingress: u64
+	observed: u64
+
+// Numeric input to the completion inventory census. Family is the
+// single-byte family name in the closed inventory.
+pub record EaInventoryRow:
+	family: u32
+	status: u32
+	session: u32
+	generation: u32
+	owner: u32
+	findings: u32
+	native: u32
+
+pub record EaFamily:
+	name: u32
+	sites: u32
+
+pub record EaSummary:
+	carried: u32
+	interface_count: u32
+	refused: u32
+	absent: u32
+	session: u32
+	generation: u32
+	owner: u32
+	findings: u64
+	native: u64
+	sites: u64
+
+record EaFlight:
+	header: EaAcknowledgement
+	taken: bool
+	dialog: bool
+
+pub record EaSerial:
+	value: u64
+
+pub record EaMinted:
+	stamp: u64
+	generation: u64
+
+pub record EaProtocolRow:
+	config: u32
+	protocol: u32
+	via: u32
+	end: u32
+
+pub record EaEffectCounts:
+	writes: u32
+	released: u32
+	cancelled: u32

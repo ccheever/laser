@@ -1,7 +1,7 @@
     fn observe(&mut self, shown: &Shown, frame: bool) -> Result<(), String> {
         let outcome=match shown { Shown::Done(_)=>1, Shown::Again=>2, Shown::Lost(_)=>3 };
         let next=gn::gn_observe(self.losses_without_frame.into(),outcome,frame).unwrap();
-        self.losses_without_frame=next as u8;
+        self.losses_without_frame=u8::try_from(next & 255).unwrap();
         if next>255 {
             return Err("the device was lost five times with no frame shown between; fix: restart the game".into());
         }
@@ -13,7 +13,7 @@
         s[0]=self.on.closed.into();
         s[1]=self.on.suspended.into();
         s[7]=[Seed::AlwaysDraws,Seed::CoveredDraws,Seed::StaleAcquire,Seed::DrawsArriving,
-              Seed::PresentAssumed,Seed::RestsOwed].into_iter().position(|t|self.is(t)).map_or(0,|i|1+i as u32);
+              Seed::PresentAssumed,Seed::RestsOwed].into_iter().position(|t|self.is(t)).map_or(0,|i|1+u32::try_from(i).unwrap());
         let (mut request,mut reply)=(0,0);
         let (mut start,mut read,mut started,mut encoded)=(now,0,None,Duration::ZERO);
         loop {

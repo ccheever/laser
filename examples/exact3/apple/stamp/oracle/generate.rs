@@ -212,8 +212,8 @@ fn main() {
         let prop = exact_plan::BindingKind::Prop as u8;
         let kind = prop ^ (i & 1) as u8;
         let [lo, hi] = id.to_le_bytes();
-        let rows = [prop ^ 1, 77, 0, kind, lo, hi];
-        let bindings = &rows[if i & 2 == 0 { 3 } else { 0 }..];
+        let binding_rows = [prop ^ 1, 77, 0, kind, lo, hi];
+        let bindings = &binding_rows[if i & 2 == 0 { 3 } else { 0 }..];
         let need = kind == prop
             && matches!(
                 PropId::from_wire(id),

@@ -4,7 +4,28 @@ use exact_game_core::{data, prune_dead_entities, Data, Entity, PagedMap};
 macro_rules! step {
     ($id:ident, $expr:expr) => {{
         eprintln!("BEGIN {}", stringify!($id));
+        let target = stringify!($id);
+        let challenge = std::env::var("PAGES_CHALLENGE").as_deref() == Ok(target);
+        if challenge {
+            // This client is single-threaded and changes only its own environment.
+            std::env::set_var("PAGES_ACTIVE", target);
+        }
+        #[cfg(stock_control)]
+        if target == env!("IGNORE_ENTRY") {
+            // Reach the real K operation with its original input in a separate
+            // process, discard its answer and execute the unmodified Rust body.
+            let ignored = std::process::Command::new("./linked-dispatch")
+                .env("PAGES_TRACE", "challenge")
+                .env("PAGES_CHALLENGE", target)
+                .stdout(std::process::Stdio::null())
+                .status()
+                .unwrap();
+            eprintln!("IGNORED {target} {ignored}");
+        }
         let result = $expr;
+        if challenge {
+            std::env::remove_var("PAGES_ACTIVE");
+        }
         eprintln!("END {}", stringify!($id));
         result
     }};

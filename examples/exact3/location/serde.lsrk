@@ -1,0 +1,108 @@
+// What serde's derive generates for the unit enum Reason (model.rs:18).
+// Serialize names the type, the variant index and the variant name.
+// Deserialize reads a variant identifier given as text, bytes or an
+// index, and words each refusal as serde's default de::Error methods do.
+// A reply is one status byte, 0 with the variant index or 1 with the
+// message.
+
+fn loc_serde_ok(edit a: Slice[u32], code: u32) -> u32:
+  facets no_gc, fuel
+  let reply=loc_buf(edit a: a, n: 2)
+  let _=loc_add(edit a: a, s: reply, c: 0)
+  let _=loc_add(edit a: a, s: reply, c: code-%1)
+  return reply
+
+fn loc_serde_err(edit a: Slice[u32], message: u32) -> u32:
+  facets no_gc, fuel
+  let head=loc_buf(edit a: a, n: 1)
+  let _=loc_add(edit a: a, s: head, c: 1)
+  return loc_concat(edit a: a, s: head, t: message)
+
+fn loc_join3(edit a: Slice[u32], s: u32, t: u32, u: u32) -> u32:
+  facets no_gc, fuel
+  return loc_concat(edit a: a, s: loc_concat(edit a: a, s: s, t: t), t: u)
+
+fn loc_emit_lit(edit a: Slice[u32], dst: u32, b: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<b.len:
+    let _=loc_emit(edit a: a, dst: dst, c: as_u32(b[i]))
+  return dst
+
+// serde's OneOf: "one of `Table`, `Syntax`, ..." for more than two names.
+// The names are allocated first, so the list grows at the end of the arena.
+fn loc_reason_names(edit a: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let names=loc_list(edit a: a)
+  for i in 1..<12:
+    let _=loc_push(edit a: a, xs: names, k: loc_reason(edit a: a, code: i), v: 0)
+  let s=loc_buf(edit a: a, n: 0)
+  let _=loc_emit_lit(edit a: a, dst: s, b: b"one of ")
+  var e=loc_head(a: a, xs: names)
+  while e!=0:
+    if e!=loc_head(a: a, xs: names): let _=loc_emit_lit(edit a: a, dst: s, b: b", ")
+    let _=loc_emit_lit(edit a: a, dst: s, b: b"`")
+    let name=loc_key(a: a, e: e)
+    let n=loc_len(a: a, s: name)
+    for j in 0..<n:
+      let _=loc_emit(edit a: a, dst: s, c: loc_byte(a: a, s: name, i: j))
+    let _=loc_emit_lit(edit a: a, dst: s, b: b"`")
+    e=loc_next(a: a, e: e)
+  return s
+
+// Serializer::serialize_unit_variant("Reason", index, name), framed as
+// three length-prefixed fields. Codes outside 1..=11 name no variant.
+fn loc_reason_serialize(edit a: Slice[u32], code: u32) -> u32:
+  facets no_gc, fuel
+  if code==0 or code>11: return 0
+  let kind=loc_lit(edit a: a, b: b"Reason")
+  let name=loc_reason(edit a: a, code: code)
+  let index=loc_decimal(edit a: a, n: as_u64(code-1), signed: false)
+  let reply=loc_buf(edit a: a, n: 0)
+  let _=loc_emit_text(edit a: a, dst: reply, s: kind)
+  let _=loc_emit_text(edit a: a, dst: reply, s: index)
+  let _=loc_emit_text(edit a: a, dst: reply, s: name)
+  return reply
+
+// visit_str and visit_bytes: an exact name, or unknown_variant with the
+// text itself or, for bytes, String::from_utf8_lossy of them.
+fn loc_reason_from_name(edit a: Slice[u32], s: u32, bytes: bool) -> u32:
+  facets no_gc, fuel
+  let id=loc_reason_id(edit a: a, name: s)
+  if id!=0: return loc_serde_ok(edit a: a, code: id)
+  var shown=s
+  if bytes: shown=loc_lossy(edit a: a, s: s)
+  let head=loc_join3(edit a: a, s: loc_lit(edit a: a, b: b"unknown variant `"), t: shown, u: loc_lit(edit a: a, b: b"`, expected "))
+  return loc_serde_err(edit a: a, message: loc_concat(edit a: a, s: head, t: loc_reason_names(edit a: a)))
+
+// visit_u64: an index below 11, or invalid_value(Unexpected::Unsigned).
+fn loc_reason_from_index(edit a: Slice[u32], n: u64) -> u32:
+  facets no_gc, fuel
+  if n<as_u64(11): return loc_serde_ok(edit a: a, code: as_u32(n)+1)
+  let shown=loc_decimal(edit a: a, n: n, signed: false)
+  let message=loc_join3(edit a: a, s: loc_lit(edit a: a, b: b"invalid value: integer `"), t: shown, u: loc_lit(edit a: a, b: b"`, expected variant index 0 <= i < 11"))
+  return loc_serde_err(edit a: a, message: message)
+
+// visit_i64 is not generated, so serde's default refuses every value
+// with invalid_type(Unexpected::Signed) against "variant identifier".
+fn loc_reason_from_signed(edit a: Slice[u32], n: u64) -> u32:
+  facets no_gc, fuel
+  let shown=loc_decimal(edit a: a, n: n, signed: true)
+  let message=loc_join3(edit a: a, s: loc_lit(edit a: a, b: b"invalid type: integer `"), t: shown, u: loc_lit(edit a: a, b: b"`, expected variant identifier"))
+  return loc_serde_err(edit a: a, message: message)
+
+// Eight little-endian bytes from the start of s.
+fn loc_word64(a: Slice[u32], s: u32) -> u64:
+  facets no_gc, fuel
+  var n: u64=0
+  for i in 0..<8:
+    let c=loc_byte(a: a, s: s, i: i)
+    if c<256: n=n|(as_u64(c)<<as_u64(i*8))
+  return n
+
+fn loc_reason_op(edit a: Slice[u32], op: u32, s: u32) -> u32:
+  facets no_gc, fuel
+  if op==93: return loc_reason_serialize(edit a: a, code: loc_byte(a: a, s: s, i: 0))
+  if op==94: return loc_reason_from_name(edit a: a, s: s, bytes: false)
+  if op==95: return loc_reason_from_name(edit a: a, s: s, bytes: true)
+  if op==96: return loc_reason_from_index(edit a: a, n: loc_word64(a: a, s: s))
+  return loc_reason_from_signed(edit a: a, n: loc_word64(a: a, s: s))

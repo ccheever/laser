@@ -46,6 +46,12 @@ pub(super) fn open<'a>(
     saved: &'a [u8],
     p: &vk::PhysicalDeviceProperties,
 ) -> Result<&'a [u8], String> {
+    // Oversized loans need only their native length. Ask before the
+    // generated slice binding converts it to a u32.
+    let length = worker_bridge::gv_cache_length(saved.len() as u64).unwrap();
+    if length != 0 {
+        return Err(text(length, true, 0, 0, 0, ""));
+    }
     match worker_bridge::gv_cache_open(saved, &words(p), &p.pipeline_cache_uuid).unwrap() {
         0 => Ok(&saved[40..saved.len() - 32]),
         issue => Err(text(issue, true, 0, 0, 0, "")),

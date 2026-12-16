@@ -1,37 +1,72 @@
-// Stream state: active id, active generation, closed generation, rejected
-// flag and generation, pending epoch, staged flag and generation, reset bit.
-// The protocol never rolls the committed cursor forward at begin time.
-pub fn sh_stream(op: u32,id,epoch: u64,edit s: Slice[u64]) -> u32:
-	if s.len<9: return 5
-	s[8]=0
+// Private stream state lives across calls. The two active identifiers
+// are public Rust fields and can be changed between calls. Import them
+// on entry and publish their replacements only after a successful op.
+pub record ShPush:
+	active: u64
+	generation: u64
+	closed: u64
+	rejected: u64
+	refused: u64
+	epoch: u64
+	staged: u64
+	reset: u64
+
+pub fn sh_connect(op: u32,id,epoch,active,generation: u64,staged: bool,owner: u64,edit p: ShPush) -> u32:
+	p.active=active
+	p.generation=generation
+	p.staged=0
+	if staged: p.staged=1
+	p.reset=0
 	if op==1:
-		if id<=s[1] or id<=s[2]: return 4
-		s[0]=id
-		s[1]=id
-		if s[3]!=0 and s[4]<id: s[3]=0
-		s[5]=epoch
-		s[6]=0
-		s[8]=1
+		if id<=p.generation or id<=p.closed: return 4
+		p.active=id
+		p.generation=id
+		if p.rejected!=0 and p.refused<id: p.rejected=0
+		p.epoch=epoch
+		p.staged=0
+		p.reset=1
 		return 0
 	if op==2:
-		if id>s[2]: s[2]=id
-		if id>=s[0]:
-			s[0]=id
-			if id!=SH_ABSENT: s[0]=id+1
-		if s[6]!=0 and s[7]<=id: s[6]=0
+		if id>p.closed: p.closed=id
+		if id>=p.active:
+			p.active=id
+			if id!=SH_ABSENT: p.active=id+1
+		if p.staged!=0 and owner<=id: p.staged=0
 		return 0
 	if op==3:
-		s[6]=0
-		s[8]=1
+		p.staged=0
+		p.reset=1
 		return 0
-	if s[3]!=0 and s[4]==id: return 1
-	if id<=s[2] or id<s[1]: return 17
+	if p.rejected!=0 and p.refused==id: return 1
+	if id<=p.closed or id<p.generation: return 17
 	if op==4:
-		if s[1]==0:
-			s[1]=id
-			s[0]=id
-		if id!=s[1]: return 4
+		if p.generation==0:
+			p.generation=id
+			p.active=id
+		if id!=p.generation: return 4
 	return 0
+
+pub fn sh_receive(mode,op: u32,gen,id,arg,count: u64,edit p: ShPush,edit s: Slice[u64]) -> u32:
+	requires s.len>=15
+	let req=sh_frame(mode:,op:,gen:,id:,arg:,count:,edit s:)
+	p.rejected=s[11]
+	p.refused=s[12]
+	return req
+
+// Validate a whole patch before touching the private store. The returned
+// status includes the intermediate-change flag, even on a reverting batch.
+pub record ShPatch:
+	status: u32
+	words: u32
+	bytes: u32
+
+pub fn sh_apply(t: Slice[u64],old: u32,kinds,data: Slice[u8],edit index: Slice[u32],edit rows: Slice[u64],edit bytes: Slice[u8]) -> ShPatch:
+	requires index.len>=kinds.len
+	let status=sh_patches(t:,old:,kinds:,data:,edit index:)
+	if (status&255)!=0: return ShPatch(status:,words: 0,bytes: 0)
+	let size=sh_stage_slots(t:,old:,index:,data:,edit rows:,edit bytes:)
+	if size==SH_ABSENT: return ShPatch(status: 5,words: 0,bytes: 0)
+	return ShPatch(status:,words: as_u32(size),bytes: as_u32(size>>32))
 
 pub fn sh_patchable(kind: u32) -> u32:
 	if kind==129 or kind==4 or kind==5 or kind==6: return 0
@@ -61,7 +96,7 @@ pub fn sh_delta_gate(has: bool,current,expected,seq,last,count: u64) -> u32:
 // connecting epoch, staged, cold id/version/sequence, rejected flag and
 // generation, local digest, applied count. The driver discards candidate
 // words on refusal except rejection and pending-cold cleanup.
-pub fn sh_frame(mode,op: u32,gen,id,arg,count: u64,edit s: Slice[u64]) -> u32:
+fn sh_frame(mode,op: u32,gen,id,arg,count: u64,edit s: Slice[u64]) -> u32:
 	let push=mode==2
 	let cold=push and s[7]!=0
 	if op==1:
@@ -141,7 +176,7 @@ fn sh_scalar(t: Slice[u64],row: u32) -> SwValue:
 	let p=3*row
 	return SwValue(k: as_u32(t[p+1]),x: t[p+2])
 
-pub fn sh_patches(t: Slice[u64],old: u32,kinds,data: Slice[u8],edit index: Slice[u32]) -> u32:
+fn sh_patches(t: Slice[u64],old: u32,kinds,data: Slice[u8],edit index: Slice[u32]) -> u32:
 	let n=t.len/3
 	for i in old..<n:
 		let key=as_u32(t[i*3])

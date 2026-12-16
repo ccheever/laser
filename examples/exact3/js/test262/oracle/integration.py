@@ -1,6 +1,7 @@
 """Run the two real worker processes against the bundled checkout."""
 import os
 import re
+import subprocess
 from pathlib import Path
 
 def exercise(run, root, profile, reference):
@@ -18,6 +19,11 @@ def exercise(run, root, profile, reference):
     rows={}
     for engine in ('ibex3','ibex3-es2024'):
         exe=profile/('test262-'+engine)
+        failures=[]
+        for argv in [[],['--help'],['SAMPLE'],['verify '],['workerx','a'],['é']]:
+            child=subprocess.run([exe,*argv],cwd=root,capture_output=True,timeout=30)
+            assert child.returncode==1 and not child.stdout and child.stderr
+            failures.append((child.returncode,child.stderr))
         records=root/(engine+'.tsv')
         ledger=root/'tests/sample'/('ledger-'+engine+'.txt')
         jobs='2' if engine.endswith('es2024') else '1'
@@ -32,15 +38,15 @@ def exercise(run, root, profile, reference):
         records=records.read_bytes()
         rows[engine]=len(records.splitlines())
         assert rows[engine] and f'{rows[engine]} tests' in summary
-        reports[engine]=(records,ledger.read_bytes(),summary)
+        reports[engine]=(records,ledger.read_bytes(),summary,b''.join(err for _,err in failures))
     if reference:
         expected,names,_=reference
         assert cases==names
         for engine,items in reports.items():
-            for key,got,want in zip(('records','ledger','stdout'),items,expected[engine]):
+            for key,got,want in zip(('records','ledger','stdout','usage stderr'),items,expected[engine]):
                 if got!=want:
                     for i,(x,y) in enumerate(zip(got.splitlines(),want.splitlines())):
                         if x!=y: raise AssertionError((engine,key,i,x,y))
                     raise AssertionError((engine,key,len(got),len(want)))
-    return reports,cases,dict(command=' '.join(args),passed=counts,
+    return reports,cases,dict(command=' '.join(args),passed=counts,usage_cases_per_engine=len(failures),
         process='test262-ENGINE sample --jobs N --records FILE (1 for ibex3, 2 and --write-ledger for es2024)',records=rows)

@@ -12,12 +12,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 3285,
-        "residual": 3250
+        "approved": 3297,
+        "residual": 3238
       },
       "wasm32": {
-        "approved": 3285,
-        "residual": 3250
+        "approved": 3297,
+        "residual": 3238
       }
     }
   },
@@ -25,19 +25,56 @@
   "rustflags": "--cfg exact_native --cfg exact_host_appkit",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "binary_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "binary_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "base": {
-    "vendor/base/006/ascii.lsrk": "006",
-    "vendor/base/006/codec.lsrk": "006",
-    "vendor/base/006/digest.lsrk": "006",
-    "vendor/base/006/fields.lsrk": "006",
-    "vendor/base/006/number.lsrk": "006",
-    "vendor/base/006/text.lsrk": "006",
-    "vendor/base/libm/integral.lsrk": "006",
-    "vendor/base/libm/libm-LICENSE.txt": "006"
+    "vendor/base/007/ascii.lsrk": "007",
+    "vendor/base/007/codec.lsrk": "007",
+    "vendor/base/007/digest.lsrk": "007",
+    "vendor/base/007/fields.lsrk": "007",
+    "vendor/base/007/number.lsrk": "007",
+    "vendor/base/007/text.lsrk": "007",
+    "vendor/base/libm/integral.lsrk": "007",
+    "vendor/base/libm/libm-LICENSE.txt": "007"
   },
-  "unique_symbols": 687,
+  "providers": {
+    "vendor/engine/core-plan/native/words.lsrk": "digest and checkout",
+    "vendor/engine/core-plan/sites/clock.lsrk": "digest and checkout",
+    "vendor/engine/stdlib/records.lsrk": "digest and checkout",
+    "vendor/engine/stdlib/time.lsrk": "digest and checkout",
+    "vendor/kernel/schema/common.lsrk": "digest and checkout",
+    "vendor/kernel/schema/enums.lsrk": "digest and checkout",
+    "vendor/kernel/schema/paint_order.lsrk": "digest and checkout",
+    "vendor/kernel/schema/scroll_edge.lsrk": "digest and checkout",
+    "vendor/kernel/schema/types.lsrk": "digest and checkout",
+    "vendor/markdown/atoms.lsrk": "digest and checkout",
+    "vendor/markdown/base.lsrk": "digest and checkout",
+    "vendor/markdown/block.lsrk": "digest and checkout",
+    "vendor/markdown/dest.lsrk": "digest and checkout",
+    "vendor/markdown/edit.lsrk": "digest and checkout",
+    "vendor/markdown/entry.lsrk": "digest and checkout",
+    "vendor/markdown/inline.lsrk": "digest and checkout",
+    "vendor/markdown/json.lsrk": "digest and checkout",
+    "vendor/markdown/newline.lsrk": "digest and checkout",
+    "vendor/markdown/offsets.lsrk": "digest and checkout",
+    "vendor/markdown/pieces.lsrk": "digest and checkout",
+    "vendor/markdown/reply.lsrk": "digest and checkout",
+    "vendor/markdown/segment.lsrk": "digest and checkout",
+    "vendor/markdown/selection.lsrk": "digest and checkout",
+    "vendor/markdown/stream.lsrk": "digest and checkout",
+    "vendor/markdown/style.lsrk": "digest and checkout",
+    "vendor/markdown/unicode.lsrk": "digest and checkout",
+    "vendor/markdown/url.lsrk": "digest and checkout",
+    "vendor/markdown/values.lsrk": "digest and checkout",
+    "vendor/markdown/video.lsrk": "digest and checkout",
+    "vendor/markdown/wire.lsrk": "digest and checkout",
+    "vendor/scene/bytes.lsrk": "digest and checkout",
+    "vendor/scene/motion.lsrk": "digest and checkout",
+    "vendor/scene/reorder_payload.lsrk": "digest and checkout",
+    "vendor/scene/shadow.lsrk": "digest and checkout",
+    "vendor/scene/types.lsrk": "digest and checkout"
+  },
+  "unique_symbols": 689,
   "library": {
     "exit": 0,
     "passed": 81,
@@ -227,12 +264,12 @@
         "ce_sort_removals"
       ],
       "early_return_failures": [
-        "carried::material_tests::auto_glass_spacing_selects_gap_by_display_for_grid_block_and_flex",
         "carried::material_tests::bound_negative_glass_spacing_treats_only_minus_one_as_auto",
-        "carried::video_tests::video_controls_do_not_change_playback_or_source_flags",
+        "carried::material_tests::auto_glass_spacing_selects_gap_by_display_for_grid_block_and_flex",
         "carried::material_tests::fields_stock_rows",
-        "sites::tests::sha256_matches_standard_vector",
-        "publication::helpers::fields_probes::fields_adapter_probe"
+        "carried::video_tests::video_controls_do_not_change_playback_or_source_flags",
+        "publication::helpers::fields_probes::fields_adapter_probe",
+        "sites::tests::sha256_matches_standard_vector"
       ],
       "rust_fallback_missing": [
         "ce_editor_flags",
@@ -244,7 +281,7 @@
     "probe_passed": 1,
     "stock_probe_passed": 1,
     "navigation_probe_passed": 1,
-    "stock_native_rows": 42,
+    "stock_native_rows": 53,
     "stock_probe_required": [
       "ce_fields_dialog_target",
       "ce_journal_lines",

@@ -4,8 +4,9 @@ This group owns the journal and incremental policy in Exact3 LLP 1190 and 1186.
 The table is the target interface. See coverage.csv for implemented portions.
 Names in the job rows use the prefix `la_layout_job_`. The shared join order is in
 ../PLAN.md. The lead's flat build consumes SOURCES.
-Our native and Wasm builds also join owners/SOURCES with direct
-imports from ../shared. The sibling modules are staged without changes
+Our native and Wasm builds also join owners/SOURCES and live/SOURCES.
+The private functions in live/SHARED join the caller unchanged.
+The published module imports come from ../shared. The sibling modules are staged without changes
 and their hashes are checked in the evidence snapshot.
 
 | Rust public surface | K counterpart | Owner and transfer |
@@ -53,15 +54,17 @@ and ordinals in bounded batches and retires completed entries. Rust
 still lends the typed node, style and source views, bookmark,
 cache, memo and chain payloads and invokes the solver. The direct K fixture uses the fixed and measured
 factories. The standalone check in repro/live_session.lsrk demonstrates
-why a slot cannot identify the solver outside its session. Rust still
-inserts general CalcValue trees and retains typed mutation payloads.
+why a slot cannot identify the solver outside its session. K installs
+general CalcValue programs in the numeric table. Rust retains typed
+mutation payloads and the public borrowed projection.
 
 For incremental/revalidate.rs the file claim is rung 2. The adapter
 calls K for first-match root lookup, counters, escalation, checkpoint
 and retirement policy, refusals and ordered publication. K reads the
 borrowed root, observation and patch, validates the suspended job and
-transfers the isolated result with its proof or intrinsic limits. Rust drives
-the async loop, owns typed marks, projects root keys, lends provider values
+transfers the isolated result with its proof or intrinsic limits. K parks
+the answer IDs and epochs and transfers the root hold. It also controls both mark sets and the one-unit or exhaustive checkpoint window.
+Rust drives the async loop, projects root keys, lends provider values
 and performs tree, solver and scene effects. The separate standalone
 validation cursor runs in K replay. See AUDIT-RESPONSE.md for the tests
 that distinguish these paths.
@@ -74,13 +77,20 @@ backing vector. K takes the inserted bookmark and chooses whether to
 retire its overlay. K restores the field ticket and the measured leaf
 journal, rewinds at most 64 orphaned children, checks the slot generation
 and free head, and returns the sibling ordinal and parent epoch. Rust
-reattaches the typed node and performs ancestor repairs.
+reattaches the typed node and advances bitmap and refusal work. The
+shared K ancestor cursor advances dependency and keyword repairs.
 Only la_txn_wide in restore.lsrk
 runs through the adapter. The other five functions there are exercised
 at rung 2 against the standalone tree representation.
 
 | Entry | Protocol |
 |---|---|
+| la_txn_install_calc, la_txn_pop_calc | Lend typed prefix instructions and seven u32 words per writable row. The high half returns the absolute count. Bit eight keeps comparison dispatch enabled across undo. |
+| la_txn_stack | Supply a block of 64 LaTxnUndo records and its live prefix length. One call appends or withdraws one row. Dirty keys use tag zero. |
+| la_txn_journal_push, la_txn_journal_take | Keep the generated node, field and leaf tickets together until transfer. A saved nonmember consumes no measured-provider depth. |
+| la_txn_ancestors | Project the charged prefix of parent, dependency and keyword columns. Preserve the 32-word image until the walk finishes. |
+| la_txn_window, la_txn_mark, la_txn_close_marks | Restore withheld credit on return. Keep the two Patricia buffers until the validation closes, then retire the reported chunk counts. |
+| la_txn_held, la_txn_hold_root | Keep generated answer rows between requests. Use the resumed IDs for publication and cancellation. Bit 32 distinguishes a valid root transfer from refusal even for fragment zero. |
 | la_layout_job_begin_txn | Start after cancelling the prior work. Supply 16 u64 words per journal row, plus two words per dirty key in insertion order. Preserve the prefix and links on growth. A pending removal holds its row through the last child batch. |
 | la_txn_validate_step, la_txn_validate_resume | Supply interned root projections, two index words per root, sorted packed observation keys, mark and heap loans. The cursor returns yield, root, boundary, closed, grow or refusal. Return the parent on escalation. Close and reclaim marks even after cancellation. |
 | la_txn_run_isolated, la_txn_step_until_answer | Hand back the requested ask or frame result with its charges. Jobs still owns cache, shape and frame objects. The cursor tracks pending asks, saved-frame priority, depth, serial and refusal. |
@@ -91,14 +101,16 @@ at rung 2 against the standalone tree representation.
 | la_txn_poll_tree | Drive a tree-only journal to yield or completion. Non-tree holds require separate job effects. The adapter drives those via la_txn_end_poll and la_txn_wide_credit. |
 | la_txn_find_root | Project one word per named root with the index high and generation low. The first match wins. The end offset means absent. |
 | la_txn_chain_batch, la_txn_chain_debit | Lend the remaining chain length as u64. Pop the low word's count from the tail. Bit 32 means this is the final batch. Only present positive counts are debited. Remove an entry when its result is zero. |
-| la_txn_review_poll, la_txn_review_answer, la_txn_publication | Preserve phase and root offset in a two-word cursor. A 14-word row holds the u64 question count and offset, current answer, serial, three running counts and refusal token. The producer retains the growable typed answer list across suspension. K selects the ordered publication requests. The drop bridge releases a mismatched box first and drains the accepted prefix in insertion order. |
+| la_txn_review_poll, la_txn_review_answer, la_txn_publication | Preserve phase and root offset in two u64 words. Pass the full root, dirty and heap counts. The adapter searches blocks of 256 packed keys and adds the native block offset to the first K hit. A 14-word row holds the u64 question count and offset, current answer, serial, three running counts and refusal token. K parks six or fewer answers across suspension. The producer retains each solver and any typed intrinsic payload. K selects the ordered publication requests. The drop bridge releases a mismatched box first and drains the accepted prefix in insertion order. |
 | la_txn_undo_program, la_txn_patch_request, la_txn_close_request | Decode all eleven undo variants. Keep a detached move for its second step. Restore the current patch count before publication. Reclaim marks before asking for one bounded release batch. |
+| la_txn_changed_range | Pass the same overflow mode used to compile the Rust caller. The checked case refuses a same-parent end past usize::MAX before any bookmark or undo write. The wrapping case yields end zero, then the tree guard rejects the invalid index. |
 | la_txn_product_program, la_txn_run_request | The typed adapter calls the K program for each main and requests the next action after every job completion. A fresh 64-unit budget accompanies each poll and each release pass. The K-only binaries use la_txn_run for the corresponding private one-root session. |
 
 ## Running the experiment
 
 Use the pinned compiler, checker and Cargo environment from PORTING.md.
-Set RUST_TREE to the disposable pin. Use EXACT3_PIN for a tree without git metadata. The compiler
+Set RUST_TREE to the disposable pin. If it is unset, the full check
+and bench use EXACT3_BASE. Use EXACT3_PIN for a tree without git metadata. The compiler
 identity comes from K_PIN or LASER_PIN and the Rust identity from rustc
 at run time. All dependency locations come from Cargo JSON. Run here.
 
@@ -118,11 +130,14 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   value, including epochs and child order.
 * `./check.sh audit` runs the deterministic kmutate sample separately.
   Optionally append a production filename to inspect that file only.
-  For the shared module update, the unchanged fifteen-file sample is
-  retained at its original pin in oracle/mutation-history.json. Source
-  and original replay file hashes guard reuse. The report distinguishes
-  those files from the new sweep. oracle/owner-history.json records
-  the unchanged review and answer samples with their test hashes.
+  The recorded samples cover 26 files. oracle/mutation-history.json
+  preserves 13 unchanged sources at 91ed8193. oracle/owner-history.json
+  holds five owners, two flat sweeps and six live files at 3214567e.
+  The latest gate refreshed the three edited owners and six live files. The original
+  text vendor digests are historical. Each result identifies the
+  compiler used for that draw. oracle/mutation-inputs.json binds both
+  records to this gate. A source or fixture mismatch triggers a fresh
+  sample. A pin or vendor mismatch invalidates reuse across the join.
 * `./check.sh replay` exercises the committed tree, root and product
   vectors without recapturing Rust output. The frame tests use their
   own entry. The combined build qualifies the private lists constructor
@@ -150,7 +165,8 @@ Build each with cargo build --offline --locked --release -p exact-layout
 untraced txn_k library and RUSTFLAGS as the first overlay for txn_styles.
 On macOS, run each executable with /usr/bin/time -l, alternating order
 for nine pairs. The three output columns are elapsed nanoseconds, polls
-and budget spent. oracle/journal_bench.csv includes peak RSS in bytes.
+and budget spent. oracle/journal_bench.csv is the earlier measurement. The current
+pairs in oracle/journal-shared.csv include peak RSS in bytes.
 
 The optional root and patch differential uses the generated library
 from the full check. Run it in the group directory.
@@ -181,10 +197,30 @@ same arguments, first normally and then with one binding returning a
 contract error before it can enter K. Missing calls and accepted skips
 fail the check. Each binding also has a substitution after a successful
 K call. A marker must show that the altered return reached the process.
-The test must then fail, or the stock-checked example output or private
-observations must change. Both root and observation replacement calls
+Output differences require a normal exit. For failures the probe
+checks the panic location against the operation named for that fault
+in oracle/adapter/consumers.tsv. It excludes panics already present on
+the normal path, such as the intentionally caught overflow. A new
+comparison with a Rust copy cannot stand in for the listed operation.
+The trace also replays each scalar fault while returning the original
+answer and while asserting equality first. Both controls must lose the
+witness. The root controls independently search the keys in Rust.
+The other controls save the successful result before substitution. Both root and observation replacement calls
 are tested independently at selection and release. Commit entry and
 rollback entry have separate substitutions.
+
+Two callers use the first matching root. A fresh child of a dirty
+parent must be queued if it is named as a root. The solve must use
+the first solver for a repeated key. With either membership or solve
+changed to a miss the job must finish without that receipt. Selecting
+the next match must finish with Flex instead of Block. The stock
+cases include stale prefixes of 0, 1, 255, 256 and 257 keys.
+
+oracle/adapter/profiles.py sets the compiler overflow flag and the K
+mode together. The range fixture compares the panic message, bookmark
+bounds, journal length, parent and turn after an invalid same-parent
+move. Both crossed configurations run with overflow checking and
+debug assertions set independently.
 
 The additional in-range trials change a command, a count or a written
 field. For the driver, substituting DROP for PRINT must produce a
@@ -223,10 +259,11 @@ The calculation harness compares 1,048,576 insertions against the
 pinned CalcTable, retaining the input bits of authored NaNs. The
 infinite-fraction case is the only one that generates a NaN.
 
-The fifteen entries in SOURCES contain 2,035 K lines. The five files in
-owners/SOURCES add 530 K lines. Local scaffolding has 1,888 K test
+The fifteen entries in SOURCES contain 2,042 K lines. The five files in
+owners/SOURCES add 542 K lines and live/SOURCES adds another 246.
+Local scaffolding has 2,087 K test
 lines, 14 K reproducer lines, 304 Rust harness and benchmark lines,
-1,189 Rust adapter lines, 1,164 Python adapter lines, 786 other Python
-lines, 17 C lines, 14 JavaScript lines and 19 shell lines. Counts
+1,716 Rust adapter lines, 1,332 Python adapter lines, 818 other Python
+lines, 17 C lines, 14 JavaScript lines and 24 shell lines. Counts
 include blanks and comments. Generated bindings, committed data and
 the other groups' producer bridges are excluded.

@@ -2,7 +2,8 @@ from pathlib import Path
 import os, shutil, subprocess
 work = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "k-intl-collator"
 src = work / "ref/js/intl-pack"
-os.environ["CARGO_TARGET_DIR"] = str(work/"cargo-ref")
+os.environ["CARGO_TARGET_DIR"] = str(work/"cargo")
+os.environ["CARGO_PROFILE_RELEASE_LTO"] = "false"
 os.environ["TMPDIR"] = str(work)
 os.environ["K_LIB"] = str(work)
 shutil.copyfile("repro/bad_index.rs",src/"examples/bad_index.rs")

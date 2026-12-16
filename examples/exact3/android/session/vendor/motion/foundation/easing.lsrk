@@ -1,0 +1,235 @@
+// @ref LLP 0040#motion-values — preserve evaluation order and signed zero.
+// Exact matches in an unvalidated linear list still choose the last match.
+const MOTION_EASING_MAX_LINEAR_STOPS: u32=64
+const MOTION_STEP_POSITION_ALL: Slice[u8]=b"\x00\x01\x02\x03"
+
+fn motion_result(x: f64) -> MotionNumber:
+	return MotionNumber(value: x, present: true)
+
+fn motion_unit(x: f64) -> f64:
+	facets no_gc
+	if x<0.0: return 0.0
+	if x>1.0: return 1.0
+	return x
+
+fn motion_magnitude(x: f64) -> f64:
+	facets no_gc
+	return f64_from_bits(f64_to_bits(x)&0x7fffffffffffffff)
+
+fn motion_axis(a,b,t: f64) -> f64:
+	facets no_gc
+	let q=1.0-t
+	return 3.0*q*q*t*a+3.0*q*t*t*b+t*t*t
+
+fn motion_derivative(a,b,t: f64) -> f64:
+	facets no_gc
+	let q=1.0-t
+	return 3.0*q*q*a+6.0*q*t*(b-a)+3.0*t*t*(1.0-b)
+
+// Keep the same stepping order as the CSS engine. Restart bisection
+// at the original input when Newton stalls.
+fn motion_solve(a,b,x: f64) -> f64:
+	facets no_gc, fuel
+	var t=x
+	for i in 0..<8:
+		let error=motion_axis(a:,b:,t:)-x
+		if motion_magnitude(x: error)<0.0000001: return t
+		let slope=motion_derivative(a:,b:,t:)
+		if motion_magnitude(x: slope)<0.000001: break
+		t=t-error/slope
+	var low=0.0
+	var high=1.0
+	t=x
+	for j in 0..<64:
+		if high-low<=0.0000001: break
+		if motion_axis(a:,b:,t:)<x: low=t
+		else: high=t
+		t=(low+high)*0.5
+	return t
+
+fn motion_steps(count,position: u32,x: f64,before: bool) -> f64:
+	facets no_gc
+	let n=u32_to_f64(count)
+	let value=x*n
+	var current=value
+	// x is clamped to 0..1. Keep the sign of -0 and propagate NaN.
+	if value>0.0: current=i64_to_f64(f64_to_i64_sat(value))
+	let exact=current==value
+	if position==0 or position==3: current=current+1.0
+	if before and exact: current=current-1.0
+	if current<0.0: current=0.0
+	var jumps=n
+	if position==2: jumps=n-1.0
+	if position==3: jumps=n+1.0
+	if current>jumps: current=jumps
+	return current/jumps
+
+// CSS resolves an exact match to the last stop at that input. Before
+// a repeated initial stop Chrome holds the second output.
+fn motion_piecewise(stops: Slice[f64],x: f64) -> MotionNumber:
+	facets no_gc, fuel
+	if stops.len<2: return motion_result(x)
+	if stops.len==2: return motion_result(stops[1])
+	if (stops.len&1)!=0: return motion_result(x)
+	var found=false
+	var exact=0.0
+	var upper=0
+	for i in 0..<stops.len:
+		if (i&1)!=0: continue
+		let k=i+1
+		if k>=stops.len: return motion_result(x)
+		if stops[i]==x:
+			found=true
+			exact=stops[k]
+		if upper==0 and i!=0 and stops[i]>x: upper=i
+	if found: return motion_result(exact)
+	if stops.len<4: return motion_result(x)
+	let last=stops.len-2
+	if x<stops[0]: upper=2
+	else if last<stops.len and x>stops[last]: upper=last
+	if upper<2 or upper>=stops.len: return motion_no_number()
+	let next=upper+1
+	if next>=stops.len: return motion_result(x)
+	let a=stops[upper-2]
+	let b=stops[upper]
+	if a==b: return motion_result(stops[next])
+	let y=stops[upper-1]
+	return motion_result(y+(stops[next]-y)*(x-a)/(b-a))
+
+fn motion_bezier(x1,y1,x2,y2,x: f64) -> f64:
+	facets no_gc, fuel
+	if x<=0.0: return 0.0
+	if x>=1.0: return 1.0
+	let t=motion_solve(a: x1, b: x2, x:)
+	return motion_axis(a: y1, b: y2, t:)
+
+@export_abi
+fn motion_easing_progress_from(c: MotionCurve, stops: Slice[f64], input: f64, before: bool) -> MotionNumber:
+	facets no_gc, fuel
+	let x=motion_unit(input)
+	if c.kind==0: return motion_result(x)
+	if c.kind==1: return motion_result(motion_bezier(x1: 0.25, y1: 0.1, x2: 0.25, y2: 1.0, x:))
+	if c.kind==2: return motion_result(motion_bezier(x1: 0.42, y1: 0.0, x2: 1.0, y2: 1.0, x:))
+	if c.kind==3: return motion_result(motion_bezier(x1: 0.0, y1: 0.0, x2: 0.58, y2: 1.0, x:))
+	if c.kind==4: return motion_result(motion_bezier(x1: 0.42, y1: 0.0, x2: 0.58, y2: 1.0, x:))
+	if c.kind==5: return motion_result(motion_bezier(x1: c.x1, y1: c.y1, x2: c.x2, y2: c.y2, x:))
+	if c.kind==6: return motion_result(motion_steps(count: c.count, position: c.position, x:, before:))
+	if c.kind==7 and stops.len%2==0: return motion_piecewise(stops:, x:)
+	return motion_no_number()
+
+@export_abi
+fn motion_easing_progress(c: MotionCurve, stops: Slice[f64], input: f64) -> MotionNumber:
+	facets no_gc, fuel
+	return motion_easing_progress_from(c:, stops:, input:, before: false)
+
+@export_abi
+fn motion_easing_validate(c: MotionCurve, stops: Slice[f64]) -> u32:
+	if c.kind<=4: return 0
+	if c.kind==5:
+		if not motion_finite(c.x1) or not motion_finite(c.y1) or not motion_finite(c.x2) or not motion_finite(c.y2): return 1
+		if c.x1<0.0 or c.x1>1.0 or c.x2<0.0 or c.x2>1.0: return 2
+		return 0
+	if c.kind==6:
+		if c.count==0: return 3
+		if c.count==1 and c.position==2: return 4
+		if c.count>65535 or c.position>=4: return MOTION_NONE
+		return 0
+	if c.kind!=7 or stops.len%2!=0: return MOTION_NONE
+	if stops.len<4: return 5
+	let n=stops.len/2
+	if n>MOTION_EASING_MAX_LINEAR_STOPS: return 8
+	var last=0.0
+	for i in 0..<n:
+		let x=stops[2*i]
+		let y=stops[2*i+1]
+		if not motion_finite(x) or not motion_finite(y): return 1
+		if x<0.0 or x>1.0: return 7
+		if x<last: return 6
+		last=x
+	return 0
+
+@export_abi
+fn motion_easing_is_finite(c: MotionCurve, stops: Slice[f64]) -> bool:
+	return motion_easing_validate(c:, stops:)!=1
+
+@export_abi
+fn motion_step_position_from_wire(wire: u32) -> u32:
+	if wire>=MOTION_STEP_POSITION_ALL.len: return MOTION_NONE
+	return as_u32(MOTION_STEP_POSITION_ALL[wire])
+
+fn motion_position_text(edit dst: Slice[u8], pos: u64, code: u32) -> u64:
+	if code==0: return num_bytes(edit dst:, pos:, s: b"jump-start")
+	if code==1: return num_bytes(edit dst:, pos:, s: b"jump-end")
+	if code==2: return num_bytes(edit dst:, pos:, s: b"jump-none")
+	return num_bytes(edit dst:, pos:, s: b"jump-both")
+
+@export_abi
+fn motion_step_position_name(code: u32, edit dst: Slice[u8]) -> NumWrite:
+	if code>=4: return num_reject(cap: dst.len, at: 0)
+	let end=motion_position_text(edit dst:, pos: 0, code:)
+	return num_finish(cap: dst.len, at: 0, pos: end)
+
+fn motion_css_number(edit dst: Slice[u8], pos: u64, x: f64) -> u64:
+	let value=f64_to_f32(x)
+	let n=f32_to_f64(value)
+	let whole=f64_to_i64_sat(n)
+	if i64_to_f64(whole)==n and motion_magnitude(n)<1000000000.0:
+		if whole<0:
+			let start=num_byte(edit dst:, pos:, c: 45)
+			return num_unsigned(edit dst:, pos: start, v: as_u64(0-whole))
+		return num_unsigned(edit dst:, pos:, v: as_u64(whole))
+	return num_float(edit dst:, pos:, bits: as_u64(f32_to_bits(value)), mode: 1, frac: 0)
+
+fn motion_easing_text(c: MotionCurve, stops: Slice[f64], edit dst: Slice[u8]) -> u64:
+	if c.kind==0: return num_bytes(edit dst:, pos: 0, s: b"linear")
+	if c.kind==1: return num_bytes(edit dst:, pos: 0, s: b"ease")
+	if c.kind==2: return num_bytes(edit dst:, pos: 0, s: b"ease-in")
+	if c.kind==3: return num_bytes(edit dst:, pos: 0, s: b"ease-out")
+	if c.kind==4: return num_bytes(edit dst:, pos: 0, s: b"ease-in-out")
+	var p: u64=0
+	if c.kind==5:
+		p=num_bytes(edit dst:, pos: p, s: b"cubic-bezier(")
+		p=motion_css_number(edit dst:, pos: p, x: c.x1)
+		p=num_byte(edit dst:, pos: p, c: 44)
+		p=motion_css_number(edit dst:, pos: p, x: c.y1)
+		p=num_byte(edit dst:, pos: p, c: 44)
+		p=motion_css_number(edit dst:, pos: p, x: c.x2)
+		p=num_byte(edit dst:, pos: p, c: 44)
+		p=motion_css_number(edit dst:, pos: p, x: c.y2)
+	else if c.kind==6:
+		p=num_bytes(edit dst:, pos: p, s: b"steps(")
+		p=num_unsigned(edit dst:, pos: p, v: as_u64(c.count))
+		p=num_byte(edit dst:, pos: p, c: 44)
+		p=motion_position_text(edit dst:, pos: p, code: c.position)
+	else:
+		p=num_bytes(edit dst:, pos: p, s: b"linear(")
+		let n=stops.len/2
+		for i in 0..<n:
+			if i!=0: p=num_byte(edit dst:, pos: p, c: 44)
+			p=motion_css_number(edit dst:, pos: p, x: stops[2*i+1])
+			p=num_byte(edit dst:, pos: p, c: 32)
+			p=motion_css_number(edit dst:, pos: p, x: stops[2*i]*100.0)
+			p=num_byte(edit dst:, pos: p, c: 37)
+	return num_byte(edit dst:, pos: p, c: 41)
+
+@export_abi
+fn motion_easing_css(c: MotionCurve, stops: Slice[f64], edit dst: Slice[u8]) -> NumWrite:
+	if c.kind>7 or (c.kind==7 and stops.len%2!=0) or (c.kind==6 and c.position>3): return num_reject(cap: dst.len, at: 0)
+	let p=motion_easing_text(c:, stops:, edit dst:)
+	return num_finish(cap: dst.len, at: 0, pos: p)
+
+fn motion_error_text(code: u32, edit dst: Slice[u8]) -> u64:
+	if code==1: return num_bytes(edit dst:, pos: 0, s: b"an easing's numbers are finite")
+	if code==2: return num_bytes(edit dst:, pos: 0, s: b"a `cubic-bezier()` control point's x is from 0 to 1")
+	if code==3: return num_bytes(edit dst:, pos: 0, s: b"`steps()` takes at least one step")
+	if code==4: return num_bytes(edit dst:, pos: 0, s: b"`steps()` with `jump-none` takes at least two steps")
+	if code==5: return num_bytes(edit dst:, pos: 0, s: b"`linear()` takes at least two stops")
+	if code==6: return num_bytes(edit dst:, pos: 0, s: b"the positions of `linear()` stops do not decrease")
+	if code==7: return num_bytes(edit dst:, pos: 0, s: b"a `linear()` stop's position is from 0% to 100%")
+	if code==8: return num_bytes(edit dst:, pos: 0, s: b"`linear()` takes at most 64 stops")
+	return 0
+
+@export_abi
+fn motion_easing_error_fmt(code: u32, edit dst: Slice[u8]) -> NumWrite:
+	let n=motion_error_text(code:, edit dst:)
+	return num_finish(cap: dst.len, at: 0, pos: n)

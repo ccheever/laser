@@ -39,6 +39,7 @@ file, spans and related payloads alive until K publishes the prefix.
   notification example. A separate scratch target runs that suffix.
 
 On 3214567e the isolated observer matched 53, 114 and 36 real
-compiler calls respectively, plus 55 separate inputs. All nine
-skip, substitution and diagnostic corruption probes failed as
-expected. See REPORT.md and evidence.json. No test row was raised.
+compiler calls respectively, plus 55 separate inputs. All 19
+controls behaved as expected, including the five probes that discard
+a marked K publication and return the Rust value. K also assembled
+the three marked routes from the guide. See REPORT.md and evidence.json. No test row was raised.

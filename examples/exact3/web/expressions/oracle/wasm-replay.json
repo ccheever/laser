@@ -1,0 +1,19 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    "node oracle/wasm.mjs $TMPDIR/expressions.wasm",
+    "node oracle/wasm.mjs $TMPDIR/webjoin/webjoined.wasm"
+  ],
+  "standalone": {
+    "calls": 2739,
+    "bytes": 179837,
+    "sha256": "6beb8422991aa3067e44752221ecfa9f2287250f09a269476edf4cc11f4913b9"
+  },
+  "joined": {
+    "calls": 3277,
+    "bytes": 735470,
+    "sha256": "e3ae65cdeab3fddd7c2c22263a78fc7471cc9e13fc964cfe6275aeb6bb2e28d4"
+  },
+  "probe_sha256": "12ac7ff08946b6943f97ca0d0cef72f8e581451aca9ff38b78d36afd278c819e"
+}

@@ -1,0 +1,28 @@
+
+pub fn test_tui_transport_limit() -> bool:
+	facets fuel
+	var r: TuiWire=TuiWire()
+	var empty: TuiWire=TuiWire()
+	var heads: FixedArray[u64,1]=fixed_new()
+	var data: FixedArray[u64,1]=fixed_new()
+	var keys: FixedArray[u8,3]=fixed_new()
+	var cols: FixedArray[u32,1]=fixed_new()
+	if r.source(name: b"abc",first: 0,count: 0,result: 1): return false
+	if not r.schema(edit keys: keys.as_mut_slice().take_mut(2),edit rows: cols.as_mut_slice().take_mut(0)): return false
+	if r.view(reply: true,string: true,target: 1,raw: b"abc",edit dst: keys.as_mut_slice())!=0: return false
+	if r.extend(raw: b"abc"): return false
+	if r.finish(edit dst: keys.as_mut_slice())!=0: return false
+	if r.load(header: heads.as_slice().take(0),data: data.as_slice(),raw: b""): return false
+	heads[0]=0x200000000
+	data[0]=1
+	if not r.load(header: heads.as_slice(),data: data.as_slice(),raw: b"x"): return false
+	heads[0]=0x200000001
+	data[0]=0
+	if not empty.load(header: heads.as_slice(),data: data.as_slice(),raw: b"x"): return false
+	if not r.extend(raw: b"xy"): return false
+	if r.extend(raw: b"z"): return false
+	if r.finish(edit dst: keys.as_mut_slice())!=2: return false
+	var unit: TuiWire=TuiWire()
+	heads[0]=0x300000000
+	if not unit.load(header: heads.as_slice(),data: data.as_slice(),raw: b""): return false
+	return not unit.load(header: heads.as_slice(),data: data.as_slice(),raw: b"")

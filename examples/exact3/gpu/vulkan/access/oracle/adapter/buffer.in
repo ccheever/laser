@@ -1,0 +1,88 @@
+use super::{Memory, Owned, laser, vk};
+use vk::Handle;
+pub(crate) struct Buffer {
+    pub(super) handle: Owned<vk::Buffer>,
+    pub(super) memory: Memory,
+    pub size: u64,
+}
+
+fn window<T: AsRef<[u8]>>(
+    loan: &Option<T>,
+    q: &mut [u64; 10],
+) -> Result<std::ops::Range<usize>, u32> {
+    q[1] = loan.as_ref().map_or(0, |v| v.as_ref().len() as u64);
+    if loan.is_some() {
+        q[4] = 1;
+    }
+    match laser::gv_access_window(q).unwrap() {
+        0 => Ok(q[6] as usize..q[7] as usize),
+        status => Err(status),
+    }
+}
+impl Buffer {
+    pub fn raw(&self) -> vk::Buffer {
+        let mut q = [self.handle.raw.as_raw(), self.size, 0, 0, 0, 0, 0, 0, 2, 0];
+        assert_eq!(laser::gv_access_window(&mut q).unwrap(), 0);
+        vk::Buffer::from_raw(q[5])
+    }
+    pub fn write(&mut self, offset: usize, length: usize) -> &mut [u8] {
+        let mut q = [
+            self.handle.raw.as_raw(),
+            0,
+            offset as u64,
+            length as u64,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+        ];
+        let allocation = self.memory.allocation.as_mut();
+        if allocation.is_none() {
+            q[4] = 2;
+        }
+        let mapped = allocation.and_then(|a| a.mapped_slice_mut());
+        let range = window(&mapped, &mut q);
+        if range == Err(4) {
+            panic!("called `Option::unwrap()` on a `None` value")
+        }
+        &mut mapped.expect("staging allocation is mapped")[range.expect("mapped byte range")]
+    }
+    pub fn read(&self, offset: usize, length: usize) -> &[u8] {
+        let mut q = [
+            self.handle.raw.as_raw(),
+            0,
+            offset as u64,
+            length as u64,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+        ];
+        #[cfg(all(test, feature = "surface-tests"))]
+        {
+            q[8] = 1;
+            q[9] = self.memory.cx.trace.borrow().readback_bytes;
+        }
+        let allocation = self.memory.allocation.as_ref();
+        if allocation.is_none() {
+            q[4] = 2;
+        }
+        let mapped = allocation.and_then(|a| a.mapped_slice());
+        let range = window(&mapped, &mut q);
+        #[cfg(all(test, feature = "surface-tests"))]
+        {
+            // The carry follows rustc's overflow-checks setting. If it
+            // panics, the caller still sees the previous counter.
+            let _ = u64::MAX + u64::from(q[8] == 3);
+            self.memory.cx.trace.borrow_mut().readback_bytes = q[9];
+        }
+        if range == Err(4) {
+            panic!("called `Option::unwrap()` on a `None` value")
+        }
+        &mapped.expect("readback allocation is mapped")[range.expect("mapped byte range")]
+    }
+}

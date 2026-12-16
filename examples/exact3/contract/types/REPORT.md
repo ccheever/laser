@@ -1820,7 +1820,7 @@ All 78 types, two analyzer and 205 active lower tests passed, including
 The updated [paired lead run](oracle/bench-lead-update7.txt)
 showed a slowdown on every primary workload. The median changes
 were +71.29% for a prepared frame query, +184.95% for diagnostics
-and +82.26% for the 32-action checker with ten lead replacements.
+and +82.26% for the 32-state, 16-action checker with ten lead replacements.
 Requested bytes on that checker rose from 166,300 to 250,456.
 See [research.md](research.md) for the ten confidence intervals,
 allocation counts, measurement boundaries and reasons to keep Rust.
@@ -1838,7 +1838,7 @@ checking found no errors or unchecked references across 337 LLP
 documents, 2,288 references and 58,272 files.
 
 The [joined performance run](oracle/bench-joined-update7.txt)
-compared all installed groups at once. The 32-action checker was
+compared all installed groups at once. The 32-state, 16-action checker was
 211.16% slower, with a paired 95% interval of +207.70% to +330.38%.
 The hole checker was 193.68% slower (+189.54% to +199.77%).
 The counts of requested allocation bytes for actions were 166,300
@@ -1913,3 +1913,270 @@ operation on all three native test arms. The first component
 mutation pass caught 28 of 40. The follow-up checks include
 short loans, overflowing counts, declaration collisions,
 conflicting types, invalid names and the absence of partial edits.
+
+The [lower run](oracle/component-joined.json) passed 38 shared
+tests per target. Native and Wasm Lean each approved 8,558 sites
+and retained 7,495 checks. The checker projections matched in
+both builds. Removing any of nine publication operations changed
+the observable result. The 285 unmodified Cargo cases agreed with
+stock, with three ignored lower tests. This run predates the
+additional tests for short buffers and computed misses. The
+second mutation pass caught 39 of 40. A named lookup would
+catch a stale frame later, masking a weakened guard. Four new
+probes exercise absent computed operands, which have no fallback
+name to resolve.
+
+### Component scope in the joined checker
+
+The [advice run](oracle/advice-joined.json) at `8e9a05b564` used
+the K directory in the checker's `Types::component_scope` method.
+All 285 unmodified Cargo tests passed, with three ignored lower
+cases. Native and Wasm Lean each approved 8,601 sites and retained
+7,515 checks. The run passed 41 shared tests per target, 50,570
+Wasm observations and 337 surface answers. Both producers gave
+identical output for the live expansion and shadowing cases,
+including the loop and computed receiver. The gate detected all
+13 producer skips, 54 suppressed lead calls and three substituted
+rows, including a slot changed to a derive. The first advice
+mutation sweep caught 33 of 40. Added tests cover minimal loans,
+a missing declaration type, counts beyond the display buffer,
+a missing display row and a valid result ending at capacity.
+All three advice tests then passed on native O3, ASan/UBSan,
+Pilot and Wasm. The third component sweep rejected 40 of 40.
+
+The independent run of `128b5efba4` passed algebra, events, routes
+and collections. A Node invocation testing a data fault slept for
+about ten minutes after producing a refusal. Repeating that exact
+Wasm file produced `AssertionError [ERR_ASSERTION]: json vector
+559` with `73 !== 71`. Stopping the stuck process let its parent
+continue. Treat this run as historical. The new runner retries a
+timed-out negative Wasm probe once and requires the expected
+assertion and vector. A second timeout fails the check.
+
+### Driver baseline at c39ad7fc89
+
+The [paired measurements](oracle/bench-producer-update7.txt) include
+the checker continuation, operand rules and component directory.
+Each arm ran 64 checks per sample for 21 samples. The table gives
+median microseconds per check and the median of the paired changes
+with a 95% bootstrap interval. The allocation pass counts requested
+bytes per check.
+
+| Program | Stock | Stock control | Joined | Paired change | Stock allocations / bytes | Joined allocations / bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| 32 states, 16 actions | 45.93 | 45.99 | 193.49 | +350.88% [+318.03, +460.40] | 1,732 / 166,300 | 7,655 / 686,651 |
+| 13 published expressions | 20.95 | 21.48 | 67.49 | +221.86% [+218.27, +246.78] | 709 / 44,230 | 2,545 / 207,970 |
+
+The independent data replay also passed on update 7 with 1,335
+vectors and 88 refused directed faults. The advice rerun rejected
+39 of 40. Changing `>` to `>=` at the exact end of the display loan
+gives the same answer for both zero and positive lengths. See
+[the survivor ledger](mutation-survivors.tsv) for that case and
+the redundant assignment at the end of selective expansion.
+
+The [seeded audit](oracle/mutation-audit.tsv) now covers 25 lead
+and shared modules. Of 1,000 seeded changes 984 failed a check,
+14 have equivalent behavior and two exceeded the execution budget.
+The operator tests refused 40 of 40. The checker tests refused
+39 of 40. The timeout cases in placeholder and records still carry
+no credit.
+
+### Declaration and value services
+
+The initial value run at `cae5a78748` passed the K builds and
+Wasm replay. Rust then reported `error: missing documentation for
+a method` twice and `error: missing documentation for a function`
+in `ct_value_services.rs` on `is_string`, `is_complete` and
+`ascribe`. Added the public method documentation and the
+declaration service documentation. The missing-docs lint stays on.
+The first declaration test used Rust integer suffixes. K reported
+`K line 17: a number cannot touch a name`. Explicit `as_u64`
+conversions passed. All four value and three declaration tests
+passed native O3, ASan/UBSan, Pilot and Wasm. The new checks cover
+64 declaration count combinations, 24 collision outcomes, every
+type tag and all short message loans. The corresponding seeded
+runs rejected 40 and 39 changes. The remaining change is equivalent
+at the publication cursor. Checks also passed separately on update
+7 with 5,042 vectors and 94 rejected faults.
+
+The benchmark archive at `e0e89d9387` also preceded the documentation
+fix. Rust reported `error: missing documentation for a method` twice
+and `error: missing documentation for a function` twice, including
+`check_declarations`. That run produced no samples. The adapter
+documentation landed in `648342fefb`.
+
+The two expression tests and three name and member tests passed
+on native O3, ASan/UBSan, Pilot and Wasm. The expression matrix
+covers 24 syntax tags, 13 child types and both list tracking modes.
+The expression suite rejected 40 of 40 seeded changes. The
+independent calls run passed 7,630 vectors and 138 directed faults.
+The superseded full run of `128b5efba4` was stopped during patterns.
+Its `faults36.wasm` Node probe had spent over six minutes sleeping.
+Only the seven groups with a completed check count from that run.
+
+The isolated retry of the patterns probe returned `AssertionError
+[ERR_ASSERTION]: property vector 1706`, `8 !== 0`. This is a fault
+rejection only. Both source signature tests passed native O3,
+ASan/UBSan, Pilot and Wasm. The name lookup sweep refused 39 of 40.
+At exactly the size of the suffix, no prefix can fit even with an
+empty name. Both programs return the same refusal before writing.
+
+The [declaration integration](oracle/decl-joined.json) at `648342fefb`
+passed 53 shared tests per target and the 50,570 joined Wasm
+observations. Lean approved 8,662 sites with 7,533 retained on
+both targets. Stock and joined Cargo passed the same 78 type,
+two analyzer and 205 lower tests, with three lower tests ignored.
+The suite detected 66 suppressed calls, five substituted results,
+13 publication skips and all 14 type boundary changes. Refinement
+agreed on two successes and 16 refusals. All 29 scope and three
+page tests were matched by case name and outcome.
+
+The first source use audit refused 38 changes. A signed flag on
+`base_digits` is inert because the count was widened from u32 to
+u64. A stricter capacity comparison did change the answer for an
+empty source name. The added test asks for exactly enough bytes
+to display the two arities and no bytes for a name.
+
+### Driver through source signatures
+
+Commit `782c1f8dc1` adds the exact-capacity source probe to
+`d6d4547cef`. All three tests passed on native O3, ASan/UBSan,
+Pilot and Wasm. They now refuse the stricter capacity check. The
+signed digit switch is the only equivalent change in this file.
+The [latest audit](oracle/mutation-audit.tsv) across all 30 lead
+and shared modules refused 1,181 of 1,200 changes, including a
+fresh sweep of the operand writer after it became public. There
+are 17 [equivalent changes](mutation-survivors.tsv). The two older
+over-budget runs still count as inconclusive.
+
+The full run at `c39ad7fc89` passed the lead and joined Cargo
+comparisons, the one-million-input checks and all 64 suppression
+and substitution probes. I stopped its duplicate group rerun after
+that point. A build of `d6d4547cef` was restarted before replay so
+the full run would include the exact-capacity test. Neither of these
+runs supplied root evidence.
+
+The [driver benchmark](oracle/bench-driver-update7.txt) at
+`d6d4547cef` includes all production changes. The historical
+workload name `joined-checker-actions-32` counts 32 state slots,
+with 16 actions writing two slots each. The table shows median
+microseconds, paired changes with 95% bootstrap intervals, and
+separate allocation passes.
+
+| Program | Stock | Stock control | Joined | Paired change | Stock allocations / bytes | Joined allocations / bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| 32 states, 16 actions | 46.69 | 46.61 | 213.42 | +306.72% [+259.78, +320.09] | 1,732 / 166,300 | 7,662 / 687,559 |
+| 13 published expressions | 21.40 | 21.53 | 68.11 | +225.34% [+215.23, +238.05] | 709 / 44,230 | 2,552 / 208,121 |
+
+The duplicate Rust arms changed by −0.30% [−2.73, +29.18] and
+−0.36% [−0.74, +0.56]. Even with this machine's contention the
+paired results rule out parity. Keep shipping Rust.
+
+### Allocation experiment
+
+The [profile](oracle/driver-allocations.txt) reproduced the measured
+heap totals. Early profiler builds reported `error[E0463]: can't
+find crate for contract_syntax`, `exact_plan` and `exact_route`.
+The tool now asks offline Cargo for the dependency paths and
+checks the six archives against the ones used by the benchmark.
+The [stack trial](oracle/driver-stack-trial.txt) reduced requested
+bytes by 38.41% for checking and 28.16% for publication. Compared
+with the existing adapter the timing changes were −4.94% [−11.81,
++4.75] and −2.95% [−11.48, −1.19]. Both still regress against
+Rust. Keep the alternative in the experiment only. The 512 bytes
+of initial local buffers per request need a stack-depth study.
+
+### Joined driver at 782c1f8dc1
+
+Both Lean builds approved 8,714 sites and retained 7,562 checks.
+The [clean K build](oracle/driver-build.json) used no Rust source
+files or existing compiler cache. The assembled K source, Wasm
+module, native archive and generated bindings matched the full
+run byte for byte. This demonstrates a reproducible K build.
+The integrated checker still needs Rust objects and services.
+
+The driver passed 61 shared tests per target. The Wasm replay
+matched 50,570 group observations and 337 surface answers.
+The two Cargo overlays each agreed with stock on 78 type cases,
+two analyzer cases and 205 lower cases, with three ignored.
+The joined run matched the 29 scope and three page cases. It
+detected 74 suppressed calls, five substituted results and 13
+producer skips. Refinements matched on two successes and 16
+refusals. The generated probes ran one million inputs per entry.
+The independent group rerun follows the joined checks.
+
+### Plan, route and expansion inputs
+
+The [joined provider run](inputs/providers-evidence.json) at
+ce0eb1f97e matched 50,570 Wasm observations. Lean approved 8,813
+sites per target and retained 7,595 checks. The Rust and K overlays
+agreed on 78 type, two analyzer and 205 lower tests with three
+ignored. This includes all 29 scope and three page cases. All
+80 suppressed calls, five substituted answers and 13 skipped
+publication steps changed the result. Two refinement programs
+passed and 16 were refused. Generated probes ran a million cases
+per entry. The first overlay build rejected `for &entry` with
+`expected Stdlib, found &_`. The array yields owned values.
+
+The [direct tests](inputs/input-evidence.json) at b773d47d20
+passed 67 cases on optimized native, sanitizers, Pilot and Wasm,
+including all 63 signatures. Each target approved 1,283 sites
+and retained 268 checks. An inline loop with an inline if failed
+with `use an explicit return, binding or assignment`. Splitting
+the statements fixed it. The first fixture failed on signature
+30 because formatNumber's currency type uses 199 bytes. A
+256-byte fixture now checks exact and one-byte-short outputs.
+
+The [syntax checks](inputs/expansion-evidence.json) at d249d33951
+passed 15 tests on the same targets. The entry module approved
+16 sites and retained seven. Eight cases compare successful
+expansion facts. Three require an unpublished unsupported result
+for unknown, recursive and stateful uses. The four remaining tests
+cover invalid modes, empty selection and capacity. The first
+Rust link failed with `could not parse bitcode object file` until
+the oracle used the workspace's thin LTO setting. The initial K
+imports failed LSR0203. Repeated child cases 5–7 returned 2 during
+normalization with a 2,048-word loan. The 4,096-word version and
+the stack and Lean failures are documented in BLOCKERS.md.
+
+This is supplemental evidence. The Rust checker still holds
+recursive objects, syntax and scope loans. General expansion,
+refusal recovery and hygiene remain open. The provider comparisons
+do not change the coverage totals or justify replacing Rust.
+
+### Checker continuation and input audit
+
+The provider experiment now includes the K stack for
+`infer_recording_ternaries`. On the stock and joined binaries all
+40 observations agreed, including entries left absent by a child
+error, an explicit failure on the current node, scope shadowing
+and a tree with 129 recorded results. The first build rejected the
+included public function for missing documentation. The follow-up
+attached the comment to the function.
+
+Of [143 seeded changes](inputs/audit.tsv), 127 failed completed
+test runs and 10 were rejected by the compiler before execution.
+Six [equivalent changes](inputs/mutation-survivors.tsv) survived.
+An earlier route test passed a route name to an invalid namespace.
+The mutation still missed that name. Using a declared parameter
+exposed the difference. The repeated route audit caught it. The
+separate lead and shared audit accounts for another 1,200 changes.
+
+The Rust-free [input build](inputs/build.json) matched the joined
+source, native archive, Wasm image and ABI bindings. The
+[paired comparison](oracle/bench-branches-update7.txt) regressed
+by 185.54% on 128 nested ternaries, 329.39% on checker actions
+and 331.53% on publication. The intervals, allocation costs and
+scope of the tests are in research.md. Retain Rust.
+
+The final [provider gate](inputs/providers-evidence.json) at
+04ec24d992 supersedes the earlier Plan and route run. It detected
+81 suppressed bindings and five substitutions, matched the same
+50,570 Wasm observations, 13 producer omissions and 18 refinement
+cases, and passed all 285 active Cargo cases with three ignored.
+Lean approved 8,827 sites per target and retained 7,597 checks.
+The [direct gate](inputs/input-evidence.json) at a6ccf95e96 now
+passes 68 tests per target, including private stack transitions,
+with 1,320 approved and 273 retained sites. The root check invokes
+these gates and expansion before the original full run. They were
+run separately here while the original group rerun was in flight.

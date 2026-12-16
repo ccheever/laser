@@ -42,3 +42,20 @@ pub fn test_la_jobs_text_diagnostics() -> bool:
 	advances[0]=1000000000.0
 	if la_text_step(call:, edit state: state.as_mut_slice(), size: 1, inverted: false, status: 1, advances: advances.as_slice(), px: 0.0).tag!=5: return false
 	return state[0]==2
+
+pub fn test_la_jobs_text_chunks() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 11]=fixed_new()
+	var part: FixedArray[f32, 1]=fixed_new()
+	state[0]=2
+	state[1]=9
+	part[0]=16777216.0
+	if la_text_invoke(edit state: state.as_mut_slice(), node: 9, size: 12, inverted: true, status: 4, advances: part.as_slice(), px: 0.0)!=6: return false
+	if la_text_invoke(edit state: state.as_mut_slice(), node: 9, size: 12, inverted: false, status: 5, advances: part.as_slice(), px: 0.0)!=6: return false
+	if la_text_invoke(edit state: state.as_mut_slice(), node: 9, size: 12, inverted: false, status: 4, advances: part.as_slice(), px: 0.0)!=1: return false
+	if state[0]!=2 or f64_from_bits(state[7])!=16777216.0: return false
+	part[0]=0.25
+	if la_text_invoke(edit state: state.as_mut_slice(), node: 9, size: 12, inverted: false, status: 4, advances: part.as_slice(), px: 0.0)!=1: return false
+	part[0]=-16777216.0
+	if la_text_invoke(edit state: state.as_mut_slice(), node: 9, size: 12, inverted: false, status: 1, advances: part.as_slice(), px: 0.0)!=4: return false
+	return state[0]==3 and state[7]==16 and state[9]==0

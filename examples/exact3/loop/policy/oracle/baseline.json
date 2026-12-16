@@ -1,0 +1,216 @@
+{
+  "group": "policy",
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "debug_table_bytes": 5493,
+  "vendor": {
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/piece_table/api.lsrk": "06d25a0e6313672c5acb2fa5fabfdcb8a9b0c4f247f681982921d1a84d4cdc76",
+    "vendor/piece_table/parse.lsrk": "7050b2a805251478ccfaf864a47474b624ee35877090ba0dd001dfb81438cf09",
+    "vendor/piece_table/paths.lsrk": "f778f4705e7fc00056bcf820fe279256b45a7e57d2ac9a09f407f6780426a426",
+    "vendor/piece_table/piece_records.lsrk": "6a729cea9a0626d8c2d9c9dda1234f4bdf8a7273b7f9413b24a48a223ae3730e",
+    "vendor/piece_table/pool.lsrk": "61a98ab28adc0a50d49755e053dfb2075a0d50c11c8155767a0870fc189fb49f",
+    "vendor/piece_table/revision.lsrk": "940e43fc74157e4215bec4e83cbd9145cd404cef067c6ea0d71a0cf6958a8492",
+    "vendor/piece_table/rows.lsrk": "b7d49d546cd028760151c24392f2133f658fcccd9b1112ef3f9a1f2bc1e2724b",
+    "vendor/piece_table/source.lsrk": "211df519ac926a611bfe2cb510be19e561afe4efca850df49e733eebb132b103",
+    "vendor/piece_table/text.lsrk": "763a8fe887a4eff2ddfeaee09421c2055eef0aa5144c1d22eb2f11597bf5ad65",
+    "vendor/toml/diagnostic.lsrk": "804a973c4fd3e3c58e80313cf101433aefed342b4cfe7112ea22a99ba7f98cd8",
+    "vendor/toml/position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+    "vendor/toml/projection.lsrk": "9c27adff5c14d3c1e7870786ba5ab2ddb2e7e5006e5e97d2bf2fe83479f6b301",
+    "vendor/toml/reader.lsrk": "d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7",
+    "vendor/toml/render.lsrk": "86db5ca44aff9b4e8938a1efefb195e34f43b031f020895f7394c05efdb56006"
+  },
+  "workspace": {
+    "command": "cargo metadata --offline --locked --no-deps --format-version 1",
+    "packages": 203,
+    "dependents": []
+  },
+  "lean": {
+    "native": {
+      "command": "laser build policy.lsrk --release --lean --json --emit-abi abi --static-lib libpolicy.a",
+      "approved": 2021,
+      "residual": 1606
+    },
+    "wasm32": {
+      "command": "laser build policy.lsrk --release --lean --json --target=wasm32 -o policy.wasm",
+      "approved": 2021,
+      "residual": 1606
+    }
+  },
+  "oracle": "cargo build --offline --locked --release -p exact-loop --lib --message-format=json",
+  "selected": {
+    "command": "cargo test --offline --locked -p exact-loop --lib --test pieces -- pieces:: policy_owner_vectors syntax_examples apple_union_input queue::tests::growth:: queue::owner_coverage:: the_public_table_transition --test-threads=1",
+    "stock": 34,
+    "capture": 38,
+    "adapter": 34,
+    "trace": {
+      "calls": {
+        "revision": 43,
+        "observe": 8,
+        "ceilings": 11,
+        "parse": 153,
+        "row": 475,
+        "coverage": 2,
+        "shared": 100,
+        "authorize": 99,
+        "validate": 12,
+        "bounds": 30,
+        "public": 2
+      },
+      "bypasses": {
+        "authorize": "queue::tests::growth::a_fold_alone_lands_through_the_queue",
+        "bounds": "queue::tests::growth::concurrent_readings_for_one_identity_are_refused_by_the_queue",
+        "ceilings": "pieces::tests::collapse_requires_the_combined_legacy_limits_and_a_parent",
+        "coverage": "queue::owner_coverage::ownership_covers_every_file_in_the_declared_tree_and_nested_rows_win",
+        "observe": "pieces::tests::a_multiline_string_cannot_hide_source_after_it",
+        "parse": "queue::owner_coverage::ownership_covers_every_file_in_the_declared_tree_and_nested_rows_win",
+        "public": "the_public_table_transition_keeps_its_two_arguments",
+        "revision": "pieces::tests::a_multiline_string_cannot_hide_source_after_it",
+        "row": "queue::owner_coverage::ownership_covers_every_file_in_the_declared_tree_and_nested_rows_win",
+        "shared": "queue::tests::growth::a_fold_alone_lands_through_the_queue",
+        "validate": "queue::tests::growth::a_fold_alone_lands_through_the_queue"
+      },
+      "without_policy": [
+        "queue::tests::growth::union_apple_scalar_edits_duplicate_keys"
+      ]
+    },
+    "cases": [
+      "pieces::tests::a_multiline_string_cannot_hide_source_after_it",
+      "pieces::tests::collapse_requires_the_combined_legacy_limits_and_a_parent",
+      "pieces::tests::dropping_a_negative_growth_requires_a_recorded_fold",
+      "pieces::tests::every_removed_exception_needs_a_covering_row",
+      "pieces::tests::legacy_appends_and_direct_ceiling_edits",
+      "pieces::tests::lowering_checks_the_source_count_of_the_longest_prefix",
+      "pieces::tests::restoring_a_child_cannot_create_allowance",
+      "pieces::tests::retiring_a_top_level_piece_requires_every_file_deleted",
+      "queue::owner_coverage::ownership_covers_every_file_in_the_declared_tree_and_nested_rows_win",
+      "queue::tests::growth::a_fold_alone_lands_through_the_queue",
+      "queue::tests::growth::a_fold_and_an_append_refuse_in_both_parent_orders",
+      "queue::tests::growth::a_scalar_fold_uses_the_landing_message",
+      "queue::tests::growth::command_edits_cannot_pick_up_readings_made_for_the_old_command",
+      "queue::tests::growth::concurrent_readings_for_one_identity_are_refused_by_the_queue",
+      "queue::tests::growth::lane_merges_main_then_three_lanes_land_in_sequence",
+      "queue::tests::growth::pieces_collapse_lands_and_an_in_flight_child_append_merges_by_hand",
+      "queue::tests::growth::raising_the_total_on_a_split_requires_the_owner_and_a_reason",
+      "queue::tests::growth::recorded_timings_refuse_two_remeasurements_of_one_command",
+      "queue::tests::growth::removing_a_replay_bound_is_refused_even_in_a_sole_edit",
+      "queue::tests::growth::seeded_old_growth_damage_is_refused_before_the_queue_gate",
+      "queue::tests::growth::shared_append_is_refused_before_the_queue_gate",
+      "queue::tests::growth::timing_paths_admit_byte_identical_moves",
+      "queue::tests::growth::timing_paths_apply_the_same_ceiling_in_both_places",
+      "queue::tests::growth::timing_paths_audit_configured_replay_on_unrelated_edits",
+      "queue::tests::growth::timing_paths_ignore_a_directory_at_an_alias_in_admission",
+      "queue::tests::growth::timing_paths_refuse_duplicates_and_missing_files",
+      "queue::tests::growth::timing_paths_report_missing_ceilings_with_a_dropped_line",
+      "queue::tests::growth::timing_paths_retain_base_lines_across_moves",
+      "queue::tests::growth::timing_paths_union_preserves_a_main_append_during_the_move",
+      "queue::tests::growth::union_apple_scalar_edits_duplicate_keys",
+      "queue::tests::growth::union_deletion_cannot_return_when_a_neighbour_changes",
+      "queue::tests::growth::union_growths_land_through_the_queue",
+      "queue::tests::growth::union_scalar_format_seed_is_invalid_toml",
+      "the_public_table_transition_keeps_its_two_arguments"
+    ]
+  },
+  "tree": {
+    "command": "laser test tree.lsrk --json --pilot-fuel 200000000",
+    "tests": 126,
+    "paths": 16067,
+    "missing": 0
+  },
+  "tests": 310,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "command": "laser test replay.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 200000000",
+  "queries": 33,
+  "vectors": {
+    "parse": 43,
+    "shared": 24,
+    "coverage": 1,
+    "auth": 119,
+    "apple": 1,
+    "bounds": 17,
+    "ceilings": 11,
+    "public": 17,
+    "revision": 52,
+    "validate": 11
+  },
+  "wasm": 310,
+  "wasm_command": "laser build tests.lsrk --dev --lean --wasm-ld-arg -zstack-size=2097152 --target=wasm32 -o tests.wasm && node oracle/wasm.js",
+  "generated": {
+    "inputs": [
+      1000000,
+      1000000,
+      1000000,
+      1000000,
+      1000000
+    ],
+    "refusals": [
+      580881,
+      461616,
+      461616,
+      461616,
+      731047
+    ],
+    "path_scalars": 1112064,
+    "command": "bash check.sh generate"
+  },
+  "refused": [
+    "directory boundary",
+    "bound table",
+    "bound order",
+    "retirement",
+    "link",
+    "ceiling equality",
+    "failed read",
+    "stream refusal",
+    "invalid source",
+    "public growth",
+    "revision reason",
+    "schema",
+    "duplicate path",
+    "blank owner",
+    "coverage ordering",
+    "shared pattern",
+    "shared order",
+    "separator",
+    "unit measurements",
+    "package callback",
+    "deduplication",
+    "merged permissions",
+    "Unicode path diagnostic",
+    "hex digit",
+    "ordered observations",
+    "calendar spelling"
+  ],
+  "saved_kmutate": {
+    "explained": 1,
+    "command": "bash oracle/sweep.sh authorize bounds bridge changes lookup owners transition unit",
+    "sample_per_file": 10,
+    "seed": 41,
+    "files": 8,
+    "seeded": 80,
+    "results": {
+      "refused": 79,
+      "SURVIVED": 1
+    }
+  },
+  "coverage": {
+    "2": {
+      "files": 6,
+      "lines": 1183
+    }
+  },
+  "passed": true,
+  "rung3": {
+    "claimed": false,
+    "separate_command": "bash check.sh full",
+    "reason": "No dependent in the pinned workspace. Full suite results are separate."
+  }
+}

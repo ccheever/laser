@@ -7,6 +7,7 @@ def verify(work,laser,run,src,report):
     program.write_text(src+tests)
     run(2,[laser,'test',program.name])
     for file,before,after,case in [
+        ('sort','if missing==1:', 'if false:', 'missing_name'),
         ('projection','(platform or exact) and','(platform or exact) or','no_fallback'),
         ('cascade_rows','\n\treturn false\n','\n\treturn true\n','full_table'),
     ]:

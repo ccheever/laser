@@ -1,0 +1,99 @@
+// Queries borrow the canonical tape of a validated schema. A token index
+// stays valid only while the build owner retains the immutable store.
+fn plan_schema_mask(s: Slice[u8], ends: Slice[u32], group: u32) -> PlanMask:
+	facets no_gc, fuel
+	let tables=plan_schema_list(s:, ends:, key: b"tables")
+	var mask=PlanMask(low: 0, high: 0)
+	var i: u32=0
+	var p=tables+1
+	while p<ends[tables]-1:
+		let ext=plan_schema_flag(s:, ends:, obj: p, key: b"format_extension")
+		var g: u32=0
+		if plan_schema_flag(s:, ends:, obj: p, key: b"component_extension"): g=1
+		if plan_schema_flag(s:, ends:, obj: p, key: b"component_frames_extension"): g=2
+		if plan_schema_flag(s:, ends:, obj: p, key: b"paginated_extension"): g=3
+		if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
+			let bit=as_u64(1)<<(i&63)
+			if i<64:
+				mask.low=mask.low|bit
+			else:
+				mask.high=mask.high|bit
+		i+=1
+		p=ends[p]+1
+	return mask
+
+fn plan_opcode_requires_pages(s: Slice[u8], ends: Slice[u32], op: u32) -> bool:
+	facets no_gc, fuel
+	let ext=plan_schema_get(s:, ends:, obj: op, key: b"format_extension")
+	return plan_schema_is(s:, p: ext, text: b"resource_pages")
+
+fn plan_opcode_operands(s: Slice[u8], ends: Slice[u32], op, i: u32) -> PlanOperand:
+	facets no_gc, fuel
+	let args=plan_schema_get(s:, ends:, obj: op, key: b"operands")
+	let p=plan_schema_nth(s:, ends:, arr: args, i:)
+	let kind=plan_schema_kind(s:, ends:, p:)
+	var name=PLAN_NONE
+	if kind==6 or kind==7: name=plan_schema_target(s:, ends:, p:)
+	return PlanOperand(kind: as_u8(kind), name:)
+
+fn plan_stdlib_localized(s: Slice[u8], ends: Slice[u32], entry: u32) -> bool:
+	facets no_gc, fuel
+	return plan_schema_flag(s:, ends:, obj: entry, key: b"locale")
+
+fn plan_stdlib_params(s: Slice[u8], ends: Slice[u32], entry: u32) -> u32:
+	facets no_gc, fuel
+	return plan_schema_get(s:, ends:, obj: entry, key: b"params")
+
+fn plan_stdlib_returns(s: Slice[u8], ends: Slice[u32], entry: u32) -> u32:
+	facets no_gc, fuel
+	return plan_schema_get(s:, ends:, obj: entry, key: b"returns")
+
+fn plan_stdlib_arity(s: Slice[u8], ends: Slice[u32], entry: u32) -> u32:
+	facets no_gc, fuel
+	let p=plan_stdlib_params(s:, ends:, entry:)
+	let n=plan_schema_count(s:, ends:, arr: p)
+	if plan_stdlib_localized(s:, ends:, entry:): return n+1
+	return n
+
+fn plan_stdlib_min_arity(s: Slice[u8], ends: Slice[u32], entry: u32) -> u32:
+	facets no_gc, fuel
+	let p=plan_stdlib_params(s:, ends:, entry:)
+	let d=plan_schema_get(s:, ends:, obj: entry, key: b"optional")
+	return plan_schema_count(s:, ends:, arr: p)-plan_schema_count(s:, ends:, arr: d)
+
+fn plan_stdlib_omitted(s: Slice[u8], ends: Slice[u32], entry, given: u32) -> PlanRange:
+	facets no_gc, fuel
+	let d=plan_schema_get(s:, ends:, obj: entry, key: b"optional")
+	let n=plan_schema_count(s:, ends:, arr: d)
+	let min=plan_stdlib_min_arity(s:, ends:, entry:)
+	if given<=min: return PlanRange(start: 0, len: n)
+	if given-min>=n: return PlanRange(start: n, len: 0)
+	return PlanRange(start: given-min, len: n-(given-min))
+
+fn plan_stdlib_defaults(s: Slice[u8], ends: Slice[u32], entry, i: u32) -> PlanStdlibDefault:
+	facets no_gc, fuel
+	let d=plan_schema_get(s:, ends:, obj: entry, key: b"optional")
+	let p=plan_schema_nth(s:, ends:, arr: d, i:)
+	var bits: u64=0
+	if plan_schema_is(s:, p:, text: b"Number.MAX_VALUE"): bits=0x7fefffffffffffff
+	return PlanStdlibDefault(is_text: p<s.len and bits==0, bits:, text: PlanText(offset: 0, len: 0, lent: false))
+
+// Each call returns the next code or data field. The caller traverses its
+// rows before advancing again and materializes before any data edit.
+fn plan_schema_visit(s: Slice[u8], ends: Slice[u32], edit cursor: PlanRowsIter, code: bool) -> bool:
+	facets no_gc, fuel
+	let tables=plan_schema_list(s:, ends:, key: b"tables")
+	let count=plan_schema_count(s:, ends:, arr: tables)
+	while cursor.front<count:
+		let table=plan_schema_nth(s:, ends:, arr: tables, i: cursor.front)
+		let fields=plan_schema_get(s:, ends:, obj: table, key: b"fields")
+		let width=plan_schema_count(s:, ends:, arr: fields)
+		while cursor.back<width:
+			let f=plan_schema_nth(s:, ends:, arr: fields, i: cursor.back)
+			cursor.back+=1
+			let c=plan_schema_get(s:, ends:, obj: f, key: b"codec")
+			let tag=plan_schema_kind(s:, ends:, p: c)
+			if (code and tag==10) or (not code and tag==11): return true
+		cursor.front+=1
+		cursor.back=0
+	return false

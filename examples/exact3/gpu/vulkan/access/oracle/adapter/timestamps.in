@@ -1,0 +1,132 @@
+use crate::{ffi, *};
+use ash::vk;
+use ffi::laser;
+type Pool = ffi::timestamps::QueryPool;
+pub(super) const MAX_TIMESTAMP_PASSES: usize = 2048;
+pub(super) struct Submission {
+    pool: Pool,
+    words: Vec<u64>,
+}
+impl Submission {
+    pub(super) fn begin_pass(&mut self, enc: &ffi::Encoder, pass: u32) -> Option<u32> {
+        let q = &mut self.words;
+        q.push(0);
+        q[3] = pass as u64;
+        match laser::gv_timestamp_pass(q).unwrap() {
+            0 => None,
+            1 => {
+                let edge = self.edge(0, self.words[4]);
+                enc.write_timestamp(
+                    vk::PipelineStageFlags::from_raw(edge[6] as u32),
+                    &self.pool,
+                    edge[7] as u32,
+                );
+                Some(self.words[4] as u32)
+            }
+            _ => unreachable!(),
+        }
+    }
+    pub(super) fn end_pass(&self, enc: &ffi::Encoder, slot: Option<u32>) {
+        let edge = self.edge(1, slot.unwrap_or(u32::MAX) as u64);
+        if edge[6] != 0 {
+            enc.write_timestamp(
+                vk::PipelineStageFlags::from_raw(edge[6] as u32),
+                &self.pool,
+                edge[7] as u32,
+            );
+        }
+    }
+    fn edge(&self, op: u64, slot: u64) -> [u64; 8] {
+        let mut q = [
+            op,
+            self.pool.id(),
+            self.pool.capacity() as u64,
+            slot,
+            self.words[1],
+            self.words[2],
+            0,
+            0,
+        ];
+        assert!(laser::gv_timestamp_edge(&mut q).unwrap() <= 1);
+        q
+    }
+}
+#[derive(Default)]
+pub(super) struct Timestamps {
+    free: [u64; 7],
+    handles: BTreeMap<u64, Pool>,
+}
+impl Timestamps {
+    pub(super) fn begin(
+        &mut self,
+        cx: &Rc<ffi::Context>,
+        enc: &ffi::Encoder,
+        expected: usize,
+    ) -> Result<Submission, ffi::Error> {
+        let mut q = [0; 12];
+        q[..7].copy_from_slice(&self.free);
+        q[7] = expected as u64;
+        let pool = match laser::gv_timestamp_loan(&mut q).unwrap() {
+            0 => self.handles.remove(&q[8]).unwrap(),
+            1 => cx.query_pool(q[9] as u32)?,
+            _ => unreachable!(),
+        };
+        self.free.copy_from_slice(&q[..7]);
+        enc.reset_query_pool(&pool, q[9] as u32);
+        let mut words = Vec::with_capacity(7 + q[10] as usize);
+        words.resize(7, 0);
+        words[0] = q[11];
+        Ok(Submission { pool, words })
+    }
+    pub(super) fn finish(&mut self, cx: &ffi::Context, sub: Submission) -> Vec<ReplyBody> {
+        let w = &sub.words;
+        let data = cx.read_timestamps(&sub.pool, sub.edge(2, 0)[7] as u32).ok();
+        let mut q = self.free.to_vec();
+        q.extend([
+            sub.pool.id(),
+            sub.pool.capacity() as u64,
+            w[1],
+            w[2],
+            data.is_some() as u64,
+            cx.profile.timestamp_valid_bits as u64,
+            cx.properties.limits.timestamp_period.to_bits() as u64,
+        ]);
+        let mut ticks = data.iter().flatten().copied();
+        for &id in &w[7..] {
+            q.extend([
+                id,
+                ticks.next().unwrap_or(0),
+                ticks.next().unwrap_or(0),
+                0,
+                0,
+            ]);
+        }
+        let release = laser::gv_timestamp_finish(&mut q).unwrap();
+        assert!(release <= 1);
+        let replies = q[14..]
+            .chunks_exact(5)
+            .map(|r| ReplyBody::PassTime {
+                pass: r[0] as u32,
+                nanos: (r[3] != 0).then_some(r[4]),
+            })
+            .collect();
+        if release == 0 {
+            self.handles.insert(sub.pool.id(), sub.pool);
+        }
+        self.free.copy_from_slice(&q[..7]);
+        replies
+    }
+    pub(super) fn clear(&mut self) {
+        let mut q = [0; 10];
+        q[..7].copy_from_slice(&self.free);
+        let n = laser::gv_timestamp_clear(&mut q).unwrap();
+        self.free.copy_from_slice(&q[..7]);
+        for id in &q[7..7 + n as usize] {
+            drop(self.handles.remove(id).unwrap())
+        }
+    }
+}
+pub(super) fn convert_ticks(start: u64, end: u64, valid_bits: u32, period_ns: f32) -> Option<u64> {
+    let mut q = [start, end, valid_bits as u64, period_ns.to_bits() as u64, 0];
+    (laser::gv_access_ticks(&mut q).unwrap() == 1).then_some(q[4])
+}

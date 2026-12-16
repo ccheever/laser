@@ -1,0 +1,15 @@
+fn scan(module:&[u32],grants:u64,width:usize)->bool{
+    let mut at=0;
+    let mut q=Vec::new();
+    loop {
+        q.clear();
+        q.extend([grants,module.len() as u64,at as u64]);
+        q.extend(module[at..].iter().take(width).map(|&x|x as u64));
+        match bridge::gv_admission_scan(&mut q).unwrap(){
+            0=>return false,
+            1=>return true,
+            2=>at=q[2] as usize,
+            _=>panic!("invalid module window"),
+        }
+    }
+}

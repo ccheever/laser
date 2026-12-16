@@ -224,7 +224,7 @@ comparisons use the same clock values in Rust and K.
 
 [observed] A clean git archive ran the driver on macOS arm64.
 SHA-256 checks before and after found no changed file in the crate.
-Linux x86-64 was not available for this run. An additional check
+Only painted ran its generator on Linux x86-64. An additional check
 instrumented the entry of each function in a disposable unoptimized
 Wasm build with a fresh hit flag. The replay executed all 99
 functions defined in the local implementation files. This establishes
@@ -258,6 +258,6 @@ without constructing a multi-gigabyte fixture.
 986 residual and 935 on wasm32 with
 986 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-659,291 ns in Rust and 28,632,750 ns in K. The separate single-sided
-processes peaked at 2,015,232 and 2,015,232 bytes of RSS
+671,917 ns in Rust and 19,591,500 ns in K. The separate single-sided
+processes peaked at 2,031,616 and 2,031,616 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

@@ -1,0 +1,3 @@
+kmutate: shared/fix_outcome.lsrk: 168 possible faults, trying 40; unchanged copy passed in 4 s
+kmutate: shared/fix_outcome.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED
+  SURVIVED shared/fix_outcome.lsrk:49  `>` -> `>=`   if at>tail.len or tail.len-at<4: return bad
