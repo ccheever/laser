@@ -130,14 +130,24 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   value, including epochs and child order.
 * `./check.sh audit` runs the deterministic kmutate sample separately.
   Optionally append a production filename to inspect that file only.
-  The recorded samples cover 26 files. oracle/mutation-history.json
-  preserves 13 unchanged sources at 91ed8193. oracle/owner-history.json
-  holds five owners, two flat sweeps and six live files at 3214567e.
-  The latest gate refreshed the three edited owners and six live files. The original
-  text vendor digests are historical. Each result identifies the
-  compiler used for that draw. oracle/mutation-inputs.json binds both
-  records to this gate. A source or fixture mismatch triggers a fresh
-  sample. A pin or vendor mismatch invalidates reuse across the join.
+  oracle/sweep.py drives `kmutate --fast` (40 faults for the six
+  driver files, 6 for the rest, two jobs) and oracle/mutant.py is the
+  per-fault command: it replays the tests that can reach the changed
+  declaration, small direct fixtures first. A result is reused only
+  when its key matches: the compiler pin, kmutate itself, the
+  generated exchange, every layout/api/shared and core K file, the
+  lead's projection, boundary and journal, the ten peer groups'
+  SOURCES and files, jobs/CONSUMERS, every vendored base file, the
+  txn fixtures and scripts and the focused replay of the file. Each
+  record names the compiler it was computed on. The committed
+  oracle/mutation-history.json is the fresh 26-file sweep on 3214567e.
+* The wasm32 replay runs every case in one module. A test whose
+  fixture is large (turns, roots, the orphan batch and the saved
+  directory) has a body la_txn_X_lent(edit a, edit b): `laser test`
+  runs test_la_txn_X, which lends local arrays, and oracle/wasm.mjs
+  lends two 4096-word buffers of linear memory, so no case depends on
+  the fixed 64 KiB wasm32 stack or on how a C compiler lays out
+  frames. The body zeroes what it uses, as fixed_new() does.
 * `./check.sh replay` exercises the committed tree, root and product
   vectors without recapturing Rust output. The frame tests use their
   own entry. The combined build qualifies the private lists constructor
