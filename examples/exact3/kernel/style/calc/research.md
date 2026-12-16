@@ -186,3 +186,54 @@ individual report for each refused mutation under CARGO_TARGET_DIR.
 Optional resumption checks the same compiler binary and every byte of
 the mutated replay before reusing a complete negative result. A normal
 clean invocation executes every trial.
+
+[observed] The sampled discovery passes are in oracle/sweeps-current.tsv.
+The older oracle/sweeps.tsv records the inherited four-file trial.
+The first new pass sampled 146 edits. The handoff sampled 36 edits
+to the twelve new or modified K files. The samples are small and
+nonexhaustive. The kmutate refusal column is the tool's classification.
+It includes malformed source edits, a 348-second simplifier trial and
+a 341-second parser trial. Setting the phase-3 condition to false leaves
+the parser without a transition. Such a stall is inconclusive as a
+differential test. Only the separate completed test reports count as
+confirmed targeted mismatches. The first discovery command used source
+in a /bin/sh context and exited 127. POSIX dot restored the environment.
+
+[observed] An invalidIndex mutation passed all 348 initial tests.
+Setting the capacity word to zero activated an independent full-table
+check. The new control passes the larger slice while the published
+capacity is still one. The unchanged replay passed 351 tests and the
+mutation failed one. The directory oracle/boundaries also checks
+repeat growth, closing bracket order and whether a nested math call
+hides a subsequent top-level expression. These are isolated compiler
+runs in the focused check.
+
+[observed] An early standalone rustc link of the expanded generator
+failed with “requires panic strategy abort which is incompatible
+with this crate's strategy of unwind”. Matching the locked release
+profile with -Cpanic=abort fixed the manual probe. It compared all
+14 million seeded cases. The check itself uses the pinned Cargo
+profile, --offline and --locked.
+
+[observed] After the shared record changes the parent production join
+contained 20,959 lines. Its declaration checks and native Lean check
+passed, with 7,680 approved and 3,518 residual sites. That source
+includes every landed group. Its totals are separate from the focused
+evidence. The repository checks passed 22 cap tests, issue formatting
+and 2,371 references in 337 LLP documents on the integrated branch.
+
+[observed] On this busy shared Linux host the fresh release baseline
+ran nine rotated rounds of 140,000 parse, print and drop operations
+after 7,000 warmups. All seven outputs and the checksum matched.
+The median times were 965.3 ms stock, 1,771.4 ms integrated and
+1,099.4 ms for a second invocation of stock. The median of paired
+relative changes was +113.85%. Individual stock runs took 446 to
+1,250 ms, so the ratio is noisy. Each process median peak was
+21,213,184 bytes via wait4. That maximum can include the Python
+driver at fork. It cannot isolate the comparison table's heap.
+See baseline.json for individual samples and commands.
+
+[observed] The first optional arithmetic rerun stopped while building
+serde_core with “No space left on device (os error 28)”. Cargo
+returned 101. Cleaning the two finished benchmark targets with
+cargo clean freed the disposable outputs before retrying.

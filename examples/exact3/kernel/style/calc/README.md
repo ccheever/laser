@@ -58,13 +58,42 @@ parser and wire files for the exact-schema digest.
 The harness uses the lead's unchanged base snapshot 007, num, shared
 comparison records, viewport, word and environment providers. The
 group's own production files are separate from all scaffolding.
-The Rust adapter uses 610 lines in bridge.rs, owner.rs and four
+The Rust adapter uses 681 lines in bridge.rs, owner.rs and four
 include files. The Rust observer, fixed and generated examples and
-benchmark use 1073 lines. The Python harness uses 422 lines including
-overlay.py with its inline Rust forwarding code. The K replay template
-uses 521 lines. The optional arithmetic check adds 114 Rust lines and
+benchmark use 1317 lines. The Python harness uses 464 lines including
+overlay.py with its inline Rust forwarding code. The K replay templates
+use 640 lines. The optional arithmetic check adds 114 Rust lines and
 16 Python lines. These counts exclude generated artifacts and the
 parent harness.
+
+## Reproducing the checks
+
+The [main mutations](oracle/mutations.tsv) and the [boundary
+mutations](oracle/boundaries/mutations.tsv) each require a passing
+control, then an actual failed test in a completed three-arm report.
+The extra cases isolate what happens on malformed index metadata,
+after closing a nested CSS block, or at an unmatched closing token.
+The primary replay and the boundary suite both run on Node Wasm.
+The harness checks tests against the version-2 compiler report and
+compares the source checksum of the negative control to the source
+used for the positive replay.
+
+For a fresh run leave KS_RESUME_FAULTS unset. For interrupted or
+split runs on the same host, `KS_RESUME_FAULTS=1 ./check.sh` can
+reuse the complete failing JSON reports in the target directory.
+The SHA-256 key covers the compiler binary, the exact changed program
+and its whole replay. This mode reruns positive controls. No results
+from interrupted or invalidated test entries count. The evidence
+lists the names reused. Use `python3 -B calc/oracle/faults.py` from
+the parent to run the primary mutation phase independently.
+
+The generated comparison runs a million inputs per family. Accept
+counts have different meanings. A raw wire node can be readable
+while its canonical admission fails. A calculation can have an
+accepted tree and still be refused by the receiving row. The
+substitution count measures output availability before that row
+runs. The two owner modes compare canonical CSS because transient
+local-region and keyboard terms do not travel over the wire.
 
 ## Interface and ownership
 
