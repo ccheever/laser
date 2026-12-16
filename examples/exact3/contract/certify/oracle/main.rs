@@ -760,4 +760,38 @@ fn name_cases() {
             }
         }
     }
+    // A send cycle (the mutation's `then` is the sender, named NAME),
+    // whose reason names the action and the chain in one framed text.
+    for name in ["", "\0", "a\0", "help"] {
+        let mut f = contract_syntax::parse(source).unwrap();
+        let span = f.components[0].states[0].span;
+        f.components[0].actions[1].name = name.into();
+        f.components[0].properties[0].kind = PropertyKind::After(name.into());
+        f.components[0].mutations.push(contract_syntax::MutationDecl {
+            name: "reply".into(),
+            shape: TypeExpr::Named("number".into(), span),
+            mode: contract_syntax::MutationMode::Queue,
+            refreshes: vec![],
+            then: Some((name.into(), span)),
+            span,
+        });
+        f.components[0].actions[1].body.push(Stmt::Send {
+            target: "reply".into(),
+            source: "source".into(),
+            args: vec![],
+            span,
+        });
+        let Ok(e) = contract_syntax::inline::expand(&f) else {
+            eprintln!("name_cases {name:?} cycle: expansion fails");
+            continue;
+        };
+        let c = &f.components[0];
+        let p = &c.properties[0];
+        let caps = Default::default();
+        let run = std::panic::AssertUnwindSafe(|| certify_property(&f, &e, c, p, &caps));
+        match std::panic::catch_unwind(run) {
+            Ok(v) => record(request(&e, c, p, &caps, 50000, 0), answer(v)),
+            Err(_) => eprintln!("name_cases {name:?} cycle: Rust panics"),
+        }
+    }
 }
