@@ -16,9 +16,9 @@ and adoption are tracked separately in SEAMS.tsv.
 The complete fix comparison matched all 4,007 lists, 48 decisions,
 20 schedules, 40 path cases, 84 handler inputs, 18 file cases, six
 replacement tests, two million-input generators and 1,334 compatibility
-cases. All 87 directed changes were refused. The full check passed 614
-cases per backend and 13,346 Wasm calls. A subsequent expansion passed
-671 per backend and 18,616 Wasm calls before six extra scratch checks.
+cases. All 87 directed changes were refused. The earlier check passed 614
+cases per backend and 13,346 Wasm calls. The expanded full run passed
+671 per backend and 18,622 Wasm calls.
 The native build has 4,458 approved and 2,846 residual sites. Wasm
 has 4,469 and 2,848. Both joined builds passed with 7,282 approved
 and 4,232 residual sites. See [the fix study](fix/research.md) for

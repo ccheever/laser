@@ -345,7 +345,7 @@
   },
   "tests": {
     "ok": true,
-    "passed": 614,
+    "passed": 671,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -355,7 +355,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 47112.331,
+    "elapsed_ms": 37171.743,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -2818,6 +2818,234 @@
           {
             "name": "test_xcli_normalize_28",
             "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_56",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_57",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_58",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_59",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_60",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_61",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_62",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_63",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_64",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_65",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_66",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_67",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_68",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_69",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_70",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_71",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_72",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_73",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_74",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_75",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_76",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_77",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_78",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_79",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_80",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_81",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_82",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_83",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_84",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_normalize_85",
+            "status": "passed"
           }
         ],
         "imported_tests": [],
@@ -2829,7 +3057,7 @@
   "wasm32": {
     "approved": 4469,
     "residual": 2848,
-    "calls": 13346
+    "calls": 18622
   },
   "compared": 4007,
   "adapter_lists": 4007,
@@ -2941,6 +3169,7 @@
     "accepted": 499996,
     "refused": 500004
   },
+  "normalization_edges": 57,
   "normalized": 1334,
   "mutations": [
     "component",
