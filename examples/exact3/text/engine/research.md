@@ -1776,6 +1776,14 @@ binary matched those from both the sibling and combined checks.
 Each run used a fresh cache. Only the coordinator can advance the
 integration branch from this lane.
 
+The guarded run at 8e2466f5f7 took 20.00 seconds. The final check
+at 62589d6ef9 incorporated the Unicode dispatch tests. Its cold
+build took 19.48 seconds with the same four Laser commands. A full
+`./check.sh` on that checkout took 1,175.16 seconds using the lane
+scratch cache. The source under test, the resulting native object
+and Wasm binary all matched the guarded build byte for byte. Git
+reported no changes in the crate after regenerating the evidence.
+
 ## Independent source endpoints
 
 Flow reported two cases where the original source end can precede
