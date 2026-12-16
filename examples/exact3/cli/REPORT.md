@@ -62,6 +62,12 @@ controller matched 65 paired processes, including startup with a
 stand-in carrier. K passed 31 cases per backend, 1,131 Wasm calls
 and 12 directed changes. Real carrier integration remains to be run.
 
+The December 15 release measurement with invocation installed
+matched status and normalized output for 376 executions. Help and
+general explanation regressed. The other six comparisons did not
+establish parity. The adapter binary grew by 1,027,648 bytes.
+The raw samples are in oracle/process.json.
+
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
@@ -598,7 +604,7 @@ diagnostic rows, the isolated 138-call explanation time fell from
 The 91ed8193 release build matched 376 invocations with the catalog
 and fix model linked. Single-id explanation regressed by 45.6% with
 a 95% interval of +31.8% to +69.7%. No other request establishes parity.
-See oracle/process.json for raw data and research.md for memory costs.
+See oracle/process-91ed8193.json for raw data and research.md for memory costs.
 
 The six-workload admission comparison found +982.38% for stdin and
 +398.08% for malformed buffer sets. Their peak RSS increased by
