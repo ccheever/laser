@@ -303,3 +303,72 @@ The release build reverses the apparent advantage in dev. Neither
 workload meets parity. An integrated application comparison, separate
 peak memory measurements and a race analysis remain outstanding.
 Keep the shipping Rust implementation.
+
+## Post-audit experiment
+
+[observed] The reviewer confirmed the six partial rows on Linux and
+reported a blind spot in call tracing. The same bindings can be called
+while the caller discards their answers. The [paired-output
+probe](oracle/probe.py) varies the library under an unchanged adapter,
+then repeats the reviewer's substitutions against the changed library.
+This identifies five actual result dependencies across the two platforms.
+The trace remains useful for naming tests. It cannot prove a return value
+was consumed.
+
+[observed] Each reported large input failed with OverflowTrap on the
+previous adapters. The three cases in [large.rs](oracle/large.rs) now
+pass. Callback conversion lends at most 1 MiB input and 3 MiB output
+per call. On nonfinal pages the K splitter looks back at most three
+bytes for an incomplete scalar. A valid scalar has at most four bytes.
+If the prefix up to the boundary is already malformed, the next page
+cannot make it valid. Otherwise re-reading the unfinished prefix gives
+the same maximal subpart and error width as processing one buffer.
+Rust owns the cumulative output. The view passes the offset of each
+page as u64 and still uses safe str conversion after the K decision.
+
+[observed] For records, a preliminary 16 field slots and eight grant
+slots double on a K capacity response. Direct validation uses
+oa_config without a wire list, followed by oa_field on every borrowed
+scope before reporting a possible secret error. This preserves the
+ordering when two fields are bad. Differential replay compares the
+packed and direct paths. In the long scope case scratch for URLs is
+independent of the 239 million scope bytes. Keeping explicit Rust
+compatibility functions increases the retained text in the overlay.
+See the [audit response](AUDIT-RESPONSE.md) for the distinction
+between K-tested inputs and host-only wider codecs.
+
+[observed] Adding both forms of bücher.example to the replay reached
+gr_already_nfc and exposed a debug Wasm stack overflow. The test helper
+previously reserved 13 KiB in front of the nested normalization and
+Unicode arrays. It now reserves 2,304 bytes. This affects only the
+bounded fixtures. The vendored source remains unchanged. In an early
+version two separate scope loops inside ao_validate failed the Lean
+cutpoint check. Extracting ao_scope_fields gave the verifier independent
+loops and preserved the public status order.
+
+[inferred] Pages, spans and monotone offsets express the audited cases
+using existing K. A wider ABI would simplify the single-buffer
+compatibility boundary. A performance case for changing the language
+would require a direct comparison with segmented parsing. The existing
+host-slot RFC remains a separate ownership question. No extra reviewer
+was convened for this audit response.
+
+### Updated shipping comparison
+
+[observed] The [new 21 release pairs](oracle/audit-release.json) include
+the same wait inputs and combined codec fixtures as before. The wrapper
+now asks for one checked Instant difference. K handles the conversion,
+wrapping and idle decision. Timing includes conversion and the actual
+adapter allocations. Bootstrap intervals use the same paired procedure.
+
+| Workload | Rust ns | K ns | Paired K/Rust and 95% interval | Repeat/Rust and 95% interval |
+|---|---:|---:|---|---|
+| Deadline | 1.968 | 3.290 | 1.431 (1.263–1.680) | 0.993 (0.936–1.001) |
+| Combined codecs | 1,259.3 | 2,958.9 | 2.383 (2.349–2.417) | 0.997 (0.989–1.004) |
+
+The two paths together reached 7,454,720 bytes peak RSS in this
+benchmark. This excludes the large regression processes. The paired
+median is computed from within-pair ratios. It can differ from the
+ratio of the two marginal medians. These shared-machine measurements
+show regressions on both workloads. No adoption or integrated
+performance conclusion follows.
