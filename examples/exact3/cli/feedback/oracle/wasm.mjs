@@ -33,4 +33,42 @@ for(const s of [Buffer.from([0xff]),Buffer.from('https://a.b'),Buffer.from('--to
         calls++
     }
 }
+const names=['android','ios','linux','macos','tvos','watchos','web','windows',
+            'exact3-structural-v1','CONTRACT-SYNTAX','no app.contract found for --surface',
+            'read app.contract: ','app.contract','app.json']
+for(let i=0;i<=names.length;i++){
+    const n=names[i]?.length||1
+    for(const cap of [n-1,n,n+1]){
+        m[start(2)+cap]=244
+        assert.equal(k.laser_xcli_surface_text(i,view(2,cap),base),0)
+        assert.equal(Number(m.readBigInt64LE(base)),cap<n||i===names.length?-1:n)
+        assert.equal(m[start(2)+cap],244)
+        if(i<names.length&&cap>=n)assert.equal(m.toString('utf8',start(2),start(2)+n),names[i])
+        calls++
+    }
+}
+for(let op=0;op<=6;op++){
+    for(let size=0;size<=8;size++){
+        for(const [len,shift,ok] of [[5,0,1],[6,1,1],[6,0,0],[6,0,1]]){
+            m.fill(0,start(3),start(3)+24)
+            m.writeUInt32LE(op+shift,start(3))
+            for(let i=0;i<size;i++)m.writeUInt32LE(i+1,start(1)+4*i)
+            let expect=op+1
+            if(!ok&&op===1) expect=10
+            if(!ok&&op===2) expect=11
+            if(shift||len<6||op>4||op===3&&ok&&size%4) expect=0
+            assert.equal(k.laser_xcli_surface(op,ok,view(1,size),view(0,0),view(3,len),base),0)
+            assert.equal(m.readUInt32LE(base),expect)
+            if(expect===4&&ok&&size===8)assert.equal(m.readUInt32LE(start(3)+12),30)
+            calls++
+        }
+    }
+}
+const stale=Buffer.from('{"hosts":["ios"]}')
+stale.copy(m,start(0))
+m.writeUInt32LE(4,start(3))
+assert.equal(k.laser_xcli_surface(4,0,view(1,0),view(0,stale.length),view(3,6),base),0)
+assert.equal(m.readUInt32LE(start(3)+16),64)
+calls++
+
 console.log(calls)

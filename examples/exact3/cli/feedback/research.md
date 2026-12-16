@@ -31,3 +31,31 @@ to -63.9% over 10,000 draws. The Rust control changed -0.5%
 and 3,047,424 bytes for the adapter. Checksums matched. These
 results cover the isolated public calls. Integrated feedback cost
 remains open. Preserve Rust. No new language feature was needed.
+
+## Structural summary
+
+K asks for the contract, consumes per-component counts, and reads
+the host array with the vendored JSON cursor. It ignores nested keys
+and discards a partial mask if the JSON is malformed. The complete
+cs_parse function is absent from the Contract syntax checkout. Its
+parser.rs remains partial at rung 1. The host supplies Rust's parse
+result as four lengths per component. This dependency still needs
+its K provider. No identifiers enter the count rows.
+
+All 33 project-directory comparisons used the original parser,
+filesystem and app metadata. The automatic sweep initially refused
+38 of 40. A failed read with stale bytes caught the unconditional
+host scan. A zero-length string contributes zero bits under either
+guard. The surface harness imports the pinned source in scratch.
+Running rustfmt before assembling those modules first reported a
+missing surface.rs. Formatting the driver alone worked.
+
+[Measured](oracle/surface-cost.json) on a two-component contract and
+an app with duplicate and unrecognized hosts. Fifteen triples of
+fresh processes each made 1,000 public calls including file reads and
+parsing. The median times were 56.63 µs Rust and 63.22 µs K. The paired
+change was +8.7% [+1.3%, +28.2%] across 10,000 bootstrap draws.
+The Rust control was -10.2% [-17.1%, +20.4%]. Peak RSS in bytes
+was 3,850,240 Rust, 3,801,088 K and 3,866,624 control. This path
+regressed. Measure path allocation and the individual text calls
+during integrated tuning. No language change is proposed.

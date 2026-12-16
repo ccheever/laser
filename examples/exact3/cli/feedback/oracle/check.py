@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,re,shutil,sys
 sys.path[:0]=['feedback/oracle','oracle','fix/oracle']
-import inputs,run,batch
+import inputs,run,batch,surface
 from replay import lit
 
 group=Path('feedback').resolve()
@@ -14,8 +14,8 @@ mode=run.mode
 def source():
     header=''
     for mod,*names in (r.split() for r in (group/'imports').read_text().splitlines()):
-        shutil.copy(Path('vendor/base')/mod,w)
         header+='from "'+mod+'" import '+', '.join(names)+'\n'
+    for file in Path('vendor/base').glob('*.lsrk'):shutil.copy(file,w)
     folder=Path(os.environ.get('KMUTATE_ROOT','.'))/'feedback'
     return header+'\n'.join((folder/name).read_text() for name in (group/'join.list').read_text().splitlines())
 
@@ -66,7 +66,9 @@ def mutations(body,tests):
 def main():
     assert mode in ('all','sample','k','bench')
     body=source()
-    tests=replay()
+    redaction=replay()
+    summary=surface.replay(oracle)
+    tests=redaction+summary
     print(w,flush=True)
     if mode!='sample':
         run.build(body)
@@ -83,12 +85,14 @@ def main():
     print(report['wasm32'],flush=True)
     if mode in ('all','bench'):
         compare()
-        print(report['comparisons'],flush=True)
+        report['summaries']=surface.compare(run,w,oracle)
+        print(report['comparisons'],report['summaries'],flush=True)
     if mode=='bench':
         import cost
         cost.measure(w,oracle,report)
+        cost.measure(w,oracle,report,"surface_cases")
     if mode=='all':
-        report['mutations']=mutations(body,tests)
+        report['mutations']=mutations(body,redaction)+surface.mutations(run,batch,body,summary)
         (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     shutil.rmtree(w)
 

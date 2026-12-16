@@ -1,7 +1,7 @@
 """Measure complete public calls on identical inputs including allocations."""
 import os,sys,random,statistics,json
 
-def measure(w,oracle,report):
+def measure(w,oracle,report,binary="cases"):
     data={k:report[k] for k in ('compiler','exact3','rustc','host')}
     rows=data['samples']=[]
     rng=random.Random(20261215)
@@ -16,7 +16,7 @@ def measure(w,oracle,report):
             for variant in order:
                 with open('time.log','w') as out:
                     jobs=[(os.POSIX_SPAWN_DUP2,out.fileno(),1)]
-                    pid=os.posix_spawn(w/'cases',['cases',variant],os.environ,file_actions=jobs)
+                    pid=os.posix_spawn(w/binary,[binary,variant],os.environ,file_actions=jobs)
                     _,rc,usage=os.wait4(pid,0)
                     assert not rc
                 with open('time.log') as log:
@@ -27,7 +27,7 @@ def measure(w,oracle,report):
             rows.append(row)
     finally:
         os.chdir(before)
-    data['pairs_per_process']=100*(report['comparisons']-20000)
+    data['pairs_per_process']=100*(report['comparisons']-20000) if binary=='cases' else 1000
     med=statistics.median
     for variant in order:
         ratios=[100*(sample[variant]['ns']/sample['rust']['ns']-1) for sample in rows]
@@ -35,4 +35,4 @@ def measure(w,oracle,report):
         data[variant]=dict(ns=med(s[variant]['ns'] for s in rows)/data['pairs_per_process'],
                            rss=max(s[variant]['rss'] for s in rows),percent=med(ratios),low=draws[249],high=draws[9749])
         print(variant,data[variant])
-    (oracle/'redact-cost.json').write_text(json.dumps(data,indent=2)+'\n')
+    (oracle/('redact-cost.json' if binary=='cases' else 'surface-cost.json')).write_text(json.dumps(data,indent=2)+'\n')

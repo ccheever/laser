@@ -798,3 +798,8 @@ Startup and session timings are inconclusive. Keep shipping Rust.
 The [redaction study](feedback/research.md) includes all shared
 fixture inputs. The isolated K adapter was faster on this mix.
 No result yet establishes end-to-end performance for the handler.
+
+The [structural summary](feedback/research.md) still borrows the
+Rust Contract parser's component counts. The K syntax checkout
+does not export the full cs_parse entry. The end-to-end summary
+time regressed. Both isolated measurements include the adapter.

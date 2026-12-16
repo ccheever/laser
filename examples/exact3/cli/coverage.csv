@@ -18,7 +18,7 @@ cli/src/ops/feedback/identity.rs,285,src,untouched,0,,feedback
 cli/src/ops/feedback/mod.rs,1178,src,untouched,0,,feedback
 cli/src/ops/feedback/redact.rs,545,src,complete,2,feedback/redact.lsrk,K validates text and applies all six passes and counts hits and sanitizes reproduction URLs. Host lends and grows the buffers.
 cli/src/ops/feedback/session.rs,664,src,untouched,0,,feedback
-cli/src/ops/feedback/surface.rs,83,src,untouched,0,,feedback
+cli/src/ops/feedback/surface.rs,83,src,complete,2,feedback/surface.lsrk,K owns file requests and summary counts and JSON host selection. The Rust Contract parser supplies per-component lengths.
 cli/src/ops/fix.rs,227,src,complete,2,fix/read.lsrk fix/records.lsrk fix/decode.lsrk fix/schedule.lsrk fix/file.lsrk fix/replace.lsrk shared/fix_file.lsrk fix/file_name.lsrk shared/fix_asked.lsrk fix/asked.lsrk shared/fix_item.lsrk fix/item.lsrk shared/fix_outcome.lsrk fix/outcome.lsrk shared/fix_reason.lsrk fix/reason.lsrk shared/fix_written.lsrk fix/written.lsrk shared/fix_rows.lsrk shared/fix_controller.lsrk fix/controller.lsrk fix/normalize.lsrk fix/shape.lsrk,K owns input bounds and record selection through diagnostic compatibility and grouped decisions. The shim transports fields and executes requested file effects.
 cli/src/ops/fix/file.rs,130,src,complete,2,fix/file.lsrk fix/replace.lsrk,Metadata gate and edit decisions plus revision and replacement. Only requested effects and native handles stay in host. Twelve faults refused.
 cli/src/ops/fix/model.rs,364,src,complete,2,fix/model.lsrk fix/findings.lsrk shared/fix_file.lsrk fix/file_name.lsrk shared/fix_asked.lsrk fix/asked.lsrk shared/fix_item.lsrk fix/item.lsrk shared/fix_outcome.lsrk fix/outcome.lsrk shared/fix_reason.lsrk fix/reason.lsrk shared/fix_written.lsrk fix/written.lsrk shared/fix_rows.lsrk fix/projection.lsrk,All seven projections and item and outcome stores and ordered member lists and Value constructors in K. Rust maps borrowed ordinals to original references and instantiates foreign types.
@@ -43,7 +43,7 @@ cli/src/session.rs,51,src,complete,2,launch/session.lsrk,K chooses registration 
 cli/src/spec.rs,170,src,complete,2,shared.lsrk manual/words.lsrk manual/spec.lsrk,Closed tags and typed rows. Catalog owns input validation.
 cli/src/static_web.rs,269,src,complete,2,launch/web.lsrk launch/publish.lsrk,K parses options and selects revision and build calls. K directs closure removal and writes compact JSON or verdict text. The web provider owns the build.
 cli/src/tui.rs,45,src,complete,2,launch/delegate.lsrk,K directs override and sibling search plus stub fallback and exit. Host executes the selected child.
-cli/tests/arguments.rs,233,test,untouched,0,,parse. Argument vectors exercise parsing. Installed preflight and non-UTF-8 cases still require launch and process.
+cli/tests/arguments.rs,233,test,untouched,0,,All eight macOS cases passed through K. The Windows-only web and host refusal case is still outstanding.
 cli/tests/build_ios.rs,246,test,untouched,0,,release
 cli/tests/dev_preflight.rs,102,test,replayed,2,launch/delegate.lsrk,Both sibling executable cases passed.
 cli/tests/feedback_v2.rs,886,test,untouched,0,,feedback

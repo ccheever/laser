@@ -1,1 +1,3 @@
 text.lsrk base_scalar base_validate base_whitespace base_find
+pull.lsrk base_pull
+json.lsrk base_unquote
