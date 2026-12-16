@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-kernel/style/src/timeline.rs,480,src,partial,3,timelines/timeline.lsrk,K parses and writes CSS and queries scopes names and clocks. K defines link state. Host publishes the word atomically and transports Strings.
-kernel/style/src/timeline/range.rs,287,src,partial,3,timelines/range.lsrk,K parses and writes CSS and places both edges. Rust supplies zero tie signs and static name borrows and invokes the caller's resolver on K requests.
-kernel/style/src/timeline/scroll.rs,213,src,partial,3,timelines/scroll.lsrk timelines/timeline.lsrk,K parses and writes CSS and selects the axis. Rust owns the name String and typed carriers.
+kernel/style/src/timeline.rs,480,src,partial,3,timelines/timeline.lsrk timelines/records.lsrk,K parses and writes CSS and queries scopes names and clocks. K defines link state. Host publishes the word atomically and transports Strings.
+kernel/style/src/timeline/range.rs,287,src,partial,3,timelines/range.lsrk timelines/records.lsrk,K parses and writes CSS and places both edges. K selects spans for static names. Host supplies zero tie signs and invokes the requested callback.
+kernel/style/src/timeline/scroll.rs,213,src,partial,3,timelines/scroll.lsrk timelines/timeline.lsrk timelines/records.lsrk,K parses and writes CSS and selects the axis. Rust owns the name String and typed carriers.

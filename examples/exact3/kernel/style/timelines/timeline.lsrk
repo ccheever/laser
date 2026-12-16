@@ -38,7 +38,7 @@ fn ks_animation_timeline_clock(s: Slice[u8]) -> KsSpan:
 
 @export_abi
 fn ks_animation_timeline_name(s: Slice[u8]) -> bool:
-	return s.len>=2 and s.eq_at(0,b"--")
+	return s.len>=2 and s.eq_at(0,b"--") and num_utf8(s)
 
 fn ks_drag_timeline_parse(s: Slice[u8],edit v: Slice[u64]) -> KsSpan:
 	let invalid=KsSpan(first: 0,count: 0xffffffff)
@@ -79,7 +79,9 @@ fn ks_scope_names(s: Slice[u8],edit dst: Slice[u8]) -> i64:
 @export_abi
 fn ks_timeline_scope_scopes(tag: u32,names,name: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if not num_utf8(name): return false
 	if tag!=2: return tag==1
+	if not num_utf8(names): return false
 	var start: u32=0
 	while true:
 		var end=start
@@ -95,6 +97,14 @@ fn ks_timeline_scope_scopes(tag: u32,names,name: Slice[u8]) -> bool:
 fn ks_timeline_css(mode: u32,v: Slice[u64],text: Slice[u8],edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if v.len<5 or mode>6: return -1
+	if mode<=3 and not num_utf8(text): return -1
+	if mode==0 and (v[0]>1 or v[1]>1): return -1
+	if mode==1 and v[0]>4: return -1
+	if mode==2 and v[0]>2: return -1
+	if mode==3 and v[0]>1: return -1
+	if mode==4 and (v[0]>1 or (v[0]==1 and ks_animation_range(v).start==KS_TIME_NONE)): return -1
+	if mode==5 and (v[3]>KS_TIME_AUTO or v[4]>KS_TIME_AUTO): return -1
+	if mode==6 and ks_anonymous(v).tag==KS_TIME_NONE: return -1
 	var p: u64=0
 	if mode==4: p=ks_animation_range_css(v:,edit dst:)
 	else if mode==5: p=ks_inset_css(v:,pos: 0,edit dst:)
@@ -113,7 +123,7 @@ fn ks_timeline_css(mode: u32,v: Slice[u64],text: Slice[u8],edit dst: Slice[u8]) 
 @export_abi
 fn ks_timeline_parse(mode: u32,s: Slice[u8],linked: bool,edit v: Slice[u64],edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if not linked or mode>6 or v.len<5: return -1
+	if (not linked and mode!=6) or mode>6 or v.len<5: return -1
 	if mode==6 and (s.len==0 or s[s.len-1]!=41 or s[0]==45): return -1
 	for i in 0..<5:
 		v[i]=0

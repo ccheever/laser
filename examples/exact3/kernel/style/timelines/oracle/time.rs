@@ -24,7 +24,7 @@ fn convert(mut f: impl FnMut(&mut [u8]) -> i64) -> Option<String> {
 fn read(mode: u32, s: &str) -> Option<(Words, String)> {
     let mut v = [0; 5];
     let text = convert(|dst| {
-        k::ks_timeline_parse(mode, s.as_bytes(), mode == 6 || is_linked(), &mut v, dst).unwrap()
+        k::ks_timeline_parse(mode, s.as_bytes(), is_linked(), &mut v, dst).unwrap()
     })?;
     Some((v, text))
 }

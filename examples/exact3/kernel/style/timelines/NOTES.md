@@ -56,3 +56,25 @@ min(-0,+0) in that order. The next two describe max in that order.
 K applies this property only to opposite zeros. Use 3 for IEEE
 minimumNumber and maximumNumber. The adapter probes the host
 without a target-dependent build.
+
+## For the lead
+
+The root seam ledger currently includes completed files in its waiting
+lists. The group run stopped at `KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`
+in oracle/shared.py waiting(). Recompute SEAMS.tsv after integrating the
+group ledgers, including the three timeline paths. Their pinned line
+counts are 480, 287 and 213. No shared declaration change is needed.
+
+The added records.lsrk reads the five words of a successful call.
+ks_drag_timeline, ks_animation_timeline, ks_timeline_scope and
+ks_timeline_name expose local text slot 0 when present. Use the
+drag name length in word 2, otherwise the full CSS prefix. ks_anonymous
+uses tag 0 for scroll and 1 for view, with inset slot 0 on a view.
+ks_view_timeline_inset and ks_animation_range expose local slots 0 and
+1. Read a range slot with ks_range_edge and an offset with ks_time_side.
+Absent references are 0xffffffff. Range name ordinals in records start
+at zero. The packed parser reserves zero for absence.
+
+Use the word returned by ks_timeline_link for release publication and
+ks_timeline_is_linked on an acquired word. The grammar has no mutable
+children. Mode 6 reads a stored anonymous value even before link.

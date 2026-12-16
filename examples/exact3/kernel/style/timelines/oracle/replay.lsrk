@@ -39,12 +39,34 @@ fn ks_replay_time_row(mode,status: u32,words,s,t: Slice[u8]) -> bool:
 		for i in 0..<5:
 			v[i]=words.read_u64_le(8*i)
 		if mode==9: return ks_timeline_reads_x(as_u32(v[0]))==(status!=0)
-		if mode==10: return ks_timeline_finite(v.as_slice())==(status!=0)
+		if mode==10 or mode==11:
+			if ks_timeline_finite(v.as_slice())!=(status!=0): return false
+			let size=ks_timeline_css(mode: 15-mode,v: v.as_slice(),text: s,edit dst: dst.as_mut_slice())
+			return size==as_i64(t.len) and dst.as_slice().eq_at(0,t)
+		if mode==12:
+			var basis: FixedArray[u64,6]=fixed_new()
+			basis[0]=f64_to_bits(100.0)
+			basis[1]=f64_to_bits(300.0)
+			var present: u32=0
+			for i in 0..<2:
+				let key=ks_animation_range_request(v: v.as_slice(),index: i)
+				if key==4 or key==3:
+					present=present|(1<<i)
+					basis[2+2*i]=f64_to_bits(250.0)
+					basis[3+2*i]=f64_to_bits(300.0)
+					if key==3:
+						basis[2+2*i]=f64_to_bits(100.0)
+						basis[3+2*i]=f64_to_bits(150.0)
+			if not ks_animation_range_place(v: v.as_slice(),basis: basis.as_slice(),present:,signs: 3,edit dst: result.as_mut_slice()): return false
+			return result[0]==words.read_u64_le(40) and result[1]==words.read_u64_le(48)
+		if mode==13: return base_compare(a: KS_TIME_CLOCK,b: s)==0 and base_compare(a: KS_TIME_KIND,b: t)==0
 		if ks_range_key(s)!=as_u64(status): return false
+		let part=ks_range_name_name(status)
+		if part.count!=s.len or not KS_TIME_NAMES.eq_at(part.first,s): return false
 		if not ks_range_name_offsets(key: status,signs: 3,inputs: v.as_slice(),edit dst: result.as_mut_slice()): return false
 		return result[0]==words.read_u64_le(40) and result[1]==words.read_u64_le(48)
-	let len=ks_timeline_parse(mode:,s:,linked: status!=2 and ks_timeline_is_linked(ks_timeline_link()),edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice())
-	if status!=1: return len== -1
+	let len=ks_timeline_parse(mode:,s:,linked: status!=2 and status!=3 and ks_timeline_is_linked(ks_timeline_link()),edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if status!=1 and status!=3: return len== -1
 	if len!=as_i64(t.len) or not dst.as_slice().eq_at(0,t): return false
 	if ks_timeline_parse(mode:,s:,linked: true,edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(t.len-1))!= -2-len: return false
 	for i in 0..<5:
@@ -91,6 +113,7 @@ fn test_ks_timeline_capacity() -> bool:
 	if ks_animation_range_place(v: v.as_slice().take(4),basis: basis.as_slice(),present: 0,signs: 3,edit dst: result.as_mut_slice()): return false
 	if ks_animation_range_place(v: v.as_slice(),basis: basis.as_slice().take(5),present: 0,signs: 3,edit dst: result.as_mut_slice()): return false
 	if ks_animation_range_place(v: v.as_slice(),basis: basis.as_slice(),present: 0,signs: 3,edit dst: result.as_mut_slice().take_mut(1)): return false
+	if ks_range_name_name(0).count!=0 or ks_range_name_name(7).count!=0: return false
 	if ks_range_name_offsets(key: 0,signs: 3,inputs: v.as_slice(),edit dst: result.as_mut_slice()): return false
 	if ks_range_name_offsets(key: 7,signs: 3,inputs: v.as_slice(),edit dst: result.as_mut_slice()): return false
 	if ks_range_name_offsets(key: 1,signs: 3,inputs: v.as_slice().take(4),edit dst: result.as_mut_slice()): return false
@@ -121,3 +144,63 @@ fn test_ks_timeline_link() -> bool:
 	if ks_timeline_is_linked(0) or ks_timeline_is_linked(2): return false
 	let state=ks_timeline_link()
 	return ks_timeline_is_linked(state) and ks_timeline_link()==state
+
+@export_abi
+fn test_ks_timeline_records() -> bool:
+	facets fuel
+	var words: FixedArray[u64,5]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	let missing=0xffffffff
+	if ks_timeline_parse(mode: 0,s: b"--a inline",linked: true,edit v: words.as_mut_slice(),edit dst: text.as_mut_slice())!=5: return false
+	let drag=ks_drag_timeline(words.as_slice())
+	if drag.axis!=0 or drag.name!=0: return false
+	if ks_timeline_parse(mode: 2,s: b"--a,--b",linked: true,edit v: words.as_mut_slice(),edit dst: text.as_mut_slice())!=8: return false
+	let scope=ks_timeline_scope(words.as_slice())
+	if scope.tag!=2 or scope.names!=0: return false
+	if ks_timeline_parse(mode: 3,s: b"none",linked: true,edit v: words.as_mut_slice(),edit dst: text.as_mut_slice())!=4: return false
+	if ks_timeline_name(words.as_slice()).text!=missing: return false
+	if ks_timeline_parse(mode: 1,s: b"view(x auto 5%)",linked: true,edit v: words.as_mut_slice(),edit dst: text.as_mut_slice())<0: return false
+	let view=ks_anonymous(words.as_slice())
+	if ks_animation_timeline(words.as_slice()).text!=0 or view.axis!=2 or view.tag!=1 or view.inset!=0 or view.scroller!=missing: return false
+	let inset=ks_view_timeline_inset(words.as_slice())
+	if inset.start!=missing or inset.end!=1: return false
+	let side=ks_time_side(v: words.as_slice(),i: inset.end)
+	if side.tag!=1 or side.valueBits!=0x40a00000: return false
+	if ks_time_side(v: words.as_slice(),i: inset.start).tag!=missing: return false
+	if ks_timeline_parse(mode: 6,s: b"scroll(self inline)",linked: false,edit v: words.as_mut_slice(),edit dst: text.as_mut_slice())<0: return false
+	let scroll=ks_anonymous(words.as_slice())
+	if scroll.tag!=0 or scroll.axis!=1 or scroll.scroller!=2 or scroll.inset!=missing: return false
+	if ks_timeline_parse(mode: 4,s: b"exit-crossing 5px normal",linked: true,edit v: words.as_mut_slice(),edit dst: text.as_mut_slice())<0: return false
+	let pair=ks_animation_range(words.as_slice())
+	if pair.start!=0 or pair.end!=1: return false
+	let edge=ks_range_edge(v: words.as_slice(),i: pair.start)
+	if edge.name!=5 or edge.offset!=0 or ks_time_side(v: words.as_slice(),i: edge.offset).tag!=0: return false
+	if ks_range_edge(v: words.as_slice(),i: pair.end).name!=missing: return false
+	if ks_range_edge(v: words.as_slice(),i: 2).offset!=missing: return false
+	words[1]=7
+	return ks_animation_range(words.as_slice()).start==missing
+
+@export_abi
+fn test_ks_timeline_invalid() -> bool:
+	facets fuel
+	var v: FixedArray[u64,5]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	var result: FixedArray[u64,2]=fixed_new()
+	var basis: FixedArray[u64,6]=fixed_new()
+	if ks_animation_timeline_name(b"--\xff"): return false
+	if ks_timeline_scope_scopes(tag: 1,names: b"",name: b"\xc0"): return false
+	if ks_timeline_scope_scopes(tag: 2,names: b"--a, \x80",name: b"--a"): return false
+	v[0]=1
+	if ks_timeline_css(mode: 1,v: v.as_slice(),text: b"--\xff",edit dst: dst.as_mut_slice())!= -1: return false
+	v[0]=5
+	v[3]=KS_TIME_AUTO+1
+	for i in 0..<7:
+		if ks_timeline_css(mode: i,v: v.as_slice(),text: b"",edit dst: dst.as_mut_slice())!= -1: return false
+	v[0]=1
+	v[1]=7
+	if ks_animation_range_request(v: v.as_slice(),index: 0)!=0: return false
+	if ks_animation_range_place(v: v.as_slice(),basis: basis.as_slice(),present: 0,signs: 3,edit dst: result.as_mut_slice()): return false
+	if ks_timeline_css(mode: 4,v: v.as_slice(),text: b"",edit dst: dst.as_mut_slice())!= -1: return false
+	v[1]=2
+	if ks_timeline_css(mode: 0,v: v.as_slice(),text: b"--a",edit dst: dst.as_mut_slice())!= -1: return false
+	return true
