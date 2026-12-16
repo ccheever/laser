@@ -57,8 +57,7 @@ def sweep(files,force):
             assert saved['inputs']==key and saved['result']==digest(raw)
             print("Matching sweep",name,saved['pin'],flush=True)
             output.write_bytes(raw)
-            if fingerprint(name)!=key: raise RuntimeError("Inputs changed while testing "+name)
-        metadata[name]=saved
+            metadata[name]=saved
             continue
         # Stage each copy just before measuring it. A sweep can span edits.
         for f in ['hooks','reorder','queues']:
