@@ -54,7 +54,7 @@ pub fn intern_literals(text: &str) {
 pub fn parse_platform(text: &str) -> Option<ColorValue> {
     let mut v = [0; 9];
     let canonical =
-        Color::k_css(|dst| k::ks_parse_platform(text.as_bytes(), &mut v, dst).unwrap())?;
+        write_css(|dst| k::ks_parse_platform(text.as_bytes(), &mut v, dst).unwrap())?;
     let name = |i: usize| {
         (v[i + 1] != 0).then(|| Box::<str>::from(&text[v[i] as usize..(v[i] + v[i + 1]) as usize]))
     };

@@ -18,7 +18,7 @@ def apply(dest):
         i=code.rfind('\n\n',0,i)+2
         code=code[:i]+code[code.index('\n}',i)+2:]
     code=code.replace('const PLATFORM_CAP: usize = 1024;','')
-    p.write_text(code+'\n'+(here/'role.rs').read_text()+(here/'report.rs').read_text())
+    p.write_text(code+'\n'+(here/'role.rs').read_text()+(here/'report.rs').read_text()+(here/'adapter/output.rs').read_text())
     p=root/'roles/session.rs'
     code=p.read_text().replace('use super::{reported_generation, role_of};','use super::reported_generation;')
     code=remove(code,'fn table(next:', '    let kept =').replace('    let kept =','''fn table(next: Vec<(u8, ColorValue)>,initial:usize) -> (Vec<(u8, ColorValue)>, crate::style::wide::Keep) {

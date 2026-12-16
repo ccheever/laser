@@ -73,3 +73,13 @@ and distinguished all 113 skipped binding calls.
 The stock and integrated builds each passed 153 style tests
 and 30 SVG tests. Native had 3,439 approved and 1,397 residual
 sites. Wasm had 3,439 approved and 1,397 residual sites.
+
+## Focused baseline at compiler update 7
+
+The initial check rebuilt 600 stock vectors and 28 replay tests. Both
+targets had 570 approved and 267 residual sites in the dependency closure.
+The group timing workload is role lookup across eight aliases, variables
+and misses. Compare outputs, warm 1,000 rounds and time 10,000 rounds.
+Rotate release Rust, integrated K and the same Rust binary as a noise
+control for nine samples. Record median elapsed ns and process peak
+RSS. This measures the ABI too. The lead measures fallback lists.
