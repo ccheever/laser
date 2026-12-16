@@ -65,7 +65,7 @@ if __name__=='__main__' and sys.argv[1:]==['--joined']:
         else:
             shared_cases.sweep(c,prod,key)
             source,fixture,_=shared_cases.cases(c,prod,key)
-        extra[key]=writers.mutation_pass(here/key,source,fixture,c.run,c.laser,c.arms,c.work)
+        extra[key]=link.mutation_pass(here/key,source,fixture,c)
     result=dict(tests=control['passed'],arms=c.arms,refused=refused,
                 providers=extra,sweeps=results.totals(files))
     result['commands']=c.stage['commands']
