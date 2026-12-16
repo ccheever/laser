@@ -45,8 +45,12 @@ def stage(tree, work, here):
         +item(a,'pub(crate) fn check(')+item(a,'fn names(parts:')+(here/'declarations.rs').read_text()
         +(here/'classes.rs').read_text().replace('mod slot_vectors {','mod slot_vectors {\n'+(here/'adapter/styles.rs').read_text())
         +'pub fn class_cases() {slot_vectors::cases()}\n'
+        +'use super::AnatomyView; pub mod hosts { use super::*; use crate::placement;\n'
+        +slot[slot.index('const ROWS:'):slot.index('/// The `display` values')]
+        +slot[slot.index('fn is_svg('):slot.index('/// Each refusal of `c`')]
+        +(here/'adapter/host_input.rs').read_text()+(here/'hosts.rs').read_text()+'}\n'
         +(here/'policy.rs').read_text()+'}\n'
-        +'mod theme {pub mod scan {\n'
+        +'mod theme {pub(crate) use super::reference_leaves as leaves; pub mod scan {\n'
         +item((path/'theme/scan.rs').read_text(),'pub(crate) fn words(')
         +'} pub mod packages {\n'
         +next(row for row in (path/'theme/packages.rs').read_text().splitlines()

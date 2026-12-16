@@ -90,6 +90,7 @@ fn main() {
     viewport_cases();
     view_cases();
     membership_cases();
+    policy::hosts::cases();
     #[cfg(bench_run)]
     bench(&f);
 }

@@ -29,13 +29,23 @@ def literal(data):
         data = struct.pack('<'+'I'*len(data),*data)
     return 'b"' + ''.join('\\x%02x'%b for b in data) + '"'
 
+def host_tests():
+    return (here/'hosts_test.lsrk').read_text()+'\n'
+
 def replay(raw):
     tests = ''.join((here/file).read_text() for file in
-                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk','parameter_test.lsrk','ir_test.lsrk','policy_test.lsrk','location_test.lsrk','declarations_test.lsrk','literal_test.lsrk','rounds_test.lsrk','visits_test.lsrk','classes_test.lsrk','viewport_test.lsrk','view_test.lsrk','placement_test.lsrk','membership_test.lsrk'])
+                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk','parameter_test.lsrk','ir_test.lsrk','policy_test.lsrk','location_test.lsrk','declarations_test.lsrk','literal_test.lsrk','rounds_test.lsrk','visits_test.lsrk','classes_test.lsrk','viewport_test.lsrk','view_test.lsrk','placement_test.lsrk'])
+    tests+=host_tests()+(here/'membership_test.lsrk').read_text()
     bodies=[]
     for index,line in enumerate(raw.splitlines()):
         kind,*xs = line.split('\t')
-        if kind=='membership':
+        if kind=='hosts':
+            fields='data payload text elements path want'.split()
+            assert len(fields)==len(xs)
+            args=[(name,literal(bytes(data) if name in ('text','want') else data))
+                  for name,data in zip(fields,map(json.loads,xs))]
+            body='cl_anatomy_test_hosts('+','.join(f'{k}: {v}' for k,v in args)+')'
+        elif kind=='membership':
             fields='text ends packages exports names identities slots parts want rows'.split()
             assert len(fields)==len(xs)
             args=[(name,literal(bytes(data) if name in ('text','slots','parts','want') else data))
@@ -166,7 +176,7 @@ def harvest(bench):
     from private import stage
     stage(tree,work,here)
     rust=['rustc','--edition=2024','-O','-Cpanic=abort','vectors.rs','-o','vectors']
-    for name in ['contract_lower','exact_forma','contract_syntax','exact_kernel_style','serde_json','contract_types','contract_analyze']:
+    for name in ['contract_lower','exact_forma','contract_syntax','exact_kernel_style','serde_json','contract_types','contract_analyze','exact_num']:
         rust+=['--extern',name+'='+str(libs[name])]
     for base in sorted(directories):
         rust+=['-L','dependency='+str(base)]
@@ -235,7 +245,7 @@ def main():
     evidence=dict(exact3=env['EXACT3_PIN'],compiler=pin,host=platform.platform(),
         rustc=run('rustc','--version').strip(),source_sha256=digest(prod.encode()),
         imports={name:digest((work/name).read_bytes()) for name in
-                 ['views.lsrk','occurrences.lsrk','expansion.lsrk','classes.lsrk','table.lsrk','types.lsrk','component_names.lsrk','component_name_ops.lsrk','text.lsrk']},
+                 ['views.lsrk','host_rows.lsrk','host_ops.lsrk','occurrences.lsrk','expansion.lsrk','classes.lsrk','table.lsrk','types.lsrk','component_names.lsrk','component_name_ops.lsrk','text.lsrk']},
         compiler_sha256=digest(Path(laser).read_bytes()),vectors_sha256=digest(raw.encode()),
         rung1=dict(approved=approved,residual=total-approved),rung2=dict(vectors=len(raw.splitlines()),
         passed=len(names),arms=result['arms'],wasm=len(names),included_schema_tests=schema_tests,refused=refused),commands=commands)

@@ -1,0 +1,26 @@
+from "host_rows.lsrk" import cl_host_walk
+
+// Placement returns view offsets, including the intervening lists in
+// the numbering. Only non-list nodes have positions in the host walk.
+// Slot classes use surviving declarations, so lend empty attribute
+// ranges here and apply cl_anatomy_slot_attrs separately.
+@export_abi
+pub fn cl_anatomy_slot_hosts(data, payload: Slice[u32], text: Slice[u8], elements, path: Slice[u32], edit index: Slice[u32], edit nodes: Slice[u32], edit svg: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if dst.len<path.len or not cl_anatomy_forest(data:,payload:,edit rows:): return CL_NONE
+  let empty=path.take(0)
+  var ids: FixedArray[u32,1]=fixed_new()
+  var projected: FixedArray[u32,1]=fixed_new()
+  let result=cl_host_walk(rows:,generation: 1,component: 0,text:,elements:,attrs: empty,expr: empty,classes: empty,details: empty,edit index:,edit ids: ids.as_mut_slice(),edit nodes:,edit projected: projected.as_mut_slice(),edit svg:)
+  if result==0xffffffffffffffff: return CL_NONE
+  for i in 0..<path.len:
+    let id=path[i]
+    if id>=rows.len or rows.at(id).kind!=0: return CL_NONE
+    let pos=index[id]
+    let p=5*pos
+    let tag=text.take(nodes[p+2]).tail(nodes[p+1])
+    dst[i]=0
+    // A standalone primitive does not start an inherited SVG scope.
+    if svg[pos]!=0 or cl_svg_is_element(tag): dst[i]=1
+  return path.len

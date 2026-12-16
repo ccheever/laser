@@ -1,4 +1,4 @@
-fn placement<'c>(c: &'c Component, out: &mut Vec<LowerError>) -> Option<Vec<&'c Node>> {
+fn placement<'c>(c: &'c Component, out: &mut Vec<LowerError>) -> Option<Vec<(&'c Node, bool)>> {
     let view=super::AnatomyView::new(&c.view);
     let lines: Vec<_>=view.spans.iter().map(|s|s.line).collect();
     let n=view.nodes.len();
@@ -10,7 +10,15 @@ fn placement<'c>(c: &'c Component, out: &mut Vec<LowerError>) -> Option<Vec<&'c 
             &mut vec![0;3*n],&mut path,&mut errors,&mut messages).unwrap();
         let count=(result>>32) as usize;
         match result as u32 {
-            0=>return Some(path[..count].iter().map(|&i|view.nodes[i as usize].unwrap()).collect()),
+            0=>{
+                let (text,elements)=host_tags(&view);
+                let mut flags=vec![0;count];
+                let used=cl_ffi::cl_anatomy_slot_hosts(&view.data,&view.payload,&text,
+                    &elements,&path[..count],&mut vec![0;n],&mut vec![0;5*n],
+                    &mut vec![0;n],&mut flags).unwrap();
+                return Some(path[..used as usize].iter().zip(flags)
+                    .map(|(&i,svg)|(view.nodes[i as usize].unwrap(),svg!=0)).collect());
+            }
             1=>{
                 let mut at=0;
                 for pair in errors[..2*count].chunks_exact(2) {

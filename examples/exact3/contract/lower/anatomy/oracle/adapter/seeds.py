@@ -22,13 +22,14 @@ CASES = {
     'slot_reach': 'anatomy_slot::check_slots_touched_reaches_through_aliases',
     'leaves': 'library_rules::a_librarys_knobs_are_never_literals',
     'reads': 'anatomy::variants_are_read_by_classes_and_rows',
+    'slot_hosts': 'anatomy_slot::slot_chains_check_base_overrides_svg_and_package_exports',
     'slot_attrs': 'anatomy_slot::the_ir_records_the_slot_chain',
     'viewport': 'library_rules::a_library_package_never_reads_the_host',
 }
 
 
 def instrument(lower):
-    modules = {'provided':'platform', 'uses':'platform', 'placement':'slot', 'slot_reach':'slot', 'slot_attrs':'slot', 'viewport':'platform',
+    modules = {'provided':'platform', 'uses':'platform', 'placement':'slot', 'slot_reach':'slot', 'slot_attrs':'slot', 'slot_hosts':'slot', 'viewport':'platform',
                'library_knob':'library'}
     entries = [name for file in [lower/'anatomy.rs', *(lower/'anatomy').glob('*.rs')]
                for name in re.findall(r'cl_ffi::cl_anatomy_(\w+)\(', file.read_text())]

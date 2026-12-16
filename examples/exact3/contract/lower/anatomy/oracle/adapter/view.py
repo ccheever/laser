@@ -33,7 +33,23 @@ def install(a):
     text=slot.read_text()
     start=text.index("fn placement<'c>")
     end=text.index('\n}',start)+2
-    slot.write_text(text[:start]+(here/'placement.rs').read_text()+text[end:])
+    text=text[:start]+(here/'placement.rs').read_text()+(here/'host_input.rs').read_text()+text[end:]
+    start=text.index('/// Whether a tag draws SVG')
+    end=text.index('/// The chain rows an attribute',start)
+    text=text[:start]+text[end:]
+    text=text.replace('fn deny_rows(tag: &str, svg:', 'fn deny_rows(svg:')
+    text=text.replace('svg || is_svg(tag)', 'svg').replace('deny_rows(tag, svg, a)', 'deny_rows(svg, a)')
+    start=text.index('    let mut in_svg = false;')
+    end=text.index('                let mut rows = Vec::new();',start)
+    text=text[:start]+"""    Some(
+        chain
+            .into_iter()
+            .filter_map(|(node, svg)| {
+                let Node::Element { tag, attrs, .. } = node else {
+                    return None;
+                };
+"""+text[end:]
+    slot.write_text(text)
     platform=a.parent/'anatomy/platform.rs'
     text=platform.read_text()
     start=text.index('/// Whether inject ')
