@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/state/list.rs,1379,src,untouched,0,,Interface planned
-engine/core-plan/src/state/list/feedback.rs,1055,src,untouched,0,,Interface planned
-engine/core-plan/src/state/list/forest.rs,1370,src,untouched,0,,Interface planned
+engine/core-plan/src/state/list.rs,1379,src,partial,1,list.lsrk;nodes.lsrk;forest.lsrk,K slices row positions and end runs and charges. Rust owns item payloads and placement
+engine/core-plan/src/state/list/feedback.rs,1055,src,partial,1,feedback.lsrk;bands.lsrk,K owns band trimming and edge arbitration. Rust still stages measurements and settlement
+engine/core-plan/src/state/list/forest.rs,1370,src,partial,1,forest.lsrk,Budget and subscriber and scheduling decisions. Rust holds typed registry and panels
 engine/core-plan/src/state/list/generations.rs,110,src,complete,2,generations.lsrk;owner.lsrk,K live and retirement stores and resumable preorder. Integrated tests pending
-engine/core-plan/src/state/list/invalidation.rs,134,src,untouched,0,,Interface planned
-engine/core-plan/src/state/list/nodes.rs,52,src,untouched,0,,Interface planned
-engine/core-plan/src/state/list/render.rs,193,src,untouched,0,,Interface planned
+engine/core-plan/src/state/list/invalidation.rs,134,src,partial,1,invalidation.lsrk,Enclosing and selective decisions. Rust resolves context and applies edits
+engine/core-plan/src/state/list/nodes.rs,52,src,partial,1,nodes.lsrk,Ordered fields and key bytes. Adapter marshals host Node and Value
+engine/core-plan/src/state/list/render.rs,193,src,partial,1,render.lsrk,Style read union and allowance. Rust owns callbacks and live records

@@ -86,4 +86,6 @@ def install(rust,work):
             std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join(format!("{name}.rs"))).unwrap();
     }
 ''')
+    from .overlay import overlay
+    overlay(src,change)
     return tree
