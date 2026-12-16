@@ -399,12 +399,18 @@ def build_checks(landed, names, data):
         '$LASER build $WORK/grid.lsrk --release --lean --json --target=wasm32 -o $WORK/grid.wasm',
     ]
     assert capture['commands'] == commands and capture['rung3'] is None
+    assert [c for c in data['commands'] if '$WORK/grid.lsrk' in c] == commands
     text, owners = groups.target_source(landed, names)
-    measured = capture['build_targets']
-    assert measured['sha256'] == digest(text) and measured['owners'] == owners
+    measured, combined = capture['build_targets'], data['build_targets']
+    assert measured['sha256'] == combined['sha256'] == digest(text)
+    assert measured['owners'] == combined['owners'] == owners
+    # Native archivers can give the same object different symbol index headers.
     for target in ('native', 'wasm32'):
-        report = measured[target]
-        assert report['bytes'] > 8 and report['approved'] > 0 and report['residual'] >= 0
+        report, other = measured[target], combined[target]
+        assert report['bytes'] > 8 and other['bytes'] > 8
+        assert report['approved'] == other['approved'] > 0
+        assert report['residual'] == other['residual'] >= 0
+    assert measured['wasm32']['bytes'] == combined['wasm32']['bytes']
     print('Joined native and wasm32 builds with Lean, owners', len(owners))
 
 

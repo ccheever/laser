@@ -216,7 +216,7 @@ seven lines of C and the owner probes add 30. No scaffolding counts as ported co
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 1353 | 3973 | 271 | 41 | 335 |
+| oracle | 1353 | 3979 | 271 | 41 | 335 |
 | geometry/oracle | 1911 | 582 | 783 | 71 | 1295 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
 | place/oracle | 2193 | 866 | 394 | 59 | 470 |

@@ -120,6 +120,25 @@ records 16 negative controls and the two compiler diagnostics.
 
 ## Verification
 
+The [combined capture](evidence.json) comes from a clean archive of
+2c51b72a2c. The full suite and its audit took 31 minutes 58 seconds,
+including the delay starting tools. The 20-minute build budget applies
+to the two production compiles above. Two workers ran all 11 group
+scripts, then the lead
+checked the shared interfaces, named lines and integrated solver.
+All 65 grid tests and 192 enabled block tests passed. The combined
+run included the same two production build commands and source as the
+isolated build. Subsequent changes separated host bindings from
+`build` and added inventory and result checks. The audit rejected
+seven alterations to the recorded commands, owners, source hash,
+artifact sizes and Lean counts.
+
+Apart from the two new commands and their results, only placement
+timing and temporary paths changed. The geometry, job loan and name
+stress captures matched byte for byte. In both the archive and
+checkout, all 466 group files retained their contents and modification
+times. The 585 fixed rejections were verified from stored results.
+
 The [compile-only tests](oracle/test_build.py) passed the two-call
 case and rejected 14 failed compiler outcomes and two invalid joins.
 All eight [mutation driver tests](oracle/test_sweeps.py) passed. No
@@ -146,7 +165,7 @@ group files unchanged. The additional job checks landed during this
 run. They passed separately and in the earlier build mode, which
 needed no Rust checkout but still checked generated bindings with rustc.
 
-The [committed combined run](evidence.json) used an archive of d95723054c
+An earlier combined run used an archive of d95723054c
 with the lead's fixed result checks staged before commit 733998ebfe.
 Both workers ran on 3214567e. It took 18 minutes 5 seconds. The joined
 solver, all 16 substitutions, replays, native comparisons and stock
@@ -305,9 +324,9 @@ on 4,096 trees including 459 refusals.
   The [handoff results](oracle/handoffs.json) include the test name
   and output hash.
 * All 30 shared records and 198 fields passed in both directions on
-  optimized native, sanitizer, Pilot and Wasm. The joined library had
-  3,970 Lean approvals and 2,140 sites retaining runtime checks. The
-  build passed with the Rust source path set to a missing directory.
+  optimized native, sanitizer, Pilot and Wasm. The core library without the seven owners
+  had 3,970 Lean approvals and 2,140 sites retaining runtime checks.
+  The complete build passed with a missing Rust source directory.
   Geometry, placement and frame passed that check separately in
   earlier runs.
 * The [ordinary grid comparison](oracle/matrix.json) matched all
