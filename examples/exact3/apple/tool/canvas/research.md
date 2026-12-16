@@ -137,3 +137,21 @@ Rust binary reproduced the Swift source ceiling violation. The three
 world failures reported that Metal could not execute due to the missing
 Metal Toolchain. Isolating the Cargo target fixed the duplicate carrier
 paths. Selecting Xcode for the tool tests fixed the SDK framework probe.
+
+Cargo stopped the package run after the library. Running every integration
+target separately yielded 214 passes, nine failures and 290 ignores in
+66 targets. Four main.rs tests passed. There were no doctests. A child
+test can print a second failure summary inside its parent. The receipt
+takes the final summary of each Cargo target and retains the diagnostic
+output separately. REPORT.md lists each failed target. No other group's
+test or implementation was changed.
+
+## Authoring friction
+
+The build summary has different forms for one and multiple modules.
+The checker handles both. On a grouped argument only the first parameter
+after edit is writable. Repeating edit for each slice fixed LSR0105.
+A private Rust Result alias initially shadowed the generated error type.
+The generated link source inside the original Rust function also contains
+column-zero closing braces. The installer now uses the following function
+to bound that replacement. No compiler change was necessary.

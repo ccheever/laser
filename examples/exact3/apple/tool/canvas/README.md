@@ -76,7 +76,7 @@ and failures. The report records historical attempts separately.
 
 ## Scaffolding
 
-The private oracle, comparison drivers and K probes total 1,420 lines.
+The private oracle, comparison drivers and K probes total 1,440 lines.
 The adapter has 510 Rust lines and a 79-line installer and runner. The
 shell entry has 13 lines. These counts exclude generated bindings, data,
 shared providers and vendored source. They earn no port credit.
