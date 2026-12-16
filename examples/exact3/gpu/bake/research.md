@@ -360,3 +360,27 @@ The generated checks compare arbitrary bytes across publication with
 Rust's input bytes, lossy compiler output and first-line boundaries.
 The recording tool supplies the library vector through compile_in. The
 631 tests passed on all arms. Lean approved 695 of 1,074 production sites.
+
+## Game selection and manifest dependency
+
+The Cargo overlay now builds the complete sibling manifest K library
+and applies its unchanged typed adapter in scratch. Native bake keeps
+the vendor helpers private in its generated module to avoid duplicate
+symbols. All source copies are compared before building. Older sweeps
+retain their original vendor input lists. The new fingerprint includes
+the added backend and adapter. The independent Rust differential and
+the isolated HLSL and transport probes still link stock manifest.
+The separate manifest build approved 833 of 1,374 sites. A disabled
+encoding call made the empty-game test fail with OverflowTrap.
+
+K searches the ordered game names before the host visits payloads.
+It checks digests, sets group lengths and emits original request
+indices. The adapter has one borrowed request slice and the index
+loan. It calls the platform for each job and projects the resulting
+typed fields. K sorts final keys, the manifest library encodes them.
+The host still selects the platform arm. The selected row packet
+must fit one loan. The generated comparison uses the original select,
+including its errors and the empty-game distinction. The new tests
+also cover a million recording range plans, effect probes, override
+names and shader keys apiece. The sweep refused 38 mutations and the
+two equivalent changes are in mutation-survivors.tsv.

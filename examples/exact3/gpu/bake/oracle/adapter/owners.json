@@ -63,11 +63,19 @@
     },
     "sha256": "c2c34ba9ad9478e42518b11d4f2196020f473c5f6d1afe8d299185d6881bbf38"
   },
+  "game.bake_game": {
+    "calls": {
+      "gb_key_order": 2
+    },
+    "sha256": "46495fa1c7d905c01f42d43b6cb076dfe6a10f851682c537057b27487aff6091"
+  },
   "game.select": {
     "calls": {
-      "gb_select": 1
+      "gb_census": 1,
+      "gb_census_error": 1,
+      "gb_lookup": 1
     },
-    "sha256": "c5053beea3d6a3b8c248ad7c9cfe524d4065957db9c24cc099166e6bc8070086"
+    "sha256": "6c687aca003a353d2938ead8fd3b800bc8bbc0b9580462c7fd114e0cc4343f72"
   },
   "metal.slot_text": {
     "calls": {

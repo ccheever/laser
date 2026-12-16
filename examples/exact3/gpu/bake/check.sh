@@ -13,6 +13,7 @@ for file in vendor/base/*/*.lsrk; do
     echo "$file matches snapshot ${latest##*/}"
 done
 for file in vendor/{device,manifest}/*.lsrk; do cmp "$file" "../${file#vendor/}"; done
+bash oracle/manifest.sh
 mkdir -p "$S/store"
 "$LASER" build owned/libraries.lsrk --owner Library --release --lean --emit-abi "$S/store" --static-lib "$S/store/liblibraries.a"
 python3 oracle/join.py >"$S/bake.lsrk"
@@ -42,7 +43,7 @@ if [[ $(uname -s) == Linux ]]; then
 fi
 "$S/oracle" >"$S/vectors"
 cmp oracle/vectors "$S/vectors"
-: >"$S/generated"
+"$S/oracle" generated 1000000 | tee "$S/generated"
 for vectors in oracle/owned/*.vectors; do
     module=${vectors##*/}
     module=${module%.vectors}

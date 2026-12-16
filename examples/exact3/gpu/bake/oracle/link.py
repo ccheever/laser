@@ -16,7 +16,7 @@ fixtures=fixtures.replace('use super::match_coordinate_type;', '')
 (s/'reflect.rs').write_text((src/'reflect.rs').read_text().replace('#[cfg(any(feature = "vulkan", target_os = "windows"))]','')+'\n'+Path('oracle/adapter/graph.rs').read_text()+Path('oracle/sampling.rs').read_text())
 for module,path in [('reflect',s/'reflect.rs'),('compiler',src/'compiler.rs'),('original',src/'coordinate_one.rs'),('adapter',Path('oracle/adapter/coordinate_one.rs').resolve())]:
     fixtures+=f'#[path="{path}"] mod {module};\n'
-(s/'ledger.rs').write_text((src/'game.rs').read_text()+'\n'+Path('oracle/adapter/ledger.rs').read_text()+Path('oracle/ledger.rs').read_text())
+(s/'ledger.rs').write_text((src/'game.rs').read_text()+'\n'+Path('oracle/adapter/ledger.rs').read_text()+Path('oracle/ledger.rs').read_text()+Path('oracle/owned/census.rs').read_text())
 fixtures+=f'#[path="{s}/ledger.rs"] mod ledger;\n'
 dx=(src/'dxil.rs').read_text()
 fixtures+='use std::collections::BTreeMap;\n'+dx[dx.index('const SAMPLER_INDEX_SPACE'):dx.index('pub struct DxilCompiler')]+dx[dx.index('fn direct_samplers'):dx.index('/// Translates one entry')]

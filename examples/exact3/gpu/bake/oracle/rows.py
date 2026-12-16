@@ -92,3 +92,10 @@ fn original(s:Stages,count:u32)->Result<u32,String>{
     text=(src/'rewrite.rs').read_text()
     fmt=stmt('format!(\n                "a recorded pipeline','));')
     (directory/'requested_original.rs').write_text('fn missing(stage:Stages,name:&[u8])->String{'+fmt+')}')
+    text=(src/'reflect.rs').read_text()
+    effect=stmt('let check = format!(', 'let module = naga::front::wgsl::parse_str(&check)')
+    template=message('WGSL override ')
+    text=(src/'rewrite.rs').read_text()
+    compact=stmt('fn compact_arena(', 'pub fn rewrite_frames(')
+    (directory/'more_original.rs').write_text('fn effect(source:&str)->String{'+effect+'check}\n'
+        +'fn denied(name:Option<&str>)->String{format!('+template+',name.unwrap_or("<unnamed>"))}\n'+compact)

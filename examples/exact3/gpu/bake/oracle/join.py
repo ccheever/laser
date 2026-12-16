@@ -11,6 +11,12 @@ def join():
     imports, lines = [], []
     for p in sources:
         for line in p.read_text().splitlines():
+            # The independent manifest library supplies these external
+            # symbols in Cargo. Keep bake's internal helpers private.
+            if p.parts[0]=='vendor' and line=='@export_abi':
+                continue
+            if p.parts[0]=='vendor' and line.startswith('pub fn '):
+                line=line[4:]
             if line.startswith('from "'):
                 if line not in imports:
                     imports.append(line)

@@ -12,8 +12,14 @@ def rows(path):
 
 
 def fingerprint(path, compiler):
-    files = [path, *sorted(p for p in Path('vendor').rglob('*') if p.is_file())]
+    # Earlier sweeps predate the separately linked manifest backend.
+    # Preserve their input file list and digest exactly as recorded.
+    vendor = sorted(p for p in Path('vendor').rglob('*') if p.is_file())
+    if path.parent==Path('.') or path.stem in {'reflect_table','dxc','diagnostic','pipeline','required','libraries'}:
+        vendor = list(map(Path,json.loads(Path('oracle/initial-vendors.json').read_text())))
+    files = [path,*vendor]
     if path.parent == Path('owned'):
+        if path.stem=='census': files.extend([Path('game.lsrk'),Path('types.lsrk')])
         if path.stem in ('diagnostic','required'): files.append(Path('output.lsrk'))
         files.extend([Path('owned/fields.lsrk'), Path('oracle/owned')/path.name,
                       Path('oracle/owned')/(path.stem+'.vectors'), Path('reflect.lsrk'),

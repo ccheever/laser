@@ -28,6 +28,8 @@ assert "PROVED" in (s / "verify.log").read_text().splitlines()[0]
 out["rung1"] = dict(
     verify="laser verify bake.lsrk --target=native64 --lean",
     command="laser build bake.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libbake.a",
+    manifest="bash oracle/manifest.sh",
+    manifest_proof=(s/"gm-build.log").read_text().splitlines()[2].strip(),
     owner="laser build owned/libraries.lsrk --owner Library --release --lean --emit-abi store --static-lib store/liblibraries.a",
     approved=approved, residual=residual,
     wasm="laser build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate")
@@ -43,7 +45,7 @@ out["rung2"] = dict(
               "python3 oracle/link.py", "oracle > vectors && cmp vectors oracle/vectors",
               "python3 oracle/replay.py", "laser test replay.lsrk --json",
               "oracle <owned module>_vectors and oracle <owned module> 1000000",
-              "oracle scale", "oracle hlsl", "python3 oracle/wasm.py",
+              "oracle scale", "oracle hlsl", "oracle generated 1000000", "python3 oracle/wasm.py",
               "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_suite --wasm-ld-arg -zstack-size=1048576",
               "node oracle/wasm.js", "python3 oracle/seeds.py"],
     generated=generated, vectors=len(vectors), cases_by_kind=Counter(line.split()[0] for line in vectors),
@@ -54,6 +56,8 @@ out["rung2"] = dict(
 out["archived_sweeps"] = dict(reproduce="bash oracle/sweeps.sh", files=counts(Path("oracle")))
 assert min(out["rung2"][key] for key in ("coordinate_generated","hlsl_generated"))>=1000000
 out["integration"] = results()
+out["integration"]["manifest_bypass_refused"]=int(re.search(r"(\d+) failed;", (s/"manifest-bypass.log").read_text()).group(1))
+assert out["integration"]["manifest_bypass_refused"]==1
 out["integration"]["vulkan_transport_double_bytes"]=(s/"transport.bin").stat().st_size
 out["integration"]["adapter_controls"] = json.loads((s/"owner-controls.json").read_text())
 bypass = (s / "bypass.log").read_text()

@@ -226,3 +226,28 @@ patch('rewrite.rs','    Ok((rewritten, sources.into_values()', '/// Copy the uni
 patch('rewrite.rs','    for (key, digest, stage, name) in requested', '    Ok(RewrittenRecording', (here/'required.rs').read_text())
 p=src/'rewrite.rs'
 p.write_text(p.read_text().replace('    collections::BTreeMap,\n',''))
+for original,width,keys in [
+    ('entries.sort_by_key(|e| (e.key, e.vertex_layouts_hash));',64,'[e.key.0,e.vertex_layouts_hash].concat()'),
+    ('entries.sort_by_key(|e| e.reflection.key);',32,'e.reflection.key.0'),
+]:
+    p=src/'game.rs'
+    t=p.read_text()
+    assert original in t
+    p.write_text(t.replace(original,f'''let keys=entries.iter().flat_map(|e|{keys}).collect::<Vec<_>>();
+            let mut ids=vec![0;entries.len()];
+            assert_eq!(crate::ffi::gb_key_order(&keys,{width},false,&mut ids).unwrap() as usize,entries.len());
+            let mut slots=entries.drain(..).map(Some).collect::<Vec<_>>();
+            let entries=ids.into_iter().map(|i|slots[i as usize].take().unwrap()).collect::<Vec<_>>();'''))
+
+# Use the sibling's unmodified K backend and typed argument conversions
+# for real Cargo execution. The independent Rust oracle stays untouched.
+import subprocess
+integrated=s/'integrated'
+if integrated.exists(): shutil.rmtree(integrated)
+subprocess.run(['python3','oracle/adapter/overlay.py','integrated'],cwd='vendor/manifest',
+               env=dict(os.environ,R=str(gpu)),check=True)
+shutil.copytree(integrated/'manifest/src',root/'manifest/src',dirs_exist_ok=True)
+(root/'manifest/build.rs').write_text('''fn main() {
+    println!("cargo:rustc-link-search=native={}",env!("S"));
+    println!("cargo:rerun-if-changed={}/libgm.a",env!("S"));
+}''')
