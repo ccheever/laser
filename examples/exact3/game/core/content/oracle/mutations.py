@@ -357,3 +357,10 @@ faults.extend([
     ([look_error], 'tag=3', 'tag=1', 580),
     ([look_error], 'bits: b', 'bits: a', 582),
 ])
+
+tracking = 'gc_content_record_look'
+faults.extend([
+    ([tracking], 'if bank.count==prior:', 'if false:', 590),
+    ([tracking], 'if inside: return 1', 'if inside: return 2', 590),
+    ([tracking], 'wake: false, faults:', 'wake: false, faults: 0', 590),
+])

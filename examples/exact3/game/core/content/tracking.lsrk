@@ -1,0 +1,28 @@
+// The caller lends the Look triples already present in the selected
+// scope, in acquisition order, with room for one more. Unrelated tags
+// cannot compare equal. Publish only a newly acquired dependency.
+// 0 no change, 1 active, 2 outside, 3 short or invalid loan.
+@export_abi
+pub fn gc_content_record_look(request, inside: bool, faults, row, key: u64, edit entries: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not request: return 0
+	if entries.len<3 or entries.len%3!=0: return 3
+	let prior=entries.len/3-1
+	var r=gc_read_begin(recording: true, wake: false, faults:)
+	var spare: FixedArray[u64, 1]=fixed_new()
+	var spill: FixedArray[u64, 1]=fixed_new()
+	var bank=r.outside
+	bank.count=prior
+	if inside:
+		if not gc_read_enter(edit recorder: r, owned: false, owner: GcEntity(index: 0, generation: 0)): return 3
+		r.reads=bank
+		if gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: entries, edit outside: spare.as_mut_slice(), op: 16, x: 3, y: row, z: key, step: 0)!=0: return 3
+		if not gc_read_leave(edit recorder: r, panicking: false): return 3
+		bank=r.reads
+	else:
+		r.outside=bank
+		if gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: spare.as_mut_slice(), edit outside: entries, op: 16, x: 3, y: row, z: key, step: 0)!=0: return 3
+		bank=r.outside
+	if bank.count==prior: return 0
+	if inside: return 1
+	return 2

@@ -101,6 +101,7 @@ tests.append((group/"oracle/resource_test.lsrk").read_text())
 tests.append((group/"oracle/style_test.lsrk").read_text())
 tests += looks.errors(vectors.splitlines(), literal)
 tests.append((group/"oracle/look_error_test.lsrk").read_text())
+tests.append((group/"oracle/tracking_test.lsrk").read_text())
 if os.environ.get("CONTENT_VECTOR_TEST")=="1":
     tests.append((group/"oracle/sample-budget.lsrk").read_text())
     tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/guards.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])

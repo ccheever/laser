@@ -58,6 +58,16 @@ or a wire width. Neither identifies a concrete type. Shared diagnostics
 now owns E0751 through E0754 text and typed receipts. Please expose the
 borrowed versus owned string distinction when projecting a receipt.
 
+Look reads now pass active or outside Look triples and the current
+faults through the published Reads recorder. K owns deduplication
+and the decision to append. Rust converts the new entry into the
+mixed dependency list owned by Frames. To retain that storage in K
+across callbacks we still need the same live recorder loan as Frames,
+with enter, leave and unwind integrated into the present driver.
+Please publish the registered LookRow conversion and bake operations
+per authored type, and the delivery hook for raising an owned Fragment.
+Release Wasm currently calls the existing panic bridge.
+
 ## Lending the stores
 
 The caller lends a live prefix of the six-word directory, its byte store

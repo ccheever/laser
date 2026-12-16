@@ -58,6 +58,10 @@ pub(crate) mod no {
         }
         Fragment::new(String::from_utf8(text).unwrap(), label, args)
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn missing(row: &'static str, key: &str) -> Fragment {
+        error(751, row, key, None, 0, 0)
+    }
     pub fn look_part(row: u64, key: u64) -> Fragment {
         error(753, "", "", None, row, key)
     }

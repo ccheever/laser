@@ -113,7 +113,7 @@ impl LookRows {
         bake: Option<crate::authoring::LookBake>,
         key: &str,
     ) -> T {
-        crate::look_read::read(rows, bake, key, 2, |_| unreachable!())
+        crate::look_read::read(rows, bake, key, 2, None)
     }
 }
 impl Sim {
