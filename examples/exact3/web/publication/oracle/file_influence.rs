@@ -30,7 +30,7 @@ fn file_probe() {
         },
         _ => unreachable!()
     };
-    let answer = if cfg!(rust_answer) { files.clone() } else { actual };
+    let answer = if cfg!(rust_answer) && name!="web_publication_missing" { files.clone() } else { actual };
     let (key, body) = files.pop_first().unwrap();
     let mut changed = key.into_bytes();
     changed[0] ^= 1;

@@ -101,7 +101,20 @@ for unit,entries in units.items():
     subprocess.run(['rustc','--edition=2021','-Awarnings',path,*flags,'-L',work,
                     '-lstatic=publication','-o',exe],env=env,check=True)
     alternate=work/('rust_answer_'+unit)
-    subprocess.run(['rustc','--edition=2021','-Awarnings','--cfg','rust_answer',path,*flags,
+    alternate_source=path
+    if unit=='file_compare':
+        real=Path('oracle/adapter/files.rs').resolve()
+        fake=work/'rust_missing.rs'
+        real_code=real.read_text()
+        assert real_code.count('pub fn missing(')==1
+        fake.write_text(real_code.replace('pub fn missing(', 'fn forwarded_missing(')+
+                        Path('oracle/rust_missing.rs').read_text())
+        alternate_source=alternate.with_suffix('.rs')
+        import json
+        old=json.dumps(str(real),ensure_ascii=False)
+        assert text.count(old)==1
+        alternate_source.write_text(prefix+text.replace(old,json.dumps(str(fake),ensure_ascii=False)))
+    subprocess.run(['rustc','--edition=2021','-Awarnings','--cfg','rust_answer',alternate_source,*flags,
                     '-L',work,'-lstatic=publication','-o',alternate],env=env,check=True)
     output=subprocess.check_output([exe],env=env,text=True)
     if unit=='dispatch':
