@@ -11,3 +11,12 @@ The remaining integration needs an agreed session-wide mapping between
 typed layout objects and K IDs. In particular the pinned shaper, shared
 Rc identity, Items::drop and PreparedRef consumers must migrate together.
 The current selection group lacks the complete te_settings_admit entry.
+
+The K session now additionally consumes shared/breaks.lsrk and
+shared/checkpoints.lsrk. It uses the core ID in the lease row as a
+table index. TePrepared.core is the corresponding lease slot. One
+session must keep that mapping stable until the final child release.
+The next integration needs te_settings_admit, te_itemize_steps and
+te_isolated_steps, plus the typed payload mapping. The bidi and CSS
+entry points are already available. The current session test consumes
+completed TeBreakEntry rows. Its owned arrays do not cross the Rust ABI.

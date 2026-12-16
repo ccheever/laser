@@ -78,3 +78,58 @@ and adapted traces agree, including the saturated byte estimate and
 header flags for the footprint corpus. In bench.json the corpus
 K/Rust ratio is 0.977 (0.797–1.111). Switches cost 2.267 times Rust
 (2.259–2.281). Median times include the Rust runtime bridge.
+
+## Session storage and language assessment
+
+[observed] The K session takes completed break rows from the shared
+module. It charges before appending, resumes a pending step once,
+stores two state IDs only in editable mode and rolls back a point if
+the matching state cannot be stored. It publishes one lease after both
+the edit and core rows fit. A missing settings ID retracts both. The
+three native arms and Wasm run the same owner tests. Cargo consumers
+still read vectors and Rc values. The additional ownership evidence
+does not upgrade either source file.
+
+[observed] The current compiler rejects a borrowed slice in a record
+and a host callback at a public entry. The two minimal sources are
+../oracle/limits/loan.lsrk and ../oracle/limits/request.lsrk. Integer
+indices and generation checks were sufficient for the isolated
+reply and cancellation tests. Native and Wasm both needed the explicit
+guard before incrementing the terminal drain count. Keeping long record
+initializers on one line and repeating argument labels for a 22-field
+header made review harder. The checker did detect a swapped argument.
+
+[inferred] Keep K unchanged for this experiment. First migrate the
+style and shaper payload stores at the common session boundary, then
+measure a direct K caller. A new callback primitive would require a
+new proof of identity across suspension, re-entry and cleanup. There
+is no evidence here for proposing a language change. No sub-RFC.
+No independent review was performed. The lane brief forbids other
+agents, reviewers and remote commands, so the Astra, Fable and Neon
+seats are open. Shipping Rust stays in place.
+
+[observed] All table and scheduling helpers come from this group's
+sources and the lead's frozen files. No private copy of another crate
+or base helper was needed. The release benchmark uses the counting
+allocator from prepared_footprint.rs and includes the retained Vec
+shell. It records live Rust heap differences, not transient peak
+memory, allocator metadata or independent K arena residency. The
+paired control always runs last, so it cannot remove process-order
+effects. The traces and timings do not establish parity.
+
+## Final checks
+
+[observed] The main replay matched 1,839 Rust vectors. The session
+matched another 56. All 24 runtime entry checks detected a bypass
+with the expected stock digest. The 34 targeted mutations failed as
+expected. The first table sweep exposed a missing rollback assertion.
+A capacity case now checks the point count after a failed state append.
+The repeat rejected 40 of 40 table mutations and 275 of 280 other
+mutations. The remaining five preserve results for valid Flow loans,
+bounded page counts and saturating sums. See mutation-survivors.tsv
+for the argument at each site. No survivor counts as a rejection.
+
+[observed] The combined engine built for native64 and wasm32. That
+checks linkage across groups. The Cargo comparison exercises only
+the entries in this group's adapter. This distinction matters for
+the open ownership and producer dependencies in BLOCKERS.md.

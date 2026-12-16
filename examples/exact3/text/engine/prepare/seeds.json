@@ -1,0 +1,138 @@
+{
+  "credit": {
+    "sha256": "9cd79a05def80cf69ebabed0689d4c92480444fb87039329943c6adc3133e9e2",
+    "failed": 2
+  },
+  "cancel": {
+    "sha256": "aab8785288a3f223b2e50d4437a732ec7af18c6a9146a380a0aa3120f1954268",
+    "failed": 1
+  },
+  "byte_limit": {
+    "sha256": "c7c67f8e760268167b60a0c9bbb21833d6bfb4acd00fade140017f1ae25bfbdf",
+    "failed": 1
+  },
+  "minimum": {
+    "sha256": "d33490b01e545c3ea4cb6bc1abffbe7ddfba0ede736ab29e9e5c0a412372d6c6",
+    "failed": 1
+  },
+  "forced": {
+    "sha256": "0f950d56e706f694e4aaffc91151da60053b062dccf410e6b68a9d36fff0efe7",
+    "failed": 1
+  },
+  "emergency": {
+    "sha256": "a3b39ed6c80b274a604a18bc710670bdf279f8f3f2356abe2ba78e0818b7d82e",
+    "failed": 1
+  },
+  "trim_left": {
+    "sha256": "d98e44d850b0df7ef26508137333e0924417cdfa16b62f09610cba80de373cf3",
+    "failed": 3
+  },
+  "trim_right": {
+    "sha256": "424731bfdea08ab1dbf4b4a0951aec45cb9c65fc2fb73b0c202e2b9fa6fdf86a",
+    "failed": 3
+  },
+  "place": {
+    "sha256": "7f4a1adeb8bf47fc9cbbd03e3634b3f0fec1ba4a64635b5db4eb87d2896660c6",
+    "failed": 2
+  },
+  "last": {
+    "sha256": "050ae535ecf41304e94bdeab9be7198bce2a6a795ea837b0c18b6a5ce0942f61",
+    "failed": 1
+  },
+  "lower": {
+    "sha256": "070015e18458ea3a73e59fc957dc9b0e9f7e2398f503b96577a4783544d64592",
+    "failed": 1
+  },
+  "row": {
+    "sha256": "f98305c0aea6fefaffe05b388e466641a247efc4df786ace50e820648081138d",
+    "failed": 1
+  },
+  "letter": {
+    "sha256": "b95c599ae47a13f5846e3ab0131e64f543e6ad957fc6208ea1e6d9b2f803b031",
+    "failed": 1
+  },
+  "word": {
+    "sha256": "3fd4069dbbb1507af097ce74bd1db5ef06eeab564e69da44eafea9786f771352",
+    "failed": 1
+  },
+  "prefix": {
+    "sha256": "a2e66cf7e8144411e2a8b23e4fef39181fd22545907fc68a6baee97b5f777ea9",
+    "failed": 1
+  },
+  "removed": {
+    "sha256": "498d14c56e06320dd36a48154d41c701bb467a25d129255afcd7e34f916a391f",
+    "failed": 1
+  },
+  "retained": {
+    "sha256": "b3c13259bfcc2d4937e226ff72ad5f4eae96df66b33eaee966cbabb687aaf0d2",
+    "failed": 1
+  },
+  "inline_limit": {
+    "sha256": "fa2fecb2229da538a01032b4c0eca3f823a0e753f853788edff7123f88887b8c",
+    "failed": 3
+  },
+  "tab_stop": {
+    "sha256": "b45c6683beb5c53d27b6f6f1c9538535822cef0d2069701edbf3949b81e0740e",
+    "failed": 1
+  },
+  "space_join": {
+    "sha256": "f9f81fa2076b74d02e20269a34389c94f88f2d1ddca11daa15bad1d8485c7be7",
+    "failed": 2
+  },
+  "rare_calc": {
+    "sha256": "99fa7f9b047956db31c4952cadbd1a095eafecb11bebbbe817598368b5ce049a",
+    "failed": 1
+  },
+  "uniform": {
+    "sha256": "1292e6c65a5a63250382e36f78375da5423db35a4bf547fbdb58965280ec7d4f",
+    "failed": 1
+  },
+  "cursive": {
+    "sha256": "ab05549113dede43d71f8896e47c9b2729a5737f1805e383b5e089e29b250002",
+    "failed": 3
+  },
+  "emergency_check": {
+    "sha256": "dc2510e4d9bc3960fa3b7f096b12cb7cc0940929df579429067101c63eff6b68",
+    "failed": 3
+  },
+  "emergency_exact": {
+    "sha256": "00d22b247d66643f5ec11cf3a6298b1e04dce586ecd12b1e4ddef26da216917b",
+    "failed": 1
+  },
+  "offer_width": {
+    "sha256": "3ad68f899f14fc442d7430376da0e8cb918beaf845c55be42da748d1d20d9a24",
+    "failed": 3
+  },
+  "base_limit": {
+    "sha256": "9a539507fe849943fa198593f76eb0649718f69248896b21a2c3017dd8ffe57b",
+    "failed": 4
+  },
+  "joining_run": {
+    "sha256": "53a841b99b694ed5ef96c41b4e1017718da5c07885e0337ffa90b0b671c2eda6",
+    "failed": 3
+  },
+  "hang": {
+    "sha256": "08458469b5886dc7403e6e82ab0c9ec288421ba07d21d5d3840cb1a828f54a81",
+    "failed": 2
+  },
+  "ticket": {
+    "sha256": "71104c33445223df667c9a7e0cd5ff07a704f80037c73110a38c384a26947591",
+    "failed": 2
+  },
+  "release": {
+    "sha256": "c9729ec2b8140d1b13e500f91018fd674b1f6305a78e98568cc4b5da55b74a7a",
+    "failed": 2
+  },
+  "queue": {
+    "sha256": "b71c49afae04b454933fbcf2a32cf5b20bddcd6854e5fdcbd132ed633ad8102d",
+    "failed": 1
+  },
+  "glyph_order": {
+    "sha256": "c66f94ae1e5207aa0854b81105495dd8306c520631e3b166ec8c7ca874ec8e3e",
+    "failed": 4
+  },
+  "glyph_sum": {
+    "sha256": "d56a411868cf223859809badba48dabaaee06519f16825edf8ce432c701495a4",
+    "failed": 2
+  }
+}

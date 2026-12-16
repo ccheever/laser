@@ -18,5 +18,12 @@ if [[ "${1:-}" == bench ]]; then
     exec python3 oracle/bench.py
 fi
 export PYTHONPATH="../oracle"
+if [[ "${1:-}" == k ]]; then
+    export TMPDIR="$TMPDIR/k" RUST_TREE="$TMPDIR/no-reference"
+    mkdir -p "$TMPDIR"
+    python3 oracle/k.py
+    exec python3 oracle/tables.py test
+fi
+if [[ "${1:-}" == tables ]]; then shift; exec python3 oracle/tables.py "$@"; fi
 if [[ "${1:-}" == sweep ]]; then exec python3 oracle/sweep.py run; fi
 exec python3 oracle/check.py "$@"

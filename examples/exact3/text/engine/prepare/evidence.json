@@ -9,15 +9,15 @@
     "1": {
       "lean": {
         "native64": {
-          "approved": 40,
-          "residual": 5
+          "approved": 51,
+          "residual": 6
         },
         "wasm32": {
-          "approved": 40,
-          "residual": 5
+          "approved": 51,
+          "residual": 6
         }
       },
-      "wasm": 22,
+      "wasm": 26,
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
@@ -63,9 +63,11 @@
         "$LASER test hang.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test ticket.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test release.lsrk --target=native64 --native-timeout-ms 3600000 --json",
-        "$LASER test queue.lsrk --target=native64 --native-timeout-ms 3600000 --json"
+        "$LASER test queue.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test glyph_order.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test glyph_sum.lsrk --target=native64 --native-timeout-ms 3600000 --json"
       ],
-      "passed_per_arm": 22,
+      "passed_per_arm": 26,
       "mutations_refused": {
         "credit": 2,
         "cancel": 1,
@@ -98,9 +100,12 @@
         "hang": 2,
         "ticket": 2,
         "release": 2,
-        "queue": 1
+        "queue": 1,
+        "glyph_order": 4,
+        "glyph_sum": 2
       },
       "vectors": {
+        "glyphs": 192,
         "facts": 400,
         "jobs": 130,
         "views": 959,
@@ -108,16 +113,31 @@
         "filters": 83
       },
       "sha256": {
+        "glyphs": "4534b96c5019723b6fc1540e371ba588180a03ebf12ca7a5459f8d435917902b",
         "facts": "b4d673aa43f00a459745139fdd26ecbc9cde9db9d67976eb7ee994443ad79b46",
         "jobs": "9b048dfbeebb55f503bda43019a9f52dd91bb9609dc9e556fb885f4c0ff66f1b",
         "views": "b83e0c981d30d26d8802f9c5e38a709f7a34e93ab4e2e944f80ece436edd5e08",
         "prep": "75930ce6bded47119cfe87940081afda2176a617e68ee9226c31c5aedb543bae",
         "filters": "02fce45fed551e373214c0a2e17f5c77547387d17612d551bcda8a3b4ca1346a"
+      },
+      "sweep": {
+        "commands": [
+          "./check.sh sweep",
+          "python3 oracle/sweep.py"
+        ],
+        "sha256": {
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": "8615997038962f8ed73abb604ce7c82683f0067b1116714c244852f8f0c6ec83",
+          "table": "2c67b17ebe2e3bc64824c2b0667e17a7fd1d594237e93904f66bc0f96b494a5f"
+        },
+        "tried": 280,
+        "survivors": 5
       }
     },
     "3": {
       "extra": {
         "faults": {
+          "generated_per_entry": 1048576,
           "refused": [
             "te_end_place",
             "te_filter_break",
@@ -130,12 +150,14 @@
             "te_prepare_exact_check",
             "te_prepare_exact_finish",
             "te_prepare_exact_start",
+            "te_prepare_glyph",
             "te_prepare_hang",
             "te_prepare_header",
             "te_prepare_inline",
             "te_prepare_offer",
             "te_prepare_rare",
             "te_prepare_spaces",
+            "te_prepare_span",
             "te_prepare_tab",
             "te_prepare_width",
             "te_retained",
@@ -158,12 +180,14 @@
           "te_prepare_exact_check",
           "te_prepare_exact_finish",
           "te_prepare_exact_start",
+          "te_prepare_glyph",
           "te_prepare_hang",
           "te_prepare_header",
           "te_prepare_inline",
           "te_prepare_offer",
           "te_prepare_rare",
           "te_prepare_spaces",
+          "te_prepare_span",
           "te_prepare_tab",
           "te_prepare_width",
           "te_retained",
@@ -182,12 +206,14 @@
           "te_prepare_exact_check",
           "te_prepare_exact_finish",
           "te_prepare_exact_start",
+          "te_prepare_glyph",
           "te_prepare_hang",
           "te_prepare_header",
           "te_prepare_inline",
           "te_prepare_offer",
           "te_prepare_rare",
           "te_prepare_spaces",
+          "te_prepare_span",
           "te_prepare_tab",
           "te_prepare_width",
           "te_retained",
@@ -206,6 +232,7 @@
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --lib --no-run --message-format=json)",
         "(cd $TMPDIR/stock && TE_BYPASS= $TMPDIR/target/debug/build/exact-text/60cbd4072b473102/out/exact_text-60cbd4072b473102 te_prepare_trace)",
         "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --lib --no-run --message-format=json)",
+        "(cd $TMPDIR/integrated && $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_projection_generated --nocapture)",
         "(cd $TMPDIR/integrated && TE_BYPASS= $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
         "(cd $TMPDIR/integrated && TE_BYPASS=te_end_place $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
         "(cd $TMPDIR/integrated && TE_BYPASS=te_filter_break $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
@@ -218,12 +245,14 @@
         "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_exact_check $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
         "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_exact_finish $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
         "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_exact_start $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_glyph $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
         "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_hang $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
         "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_header $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
         "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_inline $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
         "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_offer $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
         "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_rare $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
         "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_spaces $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_span $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
         "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_tab $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
         "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_width $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
         "(cd $TMPDIR/integrated && TE_BYPASS=te_retained $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
@@ -241,6 +270,7 @@
         }
       },
       "bypassed": [
+        "Run projection and glyph advance scatter",
         "Header and safety flags, tab stops, space ranges, optional tables, hanging and joining decisions, offer and base reads",
         "Outer poll budget, transitions and cancellation handoff",
         "Checked break offset and read-only offer width changes",
@@ -248,5 +278,43 @@
         "Layout and intrinsic break filters, inline trim and trailing place scan"
       ]
     }
+  },
+  "session_tables": {
+    "commands": [
+      "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
+      "$LASER test tables_test.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+      "$LASER verify tables.lsrk --lean --target=native64 --json",
+      "$LASER build tables.lsrk --release --lean --target=native64 --emit-abi tables",
+      "$LASER verify tables.lsrk --lean --target=wasm32 --json",
+      "$LASER build tables.lsrk --release --lean --target=wasm32 -o tables.wasm",
+      "$LASER build tables_test.lsrk --release --lean --target=wasm32 -o replay.wasm",
+      "node $ENGINE/prepare/oracle/wasm.mjs"
+    ],
+    "lean": {
+      "native64": {
+        "approved": 41,
+        "residual": 5
+      },
+      "wasm32": {
+        "approved": 41,
+        "residual": 5
+      }
+    },
+    "wasm": 5,
+    "passed_per_arm": 5,
+    "vectors": {
+      "tables": 56
+    },
+    "sha256": {
+      "tables": "e8c00a9b4496ffb5c74835c9880cae1e638c7b2edce56c0f6c8981779d8c25e5"
+    },
+    "sweep": {
+      "inputs": "dc0fce5209817f257a252d22e4d834585593f887e18f4cab0ed7adccdf7aace9",
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "table": "1090ace4414cb6deb285f0841107810d5624358c9c68135cfed427fb64d40cf0"
+    },
+    "tried": 40,
+    "survivors": [],
+    "note": "K fixture sessions only. Rust retains typed table storage in the Cargo adapter."
   }
 }
