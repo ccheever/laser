@@ -168,30 +168,32 @@ if mode=='bench':
     sys.exit()
 
 cargo=['cargo','build','--offline','--locked','-p','exact-android-tool','--lib','--message-format=json']
-artifacts=[json.loads(x) for x in run(*cargo,cwd=tree).splitlines()]
-candidates={}
-for obj in artifacts:
-    if obj['reason']!='compiler-artifact': continue
-    for f in obj['filenames']:
-        if f.endswith(('.rlib','.dylib','.so')):
-            cmd+=['-L','dependency='+str(Path(f).parent)]
-            if obj['target']['name'] in ('exact_android_tool','sha2','serde_json','serde','toml','ring','tempfile','exact_delivery') and f.endswith('.rlib'):
-                candidates.setdefault(obj['target']['name'],[])
-                if f not in candidates[obj['target']['name']]: candidates[obj['target']['name']].append(f)
-# Cargo builds serde twice (host build scripts and the target library) and
-# reports both in completion order. Keep the one set of libraries in which a
-# derive from `serde` is accepted by `toml`, `serde_json` and `exact_delivery`.
+def libraries(artifacts):
+    """The -L and --extern arguments for one consistent set of Cargo libraries."""
+    args=[]
+    candidates={}
+    for obj in artifacts:
+        if obj['reason']!='compiler-artifact': continue
+        for f in obj['filenames']:
+            if f.endswith(('.rlib','.dylib','.so')):
+                args+=['-L','dependency='+str(Path(f).parent)]
+                if obj['target']['name'] in ('exact_android_tool','sha2','serde_json','serde','toml','ring','tempfile','exact_delivery') and f.endswith('.rlib'):
+                    candidates.setdefault(obj['target']['name'],[])
+                    if f not in candidates[obj['target']['name']]: candidates[obj['target']['name']].append(f)
+    # Cargo builds serde twice (host build scripts and the target library) and
+    # reports both in completion order. Keep the one set of libraries in which a
+    # derive from `serde` is accepted by `toml`, `serde_json` and `exact_delivery`.
+    probe=work/'externs.rs'
+    probe.write_text('#[derive(serde::Deserialize,serde::Serialize)] struct P{_a:u8}\n'
+        'fn _f(x:&exact_delivery::BinaryEnvelope)->bool{let _:Result<P,_>=toml::from_str("_a=1");let _:Result<P,_>=serde_json::from_str("{}");serde_json::to_vec(x).is_ok()}\nfn main(){}\n')
+    names=sorted(candidates)
+    for choice in itertools.product(*(candidates[n] for n in names)):
+        trial=[a for n,f in zip(names,choice) for a in ('--extern',n+'='+f)]
+        if subprocess.run([*cmd[:5],*args,*trial,'--emit=metadata','-o',work/'externs.rmeta',probe],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+            return args+trial
+    raise RuntimeError('no consistent set of Cargo libraries for the oracle')
 import itertools
-probe=work/'externs.rs'
-probe.write_text('#[derive(serde::Deserialize,serde::Serialize)] struct P{_a:u8}\n'
-    'fn _f(x:&exact_delivery::BinaryEnvelope)->bool{let _:Result<P,_>=toml::from_str("_a=1");let _:Result<P,_>=serde_json::from_str("{}");serde_json::to_vec(x).is_ok()}\nfn main(){}\n')
-names=sorted(candidates)
-for choice in itertools.product(*(candidates[n] for n in names)):
-    trial=[a for n,f in zip(names,choice) for a in ('--extern',n+'='+f)]
-    if subprocess.run([*cmd[:5],*cmd[9:],*trial,'--emit=metadata','-o',work/'externs.rmeta',probe],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
-        cmd+=trial
-        break
-else: raise RuntimeError('no consistent set of Cargo libraries for the oracle')
+cmd+=libraries([json.loads(x) for x in run(*cargo,cwd=tree).splitlines()])
 run(*cmd,'oracle/world.rs')
 measured={}
 def compare(exe):
@@ -232,17 +234,7 @@ if mode=='overflow':
     counts=lambda text:sorted(l for l in text.splitlines() if l.startswith('COUNT'))
     unchecked_env=dict(os.environ,CARGO_PROFILE_DEV_OVERFLOW_CHECKS='false',CARGO_TARGET_DIR=str(work/'wrapping'))
     wrapping=[json.loads(x) for x in subprocess.run(cargo,cwd=tree,env=unchecked_env,check=True,capture_output=True,text=True).stdout.splitlines()]
-    # Same libraries, rebuilt: every -L and --extern path moves to the new
-    # target directory, matched by file name.
-    rebuilt={Path(f).name:f for o in wrapping if o['reason']=='compiler-artifact' for f in o['filenames']}
-    pairs=list(zip(cmd[9::2],cmd[10::2]))
-    assert all(flag in ('-L','--extern') for flag,_ in pairs),pairs
-    externs=[]
-    for flag,value in pairs:
-        if flag=='-L': continue
-        name,path=value.split('=',1)
-        externs+=['--extern',name+'='+rebuilt[Path(path).name]]
-    externs+=[a for d in sorted({str(Path(f).parent) for f in rebuilt.values() if f.endswith(('.rlib','.dylib','.so'))}) for a in ('-L','dependency='+d)]
+    externs=libraries(wrapping)
     off_bin=work/'parts-wrapping'
     run(*cmd[:7],'-C','overflow-checks=off','-o',off_bin,*externs,work/'parts.rs')
     off=subprocess.run([off_bin],text=True,capture_output=True)
