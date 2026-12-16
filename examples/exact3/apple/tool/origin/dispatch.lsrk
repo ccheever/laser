@@ -1,32 +1,15 @@
 from "types.lsrk" import AtOriginTarget, AtOrigin, AtOriginCollection
 
-// Contract spans use one-based byte columns. Clamp to the line before
-// rounding down to a UTF-8 boundary, including an initial BOM in the count.
-fn at_origin_column(text: Slice[u8], start, end, col: u32) -> u32:
-	facets fuel
-	if col==0: return start
-	var pos=end
-	if col-1<end-start: pos=start+(col-1)
-	while pos>start and pos<text.len and (text[pos]&192)==128:
-		pos-=1
-	return pos
-
+// The ABI packs both byte indices into one word for ordinary source
+// buffers. A maximal-size input uses the provider's independent status
+// and pair directly, since u32::MAX is a valid byte position.
 @export_abi
 pub fn at_origin_range(text: Slice[u8], line, col, last: u32) -> u64:
 	facets fuel
-	if line==0 or base_validate(text)!=as_u64(text.len): return 0xffffffffffffffff
-	var p: u32=0
-	var current: u32=1
-	while current<line:
-		if p==text.len: return 0xffffffffffffffff
-		if text[p]==10: current+=1
-		p+=1
-	var end=p
-	while end<text.len and text[end]!=10: end+=1
-	let a=at_origin_column(text:, start: p, end:, col:)
-	var finish=a
-	if last>col: finish=at_origin_column(text:, start: p, end:, col: last)
-	return (as_u64(finish)<<32)|as_u64(a)
+	var pair: FixedArray[u32, 2]=fixed_new()
+	let status=cli_span_byte_range(src: text, line:, col:, end_col: last, edit pair: pair.as_mut_slice())
+	if status!=1: return 0xffffffffffffffff
+	return (as_u64(pair[1])<<32)|as_u64(pair[0])
 
 // A synchronous provider is requested once per stage. Errors short circuit
 // the compiler and target check before either publication or admission.

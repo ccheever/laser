@@ -35,8 +35,8 @@ def check(root,work,tree,env):
     src=folder/'linked/apple/tool/src/build'
     linked=work/'providers'
     folder.mkdir(exist_ok=True)
-    if not src.exists():
-        shutil.copytree(linked/'linked',folder/'linked',symlinks=True)
+    if (folder/'linked').exists(): shutil.rmtree(folder/'linked')
+    shutil.copytree(linked/'linked',folder/'linked',symlinks=True)
     for file in ('liborigin.a','traced.rs'):
         put_bytes=(linked/file).read_bytes()
         if not (folder/file).exists() or (folder/file).read_bytes()!=put_bytes:

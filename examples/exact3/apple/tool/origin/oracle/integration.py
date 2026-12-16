@@ -29,6 +29,7 @@ def overlay(root,work,tree):
     src=(reference/'account_origin.rs').read_text()
     pre=src[:src.index('/// The sign-in record an account product carries')]
     put(build/'account_origin.rs',pre+(adapter/'account.rs').read_text()+'\n'+src[src.index('#[cfg(test)]\n#[path'):])
+    if work.name=='providers': selected_inputs(root,build)
     for path in ('account_origin_tests.rs','origin_tests.rs','origin_product_tests.rs'):
         assert (build/path).read_bytes()==(reference/path).read_bytes()
     abi=(work/'abi/group.rs').read_text()
@@ -86,3 +87,28 @@ def providers(root,tool,reference):
     ledger=(reference.parent/'ledger.rs').read_text()
     live=extract(ledger,'pub fn live_symbols(')
     put(tool/'src/ledger.rs',ledger.replace(live,(root/'oracle/adapter/live.rs').read_text()))
+
+def selected_inputs(root,build):
+    # Reuse the selection owner's row projection and eight checked calls
+    # only at origin call sites. Leave unrelated consumers on their paths.
+    adapter=root/'../selection/oracle/adapter'
+    header=(adapter/'views.rs').read_text()
+    views=header[:header.index('\n}',header.index('pub fn project('))+2]
+    code=['pub mod checks {','use crate::build::origin_k as k;',
+          'use exact_plan::{EventKind,Plan};','mod at_views {',views,'}','use at_views::project;']
+    for module,names in [
+        ('queries',['native','alerts','separator_keys']),
+        ('fields',['field_submit','field_policy','field_completion','field_handles']),
+        ('canvas',['app_drawers_requested']),
+    ]:
+        text=(adapter/(module+'.rs')).read_text()
+        for name in names:
+            start=text.rfind('\n',0,text.index('fn '+name+'('))+1
+            body=text[start:text.index('\n}',start)+2]
+            code.append(body.replace('super::at_views::','at_views::').replace('crate::at_bridge::','k::'))
+    bridge=build/'origin_k.rs'
+    put(bridge,bridge.read_text()+'\n'+'\n'.join(code)+'\n}\n')
+    auth=build/'account_origin.rs'
+    put(auth,auth.read_text().replace('use crate::selection;','use super::origin_k::checks as selection;'))
+    origin=build/'origin.rs'
+    put(origin,origin.read_text().replace('crate::selection::app_drawers_requested','k::checks::app_drawers_requested'))

@@ -42,7 +42,13 @@ fn select_collection(source:&Path,target:Target<'_>,compiled:CompiledCollection,
     }
     let (pm,mut o)=Origin::select(source,target,compiled,collection_declaration_range)?;
     if decision==6{return Err(o.window_refusal(source))}
-    o.account=account.unwrap();
+    // Stage the authenticated bytes in their own zero-or-one slot.
+    let staged=account.unwrap();
+    let mut c=k::AtOriginCollection{tag:u32::MAX,payload:u32::MAX};
+    let mut record=k::AtOrigin{envelope:u32::MAX,range:u32::MAX,collection:u32::MAX,account:u32::MAX};
+    assert!(k::at_origin_publish(0,o.range.as_ref().map_or(u32::MAX,|_|0),o.collection as u32,
+        staged.as_ref().map_or(u32::MAX,|_|0),&mut c,&mut record).unwrap());
+    o.account=staged.into_iter().nth(record.account as usize);
     Ok((pm,o))
 }
 
@@ -81,8 +87,15 @@ impl Origin {
 
 pub fn collection_declaration_range(map:&SourceMap)->Option<Range>{
     let (file,text,span)=map.collection_source()?;
-    let pair=k::at_origin_range(text.as_bytes(),span.line,span.col,span.end_col).unwrap();
-    if pair==u64::MAX{return None}
+    let pair=if text.len()==u32::MAX as usize{
+        let mut bounds=[0;2];
+        if k::cli_span_byte_range(text.as_bytes(),span.line,span.col,span.end_col,&mut bounds).unwrap()!=1{return None}
+        u64::from(bounds[0]) | (u64::from(bounds[1])<<32)
+    }else{
+        let pair=k::at_origin_range(text.as_bytes(),span.line,span.col,span.end_col).unwrap();
+        if pair==u64::MAX{return None}
+        pair
+    };
     Some(Range{file:file.to_string_lossy().into_owned(),start:pair as u32 as usize,end:(pair>>32)as usize,
         line:span.line as usize,column:span.col as usize})
 }

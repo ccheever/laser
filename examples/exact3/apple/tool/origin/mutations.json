@@ -1,10 +1,10 @@
 {
-  "identity": "96a2e6a15ac160377f7b07dcabc78ca24eb6d211ee1e1fcac7d83dc5d734a801",
+  "identity": "7542b6a294d99e5eef468d0928c08af9095737a5305b164c5ea646ac87da1669",
   "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "command": "kmutate FILE --root . --run \"python3 -B sweep.py\" --max 3 --jobs 2 --timeout 600 --out FILE.tsv",
   "results": {
     "transport.lsrk": {
-      "log": "kmutate: transport.lsrk: 2 possible faults, trying 2; unchanged copy passed in 3 s\nkmutate: transport.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+      "log": "kmutate: transport.lsrk: 2 possible faults, trying 2; unchanged copy passed in 2 s\nkmutate: transport.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
       "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ntransport.lsrk\t4\t1\tnot\t(removed)\trefused\t2\treturn enabled and not account\ntransport.lsrk\t4\t1\tand\tor\trefused\t2\treturn enabled and not account\n"
     },
     "assets.lsrk": {
@@ -16,20 +16,20 @@
       "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\naccount.lsrk\t32\t1\t>\t>=\trefused\t2\tif c==0xffffffff or as_u32(step>>32)>end: return -9223372036854775807\naccount.lsrk\t32\t1\tor\tand\trefused\t2\tif c==0xffffffff or as_u32(step>>32)>end: return -9223372036854775807\naccount.lsrk\t104\t1\tmanifest==1\ttrue\trefused\t2\tif manifest==1: return 2\n"
     },
     "dispatch.lsrk": {
-      "log": "kmutate: dispatch.lsrk: 269 possible faults, trying 3; unchanged copy passed in 2 s\nkmutate: dispatch.lsrk: 3 seeded, 2 refused, 0 timed out, 1 SURVIVED\n  SURVIVED dispatch.lsrk:28  `>` -> `>=`   if last>col: finish=at_origin_column(text:, start: p, end:, col: last)\n",
-      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ndispatch.lsrk\t28\t1\t>\t>=\tSURVIVED\t3\tif last>col: finish=at_origin_column(text:, start: p, end:, col: last)\ndispatch.lsrk\t49\t1\ttarget.tag==2\ttrue\trefused\t2\tif target.tag==2: return 4\ndispatch.lsrk\t110\t1\tcode!=2\tfalse\trefused\t3\tif code!=2: n=num_byte(edit dst:, pos: n, c: 46)\n"
+      "log": "kmutate: dispatch.lsrk: 215 possible faults, trying 3; unchanged copy passed in 2 s\nkmutate: dispatch.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ndispatch.lsrk\t21\t1\tfailed\tfalse\trefused\t2\tif failed: return 5\ndispatch.lsrk\t29\t1\tauthority==2\tfalse\trefused\t2\tif authority==2: return 1\ndispatch.lsrk\t62\t1\ttrue\tfalse\trefused\t2\treturn true\n"
     },
     "startup.lsrk": {
       "log": "kmutate: startup.lsrk: 192 possible faults, trying 3; unchanged copy passed in 2 s\nkmutate: startup.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
-      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nstartup.lsrk\t52\t1\tnot simulator\tfalse\trefused\t2\tif not simulator: n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_WITNESS)\nstartup.lsrk\t54\t1\tsimulator\tfalse\trefused\t3\tif simulator:\nstartup.lsrk\t85\t1\tkey==12\tfalse\trefused\t3\tif key==12: n=ks_append(edit dst:, pos: 0, word: b\"Use an Apple toolchain that carries this collection on the selected product\")\n"
+      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nstartup.lsrk\t52\t1\tnot simulator\tfalse\trefused\t2\tif not simulator: n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_WITNESS)\nstartup.lsrk\t54\t1\tsimulator\tfalse\trefused\t2\tif simulator:\nstartup.lsrk\t85\t1\tkey==12\tfalse\trefused\t2\tif key==12: n=ks_append(edit dst:, pos: 0, word: b\"Use an Apple toolchain that carries this collection on the selected product\")\n"
     },
     "link.lsrk": {
       "log": "kmutate: link.lsrk: 179 possible faults, trying 3; unchanged copy passed in 2 s\nkmutate: link.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
-      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nlink.lsrk\t22\t1\tstage==2\ttrue\trefused\t2\tif stage==2: return 3\nlink.lsrk\t52\t1\t==\t!=\trefused\t2\tif part==5: n=ks_append(edit dst:, pos: 0, word: b\"the bundle has no product directory\")\nlink.lsrk\t68\t1\tand\tor\trefused\t2\tif stage==0 and account and simulator: return 1\n"
+      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nlink.lsrk\t22\t1\tstage==2\ttrue\trefused\t2\tif stage==2: return 3\nlink.lsrk\t52\t1\t==\t!=\trefused\t3\tif part==5: n=ks_append(edit dst:, pos: 0, word: b\"the bundle has no product directory\")\nlink.lsrk\t68\t1\tand\tor\trefused\t2\tif stage==0 and account and simulator: return 1\n"
     },
     "product.lsrk": {
-      "log": "kmutate: product.lsrk: 217 possible faults, trying 3; unchanged copy passed in 3 s\nkmutate: product.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
-      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nproduct.lsrk\t89\t1\tflags.len>0 or literal\ttrue\trefused\t2\tif flags.len>0 or literal: n=ks_append(edit dst:, pos: n, word: b\"','\")\nproduct.lsrk\t115\t1\tui.len<=swift.len-i and swift.eq_at(i,ui)\tfalse\trefused\t3\tif ui.len<=swift.len-i and swift.eq_at(i,ui):\nproduct.lsrk\t118\t1\t<=\t<\trefused\t3\telse if extension.len<=swift.len-i and swift.eq_at(i,extension): i+=extension.len\n"
+      "log": "kmutate: product.lsrk: 217 possible faults, trying 3; unchanged copy passed in 2 s\nkmutate: product.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nproduct.lsrk\t89\t1\tflags.len>0 or literal\ttrue\trefused\t2\tif flags.len>0 or literal: n=ks_append(edit dst:, pos: n, word: b\"','\")\nproduct.lsrk\t115\t1\tui.len<=swift.len-i and swift.eq_at(i,ui)\tfalse\trefused\t2\tif ui.len<=swift.len-i and swift.eq_at(i,ui):\nproduct.lsrk\t118\t1\t<=\t<\trefused\t2\telse if extension.len<=swift.len-i and swift.eq_at(i,extension): i+=extension.len\n"
     }
   }
 }

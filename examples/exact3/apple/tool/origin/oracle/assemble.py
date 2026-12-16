@@ -12,4 +12,5 @@ def join(root, work):
             print('Matched base', latest.name, path.name)
     shutil.copyfile(root/'../types.lsrk',work/'types.lsrk')
     source='\n'.join(declarations(p.resolve(),p.read_text()) for p in paths)
+    source=source.replace('from "text.lsrk" import base_validate', '')
     return '\n'.join(re.findall(r'^from .*$',source,re.M))+'\n'+re.sub(r'^from .*$','',source,flags=re.M)
