@@ -34,14 +34,25 @@ def limits():
         alternate=name+"_"+variant
         chunks.append(source.replace(name,alternate).replace(old,new))
         chunks.append(probe.replace("p3_budget_probe","p3_budget_"+variant).replace(name,alternate))
+    for variant,name,before,after in (
+            ("capture","p3_patch_capture","p.count<=4","p.count<=5"),
+            ("nearest","p3_patch_nearest","row.count<=4","row.count<=5"),
+            ("spare","p3_patch_nearest","FixedArray[u32, 4]","FixedArray[u32, 5]")):
+        source=base[name]
+        assert source.count(before)==1
+        alternate=name+"_"+variant
+        chunks.append(source.replace(name,alternate).replace(before,after))
+        chunks.append(probe.replace("p3_budget_probe","p3_budget_"+variant).replace(name,alternate))
     text="\n".join(chunks)
     (build/"limits.lsrk").write_text(text)
     wasm_linker()
     run(laser,"build","limits.lsrk","--lean","--target=wasm32","--dev","-o","limits.wasm")
     run("node",root/"oracle/contact_limits.mjs")
-    return dict(sha256=hashlib.sha256(text.encode()).hexdigest(),calls=84,mutations=16,
-                rejected=14,equivalent=["ordinary contact also checks p3_scratch_create",
-                                        "part contact also checks p3_owned_contact"])
+    return dict(sha256=hashlib.sha256(text.encode()).hexdigest(),calls=104,mutations=19,
+                rejected=15,equivalent=["ordinary contact also checks p3_scratch_create",
+                                        "part contact also checks p3_owned_contact",
+                                        "p3_patch_point checks the count on the first read",
+                                        "at most four keys can be read"])
 
 
 if __name__=="__main__":

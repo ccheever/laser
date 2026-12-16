@@ -43,3 +43,18 @@ for (const variant of ["control","finish"]) {
         assert.equal(new Uint32Array(w.memory.buffer,address,1)[0],variant==="finish" ? 129 : 0);
     }
 }
+// A malformed fifth witness must fail before publishing anything.
+// The nearest-point kernel has the same guard on its first point read.
+for (const mode of [7,8]) {
+    const variants=mode===7 ? ["control","capture"] : ["control","nearest","spare"];
+    for (const variant of variants) {
+        const probe=w["laser_p3_budget_"+variant];
+        for (const count of [0,1,4,5]) {
+            new Uint32Array(w.memory.buffer,address,1)[0]=0xffffffff;
+            const fail=count>4 && variant!=="capture";
+            assert.equal(probe(mode,count,address),fail ? 4 : 0,variant);
+            const result=mode===7 ? Math.min(count,4) : Number(count>0);
+            assert.equal(new Uint32Array(w.memory.buffer,address,1)[0],fail ? 0xffffffff : result,variant);
+        }
+    }
+}

@@ -22,13 +22,15 @@
     }
   ],
   "limits": {
-    "sha256": "74fd5e0a592c4063647f19ef7e5cdc3c102bbb72cce1bc4ec8ad7063caa0e10a",
-    "calls": 84,
-    "mutations": 16,
-    "rejected": 14,
+    "sha256": "dfa8c74f4847f7cf139d66ee2613e69e84b03fcde4e24473f24c5554c1e52bf4",
+    "calls": 104,
+    "mutations": 19,
+    "rejected": 15,
     "equivalent": [
       "ordinary contact also checks p3_scratch_create",
-      "part contact also checks p3_owned_contact"
+      "part contact also checks p3_owned_contact",
+      "p3_patch_point checks the count on the first read",
+      "at most four keys can be read"
     ]
   }
 }

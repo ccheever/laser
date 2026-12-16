@@ -12,3 +12,5 @@ geometry/part_contact.lsrk	13	0	1	initial tests	The temporary triangle count is 
 geometry/part_contact.lsrk	15	1	2	second key	p3_part_index checks kind and ordinal only. This temporary handle never reaches a keyed lookup.
 geometry/part_contact.lsrk	15	1	0	second key	The borrowed second frame already fixes the selected end. The local key never leaves this call.
 geometry/part_contact.lsrk	21	0	1	first key	The borrowed first frame already fixes the selected end. p3_part_index never reads the key.
+geometry/patch.lsrk	23	4	5	count	p3_patch_point checks the same count before the first read. The five-point probe returns status 4 without publishing in both builds.
+geometry/patch.lsrk	24	4	5	key capacity	Only the first row.count keys are written or compared. At most four are live and the extra local slot is private.

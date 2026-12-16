@@ -635,3 +635,15 @@ file was marked complete.
 The direct module passed 3 tests on all three arms. Both
 release targets approved 11 sites and retained 4.
 Wasm refused 4 invalid inputs. Coverage stays unchanged.
+
+## Patch input checks
+
+The geometry Patch sweep rejected 23 of 26 changes without a timeout.
+The new five-point probe caught the relaxed capture guard. With that
+guard weakened, the call silently published a four-point result. The
+nearest-point guard is repeated by the first read. One extra unused
+key slot has no observable effect. See `geometry/owned-survivors.tsv`.
+
+The expanded Wasm boundary check made 104 calls and distinguished 15
+of 19 changes, including the capture guard. It also checked that
+rejected inputs left the result unchanged.
