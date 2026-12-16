@@ -129,48 +129,88 @@ worker.lsrk	109	1	pc==24 and x!=5	false	refused	30	if pc==24 and x!=5: return st
 worker.lsrk	111	1	pc==14 or pc==15	false	refused	35	if pc==14 or pc==15:
 worker.lsrk	111	1	or	and	refused	30	if pc==14 or pc==15:
 worker.lsrk	113	1	s[SW_ANSWERS]==64	true	refused	30	if s[SW_ANSWERS]==64: return studio_end(edit s:, reason: 15)
-text.lsrk	8	1	not	(removed)	refused	26	if not studio_fits(n): return 0
-text.lsrk	13	1	reason<=4	false	refused	28	if reason<=4: return reason
-text.lsrk	13	1	<=	<	refused	22	if reason<=4: return reason
-text.lsrk	14	1	reason==6	true	refused	15	if reason==6: return 6
-text.lsrk	26	1	reason==2	true	refused	36	if reason==2: return host_copy(s: b"Give each a unique name", edit dst:)
-text.lsrk	27	1	==	!=	refused	29	if reason==3: return host_copy(s: b"Name a host the board's launcher carries", edit dst:)
-text.lsrk	28	1	reason==4	true	refused	31	if reason==4:
-text.lsrk	28	1	reason==4	false	refused	30	if reason==4:
-text.lsrk	28	1	==	!=	refused	32	if reason==4:
-text.lsrk	36	1	reason==6	false	refused	29	if reason==6: return host_copy(s: b"Name a token the design declares, with a value of its kind", edit dst:)
-text.lsrk	38	1	==	!=	refused	28	if reason==4 or reason==18:
-text.lsrk	38	1	or	and	refused	28	if reason==4 or reason==18:
-text.lsrk	40	1	==	!=	refused	30	if reason==4:
-text.lsrk	40	1	reason==4	true	refused	31	if reason==4:
-text.lsrk	40	1	reason==4	false	refused	28	if reason==4:
-text.lsrk	43	1	reason==5 or reason==6	false	refused	30	if reason==5 or reason==6: return host_copy(s: detail, edit dst:)
-text.lsrk	44	1	reason==16	false	refused	23	if reason==16:
-text.lsrk	48	1	==	!=	refused	31	if reason==1:
-text.lsrk	48	1	reason==1	false	refused	26	if reason==1:
-text.lsrk	50	1	and	or	refused	26	if reason==17 and number!=0:
-text.lsrk	50	1	!=	==	refused	27	if reason==17 and number!=0:
-text.lsrk	55	1	or	and	refused	37	if reason==1 or reason==17: return host_result(w)
-text.lsrk	55	1	==	!=	refused	31	if reason==1 or reason==17: return host_result(w)
-text.lsrk	56	1	reason==2	false	refused	28	if reason==2:
-text.lsrk	59	1	reason==3	false	refused	35	if reason==3:
-text.lsrk	59	1	reason==3	true	refused	32	if reason==3:
-text.lsrk	65	1	==	!=	refused	31	if reason==7:
+text.lsrk	8	1	not	(removed)	refused	41	if not studio_fits(n): return 0
+text.lsrk	13	1	reason<=4	false	refused	12	if reason<=4: return reason
+text.lsrk	13	1	<=	<	refused	43	if reason<=4: return reason
+text.lsrk	14	1	reason==6	true	refused	39	if reason==6: return 6
+text.lsrk	26	1	reason==2	true	refused	21	if reason==2: return host_copy(s: b"Give each a unique name", edit dst:)
+text.lsrk	27	1	==	!=	refused	30	if reason==3: return host_copy(s: b"Name a host the board's launcher carries", edit dst:)
+text.lsrk	28	1	reason==4	true	refused	12	if reason==4:
+text.lsrk	28	1	reason==4	false	refused	22	if reason==4:
+text.lsrk	28	1	==	!=	refused	25	if reason==4:
+text.lsrk	36	1	reason==6	false	refused	13	if reason==6: return host_copy(s: b"Name a token the design declares, with a value of its kind", edit dst:)
+text.lsrk	38	1	==	!=	refused	10	if reason==4 or reason==18:
+text.lsrk	38	1	or	and	refused	12	if reason==4 or reason==18:
+text.lsrk	40	1	==	!=	refused	36	if reason==4:
+text.lsrk	40	1	reason==4	true	refused	18	if reason==4:
+text.lsrk	40	1	reason==4	false	refused	16	if reason==4:
+text.lsrk	43	1	reason==5 or reason==6	false	refused	19	if reason==5 or reason==6: return host_copy(s: detail, edit dst:)
+text.lsrk	44	1	reason==16	false	refused	40	if reason==16:
+text.lsrk	48	1	==	!=	refused	25	if reason==1:
+text.lsrk	48	1	reason==1	false	refused	33	if reason==1:
+text.lsrk	50	1	and	or	refused	20	if reason==17 and number!=0:
+text.lsrk	50	1	!=	==	refused	34	if reason==17 and number!=0:
+text.lsrk	55	1	or	and	refused	9	if reason==1 or reason==17: return host_result(w)
+text.lsrk	55	1	==	!=	refused	17	if reason==1 or reason==17: return host_result(w)
+text.lsrk	56	1	reason==2	false	refused	26	if reason==2:
+text.lsrk	59	1	reason==3	false	refused	18	if reason==3:
+text.lsrk	59	1	reason==3	true	refused	30	if reason==3:
+text.lsrk	65	1	==	!=	refused	20	if reason==7:
 text.lsrk	65	1	reason==7	false	refused	31	if reason==7:
-text.lsrk	69	1	or	and	refused	35	if reason==8 or reason==9:
-text.lsrk	69	1	==	!=	refused	30	if reason==8 or reason==9:
-text.lsrk	72	1	==	!=	refused	34	if reason==9:
-text.lsrk	72	1	reason==9	true	refused	30	if reason==9:
-text.lsrk	74	1	==	!=	refused	30	if reason==10:
-text.lsrk	76	1	reason<=10	false	refused	33	if reason<=10:
-text.lsrk	78	1	reason==11	false	refused	32	if reason==11:
-text.lsrk	78	1	==	!=	refused	24	if reason==11:
-text.lsrk	82	1	reason==13	false	refused	29	if reason==13:
-text.lsrk	84	1	reason==14	false	refused	30	if reason==14:
-text.lsrk	86	1	reason==15	true	refused	30	if reason==15:
-text.lsrk	86	1	reason==15	false	refused	29	if reason==15:
+text.lsrk	69	1	or	and	refused	23	if reason==8 or reason==9:
+text.lsrk	69	1	==	!=	refused	22	if reason==8 or reason==9:
+text.lsrk	72	1	==	!=	refused	22	if reason==9:
+text.lsrk	72	1	reason==9	true	refused	12	if reason==9:
+text.lsrk	74	1	==	!=	refused	24	if reason==10:
+text.lsrk	76	1	reason<=10	false	refused	10	if reason<=10:
+text.lsrk	78	1	reason==11	false	refused	13	if reason==11:
+text.lsrk	78	1	==	!=	refused	34	if reason==11:
+text.lsrk	82	1	reason==13	false	refused	18	if reason==13:
+text.lsrk	84	1	reason==14	false	refused	36	if reason==14:
+text.lsrk	86	1	reason==15	true	refused	25	if reason==15:
+text.lsrk	86	1	reason==15	false	refused	17	if reason==15:
 dependency.lsrk	5	1	!=	==	refused	31	return accepted!=0 or first_refusal==0
 dependency.lsrk	5	1	or	and	refused	30	return accepted!=0 or first_refusal==0
 dependency.lsrk	5	1	==	!=	refused	32	return accepted!=0 or first_refusal==0
 dependency.lsrk	5	3	0	1	refused	33	return accepted!=0 or first_refusal==0
 dependency.lsrk	5	3	0	1	refused	33	return accepted!=0 or first_refusal==0
+server.lsrk	7	1	or	and	refused	32	if s.len==0 or host_equal(a: s, b: b".") or host_equal(a: s, b: b".."): return false
+server.lsrk	7	1	s.len==0 or host_equal(a: s, b: b".") or host_equal(a: s, b: b"..")	true	refused	43	if s.len==0 or host_equal(a: s, b: b".") or host_equal(a: s, b: b".."): return false
+server.lsrk	10	1	or	and	refused	30	if c==0 or c==47 or c==92: return false
+server.lsrk	10	1	c==0 or c==47 or c==92	true	refused	33	if c==0 or c==47 or c==92: return false
+server.lsrk	17	1	true	false	refused	41	if x>=48 and x<=57: return true
+server.lsrk	17	1	x>=48 and x<=57	false	refused	32	if x>=48 and x<=57: return true
+server.lsrk	17	1	<=	<	refused	39	if x>=48 and x<=57: return true
+server.lsrk	19	1	<=	<	refused	41	if x>=97 and x<=122: return true
+server.lsrk	32	1	!=	==	refused	40	if s[left]!=32 and s[left]!=9: break
+server.lsrk	32	1	!=	==	refused	31	if s[left]!=32 and s[left]!=9: break
+server.lsrk	35	1	!=	==	refused	45	if s[right-1]!=32 and s[right-1]!=9: break
+server.lsrk	44	1	or	and	refused	31	if s.len==0 or s[s.len-1]!=10: return -1
+server.lsrk	56	1	==	!=	refused	40	if s.len==0 or (s.len>1 and s[0]==48): return -3
+server.lsrk	62	1	n>1844674407370955161 or (n==1844674407370955161 and d>5)	true	refused	26	if n>1844674407370955161 or (n==1844674407370955161 and d>5): return -4
+server.lsrk	62	1	n>1844674407370955161 or (n==1844674407370955161 and d>5)	false	refused	35	if n>1844674407370955161 or (n==1844674407370955161 and d>5): return -4
+server.lsrk	62	1	>	>=	refused	41	if n>1844674407370955161 or (n==1844674407370955161 and d>5): return -4
+server.lsrk	62	1	==	!=	refused	39	if n>1844674407370955161 or (n==1844674407370955161 and d>5): return -4
+server.lsrk	71	1	==	!=	refused	33	if code== -2: return host_copy(s: b"bare CR in HTTP header line", edit dst:)
+server.lsrk	72	1	==	!=	refused	33	if code== -3: return host_copy(s: b"invalid Content-Length", edit dst:)
+server.lsrk	73	1	==	!=	refused	37	if code== -4: return host_copy(s: b"Content-Length exceeds 4194304 bytes", edit dst:)
+server.lsrk	73	1	code== -4	true	refused	46	if code== -4: return host_copy(s: b"Content-Length exceeds 4194304 bytes", edit dst:)
+server.lsrk	82	1	or	and	refused	34	if code== -4 or code== -5: return 413
+server.lsrk	90	1	==	!=	refused	37	if status==403: return host_copy(s: b"Forbidden", edit dst:)
+server.lsrk	91	1	status==404	false	refused	44	if status==404: return host_copy(s: b"Not Found", edit dst:)
+server.lsrk	91	1	status==404	true	refused	34	if status==404: return host_copy(s: b"Not Found", edit dst:)
+server.lsrk	91	1	==	!=	refused	33	if status==404: return host_copy(s: b"Not Found", edit dst:)
+server.lsrk	92	1	status==405	true	refused	30	if status==405: return host_copy(s: b"Method Not Allowed", edit dst:)
+server.lsrk	92	1	status==405	false	refused	57	if status==405: return host_copy(s: b"Method Not Allowed", edit dst:)
+server.lsrk	103	1	and	or	refused	26	if c>=65 and c<=90: c+=32
+server.lsrk	103	1	c>=65 and c<=90	true	refused	35	if c>=65 and c<=90: c+=32
+server.lsrk	104	1	!=	==	refused	30	if c!=as_u32(prefix[i]): return false
+server.lsrk	111	1	origin	false	refused	31	if origin:
+server.lsrk	119	1	and	or	refused	27	if not studio_ascii_prefix(s: address, prefix: b"localhost") and not studio_ascii_prefix(s: address, prefix: b"127.0.0.1"): return false
+server.lsrk	119	1	not studio_ascii_prefix(s: address, prefix: b"localhost") and not studio_ascii_prefix(s: address, prefix: b"127.0.0.1")	true	refused	33	if not studio_ascii_prefix(s: address, prefix: b"localhost") and not studio_ascii_prefix(s: address, prefix: b"127.0.0.1"): return false
+server.lsrk	120	1	address.len==n	false	refused	35	if address.len==n: return port==80
+server.lsrk	121	1	!=	==	refused	39	if address[n]!=58: return false
+server.lsrk	131	1	tmp.len<s.len	true	refused	22	if tmp.len<s.len: return -1
+server.lsrk	131	1	<	<=	refused	54	if tmp.len<s.len: return -1
+server.lsrk	134	1	i<s.len	false	refused	35	while i<s.len:
+server.lsrk	138	1	s[i+1]==43	true	refused	29	if s[i+1]==43: a=0

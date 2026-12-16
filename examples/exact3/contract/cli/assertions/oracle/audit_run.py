@@ -11,7 +11,7 @@ resource.setrlimit(resource.RLIMIT_CPU,(30,31))
 module=Path('subject').read_text() if len(sys.argv)==1 else sys.argv[1]
 prefix=""
 parts=['segment.lsrk']
-if module=='seams.lsrk':
+if module in ('seams.lsrk','provenance_pass.lsrk'):
     parts=[module]
 elif module=='payloads.lsrk':
     parts+=core+['assert_scenarios.lsrk',module]

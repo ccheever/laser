@@ -17,7 +17,7 @@ fn la_job_shape_sync(shaper: LaOptionalId, input: LaShapeInput, store: Slice[u8]
 	if not la_shape_request_is_valid(req: la_shape_input_request(input), store:): return 1
 	return 2
 
-fn la_job_start_post(edit job: LaLayoutJob, count: u32) -> void:
+fn la_job_start_post(edit job: LaLayoutJob, count: u64) -> void:
 	job.posting=true
 	job.requested=count
 	job.received=0
@@ -112,7 +112,7 @@ fn la_job_pending(edit data: Slice[u64], ticket: LaShapeTicket, index: u32, issu
 fn la_layout_job_deliver_shaping(edit job: LaLayoutJob, edit pending: Slice[u64], ticket: LaShapeTicket, validating, present: bool, epoch: u64) -> LaOptionalId:
 	facets fuel
 	let live=la_job_shape_is_current(active: job.active, validating:, serial: job.serial, present:, epoch:, ticket:)
-	if live and job.received==0xffffffff: return la_job_none()
+	if live and job.received==0xffffffffffffffff: return la_job_none()
 	let slot=la_job_pending(edit data: pending, ticket:, index: 0, issue: false)
 	if slot==0: return la_job_none()
 	if live: job.received=job.received+1
@@ -193,6 +193,9 @@ fn la_job_check_shape(req: LaShapeRequest, store: Slice[u8], size_bits: u32, wor
 	return true
 
 fn la_job_shape_stage(checked, total: u32, valid: bool) -> u32:
+	return la_job_stage_native(checked: as_u64(checked), total: as_u64(total), valid:)
+
+fn la_job_stage_native(checked, total: u64, valid: bool) -> u32:
 	if not valid: return 0
 	if checked<total: return 1
 	return 2
@@ -217,16 +220,16 @@ const LA_POST_WAIT: u32=13
 const LA_POST_EXHAUSTED: u32=14
 const LA_POST_COUNT: u32=15
 
-fn la_job_post_issue(edit state: Slice[u32]) -> u32:
+fn la_job_post_issue(edit state: Slice[u64]) -> u32:
 	if state[2]==0xffffffff: return LA_POST_EXHAUSTED
 	state[4]=state[2]
 	state[2]=state[2]+1
 	return LA_POST_ISSUE
 
-fn la_job_post(edit state: Slice[u32], action, reply: u32, same, other: bool) -> u32:
+fn la_job_post(edit state: Slice[u64], action: u32, reply: u64, same, other: bool) -> u32:
 	if action==0 or action==LA_POST_HIT or action==LA_POST_INVALID or action==LA_POST_ISSUE:
 		if reply==0: return LA_POST_READY
-		if state[0]>=LA_JOB_POSTS: return LA_POST_WAIT
+		if state[0]>=as_u64(LA_JOB_POSTS): return LA_POST_WAIT
 		state[0]=state[0]+1
 		return LA_POST_READ
 	if action==LA_POST_READ:
@@ -234,7 +237,7 @@ fn la_job_post(edit state: Slice[u32], action, reply: u32, same, other: bool) ->
 			state[3]=reply
 			return LA_POST_COMPARE
 		if reply==0:
-			if state[1]==0xffffffff: return LA_POST_COUNT
+			if state[1]==0xffffffffffffffff: return LA_POST_COUNT
 			state[1]=state[1]+1
 			return LA_POST_INVALID
 		if same: return LA_POST_REUSE
@@ -260,7 +263,7 @@ fn la_job_post(edit state: Slice[u32], action, reply: u32, same, other: bool) ->
 	if action==LA_POST_DISTINCT: return la_job_post_issue(edit state:)
 	if action==LA_POST_LOOKUP:
 		if reply==0: return la_job_post_issue(edit state:)
-		if state[1]==0xffffffff: return LA_POST_COUNT
+		if state[1]==0xffffffffffffffff: return LA_POST_COUNT
 		state[1]=state[1]+1
 		return LA_POST_HIT
 	return LA_POST_WAIT
@@ -274,11 +277,11 @@ fn la_job_shape_cache(standing, same: bool, text, cached: Slice[u8]) -> u32:
 	if la_job_compare_text(text:, cached:, start: 0)==1: return 2
 	return 0
 
-fn la_job_shape_reply(live, success: bool, glyphs: u32, edit received: Slice[u32]) -> u32:
-	if live and received[0]==0xffffffff: return 3
+fn la_job_shape_reply(live, success: bool, glyphs: u64, edit received: Slice[u64]) -> u32:
+	if live and received[0]==0xffffffffffffffff: return 3
 	if live: received[0]=received[0]+1
 	if not success: return 0
-	if glyphs>LA_JOB_GLYPHS: return 2
+	if glyphs>as_u64(LA_JOB_GLYPHS): return 2
 	return 1
 
 fn la_job_shape_finish(live, success: bool) -> u32:
@@ -286,11 +289,10 @@ fn la_job_shape_finish(live, success: bool) -> u32:
 	if success: return 1
 	return 2
 
-fn la_job_shape_grow(cap: u32) -> u32:
-	if cap>238609293: return 0
-	return cap*2+1
+fn la_job_shape_grow(cap: u64) -> u64:
+	return la_job_resize(cap)
 
-fn la_job_await_post(writes: u32) -> bool:
+fn la_job_await_post(writes: u64) -> bool:
 	return writes!=0
 
 // Release the three cache owners separately. Paragraph representatives
@@ -323,9 +325,9 @@ fn la_job_shape_release(posting, pending: bool, after: u32) -> u32:
 // A host-owned line table cannot lend a slice across a suspension.
 // Request the table hold, visit the entire range once, then release it.
 // A missing entry fails before the visitor is called.
-fn la_job_line_visit(phase, id, count: u32, held: bool, edit buffer: Slice[u32]) -> u32:
+fn la_job_line_visit(phase, id: u32, count: u64, held: bool, edit buffer: Slice[u64]) -> u32:
 	if phase==0:
-		buffer[0]=id
+		buffer[0]=as_u64(id)
 		return 1
 	if phase==1:
 		if not held: return 4
@@ -338,18 +340,18 @@ fn la_job_key_fits(key: Slice[u64]) -> bool:
 	facets fuel
 	if key.len!=12: return false
 	for i in 1..<11:
-		if key[i]>0xffffffff: return false
+		if i!=4 and key[i]>0xffffffff: return false
 	return key[8]<=255
 
 // Only the current job may publish another batch. Serials never wrap.
 // Older jobs keep their tickets in the directory for late replies, but
 // those replies must not decrement the current batch's outstanding count.
-fn la_job_ticket_batch(edit batch: Slice[u64], serial: u64, count: u32, publish: bool) -> bool:
+fn la_job_ticket_batch(edit batch: Slice[u64], serial: u64, count: u64, publish: bool) -> bool:
 	if publish:
 		if count==0: return true
 		if batch[0]==serial and batch[1]!=0: return false
 		batch[0]=serial
-		batch[1]=as_u64(count)
+		batch[1]=count
 	else:
 		if batch[0]!=serial: return true
 		if batch[1]==0: return false

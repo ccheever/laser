@@ -1,0 +1,14 @@
+fn ad_same_ticket(ticket, reply: Slice[u64]) -> bool:
+	if ticket.len!=4 or reply.len!=4: return false
+	let a=AdSignIn(door: AdId(hi: ticket[0], lo: ticket[1]), generation: ticket[2], attempt: ticket[3])
+	let b=AdSignIn(door: AdId(hi: reply[0], lo: reply[1]), generation: reply[2], attempt: reply[3])
+	return ad_sign_reply(ticket: a, reply: b)
+
+pub fn test_ad_sign_record() -> bool:
+	var state: FixedArray[u64, 5]=fixed_new()
+	state[0]=18446744073709551615
+	let t=ad_sign_ticket(hi: 9, lo: 7, generation: 4, state: state.as_slice())
+	if t.door.hi!=9 or t.door.lo!=7 or t.generation!=4 or t.attempt!=18446744073709551615: return false
+	if not ad_attempt(edit state: state.as_mut_slice(), event: 0, generation: 0, nonce: 0, wrap: true): return false
+	let next=ad_sign_ticket(hi: 9, lo: 7, generation: 4, state: state.as_slice())
+	return next.attempt==0 and not ad_sign_reply(ticket: t, reply: next) and ad_sign_reply(ticket: next, reply: next)

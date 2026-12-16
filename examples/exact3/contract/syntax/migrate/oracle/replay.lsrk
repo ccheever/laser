@@ -1,0 +1,46 @@
+fn cs_mg_unpack(data: Slice[u8], edit dst: Slice[u32]) -> u32:
+  let n=data.len/4
+  for i in 0..<n: dst[i]=data.read_u32_le(i*4)
+  return n
+
+fn cs_mg_equal(data: Slice[u8], values: Slice[u32]) -> bool:
+  if data.len/4!=values.len: return false
+  for i in 0..<values.len:
+    if values[i]!=data.read_u32_le(4*i): return false
+  return true
+
+fn cs_mg_parse_case(src: Slice[u8], mode: u32, ids, lengths: Slice[u8], want: u32, kept: Slice[u8]) -> bool:
+  var ends: FixedArray[u32,64]=fixed_new()
+  var keep: FixedArray[u32,64]=fixed_new()
+  var state: FixedArray[u32,3]=fixed_new()
+  let m=cs_mg_unpack(data: lengths, edit dst: ends.as_mut_slice())
+  let op=cs_migrate(reply: 0, ids: b"", ends: ends.as_slice().take(0), src:, corrected: b"", edit state: state.as_mut_slice(), edit keep: keep.as_mut_slice())
+  if op!=1: return false
+  state[0]=mode
+  let got=cs_migrate(reply: op, ids:, ends: ends.as_slice().take(m), src:, corrected: b"", edit state: state.as_mut_slice(), edit keep: keep.as_mut_slice())
+  if got!=want or (got==2 and state[0]!=1): return false
+  return cs_mg_equal(data: kept, values: keep.as_slice().take(state[1]))
+
+fn cs_mg_apply_case(src, data, text, marks, want: Slice[u8]) -> bool:
+  var spans: FixedArray[u32,128]=fixed_new()
+  var trace: FixedArray[u32,128]=fixed_new()
+  var dst: FixedArray[u8,2048]=fixed_new()
+  let m=cs_mg_unpack(data:, edit dst: spans.as_mut_slice())
+  let n=cs_apply_edits(src:, spans: spans.as_slice().take(m), text:, visit: true, edit marks: trace.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if want.len!=n or not dst.as_slice().eq_at(0,want): return false
+  return cs_mg_equal(data: marks, values: trace.as_slice().take(marks.len/4))
+
+fn cs_mg_retired_case(src, data, text, rows, sorted: Slice[u8]) -> bool:
+  var spans: FixedArray[u32,128]=fixed_new()
+  var result_rows: FixedArray[u32,128]=fixed_new()
+  let m=cs_mg_unpack(data:, edit dst: spans.as_mut_slice())
+  let n=cs_retired_edits(src:, spans: spans.as_slice().take(m), text:, edit dst: result_rows.as_mut_slice())
+  if n!=rows.len/12: return false
+  var pos: u32=0
+  for i in 0..<n:
+    let j=i*4
+    if result_rows[j]!=rows.read_u32_le(12*i) or result_rows[j+1]!=rows.read_u32_le(12*i+4): return false
+    let size=rows.read_u32_le(12*i+8)
+    if result_rows[j+3]-result_rows[j+2]!=size or not text.eq_at(result_rows[j+2],sorted.tail(pos).take(size)): return false
+    pos+=size
+  return pos==sorted.len

@@ -48,6 +48,16 @@ def gates():
     assert targets['fixtures']['counterexamples']==len(targets['fixtures']['unsupported_cross_module_probes'])
     assert set(targets['shared']['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     assert targets['wasm32']['passed']>=targets['shared']['passed']
+    entries=read('entries.json')
+    provider=read('web-io.json')
+    for audit in (entries,provider):
+        assert all(root[k]==audit[k] for k in ('compiler_pin','compiler_sha256'))
+    assert entries['version']==2 and set(entries['groups'])==set(join['groups'])
+    assert entries['passed']==sum(v['passed'] for v in entries['groups'].values())
+    assert provider['wasm32']['passed']==provider['passed']==1
+    assert set(provider['arms'])==set(targets['shared']['arms'])
+    for src,digest in provider['sources'].items():
+        assert hashlib.sha256(Path(src).read_bytes()).hexdigest()==digest
     reached=overlay['rung3']['observed']
     assert all(reached.values()) and overlay['rung3']['observe']['passed']>0
     direct=set(overlay['rung3']['direct'])
@@ -66,6 +76,8 @@ def gates():
         assert all(root[key]==ev[key] for key in ('rust_pin','compiler_pin','compiler_sha256','host','rustc'))
         diff,tests=ev['rung2'],ev['rung3']
         assert diff['tests'] and diff['rejected'] and tests['passed']
+        assert entries['groups'][name]['status']=='complete'
+        assert entries['groups'][name]['passed']==diff['tests']
         if name=='core':
             omitted=len(tests['bypass']['rejected'])
             generated=tests['generated_paths']
@@ -94,7 +106,9 @@ def publication(join,targets):
             return list(csv.DictReader(stream,delimiter='\t'))
     seams=rows('SEAMS.tsv')
     history=rows('shared/history.tsv')
-    assert len({r['seam'] for r in seams})==len(seams)==len(history)
+    assert len({r['seam'] for r in seams})==len(seams)>=len(history)>0
+    assert all(r['state']=='open' for r in seams[len(history):])
+    assert sum(r['state']!='open' for r in seams)==len(history)
     assert len(set(row['module'] for row in history))==len(history)
     lengths={}
     for table in Path('.').glob('*/coverage.csv'):
@@ -131,6 +145,14 @@ def publication(join,targets):
         assert int(row['timed_out'])==0
         assert int(row['seeded'])==int(row['refused'])+int(row['survived'])
         assert int(row['survived'])==int(row['later_refused'])+same[row['file']]
+    if Path('shared/rechecks.tsv').exists():
+        repeated=rows('shared/rechecks.tsv')
+        for row in repeated:
+            for path,digest in [('file','sha256'),('test','test_sha256')]:
+                assert hashlib.sha256(Path(row[path]).read_bytes()).hexdigest()==row[digest]
+            assert int(row['timed_out'])==0
+            assert int(row['seeded'])==int(row['refused'])+int(row['survived'])
+            assert int(row['survived'])==same[row['file']]
     print('Checked publication records',len(history),'stable declarations',len(public))
 
 

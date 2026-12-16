@@ -16,4 +16,6 @@ The fifth banner in got_banner starts with an empty line followed by a line cont
 
 ## Verification
 
-The native three-arm suite and Node Wasm run passed 323 comparisons across 8 groups. All 47 mandatory mutations failed replay. The discovery runs began on 91ed8193. The full check and benchmarks used 335a4d45. A separate [kmutate sample](oracle/kmutate-final.tsv) ran on every implementation file with seed 1 and at most 40 changes per file. It rejected 190 of 200 changes. [Equivalence notes](mutation-survivors.tsv) cover the survivors.
+The native three-arm suite and Node Wasm run passed 328 comparisons across 9 groups. All 59 mandatory mutations failed replay. The discovery runs began on 91ed8193. The full check and benchmarks used 3214567e. A separate [kmutate sample](oracle/kmutate-final.tsv) covered the earlier implementation files with seed 1 and at most 40 changes per file. It rejected 190 of 200 changes. [Equivalence notes](mutation-survivors.tsv) cover the survivors.
+
+The separate Apple run on 3214567e reached all seven native K entries and rejected seven skipped calls. Both Apple test inputs independently rejected skipped shaping and rasterization. The scripted framework comparison covers host requests and results through the final rasterizer call. It cannot verify system font selection, real drawing or Metal pixels. The [Apple sweep](oracle/kmutate-apple.tsv) rejected 38 of 40 changes. The two equivalent changes are listed with the earlier survivors.

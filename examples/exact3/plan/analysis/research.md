@@ -11,8 +11,8 @@ claim. The paired checksums matched. After switching to the merged plan/page
 implementation I repeated it (oracle/bench-previous.csv). Median
 Rust took 1,342,544 ns, K took 3,345,559 ns, a 2.49 ratio. Each returned
 500,000 true answers per million inputs. On the compiler recorded in evidence.json the eleven-pair
-rerun (oracle/bench.csv) gave medians of 1,169,827 ns for Rust and
-8,486,884 ns for K (7.25×) with the same checksums. The host was
+rerun (oracle/bench.csv) gave medians of 1,166,281 ns for Rust and
+3,033,795 ns for K (2.60×) with the same checksums. The host was
 running concurrent builds. There is substantial timing variance.
 This is the scalar workload only.
 Allocation accounting covers no dynamic storage, the four-byte word,
@@ -34,7 +34,7 @@ prefix. No user state survives between calls. The page comparison covered
 
 The 58 non-base vendor files match the plan, num, js/value and data/seam
 sources frozen at ff2f0569f by Git blob identity. Later upstream additions
-are outside this snapshot. Six base files match snapshot 006 byte for byte.
+are outside this snapshot. Six base files match snapshot 007 byte for byte.
 The check now verifies the latest published snapshot on each invocation.
 The frozen Plan types contain nested records and booleans. A scratch join
 keeps one declaration and lets helpers accept records within a module.
@@ -157,7 +157,7 @@ development authority even when presented with valid metadata.
 
 ## Standalone audit
 
-The Update 5 run takes the compiler pin from the environment, hashes
+The Update 7 run takes the compiler pin from the environment, hashes
 the executable and records the actual rustc version. See REPORT.md for
 the archive and Lean counts. The production join and build also ran
 in a separate directory containing only K files, vendor, order and
@@ -175,14 +175,42 @@ and gap validity precede multiplication, while an invalid surface type
 precedes malformed JSON. Table contents and relationships still need to
 satisfy the internal input contract in README.md.
 
-The Update 5 Pilot sample tested all 26 top-level K files, including
-layout.lsrk and types.lsrk which had no applicable change. It rejected
-837 of 858 changes, with no timeouts. The sample and per-file counts
-are in oracle/kmutate*.tsv. mutation-survivors.tsv explains the 21
-equivalent changes and two further reviewer cases. The entry probes
-reached all 144 local K functions. Entry alone cannot show branch
-coverage. Each of the 85 permanent faults in the full check must fail
-its own test. See AUDIT-RESPONSE.md for the evidence and gaps.
+The unchanged baseline compared 10,572 vectors and a million generated
+rounds on the new compiler using the original revision and its original
+snapshot directory. The first run on the merged tree rejected the 006
+marker. Snapshot 007 changes TOML only. All six local base copies were
+byte-identical and the refreshed marker now agrees. Baseline Lean
+approvals increased from 8,142 to 8,163 across twelve builds. No build
+lost an approval.
+
+The Pilot sample retains unchanged results for 25 files. The new survey
+of authority.lsrk and linked.lsrk rejected all four changes. The combined
+table covers 27 files, including layout.lsrk and types.lsrk with no
+applicable seeds. It rejected 840 of 861 changes, with no timeouts.
+oracle/kmutate-counts.tsv records the actual compiler pin per file.
+mutation-survivors.tsv explains the 21 survivors and two further reviewer
+cases. The new entry probes reached all 146 local K functions. Entry
+alone cannot show branch coverage. Each of the 86 permanent faults in
+the full check must fail its own test.
+
+## Const evaluation through Wasm
+
+The missing capability was a way for stable Rust to evaluate the compiled
+K code in a const expression. Native calls are forbidden there. K exports
+two tiny scalar functions for this boundary. Their Laser Wasm instructions
+run unchanged at compile time and at runtime. The Rust execution support
+is 55 lines and knows only the Wasm instruction subset and the one-word
+result ABI. It has no application vocabulary. The normal runtime path
+takes the bytecode through black_box, and the trap probes check that it
+really executes. The Rust authority type now carries the same private
+enum representation as stock and derives Debug without a handwritten
+formatter. The previous Rust-only const configuration is gone.
+
+The approach depends on the emitted instructions. A different compiler
+may introduce an instruction this interpreter rejects. The check compares
+the two original modules with Node and stores the exact bytecode in the
+receipt. Wider programs or arbitrary Wasm inputs are outside this runner's
+scope. No VM is required for a native K client.
 
 ## Failures and corrections
 
@@ -219,4 +247,6 @@ the coordinator. Shipping Rust remains unchanged.
 | `error: failed to get bitcode from object file for LTO (Can't find section .llvmbc)` | Disable release Cargo LTO and remove the standalone fat-LTO link. |
 | E0277 on copying a Device and E0308 on Value::str in the new generator | Sample the device by index and pass a borrowed string. |
 | The first bytecode generator emitted a u32 operand for a narrower opcode and stock Reads panicked at viewport_reads.rs:152 on a nonexistent derive. | Generate the random u32 payload only for four-byte operands. Keep the deliberate missing-derive and truncated-body panic cases in panics.rs. |
-| E0015 and E0658 on stable Rust const evaluation | Keep delivery partial. Test the const representation separately from runtime K calls as described in BLOCKERS.md. |
+| E0015 and E0658 on stable Rust const evaluation | Execute the same K Wasm bytecode in both contexts. The stable native FFI restriction remains. |
+| `AssertionError` on the merged base snapshot marker | Confirmed six byte-identical copies, adopted 007 and reran the original and updated checks. |
+| LLVM 18 llvm-objdump failed while inspecting the small Wasm experiment | Read the Wasm export and code sections directly. Node independently executes the same modules. |

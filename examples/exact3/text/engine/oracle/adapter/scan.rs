@@ -1,7 +1,11 @@
-// The immutable loan keeps the same input alive across polls. All cursors,
-// output pages and charges belong to the generated K session until drop.
+// K requests the next byte position and publishes complete records. Only
+// the final Rust return value outlives a loan. Dropping a future discards
+// its private result and the four by-value K records together.
 pub(crate) struct Scan<'a> {
-    owner: scan_k::host::Session,
+    job: engine_k::TeTextWindow,
+    grapheme: engine_k::TeGraphemeState,
+    state: engine_k::TeBreakState,
+    work: engine_k::TeWork,
     input: &'a [u8],
 }
 
@@ -13,46 +17,75 @@ impl<'a> Scan<'a> {
         scheduled: bool,
         steps: u8,
     ) -> Self {
-        let input = text.as_bytes();
-        let mut owner = scan_k::host::Session::new(1).unwrap();
-        owner.create(0).unwrap();
-        assert!(owner.begin(0, input, mode, seed, scheduled, steps).unwrap());
-        Self { owner, input }
-    }
-
-    pub(crate) fn poll(&mut self, reply: bool) -> i32 {
-        self.owner.advance(0, self.input, reply, u32::MAX).unwrap()
-    }
-
-    pub(crate) fn steps(&mut self) -> u8 {
-        self.owner.steps(0).unwrap()
-    }
-
-    pub(crate) fn request(&mut self) -> usize {
-        self.owner.request(0).unwrap().try_into().unwrap()
-    }
-
-    // Only a published job exposes a length. The stack copy converts the
-    // K representation into the result Vec required by the Rust signature.
-    pub(crate) fn records<T>(mut self, stride: usize, convert: impl Fn(&[u32]) -> T) -> Vec<T> {
-        let len = usize::try_from(self.owner.published(0).unwrap()).unwrap();
-        let mut result = Vec::with_capacity(len / stride);
-        let mut page = [0; 256];
-        for start in (0..len).step_by(page.len()) {
-            let n = (len - start).min(page.len());
-            assert!(self.owner.read(0, start as u32, &mut page[..n]).unwrap());
-            result.extend(page[..n].chunks_exact(stride).map(&convert));
+        Self {
+            job: engine_k::te_window_open(text.len() as u64, mode).unwrap(),
+            grapheme: engine_k::te_grapheme_new().unwrap(),
+            state: match seed {
+                [] => engine_k::te_break_new().unwrap(),
+                &[a, b, c] => engine_k::te_lb_restore(a, b, c).unwrap(),
+                _ => unreachable!(),
+            },
+            work: engine_k::TeWork {
+                steps,
+                scheduled: scheduled as u8,
+                releases: u32::MAX,
+            },
+            input: text.as_bytes(),
         }
-        result
     }
 
-    pub(crate) fn offsets(self) -> Vec<usize> {
-        self.records(1, |row| row[0] as usize)
+    pub(crate) fn poll<T>(
+        &mut self,
+        reply: bool,
+        out: &mut Vec<T>,
+        convert: impl Fn(&[u64]) -> T,
+    ) -> i32 {
+        let mut page = [0u64; 264];
+        loop {
+            let bytes = &self.input[self.job.at as usize..];
+            let code = engine_k::te_window_step(
+                &mut self.job,
+                &mut self.grapheme,
+                &mut self.state,
+                &mut self.work,
+                &bytes[..bytes.len().min(4096)],
+                reply,
+                &mut page,
+            )
+            .unwrap();
+            if code < 0 {
+                return code;
+            }
+            if self.job.room as usize > out.capacity() {
+                out.reserve_exact(self.job.room as usize - out.len());
+            }
+            out.extend(
+                page[..self.job.written as usize]
+                    .chunks_exact(self.job.stride as usize)
+                    .map(&convert),
+            );
+            if code != 3 {
+                return code;
+            }
+        }
     }
 
-    pub(crate) fn synchronous(text: &'a str, mode: u32, seed: &[u32]) -> Self {
+    pub(crate) fn steps(&self) -> u8 {
+        self.work.steps
+    }
+    pub(crate) fn request(&self) -> usize {
+        self.job.at as usize
+    }
+
+    pub(crate) fn synchronous<T>(
+        text: &'a str,
+        mode: u32,
+        seed: &[u32],
+        convert: impl Fn(&[u64]) -> T,
+    ) -> Vec<T> {
         let mut scan = Self::begin(text, mode, seed, false, 0);
-        assert_eq!(scan.poll(false), 0);
-        scan
+        let mut result = Vec::new();
+        assert_eq!(scan.poll(false, &mut result, convert), 0);
+        result
     }
 }

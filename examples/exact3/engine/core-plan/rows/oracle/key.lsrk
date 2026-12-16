@@ -1,0 +1,7 @@
+
+pub fn test_cp_rows_key_equal() -> u32:
+	if not cp_rows_key_equal(a: b"\x05\x0d\x01\x00\x00\x00\x04", b: b"\x05\x0d\x01\x00\x00\x00\x04"): return 1
+	if cp_rows_key_equal(a: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00", b: b"\x00\x00\x00\x00\x00\x00\x00\x00\x80"): return 2
+	if cp_rows_key_equal(a: b"\x03", b: b"\x04"): return 3
+	if cp_rows_key_equal(a: b"", b: b""): return 4
+	return 0

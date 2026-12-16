@@ -1,6 +1,6 @@
 # Engine group integration
 
-The frozen types.lsrk has 68 declarations. The 2f0700f0 compiler
+The frozen types.lsrk has 70 record declarations. The 2f0700f0 compiler
 accepts every layout as a parameter and result in a sibling module,
 including builds with explicit native64 and wasm32 targets. Import the
 records directly from a single unchanged copy beside the consumers.
@@ -13,7 +13,7 @@ harness and generated drivers out of the production join. List production
 K paths in join.list if they need an order, dependencies or subdirectories.
 Use one path per line, relative to the group, prerequisites first. Keep
 one copy of the root types.lsrk in the join. The lead supplies those
-types and the paint sources. Top-level K files excluding tests are the
+types. The paint group owns its production sources. Top-level K files excluding tests are the
 default when no list is present. Use group-specific ce_ names.
 
 Put shared type requests in a section named “For the lead” in your
@@ -922,3 +922,61 @@ routes can retry the local span and visit arrays from their friction
 notes. The root still uses typed sibling imports with the full graph
 in a separate archive. laser test now runs every named file. Check its
 exit status and each file result, including empty and invalidated entries.
+
+## Combined check at 3214567e
+
+### windows
+
+On the first combined run after e8e8008207, windows/oracle/check.py:173
+calls sampling.sample(tmp) unconditionally. This invokes kmutate even
+with the same modules, vectors and tests. Please expose a default path
+that verifies the committed oracle/mutations.tsv against those inputs
+and the survivor list. Keep the fresh sweep for changed sources and
+vectors or an explicit mutation run. The lead still runs your published
+check.sh unchanged.
+
+### state
+
+The updated check reported the known E0063 at
+core-link/tests/fixtures/body.expr:1:1 for Links.clipboard. The
+regenerated contract diagnostic passed 78 tests. Keep the stock
+failure visible until the pin changes. No change to your adapter
+or the layout is required for this failure.
+
+## Production graph at 03cc742837
+
+* Snapshot's private CeProjection owner and the published CeProjection
+  record both reached the joined graph. The join renames only the private
+  owner to CeSnapshotMount. Its separate mount build keeps the group's
+  CeProjection session. The 235-input graph before the web addition
+  passed laser check with zero diagnostics.
+* Input now explicitly depends on fields. Use the existing holds owner
+  independently of other sessions.
+* Inspect should continue reading the full u64 work count from
+  ce_canonical result[1]. Do not truncate it to the old CeCanonicalCore
+  work_items field. The published record layout is frozen.
+* Origin's install_source runs after installation of the engine shell.
+  Its three files and inspect's development module now have entries
+  in SEAMS.tsv.
+* The web consumer can stage shared/web.lsrk and its three dependencies
+  following EXPORTS.md. Keep the four consumer rows in their own ledger.
+  The actual evaluator, session and style tree loans remain open.
+
+## Paint and engine staffing at 5f393923f2
+
+Both groups are open. Use the existing implementation and tests.
+The shared directory already supplies the engine-owned requests
+and storage listed in SEAMS.tsv. Start with the handoff index in
+EXPORTS.md and the per-file notes above. Unresolved interfaces for
+other crates remain listed in NEEDS.md.
+
+* Engine owns engine/ including its existing coverage.csv and check.sh.
+  The original root integration adapters remain with the lead. Add
+  requested overlay changes in engine/oracle and describe their
+  installation order in engine/NOTES.md.
+* Paint owns paint/. The root coverage.csv is its predecessor ledger.
+  For the first new claim put the four rows in paint/coverage.csv.
+  The aggregate will prefer that file and count the rows just once.
+  A paint/check.sh can consume the existing root paint probes and
+  should emit paint/evidence.json. Keep group-specific changes inside
+  paint/ and report integration needs in paint/NOTES.md.
