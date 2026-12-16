@@ -116,26 +116,14 @@ pub fn gc_history_identity_write(edit dst: Slice[u8], logic, content: u64) -> u3
 	let p=gd_put(edit dst:, at: 0, kind: 4, bits: logic)
 	return gd_put(edit dst:, at: p, kind: 4, bits: content)
 
-// A DecodeError offset and a fixed sequence bound are usize in Rust.
-// The common data reader covers u32 positions. Format the wide cases
-// before constructing that reader to preserve all native bits.
+// The provider accepts native offsets and capacity bounds. Only
+// schema tags must fit the u32 field of GDReader.
 fn gc_history_error(edit dst: Slice[u8], code: u32, a, b: u64, text: Slice[u8]) -> u32:
-	if code==1:
-		var n=gd_copy(edit dst:, at: 0, src: b"the bytes end at offset ")
-		n=gc_history_number(edit dst:, pos: n, n: a)
-		return gd_copy(edit dst:, at: n, src: b", inside a value")
-	if code==2:
-		var n=gd_copy(edit dst:, at: 0, src: b"offset ")
-		n=gc_history_number(edit dst:, pos: n, n: a)
-		n=gd_copy(edit dst:, at: n, src: b" does not hold ")
-		return gd_copy(edit dst:, at: n, src: text)
-	if code==6:
-		var n=gc_history_number(edit dst:, pos: 0, n: b)
-		n=gd_copy(edit dst:, at: n, src: b" items do not fit a fixed capacity of ")
-		return gc_history_number(edit dst:, pos: n, n: a)
-	if code<3 or code>7 or (code!=7 and b>4294967295): return GD_NONE
+	if code<1 or code>7: return GD_NONE
 	var r=gd_reader()
 	r.code=code
 	r.ty=a
-	if code!=7: r.tag=as_u32(b)
-	return gd_error_text(r:, what: text, edit dst:)
+	if code>=3 and code<=5:
+		if b>4294967295: return GD_NONE
+		r.tag=as_u32(b)
+	return gd_wire_describe(r:, offset: a, length: b, what: text, edit dst:)

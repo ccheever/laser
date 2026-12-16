@@ -19,7 +19,7 @@ def production(core, group, extra='', graph=False):
     providers = read(parts(core, 'base/join') + parts(core / 'delivery')
                      + [core / 'world/world.lsrk', core / 'world/boundary.lsrk']
                      + parts(core / 'events') + parts(core / 'queue')
-                     + [core / 'schema/registry.lsrk'])
+                     + [core / 'schema/registry.lsrk', core / 'vendor/game/data/traverse.lsrk'])
     # Use the lead's projection for the aggregate module. The separate
     # graph replay uses real imports from these same defining modules.
     shared = runpy.run_path(str(core / 'oracle/shared.py'))

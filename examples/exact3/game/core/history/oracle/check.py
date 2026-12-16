@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 from adapter.entries import ENTRIES, EXAMPLE
 import native
+import wire
 from graph import check_graph
 import edges
 import json
@@ -126,6 +127,8 @@ def pin(name):
     return os.environ[name.upper() + '_PIN']
 
 
+wire_hash = wire.verify()
+print("Game Data wire SHA-256", wire_hash, flush=True)
 src = production(core, group)
 compiler_hash = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 (work / 'history.lsrk').write_text(src)
@@ -208,7 +211,7 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
              ('if phase==8: return 9', 'if phase==8: return 10'),
              ('prior: u64) -> u64:\n\tvar serial=prior', 'prior: u64) -> u64:\n\tvar serial: u64=0'),
              ('if src.len>16: return GcHistoryIdentityRead', 'if src.len>=16: return GcHistoryIdentityRead'),
-             ('if code!=7: r.tag=', 'if code==7: r.tag='),
+             ('if code>=3 and code<=5:', 'if code>3 and code<=5:'),
              ('if backlog>GC_HISTORY_NONE-n', 'if backlog>=GC_HISTORY_NONE-n'),
              ('if tick==GC_HISTORY_NONE: return GcHistoryClock', 'if tick!=GC_HISTORY_NONE: return GcHistoryClock')]
 # A3 exchanged the checkpoint and confirmed ticks. Equal ticks alone
@@ -229,7 +232,7 @@ for old, new in mutations:
     (work / ('fault' + str(mutations.index((old, new))) + '.log')).write_text(p.stdout)
     assert p.returncode and 'FAIL test_gc_' in p.stdout, p.stdout[-500:]
 evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc', '--version').strip(),
-                host=platform.platform(), laser_sha256=compiler_hash, source=hashlib.sha256(src.encode()).hexdigest(),
+                host=platform.platform(), wire_sha256=wire_hash, laser_sha256=compiler_hash, source=hashlib.sha256(src.encode()).hexdigest(),
                 rung1=dict(command='laser verify --lean and laser build --lean --release', targets=lean),
                 rung2=dict(command='./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs and wasm-replay.mjs)',
                            tests=count, vectors=len(vectors.splitlines()), wasm=wasm_replay,
