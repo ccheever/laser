@@ -66,3 +66,49 @@ fn ab_rig_case(code: u32, src,expected: Slice[u8]) -> bool:
 	let bad=ab_rig(t:t.as_slice(), text:text.as_slice(), nodes:nodes.as_slice(), edit parents:p.as_mut_slice(), edit sources:origin.as_mut_slice(), edit rest:rest.as_mut_slice(), edit rows:rows.as_mut_slice(), edit names:names.as_mut_slice(), edit info:info.as_mut_slice())
 	if bad!=15: return false
 	return ab_rig_charge(geometry:127, nodes:1, palette:14, bindings:2, weights:8, names:3)==322
+
+// Exercise exact capacity and a repeated, trimmed group lookup without
+// constructing a second public ledger. One row fits its budget exactly.
+fn ab_delivery_case(amount: u64) -> bool:
+	var costs: FixedArray[u64,20]=fixed_new()
+	costs[0]=amount-1
+	costs[4]=1
+	costs[16]=amount
+	var groups: FixedArray[u32,2]=fixed_new()
+	groups[1]=5
+	var bounds: FixedArray[u32,4]=fixed_new()
+	bounds[2]=14
+	bounds[3]=19
+	var limits: FixedArray[u64,3]=fixed_new()
+	limits[0]=amount-1
+	limits[1]=1000
+	limits[2]=amount
+	var rows: FixedArray[u64,6]=fixed_new()
+	let labels=b"group `start``start"
+	for i in 0..<3:
+		var n: u32=6
+		if i==1: n=5
+		let r=ab_deliveries(costs:costs.as_slice(), groups:groups.as_slice(), names:b"start", labels:, bounds:bounds.as_slice(), limits:limits.as_slice(), whole:true, unchecked:i==0, edit failures:rows.as_mut_slice().take_mut(n))
+		if i==0 and r!=0: return false
+		if i==1 and r!=GA_NONE: return false
+		if i==2 and r!=4: return false
+	return rows[0]==51539607552 and rows[1]==amount and rows[2]==55834574849 and rows[3]==amount
+
+fn ab_bake_issue_case(code,flags,line: u32, first,second: u64, id,where_line: u32, name,arg,file,why,hint: Slice[u8]) -> bool:
+	var msg: FixedArray[u8,512]=fixed_new()
+	var fix: FixedArray[u8,96]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	let n=name.len+arg.len+file.len+192
+	for i in 0..<4:
+		var a=n
+		var b: u32=96
+		var c: u32=3
+		if i==0: a-=1
+		if i==1: b-=1
+		if i==2: c-=1
+		let r=ab_bake_issue(code:, flags:, line:, first:, second:, name:, arg:, file:, edit msg:msg.as_mut_slice().take_mut(a), edit fix:fix.as_mut_slice().take_mut(b), edit ends:ends.as_mut_slice().take_mut(c))
+		if i<3 and r!=0: return false
+		if i==3 and r!=id: return false
+	if ends[0]!=why.len or ends[1]!=hint.len or ends[2]!=where_line: return false
+	if code==13 and not ab_delivery_case(first): return false
+	return msg.as_slice().eq_at(0,why) and fix.as_slice().eq_at(0,hint)

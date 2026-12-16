@@ -136,6 +136,13 @@ def replay(line):
         return f'return ab_fact_for(kind:{args[0]}, code:{args[1]}, name:{raw(args[3])})=={args[2]} and ab_fact_bits(mask:8, code:{args[1]}, name:{raw(args[3])})=={args[4]}'
     if kind=="admit":
         return f'return ab_admit_case(want:{args[0]}, have:{args[1]}, whole:{args[2]}, named:{args[3]}, code:{args[4]}, path:{raw(args[5])}, key:{raw(args[6])})'
+    if kind=="importaction":
+        return f'return ab_import_action(kind:{args[0]}, flags:{args[1]}, group:{raw(args[3])})=={args[2]}'
+    if kind=="bakeissue":
+        fields="code flags line first second id where_line name arg file why hint".split()
+        assert len(fields)==len(args)
+        call=", ".join(key+":"+(args[i] if i<7 else raw(args[i])) for i,key in enumerate(fields))
+        return "return ab_bake_issue_case("+call+")"
     if kind=="nameerror":
         return f'return ab_name_error_case(code:{args[0]}, want:{args[1]}, have:{args[2]}, id:{args[3]}, name:{raw(args[4])}, arg:{raw(args[5])}, why:{raw(args[6])}, fix:{raw(args[7])})'
     if kind=="namecheck":
@@ -553,6 +560,10 @@ for group, before, after in [
         ("simulation","if row[1]==2:","if row[1]==1:"),
         ("binding","state[7]=base/5","state[7]=base/5+1"),
         ("channel","if track==1: kind=3","if track==1: kind=2"),
+        ("bakeissue","have one id, 0x","have one id, 0X"),
+        ("bakeissue","failures[found+1]=total[0]","failures[found+1]=0"),
+        ("bakeissue"," more than its pool of "," less than its pool of "),
+        ("importaction","if (flags&2)!=0: return 16","if (flags&2)==0: return 16"),
         ("admit","if requests[j+3]!=0: continue","if requests[j+3]==0: continue"),
         ("nameerror","as a picture a sprite draws","as a picture a sprite eats"),
         ("bundlefault","invalid baked catalogue: E","bad catalogue: E"),
@@ -628,7 +639,7 @@ for group, before, after in [
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
     assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
-    if group in {"rig","admit","nameerror","bundlefault","layoutfault","dispatch","tagerror","facterror","variants","tagclip","directory","texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+    if group in {"bakeissue","importaction","rig","admit","nameerror","bundlefault","layoutfault","dispatch","tagerror","facterror","variants","tagclip","directory","texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
         probe = "\n".join(probes)
     experiments.append((before,after,probe))
 # Run the same faults together to avoid rebuilding shared callees
