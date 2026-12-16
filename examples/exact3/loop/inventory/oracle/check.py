@@ -200,6 +200,7 @@ if mode=='bench':
     P('oracle/bench.csv').write_text('pair,engine,ns,matches\n'+'\n'.join(raw.splitlines()[1:])+'\n')
     sys.exit()
 import generated
+report["counter_modes"]=generated.modes(run,tree,stage)
 report['locks']=generated.compare(run,root,work,stage)
 wasm_count=int(run(['node','oracle/wasm.js',stage/'inventory.wasm',vectors]))
 assert wasm_count==sum(r[0] in ('path','digest','lock') for r in rows)

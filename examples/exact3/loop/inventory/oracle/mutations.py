@@ -3,6 +3,10 @@ import re
 import json
 
 faults=[
+    ('listing','rows.len%2!=0 or base_validate(tree)','rows.len%2!=0 and base_validate(tree)','bad_lookup'),
+    ('listing','if cmp<0','if cmp>0','sorted_listings'),
+    ('store','if cmp==2 or cmp==0','if cmp==2','sorted_listings'),
+    ('tally','if checked','if not checked','counter_modes'),
     ('page','start<=words.len','start<words.len','empty_page'),
     ('rank','if cmp==0','if cmp>0','sorted_inputs'),
     ('insert_input','key.len>text.len-used','key.len>=text.len-used','sorted_inputs'),

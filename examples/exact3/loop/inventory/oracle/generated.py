@@ -43,3 +43,18 @@ fn original_stat(mut listing:&str,meta:&[u64])->Result<u32,u32> {
 }
 '''
     (examples/'tree_cases.rs').write_text(code)
+
+def modes(run,tree,stage):
+    source=(tree/'loop/src/work.rs').read_text()
+    method=source[source.index('    pub(crate) fn add('):source.index('    pub(crate) fn listing(')]
+    (stage/'counters.rs').write_text(P('oracle/counters.rs').read_text().replace('@ADD@',method))
+    cases={}
+    for debug in ('yes','no'):
+        for checked in ('yes','no'):
+            cmd=['rustc','--edition=2021','-O','counters.rs','-L','.','-lstatic=inventory',
+                 '-Cdebug-assertions='+debug,'-Coverflow-checks='+checked]
+            run(cmd,stage)
+            d,c,n=run(['./counters'],stage).split()
+            assert (d=='true',c=='true')==(debug=='yes',checked=='yes')
+            cases[' '.join(cmd)]=int(n)
+    return cases

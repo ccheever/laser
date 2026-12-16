@@ -171,3 +171,15 @@ survive this second fault and fail the control check. The historical
 kmutate.tsv entries are discovery logs only. sweeps.json records the
 new isolated samples with compiler and input digests. No cached
 mutation count contributes to the named tests.
+
+## Work checkpoint
+
+The sorted listing table and each update of the twelve debug counters
+now run in K. The Rust update closures select fields through AddAssign.
+On checked overflow the adapter asks the Rust build to apply its own
+overflow policy before retrying with wrapping arithmetic. Extracting
+the original add method and comparing four debug/overflow profiles
+gave 16 matches each. The whole check passed 219 tests per arm, 86
+named faults and the stock and adapted suites including the indexed
+repository. The eight sampled work mutations were refused after adding
+the malformed lookup test.

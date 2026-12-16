@@ -7,20 +7,26 @@
   "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
   "vectors": 179,
   "test": "laser test replay.lsrk --json",
-  "passed_per_arm": 216,
+  "passed_per_arm": 219,
   "native": {
     "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
-    "approved": 1531,
-    "residual": 1286
+    "approved": 1540,
+    "residual": 1305
   },
   "wasm32": {
     "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
-    "approved": 1531,
-    "residual": 1286,
+    "approved": 1540,
+    "residual": 1305,
     "run": "node oracle/wasm.js inventory.wasm oracle/vectors.json",
     "vectors": 133
   },
   "path_comparisons": 1000000,
+  "counter_modes": {
+    "rustc --edition=2021 -O counters.rs -L . -lstatic=inventory -Cdebug-assertions=yes -Coverflow-checks=yes": 16,
+    "rustc --edition=2021 -O counters.rs -L . -lstatic=inventory -Cdebug-assertions=yes -Coverflow-checks=no": 16,
+    "rustc --edition=2021 -O counters.rs -L . -lstatic=inventory -Cdebug-assertions=no -Coverflow-checks=yes": 16,
+    "rustc --edition=2021 -O counters.rs -L . -lstatic=inventory -Cdebug-assertions=no -Coverflow-checks=no": 16
+  },
   "locks": {
     "command": "cargo rustc --locked --offline -p exact-loop --example inventory_cases -- -C opt-level=3 -L $K_BUILD -lstatic=inventory",
     "compared": 1000000,
@@ -102,6 +108,7 @@
       "lo_inventory_step_4",
       "lo_inventory_step_6",
       "lo_inventory_store",
+      "lo_inventory_tally",
       "lo_inventory_tracked",
       "lo_inventory_under",
       "lo_inventory_validate",
@@ -128,6 +135,7 @@
       "lo_inventory_step_4",
       "lo_inventory_step_6",
       "lo_inventory_store",
+      "lo_inventory_tally",
       "lo_inventory_tracked",
       "lo_inventory_under",
       "lo_inventory_validate",
@@ -142,8 +150,32 @@
   },
   "mutations": {
     "command": "laser test mutants.lsrk --json",
-    "refused": 82,
+    "refused": 86,
     "faults": [
+      [
+        "listing",
+        "rows.len%2!=0 or base_validate(tree)",
+        "rows.len%2!=0 and base_validate(tree)",
+        "bad_lookup"
+      ],
+      [
+        "listing",
+        "if cmp<0",
+        "if cmp>0",
+        "sorted_listings"
+      ],
+      [
+        "store",
+        "if cmp==2 or cmp==0",
+        "if cmp==2",
+        "sorted_listings"
+      ],
+      [
+        "tally",
+        "if checked",
+        "if not checked",
+        "counter_modes"
+      ],
       [
         "page",
         "start<=words.len",

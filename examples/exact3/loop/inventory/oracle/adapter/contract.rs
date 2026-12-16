@@ -1,6 +1,9 @@
 #[test]
 fn inventory_contract() {
     assert_eq!(tree::digest([]),"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    let stats=work::Work::default();
+    stats.add(|c|c.bytes_hashed+=22);
+    assert_eq!(stats.counts().bytes_hashed,22);
     assert!(under("x/a","x"));
     validate_path("x").unwrap();
     assert!(lockfiles::input("p/Cargo.lock"));

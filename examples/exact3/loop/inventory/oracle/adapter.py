@@ -55,7 +55,11 @@ fn main() {
     path.write_text(body)
     path=src/'work.rs'
     body=path.read_text().replace('std::collections::BTreeMap<String, String>','(Vec<u64>,Vec<u8>)')
-    body=body[:body.index('    pub(crate) fn listing(')]+P('oracle/adapter/work.rs').read_text()+body[body.index('    pub(crate) fn capture('):]
+    fields=re.findall(r'pub (\w+): u64,',body)
+    assert len(fields)==12
+    counters=P('oracle/adapter/counters.rs').read_text().replace('@FIELDS@',','.join(f'{name}={i}' for i,name in enumerate(fields)))
+    body=body.replace('counts: std::cell::RefCell<Counts>','counts: std::cell::RefCell<[u64;12]>')
+    body=body[:body.index('    pub(crate) fn add(')]+P('oracle/adapter/work.rs').read_text()+body[body.index('    pub(crate) fn capture('):body.index('    #[cfg(debug_assertions)]\n    pub(crate) fn counts(')]+'}\n'+counters
     body=body.replace('''if args.first() == Some(&"git") {
             self.add(|c| c.git_subprocesses += 1);
         }''','''let mut words=[0;12];

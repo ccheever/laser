@@ -163,3 +163,11 @@ directories.lsrk	44	1	stage==72	false	refused	4	if stage==72:
 directories.lsrk	48	1	>	>=	SURVIVED	4	if rank==0xffffffffffffffff or r[1]>3:
 directories.lsrk	48	1	or	and	SURVIVED	4	if rank==0xffffffffffffffff or r[1]>3:
 directories.lsrk	59	1	==	!=	refused	4	if stage==75 and r[1]==0: return lo_inventory_dir_request(edit s:,op:9,stage:76)
+work.lsrk	7	1	debug	false	refused	7	else if debug:
+work.lsrk	14	1	not	(removed)	refused	9	if first.len!=3 or not first.eq_at(0,b"git"): return true
+work.lsrk	22	1	!=	==	refused	7	if rows.len%2!=0 or base_validate(tree)!=as_u64(tree.len): return 0xfffffffffffffffe
+work.lsrk	22	1	or	and	SURVIVED	5	if rows.len%2!=0 or base_validate(tree)!=as_u64(tree.len): return 0xfffffffffffffffe
+work.lsrk	32	1	cmp<0	true	refused	8	if cmp<0: low=i+1
+work.lsrk	45	1	base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len)	false	refused	6	if base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len): return false
+work.lsrk	45	1	base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len)	true	refused	5	if base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len): return false
+work.lsrk	68	1	false	true	refused	6	if slot>=12 or words.len<12: return false
