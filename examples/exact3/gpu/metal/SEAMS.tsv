@@ -43,7 +43,7 @@ frame_executor::MetalFrameBinding	object	gpu/metal/src/frame_executor.rs,gpu/met
 frame_executor::PacedSource	object	gpu/metal/src/frame_executor.rs,gpu/metal/src/pacing.rs	1912	published
 transfer::Blit	object	gpu/metal/src/transfer.rs,gpu/metal/src/ffi.rs	1771	published
 CheckedFrame	payload	gpu/metal/src/lib.rs,gpu/metal/src/validate.rs	1768	published
-Checks.variants	callback	gpu/metal/src/validate.rs,gpu/metal/src/lib.rs	1768	published
+Checks.variants	callback	gpu/metal/src/validate.rs,gpu/metal/src/lib.rs	1768	adopted
 validate::Checks	object	gpu/metal/src/lib.rs,gpu/metal/src/validate.rs	1768	published
 resources::PreparedPipeline	payload	gpu/metal/src/resources.rs,gpu/metal/src/archive.rs,gpu/metal/src/ffi.rs	1750	published
 ffi::on_main	callback	gpu/metal/src/ffi/present.rs,gpu/metal/src/window.rs,gpu/metal/src/host.rs,gpu/metal/src/surface.rs	1565	adopted

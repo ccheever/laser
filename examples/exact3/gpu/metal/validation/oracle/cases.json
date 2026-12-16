@@ -43,7 +43,9 @@
         "gm_minimum",
         "gm_stage",
         "gm_validation_draw",
-        "gm_validation_texture"
+        "gm_validation_texture",
+        "gm_library_key",
+        "gm_variant_find"
       ],
       "seeded_stale_draw_cache_accepts_each_invalid_draw": [
         "gm_minimum",
@@ -55,7 +57,9 @@
         "gm_minimum",
         "gm_stage",
         "gm_validation_draw",
-        "gm_validation_texture"
+        "gm_validation_texture",
+        "gm_library_key",
+        "gm_variant_find"
       ],
       "a_run_the_shared_check_answers_gives_this_check_every_command": [
         "gm_validation_draw",
@@ -79,7 +83,13 @@
     ],
     "require": {
       "seeded_unserved_pipelines_are_refused_in_frame_preflight": [
-        "gm_stage"
+        "gm_stage",
+        "gm_library_key",
+        "gm_variant_find"
+      ],
+      "seeded_hostile_records_are_refused_before_driver_work": [
+        "gm_queue_scan",
+        "gm_variant_find"
       ]
     }
   }

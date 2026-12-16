@@ -26,9 +26,36 @@ def overlay(tree):
     section(p,"    fn draw_bounds(","#[cfg(all(test, any(target_os",
             Path("validation/oracle/adapter/draw.rs").read_text())
 
+    with p.open("a") as target:
+        target.write(binding("keys")+binding("visitors"))
+        target.write(Path("validation/oracle/adapter/variant.rs").read_text())
+
+    lib = p.with_name("lib.rs")
+    section(lib, "        self.shaders\n            .range((key,", "    pub fn register_shaders(",
+            """        validate::selected_variant(&self.shaders, key, None)
+            .map(|(variant, _)| &variant.reflection)
+    }""")
+    section(lib, "            match layouts {", "        .with_compute_limits(",
+            """            validate::selected_variant(&self.shaders, key, layouts)
+                .map(|(variant, _)| variant)
+        })""")
+
+
+def variant_controls(tree, cargo, run):
+    name = "seeded_conflicting_reflections_refuse_the_whole_registration_batch"
+    lookup = "        let selected = gm_visitors::gm_variant_find("
+    return controls(tree, cargo, run, "variant", [
+        ("lib.rs", "        validate::selected_variant(&self.shaders, key, None)",
+         "        return None;", "registration", name),
+        ("lib.rs", "            validate::selected_variant(&self.shaders, key, layouts)",
+         "            if layouts.is_none() { return None; }", "registration", name),
+        ("validate.rs", lookup, "        if layouts.is_some() { return None; }",
+         "registration", "seeded_baked_layout_mismatch_is_refused_then_repair_commits"),
+    ])
+
 
 def bypass(tree,cargo,run):
-    return controls(tree,cargo,run,"validation",[
+    return variant_controls(tree,cargo,run)+controls(tree,cargo,run,"validation",[
         ("validate.rs", "            let held = variant.stage(name.as_bytes(), stage);", '            return Err("skipped entry".to_string());', "lib", "seeded_baked_shader_registration_and_pipeline_reflection"),
         ("validate.rs", "    entries.iter().any(|entry| {", "    return true;", "lib", "changed_draw_state_refuses_before_publication"),
         ("validate.rs", "        let (fmt, size) = self.indexed", "        return Ok(());", "lib", "seeded_direct_draw_ranges_exceed_bound_slices"),

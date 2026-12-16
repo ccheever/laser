@@ -20,6 +20,8 @@ fn verify() -> Result<(),String> {
     let variant=Variant {held:true,reflection:Reflection {entries:vec![Entry {stage:Stages::Vertex,name:"main".into()}]}};
     let entries=[Binding {binding:3,resource:BindingResource::Buffer(0,0,1)}];
     let p=PipelineDesc {vertices:vec![]};
+    let digest = [255; 32];
+    let shaders: BTreeMap<_, _> = (17..=19).map(|i| ((ShaderKey([i; 32]), digest), i)).collect();
     // CHECKS
     Ok(())
 }

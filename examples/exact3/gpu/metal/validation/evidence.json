@@ -24,6 +24,18 @@
       "exit": 0
     },
     {
+      "command": "$LASER build $TMPDIR/challenge/link.lsrk --release --lean --emit-abi $TMPDIR/challenge/abi --static-lib $TMPDIR/challenge/libvariants.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O -Awarnings $TMPDIR/compare.rs -L $TMPDIR/challenge -lstatic=variants -o $TMPDIR/compare",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/compare",
+      "exit": 0
+    },
+    {
       "command": "$LASER build $TMPDIR/challenge/link.lsrk --release --lean --static-lib $TMPDIR/challenge/libchallenge.a",
       "exit": 0
     },
@@ -116,64 +128,28 @@
       "exit": 101
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "$TMPDIR/probe",
+      "exit": 101
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "$TMPDIR/probe",
+      "exit": 101
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "$TMPDIR/probe",
+      "exit": 101
     },
     {
       "command": "rustc --version",
@@ -206,6 +182,7 @@
       "and buffer and -> and not buffer and": 4,
       "binding==actual -> binding!=actual": 4
     },
+    "seeded": "verified",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -214,7 +191,7 @@
     "passed": 29,
     "failed": 0,
     "adapter_controls": {
-      "entries": 10,
+      "entries": 13,
       "refused": [
         "descriptor",
         "color",
@@ -225,8 +202,12 @@
         "threads",
         "draw",
         "stage",
-        "minimum"
-      ]
+        "minimum",
+        "key_bytes",
+        "first_layout",
+        "exact_layout"
+      ],
+      "variant_queries": 3158
     }
   }
 }
