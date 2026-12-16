@@ -10,8 +10,8 @@ struct Limits { timestamp_period:f32 }
 struct Properties { limits:Limits }
 mod ffi {
     use super::*;
-    #[derive(Debug)] pub enum Error{Native,Refused(String)}
-    impl From<vk::Result> for Error{fn from(_:vk::Result)->Self{Self::Native}}
+    #[derive(Debug)] pub enum Error{Native(vk::Result),Refused(String)}
+    impl From<vk::Result> for Error{fn from(code:vk::Result)->Self{Self::Native(code)}}
     impl From<String> for Error{fn from(s:String)->Self{Self::Refused(s)}}
     impl Error{pub fn reason(self)->String{if let Self::Refused(s)=self{s}else{panic!()}}}
     type Result<T>=std::result::Result<T,vk::Result>;

@@ -1,3 +1,5 @@
 file	line	was	became	source	reason
 timestamps.lsrk	14	>	>=	if n>GV_ACCESS_PASS_LIMIT: n=GV_ACCESS_PASS_LIMIT	At equality the clamp assigns n its current value of 2048.
-timestamps.lsrk	115	>	>=	if q[7]>q[2]: q[7]=q[2]	When request and capacity coincide the extra assignment copies the identical count.
+timestamps.lsrk	120	>	>=	if q[7]>q[2]: q[7]=q[2]	When request and capacity coincide the extra assignment copies the identical count.
+timestamps.lsrk	39	<	<=	if q.len<7: return 3	At length seven room is zero so every unsigned slot immediately returns 3 without edits.
+timestamps.lsrk	110	>	>=	if op>5: return 4	Operation five always returns from the metadata branch immediately above.

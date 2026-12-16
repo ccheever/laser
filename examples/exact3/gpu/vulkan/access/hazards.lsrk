@@ -1,4 +1,4 @@
-from "shared.lsrk" import GvScope, GvBarrier
+from "shared.lsrk" import GvScope, GvBarrier, GvRequest, GvCompletion, GvQueryPool, GvChunk
 
 // Fixed masks 0..8 then device stage tags plus nine.
 fn gv_access_named(tag: u64) -> GvScope:

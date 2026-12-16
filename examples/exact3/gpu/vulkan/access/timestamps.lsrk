@@ -102,11 +102,16 @@ pub fn gv_timestamp_clear(edit q: Slice[u64]) -> u32:
 pub fn gv_timestamp_query(edit q: Slice[u64]) -> u32:
 	if q.len<9: return 3
 	let op=q[0]
-	if op>4: return 4
+	let pool=GvQueryPool(native:q[1],capacity:as_u32(q[2]),passes:0,overflow:0)
+	if op==5:
+		q[6]=pool.native
+		q[7]=as_u64(pool.capacity)
+		return 0
+	if op>5: return 4
 	if op==2 and q[3]==0: return 0
 	if op==3 and q[3]>=q[2]: return 4
 	q[5]=768+op
-	q[6]=q[1]
+	q[6]=pool.native
 	if op==0:
 		q[7]=q[3]
 		q[8]=2

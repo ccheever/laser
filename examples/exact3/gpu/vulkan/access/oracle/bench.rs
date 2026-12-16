@@ -20,6 +20,18 @@ fn sample(k_path:bool) -> (u128,u64) {
 }
 
 fn main(){
+    if let Some(arm)=std::env::args().nth(1) {
+        let digest=match arm.as_str(){
+            "rust"=>sample(false).1,
+            "k"=>sample(true).1,
+            "idle"=>0,
+            _=>panic!("unknown arm"),
+        };
+        let status=std::fs::read_to_string("/proc/self/status").unwrap();
+        let peak=status.lines().find(|line|line.starts_with("VmHWM:")).unwrap();
+        println!("{arm} {digest} {peak}");
+        return;
+    }
     println!("convert_ticks 500000 pairs, 40-byte loan, rust_ns k_ns checksum");
     for i in 0..10 {
         let a=sample(i%2!=0);

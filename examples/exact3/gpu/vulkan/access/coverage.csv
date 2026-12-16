@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/vulkan/src/hazards.rs,395,src,partial,2,hazards.lsrk access.lsrk,"K owns the per-key snapshot and visibility, range iteration, WSI, clear and flush events. Host swaps the snapshot on acceptance and binds descriptors."
-gpu/vulkan/src/transfer.rs,217,src,partial,2,transfer.lsrk access.lsrk,"K owns staging selection, preparation, quotas, trimming, abort, read order and reply tags. Host retains mapped storage, read descriptors and byte vectors."
-gpu/vulkan/src/timestamps.rs,136,src,partial,2,access.lsrk timestamps.lsrk,"K selects pools and allocates pass slots, orders replies and returns or releases the pool. Host still binds the loan to a flight."
-gpu/vulkan/src/ffi/timestamps.rs,83,src,partial,2,timestamps.lsrk,"K chooses the query type, range and flags. Native dispatch, error transport and device retention remain host effects."
+gpu/vulkan/src/transfer.rs,217,src,partial,2,transfer.lsrk access.lsrk effects.lsrk,"K owns staging selection, preparation, quotas, trimming, abort, read order and reply tags. Host retains mapped storage, read descriptors and byte vectors."
+gpu/vulkan/src/timestamps.rs,136,src,partial,2,access.lsrk timestamps.lsrk effects.lsrk,"K selects pools and allocates pass slots, orders replies and returns or releases the pool. Host still binds the loan to a flight."
+gpu/vulkan/src/ffi/timestamps.rs,83,src,complete,2,timestamps.lsrk effects.lsrk,"K owns pool metadata, requests, ranges, flags, ticket validation and raw completion. Host retains the native device, dispatches and lends result storage."
 gpu/vulkan/src/ffi/legacy_barriers.rs,111,src,complete,2,access.lsrk legacy.lsrk,K validates masks and stably groups barrier identities by lowered stage pair. The host forwards native fields and dispatches.
-gpu/vulkan/src/ffi/buffer.rs,35,src,partial,2,transfer.lsrk,"K checks mapped byte windows. Vulkan allocation, raw handle lifetime, native slice loan and trace count remain host work."
+gpu/vulkan/src/ffi/buffer.rs,35,src,complete,2,transfer.lsrk,"K projects the raw identity, checks mapping and range and charges test reads. Host lends the native mapping for the checked window."
 gpu/vulkan/tests/support/hazard_tests.rs,176,test,replayed,2,access.lsrk,All original State::enter traces compare complete state and barriers against the pinned implementation.
-gpu/vulkan/tests/support/trace.rs,554,test,partial,2,hazards.lsrk access.lsrk,Rust Trace::barriers observes the reference encoder in snapshot and recycled-buffer cases. Full corpus and surface injection traces need a driver.
+gpu/vulkan/tests/support/trace.rs,554,test,untouched,0,,Used as Rust instrumentation in comparisons. Full surface and corpus injection traces require a live driver.
 gpu/vulkan/tests/support/indirect_readback.rs,170,test,untouched,0,,Readback fixtures need a submitted frame and mapped device buffers.
