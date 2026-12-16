@@ -2030,3 +2030,16 @@ through an intermediate child. Narrow-storage refusals stay covered.
 The first substitution loop failed its Lean cutpoint check. Extracting
 the environment lookup and adding the terminal status after the loop
 cleared both verification and the release build.
+
+## Expansion refusals and action scopes
+
+The checked view builder accumulates refusal IDs in walk order,
+skips refused uses and preserves their valid siblings. Six messages
+including a repeated child, a self-cycle and an indirect cycle
+matched Rust in text, location, count, surviving view length and
+instance count. Direct action calls keep caller and callee scopes
+separate. Sixteen comparisons exercise colliding parameter and local
+names, first with the checked call body and then with caller hygiene.
+The probe checks action-owner references after each replacement.
+This covers straight-line direct calls only. Nested calls and branch
+hygiene still return the unsupported status.

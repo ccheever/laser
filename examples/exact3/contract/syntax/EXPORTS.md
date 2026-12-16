@@ -395,8 +395,8 @@ ambiguity detection vendor shared/calls.lsrk with document.lsrk.
 
 ## expand_views.lsrk
 
-Vendor shared/expand_views.lsrk with shared/expanded.lsrk and
-shared/document.lsrk. cs_expand_views takes a fresh cs_expanded_begin
+Vendor shared/expand_views.lsrk with shared/expanded.lsrk,
+shared/calls.lsrk and shared/document.lsrk. cs_expand_views takes a fresh cs_expanded_begin
 draft, its unedited lease, entry, link, instance and owner arenas,
 an empty call arena, and the same six document pools with spare
 capacity. It appends a checked component, seals the draft and
@@ -425,5 +425,24 @@ preserves the original document IDs.
   preserves the caller expression. Mode 3 wraps supplied values
   with their declared types. Full and verification modes also wrap
   direct none, empty lists and enum values. Nested untyped leaves
-  and general caller hygiene remain open. Use the draft operations
+  and substitution under local binders remain open. Use the draft operations
   above when supplying expanded rows directly.
+
+### Local action calls and hygiene
+
+Use cs_expand_actions from shared/expand_views.lsrk on a sealed
+component view before indexing actions. Pass the same lease, entry,
+link and owner arenas and six writable pools. With hygienic false,
+expand direct local commands to Stmt.Call with fresh parameter lets
+and a renamed callee body. With hygienic true also rename caller
+parameters, let bindings and their reads. Choose the mode once on
+the original view. The operation retains the authored action IDs
+and publishes the updated root and matching action owners together.
+Use cs_call_host from shared/calls.lsrk to test a text range against
+the host commands reserved from local expansion.
+
+Status 0 commits, 2 requires more storage and 3 rejects invalid
+input. Status 4 covers branched actions, nested local calls, cycles,
+mismatched arity and previously expanded calls. Full call-graph
+expansion, lifted actions, captures and hygiene across branch
+binders remain open.

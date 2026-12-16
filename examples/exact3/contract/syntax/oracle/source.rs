@@ -9,6 +9,67 @@ fn main() {
         match contract_syntax::parse_source(src, 47) {
             Ok(f) if mode.is_some() => {
                 use contract_syntax::{Expr, Node, inline};
+                if matches!(mode.as_deref(), Some("actions" | "hygienic")) {
+                    use contract_syntax::{Expr, Stmt};
+                    let (exp, errors) = if mode.as_deref() == Some("hygienic") {
+                        inline::expand_all(&f, true)
+                    } else {
+                        inline::expand_checked(&f, true)
+                    };
+                    assert!(errors.is_empty(), "{errors:?}");
+                    let caller = &exp.root.actions[0];
+                    let Stmt::Let {
+                        name: local,
+                        expr: Expr::Ident(input, _),
+                        ..
+                    } = &caller.body[0]
+                    else {
+                        panic!()
+                    };
+                    let Stmt::Call {
+                        action,
+                        args,
+                        body,
+                        authored,
+                        curried,
+                        ..
+                    } = &caller.body[1]
+                    else {
+                        panic!("{:?}", caller.body)
+                    };
+                    let Expr::Ident(actual, _) = &args[0] else {
+                        panic!()
+                    };
+                    let Stmt::Let {
+                        name: arg,
+                        expr: Expr::Ident(init, _),
+                        ..
+                    } = &body[0]
+                    else {
+                        panic!()
+                    };
+                    let Stmt::Let {
+                        name: temp,
+                        expr: Expr::Ident(read, _),
+                        ..
+                    } = &body[1]
+                    else {
+                        panic!()
+                    };
+                    let Stmt::Assign {
+                        target,
+                        expr: Expr::Ident(value, _),
+                        ..
+                    } = &body[2]
+                    else {
+                        panic!()
+                    };
+                    println!(
+                        "{} {local} {input} {action} {actual} {arg} {init} {temp} {read} {target} {value} {authored} {curried}",
+                        caller.params[0].name
+                    );
+                    continue;
+                }
                 let (exp, errors) = if mode.as_deref() == Some("typed") {
                     inline::expand_typed(&f)
                 } else {

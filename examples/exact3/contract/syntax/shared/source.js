@@ -107,6 +107,7 @@ function run(input,mode=0) {
   const status=data.readUInt32LE(heap+32)
   const s=new Uint32Array(api.memory.buffer,heap+64,34)
   const word=(i,n)=>data.toString("utf8",heap+4096+i,heap+4096+i+n)
+  if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
   if(status===44) return [...s.slice(0,7),word(0,s[7]),word(s[7],s[8])].join(" ")
   if(status===43) return [...s.slice(0,9),s[9]?word(0,s[9]):"-"].join(" ")
   if(status===0) return [0,...[0,1,2,3,6,7,8,17,24,27,29,30,33].map(i=>s[i])].join(" ")
@@ -164,3 +165,13 @@ for(const [i,input] of refusals.entries()) {
   }
 }
 console.log(checks,"ordered expansion refusals matched Rust")
+
+const programs=[]
+for(let i=0;i<8;i++) programs.push(
+  'component App:\n  action run(x'+i+': number):\n    let y = x'+i+'\n    save(y)\n  action save(y: number):\n    let x'+i+' = y\n    count = x'+i+'\n')
+for(const [mode,kind] of [[20,"actions"],[21,"hygienic"]]) {
+  const values=execFileSync("./oracle",[kind],{input:programs.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+  assert.equal(values.length,programs.length)
+  for(const [i,input] of programs.entries()) assert.equal(run(input,mode),values[i],input)
+}
+console.log(2*programs.length,"expanded calls, parameters, locals and reads matched Rust")

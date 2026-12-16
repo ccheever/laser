@@ -2,8 +2,8 @@ from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsPars
 from "source.lsrk" import CsSourceReply, cs_source_read, cs_source_normalize
 from "equality.lsrk" import cs_file_cleared_equal
 
-from "expanded.lsrk" import CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_begin, cs_expanded_instance, cs_expanded_call, cs_expanded_error
-from "expand_views.lsrk" import cs_expand_views, cs_expand_checked
+from "expanded.lsrk" import CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_begin, cs_expanded_instance, cs_expanded_call, cs_expanded_error, cs_expanded_owner
+from "expand_views.lsrk" import cs_expand_views, cs_expand_checked, cs_expand_actions
 
 @export_abi
 pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit output: Slice[u8], edit scratch: Slice[u64]) -> u32:
@@ -85,6 +85,16 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
       let check=cs_expand_checked(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst.as_mut_slice(), edit cells: payload.as_mut_slice(), edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7)
       if check!=0: return check
       if view.sealed!=1 or view.root==view.original: return 24
+      if mode>=20:
+        let prev=view.root
+        let applied=cs_expand_actions(edit view:, edit lease: b, edit entries: right, edit links: lb, edit owners:, edit rows: dst.as_mut_slice(), edit cells: payload.as_mut_slice(), edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), hygienic: mode==21)
+        if applied!=0: return applied
+        if prev==view.root: return 27
+        let owner=cs_expanded_owner(view:, lease: b, edit owners:, field: 10, index: 0)
+        let active=cs_ast_child(lease: b, edit entries: right, edit links: lb, node: view.root, field: 10, index: 0)
+        let original=cs_ast_child(lease: b, edit entries: right, edit links: lb, node: view.original, field: 10, index: 0)
+        if owner.node!=active or owner.instance!=0 or active==original: return 28
+        return cs_probe_actions(lease: b, edit entries: right, edit links: lb, cells: payload.as_slice(), ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), id: active, edit summary:, edit output:)
       let error=cs_expanded_error(view:, lease: b, edit errors: faults, index: mode-11)
       if error>=b.rows: return 25
       let row=right.at(error)
@@ -182,3 +192,82 @@ fn cs_probe_operand(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit lin
     if expr.tag==23: typed+=1
     id=child
   return 23
+
+fn cs_probe_actions(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], id: u32, edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
+  let input=cs_ast_child(lease:, edit entries:, edit links:, node: id, field: 1, index: 0)
+  if input>=lease.rows: return 29
+  let local=cs_ast_child(lease:, edit entries:, edit links:, node: id, field: 3, index: 0)
+  if local>=lease.rows: return 29
+  let read=cs_ast_child(lease:, edit entries:, edit links:, node: local, field: 1, index: 0)
+  if read>=lease.rows: return 29
+  let call=cs_ast_child(lease:, edit entries:, edit links:, node: id, field: 3, index: 1)
+  if call>=lease.rows: return 29
+  let arg=cs_ast_child(lease:, edit entries:, edit links:, node: call, field: 1, index: 0)
+  if arg>=lease.rows: return 29
+  let bound=cs_ast_child(lease:, edit entries:, edit links:, node: call, field: 2, index: 0)
+  if bound>=lease.rows: return 29
+  let init=cs_ast_child(lease:, edit entries:, edit links:, node: bound, field: 1, index: 0)
+  if init>=lease.rows: return 29
+  let temp=cs_ast_child(lease:, edit entries:, edit links:, node: call, field: 2, index: 1)
+  if temp>=lease.rows: return 29
+  let value=cs_ast_child(lease:, edit entries:, edit links:, node: temp, field: 1, index: 0)
+  if value>=lease.rows: return 29
+  let assign=cs_ast_child(lease:, edit entries:, edit links:, node: call, field: 2, index: 2)
+  if assign>=lease.rows: return 29
+  let result=cs_ast_child(lease:, edit entries:, edit links:, node: assign, field: 1, index: 0)
+  if result>=lease.rows: return 29
+  var ids: FixedArray[u32,11]=fixed_new()
+  ids[0]=input
+  ids[1]=local
+  ids[2]=read
+  ids[3]=call
+  ids[4]=arg
+  ids[5]=bound
+  ids[6]=init
+  ids[7]=temp
+  ids[8]=value
+  ids[9]=assign
+  ids[10]=result
+  let stmt=entries.at(call)
+  if stmt.kind!=51 or stmt.tag!=10: return 30
+  var end: u32=0
+  for i in 0..<11:
+    let row=entries.at(ids[i])
+    let name=as_u32(cells[row.start])
+    let n=cs_ast_text(lease:, id: name, ranges:, kinds:, text:, edit dst: output.tail_mut(end))
+    if n==4294967295: return 31
+    end+=n
+    summary[i]=end
+  summary[11]=as_u32(cells[stmt.start+3])
+  summary[12]=as_u32(cells[stmt.start+4])
+  return 45
+
+fn test_cs_expand_arguments() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,34]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Item(title=old)\ncomponent Item(title: string):\n  view:\n    text title\n"
+  let status=cs_probe_source(src:, mode: 9, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=43 or s[0]!=2 or s[1]!=1 or s[4]!=7 or s[5]!=6 or s[9]!=3: return false
+  if not sink.as_slice().eq_at(0,b"old"): return false
+  let typed=cs_probe_source(src:, mode: 10, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return typed==43 and s[2]==1 and s[3]==1 and s[5]==3 and s[8]==47
+
+fn test_cs_expand_refusals() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,34]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Child()\n    Missing()\ncomponent Child:\n  view:\n    App()\n"
+  let first=cs_probe_source(src:, mode: 11, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if first!=44 or s[2]!=2 or s[3]!=7 or not sink.as_slice().eq_at(0,b"syntax-inline-depth"): return false
+  let next=cs_probe_source(src:, mode: 12, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return next==44 and s[3]==4 and sink.as_slice().eq_at(0,b"syntax-unknown-component")
+
+fn test_cs_expand_action_hygiene() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,34]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  action run(x: number):\n    let y = x\n    save(y)\n  action save(y: number):\n    let x = y\n    count = x\n"
+  let status=cs_probe_source(src:, mode: 21, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=45 or s[11]!=1 or s[12]!=0: return false
+  return sink.as_slice().eq_at(0,b"x@c1y@b2x@c1savey@b2y@s1y@b2x@v2y@s1countx@v2")
