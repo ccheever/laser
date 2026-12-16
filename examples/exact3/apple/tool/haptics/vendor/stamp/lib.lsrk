@@ -118,7 +118,43 @@ pub fn ast_refusal(code: u32, s,extra: Slice[u8],edit dst: Slice[u8]) -> i64:
 		let _=ast_put(edit w:,edit dst:,s: extra)
 	return as_i64(w.n)
 
+// The adapter lends an already decoded Value as JSON. Visit only direct
+// members. Nested containers need a depth counter, never a parser stack.
+// For a manifest, descend into the top-level grants array only.
+fn ast_value_has(s: Slice[u8], manifest: bool) -> bool:
+	facets fuel
+	var depth: u32=0
+	var i: u32=0
+	var grants=false
+	while i<s.len:
+		let c=s[i]
+		if c==34:
+			let end=base_skip_string(s:,start: i)
+			if end==0: return false
+			if not manifest and depth==1 and cl_json_word(s:,lo: i,hi: end,word: b"sqlite"): return true
+			if manifest:
+				if depth==1 and s[0]==123:
+					let colon=base_skip_ws(s:,at: end)
+					if colon<s.len and s[colon]==58:
+						let v=base_skip_ws(s:,at: colon+1)
+						grants=v<s.len and s[v]==91 and cl_json_word(s:,lo: i,hi: end,word: b"grants")
+				if grants and depth==2 and cl_json_word(s:,lo: i,hi: end,word: b"clipboard.write"): return true
+			i=end
+			continue
+		if c==91 or c==123: depth+=1
+		if c==93 or c==125:
+			if depth==0: return false
+			depth-=1
+		i+=1
+	return false
+
 @export_abi
 pub fn ast_clipboard(required: bool, counts: Slice[u32], manifest: Slice[u8]) -> u32:
 	facets fuel
-	return cl_clipboard_writer(required:,arities: counts,manifest:)
+	let answer=cl_clipboard_writer(required:,arities: counts,manifest:)
+	if answer!=4: return answer
+	// Only the shared JSON reader's depth refusal can arise here for
+	// a serialized Value. Retain all other malformed-input diagnostics.
+	if as_u32(cl_read_grant(manifest))!=35: return 4
+	if ast_value_has(s: manifest,manifest: true): return 1
+	return 3

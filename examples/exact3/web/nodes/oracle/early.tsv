@@ -1,0 +1,7 @@
+resource	answer	load	1	false
+option	1	none	03052828	true
+option	1	1	00000000000000f03f052828	false
+option	2	none	0305052828	true
+option	2	1	00000000000000f03f05052828	true
+option	3	none	030505052828	true
+option	3	1	00000000000000f03f0505052828	true

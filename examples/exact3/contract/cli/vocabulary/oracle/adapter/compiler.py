@@ -10,5 +10,5 @@ if '--crate-name' in args:
     args.extend(['-L', 'dependency='+str(work)])
     contract = args[args.index('--crate-name')+1] == 'contract'
     if contract:
-        args.extend(['-L','native='+str(work),'--extern', 'vocab_k='+str(work / 'libvocab_k.rlib')])
+        args.extend(['-L','native='+str(work/'turn'),'--extern','vocab_turn='+str(work/'libvocab_turn.rlib'),'-L','native='+str(work),'--extern', 'vocab_k='+str(work / 'libvocab_k.rlib')])
 os.execvp(args[0], args)

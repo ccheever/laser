@@ -1,0 +1,125 @@
+file	line	class	was	became	result	seconds	source
+shared/error_api.lsrk	12	1	<=	<	refused	0	requires tag<=5
+shared/error_api.lsrk	12	3	5	4	refused	1	requires tag<=5
+shared/error_api.lsrk	12	3	5	6	SURVIVED	1	requires tag<=5
+shared/error_api.lsrk	13	1	tag==1	true	refused	1	if tag==1: return AhErrorForm.PreWake
+shared/error_api.lsrk	13	1	tag==1	false	refused	1	if tag==1: return AhErrorForm.PreWake
+shared/error_api.lsrk	13	1	==	!=	refused	1	if tag==1: return AhErrorForm.PreWake
+shared/error_api.lsrk	13	3	1	0	refused	1	if tag==1: return AhErrorForm.PreWake
+shared/error_api.lsrk	13	3	1	2	refused	1	if tag==1: return AhErrorForm.PreWake
+shared/error_api.lsrk	14	1	tag==2	true	refused	1	if tag==2: return AhErrorForm.Post
+shared/error_api.lsrk	14	1	==	!=	refused	1	if tag==2: return AhErrorForm.Post
+shared/error_api.lsrk	14	1	tag==2	false	refused	0	if tag==2: return AhErrorForm.Post
+shared/error_api.lsrk	14	3	2	3	refused	1	if tag==2: return AhErrorForm.Post
+shared/error_api.lsrk	14	3	2	1	refused	1	if tag==2: return AhErrorForm.Post
+shared/error_api.lsrk	15	1	==	!=	refused	1	if tag==3: return AhErrorForm.Wake
+shared/error_api.lsrk	15	1	tag==3	false	refused	1	if tag==3: return AhErrorForm.Wake
+shared/error_api.lsrk	15	1	tag==3	true	refused	1	if tag==3: return AhErrorForm.Wake
+shared/error_api.lsrk	15	3	3	2	refused	1	if tag==3: return AhErrorForm.Wake
+shared/error_api.lsrk	15	3	3	4	refused	1	if tag==3: return AhErrorForm.Wake
+shared/error_api.lsrk	16	1	==	!=	refused	1	if tag==4: return AhErrorForm.Colour
+shared/error_api.lsrk	16	1	tag==4	true	refused	1	if tag==4: return AhErrorForm.Colour
+shared/error_api.lsrk	16	1	tag==4	false	refused	1	if tag==4: return AhErrorForm.Colour
+shared/error_api.lsrk	16	3	4	5	refused	1	if tag==4: return AhErrorForm.Colour
+shared/error_api.lsrk	16	3	4	3	refused	0	if tag==4: return AhErrorForm.Colour
+shared/error_api.lsrk	17	1	tag==5	true	refused	1	if tag==5: return AhErrorForm.Open
+shared/error_api.lsrk	17	1	tag==5	false	refused	1	if tag==5: return AhErrorForm.Open
+shared/error_api.lsrk	17	1	==	!=	refused	1	if tag==5: return AhErrorForm.Open
+shared/error_api.lsrk	17	3	5	6	refused	1	if tag==5: return AhErrorForm.Open
+shared/error_api.lsrk	17	3	5	4	refused	1	if tag==5: return AhErrorForm.Open
+shared/error_api.lsrk	24	1	copy	false	refused	0	if copy:
+shared/error_api.lsrk	24	1	copy	true	refused	1	if copy:
+shared/error_api.lsrk	25	1	<	<=	refused	0	for i in 0..<src.len: dst[as_u32(at)+i]=src[i]
+shared/error_api.lsrk	25	2	+	-	refused	1	for i in 0..<src.len: dst[as_u32(at)+i]=src[i]
+shared/error_api.lsrk	26	2	+	-	refused	1	return at+as_u64(src.len)
+shared/error_api.lsrk	30	3	0	1	refused	1	var first: u32=0
+shared/error_api.lsrk	31	3	0	1	refused	1	var item: u32=0
+shared/error_api.lsrk	32	1	<	<=	refused	0	for i in 0..<MODEL_VERDICTS.len:
+shared/error_api.lsrk	33	1	MODEL_VERDICTS[i]!=124	false	refused	0	if MODEL_VERDICTS[i]!=124: continue
+shared/error_api.lsrk	33	1	MODEL_VERDICTS[i]!=124	true	refused	1	if MODEL_VERDICTS[i]!=124: continue
+shared/error_api.lsrk	33	1	!=	==	refused	1	if MODEL_VERDICTS[i]!=124: continue
+shared/error_api.lsrk	33	3	124	125	refused	1	if MODEL_VERDICTS[i]!=124: continue
+shared/error_api.lsrk	33	3	124	123	refused	1	if MODEL_VERDICTS[i]!=124: continue
+shared/error_api.lsrk	34	1	==	!=	refused	0	if item==code:
+shared/error_api.lsrk	34	1	item==code	true	refused	1	if item==code:
+shared/error_api.lsrk	34	1	item==code	false	refused	1	if item==code:
+shared/error_api.lsrk	35	1	copy	false	refused	1	if copy:
+shared/error_api.lsrk	35	1	copy	true	refused	1	if copy:
+shared/error_api.lsrk	36	1	<	<=	refused	0	for j in first..<i: dst[as_u32(at)+(j-first)]=MODEL_VERDICTS[j]
+shared/error_api.lsrk	36	2	+	-	refused	1	for j in first..<i: dst[as_u32(at)+(j-first)]=MODEL_VERDICTS[j]
+shared/error_api.lsrk	36	2	-	+	refused	1	for j in first..<i: dst[as_u32(at)+(j-first)]=MODEL_VERDICTS[j]
+shared/error_api.lsrk	37	2	+	-	refused	1	return at+as_u64(i-first)
+shared/error_api.lsrk	37	2	-	+	refused	1	return at+as_u64(i-first)
+shared/error_api.lsrk	38	2	+	-	refused	1	first=i+1
+shared/error_api.lsrk	38	3	1	0	refused	1	first=i+1
+shared/error_api.lsrk	38	3	1	2	refused	1	first=i+1
+shared/error_api.lsrk	39	3	1	2	refused	1	item+=1
+shared/error_api.lsrk	39	3	1	0	refused	1	item+=1
+shared/error_api.lsrk	40	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	return 0xffffffffffffffff
+shared/error_api.lsrk	40	3	0xffffffffffffffff	0x10000000000000000	refused	0	return 0xffffffffffffffff
+shared/error_api.lsrk	44	3	0	1	SURVIVED	1	var n: u64=0
+shared/error_api.lsrk	46	3	0	1	refused	1	AhErrorForm.Engine: return ah_error_append(edit dst:,at:0,src:text,copy:)
+shared/error_api.lsrk	47	3	0	1	refused	1	AhErrorForm.PreWake: n=ah_error_append(edit dst:,at:0,src:b"pre-wake turn refused: ",copy:)
+shared/error_api.lsrk	48	3	0	1	refused	0	AhErrorForm.Post: n=ah_error_append(edit dst:,at:0,src:b"deadline post refused: ",copy:)
+shared/error_api.lsrk	49	3	0	1	refused	1	AhErrorForm.Wake: n=ah_error_append(edit dst:,at:0,src:b"deadline wake refused: ",copy:)
+shared/error_api.lsrk	50	3	0	1	refused	1	AhErrorForm.Colour: return ah_error_append(edit dst:,at:0,src:b"scene emitted colour roles without --cfg exact_dynamic_colours",copy:)
+shared/error_api.lsrk	52	3	32	31	SURVIVED	1	var a: FixedArray[u32,32]=fixed_new()
+shared/error_api.lsrk	52	3	32	33	SURVIVED	1	var a: FixedArray[u32,32]=fixed_new()
+shared/error_api.lsrk	53	3	0	1	refused	1	a[0]=2
+shared/error_api.lsrk	53	3	2	3	SURVIVED	1	a[0]=2
+shared/error_api.lsrk	53	3	2	1	refused	1	a[0]=2
+shared/error_api.lsrk	55	1	name==0	true	refused	0	if name==0: return 0xffffffffffffffff
+shared/error_api.lsrk	55	1	name==0	false	refused	1	if name==0: return 0xffffffffffffffff
+shared/error_api.lsrk	55	1	==	!=	refused	2	if name==0: return 0xffffffffffffffff
+shared/error_api.lsrk	55	3	0	1	refused	1	if name==0: return 0xffffffffffffffff
+shared/error_api.lsrk	55	3	0xffffffffffffffff	0x10000000000000000	refused	0	if name==0: return 0xffffffffffffffff
+shared/error_api.lsrk	55	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if name==0: return 0xffffffffffffffff
+shared/error_api.lsrk	56	3	0	1	refused	1	n=ah_error_append(edit dst:,at:0,src:b"open ",copy:)
+shared/error_api.lsrk	59	1	copy	false	refused	1	if copy:
+shared/error_api.lsrk	59	1	copy	true	refused	1	if copy:
+shared/error_api.lsrk	60	1	<	<=	refused	0	for i in 0..<a[name]: dst[as_u32(n)+i]=as_u8(a[name+1+i])
+shared/error_api.lsrk	60	2	+	-	refused	1	for i in 0..<a[name]: dst[as_u32(n)+i]=as_u8(a[name+1+i])
+shared/error_api.lsrk	60	2	+	-	refused	1	for i in 0..<a[name]: dst[as_u32(n)+i]=as_u8(a[name+1+i])
+shared/error_api.lsrk	60	2	+	-	refused	1	for i in 0..<a[name]: dst[as_u32(n)+i]=as_u8(a[name+1+i])
+shared/error_api.lsrk	60	3	1	0	refused	1	for i in 0..<a[name]: dst[as_u32(n)+i]=as_u8(a[name+1+i])
+shared/error_api.lsrk	60	3	1	2	refused	1	for i in 0..<a[name]: dst[as_u32(n)+i]=as_u8(a[name+1+i])
+shared/error_api.lsrk	68	1	>	>=	refused	1	if n>0xffffffff: return 0xffffffffffffffff
+shared/error_api.lsrk	68	1	n>0xffffffff	true	refused	1	if n>0xffffffff: return 0xffffffffffffffff
+shared/error_api.lsrk	68	1	n>0xffffffff	false	refused	1	if n>0xffffffff: return 0xffffffffffffffff
+shared/error_api.lsrk	68	3	0xffffffff	0x100000000	refused	1	if n>0xffffffff: return 0xffffffffffffffff
+shared/error_api.lsrk	68	3	0xffffffffffffffff	0x10000000000000000	refused	0	if n>0xffffffff: return 0xffffffffffffffff
+shared/error_api.lsrk	68	3	0xffffffff	0xfffffffe	refused	1	if n>0xffffffff: return 0xffffffffffffffff
+shared/error_api.lsrk	68	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if n>0xffffffff: return 0xffffffffffffffff
+shared/error_api.lsrk	74	1	st.len<3 or tag>5	false	refused	1	if st.len<3 or tag>5: return 0xffffffffffffffff
+shared/error_api.lsrk	74	1	or	and	refused	1	if st.len<3 or tag>5: return 0xffffffffffffffff
+shared/error_api.lsrk	74	1	st.len<3 or tag>5	true	refused	0	if st.len<3 or tag>5: return 0xffffffffffffffff
+shared/error_api.lsrk	74	1	<	<=	refused	1	if st.len<3 or tag>5: return 0xffffffffffffffff
+shared/error_api.lsrk	74	1	>	>=	refused	1	if st.len<3 or tag>5: return 0xffffffffffffffff
+shared/error_api.lsrk	74	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len<3 or tag>5: return 0xffffffffffffffff
+shared/error_api.lsrk	74	3	3	2	refused	1	if st.len<3 or tag>5: return 0xffffffffffffffff
+shared/error_api.lsrk	74	3	3	4	refused	1	if st.len<3 or tag>5: return 0xffffffffffffffff
+shared/error_api.lsrk	74	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if st.len<3 or tag>5: return 0xffffffffffffffff
+shared/error_api.lsrk	74	3	5	6	refused	1	if st.len<3 or tag>5: return 0xffffffffffffffff
+shared/error_api.lsrk	74	3	5	4	refused	1	if st.len<3 or tag>5: return 0xffffffffffffffff
+shared/error_api.lsrk	76	1	false	true	refused	1	let n=ah_error_bound(ah_error_format(edit dst:,form:,code:,text:,fix:,copy:false))
+shared/error_api.lsrk	77	1	n>as_u64(dst.len)	true	refused	1	if n>as_u64(dst.len): return n
+shared/error_api.lsrk	77	1	>	>=	refused	1	if n>as_u64(dst.len): return n
+shared/error_api.lsrk	77	1	n>as_u64(dst.len)	false	refused	1	if n>as_u64(dst.len): return n
+shared/error_api.lsrk	78	1	true	false	refused	0	let used=ah_error_format(edit dst:,form:,code:,text:,fix:,copy:true)
+shared/error_api.lsrk	81	3	0	1	refused	1	st[0]=s.source
+shared/error_api.lsrk	82	3	1	2	refused	1	st[1]=s.code
+shared/error_api.lsrk	82	3	1	0	refused	1	st[1]=s.code
+shared/error_api.lsrk	83	3	2	3	refused	1	st[2]=s.used
+shared/error_api.lsrk	83	3	2	1	refused	1	st[2]=s.used
+shared/error_api.lsrk	88	1	st.len<3	true	refused	1	if st.len<3: return 0xffffffffffffffff
+shared/error_api.lsrk	88	1	<	<=	refused	1	if st.len<3: return 0xffffffffffffffff
+shared/error_api.lsrk	88	1	st.len<3	false	refused	1	if st.len<3: return 0xffffffffffffffff
+shared/error_api.lsrk	88	3	3	2	refused	1	if st.len<3: return 0xffffffffffffffff
+shared/error_api.lsrk	88	3	3	4	refused	1	if st.len<3: return 0xffffffffffffffff
+shared/error_api.lsrk	88	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len<3: return 0xffffffffffffffff
+shared/error_api.lsrk	88	3	0xffffffffffffffff	0xfffffffffffffffe	refused	0	if st.len<3: return 0xffffffffffffffff
+shared/error_api.lsrk	89	3	0	1	SURVIVED	1	return ah_diagnostic_find(s:AhDiagnostic(source:st[0],code:st[1],used:st[2]),space:)
+shared/error_api.lsrk	89	3	2	3	refused	1	return ah_diagnostic_find(s:AhDiagnostic(source:st[0],code:st[1],used:st[2]),space:)
+shared/error_api.lsrk	89	3	1	0	SURVIVED	1	return ah_diagnostic_find(s:AhDiagnostic(source:st[0],code:st[1],used:st[2]),space:)
+shared/error_api.lsrk	89	3	2	1	refused	1	return ah_diagnostic_find(s:AhDiagnostic(source:st[0],code:st[1],used:st[2]),space:)
+shared/error_api.lsrk	89	3	1	2	SURVIVED	1	return ah_diagnostic_find(s:AhDiagnostic(source:st[0],code:st[1],used:st[2]),space:)

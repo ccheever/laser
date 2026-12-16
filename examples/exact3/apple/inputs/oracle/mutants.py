@@ -81,7 +81,8 @@ def implementations():
     names=[n for n in Path('order').read_text().splitlines() if not n.startswith('vendor/')]
     names+=['fixture.lsrk','debug.lsrk','location.lsrk']
     assert set(names)=={p.name for p in Path('.').glob('*.lsrk')}
-    return names
+    import owned
+    return names+owned.members()
 
 def fingerprint(root,name):
     # Hash the replay input itself. A change to a shared constant or to a
@@ -97,7 +98,13 @@ def fingerprint(root,name):
     add(Path(__file__).read_bytes().split(b'def assess(')[0])
     with tempfile.TemporaryDirectory(dir=root) as d:
         work=Path(d)
-        program,_=selection(name,work)
+        if name.startswith('state/'):
+            import owned
+            key=owned.graph(name)
+            program=owned.stage(work,only=key)
+            add(Path('oracle/'+owned.graphs[key][2]+'.js').read_bytes())
+        else:
+            program,_=selection(name,work)
         add(program.encode())
         for f in sorted(work.glob('*.lsrk')):
             # The stage's combined entry is reduced to program above.
@@ -112,6 +119,7 @@ def seeds(root,run,refresh=False):
     saved=json.loads(published.read_text()) if published.exists() else {}
     def sample(name):
         path=root/(name+'.tsv')
+        path.parent.mkdir(exist_ok=True)
         digest=fingerprint(root,name)
         record=saved.get(name,{})
         reused=not refresh and record.get('sha256')==digest

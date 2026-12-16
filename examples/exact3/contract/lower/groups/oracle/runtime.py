@@ -33,6 +33,13 @@ if __name__=='__main__':
 def integrate(run=None):
     src=stage()
     install(src)
+    # Pin the reviewed production replacements as well as exercising
+    # installed predicates in the differential build. This catches a
+    # production-only early return, including in a rarely used decoder.
+    import hashlib
+    for record in (here/'installed.sha256').read_text().splitlines():
+        digest,path=record.split()
+        assert hashlib.sha256((src/path).read_bytes()).hexdigest()==digest,('changed installed adapter',path)
     link(work,overlay)
     result={}
     for name in ['contract-lower','exact-core-eval']:
@@ -55,7 +62,7 @@ def differential(run=None):
         src=stage()
         install(src,harvest,True)
         if not harvest:
-            link(work,overlay)
+            link(work,overlay,challenge=True)
             trace=work/'compare.trace'
             trace.unlink(missing_ok=True)
             os.environ['GROUP_TRACE']=str(trace)
@@ -66,6 +73,8 @@ def differential(run=None):
         os.environ['GROUP_HARVEST']=str(folder if not harvest else work/'inputs')
         (work/'inputs').mkdir(exist_ok=True)
         cargo(label,'contract-lower',run,('--lib','compare_cases','--','--test-threads=1'))
+        if not harvest:
+            assert 'compare_cases::installed_answers ... ok' in (work/'actual.log').read_text()
         answers.append(path.read_text().splitlines())
     del os.environ['GROUP_SEMANTIC'],os.environ['GROUP_HARVEST'],os.environ['GROUP_TRACE']
     assert answers[0] and answers[0]==answers[1],[(i,r,k) for i,(r,k) in enumerate(zip(*answers)) if r!=k][:4]
@@ -74,3 +83,23 @@ def differential(run=None):
         rows.update(s+'-' if s.endswith(' ') else s for s in f.read_text().splitlines())
     assert rows
     return len(answers[0]),'\n'.join(sorted(rows))+'\n'
+
+def discard_probe(run):
+    # Recreate the auditor's Q1 fault in the disposable test crate. Keep
+    # the FFI call intact and return the original Rust value in its place.
+    for module,name in [('cells','sectioned'),('row_look','look'),('disabled_look','styled'),('grouped','row_separator')]:
+        rel=Path('contract/lower/src')/(module+'.rs')
+        reference=(root/rel).read_text()
+        sig=re.compile(r'\bfn '+name+r'\b[^{]*\{')
+        start=sig.search(reference).end()
+        body=reference[start:reference.index('\n}',start)]
+        file=overlay/rel
+        source=file.read_text()
+        end=source.index('\n}',sig.search(source).end())
+        assert source[:end].endswith('v==1')
+        file.write_text(source[:end-4]+'let _=v;'+body+source[end:])
+    out=run('discard','cargo','test','--offline','--locked','-p','contract-lower','--lib',
+            'compare_cases::installed_answers',cwd=overlay,fail=True)
+    assert 'discarded K replies [1, 4, 6, 42]' in out,out[-1400:]
+    print('Refused installed Rust fallbacks after K calls for ops 1, 4, 6, 42',flush=True)
+    return [1,4,6,42]

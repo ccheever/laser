@@ -1,0 +1,29 @@
+from "types.lsrk" import AppleIdentifier
+
+// Each engine visit lends a fresh UTF-8 string and a spare row.
+// Validate both loans before committing either the name or its span.
+@export_abi
+pub fn ai_store_name(edit rows: Slice[AppleIdentifier], edit text: Slice[u8], count, used, slot, node: u32, name: Slice[u8]) -> bool:
+	facets fuel
+	if count>=rows.len or used>text.len or name.len>text.len-used: return false
+	for i in 0..<name.len:
+		text[used+i]=name[i]
+	rows[count]=AppleIdentifier(slot:, node:, start: used, len: name.len, seen: 0)
+	return true
+
+// Both lists come from ai_store_name. Compare complete records and only
+// read the bytes of the common prefix. A shortened prefix can publish
+// the fresh list directly. An exact match reuses the prior allocation.
+@export_abi
+pub fn ai_project_names(old, fresh: Slice[AppleIdentifier], text, names: Slice[u8], same_session: bool) -> u32:
+	facets fuel
+	for i in 0..<fresh.len:
+		if i>=old.len: return 1
+		let a=old[i]
+		let b=fresh[i]
+		if a.slot!=b.slot or a.node!=b.node or a.len!=b.len: return 1
+		if a.start>text.len or a.len>text.len-a.start: return 1
+		if b.start>names.len or b.len>names.len-b.start: return 1
+		for j in 0..<a.len:
+			if text[a.start+j]!=names[b.start+j]: return 1
+	return ai_projection(count: fresh.len, previous: old.len, matched: fresh.len, same_session:)

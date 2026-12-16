@@ -49,3 +49,5 @@ done
 ```
 
 [Initial runs](oracle/kmutate.tsv) guided the added tests. The [repeat sample](oracle/kmutate-final.tsv) rejected 157 of 164 seeded changes. One mutation timed out. [Equivalence notes](mutation-survivors.tsv) cover the six survivors. The owner and sync repeat runs used --timeout 90. Nine changes from the earlier [owner and sync](oracle/kmutate-tint.tsv) and [additional sync](oracle/kmutate-sync.tsv) samples now fail the mandatory replay. The separate fixed mutations are required on every full check.
+
+[Compiler pins by file](oracle/kmutate-pins.tsv) identify the separate discovery samples. Unchanged files retain their original samples. The full check reruns every mandatory mutation on the recorded build compiler.

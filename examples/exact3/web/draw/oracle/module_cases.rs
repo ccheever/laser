@@ -146,6 +146,52 @@ pub fn vectors() {
     ] {
         check(&wat::parse_str(text).unwrap(), 1);
     }
+    // Audit F1 and F2: type forms, GC constants and heap globals that the
+    // validator accepts. Each module is otherwise a valid drawer.
+    let quoted: String = sig.iter().map(|b| format!("\\{b:02x}")).collect();
+    let whole = |pages: u32, body: &str| {
+        wat::parse_str(format!(
+            r#"(module (@custom "exact.drawer.layout" "{quoted}") (memory (export "memory") {pages} {pages}) {body})"#
+        ))
+        .unwrap()
+    };
+    let layout_fn = format!(r#"(func (export "draw_layout") (result i32) i32.const {id})"#);
+    let heap = r#"(global (export "__heap_base") i32 (i32.const 1024))"#;
+    for types in [
+        format!(r#"(rec (type $t (func (result i32)))) (func (export "draw_layout") (type $t) i32.const {id})"#),
+        format!(r#"(type $t (sub final (func (result i32)))) (func (export "draw_layout") (type $t) i32.const {id})"#),
+        format!(r#"(rec (type $t (sub final (func (result i32))))) (func (export "draw_layout") (type $t) i32.const {id})"#),
+        format!(r#"(type (struct)) {layout_fn}"#),
+        format!(r#"(type (func)) (type (func (param i64))) (type (array i8)) {layout_fn}"#),
+        format!(r#"(rec (type (func)) (type (func))) {layout_fn}"#),
+        format!(r#"(rec) {layout_fn}"#),
+        format!(r#"(type (sub (func))) {layout_fn}"#),
+        format!(r#"(type $a (sub (func))) (type (sub final $a (func))) {layout_fn}"#),
+        format!(r#"(rec (type (struct (field i32)))) {layout_fn}"#),
+        format!(r#"(type (func (param (ref null 0)))) {layout_fn}"#),
+        format!(r#"(type (func (param i31ref anyref eqref) (result (ref null func)))) {layout_fn}"#),
+        format!(r#"{layout_fn} (global i31ref (ref.i31 (i32.const 5)))"#),
+        format!(r#"{layout_fn} (global (mut i31ref) (ref.i31 (i32.const -2147483648)))"#),
+        format!(r#"{layout_fn} (global i31ref (ref.i31 (i32.mul (i32.add (i32.const 1) (i32.const 2)) (i32.sub (i32.const 7) (i32.const 3)))))"#),
+        format!(r#"{layout_fn} (global anyref (ref.i31 (i32.const 3))) (global eqref (ref.null eq)) (global externref (ref.null extern))"#),
+        format!(r#"{layout_fn} (global (ref null i31) (ref.null i31)) (global i64 (i64.const -9223372036854775808))"#),
+        format!(r#"{layout_fn} (global $g i32 (i32.const 9)) (global i31ref (ref.i31 (global.get $g)))"#),
+        format!(r#"{layout_fn} (tag $e) (table 1 funcref) (elem (i32.const 0) func $f) (func $f)"#),
+    ] {
+        check(&whole(1, &format!("{heap} {types} {run}")), 1);
+    }
+    for (pages, global) in [
+        (65536, r#"(global (export "__heap_base") i32 (i32.const -2147483648))"#),
+        (65536, r#"(global (export "__heap_base") i32 (i32.const 2147483640))"#),
+        (65536, r#"(global (export "__heap_base") i32 (i32.const -8))"#),
+        (1, r#"(global (export "__heap_base") (mut i32) (i32.const 1024))"#),
+        (1, r#"(global (export "__heap_base") i32 (i32.const 1024))"#),
+        (1, r#"(global (export "__heap_base") i64 (i64.const 1024))"#),
+        (1, r#"(global (export "__heap_base") i31ref (ref.i31 (i32.const 1024)))"#),
+        (1, r#"(global $a i32 (i32.const 1024)) (global (export "__heap_base") i32 (i32.add (global.get $a) (i32.const 0)))"#),
+    ] {
+        check(&whole(pages, &format!("{global} {layout_fn} {run}")), pages);
+    }
     check(b"broken", 1);
     check(&build(&sig, id ^ 1, 1, 256, run, ""), 1);
     for pages in [1, 17, 18, 65536] {

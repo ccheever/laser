@@ -229,10 +229,9 @@ fn at_diagnostics_validate(b: Slice[u8], t: Slice[u32], list: u32, edit d: Slice
 				var first=a+4
 				if kind==6:
 					var tag=op_member(b:, t:, a:, key: b"kind")
-					if c==91:
-						tag=op_nth(t:, a:, i: 0)
-						if tag!=0: first=t[tag+2]
+					if c==91: tag=op_nth(t:, a:, i: 0)
 					if tag==0: return at_diagnostics_missing(key: b"kind", edit d:)
+					if c==91: first=t[tag+2]
 					let err=at_diagnostics_variant(b:, t:, a: tag, kind: 7, edit d:)
 					if err!=0: return err
 					kind=16

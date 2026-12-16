@@ -84,7 +84,14 @@ fn motion_playback_diff() -> u32:
 			let t=motion_clock_join_play(picked: r[0]!=0.0, held: r[1]!=0.0, wait: r[2]!=0.0, local: r[3], end: r[4], duration: r[5], direction: motion_anim_index(r[6]), now: r[7], origin: r[8])
 			if not motion_play_matches(v: t, expected: r[9]): return line
 		else if op==7:
-			let t=motion_clock_start(frame: r[0], all: r[1]!=0.0, begin: r[2], origin: r[3])
+			var words: FixedArray[u64,5]=fixed_new()
+			var name: FixedArray[u8,1]=fixed_new()
+			let value=MotionClockOrigin(origin: r[3], begin: r[2], pending: true)
+			if clock_update(name: b"x", value:, edit text: name.as_mut_slice(), edit rows: words.as_mut_slice()).code!=1: return line
+			if not motion_clock_start(frame: r[0], all: r[1]!=0.0, edit rows: words.as_mut_slice()): return line
+			let p=motion_clock_find(name: b"x", text: name.as_slice(), rows: words.as_slice())
+			if not p.found: return line
+			let t=MotionNumber(value: p.value.origin, present: not p.value.pending)
 			if not motion_play_matches(v: t, expected: r[4]): return line
 		else if op==8:
 			if not motion_play_names(r): return line
@@ -122,16 +129,24 @@ pub fn test_motion_engine_clock() -> bool:
 
 @export_abi
 pub fn test_motion_clock_storage() -> bool:
-	var ends: FixedArray[u32,3]=fixed_new()
-	ends[0]=1
-	ends[1]=3
-	ends[2]=4
-	let hit=motion_clock_find(name: b"bc", text: b"abcd", ends: ends.as_slice())
-	if hit.first!=1 or hit.count!=1: return false
-	let miss=motion_clock_find(name: b"c", text: b"abcd", ends: ends.as_slice())
-	if miss.first!=2 or miss.count!=0: return false
-	let bad=motion_clock_find(name: b"\xff", text: b"abcd", ends: ends.as_slice())
-	if bad.first!=MOTION_NONE: return false
+	var rows: FixedArray[u64,13]=fixed_new()
+	if not motion_clock_start(frame: 3.0, all: false, edit rows: rows.as_mut_slice().take_mut(0)): return false
+	var text: FixedArray[u8,4]=fixed_new()
+	if motion_clock_apply(name: b"bc", now: 1.0, action: 2, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice()).code!=1: return false
+	if motion_clock_apply(name: b"a", now: 2.0, action: 1, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice()).code!=1: return false
+	if motion_clock_apply(name: b"d", now: 3.0, action: 1, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice()).code!=1: return false
+	if motion_clock_apply(name: b"bc", now: 4.0, action: 0, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice()).code!=1: return false
+	if motion_clock_apply(name: b"\xff", now: 5.0, action: 1, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice()).code!=0: return false
+	if motion_clock_apply(name: b"bc", now: 6.0, action: 3, edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice()).code!=0: return false
+	let hit=motion_clock_find(name: b"bc", text: text.as_slice(), rows: rows.as_slice())
+	if hit.index!=1 or not hit.found or hit.value.origin!=1.0 or not hit.value.pending: return false
+	let miss=motion_clock_find(name: b"c", text: text.as_slice(), rows: rows.as_slice())
+	if miss.index!=2 or miss.found: return false
+	let bad=motion_clock_find(name: b"\xff", text: text.as_slice(), rows: rows.as_slice())
+	if bad.index!=MOTION_NONE: return false
+	if not motion_clock_pending(rows.as_slice()): return false
+	if not motion_clock_start(frame: 1.0, all: false, edit rows: rows.as_mut_slice()): return false
+	if motion_clock_pending(rows.as_slice()): return false
 	if not motion_engine_hold_clock_joins(): return false
 	if motion_clock_queue(member: true, whole: true, queued_whole: false, has_plays: false, held: true)!=2: return false
 	if motion_clock_queue(member: true, whole: false, queued_whole: true, has_plays: true, held: true)!=0: return false

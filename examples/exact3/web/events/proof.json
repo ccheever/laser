@@ -4,7 +4,7 @@
   "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rung1": {
     "debug_table": "all Unicode scalars match rustc",
-    "base": "$LANE_ROOT/laser/examples/exact3/web/events/vendor/base: 6 files match 006, copied 0",
+    "base": "$LANE_ROOT/laser/examples/exact3/web/events/vendor/base: 6 files match 007, copied 0",
     "source_audit": {
       "production": {
         "duplicates": [],
@@ -87,7 +87,7 @@
       "web_focus_emit",
       "web_focus_error"
     ],
-    "elapsed_ms": 26420.042,
+    "elapsed_ms": 22591.121,
     "failed": 0,
     "failures": [],
     "fuel_exhausted": 0,
@@ -239,6 +239,6 @@
     "env EVENT_SKIP=web_events_policy $TMPDIR/policies",
     "oracle/reviewer.py via oracle/mutate.py"
   ],
-  "source_sha256": "30c7bc0e03eb20133eb8a2de6a5680cb9548c3b93f686b23508901f05e331ba6",
+  "source_sha256": "6eb621d7fe7b6bc9ba0e6c1ce10a2a4896ad69b739faeb12238e3e75f863ee93",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

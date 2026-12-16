@@ -241,3 +241,22 @@ for i,code in enumerate([121,*range(490,500)]):
     faults.append((['gc_content_refusal'],f'code=={code}:','false:',471+i))
 faults.append((['gc_content_digest_text','gc_content_refusal'],'if nibble<10:', 'if nibble<=10:',481))
 faults.append((['gc_content_digest_text'],'dst.len-pos<18','dst.len-pos<=18',482))
+faults.extend([
+    (['gc_content_argument_words'],'state.setup.value','state.current.value',483),
+    (['gc_content_argument_words'],'state.current.value','state.setup.value',483),
+    (['gc_content_argument_words'],'setup.len!=4 or current.len!=4','setup.len!=4 and current.len!=4',483),
+    (['gc_content_hold_blob'],'claims!=4','claims!=3',484),
+    (['gc_content_seal_blob','gc_content_blob_history'],'origin.setup.value','origin.current.value',485),
+    (['gc_content_blob_history'],'setup:, current:)', 'setup: current, current:)',485),
+    (['gc_content_owned_digest'],'take(cell.size)','take(0)',485),
+])
+faults.extend([
+    (['gc_content_capture_args','gc_content_argument_words'],
+     'not gc_args_admit(edit state:, edit rows:, now: 0, due: plan.due)', 'false',483),
+    (['gc_content_hold_blob'],
+     'not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: live, value: data.take(data.len))','false',484),
+    (['gc_content_hold_blob'],
+     'not gc_payload_share(edit cells:, source: capture, edit dst: opened)','false',484),
+    (['gc_content_hold_blob'],
+     'not gc_payload_read(edit cells:, edit bytes:, root: fork, edit dst: data)','false',484),
+])

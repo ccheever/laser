@@ -91,6 +91,12 @@ The parent owns the asset maps, diagnostic context and plan facts.
   `./check.sh harvest` explicitly replaces vector files.
 * `./check.sh bench` records raw samples in baseline.json.
 
+On a compiler-only refresh, CSS_PREVIOUS_SWEEP can name a previous
+scratch webcss/audit directory. The runner requires identical generated
+cases and mutation test driver. Only files with identical source and
+closed test programs can reuse earlier results. The compiler used for
+each file is recorded. An ordinary clean run executes the full audit.
+
 The isolated checks compile original private Rust functions from the pin
 with minimal sibling fixtures. The integrated build uses a scratch copy
 of the workspace with the adapter replacing both modules, preserving the
@@ -100,7 +106,7 @@ which named test threads returned from K. A passing binary alone cannot
 establish that every case reached a CSS function.
 
 Scaffolding includes 594 lines of Rust adapter, 404 of Rust fixtures and
-drivers, 837 of Python, 91 of JavaScript and 278 of K test helpers.
+drivers, 900 of Python, 91 of JavaScript and 278 of K test helpers.
 Generated bindings, these counts, vectors and unchanged vendor providers
 are excluded from ported source coverage.
 

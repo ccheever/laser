@@ -78,3 +78,27 @@ pub fn test_del_unicode18() -> bool:
   if dst[0]!=0xc9 or dst[1]!=0xb7: return false
   if base_case(s: b"\xc9\xb7",upper: true,edit dst: dst.as_mut_slice())!=3: return false
   return dst[0]==0xea and dst[1]==0x9f and dst[2]==0x9d
+
+@export_abi
+pub fn test_del_site_table() -> bool:
+  facets no_gc, fuel
+  var ids: FixedArray[u32,4]=fixed_new()
+  var frames: FixedArray[u32,4]=fixed_new()
+  ids[0]=1
+  ids[1]=31
+  ids[2]=3
+  ids[3]=11
+  let keys: Slice[u8]=b"\x03\x00\x00\x001:1\x03\x00\x00\x001:3\x04\x00\x00\x001:31"
+  if del_sites(kind: 1,module: 1,count: 4,ids: ids.as_slice(),keys:,edit frames: frames.as_mut_slice())!=3: return false
+  if frames[0]!=0 or frames[1]!=2 or frames[2]!=1: return false
+  let numeric: Slice[u8]=b"\x01\x00\x00\x00\x03\x00\x00\x00\x1f\x00\x00\x00"
+  if del_sites(kind: 0,module: 0,count: 4,ids: ids.as_slice(),keys: numeric,edit frames: frames.as_mut_slice())!=3: return false
+  if frames[0]!=0 or frames[1]!=2 or frames[2]!=1: return false
+  if del_sites(kind: 1,module: 1,count: 1,ids: ids.as_slice(),keys: keys.take(17),edit frames: frames.as_mut_slice())!=0: return false
+  if del_sites(kind: 1,module: 1,count: 1,ids: ids.as_slice(),keys: keys.take(21),edit frames: frames.as_mut_slice())!=0: return false
+  if del_sites(kind: 1,module: 1,count: 1,ids: ids.as_slice(),keys: keys.take(9),edit frames: frames.as_mut_slice())!=0: return false
+  if del_sites(kind: 1,module: 1,count: 1,ids: ids.as_slice(),keys: keys.take(7),edit frames: frames.as_mut_slice())!=1: return false
+  if del_site_order(keys: b"aa",start: 0,n: 1,key: b"aa")!=1: return false
+  if del_site_order(keys: b"aa",start: 0,n: 2,key: b"a")!=2: return false
+  if del_site_order(keys: b"aa",start: 0,n: 2,key: b"ab")!=1: return false
+  return del_site_order(keys: b"ab",start: 0,n: 2,key: b"aa")==2
