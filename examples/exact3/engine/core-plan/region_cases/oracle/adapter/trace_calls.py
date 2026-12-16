@@ -1,12 +1,23 @@
 """Instrument only the disposable bindings. Count successful K returns."""
+import json
+from pathlib import Path
 import re
 
 # The normal Cargo run and the fault run use the same executable. Record a
 # return once per test thread, after every status check. Keep diagnostic
 # output out of unrelated allocation tests.
+# Reading a nonempty environment variable allocates. Filter by borrowed
+# thread name first, including on the first call in a measured interval.
+FILTER = """
+std::thread_local! {
+    static REGION_CASE: bool = std::thread::current().name()
+        .is_some_and(|name| CASES.contains(&name));
+}
+"""
+
 SEEN = '''
     std::thread_local! { static REPORTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
-    REPORTED.with(|seen| if !seen.replace(true) {
+    REPORTED.with(|seen| if !seen.replace(true) && REGION_CASE.with(|selected| *selected) {
         let current = std::thread::current();
         if std::env::var("CP_CASE_TRACE").is_ok_and(|list| list.split(',').any(|name| Some(name)==current.name())) {
             println!("@returned {}", "NAME");
@@ -14,7 +25,7 @@ SEEN = '''
     });
 '''
 BYPASS = '''
-    std::thread_local! { static BYPASS: bool = std::env::var("CP_CASE_SKIP").as_deref()==Ok("NAME"); }
+    std::thread_local! { static BYPASS: bool = REGION_CASE.with(|selected| *selected) && std::env::var("CP_CASE_SKIP").as_deref()==Ok("NAME"); }
     if BYPASS.with(|b| *b) {
         eprintln!("@skipped NAME");
         return RESPONSE;
@@ -47,7 +58,9 @@ def instrument(path, owner=None):
     # Exclude generated lifecycle methods and the conversion of a raw status.
     text = re.sub(binding,record,path.read_text(),flags=re.M)
     assert entries and len(set(entries))==len(entries), path
-    path.write_text(text)
+    cases = json.loads((Path(__file__).resolve().parents[1]/'cases.json').read_text())
+    names = [('tests::' if key.startswith('unit::') else '')+key.split('::',1)[1] for key in cases]
+    path.write_text(text+FILTER.replace('CASES',json.dumps(names)))
     return entries
 
 
