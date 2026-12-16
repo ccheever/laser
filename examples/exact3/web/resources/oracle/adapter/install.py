@@ -18,8 +18,10 @@ def prepare():
     src=web/'src'
     original=rust/'web/src'
     shutil.copy(here/'resource_heading.rs',src)
+    shutil.copy(here/'closure.rs',src/'resource_closure.rs')
+    shutil.copy(here.parents[2]/'shared/adapter/plan_view.rs',src)
     lib=(original/'lib.rs').read_text()
-    (src/'lib.rs').write_text(lib+'\nextern crate resources_abi;\n')
+    (src/'lib.rs').write_text(lib+'\nextern crate resources_abi;\nmod plan_view;\nmod resource_closure;\n')
     build=(rust/'web/build.rs').read_text()
     (web/'build.rs').write_text(build.replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}",env!("WEB_RESOURCES"));

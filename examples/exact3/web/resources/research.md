@@ -223,3 +223,22 @@ Rust and 2,630,961,709 ns in K per thousand calls, about 9.4 times
 as long. The byte lengths and capacities were unchanged. The two
 implementations together reached 2,080 KiB peak RSS. The variation
 among the five pairs on each pin limits comparisons across pins.
+
+## Resource slot queries
+
+The Rust resource module calls active indirectly for writable, reached
+and changing regions. The direct instruction walk belongs to pane_inputs.
+closure.lsrk imports the active owner, builds each resource's arguments,
+gate, each and matching page pair in a shared prefix and keeps cumulative
+ends. Query 2 uses the same prefix as unconditional roots. The active
+owner handles revisits, initializer closure, router removal and ordering.
+For changing regions the union of reads on baked paths suffices because
+the predicate depends only on the slot and the same immutable plan.
+
+Rust still gathers expression roots, timer and component seeds, baked
+paths and fixed-slot facts. The shared Code table omits those inputs.
+The slot cache can be populated elsewhere. The new isolated tests check
+ordered ranges, short scratch, high invalid offsets, seeded initializers,
+router exclusion and a resource never named by a root. The first combined
+run staged an earlier source before the changing test was added and
+rejected that test with LSR0102. The rerun uses a frozen copy.

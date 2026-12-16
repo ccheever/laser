@@ -1,5 +1,5 @@
 from pathlib import Path as P
-import script, regions, shards, plans
+import script, regions, shards, plans, walk
 import os, sys, json, platform, subprocess, shutil, re, shlex
 env=os.environ
 work=P(env['TMPDIR'])
@@ -80,10 +80,22 @@ def laser_test(path, expected, reject=False):
 
 def main():
     global stage
-    base=P('vendor/base/006')
+    base=P('vendor/base/007')
     for p in base.glob('*.lsrk'):
-        assert p.read_bytes()==(web.parent/'base/snapshot/006'/p.name).read_bytes()
+        assert p.read_bytes()==(web.parent/'base/snapshot/007'/p.name).read_bytes()
+        print(p.name, 'matches snapshot 007', flush=True)
         shutil.copy(p,work)
+    # The plan reader certifies no_alloc through base_validate only within
+    # one module. Keep text and walk together for this isolated graph.
+    active=web/'active'
+    auth=(active/'auth.lsrk').read_text()
+    helper=auth[auth.index('fn web_active_index'):auth.index('@export_abi',auth.index('fn web_active_index'))]
+    parts=[(base/'text.lsrk').read_text()]
+    parts.extend((active/line).read_text() for line in (active/'order').read_text().splitlines()
+                 if line.startswith('vendor/plan/'))
+    parts.extend([helper,(active/'walk.lsrk').read_text()])
+    (work/'text.lsrk').write_text('\n'.join(parts))
+    shutil.copy(web/'shared/plan_view.lsrk',work)
     shutil.copy(web/'types.lsrk',work)
     shutil.copy(web/'routing/bytes.lsrk',work)
     expressions=web/'expressions'
@@ -108,9 +120,10 @@ def main():
     src=work/'webresources.lsrk'
     body='\n'.join(p.read_text() for p in sorted(P('.').glob('*.lsrk')))
     body+='\n'+P('oracle/adapter/siblings.lsrk').read_text()
-    lines=body.splitlines()
+    lines=body.replace('from "walk.lsrk"', 'from "text.lsrk"').splitlines()
     body='\n'.join([s for s in lines if s.startswith('from ')]+[s for s in lines if not s.startswith('from ')])+'\n'
     src.write_text(body)
+    if mode=='stage': return
     if mode!='replay':
         report['rustc']=run('rustc','--version').strip()
         harvest()
@@ -150,7 +163,7 @@ def main():
     print({k:v for k,v in result.items() if k!='entries'},flush=True)
     if mode=='replay': return
     bad=work/'fault.lsrk'
-    faults=[('level==0: level=2','level==0: level=3','plan_tag_73'),('session==1 and uses==1','session==1 or uses==1','plan_keys_3'),
+    faults=[('ends[i]=used','ends[i]=0','inputs()'),('wanted: u32=34','wanted: u32=6','walk()'),('level==0: level=2','level==0: level=3','plan_tag_73'),('session==1 and uses==1','session==1 or uses==1','plan_keys_3'),
             ('web_escape_inline_script(raw: scratch.take(as_u32(n)),','web_escape_inline_script(raw: scratch.take(as_u32(n)-1),','plan_quote_6'),
             ('tag.len==6 and tag.eq_at','tag.len==6 or tag.eq_at','property()'),('code==31: return web_expr_print','code==99: return web_expr_print','fragment_31'),('code==6:', 'code==16:', 'projection_decisions()'),('control==2','control==3','nodes()'),('hit!=n','hit==n','each_3'),('level>6','level>=6','heading()'),
             ('b==126','b==127','substitute_5'),('flags>7','flags>=7','region_15'),('order[prev]<=order[i]','order[prev]<order[i]','view_rows')]
@@ -165,6 +178,7 @@ def main():
     assert not rejected['ok'] and rejected['failed']==len(faults),rejected
     stage['mutations_refused']=len(faults)
     stage['faults']=faults
+    stage['bytecode']=walk.compare(work,run)
     if mode=='integrate':
         stage=report['integration']={'commands':[]}
         try:

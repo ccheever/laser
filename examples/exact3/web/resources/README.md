@@ -14,7 +14,7 @@ failed drafts. The census alone applies records and refusals.
 | key_expr | resource_key_expr | Expressions supplies the lowered key. Resources writes the guard and signals finite use |
 | children, view | resource_children, resource_view | Resources owns scope setup, child traversal and stable order. Census owns the view function table |
 | repeat_keys_qualified | resource_repeat_keys_qualified | Resources decides key scope from instance, frame and delayed slot facts |
-| slots | resource_slots | Plan retains reached slots. Cold region retains its own slots |
+| slots | resource_slot_source, resource_walk, resource_changing | Plan retains reached slots. Cold region retains its own slots |
 | RUNTIME, each_runtime | resource_runtime, resource_each_runtime | Resources owns the script constant and hook substitutions |
 | script | resource_emit | Resources selects routing or mutation or builds a private activation. Page accepts it after census checks |
 | expr, guarded | expr_print, guarded | Reexports owned by expressions and mutation |
