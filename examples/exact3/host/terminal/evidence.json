@@ -81,6 +81,38 @@
       0
     ],
     [
+      "rustc --edition=2021 -O -Coverflow-checks=yes -Cdebug-assertions=no $TMPDIR/profiles.rs -L $TMPDIR -lstatic=terminal -o $TMPDIR/profiles",
+      0
+    ],
+    [
+      "$TMPDIR/profiles",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -Coverflow-checks=no -Cdebug-assertions=yes $TMPDIR/profiles.rs -L $TMPDIR -lstatic=terminal -o $TMPDIR/profiles",
+      0
+    ],
+    [
+      "$TMPDIR/profiles",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -Coverflow-checks=yes -Cdebug-assertions=no $TMPDIR/profiles.rs -L $TMPDIR -lstatic=terminal -o $TMPDIR/profiles",
+      0
+    ],
+    [
+      "$TMPDIR/profiles",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -Coverflow-checks=no -Cdebug-assertions=yes $TMPDIR/profiles.rs -L $TMPDIR -lstatic=terminal -o $TMPDIR/profiles",
+      0
+    ],
+    [
+      "$TMPDIR/profiles",
+      0
+    ],
+    [
       "cargo test --offline --locked -p exact-terminal",
       0
     ],
@@ -193,6 +225,10 @@
       101
     ],
     [
+      "TERM_SKIP=term_inline_pending $TMPDIR/answers",
+      101
+    ],
+    [
       "TERM_SKIP=term_input_move $TMPDIR/answers",
       101
     ],
@@ -213,11 +249,27 @@
       101
     ],
     [
+      "TERM_SKIP=term_measure_flow $TMPDIR/answers",
+      101
+    ],
+    [
       "TERM_SKIP=term_measure_natural $TMPDIR/answers",
       101
     ],
     [
       "TERM_SKIP=term_measure_offer $TMPDIR/answers",
+      101
+    ],
+    [
+      "TERM_SKIP=term_measure_part $TMPDIR/answers",
+      101
+    ],
+    [
+      "TERM_SKIP=term_measure_scan $TMPDIR/answers",
+      101
+    ],
+    [
+      "TERM_SKIP=term_measure_totals $TMPDIR/answers",
       101
     ],
     [
@@ -321,6 +373,18 @@
       0
     ],
     [
+      "laser test $TMPDIR/fault_keys_space_lock.lsrk --native-timeout-ms 3600000 --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_keys_surrogate_end.lsrk --native-timeout-ms 3600000 --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_color_hint.lsrk --native-timeout-ms 3600000 --json",
+      1
+    ],
+    [
       "laser test $TMPDIR/fault_raster.lsrk --native-timeout-ms 3600000 --json",
       1
     ],
@@ -382,6 +446,10 @@
     ],
     [
       "laser test $TMPDIR/fault_inline_credit.lsrk --native-timeout-ms 3600000 --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_inline_pending.lsrk --native-timeout-ms 3600000 --json",
       1
     ],
     [
@@ -537,6 +605,22 @@
       1
     ],
     [
+      "laser test $TMPDIR/fault_measure_stream.lsrk --native-timeout-ms 3600000 --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_measure_fold.lsrk --native-timeout-ms 3600000 --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_measure_total.lsrk --native-timeout-ms 3600000 --json",
+      1
+    ],
+    [
+      "laser test $TMPDIR/fault_measure_scan.lsrk --native-timeout-ms 3600000 --json",
+      1
+    ],
+    [
       "laser test $TMPDIR/fault_raster_cover.lsrk --native-timeout-ms 3600000 --json",
       1
     ],
@@ -650,11 +734,61 @@
     "zero_entries": 18
   },
   "rung1": {
-    "approved": 1102,
-    "residual": 788
+    "approved": 1224,
+    "residual": 820
+  },
+  "sweeps": {
+    "inputs": {
+      "modules": {
+        "color.lsrk": "92cf2f8a0963cbc2e8771dc193b1d184f5bb9aaff0ee1e6169fad83589e4ac56",
+        "grid.lsrk": "f35364956bd286005449a9c9130b44d810b5a55f273dabfe9b5346a6b813682e",
+        "handlers.lsrk": "d545d19f077c0f7e0d3d3f15ad2b45ccc2cd0eff74f792bb6fb4d63457a46503",
+        "host.lsrk": "986a7ab136c6b3b0685acce9f4b7e779ab7f6bbeba2eec6b346f09a206d54990",
+        "ibex.lsrk": "02274dfedb79a7ef83959e5066a79fc56094e50192c4e56f08131a1f53e2f662",
+        "image.lsrk": "ee8e51265bcc021e8269b17a6589c4b286f165d4a0ee2974781ce5ed3a33216b",
+        "inline.lsrk": "1a3173962e02c63aa01cd8e61bd398f901b8b9dc903e735dce565068c915f1a3",
+        "input.lsrk": "b2569e40bc32d263f22b4477ea80c1aba696838c60e06621ea4560e7c65a615d",
+        "keys.lsrk": "b9b454f68f588c4546fccf52a3b298bec4966fbc71bd30de55558824fc0088d7",
+        "lib.lsrk": "2f63ec3a67d38bd314322b6c03adcb7718f4306f17a2bc51a17cba9a0d0756e9",
+        "measure.lsrk": "f31acdbac69bf81b30c8cf64d8500a82ef730158a72142fefc39cbbdb2903873",
+        "paint.lsrk": "09845e342985a995723092cf913966ca2553d75c6de54c240f498f7ec0795389",
+        "pointer.lsrk": "a1b1144541af0669f69829218b8b5f382f002ffae155969be65a978d0a701ee2",
+        "raster.lsrk": "b36d6e62475a942daf3fbd8ca5d16228e9ef23b2ec3fee930b5558c21cb6883a",
+        "reload.lsrk": "ea28026023d27f82c18d6b91349dde34bdd77a164cc7a82b57fc8fc902eca67f",
+        "shared.lsrk": "79bc2840fda0e94b6a861b04109d8f08359415844bcecc93f8d3ceceee475c1b",
+        "surface.lsrk": "e0cf6e606d98c18a538a555a52acb22eaf141798b27d14105106de98d567d7e5",
+        "unix.lsrk": "83e5693a1060e7de46af1229bf73c47555f0eed7f44173d6063ee05349bebed2",
+        "vt.lsrk": "3bcc1f1acc595c9a4c2c9c1cc07c71adac4e03d30eb9dfd4435b88e2923d840f"
+      },
+      "dependencies": "d6527d2713746612ff44b9b508b72dc97a7b09579da54fa02ac556531e179e91",
+      "vectors": "c12535d56ff4e59f9ca82b705b22eac3012674ad10996f867cd4e96e3f7de1c8",
+      "full_replay": "b74eebc7c66fa84d00bbadab321af6f4f00795dd5638911c7e9737c97803b52c"
+    },
+    "recorded_pins": {
+      "color.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "grid.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "handlers.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "host.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "ibex.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "image.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "inline.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "input.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "keys.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "lib.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "measure.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "paint.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "pointer.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "raster.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "reload.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "shared.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "surface.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "unix.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "vt.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+    }
   },
   "reference_passed": 55,
   "generated": {
+    "stream": 1000001,
     "reduce": 33562620,
     "write": 10324448,
     "hit": 1000000,
@@ -707,13 +841,13 @@
   "replay_entry": {
     "version": 2,
     "status": "complete",
-    "tests": 107
+    "tests": 111
   },
   "rung2": {
-    "three_arm_tests": 107,
+    "three_arm_tests": 111,
     "vectors": {
       "sextant": 256,
-      "env": 52,
+      "env": 56,
       "color": 528,
       "digit": 256,
       "sgr": 1024,
@@ -726,7 +860,7 @@
       "queries": 6,
       "view": 25,
       "key": 32,
-      "decode": 82,
+      "decode": 94,
       "overlay": 32,
       "osc": 13,
       "fixture": 7,
@@ -752,6 +886,9 @@
       "ibex": 128
     },
     "mutations_refused": [
+      "keys_space_lock",
+      "keys_surrogate_end",
+      "color_hint",
       "raster",
       "raster_cells",
       "color",
@@ -768,6 +905,7 @@
       "image",
       "inline",
       "inline_credit",
+      "inline_pending",
       "inline_history",
       "input",
       "input_edit",
@@ -806,6 +944,10 @@
       "keys_invalid",
       "measure_crlf",
       "measure_control",
+      "measure_stream",
+      "measure_fold",
+      "measure_total",
+      "measure_scan",
       "raster_cover",
       "raster_scalar",
       "surface_error",
@@ -833,7 +975,11 @@
       "keys_modifier_bits"
     ]
   },
-  "wasm": 107,
+  "wasm": 111,
+  "overflow_profiles": {
+    "checked_no_debug": 85,
+    "wrapping_debug": 85
+  },
   "integration": {
     "exact-terminal": {
       "passed": 55,
@@ -842,377 +988,762 @@
         "term_color_color_depth_detect": {
           "test": "color::tests::environment_detection_is_conservative_and_no_color_wins",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "color::tests::environment_detection_is_conservative_and_no_color_wins",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_color_digit": {
           "test": "color::tests::push_u8_matches_standard_conversion",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "color::tests::push_u8_matches_standard_conversion",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_color_reduce": {
           "test": "grid::tests::palette_reduction_preserves_text_and_suppresses_invisible_color_changes",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "grid::tests::palette_reduction_preserves_text_and_suppresses_invisible_color_changes",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_assign": {
           "test": "grid::tests::a_wide_cluster_takes_two_cells_and_the_diff_redraws_from_its_lead",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "grid::tests::a_wide_cluster_takes_two_cells_and_the_diff_redraws_from_its_lead",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_blit": {
           "test": "grid::tests::partial_overwrite_of_wide_grapheme_neutralizes_surviving_half",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "grid::tests::partial_overwrite_of_wide_grapheme_neutralizes_surviving_half",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_cell_rect_contains": {
           "test": "raster::tests::cell_frame_strips_control_chars_and_clips_resize_overlap",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "raster::tests::cell_frame_strips_control_chars_and_clips_resize_overlap",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_cell_rect_overflows": {
           "test": "grid::tests::a_wide_cluster_takes_two_cells_and_the_diff_redraws_from_its_lead",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "grid::tests::a_wide_cluster_takes_two_cells_and_the_diff_redraws_from_its_lead",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_intersect_axis": {
           "test": "grid::tests::partial_overwrite_of_wide_grapheme_neutralizes_surviving_half",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "grid::tests::partial_overwrite_of_wide_grapheme_neutralizes_surviving_half",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_intersect_fault": {
           "test": "overlay_grid_clips_to_cols_strips_controls_and_fills_row_background",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "overlay_grid_clips_to_cols_strips_controls_and_fills_row_background",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_render": {
           "test": "grid::tests::a_wide_cluster_takes_two_cells_and_the_diff_redraws_from_its_lead",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "grid::tests::a_wide_cluster_takes_two_cells_and_the_diff_redraws_from_its_lead",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_save_link": {
           "test": "grid::tests::link_rejects_control_and_escape_bytes",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "grid::tests::link_rejects_control_and_escape_bytes",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_sgr": {
           "test": "grid::tests::sgr_intensity_reset_restores_the_remaining_attribute",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "grid::tests::sgr_intensity_reset_restores_the_remaining_attribute",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_url": {
           "test": "grid::tests::link_rejects_control_and_escape_bytes",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "grid::tests::link_rejects_control_and_escape_bytes",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_handlers_reply": {
           "test": "notes_terminal_compiles_decodes_and_navigates_in_vt100",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "notes_terminal_compiles_decodes_and_navigates_in_vt100",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_handlers_text": {
           "test": "notes_terminal_compiles_decodes_and_navigates_in_vt100",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "notes_terminal_compiles_decodes_and_navigates_in_vt100",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_host_armed": {
           "test": "negative_index_keeps_explicit_focus_and_can_rejoin_traversal",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "negative_index_keeps_explicit_focus_and_can_rejoin_traversal",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_host_publish": {
           "test": "surface_store_frame_and_mount_gen_survive_contract_reload",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "surface_store_frame_and_mount_gen_survive_contract_reload",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_host_revision": {
           "test": "surface_store_frame_and_mount_gen_survive_contract_reload",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "surface_store_frame_and_mount_gen_survive_contract_reload",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_host_scroll": {
           "test": "pure_scroll_and_focus_commands_bump_generation_and_wheel_end_post_scroll_event",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "pure_scroll_and_focus_commands_bump_generation_and_wheel_end_post_scroll_event",
+            "refused_by": "consumer",
+            "exit": 0
+          }
         },
         "term_host_settle": {
           "test": "host::tests::unmounted_field_text_is_pruned_on_next_revision",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "host::tests::unmounted_field_text_is_pruned_on_next_revision",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_image_cache": {
           "test": "image::tests::seeded_an_eviction_per_victim_is_refused",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "image::tests::seeded_an_eviction_per_victim_is_refused",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_image_decoded_at": {
           "test": "image::tests::huge_ihdr_dimensions_are_refused_before_allocation",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "image::tests::huge_ihdr_dimensions_are_refused_before_allocation",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_image_half_blocks": {
           "test": "hot_reload_preserves_live_images_resets_cursor_override_and_boots_inline_mode",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "hot_reload_preserves_live_images_resets_cursor_override_and_boots_inline_mode",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_image_header": {
           "test": "image::tests::huge_ihdr_dimensions_are_refused_before_allocation",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "image::tests::huge_ihdr_dimensions_are_refused_before_allocation",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_image_read": {
           "test": "image::tests::a_png_file_is_read_within_bounds_and_its_header_first",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "image::tests::a_png_file_is_read_within_bounds_and_its_header_first",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_image_within_pixels": {
           "test": "image::tests::huge_ihdr_dimensions_are_refused_before_allocation",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "image::tests::huge_ihdr_dimensions_are_refused_before_allocation",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_inline_cursor": {
           "test": "inline_reload_preserves_scrollback_no_spurious_fullscreen_call_and_arms_new_button_post_flush",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "inline_reload_preserves_scrollback_no_spurious_fullscreen_call_and_arms_new_button_post_flush",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_inline_history": {
           "test": "inline_reload_preserves_scrollback_no_spurious_fullscreen_call_and_arms_new_button_post_flush",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "inline_reload_preserves_scrollback_no_spurious_fullscreen_call_and_arms_new_button_post_flush",
+            "refused_by": "rust",
+            "exit": 101
+          }
+        },
+        "term_inline_pending": {
+          "test": "hot_reload_preserves_live_images_resets_cursor_override_and_boots_inline_mode",
+          "exit": 101,
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "hot_reload_preserves_live_images_resets_cursor_override_and_boots_inline_mode",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_inline_prefix": {
           "test": "counted_work_inline_reload_reprints_zero_settled_rows_at_10_100_800",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "counted_work_inline_reload_reprints_zero_settled_rows_at_10_100_800",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_inline_view": {
           "test": "counted_work_inline_reload_reprints_zero_settled_rows_at_10_100_800",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "counted_work_inline_reload_reprints_zero_settled_rows_at_10_100_800",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_input_edit": {
           "test": "split_bracketed_paste_treats_crlf_as_one_line_break",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "split_bracketed_paste_treats_crlf_as_one_line_break",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_input_focus": {
           "test": "negative_index_keeps_explicit_focus_and_can_rejoin_traversal",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "negative_index_keeps_explicit_focus_and_can_rejoin_traversal",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_input_move": {
           "test": "extending_a_grapheme_in_the_middle_keeps_the_next_edit_before_the_suffix",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "extending_a_grapheme_in_the_middle_keeps_the_next_edit_before_the_suffix",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_input_paste": {
           "test": "split_bracketed_paste_treats_crlf_as_one_line_break",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "split_bracketed_paste_treats_crlf_as_one_line_break",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_input_shortcut": {
           "test": "premature_ack_held_and_unarmed_controls_and_modals_ignore_typed_ahead_keys",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "premature_ack_held_and_unarmed_controls_and_modals_ignore_typed_ahead_keys",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_key_indices": {
           "test": "surface::tests::last_write_wins_and_post_flush_pacing_acks",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "surface::tests::last_write_wins_and_post_flush_pacing_acks",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_keys_decoder_feed": {
           "test": "keys::tests::kitty_replies_and_releases_do_not_move_focus",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "keys::tests::kitty_replies_and_releases_do_not_move_focus",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_keys_decoder_flush_escape": {
           "test": "keys::tests::decoder_handles_trailing_escape_split_csi_and_ss3",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "keys::tests::decoder_handles_trailing_escape_split_csi_and_ss3",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_keys_key_chord": {
           "test": "premature_ack_held_and_unarmed_controls_and_modals_ignore_typed_ahead_keys",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "premature_ack_held_and_unarmed_controls_and_modals_ignore_typed_ahead_keys",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_keys_mod_chord": {
           "test": "keys::tests::decoder_handles_trailing_escape_split_csi_and_ss3",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "keys::tests::decoder_handles_trailing_escape_split_csi_and_ss3",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_keys_pending": {
           "test": "keys::tests::decoder_handles_trailing_escape_split_csi_and_ss3",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "keys::tests::decoder_handles_trailing_escape_split_csi_and_ss3",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_keys_room": {
           "test": "keys::tests::decoder_handles_trailing_escape_split_csi_and_ss3",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "keys::tests::decoder_handles_trailing_escape_split_csi_and_ss3",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_keys_set_expect": {
           "test": "keys::tests::decoder_handles_trailing_escape_split_csi_and_ss3",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "keys::tests::decoder_handles_trailing_escape_split_csi_and_ss3",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_keys_window": {
           "test": "keys::tests::decoder_handles_trailing_escape_split_csi_and_ss3",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "keys::tests::decoder_handles_trailing_escape_split_csi_and_ss3",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_measure_boundaries": {
           "test": "measure::tests::wrapped_rows_keep_source_offsets_after_collapsed_spaces_and_crlf",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "measure::tests::wrapped_rows_keep_source_offsets_after_collapsed_spaces_and_crlf",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_measure_cluster_cols": {
           "test": "measure::tests::cluster_cols_rejects_clusters_containing_any_control_character",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "measure::tests::cluster_cols_rejects_clusters_containing_any_control_character",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_measure_columns": {
           "test": "paint::tests::paint_text_preserves_breaking_space_cell_in_pre_wrap_mode",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "paint::tests::paint_text_preserves_breaking_space_cell_in_pre_wrap_mode",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_measure_glyph": {
           "test": "measure::tests::wrap_respects_wide_graphemes_and_word_breaks",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "measure::tests::wrap_respects_wide_graphemes_and_word_breaks",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_measure_line": {
           "test": "measure::tests::wrap_respects_wide_graphemes_and_word_breaks",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "measure::tests::wrap_respects_wide_graphemes_and_word_breaks",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_measure_metrics": {
           "test": "surface_store_frame_and_mount_gen_survive_contract_reload",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "surface_store_frame_and_mount_gen_survive_contract_reload",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_measure_offer": {
           "test": "host::tests::unmounted_field_text_is_pruned_on_next_revision",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "host::tests::unmounted_field_text_is_pruned_on_next_revision",
+            "refused_by": "consumer",
+            "exit": 0
+          }
         },
         "term_measure_rows": {
           "test": "measure::tests::wrapped_rows_keep_source_offsets_after_collapsed_spaces_and_crlf",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "measure::tests::wrapped_rows_keep_source_offsets_after_collapsed_spaces_and_crlf",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_paint_caret": {
           "test": "mouse_targets_presented_rows_after_vertical_and_horizontal_scrolling",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "mouse_targets_presented_rows_after_vertical_and_horizontal_scrolling",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_paint_color": {
           "test": "notes_terminal_compiles_decodes_and_navigates_in_vt100",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "notes_terminal_compiles_decodes_and_navigates_in_vt100",
+            "refused_by": "consumer",
+            "exit": 0
+          }
         },
         "term_paint_inner": {
           "test": "surface_store_frame_and_mount_gen_survive_contract_reload",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "surface_store_frame_and_mount_gen_survive_contract_reload",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_paint_layout": {
           "test": "paint::tests::paint_text_white_space_pre_preserves_and_nowrap_collapses_and_field_strips_controls",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "paint::tests::paint_text_white_space_pre_preserves_and_nowrap_collapses_and_field_strips_controls",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_paint_snap_rect": {
           "test": "surface_store_frame_and_mount_gen_survive_contract_reload",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "surface_store_frame_and_mount_gen_survive_contract_reload",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_pointer_hit_test": {
           "test": "mouse_targets_presented_rows_after_vertical_and_horizontal_scrolling",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "mouse_targets_presented_rows_after_vertical_and_horizontal_scrolling",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_pointer_overflows": {
           "test": "mouse_targets_presented_rows_after_vertical_and_horizontal_scrolling",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "mouse_targets_presented_rows_after_vertical_and_horizontal_scrolling",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_pointer_primary_scroller": {
           "test": "pure_scroll_and_focus_commands_bump_generation_and_wheel_end_post_scroll_event",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "pure_scroll_and_focus_commands_bump_generation_and_wheel_end_post_scroll_event",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_pointer_scroller_at": {
           "test": "pure_scroll_and_focus_commands_bump_generation_and_wheel_end_post_scroll_event",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "pure_scroll_and_focus_commands_bump_generation_and_wheel_end_post_scroll_event",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_raster_cells": {
           "test": "raster::tests::cell_frame_strips_control_chars_and_clips_resize_overlap",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "raster::tests::cell_frame_strips_control_chars_and_clips_resize_overlap",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_raster_fit": {
           "test": "raster::tests::pixel_frame_rgba32_alpha_and_fit_modes",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "raster::tests::pixel_frame_rgba32_alpha_and_fit_modes",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_raster_sextant_char": {
           "test": "raster::tests::sextant_table_covers_all_64_patterns",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "raster::tests::sextant_table_covers_all_64_patterns",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_reload_keys": {
           "test": "counted_work_inline_reload_reprints_zero_settled_rows_at_10_100_800",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "counted_work_inline_reload_reprints_zero_settled_rows_at_10_100_800",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_reload_line": {
           "test": "overlay_grid_clips_to_cols_strips_controls_and_fills_row_background",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "overlay_grid_clips_to_cols_strips_controls_and_fills_row_background",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_reload_overlay": {
           "test": "overlay_grid_clips_to_cols_strips_controls_and_fills_row_background",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "overlay_grid_clips_to_cols_strips_controls_and_fills_row_background",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_surface_frame": {
           "test": "surface::tests::last_write_wins_and_post_flush_pacing_acks",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "surface::tests::last_write_wins_and_post_flush_pacing_acks",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_surface_transition": {
           "test": "surface::tests::last_write_wins_and_post_flush_pacing_acks",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "surface::tests::last_write_wins_and_post_flush_pacing_acks",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_unix_ready": {
           "test": "term::unix::tests::poll_fds_reports_hup_on_closed_stdin_and_wake_fd",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "term::unix::tests::poll_fds_reports_hup_on_closed_stdin_and_wake_fd",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_vt_collect": {
           "test": "textarea_moves_by_wrapped_rows_and_terminal_columns_without_leaving_the_field",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "textarea_moves_by_wrapped_rows_and_terminal_columns_without_leaving_the_field",
+            "refused_by": "consumer",
+            "exit": 0
+          }
         },
         "term_vt_piece": {
           "test": "seeded_post_flush_arming_blocks_unshown_shortcut_press",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "seeded_post_flush_arming_blocks_unshown_shortcut_press",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_vt_queries": {
           "test": "hot_reload_preserves_live_images_resets_cursor_override_and_boots_inline_mode",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "hot_reload_preserves_live_images_resets_cursor_override_and_boots_inline_mode",
+            "refused_by": "consumer",
+            "exit": 0
+          }
         },
         "term_vt_since": {
           "test": "notes_terminal_compiles_decodes_and_navigates_in_vt100",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "notes_terminal_compiles_decodes_and_navigates_in_vt100",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_vt_store": {
           "test": "seeded_post_flush_arming_blocks_unshown_shortcut_press",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "seeded_post_flush_arming_blocks_unshown_shortcut_press",
+            "refused_by": "rust",
+            "exit": 101
+          }
         }
       },
       "through_k": 52,
@@ -1357,6 +1888,7 @@
           "term_image_cache",
           "term_image_half_blocks",
           "term_inline_cursor",
+          "term_inline_pending",
           "term_inline_prefix",
           "term_inline_view",
           "term_input_shortcut",
@@ -1950,162 +2482,322 @@
         "term_grid_assign": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_cell_rect_contains": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_cell_rect_overflows": {
           "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_intersect_axis": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_intersect_fault": {
           "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_render": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_grid_url": {
           "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_host_armed": {
           "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_host_publish": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_host_revision": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_host_scroll": {
           "test": "llp_tree_filter_ranks_exact_number_first_and_narrow_resize_keeps_quit_armed",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "llp_tree_filter_ranks_exact_number_first_and_narrow_resize_keeps_quit_armed",
+            "refused_by": "consumer",
+            "exit": 0
+          }
         },
         "term_host_settle": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_image_cache": {
           "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_input_edit": {
           "test": "llp_tree_filter_ranks_exact_number_first_and_narrow_resize_keeps_quit_armed",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_tree_filter_ranks_exact_number_first_and_narrow_resize_keeps_quit_armed",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_input_shortcut": {
           "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_keys_key_chord": {
           "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_measure_boundaries": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_measure_cluster_cols": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_measure_columns": {
           "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_measure_glyph": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_measure_metrics": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_measure_offer": {
           "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_measure_rows": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_paint_color": {
           "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
+            "refused_by": "consumer",
+            "exit": 0
+          }
         },
         "term_paint_inner": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_paint_layout": {
           "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_paint_snap_rect": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_pointer_primary_scroller": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_vt_collect": {
           "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
+            "refused_by": "consumer",
+            "exit": 0
+          }
         },
         "term_vt_piece": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_vt_since": {
           "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
           "exit": 0,
-          "refused_by": "trace"
+          "refused_by": "trace",
+          "perturbed": {
+            "test": "llp_reader_opens_corpus_searches_and_navigates_in_vt100",
+            "refused_by": "rust",
+            "exit": 101
+          }
         },
         "term_vt_store": {
           "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
           "exit": 101,
-          "refused_by": "rust"
+          "refused_by": "rust",
+          "perturbed": {
+            "test": "llp_reader_follows_links_scrolls_and_opens_single_markdown_file",
+            "refused_by": "rust",
+            "exit": 101
+          }
         }
       },
       "through_k": 3,
@@ -2210,7 +2902,7 @@
     }
   },
   "answer_controls": {
-    "exports": 102,
+    "exports": 107,
     "assertions_refused": [
       "term_color_write",
       "term_grid_cell_rect_overflows",
@@ -2234,13 +2926,18 @@
       "term_image_write",
       "term_inline_cursor",
       "term_inline_history",
+      "term_inline_pending",
       "term_input_move",
       "term_key_indices",
       "term_keys_interaction",
       "term_keys_key_parse",
       "term_keys_window",
+      "term_measure_flow",
       "term_measure_natural",
       "term_measure_offer",
+      "term_measure_part",
+      "term_measure_scan",
+      "term_measure_totals",
       "term_paint_color",
       "term_paint_field",
       "term_paint_layout",
@@ -2265,6 +2962,17 @@
       "term_vt_store",
       "term_vt_trim"
     ]
+  },
+  "answer_perturbations": {
+    "entries": 108,
+    "detected": {
+      "rust": 100,
+      "consumer": 8
+    },
+    "trace_only_skips": {
+      "rust": 16,
+      "consumer": 7
+    }
   },
   "ibex_calls": {
     "missing": 35,
