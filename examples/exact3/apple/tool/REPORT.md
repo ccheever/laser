@@ -1250,3 +1250,7 @@ projected TOML record for catalogue_inputs.rs. Their 1,487 lines overlap.
 ## Borrowed snapshot rows
 
 Published `catalogue_inputs::Snapshot::files(slice)` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 47 mutations refused. The combined `./check.sh targets` joined 397 files on native and wasm32, with 14148 Lean approvals and 7989 residuals on each. Five joined Wasm calls passed. The record-slice test uses separate fixed arrays because writable record windows have no take_mut method. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Discovery byte storage
+
+Published `catalogue_inputs::Inputs::bytes` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 67 mutations refused. The combined `./check.sh targets` joined 398 files on native and wasm32, with 14152 Lean approvals and 7994 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.

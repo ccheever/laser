@@ -59,3 +59,4 @@ stream.lsrk
 ../shared/catalogue_rows.lsrk
 ../shared/open_store.lsrk
 ../shared/snapshot_slice.lsrk
+../shared/discovery_bytes.lsrk

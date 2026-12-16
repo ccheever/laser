@@ -274,3 +274,7 @@ result, including after a successful rename.
 ## Borrowed snapshot rows
 
 `shared/snapshot_slice.lsrk` exports `at_snapshot_slice_find`, `at_snapshot_slice_present`, `at_snapshot_slice_watch` and `at_snapshot_slice_first_change` over caller-owned `Slice[AtWatchedInput]`. Path equals the stable insertion slot. Lend the initialized prefix for reads and one additional row for append. A missing file has a valid slot and state UINT32_MAX. Change returns -1 on an invalid loan, UINT32_MAX on equality or the first changed slot in supplied order.
+
+## Discovery byte storage
+
+`shared/discovery_bytes.lsrk` exports `AtDiscoveryBytes`, `at_discovery_bytes_new`, `at_discovery_bytes_add`, `at_discovery_bytes_find` and `at_discovery_bytes_release`. Byte ranges and slot counts survive ABI returns. Empty payloads have distinct slots. Stale generations, exhausted storage and invalid spans return UINT32_MAX. Failed appends leave byte and row loans unchanged. Release invalidates the job and clears the cursors.

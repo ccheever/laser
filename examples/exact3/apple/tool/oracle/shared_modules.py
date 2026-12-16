@@ -1,6 +1,7 @@
 """Each interface suite and the complete set of modules it imports."""
 modules={"store":["store_rows"], "recipe":["recipe_rows"],
          "set":["recipe_set","recipe_rows"], "input":["input_rows"],
+         "payload":["discovery_bytes"],
          "snapview":["snapshot_slice","snapshot_rows"],
          "openstore":["open_store","store_rows"],
          "catalog":["catalogue_rows"],
