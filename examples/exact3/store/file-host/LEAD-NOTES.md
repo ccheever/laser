@@ -226,6 +226,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/handles.rs`, `src/native/retire.rs` | [`shared/name_journal.lsrk`](shared/name_journal.lsrk) | Use name_removed after successful unlink and name_barrier on a successful matching directory sync. Use name_held for the outstanding total and name_row for observation. The retirement driver already uses this journal. |
 | `src/native/handles.rs`, `src/native/retire.rs` | [`shared/work_counts.lsrk`](shared/work_counts.lsrk) | Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take. |
 | `src/native/handles.rs` | [`shared/use_order.lsrk`](shared/use_order.lsrk) | Use use_place and use_forget for Handles.open in increasing use order. Pass the call boundary to use_victim during each close pass. |
+| `src/native/handles.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
 
 ### log
 
@@ -244,6 +245,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/segments.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |
 | `src/native/segments.rs` | [`shared/name_journal.lsrk`](shared/name_journal.lsrk) | Use name_removed after successful unlink and name_barrier on a successful matching directory sync. Use name_held for the outstanding total and name_row for observation. The retirement driver already uses this journal. |
 | `src/native/segments.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
+| `src/native/segments.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
 
 ### recovery
 
@@ -267,6 +269,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/fill.rs` | [`shared/fill_owner.lsrk`](shared/fill_owner.lsrk) | Use fill_admitted and fill_schedule for the eligibility and due bits. Apply fill_written after the successful barrier and fill_finish after the optional resize. |
 | `src/native/witness.rs` | [`shared/name_journal.lsrk`](shared/name_journal.lsrk) | Use name_removed after successful unlink and name_barrier on a successful matching directory sync. Use name_held for the outstanding total and name_row for observation. The retirement driver already uses this journal. |
 | `src/native/witness.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
+| `src/native/fill.rs`, `src/native/witness.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
 
 ### volume
 
@@ -283,6 +286,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/volume.rs` | [`shared/made_names.lsrk`](shared/made_names.lsrk) | Use made_add, made_rename and made_remove after successful publication effects. Intern path tokens by fh_same_path. A rename may leave duplicates. |
 | `src/native/volume.rs` | [`shared/segment_map.lsrk`](shared/segment_map.lsrk) | Use segment_find and segment_install for the segment map. Use segment_number for the current or frozen slot. Retire the file returned by segment_drop only when the last reference disappears. |
 | `src/native/volume.rs` | [`shared/use_order.lsrk`](shared/use_order.lsrk) | Use use_place and use_forget for Handles.open in increasing use order. Pass the call boundary to use_victim during each close pass. |
+| `src/native/volume.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
 
 ### native
 

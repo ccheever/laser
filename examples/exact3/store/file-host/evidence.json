@@ -739,12 +739,13 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 37,
-        "sha256": "40023296ae021385d59c273a9e5494de712651e8d2d25775c0fccb0bc2535dbc",
+        "passed": 38,
+        "sha256": "8643f5b68a16a351dbbb9af0388814c463378cac0b768d6805993738ac85764b",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
           "types.lsrk",
+          "shared/descriptor_owner.lsrk",
           "shared/directory_owner.lsrk",
           "shared/disk_owner.lsrk",
           "shared/entry_map.lsrk",
@@ -801,6 +802,10 @@
         ]
       },
       "modules": {
+        "descriptor_owner.lsrk": {
+          "approved": 0,
+          "residual": 0
+        },
         "directory_owner.lsrk": {
           "approved": 0,
           "residual": 0
@@ -885,6 +890,7 @@
         "name_session.lsrk",
         "read_trace.lsrk",
         "segment_map.lsrk",
+        "use_order.lsrk",
         "volume_owner.lsrk",
         "work_counts.lsrk"
       ],
@@ -910,14 +916,15 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1553,
+        "passed": 1554,
         "node": "v24.20.0",
         "contracts": 21,
-        "sha256": "6550ab4366494e43ee96e4ddea4614c13a821402fa4c478563f377b6844a4315",
+        "sha256": "d92bb6b472a6535cafa889a1ea8085404bd1e5c065d391e90ae08428521cd6b3",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
+          "shared/descriptor_owner.lsrk",
           "shared/directory_owner.lsrk",
           "shared/disk_owner.lsrk",
           "shared/entry_map.lsrk",

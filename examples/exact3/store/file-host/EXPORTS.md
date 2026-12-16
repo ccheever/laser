@@ -124,3 +124,9 @@ Use work_start to initialize the eight Work.by rows. Save an fh_tally result wit
 [`shared/use_order.lsrk`](shared/use_order.lsrk) exports `FileUse`, `use_forget`, `use_place`, `use_victim`.
 
 Use use_place and use_forget for Handles.open in increasing use order. Pass the call boundary to use_victim during each close pass.
+
+### Descriptor
+
+[`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) exports `descriptor_new`, `descriptor_close`, `descriptor_install`.
+
+Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership.
