@@ -91,3 +91,12 @@ a loan over the selected framework paths, without a Rust map. The
 same resident operation requested above blocks the last SDK copy.
 Graph::link removes a preexisting directory before requesting the
 copy. Framework::stage rejects any existing destination.
+
+### Resolved join on 03cc742837
+
+The unmodified lead build with the current packages/order passed on
+3214567e across 389 sources in 12 groups. Both native and Wasm had
+14,299 approvals and 8,075 residual checks. Five Wasm calls passed
+with 656 exports. See joined-steer.json. The six-group subset built
+274 sources. The previous workaround is obsolete. The packages runner
+also refreshes its view after each Wasm call, including test_at_91.

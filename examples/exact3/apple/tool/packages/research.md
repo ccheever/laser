@@ -626,3 +626,12 @@ again. A job that accepts a batch of paths could amortize the ABI
 crossings. Profile those copies against folded-stem search in the
 integrated build before changing the representation. Retain Rust.
 The section result leaves end-to-end time and peak memory open.
+
+[observed] The final SDK sweeps refused eight out of eight changes.
+Across the six new files 23 of 24 changes failed. The phase-zero
+cache argument is the sole equivalent change. The file list, compiler
+pins, source hashes and counts appear in oracle/steer-mutations.json.
+The initial samples remain separate. The archived 75 attempts on the
+unchanged 18 files retain their earlier compiler pin and two timeouts.
+The 389-source join also passed with the lead's reader fix, including
+the five Wasm smoke calls. See joined-steer.json.
