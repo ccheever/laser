@@ -7,7 +7,7 @@
     "27.3.0",
     "arm64"
   ],
-  "source_sha256": "ec1934639330602701b2bdb4b9220db9891b4c50afd587fc7765678cf97078db",
+  "source_sha256": "34108e4ededc5a4d94cf8ec28b7c5b2dbe1ccb521d3efdbd11cb9da4c7d6ac3c",
   "rung1": {
     "commands": [
       "laser verify graph.lsrk --lean",
@@ -15,9 +15,9 @@
       "laser build lib.lsrk --release --lean --target=native64",
       "laser build lib.lsrk --release --lean --target=wasm32"
     ],
-    "approved": 1157,
-    "total": 1389,
-    "residual": 232
+    "approved": 2946,
+    "total": 3219,
+    "residual": 273
   },
   "rung2": {
     "commands": [
@@ -27,9 +27,9 @@
       "laser build seedN.lsrk --release --lean --target=wasm32 + node oracle/wasm.js"
     ],
     "names": 44,
-    "passed": 214,
-    "queries": 170,
-    "wasm": 214,
+    "passed": 357,
+    "queries": 313,
+    "wasm": 357,
     "seeds": [
       [
         "dst[name.len]=35",
@@ -90,6 +90,50 @@
       [
         "if carrier==1:",
         "if carrier==0:"
+      ],
+      [
+        "b\"performanceNow\"",
+        "b\"performanceNoX\""
+      ],
+      [
+        "if then!=0:",
+        "if then==0:"
+      ],
+      [
+        "b\"#view\"",
+        "b\"#vieX\""
+      ],
+      [
+        "b\"tabpanel\"",
+        "b\"tabpanex\""
+      ],
+      [
+        "if t==7: return 0",
+        "if t==8: return 0"
+      ],
+      [
+        "b\"analyze-no-component\"",
+        "b\"analyze-no-componenx\""
+      ],
+      [
+        "if t>=3 and t<=5:",
+        "if t>3 and t<=5:"
+      ],
+      [
+        "b\"syntax-missing-provide\"",
+        "b\"syntax-missing-providx\""
+      ],
+      [
+        "b\"syntax-resource-pages-for\"",
+        "b\"syntax-resource-pages-fox\""
+      ],
+      [
+        "if cs_norm_len(a:, x: jobs)!=0: cs_norm_push(edit a:, x: groups",
+        "if cs_norm_len(a:, x: jobs)==0: cs_norm_push(edit a:, x: groups"
+      ],
+      [
+        "b\"syntax-no-slot\"",
+        "b\"syntax-no-slox\""
       ]
     ]
   },
@@ -97,6 +141,22 @@
     "command": "cargo test --offline --locked -p contract-syntax -p contract-validate",
     "syntax": 167,
     "inline": 17,
+    "observed_inline": [
+      "inline::tests::a_forwarded_argument_shares_its_repeated_prop_reads",
+      "inline::tests::a_repeated_computed_prop_is_evaluated_once_per_binding",
+      "inline::tests::a_shared_derive_is_evaluated_exactly_where_its_readers_evaluated_it",
+      "inline::tests::a_tab_panel_is_one_arm_in_both_expansions",
+      "inline::tests::an_inject_read_twice_in_one_binding_is_evaluated_once",
+      "inline::tests::calls_without_locals_keep_later_parameters_and_bindings_numbered",
+      "inline::tests::expansion_refuses_a_file_without_a_component",
+      "inline::tests::gated_device_fact_is_lifted_per_instance_and_hoisted_refreshes_rewrite",
+      "inline::tests::paginated_child_binders_cannot_capture_parent_arguments",
+      "inline::tests::prop_sharing_keeps_handlers_and_clock_readers_inline",
+      "inline::tests::route_screens_and_their_subsections_refuse_visit_owned_pages",
+      "inline::tests::seeded_a_match_builds_gates_only_for_arms_that_can_mount_an_instance",
+      "inline::tests::sharing_past_the_placement_budget_is_refused_not_dropped"
+    ],
+    "bypass_outlet": "rejected",
     "dependent": 1,
     "binaries": [
       49,
