@@ -101,8 +101,10 @@ Run `./check.sh build` for the production K graph alone. Set `LASER`,
 `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` and use
 Python 3.10 or newer. Both release builds run Lean. The native archive
 `libvulkan.a`, bindings in `abi/`, `vulkan.wasm` and logs go under
-`$CARGO_TARGET_DIR/vulkan_join/`. This mode needs no Rust tree, Cargo,
-Node.js, test vectors or prebuilt group artifacts.
+`$CARGO_TARGET_DIR/vulkan_join/`. After both targets succeed, `build.json`
+in that directory records the source digests, group order, compiler
+commands and Lean counts. This mode needs no Rust tree, Cargo, Node.js,
+test vectors or prebuilt group artifacts.
 
 For the full check also set EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN. Set RUST_TREE to
 the pinned Exact3 copy if the environment does not already provide its

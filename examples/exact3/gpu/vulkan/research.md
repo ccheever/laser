@@ -489,3 +489,18 @@ the Wasm Lean report. All five failed as required. Four further checks
 removed a manifest entry, broke a shared module listing and introduced
 syntax errors into the unused objects module and the readings group
 separately. All four failed before reporting success.
+
+### Checking the fleet command in the full run
+
+The full check used to call the Python builder directly. A missing shell
+mode could pass that path. The full check now calls `./check.sh build`
+without `RUST_TREE`, `EXACT3_BASE` or `LANE_ROOT`. It removes the old
+scratch report before invoking the command, checks the group order and
+both compiler commands, and replays the outputs of that invocation.
+
+Six negative controls ran in a disposable checkout. Substituting the
+integration branch's old check.sh reproduced its mode error. Replacing
+the command with a successful no-op failed even with an earlier report
+on disk. Four altered reports skipped a group, added a command, omitted
+`--lean` or selected the wrong native target. Each stopped before replay.
+These controls exercise the build harness and add no K coverage.

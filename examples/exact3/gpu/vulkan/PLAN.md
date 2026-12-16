@@ -215,8 +215,11 @@ groups. The join occurs only under `$CARGO_TARGET_DIR/vulkan_join`.
 
 The build reads GROUPS.tsv and each group's join.txt in order. An
 empty manifest explicitly marks a group with no production K. A missing
-manifest or an omitted production source fails the build. The same
-compiler path supplies the full check's archive and Wasm replays.
+manifest or an omitted production source fails the build. The full check
+runs `./check.sh build` with the Rust tree and lane paths unset. Before
+replay it requires a fresh `build.json` with the same group order and
+exactly the two Lean release builds. It uses the resulting archive and
+Wasm module directly, so the production graph compiles once per target.
 
 Run ./check.sh joined to check the shared rows and assemble the production
 archive without invoking each group's oracle. The default ./check.sh

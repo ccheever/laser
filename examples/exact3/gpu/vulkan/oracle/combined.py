@@ -20,8 +20,10 @@ commands = []
 root = Path.cwd()
 
 
-def run(args, name, *, cwd=root, group=None, extra=None):
+def run(args, name, *, cwd=root, group=None, extra=None, unset=()):
     env = {**os.environ, **(extra or {})}
+    for var in unset:
+        env.pop(var, None)
     if group:
         for var in ("S","TMPDIR"):
             env.pop(var,None)
@@ -151,6 +153,32 @@ def build(rows):
                 schema_sha256=seams.sha(S/"shared.lsrk"))
 
 
+def fleet_build(rows):
+    # Exercise the fleet's public entry point once and replay its artifacts.
+    # A previous check could pass even when check.sh didn't accept "build".
+    report = S/"build.json"
+    report.unlink(missing_ok=True)
+    output = run(["./check.sh", "build"], "production",
+                 unset=("LANE_ROOT", "RUST_TREE", "EXACT3_BASE"))
+    print(output, end="", flush=True)
+    if not report.is_file():
+        raise SystemExit("fleet build did not produce a fresh build.json")
+    result = json.loads(report.read_text())
+    combined = result["joined"]
+    if combined["order"] != [r["group"] for r in rows]:
+        raise SystemExit("fleet build skipped or reordered Vulkan groups")
+    builds = result["commands"]
+    if len(builds) != 2:
+        raise SystemExit("expected only native64 and wasm32 production builds")
+    for entry, target in zip(builds, ("native64", "wasm32")):
+        args = entry["command"].split()
+        if (entry["exit"] or args[:3] != ["$LASER", "build", "$JOIN/vulkan.lsrk"]
+                or not {"--lean", "--release", "--target="+target}.issubset(args)):
+            raise SystemExit(f"unexpected {target} production command {entry}")
+    commands.extend(builds)
+    return combined
+
+
 def combine(rows):
     schema = generate(S)
     assert schema["records"]>=64
@@ -159,7 +187,7 @@ def combine(rows):
     assert result["ok"] and result["passed"]==schema["records"] and len(result["arms"])==3
     schema.update(passed=result["passed"],arms=result["arms"])
     run([laser,"build",S/"consumer.lsrk","--target=native64","--release","--lean"],"schema_native64",cwd=S)
-    combined = build(rows)
+    combined = fleet_build(rows)
     actual=int(run(["node","adapter/oracle/render.cjs",S/"vulkan.wasm","adapter/oracle/native-vectors"],"joined-render"))
     assert actual==len(Path("adapter/oracle/native-vectors").read_bytes().splitlines())
     flow=int(run(["node","adapter/oracle/runtime.cjs",S/"vulkan.wasm","adapter/oracle/runtime-vectors"],"joined-runtime"))
@@ -244,7 +272,10 @@ def main():
     with open("GROUPS.tsv") as f:
         rows = list(csv.DictReader(f,delimiter="\t"))
     if sys.argv[1:] == ["build"]:
-        build(rows)
+        report = S/"build.json"
+        report.unlink(missing_ok=True)
+        joined = build(rows)
+        report.write_text(json.dumps(dict(joined=joined, commands=commands), indent=2)+"\n")
         return
     full = sys.argv[1:]==["check"]
     checks = {}
