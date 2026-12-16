@@ -129,5 +129,35 @@ fn main() {
     extensions(&mut k, &plan, "edited");
     views(&mut k, &plan);
     k.push_str("\treturn true\n\n");
+    components(&mut k);
     print!("{k}");
+}
+
+/// web's children index: Plan::is_component_region over a plan with an
+/// ordinary When region and a component definition's Each region.
+fn components(k: &mut String) {
+    let mut b = PlanBuilder::new(7, 9);
+    let unit = b.constant(&exact_plan::Value::Unit);
+    let root = b.node(0, None, None, 0, &[], &[], None);
+    let mut cond = Asm::new();
+    cond.bool(true);
+    let cond = b.code(cond);
+    let (_, arms) = b.region(exact_plan::RegionKind::When, Some(root), None, 1, cond, unit, 2);
+    b.node(1, None, Some(arms[0]), 0, &[], &[], None);
+    let (_, arms) = b.region(exact_plan::RegionKind::Each, None, None, 0, unit, unit, 1);
+    b.component_def("Card", arms[0], exact_plan::DerivesRange { start: 0, len: 0 });
+    let plan = b.finish().unwrap();
+    let bytes = plan.encode();
+    assert!(Plan::decode(&bytes).is_ok());
+    let n = plan.regions.len() as u32;
+    let answers: Vec<bool> = (0..=n).map(|r| plan.is_component_region(exact_plan::RegionsId(r))).collect();
+    assert!(answers.iter().any(|a| *a) && answers.iter().any(|a| !*a));
+    writeln!(k, "const PLAN_FIXTURE_COMPONENTS: Slice[u8]={}\n", literal(&bytes)).unwrap();
+    k.push_str("pub fn test_plan_shared_components() -> bool:\n\tfacets no_gc, fuel\n\tlet data=PLAN_FIXTURE_COMPONENTS\n");
+    k.push_str("\tvar view=plan_fixture_view()\n\tvar spans: Arena[PlanText]=arena_new(0)\n\tvar tables: Arena[PlanTable]=arena_new(0)\n\tvar cells: Arena[u64]=arena_new(0)\n\tvar scratch: FixedArray[u32,1024]=fixed_new()\n");
+    k.push_str("\tif plan_open(data:, mode: 0, entry: b\"\", edit view:, edit spans:, edit tables:, edit cells:, edit scratch: scratch.as_mut_slice()).tag!=0: return false\n");
+    for (r, a) in answers.iter().enumerate() {
+        writeln!(k, "\tif plan_region_is_component(tables:, cells:, data:, region: {r})!={a}: return false").unwrap();
+    }
+    k.push_str("\treturn true\n\n");
 }

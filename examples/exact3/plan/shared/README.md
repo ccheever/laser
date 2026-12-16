@@ -11,7 +11,7 @@ consumer imports from these files instead of joining the lead's sources.
 | tables.lsrk | for each of the 60 tables: plan_<t>_new, _lent, _read, _append, _replace | generated/typed.lsrk, plus new and lent |
 | rows_test.lsrk | five tests in a separate, importing module | written here |
 | tables_test.lsrk | a round trip of every table in a separate, importing module | publish.py |
-| plan.lsrk | one plan opened, edited, validated and encoded, its package lookups, code walks and collection envelope (23 public, plan_api.lsrk.in) | plan_api.lsrk.in plus every production function, constant and group record it reaches (codec, semantics, schema, values, code, texts, collection) |
+| plan.lsrk | one plan opened, edited, validated and encoded, its package lookups, code walks and collection envelope (24 public, plan_api.lsrk.in) | plan_api.lsrk.in plus every production function, constant and group record it reaches (codec, semantics, schema, values, code, texts, collection) |
 | builder.lsrk | PlanBuilder and Asm: 92 builder and 41 Asm functions, value constructors, staged-bindings attach and plan_builder_save (149 public) | builder_api.lsrk.in plus the builder, code, values, codec, semantics and schema functions it reaches |
 | values.lsrk | Value, Str and Items in a caller-owned value store (53 public) | values_api.lsrk.in plus the values functions it reaches |
 | stdlib.lsrk | Stdlib signatures by wire index and the source classes (16 public) | stdlib_api.lsrk.in, tables generated from schema/inputs/format.json.gz, and semantics/sources.lsrk |
@@ -104,6 +104,7 @@ holds one in caller-owned K storage:
 | `plan.encode()` | `plan_save(view.header, tables, cells, spans, owned, data, bytes, code, edit dst)` |
 | `plan.package_extensions()` | `plan_packages_by_extension(tables, cells, spans, owned, data, edit dst)`: extension \| package<<32 string IDs in extension order |
 | `plan.view_named(tag)` | `plan_view_by_tag(tables, cells, spans, owned, data, tag)`: the views row, or PLAN_NONE |
+| `plan.is_component_region(r)` | `plan_region_is_component(tables, cells, data, r)` |
 
 The opened tables lend from data until an edit copies the one it
 changes into cells. Strings added by edits go to owned; `plan_pool(spans)`
@@ -257,7 +258,9 @@ oracle/package_fixture.rs serves apple/tool's local selection. It
 builds a plan whose modules, module event and views repeat extensions
 under local/ and remote packages. The test must read every module and
 view row's strings as Rust does and give Rust's package_extensions and
-view_named, before and after K adds two views with owned strings.
+view_named, before and after K adds two views with owned strings. A
+second plan, with a When region and a component definition's Each
+region, must give Rust's is_component_region for every region.
 
 ## Standard library
 
@@ -298,10 +301,10 @@ combined check skips every tenth table (SHARED_SKIPS=sample). Run
 The check then verifies plan.lsrk, builder.lsrk, values.lsrk and
 stdlib.lsrk with Lean on both
 targets, builds the Rust oracles against the release exact-plan, and
-runs plan_test.lsrk (56 tests), builder_test.lsrk (5),
+runs plan_test.lsrk (57 tests), builder_test.lsrk (5),
 values_test.lsrk (15) and stdlib_test.lsrk (2) on the three native arms
-and on wasm32. It skips each public function of plan.lsrk (23
-functions, 37 skips), builder.lsrk (149, 276), values.lsrk (53, 76) and
+and on wasm32. It skips each public function of plan.lsrk (24
+functions, 39 skips), builder.lsrk (149, 276), values.lsrk (53, 76) and
 stdlib.lsrk (16, 27) by every constant answer, after any certify clause;
 each skip must fail the wasm32 run of its module's tests. A constructor
 whose whole body returns the skipped answer (plan_asm_new and

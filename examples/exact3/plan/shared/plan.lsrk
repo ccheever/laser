@@ -1481,6 +1481,22 @@ fn plan_semantics_full() -> PlanError:
 	return plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
 
 
+fn plan_is_component_region(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], region: u32) -> bool:
+	facets no_gc, fuel
+	let n=tables.at(PLAN_TABLE_COMPONENT_DEFS).rows
+	for i in 0..<n:
+		let d=plan_component_defs_read(t: tables.at(PLAN_TABLE_COMPONENT_DEFS), cells:, data:, id: i)
+		let a=plan_arms_read(t: tables.at(PLAN_TABLE_ARMS), cells:, data:, id: d.arm)
+		if a.region==region: return true
+	let m=tables.at(PLAN_TABLE_COMPONENT_USE_FRAMES).rows
+	for i in 0..<m:
+		let f=plan_component_use_frames_read(t: tables.at(PLAN_TABLE_COMPONENT_USE_FRAMES), cells:, data:, id: i)
+		if f.slot_arm!=PLAN_NONE:
+			let a=plan_arms_read(t: tables.at(PLAN_TABLE_ARMS), cells:, data:, id: f.slot_arm)
+			if a.region==region: return true
+	return false
+
+
 fn plan_def_frame(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], def: u32) -> u32:
 	facets no_gc, fuel
 	let n=tables.at(PLAN_TABLE_COMPONENT_DEF_FRAMES).rows
@@ -6239,6 +6255,13 @@ pub fn plan_view_by_tag(tables: Arena[PlanTable], cells: Arena[u64], spans: Aren
 	var flat: Arena[PlanText]=arena_new(0)
 	if not plan_shared_gather(spans:, owned:, data:, edit text:, edit flat:): return PLAN_NONE
 	return plan_view_named(tables:, cells:, data:, spans: flat, text: text.as_slice(), tag:)
+
+// Plan::is_component_region: region is a component definition's region,
+// or the slot region of a component use frame.
+
+pub fn plan_region_is_component(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], region: u32) -> bool:
+	facets no_gc, fuel
+	return plan_is_component_region(tables:, cells:, data:, region:)
 
 // Plan::encode of an opened or edited plan: its canonical bytes are
 // appended to dst. A refusal leaves dst's earlier bytes unchanged.

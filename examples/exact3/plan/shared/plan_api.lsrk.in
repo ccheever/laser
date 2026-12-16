@@ -204,6 +204,12 @@ pub fn plan_view_by_tag(tables: Arena[PlanTable], cells: Arena[u64], spans: Aren
 	if not plan_shared_gather(spans:, owned:, data:, edit text:, edit flat:): return PLAN_NONE
 	return plan_view_named(tables:, cells:, data:, spans: flat, text: text.as_slice(), tag:)
 
+// Plan::is_component_region: region is a component definition's region,
+// or the slot region of a component use frame.
+pub fn plan_region_is_component(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], region: u32) -> bool:
+	facets no_gc, fuel
+	return plan_is_component_region(tables:, cells:, data:, region:)
+
 // Plan::encode of an opened or edited plan: its canonical bytes are
 // appended to dst. A refusal leaves dst's earlier bytes unchanged.
 pub fn plan_save(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], owned: Arena[u8], data, bytes, code: Slice[u8], edit dst: Arena[u8]) -> bool:
