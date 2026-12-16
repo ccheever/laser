@@ -1,0 +1,30 @@
+{
+  "inputs": {
+    "cases.in": "ae315819ee7d0c75a496fb5392f2efcda0680eb9d7f2584e4e3851354083b786",
+    "replay.py": "a817ccbf0f4329d85b80faeccd8011f91a1c3312174be5b3455fc09f662a492a",
+    "faults.py": "428d6f9f44373c2fd7a630ae68b931921510cc07b4fdba31e96ff1db9ec8ddf0",
+    "mutate.py": "bedeb1c22c53a7acc4dceff2d7cdb22a0017f4fb0a680452832777a6f152e1db",
+    "audit.json": "6fbd3d966e44d58fc6f6294573496c67ae93543e5c136411052a68ecc95bbbb7"
+  },
+  "refused": [
+    "closure",
+    "tier",
+    "daily",
+    "label",
+    "browser",
+    "worker",
+    "processor",
+    "setting",
+    "catalogue",
+    "measured",
+    "duration",
+    "wrapper",
+    "interruption",
+    "host",
+    "publisher",
+    "group",
+    "select",
+    "flags",
+    "stem"
+  ]
+}

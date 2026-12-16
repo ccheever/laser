@@ -56,3 +56,42 @@ separate output count suffice for each synchronous entry. Catalog packing,
 the quadratic grouping scan and UTF-8 validation need integrated measurement
 before any adoption. The two narrow text helpers write decimal and byte
 prefixes locally. The remaining owners and group blockers are in NOTES.md.
+
+## Call order, credit and release
+
+[observed] The standalone hourly owner passed 184 local cases. The
+generated 180 walks cover the pruning, subset and command-count product,
+each applicable refusal and cancellation point, stale sequence and handle
+generation. Four tests exercise worker reservations, a short refusal loan,
+timeout publication and sampling. The production Wasm checks add a Git
+digest with absent contents, summary positions, a missing final newline,
+worker count zero and the largest valid handle. There is no Rust vector
+for the private progress words. This is local state evidence only.
+
+[observed] The core sweep initially refused 32 of 40. Replaying the exact
+survivors with extra buffer, ordering, prefix and policy cases refused
+seven. The last change is equivalent, as explained in mutation-survivors.tsv.
+The owner sweep initially refused six of twelve. Six additional probes
+caught the survivors. The last-line cursor probe instruments the loop to
+report a read cursor advanced beyond the loan. A short input cannot show
+overflow at the full u32 length. Five remaining probes use ordinary Wasm
+results. Six of six projection mutations were refused on the first sweep.
+All 19 separately named differential mutations failed the three-arm test
+driver. Counts describe these samples, not exhaustive mutation coverage.
+
+[observed] The full module including the placement map, target sorting,
+checked clock addition and deadline totals passed 163 production Wasm
+vectors, with extra projection checks. Both targets approved 1,674 sites
+and retained 1,310 run-time checks. Aggregate durations carry seconds and
+nanoseconds separately. This avoids silently truncating a long dispatch
+to the range of a single nanosecond counter. The Instant adapter still
+needs a host epoch before it can use the checked addition.
+
+[inferred] A worker header occupies 48 bytes and each reservation another
+48. Eligible and active scratch use 8 bytes per row plus 4 bytes, apart
+from the three-word offer. The lock owner keeps 192 bytes and a 48-byte
+completion. These are layout costs, not peak RSS. The source digest still
+needs contiguous content and scratch. Streaming, dependency indexes and
+integrated CPU and peak memory measurements remain separate work. The
+cutpoint decompositions worked without a change to K. No language change
+or adoption proposed.

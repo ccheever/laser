@@ -1,0 +1,100 @@
+// A span in members is a range of IDs for one command. Positions
+// has one slot per unit in catalog order. Repeated names obey the
+// last-writer rule of the position map in Selection::select.
+fn lo_dispatch_spans(text:Slice[u8], spans:Slice[u64])->bool:
+	facets no_gc, fuel
+	for i in 0..<spans.len:
+		let s=lo_catalog_span(spans[i])
+		if s.start>text.len or s.count>text.len-s.start: return false
+	return true
+
+@export_abi
+pub fn lo_dispatch_positions(text:Slice[u8], ids,members,commands:Slice[u64], edit positions:Slice[u32])->bool:
+	facets fuel
+	if positions.len<ids.len or base_validate(text)!=as_u64(text.len): return false
+	if not lo_dispatch_spans(text:,spans:ids) or not lo_dispatch_spans(text:,spans:members): return false
+	for i in 0..<commands.len:
+		let row=lo_catalog_span(commands[i])
+		if row.start>members.len or row.count>members.len-row.start: return false
+	for i in 0..<ids.len:
+		let id=lo_catalog_span(ids[i])
+		var at=commands.len
+		var found=LO_DISPATCH_NONE
+		while at>0 and found==LO_DISPATCH_NONE:
+			at-=1
+			let row=lo_catalog_span(commands[at])
+			for j in 0..<row.count:
+				let item=lo_catalog_span(members[row.start+j])
+				if lo_catalog_compare(text:,a:id,b:item)==1:
+					found=at
+					break
+		positions[i]=found
+	return true
+
+// Flattened, per-tier layout results. Keep one representative of each
+// byte string in ascending order. No allocation is needed by the sorter.
+@export_abi
+pub fn lo_dispatch_targets(text:Slice[u8], names:Slice[u64], edit kept:Slice[u32])->u32:
+	facets fuel
+	if kept.len<names.len or base_validate(text)!=as_u64(text.len): return LO_DISPATCH_NONE
+	if not lo_dispatch_spans(text:,spans:names): return LO_DISPATCH_NONE
+	var n:u32=0
+	for i in 0..<names.len:
+		let item=lo_catalog_span(names[i])
+		var low:u32=0
+		var high=n
+		var include=true
+		while low<high:
+			let mid=low+(high-low)/2
+			let cmp=lo_catalog_compare(text:,a:lo_catalog_span(names[kept[mid]]),b:item)
+			if cmp==1:
+				include=false
+				break
+			if cmp==0:
+				low=mid+1
+			else:
+				high=mid
+		if include:
+			var j=n
+			while j>low:
+				kept[j]=kept[j-1]
+				j-=1
+			kept[low]=i
+			n+=1
+	return n
+
+// Nanosecond limits per command. Return phase seconds, subsecond
+// nanoseconds and helper seconds separately. Keep the carry exact
+// even when the phase sum exceeds u64 nanoseconds.
+@export_abi
+pub fn lo_dispatch_bound(limits:Slice[u64], preparation:Slice[u8], edit result:Slice[u64])->bool:
+	facets fuel
+	if result.len<3 or limits.len%2!=0 or limits.len/2!=preparation.len: return false
+	var seconds:u64=0
+	var nanos:u64=0
+	var helpers=as_u64(lo_dispatch_helper())
+	for i in 0..<preparation.len:
+		let flags=preparation[i]
+		if flags!=0 and flags!=1 and flags!=5 and flags!=6: return false
+		var waits:u64=3
+		if flags!=0: waits+=2
+		helpers+=waits*as_u64(lo_dispatch_helper())
+		for j in 0..<2:
+			if j==0 and flags<4: continue
+			let value=limits[i*2+j]
+			seconds+=value/1000000000
+			nanos+=value%1000000000
+			if nanos>=1000000000:
+				nanos-=1000000000
+				seconds+=1
+	result[0]=seconds
+	result[1]=nanos
+	result[2]=helpers
+	return true
+
+// Checked addition in the caller's monotonic clock domain.
+@export_abi
+pub fn lo_dispatch_end(began:u64, allowance:u64, edit result:Slice[u64])->bool:
+	if result.len==0 or allowance>LO_DISPATCH_BAD-began: return false
+	result[0]=began+allowance
+	return true

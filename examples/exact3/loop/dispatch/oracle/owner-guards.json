@@ -1,0 +1,70 @@
+{
+  "inputs": {
+    "wasm.js": "7c1b8452dbaaf1154e7c09cde7ad550a8b09cdfab5f3c9a64c04308f985a895f",
+    "owner.js": "f0ad7cf1d682ab057a38c88cace6ee46c4af1e769d8a2e3a4e64f9396f9920e2",
+    "owner_guards.py": "dbaebdd0871b555738d12a3ede679d2fb6b186fb0c07fe0346db7700aff299d9",
+    "owner-audit.json": "73c3977782a3691ff384c5c0b46ee5939b9e1cc45ef9bc59d3d1b5b64ee55ee3"
+  },
+  "refused": [
+    {
+      "file": "hourly.lsrk",
+      "line": "79",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "seconds": "19",
+      "source": "if reply[3]>0xffffffff or reply[4]==0 or reply[4]>0xffffffff: return as_u32(state[0])"
+    },
+    {
+      "file": "workers.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "SURVIVED",
+      "seconds": "16",
+      "source": "if workers==0 or jobs.len%9!=0 or jobs.len/9<=n or jobs.len/9-1!=n or status.len!=n or early.len!=n: return false"
+    },
+    {
+      "file": "outcome.lsrk",
+      "line": "70",
+      "class": "1",
+      "was": "end==log.len",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "17",
+      "source": "if end==log.len: break"
+    },
+    {
+      "file": "outcome.lsrk",
+      "line": "98",
+      "class": "1",
+      "was": "check[i]!=0",
+      "became": "true",
+      "result": "SURVIVED",
+      "seconds": "16",
+      "source": "if check[i]!=0:"
+    },
+    {
+      "file": "outcome.lsrk",
+      "line": "136",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "SURVIVED",
+      "seconds": "16",
+      "source": "if phase==0 and code==2 and awaited_without_line: code=6"
+    },
+    {
+      "file": "outcome.lsrk",
+      "line": "157",
+      "class": "1",
+      "was": "timeout",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "16",
+      "source": "if timeout: return 2"
+    }
+  ]
+}

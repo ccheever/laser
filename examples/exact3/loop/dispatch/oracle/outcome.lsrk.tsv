@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+outcome.lsrk	70	1	end==log.len	false	SURVIVED	17	if end==log.len: break
+outcome.lsrk	98	1	check[i]!=0	true	SURVIVED	16	if check[i]!=0:
+outcome.lsrk	136	1	and	or	SURVIVED	16	if phase==0 and code==2 and awaited_without_line: code=6
+outcome.lsrk	157	1	timeout	false	SURVIVED	16	if timeout: return 2

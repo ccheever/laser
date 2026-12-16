@@ -1,6 +1,8 @@
 import collections, hashlib, json, os, platform, re, shutil, struct, subprocess, sys
 from pathlib import Path
 
+if not __debug__: raise RuntimeError('Run checks with Python assertions enabled')
+sys.modules.setdefault('check',sys.modules[__name__])
 root = Path.cwd()
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'dispatch'
 laser = os.environ['LASER']
@@ -46,7 +48,7 @@ def harvest(tree):
     fresh = work/'vectors.jsonl'
     fresh.unlink(missing_ok=True)
     cmd = cargo+['lo_dispatch_vectors']
-    log = run(cmd,fixture,dict(os.environ,LO_VECTORS=str(fresh)))
+    log = run(cmd,fixture,dict(os.environ,LO_VECTORS=str(fresh),CARGO_TARGET_DIR=str(work/'oracle-target')))
     assert '1 passed' in log
     if mode=='capture':
         assert fresh.read_bytes().startswith(vectors.read_bytes())
@@ -72,6 +74,7 @@ def exercise(source,fail=False):
     if fail:
         assert not result['ok'] and result['failed']>0
         return
+    assert result['passed']==len(vectors.read_text().splitlines()) and result['failed']==0
     assert result['ok'] and len(result['arms'])==3 and not result['entry_errors']
     assert [e['status'] for e in result['entries']]==['complete'] and result['passed']>0
     return {k:result[k] for k in ('arms','passed','failed','entry_errors')}
@@ -109,16 +112,34 @@ def main():
         Path('oracle/bench.csv').write_text(raw)
         print(raw,end='')
         return
-    evidence['oracle']=harvest(tree)
-    if mode=='capture': return
-    evidence['rung1']=build()
-    checks=exercise(source)
-    checks.update(command='laser test cases.lsrk --json',vectors=len(vectors.read_text().splitlines()))
-    exercise(source.replace('keep[id]=1','keep[id]=2',1),True)
-    checks['refused']=1
-    evidence['rung2']=checks
-    evidence['passed']=True
-    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    print(evidence,flush=True)
+    assert mode in ('check','verify','capture','collect')
+    import suite
+    if mode=='collect':
+        evidence=json.loads((work/'verified.json').read_text())
+        assert evidence['laser'] in version and evidence['exact3']==pin
+        suite.publish(evidence,json.loads(Path('oracle/integration.json').read_text()))
+        return
+    if mode=='capture':
+        harvest(tree)
+        return
+    try:
+        evidence['vendor']=suite.vendors()
+        evidence['oracle']=harvest(tree)
+        evidence['rung1']=build()
+        evidence['rung2']=suite.differential(source)
+        evidence['owner']=suite.owner()
+        evidence['full']=suite.project.build()
+        evidence['full']['checks']=suite.project.tests()
+        evidence['full']['test']='laser test projections.lsrk --json'
+        evidence['mutations']=suite.mutations()
+        evidence['passed']=True
+        evidence['scope']='Group checks only. No dependent and no whole crate replacement.'
+        (work/'verified.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    finally:
+        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if mode=='verify':
+        print('Verified differential core and local owners',flush=True)
+        return
+    suite.publish(evidence,suite.integration(tree))
 
 if __name__=='__main__': main()

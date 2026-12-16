@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/hourly.rs,1444,src,partial,2,commands.lsrk tier.lsrk hourly.lsrk workers.lsrk outcome.lsrk,Grouping and processor decisions differential. K owner model tested separately. Rust still drives callbacks and records.
-loop/src/hourly/deadlines.rs,230,src,partial,2,deadlines.lsrk tier.lsrk outcome.lsrk,Duration policy and classification differential. Rust still owns clock and aggregate dispatch and wrapper allowance.
+loop/src/hourly.rs,1444,src,partial,2,commands.lsrk tier.lsrk hourly.lsrk workers.lsrk outcome.lsrk project.lsrk,Grouping and processor decisions differential. K owner model tested separately. Rust still drives callbacks and records.
+loop/src/hourly/deadlines.rs,230,src,partial,2,deadlines.lsrk tier.lsrk outcome.lsrk project.lsrk,Duration policy and classification differential. Rust still owns clock and aggregate dispatch and wrapper allowance.
 loop/src/hourly/platform_tests.rs,312,test,partial,1,oracle/adapter/port.rs,Adapter enters K command grouping. Rust retains scheduling and host configuration.
 loop/src/hourly/regressions_tests.rs,1425,test,partial,1,oracle/adapter/port.rs,Limits and grouping exercised. Private cargo and execution still in Rust.
-loop/src/hourly/subset.rs,238,src,partial,2,tier.lsrk closure.lsrk subset.lsrk,Selection and stem and labels and closure differential. Rust retains typed records and command positions.
+loop/src/hourly/subset.rs,238,src,partial,2,tier.lsrk closure.lsrk subset.lsrk project.lsrk,Selection and stem and labels and closure differential. Rust retains typed records and command positions.
 loop/src/hourly/tier_tests.rs,452,test,untouched,0,,Adapter run pending
 loop/src/tests/followup.rs,391,test,untouched,0,,Adapter run pending
 loop/src/tests/subset.rs,216,test,untouched,0,,Adapter run pending

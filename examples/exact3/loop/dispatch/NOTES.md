@@ -18,5 +18,9 @@ source to dispatch. It uses spaces whereas the combined probe uses tabs.
 For the owner graph resolve schedule.lsrk to the lead admission module,
 storage.lsrk to the storage order and tree_digest.lsrk and process_output.lsrk
 to the two shared modules. The independent build also stages process policy.
-The first five order entries are the differential core. All eight together
+The first five order entries are the differential core. The next three together with those five
 form the owner module. Merge imports at the top as in oracle/joined.py.
+
+The last fragment project.lsrk follows the core and
+the three owner fragments. Its span validation and sorting reuse
+lo_catalog_span and lo_catalog_compare from the catalog import.

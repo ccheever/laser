@@ -1,0 +1,39 @@
+pub fn test_lo_dispatch_positions()->bool:
+	facets fuel
+	var ids:FixedArray[u64,4]=fixed_new()
+	ids[0]=1
+	ids[1]=0x100000001
+	ids[2]=0x200000001
+	ids[3]=0x300000001
+	var members:FixedArray[u64,4]=fixed_new()
+	members[0]=ids[1]
+	members[1]=ids[0]
+	members[2]=ids[2]
+	members[3]=ids[1]
+	var commands:FixedArray[u64,2]=fixed_new()
+	commands[0]=2
+	commands[1]=0x200000002
+	var dst:FixedArray[u32,4]=fixed_new()
+	if not lo_dispatch_positions(text:b"abcd",ids:ids.as_slice(),members:members.as_slice(),commands:commands.as_slice(),edit positions:dst.as_mut_slice()): return false
+	if dst[0]!=0 or dst[1]!=1 or dst[2]!=1 or dst[3]!=0xffffffff: return false
+	commands[1]=0x200000003
+	if lo_dispatch_positions(text:b"abcd",ids:ids.as_slice(),members:members.as_slice(),commands:commands.as_slice(),edit positions:dst.as_mut_slice()): return false
+	if lo_dispatch_targets(text:b"abcd",names:members.as_slice(),edit kept:dst.as_mut_slice())!=3: return false
+	if dst[0]!=1 or dst[1]!=0 or dst[2]!=2: return false
+	members[3]=0x400000001
+	return lo_dispatch_targets(text:b"abcd",names:members.as_slice(),edit kept:dst.as_mut_slice())==0xffffffff
+
+pub fn test_lo_dispatch_bound()->bool:
+	facets fuel
+	var limits:FixedArray[u64,8]=fixed_new()
+	for i in 0..<4:
+		limits[2*i]=1250000001
+		limits[2*i+1]=2500000000
+	var result:FixedArray[u64,3]=fixed_new()
+	if not lo_dispatch_bound(limits:limits.as_slice(),preparation:b"\x00\x01\x05\x06",edit result:result.as_mut_slice()): return false
+	if result[0]!=12 or result[1]!=500000002 or result[2]!=570: return false
+	if lo_dispatch_bound(limits:limits.as_slice(),preparation:b"\x00\x01\x04\x06",edit result:result.as_mut_slice()): return false
+	if lo_dispatch_end(began:1,allowance:0xffffffffffffffff,edit result:result.as_mut_slice()): return false
+	if result[0]!=12: return false
+	if not lo_dispatch_end(began:1,allowance:0xfffffffffffffffe,edit result:result.as_mut_slice()): return false
+	return result[0]==0xffffffffffffffff

@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+workers.lsrk	22	1	!=	==	refused	25	if workers==0 or jobs.len%9!=0 or jobs.len/9<=n or jobs.len/9-1!=n or status.len!=n or early.len!=n: return false
+workers.lsrk	22	1	or	and	SURVIVED	16	if workers==0 or jobs.len%9!=0 or jobs.len/9<=n or jobs.len/9-1!=n or status.len!=n or early.len!=n: return false
+workers.lsrk	51	1	status[i]>7	true	refused	20	if status[i]>7: return false
+workers.lsrk	67	1	status==0 or status>7	true	refused	20	if status==0 or status>7: return false

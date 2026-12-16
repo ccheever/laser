@@ -1,0 +1,73 @@
+from pathlib import Path
+import json,subprocess,shutil,os,re
+import check as c
+import mutate,guards,sweep,runtime,runtime_sweep,owner_guards,project
+
+def vendors():
+    snapshot=max(Path('../../base/snapshot').glob('[0-9][0-9][0-9]'))
+    for path in Path('vendor/base').glob('*.lsrk'):
+        assert path.read_bytes()==(snapshot/path.name).read_bytes(),path
+    print('Base matches',snapshot.name,flush=True)
+    return snapshot.name
+
+def differential(source):
+    checks=c.exercise(source)
+    n=len(c.vectors.read_text().splitlines())
+    (c.work/'guards.js').write_text(Path('oracle/wasm.js').read_text()+'\n'+Path('oracle/guards.js').read_text())
+    assert int(c.run(['node','guards.js','dispatch.wasm',c.vectors]))==n
+    checks.update(command='laser test cases.lsrk --json',vectors=n,wasm_calls=n,
+                  wasm_command='node guards.js dispatch.wasm oracle/vectors.jsonl')
+    cmd=['build','digest.lsrk','--lean','--release','--json','--emit-abi','abi','--static-lib','libdigest.a']
+    b=json.loads(c.run([c.laser]+cmd))
+    assert b['ok'] and b['verification_mode']=='lean4'
+    checks['digest']=dict(command='laser '+' '.join(cmd),approved=b['lean_approved'],
+                          residual=b['lean_total']-b['lean_approved'])
+    return checks
+
+def owner():
+    old=c.work
+    try:
+        c.work=old/'runtime'
+        source=runtime.stage()
+        builds=c.build()
+        checks=runtime.test(source)
+        assert checks['failed']==0 and checks['passed']==sum(x.count('pub fn test_') for x in runtime.walks())
+        owner_guards.write_tests()
+        c.run(['node','owner.js','dispatch.wasm'])
+        return dict(builds=builds,checks=checks,command='laser test owner.lsrk --json',wasm='node owner.js dispatch.wasm')
+    finally:
+        c.work=old
+
+def mutations():
+    assert Path('order').read_text().splitlines()==c.order+runtime.parts+[project.name]
+    data=dict(projection=project.verify(),core=sweep.verify(),owner=runtime_sweep.verify(),named=mutate.verify(),
+              followups=guards.verify(),owner_followups=owner_guards.verify())
+    data['commands']=['python3 -B oracle/'+name+'.py' for name in
+                      ['sweep','guards','mutate','runtime_sweep','owner_guards']]
+    data['commands'].append('python3 -B oracle/project.py audit')
+    return data
+
+def integration(tree):
+    import integration as overlay, report, extended
+    work=c.work
+    overlay.suite(tree,work,False)
+    overlay.suite(tree,work,True)
+    exe=re.search(r'Running unittests src/lib.rs \((.*)\)',(work/'adapter.log').read_text())[1]
+    report.controls(work,Path(exe))
+    extended.run(tree,work)
+    return report.collect(work)
+
+def publish(evidence,results):
+    import collections
+    stats=lambda cases:{k:len(v) for k,v in cases.items()}
+    summary={k:stats(results[k]) for k in ['stock','adapter']}
+    summary.update(command=results['command'],different_failures=results['different_failures'],
+                   negative_controls=results['negative_controls'],case_log='oracle/integration.json',
+                   additional_adapter_only=results['additional_adapter_only'],
+                   outer_owner=stats(results['outer_owner']['cases']),dependent=None,achieved=False)
+    if 'retries' in results: summary['retries']=results['retries']
+    evidence['rung3']=summary
+    evidence['passed']=bool(results['matched']) and not summary['outer_owner']['FAILED']
+    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    print(summary,flush=True)
+    if not evidence['passed']: raise SystemExit('Differences recorded in oracle/failures.log')

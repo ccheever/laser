@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+project.lsrk	8	1	s.start>text.len or s.count>text.len-s.start	false	refused	6	if s.start>text.len or s.count>text.len-s.start: return false
+project.lsrk	9	1	true	false	refused	5	return true
+project.lsrk	26	1	<	<=	refused	0	for j in 0..<row.count:
+project.lsrk	46	1	true	false	refused	6	var include=true
+project.lsrk	78	1	and	or	refused	6	if flags!=0 and flags!=1 and flags!=5 and flags!=6: return false
+project.lsrk	83	1	==	!=	refused	5	if j==0 and flags<4: continue
