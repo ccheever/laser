@@ -53,7 +53,7 @@ def assignments():
     counts = {}
     totals = {}
     for group in combined.groups():
-        folder = ROOT / group
+        folder = ROOT if group == "lead" else ROOT / group
         with (folder / "coverage.csv").open() as fp:
             owned = list(csv.DictReader(fp))
         assert sorted(row["rust_path"] for row in owned) == sorted(groups[group]), group

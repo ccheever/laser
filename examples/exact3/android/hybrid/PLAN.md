@@ -3,15 +3,20 @@
 [GROUPS.tsv](GROUPS.tsv) assigns each of the 74 files at the Exact3 pin
 once, including inline tests with their source. It is in dependency order.
 The lead maintains this directory, the public map, [types.lsrk](types.lsrk)
-and [shared/](shared/README.md). At the staffing handoff the lead kept
-dialogs and opened all other groups, including the original fields
-and navigation groups. The group named lead holds the field sources.
-The field port is done at rung 2. Each group maintains its own oracle,
-check, evidence and coverage rows inside its named subdirectory.
-The combined check validates these ledgers against the pinned tree
-and records only totals in the parent evidence. Keep one coverage.csv
-per group with K paths relative to that directory. Read "needs" as
-integration dependencies. Groups marked ready can start against settled input rows,
+and [shared/](shared/README.md). The source files for fields,
+navigation and dialogs have passed verification. The separate fields
+lane can continue on the open group named lead. Device journeys,
+source checks and unreplayed integration tests keep their own lower
+coverage. After checking upstream at aa4e82d684 the lead claimed
+motion in fb89cd75ed. Motion feeds delta and JNI. No other branch
+had contributed motion files or left a request in that directory.
+The current state of each group is in GROUPS.tsv. The group named lead holds the field sources.
+Its original ledger and harness remain in the parent directory.
+The fields lane can record stronger evidence in lead/coverage.csv.
+Each group lane edits its named subdirectory, including its own oracle,
+check, evidence and coverage rows. Request parent ledger edits in
+NOTES.md instead of duplicating rows. Read "needs" as integration
+dependencies. Groups marked ready can start against settled input rows,
 recorded engine replies and the shared declarations. Downstream tests
 use the real providers before claiming integration. Keep test fixtures
 out of the release graph.
@@ -28,15 +33,10 @@ and check tags and ranges on admission. Keep representations with private
 invariants inside the writer. Use `Ah`, `ah_<module>_`, `AH_` prefixes
 and `test_ah_` in tests. See README for the public mapping.
 
-The Update 7 probes pass all 70 shared records by value between
-siblings. For the 31 frozen headers copy types.lsrk unchanged.
-For the 39 state headers copy their modules from shared/ and their
-imported siblings unchanged. Import each record by name from its
-defining module in both callers and readers. This works for nested
-AhPathFlags and for individual headers with bool fields. A by-value
-test does not establish support for slices of those headers.
-Run ./shared/check.sh imports to exercise all state headers.
-Keep scalar and slice exports for the Rust ABI. All four sums fail as imports with LSR0203. For a graph using a
+The cross-module probe passes all 31 records as typed arguments
+between two siblings. Each consumer imports the names it uses directly
+from the unchanged types.lsrk. Keep scalar and slice exports for the Rust
+ABI. All four sums fail as imports with LSR0203. For a graph using a
 sum, join its consumers with the original declarations once in scratch.
 Other graphs import only their records. Public record layouts and names
 remain frozen. The private scene helpers require a join with their users.

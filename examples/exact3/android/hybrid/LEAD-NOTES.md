@@ -2,7 +2,7 @@
 
 Check [GROUPS.tsv](GROUPS.tsv) for current ownership. Each group has
 one writer. Commit shared requests under `## For the lead` in your
-group's NOTES.md. All 43 listed seams have K interfaces. Follow the
+group's NOTES.md. All 41 listed seams have K interfaces. Follow the
 [group index](shared/README.md) to find the module for a Rust path.
 The earlier checkpoints below describe how the group harnesses landed.
 See [handoff](#handoff-after-9980dd6e74) for the current procedure.
@@ -1007,105 +1007,6 @@ In jni/tier2.rs preserve the environment and shaper handle for the
 request. Perform only the returned reset, publish, entries or count
 operation.
 
-## Integration after aa4e82d684
-
-### Lead
-
-Accepted the field request in lead/NOTES.md. Use lead/coverage.csv
-for both Rust files. The parent checker now reads every group ledger
-the same way. The two manually maintained field claims have retired.
-The generated aggregate contains one copy of each Rust path with its
-K inputs relative to the crate root.
-
-Run lead/check.sh in a private copy just like the other group checks.
-The joined build and adapter suite are a separate step. They use
-lead/oracle/adapter/fields.rs, including the segmented string loans.
-Both the K boundary flag and Cargo test overflow checks are set to
-true. The standalone boundary test still exercises both settings.
-No change to the shared layout was requested.
-
-### All groups
-
-Update 7 confirmed all 31 records in types.lsrk and all 39 in shared/
-as by-value sibling imports. Use the defining file for both the
-producer and consumer, including flags.lsrk for AhPathFlags and
-rows_store.lsrk for its nested AhNodeRows. Keep the four sums in the
-same scratch module as their consumers. The group index in shared/
-lists the corresponding API for each ownership transfer. No names or
-layouts changed.
-
-## JNI clipboard and palette operations
-
-### JNI
-
-The current JNI fallback selects dispatch.lsrk and strings.lsrk.
-When adopting the requests, create jni/join.txt with one path per
-line in this order.
-
-```
-../shared/delivery_api.lsrk
-dispatch.lsrk
-strings.lsrk
-```
-
-This list passed `laser check` in a scratch copy of both JNI and the
-joined graph on 3214567e. For jni/clipboard.rs call `ah_clip_request` and `ah_clip_reply` to replace
-the length gate, drain loop and stamp, string and cancellation order.
-Use `ah_clip_ack` for the separate finish entry. Lend the Java long as
-bits to the effect owner. For jni/dynamic_colours.rs use
-`ah_palette_request` and `ah_palette_reply` to dispatch the words
-loan, session call and exception delivery. See EXPORTS.md for the
-reply values. The VM owns its references. The shared comparison
-uses both original entry files and mock recipients. It leaves the
-JNI ledger to its writer.
-
-### Session
-
-Use `shared/delivery_api.lsrk` for the clipboard request on the live
-session in lib.rs. Keep the session valid from observe through the
-stamp and Java string result. Request 3 drains one pending engine
-write or reports exhaustion. Request 4 passes that text to effects.
-
-### Effects
-
-Keep the queue and ticket owner in effects/clipboard.lsrk. Supply
-`ah_clipboard_active_ticket` even if `ah_clipboard_next` returned no
-new text. Request 9 from `shared/delivery_api.lsrk` calls
-`ah_clipboard_finish` with the issued ticket and false.
-
-### Colours
-
-For dynamic_colours.rs connect request 2 from
-`shared/delivery_api.lsrk` to `ah_dynamic_colours_set_dynamic_palette`.
-Both positive results return true to Java. Keep the refresh bit
-inside the session. A VM read error bypasses the setter entirely.
-
-## Confirmed dialog stores
-
-### Dialogs
-
-The joined Rust suite and the isolated dialog check now use
-modal_api.lsrk for the open stack, frame_api.lsrk for the last
-EXDG projection and invokers_api.lsrk for deferred invokers. All
-three have an integrated consumer. Their SEAMS.tsv states are
-adopted. Live scene projection and engine delivery still use
-the host loans in NEEDS.md.
-
-### Delta, flight and session
-
-Preserve these dialog stores across incremental turns. On refusal
-use the dialog cache reset operation. The session frame is a
-different frame loan. Do not clear the open stack when discarding
-a pending frame.
-
-## Unstaffed group pass
-
-The new assignment supersedes the earlier staffing handoff. The
-lead takes one open group at a time in manifest order. Existing
-directories contain the earlier implementation. Preserve their
-tests and their group-relative coverage rows. There is no parent
-coverage table. The combined checker now rejects extra ledgers,
-including copies of a group row at the root.
 ## Group handoff after the motion refresh
 
 ### Lead
@@ -1125,14 +1026,3 @@ The parent runs effects/check.sh in a private copy and leaves the
 group receipt unchanged. All local requests in the shared index
 are available. Keep each adopted interface in the group release
 list and record new consumer requirements in NOTES.md.
-
-## Reconciliation after 9103dc16d5
-
-The field harness, evidence and ledger are in lead/. The parent
-also runs its original field controls but never lists a field row.
-The separate effects writer supplied updated launch and value
-providers, clock and capability tests. The merge retains those
-providers and the two source cases developed here. Motion remains
-with the lead who claimed it in fb89cd75ed. Navigation and dialogs
-have completed the standalone pass. The evidence still distinguishes
-their host dependencies from portable logic.

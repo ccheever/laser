@@ -25,7 +25,6 @@ case "${1:-nodes}" in
     scripts) cat scripts_api.lsrk oracle/scripts.lsrk > cases.lsrk ;;
     sequences) cat sequences_api.lsrk oracle/sequences.lsrk > cases.lsrk ;;
     exchanges) cat exchanges_api.lsrk oracle/exchanges.lsrk > cases.lsrk ;;
-    delivery) cat delivery_api.lsrk oracle/delivery.lsrk > cases.lsrk ;;
     shaper) cat shaper_api.lsrk oracle/shaper.lsrk > cases.lsrk ;;
     invokers) { sed '1s/$/, ah_invokers_find, ah_invokers_room/' invokers_api.lsrk; cat oracle/invokers.lsrk; } > cases.lsrk ;;
     aborted) { sed '1s/$/, ah_aborts_room/' aborted_api.lsrk; cat oracle/aborted.lsrk; } > cases.lsrk ;;

@@ -2,35 +2,35 @@
 
 This is the experimental Android hybrid port. [PLAN.md](PLAN.md) defines
 the lifetime of each store and the handoffs between writers.
-[GROUPS.tsv](GROUPS.tsv) partitions the reference. Each group owns
-its [coverage rows](lead/coverage.csv) in its own directory. The root
-check rejects duplicate paths or additional coverage tables and
-records the totals in the assignment section of [evidence.json](evidence.json).
+[GROUPS.tsv](GROUPS.tsv) partitions the reference. [coverage.csv](coverage.csv)
+covers the field group. [Navigation](navigation/coverage.csv) and
+each other group track their own rows. The coordinator combines these
+files by Rust path.
 
 ## Verified scope
 
-All 14 groups passed the [combined check](evidence.json) on compiler
-`3214567e`. Of 74 Rust files, 37 reached rung 2, covering 15,721
-lines. These include eight complete source files, 22 partial source
-files and seven replayed test files. The two remaining JNI sources
-and 35 test files are at rung 0, covering 24,012 lines. Counts
-refer to whole Rust files, including unported portions of partial
-files. No files are at rungs 1, 3 or 4.
-
-The joined host suite passed 178 tests with 12 ignored. The
-[results by group](research.md#combined-results-on-compiler-update-7)
-separate standalone differential checks from the joined adapter suite.
+All 14 groups passed the combined check on compiler `3214567e49`.
+Of 74 files, 36 reached rung 2. These include nine complete source
+files, 21 partial source files and six replayed test files. The
+remaining two platform bridges and 36 test files are at rung 0.
+The [results by group](research.md#combined-results-after-the-dialog-handoff)
+separate the portable comparisons from the Rust adapter tests.
 
 The complete sources cover fields, clipboard, navigation entries,
-JNI measurement, layout motion, symbols, video and vectors. The session, engine,
-snapshot and platform owners still supply parts of the other paths.
+JNI measurement, layout motion, symbols, video, vectors and dialogs.
+The session, engine, snapshot and platform owners still supply parts
+of the other paths.
 There is no Cargo dependent to exercise this package at rung 3.
 
 The [shared storage inventory](SEAMS.tsv) lists the original rows
 waiting on each local type. The [stable exports](EXPORTS.md) and
 [provider requests](NEEDS.md) separate K storage owned here from
 state that other crates supply. The node bank replaces Rust live sets
-and the union index for video, vectors and transforms.
+and the union index for video, vectors and transforms. The dialog
+controller also uses the node bank, frame store, ordered stack, row
+directory and invoker queue. Seven of the 41 published interfaces have
+an integrated consumer. The [shared index](shared/README.md) lists
+the import for each operation.
 
 ## Public interface
 
@@ -330,9 +330,9 @@ The mapped K functions decide how to service the calls.
 | jni | `Java_exact_android_LocalCalls_take` | `ah_jni_LocalCalls_take` | Session requests and VM handles |
 | jni | `Java_exact_android_LocalCalls_complete` | `ah_jni_LocalCalls_complete` | Session requests and VM handles |
 | jni | `Java_exact_android_LocalCalls_sample` | `ah_jni_LocalCalls_sample` | Session requests and VM handles |
-| jni_clipboard | `Java_exact_android_ClipboardNative_next` | `ah_clip_request`, `ah_clip_reply` (shared operations, integration pending) | Session requests and VM handles |
-| jni_clipboard | `Java_exact_android_ClipboardNative_finish` | `ah_clip_ack` (shared operation, integration pending) | Session requests and VM handles |
-| jni_dynamic_colours | `Java_exact_android_DynamicPaletteNative_setDynamicPalette` | `ah_palette_request`, `ah_palette_reply` (shared operations, integration pending) | Session requests and VM handles |
+| jni_clipboard | `Java_exact_android_ClipboardNative_next` | `ah_jni_ClipboardNative_next` | Session requests and VM handles |
+| jni_clipboard | `Java_exact_android_ClipboardNative_finish` | `ah_jni_ClipboardNative_finish` | Session requests and VM handles |
+| jni_dynamic_colours | `Java_exact_android_DynamicPaletteNative_setDynamicPalette` | `ah_jni_DynamicPaletteNative_setDynamicPalette` | Session requests and VM handles |
 | jni_gestures | `Java_exact_android_Native_gestureCreate` | `ah_jni_Native_gestureCreate` | Session requests and VM handles |
 | jni_gestures | `Java_exact_android_Native_gestureDestroy` | `ah_jni_Native_gestureDestroy` | Session requests and VM handles |
 | jni_gestures | `Java_exact_android_Native_gestureRegisterDsl` | `ah_jni_Native_gestureRegisterDsl` | Session requests and VM handles |
@@ -379,9 +379,9 @@ The mapped K functions decide how to service the calls.
 
 ## Lead implementation
 
-The implementations of `src/fields.rs` and `src/entries_delta.rs` in the
-[field](lead/) and [navigation](navigation/README.md) groups
-share one native library and one wasm32 graph. The
+The lead ports `src/fields.rs` and `src/entries_delta.rs` in the
+[field](lead/) and [navigation](navigation/README.md) groups. Their
+implementations share one native library and one wasm32 graph. The
 adapter exercises both replacements in the same Rust process. All
 74 paths, including the 42 test files, have a single writer in
 GROUPS.tsv. The check compares group assignments and coverage with
@@ -408,22 +408,15 @@ provider's unique sorted keys. The delta group supplies the shared ARGB
 conversion. The lookup over projected scene rows is still local,
 as documented in [research.md](research.md).
 
-The joined and standalone checks share one field adapter. For large
-loans, `ah_fields_utf16_window` keeps a trailing high surrogate with
-the next window and `ah_fields_differences` accumulates byte differences.
-`ah_fields_dispatch` selects the source strings, counters and panic
-behavior using the caller's integer width and overflow setting.
-See [segmented calls](lead/README.md#segmented-calls) for the header
-and source indices. The scratch adapter preserves Rust layouts and
-materializes the strings and snapshot rows K selects.
+The scratch adapter preserves Rust layouts, copies strings and snapshot
+rows over the generated ABI and materializes results as Rust values.
+K selects every state transition, including release and cancellation.
 The adapter forwards both Rust `const fn` trait functions at runtime.
 A caller needing compile-time evaluation would require separate support.
 Rust still owns the Android session, snapshot construction, the wire
 mirror and platform contracts. Four tests in `tests/fields_1246.rs`
-reach the K encoder. The field group also captures and replays
-the rejected partial-node input and the host source predicates
-in K. All six cases are covered at rung 2. Device execution is
-outside this replay.
+reach the K encoder. The unknown partial-node and host source checks
+never call it. The file stays at rung 0.
 
 ## Reproduction
 
@@ -443,7 +436,7 @@ are tracked in [LEAD-NOTES.md](LEAD-NOTES.md).
 | Command | Work |
 |---|---|
 | `./check.sh` | Assignment audit, Rust harvest and reference tests, Lean on two targets, three-arm replay, wasm32 execution, native stress comparison, Rust adapter, bypass seeds, directed K mutations and review of recorded mechanical trials. |
-| `./check.sh incremental` | The first run executes every stage. Later runs reuse the joined, shared and individual results only when their inputs match. Each run checks the ledgers, type probes and navigation on the joined Wasm module. |
+| `./check.sh incremental` | Same joined build, stock and integrated Rust suites, lead checks and shared tests. Uses saved standalone group evidence only for identical inputs. The first run tests every group. |
 | `./check.sh audit` | All standard checks with fresh mechanical edits on the field files and each landed group. Each group records sample counts per file. |
 | `./check.sh jvm` | Build the joined replacement package in a separate target directory. Explicitly select the four ignored host JVM suites for Kotlin full and stub hosts, native views, canvas hit testing and predictive Back. |
 | `./check.sh build` | Native static library, bindings and wasm32 without a Rust tree. |
@@ -471,12 +464,10 @@ exact-android, so the hostless adapter alone cannot establish rung 3.
 
 ### Scaffolding
 
-The parent Rust harness uses 371 lines for harvest, 341 for stress
-and timing, 22 for tracing and 13 for the build script. The field
-adapter shared with [lead](lead/README.md) uses 196 Rust lines.
-Parent replay and trace inputs use 241 K lines. The parent driver
-uses 1,326 Python, 95 JavaScript and 18 shell lines. These figures
-exclude vectors, reports, generated bindings and vendored files.
-The five field implementation files total 287 K lines. Each group
-and [shared](shared/README.md) account for their own scaffolding.
-Only implementation work earns port credit.
+By physical lines the Rust oracle uses 371 for harvest and 341 for
+stress and timing. The test adapter uses 169 plus 13 for its build
+script. Replay tests use 226 K lines. The parent driver uses 1,295 Python,
+95 JavaScript and 18 shell lines. These counts exclude vectors, reports,
+generated bindings and the unchanged vendor files. None earn port
+credit. The four field implementation files total 222 K lines.
+Shared tracing adds 22 Rust and 15 K lines. Each group README accounts for its own implementation and scaffolding.
