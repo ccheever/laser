@@ -225,6 +225,11 @@ def install(root):
     install_guard(directory / "settlement.rs")
     install_urls(state, directory)
     install_answers(directory)
+    settle = directory / "settlement.rs"
+    replace(settle, "            let clock_changed = state.now_ms", "\n",
+            "            let clock_changed = port::native::ffi::cp_session_clock_changed(state.now_ms.to_bits(), state.settled_ms.to_bits()).unwrap();")
+    replace(settle, "            for (id, value) in final_writes", "            let mut names =",
+            Path(__file__).with_name("candidate_bridge.rs").read_text())
     install_effects(directory / "settlement.rs")
     install_agenda(directory / "settlement.rs")
     install_region_work(directory / "settlement.rs")

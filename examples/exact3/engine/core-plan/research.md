@@ -2331,3 +2331,14 @@ to coexist. The actual tests use Session::taken and settle_receipt
 with zero, one, seven and the maximum revision, a blocking external
 reader and both presentation and whole recovery. They compare
 every intermediate public flag and the exact acknowledged id.
+
+## Staging the sorted writes
+
+The input to staging is already the sorted final-write map. Retaining
+the one-based previous id permits slot zero as the first entry and
+catches accidental replay after an accepted write. The reference
+probe extracts the original staging loop and clock comparison from
+settlement.rs. Two recording providers expose the selected call,
+the id, the moved value and the first refusal. Reversing the original
+insertion order tests the distinction between submission and staging.
+The clock probes include both signs of zero and an unordered pair.

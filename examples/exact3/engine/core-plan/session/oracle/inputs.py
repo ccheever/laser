@@ -337,6 +337,25 @@ impl Session {
 }
 """)
     shutil.copy(Path(__file__).with_name("mutation_step.rs"),work/"mutation_step.rs")
+    first=settlement.index("            for (id, value) in final_writes")
+    last=settlement.index("            let mut names =",first)
+    clock=settlement.index("            let clock_changed = state.now_ms")
+    read=settlement.index("            let mut affected =",clock)
+    (work/"original_candidate.rs").write_text("""
+fn changed(state:&State)->bool {
+""" + settlement[clock:read] + """
+    clock_changed
+}
+impl Session {
+    fn apply(&self,state:&State,final_writes:BTreeMap<SlotsId,u64>,
+             candidate:Writes,context:Context)->Result<(),u32> {
+        let (turn,mut affected,mut locals)=((),(),());
+""" + settlement[first:last] + """
+        Ok(())
+    }
+}
+""")
+    shutil.copy(Path(__file__).with_name("candidate_stage.rs"),work/"candidate_stage.rs")
     begin = settlement.index("        let reply_outcome =")
     end = settlement.index("        #[cfg", begin)
     consume = settlement.index("            if matches!(result, Ok(_) | Err(CoreVerdict::Refused(_)))")

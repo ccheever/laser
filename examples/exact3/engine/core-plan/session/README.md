@@ -1507,3 +1507,14 @@ operation keeps the previous flight. The separate core ABI in
 oracle/host_provider.py compiles these same functions with the
 upstream owner for the disposable Exact3 overlay. It keeps the
 provider's accessor methods and the Rust core's reader loans.
+
+## Candidate writes
+
+cp_session_clock_changed selects clock readers by numeric time.
+After the fold, start with three zero words. cp_session_stage_request
+takes an id and the slot owner's presence. Its result chooses
+Candidate::stage (1) or Context::stage (2). The provider lends
+one value. cp_session_stage_reply advances the accepted count
+only on success. A refusal seals the cursor at the first failed
+write and returns 3. Repeated ids, out-of-order writes, a mismatched
+reply or another call after refusal return 8.

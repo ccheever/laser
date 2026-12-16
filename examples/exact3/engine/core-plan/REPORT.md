@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,955 production K lines. The index handoff preserves 1,770
+with 4,981 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -2296,3 +2296,18 @@ suites passed 63/63 on each target and caught 74/74 changes over
 5,983 observations. Core-plan metadata passed with the previous
 dependency libraries and 15 warnings. The new core dependency
 adapter still needs the integrated run.
+
+## Sorted candidate staging
+
+The second mutation sweep caught 246/247 changes. Adding each
+absent-provider case in phase three brought it to 247/247 with
+no timeout. The candidate probe initially selected a stale scratch
+baseline and failed "assert old.startswith(base.read_text())".
+It now checks every prior row against the receipt baseline. A
+private trace used reserved name fail (LSR0002). With the renamed
+local the 1,600 new observations passed 17/17 and caught 6/6
+targeted changes. In total 35,975 default and 90 AppKit observations
+passed 769/769 on native and wasm32. LEAN approved 9,807/13,592
+wasm32 sites. Metadata compiled with 15 warnings.
+The nine focused suites passed 80/80 on both targets and
+rejected 80/80 changes over 7,583 observations.

@@ -1166,3 +1166,12 @@ EDITS.update({
     "receipts_recovery": ("present: request==1, recovery:", "present: request==2, recovery:"),
     "receipts_refusal": ("if status!=0: return status\n\tcore_host_settled", "if status==0: return status\n\tcore_host_settled"),
 })
+
+EDITS.update({
+    "candidate_stage_clock": ("f64_from_bits(now)!=f64_from_bits(settled)", "now!=settled"),
+    "candidate_stage_slot": ("msg[1]=id+1\n\tmsg[2]=1", "msg[1]=id\n\tmsg[2]=1"),
+    "candidate_stage_owner": ("if local: msg[2]=2", "if not local: msg[2]=2"),
+    "candidate_stage_replay": ("id>0xffffffff or id<msg[1]", "id>0xffffffff or id+1<msg[1]"),
+    "candidate_stage_failure": ("msg[2]=3\n\t\treturn 3", "msg[2]=0\n\t\treturn 3"),
+    "candidate_stage_success": ("msg[2]=0\n\tmsg[0]+=1\n\treturn 0", "msg[2]=0\n\tmsg[0]+=2\n\treturn 0"),
+})

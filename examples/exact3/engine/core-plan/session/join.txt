@@ -28,6 +28,7 @@ payloads.lsrk
 fold.lsrk
 route_gate.lsrk
 mutation_step.lsrk
+candidate_stage.lsrk
 answers.lsrk
 image.lsrk
 run.lsrk

@@ -939,3 +939,42 @@ pub fn test_cp_receipt_invalid() -> bool:
 			if cp_session_receipt_reply(edit host: host.as_mut_slice(), revision: 9, request: i, status: 34, recovery: 0)!=34: return false
 		else if cp_session_receipt_reply(edit host: host.as_mut_slice(), revision: 9, request: i, status: 0, recovery: 0)!=8: return false
 	return host[3]==1 and host[4]==9 and host[5]==0 and host[8]==0
+
+fn cp_candidate_stage_trace(args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let changed=cp_session_clock_changed(now: msg[0], settled: msg[1])
+	let refused_id=msg[2]
+	msg[0]=0
+	if changed: msg[0]=1
+	msg[1]=0
+	var cursor: FixedArray[u64,3]=fixed_new()
+	for i in 0..<args.len/3:
+		let id=args[i*3]
+		let request=cp_session_stage_request(id:, local: args[i*3+1]!=0, edit msg: cursor.as_mut_slice())
+		if request<1 or request>2 or cursor[0]!=as_u64(i) or cursor[1]!=id+1: return 8
+		msg[2+i*2]=id|(as_u64(request-1)<<32)
+		msg[3+i*2]=args[i*3+2]
+		let reply=cp_session_stage_reply(request:, accepted: refused_id!=id, edit msg: cursor.as_mut_slice())
+		if reply==3:
+			if cursor[0]!=as_u64(i) or cursor[2]!=3: return 8
+			msg[1]=id
+			return 0
+		if reply!=0 or cursor[0]!=as_u64(i)+1 or cursor[2]!=0: return 8
+	return 0
+
+pub fn test_cp_candidate_stage_invalid() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,3]=fixed_new()
+	if cp_session_stage_request(id: 1, local: false, edit msg: c.as_mut_slice().take_mut(2))!=8: return false
+	if cp_session_stage_reply(request: 0, accepted: true, edit msg: c.as_mut_slice())!=8: return false
+	if cp_session_stage_request(id: 0, local: true, edit msg: c.as_mut_slice())!=2: return false
+	if cp_session_stage_request(id: 1, local: true, edit msg: c.as_mut_slice())!=8: return false
+	if cp_session_stage_reply(request: 1, accepted: false, edit msg: c.as_mut_slice())!=8: return false
+	if cp_session_stage_reply(request: 2, accepted: true, edit msg: c.as_mut_slice())!=0: return false
+	if cp_session_stage_request(id: 0, local: true, edit msg: c.as_mut_slice())!=8: return false
+	if cp_session_stage_request(id: 1, local: true, edit msg: c.as_mut_slice())!=2: return false
+	if cp_session_stage_reply(request: 2, accepted: true, edit msg: c.as_mut_slice())!=0: return false
+	if cp_session_stage_request(id: 0x100000000, local: false, edit msg: c.as_mut_slice())!=8: return false
+	if cp_session_stage_request(id: 0xffffffff, local: false, edit msg: c.as_mut_slice())!=1: return false
+	if cp_session_stage_reply(request: 1, accepted: false, edit msg: c.as_mut_slice())!=3: return false
+	return cp_session_stage_reply(request: 3, accepted: true, edit msg: c.as_mut_slice())==8

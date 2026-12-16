@@ -20,6 +20,7 @@ CASES = {
     187: ("mutation_step", ("mutation_step_invalid",)),
     188: ("pack_values", ("pack_values_invalid",)),
     189: ("receipts", ("receipt_invalid",)),
+    190: ("candidate_stage", ("candidate_stage_invalid",)),
 }
 
 
