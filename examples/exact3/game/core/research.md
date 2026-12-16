@@ -4084,3 +4084,29 @@ Ledger's ID, a short registered prefix and an inconsistent shape
 ID. New tests reject these cases. The second sweep rejected
 all 40 faults without a timeout. The native controls caught
 both a skipped call and a replaced result.
+
+## Integration game registration by concrete type
+
+The suite driver builds tests/games/mod.rs with its original
+crate name and package namespace. It instantiates twelve Game
+implementations and Drift itself. The type and associated Args
+names supply independent identifiers through Game Data FNV-1a.
+It records the registration's tick rate, the ordered list IDs,
+column, look, resource and cue counts and the operation keys
+for setup, tick, presentation and view. A separate K test checks
+Narrow's 64 rows and the 512 row default from registry.rs. This
+width is private in the Rust registration. Equal list contents
+allow different arguments, capabilities and callbacks. The K
+catalog uses a closed set of type names and leaves each callback
+implementation to the matching game.
+
+Two tests passed on native O3, ASan/UBSan, Pilot and Wasm.
+The compiled comparisons matched 429 results on native and
+Wasm with 282 of 438 sites approved by Lean on each and 156
+residual. Both native controls were rejected. The first sweep
+found a missing test for a truncated list extent and a redundant
+assignment in Ship dispatch. After adding that boundary and
+making the branches exclusive, the second sweep rejected 39 of
+40 faults with no timeouts. The sole survivor replaces the final
+version guard with true. The enclosing interval and prior branches
+already constrain the remaining version to nine.

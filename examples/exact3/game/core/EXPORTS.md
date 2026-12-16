@@ -1949,3 +1949,35 @@ The other two have their own registration and metadata. Keep
 the concrete decode, default and disposal actions tied to the
 registered body. A returned key does not change the type of a
 Rust allocation.
+
+## Integration game registration
+
+Import GcCatalogGame, GcCatalogList, gc_gamecatalog_empty,
+gc_gamecatalog_register and gc_gamecatalog_list from
+shared/gamecatalog.lsrk alongside registration and data_shape.
+The key is gd_fnv1a of the concrete type name in the suite
+build, for example b"suite::games::Narrow". Supply a fresh
+registration and retain it with the game. Registration leaves
+the destination unchanged on an unknown key. The entry gives
+the concrete argument key, tick rate, page width, list count
+and four operation keys. Lookup by zero-based index yields the
+shared GcRegisteredList and cue count. Missing entries leave
+the destination unchanged.
+
+Keys select the closed set below. Keep the fully qualified
+names with the compiled bodies. For each of setup, tick,
+present and view, bind the key for the concrete type name
+followed by two colon characters and the operation name.
+A default implementation still has a per-game dispatch key.
+These keys belong to this build. Do not write them to a save
+or treat them as Data shape IDs.
+
+| Concrete type prefix | Types |
+|---|---|
+| suite::games | Counted, Opened, Leaky, Narrow, Bell, Orbit |
+| suite::games | first::Ship, second::Ship, strict::Ship, other::Ship |
+| suite::games | slow::Tuned, fast::Tuned |
+| exact_game_drift | Drift |
+
+The setup, tick, present and view implementations remain
+separate. Order trial permutations stay with the order driver.

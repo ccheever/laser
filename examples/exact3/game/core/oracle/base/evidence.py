@@ -214,6 +214,8 @@ def shared_checks():
     assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
     verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')
     assert digest(g/'oracle/base/rigslot-input.txt') == digest('rigslot-input.txt')
+    verify_trace('gamecatalog', 2, 'words', 429, 'gamecatalog observations')
+    assert digest(g/'oracle/base/gamecatalog-input.txt') == digest('gamecatalog-input.txt')
     verify_trace('resbind', 3, 'words', 225, 'resbind observations')
     assert digest(g/'oracle/base/resbind-input.txt') == digest('resbind-input.txt')
     from resbind_provider import source as resbind_source

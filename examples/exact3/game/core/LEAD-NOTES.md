@@ -4372,3 +4372,17 @@ ordinal and disposal behavior for each slot. See [the body
 numbers](EXPORTS.md#registration-by-list-and-local-resource-ordinal).
 Keep the concrete Ledger destructor on its original path. This
 publication covers the five declarations listed there.
+
+### Integration, History, Schema and World
+
+Use gc_gamecatalog_register and gc_gamecatalog_list from
+shared/gamecatalog.lsrk for the twelve concrete suite games
+and Drift. See [the catalog](EXPORTS.md#integration-game-registration)
+for type paths and operation keys. Pass the game key from
+the compiled declaration. Keep the numeric fixture ordinals
+local to Integration. Each entry supplies the concrete Args
+key and separate setup, tick, present and view keys. Resolve
+these against the registered operations, including defaults.
+Narrow sets 64 rows per page. The remaining games use 512.
+Keep the permutation binding with the order trial. No setup
+or tick result is implied by a successful lookup.

@@ -1341,3 +1341,21 @@ if (name === 'resbind') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 225)], values)
   console.log('Wasm matched', values.length, 'Rust resbind observations')
 }
+
+if (name === 'gamecatalog') {
+  const input = readFileSync(new URL('../oracle/base/gamecatalog-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/gamecatalog.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 13)
+  assert.equal(values.length, 429)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 13, true)
+  view.setUint32(ret + 16, ret + 16384, true)
+  view.setUint32(ret + 20, 429, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 13).set(input)
+  new Uint8Array(k.memory.buffer, ret + 16384, 429 * 8).fill(0xff)
+  assert.equal(k.laser_gc_gamecatalog_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 429)], values)
+  console.log('Wasm matched', values.length, 'Rust gamecatalog observations')
+}
