@@ -103,13 +103,13 @@ def main():
     names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',text)
     assert len(names)==len(set(names)), 'duplicate declaration'
     stage['declarations']=len(names)
-    if mode!='replay':
+    if mode not in ('replay','mutant'):
         build(src)
     if mode=='build':
         Path(work/'build.json').write_text(json.dumps(result))
         return
     stage = result['rung2'] = dict(commands=[])
-    if mode not in ['k','replay']:
+    if mode not in ['k','replay','mutant']:
         stock()
         env['BINDINGS'] = str(work/'pages.rs')
         run('rustc','--edition=2021','-O','oracle/bench.rs','-L',work,'-lstatic=pages','-o',work/'bench')
@@ -126,7 +126,7 @@ def main():
             Path('oracle/baseline.txt').write_text('\n'.join(rows)+'\npeak_rss_bytes '+rss+'\n')
             return
     import fragments, observed, known, limits
-    if mode not in ['k','replay']:
+    if mode not in ['k','replay','mutant']:
         fragments.harvest(work,run,mode)
         known.harvest(work,run,mode)
         import grammar
@@ -141,6 +141,11 @@ def main():
     stage['observed']=len(Path('oracle/observed.tsv').read_text().splitlines())
     replay = work/'replay.lsrk'
     replay.write_text(text+'\n'+tests)
+    if mode=='mutant':
+        wasm=work/'mutant.wasm'
+        run(laser,'build',replay,'--target=wasm32','-o',wasm)
+        assert int(run('node','oracle/wasm.mjs',wasm))==tests.count('pub fn test_')
+        return
     info = json.loads(run(laser,'test',replay,'--json'))
     assert info['ok'] and info['passed']==tests.count('pub fn test_')
     assert info['arms']==['native-o3','native-asan-ubsan','pilot']
@@ -186,7 +191,7 @@ def main():
             from mutations import outcomes
             seeds=[]
             for path in sorted(Path('.').glob('*.lsrk')):
-                seeds.extend(outcomes(path,int(env.get('KMUTATE_MAX','5'))))
+                seeds.extend(outcomes(path,int(env.get('KMUTATE_MAX','40'))))
             result['rung2']['kmutate']=dict(command='bash oracle/mutate.sh',seeds=seeds)
     if not complete: raise SystemExit(1)
 
