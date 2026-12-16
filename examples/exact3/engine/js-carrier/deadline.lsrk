@@ -1,0 +1,14 @@
+// Monotonic durations are split to preserve the entire Rust Duration range.
+// Only the next sleep can consume positive credit. Zero means TimedOut.
+@export_abi
+pub fn jc_clock(limit: u64, ns: u32, elapsed: u64, sub: u32) -> u32:
+	if elapsed>limit: return 0
+	var left=ns
+	if elapsed==limit:
+		if sub>=ns: return 0
+	else:
+		if limit-elapsed>1: return 5000000
+		left+=1000000000
+	left-=sub
+	if left>5000000: return 5000000
+	return left

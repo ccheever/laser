@@ -31,3 +31,5 @@ Set RUST_TREE to the pinned Exact3 checkout and provide the compiler, Lean
 checker, pins, Cargo target and cache through the port environment.
 Run `./check.sh` for evidence and `./check.sh bench` for paired samples.
 The native application tests require Exact3's esbuild and tsc distribution.
+
+The first slice uses 83 Rust oracle lines and 92 Python driver lines. No adapter yet.
