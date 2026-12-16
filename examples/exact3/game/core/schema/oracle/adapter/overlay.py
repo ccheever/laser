@@ -239,3 +239,5 @@ path=src/'warn.rs'
 path.write_text(path.read_text().replace('''                WarningKind::PresentOutside,
                 std::panic::Location::caller(),''','''                WarningKind::PresentOutside,
                 sim.scopes.schema_site.unwrap_or_else(|| std::panic::Location::caller()),'''))
+path=src/'present/publish.rs'
+path.write_text(path.read_text().replace('.outside\n                .borrow()', '.outside.bank\n                .borrow()'))
