@@ -112,7 +112,7 @@ def linked(work,run,laser,arms,body):
     enums=Path('vendor/kernel/schema/enums.lsrk').read_text()
     physical='fn sc_physical('+enums.split('fn sc_physical(',1)[1].split('\n\n',1)[0]
     assert physical+'\n\n' in Path('shared/linked/font_rows.lsrk').read_text()
-    swept={'paint','projection','calculation','grid_wire','insets','validation','role_sheet','wide_values','gradient_ramp','scale','variables','wire_mask','animation','byte_keys','borders','grammar_ops','box_controls','effect_link','font_rows','build_files','geometry','arc_ranges','family','dispatch','equivalence','hold_rows','block_pool','entry_parsers'}
+    swept={'paint','projection','calculation','grid_wire','insets','validation','role_sheet','wide_values','gradient_ramp','scale','variables','wire_mask','animation','byte_keys','borders','grammar_ops','box_controls','effect_link','font_rows','build_files','geometry','arc_ranges','family','dispatch','equivalence','hold_rows','block_pool','font_math','entry_parsers'}
     swept.update(p.stem for p in Path('shared/oracle/sweeps').glob('*.json'))
     grammar=runpy.run_path('shared/oracle/calculation.py')['cases']()
     assert Path('shared/oracle/calculation_tests.lsrk').read_text().endswith(grammar)
@@ -128,6 +128,7 @@ def linked(work,run,laser,arms,body):
                              ('equivalence','ks_eq_stock',80),
                              ('hold_rows','ks_hr_stock',12),
                              ('block_pool','ks_bp_stock',8),
+                             ('font_math','ks_fm_stock',40),
                              ('entry_parsers','ks_ep_stock',48)]:
         client=Path(f'shared/oracle/{key}_tests.lsrk').read_text()
         expected=Path(f'shared/oracle/{key}.txt').read_text().splitlines()
@@ -169,6 +170,12 @@ def linked(work,run,laser,arms,body):
                     assert all(x<limit for x,limit in zip(data[j:j+4],(3,5,5,4)))
                     assert all(0<x<=16 for x in data[j+4:j+7])
                     assert all(x<=5 for x in data[j+7:j+12])
+            elif key=='font_math':
+                assert data[0]==i and data[89]<=8 and len(data)==90+7*data[89]
+                for start,end in ((33,61),(61,89),(90,len(data))):
+                    keys=data[start:end:7]
+                    assert list(keys)==sorted(set(keys))
+                    assert all(x<=7 for x in data[start+1:end:7])
             elif key=='entry_parsers':
                 assert data[:2]==bytes(divmod(i,6)) and data[2] in (0,1) and len(data)>7
             elif key=='font_rows':
@@ -246,7 +253,7 @@ def linked(work,run,laser,arms,body):
 def generated(cargo,stock,stage,env):
     """Compare each published operation with public stock methods."""
     import shutil
-    for key in ("paint","grid_wire","role_sheet","gradient_ramp","variables","animation","byte_keys","borders","box_controls","effect_link","font_rows","geometry","arc_ranges","family","dispatch","equivalence","hold_rows","block_pool","entry_parsers"):
+    for key in ("paint","grid_wire","role_sheet","gradient_ramp","variables","animation","byte_keys","borders","box_controls","effect_link","font_rows","geometry","arc_ranges","family","dispatch","equivalence","hold_rows","block_pool","font_math","entry_parsers"):
         example=stock/"kernel/style/examples"/(key+"_stock.rs")
         shutil.copy(Path("shared/oracle")/(key+".rs"),example)
         try:

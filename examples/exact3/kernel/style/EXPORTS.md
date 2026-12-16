@@ -1233,3 +1233,41 @@ unlinks the last one when necessary and clears the descriptor. A
 pending descriptor remains reserved, even at zero references. Drop
 external color keeps separately. Only reuse a handle after retirement
 and after all outstanding reads have ended.
+
+## Retained relative rows
+
+Select `font_math`, `block_pool`, `hold_rows` and `byte_keys` together.
+`ks_relative_payload_create` copies the rows selected by the four-word
+style mask. Omitted selected rows disappear. Unselected rows stay in the
+old order. Both input tables must be strictly sorted by schema bit.
+
+Use the **storage** column in the following table for this operation.
+The `relative` module's `ks_relative_equal` uses Rust declaration order
+instead. Translate before moving a row across these interfaces.
+
+| Unit | Storage and lengths | Rust declaration order |
+|---|---:|---:|
+| Rem | 0 | 0 |
+| Em | 1 | 2 |
+| TextStyle | 2 | 3 |
+| Hairline | 3 | 4 |
+| Ramp | 4 | 5 |
+| TextStyleAtMost | 5 | 6 |
+| Viewport | 6 | 1 |
+| FontMath | 7 | 7 |
+
+In both inputs a FontMath argument indexes the same `ids` slice
+of live comparison identities. Reserve up to 256 merged entries
+and two header words plus six words per output row in field scratch.
+Both scratch buffers can change on failure. Only a returned child
+slot other than 0xffffffff publishes a new table and its holds.
+A successful empty table still has a two-word header.
+
+Borrow its span with `ks_row_payload_view` and read the length with
+`ks_relative_payload_count`. All ones rejects a malformed span.
+`ks_relative_payload_row` reads a zero-based position, with row 256
+on failure. A returned FontMath argument now names that position.
+Use `ks_relative_payload_identity` with the position for the retained
+64-bit identity. Zero means no expression. Keep the table alive until
+the destination has acquired its own holds. Follow the [child field
+storage](#child-field-storage) release sequence.

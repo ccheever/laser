@@ -628,6 +628,22 @@ Keep strong holds on the actual payload owners and any FontMath
 comparisons throughout the loan. The group adapter still owns those
 references. Keep the schema facade for the owner requests in NEEDS.md.
 
+## Retaining relative comparisons
+
+### storage, lengths and rows
+
+Select `font_math`, `block_pool`, `hold_rows` and `byte_keys` for
+the sorted relative allocation. `ks_relative_payload_create`
+consumes the storage merge and pins every selected FontMath ID
+before publishing. `ks_relative_payload_row` returns the unit and
+raw factor and `ks_relative_payload_identity` returns the comparison
+identity from the retained table. Use storage's unit codes here.
+The relative equality selector expects Rust declaration order.
+See the [mapping](EXPORTS.md#retained-relative-rows) before moving
+a unit between the two. The integrated Rust adapter still lends
+its host Comparison objects. Do not pass an identity from a
+different interner into the K owner.
+
 ## Inherited rows in the combined overlay
 
 ### storage

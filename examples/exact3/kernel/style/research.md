@@ -2294,3 +2294,27 @@ first disagreed row with an assertion failure. The full root gate
 also compares the bytes and includes that example in the skipped-call
 audit. The typed field buffers are temporary Rust transport. The
 source objects and their lifetimes remain the group's responsibility.
+
+## Retained relative allocation
+
+The font_math selector uses storage's sorted merge, packs its raw
+factors in the field pool and pins comparison identities before
+publication. The storage and lengths codes for Em, Viewport and
+several text units differ from Rust declaration order. EXPORTS.md
+records both. A retained FontMath slot yields a 64-bit identity.
+The original input's loan position is no longer needed.
+
+Forty comparisons with Relative::copy cover two sorted sources, mask
+boundaries, removal on a selected absence, signed zero, infinity and
+NaN. K preserves the original factors bit for bit. The owner tests
+compare reference counts after publication and retirement, including
+refusal on a short scratch buffer and an unknown ID. The first Wasm
+client needed a separate validation helper to pass Lean's cutpoint
+check. All 43 cases passed native O3, ASan plus UBSan, Pilot and Node
+Wasm. Zeroing the factor failed all forty stock comparisons.
+The first sweep missed three faults. A full 256-row allocation with
+argument 255 caught two. One equivalent end guard remains.
+
+The isolated integrated run of the typed child adapter passed
+153 style and 30 dependent SVG tests with the unchanged suites.
+The negative comparison probe failed as expected.
