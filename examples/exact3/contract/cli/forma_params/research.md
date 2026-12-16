@@ -204,3 +204,19 @@ adapter inventory before compilation. The binding probes separately
 compile and run successful calls, skips and discarded results with the
 same scalar answer. The integration trace records completed calls.
 These controls do not establish ownership of the provider implementations.
+
+## Supplemental fixture replay
+
+The untouched Cargo runs still test the original compiler, tools and
+diagnostics. Some tests do not enter this group's public operations.
+A second test binary includes those case bodies and imports a shim for
+their Contract calls. It runs the real Rust operation, then reads the
+fixture before the next write or cleanup. Every selected snapshot must
+have parameters or diagnostics. For package cases K groups all parameters
+and computes the level and reach chains. The oracle compares those with
+the first-seen groups and Designs results from the Rust fixture. For
+refusals it additionally compares the complete located message, including
+the resolved path, with forma_params::located. The snapshot ledger pins
+the number of parameters and diagnostics and the load result in order.
+No supplemental case counts toward the integrated call trace. The check
+requires direct or supplemental evidence for each case marked replayed.

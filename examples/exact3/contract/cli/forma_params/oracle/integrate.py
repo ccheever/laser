@@ -87,6 +87,12 @@ def run():
     (here/'oracle/integration.json').write_text(output+'\n')
     calls=result.get('calls',{})
     assert len(calls)==len(expected) and all(v for k,v in calls.items() if k.startswith('forma_levels::'))
+    supplemental=json.loads((here/'evidence.json').read_text())['supplemental']['cases']
+    for row in csv.DictReader(open('coverage.csv')):
+        if row['status']!='replayed':continue
+        prefix=Path(row['rust_path']).stem+'::'
+        keys=[name for name in expected if name.startswith(prefix)]
+        assert keys and all(calls[k] or supplemental.get(k) for k in keys),prefix
     assert set().union(*calls.values()) >= {'cli_fp_answer','cli_components','cli_params_of','cli_fold_with','cli_fp_plan_sites'}
     for key in ('contract','exact-agent-mcp'):
         assert sum(stock[key].values())+len(stock['aborted'])==sum(adapted[key].values())+len(adapted['aborted'])

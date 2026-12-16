@@ -86,51 +86,15 @@
         "command": "python3 -Bu oracle/integrate.py",
         "exit": 0,
         "detail": "oracle/integration.json",
-        "sha256": "6364f8f151a8651ef0cc71c76c22daf57a7a8fff453bc7867eaed744d7b3579c",
+        "sha256": "3f224cccf3e8b502a26483572e3abb350c6bd510d72422c33a5db564859ec75f",
         "rung3": false,
         "only_stock": [
-          "resource_clock_advice_grows_with_derives"
+          "compile_cost"
         ],
         "only_adapted": [],
         "runs": [
           {
             "stage": "stock",
-            "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
-            "exit": 101,
-            "contract": {
-              "passed": 2272,
-              "failed": 119,
-              "ignored": 2
-            },
-            "exact-agent-mcp": {
-              "passed": 19,
-              "failed": 0,
-              "ignored": 0
-            },
-            "missing": [],
-            "assigned_passed": 73,
-            "aborted": [
-              "ABORT stack_depth::deep_whens_fit_a_small_stack exit -6"
-            ],
-            "recovered": 516,
-            "output": [
-              "error: test failed, to rerun pass `-p contract --test compile_cost`",
-              "error: test failed, to rerun pass `-p contract --test growth`",
-              "thread '<unknown>' (5966651) has overflowed its stack",
-              "fatal runtime error: stack overflow, aborting",
-              "error: test failed, to rerun pass `-p contract --test it`",
-              "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
-              "error: test failed, to rerun pass `-p contract --test pages`",
-              "error: test failed, to rerun pass `-p contract --test ported`",
-              "error: test failed, to rerun pass `-p contract --test preflight`",
-              "error: test failed, to rerun pass `-p contract --test vnext`",
-              "thread '<unknown>' (5970324) has overflowed its stack",
-              "fatal runtime error: stack overflow, aborting",
-              "error: 8 targets failed:"
-            ]
-          },
-          {
-            "stage": "adapted",
             "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
             "exit": 101,
             "contract": {
@@ -151,7 +115,7 @@
             "recovered": 516,
             "output": [
               "error: test failed, to rerun pass `-p contract --test compile_cost`",
-              "thread '<unknown>' (6012105) has overflowed its stack",
+              "thread '<unknown>' (6061080) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: test failed, to rerun pass `-p contract --test it`",
               "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -159,9 +123,43 @@
               "error: test failed, to rerun pass `-p contract --test ported`",
               "error: test failed, to rerun pass `-p contract --test preflight`",
               "error: test failed, to rerun pass `-p contract --test vnext`",
-              "thread '<unknown>' (6020870) has overflowed its stack",
+              "thread '<unknown>' (6064975) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: 7 targets failed:"
+            ]
+          },
+          {
+            "stage": "adapted",
+            "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+            "exit": 101,
+            "contract": {
+              "passed": 2274,
+              "failed": 117,
+              "ignored": 2
+            },
+            "exact-agent-mcp": {
+              "passed": 19,
+              "failed": 0,
+              "ignored": 0
+            },
+            "missing": [],
+            "assigned_passed": 73,
+            "aborted": [
+              "ABORT stack_depth::deep_whens_fit_a_small_stack exit -6"
+            ],
+            "recovered": 516,
+            "output": [
+              "thread '<unknown>' (6100467) has overflowed its stack",
+              "fatal runtime error: stack overflow, aborting",
+              "error: test failed, to rerun pass `-p contract --test it`",
+              "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
+              "error: test failed, to rerun pass `-p contract --test pages`",
+              "error: test failed, to rerun pass `-p contract --test ported`",
+              "error: test failed, to rerun pass `-p contract --test preflight`",
+              "error: test failed, to rerun pass `-p contract --test vnext`",
+              "thread '<unknown>' (6105912) has overflowed its stack",
+              "fatal runtime error: stack overflow, aborting",
+              "error: 6 targets failed:"
             ]
           }
         ],
@@ -202,6 +200,91 @@
     "instances": "26ed9006e1ed87dbc51240a5111a252d7821f0e5f1bc89ac8a0650689687d60c",
     "flow_rows": "361a87cb09e07e6ad71cb853f62d44142220c5a5555f0c7a89c04f4c7b8a2767",
     "node_ids": "f0d0c39e3d4eae6c1da7dd53610d7afa80bf026ba3fce913f39c85765327eae1"
+  },
+  "supplemental": {
+    "cases": {
+      "forma_package_params::a_package_design_setting_a_param_is_refused": [
+        [
+          2,
+          1,
+          false
+        ],
+        [
+          0,
+          1,
+          true
+        ]
+      ],
+      "forma_package_params::a_package_icon_params_svg_is_a_source": [
+        [
+          4,
+          0,
+          false
+        ],
+        [
+          4,
+          0,
+          false
+        ],
+        [
+          4,
+          0,
+          false
+        ]
+      ],
+      "forma_package_params::a_package_params_default_names_its_packages_own": [
+        [
+          2,
+          1,
+          false
+        ],
+        [
+          2,
+          1,
+          false
+        ],
+        [
+          3,
+          0,
+          false
+        ],
+        [
+          2,
+          0,
+          false
+        ]
+      ],
+      "forma_package_params::a_package_params_written_alias_is_judged_as_written": [
+        [
+          2,
+          1,
+          false
+        ],
+        [
+          2,
+          1,
+          false
+        ],
+        [
+          2,
+          0,
+          false
+        ]
+      ],
+      "forma_package_params::an_ambiguous_short_name_sets_no_package_param": [
+        [
+          3,
+          3,
+          false
+        ]
+      ]
+    },
+    "snapshots": 13,
+    "columns": [
+      "parameters",
+      "diagnostics",
+      "load_failed"
+    ]
   },
   "controls": {
     "rendered_stock": [
