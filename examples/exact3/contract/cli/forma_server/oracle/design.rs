@@ -5,6 +5,12 @@ mod exact_forma {
     use super::k;
     pub use stock::*;
     include!("convert.rs");
+    #[cfg(test)]
+    pub fn apply_all(src:&str,ops:&[Op],vocab:&Vocab)->Result<Edited,Vec<Diagnostic>>{
+        let edited=stock::apply_all(src,ops,vocab)?;
+        assert_eq!(parse(&edited.text), stock::parse(&edited.text), "imported design");
+        Ok(edited)
+    }
     pub fn check(src:&str,vocab:&Vocab)->Result<Folding,Vec<Diagnostic>>{
         check_design(parse(src)?,vocab)
     }

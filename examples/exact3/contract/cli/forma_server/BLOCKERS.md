@@ -108,17 +108,19 @@ passed 32 tests before the stall. The next attempt reported
 Startup resumed. The complete runs now agree by test name including
 the 117 failures, two ignores and one stack overflow. All 19 dependent
 tests passed in both builds. See oracle/interruptions.json for the
-interrupted checks. Three npm checks exceeded the 60-second gate
-during reference checking, which passed separately.
+interrupted checks. Four npm checks exceeded the 60-second gate during reference checking.
+The latest timed out at 60.01 seconds. The same reference validator
+passed separately on 337 documents and 2,477 references.
 
 ## Remaining scope
 
 Six cases call library APIs outside these binary modules. A separate
 replay now routes three designs through the K parser to the Rust
 checker. Two timing cases use K to select chains from the supplied package
-graph. Three tests need the importer and compiler. The adapted
+graph. The three import cases now consume K-parsed designs.
+Rust retains import, edit and compilation. The adapted
 binary still uses Rust for loader and compiler results, per-method
 JSON, snapshots, locks and pending journal validation.
 K now compares Unix path components, including redundant separators
-and dot components. Segmentation beyond a u32 packet is still missing. The median reader ratio is 1.99 times
-Rust. Retain Rust pending integrated optimization and remeasurement.
+and dot components. Segmentation beyond a u32 packet is still missing.
+The median reader ratio is 1.99 times Rust. Retain Rust pending integrated optimization and remeasurement.

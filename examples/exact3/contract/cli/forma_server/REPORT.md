@@ -5,8 +5,8 @@ have the same failures. The integrated replacement remains blocked.
 
 | Highest rung | Files | Assigned Rust lines |
 | --- | ---: | ---: |
-| 0 | 1 partial test | 314 |
-| 1 | 6 replayed tests | 3,632 |
+| 0 | 0 files | 0 |
+| 1 | 7 replayed tests | 3,946 |
 | 2 | 2 partial sources | 1,949 |
 | 3 or 4 | 0 | 0 |
 | Total | 9 | 5,895 |
@@ -40,12 +40,14 @@ The neighboring README and NOTES describe ownership by file.
   potentially slow checks. It requires a test result from Wasm.
   No timeout is counted as a rejection. See oracle/diagnostics_review.json.
 - The unmodified selection passed 79 of 79 on stock and on the
-  expanded adapter. Of those, 73 enter the adapted
-  binary. A separate native replay of the original direct check
-  passed three K-parsed designs to Rust check_design. The result
-  plus the two direct timing tests covers 76 cases and all 69 in
-  six files. An additional test matches Rust's selected refusals for
-  six touched-name sets. Three import cases still run only in Rust.
+  expanded adapter. Of those, 73 enter the adapted binary. Six
+  separate native replays cover the library-only cases. The base
+  test passes three K-parsed designs to Rust check_design.
+  K selects the chains in both timing tests. In three import cases
+  it supplies six starting designs to Rust importers and parses six
+  edited designs for comparison. Rust retains the CSS and JSON import,
+  edit and compile steps. An additional test matches Rust's selected
+  refusals for six touched-name sets. See assigned_replay for the split.
 - Both full Cargo runs exited 101. Contract passed 2,274, failed 117,
   ignored two and aborted one. The dependent exact-agent-mcp passed
   19 of 19 in each. Retrying all 517 unreported cases isolated the
@@ -58,7 +60,7 @@ The neighboring README and NOTES describe ownership by file.
 
   The isolated case is stack_depth::deep_whens_fit_a_small_stack.
   The earlier gate returned "Rung 3 failed. See evidence.json for
-  stock and adapted results." The final check.sh collect passed the
+  stock and adapted results." The full ./check.sh run passed the regression
   comparison by name and recorded integrated=false.
 - The alternating reader sample used eleven pairs after warmup.
   Median K plus adapter time was 1.99 times shipping Rust, with a
@@ -82,6 +84,11 @@ The neighboring README and NOTES describe ownership by file.
   "LLP references and metadata: spawnSync python3 ETIMEDOUT".
   The 60-second gate took 60.16, 60.02 and 60.01 seconds. The standalone
   reference check passed 337 LLP documents and 2,373 references.
+  A fresh npm run on the merged tree passed budgets, 22 of 22 tests
+  and issue formatting, then hit the same timeout at 60.01 seconds.
+  Running python3 -B ref-check separately passed 337 LLP documents
+  and 2,477 references in 74,549 files with no errors or unchecked
+  references.
   git diff --check against origin flags "new blank line at EOF" at
   vendor/forma_emit/arguments.lsrk:63. It is a verified unchanged copy.
 
@@ -91,20 +98,33 @@ uses EXACT3_PIN from the lane environment. All seven unmodified test
 paths were compared by content. The reference executable was built
 with rustc 1.100.1 and Cargo offline and locked.
 
+## Changes by file
+
+| Assignment | Evidence after the change |
+| --- | --- |
+| forma_serve.rs | Partial at rung 2. K retains the client, name prefix, counter, sorted receipt records and inverse payloads. Rust lends a selected entry to the editor. |
+| forma_serve_base.rs | Raised from 0 to 1. The K grammar supplies the direct checker input. All five cases enter K. |
+| forma.rs | Partial at rung 2. K parses and formats local designs, orders Unix paths, selects errors and IR sections and writes check summaries and eval lines. |
+| forma_serve_slots.rs | Raised from 0 to 1. K indexes and selects reachable chains in both timing cases. All twelve cases enter K. |
+| forma_cli.rs | Raised from 0 to 1. K parses starting and edited designs in three direct import cases. All ten cases enter K. |
+
+The four other test files remain replayed at rung 1. The two source
+rows are held by distinct producer gaps. The 1,436-line server
+needs cli_recheck to tie a checked snapshot to its retained walk.
+The 513-line CLI needs cli_params_of_in for its app and package graph.
+See repro/server.lsrk and repro/params.lsrk. These counts are file
+sizes, including the portions already exercised in K.
+
 ## Remaining work
 
 The CLI still needs the app params loader, full emitter, compiler and
 overlay providers. The server needs the watcher, checker, views,
 editor and loaded graph. The Rust stand-ins also supply locks, startup
 validation, journal decoding, snapshots, method JSON and replies.
-The history owner now retains the client, counter, issued directory
-and inverse payloads. Rust converts a selected entry to editor input.
-The CLI now uses K for local parse, format, path keys, eval lines,
-the check summary, diagnostic filtering and IR section selection.
 Rust still serializes IR and supplies CSS values. Segmentation over
 u32 packet sizes and counter exhaustion still need work. See BLOCKERS.md and repro/.
 
-Once the producers can join, repeat the full comparison with the Rust bodies removed. The dependent currently
-tests the library only. The stock failures and stack overflow need
+Once the producers can join, repeat the full comparison with the Rust
+bodies removed. The dependent currently tests the library only. The stock failures and stack overflow need
 resolution before rung 3. Profile the integrated subsystem separately.
 The lane disallows reviewers, leaving Astra, Fable and Neon seats open.

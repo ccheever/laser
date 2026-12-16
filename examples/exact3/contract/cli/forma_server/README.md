@@ -72,20 +72,22 @@ extracted verbatim only for the oracle. K requires no Rust source to build.
 
 The ten K implementation files total 956 lines. The adapter has 576
 lines under oracle/adapter, including staging code. The other oracle
-sources have 2,671 lines, including private checks and harness scripts.
+sources have 2,690 lines, including private checks and harness scripts.
 Counts exclude copied libraries, generated bindings, vectors and evidence.
 
-Six Rust test files have native K replays of every case. The
+All seven Rust test files have native K replays of every case. The
 original Cargo suites have six library-only cases. oracle/direct.py
 additionally runs the unchanged direct base test with a K grammar from
 exact-forma. The adapter decodes the returned syntax records. The
 Rust checker consumes that design, including the axes and token rows.
 The two timing tests run separately using the unchanged chain index
 and reachability implementation from contract-lower. The adapter lends
-token IDs to K and calls Rust with each selected chain. Three import
-tests still bypass K. The
+token IDs to K and calls Rust with each selected chain. Three direct
+import tests pass each K-parsed starting design to the original
+importer. After applying edits the harness compares the K
+parse of the resulting text with the original Rust parse. The
 differential suite runs under optimized native, sanitizers, Pilot and
-Wasm. It covers the K-owned sections of both source files. The six
+Wasm. It covers the K-owned sections of both source files. The seven
 complete test-file replays use only the native library, so this ledger
 keeps those test rows at rung 1.
 

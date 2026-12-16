@@ -23,7 +23,11 @@ def library(w,package):
 
 def base_cases(rust):
     src=(rust/'tests/it/forma_serve_base.rs').read_text()
-    return src[src.index('#[test]\nfn a_lengths_when_under_scheme_dark_is_refused'):]
+    base=src[src.index('#[test]\nfn a_lengths_when_under_scheme_dark_is_refused'):]
+    cmd=(rust/'tests/it/forma_cli.rs').read_text()
+    helper=cmd[cmd.index('fn app('):cmd.index('fn contract(')]
+    imports=cmd[cmd.index('#[test]\nfn a_shadcn_import'):cmd.index('/// An icon naming another')]
+    return base+'\n'+helper+imports
 
 def replay(w,rust,run,report,count):
     syntax=(vendor/'syntax.rs').read_text()
@@ -56,11 +60,20 @@ def replay(w,rust,run,report,count):
     parsed={t.split()[0]:int(t.split()[1]) for t in result.splitlines()}
     assert len(parsed)==3 and all(n==count for n in parsed.values())
     report['generated'].update(parsed)
-    run(2,*cfg,'--test','-o','direct')
+    previous=os.environ.get('CARGO_MANIFEST_DIR')
+    os.environ['CARGO_MANIFEST_DIR']=str(rust)
+    try:
+        run(2,*cfg,'--test','-o','direct')
+    finally:
+        if previous is None: os.environ.pop('CARGO_MANIFEST_DIR')
+        else: os.environ['CARGO_MANIFEST_DIR']=previous
     result=run(2,'./direct','--test-threads=1','--show-output')
     print(result)
     passed=re.findall(r'^test (\w+) \.\.\. ok',result,re.M)
     parsed_designs=result.count('parsed with K')
-    assert passed==['a_lengths_when_under_scheme_dark_is_refused'] and parsed_designs==3,result
-    report['library_replay']=dict(names=passed,operation='K parser to stock check_design',
+    assert set(passed)=={'a_lengths_when_under_scheme_dark_is_refused',
+                         'a_shadcn_import_with_every_offer_accepted_compiles',
+                         'a_design_role_a_shadcn_import_makes_vary_is_named_and_refused',
+                         'an_astryx_import_with_every_offer_accepted_compiles'} and parsed_designs==15,result
+    report['library_replay']=dict(names=passed,operation='K parser to stock checker and importers plus imported design comparison',
                                   designs=parsed_designs,callers=callers)

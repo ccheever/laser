@@ -239,3 +239,15 @@ for a single call and passes an opaque Rust payload for each selected
 chain to the scale and diagnostic provider. Rust still loads and folds
 the app. This native replay supports the test row only. The original
 time limits are correctness gates and establish no performance parity.
+
+## Direct import cases
+
+[observed] The three direct tests cover six imports. Their original
+bodies read the pinned CSS and JSON fixtures. The K grammar builds
+the design consumed by each Rust importer. The replay also compares
+the parsed edited design with Rust before compilation. All original
+acceptance and refusal assertions still run. Including the three
+base inputs, the direct runner requires fifteen K parser successes.
+Only design syntax has moved at this boundary. The importers still
+interpret the stylesheet and package and make their offers. Their
+own K ports and their dependencies require a separate library join.

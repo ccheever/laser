@@ -41,7 +41,7 @@ projection at the editor boundary.
 | --- | --- |
 | src/forma.rs | Needs params_of, fold_with, overlay compilation, icon Home resolution, the final IR and diagnostic emitters. Scratch-app filesystem effects use the Rust host. |
 | src/forma_serve.rs | Needs a joined walk, checker, views, edits and source map. Rust still owns locks, startup validation, snapshot and journal decoding and JSON replies. |
-| tests/it/forma_cli.rs | Three import cases go directly to the Rust import and compiler libraries. |
+| tests/it/forma_cli.rs | Three import cases use K syntax in a separate replay. The importers and compiler remain Rust. |
 | tests/it/forma_serve.rs | Captures protocol and transaction behavior. The view, export, comparison and import results still depend on Rust. |
 | tests/it/forma_serve_base.rs | Four server tests run through K. The last now uses the K parser before stock check_design in a separate direct replay. Column and tuple resolution still need the view producer. |
 | tests/it/forma_serve_contract.rs | Contract edit and state history require the joined editor and loaded files. |
