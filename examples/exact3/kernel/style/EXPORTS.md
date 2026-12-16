@@ -143,7 +143,7 @@ StyleProps setter. Status 9 still needs the indicated grammar, including
 composite CSS and unresolved calculation text. Registry-backed colors
 must already have their theme or profile resolved. The consumer
 supplies the original byte span until the last read. The request
-accounts for 4,099 consumer lines.
+accounts for 5,254 consumer lines across eight files.
 
 ### StyleTree for contract/cli
 
@@ -151,7 +151,7 @@ Vendor entry `tree` from [tree.lsrk](shared/linked/tree.lsrk).
 Import KsStyleOp, KsTreeBatch, ks_style_tree_new, ks_style_op_set,
 ks_style_tree_apply, ks_style_tree_find, ks_style_tree_root and
 ks_style_tree_error. The [consumer](shared/oracle/tree_tests.lsrk)
-shows the buffer and argument order. The request covers 1,842 lines.
+shows the buffer and argument order. The earlier request covered 1,842 lines.
 
 Start with ks_style_tree_new. Each operation occupies eight u32s
 corresponding to the fields of KsStyleOp. Use ks_style_op_set to
@@ -213,7 +213,7 @@ fonts, container or environmental units.
 Vendor entry `mono` from [mono.lsrk](shared/linked/mono.lsrk).
 Import KsMonospace, ks_monospace_new, ks_monospace_run,
 ks_monospace_find and ks_monospace_measure. See the
-[three offers](shared/oracle/mono_tests.lsrk). This covers the
+[three offers](shared/oracle/mono_tests.lsrk). This remains available for the
 632-line layout consumer. New supplies the Rust defaults. The
 three fields are raw f32 advance, line height and baseline factors.
 
