@@ -4,3 +4,8 @@ pub record GcxNamed:
 	start: u32
 	size: u32
 	ordinal: u32
+
+pub record GcxPoint:
+	clip: u64
+	x: f32
+	y: f32

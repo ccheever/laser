@@ -108,6 +108,9 @@ p.write_text(s[:a]+"""
 p=src/"library.rs"
 s=p.read_text().replace("self, shared_sort_by, DecodeError","self, DecodeError")
 s=s.replace("ids: Rc<(Vec<ClipId>, Vec<SpaceId>)>","ids: Rc<(Directory, Directory)>")
+a=s.index("    fn check(&self, has:")
+b=s.index("/// What a library holds",a)
+s=s[:a]+(here/"oracle/adapter/space.rs").read_text()+"}\n\n"+s[b:]
 a=s.index("/// Names refused:")
 b=s.index("impl Library {",a)
 s=s[:a]+(here/"oracle/adapter/directory.rs").read_text()+"\n"+s[b:]
@@ -116,7 +119,7 @@ b=s.index("        let mut hash",a)
 s=s[:a]+"""        let clips=directory("clips","ClipId",&mut contents.clips,|c|c.name())?;
         let spaces=directory("blend spaces","SpaceId",&mut contents.spaces,|s|&s.name)?;
         for space in &contents.spaces {
-            space.check(|id| (k::gcx_search(&clips.rows,id.0).unwrap() as usize)<clips.rows.len())?;
+            space.check(&clips.rows)?;
         }
 """+s[b:]
 p.write_text(s)

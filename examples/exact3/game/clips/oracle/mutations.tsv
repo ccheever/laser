@@ -65,3 +65,4 @@ skip_equal	gcx_abs(cross)<=1.0e-12*trace	gcx_abs(cross)<1.0e-12*trace
 named_seek	pos: cursor.pos)	pos: 0)
 walk_seam	w.seam=seam_twice	w.seam=false
 walk_root	sum.y+y	sum.y-y
+admission	let limit=1.0e-6*longest	let limit=1.0e-8*longest
