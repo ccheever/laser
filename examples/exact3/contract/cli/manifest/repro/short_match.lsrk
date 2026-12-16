@@ -1,0 +1,5 @@
+fn prefix(s: Slice[u8]) -> bool:
+	return s.eq_at(0,b"abc")
+
+pub fn test_short_prefix() -> bool:
+	return not prefix(b"x")

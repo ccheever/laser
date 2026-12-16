@@ -1,0 +1,4 @@
+// A lazy rule keeps the original schema bytes through later pointer queries.
+pub record CliMfRuleLoan:
+	raw: Slice[u8]
+	parsed: u32

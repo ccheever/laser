@@ -1,0 +1,7 @@
+// A file with 2^31 invalid bytes needs 2^32 hex digits, before
+// counting the envelope. A single loan cannot hold the result.
+fn cli_mf_one_frame(size: u64) -> bool:
+	return 2*size<=4294967295
+
+pub fn test_cli_manifest_frame() -> bool:
+	return cli_mf_one_frame(size: 2147483647) and not cli_mf_one_frame(size: 2147483648)

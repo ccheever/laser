@@ -1,0 +1,8 @@
+from "compile_call.lsrk" import CliCompileCall, cli_compile_begin, cli_compile_resume
+
+// A text compile requires an actual File result before resolution.
+pub fn test_cli_declared_source() -> bool:
+	var turn=cli_compile_begin(kind: 0,path: 4294967295,source: 0,mapped: false)
+	if turn.stage!=12: return false
+	if cli_compile_resume(edit turn:,stage: 12,value: 4294967295,map: 0,errors: 0): return false
+	return turn.stage==12 and turn.plan==4294967295

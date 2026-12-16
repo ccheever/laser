@@ -1,0 +1,11 @@
+from "shared.lsrk" import CliActivePolicy
+from "active_policy.lsrk" import CliReadAllowance, cli_policy_request
+
+// The policy already has charges from an earlier caller. The manifest
+// reader must settle the request on this very same policy after IO.
+pub fn test_cli_manifest_policy() -> bool:
+	facets no_gc
+	var policies: Arena[CliActivePolicy]=arena_new(0)
+	if not policies.push(CliActivePolicy(root: 9,max_file_bytes: 8,max_total_read_bytes: 10,total_read_bytes: 9)): return false
+	let request=cli_policy_request(policies:,index: 0,supplied: 2,pinned: false,data: false,requested: 0)
+	return request.pending and request.limit==1 and request.root==9

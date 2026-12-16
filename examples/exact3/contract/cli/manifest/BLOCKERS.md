@@ -1,4 +1,78 @@
-# Contract CLI manifest
+# Contract CLI manifest blockers
+
+The figures are file sizes held below complete or replayed status. They
+include the already ported portions. The five rows total 2,311 lines.
+The examples live in examples/exact3/contract/cli/manifest/repro.
+
+| Rust file | Lines | Capability still needed | Minimal K example |
+|---|---:|---|---|
+| src/manifest.rs | 929 | Resume reads against the compiler's live workspace policy and Directory handle. | manifest_policy.lsrk |
+| src/manifest/schema.rs | 643 | Retain and query a dynamic schema with compiled regex patterns across calls. | schema_rule.lsrk |
+| src/manifest/auth.rs | 386 | Resolve account uses and grants against the same live compiler graph as the consuming build. | auth_source.lsrk |
+| src/strings.rs | 235 | Decode and publish tables across multiple byte loans without re-encoding a directory as one frame. | strings_frame.lsrk |
+| tests/it/declared_source.rs | 118 | Run the driver and formatter end to end on declarations and imports. | declared_source.lsrk |
+
+## Reproductions on 3214567e
+
+Stage the examples alongside the lead's shared.lsrk, active_policy.lsrk,
+source_table.lsrk and compile_call.lsrk in scratch. The command
+`laser test manifest_policy.lsrk auth_source.lsrk declared_source.lsrk strings_frame.lsrk --json`
+returned ok, four passed, no failed or rejected entries. These are
+executable demonstrations of the boundary. The first, third and fifth
+rows require other CLI groups to supply live inputs.
+
+* A workspace with one byte left must lend one byte despite an eight
+  byte file cap. Starting a new policy for this call breaks the budget.
+  K schedules the reads and formats the result. The host still calls
+  workspace_policy::read_app_bytes, canonicalize and filesystem metadata.
+* The private schema tests use OnceLock, RawValue, rule lookup and
+  regex::Regex. The command `laser check schema_rule.lsrk` rejects a
+  borrowed field with the following diagnostic.
+
+      schema_rule.lsrk: K line 3: public record fields require a fixed-width integer, float, bool or shared record
+
+  This rules out a direct translation of the loan. The production K
+  validator uses fixed offsets and the pinned schema. A dynamic owner
+  could also use offsets in a persistent store. It would still need
+  pattern compilation and matching for arbitrary schemas. K translates
+  the expression and splits exclusions before the Rust regex call.
+* Two source tables both resolve local span zero, to different files.
+  The Rust caller supplies the File, Plan and span table and resolves
+  paths in that specific Sources instance. K checks the account and
+  secret requirements. The live grants inputs still come from Rust.
+* Two GiB of invalid UTF-8 would require four GiB of hex before adding
+  the envelope. The test checks the arithmetic without allocating that
+  buffer. Output growth is capped at u32::MAX. Raw paths now retain their
+  identity through ordering, reads and failed diagnostics. A multipart
+  reader and result protocol are still needed for oversized payloads.
+  This single-frame limit also applies to manifest JSON and the other
+  entry calls. No claim is made for larger-than-loan inputs.
+* A text compile starts at stage 12 and remains there without a File.
+  The scheduler alone cannot produce a plan or format the input. All
+  four tests still run as Rust controls.
+
+## Friction on this compiler
+
+The command `laser test short_match.lsrk --json` passed native and
+ASan/UBSan but failed Pilot with
+`Trap(Bounds { detail: "slice.eq_at(0, len=3) out of bounds (slice len=1)" })`.
+K now checks the remaining length before testing a prefix. A consistent
+false result on a short haystack would remove the repeated guard.
+
+The first expanded strings sample reported 40 seeded, 36 refused, one
+timeout and three survivors. Removing the arena push left the decoder
+loop with no progress. The original cases also missed the difference
+between a missing optional directory and another IO failure. An explicit
+hex input and all three directory outcomes now run in the cheap replay.
+
+A trial read_with_source_in bypass returned Ok and failed an unwrap
+inside the probe. The assertion now tests for the expected error and
+checks the diagnostic naming the discarded result.
+
+## Earlier runs
+
+The notes below retain failures from prior revisions. The current report
+supersedes their counts and outstanding work.
 
 ## Friction
 
@@ -16,7 +90,7 @@
 ## Integration
 
 Stock Cargo tests fail in the pinned workspace. Preserve the full failure
-set, compare by name, and withhold rung 3 on a nonzero suite.
+set, compare by name, and fail the gate for new failures.
 The four declared_source cases require the compiler and formatter.
 Their owner groups have not published a complete end-to-end K producer.
 
@@ -49,20 +123,6 @@ The gallery fixture reports that it cannot reach its sources. The
 first control build failed with `error[E0425]: cannot find type Value in
 this scope`. Qualifying serde_json::Value fixed the control harness.
 
-## Outstanding dependencies
-
-* The active workspace reader and session hold file handles, policy
-  limits and canonicalization. Their K joins are still partial. The
-  manifest effect driver uses real workspace reads in the Cargo overlay.
-* The check of imported accounts and source headers needs the complete
-  syntax, source, grant and lowering walk. The standalone comparison
-  uses captured compiler facts. The integrated calls still walk Rust
-  compiler state.
-* The specialized schema accepts the 40 patterns in the pinned app
-  schema. The dynamic regex compiler and lazy schema introspection used
-  by the private unit tests are outside that fixed vocabulary. No K
-  regex provider supporting those tests was found.
-
 The context mutation changed `if not tmp.push(0): return CLI_MF_FULL`
 to `if false: return CLI_MF_FULL` at line 44. That left a busy
 `while tmp.len<d.len` loop in the mutant. The owner now uses a counted
@@ -83,16 +143,11 @@ the same binary passed. Stock alone failed the action inference test
 in the full run. Running the adapter test by itself failed in 5.41s
 at tests/it/action_related.rs:47 with
 `action parameter inference did not terminate: some(a{i})`.
-The original integration difference remains in the evidence.
+The earlier comparison is preserved in the prior revision.
 
 The expanded control build reported
 `No space left on device (os error 28)`. A retry after free space
 returned passed all 28 use checks and rejected all 28 bypasses.
-
-The strings shim still needs a lossless directory entry identity
-from the workspace boundary. Two invalid UTF-8 filenames can map to
-the same displayed name. Captured reply vectors do not exercise that
-case. The directory listing, policy and actual reads are Rust.
 
 ## Further friction
 

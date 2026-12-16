@@ -1,0 +1,12 @@
+from "source_table.lsrk" import CliSourceTable, CliSourceUnit, cli_source_table, cli_source_append, cli_source_unit
+
+// Source IDs alone cannot identify the path of a diagnostic. They
+// start again at zero for each compiler file table.
+pub fn test_cli_manifest_source() -> bool:
+	facets no_gc
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var first=cli_source_table(units:)
+	if not cli_source_append(edit units:,edit table: first,unit: CliSourceUnit(path: 7,origin: 0,home: 0,digest: 0,text: 0)): return false
+	var second=cli_source_table(units:)
+	if not cli_source_append(edit units:,edit table: second,unit: CliSourceUnit(path: 8,origin: 0,home: 0,digest: 0,text: 0)): return false
+	return cli_source_unit(units:,table: first,id: 0).path!=cli_source_unit(units:,table: second,id: 0).path

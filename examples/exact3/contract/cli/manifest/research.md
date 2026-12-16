@@ -81,8 +81,9 @@ The table contains the pinned rules and their original messages. The
 spelling check uses the published two-pass syntax suggestion logic.
 The table comparison detects changes to the schema even without a
 matching vector. Private Rust tests also introspect schema fragments
-and compile arbitrary patterns. The general resolver, regex parser
-and lazy compilation cache remain Rust.
+and compile arbitrary patterns. K translates escaped code points,
+the end assertion and leading negative lookaheads. The general resolver,
+regex parser and lazy compilation cache remain Rust.
 
 The shared base snapshot supplies JSON events, quoting, decimal
 conversion, SHA-256, base64, UTF-8 validation and Unicode case and
@@ -109,17 +110,23 @@ The strings owner orders directory names and checks the stem before
 asking for bytes. A prior table suppresses a case-insensitive duplicate.
 A missing base reports every accumulated error. Other error lists stop
 at 20 published diagnostics. Serializing prior replies on each request
-makes the comparison shim expensive for large directories. It also
-uses a lossy UTF-8 name for directory entries. Distinct non-UTF-8 names
-can collide there. This is a remaining path-identity limitation.
+makes the comparison shim expensive for large directories. K sorts raw path bytes
+with a stable merge, retaining the original slot as an ID. The ordered
+capture contains pairs so even repeated lossy names survive. Conversion
+to UTF-8 for display and hex encoding for unreadable UTF-8 contents
+happen through K. Each outstanding read still uses the host's real path.
+The transport cannot represent a frame longer than u32::MAX.
 
 The stream oracle reuses the private methods from the pin and parses
 a root component with contract-syntax. The account oracle keeps the
 original decision bodies and supplies small compiler inputs for
 collection partitions, imported resources, source headers, plan calls,
 source locations and retained grants. No source resolution or compiler
-replay credit follows from these projections. The integrated compiler
-still provides those decisions and calls its regular Rust build hooks.
+replay credit follows from these projections. The overlay now calls
+the K decisions with live compiler projections. The header reader comes
+from contract/lower, copied unchanged under vendor/lower. The adapter
+passes word kinds, bytes and span handles. Rust still resolves the
+plan call, source use, kept grant names and actual source paths.
 
 ## Check history
 
@@ -153,7 +160,7 @@ spellings across a smaller set of distinct documents. This
 sweep does not generate a million filesystem histories or a million
 independent compiler states.
 
-## Final comparisons
+## Earlier comparisons
 
 A nested comparison mutant ignored two unequal numbers inside
 otherwise equal arrays and objects. A strings mutant dropped an I/O
@@ -168,5 +175,33 @@ The publication test failed when creating its inotify handle in the
 adapter suite and passed in isolation. An action inference test failed
 in the stock suite and in an isolated adapter run. The two suites
 had the same failure counts with one different name on each side.
-Both complete runs are failures. See [the report](REPORT.md) and
-[the diagnostics](suite-failures.txt) for counts and output.
+That revision failed the comparison.
+
+## Expanded comparison on 3214567e
+
+The unchanged baseline and expanded overlay each reproduced the same 117
+Contract failures as their stock control. The original captured inputs
+still run. The adapter now installs 37 method bodies. Every entry's
+substitution control observes an altered K reply, then rejects the
+original Rust answer with the named assertion.
+
+Seed 0x82213647 now also varies widgets, activities and watches against
+the unmodified methods. Seed 0x9e3779b9 drives raw Unix paths, ordered
+diagnostics, read errors, expressions, directory permutations, header
+tokens and raw tables. Each category runs one million iterations.
+The expression oracle records the unchanged translation's calls to
+Regex::new. It compares all arguments in order, without claiming matching
+or compilation of arbitrary expressions in K. The table oracle uses
+the original flat reader, base-missing text and plan message validator.
+No adapter entry in this group takes a floating-point parameter. JSON
+numbers are checked by their published values and errors.
+
+The new application code is split across publication.lsrk, expression.lsrk,
+directory.lsrk and strings.lsrk. The first three have small Wasm replays.
+The fourth uses a reduced join with the fixed locale vectors before
+running the native oracle. The skipped push mutation would loop forever
+with a nonempty hex reply. The new replay covers that path and the
+30-second Wasm runner deadline rejects the nonterminating program.
+The survivor ledger lists the ten equivalent mutations. The final four directed
+faults fail actual result assertions. No check counts an unused import as
+the omitted diagnostic.
