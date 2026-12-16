@@ -100,3 +100,28 @@ guard operations. The live scoped compiler, arm visitor and navigation
 job are still needed. The reviewer's empty ASSIGNMENT.md message was
 an observation about the external handoff. This response and the lane
 report record the actual results.
+
+## Results on 07ad6380dd
+
+The full and K-only runs passed from the same read-only Git archive.
+The full run had RUSTC unset. The K-only run also had RUST_TREE and
+EXACT3_BASE unset. All 85 group files retained their original hashes.
+The [new evidence](evidence.json) records the current compiler, frontend
+hash, coverage, runtime hits and the observed counts.
+
+| Check | Result |
+|---|---|
+| Lean | 3,252 of 4,825 sites certified, 1,573 runtime checks retained |
+| Native, ASan/UBSan, Pilot and Wasm | 297 of 297 passed on each |
+| Fixed Rust observations | 1,689 matched in order |
+| Generated scroll and table cases | 1,000,000 each, zero differences or panics, including 128,098 and 788,278 refusals respectively |
+| Generated attribute geometry | 1,000,000 matched |
+| Lowerer, explicit operand limits, exact-core-eval | 205, 3 and 25 passed, respectively |
+| Independent edits | M6 failed body_16, M10 and M12 failed scroll_80, M13 failed scroll_88 |
+| Other seeded changes and per-entry skips | 60 changes and all 65 skips refused |
+| Mutation ledger | 164 refused, two equivalent, zero timeouts across 166 entries |
+
+The separate 636-file parent verification still exits 1 with eight
+LSR0102 missing-function errors in collections and 141 rejected function
+certificates. [NOTES.md](NOTES.md) names the required imports. The
+standalone group result applies only to the six owned rows.

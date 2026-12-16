@@ -677,3 +677,40 @@ typed handler rows and argument ranges required for node publication.
   missed the duplicate. Renamed the new test handler_fact_ranges,
   checked the entire suite (zero diagnostics) and repeated the affected
   shared and handler samples with both declarations present.
+
+### Audit verification
+
+The clean group source was commit 07ad6380dd on top of 31a620780c.
+The independent K-only check passed 297 tests across optimized native,
+ASan/UBSan, Pilot and Wasm. Its production source, tests, both fault
+programs, portable source, Wasm, audit ledger and mutation input hashes
+matched the corresponding full-run files byte for byte. Lean approved
+3,252/4,825 sites and retained 1,573 checks. The existing base_shortest,
+rtLower and rtDecimal diagnostics remain.
+
+I varied the compiler pin input, parent prefix, parent types, base text,
+local vendored K, shared K, parent join script, two local scripts and a
+scroll observation in a scratch copy. Each of the ten changes invalidated
+the expected fingerprints. The single observation affected shared and
+scroll. Restoring all inputs reproduced every digest.
+
+The separate combined verification again failed, with 34,911/58,577
+sites certified, CERTIFY_FAILED, 141 failed function certificates and
+eight LSR0102 errors. The affected group callers are still cl_attrs_admit,
+cl_handlers_literal and cl_attributes_reads. The 636-file source
+contains the new table, scroll and handler functions. The same seven
+Plan and style functions remain absent. See NOTES.md for the request
+to the parent group.
+
+The full run with RUSTC unset checked the bare name and passed 205
+lowerer tests, three explicit operand-limit tests and 25 dependent
+tests. The respective execution traces covered 46, 20 and 12 distinct
+group exports. The two generated tests reached every table and scroll
+entry and agreed on a million inputs apiece, including 128,098 scroll
+refusals and 788,278 table refusals. The control matched all 1,689
+observations and a million geometry cases. All 65 skips failed and all
+60 earlier seeded changes and four audit edits were refused. Both
+checks retained the final 166 ledger entries, including 164 refusals
+and two equivalents. All 85 files in the read-only group were unchanged.
+I checked the compiler, source, test, vector and mutation hashes and the
+per-entry logs against evidence.json.
