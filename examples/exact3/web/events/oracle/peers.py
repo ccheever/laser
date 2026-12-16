@@ -19,7 +19,13 @@ def active_code(root):
 
 def assemble(root,body):
     from census import join_sources
-    return join_sources(active_code(root),
+    # The bytecode decoder does not read plan string fields. As in
+    # the lead assembler, avoid the cross-file no_alloc edge from
+    # plan_utf8 to base_validate. Select just the required reader span.
+    code=active_code(root)
+    code=re.sub(r'(?ms)^@export_abi\npub fn plan_utf8\(.*?(?=^fn plan_reader_new\()', '', code)
+    code=re.sub(r'(?m)^fn plan_reader_str\(.*(?:\n\t[^\n]*)+', '', code)
+    return join_sources(code,
                         re.sub(r'(?m)^from "walk.lsrk" import .*$', '', body))+'\n'
 
 def tested(result,path):

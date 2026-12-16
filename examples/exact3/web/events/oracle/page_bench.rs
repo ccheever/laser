@@ -1,5 +1,7 @@
 // The same compiled plans and manifest feed both implementations.
 // Time complete adapter calls including scratch, conversions and output drops.
+#[path = "event_events.rs"]
+mod events;
 #[path = "event_press_haptic.rs"]
 mod haptic;
 #[path = "press_rows.rs"]
@@ -41,6 +43,11 @@ fn publish() {
         .collect::<BTreeMap<_, _>>();
     let manifest = json!({"web_shortcuts":{"repeat":["Ctrl+K","-->"],"when_hidden":["<"]},
         "web_tooltips":{"show_shortcuts":true,"dismiss_on_keydown":true,"hover_delay_ms":123,"placement":"below"}});
+    let fixture = contract::compile_path(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../apps/web-fixture/events/app.contract"),
+    )
+    .unwrap();
     let workload = |part: &str, k: bool| {
         let mut page = Page::default();
         let mut result = Default::default();
@@ -101,9 +108,17 @@ fn publish() {
             }
             rules = std::mem::take(&mut *p.facts.part_rules.borrow_mut());
         }
+        if part == "all" || part == "events" {
+            let plan = black_box(&fixture);
+            page.html.push_str(&if k {
+                events::runtime(plan, true)
+            } else {
+                crate::events::runtime(plan, true)
+            });
+        }
         (page.html, page.has_inline_script, result, markers, rules)
     };
-    for part in ["rows", "haptic", "shortcuts", "tooltip", "all"] {
+    for part in ["rows", "haptic", "shortcuts", "tooltip", "events", "all"] {
         let expected = workload(part, false);
         assert_eq!(expected, workload(part, true));
         let measure = |k| {

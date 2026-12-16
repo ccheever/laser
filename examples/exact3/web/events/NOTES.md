@@ -11,6 +11,12 @@ HandlerSite capture changes, row IDs, dialog copies and publication
 effects. Neither Code nor View has these. The adapter still needs the
 non-transitive body-only proof and shared scope and publication stores.
 
+The plan view covers events.rs. Its Plan is exact_plan::Plan, so
+the host passes empty route inputs. The K interface also tests the
+remapping path for web::Plan callers. The detached handler arguments
+of key_record and menu_record have no ID and may already be remapped.
+They are a one-row view with the original action index.
+
 No frozen declaration changes. WebEvent.dom is a one-based spelling index
 in the events table. Its descriptor is valid only for a lowered row.
 Census and expression lowering must supply per-site action results and

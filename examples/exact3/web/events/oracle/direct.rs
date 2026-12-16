@@ -26,6 +26,7 @@ fn skipped(entry: &str) -> bool {
 fn adapters() {
     let compiled=contract::compile("component App:\n  action tap:\n    focus(\"go\")\n  view:\n    button id=\"go\" aria-keyshortcuts=\"Escape\" press=tap:\n      text \"Go\"\n").unwrap();
     let (p, q) = (Plan::new(&compiled), Plan::new(&compiled));
+    compare_events(&compiled);
     for name in ["focus", "Focus", "showModal"] {
         let expected = crate::commands::reaches_command(&p, name);
         assert_eq!(expected, name == "focus");

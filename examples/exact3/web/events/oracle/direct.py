@@ -2,6 +2,9 @@
 import json, os, re, shutil
 from pathlib import Path
 
+def public_entries(source):
+    return re.findall(r'pub\(crate\) (?:const )?fn (\w+)\(',source)
+
 def direct(root,work,run,measure=False):
     tree=work/'dual'
     if not tree.exists():
@@ -17,10 +20,25 @@ def direct(root,work,run,measure=False):
       'tooltip':{'from_manifest':'Ok(Self([0;8]))','publish':'()'}}
     if not measure:
         faults['commands']={'reaches_command':'false'}
+    event_src=(original/'events.rs').read_text()
+    assert (src/'events.rs').read_text()==event_src
+    adapted=Path('oracle/adapter/events.rs').read_text()
+    faults['events']={}
+    for name in public_entries(event_src):
+        params=adapted.split('fn '+name+'(')[1].split(') ->')[0]
+        args=re.findall(r'(\w+)\s*:\s*[^,]+',params)
+        faults['events'][name]='crate::events::'+name+'('+','.join(args)+')'
     def put(path,text):
         if not path.exists() or path.read_text()!=text:path.write_text(text)
     for module,entries in faults.items():
         code=Path('oracle/adapter',module+'.rs').read_text()
+        if module=='events':
+            code=code.replace('#[path = "reach.rs"]\npub(crate) mod reach;', 'use crate::events::reach;')
+            enums='use crate::events::{Attachment,Carried,Lowered,Disposition}; use exact_plan::{EventKind,Plan};\n'
+            for name,const in [('Attachment','ATTACHMENTS'),('Carried','CARRIED')]:
+                variants=re.findall(r'    (\w+),',event_src.split('enum '+name+' {')[1].split('}')[0])
+                enums+='const '+const+': &['+name+']=&['+','.join(name+'::'+x for x in variants)+'];\n'
+            code=enums+code
         if module=='commands':
             # Run the installed code verbatim up to the Selection cache,
             # which is typed to the original publisher in this binary.
@@ -34,7 +52,7 @@ def direct(root,work,run,measure=False):
             start=code.index('{',code.index('fn '+name+'('))+1
             code=code[:start]+'\n if super::skipped("'+module+'.'+name+'") {return '+answer+';}\n'+code[start:]
         put(src/('event_'+module+'.rs'),code)
-    put(src/'event_direct.rs',Path('oracle/page_bench.rs' if measure else 'oracle/direct.rs').read_text())
+    put(src/'event_direct.rs',Path('oracle/page_bench.rs' if measure else 'oracle/direct.rs').read_text()+('' if measure else Path('oracle/event_direct.rs').read_text()))
     put(src/'event_view.rs',Path('../shared/adapter/plan_view.rs').read_text())
     put(src/'lib.rs',(original/'lib.rs').read_text()+'\n#[cfg(test)] mod event_view;\n#[cfg(test)] mod event_direct;\n')
     os.environ['EVENT_LIB_DIR']=str(work)
@@ -70,11 +88,17 @@ def direct(root,work,run,measure=False):
             entry=module+'.'+name
             output=run('env','EVENT_BYPASS='+entry,*normal,cwd=tree,fail=True)
             assert '1 failed' in output,entry
+            if module=='events':
+                assert 'missing K call '+entry+' ' in output,output
             rejected.append(entry)
     result=run(binary,'--exact','event_direct::routes','--nocapture',cwd=tree)
     count=int(re.search('routes compared (\\d+)',result)[1])
     assert count>=1000000
-    return dict(routes=count,rejected=rejected,observed=observed,original_rejected=missing)
+    result=run(binary,'--exact','event_direct::gestures','--nocapture',cwd=tree)
+    gestures=int(re.search('gestures compared (\d+)',result)[1])
+    controls=int(re.search('controls (\d+)',result)[1])
+    assert min(gestures,controls)>=1000000
+    return dict(gestures=gestures,controls=controls,routes=count,rejected=rejected,observed=observed,original_rejected=missing)
 
 def verify_calls(result):
     required = {
@@ -97,4 +121,7 @@ def verify_calls(result):
     assert {'web_commands_walk','web_commands_resources'} <= set(result['observed']['commands.reaches_command'])
     assert 'commands.reaches_command' in result['rejected']
     assert result['original_rejected']=='missing K call press_haptic.install web_events_install'
-    assert result['routes']>=1000000
+    assert result['routes']>=1000000 and min(result['gestures'],result['controls'])>=1000000
+    for name in public_entries((Path(os.environ['RUST_TREE'])/'web/src/events.rs').read_text()):
+        entry='events.'+name
+        assert result['observed'][entry] and entry in result['rejected'], entry

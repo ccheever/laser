@@ -1160,4 +1160,107 @@ pub fn test_web_events_active_walk() -> bool:
 	roots[0]=304942678017
 	if web_commands_walk(query: 5, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=-3: return false
 	if web_commands_walk(query: 6, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(0), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=-3: return false
-	return true
+	roots[0]=30064771077
+	roots[1]=124554051591
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(2), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=17: return false
+	roots[0]=30064771077
+	roots[1]=124554051591
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(2), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"\x00", sync: sync.as_slice().take(1), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=32785: return false
+	roots[0]=7
+	roots[1]=94489280519
+	if web_commands_walk(query: 1, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(2), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"showModal", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=1: return false
+	if web_commands_walk(query: 1, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(2), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"preventDefault", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=1: return false
+	roots[0]=244813135879
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"", sync: sync.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(0))!=-1: return false
+	sync[0]=304942678017
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(0), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"\x00", sync: sync.as_slice().take(1), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=-3: return false
+	sync[0]=7
+	roots[0]=244813135879
+	if web_commands_walk(query: 0, router: 3, worlds: 0, data: WEB_EVENTS_TRIAL_DATA, roots: roots.as_slice().take(1), derives: derives.as_slice(), ranges: ranges.as_slice(), ends: ends.as_slice(), init: derives.as_slice(), strs: strs.as_slice().take(14), text: WEB_EVENTS_TRIAL_TEXT.take(59), modules: WEB_EVENTS_TRIAL_MODULES.take(7), name: b"", events: b"\x00", sync: sync.as_slice().take(1), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice().take_mut(36))!=16384: return false
+	ops[1]=34
+	ops[2]=2
+	ops[7]=35
+	ops[8]=2
+	if web_events_fold_ops(query: 0, router: 3, worlds: 0, gated: false, strs: strs.as_slice(), text: WEB_EVENTS_TRIAL_TEXT, modules: WEB_EVENTS_TRIAL_MODULES, name: b"", ops: ops.as_slice().take(12))!=17: return false
+	ops[1]=33
+	ops[2]=31
+	if web_events_fold_ops(query: 0, router: 0, worlds: 0, gated: true, strs: strs.as_slice(), text: b"", modules: b"", name: b"", ops: ops.as_slice().take(6))!=0: return false
+	ops[1]=35
+	ops[2]=0
+	strs[1]=0
+	return web_events_fold_ops(query: 1, router: 0, worlds: 0, gated: false, strs: strs.as_slice(), text: b"", modules: b"", name: b"", ops: ops.as_slice().take(6))==1
+
+pub fn test_web_events_view_rows() -> bool:
+	facets fuel
+	var h: FixedArray[u32,12]=fixed_new()
+	var a: FixedArray[u32,5]=fixed_new()
+	var inputs: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	h[0]=6
+	h[4]=9
+	h[8]=58
+	a[2]=2
+	h[7]=1
+	if not web_events_view_form(node_type: 3, text_input: 3, first: 0, count: 3, handlers: h.as_slice(), inputs: inputs.as_slice().take(0)): return false
+	if web_events_view_form(node_type: 3, text_input: 4, first: 0, count: 3, handlers: h.as_slice(), inputs: inputs.as_slice().take(0)): return false
+	if web_events_view_form(node_type: 3, text_input: 3, first: 0, count: 3, handlers: h.as_slice(), inputs: inputs.as_slice()): return false
+	if web_events_view_form(node_type: 3, text_input: 3, first: 4, count: 0, handlers: h.as_slice(), inputs: inputs.as_slice()): return false
+	if web_events_view_form(node_type: 3, text_input: 3, first: 1, count: 3, handlers: h.as_slice(), inputs: inputs.as_slice()): return false
+	if web_events_view_kinds(handlers: h.as_slice(), inputs: inputs.as_slice(), edit dst: dst.as_mut_slice().take_mut(2))!=-1: return false
+	if web_events_view_kinds(handlers: h.as_slice(), inputs: inputs.as_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=0 or dst[1]!=9 or dst[2]!=58: return false
+	if not web_events_view_record(handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice(), h: 1, key: 0): return false
+	if not web_events_view_record(handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice(), h: 2, key: 1): return false
+	h[11]=1
+	h[7]=2
+	if web_events_view_record(handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice(), h: 1, key: 0): return false
+	return not web_events_view_record(handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice(), h: 2, key: 1)
+
+const WEB_EVENTS_GESTURE_BYTES: Slice[u8]=b"\xff\x28\x02\x00\x00\x00\x00"
+pub fn test_web_events_view_pan() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,16]=fixed_new()
+	var b: FixedArray[u32,10]=fixed_new()
+	var h: FixedArray[u32,12]=fixed_new()
+	var a: FixedArray[u32,5]=fixed_new()
+	var inputs: FixedArray[u32,1]=fixed_new()
+	var s: FixedArray[u32,2]=fixed_new()
+	s[1]=13
+	nodes[5]=2
+	nodes[7]=2
+	nodes[14]=2
+	nodes[15]=1
+	h[0]=39
+	h[4]=2
+	h[8]=9
+	a[2]=1
+	b[1]=219
+	b[3]=7
+	b[6]=219
+	b[7]=1
+	b[8]=6
+	if web_events_view_declares(strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, off: 0, size: 7): return false
+	if web_events_view_declares(strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, off: 1, size: 7): return false
+	if web_events_view_declares(strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, off: 8, size: 1): return false
+	if web_events_view_declares(strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, off: 1, size: 5): return false
+	if not web_events_view_gesture(nodes: nodes.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, site: 0): return false
+	if web_events_view_gesture(nodes: nodes.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), text: b"exact-gesturE", code: WEB_EVENTS_GESTURE_BYTES, site: 0): return false
+	if web_events_view_gesture(nodes: nodes.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, site: 2): return false
+	if web_events_view_flags(nodes: nodes.as_slice(), bindings: b.as_slice(), handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice().take(0), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES)!=49: return false
+	b[5]=1
+	if web_events_view_flags(nodes: nodes.as_slice(), bindings: b.as_slice(), handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice().take(0), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES)!=113: return false
+	if web_events_view_flags(nodes: nodes.as_slice(), bindings: b.as_slice(), handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice(), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES)!=49: return false
+	b[5]=0
+	b[6]=218
+	nodes[7]=1
+	if web_events_view_flags(nodes: nodes.as_slice(), bindings: b.as_slice(), handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice().take(0), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES)!=112: return false
+	nodes[5]=3
+	if web_events_view_gesture(nodes: nodes.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, site: 0): return false
+	nodes[4]=3
+	if web_events_view_gesture(nodes: nodes.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES, site: 0): return false
+	h[4]=1
+	h[0]=0
+	if web_events_view_flags(nodes: nodes.as_slice(), bindings: b.as_slice(), handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice(), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES)!=32: return false
+	h[4]=2
+	h[0]=34
+	return web_events_view_flags(nodes: nodes.as_slice(), bindings: b.as_slice(), handlers: h.as_slice(), actions: a.as_slice(), inputs: inputs.as_slice(), strs: s.as_slice(), text: b"exact-gesture", code: WEB_EVENTS_GESTURE_BYTES)==112
