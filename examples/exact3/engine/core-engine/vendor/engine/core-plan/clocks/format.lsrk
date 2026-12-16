@@ -1,0 +1,216 @@
+// FORMATS in declaration order, followed by the internal width probe.
+fn cp_clocks_format(s: Slice[u8]) -> u32:
+	if s.len==8 and s.eq_at(0, b"relative"): return 1
+	if s.len==5 and s.eq_at(0, b"timer"): return 2
+	if s.len==9 and s.eq_at(0, b"countdown"): return 3
+	if s.len==10 and s.eq_at(0, b"date-short"): return 4
+	if s.len==11 and s.eq_at(0, b"date-medium"): return 5
+	if s.len==9 and s.eq_at(0, b"date-long"): return 6
+	if s.len==9 and s.eq_at(0, b"date-full"): return 7
+	if s.len==10 and s.eq_at(0, b"time-short"): return 8
+	if s.len==11 and s.eq_at(0, b"time-medium"): return 9
+	if s.len==20 and s.eq_at(0, b"relative-reservation"): return 10
+	return 0
+
+@export_abi
+pub fn cp_clocks_instant(dt: f64) -> bool:
+	return dt>=-62135596800000.0 and dt<=253402300799999.0
+
+fn cp_clocks_ceil(x: f64) -> f64:
+	return f64_from_bits(base_ceil(f64_to_bits(x)))
+
+fn cp_clocks_mod(x, y: f64) -> f64:
+	return f64_from_bits(base_rem_euclid(x: f64_to_bits(x), y: f64_to_bits(y)))
+
+fn cp_clocks_unsigned(x: f64) -> u64:
+	if x>=18446744073709551616.0: return 0xffffffffffffffff
+	if x>=9223372036854775808.0: return as_u64(f64_to_i64_sat(x-9223372036854775808.0))|0x8000000000000000
+	if x>0.0: return as_u64(f64_to_i64_sat(x))
+	return 0
+
+fn cp_clocks_seconds(delta: f64, fmt: u32) -> u64:
+	if fmt==3: return cp_clocks_unsigned(cp_clocks_ceil(delta/1000.0))
+	return cp_clocks_unsigned(f64_from_bits(base_fabs(f64_to_bits(delta)))/1000.0)
+
+fn cp_clocks_shape(seconds: u64) -> u32:
+	facets fuel
+	var hours=seconds/3600
+	var n: u32=0
+	while hours>0:
+		hours=hours/10
+		n+=1
+	return n
+
+record CpClocksRelative:
+	value: i64
+	unit: u32
+
+fn cp_clocks_relative(delta: f64) -> CpClocksRelative:
+	let minutes=cp_clocks_ceil(delta/60000.0)
+	let mag=f64_from_bits(base_fabs(f64_to_bits(minutes)))
+	var unit: u32=525600
+	if mag<525600.0: unit=43200
+	if mag<43200.0: unit=1440
+	if mag<1440.0: unit=60
+	if mag<60.0: unit=1
+	let n=f64_to_i64_sat(f64_from_bits(base_round(f64_to_bits(minutes/u32_to_f64(unit)))))
+	return CpClocksRelative(value: n, unit:)
+
+@export_abi
+pub fn cp_clocks_delay(dt, now: f64) -> f64:
+	facets fuel
+	let minutes=cp_clocks_ceil((dt-now)/60000.0)
+	let current=cp_clocks_relative(dt-now)
+	var lo: u32=1
+	var hi: u32=525600
+	while lo<hi:
+		let mid=(lo+hi)/2
+		let candidate=cp_clocks_relative((minutes-u32_to_f64(mid))*60000.0)
+		if current.value==candidate.value and current.unit==candidate.unit: lo=mid+1
+		else: hi=mid
+	return 60000.0-cp_clocks_mod(x: now-dt, y: 60000.0)+u32_to_f64(lo-1)*60000.0
+
+fn cp_clocks_digits(edit dst: Slice[u8], pos, value: u64, pad: bool) -> u64:
+	facets fuel
+	var scale: u64=1
+	while scale<=value/10: scale=scale*%10
+	if pad and scale==1: scale=10
+	var p=pos
+	while scale>0:
+		p=num_byte(edit dst:, pos: p, c: 48+as_u32((value/scale)%10))
+		scale=scale/10
+	return p
+
+fn cp_clocks_clock(edit dst: Slice[u8], s: u64, fmt: u32) -> u64:
+	var h=s/3600
+	let wall=fmt==8 or fmt==9
+	let pm=h>=12
+	if wall:
+		h=h%12
+		if h==0: h=12
+	var p: u64=0
+	if h>0:
+		p=cp_clocks_digits(edit dst:, pos: p, value: h, pad: false)
+		p=num_byte(edit dst:, pos: p, c: 58)
+	p=cp_clocks_digits(edit dst:, pos: p, value: (s/60)%60, pad: true)
+	if fmt!=8:
+		p=num_byte(edit dst:, pos: p, c: 58)
+		p=cp_clocks_digits(edit dst:, pos: p, value: s%60, pad: true)
+	if not wall: return p
+	if pm: return num_bytes(edit dst:, pos: p, s: b" PM")
+	return num_bytes(edit dst:, pos: p, s: b" AM")
+
+fn cp_clocks_date(edit dst: Slice[u8], days: i64, fmt: u32) -> u64:
+	let date=num_civil(days)
+	var p: u64=0
+	var year=date.year
+	var name: FixedArray[u8, 9]=fixed_new()
+	if fmt==4:
+		p=cp_clocks_digits(edit dst:, pos: 0, value: as_u64(date.month), pad: false)
+		p=num_byte(edit dst:, pos: p, c: 47)
+		p=cp_clocks_digits(edit dst:, pos: p, value: as_u64(date.day), pad: false)
+		p=num_byte(edit dst:, pos: p, c: 47)
+		year=year%100
+	else:
+		if fmt==7:
+			var w=(days+%4)%7
+			if w<0: w=w+7
+			let weekday=num_weekday(edit dst: name.as_mut_slice(), index: as_u32(w))
+			p=num_bytes(edit dst:, pos: 0, s: name.as_slice().take(weekday.end))
+			p=num_bytes(edit dst:, pos: p, s: b", ")
+		let month=num_month(edit dst: name.as_mut_slice(), index: date.month-1)
+		var count=month.end
+		if fmt==5: count=3
+		p=num_bytes(edit dst:, pos: p, s: name.as_slice().take(count))
+		p=num_byte(edit dst:, pos: p, c: 32)
+		p=cp_clocks_digits(edit dst:, pos: p, value: as_u64(date.day), pad: false)
+		p=num_bytes(edit dst:, pos: p, s: b", ")
+	if year<0:
+		p=num_byte(edit dst:, pos: p, c: 45)
+		year=0-year
+		return cp_clocks_digits(edit dst:, pos: p, value: as_u64(year), pad: false)
+	return cp_clocks_digits(edit dst:, pos: p, value: as_u64(year), pad: fmt==4)
+
+fn cp_clocks_phrase(edit dst: Slice[u8], delta: f64) -> u64:
+	let r=cp_clocks_relative(delta)
+	if r.value==0: return num_bytes(edit dst:, pos: 0, s: b"now")
+	var n=as_u64(r.value)
+	var p: u64=0
+	if r.value==(-9223372036854775807-1): p=num_byte(edit dst:, pos: p, c: 45)
+	if r.value<0: n=0-%n
+	else: p=num_bytes(edit dst:, pos: 0, s: b"in ")
+	p=cp_clocks_digits(edit dst:, pos: p, value: n, pad: false)
+	if r.unit==1: p=num_bytes(edit dst:, pos: p, s: b" min.")
+	if r.unit==60: p=num_bytes(edit dst:, pos: p, s: b" hr.")
+	if r.unit==1440:
+		p=num_bytes(edit dst:, pos: p, s: b" day")
+		if n!=1: p=num_byte(edit dst:, pos: p, c: 115)
+	if r.unit==43200: p=num_bytes(edit dst:, pos: p, s: b" mo.")
+	if r.unit==525600: p=num_bytes(edit dst:, pos: p, s: b" yr.")
+	if r.value<0: p=num_bytes(edit dst:, pos: p, s: b" ago")
+	return p
+
+// A zero byte count means no presentation. On a short loan report
+// the full required length and discard all temporary bytes.
+fn cp_clocks_english(edit dst: Slice[u8], dt, now, offset: f64, fmt: u32) -> u64:
+	if fmt==10:
+		if now>dt: return num_bytes(edit dst:, pos: 0, s: b"59 min, 59 sec ago")
+		return num_bytes(edit dst:, pos: 0, s: b"in 59 min, 59 sec")
+	if fmt==0 or not cp_clocks_instant(dt): return 0
+	if fmt==1: return cp_clocks_phrase(edit dst:, delta: dt-now)
+	if fmt<=3: return cp_clocks_clock(edit dst:, s: cp_clocks_seconds(delta: dt-now, fmt:), fmt:)
+	let wall=dt+offset*60000.0
+	if fmt<=7:
+		let days=f64_to_i64_sat(f64_from_bits(base_floor(f64_to_bits(wall/86400000.0))))
+		return cp_clocks_date(edit dst:, days:, fmt:)
+	var rem=cp_clocks_mod(x: wall, y: 86400000.0)
+	if rem>=86400000.0: rem=0.0
+	return cp_clocks_clock(edit dst:, s: cp_clocks_unsigned(rem/1000.0), fmt:)
+
+// Relative models are invariant in English. Each positive example
+// precedes its past-tense partner, in ascending unit order.
+fn cp_clocks_reservation(edit dst: Slice[u8], dt, now, offset: f64, fmt: u32) -> u64:
+	facets fuel
+	if fmt==1:
+		return num_bytes(edit dst:, pos: 0, s: b"in 59 min, 59 sec\n59 min, 59 sec ago\nin 59 min.\n59 min. ago\nin 23 hr.\n23 hr. ago\nin 29 days\n29 days ago\nin 11 mo.\n11 mo. ago\nin 9998 yr.\n9998 yr. ago")
+	if fmt!=2 and fmt!=3: return cp_clocks_english(edit dst:, dt:, now:, offset:, fmt:)
+	var model: FixedArray[u8, 32]=fixed_new()
+	var n: u64=0
+	if fmt==2:
+		let shape=cp_clocks_shape(cp_clocks_seconds(delta: dt-now, fmt:))
+		var power=1.0
+		for i in 0..<shape: power=power*10.0
+		n=cp_clocks_english(edit dst: model.as_mut_slice(), dt: 0.0, now: 3600000.0*power, offset:, fmt:)
+	else:
+		n=cp_clocks_english(edit dst: model.as_mut_slice(), dt:, now:, offset:, fmt:)
+	if n==0: return 0
+	var p: u64=0
+	let size=as_u32(n)
+	for digit in 0..<10:
+		for j in 0..<size:
+			var c=as_u32(model[j])
+			if c!=58: c=48+digit
+			p=num_byte(edit dst:, pos: p, c:)
+		p=num_byte(edit dst:, pos: p, c: 10)
+	return num_bytes(edit dst:, pos: p, s: model.as_slice().take(size))
+
+@export_abi
+pub fn cp_clocks_format_into(edit dst: Slice[u8], dt, now, offset: f64, name: Slice[u8], reserve: bool) -> u64:
+	let fmt=cp_clocks_format(name)
+	if reserve: return cp_clocks_reservation(edit dst:, dt:, now:, offset:, fmt:)
+	return cp_clocks_english(edit dst:, dt:, now:, offset:, fmt:)
+
+// Signal the two checked Rust integer overflows before formatting.
+// Optimized Rust uses wrapping arithmetic in num_civil and the weekday.
+fn cp_clocks_overflow(dt, now, offset: f64, fmt: u32) -> u32:
+	if fmt==1 and cp_clocks_relative(dt-now).value==(-9223372036854775807-1): return 4
+	if fmt<4 or fmt>9: return 0
+	let wall=dt+offset*60000.0
+	let days=f64_to_i64_sat(f64_from_bits(base_floor(f64_to_bits(wall/86400000.0))))
+	if days>9223372036854056339: return 3
+	return 0
+
+@export_abi
+pub fn cp_clocks_format_status(dt, now, offset: f64, name: Slice[u8]) -> u32:
+	if not cp_clocks_instant(dt): return 0
+	return cp_clocks_overflow(dt:, now:, offset:, fmt: cp_clocks_format(name))
