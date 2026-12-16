@@ -19,7 +19,7 @@ impl Index {
             bytes: vec![],
         }
     }
-    fn insert(&mut self, name: &str, path: PathBuf, bytes: &[u8]) -> Option<PathBuf> {
+    fn insert(&mut self, name: &str, path: PathBuf, bytes: &[u8]) -> (Option<PathBuf>, u32) {
         let count = self.rows[0];
         let p = loop {
             let at = k::ses_sources_accept(
@@ -58,7 +58,14 @@ impl Index {
             key
         )
         .unwrap());
-        previous
+        (
+            previous,
+            if replacing {
+                0
+            } else {
+                (rank + 1).try_into().unwrap()
+            },
+        )
     }
     fn path_rank(&self, path: &Path) -> Option<usize> {
         let id = k::ses_sources_path_rank(
@@ -111,11 +118,6 @@ impl Index {
             let name = self.name(rank);
             Some((name, self.path_at(rank), self.text(name)))
         })
-    }
-    fn digest(&self, only: bool) -> String {
-        let mut dst = [0; 16];
-        assert!(k::ses_sources_revision(&self.rows, &self.bytes, only, &mut dst).unwrap());
-        String::from_utf8(dst.to_vec()).unwrap()
     }
     fn text(&self, file: &str) -> Option<&str> {
         let p = self.lookup(file)?;
@@ -176,16 +178,15 @@ impl Sources {
         for rank in 0..self.index.index.count as usize {
             let path = self.index.path_at(rank);
             let name = self.index.name(rank);
-            self.index
-                .check(name, path, edited, self.design.as_deref())?;
+            self.index.check(name, path, edited, self.design())?;
         }
         Ok(())
     }
     pub fn verify(&self, revision: &str, file: &str) -> Result<(), String> {
-        let mut dst = vec![0; file.len() + revision.len() + self.revision.len() + 128];
+        let mut dst = vec![0; file.len() + revision.len() + self.revision().len() + 128];
         let n = k::ses_sources_verify(
             revision.as_bytes(),
-            self.revision.as_bytes(),
+            self.revision().as_bytes(),
             file.as_bytes(),
             &mut dst,
         )
@@ -291,5 +292,116 @@ impl Sources {
             id.call = Some(self.caller(place).unwrap());
         }
         Ok(id)
+    }
+}
+
+impl Sources {
+    pub fn publication_contract_revision(&self) -> Result<String, String> {
+        let mut dst = vec![0; 73];
+        loop {
+            let n = k::ses_sources_publish(&self.index.rows, &self.index.bytes, &mut dst).unwrap();
+            if n == 0 {
+                let cap = (self.index.rows[1] as usize + 64).min(u32::MAX as usize);
+                assert!(cap > dst.len(), "publication allocation refused");
+                dst.resize(cap, 0);
+                continue;
+            }
+            dst.truncate(n.unsigned_abs() as usize);
+            let text = String::from_utf8(dst).unwrap();
+            return if n > 0 { Ok(text) } else { Err(text) };
+        }
+    }
+
+    pub(crate) fn slice(&self, place: &Place) -> Option<&str> {
+        let text = self.text(&place.file)?;
+        k::ses_sources_slice(text.as_bytes(), place.start, place.end)
+            .unwrap()
+            .then(|| &text[place.start as usize..place.end as usize])
+    }
+}
+
+fn same_path(left: &Path, right: &Path) -> bool {
+    k::ses_sources_alias(
+        left.as_os_str().as_encoded_bytes(),
+        right.as_os_str().as_encoded_bytes(),
+    )
+    .unwrap()
+}
+
+#[derive(Clone, Debug)]
+pub struct Sources {
+    snapshot: k::SesSources,
+    meta: Vec<u8>,
+    index: Index,
+}
+
+impl Sources {
+    fn open(root: &Path, index: Index) -> Self {
+        let raw = root.as_os_str().as_encoded_bytes();
+        let mut meta = vec![0; raw.len() + 32];
+        let mut snapshot = Default::default();
+        assert!(k::ses_sources_open(&mut snapshot, &mut meta, raw).unwrap());
+        let mut owner = Self {
+            snapshot,
+            meta,
+            index,
+        };
+        owner.seal(0, 0);
+        owner
+    }
+    fn seal(&mut self, selected: u32, inserted: u32) {
+        assert!(k::ses_sources_seal(
+            &mut self.snapshot,
+            &mut self.meta,
+            &self.index.rows,
+            &self.index.bytes,
+            selected,
+            inserted
+        )
+        .unwrap());
+    }
+    pub fn root(&self) -> &Path {
+        use std::os::unix::ffi::OsStrExt;
+        Path::new(std::ffi::OsStr::from_bytes(
+            &self.meta[self.snapshot.root as usize - 1..],
+        ))
+    }
+    fn design(&self) -> Option<&str> {
+        self.snapshot
+            .design
+            .checked_sub(1)
+            .map(|i| self.index.name(i as usize))
+    }
+    pub fn app_design(&self) -> Result<Option<(&Path, &str)>, String> {
+        let Some(name) = self.design() else {
+            return Ok(None);
+        };
+        let text = self
+            .text(name)
+            .ok_or_else(|| format!("The selected design {name} is not UTF-8. Restore it."))?;
+        Ok(Some((self.index.path(name).unwrap(), text)))
+    }
+    fn digest(&self, slot: u32) -> &str {
+        let at = slot as usize - 1;
+        std::str::from_utf8(&self.meta[at..at + 16]).unwrap()
+    }
+    pub fn revision(&self) -> &str {
+        self.digest(self.snapshot.revision)
+    }
+    pub(crate) fn contract_revision(&self) -> &str {
+        self.digest(self.snapshot.contract_revision)
+    }
+    pub fn accept(&mut self, name: &str, text: &str) {
+        let rank = k::ses_sources_redirect(&self.snapshot, name.as_bytes()).unwrap();
+        let name = rank.checked_sub(1).map_or_else(
+            || name.to_owned(),
+            |i| self.index.name(i as usize).to_owned(),
+        );
+        let path = self
+            .index
+            .path(&name)
+            .map_or_else(|| self.root().join(&name), Path::to_path_buf);
+        let (_, inserted) = self.index.insert(&name, path, text.as_bytes());
+        self.seal(self.snapshot.design, inserted);
     }
 }

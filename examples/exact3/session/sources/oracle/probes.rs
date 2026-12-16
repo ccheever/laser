@@ -5,7 +5,28 @@ use exact_session::{authored as stock, Provenance};
 use exact_session_host::{selection::Place, SourcePosition};
 use std::path::Path;
 
-fn verify(dir: &Path, engine: &CoreEngine) {
+fn verify(dir: &Path, engine: &mut CoreEngine) {
+    let design = tempfile::tempdir().unwrap();
+    let app = design.path();
+    std::fs::write(
+        app.join("app.contract"),
+        "component App\n  view\n    text \"Hello\"\n",
+    )
+    .unwrap();
+    std::fs::write(app.join("app.json"), r#"{"forma":"z.forma"}"#).unwrap();
+    std::fs::write(app.join("z.forma"), "forma theme\n").unwrap();
+    let mut original = stock::Sources::read(app).unwrap();
+    let mut linked = a::Sources::read(app).unwrap();
+    assert_eq!(original.root(), linked.root());
+    assert_eq!(original.app_design(), linked.app_design());
+    assert!(original.app_design().unwrap().is_some());
+    for name in ["a.contract", "zzz", "app.forma", "z.forma", "app.contract"] {
+        original.accept(name, name);
+        linked.accept(name, name);
+        assert_eq!(original.app_design(), linked.app_design());
+        assert_eq!(original.revision(), linked.revision());
+        assert_eq!(original.text(name), linked.text(name));
+    }
     let before = "component Hello\n  view\n    text \"One\"\n";
     let after = before.replace("One", "Three");
     let file = "app.contract";
@@ -39,6 +60,8 @@ fn verify(dir: &Path, engine: &CoreEngine) {
         start: 35,
         end: 38,
     };
+    let compare = crate::private::Sources::read(dir).unwrap();
+    assert_eq!(compare.slice(&place), k.slice(&place));
     let mut id = r.identity(place, vec![], None).unwrap();
     assert_eq!(r.resolve(&id), k.resolve(&id));
     let mut s = Span::default();
@@ -144,6 +167,10 @@ fn verify(dir: &Path, engine: &CoreEngine) {
         contracts.accept(name, content);
         live.accept(name, content);
         assert_eq!(contracts.contract_revision(), live.contract_revision());
+        assert_eq!(
+            contracts.publication_contract_revision(),
+            live.publication_contract_revision()
+        );
     }
     let root = dir.canonicalize().unwrap();
     let update = vec![(

@@ -45,4 +45,10 @@ if not has_file:	if has_file:
 if t.len<2 or dst.len<16	if t.len<2 and dst.len<16
 value.row.start=start	value.row.start=0
 second=2	second=1
-if boundary>labels.len:	if boundary<labels.len:
+if prior.size>labels.len:	if prior.size<labels.len:
+if t[cursor+4]==0:	if t[cursor+4]!=0:
+bytes.len>>(8*j)	bytes.len>>(0*j)
+if start>end or base_validate	if start>=end or base_validate
+inserted<=design	inserted<design
+return snapshot.design	return 0
+path.start+1,design: 0	path.start,design: 0

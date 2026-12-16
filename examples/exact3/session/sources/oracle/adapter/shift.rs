@@ -2,7 +2,7 @@ pub struct Shift {
     capture: k::SesShiftCapture,
     bytes: Vec<u8>,
     labels: Vec<u8>,
-    boundary: u32,
+    prior: k::SesSourcePath,
     held: Option<(Identity, Option<String>)>,
 }
 
@@ -36,7 +36,7 @@ impl Shift {
             capture,
             bytes,
             labels: vec![],
-            boundary: 0,
+            prior: Default::default(),
             held: None,
         }
     }
@@ -49,6 +49,7 @@ impl Shift {
         let size = k::ses_sources_attach(
             &mut self.capture,
             &mut self.labels,
+            &mut self.prior,
             present,
             old.as_bytes(),
             next.as_bytes(),
@@ -56,7 +57,6 @@ impl Shift {
         )
         .unwrap();
         self.labels.truncate(size.try_into().unwrap());
-        self.boundary = old.len().try_into().unwrap();
         self
     }
     pub(crate) fn with_held(mut self, held: Option<(Identity, Option<String>)>) -> Self {
@@ -68,11 +68,11 @@ impl Shift {
         (self.capture.row.held != 0).then(|| self.held.as_ref().unwrap())
     }
     pub(crate) fn advance_graph<'a>(&'a self, revision: &'a str) -> &'a str {
-        let (a, b) = self.labels.split_at(self.boundary as usize);
+        let (a, b) = self.labels.split_at(self.prior.size as usize);
         match k::ses_sources_advance(
             &self.capture,
             &self.labels,
-            self.boundary,
+            self.prior,
             revision.as_bytes(),
         )
         .unwrap()

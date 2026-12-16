@@ -8,12 +8,17 @@ def cut(s,a,b,replacement=""):
 
 
 def authored(src):
-    src=src.replace("    files: BTreeMap<String, File>,","    index: Index,").replace("    sync::Arc,","")
-    src=cut(src,"#[derive(Clone, Debug)]\nstruct File {","impl Sources {")
+    src=cut(src,"#[derive(Clone, Debug)]\npub struct Sources","impl Sources {")
+    src=src.replace("    sync::Arc,","")
+    src=cut(src,"            sources.design = Some(","        }\n        Ok(sources)", """
+            let rank=sources.index.path_rank(&path).ok_or_else(||
+                format!("The selected design {} is absent from the source graph.",path.display()))?;
+            sources.seal((rank+1).try_into().unwrap(),0);
+""")
     src=src.replace("            |_| true,","            false,").replace("overlays, is_contract,","overlays, true,")
     src=src.replace("includes: impl Fn(&Path) -> bool,","only: bool,")
     src=src.replace("let mut files: BTreeMap<String, File> = BTreeMap::new();","let mut index_store=Index::new();")
-    src=cut(src,"            if matches!(\n                source.origin,","            let name = graph_name",'''            let overlay=overlays.iter().find(|(file,_)|file==path);
+    src=cut(src,"            if matches!(\n                source.origin,","            let name = graph_name",'''            let overlay=overlays.iter().find(|(file,_)|same_path(file,path));
             let request=k::ses_sources_read(matches!(source.origin,contract::Origin::Builtin),
                 matches!(source.origin,contract::Origin::Pinned(_)),only,is_contract(path),overlay.is_some()).unwrap();
             if request==0 {continue;}
@@ -22,11 +27,11 @@ def authored(src):
                 index_store.insert(&name,path.clone(),overlay.unwrap().1.as_bytes())
 ''')
     src=src.replace("File::new(path.clone(), &bytes)","index_store.insert(&name,path.clone(),&bytes)")
-    src=src.replace("if let Some(previous) = files.get(&name)","if let Some(previous) = file").replace(
-        "if previous.path != file.path","if previous != *path").replace("            files.insert(name, file);","")
-    src=src.replace("Self::graph_revision(&files, false)","index_store.digest(false)")
-    src=src.replace("Self::graph_revision(&files, true),","index_store.digest(true),\n            index:index_store,")
-    src=src.replace("            files,\n","")
+    src=src.replace("if let Some(previous) = files.get(&name)","if let (Some(previous),_) = file").replace(
+        "if previous.path != file.path","if !same_path(&previous,path)").replace("            files.insert(name, file);","")
+    src=cut(src,"        Ok(Self {\n            root: root.into()", "    pub(crate) fn contracts(", """        Ok(Self::open(root,index_store))
+    }
+""")
     src=cut(src,"        self.files\n            .get_key_value(","    pub(crate) fn public_error(","""        self.index.contracts()
     }
 
@@ -35,21 +40,17 @@ def authored(src):
     }
 
 """)
-    src=cut(src,"        let file = &self.files[name];","            .ok_or_else(|| format!(\"The selected design", "        let text=self.text(name)\n")
-    src=src.replace("Ok(Some((&file.path, text)))","Ok(Some((self.index.path(name).unwrap(),text)))")
-    src=cut(src,"    fn graph_revision(","    pub fn revision(")
-    src=cut(src,"        let path = self\n            .files","        self.revision = Self::graph_revision", """        let path=self.index.path(name).map_or_else(|| self.root.join(name),Path::to_path_buf);
-        self.index.insert(name,path,text.as_bytes());
-""")
+    src=cut(src,"    pub fn root(","    pub fn local_imports(")
+    src=src.replace("&self.root,", "self.root(),").replace("path.starts_with(&self.root)","path.starts_with(self.root())")
+    src=cut(src,"    fn graph_revision(","    pub(crate) fn file_revision(")
     src=src.replace("self.files.get(file).map(|file| file.revision.as_str())","self.index.revision(file)")
-    src=src.replace("Self::graph_revision(&self.files, ","self.index.digest(")
-    src=cut(src,"    /// Check the held inputs.","    pub(crate) fn file_revision(")
     src=cut(src,'        if file.starts_with("exact:")','        self.index.revision(file)')
     src=cut(src,"    pub fn mounted_identity(","    pub(crate) fn caller(")
     src=cut(src,"    fn unique_slice(","    pub(crate) fn slice(")
+    src=cut(src,"    pub(crate) fn slice(","    pub fn resolve(")
     src=cut(src,"    pub fn resolve(","fn is_contract(","}\n\n")
     src=cut(src,"fn source_name(","/// A checked single literal")
-    src=src[:src.index("pub struct Shift {")]
+    src=src[:src.index("/// A checked single literal")]
     return src+Path("oracle/adapter/index.rs").read_text()+Path("oracle/adapter/shift.rs").read_text()+Path("oracle/adapter/anchors.rs").read_text()+Path("oracle/adapter/names.rs").read_text()
 
 
