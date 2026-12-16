@@ -69,59 +69,62 @@ The resulting loops verify on both targets. The row mutation test also
 correctly refused a write after taking a shared window. The code now
 initializes the two operation words before borrowing the window.
 
+The Update 6 shared record import works for WebSpan. I tried passing
+`rows.as_slice()` from an Arena[WebSpan] to a search accepting
+Slice[WebSpan]. [The minimal example](repro/arena_rows.lsrk) reduces
+this to two numeric fields. On 3214567e, `laser verify
+repro/arena_rows.lsrk --lean` reports LSR0107 on line 12, unknown
+Arena method `as_slice`. The working search borrows an edit arena and
+checks explicit first and limit positions. A shared view would express
+read-only access. The writer index hit a separate function cutpoint
+rejection when allocation, action scanning and output occupied one body.
+Separating those phases verified on both targets.
+
 ## Remaining source dependencies
 
-These are missing producer interfaces at local integration b6a8643bd.
-The consumer files in [repro](repro) use proposed signatures and the
-operations from each provider's README. web_expr_at_arm denotes Rust Scope::at_arm. web_derives_publish denotes the first-use cache update in derive::call. Run `python3 -B repro/check.py`
-from bindings. It searches the provider source tree, excluding oracle
-fixtures, before asking the compiler to verify each minimal consumer.
-LSR0102 records the missing declaration. It makes no claim that K cannot
-express the operation. No shim implementing the missing behavior was
-added to production K.
+Each row identifies a single missing operation at e8e8008207. These
+consumer signatures specify what the provider must expose. The
+compiler can express the calls once an implementation exists.
+`python3 -B repro/check.py` first searches production provider files
+then checks the five expected missing names. Ranges are inclusive
+physical lines in the pinned Rust source. They count affected units,
+including shared setup and partially converted branches. They are
+upper bounds on the remaining Rust code in those units.
 
-Shares count inclusive pinned source ranges for the affected units,
-including their declarations and partially ported branches. They are
-upper bounds for the code still coupled to the missing operation. Separate
-K line counts appear in the README.
-
-| Source and consumer | Ranges | Affected lines | Capability and current boundary |
+| Source and minimal consumer | Affected ranges | Lines | Missing operation |
 |---|---|---:|---|
-| bindings.rs · [call](repro/bindings.lsrk) | 60–83, 120–153, 226–278, 316–962 | 758/1,494 (50.7%) | K sorts and deduplicates the input set. The derives writer now prints resolved invocations. The first call still needs scoped lowering, definition publication and helper effects. Rust discovers dependencies and retains traversal, the isolated derive evaluator and visibility logic. |
-| binding-members.rs · [frame](repro/members.lsrk) | 13–31, 60–89, 167–329 | 212/329 (64.4%) | Build the enclosing scope at an arbitrary arm. web_expr_frames resolves the region once the table exists. Rust still builds scopes and the membership tree including lazy windows. |
-| binding-stops.rs · [symbols](repro/stops.lsrk) | 46–125, 199–361 | 243/361 (67.3%) | Resolve function edges from overlaid sources in CompileSession. The original Rust parser and Location, Reference and Symbols serde types still feed the writer cache. K stops requesting writers at the first refusal. |
-| binding-styles.rs · [finite](repro/styles.lsrk) | 50–306 | 257/306 (84.0%) | Enumerate finite expression values with scope and census effects. The helper emitter produces JavaScript support code only. K chooses early outcomes and tests pixels and JSON string literals. Rust retains the leaf callback, theme and paint deltas and Parts. |
-| binding_elide.rs · [values](repro/elide.lsrk) | 16–48, 82–99, 289–302, 348–404 | 122/537 (22.7%) | Supply the ordered lexical values and individual byte boundaries required by shapes. web_expr_scope mode 2 prints an argument list, which loses those boundaries. Operations 53–55 consume preselected values. Rust still carries RowPlan, invokes shape and census callbacks and caches passive eligibility. K owns eligibility, row gates, exact key comparison, the scalar proof and final row bytes. |
+| [bindings.rs](repro/bindings.lsrk) | 60–83, 120–153, 226–278, 316–540, 542–543, 567–962 | 734/1,494 | Publish the scoped first-use derive definition and its helper effects. The K invocation printer consumes a resolved definition. Dependency discovery and retained-view publication still rely on this traversal. |
+| [binding_elide.rs](repro/elide.lsrk) | 82–99, 289–302, 348–371, 373–389, 395–400 | 79/537 | Enumerate visible scope values with individual byte spans. Mode 2 of web_expr_scope already joins them. Rust still obtains the lexical environment and supplies the census callbacks. K now builds the normalized row and stores its key and domination result. |
+| [binding-stops.rs](repro/stops.lsrk) | 86–90, 164–165, 199–361 | 170/361 | Resolve function edges in a CompileSession with overlaid files. The session callback now queues operation 32. Its completion still calls Rust. Source parsing and Location, Reference and Symbols deserialization stay in that boundary. K builds the store index and queries the ordered proof rows. |
+| [binding-members.rs](repro/members.lsrk) | 13–31, 60–89, 167–205, 216–258, 261–278, 294–298, 327–329 | 157/329 | Build the enclosing scope at an arbitrary arm. web_expr_frames only resolves an already constructed frame table. Rust traverses the routed tree and lazy windows. K groups code runs and renders When, Match and Each. |
+| [binding-styles.rs](repro/styles.lsrk) | 50–134, 141–146, 148–190, 195–279, 295–303 | 228/306 | Enumerate finite expression values under scope with ordered census effects. The finite helper emits JavaScript support. Rust still supplies mode leaves and applies the style deltas. K quotes the CSS and chooses declaration, shadow and paint writes. |
 
-The compiler diagnostics for the five consumers follow, in table order.
+The diagnostics from those five probes, in table order, follow.
 
 ```text
   [LSR0102] Error line 4:2 (217..274): unknown K function `web_derives_publish`
-  [LSR0102] Error line 3:2 (138..187): unknown K function `web_expr_at_arm`
-  [LSR0102] Error line 3:2 (141..209): unknown K function `cli_compile_session_symbols_json`
-  [LSR0102] Error line 3:2 (150..220): unknown K function `web_expr_finite`
   [LSR0102] Error line 3:2 (142..190): unknown K function `web_expr_values`
+  [LSR0102] Error line 4:2 (214..284): unknown K function `cli_compile_session_symbol_edges`
+  [LSR0102] Error line 3:2 (138..187): unknown K function `web_expr_at_arm`
+  [LSR0102] Error line 3:2 (150..220): unknown K function `web_expr_finite`
 ```
 
 ## Historical fixture
 
-The ignored comparison at web/tests/root_height.rs lines 240–289
-requires EXACT_ROOT_HEIGHT_MAIN. This lane has neither the recorded
-main hashes nor the old publication set. Deriving those hashes from
-the candidate would remove the independent check. The four active
-cases passed in the ordinary suite. Coverage stays untouched for the
-file until every case can replay.
+The missing independent hash manifest affects 50 of 289 lines in
+[web/tests/root_height.rs](repro/root_height.lsrk), lines 240–289.
+EXACT_ROOT_HEIGHT_MAIN is unset. The checked-in mechanism and awaited
+fixtures contain no historical publication digests. The K reproducer
+separates an absent digest from equality. Generating the control from
+the candidate would invalidate the comparison. All four active tests
+passed in the baseline. The historical comparison remains ignored.
 
-## Integration
+## Assembly across groups
 
-The [web join](combined.json) reports 34 declaration conflicts in sibling
-groups. The narrower expressions join still fails Lean cutpoints. See
-[NOTES.md](NOTES.md) for the dependency tests. Any failure in the
-primary suite blocks rung 3 even when restored Rust fails identically.
-
-The [linked run](integration.json) had 46 web failures and six
-dependent failures. Each recurred at the same location in the
-[stock control](stock.json). The separate [publication pair](matrix-repeats.json)
-repeated BadColor on TextColor once in 100 stock trials. All 100
-linked trials passed this time. The failure is intermittent across
-runs and remains unexplained.
+At e8e8008207 the [42-group check](combined.json) exits 1. The first
+errors in images.lsrk are LSR0102 on cl_text, cl_same and CL_NONE.
+The focused builds with expressions report cutpoint failures starting
+in web_expressions_copy and web_expressions_render. The four-group and
+seven-group joins build on both targets. The standalone frame consumer
+passes all 296 pairs. The provider requests above describe the missing
+operations independently of the join failures.

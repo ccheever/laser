@@ -2,7 +2,7 @@
 
 ## For the lead
 
-The local integration branch at b6a8643bd contains derives, windows,
+The local integration branch at e8e8008207 contains derives, windows,
 expressions and shapes. Preserve WebPlan, WebScope and WebTimers as
 published. The bindings probes lend raw tables for the lifetime of one
 call. A missing table is distinct from an empty table.
@@ -33,11 +33,22 @@ generation-scoped handles and preserve first-refusal ordering.
 * CompileSession needs an overlaid source map and symbol edges in
   original definition order. A stop writer resolves an imported alias
   at a file, line and column. Unresolved edges and malformed numeric
-  arms have different refusals. This requires the contract CLI owner.
+  arms have different refusals. The session provider now queues operation 32 in
+  cli_compile_session_symbols_json. The contract CLI owner still needs
+  to return resolved edges from the overlaid sources. The consumer in
+  repro/stops.lsrk proposes cli_compile_session_symbol_edges.
 * Accepted the lead's WebMembership and separate WebRowPlanDeps record
   keyed by row_id. Keep WebRowPlan unchanged. Projection needs to supply
   the generation containing the code, arms, dependency, fast-slot and
-  optional key handles. Rust currently owns the cross-call tables.
+  optional key handles. The row adapter now keeps only the emitted
+  descriptor and its byte and fast-id loans across the callback. The
+  arm map lives in K. Rust still constructs scopes and traverses the tree.
+* The new shared/plan_view.lsrk supplies parent lookup over flat plan
+  words. It has no lexical names, derivation publication or finite-value
+  callbacks. Keep the generation of those facts aligned with WebPlan.
+  We import WebSpan, WebRowPlanDeps and WebStyleParts from types.lsrk.
+  Please expose the style census commit operation for declared masks,
+  shadow alternatives, paint offsets and ordered errors.
 
 ## Assembly
 
@@ -45,8 +56,7 @@ generation-scoped handles and preserve first-refusal ordering.
 derives, windows, bindings and shapes in GROUPS order. The row probe
 consumes shape output directly. The group checked four runtime variants,
 22 calls through the new version set, 68 cold windows and nine keys.
-The full join reports 34 declaration conflicts. The first is
-motion_word_is_number in edits/vendor/motion/linked.lsrk and
-styles/support/printer.lsrk. None name bindings. Adding expressions to
-the focused build, with or without windows, fails Lean verification in
-web_expressions_copy and its callers. All sibling sources are unchanged.
+The 42-group join now fails on unresolved cl_text, cl_same and CL_NONE
+in images.lsrk. Please stage its implementation dependencies in the
+lead build. With expressions, both focused jobs fail Lean cutpoints in
+web_expressions_copy and its callers. The smaller frame-only join passed.

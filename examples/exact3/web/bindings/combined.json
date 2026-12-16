@@ -43,8 +43,8 @@
     "publication",
     "design"
   ],
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "identical_vendor_declarations": 130,
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "identical_vendor_declarations": 201,
   "sources": [
     "records/vendor/diag/record.lsrk",
     "records/vendor/diag/text.lsrk",
@@ -241,10 +241,22 @@
     "lower/web_decode.lsrk",
     "lower/alternative_values.lsrk",
     "lower/witness_plan.lsrk",
+    "lower/lower_reasons.lsrk",
+    "lower/vendor/engine/core-eval/types.lsrk",
+    "lower/vendor/engine/core-eval/strings.lsrk",
+    "lower/vendor/engine/stdlib/records.lsrk",
+    "lower/vendor/engine/stdlib/text.lsrk",
+    "lower/lower_fold.lsrk",
+    "lower/vendor/web/active/index.lsrk",
+    "lower/vendor/web/active/walk.lsrk",
+    "lower/lower_walk.lsrk",
+    "lower/finite_keys.lsrk",
+    "lower/vendor/web/derives/visit.lsrk",
+    "lower/alternative_fields.lsrk",
+    "lower/witness_publish.lsrk",
+    "lower/witness_check.lsrk",
     "expressions/vendor/engine/stdlib/decimal.lsrk",
     "expressions/vendor/engine/stdlib/parse.lsrk",
-    "expressions/vendor/engine/stdlib/records.lsrk",
-    "expressions/vendor/engine/stdlib/text.lsrk",
     "expressions/vendor/plan/code/number.lsrk",
     "expressions/number_rows.lsrk",
     "expressions/dataset_format.lsrk",
@@ -370,6 +382,8 @@
     "hooks/restore.lsrk",
     "hooks/rows.lsrk",
     "hooks/plan.lsrk",
+    "hooks/project.lsrk",
+    "hooks/publication.lsrk",
     "windows/vendor/base/libm/binary.lsrk",
     "windows/vendor/base/libm/cube.lsrk",
     "windows/vendor/base/libm/elementary.lsrk",
@@ -405,6 +419,8 @@
     "windows/bytes.lsrk",
     "windows/cold.lsrk",
     "windows/grouped.lsrk",
+    "windows/support/delivered-wire.lsrk",
+    "windows/vendor/engine/core-regions/delivered.lsrk",
     "windows/lazy.lsrk",
     "windows/lazy_runtime.lsrk",
     "windows/reach.lsrk",
@@ -420,6 +436,9 @@
     "windows/index.lsrk",
     "windows/literal.lsrk",
     "windows/specialize.lsrk",
+    "windows/cache.lsrk",
+    "windows/guards.lsrk",
+    "windows/choices.lsrk",
     "viewport/common.lsrk",
     "viewport/api.lsrk",
     "viewport/list.lsrk",
@@ -437,8 +456,6 @@
     "bindings/runtime.lsrk",
     "bindings/visits.lsrk",
     "bindings/print.lsrk",
-    "bindings/vendor/engine/core-eval/types.lsrk",
-    "bindings/vendor/engine/core-eval/strings.lsrk",
     "bindings/vendor/engine/core-eval/decimal.lsrk",
     "bindings/vendor/engine/core-eval/numbers.lsrk",
     "bindings/vendor/engine/core-eval/handles.lsrk",
@@ -462,11 +479,16 @@
     "bindings/vendor/engine/core-eval/traps.lsrk",
     "bindings/constants.lsrk",
     "bindings/answer.lsrk",
-    "bindings/vendor/engine/core-regions/delivered.lsrk",
     "bindings/rows.lsrk",
     "bindings/style.lsrk",
     "bindings/selection.lsrk",
     "bindings/versions.lsrk",
+    "bindings/linked/inline.lsrk",
+    "bindings/exclusions.lsrk",
+    "bindings/rowplan.lsrk",
+    "bindings/writers.lsrk",
+    "bindings/membership.lsrk",
+    "bindings/parts.lsrk",
     "shapes/arms.lsrk",
     "shapes/bake.lsrk",
     "shapes/bindings.lsrk",
@@ -593,6 +615,8 @@
     "surfaces/regions.lsrk",
     "surfaces/stream.lsrk",
     "surfaces/template.lsrk",
+    "mutation/code/mutation_rows.lsrk",
+    "mutation/code/mutation_index.lsrk",
     "mutation/assets.lsrk",
     "mutation/development.lsrk",
     "mutation/errors.lsrk",
@@ -604,6 +628,14 @@
     "mutation/code/actions.lsrk",
     "mutation/code/walk.lsrk",
     "mutation/code/slots.lsrk",
+    "mutation/code/tables.lsrk",
+    "mutation/code/schema.lsrk",
+    "mutation/code/defaults.lsrk",
+    "mutation/vendor/draw/bytes.lsrk",
+    "mutation/vendor/draw/turn.lsrk",
+    "mutation/vendor/routing/bytes.lsrk",
+    "mutation/vendor/routing/transport.lsrk",
+    "mutation/code/wire.lsrk",
     "regions/bytes.lsrk",
     "regions/cold.lsrk",
     "regions/continuation.lsrk",
@@ -627,15 +659,31 @@
     "transaction/00_imports.lsrk",
     "transaction/activation_cache.lsrk",
     "transaction/batch.lsrk",
+    "transaction/cache_rows.lsrk",
+    "transaction/documents.lsrk",
     "transaction/navigation.lsrk",
     "transaction/plan_ops.lsrk",
+    "transaction/region_graph.lsrk",
     "transaction/region_tx.lsrk",
     "transaction/scripts.lsrk",
+    "transaction/send.lsrk",
+    "transaction/session.lsrk",
+    "transaction/single.lsrk",
     "transaction/spans.lsrk",
+    "transaction/timers.lsrk",
     "transaction/tx_lazy.lsrk",
     "transaction/tx_opt.lsrk",
     "transaction/tx_patch.lsrk",
     "transaction/tx_wake.lsrk",
+    "transaction/urls.lsrk",
+    "transaction/walk.lsrk",
+    "transaction/literal.lsrk",
+    "transaction/eligibility.lsrk",
+    "transaction/folding.lsrk",
+    "transaction/pruning.lsrk",
+    "transaction/region_errors.lsrk",
+    "transaction/navigation_errors.lsrk",
+    "transaction/nav_rows.lsrk",
     "projection/bytes.lsrk",
     "projection/controls.lsrk",
     "projection/document.lsrk",
@@ -645,14 +693,18 @@
     "output/browser.lsrk",
     "output/config.lsrk",
     "output/delivery.lsrk",
+    "output/delivery_map.lsrk",
     "output/document.lsrk",
+    "output/errors.lsrk",
     "output/folded.lsrk",
     "output/inventory.lsrk",
     "output/local_delivery.lsrk",
     "output/measure.lsrk",
     "output/paths.lsrk",
     "output/publish.lsrk",
+    "output/result.lsrk",
     "output/unicode.lsrk",
+    "output/workers.lsrk",
     "publication/vendor/plan/debug.lsrk",
     "publication/tag.lsrk",
     "publication/script.lsrk",
@@ -665,6 +717,9 @@
     "publication/identity.lsrk",
     "publication/effects.lsrk",
     "publication/refusal.lsrk",
+    "design/design_rows.lsrk",
+    "design/errors.lsrk",
+    "design/imports.lsrk",
     "design/lookup.lsrk",
     "design/policy.lsrk",
     "design/range.lsrk",
@@ -673,13 +728,14 @@
     "design/session.lsrk",
     "design/sources.lsrk",
     "design/storage.lsrk",
+    "design/styles.lsrk",
     "design/verdict.lsrk"
   ],
   "sha256": {
     "images.lsrk": "e59bed971bae9f5618c93b77458f42accae63d63ccf54162b6f42175a8a021fc",
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
     "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-    "webjoined.lsrk": "d2822e0661bb086f5a775a663a4601645161f14bba7672fdcf6cc002011410bd"
+    "webjoined.lsrk": "52ffd0c27f1b1b7b91f10f35b5f10d7e5e75cb7db2a274dc43e2edd57121b6b8"
   },
   "failure": "Command '['$LASER', 'verify', PosixPath('$TMPDIR/joined/webjoined.lsrk'), '--target=native64', '--lean', '--json']' returned non-zero exit status 1.\n{\"scope\":\"portable-k\",\"assembly_verified\":false,\"ok\":false,\"certify_ok\":false,\"verification_mode\":\"lean4\",\"postconditions_ok\":true,\"postconditions\":[],\"certification_details\":[],\"certification_errors\":[\"images.lsrk: K line 6: [LSR0102] unknown K function `cl_text`\",\"images.lsrk: K line 7: [LSR0102] unknown K function `cl_same`\",\"images.lsrk: K line 8: [LSR0102] unknown K function `cl_same`\",\"images.lsrk: K line 9: [LSR0102] unknown K function `cl_same`\",\"images.lsrk: K line 17: [LSR0102] unknown K function `cl_text`\",\"images.lsrk: K line 17: [LSR0102] unknown identifier `CL_NONE`\",\"images.lsrk",
   "lead": {
@@ -689,7 +745,7 @@
       "facts",
       "bindings"
     ],
-    "identical_vendor_declarations": 0,
+    "identical_vendor_declarations": 5,
     "sources": [
       "sanitize/vendor/base/ascii.lsrk",
       "sanitize/vendor/contract/shared.lsrk",
@@ -769,31 +825,37 @@
       "bindings/rows.lsrk",
       "bindings/style.lsrk",
       "bindings/selection.lsrk",
-      "bindings/versions.lsrk"
+      "bindings/versions.lsrk",
+      "bindings/linked/inline.lsrk",
+      "bindings/exclusions.lsrk",
+      "bindings/rowplan.lsrk",
+      "bindings/writers.lsrk",
+      "bindings/membership.lsrk",
+      "bindings/parts.lsrk"
     ],
     "sha256": {
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "e5c6accc289cf9fcfde0ba3b52d9b37491d49f2283bdd01c279e7bb42fbada09"
+      "webjoined.lsrk": "d8d826a70bba2a95ba3cb845ff14c3478e3e86f3c3db8c80c7ffdb07f4606690"
     },
     "native64": {
-      "approved": 5341,
-      "residual": 2933
+      "approved": 5618,
+      "residual": 3022
     },
     "wasm32": {
-      "approved": 5341,
-      "residual": 2933
+      "approved": 5618,
+      "residual": 3022
     },
     "public_functions": {
       "embed": 10,
       "sanitize": 26,
       "facts": 39,
-      "bindings": 29
+      "bindings": 39
     },
     "embed": {
       "calls": 189,
-      "bytes": 596244
+      "bytes": 622079
     }
   },
   "with_expressions": {
@@ -807,7 +869,7 @@
       "bindings",
       "shapes"
     ],
-    "identical_vendor_declarations": 0,
+    "identical_vendor_declarations": 9,
     "sources": [
       "sanitize/vendor/base/ascii.lsrk",
       "sanitize/vendor/contract/shared.lsrk",
@@ -920,6 +982,8 @@
       "windows/bytes.lsrk",
       "windows/cold.lsrk",
       "windows/grouped.lsrk",
+      "windows/support/delivered-wire.lsrk",
+      "windows/vendor/engine/core-regions/delivered.lsrk",
       "windows/lazy.lsrk",
       "windows/lazy_runtime.lsrk",
       "windows/reach.lsrk",
@@ -935,6 +999,9 @@
       "windows/index.lsrk",
       "windows/literal.lsrk",
       "windows/specialize.lsrk",
+      "windows/cache.lsrk",
+      "windows/guards.lsrk",
+      "windows/choices.lsrk",
       "bindings/emit.lsrk",
       "bindings/hooks.lsrk",
       "bindings/queries.lsrk",
@@ -968,11 +1035,16 @@
       "bindings/vendor/engine/core-eval/traps.lsrk",
       "bindings/constants.lsrk",
       "bindings/answer.lsrk",
-      "bindings/vendor/engine/core-regions/delivered.lsrk",
       "bindings/rows.lsrk",
       "bindings/style.lsrk",
       "bindings/selection.lsrk",
       "bindings/versions.lsrk",
+      "bindings/linked/inline.lsrk",
+      "bindings/exclusions.lsrk",
+      "bindings/rowplan.lsrk",
+      "bindings/writers.lsrk",
+      "bindings/membership.lsrk",
+      "bindings/parts.lsrk",
       "shapes/arms.lsrk",
       "shapes/bake.lsrk",
       "shapes/bindings.lsrk",
@@ -993,7 +1065,7 @@
     "sha256": {
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "48fe18b1c1c45888f6a845abee14bf9a8bb007d4121f2143e7eb5b96c1743eec"
+      "webjoined.lsrk": "e6e25bd2532022aa7047fd8a20455e7701126753b5440f2d9bc52a2d512e66e8"
     },
     "failure": "Command '['$LASER', 'verify', PosixPath('$TMPDIR/joined/webjoined.lsrk'), '--target=native64', '--lean', '--json']' returned non-zero exit status 1.\n{\"scope\":\"portable-k\",\"assembly_verified\":false,\"ok\":false,\"certify_ok\":false,\"verification_mode\":\"lean4\",\"postconditions_ok\":true,\"postconditions\":[],\"certification_details\":[{\"module\":\"webjoined\",\"fn\":\"web_expressions_copy\",\"fn_id\":485,\"kind\":\"cutpoint\",\"claim\":null,\"k_declaration_line\":8598,\"blocked_by_cutpoint\":false,\"display_name\":\"web_expressions_copy\"},{\"module\":\"webjoined\",\"fn\":\"web_expressions_render\",\"fn_id\":486,\"kind\":\"cutpoint\",\"claim\":null,\"k_declaration_line\":8607,\"blocked_by_cutpoint\":false,\"display_name\":\"web_expressions_render\"},{\"module\":\"webjoined\",\"fn\":\"web_expressions_read"
   },
@@ -1007,7 +1079,7 @@
       "bindings",
       "shapes"
     ],
-    "identical_vendor_declarations": 0,
+    "identical_vendor_declarations": 5,
     "sources": [
       "sanitize/vendor/base/ascii.lsrk",
       "sanitize/vendor/contract/shared.lsrk",
@@ -1127,6 +1199,12 @@
       "bindings/style.lsrk",
       "bindings/selection.lsrk",
       "bindings/versions.lsrk",
+      "bindings/linked/inline.lsrk",
+      "bindings/exclusions.lsrk",
+      "bindings/rowplan.lsrk",
+      "bindings/writers.lsrk",
+      "bindings/membership.lsrk",
+      "bindings/parts.lsrk",
       "shapes/arms.lsrk",
       "shapes/bake.lsrk",
       "shapes/bindings.lsrk",
@@ -1147,7 +1225,7 @@
     "sha256": {
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "45efb092aaa2a765da49afac7b730613fbca9c1afa789529f121ef8d04316063"
+      "webjoined.lsrk": "cf669c477c3b2c5a30bc904d46ffc48411ef04eda339a43a88d3c364b8f9fc19"
     },
     "failure": "Command '['$LASER', 'verify', PosixPath('$TMPDIR/joined/webjoined.lsrk'), '--target=native64', '--lean', '--json']' returned non-zero exit status 1.\n{\"scope\":\"portable-k\",\"assembly_verified\":false,\"ok\":false,\"certify_ok\":false,\"verification_mode\":\"lean4\",\"postconditions_ok\":true,\"postconditions\":[],\"certification_details\":[{\"module\":\"webjoined\",\"fn\":\"web_expressions_copy\",\"fn_id\":485,\"kind\":\"cutpoint\",\"claim\":null,\"k_declaration_line\":8598,\"blocked_by_cutpoint\":false,\"display_name\":\"web_expressions_copy\"},{\"module\":\"webjoined\",\"fn\":\"web_expressions_render\",\"fn_id\":486,\"kind\":\"cutpoint\",\"claim\":null,\"k_declaration_line\":8607,\"blocked_by_cutpoint\":false,\"display_name\":\"web_expressions_render\"},{\"module\":\"webjoined\",\"fn\":\"web_expressions_read"
   },
@@ -1161,7 +1239,7 @@
       "bindings",
       "shapes"
     ],
-    "identical_vendor_declarations": 0,
+    "identical_vendor_declarations": 9,
     "sources": [
       "sanitize/vendor/base/ascii.lsrk",
       "sanitize/vendor/contract/shared.lsrk",
@@ -1249,6 +1327,8 @@
       "windows/bytes.lsrk",
       "windows/cold.lsrk",
       "windows/grouped.lsrk",
+      "windows/support/delivered-wire.lsrk",
+      "windows/vendor/engine/core-regions/delivered.lsrk",
       "windows/lazy.lsrk",
       "windows/lazy_runtime.lsrk",
       "windows/reach.lsrk",
@@ -1264,6 +1344,9 @@
       "windows/index.lsrk",
       "windows/literal.lsrk",
       "windows/specialize.lsrk",
+      "windows/cache.lsrk",
+      "windows/guards.lsrk",
+      "windows/choices.lsrk",
       "bindings/emit.lsrk",
       "bindings/hooks.lsrk",
       "bindings/queries.lsrk",
@@ -1298,11 +1381,16 @@
       "bindings/vendor/engine/core-eval/traps.lsrk",
       "bindings/constants.lsrk",
       "bindings/answer.lsrk",
-      "bindings/vendor/engine/core-regions/delivered.lsrk",
       "bindings/rows.lsrk",
       "bindings/style.lsrk",
       "bindings/selection.lsrk",
       "bindings/versions.lsrk",
+      "bindings/linked/inline.lsrk",
+      "bindings/exclusions.lsrk",
+      "bindings/rowplan.lsrk",
+      "bindings/writers.lsrk",
+      "bindings/membership.lsrk",
+      "bindings/parts.lsrk",
       "shapes/arms.lsrk",
       "shapes/bake.lsrk",
       "shapes/bindings.lsrk",
@@ -1323,28 +1411,28 @@
     "sha256": {
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "2caef9c0bb573c6e8f7484174d93bfd38308d0f8eb22ebe6b4407aca4a30d9d0"
+      "webjoined.lsrk": "2925b06626fd6da0c7929dc210fa8c5ee15bbfe77de0baab58720be251bd329c"
     },
     "native64": {
-      "approved": 10461,
-      "residual": 4247
+      "approved": 10905,
+      "residual": 4424
     },
     "wasm32": {
-      "approved": 10461,
-      "residual": 4247
+      "approved": 10905,
+      "residual": 4424
     },
     "public_functions": {
       "embed": 10,
       "sanitize": 26,
       "facts": 39,
       "derives": 34,
-      "windows": 62,
-      "bindings": 29,
+      "windows": 81,
+      "bindings": 39,
       "shapes": 1
     },
     "embed": {
       "calls": 189,
-      "bytes": 1109211
+      "bytes": 1147869
     },
     "replay": {
       "derives": 4,
