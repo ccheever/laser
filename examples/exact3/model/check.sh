@@ -15,7 +15,8 @@ bash oracle/json.sh
 bash oracle/slice.sh > "$S/slice.log"
 "$LASER" verify "$S/model.lsrk" --lean --target=native64 --json > "$S/verify.json"
 mkdir -p "$S/adapter"
-bash oracle/native.sh vectors codec loans search cap protocol adapter/growth
+bash oracle/native.sh vectors codec loans search cap protocol adapter/growth adapter/methods
+"$S/adapter/methods" > "$S/reference-methods.log" 2>"$S/reference-method-events"
 "$S/adapter/growth" > "$S/reference-growth.log"
 "$S/protocol" > "$S/reference-protocol.log"
 bash oracle/generated.sh | tee "$S/generated.log"

@@ -359,8 +359,8 @@ fn main() {
                     "]".repeat(20000)
                 )
                 .into_bytes();
-            } else if i == 258 && mode == 16 {
-                data = format!("[1,2,[\"{}\"],3]", "a".repeat(65536)).into_bytes();
+            } else if (i == 258 || i == 259) && mode == 16 {
+                data = format!("[1,2,[\"{}\"],3]", "a".repeat(if i == 259 { 2 << 20 } else { 65536 })).into_bytes();
             } else {
                 match (x >> 16) % 12 {
                     0 => data.truncate(j),

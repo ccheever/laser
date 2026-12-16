@@ -12,6 +12,8 @@ shutil.copytree(s/'integrated',root,dirs_exist_ok=True)
 env=dict(os.environ,CARGO_TARGET_DIR=str(s/'skip-target'))
 env.pop('MODEL_SKIP',None)
 env.pop('MODEL_PAD',None)
+for key in ('MODEL_SKIP_AT','MODEL_RETURN_RUST','MODEL_ANSWER'):
+    env.pop(key,None)
 from pad import pad
 pad(root)
 entries=set()
@@ -23,6 +25,10 @@ def gate(match):
         key='&format!("'+name+'/{mode}")'
     return declaration+f'''
     let call: &str = {key};
+    if crate::skip_at() {{
+        eprintln!("skipped {{call}}");
+        return Ok(Default::default());
+    }}
     if let Ok(skip) = std::env::var("MODEL_SKIP") {{
         if call == skip {{
             eprintln!("skipped {{call}}");
@@ -35,6 +41,15 @@ def gate(match):
 for name in ('model.rs','bridge.rs','faulty.rs'):
     f=root/'model-k'/name
     f.write_text(re.sub(r'^(pub fn (model_\w+)\(.*? -> Result<.*? \{)',gate,f.read_text(),flags=re.M))
+with (root/'model-k/model.rs').open('a') as bindings:
+    bindings.write("""
+pub(crate) fn skip_at() -> bool {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static INDEX: AtomicUsize = AtomicUsize::new(1);
+    let Ok(skip) = std::env::var("MODEL_SKIP_AT") else { return false; };
+    INDEX.fetch_add(1, Ordering::Relaxed) == skip.parse::<usize>().unwrap()
+}
+""")
 cargo=['cargo','build','--offline','--locked','--release','-p','exact-model','--message-format=json']
 with (s/'skip-artifacts').open('w') as manifest:
     subprocess.run(cargo,cwd=root,env=env,stdout=manifest,check=True)
@@ -78,3 +93,6 @@ p=subprocess.run(['cargo','test','--offline','--locked','--release','-p','exact-
 (s/'skip-fault.log').write_bytes(p.stdout+p.stderr)
 assert p.returncode==101 and b'skipped model_fault_session/2' in p.stderr and b'1 failed' in p.stdout
 print('refused skip model_fault_session/2')
+
+from methods import check
+check(root,s,env,cargo)
