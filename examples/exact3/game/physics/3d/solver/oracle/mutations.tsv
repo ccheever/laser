@@ -32,3 +32,10 @@ body_bit@gather	var bit: u32=0	var bit: u32=1
 body_moving@gather	bit=1	bit=0
 body_work@gather	return p3_gather_take(edit work:)	return 0
 body_capacity@gather	count>loan.len	count>=loan.len
+sweep_extent@sweeps	count>loan.len	count>=loan.len
+sweep_start@sweeps	start>pairs.len	start>=pairs.len
+sweep_space@sweeps	count>(pairs.len-start)/2	count>=(pairs.len-start)/2
+sweep_support@sweeps	row.support>3	row.support>=3
+sweep_gather@sweeps	if not p3_sweep_append(edit rows:, row:, bodies:): return false	if false: return false
+sweep_a@sweeps	=accepted.a	=accepted.b
+sweep_b@sweeps	=accepted.b	=accepted.a

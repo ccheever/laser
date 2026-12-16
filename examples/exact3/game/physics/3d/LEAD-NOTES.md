@@ -524,3 +524,10 @@ when a slot is outside the body arena.
 
 For `src/step.rs` (1,063), retain these rows until the response is
 settled. Use `p3_sweep_clear` when starting a fresh attempt.
+
+### solver island input adoption
+
+`src/solver.rs` now uses `p3_solver_sweep_pairs` from
+`solver/sweeps.lsrk`. Pass the gathered body count and the number
+of words already written for contacts. K validates every sweep
+before it writes the first new endpoint.

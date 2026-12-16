@@ -12,8 +12,8 @@ fn wide_bytes(rows:usize,bodies:usize)->u64{
 }
 fn compute_islands(s:&mut SolverScratch){
     let dynamic:Vec<_>=solver_motion(&s.bodies);
-    let pairs:Vec<_>=s.rows.iter().map(|r|r.ids).chain(s.ccd.sweeps.iter().map(|s|s.1))
-        .flatten().map(|i|u32::try_from(i).unwrap()).collect();
+    let mut pairs:Vec<_>=s.rows.iter().flat_map(|r|r.ids).map(|i|u32::try_from(i).unwrap()).collect();
+    solver_sweep_pairs(s,&mut pairs);
     let mut roots=vec![0;dynamic.len()];
     assert!(kg::p3_islands(&dynamic,&pairs,&mut roots).unwrap());
     s.roots.clear();

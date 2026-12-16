@@ -41,6 +41,34 @@ fn p3_ot_gather(d: Slice[u8], m: u32, raw: bool, edit dyns: Slice[u32]) -> bool:
 			dyns[base+k]=result[k]
 	return true
 
+fn p3_ot_pairs(d: Slice[u8], offset, count, bodies, start: u32, edit pairs: Slice[u32]) -> bool:
+	facets fuel
+	var loan: FixedArray[P3SweepRow,4]=fixed_new()
+	var short: FixedArray[u32,10]=fixed_new()
+	short[0]=99
+	if p3_solver_sweep_pairs(loan: loan.as_slice(), count: 5, bodies:, start: 0, edit pairs: short.as_mut_slice()): return false
+	if p3_solver_sweep_pairs(loan: loan.as_slice(), count: 0, bodies:, start: 11, edit pairs: short.as_mut_slice()): return false
+	if p3_solver_sweep_pairs(loan: loan.as_slice(), count: 1, bodies:, start: 9, edit pairs: short.as_mut_slice()): return false
+	var row=p3_sweep_create(low: 1, high: 4294967297, low_part: 3, high_part: 0, a: 0, b: 1, restitution: 0.5, x: 7.0, y: 2.0, z: -3.0, support: 0)
+	loan[0]=row
+	row.support=4
+	loan[1]=row
+	if p3_solver_sweep_pairs(loan: loan.as_slice(), count: 2, bodies:, start: 0, edit pairs: short.as_mut_slice()): return false
+	row.support=3
+	row.b=bodies
+	loan[1]=row
+	if p3_solver_sweep_pairs(loan: loan.as_slice(), count: 2, bodies:, start: 0, edit pairs: short.as_mut_slice()): return false
+	if short[0]!=99: return false
+	for i in 0..<count:
+		row.a=p3_ot_u(d:, i: offset+i*2)
+		row.b=p3_ot_u(d:, i: offset+i*2+1)
+		row.support=i
+		loan[i]=row
+	if not p3_solver_sweep_pairs(loan: loan.as_slice(), count:, bodies:, start:, edit pairs:): return false
+	for i in 0..<(2*count):
+		if pairs[start+i]!=p3_ot_u(d:, i: offset+i): return false
+	return true
+
 @export_abi
 pub fn p3_probe_solver(d: Slice[u8]) -> u32:
 	facets fuel
@@ -59,7 +87,7 @@ pub fn p3_probe_solver(d: Slice[u8]) -> u32:
 	for i in 0..<n:
 		pairs[2*i]=data[i*12]
 		pairs[2*i+1]=data[i*12+1]
-	for i in 0..<(2*extra): pairs[2*n+i]=p3_ot_u(d:, i: start+12*n+i)
+	if not p3_ot_pairs(d:, offset: start+12*n, count: extra, bodies: m, start: 2*n, edit pairs: pairs.as_mut_slice().take_mut(2*(n+extra))): return 14
 	let dynamic=dyns.as_slice().take(m)
 	if not p3_islands(dynamic:, pairs: pairs.as_slice().take(2*(n+extra)), edit roots: roots.as_mut_slice().take_mut(m)): return 2
 	let at=start+12*n+2*extra

@@ -27,6 +27,7 @@ def paths(group):
         result.append(Path("shared/body.lsrk"))
     if group=="solver":
         result.append(Path("shared/solver_bodies.lsrk"))
+        result.append(Path("shared/sweeps.lsrk"))
     if group=="geometry":
         result.append(Path("shared/scratch.lsrk"))
         result.append(Path("shared/part.lsrk"))

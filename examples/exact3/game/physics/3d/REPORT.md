@@ -647,3 +647,14 @@ key slot has no observable effect. See `geometry/owned-survivors.tsv`.
 The expanded Wasm boundary check made 104 calls and distinguished 15
 of 19 changes, including the capture guard. It also checked that
 rejected inputs left the result unchanged.
+
+## Drift.sweeps adoption
+
+The solver projection passed 304 vectors on native, Wasm and three
+arms. All 41 targeted edits were rejected. Replacing the new
+`solver_sweep_pairs` result changed 73
+cases. Both targets approved 740 sites and retained
+184 in this group. The joined build approved
+4,305 sites and retained 1,738 per target.
+Rust still holds the enclosing transaction between calls. No additional
+file was marked complete.

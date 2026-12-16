@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("packs","rows")
-faults={"solver_motion":"vec![0;bodies.len()]","wide_bytes":"0","compute_islands":"{s.roots=(0..s.bodies.len()).collect();}",
+faults={"solver_sweep_pairs":"()","solver_motion":"vec![0;bodies.len()]","wide_bytes":"0","compute_islands":"{s.roots=(0..s.bodies.len()).collect();}",
         "order_projection":"{self.sequence=(0..self.rows.len()).collect();0}",
         "arrangement":"false","form_groups":"()"}
 def install(src,skip=False):
@@ -21,6 +21,7 @@ def install(src,skip=False):
     s=p.read_text()
     bridge=Path(__file__).with_name("adapter").joinpath("bridge.rs").read_text()
     bridge+=Path(__file__).with_name("adapter").joinpath("loan.rs").read_text()
+    bridge+=Path(__file__).with_name("adapter").joinpath("sweeps.rs").read_text()
     if skip:
         for name,ret in faults.items():
             at=bridge.index("{",bridge.index("fn "+name+"("))+1

@@ -85,6 +85,10 @@
       "exit": 0
     },
     {
+      "command": "env P3_FAULT=solver_sweep_pairs ./record",
+      "exit": 0
+    },
+    {
       "command": "env P3_FAULT=solver_motion ./record",
       "exit": 0
     },
@@ -267,27 +271,64 @@
     {
       "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/solver/oracle/vectors.txt p3_fault_9_probe_solver",
       "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/solver/oracle/vectors.txt p3_fault_10_probe_solver",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/solver/oracle/vectors.txt p3_fault_11_probe_solver",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/solver/oracle/vectors.txt p3_probe_solver",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/solver/oracle/vectors.txt p3_fault_0_probe_solver",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/solver/oracle/vectors.txt p3_fault_1_probe_solver",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/solver/oracle/vectors.txt p3_fault_2_probe_solver",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/solver/oracle/vectors.txt p3_fault_3_probe_solver",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/solver/oracle/vectors.txt p3_fault_4_probe_solver",
+      "exit": 1
     }
   ],
   "vectors": {
     "order": 304
   },
-  "sha256": "90e0382443af5f8006a11044e92513e95bcc1f5bcccbf25feba7847a6ea993ee",
+  "sha256": "a7cebf46a786fd541b03498deeee6744fa3a504e863ea01f9316089af87942df",
   "vectors_sha256": "7012f06e44f8c6767e025f4e8e496b566262f154cd0b3d76f6940fbfd49bf79e",
   "wasm_vectors": 304,
   "three_arm_tests": 304,
   "native64": {
-    "approved": 731,
-    "residual": 178
+    "approved": 740,
+    "residual": 184
   },
   "wasm32": {
-    "approved": 731,
-    "residual": 178
+    "approved": 740,
+    "residual": 184
   },
   "rust_vectors": 304,
   "native_adapter": {
     "rows": 304,
     "bypass_differences": {
+      "solver_sweep_pairs": 73,
       "solver_motion": 282,
       "wide_bytes": 304,
       "compute_islands": 263,
@@ -330,6 +371,13 @@
     "body_bit",
     "body_moving",
     "body_work",
-    "body_capacity"
+    "body_capacity",
+    "sweep_extent",
+    "sweep_start",
+    "sweep_space",
+    "sweep_support",
+    "sweep_gather",
+    "sweep_a",
+    "sweep_b"
   ]
 }
