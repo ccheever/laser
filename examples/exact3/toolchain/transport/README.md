@@ -162,7 +162,10 @@ op 7 borrows its hash and size. Words 8 through 13 retain the size,
 transfer phase, hash, bytes and file IDs and validity of the pin.
 Ops 2 and 3 invoke the fetch
 and unpack callbacks. Op 4 requests manifest commit, component and
-part count. Op 5 compares one core pin's presence, digest and size.
+part count. Op 5 compares the key, digest and size of the next pair.
+The K commit table and the foreign BTreeMap iterator both use ascending
+UTF-8 byte order. After an equal count, equality of every pair proves
+the same membership as a lookup for every key.
 Only op 6 transfers bytes and extracted files to the accept callback.
 Completion tag 1 names a fetch or unpack error with the archive hash,
 2 is a manifest mismatch and 3 preserves the accept callback's full
@@ -183,7 +186,10 @@ development CA bundle variable first, then the curl compatibility
 variable. An empty value still wins. A disabled policy reads neither.
 
 xtc_transport_route takes the object ordinal from the wire table, a
-remote flag, an optional size and an initially zero eleven-word job.
+remote flag, an optional size, a seven-byte label loan and an initially
+zero twelve-word job. Word 11 publishes the progress label length.
+xtc_transport_ca writes the environment key after a one-byte length in
+a 26-byte loan. The Rust caller performs one lookup per requested key.
 Requests 1 through 4 select local head, optional confined metadata,
 record and blob reads. Requests 5 and 6 call required and optional
 downloads. Words 3 through 6 select byte limit, missing and bounds
@@ -213,9 +219,10 @@ That comparison does not exercise a Linux TLS installation.
 
 xtc_pem_certificates borrows up to 4 MiB of input and two private
 byte loans of the same length. Give it three header words and an
-offset and length pair for each possible section, at most one pair
-per 53 bytes. Result zero publishes the count in word 0 and spans
-in words 3 onward, in input order. A first error invalidates every
+editable slice of XtcSpan from the shared types module, one slot for
+each 53 input bytes. On success word 0 publishes the count of spans
+in input order. The TLS builder borrows each range of the same DER
+buffer directly. A first error invalidates every
 earlier output. Pass its tag, the input and header to xtc_pem_error
 to render the reason. Tag 255 means invalid loan sizes.
 
@@ -325,10 +332,10 @@ buffers on failure, and a timed-out worker drops its own handle.
 |---|---|---|
 | fetch Origin::{Directory, Url}, open | transport_policy, XtcOrigin, transport_route | K selects the route. Storage checks the location. The host keeps the Arc or URL loan. |
 | Directory, Download | transport_step, transport_url, transport_ca | K retains the policy, directory and worker leases, orders reads and chooses CA probes. Host supplies worker, clock, path and stream handles. |
-| Origin::{head, optional_trust, optional_catalog_page, record, archive} | transport_name, transport_route | K names, validates and bounds each object, including optional absence. |
-| Deadline(Instant), new, remaining, run | transport_timeout, transport_remaining, transport_step | K owns the schedule and result release. The host samples Instant and waits. |
+| Origin::{head, optional_trust, optional_catalog_page, record, archive} | transport_name, transport_route | K names, labels, validates and bounds each object, including optional absence. |
+| Deadline(Instant), new, remaining, run | transport_timeout, transport_remaining, transport_step | K owns the schedule and result release. The host samples Instant against a call-local reference and waits. |
 | http validate_origin_url | http_validate_origin_url | K trust validator borrows UTF-8. |
-| get_bounded, get_bounded_optional | http_attempt, roots_step, bundle_step, pem_certificates, http_step, http_error | K selects options, controls body offsets and refuses errors. Host holds the socket, TLS library and byte storage. |
+| get_bounded, get_bounded_optional | http_attempt, roots_step, bundle_step, pem_certificates, http_step, http_error | K selects options, controls body offsets, writes DER spans and reports errors. Host holds the socket, TLS library and byte storage. |
 | release ReleaseHead, ReleaseReceipt | vendor API and release_verify_head | API reexports. K decodes head fields. Receipt storage belongs to the API consumer. |
 | HEAD_FILE, HEAD_LIMIT, RECORD_LIMIT, QUALIFICATION_LIMIT | transport_name, transport_route, publisher qualification limit | Rust constants remain public. K uses the corresponding file name and bounds. |
 | read, read_at, read_initial_root, read_record, read_blob | release_read_step, release_read_reason, transport_name | K orders bounded reads. K projects initial-root prefixes and selects the record parent. Host supplies parent handles. |
@@ -336,11 +343,11 @@ buffers on failure, and a timed-out worker drops its own handle.
 | commit_path, commit_name, blob_path, blob_name | transport_name | K builds the bytes. Rust presents PathBuf. |
 | signature_hex, decode, signed_message, verify_head | release_signature_hex, release_decode, release_signed_message, release_verify_head | K writes and verifies the signed bytes. Caller keeps the result. |
 | CommitRecord, commit, parse, core_hash, core_bytes, target, tree, version, parts_map | release_parse_record, XtcCommit, XtcArchive | K decodes and validates. Retain the decoded spans and publish sorted slot IDs for archive traversal. Materialize the public map on request. |
-| VerifiedArchive::{hash, bytes, files}, CommitRecord::{verify_archives, verify_selected_archives} | release_archives_step | K selects parts and orders fetch, unpack and acceptance. Callback takes the verified values. |
+| VerifiedArchive::{hash, bytes, files}, CommitRecord::{verify_archives, verify_selected_archives} | release_archives_step | K selects parts, compares ordered manifest keys and pins, and orders fetch, unpack and acceptance. Callback takes the verified values. |
 | is_valid_semver_label | release_is_valid_semver_label | K borrows the supplied label. |
 | staged_file, sync_after_replace | release_stage | K orders writes, permissions, sync and cleanup. Host owns the named temporary file primitive. |
 
-The scaffold has 4,206 oracle lines and 1,488 adapter lines
+The scaffold has 4,679 oracle lines and 1,513 adapter lines
 by the lead's `oracle/lines.py` convention. Neither counts toward coverage.
 The baseline workload is a batch of release label validations, with
 alternating Rust and K order. Report paired elapsed times, result counts
@@ -361,9 +368,22 @@ pinned tree.
 
 Use `./check.sh build` without a Rust tree, `./check.sh native` for a
 fresh comparison with Rust, `./check.sh replay` for committed vectors,
-`./check.sh controls` for one skip and one substitution per export,
-`./oracle/sweep.sh bundle roots stage archives wire route deadline record read` for the edited source samples
-and `./check.sh bench` for the label workload.
+`./check.sh controls` for binding influence tests and `./check.sh bench`
+for the label workload. Controls take their entry list from the Rust
+adapter, cross-check the K exports, perturb the first selected result
+and link a separate stock-return build for each entry. The probe must
+fail on the changed result. If the build discards it and returns the
+recorded stock scalar, that same probe must lose its effect.
+
+Use `./check.sh quick pem`, `./check.sh quick archives` or
+`./check.sh quick route` for the corresponding Rust fixture and 10,000
+draws per generated family. These runs do not publish full receipts.
+For changed files, run `./oracle/sweep.sh pem archives route` with just
+the affected stems. Each sample starts with `./check.sh fast STEM`,
+which uses that file's fixed answers and guards in Wasm. Survivors
+run the complete fixed Wasm replay. Keep the compiler, source,
+vector, script, shared and vendor hashes with the sample results.
+Six-fault samples from earlier passes are marked historical.
 
 
 Use `./check.sh differential` to rerun the full differential including

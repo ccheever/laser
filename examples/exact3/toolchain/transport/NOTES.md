@@ -20,6 +20,15 @@ does not cancel a kernel operation already in progress.
 
 ## For the lead
 
+Regenerate the native bindings before linking. The export set is unchanged.
+xtc_pem_certificates takes an extra editable XtcSpan slice declared in
+types.lsrk. xtc_release_archives_step takes two more byte slices for
+the expected and observed part names. xtc_transport_route takes a
+seven-byte label destination and a twelve-word job. xtc_transport_ca
+takes a 26-byte key destination. The production driver and Wasm replay
+both use these signatures. Other groups do not call these four exports.
+
+
 Keep the existing shared types. When staging the transport-only graph
 in oracle/source.py, copy shared/parts/xtc_parts.lsrk, shared/lease.lsrk
 and shared/paths/paths.lsrk next to xtc.lsrk. The group check already
@@ -86,7 +95,7 @@ testing. See transport/oracle/integration.py.
 The original Unix crate suite hit 29 of 32 transport host entries.
 xtc_release_decode, xtc_release_read_reason and xtc_roots_text remain
 unreached. Keep them in the contract. The separate controls caught
-one skip and one changed answer for each of the 32. Set the expected
+skips, changed answers and separately linked stock returns for all 32. Set the expected
 transport seed count to 210 when rechecking this group. Rebuild shared
 receipts on the same host as the group check. The copies tracked here
 in the parent directory record a different macOS version.

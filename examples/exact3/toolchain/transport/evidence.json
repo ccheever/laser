@@ -22,7 +22,7 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "fe02d0b766d468d1852c9c14cd5d04531796aeb5998653a9082f14a33ff8fa89",
+  "source_sha256": "80e58407b3be8c96e72e99851aaecf6c649278331b2e5c07734c1e35e17063e5",
   "rungs": {
     "1": {
       "commands": [
@@ -1093,8 +1093,8 @@
           "seed": 209
         }
       ],
-      "approved": 2734,
-      "residual": 1359
+      "approved": 2749,
+      "residual": 1354
     },
     "2": {
       "commands": [
@@ -2253,126 +2253,147 @@
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 191",
+          "witness": "dffafab45531dc648d6a14b9472bc6a56cf1aab18da34b401a055a6bff4d4313",
           "seed": 157
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 215",
+          "witness": "4bd1016e5f1efa957f52eb9078bdc01d5a62847c762a3a0d9f75d2816a9ae03e",
           "seed": 158
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 1",
+          "witness": "private",
           "seed": 159
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 197",
+          "witness": "1a9a471a1defbd2cb8aa6e7be7da12446c9f569959b505b0a9790f19c1fda196",
           "seed": 160
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 191",
+          "witness": "dffafab45531dc648d6a14b9472bc6a56cf1aab18da34b401a055a6bff4d4313",
           "seed": 161
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 1",
+          "witness": "private",
           "seed": 162
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 292",
+          "witness": "4d41c27235dfa21038c7af682d22110cd52354019071bdbc2432e254f8333507",
           "seed": 163
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 282",
+          "witness": "5e77957e1fad463fabd1012fb7e7d87611942a8383da90cdc91b594d034f6f97",
           "seed": 164
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 292",
+          "witness": "4d41c27235dfa21038c7af682d22110cd52354019071bdbc2432e254f8333507",
           "seed": 165
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 227",
+          "witness": "62280ae0883a3962d1876e56313481c5475fb7a79c56770c752d4d3e02ff699c",
           "seed": 166
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 271",
+          "witness": "1df8aea24056b5e8b57fe574cbc83b4f94729edff9212f31e00236a85d20a21d",
           "seed": 167
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 275",
+          "witness": "db7c71eb63a4540d1e194d7098cb5aa9e64c304581cc88899ef301a39c6f20be",
           "seed": 168
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 276",
+          "witness": "aad85f414796b1154eac2e2d40350f5901dde223f18aa65992a551aab783bb7b",
           "seed": 169
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 1",
+          "witness": "private",
           "seed": 170
         },
         {
           "command": "node run.js",
           "exit": 1,
           "expected": "transport assertion 1",
+          "witness": "private",
           "seed": 171
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 162",
+          "expected": "transport assertion 170",
+          "witness": "826800259d8f743f874451af100db82ce98cbbf98fa0d6c68ee51b87ae4869a4",
           "seed": 172
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 168",
+          "expected": "transport assertion 175",
+          "witness": "3123d927f8524cb769891f89a225f7397e13cf5cb720c78c983f5a0951372fdb",
           "seed": 173
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 161",
+          "expected": "transport assertion 169",
+          "witness": "038bf499abb6ab74ce77133d2661fabaeb153c1fc98d8e1fd4d9deeb3b37d065",
           "seed": 174
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 161",
+          "expected": "transport assertion 169",
+          "witness": "038bf499abb6ab74ce77133d2661fabaeb153c1fc98d8e1fd4d9deeb3b37d065",
           "seed": 175
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 161",
+          "expected": "transport assertion 169",
+          "witness": "038bf499abb6ab74ce77133d2661fabaeb153c1fc98d8e1fd4d9deeb3b37d065",
           "seed": 176
         },
         {
           "command": "node run.js",
           "exit": 1,
-          "expected": "transport assertion 163",
+          "expected": "transport assertion 171",
+          "witness": "1f96382aed5ca77d99875fb907561c21cda584fa14206f3e69e545ad01be3609",
           "seed": 177
         },
         {
@@ -2674,17 +2695,144 @@
           "seed": 8390876182755700594
         }
       ],
-      "impact_sha256": "6b97c7d458e6d76851698e9dfaebdd472b1b221bfff105d86aed6c04c9f97682",
-      "controls": 64,
+      "adapter_entries": 32,
+      "stock_substitutions_refused": 32,
+      "impact_sha256": "e7d82055514aef6379a3940e023c85eb89560724f175cde2954f5676fac8ae70",
+      "controls": 128,
       "vectors": 869,
       "private_tests": 1,
       "sha256": "da009311e513191fd54efc70ef051413710031d3b26326dd5402f9edde41c1a0",
       "three_arm": 869,
       "wasm32": 869,
       "refused": 210,
-      "seeds_sha256": "2ec0ad8a7196d3fc4ab67f4dbcafa81fdb8d5517c09c25282eba372d1a79c05a",
-      "witnesses_sha256": "1884ab22676fee7acd4facff2dea31f0d5fb15b9344f36e8a486175563036088",
-      "targeted_assertions": 189,
+      "seeds_sha256": "17dbc6159cb6c518b500ba946bfac4dfc8dd23ddaf74fafdb78bde45255c91cd",
+      "witnesses_sha256": "6b05fc6232b37c6154dd9765067333f372b5448bacf731d3e5cc05d26ab373bc",
+      "targeted_assertions": 210,
+      "sweeps": {
+        "manifest": "8df9213d1cbabf2d16cc13d621d5ab2acf159044c7ff76440fc143a7c5a4310a",
+        "samples": {
+          "transport/stage.lsrk": {
+            "file": "transport/stage.lsrk",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "source_sha256": "c0c7a2266718124216e235b024fa8f2e0def129499e9fb3e856edef294b01d7c",
+            "refused": "6",
+            "survived": "0",
+            "historical": true
+          },
+          "transport/read.lsrk": {
+            "file": "transport/read.lsrk",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "source_sha256": "7861d321734efe02fd3bdde064ff9b149dceb40f2da58fc350018f489b1ff31f",
+            "refused": "6",
+            "survived": "0",
+            "historical": true
+          },
+          "transport/wire.lsrk": {
+            "file": "transport/wire.lsrk",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "source_sha256": "b05479e49cfa1c788dc45ea18bd7952a63000f3e1c333378ee2682a0f1de6a2c",
+            "refused": "6",
+            "survived": "0",
+            "historical": true
+          },
+          "transport/pem.lsrk": {
+            "file": "transport/pem.lsrk",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "source_sha256": "e8f40a158d02b66af0bf1f0ae15ab28082701924e54460b4efb96e2e090598dc",
+            "refused": "40",
+            "survived": "0",
+            "historical": false
+          },
+          "transport/route.lsrk": {
+            "file": "transport/route.lsrk",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "source_sha256": "d57fb1ce18bed0fe2915f71243dc4459a566577ad983d2965d28cb7c1611479e",
+            "refused": "39",
+            "survived": "1",
+            "historical": false
+          },
+          "transport/protocol.lsrk": {
+            "file": "transport/protocol.lsrk",
+            "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "source_sha256": "f28616889d16eb66c83e094f7a5f1a46c8f0334ffb29375b284704098b17b509",
+            "refused": "6",
+            "survived": "0",
+            "historical": true
+          },
+          "transport/roots.lsrk": {
+            "file": "transport/roots.lsrk",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "source_sha256": "3acd2b0a0e0264488e5bcbbd7ebfe8f518375d39543dfbf7e657c790edb1b80f",
+            "refused": "6",
+            "survived": "0",
+            "historical": true
+          },
+          "transport/bundle.lsrk": {
+            "file": "transport/bundle.lsrk",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "source_sha256": "56cff6f375b632a0488c5549ca783deb90d3171e720ba32d7a64657b7f0d4a69",
+            "refused": "6",
+            "survived": "0",
+            "historical": true
+          },
+          "transport/head.lsrk": {
+            "file": "transport/head.lsrk",
+            "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "source_sha256": "cf70fb082aa3eee0b289159a4dc52984bdcf58215d1e52a1a7f3269c4af3554b",
+            "refused": "5",
+            "survived": "1",
+            "historical": true
+          },
+          "transport/settings.lsrk": {
+            "file": "transport/settings.lsrk",
+            "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "source_sha256": "6dec188f9980820fd2154d11651ae6a03f9fe5bd277f4c42636e69ba11740543",
+            "refused": "6",
+            "survived": "0",
+            "historical": true
+          },
+          "transport/deadline.lsrk": {
+            "file": "transport/deadline.lsrk",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "source_sha256": "ba5d7dc422cc1cced806a4b4a56f4a997edf91f8b85b647418ce286ac39d211a",
+            "refused": "6",
+            "survived": "0",
+            "historical": true
+          },
+          "transport/record.lsrk": {
+            "file": "transport/record.lsrk",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "source_sha256": "0cedbb4dc2146d618c61190daefac30005c3e14846d3d90a26bcbe0977b1c5e3",
+            "refused": "6",
+            "survived": "0",
+            "historical": true
+          },
+          "transport/archives.lsrk": {
+            "file": "transport/archives.lsrk",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "source_sha256": "d7bea2d4866f6e215b67c932359d15e9756c6020fb36cd202c98561c662fb123",
+            "refused": "40",
+            "survived": "0",
+            "historical": false
+          },
+          "transport/errors.lsrk": {
+            "file": "transport/errors.lsrk",
+            "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "source_sha256": "0af0af13925499b54f72f9ae4dc6a1f0e8fad6539ae213ba7ee9cf0ea8199f1b",
+            "refused": "6",
+            "survived": "0",
+            "historical": true
+          },
+          "transport/request.lsrk": {
+            "file": "transport/request.lsrk",
+            "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+            "source_sha256": "0bd8bc2a31a41e85229b59309ad8824d4b71032f99254a089bf6ecce5da6067e",
+            "refused": "6",
+            "survived": "0",
+            "historical": true
+          }
+        }
+      },
       "passed": true
     },
     "3": {
@@ -2717,9 +2865,9 @@
       ],
       "status": "failed",
       "passed": false,
-      "source_sha256": "1bec03b04ff962f475e9e583036cf0b0b07a72327a7247d05909df9ada28fdb2",
-      "approved": 6686,
-      "residual": 3175,
+      "source_sha256": "eaa2fa95233c2769db374c45b07d8204c5b00824c90aa913266686e4c4b6761d",
+      "approved": 6701,
+      "residual": 3170,
       "scratch_index": true,
       "stock_manifest_checked": true,
       "exact-toolchain": {
@@ -2728,7 +2876,7 @@
         "passed": 96,
         "failed": 0,
         "ignored": 0,
-        "artifact_sha256": "af1e6a4ac694c2b09d056b816c87349a71c325e5e47f50ab84a86b0a1c1fe3c5",
+        "artifact_sha256": "3b14e1593a924d9129509dddfcf8bdd9ca048ea4bdc91868dec98e7d4a2d580c",
         "stock": {
           "exit": 0,
           "passed": 96,
@@ -2742,7 +2890,7 @@
         "failed_names": [],
         "transport_calls": {
           "xtc_bundle_reason": 1,
-          "xtc_bundle_step": 70,
+          "xtc_bundle_step": 91,
           "xtc_http_attempt": 487,
           "xtc_http_error": 1,
           "xtc_http_reason": 24,
@@ -2765,9 +2913,9 @@
           "xtc_transport_ca": 176,
           "xtc_transport_name": 193,
           "xtc_transport_policy": 131,
-          "xtc_transport_remaining": 496,
+          "xtc_transport_remaining": 503,
           "xtc_transport_route": 234,
-          "xtc_transport_step": 1515,
+          "xtc_transport_step": 1529,
           "xtc_transport_timeout": 80,
           "xtc_transport_url": 62
         },
@@ -2778,6 +2926,34 @@
           "xtc_roots_text"
         ]
       },
+      "joined_unreached": [
+        "xtc_admit_step",
+        "xtc_client_confirm",
+        "xtc_client_step",
+        "xtc_ledger_accept",
+        "xtc_ledger_line",
+        "xtc_publish_durable",
+        "xtc_publish_frame",
+        "xtc_publish_held",
+        "xtc_publish_lookup",
+        "xtc_publish_main",
+        "xtc_publish_name",
+        "xtc_publish_record_hash",
+        "xtc_publish_record_of",
+        "xtc_publish_stage",
+        "xtc_publish_staged",
+        "xtc_record_path",
+        "xtc_release_decode",
+        "xtc_release_read_reason",
+        "xtc_roots_text",
+        "xtc_signer_load",
+        "xtc_signer_name",
+        "xtc_stage_text",
+        "xtc_update_age",
+        "xtc_update_receipt",
+        "xtc_update_text"
+      ],
+      "joined_reached": 137,
       "fetch_test": {
         "xtc_http_attempt": 35,
         "xtc_http_step": 25,
@@ -2804,7 +2980,7 @@
         "passed": 166,
         "failed": 1,
         "ignored": 0,
-        "artifact_sha256": "af1e6a4ac694c2b09d056b816c87349a71c325e5e47f50ab84a86b0a1c1fe3c5",
+        "artifact_sha256": "3b14e1593a924d9129509dddfcf8bdd9ca048ea4bdc91868dec98e7d4a2d580c",
         "stock": {
           "exit": 101,
           "passed": 166,
@@ -2825,12 +3001,49 @@
         },
         "stock_call_bytes": 0,
         "output": [
-          "\nthread 'every_cli_id_is_produced_by_its_fixture' (33543898) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
+          "\nthread 'every_cli_id_is_produced_by_its_fixture' (34281169) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
         ],
         "output.stock": [
-          "\nthread 'every_cli_id_is_produced_by_its_fixture' (33428651) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
+          "\nthread 'every_cli_id_is_produced_by_its_fixture' (34217665) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
         ]
-      }
+      },
+      "matches_stock": true
+    }
+  },
+  "vendor": {
+    "base": "007",
+    "files": {
+      "vendor/api/android_sdk.lsrk": "2c9fd2c2086e5c7c98580b74f62e07156a17d9d6226bde5327a88e5d73f8957e",
+      "vendor/api/codec_tests.lsrk": "01858feacc22f4ff92d11f059945006ecd8b8d8f5608e2d792f0156e77916a99",
+      "vendor/api/cohort.lsrk": "dcaed4b52549cf82e4dfaddafecb22ad4f2c5c49d63cc98d04079673c54020dd",
+      "vendor/api/core.lsrk": "b9452907cf4acbb6cd8f0e9cba60f4b6c8d1ed6c6d586fba3dab02fc4b372180",
+      "vendor/api/json.lsrk": "dea2d021ac140fe07b0714b0d7036d5ad99a1fbb117cd0ce82c09e90f1f083a6",
+      "vendor/api/names.lsrk": "3d1d28ee82761acc171b253a4c3f16dbeea355d541ccd4a9a405f0005f20a01b",
+      "vendor/api/release.lsrk": "8dd869504bfd01517188920b733cced033e0472fcf9fcd788a1595f1586580f2",
+      "vendor/api/schema.lsrk": "b6e461877a2df9e390d98961f0d5181d127eec266709ad5006de81cc6ad89424",
+      "vendor/api/toolchain.lsrk": "cd6c4c132aadb57e4421607ab93fed38bcead8dfdc08cd7ca284a933b600a92a",
+      "vendor/api/types.lsrk": "577e2ece0f2200f2066c769d976d09a034e5be1493b56f1148e3b761a8fb1c32",
+      "vendor/api/unicode.lsrk": "e0ea8c7c406f47b99f1957e3fe273ad4de024e36312125d1c2e38eb48668fc0e",
+      "vendor/api/update.lsrk": "6323d64e1309e0d1bb803e58217ddb450da032a25d1529b439106b084c15bda7",
+      "vendor/api/writer.lsrk": "96272235c0afa387b8112993e59592903e058ee90a7f7e40ba92f46af5797105",
+      "vendor/base/ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+      "vendor/base/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+      "vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "vendor/base/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+      "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
+      "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/crypto/sha512.lsrk": "83d616be568ad3dd5886c5c85f42bc8bcdd6d534ba55a43659f12e9efb8815a8",
+      "vendor/trust/ed25519.lsrk": "0f8009c00b37d6bc97ad260cecb62e5d9a64d9de823fc1df0e998c4238857bb9",
+      "vendor/trust/field.lsrk": "2066a4a9843b3cc44dcbf5ac5cf37d0cfe76bf493c2843437ba79ffaacb2634b",
+      "vendor/trust/origin.lsrk": "90497340e17a01668e8488a6faa813b132cda0b688056342e8e2750af590e5ac"
     }
   },
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",

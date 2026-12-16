@@ -110,15 +110,22 @@ the lead's stock comparison. The published modules each have one
 definition. The isolated catalog and client consumers only require
 wire.lsrk, so the object name writer now lives in route.lsrk.
 
-`./check.sh controls` instruments only scratch native bindings. First
-the unchanged dispatch must reproduce all vector bytes. Each of the
-32 exports then runs in two fresh processes. One returns the default
-before the native call. The other replaces a real result after status
-checking. The test requires the affected branch marker plus an assertion
-or a transcript mismatch. All 64 were detected. These are differential
-controls. They do not prove that every path of a real dependent consumes
-every result. The aggregate Cargo audit independently checks calls by
-linked artifact, missing symbols and individual test.
+The current controls derive the required names from the installed driver
+and inline adapter calls, then assert equality with the K export list.
+The unchanged dispatch must reproduce all stock vector bytes. Every name
+gets an omission, a changed scalar after the native status check, and
+a one-shot perturbation. Each must reach the named branch and produce
+a panic or changed transcript. Then a separately linked Rust executable
+keeps the real call and substitutes the projected stock scalar at that
+observation. The same one-shot perturbation must lose its effect. A
+branch marker and byte-for-byte restoration of the original transcript
+are required. A crashed control build or a missing marker fails the check.
+
+The stock projections in oracle/transport_impact.py use the original Rust
+fixtures, recorded bytes and operation ordinals. The test changes one
+scalar. It keeps output loans intact. It establishes influence at these
+bindings on the selected inputs. Only the joined Cargo audit establishes
+that a dependent called a binding.
 
 ## Investigation log
 
@@ -142,7 +149,7 @@ shipping Rust source was edited to remove a failure.
 
 ## Mutations and stock fixtures
 
-The independent sweeps sampled six edits in each of the nine K files
+The earlier independent sweeps sampled six edits in each of the nine K files
 changed in this lane. The first deadline sample accepted a weakened
 operation guard. The first CA sample missed the last usable generation
 and repeated cancellation of a pending close. The stage sample accepted
@@ -188,6 +195,67 @@ the indexed integration stage were run separately for the final
 receipt. Compare the two source digests, pins and imported module
 digests before pairing results. The private test only changes replay.
 
+## Second pass with shared mutable rows
+
+I reran the whole baseline on 3214567e before changing source. The
+isolated Lean count was 2,734 approvals and 1,359 residual checks.
+All twelve generated families, 869 fixed vectors, the private suite,
+64 controls and 210 seeded edits passed. The audit returned 1 with
+29 of 32 transport names and the matching CLI failure below. The
+baseline receipt is in commit 3947ef7b52.
+
+The PEM decoder now publishes XtcSpan rows into a loan supplied by the
+caller. Rust gives ureq each DER slice directly from one backing buffer.
+The extra allocation and copy per certificate survive only in the Rust
+comparison harness. The typed local test array accepts a direct
+as_mut_slice call. A chained take_mut failed with LSR0107. A sentinel
+after the usable rows checks the destination boundary.
+
+The release protocol consumes a foreign Manifest.parts iterator. K
+checks the count, then compares ordered keys and corresponding digests
+and sizes with the sorted commit table. All callbacks still see the same
+order. I replaced a second copy loop in the test with two independent
+name writes after the nested loop failed the Lean cutpoint check.
+
+The fetch binding hands the host a progress label and the requested CA
+variable as byte loans. Each Instant sample uses a local reference.
+No process-wide epoch or Rust table of progress labels remains.
+
+The focused comparisons covered 110 HTTP, 103 release and 85 fetch
+fixtures, plus 10,000 draws per generated family for each iteration.
+The fast Wasm runs used 69 PEM, 25 archive and 84 route fixtures. The
+full test below retains the original three arms and all fixed vectors.
+All 119 distinct positive witnesses passed the small Wasm runner before
+the seeded checks. The 21 remaining seed IDs now point to assertions
+observed during the pre-change baseline. The offset seed now mutates
+the matching start field of the typed span.
+
+The first sweep left five changes undetected. A private DER test checks
+that decoding a recognized non-certificate leaves the backing untouched.
+Negative archive tests now submit an invalid action and short reply,
+then finish an unchecked pin with no typed archive to release. A path
+test supplies a destination shorter than the blob basename. The remaining
+equivalence is in mutation-survivors.tsv. The new receipts bind test
+code, vectors, joined K, compiler and vendor content to their outcomes.
+The twelve unedited files retain their historical results and pins.
+The control linker initially looked only in release/deps. This Cargo
+build places dependencies under release/build as well. Both search
+paths now feed the same per-entry builds.
+
+## Limits on the evidence
+
+The bounded CA reader accepts at most 4 MiB. K publishes no unbounded
+arena across the call boundary. The body reader uses u64 offsets and
+separate reads. The host's Vec holds the bytes. Direct arbitrary-size
+JSON, label and URL parameters still use a single ABI loan. In particular
+the verify_head message buffer reserves the input length plus 80.
+Multi-loan parity near 2^32 has not been established. The archive
+protocol assumes at most eleven named components. Direct serde
+construction may supply names or counts outside the validated domain.
+No production row is complete. None of the interfaces has a floating
+parameter. The debug build flag controls CA policy, key discovery
+and tracing. It does not select arithmetic overflow behavior.
+
 ## Final results
 
 The group check used K 3214567e and Rust fa6a2bcc. The differential
@@ -197,29 +265,32 @@ diagnostics. The earlier failed run is identified separately.
 
 | Check | Observation |
 |---|---|
-| Lean, isolated | 2,734 approved and 1,359 residual runtime checks |
-| Lean, joined | 6,686 approved and 3,175 residual runtime checks |
+| Lean, isolated | 2,749 approved and 1,354 residual runtime checks |
+| Lean, joined | 6,701 approved and 3,170 residual runtime checks |
 | Native differential | 12,000,000 generated comparisons across twelve families and 869 fixed vectors |
 | K replay | 869 vectors and one private protocol test on each of the three native/Pilot arms and Wasm |
-| Independent Wasm edits | 210 refused, including 189 pinned witnesses |
-| Native controls | 32 omitted calls and 32 changed answers detected |
+| Independent Wasm edits | 210 refused, with 210 pinned assertions on 119 distinct witnesses |
+| Native controls | 32 skips, 32 changed answers, 32 one-shot probes and 32 stock-return builds detected |
+| Fresh K mutation samples | 119 refused, one equivalent route edit and no timeouts. The focused stage caught 115. |
+| Retained historical samples | 71 refused and one equivalent head edit in twelve files |
 | Shared commit, deadline, origin, archive, download and transfer probes | Nine tests on three arms and Wasm, 41 invalid calls refused |
 | Cargo exact-toolchain | Stock and overlay each passed 96, failed zero and ignored zero |
 | Cargo exact-cli | Stock and overlay each passed 166, failed one and ignored zero |
 | Repository check | 22 of 22 cap tests, zero LLP errors and zero unchecked references |
 
-The lead's checker rejected the saved shared report hashes from the
+In the preceding pass, the lead's checker rejected the saved shared report hashes from the
 other host with `transport missing or stale shared report for commit`.
 I reran the six original probes in a scratch mirror. Only the host
 field differed from the lead's receipts (27.0.1 here, 27.2.1 there).
 All six new hashes matched the differential exactly. The unmodified
-check_receipt accepted that differential with 210 expected faults.
+check_receipt accepted that earlier differential with 210 expected faults. The six fresh shared hashes in the current receipt match those
+same-host reports. The full receipt keeps its failing joined status.
 
 The 12 toolchain and 21 CLI suites matched stock on test names, suite
 counts, exits, passes, ignores and failure names. Neither stock run
 logged a K binding. The overlay used one artifact fingerprint for both
 crates. The loopback test logged five K URLs, 42 transport steps and
-15 remaining-time samples. Across the 96 tests, 11,913 completed calls
+15 remaining-time samples. Across the 96 tests, 11,979 completed calls
 reached 29 of the 32 transport host bindings. The three missing entries
 were xtc_release_decode, xtc_release_read_reason and xtc_roots_text.
 The public decode binding is distinct from calls within the K graph.
