@@ -58,7 +58,12 @@ pub fn test_web_split_census_limits() -> bool:
 	if web_split_census(store: b"", runtime: b"", rows: rows.as_slice(), templates: 1, patterns: 2, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	if web_split_census(store: b"", runtime: b"", rows: rows.as_slice(), templates: 1, patterns: 0, edit order: order.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!=-1: return false
 	if web_split_census(store: b"", runtime: b"\xff", rows: rows.as_slice(), templates: 1, patterns: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
-	if web_split_census(store: b"", runtime: b"", rows: rows.as_slice(), templates: 1, patterns: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())<=0: return false
+	let n=web_split_census(store: b"", runtime: b"", rows: rows.as_slice(), templates: 1, patterns: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	// Cut at every writer boundary, including the instant before the URL.
+	for limit in 0..<as_u32(n):
+		if web_split_census(store: b"", runtime: b"", rows: rows.as_slice(), templates: 1, patterns: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(limit))!=-1: return false
+	if web_split_census(store: b"", runtime: b"", rows: rows.as_slice(), templates: 1, patterns: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(as_u32(n)))!=n: return false
 	rows[7]=1
 	if web_split_census(store: b"", runtime: b"", rows: rows.as_slice(), templates: 1, patterns: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
 	return web_split_census(store: b"x", runtime: b"", rows: rows.as_slice(), templates: 1, patterns: 0, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())==-3
