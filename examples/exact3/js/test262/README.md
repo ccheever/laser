@@ -50,3 +50,71 @@ samples. The primary microbenchmark is suite path selection over the
 same fixture paths, with identical count checks. Alternate optimized
 Rust and K order after warmup, repeat Rust for noise, record process peak
 RSS and compare paired medians. This is a baseline only.
+
+## What runs now
+
+The interface table is the design. The implemented surface and the scope
+of each differential claim are in [coverage.csv](coverage.csv). This is
+a mixed implementation. Shipping Rust remains the reference. Rung 2 on
+a partial row applies to its named vectors. The 41 integration tests
+exercise a native library, with K private tests for transitions that do
+not have a corresponding public Rust function. No dependent exists at
+the pin, so no row claims rung 3.
+
+| Module | K owns | Remaining Rust or host |
+|---|---|---|
+| meta | parse, opens_strict, lookup, workspace, retain and meta_error, including data layout, list order, retry sizes, flag lookup and text publication | supply the requested storage and translate the result into public Meta, Negative and Phase fields |
+| suite | selected, resolve, flagged, fits, sample_step, digest, entry, verify, git, neighbor, specifier and fixture_name | root and manifest handling, directory traversal and ordering, file operations, Git read sequence, fixture worklist |
+| run and lib | kind, plan, harness, program, attribution, judge, verdict, scan, prefix and realm transitions | trait objects, profile iteration, Oxc scope walk, caller-provided judge, panic handling, checkpoint operations, outstanding loans |
+| totals | directory, reason, add, area, merge, counted, names_digest, fields, tokens, compare, header, row and rank | public maps and lists, selected and reason frequencies, iteration, sorting reasons, joins and final output |
+| cli and main | both entry selectors, command, option, jobs, threads, claim, feature, reply, read_reply and worker actions | argument loans, thread and process handles, lock, timed reads and waits, storing results and features, printing and ledger I/O |
+| ibex3 | profile bytes, compile_base, format, on_graph, origin, rejection, limit, pending, thrown, one_line and unit sequence | Oxc and ibex3, host script, resolver state, graph and bytecode storage, promise and exception inspection, static profile views |
+| vm_api | limits, session buffer initialization, shape, log_value and thrown_equal | foreign values and traits, identity and retirement, snapshots, zero clock and empty time zone rules |
+
+Metadata is the self-contained port. A successful parse publishes a
+phase/type triple followed by key/start/end triples. The runner lends
+the source until retain packs the text and rebases offsets. Sizing can
+use an empty destination. A short loan leaves the offsets unchanged.
+Discard parse work on -6 and retry at the next workspace size. Invalid
+UTF-8 returns -7. Errors -1 to -5 map to the Rust diagnostics. The
+adapter marshals the current flag list on each lookup so edits by a Rust
+caller take effect. All lengths and offsets must fit the u32 loan ABI.
+The host is responsible for allocating requested loans. Allocation
+failure and multi-gigabyte inputs have no end-to-end evidence.
+
+The sample comparison uses separate scratch libraries and a real worker
+process per job. Both original binaries and both adapted binaries run.
+The ibex3 sample checks its existing ledger with one worker. ES2024 uses
+two workers and writes a scratch ledger because the sample ships none.
+All records, ledger bytes and console text except elapsed seconds must
+match. The scratch overlay replaces selected bodies, with unsafe allowed
+only in compiler-generated bindings. The negative probes are compiled
+separately. They never run in the positive comparison.
+
+## Reproduction and scaffolding
+
+Use the environment selected by the port instructions, including the
+toolchain, both pin variables, K and Lean executables and cache paths.
+Set RUST_TREE to the Exact3 root. Use a dedicated CARGO_TARGET_DIR.
+The check cleans only the exact-js-test262 release targets there between
+overlays because Cargo embeds the package path. Run one full check at
+a time in that target directory. All Cargo builds are offline and locked.
+
+- `./check.sh` verifies vendored inputs, checks the Unicode table,
+  rebuilds the vectors from the original package, runs all comparisons
+  and writes [evidence.json](evidence.json) on success.
+- `./check.sh replay` needs no Rust sources. It joins committed sources
+  and cases in scratch and runs all three K builds. Leave T262_FOCUS
+  unset for the full set. The focus filter is for mutation runs.
+- `./check.sh generate` deliberately replaces the committed vectors.
+  Inspect changes before accepting a new reference.
+- `./check.sh bench` runs the optimized paired selector workload.
+  [Raw baseline](oracle/baseline.txt) includes shared peak RSS.
+
+The differential and build harness has 721 Rust lines, 394 Python lines,
+18 JavaScript lines and 6 shell lines. The adapter has 689 Rust lines
+and 159 Python lines. These counts exclude generated bindings, fixtures,
+vectors and copied reference bodies. None count as K. The nine vendor
+files are unchanged. The build joins the imported base fields directly
+and expands indentation in scratch. The runner uses only the scalar
+plan tags and the unit and string shape tags from the two Exact3 ports.

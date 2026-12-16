@@ -5,10 +5,11 @@ import re
 import subprocess
 
 
-def check(run,work,root):
+def check(run,work,root,cases):
     # Limit the probe to entries with an unmodified test asserting the outcome.
     targets={
         'rules':{
+            'retain':'metadata_reads_flow_and_block_lists_and_negative',
             'parse':'metadata_reads_flow_and_block_lists_and_negative',
             'opens_strict':'a_strict_directive_is_found_past_comments',
             'judge':'negative_tests_pass_only_on_their_phase_and_type',
@@ -53,6 +54,18 @@ def check(run,work,root):
             insert='\n    if std::env::var("T262_SKIP").as_deref()==Ok("'+name+'") { return Ok(Default::default()); }\n'
             bindings,n=re.subn(pattern,lambda m:m[0]+insert,bindings)
             assert n==1,name
+    # This second build is for probes only. Record the first call to each
+    # wrapper per process. The uninstrumented run has already passed.
+    def observe(match):
+        return match[0]+"""
+    static SEEN: std::sync::Once = std::sync::Once::new();
+    SEEN.call_once(|| {
+        if std::env::var_os("T262_TRACE").is_some() {
+            eprintln!("ABI_ENTRY """+match[1]+"""");
+        }
+    });
+"""
+    bindings=re.sub(r'(?m)^pub fn (t262_\w+)\(.*\{\s*$',observe,bindings)
     skip=work/'negative.rs'
     skip.write_text(bindings)
     os.environ['T262_BINDINGS']=str(skip)
@@ -60,8 +73,19 @@ def check(run,work,root):
     files={}
     for line in out.splitlines():
         item=json.loads(line)
-        if item.get('executable') and item['target']['name'] in targets:
+        if item.get('executable') and 'test' in item['target']['kind']:
             files[item['target']['name']]=item['executable']
+    reached={}
+    for suite,exe in sorted(files.items()):
+        names=run(exe,'--list',cwd=root)
+        for test in re.findall(r'^(.*): test$',names,re.M):
+            proc=subprocess.run([exe,test,'--exact','--nocapture'],cwd=root,env=dict(os.environ,T262_TRACE="1"),
+                text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=180)
+            calls=set(re.findall(r'ABI_ENTRY (t262_\w+)',proc.stdout))
+            if proc.returncode or not calls or '1 passed' not in proc.stdout:
+                raise RuntimeError((suite,test,proc.returncode,proc.stdout[-600:]))
+            reached[suite+"::"+test]=len(calls)
+    assert sorted(name.split("::",1)[1] for name in reached)==cases
     refused=[]
     for suite,methods in targets.items():
         for name,test in methods.items():
@@ -70,4 +94,4 @@ def check(run,work,root):
             if proc.returncode!=101 or '1 failed' not in proc.stdout or test not in proc.stdout:
                 raise RuntimeError(f'{name} bypass status {proc.returncode}: {proc.stdout[-500:]}')
             refused.append(name)
-    return refused
+    return refused,reached

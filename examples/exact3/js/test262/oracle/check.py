@@ -58,6 +58,10 @@ def main():
         print(replay(code))
         return
     print(run(sys.executable,'refresh.py',Path('vendor/base').resolve(),cwd=Path('../../base').resolve()))
+    for path in Path('vendor').rglob('*.lsrk'):
+        rel=path.relative_to('vendor')
+        if rel.parts[0]!='base':
+            assert path.read_bytes()==(Path('../..')/rel).read_bytes(),rel
     run('rustc','--edition=2021','-O',Path('oracle/unicode.rs').resolve(),'-o','unicode')
     assert run(work/'unicode')==Path('unicode.lsrk').read_text()
     (work/'t262.lsrk').write_text(code)
@@ -113,6 +117,7 @@ def main():
     evidence['rung2'].update(harvest='cargo rustc --offline --locked --release --example harvest -- -L DIR -lstatic=t262',
         vectors=['harvest','harvest vectors','harvest diff'],arms=['optimized','sanitizer','Pilot'],
         faults='laser test faults.lsrk --json',mutations_refused=1)
+    evidence['rung2']['committed_cases']={name:Path('oracle/'+name+'.txt').read_text().count('pub fn test_') for name in ['engine','vectors','private']}
     evidence['rung2']['generated_per_entry']=int(run(exe,'diff'))
     evidence['rung2']['faults_rejected']=faults.check(laser,work,code)
     profile=base.parent/'release'
@@ -122,7 +127,9 @@ def main():
     a=overlay('integrated')
     install(a,work)
     evidence['integration']=exercise(run,a,profile,reference)[2]
-    evidence['integration']['skip_refused']=skip.check(run,work,a)
+    refused,entries=skip.check(run,work,a,reference[1])
+    evidence['integration'].update(skip_refused=refused,distinct_entries_per_test=entries,
+        trace_command='TEST_BINARY NAME --exact --nocapture with T262_TRACE=1')
     evidence['integration']['skip_command']='cargo test --release --offline --locked --no-run --message-format=json then TEST_BINARY NAME --exact with T262_SKIP'
     run('cargo','clean','--offline','--locked','--release','-p','exact-js-test262',cwd=a)
     print(evidence)

@@ -5,20 +5,48 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build t262.lsrk --release --lean --emit-abi . --static-lib libt262.a",
-    "approved": 711,
-    "residual": 276
+    "approved": 755,
+    "residual": 299,
+    "generated_by": "3214567e49a7"
   },
   "rung2": {
     "command": "laser test tests.lsrk --json",
-    "tests": 408,
+    "tests": 415,
     "paths": 611,
+    "harvest": "cargo rustc --offline --locked --release --example harvest -- -L DIR -lstatic=t262",
+    "vectors": [
+      "harvest",
+      "harvest vectors",
+      "harvest diff"
+    ],
+    "arms": [
+      "optimized",
+      "sanitizer",
+      "Pilot"
+    ],
+    "faults": "laser test faults.lsrk --json",
     "mutations_refused": 1,
-    "generated_per_entry": 1000000
+    "generated_per_entry": 1000000,
+    "faults_rejected": 40
   },
   "rung3": "no dependent",
   "wasm": {
     "command": "laser build tests.lsrk --release --lean --target=wasm32 -o tests.wasm && node oracle/wasm.js tests.wasm",
-    "passed": 408
+    "passed": 415
+  },
+  "reference": {
+    "command": "cargo test --release --offline --locked -- --test-threads=2",
+    "passed": [
+      14,
+      2,
+      14,
+      11
+    ],
+    "process": "test262-ENGINE sample --jobs N --records FILE (1 for ibex3, 2 and --write-ledger for es2024)",
+    "records": {
+      "ibex3": 482,
+      "ibex3-es2024": 482
+    }
   },
   "integration": {
     "command": "cargo test --release --offline --locked -- --test-threads=2",
@@ -27,6 +55,45 @@
       2,
       14,
       11
-    ]
+    ],
+    "process": "test262-ENGINE sample --jobs N --records FILE (1 for ibex3, 2 and --write-ledger for es2024)",
+    "records": {
+      "ibex3": 482,
+      "ibex3-es2024": 482
+    },
+    "skip_refused": [
+      "parse",
+      "opens_strict",
+      "judge",
+      "verdict",
+      "passed",
+      "reply",
+      "read_reply",
+      "directory",
+      "names_digest",
+      "compare",
+      "reason",
+      "add",
+      "flagged",
+      "resolve",
+      "fixture_name",
+      "selected",
+      "digest",
+      "verify",
+      "entry",
+      "git",
+      "limits",
+      "session",
+      "plan",
+      "realm",
+      "program",
+      "unit",
+      "pending",
+      "thrown",
+      "rejection",
+      "format",
+      "on_graph"
+    ],
+    "skip_command": "cargo test --release --offline --locked --no-run --message-format=json then TEST_BINARY NAME --exact with T262_SKIP"
   }
 }

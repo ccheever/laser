@@ -175,3 +175,31 @@ pub fn t262_workspace(previous: u32) -> u32:
 fn t262_after_comment(end,limit: u32) -> u32:
 	if end==limit: return limit
 	return end+2
+
+// Publish owned metadata. A short loan reports the exact byte count,
+// leaving the parsed offsets intact for retry. On success offsets refer
+// to the new buffer and the original source can be released.
+@export_abi
+pub fn t262_retain(s: Slice[u8],edit rows: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len<3 or rows.len%3!=0 or rows[0]>3: return -1
+	var need: u64=0
+	var i: u32=0
+	while i<rows.len:
+		let lo=rows[i+1]
+		let hi=rows[i+2]
+		if lo>hi or hi>s.len: return -1
+		if i>0 and (rows[i]<1 or rows[i]>3): return -1
+		need+=as_u64(hi-lo)
+		i+=3
+	if need>as_u64(dst.len): return as_i64(need)
+	i=0
+	var p: u32=0
+	while i<rows.len:
+		let off=rows[i+1]
+		let end=rows[i+2]
+		rows[i+1]=p
+		p=t262_put(edit dst:,pos:p,s:s.take(end).tail(off))
+		rows[i+2]=p
+		i+=3
+	return as_i64(p)

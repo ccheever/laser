@@ -6,7 +6,9 @@ pub fn parse(source: &str) -> Result<Meta, String> {
         if n != -6 {
             break n;
         }
-        spans.resize(t262_workspace(spans.len() as u32).unwrap() as usize, 0);
+        let next = t262_workspace(spans.len() as u32).unwrap() as usize;
+        assert!(next > spans.len(), "metadata exceeds ABI index range");
+        spans.resize(next, 0);
     };
     let text = |r: &[u32]| &source[r[1] as usize..r[2] as usize];
     let phase = match n {
@@ -27,6 +29,18 @@ pub fn parse(source: &str) -> Result<Meta, String> {
         },
         _ => unreachable!(),
     };
+    let spans = &mut spans[..n as usize];
+    let need = t262_retain(source.as_bytes(), spans, &mut []).unwrap();
+    assert!(need >= 0);
+    let mut data = vec![0; need as usize];
+    if need > 0 {
+        assert_eq!(
+            t262_retain(source.as_bytes(), spans, &mut data).unwrap(),
+            need
+        );
+    }
+    let published = std::str::from_utf8(&data).unwrap();
+    let text = |r: &[u32]| &published[r[1] as usize..r[2] as usize];
     let mut m = Meta::default();
     m.negative = phase.map(|phase| Negative {
         phase,

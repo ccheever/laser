@@ -1,3 +1,5 @@
 file	line	change	reason
 meta.lsrk	132	last==bracket to false	When equal the next lo is bracket+1 so lo<bracket terminates immediately. bracket is at most stop which leaves five bytes for the terminator. lo is then reset or unused.
 meta.lsrk	128	lo<bracket to lo<=bracket	Additional empty final field is filtered in flow mode and the loop immediately breaks.
+cli.lsrk	120	i>2 to i>=2	At equality the extra assignment stores 2 into a local already equal to 2.
+totals.lsrk	212	shift>=58 to shift>58	At shift 58 the product is less than 10 times 2^53 and therefore below 2^57. Both the integer part and the rounded result are zero.

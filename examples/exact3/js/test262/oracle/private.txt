@@ -255,3 +255,33 @@ pub fn test_report_merge() -> bool:
 	if not t262_merge(edit totals:totals.as_mut_slice(),row:row.as_slice()): return false
 	if t262_merge(edit totals:totals.as_mut_slice(),row:row.as_slice()): return false
 	return totals[0]==12 and totals[6]==0xffffffffffffffff
+
+pub fn test_meta_publish() -> bool:
+	let source=b"/*---flags:[raw, a]\x0anegative:\x0a  phase: parse\x0a  type: E\x0a---*/"
+	var rows: FixedArray[u32,9]=fixed_new()
+	var data: FixedArray[u8,5]=fixed_new()
+	if t262_parse(s:source,edit rows:rows.as_mut_slice())!=9: return false
+	let begin=rows[1]
+	if t262_retain(s:source,edit rows:rows.as_mut_slice(),edit dst:data.as_mut_slice().take_mut(4))!=5: return false
+	if rows[1]!=begin or data[0]!=0: return false
+	if t262_retain(s:source,edit rows:rows.as_mut_slice(),edit dst:data.as_mut_slice())!=5: return false
+	if rows[1]!=0 or rows[2]!=1 or rows[4]!=1 or rows[5]!=4 or rows[7]!=4 or rows[8]!=5: return false
+	if not data.as_slice().eq_at(0,b"Erawa"): return false
+	if t262_retain(s:source,edit rows:rows.as_mut_slice().take_mut(8),edit dst:data.as_mut_slice())!=-1: return false
+	rows[6]=0
+	if t262_retain(s:source,edit rows:rows.as_mut_slice(),edit dst:data.as_mut_slice())!=-1: return false
+	rows[6]=2
+	rows[7]=6
+	return t262_retain(s:source,edit rows:rows.as_mut_slice(),edit dst:data.as_mut_slice())==-1
+
+pub fn test_wire_short_flat() -> bool:
+	var dst: FixedArray[u8,2]=fixed_new()
+	if t262_flat(s:b"ab",edit dst:dst.as_mut_slice(),pos:0)!=0xffffffff: return false
+	if t262_flat(s:b"",edit dst:dst.as_mut_slice(),pos:2)!=0xffffffff: return false
+	return t262_flat(s:b"x",edit dst:dst.as_mut_slice(),pos:0)==2 and dst[1]==120
+
+pub fn test_limits_shapes() -> bool:
+	if t262_shape(1)!=0 or t262_shape(5)!=3 or t262_shape(2)!=0xffffffff: return false
+	for tag in 0..<9:
+		if t262_log_value(tag)!=(tag==2 or tag==3): return false
+	return not t262_log_value(258)

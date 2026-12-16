@@ -22,3 +22,17 @@ pub fn t262_session(edit seed: Slice[u8],edit locale: Slice[u8],edit zone: Slice
 @export_abi
 pub fn t262_thrown_equal(a,b: Slice[u8]) -> bool:
 	return t262_eq(a:,b:)
+
+// Shape tags follow js/value. Value tags follow exact-plan. Values stay
+// borrowed from the host while its caller obtains the selected string.
+@export_abi
+pub fn t262_shape(request: u32) -> u32:
+	if request==1: return JV_NULL
+	if request==5: return JV_STR
+	return JV_END
+
+@export_abi
+pub fn t262_log_value(tag: u32) -> bool:
+	if tag>7: return false
+	let v=PlanValue(payload:0,meta:as_u64(tag)<<56)
+	return plan_value_is_str(v)

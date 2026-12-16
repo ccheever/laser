@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-js/test262/src/bin/test262-ibex3-es2024.rs,4,src,adapter,1,main.lsrk,host main passes arguments to K entry and dispatches requests
-js/test262/src/bin/test262-ibex3.rs,4,src,adapter,1,main.lsrk,host main passes arguments to K entry and dispatches requests
-js/test262/src/cli.rs,397,src,partial,1,cli.lsrk,command and worker protocol - Rust processes threads options and reporting
-js/test262/src/ibex3.rs,856,src,partial,1,ibex3.lsrk,profile rejection graph decisions and unit order - Rust VM compiler and object lifetimes
-js/test262/src/lib.rs,130,src,partial,1,lib.lsrk,K kind and engine transitions - Rust trait types and callbacks
-js/test262/src/meta.rs,115,src,partial,1,bytes.lsrk meta.lsrk unicode.lsrk,parser strict scan and errors in K - Rust materializes vectors and scans flag collection
-js/test262/src/run.rs,566,src,partial,1,run.lsrk,K plan program judge and call order - Rust Oxc execution closures and buffers
-js/test262/src/suite.rs,354,src,partial,2,suite.lsrk,selection resolve flagged sample debt and SHA in K - Rust graph Git and IO
-js/test262/src/totals.rs,228,src,partial,1,totals.lsrk,directory reasons digest counters ledger differences and rows - Rust map ownership and iteration
-js/test262/src/vm_api.rs,265,src,partial,1,vm_api.lsrk,defaults and text equality - Rust trait value storage and handles
-js/test262/tests/ibex3_realm.rs,725,test,replayed,1,oracle/adapter,all unmodified cases in integrated run - mixed Rust and K
-js/test262/tests/pin.rs,92,test,replayed,1,oracle/adapter,all unmodified cases in integrated run - mixed Rust and K
-js/test262/tests/rules.rs,472,test,replayed,1,oracle/adapter,all unmodified cases in integrated run - mixed Rust and K
-js/test262/tests/sample_ibex3.rs,342,test,replayed,1,oracle/adapter,all unmodified cases in integrated run - mixed Rust and K
+js/test262/src/bin/test262-ibex3-es2024.rs,4,src,adapter,1,main.lsrk,main forwards into the K ES2024 command selector
+js/test262/src/bin/test262-ibex3.rs,4,src,adapter,1,main.lsrk,main forwards into the K ibex3 command selector
+js/test262/src/cli.rs,397,src,partial,2,cli.lsrk bytes.lsrk unicode.lsrk,wire vectors - K options claims and response actions - host threads children synchronization and report driver
+js/test262/src/ibex3.rs,856,src,partial,2,ibex3.lsrk,profile and thrown vectors - K rejection policy graph decisions and unit order - Rust VM compiler storage and lifetime
+js/test262/src/lib.rs,130,src,partial,1,lib.lsrk,K kind and realm transitions - Rust trait types and callbacks
+js/test262/src/meta.rs,115,src,complete,2,bytes.lsrk meta.lsrk unicode.lsrk,K parse strict scan flag lookup diagnostics workspace and retained text - adapter projects published triples into public Rust values
+js/test262/src/run.rs,566,src,partial,2,run.lsrk lib.lsrk,judge vectors - K plan program verdict and call order - Rust Oxc invocation closures exception boundary and buffers
+js/test262/src/suite.rs,354,src,partial,2,suite.lsrk,selection resolve flagged and SHA vectors - K Git parsing and sample debt - Rust traversal queues manifest and IO
+js/test262/src/totals.rs,228,src,partial,2,totals.lsrk,directory reason and digest vectors - K counters aggregation and rows - Rust mutable maps outer loops and ranking sort
+js/test262/src/vm_api.rs,265,src,partial,2,vm_api.lsrk vendor/plan vendor/js/value,limits vectors - K session buffers result shapes and text equality - Rust traits value storage and handles
+js/test262/tests/ibex3_realm.rs,725,test,replayed,1,oracle/adapter,14 unmodified cases over the mixed engine
+js/test262/tests/pin.rs,92,test,replayed,1,oracle/adapter,2 unmodified cases over the mixed filesystem driver
+js/test262/tests/rules.rs,472,test,replayed,1,oracle/adapter,14 unmodified cases over the mixed runner
+js/test262/tests/sample_ibex3.rs,342,test,replayed,1,oracle/adapter,11 unmodified cases over the mixed engine

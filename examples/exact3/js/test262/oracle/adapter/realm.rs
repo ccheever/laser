@@ -1,3 +1,7 @@
+    use exact_plan::Value;
+    let shape=|step|match crate::ffi::t262_shape(step).unwrap(){
+        0=>Shape::Unit,3=>Shape::String,_=>unreachable!()
+    };
     let mut host=Refusing;
     let mut step=0;
     let mut end=End::Completed;
@@ -11,7 +15,7 @@
         match step {
             0=>return end,
             1=>{
-                end=match realm.start_call("run",&[],&[],&Shape::Unit,&mut host) {
+                end=match realm.start_call("run",&[],&[],&shape(step),&mut host) {
                     CallOutcome::Settled(Ok(_))=>End::Completed,
                     CallOutcome::Settled(Err(f))=>failure(engine,Some(realm),f),
                     CallOutcome::Pending(_)=>End::Trapped("run left pending".into())
@@ -25,8 +29,15 @@
             }
             3=>task=realm.step_task(&mut host).failed,
             5=>{
-                if let CallOutcome::Settled(Ok(v))=realm.start_call("printed",&[],&[],&Shape::String,&mut host){
-                    *printed=Some(v.as_str().unwrap_or_default().to_string());
+                if let CallOutcome::Settled(Ok(v))=realm.start_call("printed",&[],&[],&shape(step),&mut host){
+                    let tag=match &v{
+                        Value::Number(_)=>0,Value::Bool(_)=>1,Value::HeapStr(_)=>2,
+                        Value::InlineStr(_)=>3,Value::Unit=>4,Value::Option(_)=>5,
+                        Value::List(_)=>6,Value::Record(_)=>7
+                    };
+                    *printed=Some(if crate::ffi::t262_log_value(tag).unwrap(){
+                        v.text().to_string()
+                    }else{String::new()});
                 }
             }
             7=>step=4,
