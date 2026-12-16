@@ -129,3 +129,37 @@ pub fn gv_reading_step(edit q: Slice[u64]) -> u32:
 	if op==28: return gv_readings_request(edit q:, action:23)
 	if op==29: return gv_readings_request(edit q:, action:28)
 	return gv_readings_stop(edit q:, code:0)
+
+// Two high lengths are reserved for refusal and capacity.
+fn gv_readings_path_room(prefix,leaf,capacity:u32,slash:bool) -> bool:
+	var n=as_u64(prefix)+as_u64(leaf)
+	if slash: n+=1
+	return n<=4294967293 and n<=as_u64(capacity)
+
+// Unix OsStr is an opaque byte path, including non-UTF-8 names. Match
+// Path::join without normalizing duplicate slashes or dot components.
+// A missing argument returns the diagnostic as well as a refusal.
+@export_abi
+pub fn gv_readings_quad(present:bool, directory:Slice[u8], op:u32, edit dst:Slice[u8]) -> u32:
+	if not present:
+		if dst.len<17: return 4294967295
+		let reason=b"fixture directory"
+		for i in 0..<reason.len:
+			dst[i]=reason[i]
+		return 4294967294
+	if op!=3618 and op!=3645: return 4294967295
+	var n=directory.len
+	let slash=n!=0 and directory[n-1]!=47
+	var size:u32=8
+	if op==3645: size=11
+	if not gv_readings_path_room(prefix:n,leaf:size,capacity:dst.len,slash:): return 4294967295
+	if slash: n+=1
+	for i in 0..<directory.len:
+		dst[i]=directory[i]
+	if slash: dst[n-1]=47
+	let names=b"quad.exmquad.vulkan"
+	var offset:u32=0
+	if op==3645: offset=8
+	for i in 0..<size:
+		dst[n+i]=names[offset+i]
+	return n+size

@@ -1,16 +1,27 @@
 # Vulkan readings
 
-K checks the actual opened directory owner and mode, derives the three launch durations in milliseconds and selects thermal discard status. Rust still performs file operations and clock sampling, formats messages and drives the benchmark. The isolated Unix test exposes the locked rustix dependency to Darwin. The original reading test bodies are unchanged.
+K schedules launches, adapter probes, matched quads, CPU sets and debug
+counts. It controls cache access, releases and publication. Real device
+execution remains blocked. The admission tests can use the published K
+measurements judge independently of a Vulkan driver.
 
-Run `./check.sh` with the port environment sourced and RUST_TREE set to the
-pinned checkout. See coverage.csv for the file boundaries and evidence.json
-for the commands and observed counts. The Rust oracle here has 66 handwritten
-lines, excluding the pinned sources, generated bindings and common harness.
-The local Python staging code has 21 lines.
+Source the lane environment before each shell. With the port tools and
+RUST_TREE set, run these commands from this directory.
 
-The physical reading runner depends on baked fixtures, real Vulkan and wgpu submissions and Linux or Android counters. The pinned validator is absent and the recording examples do not run on Darwin. The judge of saved records is a Rust control. No new device reading is claimed.
+- `./check.sh build` builds the joined native64 and wasm32 graphs with
+  Lean without Rust sources.
+- `./check.sh` rebuilds the reference and compares committed vectors,
+  executes the Unix and admission overlays and writes evidence.json.
+  The runner reuses matching sweeps with their original compiler pins.
+  `./check.sh test` omits sweeps and leaves evidence unchanged.
+- `./check.sh bench` prints nine pairs and writes bench.csv in the
+  vulkan_readings build directory under CARGO_TARGET_DIR.
 
-    cargo check --manifest-path gpu/Cargo.toml --offline --locked -p exact-gpu-vulkan --features corpus --examples
+The group owns 498 production K lines. Scaffolding includes 1,070 Rust
+oracle and benchmark lines including reading.in, 107 adapter lines
+including stat.in, 508 Python lines and 300 K test lines. Vendored
+measurements includes 328 additional Rust adapter lines. Counts exclude
+the lead's runner, generated bindings and reference sources.
 
 ## Interface and ownership
 
@@ -22,13 +33,13 @@ unpublished data and treat its cost as unknown.
 
 | Rust item | K entry or oracle role | Owner |
 |---|---|---|
-| matched_vulkan::main | gv_reading_step, matched mode | K orders device creation, manifest registration, quad check and release. Host supplies paths, bytes and device effects. |
+| matched_vulkan::main | gv_readings_quad, gv_reading_step in matched mode | K orders device creation, manifest registration, quad check and release. Host supplies the directory argument, bytes and device effects. |
 | reading::main | gv_readings_entry | K selects platform dispatch. Host provides the target. |
-| reading::run | gv_reading_step, gv_readings_spans, gv_readings_thermal | K schedules qualified work, reads observations and selects exit codes. Host lends device and clock handles. |
+| reading::run | gv_reading_step, gv_readings_attempt, gv_readings_filter, gv_readings_frames, gv_readings_spans, gv_readings_thermal | K schedules qualified work, reads observations and selects exit codes. Host lends device and clock handles. |
 | ffi::thread_cpu_ns, counter, warm | host completions | Platform clock, perf and Vulkan calls. Cache provenance must be established before warm open. |
 | private::directory, saved | gv_readings_cache, gv_readings_directory | K owns open order, descriptor handoff and refusal. The Unix host holds descriptors during calls. |
 | admission::frame_cell and frame_bar_tests | measurements gm_admit, gm_work, gm_verdict | Rust retains the test inputs and checks. Measurements owns evidence and verdicts. |
-| launch_table_tests | Rust probe table controls | The test itself owns the table reconstruction and checks the README. |
+| launch_table_tests | gv_processor_spread | K replays all median batches. Rust reconstructs tables and checks the README. |
 | laps::{STRIDE,Phase,PHASES,Call,CALLS,Fault,cpu_ns,Sums,Laps,Native} | Rust corpus instrumentation | Rust owns clock reads, counters, lap markers and guard drop. |
 | probe, probe_frame::ffi::thread_cpu_ns, probe_models | Rust corpus tests | The corpus owns fixtures and device traces. |
 | probe_pipeline::{words,afresh,GroupLayout::flagged} | Rust model injection | The corpus owns shader and layout trials. |
@@ -115,3 +126,9 @@ reports its disposition. Counter results use all three values.
 | 12–16 | accept rows, discard rows, drop reference, drop native, completion row |
 | 17–22 | prime native, prime reference, reset, native blocks, read counters, native drain |
 | 23–28 | upload baseline, reference blocks, uploads after, reference drain, output, terminal |
+
+gv_readings_quad joins the raw Unix argument with the requested leaf
+for ops 3618 and 3645. It returns the path length, UINT32_MAX for short
+storage or invalid op, or UINT32_MAX minus one with the 17-byte missing
+argument diagnostic. The K quad validator and the Vulkan queue have not
+been linked to this dispatch. See research.md for the replay boundaries.

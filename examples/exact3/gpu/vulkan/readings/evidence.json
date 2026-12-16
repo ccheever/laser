@@ -115,6 +115,42 @@
       "exit": 0
     },
     {
+      "command": "QUAD_PATH=1 $S/launch ",
+      "exit": 0
+    },
+    {
+      "command": "QUAD_PATH=1 $S/launch .",
+      "exit": 0
+    },
+    {
+      "command": "QUAD_PATH=1 $S/launch /",
+      "exit": 0
+    },
+    {
+      "command": "QUAD_PATH=1 $S/launch ./",
+      "exit": 0
+    },
+    {
+      "command": "QUAD_PATH=1 $S/launch fixtures",
+      "exit": 0
+    },
+    {
+      "command": "QUAD_PATH=1 $S/launch fixtures/",
+      "exit": 0
+    },
+    {
+      "command": "QUAD_PATH=1 $S/launch a//b",
+      "exit": 0
+    },
+    {
+      "command": "QUAD_PATH=1 $S/launch caf\u00e9",
+      "exit": 0
+    },
+    {
+      "command": "QUAD_PATH=1 $S/launch x/../y",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2024 --cfg reading_os=\"macos\" $S/reading.rs -o $S/entry",
       "exit": 0
     },
@@ -247,6 +283,26 @@
       "exit": 1
     },
     {
+      "command": "GV_RECORDS=$S/records.bin CARGO_MANIFEST_DIR=$S/gpu/vulkan rustc --edition=2024 --test $S/gpu/vulkan/tests/admission.rs -o $S/admit_capture",
+      "exit": 0
+    },
+    {
+      "command": "$S/admit_capture --skip :: --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "$S/frames/records < distinct admission records",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/judgments.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/judgments_fault.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
       "command": "MEDIANS=$S/micros CARGO_MANIFEST_DIR=$S/gpu/vulkan rustc --edition=2024 --test $S/gpu/vulkan/tests/capture.rs -o $S/tables",
       "exit": 0
     },
@@ -263,6 +319,29 @@
       "exit": 1
     }
   ],
+  "joined": {
+    "order": [
+      "readings.lsrk",
+      "cache.lsrk",
+      "launch.lsrk",
+      "frames.lsrk",
+      "attempt.lsrk"
+    ],
+    "native64": {
+      "approved": 416,
+      "total": 556,
+      "residual": 140,
+      "command": "$LASER build readings.lsrk --target=native64 --release --lean --static-lib libreadings.a",
+      "bytes": 23064
+    },
+    "wasm32": {
+      "approved": 416,
+      "total": 556,
+      "residual": 140,
+      "command": "$LASER build readings.lsrk --target=wasm32 --release --lean -o readings.wasm",
+      "bytes": 17539
+    }
+  },
   "cache": {
     "lean": {
       "approved": 80,
@@ -320,14 +399,14 @@
   },
   "launch": {
     "lean": {
-      "approved": 116,
-      "total": 134,
-      "residual": 18,
+      "approved": 124,
+      "total": 151,
+      "residual": 27,
       "compiler": "3214567e49a7",
-      "sha256": "6cd0b7979baf3d9ce208d855ade8ccf17ec9b9502f2dca67b368d3524a222fcf"
+      "sha256": "98a68ee88095311b69ecb0b8455dec31c2bce0ff2495580d7d81a43008344b98"
     },
     "traces": 60,
-    "tests": 66,
+    "tests": 86,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -337,10 +416,10 @@
     "mutations": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "files": {
-        "launch.lsrk": "9a48ae774873fc50db0976ca718bf906eea97c77128f69854c981a2905bcdb1b",
+        "launch.lsrk": "d866a53f60ed5779e98b0871b22a3a16fc7f316a0e60f75b301b27d9ee854cd1",
         "readings.lsrk": "72dea680e92fab4f3f95f3656741250754b52f6b35146a40681da80d46ba43f1",
         "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-        "tests": "bb49fdd5c606873a577e4fb7749193d36dd5c3823c258d5ab621136122bca88b",
+        "tests": "240362e42c61ed3bebdd5e14a8c1bf49a322f36df89a518d7541691bca0a04b1",
         "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
       },
       "command": [
@@ -363,7 +442,7 @@
         "--out",
         "../mutants.tsv"
       ],
-      "inputs_sha256": "21f791ebf731c24d550480ae29fb58eec233da957ffd95d2e7df5ffc0a516f86",
+      "inputs_sha256": "d4ba0b1aa4f9da25f2586a04d079f968745aa49e0e0c0942ba5fa08c7d38372c",
       "seeded": 40,
       "refused": 40,
       "fast_refused": 40,
@@ -549,6 +628,19 @@
       ],
       "failed": 5
     },
+    "reports": {
+      "passed": 15,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "mutation": [
+        "if i==3 or i==4: return 0.5",
+        "if i==3 or i==4: return 0.9"
+      ],
+      "failed": 13
+    },
     "tables": {
       "cases": 5,
       "calls": 942,
@@ -563,6 +655,24 @@
         "let median=(a+b)/3.0"
       ],
       "failed": 498
+    }
+  },
+  "coverage": {
+    "0": {
+      "files": 6,
+      "lines": 2554
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 8,
+      "lines": 2577
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
     }
   }
 }

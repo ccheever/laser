@@ -157,6 +157,10 @@ mod exact_gpu_manifest {
 }
 mod fs {
     pub fn read<P: AsRef<super::Path>>(p: P) -> Result<Vec<u8>, ()> {
+        if super::mode() == 5 && std::env::var_os("QUAD_PATH").is_some() {
+            use std::os::unix::ffi::OsStrExt;
+            std::println!("{:?}", p.as_ref().as_os_str().as_bytes());
+        }
         super::event(
             if p.as_ref().ends_with("quad.vulkan") {
                 29
@@ -215,6 +219,11 @@ include!("runner.in");
 
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
+    if std::env::var_os("QUAD_PATH").is_some() {
+        TRACE.with_borrow_mut(|s| s.mode = 5);
+        matched();
+        return;
+    }
     for (m, name) in ["cold", "warm", "wgpu", "adapter", "wgpu-adapter", "matched"]
         .into_iter()
         .enumerate()

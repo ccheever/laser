@@ -1,8 +1,10 @@
-# Readings evidence limits
+# Readings evidence and limits
 
-K checks the actual opened directory owner and mode, derives the three launch durations in milliseconds and selects thermal discard status. Rust still performs file operations and clock sampling, formats messages and drives the benchmark. The isolated Unix test exposes the locked rustix dependency to Darwin. The original reading test bodies are unchanged.
-
-The physical reading runner depends on baked fixtures, real Vulkan and wgpu submissions and Linux or Android counters. The pinned validator is absent and the recording examples do not run on Darwin. The judge of saved records is a Rust control. No new device reading is claimed.
+K owns the cache, launch scheduling and the timing calculations below.
+Rust provides the reference and the Unix adapter. The tests can expose
+the pinned rustix dependency on Darwin without changing their bodies.
+The physical runner needs the pinned validator, baked fixtures and
+Linux or Android observations. No new device reading is claimed.
 
 The host check is reproducible from the Rust workspace with the command in
 README.md. Only the rows with measured K comparisons receive rung 2.
@@ -16,12 +18,19 @@ until conversion and compare each binary64 output by bits.
 
 ## Three launch spans
 
-Nine alternating pairs in oracle/bench.csv measure 200,000 triples including
-the native binding. Each executable checks the same output digest. Rust
-subtracts Instants while K starts with their decomposed durations. The
-measurement includes those different boundary costs. K was slower across
-all nine pairs. Peak RSS includes the executable and loader. Neither path
-allocates per triple in its calculation. This is a baseline only.
+The first harness used a test binding that checked GV_BYPASS on each
+K call. Those times in bc31ff2e99 include that lookup. The corrected
+benchmark uses the compiler's original binding. It hands the same
+black-boxed opening and commit instants and submission durations to
+both paths. K receives the differences as seconds and nanoseconds
+through its native ABI. Each path hashes the same three binary64 results.
+
+Nine alternating pairs in oracle/bench.csv each timed 200,000 triples.
+Median elapsed was 1,214,875 ns for Rust and 3,392,167 ns for K. K was
+slower in seven pairs. Median process peak RSS was 1,616 KiB on each
+side, including the loader. Neither calculation allocates per triple.
+This small native comparison includes conversion and call overhead.
+It establishes no end-to-end speed or memory parity.
 
 The inherited checker stopped at Python 3.9 with
 `TypeError: zip() takes no keyword arguments`. The group-local wrapper
@@ -87,3 +96,30 @@ last row follows both device drops. The first filter sweep accepted a
 length-only draw match. Equal-length unknown names and extended names
 now detect it. The setup actions still require the ring fixture, device
 command reader, manifest registration and processor provider.
+
+## Fixture paths and admission
+
+The matched example supplied both Path::join results under nine input
+directories. Every shorter output loan is checked. A change from > to >=
+on the old directory-only guard survived because both branches would
+refuse a buffer with no space left for a filename. A single wide length
+check now covers separator, leaf, capacity and the reserved return tags.
+
+The 16 top-level admission cases supplied 15 distinct judge inputs,
+including truncated records. Replaying the reports checks findings,
+frame reasons and readings. Changing the half-cost threshold to 0.9
+failed 13 reports. The shell script cases have no K subject in the
+assigned Rust paths. The cache-only check parses evidence in Rust.
+These controls keep this test file partial.
+
+## Remaining ownership
+
+The synthetic process captures observe setup as a boundary. The device
+queue, ring setup and shader replacement, driver polling, clock and
+counter collection, processor text and final TSV printing do not run
+in this lane. Device errors enter K as status values. There is no live
+end-to-end proof for interleaved driver effects or drop after loss.
+The private K continuations use caller loans, retain indices and scalar
+tokens only and make no heap allocations. The host still owns OS paths,
+the backing resources and diagnostic input. See NOTES.md for the
+combined build failure and the provider boundaries.

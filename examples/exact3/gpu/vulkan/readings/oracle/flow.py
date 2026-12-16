@@ -102,6 +102,17 @@ def launches(old):
     if g.mode=="record": saved.write_text("\n".join(data)+"\n")
     assert data==saved.read_text().splitlines()
     code = Path("oracle/launch_tests.lsrk").read_text()
+    paths = []
+    for i,directory in enumerate(["",".","/","./","fixtures","fixtures/","a//b","café","x/../y"]):
+        output = run([S/"launch",directory],"quad-"+str(i),env={"QUAD_PATH":"1"})
+        paths.append([directory,*map(json.loads,output.splitlines())])
+    saved = Path("oracle/paths.json")
+    if g.mode=="record": saved.write_text(json.dumps(paths,indent=2)+"\n")
+    assert json.loads(saved.read_text())==paths
+    for i,(directory,manifest,quad) in enumerate(paths):
+        path = vectors.literal(directory.encode())
+        for op,expected in [(3618,manifest),(3645,quad)]:
+            code += f'\npub fn test_gv_readings_quad_{i}_{op}() -> bool:\n\treturn gv_readings_quad_case(path:{path},expected:{vectors.literal(bytes(expected))},op:{op})\n'
     entry = (ex/"reading.rs").read_text().replace('target_os =','reading_os =')
     (S/"reading.rs").write_text(entry)
     (S/"reading").mkdir(exist_ok=True)

@@ -142,5 +142,51 @@ def check():
     del result["stock"]["tests"]
     shutil.copytree(ref,ws/"measurements",dirs_exist_ok=True)
     result["frames"] = frame_cases(ws,raw)
+    result["reports"] = admission_records(ws,raw)
     result["tables"] = tables(ws)
     return result
+
+def admission_records(ws,raw):
+    """Tap the Rust judge's input in a disposable copy after both intact runs."""
+    m = ws/"measurements"
+    file = m/"admission.rs"
+    signature = "fn rows(record: &str) -> Rows {"
+    stock = file.read_text()
+    assert stock.count(signature)==1
+    tap = '''
+    if !std::thread::current().name().unwrap().contains("::") {
+        use std::io::Write;
+        let mut f=std::fs::OpenOptions::new().append(true).create(true).open(env!("GV_RECORDS")).unwrap();
+        f.write_all(&(record.len() as u32).to_le_bytes()).unwrap();
+        f.write_all(record.as_bytes()).unwrap();
+    }
+'''
+    path = S/"records.bin"
+    path.unlink(missing_ok=True)
+    file.write_text(stock.replace(signature,signature+tap))
+    try:
+        run(["rustc","--edition=2024","--test",ws/"vulkan/tests/admission.rs","-o",S/"admit_capture"],"capture-build",
+            env={"GV_RECORDS":str(path),"CARGO_MANIFEST_DIR":str(ws/"vulkan")})
+        run([S/"admit_capture","--skip","::","--test-threads=1"],"capture")
+    finally:
+        file.write_text(stock)
+    records = {}
+    data = path.read_bytes()
+    i=0
+    while i<len(data):
+        n=struct.unpack_from("<I",data,i)[0]
+        records[data[i:i+4+n]]=None
+        i+=4+n
+    assert i==len(data) and len(records)>2
+    data = subprocess.check_output([S/"frames/records"],input=b"".join(records))
+    g.commands.append(dict(command="$S/frames/records < distinct admission records",exit=0))
+    save("admission",data)
+    cases = list(vectors.unpack(data))
+    code = raw+(vendor/"oracle/reports.lsrk").read_text()
+    for i,row in enumerate(cases):
+        a,b,c=[vectors.literal(x+b"\n" if x and x!=b"!panic" else x) for x in row[7:]]
+        code += f'''pub fn test_gv_readings_report_{i}() -> bool:
+\tlet record_text={vectors.literal(row[0])}
+\treturn gm_replay_reports(s:record_text,a:{a},b:{b},c:{c})
+'''
+    return verify("judgments",code,"if i==3 or i==4: return 0.5","if i==3 or i==4: return 0.9")

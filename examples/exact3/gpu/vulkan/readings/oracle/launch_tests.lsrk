@@ -85,3 +85,23 @@ pub fn test_gv_readings_cancel_each() -> bool:
 						if op==12 or op==13 or op==14: owned=owned|2
 						if op==25: owned=owned|8
 	return true
+
+fn gv_readings_quad_case(path,expected:Slice[u8],op:u32) -> bool:
+	var dst:FixedArray[u8,128]=fixed_new()
+	let n=gv_readings_quad(present:true,directory:path,op:,edit dst:dst.as_mut_slice().take_mut(expected.len))
+	if n!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+	for i in 0..<expected.len:
+		if gv_readings_quad(present:true,directory:path,op:,edit dst:dst.as_mut_slice().take_mut(i))!=4294967295: return false
+	return true
+
+pub fn test_gv_readings_quad_missing() -> bool:
+	var dst:FixedArray[u8,17]=fixed_new()
+	if gv_readings_quad(present:true,directory:b"",op:0,edit dst:dst.as_mut_slice())!=4294967295: return false
+	if gv_readings_quad(present:false,directory:b"",op:3618,edit dst:dst.as_mut_slice().take_mut(16))!=4294967295: return false
+	let n=gv_readings_quad(present:false,directory:b"",op:3618,edit dst:dst.as_mut_slice())
+	return n==4294967294 and dst.as_slice().eq_at(0,b"fixture directory")
+
+pub fn test_gv_readings_path_capacity() -> bool:
+	if not gv_readings_path_room(prefix:4294967285,leaf:8,capacity:4294967295,slash:false): return false
+	if gv_readings_path_room(prefix:4294967285,leaf:8,capacity:4294967295,slash:true): return false
+	return not gv_readings_path_room(prefix:4294967295,leaf:11,capacity:4294967295,slash:true)

@@ -12,7 +12,7 @@ group.build()
 runner = (rust/"gpu/vulkan/examples/reading/run.rs").read_text()
 (S/"spans.rs").write_text(runner[runner.index("fn spans("):runner.index("/// The first frame of 24 pipelines")])
 (S/"bench.rs").write_bytes(Path("oracle/bench.rs").read_bytes())
-group.run(["rustc","--edition=2024","-O",S/"bench.rs","--extern",f"bridge={S}/libbridge.rlib",
+group.run(["rustc","--edition=2024","-O",S/"bench.rs","-lstatic=unit",
            "-L",f"native={S}","-o",S/"bench"],"bench-build")
 lines = ["pair,rust_ns,k_ns,rust_peak_kib,k_peak_kib,checksum"]
 for i in range(9):
