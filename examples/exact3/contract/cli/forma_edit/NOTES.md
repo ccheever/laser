@@ -134,3 +134,13 @@ does not provide tags::rows, source attributes, lowered styles or the
 formatter. Please supply a stable attribute-to-longhand range for the
 same parsed file and the compile callback that checks the rewritten
 source.
+
+### forma_contract.rs · selection and parameter payloads
+
+The shared constructors now validate and append both payloads, and
+SetRowAt resolves its coordinate against the frozen arena. The ABI
+still has to export the selected fields to the Rust transaction. To
+keep that arena live through apply, the transaction owner needs a K
+entry taking the operation, row and parameter arenas together with the
+source graph and a typed syntax/format callback. An arena index alone
+cannot cross two independent calls.

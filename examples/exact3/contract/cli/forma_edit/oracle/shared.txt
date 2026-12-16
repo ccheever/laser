@@ -7,3 +7,5 @@ shared/source_graph.lsrk
 shared/source_table.lsrk
 shared/diagnostics.lsrk
 shared/app_params.lsrk
+shared/at_rows.lsrk
+shared/param_lines.lsrk

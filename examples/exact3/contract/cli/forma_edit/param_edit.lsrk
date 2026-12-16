@@ -2,12 +2,8 @@ fn cli_fe_alpha(c: u8) -> bool:
 	return (c>=65 and c<=90) or (c>=97 and c<=122)
 
 @export_abi
-pub fn cli_param_word(s: Slice[u8]) -> bool:
-	if s.len==0 or (not cli_fe_alpha(s[0]) and s[0]!=95): return false
-	for i in 1..<s.len:
-		let c=s[i]
-		if not cli_fe_alpha(c) and c!=95 and c!=45 and (c<48 or c>57): return false
-	return true
+pub fn cli_edit_param_word(s: Slice[u8]) -> bool:
+	return cli_param_word(s)
 
 const CLI_FE_ATTRS: Slice[u8]=b"range step control options label help group priority"
 

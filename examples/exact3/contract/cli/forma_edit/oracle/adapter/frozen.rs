@@ -36,7 +36,10 @@ impl ContractOp {
             _=>unreachable!(),
         }
         let mut ids=[0;10];
-        if crate::fe::cli_fe_freeze(kind.into(),&args,&mut ids).unwrap()!=10 {
+        let (name,word)=if kind==4 {
+            (text[args[1] as usize].as_bytes(),text[args[2] as usize].as_bytes())
+        }else{(&[][..],&[][..])};
+        if crate::fe::cli_fe_freeze(kind.into(),&args,name,word,&mut ids).unwrap()!=10 {
             return Err(serde_json::json!({"message":"invalid frozen edit"}))
         }
         Ok(Self{ids,text,attrs})

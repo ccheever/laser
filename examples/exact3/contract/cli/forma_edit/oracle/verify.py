@@ -30,7 +30,7 @@ def mutations(source,tests,run):
         ('overlap','x==0 or y==0 or x==y','x==0 or y==0 or x!=y'),
         ('range','s[close]!=41','s[close]!=42'),
         ('param','if section==2 and indent==members','if section==3 and indent==members'),
-        ('word','s[0]!=95','s[0]!=96'),
+        ('word','not cli_param_word(s.tail(name+5)','false and not cli_param_word(s.tail(name+5)'),
         ('split','b"unset-state"): tag=2','b"unset-state"): tag=1'),
         ('state','if not setting: return -8','if setting: return -8'),
         ('order','if stale:', 'if not stale:'),
@@ -51,7 +51,7 @@ def mutations(source,tests,run):
     for label,a,b in faults:
         assert source.count(a)==1,(label,source.count(a))
         path=work/('fault_'+label+'.lsrk')
-        section={'plan':'plan','m2':'param','m11':'state','m12':'state','m13':'state','quote':'quote','tag':'ops','packet':'ops','range':'small','param':'param',
+        section={'plan':'plan','m2':'param','m11':'state','m12':'state','m13':'state','quote':'quote','tag':'ops','packet':'ops','range':'small','param':'param','word':'param',
                  'split':'split','state':'state','order':'row','compare':'history','row':'row',
                  'comments':'comments','selection':'selection','file_map':'request','pair':'request'}.get(label,'small')
         cases=[item for item in tests.split('pub fn test_cli_fe_') if item.startswith(section+'_')]

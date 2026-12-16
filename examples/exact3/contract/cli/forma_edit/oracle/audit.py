@@ -24,7 +24,7 @@ def audit(names=()):
     vendor.stage_syntax(loc)
     groups={
         'contract':'quote','packet':'ops request','ops':'ops','lines':'small',
-        'history':'small history','plan':'plan selection','rows':'small row state','param_lines':'param',
+        'history':'small history','plan':'plan selection','rows':'small row state','param_edit':'param small',
         'split':'split','compare':'history','placements':'row','state':'state',
         'diff':'small','requests':'request','selection':'selection','comments':'comments','owned':'request','spelling':'ops',
     }
@@ -95,6 +95,7 @@ def report():
         out=csv.DictWriter(f,fieldnames=entries[0].keys(),delimiter='\t',lineterminator='\n')
         out.writeheader()
         out.writerows(entries)
+    pins={name:pins[name] for name in current}
     manifest.write_text(json.dumps(dict(compiler=os.environ['K_PIN'],seed=SEED,sample=SAMPLE,files=current,pins=pins),indent=2)+'\n')
     return dict(command='./check.sh audit',seed=SEED,per_file=SAMPLE,mutations=len(entries),
                 refused=sum(r['result']=='refused' for r in entries),
