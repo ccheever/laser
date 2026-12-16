@@ -85,5 +85,8 @@ pub fn cs_in_apply(op, x, y, z: u32, edit a: Slice[u64]) -> u32:
   else if op==88: result=cs_in_leave(edit a:, frames: x)
   else if op==92: result=cs_in_cached_derives(edit a:, stage: x, name: y, reply: z)
   else if op==93: result=cs_in_cached_clock(edit a:, stage: x, file: y)
+  else if op==96:
+    cs_in_rename_reply(edit a:, task: x, value: y)
+    result=cs_norm_get(a:, x: cs_in_first(a:, x: x), i: cs_in_second(a:, x: x))
   if a[0]==0: return CS_NONE
   return result

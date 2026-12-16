@@ -53,6 +53,12 @@ fn entry_probe()->String {
     let (_,components,errors)=inline::expand_selective(&nested,&compiled,true);
     record!(errors);
     record!(&components[1].view);
+    for value in [Expr::Bool(false,s),Expr::Ident("deliver".into(),s),Expr::Call("deliver".into(),vec![],s)]{
+        let (f,_)=callback_input(value);
+        let (ex,errors)=inline::expand_checked(&f,true);
+        record!(errors);
+        record!(ex.root.actions);
+    }
     output
 }
 
@@ -68,4 +74,46 @@ fn retained_use(f:&File)->(File,BTreeSet<String>){
     ],children:vec![],span:s}];
     let compiled=BTreeSet::from(["Child".into(),"Leaf".into()]);
     (nested,compiled)
+}
+
+fn callback_input(value:Expr)->(File,Node){
+    let s=Span::point(5,8);
+    let mut f=parse(include_str!(concat!(env!("group"),"/oracle/device.txt"))).unwrap();
+    let callback="onComplete";
+    let action=|name:&str,body|Action{name:name.into(),params:vec![],requires:vec![],body,span:s};
+    f.components[0].actions.push(action("deliver",vec![]));
+    let c=&mut f.components[1];
+    c.view.clear();
+    c.resources.clear();
+    c.props=vec![Param{name:callback.into(),ty:Some(TypeExpr::Action(None,s)),span:s}];
+    c.actions.push(action("notify",vec![Stmt::Command{name:callback.into(),args:vec![],span:s}]));
+    let attr=Attr{name:callback.into(),value:value.clone(),span:s,written:true};
+    let n=Node::Use{name:c.name.clone(),args:vec![attr],children:vec![],span:s};
+    f.components[0].view=vec![n.clone()];
+    (f,n)
+}
+
+fn site_probe()->String{
+    use std::fmt::Write;
+    std::thread::Builder::new().stack_size(32*1024*1024).spawn(||{
+        let mut result=String::new();
+        let span=Span::point(7,6);
+        let site=|children|Node::Element{tag:"column".into(),positional:vec![],attrs:vec![],children,instance:0,span};
+        for via_use in [false,true]{
+            for depth in [255,256]{
+                let mut file=parse(include_str!(concat!(env!("group"),"/oracle/device.txt"))).unwrap();
+                let c=&mut file.components[1];
+                c.props.clear();
+                c.resources.clear();
+                c.view=vec![site(vec![])];
+                let mut inner=if via_use{Node::Use{name:c.name.clone(),args:vec![],children:vec![],span}}else{site(vec![])};
+                for _ in 0..depth{inner=site(vec![inner]);}
+                file.components[0].view=vec![inner];
+                let (ex,errors)=inline::expand_checked(&file,true);
+                assert_eq!(errors.is_empty(),depth==255);
+                writeln!(result,"{errors:?} {:?}",ex.root.view).unwrap();
+            }
+        }
+        result
+    }).unwrap().join().unwrap()
 }

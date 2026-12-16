@@ -21,6 +21,8 @@ assert f'{approved}/{total} sites Lean-certified' in read('verify.log')
 assert f'LEAN {approved}/{total}' in read('wasm.log')
 seeds=[]
 faults=[
+  ('b"syntax-call-target"', 'b"syntax-call-targex"'),
+  ('cs_in_rename_reply(edit a:, task: x, value: y)', 'cs_in_rename_reply(edit a:, task: x, value: 0)'),
   ('if depth>32:', 'if depth>=32:'),
   ('if found!=0: return cs_in_second(a:, x: found)', 'if found!=0: return 0'),
   ('if prior!=0: return prior', 'if prior!=0: return 0'),
@@ -106,6 +108,20 @@ controls=json.loads(read('controls.json'))
 assert controls['entries']==controls['refused']==len(controls['cases'])>0
 data['rung3']['entry_controls']=controls
 group=Path(os.environ['group'])
+# SyntaxError is row 145. Read names only from the Rust answer side.
+reasons={}
+for line in read('answers').splitlines():
+    words=json.loads('['+line.split('] [',1)[1])
+    for pos,kind in enumerate(words):
+        if kind!=145 or words[pos+1:pos+5]!=[0,3,3,pos+5]:continue
+        name=words[pos+5]
+        start=words[name+4]
+        code=bytes(words[start:start+words[name+2]]).decode()
+        reasons[code]=reasons.get(code,0)+1
+declared={code for path in (group/'sources.txt').read_text().splitlines()
+    for code in re.findall(r'b"((?:syntax|analyze)-[a-z-]+)"',(group/path).read_text())}
+assert declared<=reasons.keys(),declared-reasons.keys()
+data['rung2']['diagnostics']=dict(sorted(reasons.items()))
 rows=list(csv.DictReader((group/'coverage.csv').open()))
 inventory={}
 for row in rows:

@@ -371,3 +371,56 @@ fn body_predicates(file:&File){
         check(42,d,x,y,z,ready(source,&expanded,diagnostics));
     }
 }
+
+fn call_targets(){
+    let s=Span::point(5,8);
+    for value in [Expr::Bool(false,s),Expr::Ident("deliver".into(),s),Expr::Call("deliver".into(),vec![],s)]{
+        let (f,n)=callback_input(value.clone());
+        let (_,errors)=inline::expand_checked(&f,true);
+        // Only the first diagnostic belongs to preparation. The later
+        // calls::resolve refusal is compared in the integrated probe.
+        let invalid=matches!(value,Expr::Bool(..));
+        if invalid{
+            assert_eq!(errors.len(),2);
+            assert_eq!(errors[0].id,"syntax-call-target");
+            assert_eq!(errors[1].message,"`?` is not an action");
+        }else{assert!(errors.is_empty(),"{errors:?}");}
+        let mut d=Doc::new();
+        let file=d.put(&f);
+        let x=d.at(d.at(file,26),1);
+        let y=d.put(&n);
+        let fields=[d.at(d.at(x,1),0),d.at(d.at(y,1),0),d.put(&value)];
+        let job=d.row(0,0,&fields);
+        let jobs=d.row(1,0,&[job]);
+        let empty=d.row(1,0,&[]);
+        let errs=d.row(1,0,&[]);
+        let z=d.row(0,0,&[jobs,empty,0,errs,0,empty,1,0,1,file,empty]);
+        check(54,d,x,y,z,errors[..usize::from(invalid)].to_vec());
+    }
+}
+
+// A direct dispatcher call with a completed child reply. Construct
+// the six input columns independently of the K planner.
+fn body_reply(){
+    let mut f=parse(include_str!("device.txt")).unwrap();
+    let mut leaf=f.components[1].clone();
+    leaf.name="Leaf".into();
+    leaf.props.clear();
+    leaf.resources.clear();
+    leaf.view=vec![Node::Hole(Span::point(1,1))];
+    f.components[1].resources.clear();
+    f.components[1].view=vec![Node::Use{name:leaf.name.clone(),args:vec![],children:vec![],span:Span::point(2,1)}];
+    f.components.push(leaf);
+    let compiled=BTreeSet::from(["Child".to_string()]);
+    let (main,components,errors)=inline::expand_selective(&f,&compiled,true);
+    assert!(errors.is_empty() && main.body_instances.contains_key("Child"));
+    let mut child=f.clone();
+    child.components[0]=f.components[1].clone();
+    let (body,errors)=inline::expand_checked_selective(&child,true,&compiled);
+    let mut d=Doc::new();
+    let parts=[d.list(&f.components),d.row(1,0,&[]),d.row(1,0,&[]),d.row(1,0,&[]),d.row(1,0,&[]),d.row(1,0,&[])];
+    let plan=d.row(0,0,&parts);
+    let fields=[d.put(&body.root),d.list(&errors),d.list(&body.instances)];
+    let reply=d.row(0,0,&fields);
+    check(57,d,plan,1,reply,components[1].view.clone());
+}

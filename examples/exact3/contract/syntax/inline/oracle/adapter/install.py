@@ -162,7 +162,7 @@ for task in d.get::<Vec<usize>>(d.at(p,1)){
     let scope=d.get::<Vec<(String,String)>>(d.at(task,2)).into_iter().collect();
     let value=renamed_locals(&d.get(d.at(parent,slot)),&scope);
     let reply=d.put(&value);
-    d.reply(parent,slot,reply);
+    assert_eq!(d.run(96,task,reply,0),reply);
 }
 d.get(d.at(p,0))''')
 vnext=src/'inline/vnext.rs'
@@ -428,6 +428,11 @@ mod loan_checks {
     use super::owned::{names,early_states};
     use super::use_node::{computed,needs_rename,discarded_slots,split_slot_children,clock_readers,expr_mentions_free};
 """+(here/'probe.rs').read_text()+"""
+    #[test]
+    #[ignore]
+    fn compare_sites(){
+        assert_eq!(site_probe(),std::fs::read_to_string(concat!(env!("here"),"/site-stock")).unwrap());
+    }
     #[test]
     #[ignore]
     fn compare_entries(){

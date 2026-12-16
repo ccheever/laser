@@ -37,6 +37,7 @@ include!("root.rs");
 include!("prepare.rs");
 include!("adapter/probe.rs");
 fn main(){
+    std::fs::write("site-stock",site_probe()).unwrap();
     std::fs::write("entry-stock",entry_probe()).unwrap();
     assert_eq!(grow_loan(WORD_LIMIT/2),WORD_LIMIT-1);
     assert_eq!(grow_loan(WORD_LIMIT/2+1),WORD_LIMIT);
@@ -154,4 +155,12 @@ fn main(){
     }
     one(7,&f,routes::has_settled_route_guards(&f));
     body_predicates(&parse(include_str!("device.txt")).unwrap());
+    call_targets();
+    let mut d=Doc::new();
+    let old=d.put(&id("a"));
+    let reply=d.put(&id("b"));
+    let parent=d.row(1,0,&[old,old]);
+    let task=d.row(0,0,&[parent,1,0]);
+    check(96,d,task,reply,0,id("b"));
+    body_reply();
 }

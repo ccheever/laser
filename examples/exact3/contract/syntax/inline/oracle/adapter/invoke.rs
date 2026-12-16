@@ -1,4 +1,5 @@
 impl Doc {
+    #[track_caller]
     fn run(&mut self, op:u32, x:u64, y:u64, z:u64) -> u64 {
         if op==17 && std::env::var_os("CS_INLINE_BYPASS_OUTLET").is_some(){return 0;}
         if op==25 && std::env::var_os("CS_INLINE_SKIP_OWNED").is_some(){return z;}
