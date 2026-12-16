@@ -51,6 +51,102 @@
         "exit": 0,
         "approved": 10,
         "residual": 7
+      },
+      {
+        "name": "verify_inline",
+        "cwd": "$WORK",
+        "command": "$LASER verify inline.lsrk --lean",
+        "exit": 0,
+        "approved": 13,
+        "residual": 2
+      },
+      {
+        "name": "build_inline",
+        "cwd": "$WORK",
+        "command": "$LASER build inline.lsrk --release --lean --emit-abi abi --static-lib libinline.a",
+        "exit": 0,
+        "approved": 13,
+        "residual": 2
+      },
+      {
+        "name": "build_inline_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build inline_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_preview_limits --wasm-export laser_test_cli_preview_0 --wasm-export laser_test_cli_preview_20 --wasm-export laser_test_cli_preview_40 --wasm-export laser_test_cli_preview_60 --wasm-export laser_test_cli_preview_80 --wasm-export laser_test_cli_preview_100 --wasm-export laser_test_cli_preview_120 --wasm-export laser_test_cli_preview_140 --wasm-export laser_test_cli_preview_160 --wasm-export laser_test_cli_preview_180 --wasm-export laser_test_cli_preview_200 --wasm-export laser_test_cli_preview_220 --wasm-export laser_test_cli_preview_240 --wasm-export laser_test_cli_preview_260 --wasm-export laser_test_cli_preview_280 --wasm-export laser_test_cli_preview_300 --wasm-export laser_test_cli_preview_320 --wasm-export laser_test_cli_preview_340 -o inline_wasm.wasm",
+        "exit": 0,
+        "approved": 367,
+        "residual": 5
+      },
+      {
+        "name": "verify_refresh",
+        "cwd": "$WORK",
+        "command": "$LASER verify refresh.lsrk --lean",
+        "exit": 0,
+        "approved": 20,
+        "residual": 13
+      },
+      {
+        "name": "build_refresh",
+        "cwd": "$WORK",
+        "command": "$LASER build refresh.lsrk --release --lean --emit-abi abi --static-lib librefresh.a",
+        "exit": 0,
+        "approved": 20,
+        "residual": 13
+      },
+      {
+        "name": "build_refresh_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build refresh_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_refresh_0 --wasm-export laser_test_cli_refresh_1 --wasm-export laser_test_cli_refresh_2 --wasm-export laser_test_cli_refresh_3 --wasm-export laser_test_cli_refresh_4 --wasm-export laser_test_cli_refresh_5 --wasm-export laser_test_cli_refresh_6 --wasm-export laser_test_cli_refresh_7 --wasm-export laser_test_cli_refresh_8 --wasm-export laser_test_cli_refresh_9 --wasm-export laser_test_cli_refresh_10 --wasm-export laser_test_cli_refresh_11 --wasm-export laser_test_cli_refresh_width --wasm-export laser_test_cli_invalid_reply -o refresh_wasm.wasm",
+        "exit": 0,
+        "approved": 47,
+        "residual": 13
+      },
+      {
+        "name": "verify_entry",
+        "cwd": "$WORK",
+        "command": "$LASER verify entry.lsrk --lean",
+        "exit": 0,
+        "approved": 6,
+        "residual": 6
+      },
+      {
+        "name": "build_entry",
+        "cwd": "$WORK",
+        "command": "$LASER build entry.lsrk --release --lean --emit-abi abi --static-lib libentry.a",
+        "exit": 0,
+        "approved": 6,
+        "residual": 6
+      },
+      {
+        "name": "build_entry_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build entry_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_0 --wasm-export laser_test_cli_graph_1 --wasm-export laser_test_cli_graph_2 --wasm-export laser_test_cli_graph_3 --wasm-export laser_test_cli_graph_4 --wasm-export laser_test_cli_graph_5 --wasm-export laser_test_cli_graph_6 --wasm-export laser_test_cli_graph_7 --wasm-export laser_test_cli_graph_8 --wasm-export laser_test_cli_graph_9 --wasm-export laser_test_cli_graph_10 --wasm-export laser_test_cli_graph_11 --wasm-export laser_test_cli_graph_12 --wasm-export laser_test_cli_graph_13 --wasm-export laser_test_cli_graph_14 --wasm-export laser_test_cli_graph_15 --wasm-export laser_test_cli_graph_16 --wasm-export laser_test_cli_graph_17 --wasm-export laser_test_cli_graph_18 --wasm-export laser_test_cli_graph_19 --wasm-export laser_test_cli_graph_20 --wasm-export laser_test_cli_graph_21 --wasm-export laser_test_cli_graph_22 --wasm-export laser_test_cli_graph_23 --wasm-export laser_test_cli_graph_24 --wasm-export laser_test_cli_graph_25 --wasm-export laser_test_cli_graph_26 --wasm-export laser_test_cli_graph_27 --wasm-export laser_test_cli_graph_28 --wasm-export laser_test_cli_graph_29 --wasm-export laser_test_cli_graph_30 --wasm-export laser_test_cli_graph_31 --wasm-export laser_test_cli_graph_32 --wasm-export laser_test_cli_graph_33 --wasm-export laser_test_cli_graph_34 --wasm-export laser_test_cli_graph_35 --wasm-export laser_test_cli_graph_36 --wasm-export laser_test_cli_graph_37 --wasm-export laser_test_cli_graph_38 --wasm-export laser_test_cli_graph_39 --wasm-export laser_test_cli_graph_40 --wasm-export laser_test_cli_graph_41 --wasm-export laser_test_cli_graph_42 --wasm-export laser_test_cli_graph_43 --wasm-export laser_test_cli_graph_44 --wasm-export laser_test_cli_graph_45 --wasm-export laser_test_cli_graph_46 --wasm-export laser_test_cli_graph_47 --wasm-export laser_test_cli_graph_refuses -o entry_wasm.wasm",
+        "exit": 0,
+        "approved": 955,
+        "residual": 54
+      },
+      {
+        "name": "verify_payload",
+        "cwd": "$WORK",
+        "command": "$LASER verify payload.lsrk --lean",
+        "exit": 0,
+        "approved": 31,
+        "residual": 26
+      },
+      {
+        "name": "build_payload",
+        "cwd": "$WORK",
+        "command": "$LASER build payload.lsrk --release --lean --emit-abi abi --static-lib libpayload.a",
+        "exit": 0,
+        "approved": 239,
+        "residual": 207
+      },
+      {
+        "name": "build_payload_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build payload_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_charge_0 --wasm-export laser_test_cli_charge_1 --wasm-export laser_test_cli_charge_2 --wasm-export laser_test_cli_charge_3 --wasm-export laser_test_cli_charge_4 --wasm-export laser_test_cli_charge_5 --wasm-export laser_test_cli_charge_6 --wasm-export laser_test_cli_charge_7 --wasm-export laser_test_cli_charge_8 --wasm-export laser_test_cli_charge_9 --wasm-export laser_test_cli_charge_10 --wasm-export laser_test_cli_charge_11 --wasm-export laser_test_cli_charge_12 --wasm-export laser_test_cli_charge_13 --wasm-export laser_test_cli_charge_14 --wasm-export laser_test_cli_charge_15 --wasm-export laser_test_cli_charge_16 --wasm-export laser_test_cli_charge_17 --wasm-export laser_test_cli_charge_18 --wasm-export laser_test_cli_charge_19 --wasm-export laser_test_cli_charge_20 --wasm-export laser_test_cli_charge_21 --wasm-export laser_test_cli_charge_22 --wasm-export laser_test_cli_charge_23 --wasm-export laser_test_cli_charge_24 --wasm-export laser_test_cli_charge_25 --wasm-export laser_test_cli_charge_26 --wasm-export laser_test_cli_charge_27 --wasm-export laser_test_cli_charge_28 --wasm-export laser_test_cli_charge_29 --wasm-export laser_test_cli_charge_30 --wasm-export laser_test_cli_charge_31 --wasm-export laser_test_cli_charge_32 --wasm-export laser_test_cli_charge_33 --wasm-export laser_test_cli_charge_34 --wasm-export laser_test_cli_charge_35 --wasm-export laser_test_cli_charge_36 --wasm-export laser_test_cli_charge_37 --wasm-export laser_test_cli_charge_38 --wasm-export laser_test_cli_charge_39 --wasm-export laser_test_cli_charge_40 --wasm-export laser_test_cli_charge_41 --wasm-export laser_test_cli_charge_42 --wasm-export laser_test_cli_charge_43 --wasm-export laser_test_cli_charge_44 --wasm-export laser_test_cli_charge_45 --wasm-export laser_test_cli_charge_46 --wasm-export laser_test_cli_charge_47 --wasm-export laser_test_cli_charge_48 --wasm-export laser_test_cli_charge_49 --wasm-export laser_test_cli_charge_50 --wasm-export laser_test_cli_charge_51 --wasm-export laser_test_cli_charge_52 --wasm-export laser_test_cli_charge_53 --wasm-export laser_test_cli_charge_54 --wasm-export laser_test_cli_charge_55 --wasm-export laser_test_cli_charge_56 --wasm-export laser_test_cli_charge_57 --wasm-export laser_test_cli_bad_charge_0 --wasm-export laser_test_cli_bad_charge_1 --wasm-export laser_test_cli_bad_charge_2 --wasm-export laser_test_cli_bad_charge_3 --wasm-export laser_test_cli_bad_charge_4 --wasm-export laser_test_cli_bad_charge_5 --wasm-export laser_test_cli_bad_charge_6 --wasm-export laser_test_cli_bad_charge_7 --wasm-export laser_test_cli_bad_charge_8 --wasm-export laser_test_cli_bad_charge_9 --wasm-export laser_test_cli_bad_charge_10 --wasm-export laser_test_cli_bad_header_0 --wasm-export laser_test_cli_bad_header_1 --wasm-export laser_test_cli_bad_header_2 -o payload_wasm.wasm",
+        "exit": 0,
+        "approved": 255,
+        "residual": 207
       }
     ],
     "2": [
@@ -143,6 +239,215 @@
         "cases": 1000000
       },
       {
+        "name": "compile_leaves",
+        "cwd": "$WORK",
+        "command": "rustc @leaves.args",
+        "exit": 0
+      },
+      {
+        "name": "leaves",
+        "cwd": "$WORK",
+        "command": "./leaves",
+        "exit": 0,
+        "vectors": 345
+      },
+      {
+        "name": "replay_inline",
+        "cwd": "$WORK",
+        "command": "$LASER test inline_test.lsrk --json",
+        "exit": 0,
+        "passed": 19,
+        "arms": [
+          "native",
+          "sanitizers",
+          "Pilot"
+        ]
+      },
+      {
+        "name": "wasm_inline_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js inline_wasm.wasm test_cli_preview_limits test_cli_preview_0 test_cli_preview_20 test_cli_preview_40 test_cli_preview_60 test_cli_preview_80 test_cli_preview_100 test_cli_preview_120 test_cli_preview_140 test_cli_preview_160 test_cli_preview_180 test_cli_preview_200 test_cli_preview_220 test_cli_preview_240 test_cli_preview_260 test_cli_preview_280 test_cli_preview_300 test_cli_preview_320 test_cli_preview_340",
+        "exit": 0,
+        "passed": 19,
+        "tests": 19,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_replies",
+        "cwd": "$WORK",
+        "command": "rustc @replies.args",
+        "exit": 0
+      },
+      {
+        "name": "replies",
+        "cwd": "$WORK",
+        "command": "./replies",
+        "exit": 0,
+        "vectors": 12
+      },
+      {
+        "name": "replay_refresh",
+        "cwd": "$WORK",
+        "command": "$LASER test refresh_test.lsrk --json",
+        "exit": 0,
+        "passed": 14,
+        "arms": [
+          "native",
+          "sanitizers",
+          "Pilot"
+        ]
+      },
+      {
+        "name": "wasm_refresh_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js refresh_wasm.wasm test_cli_refresh_0 test_cli_refresh_1 test_cli_refresh_2 test_cli_refresh_3 test_cli_refresh_4 test_cli_refresh_5 test_cli_refresh_6 test_cli_refresh_7 test_cli_refresh_8 test_cli_refresh_9 test_cli_refresh_10 test_cli_refresh_11 test_cli_refresh_width test_cli_invalid_reply",
+        "exit": 0,
+        "passed": 14,
+        "tests": 14,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_graphs",
+        "cwd": "$WORK",
+        "command": "rustc @graphs.args",
+        "exit": 0
+      },
+      {
+        "name": "graphs",
+        "cwd": "$WORK",
+        "command": "./graphs",
+        "exit": 0,
+        "vectors": 48
+      },
+      {
+        "name": "replay_entry",
+        "cwd": "$WORK",
+        "command": "$LASER test entry_test.lsrk --json",
+        "exit": 0,
+        "passed": 49,
+        "arms": [
+          "native",
+          "sanitizers",
+          "Pilot"
+        ]
+      },
+      {
+        "name": "wasm_entry_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js entry_wasm.wasm test_cli_graph_0 test_cli_graph_1 test_cli_graph_2 test_cli_graph_3 test_cli_graph_4 test_cli_graph_5 test_cli_graph_6 test_cli_graph_7 test_cli_graph_8 test_cli_graph_9 test_cli_graph_10 test_cli_graph_11 test_cli_graph_12 test_cli_graph_13 test_cli_graph_14 test_cli_graph_15 test_cli_graph_16 test_cli_graph_17 test_cli_graph_18 test_cli_graph_19 test_cli_graph_20 test_cli_graph_21 test_cli_graph_22 test_cli_graph_23 test_cli_graph_24 test_cli_graph_25 test_cli_graph_26 test_cli_graph_27 test_cli_graph_28 test_cli_graph_29 test_cli_graph_30 test_cli_graph_31 test_cli_graph_32 test_cli_graph_33 test_cli_graph_34 test_cli_graph_35 test_cli_graph_36 test_cli_graph_37 test_cli_graph_38 test_cli_graph_39 test_cli_graph_40 test_cli_graph_41 test_cli_graph_42 test_cli_graph_43 test_cli_graph_44 test_cli_graph_45 test_cli_graph_46 test_cli_graph_47 test_cli_graph_refuses",
+        "exit": 0,
+        "passed": 49,
+        "tests": 49,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_charge",
+        "cwd": "$WORK",
+        "command": "rustc @charge.args",
+        "exit": 0
+      },
+      {
+        "name": "charges",
+        "cwd": "$WORK",
+        "command": "./charge",
+        "exit": 0,
+        "vectors": 58
+      },
+      {
+        "name": "replay_payload",
+        "cwd": "$WORK",
+        "command": "$LASER test payload_test.lsrk --json",
+        "exit": 0,
+        "passed": 72,
+        "arms": [
+          "native",
+          "sanitizers",
+          "Pilot"
+        ]
+      },
+      {
+        "name": "wasm_payload_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js payload_wasm.wasm test_cli_charge_0 test_cli_charge_1 test_cli_charge_2 test_cli_charge_3 test_cli_charge_4 test_cli_charge_5 test_cli_charge_6 test_cli_charge_7 test_cli_charge_8 test_cli_charge_9 test_cli_charge_10 test_cli_charge_11 test_cli_charge_12 test_cli_charge_13 test_cli_charge_14 test_cli_charge_15 test_cli_charge_16 test_cli_charge_17 test_cli_charge_18 test_cli_charge_19 test_cli_charge_20 test_cli_charge_21 test_cli_charge_22 test_cli_charge_23 test_cli_charge_24 test_cli_charge_25 test_cli_charge_26 test_cli_charge_27 test_cli_charge_28 test_cli_charge_29 test_cli_charge_30 test_cli_charge_31 test_cli_charge_32 test_cli_charge_33 test_cli_charge_34 test_cli_charge_35 test_cli_charge_36 test_cli_charge_37 test_cli_charge_38 test_cli_charge_39 test_cli_charge_40 test_cli_charge_41 test_cli_charge_42 test_cli_charge_43 test_cli_charge_44 test_cli_charge_45 test_cli_charge_46 test_cli_charge_47 test_cli_charge_48 test_cli_charge_49 test_cli_charge_50 test_cli_charge_51 test_cli_charge_52 test_cli_charge_53 test_cli_charge_54 test_cli_charge_55 test_cli_charge_56 test_cli_charge_57 test_cli_bad_charge_0 test_cli_bad_charge_1 test_cli_bad_charge_2 test_cli_bad_charge_3 test_cli_bad_charge_4 test_cli_bad_charge_5 test_cli_bad_charge_6 test_cli_bad_charge_7 test_cli_bad_charge_8 test_cli_bad_charge_9 test_cli_bad_charge_10 test_cli_bad_header_0 test_cli_bad_header_1 test_cli_bad_header_2",
+        "exit": 0,
+        "passed": 72,
+        "tests": 72,
+        "target": "wasm32"
+      },
+      {
+        "name": "generated_payloads",
+        "cwd": "$WORK",
+        "command": "./charge sweep",
+        "exit": 0,
+        "seed": 956,
+        "cases": 1000000
+      },
+      {
+        "name": "audit_payload",
+        "cwd": "$WORK/audit",
+        "command": "kmutate payload.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/payload-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test payload_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "76bd3fdd03f2df400935668ed653b2d107b21cc9b698827b0c2f7830fe38e2a6",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 293,
+        "seeded": 40,
+        "refused": 35,
+        "survivors": [
+          {
+            "file": "payload.lsrk",
+            "line": "35",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "if n>=3 and buf[n-3]==101: length+=1"
+          },
+          {
+            "file": "payload.lsrk",
+            "line": "40",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "while end>0:"
+          },
+          {
+            "file": "payload.lsrk",
+            "line": "44",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "if swift>length: length=swift"
+          },
+          {
+            "file": "payload.lsrk",
+            "line": "81",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "if size<0: return -2"
+          },
+          {
+            "file": "payload.lsrk",
+            "line": "101",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "if size<0: return -2"
+          }
+        ],
+        "timeouts": []
+      },
+      {
         "name": "audit_admission",
         "cwd": "$WORK/audit",
         "command": "kmutate admission.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/admission-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test admission_test.lsrk'",
@@ -161,9 +466,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate tree.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/tree-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test tree_test.lsrk'",
         "exit": 1,
-        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "reused": true,
         "inputs_sha256": "007a5ba6309abcfe936af15c9546c207c6e6abdf49e523459fe0554e7dead91d",
-        "replay_sha256": "007a5ba6309abcfe936af15c9546c207c6e6abdf49e523459fe0554e7dead91d",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "possible": 137,
         "seeded": 40,
         "refused": 38,
@@ -190,6 +495,69 @@
           }
         ],
         "timeouts": []
+      },
+      {
+        "name": "audit_entry",
+        "cwd": "$WORK/audit",
+        "command": "kmutate entry.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/entry-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test entry_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "a26b6cf9485230ea0ca94cef723b8b1cccaaa0e0b31d7024e3145a7a434b013b",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 45,
+        "seeded": 40,
+        "refused": 38,
+        "survivors": [
+          {
+            "file": "entry.lsrk",
+            "line": "16",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "var changed=false"
+          },
+          {
+            "file": "entry.lsrk",
+            "line": "23",
+            "class": "1",
+            "was": "not changed",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "if not changed: break"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_refresh",
+        "cwd": "$WORK/audit",
+        "command": "kmutate refresh.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/refresh-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test refresh_test.lsrk'",
+        "exit": 0,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "df47aae1f24e6390e9339d2696c346e9a18f4c1a1049d24d5adfcd65eda6f4d9",
+        "replay_sha256": "df47aae1f24e6390e9339d2696c346e9a18f4c1a1049d24d5adfcd65eda6f4d9",
+        "possible": 100,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_inline",
+        "cwd": "$WORK/audit",
+        "command": "kmutate inline.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/inline-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test inline_test.lsrk'",
+        "exit": 0,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "acaa9111e943720d0268f5286ad0f944d115ce53fe47ccb114c830d27914e649",
+        "replay_sha256": "acaa9111e943720d0268f5286ad0f944d115ce53fe47ccb114c830d27914e649",
+        "possible": 149,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
       }
     ],
     "3": []
@@ -199,5 +567,6 @@
     "TMPDIR": "$WORK"
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": "007",
   "failed_steps": []
 }

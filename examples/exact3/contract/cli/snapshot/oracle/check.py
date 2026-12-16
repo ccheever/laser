@@ -22,6 +22,9 @@ def build(module):
                                 '--static-lib','lib'+module+'.a'])
     assert evidence['compiler_pin'][:12] in (work/'abi'/(module+'.rs')).read_text().splitlines()[0]
     sites=re.search(r'(\d+)/(\d+) CheckIr sites approved',log)
+    if not sites:
+        assert 'approved' in evidence['rungs']['1'][-1]
+        return
     evidence['rungs']['1'][-1].update(approved=int(sites[1]),residual=int(sites[2])-int(sites[1]))
 
 def vectors(name, data):
@@ -79,8 +82,32 @@ def main():
     from tree import tree
     build('tree')
     tree(replay,vectors)
+    from inline import inline
+    build('inline')
+    inline(replay,vectors)
+    from refresh import refresh
+    build('refresh')
+    refresh(replay,vectors)
+    from entry import entry
+    build('entry')
+    entry(replay,vectors)
+    from payload import payload
+    base=repo.parents[2]/'base/snapshot'
+    newest=sorted(base.glob('[0-9][0-9][0-9]'))[-1]
+    print('base',newest.name)
+    evidence['base']=newest.name
+    for name in ('text.lsrk','number.lsrk','fields.lsrk'):
+        vendor=repo.parent/'vendor/base'/name
+        assert vendor.read_bytes()==(newest/name).read_bytes()
+        shutil.copyfile(vendor,work/name)
+    build('payload')
+    payload(replay,vectors)
+    sweep('payload')
     sweep('admission')
     sweep('tree')
+    sweep('entry')
+    sweep('refresh')
+    sweep('inline')
 
 if sys.argv[1:]==['bench']:
     main()

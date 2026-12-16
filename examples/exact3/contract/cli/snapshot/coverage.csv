@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/snapshot.rs,329,src,partial,2,admission.lsrk,Style and prop columns only. Rust owns AST checks.
-contract/cli/src/snapshot/activities.rs,428,src,untouched,0,,snapshot
+contract/cli/src/snapshot/activities.rs,428,src,partial,2,payload.lsrk,K envelope bound and refusal charge. Rust owns schema and activity compilation.
 contract/cli/src/snapshot/activity_tests.rs,467,test,untouched,0,,snapshot
-contract/cli/src/snapshot/entry.rs,1191,src,untouched,0,,snapshot
-contract/cli/src/snapshot/inline.rs,69,src,untouched,0,,snapshot
+contract/cli/src/snapshot/entry.rs,1191,src,partial,2,entry.lsrk,K computes reachable components. Rust owns projection and compile pipeline.
+contract/cli/src/snapshot/inline.rs,69,src,partial,2,inline.lsrk,K proposals and leaf policy. Rust owns boot and stack and error rendering.
 contract/cli/src/snapshot/paragraphs.rs,148,src,partial,2,tree.lsrk,Run aggregation. Rust owns expansion and diagnostics.
 contract/cli/src/snapshot/publication_tests.rs,74,test,untouched,0,,snapshot
-contract/cli/src/snapshot/refresh.rs,265,src,untouched,0,,snapshot
+contract/cli/src/snapshot/refresh.rs,265,src,partial,2,refresh.lsrk,K reply actions and public error writing. Rust owns seam and value matching.
 contract/cli/src/snapshot/tests.rs,1486,test,untouched,0,,snapshot
 contract/cli/src/snapshot/values.rs,361,src,partial,2,tree.lsrk,Link aggregation. Rust owns paint and variants.
