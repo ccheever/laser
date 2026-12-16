@@ -296,3 +296,83 @@ pub fn test_trust_field_limbs() -> bool:
   if not trust_fe_equal(f:,a: 30,b: 45): return false
   f[59]=6
   return not trust_fe_equal(f:,a: 30,b: 45)
+
+// Ed25519 edges the replay cannot reach: S just below and at L, wrong
+// argument lengths at both exports, a flipped bit 254 of R, the one-part
+// `trust_ed25519_last`, and the alignment of each parted call. One key
+// and signature over bytes 0..199, at most two full checks per test (the
+// Pilot arm's step budget).
+fn trust_edge_message(edit msg: FixedArray[u8,200]) -> unit:
+  facets no_gc, fuel
+  for i in 0..<200:
+    msg[i]=as_u8(i)
+
+pub fn test_trust_ed25519_scalar_edges() -> bool:
+  facets no_gc, fuel
+  let order: Slice[u8]=b"\xed\xd3\xf5\x5c\x1a\x63\x12\x58\xd6\x9c\xf7\xa2\xde\xf9\xde\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10"
+  var below: FixedArray[u8,32]=fixed_new()
+  for i in 0..<32:
+    below[i]=order[i]
+  below[0]=below[0]-1
+  var rem: FixedArray[u8,32]=fixed_new()
+  if not trust_scalar(data: below.as_slice(),start: 0,n: 256,edit rem:): return false
+  for i in 0..<32:
+    if rem[i]!=below[i]: return false
+  var zero: FixedArray[u8,32]=fixed_new()
+  if trust_scalar(data: order,start: 0,n: 256,edit rem: zero): return false
+  for i in 0..<32:
+    if zero[i]!=0: return false
+  return true
+
+pub fn test_trust_ed25519_argument_edges() -> bool:
+  facets no_gc, fuel
+  let order: Slice[u8]=b"\xed\xd3\xf5\x5c\x1a\x63\x12\x58\xd6\x9c\xf7\xa2\xde\xf9\xde\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10"
+  let key: Slice[u8]=b"\xbc\x24\x75\x82\xc4\x35\x1e\x72\x67\xd9\xdc\x29\x6a\x40\x7c\x5b\x67\x17\x77\x80\xcd\x74\x29\x91\x47\x8a\x84\x4e\xa8\xbd\xfc\xe4\x00"
+  let sig: Slice[u8]=b"\x89\x9e\x54\x65\x71\x3d\x64\x31\x9e\x26\xd6\xcc\x00\xf9\xd1\xae\xed\x82\xba\x0b\x6a\x8a\x62\x5d\x57\x90\xd5\xbe\x5a\x0b\x62\x14\xd6\x50\x55\xd4\xfe\x48\x0f\x35\x22\xc8\x37\xeb\xee\xe5\xe2\xd7\x66\x87\x96\x78\x44\x7c\xd9\x44\xc7\x60\x07\xaa\xb5\x10\x07\x03\x00"
+  let k=key.take(32)
+  let s=sig.take(64)
+  var msg: FixedArray[u8,200]=fixed_new()
+  let _=trust_edge_message(edit msg:)
+  let m=msg.as_slice()
+  if trust_ed25519(key:,msg: m,sig: s): return false
+  if trust_ed25519(key: k,msg: m,sig:): return false
+  if trust_ed25519(key: key.take(31),msg: m,sig: s): return false
+  if trust_ed25519(key: k,msg: m,sig: sig.take(63)): return false
+  var high: FixedArray[u8,64]=fixed_new()
+  for i in 0..<32:
+    high[i]=s[i]
+    high[32+i]=order[i]
+  if trust_ed25519(key: k,msg: m,sig: high.as_slice()): return false
+  var st: FixedArray[u64,8]=fixed_new()
+  var st7: FixedArray[u64,7]=fixed_new()
+  if trust_ed25519_last(key: k,sig: high.as_slice(),data: m,edit state: st.as_mut_slice(),before: 0): return false
+  if trust_ed25519_last(key: k,sig: s,data: m,edit state: st7.as_mut_slice(),before: 0): return false
+  if trust_ed25519_part(key: k,sig: s,data: m.take(64),edit state: st7.as_mut_slice(),before: 0): return false
+  if trust_ed25519_part(key: key.take(31),sig: s,data: m.take(64),edit state: st.as_mut_slice(),before: 0): return false
+  if trust_ed25519_part(key: k,sig: sig.take(63),data: m.take(64),edit state: st.as_mut_slice(),before: 0): return false
+  if trust_ed25519_part(key: k,sig: s,data: m.take(65),edit state: st.as_mut_slice(),before: 0): return false
+  if trust_ed25519_part(key: k,sig: s,data: m.take(128),edit state: st.as_mut_slice(),before: 65): return false
+  return not trust_ed25519_part(key: k,sig: s,data: m.take(1),edit state: st.as_mut_slice(),before: 64)
+
+pub fn test_trust_ed25519_r_bit_254() -> bool:
+  facets no_gc, fuel
+  let key: Slice[u8]=b"\xbc\x24\x75\x82\xc4\x35\x1e\x72\x67\xd9\xdc\x29\x6a\x40\x7c\x5b\x67\x17\x77\x80\xcd\x74\x29\x91\x47\x8a\x84\x4e\xa8\xbd\xfc\xe4\x00"
+  let sig: Slice[u8]=b"\x89\x9e\x54\x65\x71\x3d\x64\x31\x9e\x26\xd6\xcc\x00\xf9\xd1\xae\xed\x82\xba\x0b\x6a\x8a\x62\x5d\x57\x90\xd5\xbe\x5a\x0b\x62\x14\xd6\x50\x55\xd4\xfe\x48\x0f\x35\x22\xc8\x37\xeb\xee\xe5\xe2\xd7\x66\x87\x96\x78\x44\x7c\xd9\x44\xc7\x60\x07\xaa\xb5\x10\x07\x03\x00"
+  var msg: FixedArray[u8,200]=fixed_new()
+  let _=trust_edge_message(edit msg:)
+  let m=msg.as_slice()
+  if not trust_ed25519(key: key.take(32),msg: m,sig: sig.take(64)): return false
+  var flip: FixedArray[u8,64]=fixed_new()
+  for i in 0..<64:
+    flip[i]=sig[i]
+  flip[31]=flip[31]^64
+  return not trust_ed25519(key: key.take(32),msg: m,sig: flip.as_slice())
+
+pub fn test_trust_ed25519_last_whole() -> bool:
+  facets no_gc, fuel
+  let key: Slice[u8]=b"\xbc\x24\x75\x82\xc4\x35\x1e\x72\x67\xd9\xdc\x29\x6a\x40\x7c\x5b\x67\x17\x77\x80\xcd\x74\x29\x91\x47\x8a\x84\x4e\xa8\xbd\xfc\xe4\x00"
+  let sig: Slice[u8]=b"\x89\x9e\x54\x65\x71\x3d\x64\x31\x9e\x26\xd6\xcc\x00\xf9\xd1\xae\xed\x82\xba\x0b\x6a\x8a\x62\x5d\x57\x90\xd5\xbe\x5a\x0b\x62\x14\xd6\x50\x55\xd4\xfe\x48\x0f\x35\x22\xc8\x37\xeb\xee\xe5\xe2\xd7\x66\x87\x96\x78\x44\x7c\xd9\x44\xc7\x60\x07\xaa\xb5\x10\x07\x03\x00"
+  var msg: FixedArray[u8,200]=fixed_new()
+  let _=trust_edge_message(edit msg:)
+  var st: FixedArray[u64,8]=fixed_new()
+  return trust_ed25519_last(key: key.take(32),sig: sig.take(64),data: msg.as_slice(),edit state: st.as_mut_slice(),before: 0)
