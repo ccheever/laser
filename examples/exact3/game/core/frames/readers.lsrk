@@ -1,3 +1,4 @@
+from "meter.lsrk" import GsWorkBank, GsPresentWork, gs_meter_open, gs_meter_add, gs_meter_reset, gs_meter_present
 // A group retains readers in (dependency, scope) order. The numeric
 // dependency is the stable resource slot for this schema. A resource
 // change appends its readers to the caller's existing target list.
@@ -43,3 +44,32 @@ pub fn gc_frames_users(rows: Arena[GcFramesReader], dep: u64, scan: bool, edit t
 		walk.appended+=1
 	walk.complete=true
 	return walk
+
+// Export a presentation snapshot or clear just the presentation cells.
+// The fifteen words are the wire representation in PresentWork order.
+@export_abi
+pub fn gc_frames_report(edit words: Slice[u64], counted, reset: bool) -> bool:
+	facets fuel
+	if words.len!=15: return false
+	var cells: Arena[u64]=arena_new(0)
+	let bank=gs_meter_open(edit cells:, counted:, limit: 54)
+	for i in 0..<15:
+		if not gs_meter_add(bank:, edit cells:, index: 39+i, n: words[i]): return false
+	if reset and not gs_meter_reset(bank:, edit cells:, presentation_only: true): return false
+	let work=gs_meter_present(bank:, edit cells:)
+	words[0]=work.gathered
+	words[1]=work.comparisons
+	words[2]=work.visited
+	words[3]=work.copied
+	words[4]=work.allocated
+	words[5]=work.membership
+	words[6]=work.scope_slots
+	words[7]=work.user_steps
+	words[8]=work.page_probes
+	words[9]=work.row_probes
+	words[10]=work.full_slots
+	words[11]=work.watermarks
+	words[12]=work.lookups
+	words[13]=work.judgments
+	words[14]=work.replayed
+	return true

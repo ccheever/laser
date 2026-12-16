@@ -344,7 +344,7 @@ result = dict(compiler_pin=compiler,exact3_pin=env.get('EXACT3_PIN') or
                      '2':dict(tests=n+more+retained,main=n,additional=more,warm=retained,commands=commands['2'])})
 integrated=output/'bridge'
 integrated.mkdir()
-for src in owned.providers('pair'):
+for src in [*owned.providers('pair'),home.parent/'shared/meter.lsrk']:
     shutil.copyfile(src,integrated/src.name)
     assert src.read_bytes()==(integrated/src.name).read_bytes()
 (integrated/'frames.lsrk').write_text(bridge())

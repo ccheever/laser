@@ -37,6 +37,14 @@ contraction. The map peak and used lengths cannot provide these
 capacities. Please expose the retained allocations for the two staging
 banks and the current World dependency image including deadline lists.
 
+For src/present.rs the adapter passes the fifteen PresentWork words to the
+shared meter for observation and reset. The closed graph pins instance
+claims through cancellation and bank settlement. The missing interface
+is a retained group handle joining GsPreparedBanks, the Looks claim
+pool and a World observer across each, each_always and global, including
+the supplied closure, tracked deadlines and cleanup on unwind. The
+linked Rust Cell and callback counters are still the live backing.
+
 ### Shared Look follow-up
 
 

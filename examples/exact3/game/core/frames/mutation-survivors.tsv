@@ -11,8 +11,8 @@ declarations.lsrk	57	bucket==slots.len	false	No full table is reachable. The ind
 declarations.lsrk	57	false	true	No full table is reachable. The index starts empty with twice the input length in slots and accepts at most one new key per input. The complete wrapping probe must encounter that key or a vacancy.
 declarations.lsrk	61	false	true	No full table is reachable. The index starts empty with twice the input length in slots and accepts at most one new key per input. The complete wrapping probe must encounter that key or a vacancy.
 declarations.lsrk	61	bucket==slots.len	false	No full table is reachable. The index starts empty with twice the input length in slots and accepts at most one new key per input. The complete wrapping probe must encounter that key or a vacancy.
-copies.lsrk	84	>	>=	Assigning the identical tick again at equality leaves the maximum unchanged and has no other effect.
-copies.lsrk	99	candidate.serial!=0	true	A zero-serial failed candidate is empty or owns one unshared fill. The extra clear is a no-op on empty. Otherwise it consumes that one claim and the following clear sees a stale token and returns before any effect. Both return codes are discarded on rollback.
+copies.lsrk	43	false	true	The Fragile equality rule dispatches on the two words. Only the Touchy rule can read or consume the armed flag.
+copies.lsrk	107	candidate.serial!=0	true	A zero-serial failed candidate is empty or owns one unshared fill. The extra clear is a no-op on empty. Otherwise it consumes that one claim and the following clear sees a stale token and returns before any effect. Both return codes are discarded on rollback.
 batch.lsrk	47	3	4	Only a complete preparation reaches publication. Every item has a unique busy slot with its original key and birth, a nonzero epoch and an owned reservation. No edits intervene, so the shared publish preconditions cannot fail.
 machine.lsrk	20	false	true	Compared reads only the two encoded values. The armed flag is specific to Touchy.
 machine.lsrk	46	sibling==1	true	The sibling comparison cannot interrupt with its flag off. Equality already implies a sibling value of seven.

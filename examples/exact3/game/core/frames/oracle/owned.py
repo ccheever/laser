@@ -219,6 +219,9 @@ def replay(name):
 
 
 def providers(name):
+    if name=='readers':
+        core=Path(os.environ.get('FRAMES_CORE',home.parent))
+        return [core/'shared'/'meter.lsrk']
     if name=='pair':
         core=Path(os.environ.get('FRAMES_CORE',home.parent))
         return [core/'shared'/(part+'.lsrk') for part in ('payload','instance')]

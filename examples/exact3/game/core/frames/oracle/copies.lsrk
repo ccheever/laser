@@ -1,4 +1,7 @@
-from "banks.lsrk" import GsPreparedBanks, GsMapEdit, GsMapKey, GsMapValue, gs_banks_new, gs_banks_find, gs_banks_settle
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_pool
+from "instance.lsrk" import GcInstanceKey
+from "owner.lsrk" import GcRenderOwner, GcOwnerKey, gc_owner_empty, gc_owner_instance, gc_owner_clone, gc_owner_key, gc_owner_release
+from "banks.lsrk" import GsPreparedBanks, GsMapEdit, GsMapKey, GsMapValue, gs_banks_new, gs_banks_find, gs_banks_settle, gs_banks_reserve, gs_banks_batch, gs_banks_commit, gs_banks_abort
 from "until.lsrk" import GcUntil, GcUntilRule, GcLookTrack, gc_until_new, gc_look_until
 from "proof.lsrk" import GcProofSnapshot, gc_proof_empty
 from "typed.lsrk" import GcTypedLook, gc_look_typed
@@ -325,3 +328,40 @@ pub fn test_gc_frames_snapshot_retry() -> bool:
 	if view.status!=1 or view.value!=11 or view.has_before or cells.at(1).claims!=3: return false
 	if not gc_frames_proof_finish(edit proof:, edit pool:, edit cells:, edit rows:): return false
 	return cells.at(0).claims==1 and cells.at(1).claims==1 and not proof.image.active
+
+// The journal borrows the frozen writer bytes. Two directory owners
+// hold independent claims through cancellation and publication.
+pub fn test_gc_frames_retained_owner() -> bool:
+	facets fuel
+	var pool=gc_payload_pool(8)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var owner=gc_owner_empty()
+	var held=gc_owner_empty()
+	let key=b"\x04\x00\x00\x00same"
+	if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: owner, namespace: 3, index: 4, value: key): return false
+	if not gc_owner_clone(edit cells:, source: owner, edit dst: held): return false
+	let id=gc_owner_key(edit cells:, owner: held, view: false, id: 0)
+	if id.token==0 or id.scope!=12884901892: return false
+	var directory=gs_banks_new()
+	var bank: Arena[GsMapEdit]=arena_new(0)
+	var edits: Arena[GsMapEdit]=arena_new(0)
+	let k=GsMapKey(tag: id.tag, first: id.scope, second: 0, start: 0, length: key.len, member: 1193046)
+	let row=GsMapEdit(key: k, value: GsMapValue(slot: id.token, version: 7), remove: 0)
+	if not edits.push(row) or not gs_banks_reserve(edit cells: bank, count: 1, limit: 1): return false
+	if not gs_banks_batch(edit state: directory, edit cells: bank, pool: key, epoch: 7, edit batch: edits): return false
+	if not gs_banks_commit(edit state: directory, epoch: 7): return false
+	if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner:): return false
+	if not gs_banks_settle(edit state: directory, edit cells: bank, pool: key): return false
+	let slot=gs_banks_find(state: directory, edit cells: bank, pool: key, key: k, epoch: 7, planned: false)
+	if slot>=bank.len or bank.at(slot).value.slot!=gc_owner_key(edit cells:, owner: held, view: false, id: 0).token: return false
+	var cut=row
+	cut.remove=1
+	edits[0]=cut
+	if not gs_banks_batch(edit state: directory, edit cells: bank, pool: key, epoch: 8, edit batch: edits): return false
+	if not gs_banks_abort(edit state: directory, epoch: 8) or directory.held!=1: return false
+	if not gs_banks_batch(edit state: directory, edit cells: bank, pool: key, epoch: 9, edit batch: edits): return false
+	if not gs_banks_commit(edit state: directory, epoch: 9) or directory.held!=0: return false
+	if not gs_banks_settle(edit state: directory, edit cells: bank, pool: key): return false
+	if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: held): return false
+	return pool.used==0
