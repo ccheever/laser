@@ -34,6 +34,7 @@ import join
 import overlay
 import bypass
 import routes
+import compare
 
 def differential():
     subprocess.run([sys.executable, '../oracle/group.py', mode], cwd=staged/'producer', check=True)
@@ -53,26 +54,37 @@ def integration():
         pretty = ' '.join(cmd).replace(str(work),'$work').replace(str(target),'$target').replace(str(rust),'$RUST_TREE')
         commands.append(dict(command=pretty,exit=p.returncode))
         data = log.read_text()
+        if label in ('stock.log','adapter.log'):
+            failures = compare.check_status(p.returncode, data)
+            if failures:
+                print(label,failures,compare.MISSING,flush=True)
+            return data
         if p.returncode:
             print(data[-5000:])
             sys.exit(f'{pretty} failed. See {log}')
         return data
+    test=('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-render-core',
+          '-p','exact-game-2d','--','--test-threads=2')
+    stock=run(*test,cwd=rust/'game',label='stock.log')
     tree, digest = overlay.prepare(run, work, rust, target, laser, trace=True)
     os.environ['CARGO_TARGET_DIR'] = str(work/'adapter-target')
     print('Running render-core and 2d in',tree,flush=True)
-    log = run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-render-core',
-              '-p','exact-game-2d','--','--test-threads=2',cwd=tree/'game',label='adapter.log')
+    log = run(*test,cwd=tree/'game',label='adapter.log')
+    expected,actual=compare.outcomes(stock),compare.outcomes(log)
+    assert expected and expected==actual, (expected-actual,actual-expected)
+    failures=compare.check_status(commands[-1]['exit'],log)
     packages = {}
     programs = 0
     for line in log.splitlines():
         if 'Running unittests' in line or 'Doc-tests ' in line:
             package = next(n for n in ('exact_game_render_core','exact_game_2d') if n in line)
-            packages.setdefault(package,dict(passed=0,ignored=0))
-        result = re.match(r'test result: ok. (\d+) passed; 0 failed; (\d+) ignored',line)
+            packages.setdefault(package,dict(passed=0,ignored=0,failed=0))
+        result = re.match(r'test result: (?:ok|FAILED). (\d+) passed; (\d+) failed; (\d+) ignored',line)
         if result:
             programs += 1
             packages[package]['passed'] += int(result[1])
-            packages[package]['ignored'] += int(result[2])
+            packages[package]['failed'] += int(result[2])
+            packages[package]['ignored'] += int(result[3])
     assert 'Doc-tests' in log and len(packages)==2 and all(p['passed'] for p in packages.values())
     cases = {}
     for r in csv.DictReader((group/'coverage.csv').open()):
@@ -83,22 +95,33 @@ def integration():
         assert len(names)==(rust/file).read_text().count('#[test]') and names, (name,names)
         cases[name]=names
     print(packages,flush=True)
-    run('cargo','test','--offline','--locked','-p','exact-game-post','--test','suite',
+    post=run('cargo','test','--offline','--locked','-p','exact-game-post','--test','suite',
         'cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga',
         '--','--exact',cwd=tree/'game',label='post.log')
-    witnesses = bypass.check(work,tree,log)
+    assert 'test result: ok. 1 passed' in post
+    witnesses = compare.trace(work,tree,log,post,failures,bypass)
     trace = routes.check(work)
+    probe = staged/'oracle/adapter/direct.rs'
+    probe.write_text(probe.read_text().replace('fn main() {','fn main() {\n    include!("../../producer/oracle/adapter/direct.rs");'))
     direct = routes.direct(work,witnesses)
-    return dict(archive_sha256=digest,commands=commands,programs=programs,packages=packages,cases=cases,
+    return dict(stock_and_adapter_failures=failures,diagnostic=compare.MISSING if failures else None,archive_sha256=digest,commands=commands,programs=programs,packages=packages,cases=cases,
                 joined=linked['sha256'],trace=trace,direct=direct,refused_bypasses=witnesses,
                 refused_replacements=sorted(bypass.replacements))
 
+if mode == "sweep":
+    import sweep
+    print(sweep.run(group,work,staged,True))
+    sys.exit(0)
 if mode != 'integrate':
     differential()
 if mode == 'check':
     result = json.loads((staged/'producer/evidence.json').read_text())
     if os.getenv('RC_JOIN_CHECK')!='1':
-        result['rungs']['3']=integration()
+        data=integration()
+        if data['stock_and_adapter_failures']:
+            result['integration_attempt']=data
+        else:
+            result['rungs']['3']=data
     (group/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
 elif mode == 'integrate':
     (work/'integration.json').write_text(json.dumps(integration(),indent=2)+'\n')

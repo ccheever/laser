@@ -1,0 +1,19 @@
+// Extra binding probes for hooks that the ordinary renderer workloads omit.
+{
+    let mut p=k::rc_pipeline_new(0,13,27,0).unwrap();
+    assert!(k::rc_pipeline_bias(&mut p,-7,0x80000000).unwrap());
+    assert_eq!((p.bias_constant,p.bias_slope),(-7,0x80000000));
+    let mut h=k::rc_pass_hooks().unwrap();
+    for (lit,expected) in [(false,3),(true,4)] {
+        k::rc_post_install(&mut h,lit,false).unwrap();
+        assert_eq!(k::rc_post_multi(&mut h).unwrap(),expected);
+        assert_eq!(h.post,expected);
+    }
+    assert!(k::rc_ordered_change_pair(false,false).unwrap());
+    assert!(!k::rc_ordered_change_pair(true,false).unwrap());
+    assert_eq!(k::rc_changes_restart(false,true,true,true,true).unwrap(),4);
+    assert_eq!(k::rc_changes_of(5,5,true).unwrap(),2);
+    assert_eq!(k::rc_records_release(true,7,true).unwrap(),2);
+    assert!(!k::rc_records_poses(0).unwrap());
+    assert!(!k::rc_records_payloads(1,0).unwrap());
+}

@@ -88,3 +88,41 @@ fn push(rows: &mut Buckets, producer:Option<&u32>, row:u32) {
 """)
         f.write(cut(rows,'        match producer_of','\n    }').replace('producer_of.get(row.key().1)','producer').replace('self.','rows.').replace('row.key().0.clone()','row'))
         f.write("}\n")
+        f.write(cut(p,'#[derive(Clone, Copy, Default)]\npub struct StepPipeline','/// Something that draws looks'))
+        f.write(cut(p,'pub struct PipelineId',';')+';\n')
+        f.write("""
+mod post {
+    pub struct PostHooks {pub filter:Option<()>,pub id:u32}
+    pub static HOOKS:PostHooks=PostHooks{filter:None,id:1};
+    pub static LIT:PostHooks=PostHooks{filter:Some(()),id:2};
+    pub static MULTI:PostHooks=PostHooks{filter:None,id:3};
+    pub static MULTI_LIT:PostHooks=PostHooks{filter:Some(()),id:4};
+}
+struct HookRow {post:Option<&'static post::PostHooks>}
+struct Hooks {registered: HookRow}
+impl Hooks {
+""")
+        f.write(cut(r,'    pub fn multi_post','    /// Registers a pipeline for a declared target'))
+        f.write(cut(r,'    pub fn lit(&mut','    /// Enables producer-owned clip'))
+        f.write(cut(r,'    pub fn post(&mut','\n}').replace('self.passes(&["post"]);',''))
+        f.write('}\n')
+        f.write("""
+use exact_game_core::{Restart,Tick};
+struct Lens<'a> {trace: &'a std::cell::Cell<u32>, answer: Option<Restart>}
+impl Lens<'_> {
+    fn restart(&self,_:Option<u64>)->Option<Restart> {
+        self.trace.set(self.trace.get()*10+1); self.answer
+    }
+    fn read(&self)->Option<Restart> {
+        self.trace.set(self.trace.get()*10+2); self.answer
+    }
+}
+struct History<'a> {world:Option<Lens<'a>>,since:Option<u64>}
+struct Loan<'a> {looks:Lens<'a>,restart:History<'a>,gone:bool}
+impl Loan<'_> {
+""")
+        f.write(cut(sync,'    pub fn restart(&self)', '\n    }').replace('self.restart.world.and_then','self.restart.world.as_ref().and_then')+'\n    }\n}\n')
+        payload=cut(sync,'        if len == 0 || self.payload','            crate::refusal::payload_run').replace('self.payload','stride')
+        poses=cut(sync[sync.index('    pub fn poses(&mut'):],'        if len == 0','            crate::refusal::empty_poses')
+        f.write('fn valid_payload(len:u32,stride:u64)->bool{'+payload+'false}else{true}}\n')
+        f.write('fn valid_poses(len:u32)->bool{'+poses+'false}else{true}}\n')

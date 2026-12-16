@@ -26,3 +26,14 @@ tick	shown-=1	shown-=0
 cursor	as_u64(lease.session)!=next	as_u64(lease.session)==next
 bucket	cursors[p]=first	cursors[p]=0
 placement	order[placed]=i	order[placed]=0
+option	p.procedural=1	p.procedural=0
+step	table.count=id+1	table.count=id
+hole	rows[i]=rc_producer_empty_step()	rows[i]=value
+role	if rows[i].role==role	if rows[i].role!=role
+faces	p.cull_back=1	p.cull_back=0
+append	rows[id]=p	book.used=0
+post	if multi: tag+=2	if multi: tag+=1
+restart	if not world_read: return 3	if not world_read: return 0
+users	if freeing and users!=0	if freeing and users==0
+look	if look!=wanted: return 0	if look==wanted: return 0
+length	return len!=0 and stride!=0	return len!=0 or stride!=0

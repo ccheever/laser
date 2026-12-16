@@ -196,3 +196,130 @@ pub fn test_rc_rows_refuse_before_publication() -> bool:
 		if spans[0].first!=7 or spans[0].count!=8 or order[0]!=19: return false
 	routes[1]=0x100000000
 	return rc_rows_push(routes: routes.as_slice(),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice())==1 and order[0]==0 and order[1]==1
+
+fn rc_case_descriptor(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	var p=rc_pipeline_new(role: i&1,vertex: 1,layout: 2,samples: 0)
+	for field in 0..<5:
+		if ((i>>field)&2)!=0:
+			if not rc_producer_option(edit p:,field:,value: 13): return false
+	if not rc_producer_option(edit p:,field: 5,value: i%3): return false
+	if not rc_producer_option(edit p:,field: 6,value: 1-(i>>6)): return false
+	if not rc_pipeline_faces(edit p:,front: (i&4)!=0): return false
+	if not rc_pipeline_faces(edit p:,front: (i&4)==0): return false
+	if not rc_pipeline_bias(edit p:,constant: -1,slope: v.read_u32_le(4)): return false
+	if p.role!=v.read_u32_le(8) or as_u32(p.procedural)!=v.read_u32_le(12): return false
+	if as_u32(p.back_to_front)!=v.read_u32_le(16) or as_u32(p.lazy)!=v.read_u32_le(20): return false
+	if as_u32(p.linear)!=v.read_u32_le(24) or as_u32(p.has_fragment)!=v.read_u32_le(28): return false
+	if p.has_fragment!=0 and p.fragment!=13: return false
+	if p.blend!=v.read_u32_le(32) or as_u32(p.depth_write)!=v.read_u32_le(36): return false
+	if p.bias_constant!= -1 or p.bias_slope!=v.read_u32_le(44): return false
+	if as_u32(p.cull_back)!=v.read_u32_le(48) or as_u32(p.cull_front)!=v.read_u32_le(52): return false
+	var samples: FixedArray[RcSample,2]=fixed_new()
+	if not rc_pipeline_sample(edit p:,edit rows: samples.as_mut_slice(),sample: RcSample(binding: i,texture: 8,kind: 1)): return false
+	if not rc_pipeline_sample(edit p:,edit rows: samples.as_mut_slice(),sample: RcSample(binding: 2,texture: 9,kind: 0)): return false
+	if p.sample_count!=v.read_u32_le(56): return false
+	if samples[0].binding!=v.read_u32_le(60) or samples[0].kind!=v.read_u32_le(64): return false
+	if samples[1].binding!=v.read_u32_le(68) or samples[1].kind!=v.read_u32_le(72): return false
+	var book=rc_pipeline_book(producer: 8,epoch: 4)
+	let issuer=book.owner
+	var rows: FixedArray[RcPipeline,1]=fixed_new()
+	let id=rc_pipeline_register(edit book:,edit rows: rows.as_mut_slice(),issuer:,p:,targeted: true,linear: true)
+	if p.role==0 and p.linear==0: return id==4294967297 and book.used==0
+	if p.role==0 and p.has_fragment==0: return id==4294967298 and book.used==0
+	if id!=0 or book.used!=1: return false
+	if not rc_producer_role(rows: rows.as_slice(),role: p.role): return false
+	return not rc_producer_role(rows: rows.as_slice(),role: 1-p.role)
+
+fn rc_case_hooks(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	var hooks=rc_pass_hooks()
+	for j in 0..<3:
+		let tag=(i>>(2*j))&3
+		var answer: u32=0
+		if tag==2:
+			answer=rc_post_multi(edit hooks:)
+		else:
+			answer=rc_post_install(edit hooks:,lit: tag==1,multi: tag==3)
+		if answer!=v.read_u32_le(4+4*j) or hooks.post!=answer: return false
+	return true
+
+fn rc_case_steps(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	var rows: FixedArray[RcStepPipeline,7]=fixed_new()
+	var table=RcStepPipelines(first: 1,count: 0)
+	var at: u32=4
+	for j in 0..<4:
+		var id=i%6
+		if j==1: id=2
+		if j==2: id=5
+		var binding: u32=0
+		if (i&2)!=0: binding=i+id
+		let value=RcStepPipeline(color_only: as_u8(i&1),has_filter: as_u8((i>>1)&1),filter_binding: binding)
+		if rc_step_pipelines_insert(edit table:,edit rows: rows.as_mut_slice(),id:,value:)!=0: return false
+		for k in 0..<7:
+			let row=rc_step_pipelines_get(table:,rows: rows.as_slice(),id: k)
+			if as_u32(row.color_only)!=v.read_u32_le(at) or as_u32(row.has_filter)!=v.read_u32_le(at+4): return false
+			if row.filter_binding!=v.read_u32_le(at+8): return false
+			at+=12
+	return true
+
+pub fn test_rc_step_credit() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcStepPipeline,2]=fixed_new()
+	let value=RcStepPipeline(color_only: 1,has_filter: 1,filter_binding: 7)
+	rows[0]=value
+	rows[1]=value
+	var table=RcStepPipelines(first: 0,count: 0)
+	if rc_step_pipelines_insert(edit table:,edit rows: rows.as_mut_slice(),id: 2,value:)!=3: return false
+	if rc_step_pipelines_insert(edit table:,edit rows: rows.as_mut_slice(),id: 0xffffffff,value:)!=4294967296: return false
+	if table.count!=0 or rows[0].color_only!=1: return false
+	if rc_step_pipelines_get(table:,rows: rows.as_slice(),id: 0).has_filter!=0: return false
+	if rc_step_pipelines_insert(edit table:,edit rows: rows.as_mut_slice(),id: 1,value:)!=0: return false
+	if table.count!=2 or rows[0].has_filter!=0 or rows[1].filter_binding!=7: return false
+	var bad=value
+	bad.color_only=2
+	if rc_step_pipelines_insert(edit table:,edit rows: rows.as_mut_slice(),id: 0,value: bad)!=0xffffffffffffffff: return false
+	bad=value
+	bad.has_filter=2
+	if rc_step_pipelines_insert(edit table:,edit rows: rows.as_mut_slice(),id: 0,value: bad)!=0xffffffffffffffff: return false
+	table.count=3
+	if rc_step_pipelines_insert(edit table:,edit rows: rows.as_mut_slice(),id: 0,value:)!=0xffffffffffffffff: return false
+	if rc_step_pipelines_get(table:,rows: rows.as_slice(),id: 2).color_only!=0: return false
+	var p=rc_pipeline_new(role: 1,vertex: 1,layout: 2,samples: 0)
+	if rc_producer_option(edit p:,field: 5,value: 3): return false
+	if rc_producer_option(edit p:,field: 6,value: 2): return false
+	if rc_producer_option(edit p:,field: 7,value: 0): return false
+	return p.blend==0 and p.depth_write==1 and RC_PRODUCER_GROUP==1 and RC_INPUT_GROUP==2
+
+fn rc_case_changes(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	let gone=(i&8)!=0
+	var log: u32=0
+	var result: u32=5
+	for j in 0..<3:
+		let action=rc_changes_restart(gone:,own_read: log!=0,world: (i&4)!=0,world_read: log==12,restored: log==12 and (i&2)!=0)
+		if action==2 or action==3:
+			log=log*10+action-1
+			continue
+		if action==1: result=1
+		if action==4: result=3
+		if action==0: result=2*(i&1)
+		break
+	if result!=v.read_u32_le(4) or log!=v.read_u32_le(8): return false
+	let len=v.read_u32_le(12)
+	if rc_records_payloads(len:,stride: v.read_u64_le(16))!=(v.read_u32_le(24)!=0): return false
+	if rc_records_poses(len:)!=(v.read_u32_le(28)!=0): return false
+	let held=(i&4)!=0
+	let freeing=(i&2)!=0
+	let status=rc_records_release(held:,users: len,freeing:)
+	if not held and status!=1: return false
+	if held and freeing and len!=0 and status!=2: return false
+	if held and (not freeing or len==0) and status!=0: return false
+	if rc_changes_of(look: 7,wanted: 0x100000007,gone:)!=0: return false
+	if rc_changes_of(look: 7,wanted: 7,gone:)!=1+((i>>3)&1): return false
+	return rc_ordered_change_pair(gone:,known: held)==((i&12)==0)

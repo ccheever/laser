@@ -12,3 +12,8 @@ The upstream join.manifest() currently raises
 `AssertionError: game/render-core/src/faults.rs` because values lists
 237 vs inventory 238. Reconcile line conventions in the root.
 The producer driver uses the GROUPS.tsv order and checks its own inventory.
+
+Include the producer/oracle/adapter/direct.rs block inside the shared
+direct.rs main function. The ordinary positive trace misses
+rc_pipeline_bias and rc_post_multi. The local driver adds the include
+to the scratch copy, with no edits to the Rust tests.

@@ -13,6 +13,8 @@ fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     leases();
     batches();
+    declarations();
+    changes();
     for i in 0..64u32 {
         let b = |n: u32| i & (1 << n) != 0;
         let mut p = Pipeline::new(if b(0) { Role::Color } else { Role::DepthOnly }, "v", &[]);
@@ -222,5 +224,72 @@ fn batches() {
         words.push(rows.placed.len() as u32);
         words.extend(rows.placed);
         row("buckets",words);
+    }
+}
+
+fn declarations() {
+    for i in 0..128u32 {
+        let role = if i&1==0 {Role::Color} else {Role::DepthOnly};
+        let mut p = Pipeline::new(role,"vertex",&[]);
+        if i&2!=0 {p=p.procedural();}
+        if i&4!=0 {p=p.back_to_front();}
+        if i&8!=0 {p=p.lazy();}
+        if i&16!=0 {p=p.linear();}
+        if i&32!=0 {p=p.fragment("fragment");}
+        let bias = if i&64!=0 {0x80000000} else {0x7fc00001};
+        p=p.depth_bias(-1,f32::from_bits(bias)).depth_write(i&64==0);
+        p=p.blend([Blend::Opaque,Blend::Alpha,Blend::Add][i as usize%3]);
+        p=if i&4!=0 {p.cull_front().cull_back()} else {p.cull_back().cull_front()};
+        p=p.samples(i,"shade",Sampled::Depth).samples(2,"color",Sampled::Color);
+        row("descriptor", vec![i,bias,p.role as u32,p.procedural as u32,p.back_to_front as u32,
+            p.lazy as u32,p.linear as u32,p.fragment.is_some() as u32,p.blend as u32,
+            p.depth_write as u32,p.bias.0 as u32,p.bias.1,p.cull_back as u32,p.cull_front as u32,
+            p.samples.len() as u32,p.samples[0].0,p.samples[0].2 as u32,p.samples[1].0,p.samples[1].2 as u32]);
+    }
+    for i in 0..64u32 {
+        let mut t=StepPipelines::default();
+        let mut data=vec![i];
+        for id in [i%6,2,5,i%6] {
+            let value=StepPipeline {color_only:i&1!=0,filter_binding:(i&2!=0).then_some(i+id)};
+            t.insert(PipelineId(id),value);
+            for j in 0..7 {
+                let s=StepPipelines::get(Some(&t),j);
+                data.extend([s.color_only as u32,s.filter_binding.is_some() as u32,s.filter_binding.unwrap_or(0)]);
+            }
+        }
+        row("steps", data);
+        let mut h=Hooks{registered:HookRow{post:None}};
+        let mut data=vec![i];
+        for shift in [0,2,4] {
+            match (i>>shift)&3 {
+                0=>h.post(),1=>h.lit(),2=>h.multi_post(),_=>h.post_steps::<false>()
+            }
+            data.push(h.registered.post.unwrap().id);
+        }
+        row("hooks",data);
+    }
+}
+
+fn changes() {
+    for i in 0..64u32 {
+        let log = std::cell::Cell::new(0);
+        let own = (i & 1 != 0).then_some(Restart::Restore(Tick(9)));
+        let world = (i & 2 != 0).then_some(Restart::Restore(Tick(u64::MAX)));
+        let c = Loan {
+            looks: Lens { trace:&log, answer:own },
+            restart: History {
+                world: (i&4!=0).then_some(Lens { trace:&log, answer:world }),
+                since: None
+            },
+            gone:i&8!=0,
+        };
+        let result=match c.restart() {
+            None=>0,Some(Restart::AnotherHistory)=>1,
+            Some(Restart::Restore(Tick(9)))=>2,Some(Restart::Restore(Tick(u64::MAX)))=>3,_=>unreachable!()
+        };
+        let len=[0,1,2,u32::MAX][(i>>4) as usize];
+        let stride=[0,1,4,1<<32][i as usize%4];
+        row("changes",vec![i,result,log.get(),len,stride as u32,(stride>>32) as u32,
+            valid_payload(len,stride) as u32,valid_poses(len) as u32]);
     }
 }

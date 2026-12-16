@@ -61,3 +61,25 @@ The instance_rows contract addresses retained keys. No such key is
 retained by this per-sync loan. The original method body, applied to
 ordinal handles in 33 seeded streams, agrees on all bucket lengths,
 indices and placement order. No speed claim for the added scatter.
+
+## Declarations and restart observations
+
+The shared declarations contract supplies defaults, mutually exclusive
+faces, raw bias, sample writes and the dense id cursor. The passes contract
+selects post and array hooks. No fork of either provider. One descriptor
+uses 48 bytes on this target in addition to the public Rust resource.
+The facade re-reads public fields because outside producers can edit them
+directly. Sample insertion lends one tail row. The step table fills gaps
+and returns required capacity for retry. A separate K test poisons the
+spare backing before growth. Step tests compare every slot after four
+inserts including an overwrite. The three-arm Rust replay passes 128
+pipeline declarations, 64 step traces and 64 post selection sequences.
+
+The restart request loop preserves lookup order, including no observation
+for a gone view. Sixty-four traces use the original restart method with
+observable scoped and world lookups and the original length guards.
+The typed reader, closure captures and callbacks still need the host.
+On the first integrated builder run, the stock and overlay test outcomes
+matched. The direct ABI coverage audit found rc_pipeline_bias and
+rc_post_multi absent from the observed positive tests. Added binding
+probes, separately counted, to cover both.

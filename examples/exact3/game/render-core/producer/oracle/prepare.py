@@ -114,6 +114,8 @@ def route_consumers(src):
         path.write_text(text.replace(before,after))
 
 def sync(s):
+    import runpy
+    s=runpy.run_path(str(Path(__file__).parent/"adapter/changes.py"))["install"](s)
     s=splice(s,'            Owner::Entity(e)\n                if !self.stale_owner','                #[cfg(debug_assertions)]','''            Owner::Entity(e) => {
                 let alive=!self.stale_owner && self.world.is_some_and(|world|world.alive(*e));
                 if k::rc_pose_source(true,alive,self.stale_owner,false,false,false).unwrap()==0{return Pose::IDENTITY;}
