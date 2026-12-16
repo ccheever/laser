@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/declaration.rs,1485,src,partial,1,declaration.lsrk shapes.lsrk reader.lsrk store.lsrk,Identity and shapes and images and agent words. File assembly and module policies remain in Rust
+contract/cli/src/declaration.rs,1485,src,partial,2,declaration.lsrk shapes.lsrk reader.lsrk store.lsrk,Identity and shapes and images and agent words. File assembly and module policies remain in Rust
 contract/cli/src/declaration/files.rs,115,src,partial,2,files.lsrk ../paths/workspace_policy.lsrk,K owns lookup and capture. Rust keeps boundary and Arc leases and performs synchronous calls
-contract/cli/src/declaration/implementation.rs,258,src,partial,1,implementation.lsrk providers.lsrk reader.lsrk,Groups and export checks and implementation digest. Rust still resolves and merges implementation policy
+contract/cli/src/declaration/implementation.rs,258,src,partial,2,implementation.lsrk providers.lsrk reader.lsrk,Groups and export checks and implementation digest. Rust still resolves and merges implementation policy
 contract/cli/src/declaration/json.rs,86,src,complete,2,json_types.lsrk,Private Rust predicates and generated UTF-8 comparison
 contract/cli/src/declaration/permissions.rs,73,src,complete,2,permissions.lsrk store.lsrk,First-cycle diagnostics and ordered target traversal on JSON transport
-contract/cli/src/declaration/schema.rs,82,src,partial,1,schema.lsrk reader.lsrk,Operation entry synthesis up to module boundary. Local exports and typed output remain in Rust
-contract/cli/src/package_views.rs,387,src,partial,1,package_views.lsrk placed.lsrk reader.lsrk,Dependencies and standard tag and merge and placement. Discovery and lowering remain in Rust
+contract/cli/src/declaration/schema.rs,82,src,partial,2,schema.lsrk reader.lsrk,Operation entry synthesis up to module boundary. Local exports and typed output remain in Rust
+contract/cli/src/package_views.rs,387,src,partial,2,package_views.lsrk placed.lsrk reader.lsrk,Dependencies and standard tag and merge and placement. Discovery and lowering remain in Rust
 contract/cli/tests/it/package_designs.rs,541,test,untouched,0,,11 of 15 inputs produced K binding traces. No file replay claim
 contract/cli/tests/it/package_icons.rs,862,test,untouched,0,,10 of 21 inputs produced K binding traces. No file replay claim
 contract/cli/tests/it/packages.rs,1291,test,replayed,1,placed.lsrk oracle/adapter/placed.rs,All 16 case inputs reached the K binding predicate. Four runtime assertions fail in both arms

@@ -37,7 +37,7 @@ at the pinned checkout. The named baseline is a batch of JSON type
 queries on identical UTF-8 strings. Compare optimized builds on paired
 wall times, checking the same answer count and recording peak RSS.
 
-The oracle has 1,208 lines of Rust, Python and K test templates.
+The oracle has 1,212 lines of Rust, Python and K test templates.
 The scratch adapter has 287 lines of Rust and Python. These counts
 exclude vectors, generated bindings and the shell entry. None is
 counted as ported code. Run `./check.sh k` to build without Rust

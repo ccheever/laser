@@ -55,8 +55,12 @@ def build():
             (work/file).write_text(join(repo,['store','permissions']))
         else:
             shutil.copyfile(repo/file,work/file)
-        run(1,'build_'+name,[laser,'build',file,'--release','--lean','--symbol-prefix','cli_packages_'+name+'_',
+        log=run(1,'build_'+name,[laser,'build',file,'--release','--lean','--symbol-prefix','cli_packages_'+name+'_',
                              '--emit-abi','abi','--static-lib','lib'+name+'.a'])
+        step=evidence['rungs']['1'][-1]
+        if 'approved' not in step:
+            approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',log).groups())
+            step.update(approved=approved,residual=total-approved)
 
 def reference():
     log=run(2,'cargo',['cargo','build','--offline','--locked','-p','contract','--lib',
