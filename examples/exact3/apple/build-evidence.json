@@ -462,5 +462,61 @@
         "link_attempted": false
       }
     }
+  },
+  "archive_inventory_recheck": {
+    "lane": "b981a7e6e489a0b4783c2cb0e7101fb43ee5992b",
+    "command": "./check.sh build",
+    "patch_filename": "apple-integration.patch",
+    "patch_sha256": "3bd41011ba2167290db35b8dd184357b7b720705fad015948532410507e4f117",
+    "patch_files": 27,
+    "apple_tree": "8905564718053c87e0fb8c025fd5f24b9f911250",
+    "clean_runs": [
+      {
+        "base": "31a620780c4b0c06eb3d764921f419b799b909e1",
+        "tree": "cae3b28fe5121a0b13b6cbdca290dd5f28717cdc",
+        "python": "3.14.6",
+        "seconds": 86.05,
+        "exit": 0
+      },
+      {
+        "base": "31a620780c4b0c06eb3d764921f419b799b909e1",
+        "tree": "cae3b28fe5121a0b13b6cbdca290dd5f28717cdc",
+        "python": "3.9.6",
+        "seconds": 99.85,
+        "exit": 0
+      },
+      {
+        "base": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+        "tree": "67c0aa6a3d79fea4d01727490677368fa1dce18b",
+        "python": "3.14.6",
+        "seconds": 72.14,
+        "exit": 0
+      }
+    ],
+    "lean_release_builds": 22,
+    "native_archives": 20,
+    "abi_exports_on_both_targets": 771,
+    "hashes_match_previous_full_run": true,
+    "raw_builds_with_no_tests_or_rust": true,
+    "manifest_controls_refused": {
+      "omit": 20,
+      "duplicate": 20,
+      "wrong_dir": 20
+    },
+    "missing_window_controller": {
+      "old_join_with_incomplete_manifest": {
+        "archives": 19,
+        "exports": 770,
+        "exit": 0
+      },
+      "guarded_build": {
+        "exit": 1,
+        "successful_group_commands": 9,
+        "fleet_error": "window archives: expected ['apple-unit-window/libapple_window.a', 'apple-unit-window/control/libapple_control.a'], got ['apple-unit-window/libapple_window.a']",
+        "final_compilations": 0,
+        "link_attempted": false,
+        "stale_binaries": false
+      }
+    }
   }
 }

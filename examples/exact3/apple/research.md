@@ -922,3 +922,37 @@ The traces show 22 Lean release builds with no Rust build or test run.
 The joined K and both binary hashes matched the full run. The
 [integration recheck](build-evidence.json) records the two checkout
 trees, the patch digest and the five failure controls.
+
+### Detecting a partial archive manifest
+
+In a scratch replay I supplied the successful group reports and archives
+from the prior clean merge, omitting only the window controller from the
+group manifest and library list. Every group still supplied an archive.
+The two compiles and native link returned 0 with 19 archives and 770 ABI
+functions. Lean approved 11,930 sites on each target. The old check
+measured the exports of the files it received, so a missing file also
+removed its own exports from the expected set.
+
+Commit b981a7e6e4 checks the archive paths of each group against the
+independent build plan before assembly. Build mode clears the previous
+archives and requires fresh manifests. The report classifier applies the
+same check. `python3 -B oracle/group_stage.py` accepts the complete
+receipt and rejects an omission, a duplicate and a changed directory
+for each of 20 paths. The saved full comparison passed the updated
+classifier and all seven of its original controls.
+
+For the end-to-end control I started with old binaries and a complete
+set of archives. A scratch Python launcher removed just the controller
+line after the window producer exited successfully. All nine group
+commands returned 0. The overall command returned 1, named the missing
+controller, removed previous joined binaries and issued neither a final
+compiler command nor a link.
+
+The clean local integration merge at 31a620780c plus b981a7e6e4 took
+86.050 seconds on Python 3.14.6 and 99.850 seconds on system Python 3.9.6.
+A separate clean checkout of 9103dc16d5 with the full Apple patch took
+72.140 seconds. Applying that patch in an isolated index at 31a620780c
+produced the local merge tree exactly. All three used empty output and
+compiler cache directories. The 771 ABI functions, 11,932 approved sites
+and both binary hashes matched the full comparison. See the archive
+inventory recheck in [build-evidence.json](build-evidence.json).

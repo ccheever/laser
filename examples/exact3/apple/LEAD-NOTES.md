@@ -9,10 +9,11 @@ that group's implementation or report.
 ## Current handoff
 
 For the coordinator, merge the whole `lane/apple-lead` branch. The
-standalone equivalent through 5a84efcf93 is `apple-9103dc16d5.patch`
-in the lead lane root. It supersedes the earlier ten-file build patch.
-The clean build took 49.619 seconds on patched 9103dc16d5 and 49.664
-seconds on the local merge with 31a620780c. Both linked 20 archives.
+standalone equivalent through b981a7e6e4 is `apple-integration.patch`
+in the lead lane root. It supersedes both earlier patches. The clean
+build took 72.140 seconds on patched 9103dc16d5 and 86.050 seconds on the
+local merge with 31a620780c. System Python took 99.850 seconds on the
+same merge with empty caches. All three linked 20 archives.
 The [receipt](build-evidence.json) includes the patch digest and the
 tree of each checkout. No group needs to edit its vendor directory
 to reproduce the joined build.
@@ -723,9 +724,12 @@ The aggregate check runs a landed group's check.sh from its own directory,
 with the shared types one directory up. A default run should leave its
 release archives under CARGO_TARGET_DIR. To identify them unambiguously
 write their paths, one per line, to APPLE_LIBRARIES when that variable
-is set. Paths may be absolute or relative to CARGO_TARGET_DIR. The lead
-also looks for newly built archives outside Cargo's debug and release
-trees. Keep build output and generated bindings in scratch.
+is set. Paths may be absolute or relative to CARGO_TARGET_DIR.
+For `./check.sh build`, publish every archive in the
+[manifest inventory](oracle/group_stage.py). If output paths change,
+list the replacements in your notes for the lead. The default suite
+can also discover archives outside Cargo's debug and release trees.
+Keep build output and generated bindings in scratch.
 
 The pinned Swift ceiling and ModuleCarrier state checks fail on stock and
 adapted default Cargo runs. Keep both diagnostics visible.
