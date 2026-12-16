@@ -16,6 +16,16 @@ work.mkdir(parents=True,exist_ok=True)
 env['TMPDIR']=str(work)
 laser=env['LASER']
 evidence=dict(compiler=env['K_PIN'],exact3=env['EXACT3_PIN'],host=platform.platform())
+# On macOS use the SDK's own linker, including for Laser test subprocesses.
+if sys.platform=='darwin':
+    linker=subprocess.check_output(['xcrun','--find','ld'],text=True).strip()
+    host=work/'host-tools'
+    host.mkdir(exist_ok=True)
+    alias=host/'ld64.lld'
+    alias.unlink(missing_ok=True)
+    alias.symlink_to(linker)
+    env['PATH']=str(host)+os.pathsep+env['PATH']
+    evidence['linker']='xcrun --find ld'
 commands=[]
 def run(tag, cmd, cwd=work, fail=False):
     if '--exact' in cmd:
@@ -141,8 +151,14 @@ mod authored {
     return raw
 
 def digest(b):return hashlib.sha256(b).hexdigest()
+def dependencies(name):
+    for line in (here/'deps.txt').read_text().splitlines():
+        provider,path=line.split('/',1)
+        if provider==name:yield path
+
 def join_group(path):
-    return '\n'.join(join.joined(path/name).expandtabs(2) for name in (path/'sources.txt').read_text().split())
+    names=(path/'sources.txt').read_text().split() if path==group else dependencies(path.name)
+    return '\n'.join(join.joined(path/name).expandtabs(2) for name in names)
 def library(combined=False):
     newest=sorted((lower.parents[1]/'base/snapshot').glob('[0-9][0-9][0-9]'))[-1]
     for name in ['fields','text','checksum','radix','cursor','number']:
@@ -155,7 +171,7 @@ def library(combined=False):
     paths=[lower/'vendor/num'/(n+'.lsrk') for n in ('records','decimal','lib','writer','utf8','digits','text')]
     paths+=[layout/'vendor/contract/syntax/tree/spelling.lsrk']
     body=[join.library(syntax=True),*(join.joined(p).expandtabs(2) for p in paths),
-          join_group(lower/'tags'),join_group(lower/'params'),*(join.joined(layout/name) for name in (layout/'sources.txt').read_text().split() if '/' not in name),
+          join_group(lower/'tags'),join_group(lower/'params'),join_group(layout),
           join_group(group)]
     if combined:
         # Keep one copy of each vendor module, with the parent colour
@@ -164,9 +180,17 @@ def library(combined=False):
         seen={str(p.relative_to(p.parents[1])) for p in paths if p.parent.name=='num'}
         seen.update('color/'+p.name for p in (group/'vendor/color').glob('*.lsrk'))
         seen.update('contract/syntax/'+s+'.lsrk' for s in join.syntax_parts+['tree/spelling'])
+        # Counts borrows the same occurrence, type and syntax owners as
+        # the standalone content build. Flatten them as the parent does.
+        for folder,names in [
+            ('shared','occurrences locals scope_walk facts syntax_index'),
+            ('vendor/contract/types/shared','checked lexical checked_shapes inferred ternaries'),
+            ('vendor/contract/syntax/shared','document')]:
+            for part in names.split():
+                body.append(join.joined(lower/folder/(part+'.lsrk')).expandtabs(2))
         for name in ['warnings_content','warnings_navigation']:
             directory=lower/name
-            for rel in (directory/'sources.txt').read_text().split():
+            for rel in dependencies(name):
                 if rel.startswith('vendor/'):
                     if rel[7:] in seen:continue
                     seen.add(rel[7:])
@@ -193,6 +217,10 @@ def suite(raw):
         t+=f'\npub fn test_cl_diagnostics_{i}() -> bool:\n  facets no_gc, fuel\n  return cl_diagnostics_batch({literal(batch.hex())})==0\n'
     return t
 
+if mode=='audit':
+    import audit
+    audit.refuse(group,work)
+    sys.exit()
 vectors=here/'vectors.tsv'
 source=library(mode in ('integration','check','combined','k'))
 (work/'diagnostics.lsrk').write_text(source)
@@ -229,14 +257,14 @@ if mode=='check':
     evidence['function_calls']=visits.verify(group,work,raw,run)
 tests=suite(raw)
 (work/'tests.lsrk').write_text(source+'\n'+tests)
-test=[laser,'test','tests.lsrk','--pilot-fuel','200000000']
-log=run('tests',test)
-passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-assert passed==total>0 and '3-arm parity' in log
-print(log[-300:],flush=True)
+import report
+commands.append('laser test tests.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000')
+passed=report.verify(work,laser,'tests.lsrk','tests')
+total=len(passed)
+print('three arms',total,'passed',flush=True)
 if mode=='sample':sys.exit()
 names=re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(',source+'\n'+tests)
-assert len(names)==total
+assert sorted(names)==sorted(passed)
 evidence['vendored_tests']=[name for name in names if not name.startswith('test_cl_diagnostics_')]
 (work/'wasm.lsrk').write_text(source+'\n'+tests.replace('pub fn test_', '@export_abi\npub fn test_'))
 wasm=[laser,'build','wasm.lsrk','--release','--lean','--target=wasm32',*[item for name in names for item in ('--wasm-export','laser_'+name)]]
@@ -245,7 +273,7 @@ print(run('node',['node',here/'wasm.js',str(total)]))
 evidence['rung1'].update(wasm_approved=wa,wasm_residual=wt-wa)
 if mode=='k':sys.exit()
 import faults
-commands.append('laser test faults.lsrk --pilot-fuel 200000000')
+commands.append('laser test faults.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000')
 refused=faults.refuse(work,laser,source,raw,suite)
 evidence['rung3']=integrate.integration(work,run,stage)
 # Keep a pinned kmutate sweep for unchanged sources, per COMPILER.md.

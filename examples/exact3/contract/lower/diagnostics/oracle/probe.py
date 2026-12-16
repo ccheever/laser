@@ -39,7 +39,8 @@ int main(void) {
 '''+checks+'''    return 0;
 }
 ''')
-    run(shlex.split(os.environ.get('CC', 'cc')) + ['-std=c11', '-Iabi', 'main.c',
+    run(shlex.split(os.environ.get('CC', 'cc')) + ['-std=c11', '-ffp-contract=off', '-Iabi', 'main.c',
         'probe.a', '-lm', '-o', 'replay'], 'link')
     with (work / 'cases').open('rb') as cases:
-        subprocess.run([work/'replay'], cwd=work, stdin=cases, check=True, timeout=30)
+        result = subprocess.run([work/'replay'], cwd=work, stdin=cases, timeout=30)
+        if result.returncode: raise SystemExit(result.returncode)
