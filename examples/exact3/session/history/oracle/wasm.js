@@ -16,7 +16,10 @@ if (k.laser_ses_history_joined_archive) {
     const loan = k.memory.grow(3) * 65536
     const result = new Uint8Array(k.memory.buffer, ptr, 8)
     result.fill(0)
-    const status = k.laser_ses_history_joined_archive(loan, 16970, ptr)
+    const descriptor = new DataView(k.memory.buffer, loan, 8)
+    descriptor.setUint32(0, loan + 8, true)
+    descriptor.setUint32(4, 16970, true)
+    const status = k.laser_ses_history_joined_archive(loan, ptr)
     if (status !== 0 || result[0] !== 1) throw Error("archive loan status "+status+" value "+result[0])
     ++n
 }
