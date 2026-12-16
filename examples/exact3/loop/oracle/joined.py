@@ -194,12 +194,22 @@ def stage_vendored(folder, shared):
         copies.setdefault(path.name, []).append(path)
     groups = [row['group'] for row in inventory()]
     INLINED.clear()
+    joined = {}
     for group in groups:
         for path in sources(group):
             if 'vendor' in path.parts and path.name not in {p.name for p in BASE}:
-                assert all(copy.read_bytes() == path.read_bytes() for copy in copies.get(path.name, [])), \
-                    ('vendored copies differ', str(path))
-                assert INLINED.setdefault(path.name, group + '.lsrk') == group + '.lsrk', ('joined twice', str(path))
+                assert joined.setdefault(path.name, path).parent.parts[0] == group, ('joined twice', str(path))
+                INLINED[path.name] = group + '.lsrk'
+    # A group that reads an inlined module from another group's module must
+    # vendor the same bytes, if it vendors the file at all.
+    for group in groups:
+        own = {p.name for p in sources(group)}
+        for path in sources(group):
+            for module in re.findall(r'^from "([^"]+)" import', path.read_text(), re.M):
+                if module in INLINED and module not in own and INLINED[module] != group + '.lsrk':
+                    for copy in Path(group).glob(f'vendor/**/{module}'):
+                        assert copy.read_bytes() == joined[module].read_bytes(), \
+                            ('vendored copies differ', str(copy), str(joined[module]))
     skip = {'types.lsrk', 'base.lsrk', 'digest.lsrk', *(p.name for p in BASE), *(p.name for p in shared),
             *(g + '.lsrk' for g in groups), *INLINED}
     pending = []
