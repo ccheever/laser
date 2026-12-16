@@ -1,0 +1,57 @@
+pub fn test_at_url_policy() -> bool:
+	facets fuel
+	if at_url_policy(text: b"app-settings:", scheme: b"app-settings", parsed: true, declared: false)!=2: return false
+	if at_url_policy(text: b"app-settings:root", scheme: b"app-settings", parsed: true, declared: true)!=0: return false
+	if at_url_policy(text: b"", scheme: b"", parsed: false, declared: true)!=0: return false
+	if at_url_policy(text: b"::/root", scheme: b"", parsed: true, declared: true)!=1: return false
+	if at_url_policy(text: b"x", scheme: b"x", parsed: true, declared: false)!=0: return false
+	if at_url_policy(text: b"x", scheme: b"x", parsed: true, declared: true)!=1: return false
+	if not at_url_declared(scheme: b"sms", entry: b"sms"): return false
+	if at_url_declared(scheme: b"sms", entry: b"smsx"): return false
+	if at_url_declared(scheme: b"sms", entry: b"tel"): return false
+	if at_url_policy(text: b"http:x", scheme: b"http", parsed: true, declared: false)!=1: return false
+	if at_url_policy(text: b"https:x", scheme: b"https", parsed: true, declared: false)!=1: return false
+	if at_url_policy(text: b"mailto:x", scheme: b"mailto", parsed: true, declared: false)!=1: return false
+	if at_url_policy(text: b"tel:x", scheme: b"tel", parsed: true, declared: false)!=1: return false
+	if at_url_policy(text: b"file:x", scheme: b"file", parsed: true, declared: true)!=0: return false
+	if at_url_policy(text: b"filesystem:x", scheme: b"filesystem", parsed: true, declared: true)!=0: return false
+	if at_url_policy(text: b"javascript:x", scheme: b"javascript", parsed: true, declared: true)!=0: return false
+	if at_url_policy(text: b"vbscript:x", scheme: b"vbscript", parsed: true, declared: true)!=0: return false
+	if at_url_policy(text: b"data:x", scheme: b"data", parsed: true, declared: true)!=0: return false
+	if at_url_policy(text: b"blob:x", scheme: b"blob", parsed: true, declared: true)!=0: return false
+	if at_url_policy(text: b"about:x", scheme: b"about", parsed: true, declared: true)!=0: return false
+	if at_url_policy(text: b"view-source:x", scheme: b"view-source", parsed: true, declared: true)!=0: return false
+	if at_url_policy(text: b"jar:x", scheme: b"jar", parsed: true, declared: true)!=0: return false
+	if at_url_policy(text: b"intent:x", scheme: b"intent", parsed: true, declared: true)!=0: return false
+	if at_url_policy(text: b"content:x", scheme: b"content", parsed: true, declared: true)!=0: return false
+	if at_url_policy(text: b"app-settings:x", scheme: b"app-settings", parsed: true, declared: true)!=0: return false
+	return true
+
+pub fn test_at_url_command() -> bool:
+	facets fuel
+	var src: FixedArray[u32,6]=fixed_new()
+	var decoded: FixedArray[u32,1]=fixed_new()
+	src[0]=57
+	src[2]=58
+	src[4]=59
+	if at_url_command(words: src.as_slice().take(2), edit scalars: decoded.as_mut_slice()): return false
+	if at_url_command(words: src.as_slice().take(5), edit scalars: decoded.as_mut_slice()): return false
+	if at_url_command(words: src.as_slice(), edit scalars: decoded.as_mut_slice().take_mut(0)): return false
+	for i in 0..<3:
+		src[i*2]+=1
+		if at_url_command(words: src.as_slice(), edit scalars: decoded.as_mut_slice()): return false
+		src[i*2]-=1
+	src[3]=55295
+	if not at_url_command(words: src.as_slice(), edit scalars: decoded.as_mut_slice()) or decoded[0]!=55295: return false
+	src[3]=55296
+	if at_url_command(words: src.as_slice(), edit scalars: decoded.as_mut_slice()): return false
+	src[3]=57343
+	if at_url_command(words: src.as_slice(), edit scalars: decoded.as_mut_slice()): return false
+	src[3]=57344
+	if not at_url_command(words: src.as_slice(), edit scalars: decoded.as_mut_slice()) or decoded[0]!=57344: return false
+	src[3]=1114111
+	if not at_url_command(words: src.as_slice(), edit scalars: decoded.as_mut_slice()) or decoded[0]!=1114111: return false
+	src[3]=1114112
+	if at_url_command(words: src.as_slice(), edit scalars: decoded.as_mut_slice()): return false
+	src[2]=59
+	return at_url_command(words: src.as_slice().take(4), edit scalars: decoded.as_mut_slice().take_mut(0))

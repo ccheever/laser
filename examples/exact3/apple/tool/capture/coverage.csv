@@ -5,4 +5,4 @@ apple/tool/src/build/open_url_tests.rs,133,test,replayed,2,sharing.lsrk provider
 apple/tool/src/build/sharing.rs,185,src,complete,2,sharing.lsrk providers.lsrk write.lsrk render.lsrk,K scans the plan and selects errors and all emitter output. Caller owns plan and destination.
 apple/tool/tests/clipboard.rs,53,test,untouched,0,,Contract replayed. Device pasteboard unavailable.
 apple/tool/tests/native_callbacks.rs,862,test,untouched,0,,Five contracts replayed. Simulator::named and Simulator::tree_in require live UIKit publication reports.
-apple/tool/tests/open_url.rs,67,test,untouched,0,,Release linking exercises K. Standalone Swift opener has no K entry.
+apple/tool/tests/open_url.rs,67,test,replayed,2,sharing.lsrk providers.lsrk oracle/url.lsrk,Release linking calls K. OpenURLHarness.swift replays every scheme and command on K with Foundation URL parsing and the original UIApplication observer.

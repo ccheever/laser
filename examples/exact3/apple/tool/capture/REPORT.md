@@ -6,9 +6,9 @@ and the commands and results are in [evidence.json](evidence.json).
 
 | Highest rung | Files | Original Rust lines |
 | --- | ---: | ---: |
-| 0 | 3 | 982 |
+| 0 | 2 | 915 |
 | 1 | 0 | 0 |
-| 2 | 4 | 1,939 |
+| 2 | 5 | 2,006 |
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 | Total | 7 | 2,921 |
@@ -19,15 +19,21 @@ compiler argument recipe into ordered spans. It selects separators,
 cache loans, destinations, write-error text and the first failing
 step. It combines grant state with arity and standalone selection.
 The host supplies fs::write, cache_flags, sdk_directory and run_swift.
-The 133-line open_url_tests.rs row is replayed.
+The 133-line open_url_tests.rs row is replayed. The 67-line
+tests/open_url.rs row moved from untouched to replayed. The release link
+uses the K command scan and emitter. A test-only K library now validates
+command framing, Unicode scalars and scheme admission for the original
+Swift observer. Foundation still parses URLs and converts case.
 
 ## Evidence
 
 * The Rust-free build approved 522 sites with 314 residual in capture and
-  678 with 351 residual in the Swift provider. The 215-file lead join
+  678 with 351 residual in the Swift provider. The URL replay module
+  approved 23 with 8 residual. The 215-file lead join
   approved 6,673 sites with 4,188 residual.
 * Optimized native, native ASan/UBSan, Pilot and Wasm each passed 1,783
-  capture tests and one Swift generation test. The latter matched all
+  capture tests, two URL tests and one Swift generation test. The
+  generator matched all
   1,539 bytes. The corpus has 1,738 Rust vector rows.
 * One million generated command lists (4,497,528 callbacks) and one
   million clock traces agreed. The clipboard comparison matched 14 fixed
@@ -35,7 +41,10 @@ The 133-line open_url_tests.rs row is replayed.
   compiler arguments and partial publication. All 128 fixed and
   one million generated grant comparisons agreed. The check rejected
   each of 23 original-body substitutions and each of 23 wrong K answers.
-* Of 96 seeded mutations, 92 were rejected. Four equivalence arguments
+* One million generated URLs and one million command batches matched
+  the original Swift methods, with 93,168 recorded opens. All three
+  independently corrupted URL ABI answers failed the original harness.
+* Of 112 seeded mutations, 108 were rejected. Four equivalence arguments
   are in [mutation-survivors.tsv](mutation-survivors.tsv).
 * Stock and linked builds passed the 17 active capture tests, including
   all three open URL cases. The dependent exact-macos library passed 13
@@ -49,13 +58,13 @@ The 133-line open_url_tests.rs row is replayed.
 The library test terminating_an_exited_process_is_done_and_a_refused_signal_is_not
 would send TERM to PID 1 and another process the lane did not start.
 The lane excludes it. Simulator installation and live pasteboard and
-publication checks would write outside the lane. The standalone Swift
-opener and native callback report validators have no corresponding K
-entry in capture. Those three host test files stay at rung 0. The brief
+publication checks would write outside the lane. The 862 lines in
+native_callbacks.rs and 53 lines in tests/clipboard.rs stay at rung 0.
+The host capabilities and K reproductions are in BLOCKERS.md. The brief
 prohibits independent reviewers. No panel or adoption decision occurred.
 
-The paired median for captured sharing emission was 1.160 times
-optimized Rust (95% bootstrap interval 1.146 to 1.183). Per call the
+The paired median for captured sharing emission was 1.193 times
+optimized Rust (95% bootstrap interval 1.150 to 1.340). Per call the
 bridge and K requested 21 allocations and 1,403 bytes versus 27 and
 2,053 for Rust. The 17 raw pairs are in baseline.json. This does not
 establish integrated performance or peak memory use.
@@ -69,12 +78,16 @@ compiler and input digests. After the clipboard change another complete
 run included 39 new tests. The fixed Wasm replay rejected all 16 new
 mutations. No new mutation needed a second execution.
 
-The clipboard check exited 1 on a library mismatch. Stock passed 423
+The final full check including URL replay passed. Both broad suites
+passed 423 tests, ignored 43 and filtered the signal test. Both
+reported the Swift ceiling failure. The held console case passed on
+both builds. The URL sweep rejected all 16 faults in its fast stage.
+
+The earlier clipboard check exited 1 on a library mismatch. Stock passed 423
 tests with one failure. The linked build passed 422 with two failures.
 Both ignored 43 tests and filtered one. The additional failure in
 any_refused_launch_is_one_refusal_with_its_fix involved the held console
-case. The exact test passed alone on both builds. The committed clipboard
-evidence records the failed comparison from the stage logs and the
+case. The exact test passed alone on both builds. The evidence in commit 7f1f7c2b83 records the failed comparison from the stage logs and the
 isolated reruns. The generator binaries were replayed for their counts
 because the failed comparison stopped the final evidence writer.
 The common ratchet failure printed the following diagnostic.

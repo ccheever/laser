@@ -182,3 +182,28 @@ arguments and replies without invoking the platform a million times.
 delimiter ambiguity and the aggregate u32 limit. It still costs a
 path copy and a vector conversion at the Rust boundary. Measure the
 integrated build before drawing conclusions about that cost.
+
+## URL fixture
+
+[observed] The second test in apple/tool/tests/open_url.rs compiles its
+own main.swift. A successful run of that unmodified test cannot establish
+that capture ran the commands. The differential also compiles the exact
+OpenURLHarness.swift with a bridge to a separate K test library. The
+original SessionView and UIApplication observer are unchanged. Compare
+the original Swift extension in a separate namespace in the same process
+on generated URL strings, declarations, command tags and scalar values.
+
+[observed] The check first disagreed at input 68. Foundation can parse
+`::/root` with a present, empty scheme. The test dictionary declared
+the empty string. Passing an empty byte loan for both absent and present
+but empty lost a bit. The bridge now lends the presence bit separately.
+A fixed case distinguishes the two. Swift supplies URL parsing and host
+case conversion. K checks complete batches, surrogate and scalar bounds,
+the settings exception, declarations and forbidden schemes. This is
+evidence about the test inputs only. The shipping opener stays in Swift.
+
+[observed] The new 17-pair sharing run measured 1.193 times Rust,
+95% paired bootstrap interval 1.150 to 1.340. The Rust repeat was 1.012.
+Each K call including the bridge requested 1,403 bytes in 21 allocations,
+against 2,053 in 27 for Rust. The original run is in the previous commit.
+Shared machine load varied. No primary workload has established parity.

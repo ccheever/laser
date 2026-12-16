@@ -5,7 +5,7 @@ root = Path.cwd()
 work = Path(os.environ['CAP'])
 laser = os.environ['LASER']
 sys.path.append(str(root.parent/'oracle'))
-import compiler_guard, project, results, generate, trace, more, faults as seeds, controls, schema_check, schema_cache
+import url_check, compiler_guard, project, results, generate, trace, more, faults as seeds, controls, schema_check, schema_cache
 
 def run(args, cwd=work):
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -79,6 +79,7 @@ def fixed(code):
     data=''.join(Path('oracle/'+name+'.tsv').read_text() for name in ['vectors','attach','more'])
     result=results.replay_native(code,data)
     result['clipboard_provider']=schema_check.check()
+    result['url']=url_check.fixed()
     print(result,flush=True)
     return result
 
@@ -90,6 +91,7 @@ def main():
     code=source()
     native=compile_k(code,['--static-lib','libcapture.a','--emit-abi','abi'])
     native['clipboard_provider']=schema_check.compile_provider()
+    native['url']=url_check.build()
     print(native,flush=True)
     if mode==['build']: return
     if mode==['resident']:
@@ -101,10 +103,14 @@ def main():
     parity=fixed(code)
     generated=generate.generated()
     generated['attach']=trace.matrix()
+    generated['url']=url_check.check()
+    print(generated,flush=True)
     faults=controls.survivors(work,code,root,seeds.legacy())
     faults["compiler"]=os.environ["K_PIN"]
     faults["requests"]=seeds.sweep("requests")
     faults['clipboard_provider']=schema_cache.verified()
+    faults['url']=seeds.sweep('url')
+    print('Mutation results',faults['seeded'],faults['requests']['refused'],faults['url']['refused'],flush=True)
     integration=link_checks()
     compiler_guard.verify(pin)
     report(pin,native,parity,generated,faults,integration)
@@ -136,7 +142,7 @@ def report(pin,native,parity,generated,faults,integration):
     result['rungs']=dict(collections.Counter(r['rung'] for r in inventory))
     result['rung2']['reference_rows']={name:len(Path('oracle/'+name+'.tsv').read_text().splitlines()) for name in ['vectors','attach','more']}
     result['integration']['complete']=False
-    result['source_sha256']=hashlib.sha256((source()+schema_check.schema.source()).encode()).hexdigest()
+    result['source_sha256']=hashlib.sha256((source()+schema_check.schema.source()+Path('oracle/url.lsrk').read_text()).encode()).hexdigest()
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
 
 if __name__=='__main__': main()

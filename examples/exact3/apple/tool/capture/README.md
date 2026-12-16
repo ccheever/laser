@@ -47,9 +47,10 @@ REPORT.md. Ignored simulator cases remain ignored. Rung 3 is open.
   reinstalls the K adapter and runs it again.
 * The original capture and Swift sweeps are frozen in oracle/mutations.json
   and oracle/swift-mutations.json. The check verifies their input digests
-  and rechecks the capture survivors. The request sweep uses its own
-  source, dependency and test hashes in oracle/requests-mutations.json.
-  It runs the fixed Wasm replay first and stops on a refusal.
+  and rechecks the capture survivors. Each new sweep checks its own
+  source, dependency and test hashes in oracle/requests-mutations.json
+  or oracle/url-mutations.json. Its first stage stops at a failed Wasm
+  replay.
 
 ## What crosses the boundary
 
@@ -83,6 +84,17 @@ unchanged K clipboard package declaration in vendor/package.lsrk. The
 Swift body is generated per request. The check compares its length and
 contents with Rust before the adapter is accepted.
 
+## Standalone URL test
+
+The release test exercises the linked command scan and emitted sources.
+The second test compiles a separate Swift executable. Run the unchanged
+harness again with oracle/URLBridge.swift linked to oracle/url.lsrk.
+The latter is a test-only K module. The original Swift opener supplies
+the differential via the harness UIApplication observer. Foundation
+parses the URL and lowercases its scheme. K validates command framing
+and Unicode scalars and decides scheme admission. Each of the three
+ABI results is independently corrupted and must fail the observer.
+
 ## Scaffolding excluded from the count
 
 | Files | Lines |
@@ -90,8 +102,9 @@ contents with Rust before the adapter is accepted.
 | Rust reference, generation and benchmark harnesses in oracle | 994 |
 | Rust adapter and instrumentation in oracle/adapter, including the 216-line Tables encoder | 763 |
 | Selection view encoder copied into scratch from the lead adapter | 43 |
-| K test helpers in oracle | 245 |
-| Python check drivers in oracle | 956 |
+| K test helpers and URL fixture in oracle | 336 |
+| Swift test bridge and generated input driver | 107 |
+| Python check drivers in oracle | 1039 |
 | Python adapter installation and bypass probes | 196 |
 
 Generated bindings and per-case wrappers are build output. The additional

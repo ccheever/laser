@@ -62,8 +62,8 @@ library holding an absolute manifest path from a different source tree.
 The default now uses a dedicated Cargo output directory for this copy.
 
 The host supplies SDK and cache calls, filesystem I/O and process
-execution. K supplies path spans and error formatting. The unmodified Swift opener and
-native report tests execute their own validation code outside this group.
+execution. K supplies path spans and error formatting. The Swift fixture also runs with its own K test library.
+Live native reports still need a device.
 No independent review was requested under the lane's reviewer fence.
 
 The repository gate printed `Gate exceeded its 60-second budget.`
@@ -111,3 +111,16 @@ This test runs an xcrun stand-in under a two-second deadline. It passed
 unchanged with --exact on stock Rust and on the K adapter. The cause of
 the difference in the broad run is unconfirmed. The gate still compares
 all the original failure names and counts.
+
+## Swift fixture friction
+
+On this host Swift 6.4.2 stopped with
+`error: generate-pch command failed due to signal 6` while importing
+laser_rt.h:1058 in laserrt_resize. The observer needs no allocator.
+The driver projects the three slice declarations and three function
+prototypes unchanged from the emitted headers. That bridge compiles.
+A declarations-only C header would avoid importing runtime bodies.
+
+The final full invocation with the URL differential passed. The held
+console case passed on both sides. The sole broad failure was the Swift
+ceiling in both stock and linked builds.
