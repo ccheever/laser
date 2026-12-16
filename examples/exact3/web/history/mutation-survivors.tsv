@@ -29,3 +29,5 @@ bytes.lsrk	109	<	<=	At start==s.len the extra pass finds an empty line, appends 
 bytes.lsrk	114	stop>start and s[stop-1]<=32	false	Every text given to web_history_lines is assembled from K string constants (route_kept.lsrk lines 40-55 and 100-116, route_split.lsrk 120-181). In no selection of arms does a line end in a byte <=32 before its newline, so there is nothing to trim at the end.
 bytes.lsrk	114	<=	<	Same constants. No line ends in a space, so the two comparisons agree on every byte the loop sees.
 bytes.lsrk	117	edge==s.len	false	Without the break, start becomes s.len+1 and the while test ends the loop with the same output.
+route_instances.lsrk	11	>	>=	The needle is validated UTF-8, so s[0] is never a continuation byte and the loop stops at 0 either way.
+route_instances.lsrk	39	<	<=	The cursor only bounds the scan. Skipping one byte past the end ends both loops, and the output is taken from start, which this branch does not move.

@@ -687,3 +687,55 @@ pub fn test_web_keep_indices_9001() -> bool:
 	w[11]=3
 	w[13]=99
 	return web_test_indices(w: w.as_slice(), len: 15, data: b"babx-v{tok}", want: -2, bit: 0)
+
+pub fn test_web_instance_edit_9100() -> bool:
+	// Unknown edit operations and hook ids are refused.
+	var a: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u8,256]=fixed_new()
+	for op in 0..<20:
+		a[0]=op
+		a[1]=0
+		let known=op==1 or op==2 or op==4 or op==9 or op==10 or op==11 or op==12 or op==13 or op==15 or op==16
+		let r=web_instance_edit(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())
+		if known and r<0: return false
+		if not known and r!= -3: return false
+	a[0]=9
+	a[1]=4
+	return web_instance_edit(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())== -3
+
+pub fn test_web_instance_plan_9100() -> bool:
+	// A handler count past the remaining words is refused.
+	var a: FixedArray[u32,17]=fixed_new()
+	var d: FixedArray[u8,256]=fixed_new()
+	a[14]=1
+	if web_instance_plan(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())<0: return false
+	a[14]=2
+	return web_instance_plan(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())== -3
+
+fn web_test_depths(w: Slice[u32], len: u32, want: i64) -> bool:
+	var d: FixedArray[u8,64]=fixed_new()
+	let r=web_instance_depths(m: w.take(len), data: b"", edit dst: d.as_mut_slice())
+	if want<0: return r==want
+	return r==want and d[0]==0 and d[1]==1 and d[2]==91 and d[3]==48 and d[4]==93
+
+pub fn test_web_instance_depths_9300() -> bool:
+	// Arm rows: an enclosing arm may name any arm (here the last, m[0]),
+	// never past it; each and frame flags are bits; a slot owner is an arm.
+	// route_instances.rs walks region.arm through any arm, so a slot owned
+	// by arm 0 inside a `when` arm 1 has depth 0.
+	var w: FixedArray[u32,10]=fixed_new()
+	w[0]=2
+	w[2]=2
+	w[8]=1
+	if not web_test_depths(w: w.as_slice(), len: 10, want: 5): return false
+	w[2]=3
+	if not web_test_depths(w: w.as_slice(), len: 10, want: -3): return false
+	w[2]=2
+	w[3]=2
+	if not web_test_depths(w: w.as_slice(), len: 10, want: -3): return false
+	w[3]=0
+	w[4]=2
+	if not web_test_depths(w: w.as_slice(), len: 10, want: -3): return false
+	w[4]=0
+	w[8]=3
+	return web_test_depths(w: w.as_slice(), len: 10, want: -3)
