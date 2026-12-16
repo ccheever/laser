@@ -63,13 +63,14 @@ The root seam ledger currently includes completed files in its waiting
 lists. The group run stopped at `KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`
 in oracle/shared.py waiting(). Recompute SEAMS.tsv after integrating the
 group ledgers, including the three timeline paths. Their pinned line
-counts are 480, 287 and 213. Remove these paths from the waiting
-lists for timeline::Grammar, AnimationTimeline, DragTimeline,
-TimelineScope, AnimationRange, AnimationRange::resolver, RangeEdge,
-RangeName::name, RangeName::opposite_zero, ViewTimelineInset and
-TimelineName. Recompute the totals from the remaining paths, mark
-empty rows adopted and sort again by remaining lines. No shared
-declaration change is needed.
+counts are 480, 287 and 213. The portable APIs are exercised at
+rung 3. The rows stay partial on the full Rust domain. Keep those
+three paths in the waiting ledger under a single segmented text
+dependency, with 980 lines total. The existing timeline::Grammar
+wait has those paths and an obsolete count of 983. The record,
+resolver, spelling and signed-zero waits can drop the three paths.
+Recompute totals from the remaining files and mark empty rows
+adopted. No change to the frozen single-slice declarations is needed.
 
 The added records.lsrk reads the five words of a successful call.
 ks_drag_timeline, ks_animation_timeline, ks_timeline_scope and

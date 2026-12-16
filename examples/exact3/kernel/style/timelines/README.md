@@ -42,7 +42,11 @@ The bridge uses the compact five-word representation for a single value.
 [NOTES.md](NOTES.md) covers projection to the frozen records. No borrowed
 slice survives return. A short output is unpublished scratch.
 Each input and canonical result must fit a single u32-length slice.
-The adapter does not handle multi-part fields above that limit.
+The parser refuses a larger declaration or retry before narrowing or
+allocating. A valid Rust string can be larger, so the three rows stay
+partial for that case. Infallible formatting and scope queries on
+oversized, manually constructed Rust values can still panic in the
+test adapter. No Rust code supplies the missing grammar.
 
 ## Measurements
 
@@ -57,8 +61,16 @@ support no replacement decision.
 
 With `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`,
 `EXACT3_PIN`, `K_PIN`, `RUSTUP_TOOLCHAIN` and `RUST_TREE` set, run
-`./check.sh`. The launcher defaults RUST_TREE to the disposable lane
-reference. All Cargo builds are release, offline and locked.
+`./check.sh`. Use absolute environment values for tool and output paths. The launcher
+uses the disposable reference when available, otherwise EXACT3_BASE.
+All Cargo builds are release, offline and locked. Running from an
+archive needs no Git metadata. The checked executable supplies its
+compiler commit in `laser --version`. Its commit must equal K_PIN.
+
+The checked-in JSON files record the last audit. Current runs write
+their reports under `$CARGO_TARGET_DIR/timelines-evidence/` and print
+the directory on startup. The driver uses a temporary target if the
+environment supplies none. Production and test sources remain untouched.
 
 - The default command rebuilds [group evidence](evidence.json).
   It assembles the production style library in the lead's order,
@@ -66,7 +78,11 @@ reference. All Cargo builds are release, offline and locked.
   tests on native O3, ASan/UBSan, Pilot and Node Wasm. The generator
   compares one million inputs per entry against stock Rust. It checks
   errors, canonical bytes, offset bits including zero signs, raw getters
-  and membership. The same fixed answers must match on the overlay.
+  and membership. It also compares the whitespace behavior of
+  every Unicode scalar and pairs of exceptional geometry inputs.
+  Arithmetic NaNs compare by class. Every other float compares bit for
+  bit, including signed zeros. The same fixed answers must match on
+  the overlay.
 - The default command also runs the following three checks. Use
   `./check.sh boundaries` to verify the [sweep](oracle/sweep.json)
   and [private tests](boundaries.json). Changed inputs trigger a
@@ -74,6 +90,8 @@ reference. All Cargo builds are release, offline and locked.
   The fast stage replays the same vectors on Wasm. Every survivor
   passes through the three native test arms before a private test
   or [equivalence explanation](mutation-survivors.tsv) is required.
+  The boundary stage also checks simultaneous refusal and shortfall,
+  the u32 ceiling and the [Rust retry routine](oracle/limits.rs).
 - Use `./check.sh entries` after building the instrumented group
   to test [each public method](entries.json) separately. The
   probe enumerates the public methods of the adapter, compares
@@ -85,15 +103,15 @@ reference. All Cargo builds are release, offline and locked.
   refusal on parser skip because the stock test only checks acceptance.
   A second run skips grammar publication. Both must fail on the range
   attribute. The SVG suite also runs, but never calls these bindings.
-- Use `./check.sh build` for just the joined library without Rust
+- Use `./check.sh build` for the [joined library](build.json) without Rust
   sources, `./check.sh slice` for a shorter [replay](slice.json),
   or `./check.sh bench` for [timing and memory](baseline.json).
   `./check.sh combined` delegates to the lead's cross-group check.
   Its last failure is [recorded separately](oracle/combined-failure.json).
 
-The adapter Rust in oracle/time.rs, range.rs and scroll.rs totals 254
-lines. The Rust example, shared reference and generator total 453 lines.
-The benchmark adds 95 Rust lines. None of this scaffolding counts as K.
+The adapter Rust in oracle/time.rs, range.rs and scroll.rs totals 261
+lines. The Rust example, shared reference and generator total 543 lines.
+The size tests add 35 and the benchmark adds 95 Rust lines. None of this scaffolding counts as K.
 The oracle projects a seven-package workspace with the lead's lockfile.
 The additional dependent uses the pinned Forma lock projection. Only
 scratch copies receive the overlay and generated Rust bindings.

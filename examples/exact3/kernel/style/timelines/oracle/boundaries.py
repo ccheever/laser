@@ -6,14 +6,14 @@ import os
 import re
 import hashlib
 import sys
+import shutil
+import tempfile
 
 sys.path.insert(0, 'oracle')
 import check as c
 from audit import identify, output
 import run as group
 from sweep import sweep, modules, files
-import shutil
-import tempfile
 
 group_dir = Path("timelines")
 here = group_dir / "oracle"
@@ -42,6 +42,16 @@ def check():
     identify(c)
     c.stage = stage = c.report["rung2"]
     stage["sweep_sha256"] = hashlib.sha256(output("sweep.json").read_bytes()).hexdigest()
+    adapter = (here / "time.rs").read_text()
+    fragment = adapter[adapter.index("fn convert("):adapter.index("fn read(")]
+    limits = work / "limits.rs"
+    limits.write_text(fragment + (here / "limits.rs").read_text())
+    exe = work / "adapter-limits"
+    c.run("rustc", "--edition=2021", "-O", "--test", limits, "-o", exe)
+    log = c.run(exe)
+    result = re.search(r"test result: ok\. (\d+) passed; 0 failed; 0 ignored;", log)
+    assert result and int(result[1]) == limits.read_text().count("#[test]"), log
+    stage["adapter_limits"] = int(result[1])
     fixture = (here / "boundaries.lsrk").read_text()
     control = work / "bounds.lsrk"
     body = group.code()

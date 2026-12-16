@@ -3,14 +3,16 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "setup": {
     "commands": [
-      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'"
+      "$LASER --version",
+      "rustc --version"
     ]
   },
   "rung1": {},
   "rung2": {
     "sweep_sha256": "76422aea585288468c66c2385c4ccb407cb309e36047221b9153e8fba6c971ec",
-    "control_sha256": "3b2be55eb07f73ec31728bd5bb952cb830841ea843afda491cff037ff00c9c2e",
     "commands": [
+      "rustc --edition=2021 -O --test $CARGO_TARGET_DIR/timelines-run/limits/limits.rs -o $CARGO_TARGET_DIR/timelines-run/limits/adapter-limits",
+      "$CARGO_TARGET_DIR/timelines-run/limits/adapter-limits",
       "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/bounds.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/timelines-run/limits/bounds.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/timelines-run/limits/bounds.wasm --json",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/timelines-run/limits/bounds.wasm",
@@ -30,9 +32,13 @@
       "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_44_13.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/timelines-run/limits/records_44_14.lsrk --json"
     ],
+    "adapter_limits": 3,
+    "control_sha256": "7710496610b276b8d4abd7715fbba9d81eb74b5d122a36cc2cfbe9edd8af9c7a",
     "tests": [
       "laser_test_ks_time_offset_refusal",
-      "laser_test_ks_time_record_boundaries"
+      "laser_test_ks_time_record_boundaries",
+      "laser_test_ks_time_refusal_order",
+      "laser_test_ks_time_size_boundary"
     ],
     "arms": [
       "native-o3",
@@ -83,5 +89,6 @@
   "wasm32": {},
   "crate_rung3": false,
   "failures": [],
-  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }
