@@ -3,30 +3,48 @@
 The 14 paths total 5,131 Rust lines. The ledger credits 8 files
 (2,577 lines) at rung 2 and 6 files (2,554 lines) at rung 0. Rungs
 1, 3 and 4 have no rows. Rung 2 comprises two complete source files,
-three partial rows and three replayed test files. Rungs measure the
+four partial rows and two replayed test files. Rungs measure the
 claimed portions only.
 
-## Reproduction and results
+## Seven audit checks
 
-- `./check.sh` passed. See [evidence.json](evidence.json) for the
-  pinned tool versions, commands, mutation inputs and test names.
-- Both joined group builds passed Lean with 416 of 556 sites approved
-  and 140 residual on each target. These include imported providers.
-- 711 tests passed on native O3, native sanitizers and Pilot. There
-  were 20 initial vector tests, 29 cache, 86 launch and fixture,
-  11 frame, 46 process, 6 historical frame, 15 admission and 498
-  median tests. The 172 cache, launch, frame and process tests also
-  passed on release wasm32 under Node.
-- The five original group harness tests passed. The cache overlay
-  passed two original filesystem tests plus its recording test.
-  The admission suite passed 46 on stock and 46 with the K judge,
-  including Rust-only controls. No count here is a live GPU test.
-- Four new K files refused 160 of 160 sampled mutations. The unchanged
-  readings.lsrk campaign retains its 40 of 40 under 2f0700f0. All
-  three entry bypasses and three judge or median mutations were detected.
-- `./check.sh bench` matched the digest on nine alternating pairs.
-  Median times for 200,000 triples were 1.215 ms Rust and 3.392 ms K.
-  Both processes had median peak RSS of 1,616 KiB. Keep shipping Rust.
+1. The environment supplied Laser 3214567e49a7 and rustc 1.100.1.
+   Both the initial and revised comparisons passed on Darwin arm64.
+   The group has no f32 arithmetic.
+2. The fresh archive of f93f960720 passed with empty target and compiler
+   caches. All 76,912 files kept their digests and modification times. Fresh
+   results go to `$CARGO_TARGET_DIR/vulkan_readings/evidence.json`.
+   See [the recorded snapshot](evidence.json) for commands and counts.
+   The three vendored base files match snapshot 007. Linux was untested.
+3. With RUST_TREE unset, `./check.sh build` built native64 and wasm32.
+   Lean approved 438 of 580 sites per target with 142 residual.
+4. All 19 runtime bypasses failed as required, including 3 comparison,
+   2 cache and 14 judge bindings. There is no rung 3 row.
+5. The coverage gate checks newline counts and ownership. The launch
+   tests supply all five cases' medians. Rust still parses their tables
+   and checks README text, so the row is partial.
+6. The checks cover unsigned sampling, NaN results, counter overflow in
+   both modes, stale tickets, capacity, cleanup and diagnostic order.
+   Three joined entry points matched a million generated inputs apiece.
+   Each of six vendored judge entry points matched 1,000,006 inputs.
+   The UTF-8 comparison ran a million inputs. See [research](research.md).
+7. The five changed K units refused all 200 seeded changes on the fast
+   stage. The check verifies hashes before reuse. Three additional
+   mutations failed on historical frames, reports and medians.
+
+## Test and benchmark results
+
+- 775 tests passed on native O3, native sanitizers and Pilot. The counts
+  were 22 initial vector and guard tests, 31 cache, 88 launch, 20 frame,
+  95 attempt, 6 historical frame, 15 admission and 498 median tests.
+  The 234 cache, launch, frame and attempt tests passed on Wasm too.
+- The initial harness passed five cases. Four Unix overlay tests passed,
+  including both original filesystem cases. The stock and K admission
+  runs each passed 46 original cases plus the invalid reading check.
+  Only 32 of those 47 cases reached a judge binding. None used a GPU.
+- Nine alternating pairs matched the checksum for 200,000 span triples.
+  Median times were 1.046 ms Rust and 1.614 ms K. Both processes had
+  median peak RSS of 1,616 KiB. Keep shipping Rust.
 - The repository gate passed, including 22 caps tests.
 
 ## Remaining blockers

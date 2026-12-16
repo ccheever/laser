@@ -26,8 +26,8 @@ both paths. K receives the differences as seconds and nanoseconds
 through its native ABI. Each path hashes the same three binary64 results.
 
 Nine alternating pairs in oracle/bench.csv each timed 200,000 triples.
-Median elapsed was 1,214,875 ns for Rust and 3,392,167 ns for K. K was
-slower in seven pairs. Median process peak RSS was 1,616 KiB on each
+Median elapsed was 1,045,833 ns for Rust and 1,614,083 ns for K. K was
+slower in all nine pairs. Median process peak RSS was 1,616 KiB on each
 side, including the loader. Neither calculation allocates per triple.
 This small native comparison includes conversion and call overhead.
 It establishes no end-to-end speed or memory parity.
@@ -40,7 +40,8 @@ checks the two concrete lengths before pairing, preserving strictness.
 
 Vendored the judge sources and required adapter and replay files unchanged
 from gpu/measurements at 2ec26b4330. Its symbols stay in a separate
-archive. The admission binary passed the same 46 tests on both builds.
+archive. Both admission binaries passed the same 46 original cases
+and an extra check of the invalid-reading panic text.
 Some test functions only read files, compare text or invoke android-reading
 dry and list. They do not become K evidence by being linked.
 
@@ -80,7 +81,7 @@ snapshot read the former by mistake. The corrected parser requires LEAN.
 ## Frame sets
 
 The original timed and sampling loops ran with a seeded sequence of
-drained observations, clocks and synthetic devices. Ten traces cover all
+drained observations, clocks and synthetic devices. Seventeen traces cover all
 three process offsets, a load retry and refusals before, during and after
 the set. The K set keeps private block triples and calls the processor
 provider for the seven spreads. The observation double folds the 100
@@ -89,7 +90,11 @@ This cannot show reply validity, counter fidelity or affinity on a phone.
 
 ## Process attempts
 
-The original run and counts functions supplied 44 CPU and debug traces.
+The original run and counts functions supplied 45 CPU and debug traces
+per overflow setting. With debug assertions enabled, forcing a decreasing
+upload count panics under checked subtraction and wraps when unchecked.
+K returns the failure after the two releases in the checked trace. These
+are differential traces. No integrated example adapter rethrows the panic.
 Stubbed devices report independent counter faults, unavailable affinity
 and failures in each of the free and held sets. The control verifies the
 last row follows both device drops. The first filter sweep accepted a
@@ -123,3 +128,38 @@ The private K continuations use caller loans, retain indices and scalar
 tokens only and make no heap allocations. The host still owns OS paths,
 the backing resources and diagnostic input. See NOTES.md for the
 combined build failure and the provider boundaries.
+
+## Audit
+
+The initial check used the active compiler from update 7. The complete
+runner now reads both tool versions and checks the generated bindings
+against the observed pin. It writes fresh results outside the repository.
+The base snapshot comparison found identical fields, number and text
+sources in snapshot 007.
+
+Each of the three comparison bindings, two cache bindings and fourteen
+measurements bindings has its own runtime negative control. The latter
+two suites enumerate calls from their adapter sources, trace the tests
+that invoke them, then make each binding return early in a separate
+test process. The gate requires an observed bypass and a failing test.
+The extra judge case reaches the invalid reading diagnostic. The cache
+case compares the actual Unix errors of both implementations on empty,
+very long and NUL-containing filenames and a non-UTF-8 parent.
+
+The joined release generator extracts tags, leaves and format expressions
+from Rust. It checks a million names, a million raw path arguments and
+a million diagnostics, including short destinations. Filter classification
+outside UTF-8 is an unknown name. Rust's process argument decoding remains
+outside this interface. The upstream measurements generator is copied
+unchanged for the vendored judge. It runs checked and wrapping arithmetic
+with the opposite debug settings and compares panic text.
+
+The frame replay now covers unsigned sampling deltas through u64::MAX,
+including a rounding tie and its successor. A zero-time set compares
+NaN results by class. Rejections include malformed nanoseconds before
+any output is written, values above u32, exhausted tickets, an unused
+operation and invalid block offsets. An early terminal test selected CPU
+mode by mistake and requested a completion row. The corrected input
+selects the counts branch. The first three surviving faults changed
+an empty append at capacity, the first invalid launch opcode and an
+attempt restart with a pending ticket. Added vectors reject each.

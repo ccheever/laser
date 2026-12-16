@@ -5,23 +5,26 @@ counts. It controls cache access, releases and publication. Real device
 execution remains blocked. The admission tests can use the published K
 measurements judge independently of a Vulkan driver.
 
-Source the lane environment before each shell. With the port tools and
-RUST_TREE set, run these commands from this directory.
+Use the pinned LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+K_PIN, EXACT3_PIN and RUSTUP_TOOLCHAIN environment. For comparisons, set
+RUST_TREE to the pinned checkout. Run these commands from this directory.
 
 - `./check.sh build` builds the joined native64 and wasm32 graphs with
   Lean without Rust sources.
 - `./check.sh` rebuilds the reference and compares committed vectors,
-  executes the Unix and admission overlays and writes evidence.json.
+  executes the Unix and admission overlays and writes
+  `$CARGO_TARGET_DIR/vulkan_readings/evidence.json`. The checked-in
+  evidence is a snapshot. This command leaves the checkout unchanged.
   The runner reuses matching sweeps with their original compiler pins.
   `./check.sh test` omits sweeps and leaves evidence unchanged.
 - `./check.sh bench` prints nine pairs and writes bench.csv in the
   vulkan_readings build directory under CARGO_TARGET_DIR.
 
-The group owns 498 production K lines. Scaffolding includes 1,070 Rust
-oracle and benchmark lines including reading.in, 107 adapter lines
-including stat.in, 508 Python lines and 300 K test lines. Vendored
-measurements includes 328 additional Rust adapter lines. Counts exclude
-the lead's runner, generated bindings and reference sources.
+The group owns 521 production K lines. Scaffolding includes 1,278 Rust
+oracle and benchmark lines including reading.in, 124 adapter lines
+including stat.in, 723 Python lines and 430 K test lines. The measurements
+dependency adds 328 Rust adapter lines and a 289-line input generator.
+Counts exclude the lead's runner, generated bindings and reference sources.
 
 ## Interface and ownership
 
