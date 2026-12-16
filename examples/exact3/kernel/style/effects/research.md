@@ -34,8 +34,8 @@ on Wasm. There was no Rust browser integration run. The public
 Rust parser accepts an arbitrary picker over Effects and an
 arbitrary return type. A public K function even with a scalar
 callback failed with LSR0105 on compiler 3214567e. A private
-specialization needs to know its target. The function table,
-picker and invocation remain in Rust, leaving effects.rs partial.
+specialization needs to know its target. The function table and generic
+invocation remain in Rust, leaving effects.rs partial.
 
 ## Correctness and misses
 
@@ -130,16 +130,17 @@ changes. RSS is the median process peak including the host.
 
 | Workload | Rust ms | K via adapter ms | Control ms | Paired change | Middle seven | Rust / K MiB |
 |---|---:|---:|---:|---:|---:|---:|
-| Position-try fallback | 37.01 | 34.85 | 35.89 | -13.7% | -22.4% to -5.0% | 1.50 / 1.50 |
-| Backdrop | 34.69 | 55.55 | 34.89 | +59.0% | +30.9% to +76.1% | 1.50 / 2.25 |
+| Position-try fallback | 74.29 | 64.91 | 69.69 | -5.1% | -45.1% to +35.4% | 1.50 / 1.50 |
+| Backdrop | 85.43 | 116.78 | 78.08 | +52.3% | -3.7% to +132.9% | 1.50 / 2.25 |
 
-[observed] The Rust control changes ranged from -43.0% to +49.4%
-for fallback and -41.4% to +69.6% for backdrop. Timing includes
+[observed] The Rust control changes ranged from -50.5% to +88.6%
+for fallback and -76.8% to +269.0% for backdrop. Timing includes
 crossing the ABI, synchronization and allocating Rust output
 carriers. The K parser uses bounded rows and no per-token heap
 allocation. These runs cannot separate the cost of each part.
-The shared fallback belongs to the lead and only enters the timing
-overlay. The backdrop regression and control spread preclude a
+The measurements overlapped the full verification run on a shared
+host. The shared fallback belongs to the lead and only enters the
+timing overlay. The backdrop regression and control spread preclude a
 replacement decision.
 
 ## Published callbacks
