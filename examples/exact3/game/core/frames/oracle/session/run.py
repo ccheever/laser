@@ -8,7 +8,25 @@ core=Path(os.environ.get('FRAMES_CORE',home.parent))
 base=core/'oracle/base'
 laser=os.environ['LASER']
 
+def vector(part,src):
+    for marker,suffix in [('INPUT','-input'),('EXPECTED','')]:
+        words=(base/(part+suffix+'.txt')).read_text().split()
+        raw=b''.join(int(n).to_bytes(8,'little') for n in words)
+        src=src.replace(marker,'b"'+''.join('\\x%02x'%x for x in raw)+'"')
+    return src+'\n'+(here/'word.lsrk').read_text()
+
 def stage(name):
+    if name=='pending_owner':
+        sys.path.insert(0,str(here.parent/'adapter'))
+        from notices import source
+        return source()+'\n'+vector('breaks',(here/'pending_owner.lsrk').read_text())
+    if name=='publication':
+        for provider in ('projection_provider','shape'):
+            sp.run([sys.executable,'-B',base/(provider+'.py'),core],check=True)
+        for part in ('held','projection'):
+            Path(part+'.lsrk').write_bytes((core/'shared'/(part+'.lsrk')).read_bytes())
+        Path(name+'.lsrk').write_bytes((home/(name+'.lsrk')).read_bytes())
+        return vector('held',(here/(name+'.lsrk')).read_text())
     for part in ('recording','breaks'):
         sp.run([sys.executable,'-B',base/(part+'_provider.py'),core],check=True)
         Path(part+'.lsrk').write_bytes((core/'shared'/(part+'.lsrk')).read_bytes())

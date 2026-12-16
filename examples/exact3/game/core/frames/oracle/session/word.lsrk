@@ -1,0 +1,5 @@
+fn gc_frames_word(src: Slice[u8], i: u32) -> u64:
+	var value: u64=0
+	for j in 0..<8:
+		value=value|(as_u64(src[i*8+j])<<(j*8))
+	return value

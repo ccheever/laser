@@ -1,0 +1,30 @@
+fn gc_frames_notices(input, expected: Slice[u8]) -> bool:
+	facets fuel
+	var q: GcFrameNotifications=GcFrameNotifications()
+	var words: FixedArray[u64, 96]=fixed_new()
+	var pos: u32=0
+	var offset: u32=0
+	var n: u32=0
+	for turn in 0..<8:
+		let size=as_u32(gc_frames_word(src: input, i: pos))
+		let take=gc_frames_word(src: input, i: pos+1)!=0
+		pos+=2
+		for i in 0..<(size+2):
+			if i<size:
+				let index=as_u32(gc_frames_word(src: input, i: pos))
+				let generation=as_u32(gc_frames_word(src: input, i: pos+1))
+				pos+=2
+				let ordinal=q.update(empty: n==0, index:, generation:)
+				if ordinal==0 or ordinal>n+1 or ordinal>96: return false
+				if ordinal>n: n+=1
+				words[ordinal-1]=as_u64(index)|(as_u64(generation)<<32)
+			if i==size+1 and take: n=0
+			var hash: u64=0
+			for j in 0..<n: hash=hash*%257+%words[j]
+			if gc_frames_word(src: expected, i: offset)!=as_u64(n) or gc_frames_word(src: expected, i: offset+1)!=hash: return false
+			offset+=2
+	return offset*8==expected.len and pos*8==input.len
+
+pub fn test_gc_frames_notices() -> bool:
+	facets fuel
+	return gc_frames_notices(input: INPUT, expected: EXPECTED)

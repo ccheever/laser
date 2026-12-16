@@ -34,11 +34,8 @@ change("present","self.same && self.used == self.declared",
        "k::gc_frames_retains(self.same,self.used as u64,self.declared as u64).unwrap()")
 change("present","always || self.all || !self.scopes.groups[group].initialized",
        "k::gc_frames_full(always,self.all,self.scopes.groups[group].initialized).unwrap()")
-change("present","if let Some(old) = breaks.get_mut(slot).filter(|e| e.index == entity.index) {",
-       """let next = k::gc_frames_break_slot(if slot==usize::MAX { u32::MAX } else { slot.try_into().expect("break slot exceeds u32") },
-            breaks.len().try_into().expect("break count exceeds u32"),
-            breaks.get(slot).map_or(0, |e| e.index), entity.index).unwrap();
-        if let Some(old) = breaks.get_mut(next as usize) {""")
+section("present","#[derive(Default)]\npub(crate) struct PendingBreaks","/// The person's settings",
+        (Path(__file__).parent/'notices.rs').read_text()+'\n')
 for name,expr in [('seed','>> _seed as u32 & 1'),('fault','& (1 << _fault as u32)')]:
     change('present',f'self.faults.get() {expr} != 0',
            f'k::gc_frames_fault(self.faults.get(),_{name} as u32).unwrap()')

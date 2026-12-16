@@ -37,6 +37,17 @@ World and the Looks judgment, plus the retained capacities for the
 nested allocations. The recorder cannot determine whether a foreign
 closure returned or committed a conflicting declaration.
 
+For src/present.rs Epochs.pending now retains the real shared break
+arenas and returns a one-based ordinal to the World Vec mirror. World
+still owns that Vec and takes it independently. Please expose the same
+live K root to World, checkpoint rollback, proof and presentation so
+take can consume it directly. The style directory retains old and new
+roots, compares the bake first and records changes in both directions.
+The missing interface is an immutable typed directory loan for
+arbitrary codecs with Look callbacks, and the shared pinned Publish
+value and static-name tables for the frame. The word specialization
+cannot carry an erased value or a user callback.
+
 ### Joined provider check
 
 At aa4e82d684 the Rust-free Core check stops at shared/records.lsrk.

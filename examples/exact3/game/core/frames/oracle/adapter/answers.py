@@ -27,7 +27,6 @@ answers = {
     'turn': 'if expected != actual { 750 } else { 0 }',
     'due': 'prior < limit && limit <= now',
     'since': 'if stale { 0 } else { revision }',
-    'break_slot': 'if previous == index { slot } else { count }',
     'full': 'always || all || !initialized',
     'fault': 'bits & (1 << bit) != 0',
     'seed_present': 'bits | (1 << bit)',

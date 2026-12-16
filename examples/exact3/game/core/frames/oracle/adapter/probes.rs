@@ -20,7 +20,6 @@ fn main() {
     assert_eq!(gc_frames_turn(true,true,23,24,false).unwrap(),750);
     assert!(gc_frames_due(1<<32,(1<<32)+1,(1<<32)+1).unwrap());
     assert_eq!(gc_frames_since(false,91).unwrap(),91);
-    assert_eq!(gc_frames_break_slot(0,1,6,7).unwrap(),1);
     assert!(gc_frames_full(false,false,false).unwrap());
     assert!(gc_frames_fault(1<<63,63).unwrap());
     assert_eq!(gc_sim_seed_present(0,63).unwrap(),1<<63);
