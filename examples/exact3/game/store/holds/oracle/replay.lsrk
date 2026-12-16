@@ -97,4 +97,27 @@ fn gs_replay_presence(data: Slice[u8]) -> bool:
 	if gs_shape_matches(index: GS_NONE, rows: 64, mask: mask.as_slice().take(1)): return false
 	if gs_shape_matches(index: 0, rows: 128, mask: mask.as_slice().take(2)): return false
 	if gs_shape_matches(index: 0, rows: 512, mask: mask.as_slice().take(1)): return false
-	return gs_probe_private() and gs_shape_matches(index: 4294967294, rows: 64, mask: mask.as_slice().take(1))
+	return gs_check_locations() and gs_probe_private() and gs_shape_matches(index: 4294967294, rows: 64, mask: mask.as_slice().take(1))
+
+fn gs_check_locations() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var at=GsAt(file: GsSpan(first: 0, count: 1), line: GS_NONE, column: 1)
+	let n=gs_at_text(edit dst: dst.as_mut_slice().take_mut(14), file: b"f", at:)
+	if n!=14 or not dst.as_slice().eq_at(0, b"f:4294967295:1"): return false
+	if gs_at_text(edit dst: dst.as_mut_slice().take_mut(13), file: b"g", at:)!=GS_NONE or dst[0]!=102: return false
+	if gs_at_text(edit dst: dst.as_mut_slice(), file: b"\xff", at:)!=GS_NONE: return false
+	if gs_at_text(edit dst: dst.as_mut_slice(), file: b"", at:)!=GS_NONE: return false
+	at.file=GsSpan(first: 1, count: 1)
+	if gs_at_text(edit dst: dst.as_mut_slice(), file: b"f", at:)!=GS_NONE: return false
+	at.file=GsSpan(first: 0, count: 0)
+	at.column=0
+	if gs_at_text(edit dst: dst.as_mut_slice(), file: b"", at:)!=GS_NONE: return false
+	at.column=GS_NONE
+	at.line=0
+	if gs_at_text(edit dst: dst.as_mut_slice(), file: b"", at:)!=GS_NONE: return false
+	at.line=1
+	if gs_at_text(edit dst: dst.as_mut_slice(), file: b"", at:)!=13 or not dst.as_slice().eq_at(0, b":1:4294967295"): return false
+	for i in 0..<8:
+		let c=GsConflict(at: 0, mutable: i>>2, query: i&1, whole: (i>>1)&1, via: GS_NONE)
+		if gs_conflict_flags(prior: c)!=i: return false
+	return true

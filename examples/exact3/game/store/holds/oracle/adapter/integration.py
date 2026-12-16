@@ -89,8 +89,9 @@ def install(rust,work):
     stage=work/'modules'
     stage.mkdir(exist_ok=True)
     (stage/'holds.rs').write_text(holds((stock/'holds.rs').read_text(),replace,body))
-    runpy.run_path('holds/oracle/adapter.py')['install'](stage,stock,replace,body)
-    (stage/'refusal.rs').write_text(advice((stock/'refusal.rs').read_text(),replace))
+    patch=runpy.run_path('holds/oracle/adapter.py')
+    patch['install'](stage,stock,replace,body)
+    (stage/'refusal.rs').write_text(patch['locate'](advice((stock/'refusal.rs').read_text(),replace),replace))
     for file in ('holds.rs','guard.rs','refusal.rs'):
         write(src/file,(stage/file).read_text())
     write(src/'lib.rs',(stock/'lib.rs').read_text()+HOOK+'''

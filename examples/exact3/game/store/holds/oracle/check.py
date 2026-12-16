@@ -74,7 +74,7 @@ def harvest():
 def build():
     code = join([*VENDOR, 'types.lsrk',
                  *sorted(p for p in Path('shared').glob('*.lsrk') if not p.name.endswith('_test.lsrk')),
-                 root/'guard.lsrk',root/'presence.lsrk',root/'refusal.lsrk','save/column_codec.lsrk'])
+                 root/'guard.lsrk',root/'presence.lsrk',root/'location.lsrk',root/'refusal.lsrk','save/column_codec.lsrk'])
     unit = work/'store.lsrk'
     write(unit,code)
     driver.build(unit)
@@ -125,9 +125,9 @@ def generated():
     run('cargo','rustc',*cargo,'--release','--bin','generated','--',
         '-L','native='+str(work),'-l','static=gs',cwd=work/'oracle')
     result=run(work/'harvest-target/release/generated')
-    seed,total,messages,receipts=map(int,result.strip().split(','))
-    assert total==1_000_000 and 0<messages<receipts<total
-    return dict(seed=seed,per_entry=total,messages=messages,receipts=receipts)
+    seed,total,messages,receipts,locations=map(int,result.strip().split(','))
+    assert total==1_000_000 and 0<messages<receipts<total and 0<locations<total
+    return dict(seed=seed,per_entry=total,messages=messages,receipts=receipts,locations=locations)
 
 
 def check():

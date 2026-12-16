@@ -32,6 +32,8 @@ def install(src, stock, replace, body):
                     };
 ''')
     text = text.replace("held.shape.probe(owner, index)", "Roots::probe(held.store, owner, before, index)")
+    text = text.replace("pub(crate) struct Conflict {", "pub(crate) struct Conflict {\n    pub detail: crate::k::GsConflict,")
+    text = text.replace("return Err(Conflict { at:", "return Err(Conflict { detail: c, at:")
     path.write_text(text)
     guard = (stock/'guard.rs').read_text()
     guard = guard.replace('    index: u32,\n    hold:', '    loan: crate::k::GsRowLoan,\n    hold:')
@@ -67,3 +69,13 @@ def install(src, stock, replace, body):
     guard = guard.replace('self.index', 'self.loan.start')
     helpers = Path('holds/oracle/adapter/loans.rs').read_text()
     (src/'guard.rs').write_text(guard + helpers)
+
+
+def locate(text, replace):
+    text=replace(text, '    let here =', '    let mut text =', '''
+    let here = location(at);
+    let (prior, flags) = conflict.map_or_else(|| (Vec::new(), 0), |c| (
+        location(c.at), crate::k::gs_conflict_flags(&c.detail).unwrap()
+    ));
+''')
+    return text.replace('here.as_bytes(), prior.as_bytes()', '&here, &prior') + Path('holds/oracle/adapter/location.rs').read_text()

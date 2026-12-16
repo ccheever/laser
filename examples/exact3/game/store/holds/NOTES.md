@@ -52,3 +52,12 @@ index. The private watch codec, vector and observe method are inaccessible
 from guard.rs. They belong to the watch group. Do not duplicate the event
 in the guard. Typed comparison, Debug, Drop and reference projection
 still need a host operation beyond GsRowLoan.
+
+### refusal.rs after STEER
+
+The group now uses GsAt and GsConflict for all native locations and
+prior flags. Apply locate in oracle/adapter.py after the root advice
+overlay and install the new probes. gs_at_text borrows one file window.
+An indexed GsAt file bank and a typed Location resolver are still missing.
+A host completion for panic delivery and for web trap publication is also
+required to replace through completely.

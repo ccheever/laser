@@ -12,3 +12,5 @@ presence	term_filter	if omit: next.excluded=excluded|bit	if not omit: next.exclu
 presence	term_whole	if count==0: whole=1	if count!=0: whole=1
 guardops	guard_watch	if watch.bits==0: return 0	if watch.bits!=0: return 0
 guardops	guard_close	if closing: return 2	if closing: return 1
+presence	location_line	at.line==0 or at.column==0	at.line==0 and at.column==0
+presence	location_flags	prior.whole<<1	prior.whole<<2
