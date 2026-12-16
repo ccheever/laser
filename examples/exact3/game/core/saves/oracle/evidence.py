@@ -53,7 +53,7 @@ for line in Path('generated.log').read_text().splitlines():
     assert int(total)>=1000000 and int(total)==int(ok)+int(err)
     assert int(ok)>0 and (name in ('write','arrange','description') or int(err)>0)
     generated[name]=dict(inputs=int(total),accepted=int(ok),refused=int(err))
-assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest','bindings','content_digest','arrange','description','words','queue','value','unpack','registered','scalar','scalar_bytes','members','events','hooks','loaded','observe','column','wire','typed','convert','fragment','resource','materialize','root','anchors','catalog','select','candidate','stream','emit','arguments','claim','content'}
+assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest','bindings','content_digest','arrange','description','words','queue','value','unpack','registered','scalar','scalar_bytes','members','events','hooks','loaded','observe','column','wire','typed','convert','fragment','resource','materialize','root','anchors','catalog','select','candidate','stream','emit','arguments','claim','content','prepare'}
 standalone=tests('standalone.log')
 assert Path('standalone-wasm.log').read_text().strip()==f'standalone Wasm passed {standalone} imported tests'
 providers={}
@@ -104,6 +104,7 @@ for path in ['inspect','save/resource_work','save_evolution_017','save_loading']
         assert re.search(r'^test (?:\w+::)*'+name+r' \.\.\. ok$', core, re.M),name
     assigned[path+'.rs'] = len(names)
 assert digest('routes.tsv')==digest(integration/'adoption.tsv')
+assert digest(integration/'handoff_stock.tsv')==digest(integration/'handoff_integrated.tsv')==digest(here/'oracle/handoff.tsv')
 assert digest(integration/'probe_stock.tsv')==digest(integration/'probe_integrated.tsv')==digest(here/'oracle/adoption.tsv')
 assert digest(integration/'messages.tsv')==digest(integration/'messages_integrated.tsv')==digest(here/'oracle/messages.tsv')
 evidence['rung2']['commands'].append('python3 messages.py and laser test messages.lsrk as in adapter/extra.sh')
@@ -137,7 +138,7 @@ assert len((integration/'providers_stock.tsv').read_text().splitlines())==6
 assert digest(integration/'closed_stock.tsv')==digest(integration/'closed_integrated.tsv')
 assert len((integration/'closed_stock.tsv').read_text().splitlines())==3
 assert (integration/'migration-shape.log').read_text().strip()=='skip refused, replacement refused'
-evidence['rung3']=dict(published_sha256=digest(integration/"published_stock.tsv"),decision_results=decisions,decision_sha256=digest(integration/"decisions_stock.tsv"),
+evidence['rung3']=dict(handoff_sha256=digest(integration/"handoff_stock.tsv"),published_sha256=digest(integration/"published_stock.tsv"),decision_results=decisions,decision_sha256=digest(integration/"decisions_stock.tsv"),
                migration_shape_controls=4,result_faults=result_faults,release_checked=release[-1]['success'],head_results=head_results,
                page_sha256=digest(integration/"pages_stock.tsv"),provider_rows=6,provider_sha256=digest(integration/'providers_stock.tsv'),
                closed_rows=3,closed_sha256=digest(integration/"closed_stock.tsv"),

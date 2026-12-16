@@ -1,0 +1,43 @@
+// Bind only the selected operation span. Unselected paths retain their
+// identity ranks but have no borrowed rows. A game callback has no
+// closed opcode unless its concrete implementation is registered.
+@export_abi
+pub fn gc_saves_begin(m: GcMigrations, ids: Slice[u64], src: Slice[u8], mode, path, old, target, queued: u32, sealed: bool, id, target_id: u64, steps: Slice[u64], edit triples: Slice[u64], edit chosen: Slice[u32], edit bank: Slice[GcMigrationOp]) -> GcPrepare:
+	var ops: Arena[GcMigrationOp]=arena_new(0)
+	var paths: Arena[GcMigrationPath]=arena_new(0)
+	var active=gc_paths_new(logic: m.hook.logic, content: m.hook.content, named: m.named)
+	active.hook=m.hook
+	var valid=steps.len%3==0 and steps.len/3<=bank.len and m.count<=ids.len/2
+	if valid:
+		for i in 0..<(steps.len/3):
+			if steps[3*i+2]>5 or not gc_paths_add(edit m: active, edit ops:, op: as_u32(steps[3*i+2]), source: steps[3*i], target: steps[3*i+1]):
+				valid=false
+				break
+			bank[i]=ops.at(i)
+	if valid:
+		for i in 0..<m.count:
+			var count: u32=0
+			if i+1==path: count=ops.len
+			if not paths.push(GcMigrationPath(first: 0, count:)): break
+	active.count=paths.len
+	active.start=active.used
+	var a=gc_prepare_begin(m: active, edit paths:, edit ops:, ids:, src:, mode:, id:, target_id:, old:, target:, queued:, sealed:, edit triples:, edit chosen:)
+	if not valid or a.step.path!=path or paths.len!=m.count or (path==0 and ops.len!=0):
+		a.step.stage=0
+		a.step.code=8
+	return a
+
+@export_abi
+pub fn gc_saves_argument(edit state: GcPrepare, hook: GcLoadHook, bank: Slice[GcMigrationOp], chosen: Slice[u32], src: Slice[u8], edit dst: Slice[u8]) -> GcPreparedValue:
+	var ops: Arena[GcMigrationOp]=arena_new(0)
+	for i in 0..<bank.len:
+		if not ops.push(bank[i]): break
+	return gc_prepare_argument(edit a: state, hook:, edit ops:, chosen:, src:, edit dst:)
+
+@export_abi
+pub fn gc_saves_finish(state: GcPrepare, hook: GcLoadHook) -> GcLoadStep:
+	var a=state
+	if not gc_prepare_ready(edit a:, hook:, code: 0, at: 0):
+		a.step.stage=0
+		a.step.code=8
+	return a.step

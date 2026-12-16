@@ -172,6 +172,7 @@ def check(out):
     tests = [
         (out/'pages_integrated',None),
         (out/'published_integrated',None),
+        (out/'handoff_integrated',None),
         (out/'providers_integrated',None),
         (out/'closed_integrated',None),
         (out/'messages_integrated',None),
@@ -282,7 +283,7 @@ def check(out):
             command+=['--test-threads=1','--nocapture',*filters]
         positive=subprocess.run(command,env=dict(os.environ,GC_SAVES_FAULT='trace'),capture_output=True,check=True)
         if filters is None:
-            reference={'published_integrated':'published_stock.tsv','pages_integrated':'pages_stock.tsv','providers_integrated':'providers_stock.tsv','closed_integrated':'closed_stock.tsv','messages_integrated':'messages.tsv',
+            reference={'handoff_integrated':'handoff_stock.tsv','published_integrated':'published_stock.tsv','pages_integrated':'pages_stock.tsv','providers_integrated':'providers_stock.tsv','closed_integrated':'closed_stock.tsv','messages_integrated':'messages.tsv',
                        'probe_integrated':'probe_stock.tsv','saves_adoption':'routes.tsv'}[binary.name]
             assert positive.stdout==(out/reference).read_bytes()
         for name,case in re.findall(r'SAVE_ENTRY (\w+) (\S+)',positive.stderr.decode()):

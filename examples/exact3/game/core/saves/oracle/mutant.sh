@@ -30,6 +30,9 @@ else
     python3 oracle/join.py "$tmp/src.lsrk"
 fi
 cat "$tmp/src.lsrk" "$tmp/vectors.lsrk" > "$tmp/trial.lsrk"
+case "$1" in
+    stream|claims|register|prepared|transfer|authored) python3 oracle/reduced.py "$tmp/trial.lsrk" ;;
+esac
 if [[ -n ${SAVES_PILOT:-} ]]; then
     "$SAVES_PILOT" "$tmp/trial.lsrk"
 else

@@ -35,3 +35,14 @@ pub fn test_gc_saves_arguments() -> bool:
 	let id=gc_saves_identify(src: b"EXACT3GS\x05\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00")
 	if id.code!=0 or id.version!=5 or id.logic!=2 or id.content!=3: return false
 	return gc_saves_identify(src: b"").code==1
+
+pub fn test_gc_saves_argument_rank() -> bool:
+	var src: FixedArray[u8,51]=fixed_new()
+	src[4]=2
+	src[25]=11
+	src[34]=4
+	var rows: FixedArray[GcPendingRow,2]=fixed_new()
+	if gc_saves_arguments(src: src.as_slice().take(50), version: 5, slots: false, edit rows: rows.as_mut_slice())!=1: return false
+	if rows[0].view!=0 or rows[0].contact!=0 or rows[0].tag!=4 or rows[0].tick!=11: return false
+	if gc_saves_arguments(src: src.as_slice(), version: 5, slots: false, edit rows: rows.as_mut_slice())!=4294967295: return false
+	return gc_saves_arguments(src: b"", version: 5, slots: false, edit rows: rows.as_mut_slice())==4294967295

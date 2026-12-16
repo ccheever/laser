@@ -1,9 +1,6 @@
 fn load_hook(def:Option<&Migrations>)->crate::ks::GcLoadHook {
-    let Some(m)=def else {return Default::default()};
-    crate::ks::GcLoadHook {
-        installed:true,logic:m.current.logic,content:m.current.content,
-        invalid:m.invalid.is_some(),invalid_chain:m.invalid_chain.is_some(),fault:u32::from(m.fault)
-    }
+    def.map(|m|m.registry.hook).unwrap_or_default()
+
 }
 
 fn registered_target(res:&crate::registry::ResourceEntry)->Shape {
@@ -47,7 +44,7 @@ pub(super) fn migrated_load(
         1=>{
             let mut plain=LoadReport::default();
             let output=report.map_or(&mut plain,|r|r.1);
-            let steps=request.path.checked_sub(1).map_or(&[][..],|i|definition.unwrap().paths[i as usize].1.as_slice());
+            let steps=request.path.checked_sub(1).map_or(&[][..],|i|definition.unwrap().steps(i as usize));
             let run=if request.report {prepare::<true>} else {prepare::<false>};
             Some(run(bytes,&schema,calls,steps,output,request.fault as u8,&hook,&request)?)
         }

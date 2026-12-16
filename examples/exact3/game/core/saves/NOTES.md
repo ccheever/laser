@@ -35,14 +35,18 @@ Neither a constant fill nor a custom resolver can be recovered from
 the Rust closure. Game callbacks still construct the objects and
 supply typed failures. A computed maker must use the sealed setup.
 
-For src/save/migration.rs and src/save.rs the shared GcLoadHook
-selects flattened routes and directs preparation and publication.
-Please expose ownership of the ordered typed steps and paths, with
-old/new constructors, typed defaults, game callbacks and installation
-of rewritten columns and resources. The published hook carries a path
-index but no transformation or typed storage. Resource shape and
-about are closed to Table, Seen and Blob. Add registration keys and
-constructors for game-defined resource shapes and compound fields.
+For src/save/migration.rs and src/save.rs GcMigrations now owns
+declaration order, ranges and failed registrations. GcPrepare drives
+current, setup and queued scalar arguments on closed paths. The
+published widening, filtering and Fields operations have differential
+or direct tests. Rust Migration exposes source, destination, schemas
+and is_typed, with the actual operation hidden in Rc<Apply>. Please
+bind a trusted operation id at construction. The same shapes permit
+arbitrary closures with different refusal or value behavior. Supply
+a callable for open bodies, lazy typed defaults, compound plans and
+typed column and resource replacement. The Pending provider also needs
+argument replacement in its detached event batch before installation.
+Resource shape and about are closed to Table, Seen and Blob.
 
 The December 16 providers are in the save join. For src/save.rs the
 directory owns the section layout, content indices and compact reads.

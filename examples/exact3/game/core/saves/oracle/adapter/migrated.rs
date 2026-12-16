@@ -1,4 +1,7 @@
-    let ready=crate::ks::gc_saves_prepared(hook,request,0,0).unwrap();
+    let ready=match prepared {
+        Some(state)=>crate::ks::gc_saves_finish(&state,hook).unwrap(),
+        None=>crate::ks::gc_saves_prepared(hook,request,0,0).unwrap(),
+    };
     assert_eq!(ready.stage,3);
     let identity=Identity{logic:ready.logic,content:ready.content};
     let mut args_shape=Writer::new();

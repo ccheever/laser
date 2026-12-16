@@ -145,5 +145,6 @@ migration=migration.replace('.check_layouts((calls.args_shape)())','.check_layou
 migration=migration.replace('args.finish::<REPORT>((calls.args_shape)())','args.finish::<REPORT>(active_shape(calls,schema))')
 assert '(calls.args_shape)()' not in migration
 migration=migration.replace('.map(|r| (r.shape)())','.map(|r|registered_target(r))')
+migration=replace(migration,'    let mut argument = |bytes:', '        let (mut r, mut w) = (Reader::new(bytes), Writer::new());', (here/'prepare.rs').read_text())
 install(src/'save/migration.rs',evolution(migration))
 install(src/'save/adopt.rs',adopt((stock/'save/adopt.rs').read_text()))

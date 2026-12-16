@@ -32,13 +32,15 @@ pub fn test_gc_saves_content() -> bool:
 	pending[0]=7
 	pending[1]=entries[4].id
 	pending[2]=gc_content_hash(wire.tail(7))
-	for i in 0..<6:
+	for i in 0..<7:
 		if i==1: pending[2]=0
 		if i==2: sizes[1]=6
 		if i==3: sizes[1]=8
 		if i==4: sizes[1]=7
-		let r=gc_saves_content(p:, directory: entries.as_slice(), id: entries[4].id, slot: 2, wire:, sizes: sizes.as_slice(), pending: pending.as_slice().take(3-as_u32(i==5)), edit rows: rows.as_mut_slice(), edit seen: seen.as_mut_slice().take_mut(2-as_u32(i==4)), edit storage: data.as_mut_slice(), edit temporary: temp.as_mut_slice(), edit table: table.as_mut_slice().take_mut(10))
+		rows[0]=999
+		let r=gc_saves_content(p:, directory: entries.as_slice(), id: entries[4].id, slot: 2, wire:, sizes: sizes.as_slice(), pending: pending.as_slice().take(3-as_u32(i==5)), edit rows: rows.as_mut_slice(), edit seen: seen.as_mut_slice().take_mut(2-as_u32(i==4)), edit storage: data.as_mut_slice().take_mut(14-as_u32(i==6)), edit temporary: temp.as_mut_slice(), edit table: table.as_mut_slice().take_mut(10))
 		if i==0 and (r.status!=0 or r.word!=entries[4].digest or r.at!=1): return false
 		if i==1 and r.status!=492: return false
 		if i>=2 and r.status!=8: return false
+		if (i==4 or i==5) and rows[0]!=999: return false
 	return true

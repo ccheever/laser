@@ -1,0 +1,51 @@
+pub fn test_gc_saves_prepare_arguments() -> bool:
+	var ids: FixedArray[u64,4]=fixed_new()
+	var ranges: FixedArray[GcMigrationPath,2]=fixed_new()
+	var steps: FixedArray[u64,6]=fixed_new()
+	var triples: FixedArray[u64,6]=fixed_new()
+	var chosen: FixedArray[u32,2]=fixed_new()
+	var ops: FixedArray[GcMigrationOp,2]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	let target=GcIdentity(logic: 5, content: 6)
+	var m=gc_paths_new(logic: 5, content: 6, named: 0)
+	for i in 0..<2:
+		let source=GcIdentity(logic: as_u64(i), content: 3)
+		m=gc_saves_register(m:, edit pairs: ids.as_mut_slice(), edit ranges: ranges.as_mut_slice(), source:, target:, count: i)
+	let src=b"EXACT3GS\x05\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00"
+	for i in 0..<7:
+		steps[2]=3
+		var path: u32=2
+		var n: u32=3
+		if i==1: path=1
+		if i==2: steps[2]=6
+		if i==3: steps[2]=2
+		if i==4: n=2
+		if i==5: n=0
+		if i==6:
+			n=6
+			steps[5]=4
+		var a=gc_saves_begin(m:, ids: ids.as_slice(), src:, mode: 1, path:, old: 2, target: 3-as_u32(i==6), queued: 1, sealed: true, id: 0, target_id: 0, steps: steps.as_slice().take(n), edit triples: triples.as_mut_slice(), edit chosen: chosen.as_mut_slice(), edit bank: ops.as_mut_slice())
+		if i>0 and i<6:
+			if a.step.stage!=0 or (i!=5 and a.step.code!=8): return false
+			continue
+		if a.left!=3 or a.step.stage!=1 or a.args.count!=n/3 or ops[0].op!=3: return false
+		if gc_saves_finish(state: a, hook: m.hook).code!=8: return false
+		for j in 0..<3:
+			let row=gc_saves_argument(edit state: a, hook: m.hook, bank: ops.as_slice(), chosen: chosen.as_slice(), src: b"abcd", edit dst: dst.as_mut_slice())
+			if row.code!=0 or row.length!=8-4*as_u32(i==6) or not dst.as_slice().eq_at(0,b"abcd"): return false
+		let ready=gc_saves_finish(state: a, hook: m.hook)
+		if ready.stage!=3 or ready.logic!=5 or ready.content!=6 or a.migrated!=3: return false
+	m.named=89
+	for i in 0..<5:
+		steps[0]=89
+		steps[1]=89
+		steps[2]=5
+		steps[5]=2
+		ops[0].op=99
+		let n: u32=3+as_u32(i==1)+3*as_u32(i==2)
+		let path: u32=2-as_u32(i==3)
+		let a=gc_saves_begin(m:, ids: ids.as_slice().take(4-as_u32(i==4)), src:, mode: 1, path:, old: 6, target: 6, queued: 0, sealed: false, id: 89, target_id: 89, steps: steps.as_slice().take(n), edit triples: triples.as_mut_slice(), edit chosen: chosen.as_mut_slice(), edit bank: ops.as_mut_slice())
+		if i==0 and (a.step.stage!=1 or a.args.count!=1): return false
+		if i>0 and (a.step.code!=8 or a.step.stage!=0): return false
+		if (i==1 or i==4) and ops[0].op!=99: return false
+	return true

@@ -1,9 +1,10 @@
 gc_events_hash_moves
 gc_events_pending
-gc_saves_accept_hook
 gc_saves_anchors
+gc_saves_argument
 gc_saves_arguments
 gc_saves_arrange
+gc_saves_begin
 gc_saves_bind
 gc_saves_candidate
 gc_saves_catalog
@@ -15,14 +16,15 @@ gc_saves_column
 gc_saves_content
 gc_saves_content_digest
 gc_saves_convert
+gc_saves_decide
 gc_saves_defaulted
 gc_saves_description
 gc_saves_diagnostic
 gc_saves_digest
-gc_saves_direct
 gc_saves_emit
 gc_saves_events
 gc_saves_field
+gc_saves_finish
 gc_saves_fits
 gc_saves_flatten
 gc_saves_fragment
@@ -31,6 +33,7 @@ gc_saves_hops
 gc_saves_identify
 gc_saves_input
 gc_saves_label
+gc_saves_listed
 gc_saves_loaded
 gc_saves_materialize
 gc_saves_members
@@ -44,6 +47,7 @@ gc_saves_prepared
 gc_saves_queue
 gc_saves_rate
 gc_saves_refusal
+gc_saves_register
 gc_saves_registered
 gc_saves_registered_shape
 gc_saves_removed
@@ -57,7 +61,6 @@ gc_saves_scalar_bytes
 gc_saves_select
 gc_saves_slot
 gc_saves_stream
-gc_saves_target
 gc_saves_typed
 gc_saves_unpack
 gc_saves_value

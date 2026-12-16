@@ -18,6 +18,7 @@ fn names(r: &mut Rng) -> (Vec<&'static str>, Vec<k::GcSavesName>, Vec<u8>) {
 pub fn compare() {
     borrowed_sections();
     segmented();
+    prepare_rows();
     candidates();
     fragments();
     shared();
@@ -769,4 +770,51 @@ fn segmented() {
     for (name,n) in ["stream","emit","arguments","claim","content"].into_iter().zip(ok) {
         println!("{name} 1000000 {n} {}",1_000_000-n);
     }
+}
+
+fn prepare_rows() {
+    use exact_game_core::data::{migrate,DecodeError};
+    let conversions=[migrate::<u32,u64>(|n|Some(n.into())),migrate::<u64,u32>(|n|n.try_into().ok())];
+    let mut random=Rng(super::SEED+33);
+    let mut accepted=0;
+    for _ in 0..1_000_000 {
+        let seed=random.0;
+        let which=random.pick(2);
+        let width=4+4*which;
+        let n=if random.pick(3)==0 {random.pick(10)} else {width};
+        let mut bytes=[0;9];
+        bytes[..8].copy_from_slice(&random.next().to_le_bytes());
+        if random.pick(2)==0 {bytes[4..].fill(0);}
+        let src=&bytes[..n as usize];
+        let mut reader=Reader::new(src);
+        let mut writer=Writer::new();
+        let expected=conversions[which as usize].rewrite(&mut reader,&mut writer)
+            .and_then(|kept|reader.finish().map(|_|kept));
+        let m=k::GcMigrations{hook:k::GcLoadHook{installed:true,logic:5,content:6,..Default::default()},..Default::default()};
+        let mut pairs=[0;2];
+        let mut ranges=[k::GcMigrationPath::default()];
+        let m=k::gc_saves_register(&m,&mut pairs,&mut ranges,k::GcIdentity{logic:seed,content:3},
+            k::GcIdentity{logic:5,content:6},1).unwrap();
+        let mut header=Writer::new();
+        header.raw(b"EXACT3GS"); header.u32(5); header.u64(seed); header.u64(3);
+        let mut bank=[k::GcMigrationOp::default()];
+        let mut chosen=[0];
+        let mut a=k::gc_saves_begin(&m,&pairs,header.as_bytes(),1,1,2+which,3-which,0,false,0,0,
+            &[0,0,3+which as u64],&mut [0;3],&mut chosen,&mut bank).unwrap();
+        let mut dst=[0;8];
+        let result=k::gc_saves_argument(&mut a,&m.hook,&bank,&chosen,src,&mut dst).unwrap();
+        match expected {
+            Ok(true)=>{
+                assert_eq!((result.code,result.kept),(0,true),"{seed}");
+                assert_eq!(&dst[..result.length as usize],writer.as_bytes(),"{seed}");
+                assert_eq!(k::gc_saves_finish(&a,&m.hook).unwrap().stage,3,"{seed}");
+                accepted+=1;
+            }
+            Ok(false)=>assert_eq!(result.code,3,"{seed}"),
+            Err(DecodeError::Invalid{at,..})=>assert_eq!((result.code,result.at),(2,at as u32),"{seed}"),
+            Err(DecodeError::End{at})=>assert_eq!((result.code,result.at),(1,at as u32),"{seed}"),
+            _=>unreachable!(),
+        }
+    }
+    println!("prepare 1000000 {accepted} {}",1_000_000-accepted);
 }

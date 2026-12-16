@@ -1,0 +1,31 @@
+// A registration supplies one contiguous operation bank. The host
+// retains opaque game closures at these indices. Commit even an empty
+// list and retain every invalid source for continued_identities.
+@export_abi
+pub fn gc_saves_register(m: GcMigrations, edit pairs: Slice[u64], edit ranges: Slice[GcMigrationPath], source, target: GcIdentity, count: u32) -> GcMigrations:
+	var next=m
+	var rows: Arena[GcMigrationPath]=arena_new(0)
+	if m.count>=ranges.len or count>4294967295-m.used: return m
+	for i in 0..<m.count:
+		if not rows.push(ranges[i]): return m
+	next.used+=count
+	if not gc_paths_commit(edit m: next, edit paths: rows, edit ids: pairs, logic: source.logic, content: source.content, current_logic: target.logic, current_content: target.content): return m
+	ranges[m.count]=rows.at(m.count)
+	return next
+
+@export_abi
+pub fn gc_saves_listed(m: GcMigrations, pairs: Slice[u64], edit listed: Slice[GcIdentity]) -> u32:
+	var rows: Arena[GcIdentity]=arena_new(0)
+	let p=gc_identity_bind(binding: 1, limit: listed.len, m:, pairs:, edit directory: rows)
+	if p.binding==0: return 4294967295
+	var id=p.build
+	for i in 0..<p.count:
+		if not gc_identity_list(p:, edit directory: rows, index: i, edit dst: id): return 4294967295
+		listed[i]=id
+	return p.count
+
+@export_abi
+pub fn gc_saves_decide(m: GcMigrations, pairs: Slice[u64], saved, current: GcIdentity) -> GcIdentityDecision:
+	var rows: Arena[GcIdentity]=arena_new(0)
+	let p=gc_identity_bind(binding: 1, limit: m.count, m:, pairs:, edit directory: rows)
+	return gc_identity_select(p:, edit directory: rows, saved:, current:)
