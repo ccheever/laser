@@ -635,3 +635,20 @@ The initial samples remain separate. The archived 75 attempts on the
 unchanged 18 files retain their earlier compiler pin and two timeouts.
 The 389-source join also passed with the lead's reader fix, including
 the five Wasm smoke calls. See joined-steer.json.
+
+## Final verification on 3214567e
+
+[observed] The full check passed 730 cases per target, 49 deliberate
+faults and 147 linked tests including 128 active exact-macos tests.
+The 12 fixture outputs match the Rust recorder. The 36 required
+ABI names all returned successfully. The body checks rejected 46
+skipped calls and nine original source replacements. See evidence.json.
+The standalone gate components all passed after the timed gate failed.
+
+[inferred] The request protocols and typed offsets remove Rust maps
+without requiring a new language feature. The first audit missed two
+calls until the comparison exercised the original plan inputs. Keep
+both the runtime observations and body checks. Five sources and three
+test files have finished their current verification. Four files still
+need the shared jobs or simulator owner in REPORT.md. The measured
+regression and missing integrated costs preclude adoption.
