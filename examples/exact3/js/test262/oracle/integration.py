@@ -1,6 +1,7 @@
 """Run the two real worker processes against the bundled checkout."""
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -39,7 +40,12 @@ def exercise(run, root, profile, reference):
         rows[engine]=len(records.splitlines())
         assert rows[engine] and f'{rows[engine]} tests' in summary
         reports[engine]=(records,ledger.read_bytes(),summary,b''.join(err for _,err in failures))
+    (root/'examples').mkdir(exist_ok=True)
+    shutil.copyfile('oracle/worker_probe.rs',root/'examples/worker_probe.rs')
+    probe=run('cargo','run','--release','--offline','--locked','--example','worker_probe',cwd=root).splitlines()
+    assert len(probe)==3
     if reference:
+        assert probe==reference[2]['worker_probe'],probe
         expected,names,_=reference
         assert cases==names
         for engine,items in reports.items():
@@ -48,5 +54,5 @@ def exercise(run, root, profile, reference):
                     for i,(x,y) in enumerate(zip(got.splitlines(),want.splitlines())):
                         if x!=y: raise AssertionError((engine,key,i,x,y))
                     raise AssertionError((engine,key,len(got),len(want)))
-    return reports,cases,dict(command=' '.join(args),passed=counts,usage_cases_per_engine=len(failures),
+    return reports,cases,dict(worker_probe=probe,command=' '.join(args),passed=counts,usage_cases_per_engine=len(failures),
         process='test262-ENGINE sample --jobs N --records FILE (1 for ibex3, 2 and --write-ledger for es2024)',records=rows)

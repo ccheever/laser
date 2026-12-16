@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+bytes.lsrk	6	1	false	true	refused	1	if p>s.len: return false
+bytes.lsrk	6	1	>	>=	refused	1	if p>s.len: return false
+bytes.lsrk	7	1	false	true	refused	1	if word.len>s.len-p: return false
+bytes.lsrk	14	1	t262_at(s:, p: i, word:)	true	refused	1	if t262_at(s:, p: i, word:): return i
+bytes.lsrk	20	1	s[i]==ch	true	refused	1	if s[i]==ch: return i
+bytes.lsrk	28	1	not base_whitespace(as_u32(x))	false	refused	1	if not base_whitespace(as_u32(x)): break
+bytes.lsrk	28	1	not base_whitespace(as_u32(x))	true	refused	1	if not base_whitespace(as_u32(x)): break
+bytes.lsrk	35	1	i>lo	false	refused	1	while i>lo:
+bytes.lsrk	35	1	>	>=	refused	1	while i>lo:
+bytes.lsrk	37	1	==	!=	refused	1	while j>lo and (s[j]&192)==128: j=j-1
+bytes.lsrk	37	1	and	or	refused	1	while j>lo and (s[j]&192)==128: j=j-1
+bytes.lsrk	37	1	j>lo and (s[j]&192)==128	false	SURVIVED	3	while j>lo and (s[j]&192)==128: j=j-1
+bytes.lsrk	38	1	not base_whitespace(as_u32(base_scalar(s:, at: j)))	true	refused	1	if not base_whitespace(as_u32(base_scalar(s:, at: j))): break
+bytes.lsrk	43	1	>	>=	refused	1	if lf<s.len and lf>p and s[lf-1]==13: return lf-1
+bytes.lsrk	47	1	lf<s.len	false	refused	31	if lf<s.len: return lf+1
+bytes.lsrk	47	1	lf<s.len	true	refused	31	if lf<s.len: return lf+1
+bytes.lsrk	47	1	<	<=	refused	31	if lf<s.len: return lf+1
+bytes.lsrk	61	1	true	false	refused	1	while true:
+bytes.lsrk	65	1	==	!=	refused	1	if x==0: break
+bytes.lsrk	73	1	<	<=	refused	31	while lo<hi:
+bytes.lsrk	75	1	x<base_word24(data:table,i:mid*3)	false	refused	1	if x<base_word24(data:table,i:mid*3):
+bytes.lsrk	75	1	<	<=	refused	1	if x<base_word24(data:table,i:mid*3):
+bytes.lsrk	79	1	==	!=	refused	1	return lo%2==1
+bytes.lsrk	83	1	c==34	false	refused	1	if c==34: return t262_put(edit dst:,pos:,s:b"\x5c\x22")
+bytes.lsrk	83	1	==	!=	refused	1	if c==34: return t262_put(edit dst:,pos:,s:b"\x5c\x22")
+bytes.lsrk	84	1	c==92	false	refused	1	if c==92: return t262_put(edit dst:,pos:,s:b"\x5c\x5c")
+bytes.lsrk	84	1	c==92	true	refused	1	if c==92: return t262_put(edit dst:,pos:,s:b"\x5c\x5c")
+bytes.lsrk	84	1	==	!=	refused	1	if c==92: return t262_put(edit dst:,pos:,s:b"\x5c\x5c")
+bytes.lsrk	85	1	c==0	false	refused	1	if c==0: return t262_put(edit dst:,pos:,s:b"\x5c0")
+bytes.lsrk	86	1	==	!=	refused	1	if c==10: return t262_put(edit dst:,pos:,s:b"\x5cn")
+bytes.lsrk	86	1	c==10	true	refused	1	if c==10: return t262_put(edit dst:,pos:,s:b"\x5cn")
+bytes.lsrk	87	1	==	!=	refused	1	if c==9: return t262_put(edit dst:,pos:,s:b"\x5ct")
+bytes.lsrk	88	1	c==13	true	refused	1	if c==13: return t262_put(edit dst:,pos:,s:b"\x5cr")
+bytes.lsrk	88	1	c==13	false	refused	1	if c==13: return t262_put(edit dst:,pos:,s:b"\x5cr")
+bytes.lsrk	88	1	==	!=	refused	1	if c==13: return t262_put(edit dst:,pos:,s:b"\x5cr")
+bytes.lsrk	89	1	not t262_escape(c)	true	refused	1	if not t262_escape(c): return t262_put(edit dst:,pos:,s:original)
+bytes.lsrk	89	1	not t262_escape(c)	false	refused	1	if not t262_escape(c): return t262_put(edit dst:,pos:,s:original)
+bytes.lsrk	89	1	not	(removed)	refused	1	if not t262_escape(c): return t262_put(edit dst:,pos:,s:original)
+bytes.lsrk	106	1	<	<=	refused	1	while p<s.len:
+bytes.lsrk	106	1	p<s.len	false	refused	1	while p<s.len:
