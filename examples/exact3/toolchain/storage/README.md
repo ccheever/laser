@@ -1,8 +1,10 @@
 # Toolchain storage
 
-[Coverage](coverage.csv) lists all seven storage files. Run `./check.sh` here
-to refresh [evidence](evidence.json). The integration section records the stock and
-adapted Cargo results separately.
+[Coverage](coverage.csv) lists all seven storage files. The checked-in
+[evidence](evidence.json) records the stock and adapted Cargo results
+separately. Run `./check.sh` here for a fresh report under
+`$CARGO_TARGET_DIR/xtc/storage/evidence.json`. See the
+[audit response](AUDIT-RESPONSE.md) for the additional regressions.
 
 K owns Unix confined opens, bounded reads, acquisition
 of cache locks, identity checks, scheme recognition and cache comparison
@@ -40,7 +42,10 @@ Missing optional files do not publish. The root is never closed by K.
 Run `./storage/check.sh` with the same environment as the root check.
 It builds the production modules on their own, compares native results
 against the pinned library and replays 462 vectors plus a protocol suite
-with three K builds and Wasm. The 58 confined operations compare full
+with three K builds and Wasm. Three separate modules replay 27 audit
+vectors and three additional protocol and helper tests on the same
+targets. Run `./check.sh audit` for the focused native comparisons.
+The 58 confined operations compare full
 results, including the bytes and refusal text, on the live filesystem.
 Replay checks the observed sequence of K requests against the stored
 trace. It does not provide an independent oracle for the syscall order.
@@ -50,7 +55,9 @@ component sequences, 35 completion markers, 5 Windows error decisions,
 56 Windows stamps, 28 Windows write traces, 138 Windows path traces, 16 manifest stamp maps and
 3 error strings. The native comparisons
 use unchanged private bodies and derives extracted from the reference
-into scratch. The harness also seeds changes in the K implementation
+into scratch. Before extraction the check verifies the 36 source
+digests and three Cargo inputs in oracle/reference_inputs.json.
+The harness also seeds changes in the K implementation
 and requires Wasm comparisons to fail.
 
 The native overlay runs only on Unix. The native Windows driver and
@@ -316,13 +323,21 @@ supply RUST_TREE through its LANE_ROOT. Run the following here.
 python3 oracle/collect_sweep.py
 ```
 
-The check compiles without the Rust tree in build mode. Full mode
+All outputs stay under the scratch directories. After reviewing a
+successful full or bench run, copy evidence.json or baseline.json from
+`$CARGO_TARGET_DIR/xtc/storage` to this directory to publish it.
+Harvest writes vectors.jsonl there and checks it against the committed
+transcript. The check compiles without the Rust tree in build mode. Full mode
 harvests the original inputs, compares committed vectors, runs the
 three K builds and Wasm, seeds changes and runs both stock and adapted
 Cargo suites in an indexed scratch copy. The separate boundary suite
-tests exact-fit buffers and the link limit. The stored input hashes cover the compiler pin, tests, vectors,
-shared sources, vendor bytes and sampled implementations. The original
-19 files keep their six edits each. The three additions have 40 each.
+tests exact-fit buffers and the link limit. The stored input hashes
+cover the compiler pin, tests, vectors, shared sources, vendor bytes
+and sampled implementations. Sixteen files retain six edits each.
+The original three 40-edit samples remain in place.
+Cache, confined and local each have 40 fresh edits. For those three
+use `./oracle/regressions/sweep.sh cache confined local`, naming only
+the files whose implementation or tests changed.
 Run `./oracle/sweep.sh ancestry` only after changing that implementation
 or its tests. Substitute projection or ntcache for those files. Review
 the TSV under $CARGO_TARGET_DIR/xtc/storage/sweep, resolve survivors,
@@ -332,13 +347,22 @@ the affected fixed vectors in Wasm. The fallback includes that stage,
 three K builds and the main Wasm replay. Explanations of
 equivalent edits belong in mutation-survivors.tsv.
 
-To verify the combined K graph from the parent while sibling staging
-is pending, use the following commands. The wrapper stages published
-modules in scratch and preserves the parent join order.
+For a combined graph check, start in the toolchain parent. The
+parent loader at 31a620780c still needs two transport dependencies.
+In this disposable copy only, use its existing sibling search path
+for those published modules. The wrapper preserves the join order.
 
 ```sh
-python3 -B storage/oracle/graph.py "$CARGO_TARGET_DIR/xtc/storage-join"
-(cd "$CARGO_TARGET_DIR/xtc/storage-join" && "$LASER" verify xtc.lsrk --lean)
+(
+  set -eu
+  tmp=$(mktemp -d "$CARGO_TARGET_DIR/storage-join.XXXXXX")
+  cp -R . "$tmp/toolchain"
+  cd "$tmp/toolchain"
+  cp shared/download/xtc_download.lsrk shared/transfer/xtc_transfer.lsrk vendor/base/
+  python3 -B storage/oracle/graph.py "$tmp/join"
+  cd "$tmp/join"
+  "$LASER" verify xtc.lsrk --lean
+)
 ```
 
 The Unix adapter replaces storage bodies only. Fingerprinted logs come
@@ -350,14 +374,18 @@ on 45 native bindings including nine modeled Windows calls. A second
 build per Unix entry calls K and substitutes the matching Rust fixture
 answer. These builds mask the injected result error and must fail the
 result-dependence check. The ABI fixtures include internal operation
-codes. They cannot replace stock suite comparisons. Reviewed caller
-hashes cover the emitted Rust files where a fallback could bypass the
-binding while preserving the log. The known CLI fixture
+codes. They cannot replace stock suite comparisons. The checker pins overlay.py
+and five emitted Rust files. A negative control keeps the located
+call and returns the original Rust body in a modified generator.
+The generator hash must reject it before installation.
+After each stock or adapted pair, a separate eight-case test calls
+lib.rs settle. It exercises archive-free admission and has its own
+answers and symbol counts. The known CLI fixture
 failure with matching messages in both legs is
 recorded as a blocker. The differential can pass while the integrated
 suites are unqualified. See rungs.3.qualified in evidence.json.
 
-The parent oracle/lines.py convention counts 1,495 handwritten adapter
-lines and 4,175 harness lines under storage/oracle. These include the
+The parent oracle/lines.py convention counts 1,565 handwritten adapter
+lines and 4,698 harness lines under storage/oracle. These include the
 K protocol tests and Python orchestration. No generated bindings,
 vectors, lock files or oracle code earn source credit.
