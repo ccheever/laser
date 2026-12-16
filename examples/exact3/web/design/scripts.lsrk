@@ -45,10 +45,13 @@ fn web_design_hash(name: Slice[u8]) -> u32:
 fn web_design_link(edit slots: Arena[u32], hash, index: u32) -> unit:
 	facets fuel
 	var pos=hash%slots.len
-	while slots.at(pos)!=0:
+	// At least one slot is free. Bound even a broken probe by capacity.
+	for step in 0..<slots.len:
+		if slots.at(pos)==0:
+			slots[pos]=index+1
+			return
 		pos+=1
 		if pos==slots.len: pos=0
-	slots[pos]=index+1
 
 fn web_design_append(edit slots: Arena[u32], edit rows: Arena[WebDesignRoute], item: WebDesignRoute) -> bool:
 	facets fuel
@@ -57,7 +60,7 @@ fn web_design_append(edit slots: Arena[u32], edit rows: Arena[WebDesignRoute], i
 		if slots.len>0:
 			size=0xffffffff
 			if slots.len<=0x7fffffff: size=slots.len*2
-		while slots.len<size:
+		for unused in slots.len..<size:
 			if not slots.push(0): return false
 		for j in 0..<size: slots[j]=0
 		for i in 0..<rows.len: web_design_link(edit slots:, hash: rows.at(i).hash, index: i)
