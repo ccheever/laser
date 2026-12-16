@@ -26,7 +26,9 @@ finally:
 
 work = c.scratch
 stock = work / 'stock'
-target = c.target / 'core-engine/stock'
+# The parent uses core-engine/stock for immutable rustc input paths.
+# These feature and adapter builds rewrite a dependency at the same path.
+target = work / 'target'
 env = dict(os.environ, CARGO_TARGET_DIR=str(target), RUST_TEST_THREADS='2', LEAN_NUM_THREADS='2')
 configs = {'portable': [], 'native': ['exact_native', 'exact_typography', 'exact_canvas_images']}
 
