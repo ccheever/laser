@@ -127,9 +127,13 @@ evidence. This shared-machine experiment makes no replacement decision.
 
 ## Import recipe on 3214567e
 
-The lead is assigned to storage. GROUPS.tsv retains every published
-path. Tree is available for further work on typed storage and borrows.
-Its existing directory, evidence, callbacks and tests stay in the join.
+All sixteen group directories have landed. Storage and tree each have
+a separate writer. The lead released the storage claim in 28fd386599.
+An open row with an existing directory remains with its writer.
+After a merge, run `python3 -B oracle/ledger.py` at this root to
+rebuild coverage and reconcile SEAMS.tsv and NEEDS.md. Review new
+requests and the last user of each shared operation before changing
+its state. The command keeps every published group path fixed.
 
 The five-module client in oracle/layouts.py now exercises all 125
 frozen records and all 17 supplementary records. All 488 fields

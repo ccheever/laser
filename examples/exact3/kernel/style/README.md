@@ -19,8 +19,9 @@ The benchmark requires Darwin time with -l for RSS.
 
 ## Shared operations
 
-[Group imports](LEAD-NOTES.md#named-callback-imports) map each
-shared callback to its selector and function. [Shared exports](EXPORTS.md)
+The [callback index](shared/callbacks.tsv) maps each shared
+operation to its selector and public K function. See the
+[group imports](LEAD-NOTES.md#named-callback-imports) for call sites. [Shared exports](EXPORTS.md)
 specifies inputs, retention and failure behavior. A published operation
 is available for import. Check each group's ledger for actual use in
 the Rust overlay. The remaining provider requests are in [NEEDS.md](NEEDS.md).
