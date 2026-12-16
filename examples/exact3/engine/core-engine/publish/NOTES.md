@@ -1,28 +1,31 @@
 ## For the lead
 
-At aa4e82d684 the group uses the published descriptors and operations
-from shared/shown, epochs, commands, visit_store and services plus
-types.lsrk. Keep the published layouts. In the standalone build
-oracle/run.py reads those providers in place. The combined graph
-resolves the imports in publisher.lsrk and publish.lsrk. The two
-native owners require separate host bindings. Select CePublishQueue
-for the scalar archive and CePublishView for the second archive with
-duplicate scalar exports suppressed. Include the view binding as
-publish_k::view. The stock control and overlays are scratch-only.
-The lead's landed.py currently applies only publisher and publish.
-Its behind archive strips imports from the local join prefix. That
-prefix no longer supplies CeShown, CeSpan or the shared children
-operations. Use the source from oracle/run.py source_code() with
-scalar exports suppressed to build both owner archives. Retain the
-aggregate ABI for scalar exports. Bind the queue under behind and
-the view under view in ce_bindings. For joint projection, install
-the publication calls first, then use oracle/joint.py for the two
-encoder results and route prefix. Compose the other transforms in oracle/adapter/install.py and
-loans.py with the owners of state, lib, submit, covered, input,
-host_commands, terminal_companion, dialogs and routing. The joint
-projection bridge also binds CeProjectionSizes and CeProjectionEpoch
-as separate sessions. The 254-input engine assembly passes laser
-check after the snapshot owner rename.
+The group at 9103dc16d5 imports shared/covered_slots.lsrk along
+with the existing shown, epochs, commands, visit_store and services
+providers. Keep the published layouts. The lead now binds both
+CePublishQueue and CePublishView using oracle/run.py source_code().
+The standalone projection check binds CeProjectionSizes and
+CeProjectionEpoch too. The routes provider now supplies VisitRows
+directly. No second copy for tests is needed.
+
+### PublicationState.covered_headers
+
+CePublishView holds CeCoveredSlots and one arena of packed keys.
+The standalone adapter installs HeaderStore in state.rs. Keep its
+session across walk_native, scroll and reset. In the combined engine
+CE_ABI selects the intermediate text consumed by compose.stores.
+That transform replaces the entire old set expression with the
+lead's shared prefix, also used by the aggregate input adapter.
+Preserve ce_publish_headers for that index-based consumer.
+
+To use the same persistent owner in the aggregate, omit the
+compose.stores header splice and give ce_input_coverage a temporary
+loan from the same owner. The shared functions accept an edited
+Slice[u64]. An Arena[u64] has no as_mut_slice on this compiler.
+An overload taking an edited Arena[u64] and live count, or a scoped
+arena loan to those same functions, would let publication and
+input avoid the full scratch copy for each lookup or removal.
+The shared operations already cover the required semantics.
 
 ### publisher.rs (703 lines)
 
@@ -55,11 +58,8 @@ and converts typed rows. No shared descriptor can replace that payload.
   builds a typed pushed set. Both builds convert to Rows<Entry> at
   the scene boundary. Supply a typed scene installation loan keyed
   by visit to remove this conversion.
-* Covered retains its order interval and sorted change signature in
-  CeCoverStore. The separate covered_headers set needs a shared ordered
-  SlotId store with remove and contains for input_scroll, reset for
-  lib.rs and atomic replacement for publish.rs. It still crosses the
-  typed boundary as a Rust BTreeSet.
+* The visible interval remains in CeCoverStore. Its invalidation
+  does not clear the independent CeCoveredSlots prefix.
 * CeReceiver refusal history is in a K arena and input, submit and lib
   query it there. Keep that slot until the receiver is replaced.
   ce_request_pairs selects the built-in lookup or registration 2.

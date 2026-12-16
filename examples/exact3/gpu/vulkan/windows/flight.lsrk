@@ -1,0 +1,79 @@
+from "encoder.lsrk" import GvEncoderLease, gv_encoder_release
+from "view_lease.lsrk" import GvViewLease, gv_view_lease_release
+
+// A single pool owns sixteen leases. Borrow one pool per call. One
+// encoder may be shared by several rows with the same submitted serial.
+fn gv_windows_handoff(edit leases: Slice[GvViewLease], edit encoders: Slice[GvEncoderLease], q: Slice[u64]) -> u32:
+	facets fuel
+	requires leases.len==16 and encoders.len==16 and q.len>=40
+	let descriptor=q[23]
+	if descriptor==0: return 4
+	for i in 0..<16:
+		var row=leases[i]
+		if row.descriptor!=descriptor: continue
+		var encoder=encoders[i]
+		if q[0]==1:
+			if row.held!=0 or q[26]==0 or q[28]==0: return 4
+			row.held=1
+			row.source=q[26]
+			row.destination=q[37]
+			row.framebuffer=q[27]
+			encoder.buffer=q[28]
+			encoder.held=1
+		else:
+			if row.held!=1 or encoder.held!=1: return 4
+			if q[0]==2:
+				if row.submitted!=0: return 4
+				row.submitted=1
+				row.serial=q[1]
+				encoder.serial=q[1]
+			else:
+				if q[0]!=3: return 4
+				if not gv_encoder_release(edit row: encoder, completed: q[1]): return 2
+				if not gv_view_lease_release(edit row:, completed: q[1]): return 2
+		leases[i]=row
+		encoders[i]=encoder
+		return i+16
+	return 4
+
+// 0 action, 1 serial, 2 pool. Slots 23,26..28,37 match draw.lsrk.
+// Records from 40: descriptor, source, destination, framebuffer,
+// encoder, serial, submitted, held. Only one row can change per call.
+@export_abi
+pub fn gv_windows_flight(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<168: return 3
+	var leases: FixedArray[GvViewLease,16]=fixed_new()
+	var encoders: FixedArray[GvEncoderLease,16]=fixed_new()
+	for i in 0..<16:
+		let p=40+8*i
+		leases[i]=GvViewLease(descriptor: q[p], pool: q[2], source: q[p+1], destination: q[p+2], framebuffer: q[p+3], serial: q[p+5], submitted: as_u32(q[p+6]), held: as_u32(q[p+7]))
+		encoders[i]=GvEncoderLease(buffer: q[p+4], device: 0, pool: 0, serial: q[p+5], dedicated: 0, held: as_u32(q[p+7]))
+	let result=gv_windows_handoff(edit leases: leases.as_mut_slice(), edit encoders: encoders.as_mut_slice(), q:)
+	if result<16: return result
+	let i=result-16
+	let p=40+i*8
+	let row=leases[i]
+	let encoder=encoders[i]
+	if q[0]==3:
+		if q[26]!=0 or q[27]!=0 or q[28]!=0 or q[37]!=0: return 4
+		q[26]=row.source
+		q[27]=row.framebuffer
+		q[28]=encoder.buffer
+		q[37]=row.destination
+		for j in 1..<8:
+			q[p+j]=0
+	else:
+		q[p+1]=row.source
+		q[p+2]=row.destination
+		q[p+3]=row.framebuffer
+		q[p+4]=encoder.buffer
+		q[p+5]=row.serial
+		q[p+6]=as_u64(row.submitted)
+		q[p+7]=as_u64(row.held)
+		if q[0]==1:
+			q[26]=0
+			q[27]=0
+			q[28]=0
+			q[37]=0
+	return 0

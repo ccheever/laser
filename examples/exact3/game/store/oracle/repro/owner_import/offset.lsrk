@@ -1,0 +1,2 @@
+pub fn offset(i: u32) -> u32:
+	return i

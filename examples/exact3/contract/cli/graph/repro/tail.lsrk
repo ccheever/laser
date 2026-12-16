@@ -1,0 +1,13 @@
+// Fold icon.mark in an app with assets/star.svg and return the relative source asset path.
+// Pass false to copy the input. Pass true for the expected observation.
+pub fn cli_graph_repro_tail(expected: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let input=b"forma t\n\nicons\n  icon.mark = icon(sf \"star\", svg \"star.svg\")\n"
+	let answer=b"assets/star.svg"
+	if expected:
+		if dst.len<answer.len: return -1
+		for i in 0..<answer.len: dst[i]=answer[i]
+		return as_i64(answer.len)
+	if dst.len<input.len: return -1
+	for i in 0..<input.len: dst[i]=input[i]
+	return as_i64(input.len)

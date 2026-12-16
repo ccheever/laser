@@ -1,0 +1,3 @@
+pub fn test_gc_content_shared_seal() -> bool:
+	facets fuel
+	return gc_content_owner_replay(kind: 2363720101798437390, digest: 2672080395463474262, setup: 1, current: 2, fill: 53, has: 1)==0

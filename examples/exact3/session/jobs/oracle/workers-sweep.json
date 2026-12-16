@@ -1,0 +1,18 @@
+{
+  "inputs": "6f80c4f14632dd9c37cce487c67cace13c93b4549844d660bcad5d60cf162dab",
+  "results": "f6c5b01d4b51f0d0f3de32aba217d32f3d3ca5ed37274ab2f90c5e025c61e8fe",
+  "command": [
+    "kmutate",
+    "workers.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+    "--jobs",
+    "2",
+    "--max",
+    "40",
+    "--out",
+    "oracle/workers-sweep.tsv"
+  ]
+}

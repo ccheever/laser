@@ -1,0 +1,117 @@
+{
+  "inputs": {
+    "closure": "b0bc4eaff3c8932eaa9deb40271ea598f068c04a46a46e3eca8b27a1c86b888f",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+    "files": {
+      "visits.lsrk": "f06941a794f40c2426f06d7c283d89cc50f15b8fa6f1f3d8fa2f720683dec75e",
+      "vectors.txt": "fda090b9dedc49e0cc5f8cf1dcbbc2240c5ee1cfdb44f851364ea301d11b1162",
+      "seam_check.py": "e95fa663e0ae2723116c05a9a30ca6390a55a025e20ae851f014ffe84054f0de",
+      "seam_build.py": "5beffa85168805e1c596c5f5ee4a82caed976f9ddb8c5a8b9c14ff1d321b5701",
+      "exchange.py": "9b093ffedc829524b42bd91a101543f61f03e24c9cdee52501ea2f2da2ea71c6",
+      "group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41",
+      "check.py": "e47cfd506b12e45d5adc9ccc4ec7d58bb28dbe4e5d617b2b9bdc03ec37644267",
+      "join.py": "ab4b830b44752f403b918e5347fac9abe6dc9638ef3eb9feb8cf8ce7a8d893b3",
+      "contact_arenas.py": "6b9460760748e530b2779442fdd0e19c8dbdf015f18544894dc67c9ea5a426fc",
+      "laser_tests.py": "6326b0efde08dbb76bb1f3703666baf71de3aa685a60104c57989b5994381dc6",
+      "visit_check.py": "d36bfbc21c3cf2fee32e6699b9d1cdbae0621d3d5830009e9fcc646fbe0c429a",
+      "specialize.py": "f71bb145cc7f93a095f61182a7f7c31ef29487338c46a906157a979502e7ecc0"
+    }
+  },
+  "command": [
+    "kmutate",
+    "seams/visits.lsrk",
+    "--root",
+    ".",
+    "--max",
+    "8",
+    "--jobs",
+    "2",
+    "--fast",
+    "P3_BUILD=\"$PWD\" python3 -B \"$GEOMETRY_ROOT/geometry/oracle/seam_check.py\" visits fast",
+    "--run",
+    "P3_BUILD=\"$PWD\" python3 -B \"$GEOMETRY_ROOT/geometry/oracle/seam_check.py\" visits full"
+  ],
+  "report": "kmutate: seams/visits.lsrk: 211 possible faults, trying 8; unchanged copy passed in 37 s\nkmutate: seams/visits.lsrk: 8 seeded, 8 refused, 0 timed out, 0 SURVIVED\nkmutate: seams/visits.lsrk: the fast command refused 8; the whole command ran on the other 0\n",
+  "rows": [
+    {
+      "file": "seams/visits.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if i==rows.len: return 0"
+    },
+    {
+      "file": "seams/visits.lsrk",
+      "line": "54",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "22",
+      "source": "return pc_convex(kind: 2, vertices: vertices.as_slice(), radius: 0.0, edges: 3, topology: ids.as_slice(), solid: false, edit dst:)"
+    },
+    {
+      "file": "seams/visits.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<ends.len:"
+    },
+    {
+      "file": "seams/visits.lsrk",
+      "line": "79",
+      "class": "1",
+      "was": "i>=dst.len/size",
+      "became": "true",
+      "result": "refused",
+      "seconds": "18",
+      "source": "if i>=dst.len/size:"
+    },
+    {
+      "file": "seams/visits.lsrk",
+      "line": "80",
+      "class": "1",
+      "was": "i>0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "11",
+      "source": "if i>0: break"
+    },
+    {
+      "file": "seams/visits.lsrk",
+      "line": "98",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "11",
+      "source": "let core=p3_geo_packet(frame:, s:, pose:, area:, start:, cast: false, edit dst:)"
+    },
+    {
+      "file": "seams/visits.lsrk",
+      "line": "99",
+      "class": "1",
+      "was": "core.status!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "12",
+      "source": "if core.status!=0:"
+    },
+    {
+      "file": "seams/visits.lsrk",
+      "line": "136",
+      "class": "1",
+      "was": "ids.len<tree.nodes or not p3_node_load(edit nodes:, words:, count: tree.nodes)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "18",
+      "source": "if ids.len<tree.nodes or not p3_node_load(edit nodes:, words:, count: tree.nodes):"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+fn at_distribution_trace(edit j: Slice[u64], steps: Slice[u8], kind,bits: u32) -> bool:
+	var done: FixedArray[u64,8]=fixed_new()
+	if j[18]!=as_u64(kind): return false
+	if kind==1 or kind==2:
+		if j[17]!=as_u64(bits&15): return false
+		var selection: u32=0
+		if (bits&8)!=0: selection=1
+		if (bits&2)!=0: selection=2
+		if at_distribution_selection(j[17])!=selection: return false
+	for i in 0..<steps.len:
+		let phase=as_u64(steps[i])
+		if j[2]!=phase or j[3]==0 or j[8]!=0: return false
+		if j[9]!=87 or j[10]!=as_u64(i)+1 or j[12]!=phase or j[13]!=phase: return false
+		if j[14]!=0 or j[15]!=0 or j[16]!=j[17]: return false
+		var op: u64=4
+		if phase==2 or phase==5: op=8
+		if phase==6 or phase==8 or phase==9 or phase==10: op=7
+		if phase==12: op=9
+		if phase==13: op=10
+		if phase==15 or phase==16: op=24
+		if phase==19: op=21
+		if j[11]!=op or j[3]!=op: return false
+		for k in 0..<4:
+			done[k]=j[9+k]
+		for k in 0..<4:
+			done[k]+=1
+			if at_distribution_step(edit j:, done: done.as_slice())!=3: return false
+			done[k]-=1
+			if j[6]!=as_u64(i): return false
+		done[4]=0
+		if phase==1 or phase==15: done[4]=as_u64(bits&1)
+		if phase==16: done[4]=as_u64(bits&2)
+		if phase==11: done[4]=as_u64(bits&16)
+		if at_distribution_step(edit j:, done: done.as_slice())!=0: return false
+	if kind==4:
+		var mode: u64=0
+		if (bits&2)!=0: mode=2
+		if (bits&1)!=0: mode=1
+		if j[19]!=mode: return false
+	if at_distribution_step(edit j:, done: done.as_slice())!=2: return false
+	return j[8]==1 and j[3]==0 and j[4]==0 and j[6]==as_u64(steps.len) and j[7]==123
+
+pub fn test_failures_and_cancel() -> bool:
+	var j: FixedArray[u64,20]=fixed_new()
+	var done: FixedArray[u64,8]=fixed_new()
+	if at_delivery_prepare(edit j: j.as_mut_slice().take_mut(19))!=1: return false
+	if at_distribution_step(edit j: j.as_mut_slice().take_mut(19), done: done.as_slice())!=1: return false
+	for phase in 1..<20:
+		for cancel in 0..<2:
+			for i in 0..<20:
+				j[i]=0
+			if at_distribution_issue(edit j: j.as_mut_slice(), phase: as_u64(phase))!=0: return false
+			if at_delivery_prepare(edit j: j.as_mut_slice())!=2: return false
+			if at_distribution_step(edit j: j.as_mut_slice(), done: done.as_slice().take(7))!=3: return false
+			for i in 0..<4:
+				done[i]=j[9+i]
+			done[4]=1
+			done[5]=13
+			if cancel!=0:
+				j[5]=1
+				done[5]=0
+			let status=at_distribution_step(edit j: j.as_mut_slice(), done: done.as_slice())
+			if j[8]!=1 or j[6]!=1 or j[3]!=0: return false
+			if cancel!=0:
+				if status!=4 or j[4]!=0: return false
+			else:
+				if status!=0: return false
+				if phase==1 or phase==11 or phase==12:
+					if j[4]!=0: return false
+				else if j[4]!=13: return false
+	return true
+
+pub fn test_bootstrap_bounds() -> bool:
+	return at_distribution_validate(32768)==1 and at_distribution_validate(32769)==7
+
+pub fn test_canonical_shape() -> bool:
+	var nums: FixedArray[u64,9]=fixed_new()
+	var cuts: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	dst[0]=89
+	if at_distribution_canonical(data: b"", cuts: cuts.as_slice().take(5), nums: nums.as_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if at_distribution_canonical(data: b"", cuts: cuts.as_slice(), nums: nums.as_slice().take(8), edit dst: dst.as_mut_slice())!=-1: return false
+	for i in 3..<9:
+		nums[i]=4294967297
+		if at_distribution_canonical(data: b"", cuts: cuts.as_slice(), nums: nums.as_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+		nums[i]=0
+	cuts[0]=1
+	if at_distribution_canonical(data: b"", cuts: cuts.as_slice(), nums: nums.as_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if at_distribution_canonical(data: b"n", cuts: cuts.as_slice(), nums: nums.as_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if at_distribution_canonical(data: b"\xff", cuts: cuts.as_slice(), nums: nums.as_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	cuts[0]=0
+	if at_distribution_canonical(data: b"n", cuts: cuts.as_slice(), nums: nums.as_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	return dst[0]==89
+
+pub fn test_archive_limits() -> bool:
+	var scratch: FixedArray[u8,8]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	if at_distribution_directory(mode: 1, base: b"\xff", unit: b"auth", edit dst: d.as_mut_slice())!=-1: return false
+	if at_distribution_artifact(stream: b"123456789", library: b"", edit scratch: scratch.as_mut_slice(), edit dst: d.as_mut_slice())!=-9: return false
+	return at_distribution_artifact(stream: b"\xff", library: b"", edit scratch: scratch.as_mut_slice(), edit dst: d.as_mut_slice())==0

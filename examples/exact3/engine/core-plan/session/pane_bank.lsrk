@@ -1,0 +1,112 @@
+// Pairs of group and packed bounds live between the action bodies
+// and the guards. The trial follows the committed image. The absent
+// trial marker is odd, so it cannot collide with a word count.
+fn cp_pane_position(words: Arena[u64], base, size: u32, group: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=size/2
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if words.at(base+2*mid)<group: lo=mid+1
+		else: hi=mid
+	return 2*lo
+
+// Reserve the complete image before writing a pair or moving the suffix.
+fn cp_bank_reserve(edit s: CpSessionMeta, edit walk: Arena[u64], pending, words: u32, grow: bool) -> u32:
+	facets no_gc, fuel
+	var size=words
+	if grow:
+		if size>0xfffffffd: return 6
+		size+=2
+	if not cp_table_insert(edit s:, edit walk:, at: pending, count: size): return 6
+	s.pane_trial=size
+	return 0
+
+fn cp_bank_stage(edit s: CpSessionMeta, edit walk: Arena[u64], base: u32, change: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if s.pane_trial!=0xffffffff: return 8
+	let live=s.pane_live
+	let pending=base+live
+	let group=msg[0]
+	var size=live
+	var at=live
+	var exists=false
+	if change:
+		at=cp_pane_position(words: walk, base:, size:, group:)
+		exists=at<live and walk.at(base+at)==group
+		msg[5]=1
+		msg[6]=0
+		if exists: msg[6]=walk.at(base+at+1)
+		let status=cp_session_bounds(mounted: s.mounted, edit msg:)
+		if status!=0 or msg[0]==0: return status
+		if msg[1]==0: size-=2
+	let reserved=cp_bank_reserve(edit s:, edit walk:, pending:, words: size, grow: change and not exists)
+	if reserved!=0: return reserved
+	for i in 0..<at: walk[pending+i]=walk.at(base+i)
+	var dst=pending+at
+	if change and msg[1]!=0:
+		walk[dst]=group
+		walk[dst+1]=msg[1]
+		dst+=2
+	if exists: at+=2
+	for i in at..<live:
+		walk[dst]=walk.at(base+i)
+		dst+=1
+	return 0
+
+// Projection groups are zero based. Modal groups use a saturated,
+// one-based u32 key, even when the provider uses a wider index.
+fn cp_bank_active(groups: Slice[u64], group: u64) -> bool:
+	facets no_gc, fuel
+	for i in 0..<groups.len:
+		let raw=groups[i]
+		if raw>=0xfffffffe:
+			if group==0xffffffff: return true
+		else if raw+1==group: return true
+	return false
+
+fn cp_table_panes(edit s: CpSessionMeta, edit walk: Arena[u64], op: u32, args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<7 or not s.ready: return 8
+	let trial=s.pane_trial
+	let live=s.pane_live
+	var end=cp_table_end(s:)-s.guard_live-s.guard_work
+	let staging=trial!=0xffffffff
+	if staging: end-=trial
+	let base=end-live
+	if op==198:
+		let key=msg[0]
+		if key>0xffffffff: return 8
+		var first=base
+		var size=live
+		if staging:
+			first=end
+			size=trial
+		let at=cp_pane_position(words: walk, base: first, size:, group: key)
+		msg[0]=as_u64(size/2)
+		msg[1]=0
+		if at<size and walk.at(first+at)==key: msg[1]=walk.at(first+at+1)
+		return 0
+	if op==199 or op==200:
+		if op==200 and not s.mounted: return 8
+		return cp_bank_stage(edit s:, edit walk:, base:, change: op==199, edit msg:)
+	if not staging: return 8
+	if op==201:
+		var kept: u32=0
+		for i in 0..<trial/2:
+			let key=walk.at(end+2*i)
+			if not cp_bank_active(groups: args, group: key): continue
+			walk[end+kept]=key
+			walk[end+kept+1]=walk.at(end+2*i+1)
+			kept+=2
+		let status=cp_table_remove(edit s:, edit walk:, at: end+kept, count: trial-kept)
+		if status==0: s.pane_trial=kept
+		return status
+	if op!=202 or msg[0]>1: return 8
+	var status: u32=0
+	if msg[0]==1:
+		status=cp_table_remove(edit s:, edit walk:, at: base, count: live)
+		if status==0: s.pane_live=trial
+	else: status=cp_table_remove(edit s:, edit walk:, at: end, count: trial)
+	if status==0: s.pane_trial=0xffffffff
+	return status

@@ -1,3 +1,5 @@
 file	line	was	became	reason
 colours/dynamic_colours.lsrk	82	<=	<	The input is a byte divided by 255. The values for 10 and 11 bracket 0.04045 strictly, and no byte can produce equality.
 colours/scopes.lsrk	76	>	>=	The insertion bit differs between the requested key and its search leaf. Every traversed branch tests a bit shared by the two keys. Equality on this path is impossible.
+colours/events.lsrk	52	<	<=	The sole additional input is n=4. Both 2*n+2 and the branch assign 10.
+colours/events.lsrk	62	seen.len<4	false	An undersized header makes reset, get and put return all ones before any write. The first changed ancestor therefore requests the identical growth. Empty inputs already returned.

@@ -1,0 +1,195 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "mutants_sha256": [
+    "0b6beca28bb122a16d1f2b3397a1032c12c060443f1cd88e83284c25eb9c8839",
+    "0ff988a032cf0e7617e22a713d50c7f756fa59ab4dfb3efb465b199f910ed1ec",
+    "1eab4fa95b5a9ef7505262a176def65fe22cbf0b2a17fd202acbedb4b5b23184",
+    "248482cffa86f4f1a912b21768c68dc57ceddcb1249e515108139beffdba190d",
+    "34d952cfb7f72f9d75c7aefdfefcb988612e5d5177a1c03de4f0b68ccf526441",
+    "3a59cb0bb3423de6bd7134caaf2f0c76043d2c4d576e2ec02a1b3b03a17ff43d",
+    "3e520822bdb678d0c9cfa7c011538c8f26745164ff08fe4fb1efd7d4aa8ba388",
+    "3f2f93e8a5f7876c0ac28b2fbc1688bf6a44dd4a3a34c013ea2b8cc305bf47d2",
+    "4786edadae0eddc37f16a9ccb9260abb23379500498531eefa1563c16f5de5a6",
+    "4e5693aa59f3d8b5da4762af0a4272b273574351eaff972702d86c67799ef235",
+    "529fdd41d84690772146476b5df42c0786271cd8be775ff5ac13b3136346bd3f",
+    "8a3f2e421ecfd19c67a41ec27f975389f134f297e12b1f356a34d21f25cceaf9",
+    "ad0735bbab2c57db34d4ebdf3c0093541cef2e829fe28ea35887aa31b5b18c20",
+    "b38df37cf7c47e1048f6fddda9e4517469c2d153b2aa6ee9a7c1da834a89c45e",
+    "d9e94d3aeeaafa5f5b9d840ecea20616829e6cc6ec1b8b9f787a39840434271a",
+    "f37c9da3a38d415bd83926a9db8ff20f16f27eed27e71566ec054b13e0c0af2f"
+  ],
+  "command": [
+    "kmutate",
+    "live.lsrk",
+    "--root",
+    ".",
+    "--max",
+    "40",
+    "--seed",
+    "41",
+    "--jobs",
+    "2",
+    "--fast",
+    "python3 -B sample.py fast",
+    "--run",
+    "python3 -B sample.py fast"
+  ],
+  "hashes": {
+    "sample.py": "3c3f68d5edec0fd39df21c149cd6ad09e37b717cc920bfefeed95ea735fa6531",
+    "live.lsrk": "b72ec9ac124990d9f80e4a5004c67b1bd57896b9e089eb9d3c666dc0c7c8a0e5",
+    "live_tests.lsrk": "cbf138ce23527672f47d0f052e3d0f02d1aeca54b51cf11a658b6460c48305c4",
+    "types.lsrk": "1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680",
+    "context.lsrk": "fca342eeabb9138ef1b6aeed683d2e1c7469e355d1476c916ecd7de26ec9a81c",
+    "presentation.lsrk": "8b5273ab960b60842c82723bf301700deaeaa4c68013d3d83acf57e4876c4141"
+  },
+  "faults": [
+    {
+      "file": "live.lsrk",
+      "line": "10",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "SURVIVED",
+      "source": "var old=CpTimeContext(epoch_bits: 0, offset_bits: 0, locale: 0, time_zone: 0)"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "10",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "SURVIVED",
+      "source": "var old=CpTimeContext(epoch_bits: 0, offset_bits: 0, locale: 0, time_zone: 0)"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "10",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "SURVIVED",
+      "source": "var old=CpTimeContext(epoch_bits: 0, offset_bits: 0, locale: 0, time_zone: 0)"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "10",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "SURVIVED",
+      "source": "var old=CpTimeContext(epoch_bits: 0, offset_bits: 0, locale: 0, time_zone: 0)"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "not cp_context_open(meta: a, key: left, edit context: old)",
+      "became": "false",
+      "result": "refused",
+      "source": "if not cp_context_open(meta: a, key: left, edit context: old): return false"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not cp_context_open(meta: a, key: left, edit context: old): return false"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "not cp_context_open(meta: a, key: left, edit context: old)",
+      "became": "true",
+      "result": "refused",
+      "source": "if not cp_context_open(meta: a, key: left, edit context: old): return false"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "if not cp_context_open(meta: a, key: left, edit context: old): return false"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not cp_context_open(meta: b, key: right, edit context: fresh): return false"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "not cp_context_open(meta: b, key: right, edit context: fresh)",
+      "became": "true",
+      "result": "refused",
+      "source": "if not cp_context_open(meta: b, key: right, edit context: fresh): return false"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "not cp_context_open(meta: b, key: right, edit context: fresh)",
+      "became": "false",
+      "result": "refused",
+      "source": "if not cp_context_open(meta: b, key: right, edit context: fresh): return false"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "if not cp_context_open(meta: b, key: right, edit context: fresh): return false"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "return not cp_context_changed(old:, fresh:, left:, right:)"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "return not cp_session_time_stage(live: true, tick: false, old_epoch: x, new_epoch: y, old_offset: a, new_offset: b, old_locale: left, new_locale: right, old_zone: b\"\", new_zone: b\"\")"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "source": "return not cp_session_time_stage(live: true, tick: false, old_epoch: x, new_epoch: y, old_offset: a, new_offset: b, old_locale: left, new_locale: right, old_zone: b\"\", new_zone: b\"\")"
+    },
+    {
+      "file": "live.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "return not cp_session_time_stage(live: true, tick: false, old_epoch: x, new_epoch: y, old_offset: a, new_offset: b, old_locale: left, new_locale: right, old_zone: b\"\", new_zone: b\"\")"
+    }
+  ]
+}

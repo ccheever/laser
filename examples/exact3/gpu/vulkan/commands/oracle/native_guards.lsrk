@@ -1,0 +1,6 @@
+pub fn test_gv_commands_native_limits() -> bool:
+	var a: FixedArray[u64,9]=fixed_new()
+	if gv_commands_native(edit q:a.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,10]=fixed_new()
+	q[0]=12
+	return gv_commands_native(edit q:q.as_mut_slice())==2

@@ -191,3 +191,375 @@ pub fn test_la_tree_audit_debug() -> u32:
 	if la_tree_state_string(edit dst: dst.as_mut_slice().take_mut(7), text: b"\x7f", first: true, last: true)!=0: return 7
 	if la_tree_state_string(edit dst: dst.as_mut_slice().take_mut(8), text: b"\x7f", first: true, last: true)!=8: return 8
 	return 0
+
+// The last follower moves one place. A full group must instead split.
+pub fn test_la_tree_insert_limit() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 130]=fixed_new()
+	var h: FixedArray[u64, 130]=fixed_new()
+	for k in 0..<2:
+		let n=127+k
+		var ctx=LaTreeOrder(dense: true, writes: 0)
+		for j in 0..<n:
+			let _=la_tree_order_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), base: 0, n: j, i: j, key: LaNodeKey(index: j, generation: 0), edit ctx:)
+		if ctx.writes!=as_u64(n): return 1
+		let _=la_tree_order_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), base: 0, n:, i: n-1, key: LaNodeKey(index: n, generation: 0), edit ctx:)
+		if h[n]!=as_u64(n-1) or h[n-1]!=as_u64(n): return 2
+		let first=la_tree_group(m: m.as_slice(), slot: 0, dense: true)
+		let last=la_tree_group(m: m.as_slice(), slot: n, dense: true)
+		if first.start!=0: return 3
+		if k==0:
+			if first.count!=128 or last.start!=0 or last.count!=128 or ctx.writes!=129: return 4
+		else:
+			if first.count!=64 or last.start!=64 or last.count!=65 or ctx.writes!=257: return 5
+		let tail=la_tree_ordinal(m: m.as_slice(), slot: n-1, dense: true)
+		if tail.at!=last.start or tail.offset!=last.count-1: return 6
+	return 0
+
+// Within the allocated word, insert before the tail and append at the
+// tail must use different plans even when the appended child is clear.
+pub fn test_la_tree_bitmap_append() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 56]=fixed_new()
+	var h: FixedArray[u64, 2]=fixed_new()
+	m[42]=3
+	m[44]=1
+	m[45]=1
+	h[0]=4
+	for j in 0..<4:
+		let i=2+j/2
+		let refused=j%2!=0
+		let b=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 0, i:, to: 0, refused:)
+		if (b.row!=0)!=(i==2 or refused) or b.set_last!=refused: return 1
+		if i==2:
+			if not b.up or b.low!=2 or b.high!=63: return 2
+		else:
+			if b.up or b.low<=b.high or b.extend_to!=0: return 3
+			if refused and b.index!=3: return 4
+	return 0
+
+// Distinguish borrowed fields of the owner from the anonymous view.
+pub fn test_la_tree_borrowed_views() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 136]=fixed_new()
+	var h: FixedArray[u64, 1024]=fixed_new()
+	let k=LaNodeKey(index: 0, generation: 1)
+	let a=LaNodeKey(index: 0, generation: 0x80000001)
+	let r=la_tree_row(0)
+	if la_layout_tree_mutations(m.as_slice().take(23)) or not la_layout_tree_mutations(m.as_slice().take(24)): return 1
+	if la_layout_tree_check_subtree(m: m.as_slice(), h: h.as_slice(), node: k)!=12: return 2
+	m[1]=2
+	m[r]=1
+	m[r+1]=1
+	m[r+3]=41
+	m[r+4]=42
+	m[r+17]=4
+	m[r+18]=5
+	m[r+37]=1
+	if la_layout_tree_check_subtree(m: m.as_slice(), h: h.as_slice(), node: k)!=2: return 3
+	if la_layout_tree_check_subtree(m: m.as_slice(), h: h.as_slice(), node: a)!=0: return 4
+	m[r+52]=7
+	if la_layout_tree_check_subtree(m: m.as_slice(), h: h.as_slice(), node: a)!=7: return 5
+	m[r+37]=0
+	if la_layout_tree_check_subtree(m: m.as_slice(), h: h.as_slice(), node: k)!=0: return 6
+	if la_layout_tree_parent(m: m.as_slice(), node: k).present: return 7
+	let p=la_layout_tree_parent(m: m.as_slice(), node: a)
+	if not p.present or p.node.index!=0 or p.node.generation!=1: return 8
+	m[r+2]=2
+	m[80]=3
+	let q=la_layout_tree_parent(m: m.as_slice(), node: k)
+	if not q.present or q.node.index!=1 or q.node.generation!=3: return 9
+	if la_layout_tree_has_measured_leaf(m: m.as_slice(), node: k): return 10
+	m[r+12]=1
+	m[r+13]=25
+	if la_layout_tree_leaf_source(m: m.as_slice(), node: k).member: return 11
+	m[8]=1
+	let b=la_layout_tree_leaf_source(m: m.as_slice(), node: k)
+	if not b.member or b.ready or b.source!=25 or b.final_height: return 12
+	m[r+12]=2
+	m[r+14]=1
+	m[r+37]=2
+	m[r+38]=7
+	m[r+8]=1
+	let t=la_layout_tree_leaf_source(m: m.as_slice(), node: k)
+	if not t.member or not t.ready or not t.final_height: return 13
+	let v=la_layout_tree_node_info(m: m.as_slice(), node: k)
+	let x=la_layout_tree_node_info(m: m.as_slice(), node: a)
+	if not v.has_leaf or x.has_leaf or not v.has_text or not x.has_text: return 14
+	if v.children.count!=5 or v.children.start!=4 or x.children.count!=0: return 15
+	if v.deps.nan_lengths!=2 or x.deps.nan_lengths!=0: return 16
+	if v.epoch!=41 or v.style_epoch!=42 or x.style!=0x80000000: return 17
+	if v.hints.unproven_natural_height!=7 or x.hints.unproven_natural_height==7: return 21
+	h[6]=3
+	if la_layout_tree_text_style(m: m.as_slice(), h: h.as_slice(), node: k).white_space!=la_tree_init_text_style().white_space: return 18
+	m[r+6]=40
+	h[46]=4
+	if la_layout_tree_text_style(m: m.as_slice(), h: h.as_slice(), node: a).white_space!=4: return 22
+	m[r+5]=80
+	h[166]=14
+	h[167]=3
+	let style=la_layout_tree_style(m: m.as_slice(), h: h.as_slice(), node: a)
+	if style.display!=LA_DISPLAY_BLOCK or style.writing.mode!=3: return 23
+	if la_layout_tree_style(m: m.as_slice(), h: h.as_slice(), node: k).display!=14: return 24
+	m[14]=12
+	m[15]=13
+	if la_layout_tree_calc_table(m.as_slice()).compare: return 19
+	m[17]=1
+	let table=la_layout_tree_calc_table(m.as_slice())
+	if not table.compare or table.count!=12 or la_tree_calc_span(m.as_slice()).start!=13: return 20
+	return 0
+
+pub fn test_la_tree_close_edges() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 8]=fixed_new()
+	if la_layout_tree_retire_request(m: m.as_slice(), drained: false)!=0: return 1
+	m[8]=1
+	if la_layout_tree_retire_request(m: m.as_slice(), drained: false)!=3: return 2
+	if la_layout_tree_retire_request(m: m.as_slice(), drained: true)!=0: return 3
+	m[1]=1
+	if la_layout_tree_retire_request(m: m.as_slice(), drained: false)!=1: return 4
+	m[25]=1
+	if la_layout_tree_retire_request(m: m.as_slice(), drained: false)!=2: return 5
+	m[8]=0
+	if la_layout_tree_retire_request(m: m.as_slice(), drained: false)!=1: return 6
+	if not la_layout_tree_retire_slot(edit m: m.as_mut_slice(), edit h: h.as_mut_slice()) or m[25]!=0 or m[1]!=0: return 7
+	if la_layout_tree_retire_slot(edit m: m.as_mut_slice(), edit h: h.as_mut_slice()): return 8
+	m[1]=1
+	m[29]=4
+	h[3]=2
+	if not la_layout_tree_retire_slot(edit m: m.as_mut_slice(), edit h: h.as_mut_slice()) or h[3]!=2: return 9
+	return 0
+
+// Shift the boundary of the first or last group in either direction.
+// At 64 the boundary can stand. At 63 the adjacent group must join.
+pub fn test_la_tree_shift_boundary() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 203]=fixed_new()
+	var h: FixedArray[u64, 203]=fixed_new()
+	for c in 0..<8:
+		let size=64+c%2
+		let mid=(c/2%2)*72
+		let n=size*2+mid
+		var ctx=LaTreeOrder(dense: true, writes: 0)
+		for j in 0..<n:
+			h[j]=as_u64(j)
+		let _=la_tree_number(edit m: m.as_mut_slice(), h: h.as_slice(), base: 0, start: 0, end: size, edit ctx:)
+		let _=la_tree_number(edit m: m.as_mut_slice(), h: h.as_slice(), base: 0, start: size, end: size+mid, edit ctx:)
+		let _=la_tree_number(edit m: m.as_mut_slice(), h: h.as_slice(), base: 0, start: size+mid, end: n, edit ctx:)
+		var i: u32=0
+		if c>=4: i=n-1
+		let to=n-1-i
+		ctx.writes=0
+		let _=la_tree_order_move(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), base: 0, n:, i:, key: LaNodeKey(index: i, generation: 0), to:, edit ctx:)
+		let near=la_tree_group(m: m.as_slice(), slot: as_u32(h[i]), dense: true)
+		let far=la_tree_group(m: m.as_slice(), slot: i, dense: true)
+		if size==65:
+			if near.count!=64 or far.count!=66: return 1
+		else:
+			if mid==0:
+				if near.count!=128 or far.count!=128: return 2
+			else:
+				if far.count!=65 or near.count!=67+c/4: return 3
+		var expected=as_u64(2*size)
+		if mid!=0:
+			expected=expected+1
+			if size==64: expected=expected+135
+		if ctx.writes!=expected: return 4
+		for j in 0..<n:
+			let member=as_u32(h[j])
+			let head=la_tree_group(m: m.as_slice(), slot: member, dense: true)
+			let a=la_tree_ordinal(m: m.as_slice(), slot: member, dense: true)
+			if head.start+a.offset!=j or a.offset>=head.count: return 5
+	return 0
+
+pub fn test_la_tree_bitmap_polls() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 56]=fixed_new()
+	var h: FixedArray[u64, 5]=fixed_new()
+	var left: u32=1
+	if la_tree_write_flag(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24, i: 130, value: true, edit left:): return 1
+	if m[44]!=1 or m[45]!=0 or left!=0: return 2
+	left=2
+	if not la_tree_write_flag(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24, i: 130, value: true, edit left:): return 3
+	if m[44]!=3 or m[45]!=1 or left!=0: return 4
+	if not la_tree_write_flag(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24, i: 130, value: true, edit left:): return 5
+	if la_tree_next(m: m.as_slice(), h: h.as_slice(), r: 24, start: 63)!=130: return 6
+	if la_tree_next(m: m.as_slice(), h: h.as_slice(), r: 24, start: 130)!=130: return 7
+	if la_tree_next(m: m.as_slice(), h: h.as_slice(), r: 24, start: 131)!=LA_TREE_NONE: return 8
+	let one=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 1, i: 130, to: 130, refused: false)
+	if one.low<=one.high: return 9
+	left=1
+	if not la_tree_write_flag(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24, i: 63, value: true, edit left:): return 10
+	var b=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 1, i: 63, to: 130, refused: false)
+	if b.low!=63 or b.high!=191: return 11
+	for j in 0..<5:
+		if j!=0: left=1
+		let done=la_tree_advance_bitmap(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit b:, edit left:)
+		if done!=(j==4) or left!=0 or m[12]!=4+as_u64(j): return 12
+	if h[0]!=0 or h[1]!=0 or h[2]!=2 or m[45]!=1: return 13
+	b=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 1, i: 129, to: 129, refused: false)
+	left=1
+	if not la_tree_advance_bitmap(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit b:, edit left:): return 14
+	if m[44]!=0 or m[45]!=0 or left!=0: return 15
+	return 0
+
+pub fn test_la_tree_order_capacity() -> u32:
+	// A four-child allocation needs six payload words plus two heap words
+	// and two block words. A failed request must leave both owners intact.
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 24]=fixed_new()
+	var dst: FixedArray[u32, 4]=fixed_new()
+	dst[0]=77
+	if la_tree_project_append(end: 5, head: 1, start: 0, length: 5, edit dst: dst.as_mut_slice().take_mut(3)) or dst[0]!=77: return 1
+	if not la_tree_project_append(end: 127, head: 9, start: 0, length: 127, edit dst: dst.as_mut_slice()): return 2
+	if dst[0]!=9 or dst[1]!=0 or dst[2]!=127 or dst[3]!=128: return 3
+	if not la_tree_project_append(end: 128, head: 9, start: 0, length: 128, edit dst: dst.as_mut_slice()): return 4
+	if dst[0]!=128 or dst[1]!=1 or dst[2]!=0 or dst[3]!=0: return 5
+	h[0]=2
+	for j in 0..<11:
+		let ok=la_tree_reserve_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice().take_mut(j), r: 24)
+		if ok!=(j==10): return 6
+		if not ok and (h[0]!=2 or m[41]!=0 or m[43]!=0): return 7
+	if m[41]!=4 or m[43]!=4 or h[0]!=10: return 8
+	m[42]=3
+	if not la_tree_reserve_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24) or h[0]!=10: return 9
+	m[42]=4
+	m[44]=1
+	h[4]=11
+	h[7]=19
+	h[8]=9
+	if not la_tree_reserve_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24): return 10
+	if m[41]!=12 or m[43]!=8 or h[12]!=11 or h[15]!=19 or h[20]!=9: return 11
+	m[42]=0x7fffffff
+	m[43]=0x80000000
+	if not la_tree_reserve_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24): return 12
+	m[42]=0x80000000
+	if la_tree_reserve_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24): return 13
+	m[1]=1
+	m[25]=1
+	m[26]=2
+	m[46]=7
+	m[47]=1
+	let k=LaNodeKey(index: 0, generation: 0)
+	let stale=LaNodeKey(index: 0, generation: 1)
+	if la_simple_tree_child_index(m: m.as_slice(), child: k)!=7: return 14
+	if la_simple_tree_child_index(m: m.as_slice(), child: stale)!=LA_TREE_NONE: return 15
+	m[26]=0
+	if la_simple_tree_child_index(m: m.as_slice(), child: k)!=LA_TREE_NONE: return 16
+	if la_tree_project_index(parent: false, at: 9, length: 1, offset: 0, anchor: 2)!=LA_TREE_NONE: return 17
+	return 0
+
+pub fn test_la_tree_number_end() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 5]=fixed_new()
+	var h: FixedArray[u64, 5]=fixed_new()
+	for j in 0..<5:
+		h[j]=as_u64(j)
+		m[j]=as_u64(1)<<32
+	var ctx=LaTreeOrder(dense: true, writes: 0)
+	let _=la_tree_number(edit m: m.as_mut_slice(), h: h.as_slice(), base: 0, start: 1, end: 4, edit ctx:)
+	if m[0]!=0x100000000 or m[4]!=0x100000000 or ctx.writes!=3: return 1
+	let head=la_tree_ordinal(m: m.as_slice(), slot: 1, dense: true)
+	let last=la_tree_ordinal(m: m.as_slice(), slot: 3, dense: true)
+	if head.at!=1 or head.length!=3 or last.at!=1 or last.offset!=2: return 2
+	let _=la_tree_number(edit m: m.as_mut_slice(), h: h.as_slice(), base: 0, start: 4, end: 4, edit ctx:)
+	if m[4]!=0x100000000 or ctx.writes!=3: return 3
+	let _=la_tree_shift_groups(edit m: m.as_mut_slice(), h: h.as_slice(), base: 0, start: 1, end: 4, edit ctx:)
+	if m[4]!=0x100000000 or ctx.writes!=4: return 4
+	return 0
+
+pub fn test_la_tree_append_detach() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 6]=fixed_new()
+	var h: FixedArray[u64, 6]=fixed_new()
+	var ctx=LaTreeOrder(dense: true, writes: 0)
+	for j in 0..<4:
+		let _=la_tree_order_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), base: 0, n: j, i: j, key: LaNodeKey(index: j+1, generation: 0), edit ctx:)
+		let head=la_tree_ordinal(m: m.as_slice(), slot: 1, dense: true)
+		if head.length!=j+1 or head.at!=0 or ctx.writes!=as_u64(j+1): return 1
+	let tail=la_tree_ordinal(m: m.as_slice(), slot: 4, dense: true)
+	if tail.at!=1 or tail.offset!=3: return 2
+	let _=la_tree_order_detach(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), base: 0, n: 4, i: 1, key: LaNodeKey(index: 2, generation: 0), edit ctx:)
+	if h[0]!=1 or h[1]!=3 or h[2]!=4: return 3
+	if la_tree_group(m: m.as_slice(), slot: 4, dense: true).count!=3: return 4
+	return 0
+
+// An extension can stop before its first write or between two writes.
+pub fn test_la_tree_extend_credits() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 56]=fixed_new()
+	var h: FixedArray[u64, 3]=fixed_new()
+	h[0]=77
+	h[1]=88
+	h[2]=99
+	var credit: u32=0
+	if not la_tree_extend(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24, size: 0, edit left: credit): return 1
+	if la_tree_extend(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24, size: 2, edit left: credit): return 2
+	if m[44]!=0 or h[0]!=77: return 3
+	credit=1
+	if la_tree_extend(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24, size: 2, edit left: credit): return 4
+	if credit!=0 or m[44]!=1 or h[0]!=0 or h[1]!=88: return 5
+	credit=1
+	if not la_tree_extend(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24, size: 2, edit left: credit): return 6
+	if credit!=0 or m[44]!=2 or h[1]!=0 or h[2]!=99: return 7
+	if not la_tree_extend(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24, size: 1, edit left: credit): return 8
+	return 0
+
+// A clear rotation extends only for a leftward insertion into a word
+// with its last flag set. Check the planned size before any credits.
+pub fn test_la_tree_rotate_span() -> u32:
+	var m: FixedArray[u64, 56]=fixed_new()
+	var h: FixedArray[u64, 2]=fixed_new()
+	m[44]=1
+	m[45]=1
+	for j in 0..<2:
+		h[0]=0x4000000000000000
+		if j!=0: h[0]=0x8000000000000000
+		let up=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 2, i: 64, to: 0, refused: false)
+		if not up.up or up.low!=0 or up.high!=63+j or up.extend_to!=1+j: return 1
+		let down=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 2, i: 0, to: 64, refused: false)
+		if down.up or down.low!=0 or down.high!=63 or down.extend_to!=1: return 2
+		let inside=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 2, i: 61, to: 2, refused: false)
+		if not inside.up or inside.low!=2 or inside.high!=61 or inside.extend_to!=1: return 3
+		let outside=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 2, i: 64, to: 65, refused: false)
+		if outside.row!=0: return 4
+		let marked=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 2, i: 62+j, to: 128, refused: false)
+		if marked.extend_to!=3 or marked.high!=128 or marked.carry!=1: return 5
+		let same=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 2, i: 62+j, to: 62+j, refused: false)
+		if same.row!=0: return 6
+	return 0
+
+pub fn test_la_tree_removal_tail() -> bool:
+	var m: FixedArray[u64, 56]=fixed_new()
+	var h: FixedArray[u64, 1]=fixed_new()
+	m[44]=1
+	m[45]=1
+	h[0]=1
+	let last=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 1, i: 63, to: 64, refused: false)
+	if last.low!=63 or last.high!=63: return false
+	let past=la_tree_bitmap(m: m.as_slice(), h: h.as_slice(), r: 24, op: 1, i: 64, to: 64, refused: false)
+	let empty=la_tree_no_bits()
+	return past.clear_first and past.truncate==1 and past.low==empty.low and past.high==empty.high
+
+// A completed edge replaces one parent frame. Only a push publishes
+// a second key and its initial position.
+pub fn test_la_tree_frame_spare() -> u32:
+	var w: FixedArray[u32, 8]=fixed_new()
+	var dst: FixedArray[u64, 3]=fixed_new()
+	dst[0]=77
+	if la_tree_frame_finish(walk: w.as_slice(), at: 9, edit dst: dst.as_mut_slice())!=0 or dst[0]!=77: return 5
+	w[1]=1
+	w[4]=1
+	w[5]=12
+	w[6]=9
+	w[7]=0
+	dst[1]=88
+	dst[2]=99
+	if la_tree_frame_finish(walk: w.as_slice(), at: 9, edit dst: dst.as_mut_slice())!=1: return 1
+	if dst[0]!=10 or dst[1]!=88 or dst[2]!=99: return 2
+	w[1]=2
+	if la_tree_frame_finish(walk: w.as_slice(), at: 9, edit dst: dst.as_mut_slice())!=2: return 3
+	if dst[0]!=10 or dst[1]!=0x90000000c or dst[2]!=0: return 4
+	return 0

@@ -1,34 +1,34 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/post/examples/lit_wasm.rs,27,example,partial,1,effects.lsrk,"Frame length framing only. Rust fixtures, frame device encoder and example lifetime remain."
-game/post/src/aerial.rs,88,src,partial,2,values.lsrk shaders.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
-game/post/src/agx.rs,152,src,partial,2,agx.lsrk values.lsrk shaders.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
-game/post/src/ao.rs,127,src,partial,2,values.lsrk shaders.lsrk steps.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
-game/post/src/bloom.rs,115,src,partial,2,values.lsrk shaders.lsrk steps.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
-game/post/src/builtins.rs,241,src,partial,2,builtins.lsrk values.lsrk shaders.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
-game/post/src/contact_shadows.rs,154,src,partial,2,values.lsrk shaders.lsrk steps.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
-game/post/src/lib.rs,896,src,partial,1,payload.lsrk types.lsrk owner.lsrk effects.lsrk stage.lsrk,"K owns live IDs, leases, parameter transitions, stage assembly and draw selection. Rust retains typed callback and renderer objects, active mirrors, boxed dispatch, baked names and test validation."
-game/post/src/presets.rs,269,src,complete,2,presets.lsrk values.lsrk,"K constructors, edits and application order. Rust bridges typed view calls."
-game/post/src/presets/tests.rs,79,test,replayed,2,presets.lsrk oracle/direct.rs,All three cases against native adapter plus constructor and edit vectors.
-game/post/src/scale.rs,111,src,partial,1,scale.lsrk types.lsrk owner.lsrk,"K owns native scale state, invalidation, cleanup and dimensions. Rust publishes passes and registers geometry."
-game/post/src/schedule.rs,308,src,partial,1,schedule.lsrk types.lsrk owner.lsrk,"Pass kinds, depth, targets, order, automatic tone and time policy. Rust materializes passes and holds views."
-game/post/src/steps.rs,267,src,partial,2,steps.lsrk effects.lsrk,"Declaration errors, fit, expansion and variants. Rust supplies names and renderer calls."
-game/post/src/tests.rs,240,test,untouched,0,,
-game/post/tests/bloom.rs,420,test,untouched,0,,
-game/post/tests/bloom/live.rs,130,test,untouched,0,,
-game/post/tests/cinematic_post.rs,550,test,untouched,0,,
-game/post/tests/contact_shadows.rs,516,test,untouched,0,,
-game/post/tests/declaration.rs,132,test,replayed,2,steps.lsrk oracle/replay.py,Seven original declarations via include. Acceptance and first refusal code.
-game/post/tests/linear.rs,720,test,untouched,0,,
-game/post/tests/lit.rs,378,test,untouched,0,,
-game/post/tests/lit_cost.rs,97,test,untouched,0,,
-game/post/tests/lit_cull.rs,131,test,untouched,0,,
-game/post/tests/lit_regressions.rs,517,test,untouched,0,,
-game/post/tests/lit_scene/mod.rs,123,test,untouched,0,,
-game/post/tests/lit_scene/scaled.rs,138,test,untouched,0,,
-game/post/tests/multipass_depth.rs,738,test,untouched,0,,
-game/post/tests/no_naga_or_wgsl.rs,146,test,untouched,0,,
-game/post/tests/patch/mod.rs,228,test,untouched,0,,
-game/post/tests/pictures.rs,1452,test,untouched,0,,
-game/post/tests/scale.rs,317,test,untouched,0,,
-game/post/tests/scratch.rs,196,test,untouched,0,,
-game/post/tests/suite.rs,40,test,untouched,0,,
+game/post/examples/lit_wasm.rs,27,example,partial,1,effects.lsrk,"K frames the full example stream (16 native fixtures). Rust supplies fixtures, device encoder, address and lifetime."
+game/post/src/aerial.rs,88,src,partial,3,values.lsrk shaders.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
+game/post/src/agx.rs,152,src,partial,3,agx.lsrk values.lsrk shaders.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
+game/post/src/ao.rs,127,src,partial,3,values.lsrk shaders.lsrk steps.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
+game/post/src/bloom.rs,115,src,partial,3,values.lsrk shaders.lsrk steps.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
+game/post/src/builtins.rs,241,src,partial,3,builtins.lsrk values.lsrk shaders.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
+game/post/src/contact_shadows.rs,154,src,partial,3,values.lsrk shaders.lsrk steps.lsrk effects.lsrk payload.lsrk,"K values, effect and parameter layouts and shader literals. Rust component registration and Data derives."
+game/post/src/lib.rs,896,src,partial,3,payload.lsrk types.lsrk owner.lsrk effects.lsrk stage.lsrk vendor/game/render-core/keys/snippet.lsrk vendor/game/render-core/keys/scope.lsrk vendor/game/render-core/keys/tokens.lsrk,"K owns declaration lookup, leases, slots, transitions, namespace, interpolation, stages and draw selection. Rust retains typed callbacks and renderer objects, active mirrors, boxed dispatch, baked names and test validation."
+game/post/src/presets.rs,269,src,complete,3,presets.lsrk values.lsrk,"K constructors, edits and application order. Rust bridges typed view calls."
+game/post/src/presets/tests.rs,79,test,replayed,3,presets.lsrk,All 3 cases returned from K in the inclusive run. See oracle/cases.json.
+game/post/src/scale.rs,111,src,partial,3,scale.lsrk types.lsrk owner.lsrk catalog.lsrk,"K owns native scale state, invalidation, cleanup and dimensions. Rust publishes passes and registers geometry. Rust plan vectors and adapter output agree."
+game/post/src/schedule.rs,308,src,partial,3,schedule.lsrk types.lsrk owner.lsrk,"K owns pass kinds, depth, order, time and automatic tone. Rust dispatches typed callbacks, reads transition flags, resolves target names and publishes renderer passes."
+game/post/src/steps.rs,267,src,partial,3,steps.lsrk effects.lsrk,"K validates and plans registration, variants, filtering, bindings and expansion. Rust supplies typed names, tokens, pipeline construction and renderer calls."
+game/post/src/tests.rs,240,test,untouched,0,,Seven of eight cases returned from K. The other case scans the Rust source for leaked registration names.
+game/post/tests/bloom.rs,420,test,replayed,3,owner.lsrk schedule.lsrk effects.lsrk,All 9 cases returned from K in the inclusive run. See oracle/cases.json.
+game/post/tests/bloom/live.rs,130,test,replayed,3,owner.lsrk schedule.lsrk effects.lsrk,The sole case returned from K in the inclusive run. See oracle/cases.json.
+game/post/tests/cinematic_post.rs,550,test,replayed,2,schedule.lsrk effects.lsrk oracle/renderer.lsrk,4 of 5 cases returned from the post adapter. Separate three-arm render-core replay for cinematic_post::shader_assemble_with_time_exposes_exact_globals_time.
+game/post/tests/contact_shadows.rs,516,test,replayed,3,presets.lsrk effects.lsrk steps.lsrk,The sole case returned from K in the inclusive run. See oracle/cases.json.
+game/post/tests/declaration.rs,132,test,replayed,3,steps.lsrk owner.lsrk,All 7 cases returned from K in the inclusive run. See oracle/cases.json.
+game/post/tests/linear.rs,720,test,replayed,2,schedule.lsrk effects.lsrk oracle/renderer.lsrk,15 of 16 cases returned from the post adapter. Separate three-arm render-core replay for linear::an_attributes_name_and_a_longer_identifier_are_not_a_helpers.
+game/post/tests/lit.rs,378,test,replayed,2,schedule.lsrk effects.lsrk oracle/renderer.lsrk,11 of 12 cases returned from the post adapter. Separate three-arm render-core replay for lit::registration_names_the_producer_with_a_wrong_declared_target.
+game/post/tests/lit_cost.rs,97,test,replayed,3,owner.lsrk schedule.lsrk effects.lsrk,All 2 cases returned from K in the inclusive run. See oracle/cases.json.
+game/post/tests/lit_cull.rs,131,test,replayed,3,owner.lsrk schedule.lsrk effects.lsrk,All 2 cases returned from K in the inclusive run. See oracle/cases.json.
+game/post/tests/lit_regressions.rs,517,test,replayed,3,owner.lsrk schedule.lsrk effects.lsrk,All 11 cases returned from K in the inclusive run. See oracle/cases.json.
+game/post/tests/lit_scene/mod.rs,123,test,replayed,3,effects.lsrk schedule.lsrk scale.lsrk,Fixture module with no standalone tests. Covered by the integrated picture and scene cases and the 16-frame example.
+game/post/tests/lit_scene/scaled.rs,138,test,replayed,3,effects.lsrk schedule.lsrk scale.lsrk,Fixture module with no standalone tests. Covered by the integrated picture and scene cases and the 16-frame example.
+game/post/tests/multipass_depth.rs,738,test,replayed,3,owner.lsrk schedule.lsrk effects.lsrk,The sole case returned from K in the inclusive run. See oracle/cases.json.
+game/post/tests/no_naga_or_wgsl.rs,146,test,untouched,0,,The three tests inspect build products or seeded strings. The release probe links the adapter. The tests do not directly exercise K.
+game/post/tests/patch/mod.rs,228,test,replayed,3,effects.lsrk schedule.lsrk scale.lsrk,Fixture module with no standalone tests. Covered by the integrated picture and scene cases and the 16-frame example.
+game/post/tests/pictures.rs,1452,test,replayed,3,owner.lsrk schedule.lsrk effects.lsrk,All 30 cases returned from K in the inclusive run. See oracle/cases.json.
+game/post/tests/scale.rs,317,test,replayed,3,scale.lsrk owner.lsrk,All 9 cases returned from K in the inclusive run. See oracle/cases.json.
+game/post/tests/scratch.rs,196,test,replayed,3,stage.lsrk effects.lsrk,All 2 cases returned from K in the inclusive run. See oracle/cases.json.
+game/post/tests/suite.rs,40,test,untouched,0,,Only standalone case runs the Bun test registration check. Included modules have separate rows.

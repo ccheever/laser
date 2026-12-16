@@ -1,0 +1,145 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAttrView, CsVisitStep, CsFileVisit, cs_visit_begin, cs_visit_next, cs_ast_resolve, cs_attr_read, cs_ast_stage, cs_ast_commit
+from "checked.lsrk" import CtFileLease, ct_checked_find
+
+// A pass holds one slice of view roots. With a Checked loan, the document
+// is the expanded file. The authored file and its type table stay live.
+pub record ClElementPass:
+  generation: u32
+  revision: u32
+  root: u32
+  authored: u32
+  types: u32
+  count: u32
+  next: u32
+  changed: u32
+  phase: u32
+
+pub record ClElementAttr:
+  parent: u32
+  ordinal: u32
+  attr: CsAttrView
+  replacement: u32
+  first: u32
+  count: u32
+
+pub record ClAttrFallback:
+  span: u32
+  name: u32
+
+fn cl_element_current(pass: ClElementPass, lease: CsAstLease) -> bool:
+  return pass.phase==1 and pass.generation==lease.generation and pass.revision==lease.revision and pass.root==lease.root
+
+// Emit element attributes in view preorder. A Use can have Attr children
+// too, but its arguments are outside the callback. Keep duplicate names.
+fn cl_element_collect(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], roots: Slice[u32], edit rows: Arena[ClElementAttr]) -> bool:
+  facets fuel
+  var frames: Arena[CsVisitStep]=arena_new(0)
+  for i in 0..<roots.len:
+    let root=roots[i]
+    if root>=lease.rows or entries.at(root).kind!=54: return false
+    var walk=cs_visit_begin(lease:, edit frames:, node: root)
+    while walk.failed==0:
+      let node=cs_visit_next(lease:, edit entries:, edit links:, edit frames:, edit visit: walk)
+      if node==4294967295: break
+      if entries.at(node).kind!=54: continue
+      let id=cs_ast_resolve(lease:, edit entries:, node:)
+      if id>=lease.rows: return false
+      let body=entries.at(id)
+      if body.tag!=0: continue
+      var ordinal: u32=0
+      let n=body.count
+      for j in 0..<n:
+        let child=links.at(body.first+j).child
+        if child>=lease.rows: return false
+        if entries.at(child).kind!=55: continue
+        let attr=cs_attr_read(lease:, edit entries:, cells:, node: child)
+        if attr.body==4294967295: return false
+        if not rows.push(ClElementAttr(parent: node, ordinal:, attr:, replacement: 4294967295, first: 0, count: 0)): return false
+        ordinal+=1
+    if walk.failed!=0: return false
+  return true
+
+pub fn cl_element_begin(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], checked, roots: Slice[u32], edit rows: Arena[ClElementAttr]) -> ClElementPass:
+  facets fuel
+  var pass=ClElementPass(generation: lease.generation, revision: lease.revision, root: lease.root, authored: lease.root, types: 4294967295, count: 0, next: 0, changed: 0, phase: 0)
+  if rows.len!=0 or lease.generation==0 or lease.rows>entries.len or lease.cells>cells.len: return pass
+  if checked.len!=0:
+    if checked.len<7: return pass
+    let loan=ct_checked_find(file: checked, generation: lease.generation)
+    if loan.status!=2 or loan.expanded!=lease.root: return pass
+    pass.authored=loan.file
+    pass.types=loan.types
+  if not cl_element_collect(lease:, edit entries:, edit links:, cells:, roots:, edit rows:):
+    while rows.len!=0: rows.pop()
+    return pass
+  pass.count=rows.len
+  pass.phase=1
+  return pass
+
+// One reply per request. A refusal discards the proposed replacement
+// and all its fallbacks. On success retain (span, name) in encounter
+// order even if the spelling stayed the same. Name is a job string ID.
+pub fn cl_element_reply(edit pass: ClElementPass, lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], edit rows: Arena[ClElementAttr], edit fallbacks: Arena[ClAttrFallback], index, replacement: u32, refused: bool, pairs: Slice[u32]) -> bool:
+  facets fuel
+  requires index<4294967295
+  if not cl_element_current(pass:, lease:) or index!=pass.next or index>=pass.count or rows.len!=pass.count: return false
+  if lease.rows>entries.len or lease.cells>cells.len: return false
+  var row=rows.at(index)
+  row.first=fallbacks.len
+  if not refused:
+    if pairs.len%2!=0: return false
+    if replacement!=4294967295:
+      let candidate=cs_attr_read(lease:, edit entries:, cells:, node: replacement)
+      if candidate.body!=replacement or candidate.value==row.attr.value: return false
+      if candidate.name!=row.attr.name or candidate.span!=row.attr.span or candidate.written!=row.attr.written: return false
+      row.replacement=replacement
+    for i in 0..<pairs.len/2:
+      let span=pairs[2*i]
+      let name=pairs[2*i+1]
+      if span>=lease.rows or entries.at(span).kind!=2 or name==4294967295 or not fallbacks.push(ClAttrFallback(span:, name:)):
+        while fallbacks.len>row.first: fallbacks.pop()
+        return false
+    row.count=pairs.len/2
+  rows[index]=row
+  if row.replacement!=4294967295: pass.changed+=1
+  pass.next+=1
+  return true
+
+// Clone only the mutable entry table. Redirect the Attr, never the old
+// expression, which can occur under another attribute or even a function.
+// Reject an ambiguous shared attribute instead of overwriting another use.
+fn cl_element_clone(edit lease: CsAstLease, entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], rows: Arena[ClElementAttr], edit dst: Arena[CsAstEntry]) -> bool:
+  facets fuel
+  var seen: Arena[u8]=arena_new(0)
+  let n=lease.rows
+  for i in 0..<n:
+    let item=entries.at(i)
+    if item.staged!=4294967295 or not dst.push(item) or not seen.push(0): return false
+  let count=rows.len
+  for i in 0..<count:
+    let row=rows.at(i)
+    let id=row.attr.node
+    if id>=n or seen.at(id)!=0: return false
+    seen[id]=1
+    if row.replacement==4294967295: continue
+    if not cs_ast_stage(lease:, edit entries: dst, generation: lease.generation, revision: lease.revision, node: id, replacement: row.replacement): return false
+  for i in 0..<count:
+    let id=rows.at(i).replacement
+    if id!=4294967295 and seen.at(id)!=0: return false
+  return cs_ast_commit(edit lease:, edit entries: dst, edit links:)
+
+pub fn cl_element_publish(edit pass: ClElementPass, edit lease: CsAstLease, entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], checked: Slice[u32], rows: Arena[ClElementAttr], edit dst: Arena[CsAstEntry]) -> bool:
+  facets fuel
+  if not cl_element_current(pass:, lease:) or pass.next!=pass.count or rows.len!=pass.count: return false
+  if dst.len!=0 or lease.rows>entries.len: return false
+  if pass.types!=4294967295:
+    if checked.len<7: return false
+    let loan=ct_checked_find(file: checked, generation: lease.generation)
+    if loan.status!=2 or loan.expanded!=pass.root or loan.file!=pass.authored or loan.types!=pass.types: return false
+  else if checked.len!=0: return false
+  if pass.changed!=0:
+    if not cl_element_clone(edit lease:, entries:, edit links:, rows:, edit dst:):
+      while dst.len!=0: dst.pop()
+      return false
+  pass.phase=2
+  return true

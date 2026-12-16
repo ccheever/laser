@@ -1,0 +1,204 @@
+// Play the adapter's part of the streaming head protocol from a packed
+// store, so that replay and mutation runs exercise it without Rust.
+fn web_surfaces_test_take(rows: Slice[u32], field, off: u64, w: u32) -> u64:
+	if field==0xffffffffffffffff: return 0
+	let f=as_u32(field)
+	let start=rows[f*2]
+	let count=rows[f*2+1]
+	if off>as_u64(count): return 0
+	let o=as_u32(off)
+	var n=count-o
+	if n>w: n=w
+	return (as_u64(start+o)<<32)|as_u64(n)
+
+fn web_surfaces_test_end(rows: Slice[u32], field, off: u64, w: u32) -> u8:
+	if field==0xffffffffffffffff: return 1
+	if off+as_u64(w)>=as_u64(rows[as_u32(field)*2+1]): return 1
+	return 0
+
+pub fn web_surfaces_test_drive(store: Slice[u8], rows: Slice[u32], count, css, w: u32, edit sink: Slice[u8], edit ends: Slice[u32]) -> i64:
+	facets fuel
+	var state: FixedArray[u64,32]=fixed_new()
+	var hold: FixedArray[u8,256]=fixed_new()
+	var work: FixedArray[u8,4096]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let frames=rows.len/2-2-3*count
+	if web_surfaces_head_start(count: as_u64(count), frames: as_u64(frames), css: as_u8(css), edit state: state.as_mut_slice())!=0: return -9
+	var at: u32=0
+	var channel: u32=0
+	var steps: u32=0
+	while web_surfaces_head_finished(state: state.as_slice())==0:
+		steps+=1
+		if steps>1000000: return -10
+		let a=web_surfaces_test_take(rows:, field: state[1], off: state[2], w:)
+		let b=web_surfaces_test_take(rows:, field: state[3], off: state[4], w:)
+		let flags=web_surfaces_test_end(rows:, field: state[1], off: state[2], w:)|(web_surfaces_test_end(rows:, field: state[3], off: state[4], w:)<<1)
+		let n=web_surfaces_head_step(a: store.tail(as_u32(a>>32)).take(as_u32(a&0xffffffff)), b: store.tail(as_u32(b>>32)).take(as_u32(b&0xffffffff)), ends: flags, edit state: state.as_mut_slice(), edit hold: hold.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n<0: return n
+		let next=as_u32(state[5])
+		if next<channel: return -9
+		while channel<next:
+			ends[channel]=at
+			channel+=1
+		if not web_surfaces_put(edit dst: sink, edit at:, text: dst.as_slice().take(as_u32(n))): return -1
+	while channel<4:
+		ends[channel]=at
+		channel+=1
+	// A finished protocol refuses another step.
+	if web_surfaces_head_step(a: b"", b: b"", ends: 3, edit state: state.as_mut_slice(), edit hold: hold.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return -11
+	return as_i64(at)
+
+// Compare the windowed head with the single call on the same fields.
+fn web_surfaces_test_same(store: Slice[u8], rows: Slice[u32], count, css, w: u32) -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,16384]=fixed_new()
+	var spans: FixedArray[u32,64]=fixed_new()
+	var one: FixedArray[u8,16384]=fixed_new()
+	var one_ends: FixedArray[u32,4]=fixed_new()
+	let n=web_emit_streaming_document_head(store:, rows:, count:, css:, edit scratch: scratch.as_mut_slice(), edit spans: spans.as_mut_slice(), edit dst: one.as_mut_slice(), edit ends: one_ends.as_mut_slice())
+	var many: FixedArray[u8,16384]=fixed_new()
+	var many_ends: FixedArray[u32,4]=fixed_new()
+	let m=web_surfaces_test_drive(store:, rows:, count:, css:, w:, edit sink: many.as_mut_slice(), edit ends: many_ends.as_mut_slice())
+	if n!=m: return false
+	if n<0: return true
+	for i in 0..<4:
+		if one_ends[i]!=many_ends[i]: return false
+	return one.as_slice().take(as_u32(n)).eq_at(0,many.as_slice().take(as_u32(m)))
+
+// Append text times times and record the field's span.
+fn web_surfaces_test_field(edit store: Slice[u8], edit at: u32, edit rows: Slice[u32], index: u32, parts: Slice[u8], times: u32) -> bool:
+	facets fuel
+	rows[index*2]=at
+	for i in 0..<times:
+		if not web_surfaces_put(edit dst: store, edit at:, text: parts): return false
+	rows[index*2+1]=at-rows[index*2]
+	return true
+
+fn web_surfaces_test_more(edit store: Slice[u8], edit at: u32, edit rows: Slice[u32], index: u32, parts: Slice[u8]) -> bool:
+	if not web_surfaces_put(edit dst: store, edit at:, text: parts): return false
+	rows[index*2+1]=at-rows[index*2]
+	return true
+
+// Long CSS with both style patterns and a two-byte scalar over the
+// boundaries at 512 and 1024, and a source with attribute escapes.
+pub fn test_web_surfaces_head_parts_style() -> bool:
+	facets fuel
+	var store: FixedArray[u8,8192]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var at: u32=0
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 0, parts: b"/&\"x", times: 300): return false
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 1, parts: b"a", times: 507): return false
+	if not web_surfaces_test_more(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 1, parts: b"</sTyLe>"): return false
+	for i in 0..<500:
+		if not web_surfaces_test_more(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 1, parts: b"b"): return false
+	if not web_surfaces_test_more(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 1, parts: b"<!--\xc3\xa9<!-"): return false
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 2, parts: b"https://a.b", times: 1): return false
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 3, parts: b"https://c:8", times: 1): return false
+	let s=store.as_slice().take(at)
+	if not web_surfaces_test_same(store: s, rows: rows.as_slice(), count: 0, css: 1, w: 512): return false
+	if not web_surfaces_test_same(store: s, rows: rows.as_slice(), count: 0, css: 1, w: 513): return false
+	if not web_surfaces_test_same(store: s, rows: rows.as_slice().take(6), count: 0, css: 1, w: 600): return false
+	if not web_surfaces_test_same(store: s, rows: rows.as_slice().take(4), count: 0, css: 0, w: 512): return false
+	// A refused origin after valid ones.
+	var bad: FixedArray[u32,8]=fixed_new()
+	for i in 0..<8:
+		bad[i]=rows[i]
+	bad[7]=bad[7]-1
+	bad[6]=bad[6]+1
+	var sink: FixedArray[u8,16]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	if web_surfaces_test_drive(store: s, rows: bad.as_slice(), count: 0, css: 1, w: 512, edit sink: sink.as_mut_slice(), edit ends: ends.as_mut_slice())!=-5: return false
+	return web_surfaces_test_same(store: s, rows: bad.as_slice(), count: 0, css: 1, w: 512)
+
+// Import fields longer than a window: specifiers and URLs share long
+// prefixes, two specifiers share a URL, and JSON and script escapes
+// straddle the window edges.
+pub fn test_web_surfaces_head_parts_imports() -> bool:
+	facets fuel
+	var store: FixedArray[u8,8192]=fixed_new()
+	var rows: FixedArray[u32,32]=fixed_new()
+	var at: u32=0
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 0, parts: b"/s", times: 1): return false
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 1, parts: b"", times: 0): return false
+	// Specifier 0, URL /zzz... and a digest with escapes at 510 to 514.
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 2, parts: b"k", times: 600): return false
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 3, parts: b"/z", times: 300): return false
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 4, parts: b"d", times: 508): return false
+	if not web_surfaces_test_more(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 4, parts: b"--><\"\\\x01\xe2\x80\xa8\xe2\x80\xa9end"): return false
+	// Specifier 1 shares the 600-byte prefix and ties on the URL.
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 5, parts: b"k", times: 601): return false
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 6, parts: b"/z", times: 300): return false
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 7, parts: b"last", times: 1): return false
+	// Specifier 2 sorts after both and its URL before theirs by one byte.
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 8, parts: b"l", times: 1): return false
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 9, parts: b"/z", times: 299): return false
+	if not web_surfaces_test_more(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 9, parts: b"/y"): return false
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 10, parts: b"\xc3\xa9", times: 300): return false
+	// A URL that is a proper prefix of another.
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 11, parts: b"m", times: 1): return false
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 12, parts: b"/z", times: 299): return false
+	if not web_surfaces_test_field(edit store: store.as_mut_slice(), edit at:, edit rows: rows.as_mut_slice(), index: 13, parts: b"p", times: 1): return false
+	let s=store.as_slice().take(at)
+	if not web_surfaces_test_same(store: s, rows: rows.as_slice().take(28), count: 4, css: 0, w: 512): return false
+	if not web_surfaces_test_same(store: s, rows: rows.as_slice().take(28), count: 4, css: 1, w: 700): return false
+	if not web_surfaces_test_same(store: s, rows: rows.as_slice().take(22), count: 3, css: 0, w: 512): return false
+	if not web_surfaces_test_same(store: s, rows: rows.as_slice().take(16), count: 2, css: 0, w: 512): return false
+	if not web_surfaces_test_same(store: s, rows: rows.as_slice().take(10), count: 1, css: 0, w: 1024): return false
+	// Unsorted or repeated specifiers are a malformed call.
+	var swap: FixedArray[u32,16]=fixed_new()
+	for i in 0..<16:
+		swap[i]=rows[i]
+	for i in 0..<6:
+		swap[4+i]=rows[10+i]
+		swap[10+i]=rows[4+i]
+	var sink: FixedArray[u8,16]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	if web_surfaces_test_drive(store: s, rows: swap.as_slice(), count: 2, css: 0, w: 512, edit sink: sink.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	for i in 0..<6:
+		swap[10+i]=rows[10+i]
+	return web_surfaces_test_drive(store: s, rows: swap.as_slice(), count: 2, css: 0, w: 512, edit sink: sink.as_mut_slice(), edit ends: ends.as_mut_slice())==-3
+
+// Malformed calls and loans.
+pub fn test_web_surfaces_head_parts_misuse() -> bool:
+	facets fuel
+	var state: FixedArray[u64,32]=fixed_new()
+	var short: FixedArray[u64,31]=fixed_new()
+	var hold: FixedArray[u8,256]=fixed_new()
+	var work: FixedArray[u8,4096]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	if web_surfaces_head_part()!=512 or web_surfaces_head_finished(state: short.as_slice())!=-3: return false
+	if web_surfaces_head_start(count: 0, frames: 0, css: 2, edit state: state.as_mut_slice())!=-3: return false
+	if web_surfaces_head_start(count: 0x100000000, frames: 0, css: 0, edit state: state.as_mut_slice())!=-3: return false
+	if web_surfaces_head_start(count: 0, frames: 0x100000000, css: 0, edit state: state.as_mut_slice())!=-3: return false
+	if web_surfaces_head_start(count: 0, frames: 0, css: 0, edit state: short.as_mut_slice())!=-3: return false
+	if web_surfaces_head_start(count: 0xffffffff, frames: 0xffffffff, css: 1, edit state: state.as_mut_slice())!=0: return false
+	if state[1]!=2+3*0xffffffff or state[3]!=0xffffffffffffffff: return false
+	if web_surfaces_head_start(count: 1, frames: 1, css: 0, edit state: state.as_mut_slice())!=0: return false
+	// The first request is the frame origin after one import.
+	if state[0]!=0 or state[1]!=5 or state[2]!=0 or state[3]!=0xffffffffffffffff: return false
+	let x=b"https://a"
+	if web_surfaces_head_step(a: x, b: b"", ends: 4, edit state: state.as_mut_slice(), edit hold: hold.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_head_step(a: x, b: b"", ends: 2, edit state: state.as_mut_slice(), edit hold: hold.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_head_step(a: x, b: b"", ends: 1, edit state: state.as_mut_slice(), edit hold: hold.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_head_step(a: x, b: b"", ends: 3, edit state: short.as_mut_slice(), edit hold: hold.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_head_step(a: x, b: b"", ends: 3, edit state: state.as_mut_slice(), edit hold: hold.as_mut_slice().take_mut(255), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_head_step(a: x, b: b"", ends: 3, edit state: state.as_mut_slice(), edit hold: hold.as_mut_slice(), edit work: work.as_mut_slice().take_mut(4095), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_head_step(a: x, b: b"", ends: 3, edit state: state.as_mut_slice(), edit hold: hold.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4095))!=-3: return false
+	// A state no call could write.
+	for i in 6..<28:
+		if i!=14 and i!=15:
+			let keep=state[i]
+			state[i]=0xffffffffffffffff
+			if web_surfaces_head_step(a: x, b: b"", ends: 3, edit state: state.as_mut_slice(), edit hold: hold.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+			state[i]=keep
+	state[0]=6
+	if web_surfaces_head_step(a: x, b: b"", ends: 3, edit state: state.as_mut_slice(), edit hold: hold.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	state[0]=18
+	if web_surfaces_head_step(a: x, b: b"", ends: 3, edit state: state.as_mut_slice(), edit hold: hold.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	state[0]=0
+	// A frame that is not complete in its window, then malformed UTF-8.
+	var long: FixedArray[u8,512]=fixed_new()
+	if web_surfaces_head_step(a: long.as_slice(), b: b"", ends: 2, edit state: state.as_mut_slice(), edit hold: hold.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_surfaces_head_step(a: b"https://\xff", b: b"", ends: 3, edit state: state.as_mut_slice(), edit hold: hold.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_surfaces_head_step(a: x, b: b"", ends: 3, edit state: state.as_mut_slice(), edit hold: hold.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return state[9]==1

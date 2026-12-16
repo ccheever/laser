@@ -1,6 +1,7 @@
 from pathlib import Path
 import os,shutil,json,subprocess,re
 from arms import assemble,replay
+import metal
 def dependencies(ref,work,run):
     gpu=work/"device-workspace"
     shutil.copytree(ref.parent,gpu,dirs_exist_ok=True,ignore=shutil.ignore_patterns("target"))
@@ -65,9 +66,10 @@ def consumers(gpu,link,run,adapted):
     import sys
     os.environ["CARGO_NET_OFFLINE"]="true"
     results={}
+    reason=metal.unavailable()
     for pkg,name in (("metal","bars"),("metal","no_translator"),("painter","memory_and_seeds")):
-        if pkg=="metal" and sys.platform!="darwin":
-            results[name]={"skipped":"requires macOS Metal"}
+        if reason and (pkg=="metal" or sys.platform=="darwin"):
+            results[name]=metal.skip(name,reason)
             continue
         args=["--offline","--locked","--manifest-path",gpu/"Cargo.toml","-p","exact-gpu-"+pkg,"--test",name]
         if adapted:
@@ -82,8 +84,9 @@ def consumers(gpu,link,run,adapted):
 
 def examples(gpu,link,run,adapted):
     import sys,hashlib
-    if sys.platform!="darwin":
-        return {name:{"skipped":"requires the macOS Metal bake"} for name in ("bake_measurements","matched_metal","matched_wgpu")}
+    reason=metal.unavailable()
+    if reason:
+        return {name:metal.skip(name,reason) for name in ("bake_measurements","matched_metal","matched_wgpu")}
     out=gpu/("baked_k" if adapted else "baked_stock")
     out.mkdir(exist_ok=True)
     results={}

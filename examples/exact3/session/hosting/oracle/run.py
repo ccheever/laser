@@ -30,7 +30,16 @@ def run(*args, cwd=build, fail=False):
     print(command, flush=True)
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
     if (p.returncode != 0) != fail:
-        raise RuntimeError(command+"\n"+(p.stdout+p.stderr)[-4000:])
+        log=build/"failed-command.log"
+        log.write_text(command+"\n"+p.stdout+"\n"+p.stderr)
+        names=[]
+        try:
+            data=json.loads(p.stdout)
+            names=[t["name"] for entry in data.get("entries",[]) for t in entry["tests"]
+                   if t["status"] in ("failed","invalidated")]
+        except (ValueError,KeyError,AttributeError):
+            pass
+        raise RuntimeError("\n".join([command,*names,"Full log "+str(log),(p.stdout+p.stderr)[-4000:]]))
     return p.stdout
 
 
@@ -39,7 +48,9 @@ def assemble():
     stage(build)
     chunks = []
     shutil.copy("../types.lsrk", build)
-    for path in Path("sources.order").read_text().split():
+    order=Path("sources.order").read_text().split()
+    assert {str(p) for p in Path("vendor/base").glob("*.lsrk")}=={p for p in order if p.startswith("vendor/base/")}
+    for path in order:
         if path.startswith("vendor/"):
             snapshot=sorted(Path("../../base/snapshot").glob("[0-9]*"))[-1]
             assert Path(path).read_bytes()==(snapshot/Path(path).name).read_bytes()
@@ -70,7 +81,7 @@ def test(code, negative=False):
     assert [(e["path"],e["status"]) for e in data["entries"]]==[("suite.lsrk","complete")]
     if negative:
         assert data["failed"] and not data["entry_errors"] and not data["fuel_exhausted"]
-        return
+        return [t["name"] for t in data["entries"][0]["tests"] if t["status"]=="failed"]
     assert data["ok"] and len(data["entries"])==1 and data["entries"][0]["status"]=="complete"
     assert data["passed"]==code.count("pub fn test_ses_")
     assert set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"}
@@ -99,7 +110,10 @@ def suite(code):
     for row in Path("oracle/seeds.tsv").read_text().splitlines():
         label, old, new=row.split("\t")
         assert code.count(old)==1, label
-        test(code.replace(old,new),True)
+        witnesses=test(code.replace(old,new),True)
+        assert witnesses,label
+        stage.setdefault("fault_witnesses",{})[label]=witnesses
+        print("refused",label,*witnesses,flush=True)
         stage["rejected"].append(label)
 
 

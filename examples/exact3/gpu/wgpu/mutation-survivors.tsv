@@ -10,3 +10,4 @@ execute.lsrk	50	<= to <	Both sampled comparisons give the same zero start at equ
 diagnostic.lsrk	85	< to <=	Unicode trimming removes a terminal CR before line processing, as in seed 1.	2
 directory.lsrk	23	< to <=	The equality branch already returned the slot, as in seed 1.	2
 execute.lsrk	110	> to >=	At equality assigning limit to n preserves the original count and byte size.	1
+platform.lsrk	66	< to <=	At equality returning available yields exactly default_limit. For unequal limits the condition is unchanged.	1

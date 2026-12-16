@@ -1,0 +1,104 @@
+// Admission selects either a whole-app compile, a compile with a design
+// overlay, or an isolated scratch app. Only the whole app has its own
+// Contract sources and can check params and package overlays.
+@export_abi
+pub fn cli_forma_admission(params, failed, packages: bool) -> bool:
+	return params or failed or packages
+
+// Scratch copy state [previous request, SVG index, SVG count, error].
+// Input kind 1 is package-confined. Missing assets are diagnosed by
+// lowering. A local read failure must remove the scratch directory first.
+@export_abi
+pub fn cli_forma_admission_with_overlay(edit state: Slice[u32], app, overlay: bool, packages: Slice[u8], result: u32) -> u32:
+	if state.len<4: return 15
+	let op=state[0]
+	var row=state[1]
+	let count=state[2]
+	if packages.len!=count or row>count or op>12 or (op>=5 and op<=9 and row==count): return 15
+	var next: u32=0
+	var asset=false
+	if op==0:
+		if app:
+			next=11
+			if overlay: next=10
+		else: next=1
+	else if op==1:
+		next=2
+	else if op==12:
+		if state[3]!=0: return 14
+		return 13
+	else if op==11:
+		if app: return 13
+		next=12
+	else if op==10:
+		next=11
+	else if (op==5 or op==6) and result!=0:
+		// Package read denied or the local path is not a file.
+		row+=1
+		asset=true
+	else if result!=0:
+		state[3]=op
+		next=12
+	else if op==4:
+		asset=true
+	else if op==9:
+		row+=1
+		asset=true
+	else if op==5:
+		next=8
+	else:
+		next=op+1
+	if asset:
+		if row==count: next=11
+		else if packages[row]!=0: next=5
+		else: next=6
+	state[0]=next
+	state[1]=row
+	return next
+
+// The caller lends raw path bytes and a presence bit for the optional
+// root. IDs refer to tuples of (asset path, SVG name, optional root).
+fn cli_fs_svg_cmp(data: Slice[u8], spans: Slice[u32], a,b: u32) -> i32:
+	facets fuel
+	for k in 0..<3:
+		let l=7*a+2*k
+		let r=7*b+2*k
+		if k==2:
+			if spans[l+2]<spans[r+2]: return -1
+			if spans[l+2]>spans[r+2]: return 1
+		let left=data.tail(spans[l]).take(spans[l+1])
+		let right=data.tail(spans[r]).take(spans[r+1])
+		let c=base_compare(a: left,b: right)
+		if c!=0: return c
+	return 0
+
+@export_abi
+pub fn cli_forma_svgs(data: Slice[u8], spans: Slice[u32], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if spans.len%7!=0: return -2
+	let n=spans.len/7
+	var count: u32=0
+	for i in 0..<n:
+		let p=i*7
+		if spans[p+6]>1: return -2
+		for k in 0..<3:
+			let j=p+2*k
+			let start=spans[j]
+			let length=spans[j+1]
+			if start>data.len or length>data.len-start: return -2
+			if k==1 and base_validate(data.tail(start).take(length))!=as_u64(length): return -2
+		var lo: u32=0
+		var hi=count
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if cli_fs_svg_cmp(data:,spans:,a: ids[mid],b: i)<0: lo=mid+1
+			else: hi=mid
+		if lo<count and cli_fs_svg_cmp(data:,spans:,a: ids[lo],b: i)==0: continue
+		if count==ids.len: return -1
+		var j=count
+		while j>lo:
+			ids[j]=ids[j-1]
+			j-=1
+		ids[lo]=i
+		count+=1
+	return as_i64(count)

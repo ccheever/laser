@@ -22,9 +22,11 @@ def campaign(destination, names):
             from link import dependencies
             (root/'semantics/oracle/prerequisites.lsrk').write_text(dependencies())
         path = dest/(group+'.tsv')
+        # Seed 57 samples both the first-region split and the overflow guard.
+        driver='python3 semantics/oracle/audit.py '+group
         cmd = [os.getenv('KMUTATE','kmutate'), name, '--root','..','--jobs','2',
-               '--seed','1','--max','40','--timeout','120','--out',str(path),
-               '--run','python3 semantics/oracle/audit.py '+group]
+               '--seed','57' if group=='topology' else '1','--max','40','--timeout','120','--out',str(path),
+               '--fast',driver,'--run',driver+' full']
         print('Seeding',name,flush=True)
         run = subprocess.run(cmd,cwd=root/'semantics',stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         print(run.stdout,flush=True)

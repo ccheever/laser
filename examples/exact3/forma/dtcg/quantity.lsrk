@@ -1,0 +1,74 @@
+// Return the next byte in the result on success. A typed error has
+// high word one and its message in err. Raw bytes are quoted in the
+// same form as the offending JSON value except for a numeric string.
+fn forma_dt_length(s: Slice[u8],at,pos: u32,edit stack: Slice[u32],edit err: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let tag=s.read_u32_le(at)
+	var x: f64=0.0
+	if tag==3:
+		let n=forma_dt_get(s:,at:,key: b"value")
+		let unit=forma_dt_str(s:,at:,key: b"unit")
+		if unit==0 or not forma_dt_numeric(s:,at: n):
+			return forma_dt_invalid(s:,at:,why: b"is no dimension",edit stack:,edit err:)
+		let p=forma_dt_amount(value: forma_dt_qty(s:,at: n),pos:,edit dst:)
+		return as_u64(forma_add(edit dst:,pos: p,s: s.tail(unit).take(forma_dt_len(s:,start: unit))))
+	if forma_dt_numeric(s:,at:): x=forma_dt_qty(s:,at:)
+	else if tag==6:
+		let end=s.read_u32_le(at+4)
+		let a=forma_skip(s:,start: at+8,stop: end)
+		let b=forma_trim(s:,start: a,end:)
+		let raw=s.tail(a).take(b-a)
+		let parsed=base_read_decimal(s: raw,single: false)
+		if parsed.status!=0: return as_u64(forma_add(edit dst:,pos:,s: raw))
+		x=f64_from_bits(parsed.bits)
+	else: return forma_dt_invalid(s:,at:,why: b"is no dimension",edit stack:,edit err:)
+	let p=forma_dt_amount(value: x,pos:,edit dst:)
+	return as_u64(forma_add(edit dst:,pos: p,s: b"px"))
+
+fn forma_dt_weight(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,12]=fixed_new()
+	var p: u32=0
+	for i in 0..<s.len:
+		if not forma_valpha(s[i]) and not forma_vdigit(s[i]): continue
+		if p>=12: return 0
+		buf[p]=forma_vlower(s[i])
+		p+=1
+	let word=buf.as_slice().take(p)
+	if forma_equal(a: word,b: b"thin") or forma_equal(a: word,b: b"hairline"): return 100
+	if forma_equal(a: word,b: b"extralight") or forma_equal(a: word,b: b"ultralight"): return 200
+	if forma_equal(a: word,b: b"light"): return 300
+	if forma_equal(a: word,b: b"regular") or forma_equal(a: word,b: b"normal") or forma_equal(a: word,b: b"book"): return 400
+	if forma_equal(a: word,b: b"medium"): return 500
+	if forma_equal(a: word,b: b"semibold") or forma_equal(a: word,b: b"demibold"): return 600
+	if forma_equal(a: word,b: b"bold"): return 700
+	if forma_equal(a: word,b: b"extrabold") or forma_equal(a: word,b: b"ultrabold"): return 800
+	if forma_equal(a: word,b: b"black") or forma_equal(a: word,b: b"heavy"): return 900
+	if forma_equal(a: word,b: b"extrablack") or forma_equal(a: word,b: b"ultrablack"): return 950
+	return 0
+
+fn forma_dt_number(s,ty: Slice[u8],at,pos: u32,edit stack: Slice[u32],edit err: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if forma_dt_numeric(s:,at:): return as_u64(forma_dt_amount(value: forma_dt_qty(s:,at:),pos:,edit dst:))
+	let leading=forma_equal(a: ty,b: b"lineHeights") or forma_equal(a: ty,b: b"lineHeight")
+	if leading and s.read_u32_le(at)==3:
+		let n=forma_dt_get(s:,at:,key: b"value")
+		let unit=forma_dt_str(s:,at:,key: b"unit")
+		if forma_dt_numeric(s:,at: n) and forma_dt_len(s:,start: unit)==1 and s[unit]==37:
+			return as_u64(forma_dt_amount(value: forma_dt_qty(s:,at: n)/100.0,pos:,edit dst:))
+		return forma_dt_invalid(s:,at:,why: b"is no line height as a number",edit stack:,edit err:)
+	if s.read_u32_le(at)!=6: return forma_dt_invalid(s:,at:,why: b"is no number",edit stack:,edit err:)
+	let end=s.read_u32_le(at+4)
+	let a=forma_skip(s:,start: at+8,stop: end)
+	let b=forma_trim(s:,start: a,end:)
+	let raw=s.tail(a).take(b-a)
+	let parsed=base_read_decimal(s: raw,single: false)
+	if parsed.status==0: return as_u64(forma_dt_amount(value: f64_from_bits(parsed.bits),pos:,edit dst:))
+	if leading and b>a and s[b-1]==37:
+		let stop=forma_trim(s:,start: a,end: b-1)
+		let pct=base_read_decimal(s: s.tail(a).take(stop-a),single: false)
+		if pct.status==0: return as_u64(forma_dt_amount(value: f64_from_bits(pct.bits)/100.0,pos:,edit dst:))
+	if ty.len>=10 and ty.eq_at(0,b"fontWeight"):
+		let weight=forma_dt_weight(s: raw)
+		if weight!=0: return as_u64(forma_check_count(edit dst:,pos:,n: as_u64(weight)))
+	let h=forma_add(edit dst: err,pos: 0,s: b"`")
+	let k=forma_add(edit dst: err,pos: h,s: raw)
+	return forma_dt_why(forma_add(edit dst: err,pos: k,s: b"` is no number"))

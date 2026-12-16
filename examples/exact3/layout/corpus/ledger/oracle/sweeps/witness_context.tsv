@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-witness_context.lsrk	7	1	>=	>	refused	2	requires target.len>=2
-witness_context.lsrk	11	1	<	<=	refused	1	for i in 0..<at+1:
-witness_context.lsrk	14	1	>	>=	refused	2	if depth>next or (i>0 and depth==0): return -2
-witness_context.lsrk	14	1	or	and	refused	2	if depth>next or (i>0 and depth==0): return -2
-witness_context.lsrk	14	1	depth>next or (i>0 and depth==0)	true	refused	2	if depth>next or (i>0 and depth==0): return -2
-witness_context.lsrk	14	1	and	or	refused	2	if depth>next or (i>0 and depth==0): return -2
-witness_context.lsrk	14	1	>	>=	refused	2	if depth>next or (i>0 and depth==0): return -2
-witness_context.lsrk	14	1	==	!=	refused	2	if depth>next or (i>0 and depth==0): return -2
-witness_context.lsrk	17	1	or	and	refused	2	if first>props.len or count>(props.len-first)/6: return -2
-witness_context.lsrk	17	1	first>props.len or count>(props.len-first)/6	false	refused	2	if first>props.len or count>(props.len-first)/6: return -2
-witness_context.lsrk	17	1	>	>=	refused	2	if first>props.len or count>(props.len-first)/6: return -2
-witness_context.lsrk	20	1	>	>=	refused	2	if depth>0: parent=path.at(depth-1)
-witness_context.lsrk	20	1	depth>0	true	refused	2	if depth>0: parent=path.at(depth-1)
-witness_context.lsrk	20	1	depth>0	false	refused	2	if depth>0: parent=path.at(depth-1)
-witness_context.lsrk	21	1	i==at	true	refused	2	if i==at:
-witness_context.lsrk	21	1	==	!=	refused	2	if i==at:
-witness_context.lsrk	26	1	==	!=	refused	2	if display==14: context=parent
-witness_context.lsrk	26	1	display==14	false	refused	2	if display==14: context=parent
-witness_context.lsrk	26	1	display==14	true	refused	2	if display==14: context=parent
-witness_context.lsrk	27	1	depth==path.len	true	refused	2	if depth==path.len:
-witness_context.lsrk	27	1	==	!=	refused	2	if depth==path.len:
-witness_context.lsrk	27	1	depth==path.len	false	refused	2	if depth==path.len:
-witness_context.lsrk	28	1	not path.push(context)	false	refused	3	if not path.push(context): return -1
-witness_context.lsrk	28	1	not	(removed)	refused	2	if not path.push(context): return -1
-witness_context.lsrk	39	1	dst.len<5	false	refused	2	if dst.len<5: return -1
-witness_context.lsrk	39	1	dst.len<5	true	refused	2	if dst.len<5: return -1
-witness_context.lsrk	40	1	or	and	refused	2	if nodes.len%8!=0 or ids.len!=nodes.len/8 or difference.len!=5: return -2
-witness_context.lsrk	40	1	!=	==	refused	3	if nodes.len%8!=0 or ids.len!=nodes.len/8 or difference.len!=5: return -2
-witness_context.lsrk	40	1	nodes.len%8!=0 or ids.len!=nodes.len/8 or difference.len!=5	true	refused	2	if nodes.len%8!=0 or ids.len!=nodes.len/8 or difference.len!=5: return -2
-witness_context.lsrk	40	1	nodes.len%8!=0 or ids.len!=nodes.len/8 or difference.len!=5	false	refused	2	if nodes.len%8!=0 or ids.len!=nodes.len/8 or difference.len!=5: return -2
+witness_context.lsrk	7	1	>=	>	refused	1	requires target.len>=2
+witness_context.lsrk	11	1	<	<=	refused	0	for i in 0..<at+1:
+witness_context.lsrk	14	1	>	>=	refused	1	if depth>next or (i>0 and depth==0): return -2
+witness_context.lsrk	14	1	or	and	refused	1	if depth>next or (i>0 and depth==0): return -2
+witness_context.lsrk	14	1	depth>next or (i>0 and depth==0)	true	refused	1	if depth>next or (i>0 and depth==0): return -2
+witness_context.lsrk	14	1	and	or	refused	1	if depth>next or (i>0 and depth==0): return -2
+witness_context.lsrk	14	1	>	>=	refused	1	if depth>next or (i>0 and depth==0): return -2
+witness_context.lsrk	14	1	==	!=	refused	1	if depth>next or (i>0 and depth==0): return -2
+witness_context.lsrk	17	1	or	and	refused	1	if first>props.len or count>(props.len-first)/6: return -2
+witness_context.lsrk	17	1	first>props.len or count>(props.len-first)/6	false	refused	1	if first>props.len or count>(props.len-first)/6: return -2
+witness_context.lsrk	17	1	>	>=	refused	1	if first>props.len or count>(props.len-first)/6: return -2
+witness_context.lsrk	20	1	>	>=	refused	1	if depth>0: parent=path.at(depth-1)
+witness_context.lsrk	20	1	depth>0	true	refused	1	if depth>0: parent=path.at(depth-1)
+witness_context.lsrk	20	1	depth>0	false	refused	1	if depth>0: parent=path.at(depth-1)
+witness_context.lsrk	21	1	i==at	true	refused	1	if i==at:
+witness_context.lsrk	21	1	==	!=	refused	1	if i==at:
+witness_context.lsrk	26	1	==	!=	refused	1	if display==14: context=parent
+witness_context.lsrk	26	1	display==14	false	refused	1	if display==14: context=parent
+witness_context.lsrk	26	1	display==14	true	refused	1	if display==14: context=parent
+witness_context.lsrk	27	1	depth==path.len	true	refused	1	if depth==path.len:
+witness_context.lsrk	27	1	==	!=	refused	1	if depth==path.len:
+witness_context.lsrk	27	1	depth==path.len	false	refused	1	if depth==path.len:
+witness_context.lsrk	28	1	not path.push(context)	false	refused	1	if not path.push(context): return -1
+witness_context.lsrk	28	1	not	(removed)	refused	1	if not path.push(context): return -1
+witness_context.lsrk	39	1	dst.len<5	false	refused	1	if dst.len<5: return -1
+witness_context.lsrk	39	1	dst.len<5	true	refused	1	if dst.len<5: return -1
+witness_context.lsrk	40	1	or	and	refused	1	if nodes.len%8!=0 or ids.len!=nodes.len/8 or difference.len!=5: return -2
+witness_context.lsrk	40	1	!=	==	refused	1	if nodes.len%8!=0 or ids.len!=nodes.len/8 or difference.len!=5: return -2
+witness_context.lsrk	40	1	nodes.len%8!=0 or ids.len!=nodes.len/8 or difference.len!=5	true	refused	1	if nodes.len%8!=0 or ids.len!=nodes.len/8 or difference.len!=5: return -2
+witness_context.lsrk	40	1	nodes.len%8!=0 or ids.len!=nodes.len/8 or difference.len!=5	false	refused	1	if nodes.len%8!=0 or ids.len!=nodes.len/8 or difference.len!=5: return -2
+witness_context.lsrk	42	1	or	and	refused	1	if d.node>=ids.len or d.edge==0 or d.mask>3: return -2
+witness_context.lsrk	42	1	>=	>	refused	1	if d.node>=ids.len or d.edge==0 or d.mask>3: return -2
+witness_context.lsrk	42	1	>	>=	refused	1	if d.node>=ids.len or d.edge==0 or d.mask>3: return -2
 witness_context.lsrk	42	1	or	and	refused	2	if d.node>=ids.len or d.edge==0 or d.mask>3: return -2
-witness_context.lsrk	42	1	>=	>	refused	3	if d.node>=ids.len or d.edge==0 or d.mask>3: return -2
-witness_context.lsrk	42	1	>	>=	refused	2	if d.node>=ids.len or d.edge==0 or d.mask>3: return -2
-witness_context.lsrk	42	1	or	and	refused	2	if d.node>=ids.len or d.edge==0 or d.mask>3: return -2
-witness_context.lsrk	45	1	status!=0	false	refused	2	if status!=0: return status
-witness_context.lsrk	45	1	status!=0	true	refused	2	if status!=0: return status
-witness_context.lsrk	47	1	not changes.push(d)	false	refused	2	if not changes.push(d): return -1
-witness_context.lsrk	54	1	w.change!=0	false	refused	2	if w.change!=0: dst[4]=0x100000000
-witness_context.lsrk	54	1	!=	==	refused	2	if w.change!=0: dst[4]=0x100000000
-witness_context.lsrk	54	1	w.change!=0	true	refused	2	if w.change!=0: dst[4]=0x100000000
+witness_context.lsrk	45	1	status!=0	false	refused	1	if status!=0: return status
+witness_context.lsrk	45	1	status!=0	true	refused	1	if status!=0: return status
+witness_context.lsrk	47	1	not changes.push(d)	false	refused	1	if not changes.push(d): return -1
+witness_context.lsrk	54	1	w.change!=0	false	refused	1	if w.change!=0: dst[4]=0x100000000
+witness_context.lsrk	54	1	!=	==	refused	1	if w.change!=0: dst[4]=0x100000000
+witness_context.lsrk	54	1	w.change!=0	true	refused	1	if w.change!=0: dst[4]=0x100000000

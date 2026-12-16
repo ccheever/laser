@@ -148,3 +148,22 @@ pub fn test_lc_short_escape() -> bool:
 		if ok!=(i==0): return false
 		if ok and not dst.as_slice().eq_at(0,b"\x5cu{7f}"): return false
 	return true
+
+pub fn test_lc_members() -> bool:
+	facets fuel
+	var flags: FixedArray[u8, 3000]=fixed_new()
+	var seeds: FixedArray[u64, 2]=fixed_new()
+	if lc_ledger_members(corpus: 14, set_id: 0, flags: flags.as_slice(), edit seeds: seeds.as_mut_slice())!= -2: return false
+	if lc_ledger_members(corpus: 0, set_id: 2, flags: flags.as_slice(), edit seeds: seeds.as_mut_slice())!= -2: return false
+	if lc_ledger_members(corpus: 0, set_id: 1, flags: flags.as_slice().take(2999), edit seeds: seeds.as_mut_slice())!= -2: return false
+	if lc_ledger_members(corpus: 0, set_id: 1, flags: flags.as_slice(), edit seeds: seeds.as_mut_slice())!=0: return false
+	flags[0]=1
+	flags[2999]=1
+	if lc_ledger_members(corpus: 0, set_id: 1, flags: flags.as_slice(), edit seeds: seeds.as_mut_slice().tail_mut(1))!= -1: return false
+	if lc_ledger_members(corpus: 0, set_id: 1, flags: flags.as_slice(), edit seeds: seeds.as_mut_slice())!=2: return false
+	if seeds[0]!=3000 or seeds[1]!=5999: return false
+	flags[499]=1
+	if lc_ledger_members(corpus: 13, set_id: 0, flags: flags.as_slice(), edit seeds: seeds.as_mut_slice())!=2: return false
+	if seeds[0]!=18000 or seeds[1]!=18499: return false
+	flags[1]=2
+	return lc_ledger_members(corpus: 1, set_id: 0, flags: flags.as_slice().take(500), edit seeds: seeds.as_mut_slice())== -2

@@ -7,6 +7,7 @@ group = Path(__file__).resolve().parents[1]
 core = group.parent
 sys.path.insert(0, str(core / 'oracle'))
 from base.wire_provider import source
+from base.recording_provider import source as recorder
 from shared import directory, internal, with_meter
 
 
@@ -47,6 +48,12 @@ def providers():
     # The single-file build needs the executable wire projection too.
     # The shared argwire sibling imports gd_describe from data_codec.
     sources.append(source(core, False))
+    if directory/'recording.lsrk' in chosen:
+        # GcEntity already comes from types.lsrk in base/join.
+        ops = recorder(core).replace('pub fn ', 'fn ').replace('pub record ', 'record ')
+        entity = re.search(r'^record GcEntity:.*\n(?:\t.*\n)+', ops, re.M)[0]
+        assert entity in ''.join(sources)
+        sources.append(ops.replace(entity, ''))
     sources.extend(internal(p) for p in exports if p in chosen)
     for path in local:
         body = path.read_text()
@@ -56,7 +63,7 @@ def providers():
     result = ''.join(sources)
     symbols = declarations(result)
     assert len(symbols) == len(set(symbols)), sorted({n for n in symbols if symbols.count(n)>1})
-    for name in ('gd_describe','gc_wire_decode','gc_calls_setup','gc_game_register_shape'):
+    for name in ('GsPresentWork','gd_describe','gc_wire_decode','gc_calls_setup','gc_game_register_shape'):
         assert symbols.count(name) == 1, name
     print('Content shared providers:', *(p.stem for p in exports if p in chosen), file=sys.stderr)
     return result

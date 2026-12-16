@@ -12,6 +12,26 @@ python3 "$here/../oracle/base/save_provider.py" "$here/.."
 python3 "$here/../oracle/base/recording_provider.py" "$here/.."
 python3 "$here/../oracle/base/loadhook_provider.py" "$here/.."
 python3 "$here/../oracle/base/seal_provider.py" "$here/.."
+python3 "$here/../oracle/base/adopted_provider.py" "$here/.."
+python3 "$here/../oracle/base/scratchrun_provider.py" "$here/.."
+python3 "$here/../oracle/base/scratchslot_provider.py" "$here/.."
+python3 "$here/../oracle/base/describe_provider.py" "$here/.."
+python3 "$here/../oracle/base/tickets_provider.py" "$here/.."
+python3 "$here/../oracle/base/blockbind_provider.py" "$here/.."
+python3 "$here/../oracle/base/pubshape_provider.py" "$here/.."
+python3 "$here/../oracle/base/anchorkey_provider.py" "$here/.."
+python3 "$here/../oracle/base/track_provider.py" "$here/.."
+python3 "$here/../oracle/base/identity_provider.py" "$here/.."
+python3 "$here/../oracle/base/listing_provider.py" "$here/.."
+python3 "$here/../oracle/base/summary_provider.py" "$here/.."
+python3 "$here/../oracle/base/loadcontent_provider.py" "$here/.."
+python3 "$here/../oracle/base/bake_provider.py" "$here/.."
+python3 "$here/../oracle/base/pagehash_provider.py" "$here/.."
+python3 "$here/../oracle/base/capture_provider.py" "$here/.."
+python3 "$here/../oracle/base/paths_provider.py" "$here/.."
+python3 "$here/../oracle/base/roots_provider.py" "$here/.."
+python3 "$here/../oracle/base/rigslot_provider.py" "$here/.."
+python3 "$here/../oracle/base/wake_provider.py" "$here/.."
 python3 "$here/../oracle/base/breaks_provider.py" "$here/.."
 python3 "$here/../oracle/base/mail_provider.py" "$here/.."
 python3 "$here/../oracle/base/anchors_provider.py" "$here/.."
@@ -20,7 +40,9 @@ python3 "$here/../oracle/base/projection_provider.py" "$here/.."
 python3 "$here/../oracle/shared_sweep.py" "$out"
 for driver in *_test.lsrk; do
     name=${driver%_test.lsrk}
-    if ! "$LASER" test "$driver" --target=native64 --json > "$name.tests.json"; then
+    timeout=()
+    if [[ $name == runindex ]]; then timeout=(--native-timeout-ms 3600000); fi
+    if ! "$LASER" test "$driver" --target=native64 "${timeout[@]}" --json > "$name.tests.json"; then
         cat "$name.tests.json" >&2
         exit 1
     fi

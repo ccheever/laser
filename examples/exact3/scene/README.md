@@ -2,8 +2,8 @@
 
 This is the interface plan for the pinned exact-scene package, including
 the image catalogue. Of 46 reference files, seven have complete counterparts,
-five test files are replayed, 16 are partial and 18 are untouched.
-No file has passed integration. Check [coverage.csv](coverage.csv) for implemented
+six test files are replayed, 16 are partial and 17 are untouched.
+No file has earned rung 3. Check [coverage.csv](coverage.csv) for implemented
 parts. Rust remains the shipping owner for all 33 dependants. The Rust
 oracle under oracle/ is test scaffolding only.
 
@@ -61,6 +61,8 @@ entry points where the prototype uses a different representation.
 
 | Operation | Implemented interface and ownership |
 |---|---|
+| Check a publication | `scene_publication` reads held and proposed headers, roots, table spellings and removals. It checks revision order, reports exact Rust diagnostics and identifies drawing and empty changes. `scene_membership` stages a sorted removal map, checks held generations and returns node IDs in order. Rust lends generation values from the held map and still commits the full transaction. |
+| Count covered-page visits | `scene_visit` walks ordered box runs in the authored-inert test. K derives the covered entry, counts visits before pruning and checks the first hit in reverse paint order. The fixtures have integral coordinates, no scroll or clip and depth at most three. |
 | Apply a core change | `scene_apply` consumes a packet, an immutable held node array and a text arena. K checks and stages the next arrays. Publish both on status zero, discard both otherwise. A short loan returns 25. An unsupported side removal returns 26. |
 | Read a target | `scene_item` and `scene_resolve` read published slots. `scene_resolve_entries` additionally consumes navigation coverage and modal effects. Refusals identify cause, without Rust message formatting. |
 | Tier and affected nodes | `scene_tier` reads kind, flags, host and paint, clip and order facts. `scene_raising` emits IDs in table order, upserts before removals. |
@@ -124,15 +126,18 @@ stock Rust rlibs offline, joins the K sources in oracle/join.py order,
 runs the three-arm replay, verifies both targets with Lean and runs the
 native comparison, Wasm and mutations. Finally it installs forwarding
 bodies in a scratch copy of the Rust tree and runs exact-scene, exact-scene-images and
-exact-painted tests. A failing integration target makes the command exit
-nonzero. The evidence file is updated before that exit. Logs are named
+exact-painted tests. A second scratch tree runs the same suites against stock
+Rust. Any difference in outcomes by test name, a build failure or a missing
+binding fails the check. Matching stock failures stay visible with their
+original status in evidence. They confer no integrated credit. Logs are named
 in [evidence.json](evidence.json) and live in scratch. The separate
 `./check.sh bench` path prints one table-mask workload and leaves check
 evidence alone.
 
 The adapter redirects the reorder parser, image styles, roles, Node key,
 runtime table masks, core tier reads, sparse pixel grid, native stack
-selection, retained navigation, native inert queries and all three row-pair paths. In the scratch build both scene
+selection, retained navigation, native inert queries, publication and
+generation checks and all three row-pair paths. In the scratch build both scene
 packages use K layout, vector, native and wire generators. The adapter
 retains generated Rust type declarations, replaces generated codec
 implementations with ABI calls and converts results back to Rust types.
@@ -149,9 +154,9 @@ Linear candidate searches and shifts in the sorted
 entry relations can still take quadratic work. Those rows are partial.
 The const mask entry point remains Rust.
 
-The scaffold is excluded from coverage. There are 4,230 lines directly
+The scaffold is excluded from coverage. There are 5,143 lines directly
 under oracle/ including the recorders, K replay driver and check scripts,
-917 under oracle/adapter/ and 15 in check.sh. The vendored base files
+1,098 under oracle/adapter/ and 15 in check.sh. The vendored base files
 are unchanged from snapshot 007, recorded in vendor/base/SNAPSHOT. The exact-schema
 payload declarations are pinned in vendor/schema/SNAPSHOT.
 The original pixel tests remain as additional checks. All three original
@@ -202,7 +207,10 @@ indexing separately on strided visits with no spare capacity.
 
 The vector catalogue is a projection over the caller's immutable schema.
 Its input carries mode, flavor, nine version triples (presence, low, high),
-then the five counted row groups described in vector_build.lsrk. The
+then six counted row groups including observations. A second loan holds
+counted UTF-8 bytes for names and features. K matches replacement names,
+image roles and feature strings directly. Modes 3 through 5 implement
+the runtime vector, filter and reader projections over six Cargo flags. The
 result replaces the first five triples and supplies a counted sequence of
 (row slot, field suffix) pairs for each group. Unmentioned fields and
 groups still resolve against the input. The image feature override is
@@ -234,7 +242,7 @@ portable and native configurations.
 ## Independent checks
 
 The recorder resolves Rust libraries from the current Cargo JSON messages.
-Each of the 28 packets in oracle/vectors/ is compared byte for byte with a
+Each of the 30 groups in oracle/vectors/ is compared byte for byte with a
 fresh Rust recording. The K-only build uses the committed K declarations
 and needs neither a Rust tree nor the oracle packets. The joined source
 audit rejects duplicate names, unresolved calls and the known unsafe
@@ -246,11 +254,18 @@ insertion, arbitrary tag bytes, control characters, UTF-8 damage and
 padding changes. One million typed motion inputs also compare raw and
 base64 encoding, including concurrent validation errors. Role tests
 cover both catalogues. Whitespace, case mappings and Rust string Debug
-escape classification are checked for every Unicode scalar. Computed NaNs compare by class in
-the frame comparison. Other frame values, including signed zeros, and
-wire payloads compare bit for bit. The codecs preserve transmitted bits.
+escape classification are checked for every Unicode scalar. Grid comparisons
+include 567 edge combinations and compare all result bits, including
+NaNs and signed zeros. The codecs preserve transmitted bits. On the host
+a Rust probe measures all four zero ties and compares the positive-zero
+second operand used by shadow blur with K. Two opposite combinations
+of overflow checks and debug assertions exercise counter rollover and
+the state of the Cell after a caught panic. Growth tests use integer
+capacities at the binding limit without allocating multi-gigabyte buffers.
+Fields larger than one u32 loan still require chunking.
+
 The skip runner mutates every exported scene binding one at a time.
-Nineteen bindings have direct differential probes. The other 31 have
+Nineteen bindings have direct differential probes. The other 33 have
 a clean control and targeted ABI checks including source bytes from
 Rust, successful calls and refusals. Each skipped call must be reached
 and fail a check. The Cargo overlay separately checks the reviewed
@@ -260,27 +275,45 @@ supplementary Cargo example. That example calls the forwarded input
 counter and image-style constructor, which the stock tests leave idle.
 See [the audit response](AUDIT-RESPONSE.md) for limitations.
 
-To repeat a sampled mutation run from this directory, set TMPDIR to a
-writable build directory and use a module name from oracle/fault.py.
+Before compilation the integration build checks the reviewed overlay.
+For each of 43 foreign call sites it separately stages a stock method
+or source family and a version retaining the call and substituting the
+stock result. Both must fail at source admission. These are structural
+controls. They stop before Rust type checking, so they cannot establish
+that a substituted body would compile or execute. The successful-call
+trace and the early-return tests provide separate runtime checks.
+
+## Mutation evidence
+
+The fixed controls in mutation-fixed.json bind each original K file,
+clean joined tests, vectors embedded in the replay and changed program
+to the scripts, compiler pin and every vendor file. The driver runs
+changed controls in at most two workers. Use `--record` with
+oracle/mutate.py in the prepared scene-check directory to retain new
+failures after a review. The evidence separates execution and reuse.
+
+The independent samples in mutation-inputs.json are checked by SHA-256.
+For example, after preparing the Rust artifacts, repeat the grid sweep
+from this directory with a writable temporary directory.
 
 ```bash
-module=entry_index
-kmutate "$module.lsrk" --root . --max 4 --jobs 1 --seed 1 \
-    --run "python3 oracle/fault.py $module"
+kmutate pixel_grid.lsrk --root . --max 40 --jobs 2 --seed 1 \
+    --fast 'python3 oracle/fault.py pixel_grid' \
+    --run 'bash oracle/grid-compare.sh' --out "$TMPDIR/grid.tsv"
 ```
 
-This replays the selected committed packets and tests, including their
-transitive K declarations. The sample is separate from the fixed mutants
-in check.sh. The sample does not exhaust the possible mutations.
-See mutation-survivors.tsv for equivalent changes.
+The same pattern uses publication, walk, schema and visit comparison
+scripts for publication, walk_stub, vector_build and authored_inert_work.
+For these five modules the latest samples supersede earlier results.
+Of 200 seeded changes, 184 were rejected and 16 have equivalence notes
+in mutation-survivors.tsv. The tests for the five modules run first
+against fixed vectors. Only survivors reach the native comparison or,
+for the fixed covered-page fixture, Wasm replay.
 
-The Update 7 sample in mutation-update7.tsv supersedes the corresponding
-rows of mutation-audit.tsv. The latter records the Update 5 sample at
-91ed8193ec878057442a32463ff2c33e4a7b57be. The new sample uses
-3214567e49a7c269f30b969994aa3e2fde1541a2 with the same seed and
-12 changes for presented_stack, eight for pixel_grid and four for the
-payload vectors. The earlier combined
-sample in mutation-sample.tsv records the former and
-replacement tokens and the source at the sampled revision. It covers
-28 authored implementation modules. The record-only declarations,
-test modules and unmodified vendor snapshots are outside this sample.
+The retained stack and payload samples in mutation-update7.tsv use
+3214567e49a7c269f30b969994aa3e2fde1541a2. The 23 remaining historical
+samples from mutation-audit.tsv use Update 5 at
+91ed8193ec878057442a32463ff2c33e4a7b57be. They were kept at their
+original pin. The manifest records current replay hashes for invalidation
+alongside those historical results. It cannot retroactively attest the
+old scripts. mutation-sample.tsv is retained for historical comparison.

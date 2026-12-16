@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/gallery.rs,1339,src,untouched,0,,gallery
-contract/cli/src/gallery/inert.rs,534,src,untouched,0,,gallery
-contract/cli/src/previews.rs,986,src,untouched,0,,gallery
-contract/cli/tests/it/gallery.rs,1398,test,untouched,0,,gallery
-contract/cli/tests/it/visual.rs,212,test,untouched,0,,gallery
+contract/cli/src/gallery.rs,1339,src,partial,2,catalog.lsrk cells.lsrk gallery.lsrk generate.lsrk placement.lsrk,K interns strings and OS components and owns cell differences and retries. Rust owns package placement and source construction and filesystem and git calls.
+contract/cli/src/gallery/inert.rs,534,src,partial,2,bindings.lsrk inert.lsrk handler.lsrk actions.lsrk events.lsrk role_support.lsrk,K collects signatures and reserves names and renders sorted declarations. Rust projects syntax and retains the output buffers.
+contract/cli/src/previews.rs,986,src,partial,2,options.lsrk previews.lsrk inspection.lsrk,K folds option lists and messages and inspects frames. Rust retains synthetic syntax and compilation and boot and layout and serde_json output.
+contract/cli/tests/it/gallery.rs,1398,test,replayed,2,catalog.lsrk placement.lsrk,All 19 cases reached K destination checks in 33 calls. Rust still orchestrates generation.
+contract/cli/tests/it/visual.rs,212,test,replayed,2,../driver/compile.lsrk ../driver/unresolved.lsrk ../shared/compile_call.lsrk,All 9 cases drove K compile dispatch in 39 calls. Rust owns analysis and lowering and bake and the runner.

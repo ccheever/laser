@@ -1,6 +1,7 @@
 //! Full caller comparison. Built against stock and the adapter separately.
 #[cfg(meter)]
 mod memory;
+mod inline_bench;
 use exact_layout::*;
 use exact_text::{
     items::Items,
@@ -55,6 +56,10 @@ fn main() {
     let settings=|direction|Settings {width:LayoutUnit::from_f64(320.,Rounding::Trunc).unwrap(),direction,..Default::default()};
     let make=|items:&Items,direction|Prepared::new(items,&styles,settings(direction),&mut DeterministicShaper::default()).unwrap();
     let prepared:Vec<_>=inputs.iter().map(|(items,direction)|make(items,*direction)).collect();
+    let edges = inline_bench::edges();
+    let text_edges = boxed_text();
+    let lay_out_boxes = || make(black_box(&text_edges),Direction::Ltr)
+        .layout(&mut DeterministicShaper::default(), None);
     let mut placed = Items::plain("x");
     for index in 0..512usize {
         let pos = 1 + 2 * index;
@@ -75,6 +80,12 @@ fn main() {
             writeln!(flow, "{:?}", Items::plain(dirty).items()).unwrap();
         }
         flow.flush().unwrap();
+        let edge_lines = lay_out_boxes();
+        assert!(edge_lines.len() > 1);
+        std::fs::write(format!("{path}.boxes"), format!("{:?}", edge_lines)).unwrap();
+        let nested = nested_boxes(&edges);
+        assert_eq!(nested.items().len(), edges.len()+64);
+        std::fs::write(format!("{path}.nested"), format!("{:?}", nested.items())).unwrap();
         let mut detail=std::io::BufWriter::new(std::fs::File::create(format!("{path}.detail")).unwrap());
         let mut sh=DeterministicShaper::default();
         for p in &prepared {
@@ -103,7 +114,7 @@ fn main() {
         start.elapsed().as_nanos()
     };
     println!(
-        "{result} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+        "{result} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
         cancellation(2048, 0),
         cancellation(8192, 33),
         cancellation(65536, 257),
@@ -135,8 +146,12 @@ fn main() {
             black_box(black_box(p).measure_block(offer,Some(&mut DeterministicShaper::default())));
         }),
         section(|| { black_box(edit_trace()); }),
-        section(|| { black_box(black_box(&end_walk).layout(&mut DeterministicShaper::default(),None)); })
+        section(|| { black_box(black_box(&end_walk).layout(&mut DeterministicShaper::default(),None)); }),
+        section(|| { black_box(nested_boxes(black_box(&edges))); }),
+        section(|| { black_box(lay_out_boxes()); })
     );
+    #[cfg(owner_meter)]
+    memory::require_owners(0b111100); // paragraph, store, direction and CSS
 }
 
 // Include item collection, preparation creation, cancellation before the
@@ -214,4 +229,46 @@ fn edit_trace() -> exact_text::edit::ParagraphState {
         black_box(state.apply(change,&mut shaper,None).unwrap());
     }
     state
+}
+
+fn nested_boxes(edges: &[(bool, u32, u32, bool)]) -> Items {
+    use exact_text::items::ItemKind;
+    let mut items = Items::default();
+    let z = LayoutUnit::ZERO;
+    for (i, &(open, index, generation, paint_only)) in edges.iter().enumerate() {
+        let node = NodeKey { index, generation };
+        let kind = if open {
+            ItemKind::InlineBoxStart {
+                node, direction: Direction::Ltr, continuation: false,
+                padding_start: z, border_start: z, margin_start: z,
+                vertical_align: Default::default(), paint_only,
+            }
+        } else {
+            ItemKind::InlineBoxEnd {
+                node, padding_end: z, border_end: z, margin_end: z,
+            }
+        };
+        items.push(kind, i..i+1, 0);
+    }
+    items
+}
+
+fn boxed_text() -> Items {
+    use exact_text::items::ItemKind;
+    let mut input = Items::default();
+    let z = LayoutUnit::ZERO;
+    for i in 0..128usize {
+        let node = NodeKey {index:i as u32, generation:1};
+        let offset = i*5;
+        input.push(ItemKind::InlineBoxStart {
+            node, direction:Direction::Ltr, continuation:false, padding_start:z,
+            border_start:z, margin_start:z, vertical_align:Default::default(), paint_only:i%3==0,
+        }, offset..offset, 0);
+        input.push_text("a bc ", offset, 0);
+        let end = offset+5;
+        input.push(ItemKind::InlineBoxEnd {
+            node, padding_end:z, border_end:z, margin_end:z,
+        }, end..end, 0);
+    }
+    input
 }

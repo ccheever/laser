@@ -1,0 +1,79 @@
+// provider ../core/convert.lsrk
+
+// One preflighted graphics descriptor. Widths are checked before any
+// output. Bindings partition the attributes in their original slot order.
+fn gv_objects_vertex_rows(edit q: Slice[u64], slots: u32) -> u32:
+	var base=40+3*slots
+	var total: u64=0
+	for i in 0..<slots:
+		if q[42+3*i]>q[1]-total: return 2
+		total+=q[42+3*i]
+	if total!=q[1]: return 2
+	for i in 0..<slots:
+		let at=40+3*i
+		let count=as_u32(q[at+2])
+		let stride=as_u32(q[at])
+		q[at+2]=as_u64(gv_convert(kind: 3, value: as_u32(q[at+1])))
+		q[at+1]=as_u64(stride)
+		q[at]=as_u64(i)
+		for j in 0..<count:
+			q[base+1]=as_u64(i)
+			q[base+2]=as_u64(gv_convert(kind: 2, value: as_u32(q[base+2])))
+			q[base+3]=as_u64(as_u32(q[base+3]))
+			base+=4
+	return 0
+
+fn gv_objects_blend_rows(edit q: Slice[u64], base, targets: u32) -> bool:
+	var constant=false
+	for i in 0..<targets:
+		let at=base+9*i
+		q[at]=as_u64(gv_convert(kind: 0, value: as_u32(q[at])))
+		if q[at+2]==0:
+			for j in 3..<9: q[at+j]=0
+			continue
+		for j in 3..<9:
+			let tag=as_u32(q[at+j])
+			if j==5 or j==8: q[at+j]=as_u64(gv_convert(kind: 10, value: tag))
+			else:
+				if tag==10 or tag==11: constant=true
+				q[at+j]=as_u64(gv_convert(kind: 9, value: tag))
+	return constant
+
+@export_abi
+pub fn gv_objects_pipeline(edit q: Slice[u64]) -> u32:
+	if q.len<40: return 3
+	let room=as_u64(q.len-40)
+	if q[0]>room/3 or q[1]>room/4 or q[2]>room/9: return 3
+	let offset=3*q[0]+4*q[1]
+	if offset+9*q[2]>room: return 3
+	if gv_objects_vertex_rows(edit q:, slots: as_u32(q[0]))!=0: return 2
+	let constant=gv_objects_blend_rows(edit q:, base: 40+as_u32(offset), targets: as_u32(q[2]))
+	for i in 17..<40: q[i]=0
+	q[17]=as_u64(gv_convert(kind: 4, value: as_u32(q[8])))
+	q[18]=q[9]
+	q[19]=1
+	q[20]=1
+	q[21]=as_u64(gv_convert(kind: 5, value: as_u32(q[10])))
+	q[22]=as_u64(gv_convert(kind: 6, value: as_u32(q[11])))
+	q[23]=1065353216
+	if q[3]!=0:
+		if q[6]!=0 or (q[7]&2147483647)!=0: q[24]=1
+		q[25]=as_u64(f32_to_bits(f64_to_f32(i32_to_f64(as_i32(as_u32(q[6]))))))
+		q[26]=q[7]
+		if q[4]!=0 or q[5]!=7: q[27]=1
+		q[28]=q[4]
+		q[29]=as_u64(gv_convert(kind: 8, value: as_u32(q[5])))
+		if q[13]==0: q[37]=as_u64(gv_convert(kind: 0, value: 4))
+	q[30]=as_u64(gv_convert(kind: 1, value: as_u32(q[12])))
+	q[32]=2
+	q[34]=1
+	if constant or q[16]!=0:
+		q[32]=3
+		q[35]=4
+	if q[16]!=0:
+		q[31]=4294967295
+		q[32]=4
+		q[36]=8
+	if q[14]!=0: q[38]=q[15]
+	q[39]=q[13]
+	return 0

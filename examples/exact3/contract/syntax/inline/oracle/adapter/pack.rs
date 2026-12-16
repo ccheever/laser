@@ -1,14 +1,23 @@
 // Temporary representation of the normalized workspace. The K functions
 // own allocation after this input prefix and may replace entire subtrees.
+const WORD_LIMIT:usize=u32::MAX as usize;
+fn checked_count(n:usize)->u64 {
+    u32::try_from(n).expect("inline count exceeds the K loan").into()
+}
+fn grow_loan(n:usize)->usize {
+    assert!(n<WORD_LIMIT,"inline workspace exhausted");
+    n.saturating_mul(2).min(WORD_LIMIT)
+}
 struct Doc(Vec<u64>);
 impl Doc {
     fn new() -> Self { Self(vec![2, 0]) }
     fn row(&mut self, k:u64, t:u64, fields:&[u64]) -> u64 {
-        let p=self.0.len() as u64;
-        let n=fields.len() as u64;
+        let p=checked_count(self.0.len());
+        let n=checked_count(fields.len());
+        assert!(p+5+n<=u64::from(u32::MAX),"inline row exceeds the K loan");
         self.0.extend([k,t,n,n,p+5]);
         self.0.extend(fields);
-        self.0[0]=self.0.len() as u64;
+        self.0[0]=checked_count(self.0.len());
         p
     }
     fn fields(&self,id:u64) -> &[u64] {
@@ -20,10 +29,12 @@ impl Doc {
     fn put<T:Wire>(&mut self,x:&T)->u64 { x.put(self) }
     fn get<T:Wire>(&self,id:u64)->T { T::get(self,id) }
     fn list<T:Wire>(&mut self, items:&[T])->u64 {
+        checked_count(items.len());
         let fields: Vec<_>=items.iter().map(|x|x.put(self)).collect();
         self.row(1,0,&fields)
     }
     fn text(&mut self, s:&str)->u64 {
+        checked_count(s.len());
         self.row(7,0,&s.bytes().map(u64::from).collect::<Vec<_>>())
     }
 }
@@ -67,8 +78,8 @@ impl Wire for Span {
     }
     fn get(d:&Doc,id:u64)->Self {
         let a=d.fields(id);
-        let mut s=Span::at(a[0] as u32,a[1] as u32,a[2] as u32,a[3] as u32);
-        s.expression=std::num::NonZeroU32::new(a[4] as u32);
+        let mut s=Span::at(a[0].try_into().unwrap(),a[1].try_into().unwrap(),a[2].try_into().unwrap(),a[3].try_into().unwrap());
+        s.expression=std::num::NonZeroU32::new(a[4].try_into().unwrap());
         s
     }
 }

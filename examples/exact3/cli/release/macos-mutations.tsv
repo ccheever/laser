@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+macos.lsrk	20	1	info[1]!=0	false	refused	5	if info[1]!=0: xcli_p_b(edit d:,edit p:,s: b",\"flavor\":\"release\"")
+macos.lsrk	23	1	not xcli_c_quoted(edit d:,edit p:,s: profile)	false	refused	6	if not xcli_c_quoted(edit d:,edit p:,s: profile): return -1
+macos.lsrk	44	1	not	(removed)	refused	5	if not xcli_ios_field(doc: product,key: b"macos_host_pack",edit d:,edit p:): return -2
+macos.lsrk	44	1	not xcli_ios_field(doc: product,key: b"macos_host_pack",edit d:,edit p:)	false	refused	5	if not xcli_ios_field(doc: product,key: b"macos_host_pack",edit d:,edit p:): return -2
+macos.lsrk	47	1	not xcli_ios_field(doc: product,key: b"dmg",edit d:,edit p:)	true	refused	5	if not xcli_ios_field(doc: product,key: b"dmg",edit d:,edit p:): return -2
+macos.lsrk	55	1	packaged	false	refused	5	if packaged: xcli_ct_bool(x: info[14],edit d:,edit p:)
+macos.lsrk	59	1	info[1]!=0	true	refused	5	if info[1]!=0: xcli_p_b(edit d:,edit p:,s: b"build macos (release, ")
+macos.lsrk	59	1	!=	==	refused	4	if info[1]!=0: xcli_p_b(edit d:,edit p:,s: b"build macos (release, ")
+macos.lsrk	61	1	==	!=	refused	5	if product[as_u32(signed>>32)]==116: xcli_p_b(edit d:,edit p:,s: b"signed): ")
+macos.lsrk	61	1	product[as_u32(signed>>32)]==116	true	refused	5	if product[as_u32(signed>>32)]==116: xcli_p_b(edit d:,edit p:,s: b"signed): ")
+macos.lsrk	63	1	not xcli_ios_string(doc: product,span: xcli_co_find(s: product,key: b"bundle"),edit d:,edit p:)	true	refused	5	if not xcli_ios_string(doc: product,span: xcli_co_find(s: product,key: b"bundle"),edit d:,edit p:): return -1
+macos.lsrk	63	1	not	(removed)	refused	5	if not xcli_ios_string(doc: product,span: xcli_co_find(s: product,key: b"bundle"),edit d:,edit p:): return -1
+macos.lsrk	63	1	not xcli_ios_string(doc: product,span: xcli_co_find(s: product,key: b"bundle"),edit d:,edit p:)	false	refused	5	if not xcli_ios_string(doc: product,span: xcli_co_find(s: product,key: b"bundle"),edit d:,edit p:): return -1
+macos.lsrk	74	1	!=	==	refused	5	if info.len!=15 or info[0]>5: return -2
+macos.lsrk	74	1	or	and	refused	5	if info.len!=15 or info[0]>5: return -2
+macos.lsrk	74	1	>	>=	refused	5	if info.len!=15 or info[0]>5: return -2
+macos.lsrk	76	1	!=	==	refused	4	let has=identity.len!=0
+macos.lsrk	77	1	!=	==	refused	5	let notarize=info[6]!=0
+macos.lsrk	78	1	!=	==	refused	5	let pack=info[7]!=0
+macos.lsrk	79	1	!=	==	refused	5	let exporting=info[8]!=0
+macos.lsrk	82	1	(info[2]!=0 or has or notarize or pack or exporting) and info[1]==0	true	refused	5	if (info[2]!=0 or has or notarize or pack or exporting) and info[1]==0:
+macos.lsrk	82	1	or	and	refused	5	if (info[2]!=0 or has or notarize or pack or exporting) and info[1]==0:
+macos.lsrk	84	1	or	and	refused	4	if info[9]!=0 or (pack and exporting):
+macos.lsrk	86	1	(has and unsigned) or (info[5]!=0 and (not has or base_compare(a: identity,b: b"-")==0))	false	refused	5	if (has and unsigned) or (info[5]!=0 and (not has or base_compare(a: identity,b: b"-")==0)):
+macos.lsrk	86	1	not	(removed)	refused	5	if (has and unsigned) or (info[5]!=0 and (not has or base_compare(a: identity,b: b"-")==0)):
+macos.lsrk	88	1	and	or	refused	5	if notarize and (dg_len(a: span)==0 or not has or base_compare(a: profile,b: b"direct")!=0):
+macos.lsrk	88	1	==	!=	refused	6	if notarize and (dg_len(a: span)==0 or not has or base_compare(a: profile,b: b"direct")!=0):
+macos.lsrk	91	1	==	!=	refused	6	if phase==0:
+macos.lsrk	91	1	phase==0	true	refused	6	if phase==0:
+macos.lsrk	91	1	phase==0	false	refused	5	if phase==0:
+macos.lsrk	97	1	n==0	false	SURVIVED	5	if n==0: return -2
+macos.lsrk	97	1	==	!=	refused	6	if n==0: return -2
+macos.lsrk	99	1	info[3]!=0	true	refused	6	if info[3]!=0: return xcli_mac_product(info:,profile:,mode:,product:,edit d:)
+macos.lsrk	100	1	mode[0]!=34	false	refused	5	if mode[0]!=34: return xcli_bt_unavailable(mode:,edit d:)
+macos.lsrk	100	1	!=	==	refused	4	if mode[0]!=34: return xcli_bt_unavailable(mode:,edit d:)
+macos.lsrk	107	1	phase==2	false	refused	4	else if phase==2: return xcli_mac_product(info:,profile:,mode:,product:,edit d:)
+macos.lsrk	107	1	phase==2	true	refused	4	else if phase==2: return xcli_mac_product(info:,profile:,mode:,product:,edit d:)
+macos.lsrk	108	1	phase==3	false	refused	5	else if phase==3:
+macos.lsrk	118	1	==	!=	refused	6	else if phase==4: xcli_p_u(edit d:,edit p:,x: 8)
+macos.lsrk	118	1	phase==4	true	refused	5	else if phase==4: xcli_p_u(edit d:,edit p:,x: 8)

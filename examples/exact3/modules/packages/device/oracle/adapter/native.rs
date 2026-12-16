@@ -1,4 +1,5 @@
 use crate::kernel::*;
+use crate::pieces;
 include!("storage.rs");
 
 use crate::{
@@ -66,6 +67,12 @@ pub fn network_state_json(v: &NetworkSnapshot) -> Json {
     serde_json::from_slice(&dst[..n as usize]).unwrap()
 }
 pub fn device_info_json(v: &StaticDeviceInfo) -> Json {
+    if v.os.len().max(v.arch.len()) > pieces::PART {
+        let mut dst = [0; 128];
+        let n = dev_device_info_json(b"~", b"^", v.logical_cpus as u64, &mut dst).unwrap();
+        let bytes = pieces::render(&dst[..n as usize], &[&v.os, &v.arch], Some(base_quote));
+        return serde_json::from_slice(&bytes).unwrap();
+    }
     let [os, arch] = [v.os.as_bytes(), v.arch.as_bytes()];
     let mut dst = vec![0; 128 + 6 * (os.len() + arch.len())];
     let n = dev_device_info_json(os, arch, v.logical_cpus as u64, &mut dst).unwrap();
@@ -76,6 +83,7 @@ pub struct DeviceNativeHost<E: DeviceEdge = RealDeviceEdge> {
     clock: [u64; 2],
     queued: Vec<u64>,
     waiting: Vec<u64>,
+    event_rows: Vec<Box<[DevEvent; 128]>>,
     events: Vec<Json>,
     slots: Vec<u64>,
     replies: Vec<Reply>,
@@ -92,6 +100,7 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
             clock: [now, 0],
             queued: vec![0; 9],
             waiting: vec![0; 9],
+            event_rows: vec![],
             events: vec![],
             slots: vec![0; 9],
             replies: vec![],
@@ -100,8 +109,31 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
     pub fn advance_clock(&mut self, t: u64) {
         dev_event(&mut self.clock, 0, t).unwrap();
         if let Some(v) = self.edge.poll_network_change(self.clock[0]) {
-            self.events.push(network_state_json(&v));
-            dev_event(&mut self.clock, 1, 0).unwrap();
+            let reading = DevReading {
+                connection: v.connection as u32,
+                reachable: v.is_internet_reachable.map_or(0, |b| b as u32 + 1),
+                save: v.save_data as u32,
+                expensive: v.expensive as u32,
+                ..Default::default()
+            };
+            let mut dst = [0; 128];
+            loop {
+                let page = self.event_rows.len().wrapping_sub(1);
+                let rows = self
+                    .event_rows
+                    .last_mut()
+                    .map_or(&mut [][..], |p| &mut p[..]);
+                let code =
+                    dev_append(&mut self.clock, rows, page as u64, &reading, &mut dst).unwrap();
+                if code > u32::MAX as u64 {
+                    assert_eq!(code - (1 << 32), self.event_rows.len() as u64);
+                    self.event_rows.push(Box::new([DevEvent::default(); 128]));
+                    continue;
+                }
+                self.events
+                    .push(serde_json::from_slice(&dst[..code as usize]).unwrap());
+                break;
+            }
         }
     }
     pub fn observe_network(&mut self, t: u64, v: NetworkSnapshot) {
@@ -177,8 +209,8 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
             )
             .unwrap();
             if cmd == 11 {
-                self.queued.resize(self.queued.len() * 2, 0);
-                self.waiting.resize(self.waiting.len() * 2, 0);
+                self.queued.resize(pieces::grow(self.queued.len(), 0), 0);
+                self.waiting.resize(pieces::grow(self.waiting.len(), 0), 0);
                 continue;
             }
             completion = 0;
@@ -218,7 +250,7 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
                 5 | 6 => return Ok((frame[1], result)),
                 7 => return Err(failure.unwrap()),
                 8 => {
-                    dev_queue(&mut self.slots, 4, 0, 0).unwrap();
+                    dev_shift(&mut self.slots, true).unwrap();
                     self.replies.clear();
                 }
                 9 => self.edge.destroy(),
@@ -240,8 +272,7 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
         if dev_batch(&mut self.waiting, &mut ids, snapshot.is_some()).unwrap() == 1 {
             let v = snapshot.unwrap();
             while ids[0] > 0 {
-                let id = dev_queue(&mut ids, 3, 0, 0).unwrap();
-                dev_queue(&mut ids, 2, id, 0).unwrap();
+                let id = dev_shift(&mut ids, false).unwrap();
                 let (r, w) = deliver(d, c, id, network_state_json(&v));
                 answers.push((id, r));
                 answers.extend(self.resume(d, c, w));
@@ -290,13 +321,23 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
             }
         }
         let [a, b] = replies.map(Option::unwrap);
-        match (a, b) {
-            (HostReply::Done(x), HostReply::Done(y)) => Ok((x, y)),
-            other => Err(DoorError::Custom {
-                code: command(3, ""),
-                message: command(4, &format!("{other:?}")),
-            }),
+        let (pair, fields, conn) = pair_input(&a, &b);
+        let mut message = String::new();
+        for (j, s) in fields.into_iter().enumerate() {
+            message.push_str(&pieces::render_parts(s, |part, first, last, dst| {
+                dev_finish(&pair, j == 1, first, last, part, conn, dst).unwrap()
+            }));
         }
+        if !message.is_empty() {
+            return Err(DoorError::Custom {
+                code: command(3, ""),
+                message,
+            });
+        }
+        let (HostReply::Done(x), HostReply::Done(y)) = (a, b) else {
+            unreachable!()
+        };
+        Ok((x, y))
     }
 }
 fn deliver(
@@ -315,7 +356,7 @@ impl Grants {
     fn extend(&mut self, w: Vec<(u64, LeaseId)>) {
         for (id, lease) in w {
             while dev_wakes(&mut self.0, true, id, lease.0).unwrap() == 1 {
-                self.0.resize(4 + 2 * self.0.len(), 0)
+                self.0.resize(pieces::grow(self.0.len(), 4), 0)
             }
         }
     }
@@ -326,6 +367,11 @@ impl Grants {
 }
 
 fn command(op: u64, s: &str) -> String {
+    if s.len() > pieces::PART {
+        let mut dst = [0; 128];
+        let n = dev_command(op, b"~", &mut dst).unwrap();
+        return String::from_utf8(pieces::render(&dst[..n as usize], &[s], None)).unwrap();
+    }
     let mut dst = vec![0; 64 + s.len()];
     let n = dev_command(op, s.as_bytes(), &mut dst).unwrap();
     String::from_utf8(dst[..n as usize].to_vec()).unwrap()

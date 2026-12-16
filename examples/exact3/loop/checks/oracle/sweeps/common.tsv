@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+common.lsrk	26	1	==	!=	refused	7	while k>0 and (s[k]&192)==128: k-=1
+common.lsrk	32	1	and	or	refused	11	while i<s.len and s[i]!=10: i+=1
+common.lsrk	32	1	<	<=	refused	6	while i<s.len and s[i]!=10: i+=1
+common.lsrk	32	1	i<s.len and s[i]!=10	false	refused	14	while i<s.len and s[i]!=10: i+=1

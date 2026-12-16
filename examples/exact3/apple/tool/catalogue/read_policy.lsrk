@@ -1,0 +1,113 @@
+// File-name selection runs on Unix path components. Keep the original
+// spelling for the filesystem request and for any later diagnostic.
+fn at_cat_parent_length(path: Slice[u8], leaf: AtAuditAtom) -> u32:
+	if leaf.parent==0 and path.len>0 and path[0]==47: return 1
+	return leaf.parent
+
+@export_abi
+pub fn at_catalogue_read_action(path, home: Slice[u8], present, ancestor: bool) -> u32:
+	facets no_gc, fuel
+	let leaf=at_audit_last(file: path)
+	if not leaf.normal: return 0
+	let end=at_cat_parent_length(path:, leaf:)
+	let parent=path.take(end)
+	let p=at_audit_last(file: parent)
+	let name=path.tail(leaf.start).take(leaf.end-leaf.start)
+	let cargo=p.end-p.start==6 and parent.eq_at(p.start,b".cargo")
+	let suffix=b"toolchain/device/release.toml"
+	let grand=at_audit_last(file: parent.take(p.parent))
+	let release=at_ci_path(path: path.tail(grand.start), root: suffix, exact: true)
+	var home_id: u32=4294967295
+	if present: home_id=0
+	var row=at_read_files_new(snapshot: 0, dirs: 0, home: home_id, configs: 0)
+	if ancestor: row.ancestor_cargo_home=0
+	var slot: u32=1
+	if at_ci_path(path: parent, root: home, exact: true): slot=0
+	return at_read_files_action(row:, parent: slot, name:, cargo_parent: cargo, release:)
+
+// Request 1 canonicalizes only the parent, including an empty parent.
+// Completion 2 is success and 3 failure. On failure or with no file
+// name, keep the full original path. Negative one means no parent.
+@export_abi
+pub fn at_catalogue_key_path(phase: u32, path, canonical: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let leaf=at_audit_last(file: path)
+	if phase==1:
+		if leaf.end==0: return -1
+		return at_audit_path_emit(a: path.take(at_cat_parent_length(path:, leaf:)), b: b"", c: b"", d: b"", edit dst:)
+	if phase!=2 and phase!=3: return -2
+	if phase==2 and leaf.normal:
+		return at_audit_join_path(base: canonical, name: path.tail(leaf.start).take(leaf.end-leaf.start), edit dst:)
+	return at_audit_path_emit(a: path, b: b"", c: b"", d: b"", edit dst:)
+
+// Present files are normalized once. Process loaded paths one at a time
+// so a refusal prevents later canonicalization calls. 0 malformed,
+// 1 present, 2 absent.
+@export_abi
+pub fn at_catalogue_key_lookup(data: Slice[u8], cuts: Slice[u32], query: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not at_cat_valid(args: data, cuts:): return 0
+	for i in 1..<cuts.len:
+		let item=data.tail(cuts[i-1]).take(cuts[i]-cuts[i-1])
+		if at_ci_path(path: item, root: query, exact: true): return 1
+	return 2
+
+// Ask directories before files. Only a clean directory result allows
+// a snapshot query. 0 failure, 1 clean, 2 changed.
+@export_abi
+pub fn at_catalogue_unchanged(phase, observed: u32) -> u32:
+	if phase==0:
+		if observed==1: return 1
+		return 0
+	if phase!=1 and phase!=2: return 0
+	if observed==2: return 6
+	if observed==1:
+		if phase==1: return 2
+		return 7
+	if observed==0:
+		if phase==1: return 4
+		return 5
+	return 0
+
+@export_abi
+pub fn at_catalogue_read_error(issue: u32, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if issue==4: return at_audit_path_emit(a: b"check watched Cargo directory: ", b: detail, c: b"", d: b"", edit dst:)
+	if issue==6: return at_audit_path_emit(a: b"development host input ", b: detail, c: b" changed during rebuild; retry open ios", d: b"", edit dst:)
+	if issue==8: return at_audit_path_emit(a: b"Cargo read configuration ", b: detail, c: b" the resident key did not; retry open ios", d: b"", edit dst:)
+	return 0
+
+// Read requests run in source order. 1 watch, 2 read, 3 watch the
+// configuration chain, 4 retain the home copy, 5 publish, 6 propagate.
+// The classification is fixed before the first host operation.
+@export_abi
+pub fn at_catalogue_read_step(phase, action: u32, ok: bool) -> u32:
+	if action>3 or phase>4: return 0
+	if phase==0: return 1
+	if not ok: return 6
+	if phase==1: return 2
+	if phase==2 and (action&1)!=0: return 3
+	if phase!=4 and (action&2)!=0: return 4
+	return 5
+
+// 1 consume the next present snapshot path, 2 check one loaded path,
+// 3 complete, 4 fail at the cursor. The iterator and its borrowed names
+// stay with the caller. Nothing after a missing key gets canonicalized.
+@export_abi
+pub fn at_catalogue_key_step(phase, observed, loaded: u32, edit cursor: Slice[u32]) -> u32:
+	facets no_gc
+	if cursor.len==0: return 0
+	if phase==0:
+		cursor[0]=0
+		return 1
+	if phase==1:
+		if observed==1: return 1
+		if observed!=0: return 0
+	else if phase==2:
+		if cursor[0]>=loaded: return 0
+		if observed==2: return 4
+		if observed!=1: return 0
+		cursor[0]+=1
+	else: return 0
+	if cursor[0]<loaded: return 2
+	return 3

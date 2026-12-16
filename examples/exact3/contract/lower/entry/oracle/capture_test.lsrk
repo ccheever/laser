@@ -1,0 +1,25 @@
+pub fn test_cl_entry_capture() -> bool:
+  facets fuel
+  var rows: Arena[ClEntryCaptureRow]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var cursor: u32=0
+  var info: FixedArray[u32,2]=fixed_new()
+  var bad: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,2]=fixed_new()
+  var short: FixedArray[u8,1]=fixed_new()
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 2, src: b"", strict: false, edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=3: return false
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 4, src: b"", strict: false, edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=5: return false
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 1, src: b"\xff", strict: false, edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=5: return false
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 0, src: b"\xff", strict: false, edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=0: return false
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 1, src: b"ab", strict: true, edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=0: return false
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 1, src: b"", strict: false, edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=0: return false
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 2, src: b"", strict: false, edit dst: dst.as_mut_slice(), edit info: bad.as_mut_slice())!=5: return false
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 2, src: b"", strict: false, edit dst: short.as_mut_slice(), edit info: info.as_mut_slice())!=1 or info[0]!=1 or info[1]!=0 or short[0]!=255: return false
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 2, src: b"", strict: false, edit dst: short.as_mut_slice(), edit info: info.as_mut_slice())!=2 or info[0]!=2 or info[1]!=1 or cursor!=1 or short[0]!=255: return false
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 2, src: b"", strict: false, edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=1 or info[0]!=2 or info[1]!=1 or not dst.as_slice().eq_at(0,b"ab"): return false
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 2, src: b"", strict: false, edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=1 or info[0]!=0 or info[1]!=0: return false
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 2, src: b"", strict: false, edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=3: return false
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 3, src: b"", strict: false, edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=6 or rows.len!=0 or data.len!=0 or cursor!=0: return false
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 0, src: b"Q", strict: false, edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=0: return false
+  if cl_entry_capture_step(edit rows:, edit data:, edit cursor:, op: 2, src: b"", strict: false, edit dst: dst.as_mut_slice(), edit info: info.as_mut_slice())!=1 or dst[0]!=81: return false
+  return true

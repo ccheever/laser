@@ -56,6 +56,7 @@ def install(d):
            '        select_current(std::mem::take(&mut self.calls),generation,|c|c.capability.generation)')
     with f.open('a') as output:
         output.write('\n'+Path(__file__).with_name('filter.inc').read_text())
+        output.write('\n'+Path(__file__).with_name('source.inc').read_text())
     replace(f,'match (held, reply) {','match ad_bindings::ad_deliver(held.is_ok(),held==Err(Unheld::Busy),reply.is_some()).unwrap() {')
     replace(f,'(Ok(()), _) => {','1 => {')
     replace(f,'(Err(Unheld::Busy), Some(reply)) => {','2 => {let reply=reply.unwrap();')
@@ -63,7 +64,7 @@ def install(d):
         ad_bindings::ad_live((self.id>>64) as u64,self.id as u64,self.generation(),self.controller.snapshot().generation,
             self.verified,self.opened,(capability.door>>64) as u64,capability.door as u64,capability.generation,capability.login).unwrap()''')
     replace(f,'!self.contended && (moved != Ok(false) || self.opened != self.verified)','ad_bindings::ad_follow(self.contended,moved==Ok(false),self.verified,self.opened).unwrap()')
-    replace(f,'match call.source.as_str() {','match ad_bindings::ad_source(call.source.as_bytes()).unwrap() {')
+    replace(f,'match call.source.as_str() {','match ad_bindings::ad_source(&call.source.as_bytes()[..call.source.len().min(13)]).unwrap() {')
     for n,source in enumerate(['exactAccount','exactSignIn','exactSignOut'],1):
         replace(f,'"'+source+'" =>',str(n)+' =>')
     change(f,'        let wanted = (snapshot.state','\n    }','''
@@ -179,7 +180,7 @@ def install(d):
         let mut calls=calls.into_iter();
         let mut cursor=[0];
         loop {
-            match ad_bindings::ad_calls(&mut cursor,total,generation,self.generation()).unwrap(){
+            match ad_bindings::ad_snapshot(&mut cursor,total,generation,self.generation()).unwrap(){
                 1=>return false,2=>return true,3=>(),_=>unreachable!()
             }
             let call=calls.next().unwrap();''')
@@ -205,22 +206,16 @@ def install(d):
         }
     }
 ''')
-    change(f,'        let row = self\n            .plan','        let failure = |message|','''        let mut names=Vec::new();
-        for row in &self.plan.sources {
-            let name=self.plan.str(row.name);
-            names.extend_from_slice(&u32::try_from(name.len()).unwrap().to_le_bytes());
-            names.extend_from_slice(name.as_bytes());
-        }
-        let mut reason=vec![0;source.len()+32];
-        let row=ad_bindings::ad_lookup(&names,source.as_bytes(),&mut reason).unwrap();
-        let value=match row {
-            0=>unreachable!("invalid source packet"),
-            n if n<0=>{reason.truncate(usize::try_from(-n).unwrap());Err(String::from_utf8(reason).unwrap())},
-            n=>value(&self.plan,self.plan.sources[usize::try_from(n).unwrap()-1].ty)
-        };''')
+    change(f,'        let row = self\n            .plan','        let failure = |message|','''        let rows=&self.plan.sources;
+        let value=source_row(rows.len(),|i|self.plan.str(rows[i].name),source)
+            .and_then(|i|value(&self.plan,rows[i].ty));''')
     change(f,'    fn retire(&mut self)', '\n    }','''    fn retire(&mut self) {
         self.transition(None,true);''')
-    replace(f,'if work.is_empty() {','if ad_bindings::ad_collection(0,!work.is_empty()).unwrap()==0 {')
+    change(f,'        if work.is_empty() {','        for work in work {','''        match ad_bindings::ad_collection(0,!work.is_empty()).unwrap() {
+            0=>return,
+            1=>(),
+            _=>unreachable!("invalid collection request"),
+        }''')
     change(f,'            let reply = match work.op {','            Collections::deliver_collection','''            let op=match &work.op {
                 CollectionOp::Open{..}=>1, CollectionOp::Replace{..}=>2,
                 CollectionOp::CommitPage(_)=>3, CollectionOp::Read{..}=>4, CollectionOp::Edit(_)=>5,

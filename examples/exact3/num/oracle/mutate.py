@@ -80,10 +80,20 @@ more = {
     "percent-multiply": ("f64_from_bits(v.bits)/100.0", "f64_from_bits(v.bits)*0.01"),
     "segment-short": ("part.pos>as_u64(dst.len)", "part.pos>=as_u64(dst.len)"),
     "segment-cursor": ("if start>template.len: return bad", "if start>=template.len: return bad"),
-    "debug32-high": ("if mode==4: return num_format(edit dst:, bits:, mode:, frac:)\n\tif mode>4 or (mode==1 and bits>4294967295)", "if mode==4: return num_format(edit dst:, bits:, mode:, frac:)\n\tif mode>4"),
+    "debug32-high": ("if mode==4: return num_format(edit dst:, bits:, mode:, frac: 0)\n\tif mode>4 or (mode==1 and bits>4294967295)", "if mode==4: return num_format(edit dst:, bits:, mode:, frac: 0)\n\tif mode>4"),
     "error-style": ("style>2 or align>2", "style>3 or align>2"),
     "error-align": ("style>2 or align>2", "style>2 or align>3"),
-    "error-scalar": (" or not num_scalar_valid(fill)", ""),
+    "error-scalar": ("style>2 or align>2 or not num_scalar_valid(fill)", "style>2 or align>2"),
+    "debug-precision": ("places=precision", "places=0"),
+    "debug-plus": ("else if (flags&1)!=0: sign=43", "else if false: sign=43"),
+    "debug-width": ("if size<as_u64(width)", "if false"),
+    "debug-hex": ("let hex=(flags&48)!=0", "let hex=(flags&32)!=0"),
+    "debug-zero": ("let zero=(flags&8)!=0", "let zero=false"),
+    "debug-count": ("start=num_ascii(edit buf:, v: frac)", "start=num_ascii(edit buf:, v: frac&4294967295)"),
+    "debug-indent": ("fill!=10 or (flags&4)==0", "fill!=10"),
+    "debug-align": ("if align>2 or not num_scalar_valid(fill)", "if align>3 or not num_scalar_valid(fill)"),
+    "debug-scalar": ("if align>2 or not num_scalar_valid(fill)", "if align>2"),
+    "debug-tail": ("zeros=precision-1074", "zeros=0"),
 }
 seeds = {f"original-{i+1}": pair for i, pair in enumerate(original)}
 seeds.update(audit)
@@ -120,7 +130,10 @@ def followups():
             assert library.count(module) == 1 and lines[n].count(was) == 1, row
             lines[n] = lines[n].replace(was, "" if became == "(removed)" else became)
             yield f"sweep-{i}-{file[:-5]}-{line}", library.replace(module, "".join(lines))
-    assert not equivalent
+    # Remaining equivalences must belong to the separately verified text sweep.
+    with open("oracle/text-sweep.tsv") as f:
+        current = {tuple(row[:4]) for row in list(csv.reader(f, delimiter="\t"))[1:] if row[4]=="SURVIVED"}
+    assert equivalent <= current
     with open("oracle/plan-sweep.tsv") as f:
         for file, line, was, became, result in list(csv.reader(f, delimiter="\t"))[1:]:
             if result == "refused":
@@ -140,20 +153,38 @@ def mutations():
     yield from followups()
 
 
-def run(item):
-    name, mutated = item
-    path = d/(name+".lsrk")
-    wasm = d/(name+".wasm")
-    path.write_text(mutated + src[len(library):])
+def failures(path, program):
+    path.write_text(program)
     p = subprocess.run([laser, "test", path, "--target=native64", "--json"], capture_output=True, text=True)
     report = json.loads(p.stdout)
     if p.returncode:
         tests = complete(path, report)
         failed = [t["name"] for t in tests if t["status"] == "failed"]
-        assert not report["ok"] and failed and len(failed) == report["failed"], (name, p.stderr)
-        failure = f"FAIL {failed[0]}: {len(failed)} failing tests"
-    else:
-        validate(path, report)
+        assert not report["ok"] and failed and len(failed) == report["failed"], (path, p.stderr)
+        return f"FAIL {failed[0]}: {len(failed)} failing tests"
+    validate(path, report)
+    return None
+
+
+def run(item):
+    name, mutated = item
+    path = d/(name+".lsrk")
+    wasm = d/(name+".wasm")
+    if name == "sweep-272-writer-54":
+        # Removing num_pad's capacity check turns the u32::MAX width test
+        # into billions of writes. The one-byte guard case fails first.
+        helpers = Path("oracle/refusals.lsrk").read_text()
+        small = ""
+        for fn in ("fn num_rejected(", "fn num_bad_format(", "pub fn test_num_invalid_modes_and_size("):
+            fragment = fn + helpers.split(fn, 1)[1].split("\n\n", 1)[0] + "\n"
+            assert fragment in src
+            small += fragment
+        assert failures(d/"pad-control.lsrk", library+small) is None
+        early = failures(d/"pad-guard.lsrk", mutated+small)
+        if early:
+            return name, early
+    failure = failures(path, mutated + src[len(library):])
+    if not failure:
         # The two decimal window mutants need the generated binary stream.
         path.write_text(mutated + (d/"tests.lsrk").read_text()[len(library):])
         subprocess.run([laser, "build", path, "--target=wasm32", "--lean", "--release", "-o", wasm],
@@ -165,6 +196,6 @@ def run(item):
     return name, failure
 
 
-with ThreadPoolExecutor(max_workers=3) as pool:
+with ThreadPoolExecutor(max_workers=2) as pool:
     for name, failure in pool.map(run, mutations()):
         print(name, failure)

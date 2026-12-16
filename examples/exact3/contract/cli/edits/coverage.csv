@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/edits.rs,1493,src,partial,2,edits/span.lsrk edits/replacements.lsrk,Spans revisions tags error counts and replacement batches
+contract/cli/src/edits.rs,1493,src,partial,2,edits/span.lsrk edits/replacements.lsrk edits/calls.lsrk edits/renames.lsrk edits/machine.lsrk edits/suggest.lsrk edits/wire.lsrk edits/report.lsrk edits/sibling.lsrk,K orders report rows and owns file and use queues plus hole and sibling selection. Rust still supplies CompileCx overlays and provider payloads through compile_path_warned_with_holes_in
 contract/cli/src/edits/slate_legacy.rs,190,src,complete,2,edits/slate.lsrk,Legacy spellings and token-preserving record updates
 contract/cli/src/formatting.rs,46,src,complete,2,edits/formatting.lsrk,Formatter routing and callback decisions over provider completions
-contract/cli/src/migrate.rs,45,src,complete,2,edits/migrate.lsrk,Command effects and publication with session provider
-contract/cli/src/migrate_styles.rs,395,src,partial,2,edits/styles.lsrk,Property scan classification and removal plus session retries. AST walk pending
-contract/cli/src/migrate_styles/css.rs,144,src,complete,2,edits/css.lsrk edits/css_tokens.lsrk,CSS value stack scopes read sets and refusal budget
-contract/cli/tests/it/button_migration.rs,194,test,untouched,0,,edits
-contract/cli/tests/it/diagnostic_edits.rs,341,test,untouched,0,,edits
-contract/cli/tests/it/migrate.rs,503,test,untouched,0,,edits
-contract/cli/tests/it/recovery.rs,414,test,untouched,0,,edits
-contract/cli/tests/it/repair_keeps.rs,65,test,untouched,0,,edits
+contract/cli/src/migrate.rs,45,src,complete,2,edits/migrate.lsrk,Command protocol and output. Host supplies file operations and session completions
+contract/cli/src/migrate_styles.rs,395,src,partial,2,edits/styles.lsrk edits/order.lsrk edits/location.lsrk edits/editor.lsrk,K owns scoped traversal and declaration storage plus splices and typed retries. Rust lends contract_syntax nodes and calls parse and check_source_types. Combined text still needs a segmented loan
+contract/cli/src/migrate_styles/css.rs,144,src,complete,2,edits/css.lsrk edits/css_tokens.lsrk,K resolves values and owns read sets and budget. Parent supplies declaration scopes
+contract/cli/tests/it/button_migration.rs,194,test,untouched,0,,Stock corpus fails on two buttons. Import graph and compiler still run in Rust
+contract/cli/tests/it/diagnostic_edits.rs,341,test,untouched,0,,Exercises the Rust compiler and diagnostics
+contract/cli/tests/it/migrate.rs,503,test,untouched,0,,Some cases call syntax migration directly. Press rewrite pending
+contract/cli/tests/it/recovery.rs,414,test,untouched,0,,Requires compile_path_source_all and recovery diagnostics
+contract/cli/tests/it/repair_keeps.rs,65,test,untouched,0,,Requires plans and execution of a gated timer

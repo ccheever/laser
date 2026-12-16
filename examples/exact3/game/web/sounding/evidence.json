@@ -1,12 +1,13 @@
 {
+  "base_snapshot": "007",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 162,
-    "residual": 49
+    "approved": 170,
+    "residual": 58
   },
   "commands": [
     "$LASER build $CARGO_TARGET_DIR/port-sounding/sounding.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/port-sounding/abi --static-lib $CARGO_TARGET_DIR/port-sounding/libsounding.a",
@@ -15,23 +16,22 @@
     "rustc --version",
     "$LASER build $CARGO_TARGET_DIR/port-sounding/sounding.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/port-sounding/sounding.wasm",
     "node oracle/wasm.cjs $CARGO_TARGET_DIR/port-sounding/sounding.wasm sounding",
-    "rustc --edition=2021 -O oracle/main.rs -o $CARGO_TARGET_DIR/port-sounding/reference -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/280d36e10b0bca2a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-3d/31f7cec5c0a440ad/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/ac03a3c44ada2edb/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips/f3439b4ba8e8e72a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-clips-indexed/b74c857bc80f66b1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-drift/0b12ad79129f4d43/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/7aacc567818b59ea/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/5b40d2bb3b676f06/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-hosted/43ac25c184791be0/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/d2310376f5c82312/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh/98a9f403623100cb/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-post/f58183abac63e29d/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/80a7e541817c087f/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/40ae1c4493955af9/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-sound/ec97b9aa70ef919e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-web/d2b616ef83919535/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-web-sound/04329902c3d0d096/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/d1073aaedcf3168c/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/aae8b9da5a0f509a/out -L dependency=$CARGO_TARGET_DIR/debug/build/itoa/84f56dd2e7161286/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/memchr/94b56baadf826f80/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_core/29953523b1d315e6/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_json/5b332ae5b70e9ac1/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out -L dependency=$CARGO_TARGET_DIR/debug/build/zmij/6e40ed9fcd0eb524/out --extern exact_game_web_sounding=$CARGO_TARGET_DIR/debug/libexact_game_web_sounding.rlib --extern exact_game_audio=$CARGO_TARGET_DIR/debug/build/exact-game-audio/21cd7eb5a58c6f0a/out/libexact_game_audio-21cd7eb5a58c6f0a.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib --extern exact_game_drift=$CARGO_TARGET_DIR/debug/build/exact-game-drift/0b12ad79129f4d43/out/libexact_game_drift.rlib --extern exact_game_web=$CARGO_TARGET_DIR/debug/build/exact-game-web/d2b616ef83919535/out/libexact_game_web.rlib",
+    "rustc --edition=2021 -O oracle/main.rs -o $CARGO_TARGET_DIR/port-sounding/reference -L dependency=$CARGO_TARGET_DIR/debug/build/arrayvec/0aaa34e8435bc403/out -L dependency=$CARGO_TARGET_DIR/debug/build/autocfg/e49c973ddc08ce6e/out -L dependency=$CARGO_TARGET_DIR/debug/build/bit-set/3c12daf07c72f3b1/out -L dependency=$CARGO_TARGET_DIR/debug/build/bit-vec/b3bb42446c8817b8/out -L dependency=$CARGO_TARGET_DIR/debug/build/bitflags/946d398b5263af12/out -L dependency=$CARGO_TARGET_DIR/debug/build/bitflags/f2872c67760963ee/out -L dependency=$CARGO_TARGET_DIR/debug/build/block2/0385a8e555ffb370/out -L dependency=$CARGO_TARGET_DIR/debug/build/block2/8bb821f5062f43ff/out -L dependency=$CARGO_TARGET_DIR/debug/build/bytemuck/9735939ecae813e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/bytemuck_derive/ac2d5a8e4c83637d/out -L dependency=$CARGO_TARGET_DIR/debug/build/cc/536ce33f030fe98d/out -L dependency=$CARGO_TARGET_DIR/debug/build/cfg-if/4304f4ca31db536b/out -L dependency=$CARGO_TARGET_DIR/debug/build/cfg_aliases/9fc69e4cfb74f107/out -L dependency=$CARGO_TARGET_DIR/debug/build/codespan-reporting/cc1d84a110352779/out -L dependency=$CARGO_TARGET_DIR/debug/build/concurrent-queue/aaabdaa3865fd956/out -L dependency=$CARGO_TARGET_DIR/debug/build/core-foundation/db96931bfbadbfef/out -L dependency=$CARGO_TARGET_DIR/debug/build/core-foundation-sys/0aade0eb814a4a57/out -L dependency=$CARGO_TARGET_DIR/debug/build/core-graphics/81fd0b7690b26684/out -L dependency=$CARGO_TARGET_DIR/debug/build/core-graphics-types/076202a9c5165686/out -L dependency=$CARGO_TARGET_DIR/debug/build/coreaudio-rs/50751a49f56d0524/out -L dependency=$CARGO_TARGET_DIR/debug/build/cpal/99b2a23f060d5cfe/out -L dependency=$CARGO_TARGET_DIR/debug/build/crossbeam-utils/5e6abce677178322/out -L dependency=$CARGO_TARGET_DIR/debug/build/cursor-icon/778ff50e5c41e63f/out -L dependency=$CARGO_TARGET_DIR/debug/build/dasp_sample/813be8e6a19fc500/out -L dependency=$CARGO_TARGET_DIR/debug/build/dispatch/0b74ddfd1a0a17f3/out -L dependency=$CARGO_TARGET_DIR/debug/build/dispatch2/8aa6b21bc036a60d/out -L dependency=$CARGO_TARGET_DIR/debug/build/document-features/0af75e4e9daadc70/out -L dependency=$CARGO_TARGET_DIR/debug/build/dpi/956096a574aa561e/out -L dependency=$CARGO_TARGET_DIR/debug/build/equivalent/efd90b41dda041f1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/a6e316cb1f32b013/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/a6e2a07c517125cb/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio/c0285e7626337370/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-audio-player/078d5bae510d6aa0/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/179dd4f6114a68a9/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/937e7fd40248178e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-drift/cd4ffdfe0277482a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/1bc6c06b6618172d/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/5b40d2bb3b676f06/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-hosted/4fa344ba8b77670b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/0222fd17083d2dc2/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh/53949fdf39934aa2/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-native/b01866c02473d50d/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-native-sound/d3444c814d4cc991/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/1143a6fbede377d8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/4f6a57e0c34207f8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-sound/78d00ffc99ceeb30/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-web/f78a967164daac16/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-web-sound/3be35ef8abb5ea00/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-web-sounding/279600f83babdecf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-web-store/368890fa46a2ee8d/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/d1073aaedcf3168c/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/aae8b9da5a0f509a/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-metal/6ff63d92a91acb4c/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/b7aeb05bf3b09d80/out -L dependency=$CARGO_TARGET_DIR/debug/build/find-msvc-tools/1c242d0f588f6d96/out -L dependency=$CARGO_TARGET_DIR/debug/build/foldhash/5108add6a76da479/out -L dependency=$CARGO_TARGET_DIR/debug/build/foreign-types/2916e385715a1f2d/out -L dependency=$CARGO_TARGET_DIR/debug/build/foreign-types-macros/79ab9a348fe6ff55/out -L dependency=$CARGO_TARGET_DIR/debug/build/foreign-types-shared/e3d858f62c33a9e2/out -L dependency=$CARGO_TARGET_DIR/debug/build/half/1c6c71579ceba966/out -L dependency=$CARGO_TARGET_DIR/debug/build/hashbrown/48f838dd399082fe/out -L dependency=$CARGO_TARGET_DIR/debug/build/indexmap/f54306fd0009c7d0/out -L dependency=$CARGO_TARGET_DIR/debug/build/itoa/84f56dd2e7161286/out -L dependency=$CARGO_TARGET_DIR/debug/build/libc/4d6ff2c92926fc67/out -L dependency=$CARGO_TARGET_DIR/debug/build/libloading/9bac6c50e9ec7a98/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/litrs/2754751aea0c85dd/out -L dependency=$CARGO_TARGET_DIR/debug/build/lock_api/817aa441aedfe320/out -L dependency=$CARGO_TARGET_DIR/debug/build/log/d3a4f67a02f385ee/out -L dependency=$CARGO_TARGET_DIR/debug/build/mach2/335ee7355aaf0942/out -L dependency=$CARGO_TARGET_DIR/debug/build/macro_rules_attribute/a9e7def9d36f0b11/out -L dependency=$CARGO_TARGET_DIR/debug/build/macro_rules_attribute-proc_macro/be5ac81cf428aef6/out -L dependency=$CARGO_TARGET_DIR/debug/build/memchr/94b56baadf826f80/out -L dependency=$CARGO_TARGET_DIR/debug/build/naga/59ef44749d660ef2/out -L dependency=$CARGO_TARGET_DIR/debug/build/naga-types/258b072104900488/out -L dependency=$CARGO_TARGET_DIR/debug/build/num-traits/708f82ef4b7b1548/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc-sys/9cebba17a7bc550a/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2/a0c817ed34733c92/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2/f360539636d93254/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-app-kit/e322d739e4a5fc5f/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-audio-toolbox/11b95e58bf9292e3/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-core-audio/df78b610a000d733/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-core-audio-types/8904d3bfe04457ad/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-core-foundation/dbdd092c0f6bad07/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-core-graphics/5ac882aa64bdfb32/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-encode/5d4e41ff8981b3a3/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-exception-helper/e430cd15d954ecb1/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-foundation/cb58fa0d018b763c/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-foundation/ce8e6c1e76f0b69c/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-metal/3d127ef1158fa7f0/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-metal-performance-shaders/8e602bc20ca278b0/out -L dependency=$CARGO_TARGET_DIR/debug/build/objc2-quartz-core/41d747a2adfea809/out -L dependency=$CARGO_TARGET_DIR/debug/build/once_cell/8ca6daf42c9ffa1e/out -L dependency=$CARGO_TARGET_DIR/debug/build/parking_lot/80c0c49931cdbe01/out -L dependency=$CARGO_TARGET_DIR/debug/build/parking_lot_core/79cdf6182497ff49/out -L dependency=$CARGO_TARGET_DIR/debug/build/pastey/ae28e36f9409263a/out -L dependency=$CARGO_TARGET_DIR/debug/build/pin-project-lite/5e9246cc1f3b6fa9/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/profiling/6cdbcbd389369563/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/raw-window-handle/d2f8c51de5075c2e/out -L dependency=$CARGO_TARGET_DIR/debug/build/raw-window-metal/49ac1be1123465a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/rustc-hash/6d988e6377edb9a3/out -L dependency=$CARGO_TARGET_DIR/debug/build/scopeguard/f26384ef8f66b098/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_core/29953523b1d315e6/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_json/5b332ae5b70e9ac1/out -L dependency=$CARGO_TARGET_DIR/debug/build/shlex/c5eca3e81ff4f5e6/out -L dependency=$CARGO_TARGET_DIR/debug/build/smallvec/f76355bf4377df27/out -L dependency=$CARGO_TARGET_DIR/debug/build/smol_str/6716efe7e9497d74/out -L dependency=$CARGO_TARGET_DIR/debug/build/static_assertions/00fbe5a967a98f49/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/c418b64305a5e186/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/e610d8c5d754716f/out -L dependency=$CARGO_TARGET_DIR/debug/build/thiserror/427d5c9b79ec41c2/out -L dependency=$CARGO_TARGET_DIR/debug/build/thiserror-impl/4b93187ccf755d66/out -L dependency=$CARGO_TARGET_DIR/debug/build/tracing/eebe2d4c8c66f6cb/out -L dependency=$CARGO_TARGET_DIR/debug/build/tracing-core/916fd5004a1b5cdf/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-width/20a418cd4ddd3758/out -L dependency=$CARGO_TARGET_DIR/debug/build/wgpu/385e5b2131e5c2ae/out -L dependency=$CARGO_TARGET_DIR/debug/build/wgpu-core/cfa87021cfde168b/out -L dependency=$CARGO_TARGET_DIR/debug/build/wgpu-core-deps-apple/96cbef8ee6b0a8c4/out -L dependency=$CARGO_TARGET_DIR/debug/build/wgpu-hal/ace4271831311019/out -L dependency=$CARGO_TARGET_DIR/debug/build/wgpu-naga-bridge/43e540fd821b79f6/out -L dependency=$CARGO_TARGET_DIR/debug/build/wgpu-sync/eab49c2e01f4dd1a/out -L dependency=$CARGO_TARGET_DIR/debug/build/wgpu-types/09fb2de4441e12a6/out -L dependency=$CARGO_TARGET_DIR/debug/build/winit/7917a262b7f505b7/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerocopy/38efa09e624facfb/out -L dependency=$CARGO_TARGET_DIR/debug/build/zerocopy-derive/3b66df2874d67b3a/out -L dependency=$CARGO_TARGET_DIR/debug/build/zmij/6e40ed9fcd0eb524/out -L dependency=$CARGO_TARGET_DIR/debug/examples --extern exact_game_web_sounding=$CARGO_TARGET_DIR/debug/build/exact-game-web-sounding/279600f83babdecf/out/libexact_game_web_sounding.rlib --extern exact_game_audio=$CARGO_TARGET_DIR/debug/build/exact-game-audio/c0285e7626337370/out/libexact_game_audio-c0285e7626337370.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/179dd4f6114a68a9/out/libexact_game_core-179dd4f6114a68a9.rlib --extern exact_game_drift=$CARGO_TARGET_DIR/debug/build/exact-game-drift/cd4ffdfe0277482a/out/libexact_game_drift.rlib --extern exact_game_web=$CARGO_TARGET_DIR/debug/build/exact-game-web/f78a967164daac16/out/libexact_game_web.rlib",
     "$CARGO_TARGET_DIR/port-sounding/reference",
     "$LASER test $CARGO_TARGET_DIR/port-sounding/suite.lsrk --json",
+    "python3 oracle/grammar.py $CARGO_TARGET_DIR/port-sounding/artifacts.jsonl",
+    "python3 oracle/page.py $CARGO_TARGET_DIR/port-sounding/artifacts.jsonl",
+    "python3 oracle/exports.py $CARGO_TARGET_DIR/port-sounding/artifacts.jsonl",
+    "python3 oracle/overflow.py",
+    "python3 oracle/sidecars.py",
     "$LASER test $OUT/bad.lsrk --json",
     "$LASER test $OUT/bad.lsrk --json",
-    "cargo build --offline --locked -p exact-game-web-sounding -p exact-game-audio-player -p exact-game-web-store -p exact-game-sky --message-format=json > $OUT/libs.jsonl",
-    "python3 oracle/adapter/run.py $OUT/libs.jsonl local",
-    "kmutate FILE --root . --max 1 --seed 709 --run './check.sh test' --timeout 1800",
-    "python3 oracle/grammar.py $OUT/packages.jsonl",
-    "cargo test --offline --locked --no-fail-fast -p exact-game-guide -p exact-game-sky -p exact-game-web-sounding -p exact-game-save-check -p exact-game-native-sound -p exact-game-storm --message-format=json",
-    "./check.sh bench",
-    "python3 oracle/page.py $OUT/packages.jsonl",
-    "kmutate schema.lsrk --root . --max 1 --seed 709 --run 'python3 oracle/page.py test' --timeout 1800"
+    "python3 oracle/adapter/run.py $CARGO_TARGET_DIR/port-sounding/artifacts.jsonl",
+    "python3 oracle/adapter/replay.py"
   ],
   "wasm": "sounding one native-ABI call in WebAssembly passed",
   "replay": {
-    "passed": 4,
+    "passed": 7,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -41,35 +41,13 @@
       "test_bank",
       "test_script",
       "test_sound_edges",
-      "test_sound_export_selection"
+      "test_sound_export_selection",
+      "test_gate",
+      "test_placement",
+      "test_events"
     ]
   },
-  "refused": [
-    "i*37 => i*36",
-    "t==300 => t==301"
-  ],
-  "integration": {
-    "web/sounding/alloc.rs": 4,
-    "web/sounding/deliveries.rs": 9,
-    "web/sounding/native.rs": 4
-  },
-  "mutation_samples": [
-    "script.lsrk",
-    "bank.lsrk",
-    "schema.lsrk"
-  ],
   "generated_cases": 1000000,
-  "benchmark": {
-    "samples": 7,
-    "median": {
-      "calls": 480000,
-      "rust_ns": 37842875,
-      "k_ns": 68005250,
-      "rust_allocated_bytes": 0,
-      "k_allocated_bytes": 0,
-      "checksum": 2698266112
-    }
-  },
   "page": {
     "bytes": 2746,
     "wasm": "byte equality",
@@ -77,10 +55,211 @@
     "residual": 42,
     "replay": "2 ['native-o3', 'native-asan-ubsan', 'pilot']"
   },
-  "integration_initial": {
+  "web_sessions": 20,
+  "profiles": [
+    "overflow=yes debug=yes",
+    "overflow=yes debug=no",
+    "overflow=no debug=yes",
+    "overflow=no debug=no"
+  ],
+  "refused": [
+    "name:b\"master\" => name:b\"mastfr\"",
+    "dst.len<2746 => dst.len<=2746",
+    "i*37 => i*36",
+    "t==300 => t==301"
+  ],
+  "sweeps": {
+    "bank.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 1,
+      "refused": 1
+    },
+    "frame.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 40,
+      "refused": 39
+    },
+    "schema.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 1,
+      "refused": 1
+    },
+    "script.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 1,
+      "refused": 1
+    }
+  },
+  "recorded_mutations": "oracle/mutations.tsv",
+  "recorded_benchmark": "oracle/benchmark.csv",
+  "test_results": {
+    "web/sounding/alloc.rs": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    "web/sounding/deliveries.rs": {
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    "web/sounding/native.rs": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    "native/sound/quiet.rs": {
+      "passed": 0,
+      "failed": 4,
+      "ignored": 0,
+      "stock_failures": [
+        "seeded_three_storage_that_grows_in_a_burst_is_refused"
+      ],
+      "adapter_failures": [
+        "seeded_three_a_return_queue_dropped_early_is_refused",
+        "seeded_three_a_vec_made_in_the_callback_is_refused",
+        "seeded_three_storage_that_grows_in_a_burst_is_refused",
+        "three_callbacks_neither_allocate_nor_free_through_a_burst_and_a_reopen"
+      ],
+      "errors": [
+        "test seeded_three_a_return_queue_dropped_early_is_refused ... FAILED",
+        "test seeded_three_a_vec_made_in_the_callback_is_refused ... FAILED",
+        "test seeded_three_storage_that_grows_in_a_burst_is_refused ... FAILED",
+        "test three_callbacks_neither_allocate_nor_free_through_a_burst_and_a_reopen ... FAILED",
+        "Error: \"the world's thread hangs\"",
+        "Error: \"the world's thread hangs\"",
+        "Error: \"the world's thread hangs\"",
+        "Error: \"the world's thread hangs\"",
+        "test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 240.76s"
+      ]
+    },
+    "native/sound/device.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1
+    },
+    "native/sound/heard.rs": {
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0
+    },
+    "native/sound/output.rs": {
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0
+    },
+    "native/sound/ring.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "controls": {
+    "entries": 6,
+    "metadata_builds": 6,
+    "refused": 6,
+    "methods": [
+      "lib.sounds#0",
+      "lib.setup#0",
+      "lib.tick#0",
+      "lib.present#0",
+      "lib.identity#0",
+      "lib.banked#0"
+    ]
+  },
+  "adapter_bypass": "refused",
+  "integration": {
+    "web/sounding/alloc.rs": 4,
+    "web/sounding/deliveries.rs": 9,
+    "web/sounding/native.rs": 4,
+    "native/sound/quiet.rs": 0,
+    "native/sound/device.rs": 0,
     "native/sound/heard.rs": 19,
     "native/sound/output.rs": 12,
-    "native/sound/device.rs": "1 ignored",
-    "native/sound/quiet.rs": "4 failed, the world\u2019s thread hangs"
+    "native/sound/ring.rs": 2
+  },
+  "whole_exit_code": 1,
+  "serial_exit_code": 0,
+  "serial_replay": {
+    "native/sound/quiet.rs": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "failures": [],
+      "sha256": "720ac89f13ffac6edddfcaed92b6ca6abd955bfd30ca30c0a32f2ebafda51fec",
+      "stock": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "failures": [],
+        "sha256": "fd23566a62a915a5c688acf662eaa02f2a92d2b96797cc844fb59fd1b9cea842"
+      }
+    },
+    "native/sound/device.rs": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "failures": [],
+      "sha256": "41e8f435309418963804d9fb878e1fb830371f0e3f29a56572e8f4af9e552d4a"
+    },
+    "native/sound/heard.rs": {
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "failures": [],
+      "sha256": "7ddf8f69bc99766ffc46196c14612cf9cc3312a2e0d040d68f1a03758f4fd944"
+    },
+    "native/sound/output.rs": {
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "failures": [],
+      "sha256": "e645a3ab748611a4dae2325e6a49a4e238ba0de779f8c253fcb3de2e35ab0c6f"
+    },
+    "native/sound/ring.rs": {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "failures": [],
+      "sha256": "cf47b6e23af922ff96243928dfc5517b558ef297a80ab867d1fa01d919b9330d"
+    },
+    "web/sounding/alloc.rs": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "failures": [],
+      "sha256": "faa6242fecd22ddbf8205e5267a5a65974ef5adbe372c41565ed980ca1f6b06d"
+    },
+    "web/sounding/deliveries.rs": {
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "failures": [],
+      "sha256": "745703a4e5934615841346417f363871c9477794bb96f214cbf3a17c78ad5b2d"
+    },
+    "web/sounding/native.rs": {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "failures": [],
+      "sha256": "3183e4eff5354287c550a728deb449abb55ff87d7bf38f7b9dff2fab7e55101b"
+    }
+  },
+  "baseline_watchdog": {
+    "passed": 0,
+    "failed": 4,
+    "ignored": 0,
+    "errors": [
+      "test seeded_three_a_return_queue_dropped_early_is_refused ... FAILED",
+      "test seeded_three_a_vec_made_in_the_callback_is_refused ... FAILED",
+      "test seeded_three_storage_that_grows_in_a_burst_is_refused ... FAILED",
+      "test three_callbacks_neither_allocate_nor_free_through_a_burst_and_a_reopen ... FAILED",
+      "Error: \"the world's thread hangs\"",
+      "Error: \"the world's thread hangs\"",
+      "Error: \"the world's thread hangs\"",
+      "Error: \"the world's thread hangs\"",
+      "test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 240.84s"
+    ],
+    "stock_result": "test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 241.13s"
   }
 }

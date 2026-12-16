@@ -24,7 +24,7 @@ methods = {
     "gm_pacing_handoff":["next_display_update"],
     "gm_pacing_latency":["validate_latency"],
     "gm_pacing_matches":["matches"],
-    "gm_link_slot":["begin_update","deliver","fault","put_back","pause","resume","retire",
+    "gm_link_slot_profile":["begin_update","deliver","fault","put_back","pause","resume","retire",
                     "detached(&self","start","stop","orphan"],
     "gm_link_take":["next"],
     "gm_link_retire":["detached(&mut self"],
@@ -132,6 +132,8 @@ fn skip(n:&str)->bool {std::env::var("GM_SKIP").as_deref()==Ok(n)}
         run(["rustc","--edition=2024",*spec.flags,target/"reference.rs","-L",work,
              "-lstatic=candidate","-o",exe],exe.name+"-build.log",env=env)
         assert run([exe],exe.name+"-baseline.log",env=env)==expected
+        if variant=="live":
+            assert spec.limits(work,run,variant,env)==Path("oracle/limits").read_text()
         for name in sorted(names):
             if bypass and (variant=="stock-cell")!=(name=="gm_pacing_exchange"): continue
             args=dict(env,GM_FAULT=name,GM_SKIP=name if bypass else "")

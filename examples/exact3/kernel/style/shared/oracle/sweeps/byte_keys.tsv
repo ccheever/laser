@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/byte_keys.lsrk	17	1	and	or	refused	2	return a.len==b.len and a.eq_at(0,b)
+shared/linked/byte_keys.lsrk	22	1	or	and	refused	1	if slot==0 or slot>=owners.len or id==0: return 0
+shared/linked/byte_keys.lsrk	25	1	==	!=	refused	1	if item.id!=id or item.refs==0 or item.refs==0xffffffff: return 0
+shared/linked/byte_keys.lsrk	25	1	or	and	refused	1	if item.id!=id or item.refs==0 or item.refs==0xffffffff: return 0
+shared/linked/byte_keys.lsrk	25	1	!=	==	refused	1	if item.id!=id or item.refs==0 or item.refs==0xffffffff: return 0
+shared/linked/byte_keys.lsrk	25	1	item.id!=id or item.refs==0 or item.refs==0xffffffff	true	refused	1	if item.id!=id or item.refs==0 or item.refs==0xffffffff: return 0
+shared/linked/byte_keys.lsrk	31	1	==	!=	refused	1	if id==0: return 0
+shared/linked/byte_keys.lsrk	42	1	or	and	refused	1	if index.len<12 or index.len%6!=0 or owners.len<index.len/6: return 0
+shared/linked/byte_keys.lsrk	42	1	<	<=	refused	1	if index.len<12 or index.len%6!=0 or owners.len<index.len/6: return 0
+shared/linked/byte_keys.lsrk	42	1	or	and	SURVIVED	2	if index.len<12 or index.len%6!=0 or owners.len<index.len/6: return 0
+shared/linked/byte_keys.lsrk	42	1	index.len<12 or index.len%6!=0 or owners.len<index.len/6	true	refused	1	if index.len<12 or index.len%6!=0 or owners.len<index.len/6: return 0
+shared/linked/byte_keys.lsrk	44	1	index[0]!=as_u64(rows-1)	false	refused	1	if index[0]!=as_u64(rows-1):
+shared/linked/byte_keys.lsrk	45	1	ks_calc_index(edit a: index,op: 0,key: 0,id: 0,cursor: 0)==0	true	refused	2	if ks_calc_index(edit a: index,op: 0,key: 0,id: 0,cursor: 0)==0: return 0
+shared/linked/byte_keys.lsrk	45	1	==	!=	refused	1	if ks_calc_index(edit a: index,op: 0,key: 0,id: 0,cursor: 0)==0: return 0
+shared/linked/byte_keys.lsrk	51	1	slot==0	false	refused	1	if slot==0: break
+shared/linked/byte_keys.lsrk	54	1	old.id!=index[6*slot] or old.key>pool.len or row.size>pool.len-old.key	false	refused	1	if old.id!=index[6*slot] or old.key>pool.len or row.size>pool.len-old.key: return 0
+shared/linked/byte_keys.lsrk	54	1	!=	==	refused	2	if old.id!=index[6*slot] or old.key>pool.len or row.size>pool.len-old.key: return 0
+shared/linked/byte_keys.lsrk	54	1	>	>=	refused	1	if old.id!=index[6*slot] or old.key>pool.len or row.size>pool.len-old.key: return 0
+shared/linked/byte_keys.lsrk	54	1	or	and	refused	2	if old.id!=index[6*slot] or old.key>pool.len or row.size>pool.len-old.key: return 0
+shared/linked/byte_keys.lsrk	55	1	old.refs!=0 and ks_intern_equal(a: proposed,b: pool.tail(old.key).take(row.size))	false	refused	1	if old.refs!=0 and ks_intern_equal(a: proposed,b: pool.tail(old.key).take(row.size)):
+shared/linked/byte_keys.lsrk	55	1	!=	==	refused	1	if old.refs!=0 and ks_intern_equal(a: proposed,b: pool.tail(old.key).take(row.size)):
+shared/linked/byte_keys.lsrk	55	1	and	or	refused	1	if old.refs!=0 and ks_intern_equal(a: proposed,b: pool.tail(old.key).take(row.size)):
+shared/linked/byte_keys.lsrk	55	1	old.refs!=0 and ks_intern_equal(a: proposed,b: pool.tail(old.key).take(row.size))	true	refused	1	if old.refs!=0 and ks_intern_equal(a: proposed,b: pool.tail(old.key).take(row.size)):
+shared/linked/byte_keys.lsrk	60	1	==	!=	refused	1	if result==0 or (result>>32)!=0: return result
+shared/linked/byte_keys.lsrk	60	1	result==0 or (result>>32)!=0	false	refused	1	if result==0 or (result>>32)!=0: return result
+shared/linked/byte_keys.lsrk	60	1	!=	==	refused	1	if result==0 or (result>>32)!=0: return result
+shared/linked/byte_keys.lsrk	69	1	==	!=	refused	1	if id==0: return 0
+shared/linked/byte_keys.lsrk	69	1	id==0	false	SURVIVED	2	if id==0: return 0
+shared/linked/byte_keys.lsrk	71	1	slot==0 or slot>=owners.len	true	refused	2	if slot==0 or slot>=owners.len: return 0
+shared/linked/byte_keys.lsrk	74	1	or	and	refused	1	if item.id!=id or item.refs==0: return 0
+shared/linked/byte_keys.lsrk	77	1	item.refs==0	true	refused	1	if item.refs==0: return 2
+shared/linked/byte_keys.lsrk	81	1	or	and	SURVIVED	2	if id==0 or slot==0 or slot>=owners.len: return 0
+shared/linked/byte_keys.lsrk	81	1	id==0 or slot==0 or slot>=owners.len	false	refused	1	if id==0 or slot==0 or slot>=owners.len: return 0
+shared/linked/byte_keys.lsrk	83	1	!=	==	refused	1	if row.entry.id!=id or row.entry.refs!=0: return 0
+shared/linked/byte_keys.lsrk	83	1	or	and	refused	1	if row.entry.id!=id or row.entry.refs!=0: return 0
+shared/linked/byte_keys.lsrk	83	1	!=	==	refused	1	if row.entry.id!=id or row.entry.refs!=0: return 0
+shared/linked/byte_keys.lsrk	83	1	row.entry.id!=id or row.entry.refs!=0	false	refused	1	if row.entry.id!=id or row.entry.refs!=0: return 0
+shared/linked/byte_keys.lsrk	83	1	row.entry.id!=id or row.entry.refs!=0	true	refused	1	if row.entry.id!=id or row.entry.refs!=0: return 0
+shared/linked/byte_keys.lsrk	85	1	status!=0	false	refused	2	if status!=0:
+shared/linked/byte_keys.lsrk	85	1	!=	==	refused	1	if status!=0:

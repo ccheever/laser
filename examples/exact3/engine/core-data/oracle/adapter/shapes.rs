@@ -39,7 +39,7 @@ fn cd_output(mut write: impl FnMut(&mut [u8]) -> Option<u32>) -> Option<Vec<u8>>
         match write(&mut dst)? {
             0 => return None,
             4294967293 => {
-                let next=dst.len().checked_mul(2)?.min(u32::MAX as usize - 4);
+                let next=dst.len().checked_mul(2)?.min(u32::MAX as usize);
                 if next<=dst.len() {return None;}
                 dst.try_reserve_exact(next-dst.len()).ok()?;
                 dst.resize(next,0);
