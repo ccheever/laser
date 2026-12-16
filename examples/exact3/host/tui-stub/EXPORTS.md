@@ -33,6 +33,26 @@ surface/walk.lsrk uses TuiValueTraversalRow. The active call retains the
 child cursor, bound, input and schema offsets, next depth and capacity.
 A failed child resumes its parent for error decoration and root cleanup.
 
+## Live serve consumers
+
+serve/credit.lsrk projects TuiBudgetGuardRow and TuiLatestBinarySlotRow
+into four u64 words. Two retain the length and presence of the payload.
+The others hold the requested atomic operands. The host supplies the
+counter, byte limit and current observation. Retry uses the value returned
+by the failed exchange. Commands 1 through 3 request load, exchange and
+subtract. Results 4, 5 and 6 mean refusal, success and success with
+notification or delivery. Release the lock after applying the result.
+
+serve/lifecycle.lsrk consumes TuiActiveServerRow, TuiActiveSocketRow and
+TuiPendingRequestRow projections in map iteration order. Supply pairs
+of server ID and generation, triples of socket ID, server ID and sender
+presence, and pairs of request and server IDs. All fields are u64. The
+result is the word count of a sequence of operation and ID pairs.
+Discard the entire plan on 0xffffffff. The operations detach a server,
+remove a socket, close and remove a socket, cancel a request, signal
+shutdown and release roots, then optionally clear the entire context.
+An explicit stop can find sockets even when their server is absent.
+
 ## shared/text.lsrk
 
 * TuiText holds role, start and count as u32 in this order. A role is

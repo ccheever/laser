@@ -210,7 +210,12 @@ The two tests in tests/serve_integration.rs are under
 Running `cargo test --locked --offline -p exact-tui-stub --features net --test serve_integration`
 would therefore use the network. The lane prohibits that operation.
 No TCP exchange was attempted. The private oracle exercises admission
-and budget behavior without transport. None of the Tokio, Hyper or VM
+and budget behavior without transport. The default VM now installs the
+methods via K. The queue probe uses real atomic counters and locks.
+The retirement probe uses live Ibex roots and in-memory Tokio channels
+without a runtime thread. It cannot cover a delayed handshake,
+an HTTP body read or cancellation during an in-flight write.
+None of the Tokio, Hyper or VM
 lifetimes can be replaced by an integer slot alone.
 
 For the minimal binding probe run `laser check listener.lsrk` on

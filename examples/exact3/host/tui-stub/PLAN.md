@@ -1,8 +1,8 @@
 # exact-tui-stub ownership and build order
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 19 files at fa6a2bcc once each.
-The lead records reload in the root coverage table and surface in
-surface/coverage.csv. Serve, kernel, build, worker and driver are ready
+The lead records reload in the root coverage table, surface in
+surface/coverage.csv and serve in serve/coverage.csv. Kernel, build, worker and driver are ready
 for staffing. Each group has an independent check and evidence. The
 root run verifies the complete coverage partition and exercises the
 joint archive in the scratch Cargo package. The ownership descriptions
@@ -36,7 +36,10 @@ The default is its top-level K sources in name order. The original replay
 combines reload and surface. Each also tests its additional controllers.
 Stage the six unchanged num modules in oracle/surface_units.py order
 for shortest decimal formatting and include the shared siblings from
-that manifest. The five further probes run separately.
+that manifest. The five further probes run separately. Add the serve
+controllers from oracle/serve_units.py and stage their five sibling files
+before building the joined archive. Use the same entry for the three K
+arms and Wasm, including the eight additional serve cases.
 The joined library supplies the runtime bindings to the scratch package. Never edit a vendored type or reproduce it locally.
 Private implementation records stay with their owning module.
 
@@ -88,7 +91,10 @@ unknown. Do not retry an already published effect.
   publishes request and socket events and disposes generation resources.
   Own the listener, pending response, deferred upgrade, credit, byte
   budget and latest binary slot. Return charges on consumption, failure,
-  replacement and close. Keep the inert feature path separate.
+  replacement and close. The default profile uses tui_serve_stub and
+  tui_serve_stub_text. The net profile supplies a locked slot and atomic
+  completions to tui_serve_credit. Apply a complete tui_serve_retire
+  plan in order before dispatching any further JS work.
 * **kernel** (1,648). tui_kernel_stage consumes IBC and fills TuiKernelStage.
   tui_raster takes a kernel handle, terminal parameters and byte loans.
   The actor owns the VM and reusable buffers. Publish output on success,

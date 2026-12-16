@@ -1,10 +1,23 @@
 # TUI group integration
 
-Serve, kernel, build, worker and driver are open and ready. Their directories
+Kernel, build, worker and driver are open and ready. Their directories
 contain earlier partial ports. Start from that group's coverage.csv and
 run its check.sh independently before the root integration. Only the lead
 edits the root table, shared declarations and joined build. Record
 requests under “For the lead” in your group's NOTES.md.
+
+## Serve integration
+
+The 03:39 and 03:58 UTC merges on December 16 found aa4e82d684
+and no new group requests. The lead took serve in a08e0fc12f.
+Worker can use the existing default-profile install and drain calls.
+With net enabled, use serve_credit for BudgetGuard and LatestBinarySlot.
+Keep the slot lock until K returns its terminal result. During disposal,
+serve_retire consumes the three map projections from ActiveServer,
+ActiveSocket and PendingRequest. Apply the whole plan before running
+user code or delivering the next event. A missing server can still
+have pending requests. Never discard an empty binary payload merely
+because its byte charge is zero. See EXPORTS.md and serve/README.md.
 
 ## Surface and wire integration
 

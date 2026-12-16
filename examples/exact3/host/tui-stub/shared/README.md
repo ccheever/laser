@@ -11,7 +11,7 @@ Run ./check.sh for the sibling text tests and the policy, control
 payload and helper tests on optimized native, sanitizer, Pilot and Wasm.
 The crate-level ./check.sh also compares the live VM and the policy
 against unmodified Rust, compiles the net library offline and forces
-each of eight bindings both to skip K and to replace K's answer.
+the helper, credit and retirement bindings both to skip K and to replace K's answer.
 No TCP operations are performed.
 
 To repeat a changed implementation's mutation run from the crate root,
