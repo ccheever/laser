@@ -415,7 +415,8 @@
   },
   "rung3": {
     "commands": [
-      "python3 -B oracle/adapter/run.py"
+      "python3 -B oracle/adapter/run.py",
+      "python3 -B oracle/adapter/supplement.py --origin"
     ],
     "exit": 101,
     "suites": {
@@ -519,6 +520,43 @@
           "ffi::cl_params_identities": 1,
           "ffi::cl_params_tokens": 1
         }
+      },
+      "exact-engine-origin": {
+        "passed": 177,
+        "ignored": 2,
+        "failed": 0,
+        "command": "cargo test --offline --locked -p exact-engine-origin --no-fail-fast",
+        "exit": 0,
+        "traced_processes": {
+          "ffi::cl_params_owners": 3,
+          "ffi::cl_params_styles": 3,
+          "params/rewrite::sourced": 3,
+          "ffi::cl_params_source": 3,
+          "motion::row": 3,
+          "ffi::cl_motion_is_row": 3,
+          "params/rewrite::source": 3,
+          "params::tokens": 12,
+          "params::identities": 12,
+          "ffi::cl_params_identities": 12,
+          "ffi::cl_params_tokens": 12,
+          "params::collisions": 3,
+          "ffi::cl_params_collisions": 3,
+          "ffi::cl_motion_design": 3,
+          "ffi::cl_var_tokens_carried": 12,
+          "ffi::cl_var_tokens_cache": 12,
+          "scale::values": 12,
+          "ffi::cl_scale_values": 12,
+          "ffi::cl_params_visits": 1,
+          "params/rewrite::found": 1,
+          "ffi::cl_params_found": 1,
+          "var_tokens::whole_var": 1,
+          "ffi::cl_var_tokens_whole_var": 1,
+          "params/rewrite::written": 1,
+          "var_tokens::text": 1,
+          "ffi::cl_var_tokens_rewrite": 1
+        },
+        "source_sha256": "aa5b07186682de2f7c1229e54259b9af146e445cc8cf9a1d95cde070c671af74",
+        "library_sha256": "39609cb9c370b4f737e1ef6cbaad3f1c98afad80d11315d8d33234bb2a55e4d8"
       }
     },
     "replaced": [
@@ -786,6 +824,7 @@
         "var_tokens::refusal": 1,
         "ffi::cl_var_tokens_refusal": 1
       }
-    }
+    },
+    "origin_exit": 0
   }
 }
