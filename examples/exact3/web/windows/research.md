@@ -461,3 +461,15 @@ input remapping and both disqualifying property bindings. This removes
 the adapter's handler and binding loops and its per-node event vectors.
 The Rust provider still owns typed page, active-access and host
 admission facts. The slot-owner column is a raw plan projection.
+
+## Published plan view, height_drag.rs
+
+The release check reads live handlers through web_view_handler with
+the plan's route inputs. The shape check uses web_view_up across arms
+and both binding lookups by id. K reads literal ids, ranks the borrowed
+plan string pool by content and resolves the unique target. Equal text
+in two string slots has equal rank. The status word stays separate
+from the target count, since a refusal at site zero can also be a small
+positive integer. Expression evaluation still supplies the transition
+domain. Projected height validity, gesture membership and diagnostic
+source ranges are still external to the shared plan table.

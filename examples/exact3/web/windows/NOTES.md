@@ -90,3 +90,9 @@ view for a subject, the four scoped active-access sets, slot owners
 and the form, drawing and world admission bits. Slot owners are
 currently a separate one-based slice. The shared Code struct gives
 initializers but does not expose a slot's owning arm.
+
+height_drag.rs imports web_view_up, web_view_binding, web_view_literal,
+web_view_handler and web_view_baked_arm. It needs scoped finite CSS
+values, active inclusion and length liveness, gesture facts, projected
+style names and easing text. These are outside the shared view. The
+adapter still constructs a ranged diagnostic using provenance.
