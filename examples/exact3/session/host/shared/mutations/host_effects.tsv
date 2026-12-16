@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+host_effects.lsrk	40	1	!=	==	refused	2	if reg.root==0 or claim.root!=reg.root or claim.resource==0: return false
+host_effects.lsrk	40	1	reg.root==0 or claim.root!=reg.root or claim.resource==0	true	refused	2	if reg.root==0 or claim.root!=reg.root or claim.resource==0: return false
+host_effects.lsrk	41	1	reg.request!=0 and reg.request<90	true	refused	2	if reg.request!=0 and reg.request<90: return false
+host_effects.lsrk	41	1	!=	==	refused	2	if reg.request!=0 and reg.request<90: return false
+host_effects.lsrk	41	1	<	<=	refused	2	if reg.request!=0 and reg.request<90: return false
+host_effects.lsrk	43	1	release	false	refused	2	if release:
+host_effects.lsrk	44	1	false	true	refused	2	if not claim.active and not claim.released: return false
+host_effects.lsrk	44	1	not	(removed)	refused	1	if not claim.active and not claim.released: return false
+host_effects.lsrk	46	1	or	and	SURVIVED	5	if claim.active or claim.released or claim.holder.process==0 or claim.holder.session==0 or claim.holder.app==0: return false
+host_effects.lsrk	46	1	or	and	SURVIVED	4	if claim.active or claim.released or claim.holder.process==0 or claim.holder.session==0 or claim.holder.app==0: return false
+host_effects.lsrk	59	1	or	and	refused	2	if serial!=reg.serial or step!=reg.request or step==0 or step>=90: return false
+host_effects.lsrk	59	1	serial!=reg.serial or step!=reg.request or step==0 or step>=90	true	refused	2	if serial!=reg.serial or step!=reg.request or step==0 or step>=90: return false
+host_effects.lsrk	59	1	!=	==	refused	2	if serial!=reg.serial or step!=reg.request or step==0 or step>=90: return false
+host_effects.lsrk	60	1	claim.root!=reg.root or claim.resource!=reg.resource or claim.token!=reg.token	true	refused	2	if claim.root!=reg.root or claim.resource!=reg.resource or claim.token!=reg.token: return false
+host_effects.lsrk	62	1	and	or	refused	2	if error==0 and (step==7 or (step==8 and code==0)): return false
+host_effects.lsrk	62	1	false	true	refused	2	if error==0 and (step==7 or (step==8 and code==0)): return false
+host_effects.lsrk	67	1	error!=0	true	refused	2	if error!=0: return true
+host_effects.lsrk	69	1	==	!=	refused	2	if step==8:
+host_effects.lsrk	77	1	true	false	refused	1	return true
+host_effects.lsrk	83	1	or	and	SURVIVED	4	if serial!=reg.serial or reg.request!=7 or claim.root!=reg.root or claim.resource!=reg.resource or claim.token!=reg.token or reg.releasing!=claim.active: return false
+host_effects.lsrk	83	1	!=	==	refused	2	if serial!=reg.serial or reg.request!=7 or claim.root!=reg.root or claim.resource!=reg.resource or claim.token!=reg.token or reg.releasing!=claim.active: return false
+host_effects.lsrk	87	1	==	!=	refused	2	if reg.request==0:
+host_effects.lsrk	91	1	true	false	refused	2	let result=host_claim(exists: true, old: stored, resource: expected, alive:, timed:, expires:, now:)
+host_effects.lsrk	111	1	or	and	refused	1	if job.serial!=serial or job.request!=step or step==0 or step==7: return false
+host_effects.lsrk	113	1	step==1 and error!=0	true	refused	2	if step==1 and error!=0:
+host_effects.lsrk	118	1	step==8 and error==0	false	refused	2	if step==8 and error==0: job.value.started_at_ms=now
+host_effects.lsrk	120	1	step==6	false	refused	2	if step==6: job.error=0
+host_effects.lsrk	121	1	or	and	refused	2	job.request=host_stage(op: job.op, previous: step, ok: error==0 and (step!=1 or exists))
+host_effects.lsrk	125	1	now<stage.started_at_ms	true	refused	2	if now<stage.started_at_ms: return 0
+host_effects.lsrk	149	1	==	!=	refused	3	if job.serial!=serial or job.request!=step or step==0 or step>=15: return false
+host_effects.lsrk	149	1	or	and	SURVIVED	5	if job.serial!=serial or job.request!=step or step==0 or step>=15: return false
+host_effects.lsrk	157	1	job.claim!=0	true	refused	2	if job.claim!=0:
+host_effects.lsrk	161	1	step==1	true	refused	2	if step==1:
+host_effects.lsrk	162	1	value==0	false	refused	2	if value==0: return false
+host_effects.lsrk	165	1	value==0	false	SURVIVED	4	if value==0: return false
+host_effects.lsrk	175	1	true	false	refused	2	return true
+host_effects.lsrk	178	1	!=	==	refused	2	if job.serial!=serial or job.request!=15 or ticket!=job.claim: return false
+host_effects.lsrk	179	1	not	(removed)	refused	3	if error==0 and (claim.active or not claim.released): return false
+host_effects.lsrk	179	1	==	!=	refused	2	if error==0 and (claim.active or not claim.released): return false
+host_effects.lsrk	179	1	and	or	refused	2	if error==0 and (claim.active or not claim.released): return false

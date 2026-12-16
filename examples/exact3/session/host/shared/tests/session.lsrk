@@ -1,0 +1,51 @@
+pub fn test_session_lease_file() -> bool:
+	facets fuel
+	var reg=host_registry_at(1)
+	var c=he_claim()
+	if not he_lock(edit reg:, edit claim: c, release: false, exists: false): return false
+	if not he_ack(edit reg:, edit claim: c, step: 8, code: 8, error: 0): return false
+	var file: FixedArray[u8, 256]=fixed_new()
+	var text: FixedArray[u8, 256]=fixed_new()
+	var slots: FixedArray[u64, 10]=fixed_new()
+	let n=host_store(resource: b"r", session: b"s", app: b"a", pid: c.holder.pid, process: b"p", taken: c.taken, timed: c.timed, expires: c.expires, alive: true, token: b"t", edit dst: file.as_mut_slice())
+	if n<=0 or c.token!=8 or reg.request!=9: return false
+	for i in 9..<11:
+		if not he_ack(edit reg:, edit claim: c, step: i, code: 0, error: 0): return false
+	if not he_lock(edit reg:, edit claim: c, release: true, exists: true): return false
+	if host_load(s: file.as_slice().take(as_u32(n)), edit text: text.as_mut_slice(), edit slots: slots.as_mut_slice())!=5: return false
+	if slots[5]!=4 or slots[6]!=c.taken or slots[7]!=c.expires or slots[8]!=1 or slots[9]!=1: return false
+	if not he_ack(edit reg:, edit claim: c, step: 5, code: 0, error: 0): return false
+	let token=text.as_slice().tail(as_u32(slots[1]>>32)).take(as_u32(slots[1]))
+	if not host_lease_compare(edit reg:, edit claim: c, serial: 2, stored: token, expected: b"t", alive: true, timed: true, expires: slots[7], now: 0): return false
+	return he_ack(edit reg:, edit claim: c, step: 11, code: 0, error: 0) and c.released and not c.active
+
+pub fn test_session_selected_edit() -> bool:
+	facets fuel
+	let dev=hdev()
+	var sites: Arena[HostSite]=arena_new(0)
+	var scene: Arena[HostMount]=arena_new(0)
+	var flags: Arena[u32]=arena_new(0)
+	var selected: Arena[HostSelected]=arena_new(0)
+	let site=hsite(site: 0, start: 1, end: 3, left: 1, right: 3)
+	var mount=hnode(declaration: 1, parent: 0, node: 8)
+	mount.instance=0
+	if not host_declare(dev:, edit sites:, row: site): return false
+	if not host_mount(dev:, edit sites:, edit scene:, row: mount): return false
+	if host_select(dev:, place: site.place, keys: 4, instance: 0, edit sites:, edit scene:, edit ancestry: flags, edit dst: selected)!=1: return false
+	var facts: Arena[HostAuthored]=arena_new(0)
+	var calls: Arena[HostExpansion]=arena_new(0)
+	var sources: Arena[HostSourceIdentity]=arena_new(0)
+	var held: Arena[HostIdentity]=arena_new(0)
+	var dst: Arena[HostResolution]=arena_new(0)
+	if not facts.push(hi_fact(capture: dev.capture, tag: 0, file: 2, start: 0, key: 10, kind: 0)): return false
+	if host_identity_bind(dev:, selected: selected[0], edit facts:, edit calls:, edit held:)!=1: return false
+	if host_identity_resolve(dev:, id: held[0], edit facts:, edit calls:, edit sources:, edit dst:)!=1: return false
+	if not host_selected_valid(dev:, selected: selected[0], resolved: dst[0], keys: 4): return false
+	var requests: Arena[HostRecord]=arena_new(0)
+	var jobs: Arena[HostCompiledStyle]=arena_new(0)
+	let row=host_style_record(test_id: 0, property: 2, change: host_set(3))
+	let ticket=host_edit_store(edit requests:, row:)
+	let place=dst[0].place
+	let job=host_compile_style(edit jobs:, edit requests:, capture: dst[0].capture, request: ticket, entry: 1, path: place.file, design: 0, before: 5, after: 6, start: place.start, end: place.end, size: 3, plan_type: 7)
+	if not host_compile_reply(edit jobs:, ticket: job, capture: dev.capture, request: ticket, path: 2, plan_type: 7, plan: 8, error: 0): return false
+	return host_style_claim(job: jobs[0], edit requests:, capture: dev.capture, plan_type: 7) and not host_style_claim(job: jobs[0], edit requests:, capture: dev.capture+1, plan_type: 7)

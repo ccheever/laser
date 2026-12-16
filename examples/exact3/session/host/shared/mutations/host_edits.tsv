@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+host_edits.lsrk	11	1	true	false	refused	1	return HostStyleChange(remove: true, value: 0)
+host_edits.lsrk	34	1	row.tag==20	false	refused	3	if row.tag==20:
+host_edits.lsrk	34	1	row.tag==20	true	refused	2	if row.tag==20:
+host_edits.lsrk	35	1	row.test_id!=0 or row.change.remove or (row.step!=0 and row.bounds==0)	false	refused	2	if row.test_id!=0 or row.change.remove or (row.step!=0 and row.bounds==0): return 0
+host_edits.lsrk	37	1	row.bounds!=0 or row.step!=0	false	SURVIVED	4	if row.bounds!=0 or row.step!=0: return 0
+host_edits.lsrk	38	1	==	!=	refused	1	if row.tag==22:
+host_edits.lsrk	38	1	row.tag==22	true	refused	2	if row.tag==22:
+host_edits.lsrk	39	1	or	and	SURVIVED	3	if row.test_id==0 or not row.change.remove: return 0
+host_edits.lsrk	42	1	not requests.push(row)	false	refused	3	if not requests.push(row): return 0
+host_edits.lsrk	49	1	and	or	refused	2	if tag!=20 and tag!=21: return 0
+host_edits.lsrk	49	1	!=	==	refused	2	if tag!=20 and tag!=21: return 0
+host_edits.lsrk	51	1	!=	==	refused	2	while i!=0:
+host_edits.lsrk	54	1	r.tag==tag and r.test_id==test_id and r.name==name	false	refused	1	if r.tag==tag and r.test_id==test_id and r.name==name: return i+1
+host_edits.lsrk	54	1	==	!=	refused	3	if r.tag==tag and r.test_id==test_id and r.name==name: return i+1
+host_edits.lsrk	54	1	==	!=	refused	2	if r.tag==tag and r.test_id==test_id and r.name==name: return i+1
+host_edits.lsrk	76	1	==	!=	refused	2	if request==0 or request>requests.len or capture==0: return 0
+host_edits.lsrk	76	1	or	and	SURVIVED	5	if request==0 or request>requests.len or capture==0: return 0
+host_edits.lsrk	76	1	>	>=	refused	2	if request==0 or request>requests.len or capture==0: return 0
+host_edits.lsrk	78	1	or	and	SURVIVED	4	if r.tag!=21 or entry==0 or path==0 or before==0 or after==0 or plan_type==0: return 0
+host_edits.lsrk	78	1	==	!=	refused	2	if r.tag!=21 or entry==0 or path==0 or before==0 or after==0 or plan_type==0: return 0
+host_edits.lsrk	78	1	r.tag!=21 or entry==0 or path==0 or before==0 or after==0 or plan_type==0	true	refused	2	if r.tag!=21 or entry==0 or path==0 or before==0 or after==0 or plan_type==0: return 0
+host_edits.lsrk	78	1	r.tag!=21 or entry==0 or path==0 or before==0 or after==0 or plan_type==0	false	SURVIVED	4	if r.tag!=21 or entry==0 or path==0 or before==0 or after==0 or plan_type==0: return 0
+host_edits.lsrk	79	1	>	>=	SURVIVED	4	if start>end or end>size: return 0
+host_edits.lsrk	81	1	not jobs.push(job)	false	refused	1	if not jobs.push(job): return 0
+host_edits.lsrk	86	1	ticket==0 or ticket>jobs.len	true	refused	2	if ticket==0 or ticket>jobs.len: return false
+host_edits.lsrk	86	1	==	!=	refused	2	if ticket==0 or ticket>jobs.len: return false
+host_edits.lsrk	86	1	or	and	SURVIVED	4	if ticket==0 or ticket>jobs.len: return false
+host_edits.lsrk	88	1	!=	==	refused	3	if job.state!=0 or job.capture!=capture or job.request!=request or job.path!=path or job.plan_type!=plan_type: return false
+host_edits.lsrk	88	1	job.state!=0 or job.capture!=capture or job.request!=request or job.path!=path or job.plan_type!=plan_type	false	refused	2	if job.state!=0 or job.capture!=capture or job.request!=request or job.path!=path or job.plan_type!=plan_type: return false
+host_edits.lsrk	89	1	==	!=	refused	2	if (plan==0)==(error==0): return false
+host_edits.lsrk	89	1	==	!=	refused	2	if (plan==0)==(error==0): return false
+host_edits.lsrk	89	1	==	!=	refused	2	if (plan==0)==(error==0): return false
+host_edits.lsrk	98	1	!=	==	refused	2	if job.state!=1 or job.capture!=capture or job.plan_type!=plan_type: return 0
+host_edits.lsrk	103	1	==	!=	refused	2	if host_checked_plan(job:, capture:, plan_type:)==0 or job.request==0 or job.request>requests.len: return false
+host_edits.lsrk	103	1	or	and	SURVIVED	4	if host_checked_plan(job:, capture:, plan_type:)==0 or job.request==0 or job.request>requests.len: return false
+host_edits.lsrk	103	1	==	!=	refused	2	if host_checked_plan(job:, capture:, plan_type:)==0 or job.request==0 or job.request>requests.len: return false
+host_edits.lsrk	103	1	host_checked_plan(job:, capture:, plan_type:)==0 or job.request==0 or job.request>requests.len	false	SURVIVED	3	if host_checked_plan(job:, capture:, plan_type:)==0 or job.request==0 or job.request>requests.len: return false
+host_edits.lsrk	103	1	host_checked_plan(job:, capture:, plan_type:)==0 or job.request==0 or job.request>requests.len	true	refused	2	if host_checked_plan(job:, capture:, plan_type:)==0 or job.request==0 or job.request>requests.len: return false
+host_edits.lsrk	108	1	ticket==0 or ticket>jobs.len	false	SURVIVED	5	if ticket==0 or ticket>jobs.len: return 0
+host_edits.lsrk	111	1	handle!=0	true	refused	2	if handle!=0:

@@ -66,3 +66,53 @@ pub fn test_host_caller_proof() -> bool:
 	if not facts.push(hi_fact(capture: 3, tag: 2, file: 2, start: 6, key: 12, kind: 0)): return false
 	let duplicate=host_source_identity(dev:, edit facts:, place:)
 	return duplicate.slice==0 and dst.len==2
+
+pub fn test_host_proof_guards() -> bool:
+	facets fuel
+	var facts: Arena[HostAuthored]=arena_new(0)
+	var calls: Arena[HostExpansion]=arena_new(0)
+	var sources: Arena[HostSourceIdentity]=arena_new(0)
+	var held: Arena[HostIdentity]=arena_new(0)
+	var dst: Arena[HostResolution]=arena_new(0)
+	var dev=HostDevelopment(capture: 1, revision: 2, plan: 1, presented: 4, complete: true)
+	let chosen=hi_selected(dev:, file: 1, start: 10, instance: 1)
+	if not facts.push(hi_fact(capture: 1, tag: 0, file: 1, start: 0, key: 11, kind: 0)): return false
+	if not facts.push(hi_fact(capture: 1, tag: 1, file: 1, start: 10, key: 7, kind: 2)): return false
+	if not facts.push(hi_fact(capture: 1, tag: 1, file: 1, start: 15, key: 8, kind: 2)): return false
+	let call=host_source_identity(dev:, edit facts:, place: chosen.place)
+	var row=HostExpansion(instance: 0, call:, known: false, first: 0, count: 0)
+	if host_expansion_add(dev:, edit calls:, edit sources:, row:): return false
+	row.instance=1
+	row.first=1
+	if host_expansion_add(dev:, edit calls:, edit sources:, row:): return false
+	row.first=0
+	row.count=1
+	if not sources.push(call): return false
+	if host_expansion_add(dev:, edit calls:, edit sources:, row:): return false
+	row.count=0
+	if not host_expansion_add(dev:, edit calls:, edit sources:, row:): return false
+	dev.presented=5
+	if host_identity_bind(dev:, selected: chosen, edit facts:, edit calls:, edit held:)!= -1: return false
+	dev.presented=4
+	if host_identity_bind(dev:, selected: chosen, edit facts:, edit calls:, edit held:)!=1 or held[0].anchor!=7: return false
+	var id=held[0]
+	id.expansion=0
+	if host_identity_resolve(dev:, id:, edit facts:, edit calls:, edit sources:, edit dst:)!= -3: return false
+	id=held[0]
+	id.instance=1
+	id.capture=99
+	if host_identity_resolve(dev:, id:, edit facts:, edit calls:, edit sources:, edit dst:)!= -3: return false
+	id=held[0]
+	dev.capture=2
+	if not facts.push(hi_fact(capture: 2, tag: 0, file: 1, start: 0, key: 11, kind: 0)): return false
+	if host_identity_resolve(dev:, id:, edit facts:, edit calls:, edit sources:, edit dst:)!= -3: return false
+	row.call=host_source_identity(dev:, edit facts:, place: chosen.place)
+	row.known=true
+	if not host_expansion_add(dev:, edit calls:, edit sources:, row:): return false
+	dev.revision=3
+	if host_identity_resolve(dev:, id:, edit facts:, edit calls:, edit sources:, edit dst:)!= -3: return false
+	dev.revision=2
+	dev.plan=0
+	if host_identity_resolve(dev:, id:, edit facts:, edit calls:, edit sources:, edit dst:)!= -3: return false
+	dev.plan=1
+	return host_identity_resolve(dev:, id:, edit facts:, edit calls:, edit sources:, edit dst:)==1 and dst.len==1

@@ -30,3 +30,27 @@ pub fn test_host_checked_style() -> bool:
 	if host_take_plan(edit jobs:, ticket: 1, capture: 9, plan_type: 6)!=0: return false
 	if host_take_plan(edit jobs:, ticket: 1, capture: 9, plan_type: 7)!=8: return false
 	return jobs[0].state==3 and jobs[0].plan==0 and host_take_plan(edit jobs:, ticket: 1, capture: 9, plan_type: 7)==0
+
+pub fn test_host_edit_limits() -> bool:
+	facets fuel
+	var requests: Arena[HostRecord]=arena_new(0)
+	var jobs: Arena[HostCompiledStyle]=arena_new(0)
+	if host_edit_store(edit requests:, row: host_read_style(test_id: 0, property: 1))!=0: return false
+	var row=host_style_record(test_id: 2, property: 8, change: host_remove())
+	row.bounds=2
+	if host_edit_store(edit requests:, row:)!=0: return false
+	row.bounds=0
+	if host_edit_store(edit requests:, row:)!=1: return false
+	if host_compile_style(edit jobs:, edit requests:, capture: 0, request: 1, entry: 1, path: 1, design: 0, before: 1, after: 1, start: 0, end: 0, size: 1, plan_type: 1)!=0: return false
+	if host_compile_style(edit jobs:, edit requests:, capture: 1, request: 1, entry: 1, path: 1, design: 0, before: 1, after: 0, start: 0, end: 0, size: 1, plan_type: 1)!=0: return false
+	if host_compile_style(edit jobs:, edit requests:, capture: 1, request: 1, entry: 1, path: 1, design: 0, before: 1, after: 1, start: 0, end: 0, size: 1, plan_type: 1)!=1: return false
+	if host_style_claim(job: jobs[0], edit requests:, capture: 1, plan_type: 1): return false
+	if host_compile_reply(edit jobs:, ticket: 2, capture: 1, request: 1, path: 1, plan_type: 1, plan: 0, error: 9): return false
+	if not host_compile_reply(edit jobs:, ticket: 1, capture: 1, request: 1, path: 1, plan_type: 1, plan: 0, error: 9): return false
+	if jobs[0].state!=2 or jobs[0].error!=9 or jobs[0].selected: return false
+	if host_take_plan(edit jobs:, ticket: 0, capture: 1, plan_type: 1)!=0: return false
+	var wrong=jobs[0]
+	wrong.state=1
+	wrong.plan=3
+	wrong.request=2
+	return not host_style_claim(job: wrong, edit requests:, capture: 1, plan_type: 1)

@@ -1,0 +1,77 @@
+{
+  "inputs": {
+    "host_codec.lsrk": "20d0a2b3e6a917dd3b6e6a67d8b79e946a72a73321654dab59031f9f5df6ca78",
+    "host_development.lsrk": "efbaf8a22585ed3a9fa8e0500ce544ef8bbfc89f34e04df088564e224b50fe31",
+    "host_edits.lsrk": "1698b7ea4d0ee3f81899ad8a16c9bb34046b3298aede954e2c0aca2322aff642",
+    "host_effects.lsrk": "7dff35382d565ff1ab5bd3a37a315ea9f65964527200edd565f3e5771f1a23df",
+    "host_identity.lsrk": "6264fd37f423ca817246bf1d96cad7f9d05ae6a3734cc18505027926c3f3e0cc",
+    "tests/host_development.lsrk": "7584d2bd1a395ace0ffa5b15715b1843b07f82419f375593b8092682dec89523",
+    "tests/host_edits.lsrk": "6e99f04a389750c426b7f6c875d950e32863453de9015441e8b0abd968f4ac9a",
+    "tests/host_effects.lsrk": "7947abc051839e6f6488ebcf99c5a0e9cc754acb40db3e0ab37c7945fa5a2dfa",
+    "tests/host_identity.lsrk": "b9ffb1660ce0ba2ac699b79297482742d9389b165b93f4cb9e455e23673476c2",
+    "tests/session.lsrk": "5120368fb6b47594757e07defece0b40b43a53a51567a78ec1c45fb17359b148",
+    "check.py": "15904a93906e79a0181a1bb8096aedbf9b5312db1ef859dd29ed5cc477be59ee",
+    "wasm.js": "51cd58a946e19c5871eb595a06ef01fb3663f55652e202844302e16be5f5b517"
+  },
+  "mutations": {
+    "manifest": "dd25b0ed39337024c1472fb9bbd7f773eab6a04bf9ee8c401b428f39b7e8c34e",
+    "samples": {
+      "host_development": {
+        "sampled": 40,
+        "refused": 27,
+        "refused_after_new_tests": 13
+      },
+      "host_edits": {
+        "sampled": 40,
+        "refused": 30,
+        "refused_after_new_tests": 10
+      },
+      "host_effects": {
+        "sampled": 40,
+        "refused": 35,
+        "refused_after_new_tests": 5
+      },
+      "host_identity": {
+        "sampled": 40,
+        "refused": 27,
+        "refused_after_new_tests": 13
+      }
+    }
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "consumer": "6117336ffad10cf3000610b043b6957deb629acb3e3d4ff9fcdb127f67b8e11b",
+  "cases": [
+    "test_host_location",
+    "test_host_select_tree",
+    "test_host_development_limits",
+    "test_host_edit_values",
+    "test_host_checked_style",
+    "test_host_edit_limits",
+    "test_host_release_retry",
+    "test_host_claim_decisions",
+    "test_host_stage_protocol",
+    "test_host_edit_permissions",
+    "test_host_effect_guards",
+    "test_host_stage_failures",
+    "test_host_effect_limits",
+    "test_host_relocate",
+    "test_host_caller_proof",
+    "test_host_proof_guards",
+    "test_session_lease_file",
+    "test_session_selected_edit"
+  ],
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "native64": {
+    "approved": 119,
+    "residual": 51
+  },
+  "wasm32": {
+    "approved": 119,
+    "residual": 51
+  },
+  "wasm": 18
+}

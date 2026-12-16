@@ -48,3 +48,36 @@ pub fn test_host_select_tree() -> bool:
 	if dst[0].mount.node!=8 or dst[0].presented_revision!=6 or dst[0].source_revision!=8: return false
 	if not host_mount(dev:, edit sites:, edit scene:, row: hnode(declaration: 1, parent: 0, node: 10)): return false
 	return host_select(dev:, place: row.place, keys: 4, instance: 1, edit sites:, edit scene:, edit ancestry: more, edit dst:)== -3 and dst.len==1
+
+pub fn test_host_development_limits() -> bool:
+	facets fuel
+	let dev=hdev()
+	var sites: Arena[HostSite]=arena_new(0)
+	var scene: Arena[HostMount]=arena_new(0)
+	var dst: Arena[HostLocated]=arena_new(0)
+	var output: Arena[HostSelected]=arena_new(0)
+	var marks: Arena[u32]=arena_new(0)
+	var flags: Arena[u32]=arena_new(0)
+	var row=hsite(site: 1, start: 1, end: 1, left: 1, right: 3)
+	let blank=HostPlace(file: 0, start: 1, end: 1)
+	if host_same_place(a: blank, b: row.place): return false
+	var foreign=row
+	foreign.capture=8
+	if host_declare(dev:, edit sites:, row: foreign): return false
+	if not host_declare(dev:, edit sites:, row:): return false
+	var node=hnode(declaration: 1, parent: 1, node: 0)
+	if host_mount(dev:, edit sites:, edit scene:, row: node): return false
+	node.parent=0
+	node.numbered=false
+	if not host_mount(dev:, edit sites:, edit scene:, row: node): return false
+	var at=HostSourcePosition(file: 2, line: 2, col: 1, explicit: false)
+	if host_mounted_at(dev:, at:, edit sites:, edit scene:, edit dst:)!=0: return false
+	at.explicit=true
+	if host_mounted_at(dev:, at:, edit sites:, edit scene:, edit dst:)!=1: return false
+	if host_select(dev:, place: row.place, keys: 0, instance: 1, edit sites:, edit scene:, edit ancestry: marks, edit dst: output)!= -1: return false
+	if host_select(dev:, place: row.place, keys: 4, instance: 1, edit sites:, edit scene:, edit ancestry: marks, edit dst: output)!= -4: return false
+	node.capture=10
+	scene[0]=node
+	if host_located_node(found: dst[0], edit sites:, row: node): return false
+	if host_mounted_at(dev:, at:, edit sites:, edit scene:, edit dst:)!= -1: return false
+	return host_select(dev:, place: row.place, keys: 4, instance: 1, edit sites:, edit scene:, edit ancestry: flags, edit dst: output)== -1 and dst.len==1

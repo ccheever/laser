@@ -131,3 +131,24 @@ pub fn test_host_stage_failures() -> bool:
 	if host_edit_ack(edit job: a, serial: 22, step: 1, value: 0, error: 0, moved: false, commit: false): return false
 	if not host_edit_ack(edit job: a, serial: 22, step: 1, value: 0, error: 10, moved: true, commit: false): return false
 	return a.request==0 and a.error==10 and a.moved and a.claim==0
+
+pub fn test_host_effect_limits() -> bool:
+	facets fuel
+	var reg=host_registry_at(1)
+	var c=he_claim()
+	c.active=true
+	if host_lease_begin(edit reg:, claim: c, release: false): return false
+	c.active=false
+	c.released=true
+	if host_lease_begin(edit reg:, claim: c, release: false): return false
+	c.released=false
+	if not he_lock(edit reg:, edit claim: c, release: false, exists: false): return false
+	if host_lease_compare(edit reg:, edit claim: c, serial: 1, stored: b"x", expected: b"x", alive: false, timed: false, expires: 0, now: 0): return false
+	var job=host_edit_begin(1)
+	if host_edit_ack(edit job:, serial: 1, step: 0, value: 2, error: 0, moved: false, commit: false): return false
+	for i in 1..<4:
+		if not host_edit_ack(edit job:, serial: 1, step: i, value: 2, error: 0, moved: false, commit: false): return false
+	if host_edit_ack(edit job:, serial: 1, step: 4, value: 0, error: 0, moved: false, commit: false): return false
+	if not host_edit_ack(edit job:, serial: 1, step: 4, value: 1, error: 0, moved: false, commit: false): return false
+	if not host_edit_ack(edit job:, serial: 1, step: 5, value: 0, error: 1, moved: false, commit: false): return false
+	return job.request==15 and not host_edit_ack(edit job:, serial: 1, step: 15, value: 0, error: 0, moved: false, commit: false)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+host_identity.lsrk	50	1	<	<=	refused	1	for i in 0..<facts.len:
+host_identity.lsrk	52	1	or	and	refused	3	if r.capture!=dev.capture or r.tag!=0 or r.place.file!=file: continue
+host_identity.lsrk	52	1	!=	==	refused	2	if r.capture!=dev.capture or r.tag!=0 or r.place.file!=file: continue
+host_identity.lsrk	63	1	!=	==	refused	3	if r.capture!=dev.capture or r.tag!=1 or r.key!=id: continue
+host_identity.lsrk	63	1	!=	==	refused	3	if r.capture!=dev.capture or r.tag!=1 or r.key!=id: continue
+host_identity.lsrk	63	1	!=	==	refused	3	if r.capture!=dev.capture or r.tag!=1 or r.key!=id: continue
+host_identity.lsrk	63	1	or	and	SURVIVED	6	if r.capture!=dev.capture or r.tag!=1 or r.key!=id: continue
+host_identity.lsrk	64	1	!=	==	refused	3	if hit!=0: return 0
+host_identity.lsrk	76	1	and	or	refused	2	if r.capture==dev.capture and r.tag==2 and host_same_place(a: place, b: r.place):
+host_identity.lsrk	83	1	and	or	refused	2	if r.capture==dev.capture and r.tag==2 and r.place.file==place.file and r.key==key:
+host_identity.lsrk	83	1	and	or	refused	2	if r.capture==dev.capture and r.tag==2 and r.place.file==place.file and r.key==key:
+host_identity.lsrk	84	1	seen	false	refused	2	if seen: return src
+host_identity.lsrk	91	1	row.instance==0 or row.call.capture!=dev.capture or row.call.revision==0	false	SURVIVED	6	if row.instance==0 or row.call.capture!=dev.capture or row.call.revision==0: return false
+host_identity.lsrk	92	1	row.first>sources.len or row.count>sources.len-row.first	false	SURVIVED	5	if row.first>sources.len or row.count>sources.len-row.first: return false
+host_identity.lsrk	93	1	!=	==	SURVIVED	5	if not row.known and row.count!=0: return false
+host_identity.lsrk	93	1	not row.known and row.count!=0	false	SURVIVED	5	if not row.known and row.count!=0: return false
+host_identity.lsrk	98	1	calls[i].call.capture==dev.capture and calls[i].instance==row.instance	true	refused	3	if calls[i].call.capture==dev.capture and calls[i].instance==row.instance: return false
+host_identity.lsrk	98	1	==	!=	refused	3	if calls[i].call.capture==dev.capture and calls[i].instance==row.instance: return false
+host_identity.lsrk	98	1	==	!=	refused	3	if calls[i].call.capture==dev.capture and calls[i].instance==row.instance: return false
+host_identity.lsrk	105	1	==	!=	refused	3	if r.call.capture==dev.capture and r.instance==instance: return i+1
+host_identity.lsrk	111	1	m.capture!=dev.capture or selected.presented_revision!=dev.presented or selected.source_revision!=dev.revision or m.keys==0	false	SURVIVED	4	if m.capture!=dev.capture or selected.presented_revision!=dev.presented or selected.source_revision!=dev.revision or m.keys==0: return -1
+host_identity.lsrk	111	1	or	and	SURVIVED	4	if m.capture!=dev.capture or selected.presented_revision!=dev.presented or selected.source_revision!=dev.revision or m.keys==0: return -1
+host_identity.lsrk	128	1	not a.known or not b.known or a.count!=b.count	false	SURVIVED	7	if not a.known or not b.known or a.count!=b.count: return false
+host_identity.lsrk	128	1	not a.known or not b.known or a.count!=b.count	true	refused	3	if not a.known or not b.known or a.count!=b.count: return false
+host_identity.lsrk	128	1	or	and	SURVIVED	5	if not a.known or not b.known or a.count!=b.count: return false
+host_identity.lsrk	132	1	old.revision==now.revision	true	refused	2	if old.revision==now.revision:
+host_identity.lsrk	132	1	==	!=	refused	3	if old.revision==now.revision:
+host_identity.lsrk	135	1	false	true	refused	2	if old.place.file!=now.place.file or old.slice==0 or old.slice!=now.slice: return false
+host_identity.lsrk	142	1	or	and	SURVIVED	5	if id.expansion==0 or id.expansion>calls.len: return 0
+host_identity.lsrk	142	1	==	!=	refused	3	if id.expansion==0 or id.expansion>calls.len: return 0
+host_identity.lsrk	144	1	old.call.capture!=id.capture or old.instance!=id.instance	false	SURVIVED	5	if old.call.capture!=id.capture or old.instance!=id.instance: return 0
+host_identity.lsrk	151	1	and	or	SURVIVED	6	if id.graph==dev.revision and dev.plan!=0 and id.plan==dev.plan and id.instance==row.instance: return i+1
+host_identity.lsrk	151	1	id.graph==dev.revision and dev.plan!=0 and id.plan==dev.plan and id.instance==row.instance	true	refused	2	if id.graph==dev.revision and dev.plan!=0 and id.plan==dev.plan and id.instance==row.instance: return i+1
+host_identity.lsrk	154	1	multiple or ticket==0	true	refused	3	if multiple or ticket==0: return 0
+host_identity.lsrk	154	1	or	and	SURVIVED	4	if multiple or ticket==0: return 0
+host_identity.lsrk	162	1	instance!=0	false	refused	3	if instance!=0:
+host_identity.lsrk	168	1	==	!=	refused	2	if rev!=id.revision or rev==0:
+host_identity.lsrk	173	1	rev==0	true	refused	2	if rev==0: return -2
+host_identity.lsrk	179	1	!=	==	refused	3	if selected.presented_revision!=dev.presented or selected.source_revision!=dev.revision: return false
+host_identity.lsrk	180	1	false	true	refused	3	if selected.mount.instance!=resolved.instance or selected.mount.keys!=keys: return false

@@ -1,9 +1,9 @@
 """Build an independent K consumer. No Rust tree or global checkout required."""
-import hashlib, json, os, re, shutil, subprocess, sys, tempfile
+import csv, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
-out = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+out = Path(os.environ.get("CARGO_TARGET_DIR") or tempfile.mkdtemp(prefix="host-shared-")).resolve()
 out.mkdir(parents=True, exist_ok=True)
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
 focus = sys.argv[2] if len(sys.argv)>2 else None
@@ -11,6 +11,42 @@ laser = os.environ["LASER"]
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def mutation_report(inputs, cases):
+    manifest = root/"mutations/manifest.json"
+    data = json.loads(manifest.read_text())
+    assert data["pin"] == os.environ["K_PIN"] and data["seed"] == 1
+    assert set(data["modules"]) == {p.stem for p in root.glob("host_*.lsrk") if p.stem != "host_codec"}
+    counts = {}
+    for stem, sample in data["modules"].items():
+        for name, digest in sample["inputs"].items():
+            if name.startswith("host_"):
+                assert inputs[name] == digest, name
+        assert stem+".lsrk" in sample["inputs"]
+        assert inputs[f"tests/{stem}.lsrk"] == sample["final_tests"]
+        tsv = root/"mutations"/(stem+".tsv")
+        assert sha(tsv.read_bytes()) == sample["sample"]
+        with tsv.open() as f:
+            rows = list(csv.DictReader(f, delimiter="\t"))
+        assert len(rows) == 40
+        lines = (root/(stem+".lsrk")).read_text().splitlines()
+        for row in rows:
+            assert row["file"] == stem+".lsrk"
+            assert row["result"] in ("SURVIVED", "refused")
+            assert lines[int(row["line"])-1].strip().startswith(row["source"].strip())
+        pending = {i for i, row in enumerate(rows) if row["result"] == "SURVIVED"}
+        for probe in sample["rechecks"]:
+            index = probe["index"]
+            pending.remove(index)
+            row = rows[index]
+            assert probe["line"] == int(row["line"])
+            assert lines[probe["line"]-1].startswith(row["was"], probe["column"]-1)
+            assert probe["test"] in cases and probe["runner"] in ("laser test", "laser run")
+        assert not pending
+        counts[stem] = dict(sampled=len(rows), refused=sum(r["result"]=="refused" for r in rows),
+                            refused_after_new_tests=len(sample["rechecks"]))
+    return dict(manifest=sha(manifest.read_bytes()), samples=counts)
 
 
 def check(dest):
@@ -38,6 +74,8 @@ def check(dest):
     text = "\n".join(imports)+"\n\n"+body
     cases = re.findall(r"^pub fn (test_\w+)\(\) -> bool:",text,re.M)
     assert len(set(cases))==len(cases)>0
+    if mode == "check":
+        report["mutations"] = mutation_report(report["inputs"], cases)
     src = "consumer.lsrk"
     if mode == "fast":
         text += "\npub fn shared_replay() -> u32:\n\tfacets fuel\n"
