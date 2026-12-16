@@ -25,3 +25,12 @@ pub fn and_measure(text:Slice[u8],size,width:f32,edit metrics:Slice[u32]) -> boo
 	metrics[1]=f32_to_bits(size*h)
 	metrics[2]=f32_to_bits(size*0.8)
 	return true
+
+// An admitted engine retires the turns produced by this run, even if
+// execution returned a refusal. A failed boot has no engine to poll.
+@export_abi
+pub fn and_run(ready:bool,done:u32) -> u32:
+	if not ready: return 0
+	if done==0: return 1
+	if done==1: return 2
+	return 3

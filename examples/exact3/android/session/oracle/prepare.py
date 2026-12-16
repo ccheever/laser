@@ -7,6 +7,8 @@ def prepare(crate,rust):
     shutil.copytree(rust/'android/session',crate,dirs_exist_ok=True)
     examples=crate/'examples'
     examples.mkdir(exist_ok=True)
+    signed=(crate/'src/jni/delivery_entries.rs').read_text()
+    (examples/'signed.inc').write_text(signed[signed.index('pub fn parse_nonneg'):signed.index('pub fn prior_from_jlong')])
     text=(crate/'tests/runtime_vector.rs').read_text()
     chart=text[text.index('    let valid'):text.index('    assert_eq!(scene.ops')]
     chart+='    targets(targets);\n'.replace('targets(targets)','crate::targets(targets)')
@@ -20,7 +22,7 @@ def prepare(crate,rust):
 '''
     (examples/'bomb.inc').write_text('{\n'+bomb+'}\n')
     errors=Path('oracle/adapter/tape.rs').read_text().split('const ERRORS:')[1]
-    (examples/'harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+Path('oracle/state.rs').read_text()+'\nconst ERRORS:'+errors)
+    (examples/'harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+Path('oracle/state.rs').read_text()+Path('oracle/facade.rs').read_text()+'\nconst ERRORS:'+errors)
 
 def generated(run,work,crate):
     import os,json
@@ -35,8 +37,17 @@ def generated(run,work,crate):
     try:
         output=run('cargo','rustc','--offline','--locked','-p','exact-android-session','--all-features','--example','generate','--message-format=json','--','-C','opt-level=3','-L',work,'-l','static=android_session',cwd=work/'workspace')
         exe=next(r['executable'] for r in map(json.loads,output.splitlines()) if r.get('executable') and r['target']['name']=='generate')
+        libm=next(f for msg in map(json.loads,output.splitlines()) if msg.get('target',{}).get('name')=='libm'
+                  for f in msg.get('filenames',[]) if f.endswith('.rlib'))
+        run('rustc','--edition=2021','-C','opt-level=3','-C','panic=abort','--extern','libm='+libm,
+            '-L',work,'-lstatic=android_session','oracle/floats.rs','-o',work/'floats')
+        floats=json.loads(run(work/'floats'))
         counts=json.loads(run(exe,cwd=work/'workspace'))
         assert min(counts)>=1000000
-        return dict(zip(['targets','vector','digest','input'],counts))
+        results=dict(zip(['targets','vector','digest','input'],counts))
+        for name,(n,d,ulp) in zip(['ceilf','hypotf'],floats):
+            assert n==1000000
+            results[name]=dict(libm_matches=n,platform_differences=d,max_ulp=ulp)
+        return results
     finally:
         src.unlink(missing_ok=True)

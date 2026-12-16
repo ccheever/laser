@@ -21,7 +21,24 @@ def control(kind,extra,want):
     yield f'return p=={len(want)//2} and buf.as_slice().eq_at(0,{lit(want)})'
 
 def case(kind,v):
-    if kind=='release':
+    if kind=='measure':
+        txt,size,width,a,b,c=v
+        yield 'var m:FixedArray[u32,3]=fixed_new()'
+        yield f'if not and_measure(text:{lit(txt)},size:f32_from_bits({size}),width:f32_from_bits({width}),edit metrics:m.as_mut_slice()): return false'
+        yield f'return m[0]=={a} and m[1]=={b} and m[2]=={c}'
+    elif kind=='signed':
+        n,nonneg,pos=v
+        if n=='-9223372036854775808':
+            yield 'let bits:u64=0x8000000000000000'
+            n='as_i64(bits)'
+        yield f'return and_signed(value:{n},positive:false)=={nonneg} and and_signed(value:{n},positive:true)=={pos}'
+    elif kind=='kind':
+        present,tag,want,ok=v
+        yield f'return and_handle(present:{present},kind:{tag},want:{want},shared:false,same:true)=={ok}'
+    elif kind=='borrow':
+        free,live,close,ok=v
+        yield f'return (and_borrow(available:{free},live:{live},close:{close})=={3 if close=="true" else 0})=={ok}'
+    elif kind=='release':
         staged,seq,digest,want=v
         yield 'var dst:FixedArray[u8,192]=fixed_new()'
         yield f'let n=and_release(staged:{staged},seq:{seq},digest:{lit(digest)},edit dst:dst.as_mut_slice())'

@@ -15,7 +15,7 @@ def replay(stem):
     source=re.sub('^from .*$', '',source,flags=re.M)
     blocks=re.split('^// (\\w+)\n',Path('oracle/probes.lsrk').read_text(),flags=re.M)
     source+='\n'+dict(zip(blocks[1::2],blocks[2::2])).get(stem,'')
-    kinds=dict(session=['viewport','input','settle'],scrub=['scrub'],ranges=['range'],targets=['targets'],control=['control'],delivery=['hex','release'],gestures=['haptic','slop'])
+    kinds=dict(boot=['measure'],jni=['signed'],handles=['kind','borrow'],session=['viewport','input','settle'],scrub=['scrub'],ranges=['range'],targets=['targets'],control=['control'],delivery=['hex','release'],gestures=['haptic','slop'])
     if stem in kinds:source+='\n'+'\n'.join(tests(kinds[stem]))
     with tempfile.TemporaryDirectory(dir=work) as directory:
         p=Path(directory)/'mutation.lsrk'

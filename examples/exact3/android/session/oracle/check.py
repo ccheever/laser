@@ -5,6 +5,7 @@ from replay import tests
 from prepare import prepare,generated
 from owner import owner
 from mutations import sweep
+import motion,delivery_host
 from adapter.install import install
 env=os.environ
 work=Path(env['TMPDIR'])
@@ -18,6 +19,8 @@ commands=[]
 def run(*args,cwd=None):
     cmd=list(map(str,args))
     name=' '.join(cmd).replace(laser,'$LASER').replace(str(work),'$BUILD').replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
+    if Path.cwd().name=='motion':name='(cd vendor/motion && '+name+')'
+    if cwd==tree:name='(cd $BUILD/workspace && '+name+')'
     commands.append(name)
     print(name[:190],flush=True)
     p=subprocess.run(cmd,cwd=cwd,text=True,capture_output=True)
@@ -31,6 +34,8 @@ def setup():
     rust=Path(env['RUST_TREE']).resolve()
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    motion.restore(tree,rust)
+    delivery_host.restore(tree,rust)
     prepare(crate,rust)
     data=run('cargo','run','--offline','--locked','-p','exact-android-session','--all-features','--example','harvest',cwd=tree)
     if mode=='harvest': vectors.write_text(data)
@@ -50,13 +55,19 @@ def suite(package):
         case,entry=row.split('\t')
         hits[case].add(entry)
     entries=set.union(*hits.values())
+    cases=set(re.findall(r'^test (.*?)(?: - should panic)? \.\.\. ok$',output,re.M))
+    assert len(cases)==sum(int(a) for a,b in counts)
+    if mode=='all':
+        Path('oracle',package+'.tsv').write_text('case\treturned entries\n'+''.join(
+            case+'\t'+','.join(sorted(hits[case]))+'\n' for case in sorted(cases) if hits[case]))
     if flags:
-        required={'and_input','and_range','and_step','and_targets','and_draw','and_gate','and_start','and_slop','and_digest','and_control','and_handle','and_sample','ew_step'}
+        required={'retain','copy','and_input','and_range','and_step','and_targets','and_draw','and_gate','and_start','and_slop','and_digest','and_control','and_handle','and_sample','ew_step','and_seed','and_events','and_wake','and_shutdown','and_run','and_worker','del_session','del_slot','del_release_json'}
         assert required<=entries,required-entries
+        assert all(hits[c] for c in cases),[c for c in cases if not hits[c]]
     else:
         chart=set.union(*(v for k,v in hits.items() if 'notes_assistant_ffi_streams_x3wd_chart_and_x3rs_islands_end_to_end' in k))
         assert {'and_targets','and_draw','and_step','vector_decode_runtime'}<=chart,chart
-    return dict(entries=sorted(entries),passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
+    return dict(named_cases_calling_k=len([c for c in cases if hits[c]]),entries=sorted(entries),passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
 
 def check():
     if mode=="bench":
@@ -72,12 +83,16 @@ def check():
     proofs={}
     for target in ['native64','wasm32']:
         proof=json.loads(run(laser,'verify',k,'--target='+target,'--lean','--json'))
-        assert proof['ok'] and proof['certify_ok']
+        assert proof['ok'] and proof['certify_ok'] and proof['lean_certify_ok']
         a=proof['lean_approved_sites']
         proofs[target]=dict(approved=a,residual=proof['lean_total_sites']-a)
     run(laser,'build',k,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'libandroid_session.a')
     assert owner(run,work)=='owner lifecycle passed'
-    proofs['owner']=['native lifecycle','quota refusal and retry']
+    proof=json.loads(run(laser,'verify','native/app.lsrk','--lean','--json'))
+    assert proof['ok'] and proof['lean_certify_ok']
+    a=proof['lean_approved_sites']
+    proofs['owner']=dict(approved=a,residual=proof['lean_total_sites']-a,
+                         tests=['native lifecycle','quota refusal and retry'])
     if mode not in ('k','integrate'): setup()
     program=work/'replay.lsrk'
     report=replay(program)
@@ -85,7 +100,7 @@ def check():
     run(laser,'build',program,'--target=wasm32','--release','--lean','--wasm-ld-arg=-zstack-size=1048576','-o',wasm)
     n=int(run('node','oracle/wasm.js',wasm))
     assert n==report['passed']
-    if mode=='k':return
+    if mode=='k':return motion.build(run,work,None)
     pin=run(laser,'--version').strip()
     assert env['K_PIN'] in pin
     result=dict(exact3=env['EXACT3_PIN'],compiler=pin,rustc=run('rustc','--version').strip(),
@@ -97,7 +112,10 @@ def check():
     if mode!='harvest':
         rust=Path(env['RUST_TREE']).resolve()
         shutil.copytree(rust/'android/session',crate,dirs_exist_ok=True)
+        motion.restore(tree,rust)
+        result['motion']=motion.build(run,work,tree)
         install(crate,work)
+        delivery_host.install(run,work,tree,rust)
         for root in ['android/session/tests','sdui/server/tests','android/session/src/session/tests.rs','android/session/src/jni/tests.rs']:
             files=[rust/root] if root.endswith('.rs') else (rust/root).rglob('*.rs')
             for f in files: assert f.read_bytes()==(tree/f.relative_to(rust)).read_bytes()
@@ -105,11 +123,12 @@ def check():
     if mode!='all':return
     result['mutations_refused']=sweep(run)
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
-    print(result.get('integration'))
+    for p,r in result['integration'].items():print(p,r['passed'],'passed',r['ignored'],'ignored')
 
 def replay(k):
     k.write_text(join()+'\n'+('\n'.join(tests())+'\n'+Path('oracle/probes.lsrk').read_text()).expandtabs(2))
     data=json.loads(run(laser,'test',k,'--json'))
+    assert len(data['entries'])==1 and data['entries'][0]['status']=='complete'
     assert data['ok'] and data['passed']>=len(vectors.read_text().splitlines()) and not data['fuel_exhausted']
     print(data['passed'],'passed',flush=True)
     return data

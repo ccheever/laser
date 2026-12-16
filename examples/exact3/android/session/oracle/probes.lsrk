@@ -71,6 +71,13 @@ fn test_handles() -> bool:
 // jni
 @export_abi
 fn test_jni() -> bool:
+	if and_drain(pending:false,attempted:false,success:false)!=1: return false
+	if and_drain(pending:true,attempted:true,success:false)!=0: return false
+	if and_drain(pending:true,attempted:false,success:false)!=2: return false
+	if and_drain(pending:true,attempted:true,success:true)!=3: return false
+	if and_output(length:0,bounds:false)!=0 or and_output(length:5,bounds:false)!=5: return false
+	if and_output(length:6,bounds:false)!=6 or and_output(length:7,bounds:false)!=6: return false
+	if and_output(length:1,bounds:true)!=0 or and_output(length:2,bounds:true)!=2: return false
 	if and_commits(0)!=0 or and_commits(200)!=600 or and_commits(715827882)!=2147483646: return false
 	if and_commits(715827883)!=-1 or and_commits(18446744073709551615)!=-1: return false
 	if and_lifecycle(current:0,event:2)!=2 or and_lifecycle(current:1,event:2)!=1: return false
@@ -97,7 +104,19 @@ fn test_measure() -> bool:
 	if not and_measure(text:b"",size:10.0,width:0.0,edit metrics:m.as_mut_slice()): return false
 	return f32_from_bits(m[0])==0.0 and f32_from_bits(m[1])==10.0
 
+@export_abi
+fn test_turns() -> bool:
+	if and_run(ready:false,done:0)!=0 or and_run(ready:true,done:0)!=1: return false
+	return and_run(ready:true,done:1)==2 and and_run(ready:true,done:2)==3
+
 // delivery
+@export_abi
+fn test_marker() -> bool:
+	if and_worker(done:0,ok:false)!=2 or and_worker(done:0,ok:true)!=1: return false
+	if and_worker(done:1,ok:false)!=3 or and_worker(done:2,ok:true)!=0: return false
+	if and_worker(done:3,ok:false)!=0 or and_worker(done:3,ok:true)!=4: return false
+	return and_worker(done:4,ok:false)==0 and and_worker(done:4,ok:true)==3
+
 @export_abi
 fn test_batch() -> bool:
 	facets no_gc, fuel
@@ -218,7 +237,9 @@ fn test_measure_control() -> bool:
 fn test_refusal_text() -> bool:
 	facets no_gc, fuel
 	var d:FixedArray[u8,128]=fixed_new()
-	if and_message(code:1,edit dst:d.as_mut_slice())!=38 or not d.as_slice().eq_at(0,b"use the session on its creating thread"): return false
+	d[0]=93
+	if and_message(code:1,edit dst:d.as_mut_slice().take_mut(37))!=38 or d[0]!=93: return false
+	if and_message(code:1,edit dst:d.as_mut_slice().take_mut(38))!=38 or not d.as_slice().eq_at(0,b"use the session on its creating thread"): return false
 	if and_message(code:2,edit dst:d.as_mut_slice())!=53 or not d.as_slice().eq_at(0,b"acknowledge the recovery whole before pressing a node"): return false
 	if and_message(code:3,edit dst:d.as_mut_slice())!=55 or not d.as_slice().eq_at(0,b"send Press with four node bytes or Back without payload"): return false
 	if and_message(code:4,edit dst:d.as_mut_slice())!=37 or not d.as_slice().eq_at(0,b"send input kind 0 (Press) or 1 (Back)"): return false

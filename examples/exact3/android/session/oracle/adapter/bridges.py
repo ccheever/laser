@@ -17,6 +17,21 @@ def bridges(read,save,chunk,code):
             _=> Ok(None),
         }
 ''')
+    s=chunk(s,'        self.0.as_mut().map_or(Verdict::Ended','    }\n    forward!',"""        let mut done=0;
+        let mut result=None;
+        loop {
+            done=crate::ffi::and_run(self.0.is_ok(),done).unwrap();
+            match done {
+                0=>return Verdict::Ended,
+                1=>result=Some(self.0.as_mut().ok().unwrap().run()),
+                2=>{
+                    let e=self.0.as_mut().ok().unwrap();
+                    e.forget_turns(e.next_turn_index());
+                }
+                _=>return result.unwrap(),
+            }
+        }
+""")
     save('boot.rs',s)
     s=read('gestures.rs')
     s=chunk(s,'        if scaled_touch_slop.is_finite()', '        let mut runtime', '        feel.slop=crate::ffi::and_slop(scaled_touch_slop).unwrap();\n')
@@ -73,6 +88,17 @@ def bridges(read,save,chunk,code):
         code=crate::ffi::and_lifecycle(code,tag).unwrap();
     }
     code as jint''')
+    s=chunk(s,'                if state.drain.is_none()', '            });',"""                if $crate::ffi::and_drain(state.drain.is_some(),false,false).unwrap()==1 {
+                    state.drain=Some(reported(env,session_drain(&mut state.session))?);
+                }
+                let result=control_buffer(env,state.drain.as_ref().unwrap());
+                if $crate::ffi::and_drain(true,true,result.is_ok()).unwrap()==3 {
+                    state.drain=None;
+                }
+                result
+""")
+    s=s.replace('out6.len(env)?.min(vals.len())','$crate::ffi::and_output(out6.len(env)? as u64,false).unwrap() as usize')
+    s=s.replace('out2.len(env)? >= 2','$crate::ffi::and_output(out2.len(env)? as u64,true).unwrap()==2')
     save('jni.rs',s)
     s=read('jni/delivery_entries.rs')
     s=s.replace('u64::try_from(val).map_err(|_|','crate::ffi::and_signed(val,false).unwrap().then_some(val as u64).ok_or_else(||')
@@ -124,6 +150,21 @@ def bridges(read,save,chunk,code):
         Ok(())''')
     save('handles.rs',s)
     s=read('delivery.rs').replace('decode_hex, ActiveRelease','ActiveRelease')
+    s=chunk(s,'                let mut session = match init()', '            })\n            .map_err',"""                let mut session=init();
+                let mut received=None;
+                let mut ok=session.is_ok();
+                let mut done=0;
+                loop {
+                    done=crate::ffi::and_worker(done,ok).unwrap();
+                    match done {
+                        1=>drop(ready_tx.send(Ok(session.as_ref().ok().unwrap().crash_marker_slot()))),
+                        2=>{drop(ready_tx.send(Err(session.err().unwrap())));return;}
+                        3=>{received=rx.recv().ok();ok=received.is_some();}
+                        4=>ok=serve(session.as_mut().ok().unwrap(),received.take().unwrap()),
+                        _=>return,
+                    }
+                }
+""")
     s=chunk(s,'        self.tx\n            .send(build(tx))','\n    }\n\n    pub fn worker_thread_id','''        let sent=self.tx.send(build(tx));
         if crate::ffi::and_completion(1,sent.is_ok()).unwrap()==3 {
             return Err("Android delivery worker is closed".into())

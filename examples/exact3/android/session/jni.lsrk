@@ -31,3 +31,20 @@ pub fn and_phase(phase:i32) -> u32:
 pub fn and_axes(raw:i32) -> u32:
 	if raw<1 or raw>3: return 0
 	return as_u32(raw)
+
+// Request 1 drains once, 2 builds the buffer from a pending loan,
+// 3 publishes and releases it. A failed copy keeps the pending loan.
+@export_abi
+pub fn and_drain(pending,attempted,success:bool) -> u32:
+	if not pending: return 1
+	if not attempted: return 2
+	if not success: return 0
+	return 3
+
+@export_abi
+pub fn and_output(length:u64,bounds:bool) -> u32:
+	if bounds:
+		if length<2: return 0
+		return 2
+	if length>=6: return 6
+	return as_u32(length)

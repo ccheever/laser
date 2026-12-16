@@ -5,9 +5,9 @@ def install(crate,work):
     worker.install(work/"workspace",work,Path(os.environ["RUST_TREE"]).resolve())
     src=crate/'src'
     (crate/"examples/harvest.rs").unlink(missing_ok=True)
-    os.environ['ANDROID_OWNER']=str(work/'appabi/app.rs')
     abi=work/'abi/android_session.rs'
     from adapter.trace import trace
+    os.environ['ANDROID_OWNER']=str(trace(work/'appabi/app.rs',work,owner=True))
     os.environ['ANDROID_BINDINGS']=str(trace(abi,work))
     os.environ['ANDROID_LIB']=str(work)
     (crate/'build.rs').write_text("""fn main() {

@@ -4,6 +4,7 @@ from pathlib import Path
 def join():
     parts=[]
     for source in sorted(Path("vendor").rglob("*.lsrk"))+sorted(Path(".").glob("*.lsrk")):
+        if source.parts[:2]==('vendor','motion'):continue
         text=source.read_text().expandtabs(2)
         parts.append(re.sub(r'^from "fields.lsrk" import .*$', '', text, flags=re.M))
     return '\n'.join(parts)+'\n'
@@ -11,7 +12,8 @@ def join():
 def audit():
     base=max(Path('../../base/snapshot').glob('[0-9]*'))
     assert base.name==Path('vendor/base/snapshot').read_text().strip()
-    for p in Path('vendor').rglob('*.lsrk'):
+    for p in Path('vendor').rglob('*'):
+        if not p.is_file() or p==Path('vendor/base/snapshot'):continue
         q=p.relative_to('vendor')
         src=base/q.relative_to('base') if q.parts[0]=='base' else Path('../..')/q
         assert p.read_bytes()==src.read_bytes(),p

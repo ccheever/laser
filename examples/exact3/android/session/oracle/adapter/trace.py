@@ -1,6 +1,6 @@
 from pathlib import Path
 import re
-def trace(src,work):
+def trace(src,work,owner=False):
     # Each test thread records its first successful return from each K
     # entry. Unnamed engine threads have their own trace and earn no
     # per-case credit. Only the scratch bindings are instrumented.
@@ -18,7 +18,13 @@ def trace(src,work):
             log.write_all(line.as_bytes()).unwrap();
         }}
     }}'''
-    text=re.sub(r'pub fn ((?:and_|vector_decode_runtime|ew_)\w*)\([^\n]*?\) -> Result<[^\n]+\{\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',hit,src.read_text())
+    if owner:
+        text=re.sub(r'pub fn r#(copy|length|retain)\(.*?\n(?:        [^\n]*\n)*?        status\(\(pair >> 32\) as u32\)\?;',hit,src.read_text())
+        assert names=={'copy','retain','length'}
+        path=work/'appabi/traced_app.rs'
+        path.write_text(text)
+        return path
+    text=re.sub(r'pub fn ((?:and_|del_|vector_decode_runtime|ew_)\w*)\([^\n]*?\) -> Result<[^\n]+\{\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',hit,src.read_text())
     assert {'and_step','and_range','and_input','vector_decode_runtime','ew_step'}<=names,names
     path=work/'abi/traced.rs'
     path.write_text(text)
