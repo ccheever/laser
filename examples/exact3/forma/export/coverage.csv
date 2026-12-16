@@ -5,6 +5,6 @@ forma/src/export/reimport.rs,899,src,partial,2,baseline.lsrk reimport.lsrk narro
 forma/src/export_batch.rs,654,src,partial,2,batch.lsrk blocks.lsrk dispatch.lsrk,Judgement and blame and settlement and block comparisons. Checker callbacks and reply projection in Rust.
 forma/src/export_dials.rs,622,src,partial,2,dials.lsrk branches.lsrk marks.lsrk offers.lsrk directory.lsrk dispatch.lsrk operands.lsrk,Candidates and groups and pins plus impact and winner indices. K compares projected check results. Rust forwards callbacks.
 forma/src/export_kinds.rs,633,src,partial,2,kinds.lsrk read.lsrk written.lsrk edits.lsrk dispatch.lsrk literal.lsrk,Kind readers and writers and edit grouping. Rust still projects checker operands and routes callbacks.
-forma/tests/it/export.rs,1082,test,replayed,3,oracle/prepare.py,22 unchanged cases passed through integrated K paths. Remaining source work as above.
-forma/tests/it/export_dials.rs,551,test,replayed,3,oracle/prepare.py,18 unchanged cases passed through integrated K paths. Remaining source work as above.
-forma/tests/it/scale.rs,185,test,replayed,3,oracle/prepare.py,3 unchanged cases passed through integrated K paths. Remaining source work as above.
+forma/tests/it/export.rs,1082,test,replayed,3,oracle/prepare.py,22 unchanged cases passed through integrated K paths.
+forma/tests/it/export_dials.rs,551,test,replayed,3,oracle/prepare.py,17 unchanged cases passed through integrated K paths.
+forma/tests/it/scale.rs,185,test,replayed,3,oracle/prepare.py,3 unchanged cases passed through integrated K paths.
