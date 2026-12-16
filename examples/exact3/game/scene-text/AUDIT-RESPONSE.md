@@ -84,3 +84,40 @@ panic and a single failed test. Build errors, other assertions, mixed
 failures and a third miss are terminal. Each attempt keeps its process
 exit, raw bars, load and log name in [the receipt](oracle/measurements.json).
 Machine contention can still cause three misses.
+
+## Additional mutations
+
+I sampled 40 changes per module in lex, grammar and edit with seed 7.
+[Inputs and hashes](oracle/samples-7/inputs.json) identify the
+pre-follow-up code, scripts and saved answers. The TSVs record initial
+outcomes. These results are historical. The directed check records
+the current hashes separately.
+
+| File | Refused initially | Survived | Timed out |
+|---|---:|---:|---:|
+| [lex](oracle/samples-7/lex.tsv) | 38 | 2 | 0 |
+| [grammar](oracle/samples-7/grammar.tsv) | 37 | 3 | 0 |
+| [edit](oracle/samples-7/edit.tsv) | 38 | 2 | 0 |
+
+Each changed program that still passed was checked as follows.
+
+* Lex line 47 changed a negative result check to include zero. The
+  formatter cannot return zero after the position and prefix have
+  advanced the offset. See [the equivalence](mutation-survivors.tsv).
+* Lex line 59 accepted a failed backtick write after the position.
+  test_st_fault_short_writes checks every short length for all seven
+  reasons and both invalid scalar formats, plus exact fit.
+* Grammar lines 72 and 186 rejected a header followed directly by End
+  and treated a string containing a keyword as a word. Line 291 let
+  a closing row run out of space without returning a refusal.
+  test_st_grammar_rows exercises these three paths. The parser loop
+  is factored so a tiny buffer reaches the actual write limit.
+* Edit line 105 read a nonexistent row on an empty three-word tape.
+  The exact change now traps in the isolated sample runner. Line 258
+  refused an empty name even though its offsets were ordered.
+  test_st_empty_edits checks both and a reversed range.
+
+The current directed run includes the five new result mismatches. The
+empty-tape bounds trap is tested in isolation because the paired driver
+requires a normal return from every clone. It treats a trap as an error
+in the run. The stock three-arm replay also exercises the empty tape.

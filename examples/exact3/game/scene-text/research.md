@@ -340,7 +340,7 @@ is separate from the directed mutations in the normal full check.
 ## Independent review and follow-up
 
 The reviewer confirmed the five complete files. See the
-[audit response](AUDIT-RESPONSE.md) for the missing long-escape test,
+[audit response](AUDIT-RESPONSE-6.md) for the missing long-escape test,
 the new successful-answer control in the integrated bindings and the
 portable Wasm result hash. The changed lexer streams exercise a real
 consumer that continued to pass when an experimental adapter discarded
@@ -361,7 +361,7 @@ formatting tail of baked from the pinned source. Every transport input
 now also compares these two results. Probe cases cover every short output
 length for representative replies, including the final closing byte.
 
-The [seed-five sample](AUDIT-RESPONSE.md#additional-mutation-sample)
+The [seed-five sample](AUDIT-RESPONSE-6.md#additional-mutation-sample)
 records the changes caught by the new tests, the equivalent edits and
 two timed-out loops reproduced separately with an iteration limit.
 
@@ -380,7 +380,7 @@ Wasm was 271,573 bytes and matched 903 paths. The comparison generated
 13 million inputs, replayed 9,991 records in 18 files across 72 tests
 per engine and refused 64 directed changes. The stock, dependent and
 release counts were 211, 11 and 2. All 77 entries failed both controls.
-The [earlier audit response](AUDIT-RESPONSE.md) belongs to that implementation.
+The [earlier audit response](AUDIT-RESPONSE-6.md) belongs to that implementation.
 
 ### Ownership and limits
 
@@ -484,7 +484,7 @@ check 5 and also runs as a directed mutation. Other additions test radix
 36, short buffers, equal keys and IDs, a limited traversal arena, trailing
 colons, exact shape bytes and zero and decimal indices. The seven earlier
 samples account for 251 ordinary exits, 12 initial survivors and the one
-grammar loop timeout. The [earlier follow-up](AUDIT-RESPONSE.md#additional-mutation-sample)
+grammar loop timeout. The [earlier follow-up](AUDIT-RESPONSE-6.md#additional-mutation-sample)
 documents the bounded experiment and the strengthened probes.
 
 To repeat one changed module in the crate directory, use its stem in
