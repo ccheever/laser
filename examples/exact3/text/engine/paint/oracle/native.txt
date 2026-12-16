@@ -3,7 +3,6 @@ te_end_read
 te_end_trim
 te_end_tick
 te_expand_space
-te_extent
 te_font_extent
 te_fragment
 te_logical_pen
@@ -12,3 +11,7 @@ te_end_finish
 te_paint_range
 te_paint_visual
 te_paint_snap
+te_alignment_open
+te_alignment_box
+te_alignment_offset
+te_alignment_step

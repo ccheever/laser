@@ -113,3 +113,43 @@ fn te_check_visual(row: Slice[u8]) -> bool:
 	if f64_to_bits(v.aligned)!=row.read_u64_le(52) or f64_to_bits(v.x)!=row.read_u64_le(60): return false
 	if f64_to_bits(v.gap)!=row.read_u64_le(68) or f64_to_bits(v.edge1)!=row.read_u64_le(76): return false
 	return f64_to_bits(v.edge2)==row.read_u64_le(84)
+
+fn te_paint_test_value(tag: u32) -> f64:
+	if tag==8: return -1.25
+	if tag==9: return 0.25
+	return 0.0
+
+fn te_paint_test_font(row: Slice[u8], pos, tag: u32) -> TePaintGroupInput:
+	let m=TePaintMeasure(above: f64_from_bits(row.read_u64_le(pos)), below: f64_from_bits(row.read_u64_le(pos+8)), align: tag, value: te_paint_test_value(tag), height: f64_from_bits(row.read_u64_le(pos+48)))
+	return TePaintGroupInput(metrics: m, ascent: f64_from_bits(row.read_u64_le(pos+16)), descent: f64_from_bits(row.read_u64_le(pos+24)), x_height: f64_from_bits(row.read_u64_le(pos+32)), size: f64_from_bits(row.read_u64_le(pos+40)), end: 2)
+
+fn te_check_groups_walk(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var groups: FixedArray[TePaintGroup,3]=fixed_new()
+	var pending: FixedArray[u32,2]=fixed_new()
+	let root=te_paint_test_font(row:, pos: 16, tag: 0)
+	var s=te_alignment_open(edit groups: groups.as_mut_slice(), root:, first: 0, end: 2)
+	let tag=row.read_u32_le(4)
+	var m=TePaintMeasure(above: 9.0, below: 2.0, align: tag, value: te_paint_test_value(tag), height: 12.5)
+	var at=te_paint_attachment(group: 0, side: 0, value: 0.0)
+	var first=at
+	var n: u32=0
+	while n<row.read_u32_le(8):
+		var data=te_paint_test_font(row:, pos: 72, tag: row.read_u32_le(0))
+		if s.depth==1: data=te_paint_test_font(row:, pos: 128, tag: 1)
+		var parent=TE_PAINT_NONE
+		if s.target==1: parent=0
+		if s.cell==1:
+			m.above=2.0
+			m.below=9.0
+		let code=te_alignment_step(edit s:, edit groups: groups.as_mut_slice(), edit opening: pending.as_mut_slice(), context: 1, parent:, box: data, measured: true, slot: m, edit result: at)
+		n+=1
+		if code>2 or (code==1)!=(n==row.read_u32_le(8)): return false
+		if code==2 and s.cell==1: first=at
+	if s.shifted!=row.read_u32_le(12): return false
+	let metrics=groups[0].data.metrics
+	if f64_to_bits(metrics.above)!=row.read_u64_le(184) or f64_to_bits(metrics.below)!=row.read_u64_le(192): return false
+	if f64_to_bits(te_alignment_box(groups: groups.as_slice(), box_id: 0))!=row.read_u64_le(200): return false
+	if f64_to_bits(te_alignment_box(groups: groups.as_slice(), box_id: 1))!=row.read_u64_le(208): return false
+	if f64_to_bits(te_alignment_offset(groups: groups.as_slice(), at: first))!=row.read_u64_le(216): return false
+	return f64_to_bits(te_alignment_offset(groups: groups.as_slice(), at: at))==row.read_u64_le(224)

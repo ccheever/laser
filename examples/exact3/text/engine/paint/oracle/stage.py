@@ -2,7 +2,7 @@ from pathlib import Path
 import struct
 folder=Path(__file__).parent
 support=["vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk","shared.lsrk","shared/flow.lsrk"]
-probes={"visual":"lines/paint.rs","metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
+probes={"groups_walk":"lines/paint/alignment.rs","visual":"lines/paint.rs","metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
 bypassed=["Visual piece fragmentation and decorated intervals","Alignment extent include and grow","Font extents and justification space eligibility","Content, place and hyphen end walks","Logical advance per cached run"]
 mutations=[]
 def observe(engine):
@@ -63,16 +63,10 @@ impl Cell {
             ).unwrap()),"""))
     edit("pieces","        if piece.first == cell","    /// Keep boxes",(adapter/"pieces.rs").read_text()+"\n","fn place(")
     edit("pieces","        let [left, right] = [","    pub(super) fn descendant",(adapter/"fragment.rs").read_text()+"\n","fn fragment(")
-    edit("paint/alignment","        self.above = self.above.max","\n}\n\n#[derive(Clone, Copy)]","""        self.include_or_grow(other,0,down)
-    }
-    fn grow(&mut self,required:Self,align:VerticalAlign){
-        self.include_or_grow(required,if align==VerticalAlign::Top {1}else{2},0.)
-    }
-    fn include_or_grow(&mut self,other:Self,op:u32,down:f64){
-        let mut row=[self.above,self.below,other.above,other.below];
-        assert!(engine_k::te_extent(&mut row,op,down).unwrap());
-        self.above=row[0]; self.below=row[1];
-    }""")
+    alignment=base/"paint/alignment.rs"
+    raw=alignment.read_text()
+    alignment.write_text(raw[:raw.index("impl Extent {")]+(adapter/"alignment.rs").read_text()+
+                         raw[raw.index("#[cfg(test)]\nmod tests"):raw.index("pub(super) struct Alignment {")])
     edit("paint","    let leading = s.used_line_height()", "pub(super) const STEPS_PER_CHARGE", """    let mut out=[0.;2];
     let h=s.used_line_height();
     assert!(engine_k::te_font_extent(m.ascent,m.descent,m.line_gap,h.is_some(),h.unwrap_or_default().to_f64(),&mut out).unwrap());
@@ -122,3 +116,8 @@ mutations=[
  ("reverse","data[first*2-2]==key","data[first*2-2]!=key"),
  ("forward","data[i*2]==key","data[i*2]!=key"),
 ]
+mutations.extend([
+    ("relative", "size/5+64", "size/4+64"),
+    ("group_anchor","anchor=slot","anchor=parent"),
+    ("resolve","s.target+=1","s.target+=2"),
+])

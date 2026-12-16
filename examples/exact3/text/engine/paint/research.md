@@ -27,3 +27,14 @@ The control varies widely. Keep Rust. The cursor records each charged
 read before yielding, which lets the end tests distinguish lost work
 from wrong output. The first integration retained private Rust state
 for every other walk. No reviewer sessions are permitted in this lane.
+
+## Alignment
+
+[observed] K resolves one group at a time and takes 100 combinations
+of box and slot alignments through two nested boxes. The original
+8 and 64 sibling tests also detect deliberately repeated work. A
+parent link replaces the active stack. Rows carry numeric links like
+the shared map, using a caller loan because native and Wasm builds
+must share the step. Rust supplies storage and the existing layout
+resolver for authored percentages and calc. The attachment state is
+portable, including ties where the first required height wins.
