@@ -280,6 +280,8 @@ for entry, base and inline, and up to ten elsewhere.
 [Fourth sweep](oracle/mutation-counts-4.tsv) covers the two wide
 implementations using native K. The reported timeout came from
 disabling LF advancement. Wide replay now guards that case explicitly.
+The [freeze sweep](oracle/mutation-counts-5.tsv) records the new field
+and staged functions and the updated block tests on compiler update 7.
 [Regression edits](oracle/mutation-tests.tsv) record the previously accepted
 non-equivalent sites and the reviewer's additional faults. Positions are
 one-based. The [equivalence ledger](mutation-survivors.tsv) explains

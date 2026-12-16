@@ -1,5 +1,114 @@
 # Response to the independent Markdown audit
 
+## Freeze review, December 15, compiler update 7
+
+This is the later review labelled Round 4. The fourth-review section
+below describes the earlier implementation and measurements.
+
+### F1. Four GiB fields
+
+Revision 4d779bb1ba introduced the stock comparisons before the fix.
+All five new cases failed with the old adapter. In particular the
+destination of json_string retained just its four-byte prefix where
+Rust produced 4,294,967,302 bytes. The old slice_refusal assertion
+had treated this difference as a success.
+
+[fields.lsrk](fields.lsrk) now decodes the name separately and folds
+the argument across calls. It preserves a leading plus, an arbitrary
+number of zeroes, the digit check and the 1 through 6 heading range.
+The adapter returns the original Link and Figure payloads. The JSON
+writer escapes each UTF-8 chunk into a reusable buffer and places a
+quote at each outer edge. The video predicate keeps its suffix across
+pieces and freezes it at the first query or fragment delimiter.
+[ceiling.rs](oracle/ceiling.rs) checks the complete JSON and Link
+bytes, Bold, Heading, invalid names, wire edits, reply admission and
+a split WebM path against the stock library.
+
+The previous hand-coded reply size hint and the pre-call field refusal
+are gone. A field that exceeds one slice reaches K through md_stage and
+[mp_request](wide/mp.lsrk). The generator checks the staged and contiguous
+versions against the same parser. A separate [test](oracle/staged.rs)
+exercises the adapter at reduced slice and chunk widths. K also projects
+u32 endpoints independently from the u64 byte addresses and detects
+non-ASCII UTF-16 prefix overflow. The carry check exercises overflow
+checking independently of debug assertions.
+
+The [workspace limit](README.md#native-size-contract) remains on the
+common dispatch row. At 128 full u64 banks a further capacity refusal
+still becomes a host default. Resource exhaustion at this scale was
+not tested. Real 4 GiB wire calls and a dense 4 GiB parse have different
+memory requirements. The largest paired document comparison is 256 MB.
+
+### G1. Vendor revision
+
+The old build reported a manifest disagreement at snapshot 006. I
+refreshed the manifest to 007. The text bytes already matched. Both
+modes now compare the file to the latest published bytes and report
+matching revisions. A later identical publication can pass without a
+hard-coded label change.
+
+### G2. Capture count
+
+The slow autolink test can make two additional calls on a busy host.
+The [driver](oracle/run.py) reads the fresh count. The [audit](oracle/audit.py)
+matches the stream and the multiset of Pilot inputs, including duplicates,
+against that run. The deterministic mutation corpus deduplicates those
+retries. The evidence below reports what ran on this machine.
+
+### G3. Heading threshold and other surviving mutations
+
+The old fault runner accepted a heading limit of seven on 72,572
+vectors. [boundaries.rs](oracle/boundaries.rs) now compares six and
+seven hashes with and without text, a tab and a quote. The saved edit
+at block.lsrk line 57 now fails case 362. Checking the two comparisons on line 221 exposed another gap. A normal line without a pipe followed by an alignment row
+could become a table. Comparing reply_runs did not distinguish those
+paragraphs. The styling comparison now rejects the edit at case 372.
+The md_stage line-count test originally had equal numbers of newlines
+and other bytes. Adding a three-byte case rejects the inverted test.
+All three changes are in [the regression list](oracle/mutation-tests.tsv).
+The seed at line 221 actually selects column 62. At end of input its
+extra alignment check sees an empty line and returns false. This is
+recorded separately in [the equivalence ledger](mutation-survivors.tsv).
+The regression at column 52 guards the other comparison.
+
+### G4. Partial and output-equivalent bypasses
+
+The old probe passed with both reviewer shortcuts installed. The new
+[probe](oracle/bypass.py) tests unmarked and marked text, Unicode,
+empty text, and replies on each side of the cap. It builds the two
+shortcuts separately and requires each one to fail its own trace.
+
+For each public declaration, the driver measures a completed K call
+and compares the result with Rust. It then changes the relevant input
+or returned field at the generated binding and requires the public
+result to change. Each negative control keeps the original body and
+its K call, then returns a typed literal constructed from the stock
+fixture's Debug output. Every control must first give the correct
+ordinary answer, then fail its own changed-result check. The earlier
+five binding skips and the full stock JSON body remain separate tests.
+This measures dependence on the chosen input classes. It does not
+prove the absence of arbitrary conditional bypasses.
+
+### Mutation inputs
+
+The [freeze sweep](oracle/mutation-counts-5.tsv) used seed 8 at
+6bd4fc1c82. The command for block and fields was
+`python3 oracle/fault.py` in each copied crate. The staged specialization
+used `python3 oracle/wide_check.py mx`. All 40 field mutations and all
+six staged mutations failed. Five of six block mutations failed. The
+single survivor is the equivalent end-of-input check above. No mutation
+timed out. The initial field sweep had accepted the inverted LF test
+before the asymmetric case was added.
+
+To reproduce the input digest, use the recorded revision. Start SHA-256
+with the compiler pin and LF. Walk the crate's files in sorted relative
+path order. Include every .lsrk file and every file under oracle and
+vendor. For each, append its relative POSIX path, a tab, the lowercase
+SHA-256 of its bytes and LF, encoded as UTF-8. The resulting digest
+covers the K, tests, vectors, adapter and all vendored files. The
+historical counts below remain attached to the earlier runs. No count
+from another compiler is included in this sweep.
+
 ## Fourth review, December 15
 
 The seven rows reopened for F1 have returned to complete at rung 3.
