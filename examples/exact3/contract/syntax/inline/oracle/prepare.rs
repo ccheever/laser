@@ -191,3 +191,40 @@ fn visit_rows(){
         }
     }
 }
+
+fn final_cases(file:&File){
+    let s=Span::point(3,4);
+    let mut f=file.clone();
+    let c=&mut f.components[1];
+    c.resources.clear();
+    c.props.clear();
+    c.view.clear();
+    c.states.push(Binding{name:"count".into(),expr:Expr::Number(1.0,s),span:s});
+    c.actions.push(Action{name:"test".into(),params:vec![],requires:vec![],body:vec![],span:s});
+    let n=Node::Use{name:c.name.clone(),args:vec![],children:vec![Node::Hole(s)],span:s};
+    f.components[0].view=vec![n.clone()];
+    let (ex,errors)=inline::expand_checked(&f,true);
+    for op in [77,78,79]{
+        let mut d=Doc::new();
+        let file=d.put(&f);
+        let x=d.at(d.at(file,26),1);
+        let y=d.put(&n);
+        let empty=d.row(1,0,&[]);
+        let errs=d.row(1,0,&[]);
+        let z=if op==77{d.row(0,0,&[empty,errs])}else{d.row(0,0,&[empty,empty,0,errs,0,empty,1,0,1,file,empty])};
+        match op{
+            77=>check(op,d,x,y,z,errors.clone()),
+            78=>check(op,d,x,y,z,ex.root.actions.clone()),
+            _=>check(op,d,x,y,z,ex.root.states[1..].to_vec())
+        }
+    }
+    for name in [Some("extra".to_string()),None]{
+        f.components[0].view=vec![Node::Slot{name:name.clone(),span:s}];
+        let (_,errors)=inline::expand_checked(&f,true);
+        let mut d=Doc::new();
+        let x=d.put(&name);
+        let y=d.put(&s);
+        let z=d.row(1,0,&[]);
+        check(75,d,x,y,z,errors);
+    }
+}

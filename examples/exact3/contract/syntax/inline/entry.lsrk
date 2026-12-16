@@ -67,5 +67,13 @@ pub fn cs_in_apply(op, x, y, z: u32, edit a: Slice[u64]) -> u32:
   else if op==63: result=cs_in_visit_start(edit a:, prepared: x, input: y)
   else if op==64: result=cs_in_visit_names(edit a:, prepared: x, plan: y)
   else if op==65: result=cs_in_visit_finish(edit a:, prepared: x, input: y, plan: z)
+  else if op==69: result=cs_in_derive_replies(edit a:, prepared: x, derives: y)
+  else if op==70: result=cs_in_renamed_states(edit a:, prepared: x, c: y)
+  else if op==71: result=cs_in_action_scope(edit a:, prepared: x, input: y, plan: z)
+  else if op==72: result=cs_in_action_jobs(edit a:, prepared: x, input: y, scope: z)
+  else if op==73: result=cs_in_action_finish(edit a:, prepared: x, jobs: y)
+  else if op==74: result=cs_in_slot_policy(edit a:, c: x, node: y, input: z)
+  else if op==75: result=cs_in_fill_error(edit a:, name: x, sp: y, errors: z)
+  else if op==76: result=cs_in_nav_key(edit a:, file: x, body: y, context: z)
   if a[0]==0: return CS_NONE
   return result

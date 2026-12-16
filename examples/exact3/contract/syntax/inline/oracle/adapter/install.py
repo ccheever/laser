@@ -303,3 +303,35 @@ i=s.index('    // Visit-owned resources')
 j=s.index('    let resolve =',i)
 s=s[:i]+(here/'visits.rs').read_text()+decls+s[j:]
 p.write_text(s)
+p=src/'inline/use_node.rs'
+s=p.read_text()
+i=s.index('    let action_resource_lookups:')
+s=s[:i]+s[s.index('    let routed=',i):]
+i=s.index('    let mut child_subst:BTreeMap')
+j=s.index('    // Inlining can read',i)
+s=s[:i]+(here/'finish.rs').read_text()+s[j:]
+i=s.index('    let mut body = body?;')
+j=s.index('\n}',i)
+s=s[:i]+'''    let body=body?;
+    let mut d=crate::inline_loan::Doc::new();
+    let x=d.put(ctx.file);
+    let y=d.list(&body);
+    let visit=ctx.route_entry.as_ref().map_or(0,|v|{
+        let fields=[d.text(&v.route),d.text(&v.entry),v.parent_instance.into(),v.depth as u64];
+        d.row(0,0,&fields)
+    });
+    let z=d.row(0,0,&[visit,ctx.instance.into(),ctx.gates.len() as u64]);
+    let p=d.run(76,x,y,z);
+    Ok(d.get(p))'''+s[j:]
+p.write_text(s)
+p=src/'inline.rs'
+s=p.read_text()
+i=s.index('        let msg = match slot_name')
+j=s.index('        return Ok(());',i)
+p.write_text(s[:i]+'''        let mut d=crate::inline_loan::Doc::new();
+        let x=d.put(&slot_name.map(str::to_owned));
+        let y=d.put(&span);
+        let z=d.list(&ctx.errors);
+        let p=d.run(75,x,y,z);
+        ctx.errors=d.get(p);
+'''+s[j:])

@@ -1,5 +1,15 @@
 impl Doc {
     fn run(&mut self, op:u32, x:u64, y:u64, z:u64) -> u64 {
+        if op==17 && std::env::var_os("CS_INLINE_BYPASS_OUTLET").is_some(){return 0;}
+        if let Some(path)=std::env::var_os("CS_INLINE_CALLS"){
+            use std::io::Write;
+            thread_local! {static SEEN:std::cell::RefCell<std::collections::BTreeSet<u32>>=Default::default();}
+            if SEEN.with(|set|set.borrow_mut().insert(op)){
+                let mut file=std::fs::OpenOptions::new().append(true).create(true).open(path).unwrap();
+                let line=format!("{} {}\n",std::thread::current().name().unwrap_or("?"),op);
+                file.write_all(line.as_bytes()).unwrap();
+            }
+        }
         let mut size=self.0.len().checked_mul(2).unwrap()+256;
         loop {
             let mut words=self.0.clone();

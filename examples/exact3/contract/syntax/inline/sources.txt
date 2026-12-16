@@ -15,4 +15,5 @@ root.lsrk
 prepare.lsrk
 sharing.lsrk
 route_use.lsrk
+finish.lsrk
 entry.lsrk

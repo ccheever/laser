@@ -36,6 +36,17 @@ faults=[
   ('b"panel-"', 'b"pane-"'),
   ('b"@hit"', 'b"@hat"'),
   ('if carrier==1:', 'if carrier==0:'),
+  ('b"performanceNow"', 'b"performanceNoX"'),
+  ('if then!=0:', 'if then==0:'),
+  ('b"#view"', 'b"#vieX"'),
+  ('b"tabpanel"', 'b"tabpanex"'),
+  ('if t==7: return 0', 'if t==8: return 0'),
+  ('b"analyze-no-component"', 'b"analyze-no-componenx"'),
+  ('if t>=3 and t<=5:', 'if t>3 and t<=5:'),
+  ('b"syntax-missing-provide"', 'b"syntax-missing-providx"'),
+  ('b"syntax-resource-pages-for"', 'b"syntax-resource-pages-fox"'),
+  ('if cs_norm_len(a:, x: jobs)!=0: cs_norm_push(edit a:, x: groups', 'if cs_norm_len(a:, x: jobs)==0: cs_norm_push(edit a:, x: groups'),
+  ('b"syntax-no-slot"', 'b"syntax-no-slox"'),
 ]
 # Each source change must fail its own differential replay. Widen
 # only the comparison time allowance, never the expected answer.
@@ -57,11 +68,13 @@ inline=len(re.findall(r'^test inline::tests::.*? \.\.\. ok$',read('integrated.lo
 assert inline==Path(os.environ['RUST_TREE'],'contract/syntax/src/inline/tests.rs').read_text().count('#[test]')
 wasm=list(map(int,read('wasm.count').split()))
 assert sum(wasm)==r['passed']
+hits=sorted({l.split()[0] for l in read('invocations').splitlines() if l.startswith('inline::tests::')})
+assert hits and 'test result: FAILED.' in read('bypass.log')
 data=dict(compiler=detected,exact3=os.environ['EXACT3_PIN'],rustc=output('rustc','--version'),
     host=[platform.system(),platform.release(),platform.machine()],
     source_sha256=hashlib.sha256(Path('lib.lsrk').read_bytes()).hexdigest(),
     rung1=dict(commands=['laser verify graph.lsrk --lean','laser verify lib.lsrk --lean','laser build lib.lsrk --release --lean --target=native64','laser build lib.lsrk --release --lean --target=wasm32'],approved=approved,total=total,residual=residual),
     rung2=dict(commands=['python3 oracle/stock.py','laser test cases.lsrk --pilot-fuel 200000000 --json','node oracle/wasm.js','laser build seedN.lsrk --release --lean --target=wasm32 + node oracle/wasm.js'],names=len(read('names.txt').splitlines()),passed=r['passed'],queries=len(read('hashes.txt').splitlines()),wasm=sum(wasm),seeds=seeds),
-    rung3=dict(command='cargo test --offline --locked -p contract-syntax -p contract-validate',syntax=sum(counts[:-3]),inline=inline,dependent=counts[-3],binaries=counts))
+    rung3=dict(command='cargo test --offline --locked -p contract-syntax -p contract-validate',syntax=sum(counts[:-3]),inline=inline,observed_inline=hits,bypass_outlet='rejected',dependent=counts[-3],binaries=counts))
 Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
 print(data)

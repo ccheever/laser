@@ -90,6 +90,21 @@ fn cs_in_prepare_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
 pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
   if op==61 or op==62 or (op>=66 and op<=68): return cs_in_visit_query(op:, x:, y:, z:, edit a:)
   if op>=50 and op<=55: return cs_in_prepare_query(op:, x:, y:, z:, edit a:)
+  if op==77:
+    let _=cs_in_slot_policy(edit a:, c: x, node: y, input: z)
+    if a[0]==0: return CS_NONE
+    return cs_in_second(a:, x: z)
+  if op==78 or op==79:
+    let prepared=cs_in_prepared(edit a:, c: x, node: y, frame: z)
+    if op==79:
+      let rows=cs_in_renamed_states(edit a:, prepared:, c: x)
+      if a[0]==0: return CS_NONE
+      return rows
+    let input=cs_norm_ls2(edit a:, f0: x, f1: y)
+    let jobs=cs_in_action_jobs(edit a:, prepared:, input:, scope: cs_norm_ls0(edit a:))
+    let rows=cs_in_action_finish(edit a:, prepared:, jobs:)
+    if a[0]==0: return CS_NONE
+    return rows
   if op==46:
     let plan=cs_in_initialize(edit a:, file: x)
     if a[0]==0: return CS_NONE
@@ -100,10 +115,12 @@ pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
     // is identity throughout and every use in the view is compiled.
     let empty=cs_norm_ls0(edit a:)
     let renamed=cs_in_rename(edit a:, nodes: x, map: empty, n: 0, discarded: empty)
-    let state=cs_in_view_start(edit a:, nodes: cs_in_first(a:, x: renamed), config: y, scope: z)
+    let state=cs_in_apply(op: 35, x: cs_in_first(a:, x: renamed), y:, z:, edit a:)
+    if state==CS_NONE: return CS_NONE
     for iteration in 0..<a.len:
       if a[0]==0: return CS_NONE
-      let job=cs_in_step(edit a:, state:)
+      let job=cs_in_apply(op: 36, x: state, y: 0, z: 0, edit a:)
+      if job==CS_NONE: return CS_NONE
       if a[0]==0: return CS_NONE
       if job==0: return cs_norm_get(a:, x: state, i: 2)
       if cs_norm_tag(a:, x: job)!=1: return 0
