@@ -1,0 +1,75 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "failures": [],
+  "commands": [
+    "$LASER verify support.lsrk --lean --target=native64 --json",
+    "$LASER verify support.lsrk --lean --target=wasm32 --json",
+    "$LASER test $GROUP/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build support_tests.lsrk --release --lean --target=wasm32 -o $TMPDIR/support_tests.wasm",
+    "node ../shared/oracle/wasm.mjs $TMPDIR/support_tests.wasm 5",
+    "$LASER build $GROUP/support.lsrk --release --lean --static-lib $TMPDIR/abi/libsupport.a --emit-abi $TMPDIR/abi",
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/differential/Cargo.toml",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $GROUP/support.lsrk --release --lean --static-lib $TMPDIR/abi/libsupport.a --emit-abi $TMPDIR/abi",
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/differential/Cargo.toml"
+  ],
+  "support.lsrk": {
+    "native64": {
+      "approved": 89,
+      "residual": 41
+    },
+    "wasm32": {
+      "approved": 89,
+      "residual": 41
+    },
+    "tests": 5,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm_tests": 5,
+    "differential": {
+      "scripts": 3022,
+      "script_panics": 1003,
+      "failures": 3000,
+      "unpublished": 3019,
+      "port": 25
+    },
+    "refused": {
+      "script open": "tests",
+      "empty body": "tests",
+      "body start": "tests",
+      "close before next": "tests",
+      "missing gt": "tests",
+      "excess count": "tests",
+      "size compare": "tests",
+      "script ordinal": "tests",
+      "decimal digit": "tests",
+      "length byte": "tests",
+      "dot component": "tests",
+      "leading dot": "tests",
+      "root": "tests",
+      "component length": "tests",
+      "port id": "tests",
+      "second source": "tests"
+    }
+  }
+}

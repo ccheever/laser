@@ -916,3 +916,18 @@ target; 9 tests on three native arms and on Wasm; 18 seeded faults
 refused. The plan owner's typed tables (`plan/shared/tables.lsrk`,
 `plan_<t>_read`) hold the same rows. A group may read them instead once
 the plan owner's reader imports its shared records (PlanBytes above).
+
+### oracle_turns (lead), 2026-12-16
+
+The lead took oracle_turns (cabfd6eedb) after a fetch showed no
+directory or lane for it. Its commit message overstated the users: an
+exact count of the pinned tests finds support/core_engine.rs in 24 test
+files (not 30) and support/collections.rs in 1 (not 27). The first count
+also matched `exact_core_engine::` and `std::collections::`. oracle_scope's
+modules have at most two users, so the choice stands.
+
+First slice: oracle_turns/support.lsrk ports script_bytes.rs (inline
+script bodies and `script_failures`; Brotli stays with the host) and
+collections.rs (`unpublished` with `Path` equality by components, and
+`port`). No group needs to change anything for it. Its names are
+`web_turns_*`.

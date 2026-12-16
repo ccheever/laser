@@ -1,0 +1,42 @@
+# kmutate --max 40 --jobs 2 --seed 1, compiler 3214567e; --fast laser test support_tests.lsrk; --run adds its wasm32 build and node ../shared/oracle/wasm.mjs
+file	line	class	was	became	result	seconds	source
+support.lsrk	11	1	>	>=	SURVIVED	3	if at>s.len or want.len>s.len-at: return false
+support.lsrk	11	1	or	and	refused	1	if at>s.len or want.len>s.len-at: return false
+support.lsrk	11	1	>	>=	refused	2	if at>s.len or want.len>s.len-at: return false
+support.lsrk	17	1	>	>=	SURVIVED	6	if want.len==0 or from>s.len or want.len>s.len-from: return WEB_TURNS_NONE
+support.lsrk	44	1	stop>close+1	true	refused	1	if stop>close+1:
+support.lsrk	45	1	or	and	refused	2	if dst.len<2 or n>dst.len/2-1: return -1
+support.lsrk	45	1	dst.len<2 or n>dst.len/2-1	true	refused	1	if dst.len<2 or n>dst.len/2-1: return -1
+support.lsrk	45	1	>	>=	refused	2	if dst.len<2 or n>dst.len/2-1: return -1
+support.lsrk	50	1	end==html.len	false	refused	1	if end==html.len: at=WEB_TURNS_NONE
+support.lsrk	56	1	or	and	SURVIVED	6	if at==WEB_TURNS_NONE or at>dst.len or text.len>dst.len-at: return WEB_TURNS_NONE
+support.lsrk	56	1	>	>=	SURVIVED	6	if at==WEB_TURNS_NONE or at>dst.len or text.len>dst.len-at: return WEB_TURNS_NONE
+support.lsrk	71	1	v==0	true	refused	3	if v==0: return web_turns_put(edit dst:, at:, text: digits.as_slice().tail(20-n))
+support.lsrk	84	1	>	>=	SURVIVED	5	if at==WEB_TURNS_NONE or start>at or 4>at-start or at>dst.len: return WEB_TURNS_NONE
+support.lsrk	84	1	at==WEB_TURNS_NONE or start>at or 4>at-start or at>dst.len	true	refused	2	if at==WEB_TURNS_NONE or start>at or 4>at-start or at>dst.len: return WEB_TURNS_NONE
+support.lsrk	84	1	at==WEB_TURNS_NONE or start>at or 4>at-start or at>dst.len	false	refused	3	if at==WEB_TURNS_NONE or start>at or 4>at-start or at>dst.len: return WEB_TURNS_NONE
+support.lsrk	107	1	==	!=	refused	1	if at==WEB_TURNS_NONE: return -1
+support.lsrk	107	1	at==WEB_TURNS_NONE	true	refused	2	if at==WEB_TURNS_NONE: return -1
+support.lsrk	111	1	sizes[i]>ceilings[i]	false	refused	2	if sizes[i]>ceilings[i]:
+support.lsrk	122	1	==	!=	refused	3	if at==WEB_TURNS_NONE: return -1
+support.lsrk	134	1	<	<=	refused	0	for step in 0..<bound:
+support.lsrk	135	1	i>=p.len	false	refused	1	if i>=p.len: return WEB_TURNS_NONE
+support.lsrk	140	1	<	<=	refused	0	for k in i..<p.len:
+support.lsrk	141	1	p[j]==47	true	refused	3	if p[j]==47: break
+support.lsrk	143	1	==	!=	refused	3	if j-i==1 and p[i]==46:
+support.lsrk	143	1	j-i==1 and p[i]==46	true	refused	2	if j-i==1 and p[i]==46:
+support.lsrk	156	1	>	>=	SURVIVED	6	let rb=b.len>0 and b[0]==47
+support.lsrk	157	1	!=	==	refused	2	if ra!=rb: return false
+support.lsrk	159	1	==	!=	refused	2	let ca=not ra and a.len>0 and a[0]==46 and (a.len==1 or a[1]==47)
+support.lsrk	159	1	==	!=	refused	2	let ca=not ra and a.len>0 and a[0]==46 and (a.len==1 or a[1]==47)
+support.lsrk	160	1	or	and	SURVIVED	4	let cb=not rb and b.len>0 and b[0]==46 and (b.len==1 or b[1]==47)
+support.lsrk	160	1	not	(removed)	SURVIVED	5	let cb=not rb and b.len>0 and b[0]==46 and (b.len==1 or b[1]==47)
+support.lsrk	161	1	ca!=cb	true	refused	1	if ca!=cb: return false
+support.lsrk	167	1	cb	true	refused	2	if cb: ib=1
+support.lsrk	167	1	cb	false	SURVIVED	6	if cb: ib=1
+support.lsrk	174	1	false	true	refused	2	if la!=sb[1]-sb[0]: return false
+support.lsrk	175	1	not a.tail(sa[0]).take(la).eq_at(0, b.tail(sb[0]).take(la))	true	refused	1	if not a.tail(sa[0]).take(la).eq_at(0, b.tail(sb[0]).take(la)): return false
+support.lsrk	175	1	not	(removed)	refused	2	if not a.tail(sa[0]).take(la).eq_at(0, b.tail(sb[0]).take(la)): return false
+support.lsrk	187	1	not hit	true	refused	2	if not hit: hit=web_turns_same_path(a: source, b: b"contract/corpus/origin-collection.contract")
+support.lsrk	190	1	at==WEB_TURNS_NONE	false	refused	1	if at==WEB_TURNS_NONE: return -1
+support.lsrk	199	1	id.len!=want.len or not id.eq_at(0, want)	false	refused	3	if id.len!=want.len or not id.eq_at(0, want): return false
