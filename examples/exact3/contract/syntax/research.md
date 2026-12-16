@@ -2776,3 +2776,23 @@ modes. The initial local test returned zero on each backend. Increasing
 only the raw token loan from 384 to 768 words produced the expected
 digest. The test checks the refusal before retrying.
 The retry passed all 40 three-arm tests.
+
+## Sections and named placeholders
+
+cs_p_node_section supplies the token requests and combined @name
+site. The ordinary node stack folds the child list, with one inline
+for child when requested. An empty body without attributes or a
+condition becomes a named placeholder. Section envelopes create no
+extra source extent. In expansion, a named placeholder concatenates
+matching section bodies in order, ignores unrelated fills and uses
+the caller's scope. Repeated placeholders can render the same fill
+more than once. The existing refusal table coalesces repeated
+diagnostics at one authored site.
+
+Fourteen new section programs, including a retired brace block,
+raised the source comparison to 1812 projections. Twenty region
+walks and fourteen ordered refusals matched Rust. All 41 three-arm
+tests passed. A row loan ending exactly at the live prefix now checks
+the difference between invalid input and insufficient expansion space.
+The native section suite matched all 2044 Wasm responses byte for
+byte. The preceding state suite matched all 2021 responses.

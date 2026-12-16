@@ -459,11 +459,15 @@ adapter, fixture or host parsing callback enters the module.
   in declaration order. VNextSyntax fields 11 and 12 provide the sorted
   alias and source shape maps. Field 5 stores component chrome by name.
   The lexical style frame has Node tag 10 until normalization.
+  Node tag 11 stores the section name, attributes, optional guard,
+  ordered body and the combined @name site. Section bodies support
+  inline iteration. An empty section with no attributes or guard
+  becomes the named slot placeholder in tag 12.
   NameSpans field 3 carries the original text
   of margin, margin-top and margin-bottom expressions. The reader resolves free calls and
   method syntax against functions, types and actions after
   discarding disabled members. Some types, members-file call deferral,
-  view sections, other declarations and multi-error recovery remain open.
+  other declarations and multi-error recovery remain open.
   A status 4 reply is never a successful partial parse.
 
 ## expanded.lsrk and calls.lsrk
@@ -557,15 +561,17 @@ preserves the original document IDs.
   see every state of the instance, even a later declaration. A retained
   use contributes no lifted state. Persistence still needs a separate
   lifting rule.
-* A default slot restores the use site's substitution range, instance
+* A default or named slot restores the use site's substitution range, instance
   and enclosing fill at every children node. The display arm remains
-  the placeholder's. Unused fills create no instances. The checked
+  the placeholder's. A named placeholder concatenates the bodies of
+  all matching sections in caller order. A default fill excludes
+  those sections. Unused fills create no instances. The checked
   entries record syntax-no-slot and syntax-children-without-slot
   alongside the other ordered refusals.
 * A result of 0 publishes the view. A result of 2 requests more
   capacity and 3 rejects invalid state. Retry from fresh storage.
-  A result of 4 leaves the view unpublished. It covers named slots,
-  unsupported control nodes and other declaration lifting,
+  A result of 4 leaves the view unpublished. It covers unsupported
+  control nodes, other declaration lifting,
   injections or traversal under local binders. cs_expand_views
   also returns 4 on the refusals that cs_expand_checked collects.
 * Both handle nested elements and explicit prop arguments without

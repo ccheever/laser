@@ -234,25 +234,27 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
     child.first=work.count
     var seq=CS_V_NONE
     if item.tag==2 or item.tag==12:
-      if item.tag==12 and cells[item.start]!=4294967295: return 4
+      var slot=CS_V_NONE
+      if item.tag==12: slot=as_u32(cells[item.start])
       if frame.fill==CS_V_NONE:
         if not recover: return 4
-        if not cs_v_refuse(edit faults:, code: 5, span: item.site, name: CS_V_NONE, instance: frame.instance, target: CS_V_NONE): return 2
+        if not cs_v_refuse(edit faults:, code: 5, span: item.site, name: slot, instance: frame.instance, target: CS_V_NONE): return 2
         continue
       let fill=fills.at(frame.fill)
-      seq=fill.list
+      seq=cs_v_fill_children(edit work:, edit nodes:, edit entries:, cells:, edit ranges:, edit kinds:, edit edges:, text:, list: fill.list, name: slot)
+      if seq==CS_V_NONE: return 2
       child.instance=fill.instance
       child.lo=fill.lo
       child.hi=fill.hi
       child.fill=fill.parent
       child.element=CS_V_NONE
-    else if item.tag==0 or item.tag==3 or item.tag==4:
+    else if item.tag==0 or item.tag==3 or item.tag==4 or item.tag==11:
       if frame.depth>=256:
         if not recover: return 4
         if not cs_v_refuse(edit faults:, code: 3, span: item.site, name: CS_V_NONE, instance: frame.instance, target: CS_V_NONE): return 2
         continue
       var field: u32=3
-      if item.tag!=0:
+      if item.tag==3 or item.tag==4:
         // A loop introduces a binder. Do not copy expressions that
         // might capture a supplied name until it has been renamed.
         if item.tag==4 and frame.lo!=frame.hi: return 4
@@ -344,6 +346,27 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
   expanded_root=expanded
   return 0
 
+// Default placeholders take ordinary children. Named placeholders
+// concatenate every matching section body, preserving caller order.
+fn cs_v_fill_children(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], list, name: u32) -> u32:
+  let first=work.count
+  var split=false
+  for i in ranges[2*list]..<ranges[2*list+1]:
+    let child=entries.at(edges[i])
+    if child.tag!=11:
+      if name==CS_V_NONE and not cs_v_push(edit work:, edit nodes:, node: edges[i]): return CS_V_NONE
+      continue
+    split=true
+    if name==CS_V_NONE: continue
+    if not cs_v_same(a: name, b: as_u32(cells[child.start]), ranges:, text:): continue
+    let body=as_u32(cells[child.start+3])
+    for j in ranges[2*body]..<ranges[2*body+1]:
+      if not cs_v_push(edit work:, edit nodes:, node: edges[j]): return CS_V_NONE
+  if name==CS_V_NONE and not split:
+    work.count=first
+    return list
+  return cs_v_list(edit work:, edit nodes:, first:, edit ranges:, edit kinds:, edit edges:)
+
 // A conditional folds two completed lists. A loop preserves the
 // authored list and key when there is no substitution environment.
 fn cs_v_close(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], frame: CsExpandFrame, element: CsAstEntry, children: u32) -> u32:
@@ -362,6 +385,18 @@ fn cs_v_close(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: 
       let status=cs_v_arguments(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame:, list:, edit result:)
       if status!=0: return status
       values[i]=result
+  else if element.tag==11:
+    let attrs=as_u32(cells[element.start+1])
+    var list=attrs
+    let status=cs_v_arguments(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame:, list: attrs, edit result: list)
+    if status!=0: return status
+    values[1]=list
+    let id=as_u32(cells[element.start+2])
+    var cond=id
+    if id!=CS_V_NONE:
+      let done=cs_v_substitute(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame:, id:, edit result: cond)
+      if done!=0: return done
+    values[2]=cond
   else if element.tag==3:
     let id=as_u32(cells[element.start+1])
     var cond=id
@@ -374,7 +409,7 @@ fn cs_v_close(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: 
   let copy=cs_v_copy(edit work:, edit rows:, edit cells:, source: element, field:, value: children, instance: frame.instance)
   if copy==CS_V_NONE: return 2
   let start=rows[4*copy+2]
-  if element.tag!=0: cells[start]=as_u64(frame.region)
+  if element.tag==3 or element.tag==4: cells[start]=as_u64(frame.region)
   if element.tag!=4:
     for i in 1..<3: cells[start+i]=as_u64(values[i])
   if not cs_v_push(edit work:, edit nodes:, node: copy): return 2
@@ -596,6 +631,19 @@ fn cs_v_depth(edit text: Slice[u8], pos: u32, fault: CsVFault, edit instances: A
     end=cs_v_append(edit text:, pos: end, word: b")")
   return cs_v_append(edit text:, pos: end, word: b": a component cannot recurse (LLP 1017.002); draw a tree's levels as rows of a \x60for\x60 over its flattened list")
 
+fn cs_v_slot_message(edit text: Slice[u8], pos, name: u32, ranges: Slice[u32]) -> u32:
+  if name==CS_V_NONE:
+    return cs_v_append(edit text:, pos:, word: b"\x60children\x60 belongs in a component that declares \x60slot\x60")
+  var end=cs_v_append(edit text:, pos:, word: b"\x60@")
+  let lo=ranges[2*name]
+  let n=ranges[2*name+1]-lo
+  for i in 0..<2:
+    if end>text.len or n>text.len-end: return CS_V_NONE
+    for j in 0..<n: text[end+j]=text[lo+j]
+    end+=n
+    if i==0: end=cs_v_append(edit text:, pos: end, word: b"\x60 belongs in a component that declares \x60slot ")
+  return cs_v_append(edit text:, pos: end, word: b"\x60")
+
 fn cs_v_diagnostic(fault: CsVFault, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edges: Slice[u32], edit text: Slice[u8]) -> u32:
   if lease.generation==0: return CS_V_NONE
   let id=lease.rows
@@ -615,7 +663,7 @@ fn cs_v_diagnostic(fault: CsVFault, edit lease: CsAstLease, edit entries: Arena[
     end=cs_v_append(edit text:, pos: at, word: b" declares no \x60slot\x60, so nothing can be indented under it")
   else if fault.code==5:
     mid=cs_v_append(edit text:, pos: lease.bytes, word: b"syntax-children-without-slot")
-    end=cs_v_append(edit text:, pos: mid, word: b"\x60children\x60 belongs in a component that declares \x60slot\x60")
+    end=cs_v_slot_message(edit text:, pos: mid, name: fault.name, ranges:)
   else:
     mid=cs_v_append(edit text:, pos: lease.bytes, word: b"syntax-inline-depth")
     end=cs_v_depth(edit text:, pos: mid, fault:, edit instances:, ranges:)

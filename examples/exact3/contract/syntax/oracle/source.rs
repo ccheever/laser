@@ -756,7 +756,23 @@ fn main() {
                         }
                         for node in &component.view {
                             use contract_syntax::{MatchPattern, Node};
-                            if let Node::Let { name, body, span, .. } = node {
+                            if let Node::Section { name, attrs, when, body, span } = node {
+                                for v in [11, span.line, span.col, span.end_col] {
+                                    add(v);
+                                }
+                                word(&mut add, name);
+                                add(body.len() as u32);
+                                optional_expr(&mut add, when.as_ref());
+                                for attr in attrs {
+                                    word(&mut add, &attr.name);
+                                    optional_expr(&mut add, Some(&attr.value));
+                                }
+                            } else if let Node::Slot { name: Some(name), span } = node {
+                                for v in [12, span.line, span.col, span.end_col] {
+                                    add(v);
+                                }
+                                word(&mut add, name);
+                            } else if let Node::Let { name, body, span, .. } = node {
                                 add(9);
                                 add(span.line);
                                 add(span.col);

@@ -1,7 +1,15 @@
 const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
+const sections = ['@header:\n      text "Title"', '@header', '@header:', '@header()', '@loading when busy',
+  '@grid(columns=2)', '@grid(columns=2, gap=8) when active:\n      div\n      div',
+  '@rows for item in rows key=item.id:\n      text item\n    div',
+  '@grid(columns=2) for item in rows key=item.id:\n      text item\n    @footer',
+  '@header:\n      @icon:\n        div\n    @footer', '@custom:\n      if ok:\n        div',
+  '@error when fail:\n      text error', '@sticky:\n      div\n    @sticky:\n      div',
+  '@header {\n      div\n    }'].map(body=>'component Foo:\n  view:\n    '+body+'\n')
 const cases = [
+  ...sections,
   "component App:\n  chrome:\n    title = \"Title\"\n  view:\n    div\n",
   "component App:\n  chrome:\n    tab-bar = false\n  view:\n    div\n",
   "component App:\n  chrome:\n    bar = \"none\"\n  view:\n    div\n",
@@ -646,7 +654,8 @@ for(const name of ["apps/shop/app.contract","apps/shop/parts.contract","apps/sho
 assert.match(run(Buffer.from([0xff])),/^3 /)
 assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 4163037119 0 0 1 0 0 0 0 - 0 0 -")
 assert.equal(run('component Foo:\n  view:\n    match state:\n      div\n'), "1 4 7 10 47 syntax-expected a `match` case is `some(x)` or `none`, found `div`: `match` takes an option; to choose by a value, compare it: `if x == \"a\"` in a view or an action, `x == \"a\" ? a : b` in an expression")
-assert.match(run('component Foo:\n  view:\n    @header:\n      text "Title"\n'),/^4 0 21$/)
+assert.match(run('component Foo:\n  view:\n    @header:\n      text "Title"\n'),/^0 /)
+for(let i=0;i<sections.length-1;i++) assert.match(expected[i],/^0 /,sections[i])
 assert.match(run('timeline t',1),/^2 /)
 assert.match(run('timeline t',2),/^2 /)
 assert.match(run('timeline t',3),/^3 /)
@@ -680,6 +689,8 @@ for(const [mode,kind] of [[9,"full"],[10,"typed"]]) {
 console.log(2*uses.length,"expanded operand paths, spellings and spans matched Rust")
 
 const refusals=[
+  "component App:\n  view:\n    @header\n    @footer\n",
+  "component App:\n  view:\n    Box():\n      @header:\n        Missing()\ncomponent Box:\n  slot\n  view:\n    @header\n    @header\n",
   "component App:\n  view:\n    children\n",
   "component App:\n  view:\n    Child():\n      div\n    text \"ok\"\ncomponent Child:\n  view:\n    div\n",
   "component App:\n  view:\n    Child():\n      Missing()\n    Missing()\ncomponent Child:\n  view:\n    children\n",
@@ -710,6 +721,11 @@ for(const [mode,kind] of [[20,"actions"],[21,"hygienic"]]) {
 console.log(2*programs.length,"expanded calls, parameters, locals and reads matched Rust")
 const leaf='component Leaf:\n  view:\n    text "ok"\n'
 const regionCases=[
+  "component App:\n  view:\n    Block():\n      @header:\n        Leaf()\n      Leaf()\ncomponent Block:\n  slot\n  view:\n    children\n    @header\n",
+  "component App:\n  view:\n    Block():\n      @header:\n        Leaf()\n      @header:\n        Leaf()\ncomponent Block:\n  slot\n  view:\n    @header\n    @header\n",
+  "component App:\n  view:\n    Block():\n      @header:\n        Missing()\n      Leaf()\ncomponent Block:\n  slot\n  view:\n    children\n    @footer\n",
+  "component App:\n  view:\n    Block():\n      @header:\n        Leaf()\ncomponent Block:\n  slot\n  view:\n    if gate:\n      @header\n    else:\n      @header\n",
+  "component App:\n  view:\n    Block():\n      @header:\n        Leaf()\ncomponent Block:\n  slot\n  view:\n    Inner():\n      @top:\n        @header\ncomponent Inner:\n  slot\n  view:\n    @top\n",
   "component App:\n  view:\n    Block():\n      text \"child\"\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n",
   "component App:\n  view:\n    Block():\n      Leaf()\n      Leaf()\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n",
   "component App:\n  view:\n    Block()\ncomponent Block:\n  slot\n  view:\n    column:\n      children\n",
@@ -823,5 +839,6 @@ for(const [i,input] of graphs.entries()) {
 console.log(graphs.length,"checked and hygienic action graphs matched Rust")
 assert.match(run(graphs.at(-1),61),/^2 /)
 assert.match(run(graphs.at(-1),62),/^3 /)
-console.log("2 action capacity and stale view refusals passed")
+assert.match(run(graphs.at(-1),64),/^2 /)
+console.log("3 action capacity and stale view refusals passed")
 fs.writeFileSync("source.trace",Buffer.concat(trace))
