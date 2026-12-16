@@ -13,10 +13,119 @@ fn packed<'a>(keys: impl Iterator<Item = &'a String>) -> (String, Vec<u32>) {
         .collect();
     (text, ends)
 }
-fn lookup<'a, T>(table: &'a BTreeMap<String, T>, name: &str) -> Option<&'a T> {
-    let (text, ends) = packed(table.keys());
-    let i = k::cl_assets_find(text.as_bytes(), &ends, name.as_bytes(), true).unwrap();
-    table.values().nth(i as usize)
+fn stack_key<'a>(
+    table: impl Iterator<Item = (&'a String, StacksId, Option<&'a [(u16, bool)]>)>,
+    name: &str,
+    cache: bool,
+) -> (Option<DeclaredFont>, String) {
+    let mut keys = String::new();
+    let (mut ends, mut plans, mut pairs) = (vec![], vec![], vec![]);
+    for (key, id, faces) in table {
+        keys.push_str(key);
+        ends.push(u32::try_from(keys.len()).unwrap());
+        plans.push(id.0);
+        plans.push(if let Some(rows) = faces {
+            for &(weight, italic) in rows {
+                pairs.extend([u32::from(weight), u32::from(italic)]);
+            }
+            u32::try_from(pairs.len()).unwrap()
+        } else {
+            u32::MAX
+        });
+    }
+    let mut answer = vec![0; 2 + pairs.len() / 2];
+    let mut dst = vec![0; name.len() + 1];
+    let v = k::cl_replace_family(
+        keys.as_bytes(),
+        &ends,
+        &plans,
+        &pairs,
+        name.as_bytes(),
+        cache,
+        &mut answer,
+        &mut dst,
+    )
+    .unwrap();
+    assert_ne!(v >> 32, u64::from(u32::MAX - 1));
+    dst.truncate((v & u64::from(u32::MAX)) as usize);
+    let hit = (v >> 32 != u64::from(u32::MAX)).then(|| DeclaredFont {
+        stack: StacksId(answer[0]),
+        faces: answer[2..2 + answer[1] as usize]
+            .iter()
+            .map(|&p| (u16::try_from(p >> 1).unwrap(), p & 1 != 0))
+            .collect(),
+    });
+    (hit, String::from_utf8(dst).unwrap())
+}
+
+fn measure(cx: &crate::cx::LowerCx, key: &str) -> Option<(exact_forma::Kind, Vec<String>)> {
+    let (names, ends) = packed(cx.measures.iter().map(|row| &row.0));
+    let (mut tags, mut limits, mut css, mut pool) = (vec![], vec![], vec![], vec![]);
+    for (_, kind, values) in &cx.measures {
+        tags.push(*kind as u32);
+        for v in values {
+            css.push(u32::try_from(pool.len()).unwrap());
+            pool.push(v);
+        }
+        limits.push(u32::try_from(css.len()).unwrap());
+    }
+    let mut ids = vec![0; css.len()];
+    let v = k::cl_assets_measure(
+        names.as_bytes(),
+        &ends,
+        &tags,
+        &limits,
+        &css,
+        key.as_bytes(),
+        &mut ids,
+    )
+    .unwrap();
+    assert_ne!(v, u64::MAX);
+    if let Some((_, kind, _)) = cx.measures.get((v >> 32) as usize) {
+        let selected: Vec<_> = ids[..(v as u32) as usize]
+            .iter()
+            .map(|&i| pool[i as usize].clone())
+            .collect();
+        return Some((*kind, crate::scale::expanded(*kind, &selected)));
+    }
+    crate::scale::values(cx, key).map(|v| (exact_forma::Kind::Length, v))
+}
+
+fn font_file(file: &File) -> Vec<(&contract_syntax::FontDecl, Span)> {
+    use crate::asset_document::{Document, NONE};
+    let mut d = Document::default();
+    let mut rows = vec![];
+    let mut owners = Vec::new();
+    for f in &file.fonts {
+        let name = d.bytes(&f.name);
+        let mut faces = vec![];
+        for face in &f.faces {
+            let src = d.bytes(&face.source);
+            let site = d.span(face.span);
+            let w = face
+                .weight
+                .map_or(NONE, |p| d.row(178, 0, &p.map(u32::from)));
+            faces.push(d.row(23, 0, &[w, u32::from(face.italic), src, site]));
+        }
+        let list = d.list(&faces);
+        let site = d.span(f.span);
+        owners.resize(site as usize + 1, None);
+        owners[site as usize] = Some(f);
+        rows.push(d.row(21, 0, &[name, list, site]));
+    }
+    d.file(3, &rows);
+    let mut names = vec![0; d.text.len()];
+    let mut ends = vec![0; rows.len()];
+    let mut sites = vec![0; rows.len() * 2];
+    let n = k::cl_assets_declarations(
+        &d.rows, &d.cells, &d.ranges, &d.kinds, &d.edges, &d.text, 3, &mut names, &mut ends,
+        &mut sites,
+    )
+    .unwrap();
+    sites[..n as usize * 2]
+        .chunks_exact(2)
+        .map(|r| (owners[r[0] as usize].unwrap(), d.site(r[0], r[1])))
+        .collect()
 }
 fn failure(
     code: u32,
@@ -102,29 +211,36 @@ fn template(parts: &[TemplatePart]) -> Option<String> {
     let n = k::cl_assets_template(text.as_bytes(), &kinds, &mut dst).unwrap();
     (n != u32::MAX).then(|| String::from_utf8(dst).unwrap())
 }
-fn projection(e: &Expr) -> Vec<u8> {
-    let mut v = vec![];
-    let mut stack = vec![e];
-    while let Some(x) = stack.pop() {
-        v.push(match x {
-            Expr::Str(..) => 0,
-            Expr::Ternary(_, a, b, _) => {
-                stack.extend([&**b, &**a]);
-                1
-            }
-            Expr::Match { some, none, .. } => {
-                stack.extend([&**none, &**some]);
-                2
-            }
-            Expr::Let { body, .. } => {
-                stack.push(body);
-                3
-            }
-            Expr::Template(parts, _) if template(parts).is_some() => 4,
-            _ => 5,
-        });
+fn walk(e: &Expr, leaves: bool) -> Vec<(&Expr, u8)> {
+    let mut d = crate::asset_document::Document::default();
+    let mut owners = vec![];
+    let body = d.expr(e, &mut owners);
+    d.function(body);
+    let mut selected = vec![0; owners.len() * 2];
+    loop {
+        let n = k::cl_assets_font_walk(
+            &d.rows,
+            &d.cells,
+            &d.ranges,
+            &d.kinds,
+            &d.edges,
+            &d.text,
+            leaves,
+            &mut selected,
+        )
+        .unwrap();
+        if n == u32::MAX - 2 {
+            selected.resize(selected.len() * 2, 0);
+            continue;
+        }
+        return selected[..n as usize * 2]
+            .chunks_exact(2)
+            .map(|r| (owners[r[0] as usize].unwrap(), u8::try_from(r[1]).unwrap()))
+            .collect();
     }
-    v
+}
+fn projection(e: &Expr) -> Vec<u8> {
+    walk(e, false).into_iter().map(|(_, op)| op).collect()
 }
 fn arms(e: &mut Expr) -> Vec<&mut Expr> {
     let mut stack = vec![e];
@@ -163,14 +279,15 @@ impl Lowerer<'_> {
             self.font_stacks
                 .insert(String::from_utf8(buf).unwrap(), StacksId(i));
         }
+        let fonts = font_file(file);
         match k::cl_assets_root(
-            u32::try_from(file.fonts.len()).expect("asset offset exceeds u32"),
+            u32::try_from(fonts.len()).expect("asset offset exceeds u32"),
             asset_root.is_some(),
         )
         .unwrap()
         {
             0 => return Ok(()),
-            1 => return Err(failure(1, "", "", "", &[0; 3], file.fonts[0].span)),
+            1 => return Err(failure(1, "", "", "", &[0; 3], fonts[0].1)),
             _ => {}
         }
         let path = asset_root.unwrap();
@@ -181,12 +298,12 @@ impl Lowerer<'_> {
                 &path.to_string_lossy(),
                 &e.to_string(),
                 &[0; 3],
-                file.fonts[0].span,
+                fonts[0].1,
             )
         })?;
-        for f in &file.fonts {
-            if lookup(&self.font_stacks, &f.name).is_some() {
-                return Err(failure(3, &f.name, "", "", &[0; 3], f.span));
+        for (f, span) in fonts {
+            if self.entry(&f.name, false).0.is_some() {
+                return Err(failure(3, &f.name, "", "", &[0; 3], span));
             }
             let mut authored = vec![];
             let mut rows = vec![];
@@ -334,15 +451,12 @@ impl Lowerer<'_> {
         Ok(value)
     }
     fn entry(&self, name: &str, cache: bool) -> (Option<StacksId>, String) {
-        let (text, ends) = packed(self.font_stacks.keys());
-        let mut dst = vec![0; name.len() + 1];
-        let v =
-            k::cl_replace_family(text.as_bytes(), &ends, name.as_bytes(), cache, &mut dst).unwrap();
-        dst.truncate(u32::try_from(v & u64::from(u32::MAX)).unwrap() as usize);
-        (
-            self.font_stacks.values().nth((v >> 32) as usize).copied(),
-            String::from_utf8(dst).unwrap(),
-        )
+        let (hit, key) = stack_key(
+            self.font_stacks.iter().map(|(key, &id)| (key, id, None)),
+            name,
+            cache,
+        );
+        (hit.map(|f| f.stack), key)
     }
     pub(super) fn replace_family(&mut self, e: &mut Expr) -> Result<(), LowerError> {
         // Rust's replace_arms is unreachable for a dynamic arm. Ask K
@@ -413,8 +527,17 @@ pub(crate) fn font_use(
 ) -> Result<Vec<FontUse>, LowerError> {
     font_uses(
         attrs,
-        |key| crate::theme::measure_values(cx, key),
-        |key| lookup(declared, key).cloned(),
+        |key| measure(cx, key),
+        |key| {
+            stack_key(
+                declared
+                    .iter()
+                    .map(|(name, d)| (name, d.stack, Some(d.faces.as_slice()))),
+                key,
+                false,
+            )
+            .0
+        },
     )
 }
 pub(super) fn font_uses<F>(
@@ -422,10 +545,31 @@ pub(super) fn font_uses<F>(
     tokens: impl Fn(&str) -> Option<(exact_forma::Kind, Vec<String>)>,
     declared: impl Fn(&str) -> Option<F>,
 ) -> Result<Vec<FontUse<F>>, LowerError> {
-    let (text, ends) = packed(attrs.iter().map(|a| &a.name));
+    let mut d = crate::asset_document::Document::default();
+    d.attributes(attrs, None);
+    let mut text = vec![0; d.text.len()];
+    let mut fields = vec![0; attrs.len() * 3];
+    let mut sites = vec![0; attrs.len() * 2];
+    let n = k::cl_assets_syntax_attrs(
+        &d.rows,
+        &d.cells,
+        &d.ranges,
+        &d.kinds,
+        &d.edges,
+        &d.text,
+        7,
+        &mut text,
+        &mut fields,
+        &mut sites,
+    )
+    .unwrap();
+    let ends: Vec<_> = fields[..n as usize * 3]
+        .chunks_exact(3)
+        .map(|row| row[0])
+        .collect();
+    text.truncate(ends.last().copied().unwrap_or(0) as usize);
     let attr = |key: &str| {
-        attrs
-            .get(k::cl_assets_find(text.as_bytes(), &ends, key.as_bytes(), false).unwrap() as usize)
+        attrs.get(k::cl_assets_find(&text, &ends, key.as_bytes(), false).unwrap() as usize)
     };
     let Some(f) = attr("font-family") else {
         return Ok(vec![]);
@@ -448,10 +592,9 @@ pub(super) fn font_uses<F>(
         2 => None,
         v => Some(v == 1),
     };
-    let mut leaves = vec![];
-    crate::theme::leaves(&f.value, &mut vec![], &mut leaves);
+    let leaves = walk(&f.value, true);
     let mut names = vec![];
-    for leaf in leaves {
+    for (leaf, _) in leaves {
         let mut expr = leaf.clone();
         fold(&mut expr);
         if let Expr::Str(name, span) = &expr {

@@ -15,8 +15,11 @@ pub fn test_cl_assets_family_limits() -> bool:
   if cl_family_stacks(nodes: b"\x05",bundled: true,edit dst: dst.as_mut_slice())<=1 or not dst.as_slice().eq_at(0,b"a runtime `font-family`"): return false
   if cl_assets_template(text: b"AB",kinds: b"\x00\x01",edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"AB"): return false
   if cl_assets_template(text: b"AB",kinds: b"\x02",edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_replace_family(keys: b"\x00A",ends: end.as_slice(),name: b"A",cache: true,edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"\x00A"): return false
-  if cl_replace_family(keys: b"AB",ends: end.as_slice(),name: b"ab",cache: false,edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"ab"): return false
+  var plans: FixedArray[u32,2]=fixed_new()
+  var answer: FixedArray[u32,2]=fixed_new()
+  plans[1]=CL_NONE
+  if cl_replace_family(keys: b"\x00A",ends: end.as_slice(),plans: plans.as_slice(),pairs: plans.as_slice().take(0),name: b"A",cache: true,edit answer: answer.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"\x00A"): return false
+  if cl_replace_family(keys: b"AB",ends: end.as_slice(),plans: plans.as_slice(),pairs: plans.as_slice().take(0),name: b"ab",cache: false,edit answer: answer.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"ab"): return false
   if cl_assets_round(bits: 0x3e7ffffe,width: true)!=2 or cl_assets_round(bits: 0x3e800000,width: true)!=3: return false
   return cl_assets_round(bits: 0x3fbfffff,width: false)==1 and cl_assets_round(bits: 0x3fc00000,width: false)==2
 
@@ -360,7 +363,8 @@ pub fn test_cl_assets_skipped_face() -> bool:
   if cl_declare_fonts(s: b"",edit rows: rows.as_mut_slice())!=2: return false
   if rows[12]!=100 or rows[13]!=300 or rows[17]!=1 or rows[26]!=0: return false
   var dst: FixedArray[u8,8]=fixed_new()
-  return cl_replace_family(keys: b"",ends: rows.as_slice().take(0),name: b"\"\"",cache: false,edit dst: dst.as_mut_slice())==cl_assets_span(a: CL_NONE,b: 0)
+  var answer: FixedArray[u32,2]=fixed_new()
+  return cl_replace_family(keys: b"",ends: rows.as_slice().take(0),plans: rows.as_slice().take(0),pairs: rows.as_slice().take(0),name: b"\"\"",cache: false,edit answer: answer.as_mut_slice(),edit dst: dst.as_mut_slice())==cl_assets_span(a: CL_NONE,b: 0)
 
 @export_abi
 pub fn test_cl_assets_role_and_watch() -> bool:
@@ -533,3 +537,38 @@ pub fn test_cl_assets_empty_path_data() -> bool:
   facets no_gc, fuel
   if not cl_assets_svg(s: b"<svg><path d=''/></svg>",view: b"",path: b"",odd: false,why: b"",fix: b"",error: b"a `<path>` has no `d`"): return false
   return cl_assets_svg(s: b"<svg><path d='  '/></svg>",view: b"",path: b"",odd: false,why: b"",fix: b"",error: b"a `<path>` has no `d`")
+
+@export_abi
+pub fn test_cl_assets_snapshot() -> bool:
+  facets fuel
+  var end: FixedArray[u32,1]=fixed_new()
+  var kind: FixedArray[u32,1]=fixed_new()
+  var limit: FixedArray[u32,1]=fixed_new()
+  var css: FixedArray[u32,3]=fixed_new()
+  var answer: FixedArray[u32,3]=fixed_new()
+  var plan: FixedArray[u32,2]=fixed_new()
+  end[0]=4
+  kind[0]=4
+  limit[0]=3
+  css[0]=8
+  css[1]=8
+  css[2]=5
+  let hit=cl_assets_measure(names: b"Body",ends: end.as_slice(),tags: kind.as_slice(),limits: limit.as_slice(),css: css.as_slice(),key: b" Body ",edit selected: answer.as_mut_slice())
+  if hit!=2 or answer[0]!=8 or answer[1]!=5: return false
+  plan[0]=91
+  plan[1]=2
+  css[0]=650
+  css[1]=1
+  css[0]=CL_NONE
+  if cl_assets_measure(names: b"Body",ends: end.as_slice(),tags: kind.as_slice(),limits: limit.as_slice(),css: css.as_slice(),key: b"Body",edit selected: answer.as_mut_slice())!=CL_ASSETS_ABSENT: return false
+  css[0]=650
+  if cl_assets_stack_lookup(keys: b"Body",ends: end.as_slice(),plans: plan.as_slice(),pairs: css.as_slice().take(2),name: b"Absent",cache: false,edit answer: answer.as_mut_slice())!=CL_NONE: return false
+  let family=cl_assets_stack_lookup(keys: b"Body",ends: end.as_slice(),plans: plan.as_slice(),pairs: css.as_slice().take(2),name: b"BODY",cache: false,edit answer: answer.as_mut_slice())
+  return family==0 and answer[0]==91 and answer[1]==1 and answer[2]==1301
+
+@export_abi
+pub fn test_cl_assets_embedded_quotes() -> bool:
+  facets no_gc, fuel
+  var ends: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  return cl_font_uses(s: b"'A' 'B'",token: false,edit dst: dst.as_mut_slice(),edit ends: ends.as_mut_slice())==0x80000003 and dst.as_slice().eq_at(0,b"a quoted CSS family name")

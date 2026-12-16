@@ -18,6 +18,19 @@ in `cl_icons_kept`. Their callers lend only input and result arrays.
 
 ## For the lead
 
+**Fonts at 03cc742837, compiler 3214567e.** The adapter supplies a
+document, measures, plan stack IDs and upper-weight/italic pairs.
+K now indexes syntax uses and visits, resolves let bindings and looks up
+the selected CSS slots and faces in the published stores. Each lookup
+still starts from an immutable Rust owner. Please expose a retained
+generation for LowerCx and Lowerer with stack insertion, clear and
+invalidation on plan changes, plus interned CSS IDs and the scale
+expansion provider. Rebuilding a first-spelling store can be quadratic.
+The aggregate also needs a mutable expression owner for applying family
+edits across calls. The syntax crate keeps Span's expression ID private,
+so the bridge publishes the original span by handle. Files and tables
+still need the wide leases described below.
+
 At integration revision `e8e8008207`, `groups.assemble()` refuses
 `controls/vendor/color/common.lsrk` versus `vendor/color/common.lsrk`.
 Please reconcile those copies or review the exact alias in

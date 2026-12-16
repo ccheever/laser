@@ -47,12 +47,6 @@ font_axes.lsrk	25	1	low>high	true	refused	1	if low>high: continue	3214567e49a7c2
 font_axes.lsrk	27	1	"s.eq_at(at,b""wdth"")"	true	refused	2	"if s.eq_at(at,b""wdth""):"	3214567e49a7c269f30b969994aa3e2fde1541a2
 font_axes.lsrk	46	1	<	<=	SURVIVED	1	if s.len<6: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
 font_axes.lsrk	54	1	start<=s.len and size<=s.len-start	false	refused	2	if start<=s.len and size<=s.len-start:	3214567e49a7c269f30b969994aa3e2fde1541a2
-families.lsrk	42	1	<	<=	refused	0	for i in 0..<s.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
-families.lsrk	53	1	count>=ends.len	true	refused	6	if count>=ends.len: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
-families.lsrk	65	1	==	!=	refused	5	let quoted=b-a>=2 and (s[a]==34 or s[a]==39) and s[b-1]==s[a]	3214567e49a7c269f30b969994aa3e2fde1541a2
-families.lsrk	78	1	or	and	refused	5	if name.len==0 or cl_assets_contains(s: name,c: 59) or cl_assets_contains(s: name,c: 123) or cl_assets_contains(s: name,c: 125): return cl_assets_family_error(code: 5,name:,edit dst:,edit ends:)	3214567e49a7c269f30b969994aa3e2fde1541a2
-families.lsrk	93	1	n==CL_NONE	false	refused	5	if n==CL_NONE: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
-families.lsrk	118	1	and	or	refused	5	else if op==0 or (fold and op==4): pending-=1	3214567e49a7c269f30b969994aa3e2fde1541a2
 images.lsrk	6	1	not	(removed)	refused	2	if not cl_text(name): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
 images.lsrk	28	1	==	!=	refused	3	if h==0: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
 images.lsrk	54	1	==	!=	refused	2	if pending==0: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
@@ -89,3 +83,27 @@ icon_svg.lsrk	58	1	"not cl_assets_note(edit q:,edit ranges:,edit why:,edit fix:,
 icon_svg.lsrk	129	1	data.len==0	false	refused	5	"if data.len==0: return cl_assets_svg_error(error: b""a `<path>` has no `d`"",edit view:,edit meta:)"	3214567e49a7c269f30b969994aa3e2fde1541a2
 icon_svg.lsrk	141	1	true	false	refused	6	if rules[count]!=rules[0]: mixed=true	3214567e49a7c269f30b969994aa3e2fde1541a2
 icon_svg.lsrk	168	1	mixed	false	refused	5	if mixed:	3214567e49a7c269f30b969994aa3e2fde1541a2
+asset_document.lsrk	7	1	==	!=	refused	6	if lease.rows==0: return cs_ast_empty()	3214567e49a7c269f30b969994aa3e2fde1541a2
+asset_document.lsrk	9	1	not cs_file_publish(edit lease:,edit entries:,edit links:,cells:,root:,diagnostics: edges.take(0))	false	refused	7	if not cs_file_publish(edit lease:,edit entries:,edit links:,cells:,root:,diagnostics: edges.take(0)): return cs_ast_empty()	3214567e49a7c269f30b969994aa3e2fde1541a2
+asset_document.lsrk	26	1	n<=ends.len	false	refused	6	while n<=ends.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+asset_document.lsrk	32	1	==	!=	refused	7	if size==CL_NONE: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+asset_document.lsrk	62	1	==	!=	refused	6	if id==CL_NONE: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+asset_document.lsrk	75	1	==	!=	refused	6	attrs[n*3+2]=as_u32(expr.tag==1)	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_walk.lsrk	23	1	==	!=	refused	5	if lease.generation==0 or uses.len==0: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_walk.lsrk	29	1	pending.len!=0	false	refused	6	while pending.len!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_walk.lsrk	40	1	==	!=	refused	6	if expr.tag==14 or expr.tag==15:	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_walk.lsrk	40	1	expr.tag==14 or expr.tag==15	false	refused	8	if expr.tag==14 or expr.tag==15:	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_walk.lsrk	58	1	scope!=0	false	refused	5	while scope!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_walk.lsrk	62	1	not	(removed)	refused	5	if not pending.push(ClAssetBranch(id: binder+1,parent: visit,scope:)): return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_tables.lsrk	17	1	==	!=	refused	6	let list=key.len!=0 and key[0]==0	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_tables.lsrk	23	1	prior==CL_NONE	false	refused	7	if prior==CL_NONE:	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_tables.lsrk	26	1	list==cache	false	refused	8	if list==cache:	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_tables.lsrk	27	1	list and cl_same(a: key,b: name)	true	refused	8	if list and cl_same(a: key,b: name): target=i	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_tables.lsrk	58	1	==	!=	refused	6	if id==CL_NONE and tags[i]!=0 and tags[i]!=5 and tags[i]!=6: return CL_ASSETS_ABSENT	3214567e49a7c269f30b969994aa3e2fde1541a2
+font_tables.lsrk	58	1	!=	==	refused	8	if id==CL_NONE and tags[i]!=0 and tags[i]!=5 and tags[i]!=6: return CL_ASSETS_ABSENT	3214567e49a7c269f30b969994aa3e2fde1541a2
+families.lsrk	8	1	code==3	false	refused	15	"if code==3: n=cl_put(edit dst:,pos: 0,part: b""a quoted CSS family name must occupy one whole list member"")"	3214567e49a7c269f30b969994aa3e2fde1541a2
+families.lsrk	38	1	"trimmed.len==0 or svg_ci(s: trimmed,t: b""inherit"") or svg_ci(s: trimmed,t: b""unset"")"	true	refused	13	"if trimmed.len==0 or svg_ci(s: trimmed,t: b""inherit"") or svg_ci(s: trimmed,t: b""unset""): return 0"	3214567e49a7c269f30b969994aa3e2fde1541a2
+families.lsrk	67	1	not token and cl_assets_contains(s: s.take(b-1).tail(a+1),c: s[a])	false	refused	15	if not token and cl_assets_contains(s: s.take(b-1).tail(a+1),c: s[a]): return cl_assets_family_error(code: 3,name: s,edit dst:,edit ends:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+families.lsrk	80	1	"plan_semantics_words(s: name,words: b""cursive fantasy math emoji fangsong"",fold: true)!=CL_NONE"	false	refused	15	"if plan_semantics_words(s: name,words: b""cursive fantasy math emoji fangsong"",fold: true)!=CL_NONE: return cl_assets_family_error(code: 6,name:,edit dst:,edit ends:)"	3214567e49a7c269f30b969994aa3e2fde1541a2
+families.lsrk	112	1	<	<=	refused	0	for i in 0..<nodes.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+families.lsrk	191	1	slot==0 or slot==CL_NONE	false	refused	16	if slot==0 or slot==CL_NONE: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
