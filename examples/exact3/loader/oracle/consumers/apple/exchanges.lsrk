@@ -1,0 +1,63 @@
+from "types.lsrk" import AppleExchange
+
+pub record AppleCarried:
+	exchange: AppleExchange
+	ticket: u64
+
+// BTreeMap<String, Exchange> compares the complete UTF-8 bytes. Maintain
+// this order so cancellation returns the first name for a shared ticket.
+fn apple_shared_exchange_compare(data: Arena[u8], old: AppleExchange, key: Slice[u8]) -> i32:
+	facets fuel
+	for j in 0..<old.key_len:
+		if j==key.len: return 1
+		let b=data.at(old.key_start+j)
+		if b<key[j]: return -1
+		if b>key[j]: return 1
+	if old.key_len<key.len: return -1
+	return 0
+
+pub fn apple_shared_exchange_find(rows: Arena[AppleCarried], data: Arena[u8], key: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		if apple_shared_exchange_compare(data:, old: rows.at(i).exchange, key:)==0: return i
+	return rows.len
+
+pub fn apple_shared_exchange_cancel(rows: Arena[AppleCarried], ticket: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		if rows.at(i).ticket==ticket: return i
+	return rows.len
+
+pub fn apple_shared_exchange_put(edit rows: Arena[AppleCarried], edit data: Arena[u8], key: Slice[u8], handle, ticket: u64, edit previous: u64) -> bool:
+	facets fuel
+	if handle==0: return false
+	let n=rows.len
+	var pos=n
+	for i in 0..<n:
+		var old=rows.at(i).exchange
+		let order=apple_shared_exchange_compare(data:, old:, key:)
+		if order==0:
+			previous=old.handle
+			old.handle=handle
+			rows[i]=AppleCarried(exchange: old, ticket:)
+			return true
+		if order>0:
+			pos=i
+			break
+	let start=data.len
+	for j in 0..<key.len:
+		if not data.push(key[j]):
+			for k in start..<data.len: data.pop()
+			return false
+	let next=AppleExchange(key_start: start, key_len: key.len, handle:)
+	let item=AppleCarried(exchange: next, ticket:)
+	if not rows.push(item):
+		for k in start..<data.len: data.pop()
+		return false
+	for j in pos..<n:
+		let i=n-(j-pos)
+		let prior=rows.at(i-1)
+		rows[i]=prior
+	rows[pos]=item
+	previous=0
+	return true

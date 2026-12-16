@@ -12,9 +12,21 @@ from stage_shared import stage
 laser = os.environ["LASER"]
 
 def run(*cmd):
-    return subprocess.check_output(cmd, text=True)
+    result = subprocess.run(cmd, text=True, stdout=subprocess.PIPE)
+    if result.returncode:
+        print(result.stdout[:2400], file=sys.stderr)
+        result.check_returncode()
+    return result.stdout
 
 def consumer(folder, name, full):
+    if name == "consumers":
+        for path in sorted(Path("oracle/consumers").glob("*/*.lsrk")):
+            if path.name == "types.lsrk":
+                # Both providers name the type-only sibling types.lsrk.
+                with (folder/path.name).open("ab") as out:
+                    out.write(b"\n"+path.read_bytes())
+            else:
+                shutil.copyfile(path, folder/path.name)
     src = folder/(name+".lsrk")
     shutil.copyfile(Path("shared/tests")/src.name, src)
     report = json.loads(run(laser, "test", src, "--json"))
@@ -49,4 +61,4 @@ def check(folder, names, full):
 if __name__=="__main__":
     with tempfile.TemporaryDirectory() as dest:
         names = sys.argv[1:]
-        check(Path(dest)/"vendor", names or sorted(p.stem for p in Path("shared/tests").glob("*.lsrk")), not names)
+        check(Path(dest)/"vendor", names or ["loaded", "request", "exchange", "consumers"], not names)

@@ -48,6 +48,9 @@ pub fn test_loader_delivery() -> bool:
 	if loader_exchange_issue(edit loader:, edit exchanges:, g: g.as_slice(), group: 8, ticket: 0)!=21: return false
 	if loader_exchange_complete(loader:, exchanges:, origin: 2, handle: 21, ticket: 0, edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), code: 200, size: 1, now: 5, merged: false, edit result: result.as_mut_slice())!=5: return false
 	if loader_exchange_complete(loader:, exchanges:, origin: 3, handle: 21, ticket: 1, edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), code: 200, size: 1, now: 5, merged: false, edit result: result.as_mut_slice())!=11: return false
+	var tiny: FixedArray[u64, 1]=fixed_new()
+	if loader_exchange_complete(loader:, exchanges:, origin: 3, handle: 21, ticket: 0, edit g: g.as_mut_slice(), edit q: tiny.as_mut_slice(), edit book: book.as_mut_slice(), code: 304, size: 1, now: 5, merged: false, edit result: result.as_mut_slice())!=23: return false
+	if loader_exchange_complete(loader:, exchanges:, origin: 3, handle: 21, ticket: 0, edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), code: 304, size: 1, now: 5, merged: false, edit result: tiny.as_mut_slice())!=23: return false
 	if loader_exchange_complete(loader:, exchanges:, origin: 3, handle: 21, ticket: 0, edit g: g.as_mut_slice(), edit q: q.as_mut_slice(), edit book: book.as_mut_slice(), code: 304, size: 1, now: 5, merged: false, edit result: result.as_mut_slice())!=22: return false
 	if loader_exchange_complete(loader:, exchanges:, origin: 3, handle: 21, ticket: 0, edit g: g.as_mut_slice(), edit q: short.as_mut_slice(), edit book: book.as_mut_slice(), code: 304, size: 1, now: 5, merged: true, edit result: result.as_mut_slice())!=23: return false
 	if g[11]!=0 or q[0]!=0 or book[19]!=8: return false
@@ -103,13 +106,16 @@ pub fn test_loader_cancel_unissued() -> bool:
 	var g: FixedArray[u64, 20]=fixed_new()
 	var w: FixedArray[u64, 3]=fixed_new()
 	var result: FixedArray[u64, 4]=fixed_new()
+	// A live wire in a different loader can carry the same numeric id.
+	if not exchanges.push(LoaderExchange(origin: 9, handle: 33, ticket: 81, life: 1, failure: 0)): return false
+	if not exchanges.push(LoaderExchange(origin: 4, handle: 31, ticket: 81, life: 1, failure: 0)): return false
 	g[8]=33
 	g[18]=1
 	w[0]=8
 	w[1]=33
 	w[2]=81
 	if loader_exchange_cancel(loader:, edit exchanges:, edit g: g.as_mut_slice(), edit w: w.as_mut_slice(), ticket: 81, edit result: result.as_mut_slice())!=2: return false
-	if result[0]!=8 or result[1]!=33 or w[0]!=0: return false
+	if exchanges.at(0).life!=1 or exchanges.at(1).life!=1 or result[0]!=8 or result[1]!=33 or w[0]!=0: return false
 	if not loader_transport_close(edit loader:, edit exchanges:, failure: 1): return false
 	g[18]=1
 	w[0]=8

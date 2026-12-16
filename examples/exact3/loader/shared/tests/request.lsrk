@@ -30,9 +30,11 @@ pub fn test_loader_request_loan() -> bool:
 	if loader_request_header(request: req, headers: headers.as_slice().take(4), index: 1, edit spans: spans.as_mut_slice()): return false
 	if loader_request_header(request: req, headers: headers.as_slice().take(0), index: 0, edit spans: spans.as_mut_slice()): return false
 	if spans[0]!=11: return false
+	if not loader_request_loan(data:, headers: headers.as_slice(), method: 1, url: 5, body: 7, end: 9, first: 1, count: 1, edit request: req): return false
+	if loader_request_header(request: req, headers: headers.as_slice(), index: 1, edit spans: spans.as_mut_slice()): return false
 	headers[6]=14
 	if loader_request_loan(data:, headers: headers.as_slice(), method: 0, url: 1, body: 1, end: 1, first: 1, count: 2, edit request: req): return false
-	if req.method!=1 or req.count!=2: return false
+	if req.method!=1 or req.count!=1: return false
 	headers[6]=12
 	return loader_request_loan(data:, headers: headers.as_slice(), method: 0, url: 1, body: 1, end: 1, first: 1, count: 2, edit request: req)
 

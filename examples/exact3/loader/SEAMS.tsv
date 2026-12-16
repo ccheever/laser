@@ -1,0 +1,4 @@
+seam	kind	rows waiting	lines waiting	state
+Loaded, Faults	object	apple/src/captured_session.rs,apple/src/core_product.rs,apple/src/drive.rs,apple/src/lib.rs,apple/src/native.rs,apple/src/tests.rs,apple/src/window.rs,apple/tests/core_product.rs,apple/tests/native.rs	4601	published
+Loader, Exchange and Request	object	android/hybrid/src/http.rs,android/hybrid/src/lib.rs,android/hybrid/src/window.rs,android/hybrid/src/dialogs.rs	2937	published
+Exchange	object	apple/src/drive.rs,apple/src/lib.rs,apple/src/tests.rs	2226	published

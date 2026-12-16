@@ -1,0 +1,94 @@
+from "types.lsrk" import AppleExchange, AppleSession, CeEngine
+from "sessions.lsrk" import apple_shared_session_open, apple_shared_session_find
+from "exchanges.lsrk" import AppleCarried, apple_shared_exchange_put, apple_shared_exchange_find, apple_shared_exchange_cancel
+from "shell.lsrk" import ce_shell_new, ce_shell_open
+from "rollover_api.lsrk" import ah_exchange_issue
+from "outbound_api.lsrk" import ah_outbound_reserve
+from "loader_types.lsrk" import Loader, LoaderExchange, LoaderRequest, LoaderLoaded, LoaderFaults
+from "loader_exchange.lsrk" import loader_transport, loader_exchange_issue, loader_exchange_live, loader_exchange_abort, loader_exchange_complete
+from "loader_request.lsrk" import loader_request_loan, loader_request_header
+from "loader_loaded.lsrk" import loader_loaded_new, loader_settle_begin, loader_settle_pumped, loader_settle_scan
+
+@export_abi
+pub fn test_loader_apple_carried() -> bool:
+	facets fuel
+	var sessions: Arena[AppleSession]=arena_new(0)
+	var labels: Arena[AppleCarried]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var exchanges: Arena[LoaderExchange]=arena_new(0)
+	let session=AppleSession(identity: 5, generation: 7, engine: 51, retention: 0, settler: 2, error: 0, output: 0, clock: 109, window: 4, drawing: 0, modules: 0)
+	if not apple_shared_session_open(edit rows: sessions, item: session): return false
+	let at=apple_shared_session_find(rows: sessions, identity: 5, generation: 7)
+	if at!=0: return false
+	let active=sessions.at(at)
+	let engine=ce_shell_new(id: active.engine, plan: 1, links: 1, admitted: 1, queue: 4, fences: 1, receiver: 2, epoch: 1, window: 4, host: 2, log: 3, timing: 1, view: 1, calls: 1, modules: 1, inspection: 2)
+	var loader=loader_transport(origin: 42)
+	var loaded=loader_loaded_new(engine:, origin: loader.origin)
+	var h: FixedArray[u64, 7]=fixed_new()
+	var state: FixedArray[u64, 2]=fixed_new()
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var q: FixedArray[u64, 1]=fixed_new()
+	var done: FixedArray[u64, 3]=fixed_new()
+	var parked: FixedArray[u64, 3]=fixed_new()
+	var g: FixedArray[u64, 20]=fixed_new()
+	var prev: u64=0
+	if not loader_settle_begin(edit loaded:, edit history: h.as_mut_slice(), edit state: state.as_mut_slice(), now: active.clock): return false
+	var shell=loaded.engine
+	if ce_shell_open(edit shell:, session: 8, url: 3)!=0: return false
+	g[8]=101
+	let handle=loader_exchange_issue(edit loader:, edit exchanges:, g: g.as_slice(), group: 8, ticket: 74)
+	if not apple_shared_exchange_put(edit rows: labels, edit data: text, key: b"list", handle:, ticket: 74, edit previous: prev): return false
+	if not loader_settle_pumped(edit loaded:, engine: shell, held: 0): return false
+	if not loader_settle_scan(edit loaded:, exchanges:, rows: rows.as_slice(), edit q: q.as_mut_slice(), edit completed: done.as_mut_slice(), edit parked: parked.as_mut_slice()): return false
+	if loaded.phase!=0 or loaded.engine.session!=8 or h[0]!=109: return false
+	let label=apple_shared_exchange_find(rows: labels, data: text, key: b"list")
+	if label!=0 or apple_shared_exchange_cancel(rows: labels, ticket: 74)!=label: return false
+	let carried=labels.at(label)
+	let i=loader_exchange_live(exchanges:, origin: loaded.origin, handle: carried.exchange.handle, ticket: carried.ticket)
+	if i!=0 or exchanges.at(i).handle!=101: return false
+	if not loader_exchange_abort(edit exchanges:, origin: loaded.origin, handle: carried.exchange.handle, ticket: carried.ticket): return false
+	return exchanges.at(i).life==14 and loader_exchange_live(exchanges:, origin: loaded.origin, handle: carried.exchange.handle, ticket: carried.ticket)==exchanges.len
+
+@export_abi
+pub fn test_loader_android_packet() -> bool:
+	facets fuel
+	let data=b"PUT/u\x00\xffA1A2"
+	var headers: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<2:
+		headers[i*3]=7+2*i
+		headers[i*3+1]=8+2*i
+		headers[i*3+2]=9+2*i
+	var request=LoaderRequest(method: 0, url: 0, body: 0, end: 0, first: 0, count: 0)
+	if not loader_request_loan(data:, headers: headers.as_slice(), method: 0, url: 3, body: 5, end: 7, first: 0, count: 2, edit request:): return false
+	var lens: FixedArray[u64, 8]=fixed_new()
+	lens[0]=as_u64(request.url-request.method)
+	lens[1]=as_u64(request.body-request.url)
+	lens[2]=as_u64(request.count)
+	var span: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<request.count:
+		if not loader_request_header(request:, headers: headers.as_slice(), index: i, edit spans: span.as_mut_slice()): return false
+		lens[3+2*i]=as_u64(span[1]-span[0])
+		lens[4+2*i]=as_u64(span[2]-span[1])
+	lens[7]=as_u64(request.end-request.body)
+	var packets: FixedArray[u64, 2]=fixed_new()
+	var state: FixedArray[u64, 2]=fixed_new()
+	var ids: FixedArray[u64, 1]=fixed_new()
+	var reply: FixedArray[u64, 2]=fixed_new()
+	var plan: FixedArray[u64, 6]=fixed_new()
+	var exchanges: Arena[LoaderExchange]=arena_new(0)
+	var loader=loader_transport(origin: 75)
+	var g: FixedArray[u64, 20]=fixed_new()
+	var ready: FixedArray[u64, 3]=fixed_new()
+	var book: FixedArray[u64, 20]=fixed_new()
+	g[0]=16
+	g[8]=51
+	g[9]=8
+	state[0]=1
+	if not ah_outbound_reserve(st: packets.as_slice(), width: 1, id: state[0], lengths: lens.as_slice(), edit plan: plan.as_mut_slice()): return false
+	if plan[4]!=64 or plan[5]!=75: return false
+	let handle=loader_exchange_issue(edit loader:, edit exchanges:, g: g.as_slice(), group: 8, ticket: 99)
+	if ah_exchange_issue(edit st: state.as_mut_slice(), edit ids: ids.as_mut_slice(), checked: true, edit reply: reply.as_mut_slice())!=1: return false
+	if reply[0]!=1 or reply[1]!=1 or ids[0]!=1 or handle!=51: return false
+	let e=exchanges.at(as_u32(reply[1])-1)
+	if loader_exchange_complete(loader:, exchanges:, origin: e.origin, handle: e.handle, ticket: e.ticket, edit g: g.as_mut_slice(), edit q: ready.as_mut_slice(), edit book: book.as_mut_slice(), code: 204, size: 0, now: 7, merged: false, edit result: reply.as_mut_slice())!=1: return false
+	return ready[0]==1 and ready[2]==51 and g[13]==7
