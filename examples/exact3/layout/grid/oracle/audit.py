@@ -106,7 +106,7 @@ def sizing_checks(run):
     assert run['targets']['arena_axes'] == run['targets']['bounded_axes'] == run['rung2']['axes']
 
 
-def sample(names):
+def sample(names, fresh):
     faults = rows('oracle/mutation-sample.tsv') + sizing_sample()
     place_edits = rows('place/oracle/stock/linux/kmutate.tsv')
     assert [r for r in faults if r['file']=='place/owner.lsrk']==[
@@ -122,9 +122,14 @@ def sample(names):
         return tuple(row[k] for k in ('file','line','was','became'))
     # Two comparisons on one line can have identical edits. Require a
     # separate explanation for every occurrence, including duplicates.
-    assert Counter(map(key,reasons)) == Counter(key(r) for r in faults if r['result']=='SURVIVED')
+    historical = Counter(key(r) for r in faults if r['result']=='SURVIVED')
+    current = Counter(key(r) for r in fresh if r['result']=='SURVIVED')
+    assert Counter(map(key,reasons)) == historical | current
     assert all(row['reason'] for row in reasons)
+    replaced = {r['file'] for r in fresh}
     for r in faults:
+        if r['file'] in replaced:
+            continue  # The current sample checked each new line in sweep.verify.
         line = Path(r['file']).read_text().splitlines()[int(r['line']) - 1]
         assert line.strip() == r['source'].strip(), r
         if r['result'] != 'refused':
@@ -385,7 +390,7 @@ def validate(rust, names, base):
     validate_pins(data)
     import fixed, sweep
     fixed.verify(data)
-    sweep.verify()
+    fresh = sweep.verify()
     assert data['base'] == base
     assert data['schema']['sha256'] == hashlib.sha256(groups.schema.read_bytes()).hexdigest()
     assert data['groups'] == {p.name: 0 for p in landed}
@@ -546,4 +551,4 @@ def validate(rust, names, base):
     print('Rung 3 modules',len(complete),'of',sum(r['kind']=='src' for r in coverage))
     print('Replay tests per native, sanitized and Pilot build',tests)
     print('Fixed mutations rejected',total,'reused',sum(data.get('fixed_reused', {}).values()))
-    print('Historical sampled K files and outcomes', *sample(['names', *landed]))
+    print('Historical sampled K files and outcomes', *sample(['names', *landed], fresh))

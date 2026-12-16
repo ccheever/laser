@@ -8,6 +8,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 import fixed
@@ -154,21 +155,33 @@ def triggers(path):
     return {str(p): fixed.sha(p.read_bytes()) for p in [path, *map(Path, cases)]}
 
 
-def checked_rows(text, path):
+def checked_rows(text, path, *, pending=False):
     rows = list(csv.DictReader(io.StringIO(text), delimiter='\t'))
     if not 1 <= len(rows) <= 40:
         raise ValueError(f'{path}: invalid fault count')
+    source = path.read_text().splitlines()
     for row in rows:
-        if Path(row['file']) not in (path, Path(path.name)) or row['result'] != 'refused':
-            raise ValueError(f'{path}: inspect survivor or unexpected result {row}')
-    return len(rows)
+        if Path(row['file']) not in (path, Path(path.name)) or row['result'] not in ('refused','SURVIVED'):
+            raise ValueError(f'{path}: unexpected result {row}')
+        row['file'] = str(path)
+        if not 1 <= int(row['line']) <= len(source) or source[int(row['line'])-1].strip() != row['source'].strip():
+            raise ValueError(f'{path}: sampled line does not match this checkout')
+    if not pending:
+        def edit(r):
+            return tuple(r[k] for k in ('file','line','was','became'))
+        with open('mutation-survivors.tsv') as f:
+            reasons = Counter(edit(r) for r in csv.DictReader(f, delimiter='\t') if r['reason'].strip())
+        missing = Counter(edit(r) for r in rows if r['result'] == 'SURVIVED') - reasons
+        if missing:
+            raise ValueError(f'Add a refusing vector or document equivalence in mutation-survivors.tsv: {missing}')
+    return rows
 
 
 def validate(path, entry):
     if entry['triggers'] != triggers(path):
         raise ValueError(f'{path}: changed K or vectors, run python3 oracle/sweep.py sample {path}')
     if set(entry) == {'triggers'}:
-        return 0  # Baseline for change detection only. No new evidence.
+        return []  # Baseline for change detection only. No new evidence.
     if entry['key'] != key(path) or fixed.sha(entry['report'].encode()) != entry['sha256']:
         raise ValueError(f'{path}: stale or damaged sweep evidence')
     return checked_rows(entry['report'], path)
@@ -177,8 +190,10 @@ def validate(path, entry):
 def verify():
     entries = json.loads(index.read_text())
     assert set(entries) == set(map(str, files()))
-    count = sum(validate(p, entries[str(p)]) for p in files())
-    print('Lead sweep inputs checked', len(entries), 'current sampled refusals', count)
+    fresh = [r for p in files() for r in validate(p, entries[str(p)])]
+    print('Lead sweep inputs checked', len(entries), 'current sampled edits', len(fresh),
+          'refused', sum(r['result'] == 'refused' for r in fresh))
+    return fresh
 
 
 def sample(path):
@@ -199,12 +214,15 @@ def sample(path):
     directory = Path(tempfile.mkdtemp(dir=os.environ['CARGO_TARGET_DIR'], prefix='grid-sweep-'))
     report = directory/'edits.tsv'
     print('Saving fault outcomes under', directory, flush=True)
-    subprocess.run(commands(path)+['--out',str(report)], check=True)
+    proc = subprocess.run(commands(path)+['--out',str(report)])
     text = report.read_text()
-    checked_rows(text, path)
+    rows = checked_rows(text, path, pending=True)
+    if proc.returncode != int(any(r['result'] == 'SURVIVED' for r in rows)):
+        raise RuntimeError(f'Unexpected kmutate exit status {proc.returncode}')
     assert current == key(path) and local == triggers(path), 'inputs changed during sweep'
     entries[str(path)] = dict(triggers=local, key=current, report=text, sha256=fixed.sha(text.encode()))
     index.write_text(json.dumps(entries, indent=2)+'\n')
+    validate(path, entries[str(path)])
 
 
 if __name__ == '__main__':

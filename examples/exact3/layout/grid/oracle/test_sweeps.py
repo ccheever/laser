@@ -91,8 +91,12 @@ class Tests(unittest.TestCase):
                 sweep.verify()
         with changed('oracle/vectors.tsv', b'\n'), self.assertRaises(ValueError):
             sweep.verify()
+        table = Path('oracle/mutation-sample.tsv').read_text().splitlines()
+        refused = next(r for r in table if r.startswith(str(target)+'\t') and 'refused' in r)
+        explained = next(r for r in table if r.startswith('names/query.lsrk\t') and 'SURVIVED' in r)
+        self.assertEqual(len(sweep.checked_rows(table[0]+'\n'+explained,Path('names/query.lsrk'))),1)
         with self.assertRaises(ValueError):
-            sweep.checked_rows('file\tresult\nnames/resolve.lsrk\tSURVIVED\n',target)
+            sweep.checked_rows(table[0]+'\n'+refused.replace('refused','SURVIVED'),target)
 
 
 if __name__ == '__main__':
