@@ -39,6 +39,15 @@ ignore totals and exit status. It rejects a build failure, an empty
 suite or a truncated failure list. Each raw suite still has its own
 exit status. The comparison does not grant rung 3.
 
+The first full run finished all nine executable mutations and
+re-harvested the Rust vectors. Then the earlier ten-group join failed
+native verification. It reported 208 diagnostics, including unknown
+web_events_put and web_hooks_actions. Adding events and hooks exposed
+187 diagnostics for missing WebControlsState and related controls
+functions. The [join list](oracle/joined.py) now includes all three
+owners in the lead's order. The next run rechecks the executable
+witnesses by input hash. They also matched a clean K-only export.
+
 The [binding checks](oracle/skip.py) require an early return to break
 a real consumer and the restored call to pass. Replacing a completed
 K result must also break that consumer. For each binding separately,

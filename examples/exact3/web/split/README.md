@@ -82,7 +82,7 @@ directory, checks both test files byte for byte and changes only the copy.
   scalar as an identifier neighbor, wasm test exports and bypass witnesses.
   `./check.sh harvest` refreshes the committed Rust vectors.
 * `./check.sh` also checks nine executable mutations, compares a fresh
-  harvest with the committed vectors, checks ten groups in the lead
+  harvest with the committed vectors, checks thirteen groups in the lead
   join, compares one million generated selector subjects and one
   million boot inputs with the original Rust functions, samples source mutations and runs the adapter and reference
   suites. It writes [evidence.json](evidence.json) and exits nonzero on

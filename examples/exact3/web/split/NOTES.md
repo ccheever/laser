@@ -3,8 +3,8 @@
 Use lexical order in split with arms, census, documents, files, initializer,
 library, publication, runtime and selector. No change to types.lsrk
 requested. Stage one types.lsrk and base snapshot 007. The tested join
-uses embed, chunks, sanitize, facts, data, routing, pages, surfaces, regions
-and split in GROUPS.tsv order. Resolve web_regions_chunk and web_regions_map
+uses embed, chunks, sanitize, facts, data, routing, pages, events, controls,
+hooks, surfaces, regions and split in GROUPS.tsv order. Resolve web_regions_chunk and web_regions_map
 from regions and web_plan_uses_sdui and web_rewrite_dynamic_styles_to_cssom
 from surfaces. Resolve web_pages_static from pages. The standalone bridge in oracle/siblings.py stages these
 providers and their dependencies locally.
