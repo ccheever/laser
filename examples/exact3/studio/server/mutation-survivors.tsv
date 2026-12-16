@@ -1,0 +1,3 @@
+file	line	was	became	reason
+state.lsrk	24	<	<=	At equality the grace deadline is already 250000000 ns. Both return that value.
+state.lsrk	46	>	>=	Assigning 1024 to a 1024 byte request leaves the published count unchanged.

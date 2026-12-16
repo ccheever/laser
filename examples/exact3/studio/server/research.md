@@ -24,3 +24,24 @@ and base snapshot 007. join.py includes the used base and API declarations.
 Session launches and Board::call still cross the typed host interface.
 The segment decoder is local because Rust accepts a plus inside a
 two-character radix escape and performs lossy UTF-8 repair afterwards.
+
+## Server integration boundary
+
+The K request reader returns an offset and extent for each borrowed part,
+or a reply status and its exact message. Reads can yield and resume with
+a longer prefix. The reparse cost is bounded by the 16 KiB header limit,
+but many one-byte reads repeat work. Rust keeps the backing Vec and
+descriptors. A worker owns its slot until the RAII guard returns the
+credit, including a failed spawn. K decides whether a new credit exists.
+K selects a read, operation, file or immediate refusal. It walks components
+and checks the file class and sizes before and after open. The Rust worker
+does the openat, statat and data transfer. A failed HTML conversion falls
+back to the unmodified 404 page.
+
+The K operation envelope uses the vendored Studio schema. The shared
+codec cannot supply serde_json's diagnostic text for rejected typed
+documents. Rust converts valid values at the Board boundary and supplies
+those errors. It serializes board snapshots and individual Said or Refused
+payloads. K selects pointer windows and builds the response envelope. The
+host still sequences listener startup and owns descriptor lifetime and the
+thread primitives. These are limits on the ownership claim.
