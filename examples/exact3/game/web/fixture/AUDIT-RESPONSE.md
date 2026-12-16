@@ -4,6 +4,8 @@
 
 The primary fixture vectors cover fixture.lsrk. The sibling registry now runs its fixed slot vectors first in both `./check.sh replay` and `./check.sh mutant`. The regular check runs them in all four modes. A new case fills the last slot while leaving room for another byte, refuses a different key without writing it, and still finds the existing key. Another covers the pool extent and a malformed row. The check explicitly seeds M3 through M5 and refuses each in the slot Wasm replay. M1 and M2 remain covered by the tick vectors.
 
+Three additional probe vectors cover setup, presentation and the overflow panic. The dispatch comparison verifies three independent decisions against seven original native sessions. These are recorded under dispatch, outside the primary controls.
+
 The registry sweep was repeated with the slot replay as the fast stage. It refused seven edits there and one by comparing with BTreeMap. The full check retains the million-operation comparison. The atlas branch delegates the deliberately invalid allocation to Rust. Its precedence relies on the same unconditional size refusal as in the pinned original. Shape loans, simulation callbacks and browser failures remain as listed in coverage.csv.
 
 ## F3 · Mutation inputs and totals
@@ -12,12 +14,13 @@ The previous seven mutations.tsv files contained 89 trials. Separate trace.tsv, 
 
 | Table | Refused | Tried |
 |---|---:|---:|
+| oracle/dispatch.tsv | 8 | 8 |
 | oracle/mutations.tsv | 8 | 8 |
 | oracle/registry.tsv | 8 | 8 |
 
 ## F5 · Execution counts
 
-36 K cases passed on each of optimized native, ASan/UBSan, Pilot and Wasm (32 vectors and 4 slots). Lean approved 380 of 595 sites, leaving 215 residual checks. The check rejected 13 directed Wasm edits. The Wasm run here used Node. The reviewer could rerun the three native modes only.
+39 K cases passed on each of optimized native, ASan/UBSan, Pilot and Wasm (32 vectors and 4 slots and 3 dispatch). Lean approved 387 of 605 sites, leaving 218 residual checks. The check rejected 13 directed Wasm edits. The Wasm run here used Node. The reviewer could rerun the three native modes only.
 
 | Rust suite | Group | Passed |
 |---|---|---:|

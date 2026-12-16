@@ -271,6 +271,58 @@
       0
     ],
     [
+      "$LASER build dispatch.lsrk --release --lean --emit-abi $WORK --static-lib $WORK/libdispatch.a",
+      0
+    ],
+    [
+      "$LASER build $WORK/dispatch_tests.lsrk --release --lean --target=wasm32 -o $WORK/dispatch_tests.wasm",
+      0
+    ],
+    [
+      "node ../store/oracle/replay.mjs $WORK/dispatch_tests.wasm",
+      0
+    ],
+    [
+      "$LASER test $WORK/dispatch_tests.lsrk --json --native-timeout-ms 3600000",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/probe_game.rs -o $WORK/librefusal_probes.rlib --crate-type=rlib --crate-name refusal_probes -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/ac632dbd01ee813b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/2aaffc3296786f95/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-drift/111fe5b8b3306c91/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/626351de8a311f8b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/d2310376f5c82312/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh/bd385f4132090bd0/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/8e62302f1be533c1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/ff4076be52aa2e48/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-web/8881d7f201b562ee/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/1d58a8bfa7116bb3/out -L dependency=$CARGO_TARGET_DIR/debug/build/itoa/84f56dd2e7161286/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/memchr/94b56baadf826f80/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_core/29953523b1d315e6/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_json/5b332ae5b70e9ac1/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out -L dependency=$CARGO_TARGET_DIR/debug/build/zmij/6e40ed9fcd0eb524/out -L dependency=$WORK --extern exact_game_2d=$CARGO_TARGET_DIR/debug/build/exact-game-2d/ac632dbd01ee813b/out/libexact_game_2d-ac632dbd01ee813b.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/debug/build/exact-game-asset/2aaffc3296786f95/out/libexact_game_asset-2aaffc3296786f95.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out/libexact_game_data-beca91dd40da5bbf.rlib --extern exact_game_drift=$CARGO_TARGET_DIR/debug/build/exact-game-drift/111fe5b8b3306c91/out/libexact_game_drift.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out/libexact_game_durable-1e763c5fe77ab394.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/debug/build/exact-game-fx/626351de8a311f8b/out/libexact_game_fx-626351de8a311f8b.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out/libexact_game_host-41253d398ad421a1.rlib --extern exact_game_hosted=$CARGO_TARGET_DIR/debug/libexact_game_hosted.rlib --extern exact_game_input=$CARGO_TARGET_DIR/debug/build/exact-game-input/d2310376f5c82312/out/libexact_game_input-d2310376f5c82312.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out/libexact_game_math-dbc44d265ec8fec8.rlib --extern exact_game_mesh=$CARGO_TARGET_DIR/debug/build/exact-game-mesh/bd385f4132090bd0/out/libexact_game_mesh-bd385f4132090bd0.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/8e62302f1be533c1/out/libexact_game_render_core-8e62302f1be533c1.rlib --extern exact_game_session=$CARGO_TARGET_DIR/debug/build/exact-game-session/ff4076be52aa2e48/out/libexact_game_session-ff4076be52aa2e48.rlib --extern exact_game_store=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out/libexact_game_store-b1fd4507547cc8a5.rlib --extern exact_game_web=$CARGO_TARGET_DIR/debug/build/exact-game-web/8881d7f201b562ee/out/libexact_game_web.rlib --extern exact_game_web_fixture=$CARGO_TARGET_DIR/debug/libexact_game_web_fixture.rlib --extern exact_game_web_store=$WORK/libexact_game_web_store.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out/libexact_gpu_device-e83e337ddfcb40c9.rlib --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/1d58a8bfa7116bb3/out/libexact_gpu_manifest-1d58a8bfa7116bb3.rlib",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/probe.rs -o $WORK/probe_game -L native=$WORK -l static=dispatch -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-2d/ac632dbd01ee813b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-asset/2aaffc3296786f95/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-drift/111fe5b8b3306c91/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-fx/626351de8a311f8b/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-input/d2310376f5c82312/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-mesh/bd385f4132090bd0/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/8e62302f1be533c1/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-session/ff4076be52aa2e48/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-web/8881d7f201b562ee/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/1d58a8bfa7116bb3/out -L dependency=$CARGO_TARGET_DIR/debug/build/itoa/84f56dd2e7161286/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/d7f30915411924e9/out -L dependency=$CARGO_TARGET_DIR/debug/build/memchr/94b56baadf826f80/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_core/29953523b1d315e6/out -L dependency=$CARGO_TARGET_DIR/debug/build/serde_json/5b332ae5b70e9ac1/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out -L dependency=$CARGO_TARGET_DIR/debug/build/zmij/6e40ed9fcd0eb524/out -L dependency=$WORK --extern exact_game_2d=$CARGO_TARGET_DIR/debug/build/exact-game-2d/ac632dbd01ee813b/out/libexact_game_2d-ac632dbd01ee813b.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/debug/build/exact-game-asset/2aaffc3296786f95/out/libexact_game_asset-2aaffc3296786f95.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/900b8e550eb0826e/out/libexact_game_core-900b8e550eb0826e.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/build/exact-game-data/beca91dd40da5bbf/out/libexact_game_data-beca91dd40da5bbf.rlib --extern exact_game_drift=$CARGO_TARGET_DIR/debug/build/exact-game-drift/111fe5b8b3306c91/out/libexact_game_drift.rlib --extern exact_game_durable=$CARGO_TARGET_DIR/debug/build/exact-game-durable/1e763c5fe77ab394/out/libexact_game_durable-1e763c5fe77ab394.rlib --extern exact_game_fx=$CARGO_TARGET_DIR/debug/build/exact-game-fx/626351de8a311f8b/out/libexact_game_fx-626351de8a311f8b.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/build/exact-game-host/41253d398ad421a1/out/libexact_game_host-41253d398ad421a1.rlib --extern exact_game_hosted=$CARGO_TARGET_DIR/debug/libexact_game_hosted.rlib --extern exact_game_input=$CARGO_TARGET_DIR/debug/build/exact-game-input/d2310376f5c82312/out/libexact_game_input-d2310376f5c82312.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/build/exact-game-math/dbc44d265ec8fec8/out/libexact_game_math-dbc44d265ec8fec8.rlib --extern exact_game_mesh=$CARGO_TARGET_DIR/debug/build/exact-game-mesh/bd385f4132090bd0/out/libexact_game_mesh-bd385f4132090bd0.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/debug/build/exact-game-render-core/8e62302f1be533c1/out/libexact_game_render_core-8e62302f1be533c1.rlib --extern exact_game_session=$CARGO_TARGET_DIR/debug/build/exact-game-session/ff4076be52aa2e48/out/libexact_game_session-ff4076be52aa2e48.rlib --extern exact_game_store=$CARGO_TARGET_DIR/debug/build/exact-game-store/b1fd4507547cc8a5/out/libexact_game_store-b1fd4507547cc8a5.rlib --extern exact_game_web=$CARGO_TARGET_DIR/debug/build/exact-game-web/8881d7f201b562ee/out/libexact_game_web.rlib --extern exact_game_web_fixture=$CARGO_TARGET_DIR/debug/libexact_game_web_fixture.rlib --extern exact_game_web_store=$WORK/libexact_game_web_store.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/e83e337ddfcb40c9/out/libexact_gpu_device-e83e337ddfcb40c9.rlib --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/1d58a8bfa7116bb3/out/libexact_gpu_manifest-1d58a8bfa7116bb3.rlib --extern refusal_probes=$WORK/librefusal_probes.rlib",
+      0
+    ],
+    [
+      "$WORK/probe_game",
+      0
+    ],
+    [
+      "PROBE_FAULT=setup $WORK/probe_game",
+      101
+    ],
+    [
+      "$WORK/probe_game",
+      0
+    ],
+    [
+      "PROBE_FAULT=tick $WORK/probe_game",
+      101
+    ],
+    [
+      "$WORK/probe_game",
+      0
+    ],
+    [
+      "PROBE_FAULT=look $WORK/probe_game",
+      101
+    ],
+    [
+      "$WORK/probe_game",
+      0
+    ],
+    [
       "cargo build --locked --offline --manifest-path $RUST_TREE/game/Cargo.toml -p exact-game-web-fixture -p exact-game-hosted -p exact-game-web-store --lib --message-format=json",
       0
     ],
@@ -404,8 +456,8 @@
     "probe_sessions": 7,
     "adapter_entries": 9,
     "correct_answer_bypasses_refused": 9,
-    "sampled": 16,
-    "sampled_refused": 16,
+    "sampled": 24,
+    "sampled_refused": 24,
     "rust_adapter": 22,
     "rust_stock": 10,
     "rust_portable": 0,
@@ -450,6 +502,26 @@
     "existing": 215190,
     "refused": 160401
   },
+  "dispatch": {
+    "lean_approved": 7,
+    "sites": 10,
+    "residual": 3,
+    "wasm": 3,
+    "laser_test": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "sha256": "7364662becc0e8e666240573466496cb49e1d304aed6caa3b18381a7de997010",
+    "controlled_sites": [
+      "setup",
+      "tick",
+      "look"
+    ],
+    "trace_sha256": "c7a6cb93ec5dc3344678edefc1dfd70e84d50672db8442bdb601dcbbbdd0c726",
+    "sessions": 7
+  },
   "controlled_sites": [
     "oracle0/gwf_setup_0",
     "oracle0/gwf_tick_mode_1",
@@ -463,10 +535,17 @@
   ],
   "sweep": {
     "manifest": "oracle/mutation-inputs.json",
-    "fingerprint": "bb1b8cd4a8040d9ffe517c9ef76521f64cd676b71ae93bcbc1c8742caeca80c6",
+    "fingerprint": "832f806704cfa7dccbb77fdea492ed8022b2235c975b1c07562691d49dabcf99",
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "seed": 1,
     "tables": {
+      "dispatch": {
+        "table": "oracle/dispatch.tsv",
+        "sha256": "f5bec1b08a03118741a4f92bb1f7551204a66caee3878f1f569e1b7e3dd7847e",
+        "source_sha256": "169309b4b6ec6f6c464cd3f83449a8a8f045a028e058ea73e1b4a3a31b919014",
+        "refused": 8,
+        "tried": 8
+      },
       "fixture": {
         "table": "oracle/mutations.tsv",
         "sha256": "f8485172375fd221ebff35d71b6282d96fb149afb94244ede99398b4187636a1",
