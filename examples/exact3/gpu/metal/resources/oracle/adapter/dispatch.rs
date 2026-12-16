@@ -3,7 +3,12 @@
     #[cfg(not(debug_assertions))]
     let bypass = false;
     let (mut request, mut span) = (gm_resource_flight::GmRequest::default(), gm_resource_flight::GmIndirect::default());
-    let cap = transfers.indirect_scratch.last().map_or(0, |b| b.length());
+    // A bypass or empty pass must not ask a prior scratch buffer for
+    // its SDK length. K still receives the scan and decides the result.
+    let cap = match (scan.draws, bypass) {
+        (0, _) | (_, true) => 0,
+        _ => transfers.indirect_scratch.last().map_or(0, |b| b.length()),
+    };
     let mut status = gm_resource_flight::gm_flight_open(
         &mut scan, &mut request, &mut span, &mut transfers.indirect_batch,
         device.generation(), cap as u64, transfers.indirect_scratch.len() as u64, bypass,

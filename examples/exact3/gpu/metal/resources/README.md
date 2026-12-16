@@ -86,7 +86,7 @@ fail at least one test after all three builds ran. Use `./check.sh record`
 only when updating the reference vectors.
 
 Scaffolding comprises 887 Rust lines of observations, mocks and benchmark
-code and 535 Rust lines of adapter fragments. The 189-line overlay also
+code and 540 Rust lines of adapter fragments. The 189-line overlay also
 contains inline replacements and bypass controls. The parent owns shared
 adapter fragments and the group driver. Generated bindings are build
 output. None of these lines count as K coverage.
