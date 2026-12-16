@@ -32,12 +32,10 @@ pub fn emit() {
         let event = journal.split_inclusive('\n').last().unwrap();
         println!(
             "pub fn test_sec_codec_{i}() -> bool:\n\tfacets no_gc, fuel
-	var buf: FixedArray[u8,512]=fixed_new()
-	var tape: FixedArray[u32,512]=fixed_new()
 	var dst: FixedArray[u8,4096]=fixed_new()
 	var res: FixedArray[u64,2]=fixed_new()"
         );
-        let args="edit buf: buf.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice(),edit result: res.as_mut_slice()";
+        let args="edit dst: dst.as_mut_slice(),edit result: res.as_mut_slice()";
         let op = if value.is_some() { 2 } else { 3 };
         println!(
             "\tif sec_slot(s: {},key: {},value: {},op: {op},{args})!=0: return false",
@@ -96,11 +94,9 @@ pub fn emit() {
             _ => panic!(),
         };
         println!("pub fn test_sec_damage_{i}() -> bool:\n\tfacets no_gc, fuel
-	var buf: FixedArray[u8,512]=fixed_new()
-	var tape: FixedArray[u32,512]=fixed_new()
 	var dst: FixedArray[u8,4096]=fixed_new()
 	var res: FixedArray[u64,2]=fixed_new()
-	return sec_slot(s: {},key: b\"\",value: b\"\",op: 0,edit buf: buf.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice(),edit result: res.as_mut_slice())=={status}",bytes(s));
+	return sec_slot(s: {},key: b\"\",value: b\"\",op: 0,edit dst: dst.as_mut_slice(),edit result: res.as_mut_slice())=={status}",bytes(s));
     }
 }
 
