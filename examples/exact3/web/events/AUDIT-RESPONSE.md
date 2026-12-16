@@ -34,6 +34,9 @@ the exact substring inserted by Rust row_wire, located by rendering
 the same template with a unique marker. The test does not reproduce
 the attachment condition. The combined [vectors](oracle/vectors.jsonl)
 include 45 runtime and 69 click results, of which 35 are row clicks.
+The focused replay passed all 117 cases in a fresh export. Applying
+M3, M4, M5, M6, M9 and M10 together failed test_web_events_1056,
+the plain Blur case.
 
 | Round 2 fault | Rust input and expected result |
 |---|---|
