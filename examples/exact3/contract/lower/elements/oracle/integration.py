@@ -1,8 +1,10 @@
-import os,re,shutil,hashlib,subprocess
+import os,re,hashlib,subprocess
+from adapter import proof
 from pathlib import Path
 
 def bridge(root,work,run):
-    run('ffi','rustc','--edition=2021','-O','--crate-name','element_k','--crate-type=rlib','abi/elements.rs','-L','.','-lstatic=elements','-o','libelement_k.rlib')
+    proof.instrument(work)
+    run('ffi','rustc','--edition=2021','-O','--crate-name','element_k','--crate-type=rlib','instrumented.rs','-L','.','-lstatic=elements','-o','libelement_k.rlib')
     flags='\x1f'.join(['-L',f'dependency={work}','--extern',f'element_k={work}/libelement_k.rlib'])
     os.environ.update(CARGO_ENCODED_RUSTFLAGS=flags,CARGO_ENCODED_RUSTDOCFLAGS=flags)
 
@@ -46,6 +48,9 @@ def paired(root,work,tree,run,stage,record=False):
             print(label,result,flush=True)
             assert result['ran_k']==use_k
             reports[label]=result
+        controls=proof.compare(mode,work,crate,run)
+        assert all(observed==use_k for observed in controls.values())
+        reports[mode+'_consumes_result']=controls
         # The test deliberately selects a wrong sibling by randomized
         # HashMap order. Compare whole ordered traces, never individual
         # records picked independently from different runs.
@@ -80,6 +85,8 @@ def paired(root,work,tree,run,stage,record=False):
             path=work/'visits.tsv'
             path.write_text('\n'.join(rows)+'\n')
             reports['visits_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
+    reports['entries']=len(proof.entries)
+    reports['bypasses_refused']=sum(not v for v in reports['stock_consumes_result'].values())
     reports['visits']=len(rows)
     reports['seeded_visits']=len(seed.read_bytes().splitlines())
     reports['refusals']=sum('\terr\t' in row for row in rows)

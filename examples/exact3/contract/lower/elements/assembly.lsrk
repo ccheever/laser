@@ -1,0 +1,59 @@
+// One entry per style binding in source order. The high bit of the
+// 17-bit projection indicates a choice. A later plain binding erases
+// the earlier choice. Emit the surviving input ordinals by style ID.
+@export_abi
+pub fn cl_elements_choices(keys: Slice[u32],edit order: Slice[u32]) -> u32:
+  facets fuel
+  if keys.len>order.len: return CL_NONE
+  if keys.len==0: return 0
+  var temp: Arena[u32]=arena_new(0)
+  for i in 0..<keys.len:
+    if keys[i]>131071 or not temp.push(i): return CL_NONE
+  // Stable byte passes avoid an index over the entire style namespace.
+  for pass in 0..<2:
+    var counts: FixedArray[u32,256]=fixed_new()
+    let shift=pass*8
+    for i in 0..<keys.len:
+      let digit=(keys[i]>>shift)&255
+      counts[digit]+=1
+    var next: u32=0
+    for digit in 0..<256:
+      let n=counts[digit]
+      counts[digit]=next
+      next+=n
+    for i in 0..<keys.len:
+      let index=temp.at(i)
+      let digit=(keys[index]>>shift)&255
+      order[counts[digit]]=index
+      counts[digit]+=1
+    for i in 0..<keys.len:
+      temp[i]=order[i]
+  var n: u32=0
+  for i in 0..<keys.len:
+    let index=temp.at(i)
+    let key=keys[index]
+    if key<65536: continue
+    if i+1<keys.len and (keys[temp.at(i+1)]&65535)==(key&65535): continue
+    order[n]=index
+    n+=1
+  return n
+
+// Folded bases keep a written span except through a compound label.
+// A state part carries its span on the wrapping State origin instead.
+@export_abi
+pub fn cl_elements_fold_origin(base,label,member,compound: bool) -> u32:
+  var source: u32=0
+  if label and member: source=1
+  if base and (source==0 or not compound): source+=4
+  return source
+
+@export_abi
+pub fn cl_elements_parent(parent,site_parent: u32) -> u32:
+  if parent!=CL_NONE: return parent
+  return site_parent
+
+@export_abi
+pub fn cl_elements_look_action(count: u32,sites: bool) -> u32:
+  if count==0: return 0
+  if sites: return 2
+  return 1

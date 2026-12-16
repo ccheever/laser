@@ -107,6 +107,18 @@ pub fn test_cl_elements_regions() -> bool:
 pub fn test_cl_elements_invalid_tree() -> bool:
   facets fuel
   var x: FixedArray[u32,9]=fixed_new()
+  x[0]=1
+  x[1]=1
+  if cl_elements_percent(rows: x.as_slice().take(3),text: b"a")!=0: return false
+  x[1]=0
+  var rows: Arena[ClViewRow]=arena_new(0)
+  if cl_elements_runs(rows:,generation: 1,root: 0,names: x.as_slice(),paragraph: true,columns: false)!=0xffffffffffffffff: return false
+  if cl_view_add(edit rows:,generation: 1,source: 0,scope: 0,kind: 13,width: 1)!=0: return false
+  if cl_elements_runs(rows:,generation: 1,root: 0,names: x.as_slice(),paragraph: true,columns: false)!=0xffffffffffffffff: return false
+  if cl_view_add(edit rows:,generation: 1,source: 1,scope: 0,kind: 2,width: 0)!=1: return false
+  if cl_elements_runs(rows:,generation: 2,root: 0,names: x.as_slice(),paragraph: true,columns: false)!=0xffffffffffffffff: return false
+  if cl_elements_runs(rows:,generation: 1,root: 1,names: x.as_slice(),paragraph: true,columns: false)!=0xffffffffffffffff: return false
+  if cl_elements_runs(rows:,generation: 1,root: 0,names: x.as_slice(),paragraph: true,columns: false)!=17: return false
   x[0]=13
   x[1]=1
   x[3]=0
@@ -190,6 +202,10 @@ pub fn test_cl_elements_preparation() -> bool:
 pub fn test_cl_elements_policy() -> bool:
   facets fuel
   var a: FixedArray[u32,4]=fixed_new()
+  if cl_elements_check(phase: 3,tag: b"view",parent: b"",attrs: a.as_slice(),kind: 0,first: false)!=0: return false
+  if cl_elements_positional(tag: b"scroll",word: b"top",count: 1,stage: 0,allowed: false,document: false)!=2: return false
+  if cl_elements_positional(tag: b"view",word: b"document",count: 1,stage: 0,allowed: true,document: false)!=2: return false
+  if cl_elements_positional(tag: b"view",word: b"text",count: 1,stage: 2,allowed: true,document: false)!=0: return false
   for i in 0..<7:
     a[0]=i
     var e: u64=0
@@ -241,6 +257,8 @@ pub fn test_cl_elements_policy() -> bool:
   return true
 
 pub fn test_cl_elements_origin() -> bool:
+  if cl_elements_origin(index: 0,sheet: 1,classes: 2,base: 5,pressed: 7,early: false,by_class: false,written: true,member: false,has_class: false,slash: false)!=4: return false
+  if cl_elements_origin(index: 4,sheet: 1,classes: 2,base: 5,pressed: 7,early: false,by_class: false,written: false,member: false,has_class: false,slash: false)!=0: return false
   if cl_elements_origin(index: 0,sheet: 1,classes: 3,base: 5,pressed: 7,early: false,by_class: false,written: false,member: true,has_class: true,slash: false)!=2: return false
   if cl_elements_origin(index: 1,sheet: 1,classes: 3,base: 5,pressed: 7,early: false,by_class: false,written: false,member: false,has_class: true,slash: false)!=1: return false
   if cl_elements_origin(index: 3,sheet: 1,classes: 3,base: 5,pressed: 7,early: false,by_class: false,written: true,member: true,has_class: true,slash: false)!=5: return false
@@ -251,3 +269,34 @@ pub fn test_cl_elements_origin() -> bool:
   if cl_elements_routes(first: true,declared: true,entry: false,key: false,back: false,scroll: false)!=3: return false
   if cl_elements_routes(first: false,declared: true,entry: true,key: true,back: false,scroll: false)!=4: return false
   return cl_elements_routes(first: false,declared: true,entry: false,key: false,back: true,scroll: true)==0
+
+pub fn test_cl_elements_assembly() -> bool:
+  facets fuel
+  var keys: FixedArray[u32,9]=fixed_new()
+  var rows: FixedArray[u32,9]=fixed_new()
+  if cl_elements_choices(keys: keys.as_slice().take(0),edit order: rows.as_mut_slice())!=0: return false
+  if cl_elements_choices(keys: keys.as_slice(),edit order: rows.as_mut_slice().take_mut(8))!=CL_NONE: return false
+  keys[8]=131072
+  if cl_elements_choices(keys: keys.as_slice(),edit order: rows.as_mut_slice())!=CL_NONE: return false
+  keys[0]=131071
+  keys[1]=65536
+  keys[2]=65539
+  keys[3]=3
+  keys[4]=65792
+  keys[5]=65537
+  keys[6]=65536
+  keys[7]=65791
+  keys[8]=1
+  if cl_elements_choices(keys: keys.as_slice(),edit order: rows.as_mut_slice())!=4: return false
+  if rows[0]!=6 or rows[1]!=7 or rows[2]!=4 or rows[3]!=0: return false
+  for i in 0..<16:
+    let base=(i&1)!=0
+    let label=(i&2)!=0
+    let member=(i&4)!=0
+    let compound=(i&8)!=0
+    let origin=cl_elements_fold_origin(base:,label:,member:,compound:)
+    if ((origin&1)!=0)!=(i%8>=6): return false
+    if ((origin&4)!=0)!=(base and i!=15): return false
+  if cl_elements_parent(parent: 4,site_parent: 5)!=4 or cl_elements_parent(parent: CL_NONE,site_parent: 3)!=3: return false
+  if cl_elements_look_action(0,true)!=0 or cl_elements_look_action(0,false)!=0: return false
+  return cl_elements_look_action(1,true)==2 and cl_elements_look_action(1,false)==1

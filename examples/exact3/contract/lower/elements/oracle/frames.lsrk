@@ -21,11 +21,12 @@ fn cl_elements_frame_case(mode: u32) -> bool:
   if a.status!=3 or a.value!=1 or a.remaining!=2 or a.charged!=1: return false
   let b=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
   if b.status!=3 or b.value!=1 or b.remaining!=2 or b.charged!=1: return false
-  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 0,id: 1,ordinal: 1,root: 2,assembler: 9,parent: 11,arm: 12,ancestor: 1,depth: 2,svg: 1)!=5: return false
-  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 1,id: 1,ordinal: 1,root: 2,assembler: 9,parent: 11,arm: 12,ancestor: 1,depth: 2,svg: 1)!=0: return false
+  let step=cl_element_step(id: 11,children: 2,tag: 3,name: b"svg",positioned: false,button_context: CL_NONE,menu_parent: CL_NONE,bounded: true,stacks: true,conditional: false,horizontal_flex: 1,nav_place: 1,grouped: false,cells: false,depth: 3,swipe: false)
+  if cl_elements_step_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 0,id: 1,assembler: 9,ancestor: 1,step:,column: false)!=5: return false
+  if cl_elements_step_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 1,id: 1,assembler: 9,ancestor: 1,step:,column: false)!=0: return false
   let c=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
   if c.status!=3 or c.value!=3 or c.completed!=1 or c.remaining!=1 or c.charged!=2: return false
-  if stack.len!=2 or stack.at(1).parent!=11 or stack.at(1).svg!=1 or stack.at(1).arm!=12: return false
+  if stack.len!=2 or stack.at(1).parent!=11 or stack.at(1).svg!=1 or stack.at(1).arm!=CL_NONE or stack.at(1).depth!=2: return false
   if mode!=0:
     let stale=cl_elements_abort(edit walk:,edit stack:,edit state:,regions:,generation: 6,serial: 2,cancel: true,diagnostic: 0)
     if stale.status!=5 or stack.len!=2: return false
@@ -36,6 +37,11 @@ fn cl_elements_frame_case(mode: u32) -> bool:
   if d.status!=3 or d.value!=4 or d.completed!=2 or d.remaining!=0 or d.charged!=3: return false
   if stack.len!=1 or stack.at(0).ordinal!=1 or stack.at(0).depth!=3 or stack.at(0).svg!=0 or state.job.work!=0: return false
   if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 3,id: 4,ordinal: 2,root: 5,assembler: 9,parent: CL_NONE,arm: 5,ancestor: 1,depth: 2,svg: 0)!=0: return false
+  let right=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
+  if right.status!=3 or right.value!=4 or right.completed!=2 or right.charged!=3 or stack.at(0).next_arm!=6: return false
+  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 4,id: 4,ordinal: 2,root: 5,assembler: 9,parent: CL_NONE,arm: 5,ancestor: 1,depth: 2,svg: 0)!=5: return false
+  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 4,id: 4,ordinal: 1,root: 6,assembler: 9,parent: CL_NONE,arm: 6,ancestor: 1,depth: 2,svg: 0)!=5: return false
+  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 4,id: 4,ordinal: 2,root: 6,assembler: 9,parent: CL_NONE,arm: 6,ancestor: 1,depth: 2,svg: 0)!=0: return false
   let done=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
   return done.status==0 and done.completed==3 and done.charged==3 and done.remaining==0 and stack.len==0 and state.job.work==CL_NONE
 
@@ -51,6 +57,10 @@ pub fn test_cl_elements_button() -> bool:
   p[0]=3
   p[1]=7
   var d: FixedArray[u32,3]=fixed_new()
+  d[0]=23
+  if cl_elements_button(parts:,edit pending: p.as_mut_slice().take_mut(1),node: 3,native: false,edit diagnostics: d.as_mut_slice())!=CL_NONE or d[0]!=23: return false
+  if cl_elements_button(parts:,edit pending: p.as_mut_slice(),node: 3,native: false,edit diagnostics: d.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_elements_button(parts:,edit pending: p.as_mut_slice(),node: CL_NONE,native: false,edit diagnostics: d.as_mut_slice())!=CL_NONE: return false
   if cl_elements_button(parts:,edit pending: p.as_mut_slice(),node: 3,native: false,edit diagnostics: d.as_mut_slice())!=0: return false
   if d[0]!=7 or d[1]!=0 or d[2]!=1: return false
   if cl_elements_button(parts:,edit pending: p.as_mut_slice().take_mut(0),node: 3,native: false,edit diagnostics: d.as_mut_slice())!=0: return false
@@ -75,12 +85,26 @@ pub fn test_cl_elements_invalid_frame() -> bool:
   if cl_elements_close(edit stack:,edit state:,regions:,generation: 7): return false
   if cl_elements_open(edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,root: 0,assembler: 4,parent: CL_NONE,arm: CL_NONE,ancestor: CL_NONE,depth: 3,svg: 0)!=0: return false
   var walk=cl_elements_begin(generation: 7,credit: 0,base: 0)
+  let saved=state.job.work
+  var job=state.job
+  job.work=CL_NONE
+  state.job=job
+  let wrong=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
+  if wrong.status!=5: return false
+  job.work=saved
+  state.job=job
   let r=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
   if r.status!=2 or r.value!=1 or r.charged!=0: return false
   walk.remaining=1
   let next=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
   if next.status!=3 or next.value!=1 or next.charged!=1: return false
+  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 1,id: 0,ordinal: 0,root: CL_NONE,assembler: 9,parent: CL_NONE,arm: 6,ancestor: 1,depth: 2,svg: 0)!=5: return false
+  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 8,serial: 1,id: 1,ordinal: 0,root: CL_NONE,assembler: 9,parent: CL_NONE,arm: 6,ancestor: 1,depth: 2,svg: 0)!=5: return false
+  let wrong_serial=cl_elements_abort(edit walk:,edit stack:,edit state:,regions:,generation: 7,serial: 2,cancel: true,diagnostic: 0)
+  if wrong_serial.status!=5: return false
   let refusal=cl_elements_abort(edit walk:,edit stack:,edit state:,regions:,generation: 7,serial: 1,cancel: true,diagnostic: 0)
   if refusal.status!=4: return false
+  let repeated=cl_elements_abort(edit walk:,edit stack:,edit state:,regions:,generation: 7,serial: 1,cancel: false,diagnostic: 0)
+  if repeated.status!=5: return false
   let after=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
   return after.status==4 and after.charged==1

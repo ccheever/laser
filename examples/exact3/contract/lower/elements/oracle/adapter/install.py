@@ -167,14 +167,13 @@ def install(crate):
             scroll_bounds::bounded_column(tag,expanded,self.parent_bounded_column),scroll_bounds::stacks(tag,t.fixed_styles,expanded),
             cl_elements_find(&attr_ids(attrs),23).unwrap()!=ABSENT,opt(warnings::horizontal_flex(t.fixed_styles,expanded)),0,grouped_list,cells,
             self.row_depth.into(),cl_elements_find(&ids,26).unwrap()!=ABSENT).unwrap();
-        if let Some(path)=std::env::var_os("ELEMENT_TRACE"){
-            if !std::path::Path::new(&path).exists(){std::fs::write(path,b"cl_element_step").unwrap();}
-        }
         Ok(ElementStep{id:NodesId(s.id),children,tag,enters:s.enters!=0,positioned:s.positioned!=0,
             button_context,menu_parent,bounded:s.bounded!=0,stacks:s.stacks!=0,
             horizontal_flex:(s.horizontal_flex!=ABSENT).then_some(s.horizontal_flex!=0),nav_place,rows:s.rows})
     }
 }''')
+    from .assembly import assembly
+    assembly(replace,src)
     from .services import services
     services(replace,src)
     p.write_text(''.join(src)+(Path(__file__).parent/'projection.rs').read_text())

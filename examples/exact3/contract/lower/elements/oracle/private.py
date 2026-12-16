@@ -49,6 +49,9 @@ fn cl_elements_pairing(events,clauses: Slice[u8],parsed: bool,expected: u32) -> 
 pub fn test_cl_elements_gestures() -> bool:
   facets fuel
   if not cl_elements_pairing(events: b"",clauses: b"x", parsed: true,expected: CL_NONE): return false
+  if not cl_elements_pairing(events: b"\\x0b\\x55",clauses: b"\\x00\\x01\\x05",parsed: true,expected: 20): return false
+  if not cl_elements_pairing(events: b"\\x0e",clauses: b"\\x00\\x02\\x05",parsed: true,expected: 0): return false
+  if not cl_elements_pairing(events: b"\\x10",clauses: b"\\x01\\x00\\x00",parsed: false,expected: 2): return false
 '''+'\n'.join(cases)+'''
   return true
 
@@ -62,6 +65,16 @@ fn cl_elements_render(code: u32,s: Slice[u8]) -> bool:
 pub fn test_cl_elements_messages() -> bool:
   facets fuel
 '''
+    tests+=r"""
+  var data: FixedArray[u8,512]=fixed_new()
+  if cl_elements_message(code: 1,tag: b"\xff",name: b"",edit dst: data.as_mut_slice())!=CL_NONE: return false
+  if cl_elements_message(code: 1,tag: b"",name: b"\xff",edit dst: data.as_mut_slice())!=CL_NONE: return false
+  if cl_elements_message(code: 19,tag: b"",name: b"",edit dst: data.as_mut_slice())!=CL_NONE: return false
+  if cl_elements_event(code: 31,edit dst: data.as_mut_slice())!=CL_NONE: return false
+"""
+    for i,name in enumerate('transformgeometry transformrelease swiperight swipeleft detentrelease heightrelease transformrelease dblclick longpress panrelease pan'.split(),20):
+        tests+=f'  if cl_elements_event(code: {i},edit dst: data.as_mut_slice())!={len(name)} or not data.as_slice().eq_at(0,b"{name}"): return false\n'
+        tests+=f'  if cl_elements_event(code: {i},edit dst: data.as_mut_slice().take_mut({len(name)-1}))!=CL_NONE: return false\n'
     for code,s in messages.items():
         tests+=f'  if not cl_elements_render(code: {code},s: {literal(s)}): return false\n'
     return tests+'  return true\n'

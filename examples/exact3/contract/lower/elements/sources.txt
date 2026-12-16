@@ -6,3 +6,4 @@ gestures.lsrk
 messages.lsrk
 walk.lsrk
 preparation.lsrk
+assembly.lsrk

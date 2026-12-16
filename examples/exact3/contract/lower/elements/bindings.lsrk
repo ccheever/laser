@@ -1,6 +1,19 @@
 // Plan keys contain the kind in bit 16 and the full u16 row ID.
 // Save input ordinals so the same permutation applies to code and sites.
 // Always leave one free bucket, even with all 131072 distinct keys.
+fn cl_elements_mask(n: u32) -> u32:
+  facets fuel
+  var mask: u32=0
+  while mask<n and mask<262143: mask=mask*2+1
+  return mask
+
+fn cl_elements_slots(edit slots: Arena[u32], count: u32) -> bool:
+  facets fuel
+  let mask=cl_elements_mask(count)
+  for i in 0..<(mask+1):
+    if not slots.push(CL_NONE): return false
+  return true
+
 @export_abi
 pub fn cl_elements_bindings(keys: Slice[u32], authored: bool, edit winners, edit competing: Slice[u32]) -> u32:
   facets fuel
@@ -9,15 +22,15 @@ pub fn cl_elements_bindings(keys: Slice[u32], authored: bool, edit winners, edit
   for i in 0..<keys.len:
     if keys[i]>131071: return none
   var slots: Arena[u32]=arena_new(0)
-  var mask: u32=0
-  while mask<keys.len and mask<262143: mask=mask*2+1
-  for i in 0..<(mask+1):
-    if not slots.push(none): return none
+  if not cl_elements_slots(edit slots:,count: keys.len): return none
+  let mask=slots.len-1
   var n: u32=0
   for i in 0..<keys.len:
     let k=keys[i]
     var bucket=((k*%2654435761)^(k>>16))&mask
-    while slots.at(bucket)!=none and keys[winners[slots.at(bucket)]]!=k:
+    for probe in 0..<slots.len:
+      if slots.at(bucket)==none or keys[winners[slots.at(bucket)]]==k: break
+      if probe==mask: return none
       bucket=(bucket+1)&mask
     if slots.at(bucket)==none:
       slots[bucket]=n

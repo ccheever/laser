@@ -21,3 +21,22 @@ state payloads, and admission of the resulting code, look and site rows
 to the same builder. Shared admission and CLI result encoding accept
 already produced rows. See ../NEEDS.md. Keep the entry path open until
 the issuing jobs supply those rows. This group cannot edit their owners.
+
+Use cl_elements_step_reply for a published element. Its child frame
+borrows the step's children, node ID and the inherited arm. The parent
+frame owns the restore point. For an if or match with multiple arms
+the first request takes the first list after the node. Subsequent
+requests for the same node carry a fresh serial and read next_arm on
+the active frame. Each reply supplies its own arm and assembler.
+Advance sibling order once. Polling without a reply is idempotent.
+A service reply to the wrong generation, serial, row or arm fails.
+
+At the original call sites, checks 1 through 23 refer to the ordered
+calls at nodes.rs 217–226, 259–261, 340–345, 411–412 and 892–893.
+After folding, cl_elements_dispatch returns 0 to ask for a compiled
+attribute. A positional action 3 requests code for the first prop.
+The provider must return the actual code and handler ranges or its
+error before advancing. cl_elements_publish orders the node, looks,
+choice, binding, node-site and pending operations. Only the builder's
+actual node ID is valid in cl_element_step. Never publish a request
+index in its place.
