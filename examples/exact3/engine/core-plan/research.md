@@ -1773,3 +1773,33 @@ This yields 768 observations from the original due and has_text
 methods. A mounted countdown checks five changes or repetitions
 of the context through the public API. The core Turn and Names
 loans and public host context remain Rust. No coverage promotion.
+
+## CLI admission loans
+
+An opened plan already owns the table descriptors and their backing
+storage. The K projection keeps the provider's table types, reads
+the enclosing region through the node's optional arm and keeps
+a handler's event wire distinct from its action id. The node output
+matches the first three columns consumed by xcli_admit_requests.
+Locale names remain PlanText loans. The caller picks the source
+or owned string arena according to the provider's lent bit.
+
+The CLI iterates the missing map separately from the map of sets.
+Using only site triples drops empty sets and can accidentally enable
+a fallback. CpRefusal stores the membership bit and occurrence count
+even if no site was supplied. The caller interns the union of keys
+in byte order. Lower bound insertion keeps that order across edits.
+Site rows use the derived order of AdmissionSite and deduplicate
+both ids. The contiguous representation trades linear insertion
+and offset updates for one ordered loan per diagnostic. There is
+no second plan decoder or local replacement for provider records.
+
+## Mounted state
+
+The original product pins the stateful and root font bits at compile
+time. The installed value can still lack a font because no root
+command occurred. The K descriptor separates those cases. The new
+probe keeps the pinned downcasts and resize code with observable
+identities for nested state. It covers five selections, five erased
+payloads and both resize outcomes. The disposable Rust bridge keeps
+typed payloads while K chooses layout and accepts or refuses loans.

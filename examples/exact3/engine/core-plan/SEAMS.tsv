@@ -20,6 +20,7 @@ ActionIntents demand map	map	engine/core-plan/src/state.rs,engine/core-plan/src/
 PaneStyleState saved styles	map	engine/core-plan/src/state.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/turns.rs	3030	open
 ActionHook markers and evaluation	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs	2745	open
 Session journal and command borrow views	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/hooks.rs	2627	open
+Kept row payload and nested frame lifetime	object	engine/core-plan/src/state/append.rs,engine/core-plan/src/state/rows.rs,engine/core-plan/src/state/rows/install.rs,engine/core-plan/src/state/rows/remade.rs,engine/core-plan/src/state/rows/runs.rs	2602	open
 Turn before_settlement callback	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/settlement.rs	2545	open
 Prepared candidate and effect storage	storage	engine/core-plan/src/state.rs,engine/core-plan/src/state/settlement.rs	2427	open
 RegionChange rows and reader set	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/settlement.rs	2427	open

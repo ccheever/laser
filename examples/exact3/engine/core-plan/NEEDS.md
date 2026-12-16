@@ -48,3 +48,20 @@ check the arguments after the full evaluator body, and consume
 the send only on settlement. A CpIntentRow stores a loan to this
 payload. The plan Value requirement above also applies to the
 write and command loans in these files.
+
+For the 2,602 lines across state/append.rs, state/rows.rs,
+state/rows/install.rs, state/rows/remade.rs and state/rows/runs.rs,
+the rows group needs the following operations for one mounted
+generation. Exact-plan owns heap-preserving Value loans. Exact-core
+owns keyed parent, slot and generation handles and Instances patch
+commit or discard. Exact-core-eval owns Scope read-set save and
+restore. Exact-core-regions owns nested frame calls. Exact-core-data
+must keep the landing suffix, read cell and editable ledger alive
+through the append comparison. These rows overlap across providers.
+
+At 03cc742837 the original plan tables and typed rows, compound
+values, builder, evaluator and redirect modules are in vendor.
+The CLI loan uses the new table readers directly. The shared
+evaluator offers ce_eval_resume for payload requests, ce_rebase
+for buffer growth and separate nested jobs. Its caller still
+supplies the mutable host graph, marker bindings and reader context.

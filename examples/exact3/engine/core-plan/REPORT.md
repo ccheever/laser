@@ -11,21 +11,21 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 3,616 production K lines respectively.
-The shared modules contain another 894 production lines. All twenty
+and session, 1,770 and 3,661 production K lines respectively.
+The shared modules contain another 1,254 production lines. All twenty
 other groups can start from the published interfaces and linked slices.
-Nine collaborator directories have landed through e8e8008207. The
+Ten collaborator directories have landed through 03cc742837. The
 lead answered their notes without changing the shared layout. All
-488 vendored K files and three bridge files match upstream. All
-50 group base copies match snapshot 007. See LEAD-NOTES.md.
+499 vendored K files and three bridge files match upstream. All
+51 group base copies match snapshot 007. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 74 | 38,739 | All untouched including 42 tests |
+| 0 | 67 | 36,042 | All untouched including 42 tests |
 | 1 | 0 | 0 | No claims |
-| 2 | 41 | 18,659 | 28 complete, 12 partial, one replayed test file |
+| 2 | 48 | 21,356 | 30 complete, 17 partial, one replayed test file |
 | 3 or 4 | 0 | 0 | No integrated or audit credit |
-| Total | 115 | 57,398 | 28 complete files |
+| Total | 115 | 57,398 | 30 complete files |
 
 The brief counts a trailing empty split on every file, 57,513 lines.
 Run `python3 -B oracle/ledger.py --all` for all physical counts at the pin.
@@ -1296,7 +1296,7 @@ The new region adapter is pending mounted and fault checks.
 
 At 23:26:35 UTC the compiler pin moved to 3214567e49a7c269f30b969994aa3e2fde1541a2.
 The 23:38 UTC merge brought that commit via e8e8008207. COMPILER.md
-still ends at update 6. The 488 vendored K files and three bridge
+still ends at update 6. The 499 vendored K files and three bridge
 files matched upstream. No new group changes. The style join began
 before the change and finished after it. The timer allocation
 sweep also spans the transition. The subsequent 39-step join and
@@ -1499,3 +1499,26 @@ changes are in mutation-survivors.tsv. The three direct tests
 passed again on native and wasm32. The interrupted combined
 run had reached the overlay package tests after stock. It did
 not produce a final combined result.
+
+### CLI loans, mounted state and rows at 03cc742837
+
+The exact-plan CLI request and the corresponding AdmissionSite
+request share 1,999 downstream lines. The provider loan passed
+1/1 on both targets. The first refusal suite passed 3/3 on each
+plus 30 constructor contract calls. Its initial mutation sweep
+rejected 168/179, with no timeout. The CLI has the interface and
+its consumer still needs to adopt it. The bridge preserves the
+existing plan and core-plan layouts. No CLI files changed.
+
+The rows writer contributes 2,697 lines at rung 2, including 95
+complete lines. The five partial paths still need provider loans.
+The aggregate has 11,232 lines in partial files. All 499 upstream
+K files and three bridge files matched at this merge. The ledger
+checked all 115 paths.
+
+Mounted state passed 2/2 on both targets plus 12 wasm contract
+calls and rejected 124/124 mutations. The stock probe preserved
+12,493 default and 90 AppKit records including 50 new state cases.
+The session replay passed 417/417 on native and wasm32. Lean
+approved 7,378/10,093 wasm sites. State selection remains partial
+until mounted adoption and complete nested provider ownership.

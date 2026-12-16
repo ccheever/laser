@@ -246,10 +246,12 @@ executable bodies. The checks exercise ordinary cross-module calls
 as well as the owner projection. Published layouts stay fixed. Add
 a distinct record if a layout must change.
 
-`SEAMS.tsv` covers the 12 partial source files at e8e8008207.
+`SEAMS.tsv` covers the 17 partial source files at 03cc742837.
 Each line counts the entire physical length of each waiting path
 once. Paths overlap between lines. Across the inventory they cover
-8,630 distinct lines still partial. The closed 169-line boot row
+11,232 distinct lines still partial. The additional 1,999 lines
+in the CLI entry count three downstream consumers once across
+both requests. They are outside the crate totals. The closed 169-line boot row
 remains on its two adopted interfaces for traceability. The list excludes solved interfaces and
 the census discrepancy. Rust-held adapters in complete groups
 are not new coverage claims. A published interface has tested K
