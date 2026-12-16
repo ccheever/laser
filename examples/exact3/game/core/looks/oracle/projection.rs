@@ -4,6 +4,12 @@ use exact_game_core::*;
 #[derive(Clone, Copy, Default, PartialEq, Debug, Data)]
 struct Round(u32);
 components! { resources: [Round] }
+#[derive(Clone, Copy, PartialEq, Debug, Data)]
+enum Panel {
+    Closed,
+    Open { score: Round, tint: [u8; 4] },
+}
+const PANEL: Publication<Panel> = Publication::named("panel");
 struct Board;
 const LABELS: [&str; 5] = ["z", "aa", "a", "", "é"];
 impl Game for Board {
@@ -18,6 +24,15 @@ impl Game for Board {
     fn present(w: &Read, p: &mut Present, _: &Settings) {
         let n = w.resource::<Round>().0;
         p.global(|out| {
+            let panel = if n % 2 == 0 {
+                Panel::Closed
+            } else {
+                Panel::Open {
+                    score: Round(n),
+                    tint: [11, 22, 33, 44],
+                }
+            };
+            out.look(Publish::new(PANEL, &panel));
             for (i, label) in LABELS.iter().enumerate() {
                 if n & (1 << i) != 0 {
                     let v = [i as u32, n / (i as u32 + 2)];
@@ -29,6 +44,7 @@ impl Game for Board {
 }
 fn trace(looks: &Looks) {
     print!("{} ", looks.serial());
+    print!("{:?} ", looks.read_publication(PANEL).unwrap());
     for name in LABELS {
         let key = Publication::<[u32; 2]>::named(name);
         print!("{:?} ", looks.read_publication(key).unwrap());

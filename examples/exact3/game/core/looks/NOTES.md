@@ -26,6 +26,22 @@ row root. Call gc_looks_restart_step on begin, clear and restore.
 
 ## For the lead
 
+For src/publish.rs the declared graph and GcPublicationDirectory now
+drive registration, lookup, type matching and decoder selection.
+A projected value pins the declaration ordinal with its typed payload.
+The native game supplies a Shape callback and its wire, member names
+and type names. There is no complete build-time list of declarations.
+Please supply the per-game table of names, interned description nodes
+and concrete decoder operations, including distinct custom operations
+for the same named shape. The bridge currently uses the shape offset
+as a local node and one custom operation slot bound by the requested
+Rust type. A read builds a detached directory to admit a previously
+unseen request without editing a saved projection. This copies the
+retained description graph. The public shape() result also needs the
+original typed metadata, capacities, retired tags and default callbacks.
+A canonical wire export cannot reconstruct those fields. Preserve
+absence without invoking the requested shape or decoding.
+
 For src/looks.rs use a common session slot for each immutable key
 in the publisher, Indexed map, log and proof clones. The public Rust
 Owner::Instance has only a scope and Rc<[u8]>. Its constructors and

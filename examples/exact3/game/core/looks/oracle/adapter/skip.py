@@ -12,6 +12,9 @@ loans = {
     'gc_looks_'+name:'Default::default()' for name in
     'capture page finish release order compare paged_ordinal finite typed_sample splice mix sample_request retarget_check'.split()
 }
+loans.update(gc_looks_catalog='GcPublicationDirectory {sealed:true,..Default::default()}',
+             gc_looks_register='u32::MAX',gc_looks_freeze='false',gc_looks_registered='u32::MAX',
+             gc_looks_rebind='u32::MAX',gc_looks_reader='9',gc_looks_sidecar='u32::MAX')
 loans.update(gc_looks_retarget_check='1',gc_looks_splice='9')
 queries={
     'gc_looks_encode':reader,
@@ -19,7 +22,7 @@ queries={
     'gc_looks_until':('suite','track_deadline::a_declared_look_ends_at_its_last_track_and_an_unending_one_stays_awake'),
     'gc_looks_diagnostic':reader,
     'gc_looks_refusal_path':('exact_game_core','publish::limit_tests::a_variant_reports_the_failing_field_after_its_siblings'),
-    'gc_looks_shape_equal':reader,
+    'gc_looks_shape_equal':('suite','publications::equality_checks_shape_without_changing_debug_output'),
     'gc_looks_touch':handoffs,
     'gc_looks_claimed':handoffs,
     'gc_looks_arrive':('exact_game_core','duplicate_ownership_abandons_the_dense_arrival_before_the_swap'),
@@ -108,7 +111,7 @@ def instrument(work,src):
     for name in [*queries,*loans]:
         pos=abi.index('{',abi.index('pub fn '+name+'('))+1
         value='1' if name=='gc_looks_cursor' else 'Default::default()'
-        if name=='gc_looks_encode': value='true'
+        if name in ('gc_looks_encode','gc_looks_shape_equal'): value='true'
         if name in loans: value=loans[name]
         if name=='gc_looks_claimed': value='GcLooksStamp { present:1, space:0, ..Default::default() }'
         abi=abi[:pos]+f'''
