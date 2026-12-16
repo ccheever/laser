@@ -31,7 +31,7 @@ def sweep():
     records=[]
     failures=[]
     accepted={(x["file"],int(x["line"])) for x in csv.DictReader(Path("mutation-survivors.tsv").open(),delimiter="\t")}
-    for path in Path("order").read_text().splitlines():
+    for path in reversed(Path("order").read_text().splitlines()):
         if "/" in path or path=="providers.lsrk": continue
         name=Path(path).stem
         log=work/(name+".mutations")
@@ -45,7 +45,7 @@ def sweep():
         rows=list(csv.DictReader(output.open(),delimiter="\t"))
         assert len(rows)==5
         for row in rows:
-            if row["result"]=="SURVIVED" and (path,int(row["line"])) in accepted: continue
+            if row["result"]=="SURVIVED" and (path,int(row["line"])) in accepted and row["was"]=="false" and row["became"]=="true": continue
             if row["result"]!="refused": failures.append(row)
         records.extend(rows)
     assert before==identity()
@@ -53,14 +53,15 @@ def sweep():
     Path("mutations.json").write_text(json.dumps(report,indent=2)+"\n")
     if failures: raise ValueError(failures)
 
-def audit():
-    if not Path("mutations.json").exists() or json.loads(Path("mutations.json").read_text())["identity"]!=identity():
-        sweep()
+def audit(*,rerun=True):
+    if rerun: sweep()
     record=json.loads(Path("mutations.json").read_text())
     accepted={(x["file"],int(x["line"])) for x in csv.DictReader(Path("mutation-survivors.tsv").open(),delimiter="\t")}
     rows=record["records"]
+    assert record["identity"]==identity()
+    assert len(rows)==45
     for row in rows:
-        assert row["result"]=="refused" or (row["result"]=="SURVIVED" and (row["file"],int(row["line"])) in accepted)
+        assert row["result"]=="refused" or (row["result"]=="SURVIVED" and (row["file"],int(row["line"])) in accepted and row["was"]=="false" and row["became"]=="true")
     assert {row["file"] for row in rows}=={p for p in Path("order").read_text().splitlines() if "/" not in p and p!="providers.lsrk"}
     evidence["checks"].append(dict(step="mutations",rung=2,command=record["command"],total=len(rows),refused=sum(x["result"]=="refused" for x in rows),identity=record["identity"]))
 

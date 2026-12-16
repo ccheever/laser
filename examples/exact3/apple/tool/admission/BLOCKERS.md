@@ -1,0 +1,38 @@
+# iOS admission
+
+## Borrowing u32 arenas
+The header_bar call in apple/tool/src/admit.rs needs to lend the projected tree to sc_header. The selection code uses u32 slices. A local Arena[u32] cannot lend initialized elements like Arena[u8].
+
+```
+fn target(f: Slice[u32]) -> bool:
+	return f[0]==2
+pub fn test_u() -> bool:
+	var a: Arena[u32]=arena_new(0)
+	if not a.push(2): return false
+	return target(f: a.as_slice())
+```
+
+laser check arena.lsrk, compiler 3214567e
+
+    check arena.lsrk: FAILED (0.28 ms, 1 diags, 0/1 checks deleted)
+      [LSR0107] Error line 6:2 (140..170): unknown Arena method `as_slice`
+
+## Friction
+
+For the projected header, lend three initialized edit Slice[u32] workspaces from the call boundary. K still fills them and determines placement. Would prefer a.as_slice() and a.as_mut_slice() on local u32 arenas.
+
+Repeated mutable arguments in the row writer needed distinct named edit parameters. Grouping them in one declaration produced LSR1003. I used separate edit parameters and would prefer a single mutable argument group for the parallel arenas.
+
+A single loop built role keys, descriptions and advice, then inserted the refusal. That form gave the following diagnostic.
+
+    Lean certify gate failed on `admission` (444 residual site(s)): at_admission_role (function 158) failed Lean cutpoint check, at_admission_nodes (function 160) failed Lean cutpoint check
+
+I split the loop and the node checks into smaller functions. I would prefer a source location for the failing cutpoint and a way to prove the original loop. The current build passes the Lean gate.
+
+## Host checks
+
+The stock Apple tool library at the pin fails ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result in apple/tool/src/ratchets_tests.rs at line 119.
+
+    Swift has 23066 lines, ceiling 23000; reduce its source
+
+Swift and its ceiling are outside admission. The lead excludes the unrelated PID 1 signal case. The 19 ignored scene tests require an authorized leased iPhone simulator and state observations from UIKit. No live simulator is authorized here. The four scene files remain at zero. The offline replay checks admission of fixture plans and cannot establish mounted behavior.

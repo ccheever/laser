@@ -40,6 +40,7 @@ fn run(k:bool)->(u128,u64,u64){
 fn main(){
     let mut seed=4217u32;
     let mut buf=[0;160];
+    let mut compared=0;
     for _ in 0..1_000_000 {
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let n=(seed%63) as usize;
@@ -48,9 +49,12 @@ fn main(){
         let size=if seed&32==0{word.len()}else{word.len().saturating_sub(1)};
         buf[n..n+size].copy_from_slice(&word[..size]);
         if let Ok(s)=std::str::from_utf8(&buf[..n+size]){
+            compared+=1;
             assert_eq!(format_refusal_guidance(s),laser(s),"{s:?}");
         }
     }
+    assert_eq!(compared,1_000_000);
+    println!("{compared}");
     for i in 0..9 {
         let (a,b)=if i%2==0{(run(false),run(true))}else{let b=run(true);(run(false),b)};
         println!("{} {} {} {} {} {}",a.0,b.0,a.1,b.1,a.2,b.2)

@@ -16,3 +16,24 @@ This group owns apple/tool/src/admit.rs. The table fixes the interface for the p
 Admission borrows validated plan tables. A manifest failure ends the check before haptics. The haptics job retains patterns. Only its success or error text crosses back. Selection supplies catalogue rows and link predicates. The adapter owns Rust ABI conversion and releases its borrowed buffers after taking the result.
 
 Run `./check.sh` with the lane environment or set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN and RUST_TREE. The oracle and adapter are scaffolding, excluded from port coverage.
+
+## Calling the group
+
+Join the production sources in `order` after the lead's selection and haptics providers. Keep the frozen `AtIosAdmissionRefusal` declaration in the sibling types module. The standalone build takes the same plan reader and schema declarations from the lead's vendor tree. The group uses base snapshot 007 and verifies the contents of its base files and projected declarations on every build.
+
+The input is a loan from a validated plan. It uses little-endian u32 fields. The first six words give the node count, arm count, router and scene configuration bits, binding offset, binding count and arm offset. Nodes are 28 bytes, bindings are 20 bytes and arm links are 8 bytes. Text and bytecode have length prefixes. The producer guarantees in-range offsets, acyclic parents, valid UTF-8 and sizes representable with the reserved absent handle. See `oracle/adapter/loans.rs` for the exact layout. Do not pass untrusted bytes as a validated plan.
+
+For n nodes lend two n-word workspaces and one of 3n + 10 words. Start with an empty completion log. For the check, admit and product calls, a result at most −256 requests a provider. Negate it, divide by 256 for the operation and use the low byte for its flags. Append the same positive code, byte length and reply bytes and reenter with the same inputs. Each reply stays live until publication. A mismatched request fails. The driver services each operation once. K recomputes its private state on reentry. A result of −1 requests a larger output window and −2 signals failure. A nonnegative value publishes exactly that many bytes. An empty verdict admits the plan. The guidance and site functions have individual size conventions, shown in the adapter.
+
+K owns the checks for controls, roles, time bounds, scoped targets, popovers, header layout, menu actions, presentation bindings, product constraints, link flags, diagnostic ordering, grouping and site deduplication. The provider for manifest reading supplies an error or the size of the worlds object. The other jobs supply their own catalogue facts, lowering errors and link output. The linked test uses the selection and haptics adapters and K core-plan readers. Contract parsing, clipboard, sharing, native views, vector lowering, stamp queries, remaining selection calls and UIKit emission can still run Rust from other files. No generated bindings are committed. The bridge materializes Rust return types and owns the boundary buffers. It has no fallback to the original admission implementation during the host suites.
+
+## Reproduction
+
+Use the pinned Rust toolchain with the reference tree in `RUST_TREE`, the two compiler paths in `LASER` and `LASER_LEAN_CHECK`, the pin in `EXACT3_PIN`, a private `LASER_CACHE_DIR` and a private `CARGO_TARGET_DIR`. The full run needs the offline Cargo registry, Node, Python 3, kmutate, Git and the Apple build tools. The lane environment supplies these settings. Only a disposable checkout below the target directory is edited.
+
+* `./check.sh build` verifies the native archive without the Rust source tree.
+* `./check.sh replay` replays committed vectors on all three Laser arms and in Node on Wasm.
+* `./check.sh bench` compares guidance results and prints paired optimized samples. See `baseline.json` for the raw measurements.
+* `./check.sh` also harvests fresh vectors, seeds mutations, builds the joint archive, runs stock and linked tests, exercises independent bypasses and writes `evidence.json`. It returns a failure on the known stock ratchet even if the linked results agree. Use `ADMISSION_WORK` to select a new dedicated scratch directory.
+
+The Rust harness contains 212 lines for harvesting and guidance, 62 for timing and 17 for route probes. The Rust adapter contains 156 lines of forwarding and result conversion and 131 lines of projections shared with the oracle. The linked adapter also includes 20 lines of K provider glue. Python, JavaScript, private K checks and the shell driver are additional scaffolding. The counts exclude the lead's and other groups' reused adapters, compiler outputs, original tests and snapshots.

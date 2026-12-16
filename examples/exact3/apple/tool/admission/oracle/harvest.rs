@@ -16,10 +16,14 @@ impl Domains {
     }
 }
 
+fn presentation(p:&Plan)->bool {
+    p.bindings.iter().any(|b|exact_core_plan::presentation::selects(&b))
+}
+
 fn emit(mode:&str,a:bool,b:bool,p:&Plan,log:&[u8],value:&[u8]){
     fn hex(v:&[u8])->String{v.iter().map(|x|format!("{x:02x}")).collect()}
     println!("ADMISSION {}",serde_json::json!([std::thread::current().name(),mode,a,b,
-        hex(&plan_rows(p)),hex(log),hex(value)]));
+        hex(&plan_rows(p)),hex(log),hex(value),presentation(p)]));
 }
 fn menu(p:&Plan){
     let mut value=vec![];
@@ -66,7 +70,7 @@ fn record(p:&Plan,dir:&Path,origin:bool,links:bool,mode:&str,result:Verdict)->Ve
                 let q=host.complete(13,0);
                 let images=q[..2].contains(&1);
                 let scene=q[2..6].contains(&1);
-                let hints=scene||controls.contains(&1)||q[6..].contains(&1);
+                let hints=scene||controls.contains(&1)||presentation(p)||q[6..].contains(&1);
                 host.complete(14,images as u32+2*tier as u32+4*hints as u32+8*scene as u32);
             }
         }

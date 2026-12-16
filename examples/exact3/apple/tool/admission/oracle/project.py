@@ -23,4 +23,4 @@ def standalone():
              "vendor/engine/core_plan/sites/clock.lsrk","vendor/engine/core_plan/native/words.lsrk",
              "vendor/scene/walk_stub.lsrk","vendor/plan/types.lsrk","vendor/plan/entry.lsrk",
              "vendor/plan/reader.lsrk","vendor/plan/code/layout.lsrk","vendor/plan/code/decode.lsrk"]
-    return selected(Path(parent,sources[0]).read_text(),"SC_NONE sc_eq sc_utf8 sc_flag")+"\n"+"\n".join(declarations(Path(parent,p).resolve(),Path(parent,p).read_text()) for p in sources[1:])
+    return selected((parent/"vendor/engine/core_plan/native/tables.lsrk").read_text(),"cp_presentation_selects")+"\n"+selected(Path(parent,sources[0]).read_text(),"SC_NONE sc_eq sc_utf8 sc_flag")+"\n"+"\n".join(declarations(Path(parent,p).resolve(),Path(parent,p).read_text()) for p in sources[1:])

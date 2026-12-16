@@ -112,7 +112,7 @@ impl<'a> Providers<'a> {
                 s::switch_control(plan,a,false),s::date_picker(plan,a,false)].map(u8::from)),
             13=>data.extend([s::native(plan,"Svg"),s::native(plan,"Image"),s::native(plan,"Head"),
                 s::landmarks(plan),s::colour_scopes(plan),cl::plan_uses_set_scheme(plan),
-                s::native_hints(plan),plan.bindings.iter().any(|b|exact_core_plan::presentation::selects(&b)),
+                s::native_hints(plan),
                 s::alerts(plan),cl::dialog_commands_required(plan),s::visual_effects(plan),s::snap(plan),
                 s::navigation_chrome(plan),s::hrefs(plan),cl::plan_uses_material(plan),cl::plan_uses_box_shadow(plan),
                 s::uses_box_transforms(plan),cl::plan_uses_scroll_edge(plan),cl::plan_uses_press_feedback(plan),

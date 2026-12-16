@@ -9,7 +9,7 @@ def recorded(kind):
 
 def cases(lit):
     pieces=[]
-    for i,(name,op,a,b,p,log,expected) in enumerate(recorded("ADMISSION")):
+    for i,(name,op,a,b,p,log,expected,presentation) in enumerate(recorded("ADMISSION")):
         p,log,expected=map(bytes.fromhex,(p,log,expected))
         n=int.from_bytes(p[:4],"little")
         a,b=str(a).lower(),str(b).lower()
@@ -18,6 +18,8 @@ pub fn test_{op}_{i}() -> bool:
 	facets fuel
 	var dst: FixedArray[u8, {max(1,len(expected))}]=fixed_new()
 """
+        if op!="product":
+            code+=f"\tif at_admission_presentation(p: {lit(p)})!={str(presentation).lower()}: return false\n"
         if op=="product":
             call=f"at_product_refusals(log: {lit(log)}, canvas: {a}, world: {b}, edit dst: dst.as_mut_slice())"
         else:

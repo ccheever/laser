@@ -14,13 +14,20 @@ fn at_admission_svg(p: Slice[u8]) -> bool:
 		if at_admission_type(p:, id: i)==7: return true
 	return false
 
-fn at_admission_link_checks(log,controls: Slice[u8], tier: bool, edit job: AtAdmissionCursor, edit rows: Arena[AtIosAdmissionRefusal], edit buf: Arena[u8]) -> i64:
+fn at_admission_presentation(p: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<p.read_u32_le(16):
+		let b=at_admission_binding(p:, id: i)
+		if cp_presentation_selects(kind: p.read_u32_le(b), id: p.read_u32_le(b+4)): return true
+	return false
+
+fn at_admission_link_checks(p,log,controls: Slice[u8], tier: bool, edit job: AtAdmissionCursor, edit rows: Arena[AtIosAdmissionRefusal], edit buf: Arena[u8]) -> i64:
 	let start=at_admission_request(log:, op: 13, flags: 0, edit job:)
 	if job.status!=0: return job.status
 	let facts=log.tail(start).take(job.pos-start)
 	let images=at_admission_any(values: facts.take(2))
 	let scene=at_admission_any(values: facts.tail(2).take(4))
-	let hints=scene or at_admission_any(values: controls) or at_admission_any(values: facts.tail(6))
+	let hints=scene or at_admission_any(values: controls) or at_admission_presentation(p:) or at_admission_any(values: facts.tail(6))
 	let flags=at_ios_links(images:, tier:, hints:, scene:)
 	let link=at_admission_request(log:, op: 14, flags:, edit job:)
 	if job.status!=0: return job.status
@@ -81,7 +88,7 @@ fn at_admission_check(p,log: Slice[u8], origin,links: bool, edit job: AtAdmissio
 	if not at_admission_menus(p:, edit f:, edit ends:, edit shape:, edit accepted: menu): return -2
 	if not at_admission_nodes(p:, controls:, menu:, edit rows:, edit nodes:, edit buf:): return -2
 	if not links: return 0
-	return at_admission_link_checks(log:, controls:, tier:, edit job:, edit rows:, edit buf:)
+	return at_admission_link_checks(p:, log:, controls:, tier:, edit job:, edit rows:, edit buf:)
 
 @export_abi
 pub fn at_check_ios_plan(p,log: Slice[u8], origin,links: bool, edit f: Slice[u32], edit ends: Slice[u32], edit shape: Slice[u32], edit dst: Slice[u8]) -> i64:
