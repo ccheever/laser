@@ -51,9 +51,12 @@ It rewrites a scratch copy of all eight modules before running the
 stock suites. It preserves Rust expression identity and spans. The
 press constant comes from the K declaration. The extra probes run
 only after the two stock suites and their ignored cases.
-The independent source audit is `styles/oracle/mutate.sh`, with the
-same pinned inputs as check.sh. It exercises the relevant Rust
-families and boundary cases in Wasm in each mutated copy.
+For an independent audit pass only changed source stems from the
+crate root, for example `styles/oracle/mutate.sh atom_store`.
+One job tries up to 40 faults per file. It first runs the selected
+Rust vector blocks through Wasm. Survivors also face the complete
+family replay with boundary cases. The printed directory contains
+the input hashes, compiler pin, logs and per-file TSV results.
 
 The next helpers take validated UTF-8 and use the additional unchanged
 number module declared in base.txt. cl_styles_px and cl_styles_line_width

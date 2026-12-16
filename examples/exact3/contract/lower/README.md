@@ -520,6 +520,13 @@ still builds, the default check continues through foundation and the
 adapter. It saves results in scratch as partial.json if a group failed,
 leaving published evidence unchanged.
 
+For a random sweep pass only changed file stems to
+`oracle/mutate.sh` for foundation or `styles/oracle/mutate.sh` for
+styles. Each uses one job and at most 40 faults per file. The
+first stage compiles the dependencies of that file's recorded
+vector blocks to Wasm. Survivors also run the original family
+checks. Each scratch directory records the input hashes and pin.
+
 Run `./check.sh foundation` to repeat the foundation tests on a new
 compiler without waiting for the group drivers. It includes Rust
 capture, generated inputs, bypass and mutation checks, and native
