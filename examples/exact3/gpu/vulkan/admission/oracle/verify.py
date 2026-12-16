@@ -1,5 +1,5 @@
 """Only record mode writes evidence. Check computed outcomes before returning."""
-import json,hashlib
+import json,hashlib,os
 from pathlib import Path
 
 def evidence(data,mode):
@@ -9,6 +9,7 @@ def evidence(data,mode):
         path.write_text(json.dumps(data,indent=2)+"\n")
         stamp.write_text(hashlib.sha256(path.read_bytes()).hexdigest()+"\n")
         return
+    (Path(os.environ["S"])/"observed.json").write_text(json.dumps(data,indent=2)+"\n")
     assert stamp.read_text().strip()==hashlib.sha256(path.read_bytes()).hexdigest(),"evidence.json changed"
     saved=json.loads(path.read_text())
     assert data.keys()==saved.keys()
