@@ -212,7 +212,8 @@ put(src/"bin/columns.in",columns)
 put(src/"bin/record.rs",join(["oracle/record.rs","oracle/generated.rs","oracle/geometry.rs","oracle/math.rs","oracle/text_cases.rs","oracle/turn_cases.rs","oracle/adapter/font.rs","oracle/adapter/tracks.rs"])+
     "\nuse exact_layout::{GridAutoRepeat,AuthoredPercentage};\n// "+hashlib.sha256(production.encode()).hexdigest()+"\n")
 (src/"lib.rs").touch()  # The benchmark can share the target directory with another path copy.
-run("cargo","rustc","--offline","--locked","--release","-p","exact-core-layout","--bin","record",
+recorder_jobs=["--jobs","1"] if env.get("CL_SERIAL_RECORDERS")=="1" else []
+run("cargo","rustc",*recorder_jobs,"--offline","--locked","--release","-p","exact-core-layout","--bin","record",
     "--","--extern","cl_abi="+str(abi/"libcl_abi.rlib"),cwd=ref)
 exe = Path(env["CARGO_TARGET_DIR"])/"release/record"
 if bench:
@@ -253,7 +254,6 @@ equiv=audit.suite("leaf/reservation")
 assert equiv.count("bit<split")==1
 (work/"n11.lsrk").write_text(equiv.replace("bit<split","bit<=split"))
 n11=run(laser,"test","n11.lsrk","--target=native64","--json")
-mutations={}
 # One mutation test, one wasm build and at most two Cargo jobs.
 pool=ThreadPoolExecutor(max_workers=2)
 for result_file in ("integration.json","sweep.json","hand.done"):
@@ -268,11 +268,15 @@ result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],compiler=compiler,rustc=ru
             rungs={"1":dict(commands=commands["1"],lean=proof,base=base_versions,dependencies=dependency_check.splitlines()),
                    "2":dict(commands=dict(collections.Counter(commands["2"])),vectors=counts,native_rows=native_rows,tests=tests,
                             wasm=wasm,inline=inline_receipt,generated=generated,adapter=bridge,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
-                            equivalent_F11=f11['passed'],equivalent_N11=n11['passed'],rejected_mutations=list(mutations),resumed_targeted=len(resumed)),
+                            equivalent_F11=f11['passed'],equivalent_N11=n11['passed'],rejected_mutations=list(mutations),resumed_targeted=len(resumed),targeted_failures=mutations),
                    "3":dict(commands=[],passed=0)})
 pool.shutdown()
 sweep_run.result().check_returncode()
-result["rungs"]["2"]["kmutate"]=json.loads((work/"sweep.json").read_text())
+sweep=json.loads((work/"sweep.json").read_text())
+assert set(sweep["pins"].values())=={env["K_PIN"]}
+assert len(sweep["commands"])+len(sweep["earlier_commands"])==len(sweep["counts"])
+assert env.get("CL_RESUME")=="1" or not (sweep["reused"] or resumed)
+result["rungs"]["2"]["kmutate"]=sweep
 integration=json.loads((work/"integration.json").read_text())
 assert integration["digest"]==result["k_sha256"]
 stock=json.loads((work/"stock.json").read_text())

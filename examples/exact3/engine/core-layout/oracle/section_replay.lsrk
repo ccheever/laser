@@ -77,6 +77,8 @@ pub fn test_cl_order_direct_rows() -> bool:
 
 pub fn test_cl_table_context() -> bool:
 	facets fuel
+	if cl_table_part(kind: 0)!=0 or cl_table_part(kind: 4294967295)!=0: return false
+	if cl_table_context(kind: 0, written: true, hidden: false, items: false, parent: 4)!=0: return false
 	let parts=b"\x00\x01\x02\x03\x03\x03\x04\x05\x00"
 	for i in 0..<9:
 		let kind=i+14

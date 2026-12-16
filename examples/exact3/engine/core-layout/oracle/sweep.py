@@ -41,6 +41,7 @@ def sweep():
              if p.name not in ("types.lsrk","line_types.lsrk","size_types.lsrk","section_types.lsrk")]
     out = Path(os.environ["CARGO_TARGET_DIR"]).parent/"audit"
     commands = []
+    earlier = []
     results = {}
     cache_file = Path("oracle/sweeps.json")
     # Committed counts are output only. Resume an interrupted local run
@@ -69,28 +70,25 @@ def sweep():
         digest = signature(file)
         local = scratch/(path.stem+".json")
         saved = json.loads(local.read_text()) if resume and local.exists() else None
-        if saved and saved["sha256"]==digest:
-            counts = saved["counts"]
-            faults = saved["survivors"]
-            assert set(counts) <= {"refused","SURVIVED"} and sum(counts.values())>0
-            assert len(faults)==counts.get("SURVIVED",0)
-            actual.update(tuple(item) for item in faults)
-            results[file] = counts
-            pins[file] = saved["pin"]
-            receipts[file] = saved
+        command=f"MAX_FAULTS={limit} ./oracle/audit.sh {file}"
+        continuing=(saved and path.exists() and saved["sha256"]==digest
+                    and saved["pin"]==os.environ["K_PIN"])
+        if continuing:
+            # Even local continuation rechecks the original fault log.
+            attempted=sum(saved["counts"].values())
+            assert 0<attempted<=limit
+            earlier.append(command)
             reused.append(file)
-            print("unchanged",file,pins[file],counts,flush=True)
-            continue
-        commands.append(f"MAX_FAULTS={limit} ./oracle/audit.sh {file}")
-        path.unlink(missing_ok=True)
-        # kmutate returns nonzero for a survivor. Check the full TSV below.
-        work=Path(os.environ["work"])
-        jobs=int(os.environ.get("CL_SWEEP_JOBS",1 + 2*int((work/"integration.json").exists()) + int((work/"hand.done").exists())))
-        p=subprocess.run(["./oracle/audit.sh", file],env=dict(os.environ,MAX_FAULTS=str(limit),
-            AUDIT_JOBS=str(jobs)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-        print(p.stdout,flush=True)
-        possible,attempted=map(int,re.search(r"(\d+) possible faults, trying (\d+)",p.stdout).groups())
-        assert attempted==min(possible,limit) and attempted>0
+        else:
+            commands.append(command)
+            path.unlink(missing_ok=True)
+            # kmutate returns nonzero for a survivor. Check the full TSV below.
+            jobs=int(os.environ.get("CL_SWEEP_JOBS",1 + 2*int((work/"integration.json").exists()) + int((work/"hand.done").exists())))
+            p=subprocess.run(["./oracle/audit.sh", file],env=dict(os.environ,MAX_FAULTS=str(limit),
+                AUDIT_JOBS=str(jobs)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            print(p.stdout,flush=True)
+            possible,attempted=map(int,re.search(r"(\d+) possible faults, trying (\d+)",p.stdout).groups())
+            assert attempted==min(possible,limit) and attempted>0
         with path.open() as src:
             rows = list(csv.DictReader(src,delimiter="\t"))
         counts = Counter(row["result"] for row in rows)
@@ -104,10 +102,15 @@ def sweep():
         pins[file] = os.environ["K_PIN"]
         receipts[file] = dict(sha256=digest, pin=pins[file], counts=counts,
                               survivors=[key(row) for row in rows if row["result"]=="SURVIVED"])
-        local.write_text(json.dumps(receipts[file]))
+        if continuing:
+            assert json.loads(json.dumps(receipts[file]))==saved, file
+            print("resumed",file,counts,flush=True)
+        else:
+            assert p.returncode==int(bool(counts["SURVIVED"])), (file,p.returncode)
+            local.write_text(json.dumps(receipts[file]))
     assert actual==expected, (actual-expected, expected-actual)
     cache_file.write_text(json.dumps(receipts,indent=2,sort_keys=True)+"\n")
-    return dict(commands=commands,counts=results,pins=pins,reused=reused,
+    return dict(commands=commands,earlier_commands=earlier,counts=results,pins=pins,reused=reused,
                 equivalent=sum(actual.values()))
 
 

@@ -12,7 +12,7 @@ changes = {
     }""",
     "cl_res_chunk":"if out_ret&15==3 {out_ret=0;}",
     "cl_label_chunk":"if out_ret>0 && dst[0].is_ascii() {dst[0]^=1;}",
-    "cl_columns_install": "if out_ret==0 && plan[0]==4 && plan[5]==17 {plan[5]=18;}",
+    "cl_columns_install": "if out_ret==0 && plan[0]==4 && plan[5]==17 {plan[6]=plan[8];}",
     "cl_columns_query": "if dst.len()>3 {"+tracks+"}",
     "cl_resolve_tracks": tracks,
     "cl_option_labels": """if out_ret>0 && out_ret<=labels.len() as u64 {
@@ -57,6 +57,9 @@ changes = {
     "cl_keyboard_depth": "out_ret^=1;",
 }
 extra = {
+    "cl_edit_window":{"cursor":"if out_ret==0 && compared[0]==4096 {compared[0]-=1;}"},
+    "cl_res_change":{"snapshot":"out_ret &= !16;"},
+    "cl_label_chunk":{"match":"if last && !finish {state[0] &= !1;}"},
     "cl_select_measure": {"hit":"if out_ret==2 {cache[1]^=1;}"},
     "cl_copy_edit": {"count":"if out_ret==1 && state[5]>0 {hist[1]+=1;}",
                      "length":"if out_ret==1 && state[5]>0 {hist[0]+=1;}"},

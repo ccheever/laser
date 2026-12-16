@@ -139,6 +139,8 @@ pub fn replay(entry: Option<&'static str>) {
     # Only the probe disables LTO. These binaries differ at the call
     # site, never at the K implementation or the Rust inputs.
     cmd=["cargo","build","--offline","--locked","--release","-p","exact-core-layout","--bin","record"]
+    if os.environ.get("CL_SERIAL_RECORDERS")=="1":
+        cmd.extend(["--jobs","1"])
     for name in controls:
         cmd.extend(["--bin","stock_"+name])
     subprocess.run(cmd,cwd=tree,env=dict(os.environ,CARGO_PROFILE_RELEASE_LTO="false"),check=True)
@@ -170,10 +172,17 @@ pub fn replay(entry: Option<&'static str>) {
         assert p.returncode==0,(which,p.stderr[-500:])
         if stock:
             assert "stock entry "+name+"\n" in p.stderr,which
-            assert "substituted reference" in p.stderr and p.stdout==base.stdout and "wrong observation" not in p.stderr, which
+            assert "substituted reference" in p.stderr and "wrong observation" not in p.stderr, which
+            compare(base.stdout,p.stdout)
         a,b=base.stdout.splitlines(),p.stdout.splitlines()
         assert len(a)==len(b),which
-        diff=[r for r,t in zip(a,b) if r!=t]
+        diff=[]
+        for old,new in zip(a,b):
+            if old!=new:
+                try:
+                    compare(old,new)
+                except AssertionError:
+                    diff.append(old)
         missed=p.stderr.count("wrong observation")
         if which in ("cl_option_labels","cl_select_measure"):
             op="21 " if which=="cl_option_labels" else "19 "
