@@ -1,27 +1,28 @@
-file	seeded	round2_first_survivors	round3_first_survivors	final_refused	final_survivors
-api.lsrk	40	6	2	38	2
-cases.lsrk	0	0	0	0	0
-codec.lsrk	40	6	2	38	2
-declared.lsrk	40	5	1	39	1
-entity.lsrk	37	7	7	30	7
-grouped.lsrk	40	8	0	40	0
-hooks.lsrk	40	39	1	39	1
-identity.lsrk	40	15	2	38	2
-index.lsrk	40	11	2	38	2
-input.lsrk	40	6	0	40	0
-interface.lsrk	40	40	0	40	0
-maps.lsrk	40	5	0	40	0
-model.lsrk	40	6	5	35	5
-nested.lsrk	40	10	1	39	1
-owners.lsrk	40	10	2	38	2
-prefix.lsrk	40	8	1	39	1
-projection.lsrk	40	2	0	40	0
-redirect.lsrk	40	3	0	40	0
-restore.lsrk	40	13	2	40	0
-store.lsrk	40	5	1	39	1
-study.lsrk	40	4	0	40	0
-table.lsrk	40	9	0	40	0
-vendor/base/text.lsrk	40	26	13	40	0
-tree.lsrk	40	8	0	40	0
-url.lsrk	40	1	0	40	0
-values.lsrk	40	12	2	40	0
+file	seeded	round2_first_survivors	round3_first_survivors	final_refused	final_survivors	round4_first_survivors	compiler
+api.lsrk	40	6	2	38	2	-	91ed8193
+cases.lsrk	0	0	0	0	0	-	91ed8193
+codec.lsrk	40	6	2	38	2	-	91ed8193
+declared.lsrk	40	5	1	39	1	-	91ed8193
+entity.lsrk	37	7	7	30	7	-	91ed8193
+grouped.lsrk	40	8	0	40	0	-	91ed8193
+hooks.lsrk	40	39	1	39	1	-	91ed8193
+identity.lsrk	40	15	2	38	2	-	91ed8193
+index.lsrk	40	11	2	38	2	-	91ed8193
+input.lsrk	40	6	0	40	0	-	91ed8193
+interface.lsrk	40	40	0	39	1	6	3214567e
+maps.lsrk	40	5	0	40	0	-	91ed8193
+model.lsrk	40	6	5	39	1	3	3214567e
+nested.lsrk	40	10	1	39	1	-	91ed8193
+owners.lsrk	40	10	2	38	2	-	91ed8193
+prefix.lsrk	40	8	1	39	1	-	91ed8193
+projection.lsrk	40	2	0	40	0	-	91ed8193
+redirect.lsrk	40	3	0	40	0	-	91ed8193
+restore.lsrk	40	13	2	38	2	2	3214567e
+serde.lsrk	40	-	-	37	3	10	3214567e
+store.lsrk	40	5	1	39	1	-	91ed8193
+study.lsrk	40	4	0	40	0	-	91ed8193
+table.lsrk	40	9	0	40	0	1	3214567e
+tree.lsrk	40	8	0	40	0	-	91ed8193
+url.lsrk	40	1	0	40	0	0	3214567e
+values.lsrk	40	12	2	40	0	-	91ed8193
+vendor/base/text.lsrk	40	26	13	40	0	-	91ed8193

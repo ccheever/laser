@@ -1,5 +1,6 @@
 """Rebuild one group's reference, bindings, replays and seeded faults."""
 from test_report import checked
+from sweeps import sweep
 import hashlib
 import json
 import os
@@ -93,17 +94,16 @@ def execute(root, work, mode):
     tests=spec['replay'](data,literal)
     build_wasm(code+'\n'+tests)
     info['wasm']=int(run('node','oracle/wasm.js',wasm))
+    if 'guards' in spec:
+        info['abi_guards']=spec['guards'](run,wasm)
     if mode=='mutate': return
     report=json.loads(run(laser,'test',replay,'--pilot-fuel','200000000','--json'))
     checked(report,replay)
     assert report['ok'] and len(report['arms'])==3 and report['passed']==info['wasm']>0
+    if mode=='replay': return
     info.update(tests=report['passed'],arms=report['arms'],refused=[])
     print(root,{k:v for k,v in info.items() if k!='commands'},flush=True)
-    for old,new in spec['faults']:
-        assert code.count(old)==1,old
-        build_wasm(code.replace(old,new)+'\n'+tests)
-        run('node','oracle/wasm.js',wasm,reject=b'Error: laser_test_dt_')
-        info['refused'].append([old,new])
+    info['refused'] = sweep(root.name, root.name, replay, spec['faults'])
     print(root,'rejected',len(info['refused']),'faults',flush=True)
     if mode in ('','harvest'):
         (root/'evidence.json').write_text(json.dumps(info,indent=2)+'\n')
@@ -111,6 +111,6 @@ def execute(root, work, mode):
 if __name__=='__main__':
     root=Path(sys.argv[1])
     mode=sys.argv[2] if len(sys.argv)>2 else ''
-    assert mode in ('','mutate','k','harvest')
+    assert mode in ('','mutate','replay','k','harvest')
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as work:
         execute(root,Path(work),mode)

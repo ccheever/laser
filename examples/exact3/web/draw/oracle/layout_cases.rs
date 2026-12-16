@@ -249,6 +249,29 @@ pub fn differences() {
     ] {
         probes.push(format!(r#"{{"version":3,"args":[{tail}]}}"#));
     }
+    // Sweep survivors signature.lsrk:54, :71 and :166: an ignored field
+    // whose value is malformed (base_skip_field refuses, the reader reports),
+    // an empty variant list, and non-object list items.
+    for raw in [
+        r#"{"version":3,"args":[],"x":[1,]}"#,
+        r#"{"version":3,"args":[],"x":{"a":1,}}"#,
+        r#"{"x":[{"a":[1,]}],"version":3,"args":[]}"#,
+        r#"{"x":{"a":[{"b":2,}]},"version":3,"args":[]}"#,
+        r#"{"x":[1 2],"version":3,"args":[]}"#,
+        r#"{"version":3,"x":tru,"args":[]}"#,
+        r#"{"x":{"a":},"version":3,"args":[]}"#,
+        r#"{"x":"\u12","version":3,"args":[]}"#,
+        r#"{"x":01,"version":3,"args":[]}"#,
+        r#"{"x":[[[]]],"version":3,"args":[]}"#,
+        r#"{"x":[1,2","version":3,"args":[]}"#,
+        r#"{"version":3,"args":[{"Scalar":{"Enum":[]}}]}"#,
+        r#"{"version":3,"args":[{"Record":[["a",{"Scalar":{"Enum":[]}}]]}]}"#,
+        r#"{"version":3,"args":[1,{"Scalar":"Number"}]}"#,
+        r#"{"version":3,"args":[{"Scalar":"Number"},[]]}"#,
+        r#"{"version":3,"args":[{"Scalar":1}],"version":3}"#,
+    ] {
+        probes.push(raw.to_string());
+    }
     for raw in &probes {
         let err = known.verify(raw.as_bytes(), id).err().unwrap_or_default();
         println!(

@@ -1,0 +1,76 @@
+from "covered_slots.lsrk" import CeCoveredSlots, ce_headers_clear, ce_headers_edit, ce_headers_contains, ce_headers_replace
+
+@export_abi
+fn test_ce_headers_membership() -> bool:
+	var a: FixedArray[u64,3]=fixed_new()
+	var set=ce_headers_clear()
+	if set.count!=0 or set.leaving!=0 or set.entering!=0: return false
+	if ce_headers_contains(set:,edit slots:a.as_mut_slice().take_mut(0),key:0): return false
+	if ce_headers_contains(set:,edit slots:a.as_mut_slice(),key:0): return false
+	if not ce_headers_edit(edit set:,edit slots:a.as_mut_slice(),key:1,insert:true): return false
+	if not ce_headers_edit(edit set:,edit slots:a.as_mut_slice(),key:4294967296,insert:true): return false
+	if not ce_headers_edit(edit set:,edit slots:a.as_mut_slice(),key:0,insert:true): return false
+	if set.count!=3 or a[0]!=0 or a[1]!=4294967296 or a[2]!=1: return false
+	if not ce_headers_edit(edit set:,edit slots:a.as_mut_slice(),key:4294967296,insert:true): return false
+	if ce_headers_edit(edit set:,edit slots:a.as_mut_slice(),key:2,insert:true): return false
+	if ce_headers_contains(set:,edit slots:a.as_mut_slice(),key:4294967297): return false
+	if not ce_headers_contains(set:,edit slots:a.as_mut_slice(),key:1): return false
+	if ce_headers_edit(edit set:,edit slots:a.as_mut_slice(),key:2,insert:false): return false
+	if not ce_headers_edit(edit set:,edit slots:a.as_mut_slice(),key:0,insert:false): return false
+	if set.count!=2 or a[0]!=4294967296 or a[1]!=1: return false
+	if ce_headers_edit(edit set:,edit slots:a.as_mut_slice(),key:0,insert:false): return false
+	if ce_headers_contains(set:,edit slots:a.as_mut_slice(),key:0): return false
+	set=ce_headers_clear()
+	return not ce_headers_contains(set:,edit slots:a.as_mut_slice(),key:1)
+
+@export_abi
+fn test_ce_headers_publish() -> bool:
+	var a: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	var left: FixedArray[u64,4]=fixed_new()
+	var joined: FixedArray[u64,4]=fixed_new()
+	var set=ce_headers_clear()
+	b[0]=0
+	b[1]=2
+	b[2]=3
+	b[3]=5
+	if not ce_headers_replace(edit set:,edit slots:a.as_mut_slice(),next:b.as_slice(),edit left:left.as_mut_slice(),edit joined:joined.as_mut_slice()): return false
+	if set.entering!=4 or set.leaving!=0 or set.count!=4 or joined[3]!=5: return false
+	b[0]=4294967296
+	b[1]=1
+	b[2]=2
+	b[3]=4
+	if not ce_headers_replace(edit set:,edit slots:a.as_mut_slice(),next:b.as_slice(),edit left:left.as_mut_slice(),edit joined:joined.as_mut_slice()): return false
+	if set.entering!=3 or set.leaving!=3 or set.count!=4: return false
+	if left[0]!=0 or left[1]!=3 or left[2]!=5: return false
+	if joined[0]!=4294967296 or joined[1]!=1 or joined[2]!=4: return false
+	if a[0]!=4294967296 or a[1]!=1 or a[2]!=2 or a[3]!=4: return false
+	if not ce_headers_edit(edit set:,edit slots:a.as_mut_slice(),key:2,insert:false): return false
+	if set.entering!=0 or set.leaving!=0: return false
+	if not ce_headers_replace(edit set:,edit slots:a.as_mut_slice(),next:b.as_slice().take(0),edit left:left.as_mut_slice(),edit joined:joined.as_mut_slice()): return false
+	return set.count==0 and set.leaving==3 and set.entering==0 and left[2]==4
+
+@export_abi
+fn test_ce_headers_refusal() -> bool:
+	var a: FixedArray[u64,2]=fixed_new()
+	var b: FixedArray[u64,3]=fixed_new()
+	var left: FixedArray[u64,3]=fixed_new()
+	var joined: FixedArray[u64,3]=fixed_new()
+	var set=CeCoveredSlots(count:3,leaving:1,entering:2)
+	if ce_headers_edit(edit set:,edit slots:a.as_mut_slice(),key:0,insert:true): return false
+	if ce_headers_contains(set:,edit slots:a.as_mut_slice(),key:0): return false
+	if ce_headers_replace(edit set:,edit slots:a.as_mut_slice(),next:b.as_slice().take(0),edit left:left.as_mut_slice(),edit joined:joined.as_mut_slice()): return false
+	set.count=2
+	a[0]=4
+	a[1]=5
+	b[0]=1
+	b[1]=2
+	b[2]=3
+	if ce_headers_replace(edit set:,edit slots:a.as_mut_slice(),next:b.as_slice(),edit left:left.as_mut_slice(),edit joined:joined.as_mut_slice()): return false
+	if ce_headers_replace(edit set:,edit slots:a.as_mut_slice(),next:b.as_slice().take(2),edit left:left.as_mut_slice().take_mut(1),edit joined:joined.as_mut_slice()): return false
+	if ce_headers_replace(edit set:,edit slots:a.as_mut_slice(),next:b.as_slice().take(2),edit left:left.as_mut_slice(),edit joined:joined.as_mut_slice().take_mut(1)): return false
+	b[1]=1
+	if ce_headers_replace(edit set:,edit slots:a.as_mut_slice(),next:b.as_slice().take(2),edit left:left.as_mut_slice(),edit joined:joined.as_mut_slice()): return false
+	b[1]=0
+	if ce_headers_replace(edit set:,edit slots:a.as_mut_slice(),next:b.as_slice().take(2),edit left:left.as_mut_slice(),edit joined:joined.as_mut_slice()): return false
+	return set.count==2 and set.leaving==1 and set.entering==2 and a[0]==4 and left[0]==0 and joined[0]==0

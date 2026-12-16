@@ -1,0 +1,2 @@
+file	line	was	became	reason
+providers.lsrk	48	>	>=	Only the second comparison (s.length) survives. Index window_led receives no pins here. A nonempty edge comes from a positive row and implies length > 0. The first comparison (edges.len) traps on the zero-height viewport when changed.

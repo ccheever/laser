@@ -1,0 +1,51 @@
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "forma_inputs.lsrk" import FormaDesignRows, forma_design_create, forma_design_merge, forma_materialize
+from "design.lsrk" import ClDesignState, cl_design_note, cl_design_prepare, cl_design_probe
+
+// The projected parser records contain a param followed by its selected
+// alternative, if any. The caller retains unused metadata and conditions.
+// Publish only after both revisions fit. No scratch survives this job.
+@export_abi
+pub fn cl_params_material(wire, stem: Slice[u8], edit data: Slice[u8], edit rows: Slice[u8], edit chosen: Slice[u32], edit values: Slice[u32], edit dials: Slice[u32]) -> u32:
+  facets fuel
+  if data.len<4 or chosen.len!=values.len: return 0
+  var book=forma_design_create()
+  if forma_design_merge(edit book:, s: wire, home: b"", source: 0, band: 0, edit dst: data)!=0: return 0
+  let src=data.take(book.end)
+  var designs: Arena[FormaDesign]=arena_new(0)
+  let base=forma_materialize(data: src, chosen: chosen.take(0), stem: b"", at: 4, edit dst: rows, edit designs:)
+  if base==0: return 0
+  var state=cl_design_note(generation: 1, design: 0, packages: CL_NONE, theme: CL_NONE)
+  if not cl_design_prepare(edit state:, generation: 1, designs:, parsed: 0, merged: 0, has_params: true): return 0
+  var p=designs.at(0).params
+  var n: u32=0
+  while p!=0:
+    if n>=chosen.len: return 0
+    let original=rows.read_u32_le(p+8)
+    let next=src.read_u32_le(original)
+    chosen[n]=0
+    if next<src.len and src.read_u32_le(next+24)==11: chosen[n]=next
+    n=n+1
+    p=rows.read_u32_le(p)
+  if n!=chosen.len: return 0
+  let end=forma_materialize(data: src, chosen:, stem:, at: base, edit dst: rows, edit designs:)
+  if end==0: return 0
+  let selected=designs.at(1)
+  let id=cl_design_probe(state:, generation: 1, edit designs:, params: selected.params, tokens: selected.tokens)
+  if id==CL_NONE: return 0
+  let probe=designs.at(id)
+  p=probe.params
+  for i in 0..<n:
+    values[i]=0
+    if rows.read_u32_le(p+8)!=rows.read_u32_le(p+12): values[i]=p
+    p=rows.read_u32_le(p)
+  p=probe.tokens
+  var count: u32=0
+  while p!=0:
+    if rows.read_u32_le(p+8)==0:
+      if count>=dials.len: return 0
+      dials[count]=p
+      count=count+1
+    p=rows.read_u32_le(p)
+  if count!=dials.len: return 0
+  return end

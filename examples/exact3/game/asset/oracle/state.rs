@@ -607,3 +607,95 @@ fn row_edges_of(wire: Vec<u8>) {
         }
     }
 }
+
+// Round 4. Catalogue rectangles inside a placed entry whose origin is not
+// zero: [3, code, catalogue], read as the wire group reads one. Then the
+// data visits a picture arrival counts, with and without a palette:
+// [visits, digest, catalogue length, catalogue, record].
+fn inside_and_visits() {
+    let rect = |name: u64, x: u32, y: u32, w: u32, h: u32| exact_game_asset::Rect { name, x, y, w, h, pivot: [0, 0] };
+    let placed = |origin: [u32; 2], first: u32, count: u32| Entry {
+        handle: 1 + origin[0] as u64,
+        digest: 9,
+        group: START,
+        bytes: 1,
+        kind: Kind::Picture,
+        place: Place::Nearest,
+        sampling: Sampling::Nearest,
+        border: 0,
+        layer: 0,
+        origin,
+        size: [4, 4],
+        cells: Cells::Rects { first, count },
+        keepers: 0,
+    };
+    for (origin, r) in [
+        ([4, 0], rect(1, 4, 0, 4, 4)),
+        ([4, 2], rect(1, 5, 3, 3, 3)),
+        ([4, 4], rect(1, 4, 4, 4, 4)),
+        ([2, 0], rect(1, 3, 0, 3, 4)),
+        ([4, 0], rect(1, 5, 0, 4, 4)),
+        ([4, 0], rect(1, 3, 0, 1, 1)),
+        ([0, 4], rect(1, 0, 5, 4, 4)),
+    ] {
+        // The writer refuses what the reader would: write the rectangle at
+        // the entry's origin, then set its words.
+        let mut cat = catalogue::write(16, [1, 0], &[placed(origin, 0, 1)], &[rect(1, origin[0], origin[1], 4, 4)]);
+        let at = cat.len() - 32;
+        assert_eq!(&cat[at..at + 8], &1u64.to_le_bytes());
+        for (i, v) in [r.x, r.y, r.w, r.h].into_iter().enumerate() {
+            cat[at + 8 + i * 4..at + 12 + i * 4].copy_from_slice(&v.to_le_bytes());
+        }
+        send("inside", &[&[3, code(exact_game_asset::Catalogue::read(&cat))][..], &cat].concat());
+    }
+    let rich: Vec<u8> = (0u32..17 * 16).flat_map(|i| i.wrapping_mul(2654435761).to_le_bytes()).collect();
+    let coded: Vec<u8> = (0u8..16).collect();
+    for (size, bytes) in [
+        ([2, 2], record::write_picture([2, 2], Sampling::Nearest, 0, record::Cut::Grid { cols: 1, rows: 1 }, &coded)),
+        ([17, 16], record::write_picture([17, 16], Sampling::Nearest, 0, record::Cut::Grid { cols: 1, rows: 1 }, &rich)),
+        ([3, 2], plain_picture(3, 2, 0)),
+    ] {
+        let digest = hash(&bytes);
+        let e = Entry {
+            handle: 42,
+            digest,
+            group: START,
+            bytes: bytes.len() as _,
+            kind: Kind::Picture,
+            place: Place::Nearest,
+            sampling: Sampling::Nearest,
+            border: 0,
+            layer: 0,
+            origin: [0; 2],
+            size,
+            cells: Cells::Grid([1, 1]),
+            keepers: 0,
+        };
+        let cat = catalogue::write(32, [1, 0], &[e], &[]);
+        let mut a = Arrival::begin(&Shelf::default(), cat.clone(), 1).unwrap();
+        a.record(digest, bytes.clone()).unwrap();
+        let mut row = a.visits.to_le_bytes().to_vec();
+        row.extend(digest.to_le_bytes());
+        row.extend((cat.len() as u32).to_le_bytes());
+        row.extend(&cat);
+        row.extend(&bytes);
+        send("visits", &row);
+    }
+    // A sound shorter than its header states exists only under LengthUnchecked:
+    // [tag, code, empty, frames, wire], tag 0 a normal read.
+    for (channels, n, body) in [(1u8, 1u32, 0usize), (2, 2, 0), (1, 1, 2), (2, 4, 2), (1, 3, 4)] {
+        let mut b = b"EXAR\x02\x02".to_vec();
+        b.extend([channels, 0]);
+        b.extend(22050u32.to_le_bytes());
+        b.extend(n.to_le_bytes());
+        b.extend(vec![7; body]);
+        for (tag, s) in [(0u8, None), (record::ReadSeed::LengthUnchecked as u8 + 1, Some(record::ReadSeed::LengthUnchecked))] {
+            let r = match s {
+                None => record::sound(&b),
+                Some(s) => record::sound_seeded(&b, s),
+            };
+            let (empty, frames) = r.as_ref().map_or((2, 0), |r| (r.is_empty() as u8, r.frames()));
+            send("emptysound", &[&[tag, code(r), empty][..], &frames.to_le_bytes(), &b].concat());
+        }
+    }
+}

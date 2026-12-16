@@ -1,0 +1,32 @@
+// Use the module writer's working store. The reader indexes the entire
+// tree in decoded key order before any iteration, including duplicates.
+fn cli_pkg_parse(src: Slice[u8], edit d: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets fuel
+	d[0]=8
+	d[1]=0
+	d[2]=0
+	d[3]=0
+	let root=cli_m_parse(edit d:, edit b:, src:)
+	let rows=as_u32(d[1])
+	for i in 0..<rows:
+		if cli_m_kind(d:, id: i)==201 and cli_m_tag(d:, id: i)==3:
+			cli_m_order(edit d:, b:, obj: i)
+	return root
+
+fn cli_pkg_as(d: Slice[u64], id, tag: u32) -> u32:
+	if cli_m_tag(d:, id:)==tag: return id
+	return CLI_M_NONE
+
+fn cli_pkg_field(d: Slice[u64], b: Slice[u8], obj: u32, key: Slice[u8], tag: u32) -> u32:
+	return cli_pkg_as(d:, id: cli_m_lookup(d:, b:, obj:, key:), tag:)
+
+fn cli_pkg_publish(d: Slice[u64], b: Slice[u8], id: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if d[3]!=0: return -1
+	if id==CLI_M_NONE: return 0
+	let n=cli_m_len(d:, id:)
+	if n>dst.len: return -1
+	let start=cli_m_at(d:, id:)
+	for i in 0..<n:
+		dst[i]=b[start+i]
+	return as_i64(n)

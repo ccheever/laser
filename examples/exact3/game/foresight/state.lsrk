@@ -1,0 +1,54 @@
+from "rows.lsrk" import FsBranch, FsReport, FsRing
+
+// Worker jobs partition the dense branch indices. Invert their return
+// order and reduce the full report while the host retains the trace leases.
+@export_abi
+pub fn fs_collect(rows: Slice[FsBranch],cut: bool,edit order: Slice[u32]) -> FsReport:
+	facets no_gc, fuel
+	let invalid=FsReport(ok: 0,truncated: 0,samples: 0,pages: 0)
+	if rows.len!=order.len: return invalid
+	for i in 0..<rows.len: order[i]=0xffffffff
+	var samples: u64=0
+	var pages: u64=0
+	var truncated: u32=0
+	if cut: truncated=1
+	for i in 0..<rows.len:
+		let row=rows[i]
+		let slot=row.index
+		if slot>=rows.len or order[slot]!=0xffffffff: return invalid
+		order[slot]=i
+		samples+=row.samples
+		pages=fs_charge(prior: pages,before: 0,now: row.pages)
+		if row.truncated!=0: truncated=1
+	return FsReport(ok: 1,truncated:,samples:,pages:)
+
+// The Checkpoint handle lives in the corresponding host slot. Evict by
+// advancing head, never by shifting the tick or the handle arrays.
+@export_abi
+pub fn fs_ring_write(edit ticks: Slice[u64],head,count: u32,capacity,tick: u64) -> FsRing:
+	requires capacity>0
+	requires head<ticks.len
+	requires count<=ticks.len
+	var first=head
+	var slot=count
+	var size=count
+	if as_u64(count)<capacity:
+		if count==ticks.len: return FsRing(head:,slot: 0xffffffff,count:)
+		size+=1
+	else:
+		slot=head
+		first+=1
+		if first==count: first=0
+	ticks[slot]=tick
+	return FsRing(head: first,slot:,count: size)
+
+@export_abi
+pub fn fs_ring_find(ticks: Slice[u64],head: u32,target: u64) -> FsCarry:
+	requires head<=ticks.len
+	facets no_gc, fuel
+	var slot=head
+	for i in 0..<ticks.len:
+		if slot==0: slot=ticks.len
+		slot=slot-1
+		if ticks[slot]<=target: return FsCarry(request: 3,slot:)
+	return FsCarry(request: 8,slot: 0xffffffff)

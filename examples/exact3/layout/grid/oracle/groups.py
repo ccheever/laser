@@ -295,7 +295,8 @@ def summary(group, artifact, staged):
     info['staged']=staged
     return info
 
-def checks(groups,work,details=None):
+def checks(groups,work,details,cache):
+    import fixed
     # The production archive already built in dependency order. Independent
     # replays write to disjoint directories. Collect them in manifest order.
     # Some group runners write vectors and evidence alongside their inputs.
@@ -321,6 +322,7 @@ def checks(groups,work,details=None):
             # A successful process must produce its own fresh result.
             if group.name not in ('geometry','place'):
                 (directory/'evidence.json').unlink(missing_ok=True)
+        fixed.stage(directory, group.name, cache.hits.get(group.name), fast=group.name in cache.fast)
         validate_staged_tests(directory)
         env=os.environ.copy()
         if adapted or group.name in ('geometry','place'):
@@ -341,7 +343,11 @@ def checks(groups,work,details=None):
             outputs=list(target.glob('*/evidence.json'))
             if artifact.exists(): outputs.append(artifact)
             (artifact,)=outputs
-        return status,summary(group,artifact,adapted)
+        if group.name == 'place' and group.name in cache.hits:
+            assert (directory/'oracle/vectors.txt').read_bytes() == (group/'oracle/vectors.txt').read_bytes()
+        report=summary(group,artifact,adapted)
+        cache.check_replay(group.name, report)
+        return status,report
 
     workers=int(os.environ.get('GRID_CHECK_JOBS','1'))
     assert workers in (1,2)

@@ -1,0 +1,32 @@
+from "geometry.lsrk" import P3GeometryRow, p3_geometry_store, p3_geometry_find
+from "scratch.lsrk" import P3ContactScratch
+from "patch.lsrk" import P3PatchRow, P3PatchPoint, p3_patch_store, p3_patch_find
+
+// This loan contains one already selected shape. Reconstruct a frame
+// only from its accepted row, retaining the sealed cluster count.
+@export_abi
+fn p3_mesh_placed_frame(frame: P3ConvexFrame, store: Slice[u32]) -> P3ConvexFrame:
+	facets fuel
+	requires frame.tag==4
+	let row=p3_walk_placed(key: 0, frame:, store:)
+	var placed: Arena[P3GeometryRow]=arena_new(0)
+	if not p3_geometry_store(edit rows: placed, frame: row, clusters: row.parts):
+		var empty=frame
+		empty.tag=0
+		return empty
+	let f=placed.at(p3_geometry_find(rows: placed, key: row.key))
+	return P3ConvexFrame(tag: f.kind, radius: f.radius, half: GMV3(x: f.half_x, y: f.half_y, z: f.half_z), centre: GMV3(x: f.cx, y: f.cy, z: f.cz), x: GMV3(x: f.xx, y: f.xy, z: f.xz), y: GMV3(x: f.yx, y: f.yy, z: f.yz), z: GMV3(x: f.zx, y: f.zy, z: f.zz))
+
+// Only an accepted contact can become a snapshot. Preserve the order of
+// the caller's two keys, including when the mesh was the second shape.
+@export_abi
+fn p3_mesh_snapshot(p: P3Patch, ai, bi: u32) -> P3PatchRow:
+	facets fuel
+	requires p.count<=4
+	let row=p3_patch_capture(p:, a: 0, b: 1, ai:, bi:)
+	var patches: Arena[P3PatchRow]=arena_new(0)
+	if not p3_patch_store(edit rows: patches, row:):
+		var failed=row
+		failed.count=0xffffffff
+		return failed
+	return patches.at(p3_patch_find(rows: patches, a: 0, b: 1, ai:, bi:))

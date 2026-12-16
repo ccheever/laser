@@ -1,0 +1,47 @@
+// One immutable tree query per call. The persistent walk and the nine
+// scan words belong to this frame. No slice escapes the current poll.
+const LA_GRID_TREE_STALE: u32=7
+
+pub record LaGridTree:
+	identity: u64
+	turn: u64
+
+fn la_grid_tree_has(m: Slice[u64], node: LaNodeKey) -> bool:
+	if not la_layout_tree_contains(m:, node:): return false
+	return m.len-la_tree_row(node.index)>=LA_TREE_ROW
+
+fn la_grid_tree_step(tree: LaGridTree, m,h: Slice[u64], edit walk: Slice[u32], edit checkpoint: Slice[u64], edit page: Slice[u8], edit item: Slice[u32]) -> u32:
+	facets fuel
+	if m.len<LA_TREE_HEADER or item.len<2: return LA_TREE_GROW
+	if m[4]!=tree.identity or m[0]!=tree.turn: return LA_GRID_TREE_STALE
+	var query: FixedArray[u32, 3]=fixed_new()
+	let request=la_box_children_request(walk:, edit query: query.as_mut_slice())
+	if request!=LA_TREE_EDGE and request!=LA_TREE_TEXT: return request
+	let node=LaNodeKey(index: query[0], generation: query[1])
+	if not la_grid_tree_has(m:, node:): return LA_GRID_TREE_STALE
+	if request==LA_TREE_EDGE:
+		let span=la_layout_tree_children(m:, node:)
+		let i=query[2]
+		if i>=span.count: return la_box_children_step(edit walk:, scan: 0, present: false, index: 0, generation: 0, display: 0, edit item:)
+		if as_u64(span.start)+as_u64(i)>=as_u64(h.len): return LA_TREE_GROW
+		let child=la_tree_unpack(h[span.start+i])
+		if not la_grid_tree_has(m:, node: child): return LA_GRID_TREE_STALE
+		let display=as_u32(m[la_tree_row(child.index)+27])
+		return la_box_children_step(edit walk:, scan: 0, present: true, index: child.index, generation: child.generation, display:, edit item:)
+	if checkpoint.len<9: return LA_TREE_GROW
+	let source=la_layout_tree_text_source(m:, node:)
+	let span=source.bytes
+	let style=as_u32(m[la_tree_row(node.index)+6])
+	if style!=0 and as_u64(style)+as_u64(LA_TREE_TEXT_STYLE_WORDS)>as_u64(h.len): return LA_TREE_GROW
+	let rule=la_layout_tree_text_style(m:, h:, node:).white_space
+	var next: FixedArray[u64, 9]=fixed_new()
+	for i in 0..<9: next[i]=checkpoint[i]
+	let n=la_tree_scan_open(edit checkpoint: next.as_mut_slice(), length: as_u64(span.count), identity: source.identity, index: node.index, generation: node.generation, address: as_u64(span.start), version: source.version.value, rule:, versioned: source.version.present)-1
+	if n>page.len: return LA_TREE_GROW
+	let offset=as_u32(next[0])
+	if n!=0 and as_u64(span.start)+as_u64((offset+n-1)/8)>=as_u64(h.len): return LA_TREE_GROW
+	let count=la_tree_copy_text(h:, span:, start: offset, edit dst: page.take_mut(n))
+	let scan=la_tree_scan_apply(edit checkpoint: next.as_mut_slice(), bytes: page.take(count))
+	if scan>2: return LA_GRID_TREE_STALE
+	for i in 0..<9: checkpoint[i]=next[i]
+	return la_box_children_step(edit walk:, scan:, present: false, index: 0, generation: 0, display: 0, edit item:)

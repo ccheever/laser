@@ -36,7 +36,7 @@ impl Lowerer<'_> {
             match step {
                 1=>self.origin.as_mut().unwrap().set_action(action),
                 2=>self.block(action,&mut asm,body,scope,&mut 0)?,
-                3=>code=Some(self.b.code(std::mem::take(&mut asm))),
+                3=>code=Some(crate::expr::finish(&mut self.b,std::mem::take(&mut asm))),
                 4=>for (pc,_) in &mut self.sites.as_mut().unwrap().writes[first..] {
                     *pc=cl_ffi::cl_expressions_write_pc(action.0,u32::try_from(*pc).expect("unrelocated PC")).unwrap();
                 }

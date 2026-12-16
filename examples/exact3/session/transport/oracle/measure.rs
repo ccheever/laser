@@ -35,24 +35,64 @@ fn path(bytes: &[u8]) -> &Path {
 
 fn compare_pages(a: &[u8], b: &[u8], step: usize) -> bool {
     let mut scan = k::SesTransportRoot::default();
+    let mut choice = k::SesRootCheck::default();
+    let done = k::SesCompletion::default();
     for _ in 0..=a.len() + b.len() + 1 {
         let x = &a[scan.left.at as usize..];
         let y = &b[scan.right.at as usize..];
         let u = step.min(x.len());
         let v = (1 + step % 3).min(y.len());
-        match k::ses_under_root(
+        match k::ses_transport_root_step(
             &mut scan,
+            &mut choice,
+            &done,
             &x[..u],
             &y[..v],
             u == x.len(),
             v == y.len(),
-            true,
         )
         .unwrap()
         {
-            1 => return true,
+            1 => {
+                assert_eq!(choice.request.op, 0, "{a:?} {b:?}");
+                return choice.contained;
+            }
             2 => continue,
-            3 => return false,
+            3 => {
+                let ticket = choice.request;
+                assert_eq!(ticket.op, 3, "{a:?} {b:?}");
+                // Complete independent copies of this miss with a hit,
+                // another miss and a failed lookup carrying matching bytes.
+                for (root, status) in [(b, 0), (a, 0), (b, 1)] {
+                    let mut state = choice;
+                    let mut cursor = scan;
+                    let reply = k::SesCompletion {
+                        session: ticket.session,
+                        epoch: ticket.epoch,
+                        serial: ticket.serial,
+                        resource: ticket.resource,
+                        status,
+                        ..Default::default()
+                    };
+                    let answer = k::ses_transport_root_step(
+                        &mut cursor,
+                        &mut state,
+                        &reply,
+                        root,
+                        b,
+                        true,
+                        true,
+                    )
+                    .unwrap();
+                    let expected = status == 0 && path(b).starts_with(path(root));
+                    assert_eq!(
+                        (answer, state.contained, state.request.op),
+                        (expected as u32, expected, 0),
+                        "{a:?} {b:?} {root:?} {status}"
+                    );
+                }
+                return false;
+            }
             code => panic!("unexpected {code} at {a:?} {b:?}"),
         }
     }
@@ -70,6 +110,7 @@ fn generated() {
             b.splice(0..0, a.iter().copied());
         }
         let expected = path(&b).starts_with(path(&a));
+        assert_eq!(k::ses_under_root(&a, &b).unwrap(), expected, "{a:?} {b:?}");
         assert_eq!(
             compare_pages(&a, &b, 1 + next(&mut seed) % 7),
             expected,

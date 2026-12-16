@@ -40,9 +40,9 @@ pub fn gds_sort_by_key(keys: Slice[u64], edit pairs, edit merge: Slice[u64], edi
 		return gdss_status(code: 0, n:, pairs: 0, slots: 0)
 	if pairs.len<2*n or merge.len<2*n or destination.len<n: return gdss_status(code: 8, n:, pairs: 2*n, slots: n)
 	let used=pairs.take_mut(2*n)
-	let fill=gdss_fill(keys:, edit pairs: used)
+	if not gdss_fill(keys:, edit pairs: used): return gdss_status(code: 9, n:, pairs: 0, slots: 0)
 	if not gd_sort(edit values: used, edit scratch: merge.take_mut(2*n), reverse_equal: fault==1): return gdss_status(code: 9, n:, pairs: 0, slots: 0)
-	let done=gdss_destination(pairs: used, edit destination:, n:)
+	if not gdss_destination(pairs: used, edit destination:, n:): return gdss_status(code: 9, n:, pairs: 0, slots: 0)
 	return gdss_status(code: 0, n:, pairs: 0, slots: 0)
 
 pub fn gds_order_begin() -> GdsOrder:

@@ -1,0 +1,24 @@
+fn loc_prefix_read(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let w=loc_read(edit a: a, s: s)
+  if loc_failed(a): return 0
+  if loc_get(a: a, p: w, i: 2)!=0: return loc_error(edit a: a, code: 2, detail: b"context query", fix: b"put context in the path prefix for this candidate")
+  let path=loc_get(a: a, p: w, i: 0)
+  if loc_at(a: a, s: path, i: 0, b: b"/in/", fold: false):
+    var i: u32=4
+    while i<loc_len(a: a, s: path):
+      if loc_at(a: a, s: path, i: i, b: b"/at/", fold: false): break
+      i+=1
+    if i==loc_len(a: a, s: path): return loc_error(edit a: a, code: 2, detail: b"context prefix", fix: b"write /in/encoded-context/at/destination")
+    let _=loc_set(edit a: a, p: w, i: 2, v: loc_decode(edit a: a, s: loc_sub(edit a: a, s: path, i: 4, end: i), plus: false, mode: 0))
+    let _=loc_set(edit a: a, p: w, i: 0, v: loc_sub(edit a: a, s: path, i: i+3, end: loc_len(a: a, s: path)))
+  return w
+
+fn loc_prefix_write(edit a: Slice[u32], w: u32) -> u32:
+  facets no_gc, fuel
+  let c=loc_get(a: a, p: w, i: 2)
+  if c!=0:
+    let prefix=loc_concat(edit a: a, s: loc_lit(edit a: a, b: b"/in/"), t: loc_encode(edit a: a, s: c, mode: 0))
+    let _=loc_set(edit a: a, p: w, i: 0, v: loc_concat(edit a: a, s: loc_concat(edit a: a, s: prefix, t: loc_lit(edit a: a, b: b"/at")), t: loc_get(a: a, p: w, i: 0)))
+    let _=loc_set(edit a: a, p: w, i: 2, v: 0)
+  return loc_write(edit a: a, w: w)

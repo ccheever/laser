@@ -90,3 +90,19 @@ view for a subject, the four scoped active-access sets, slot owners
 and the form, drawing and world admission bits. Slot owners are
 currently a separate one-based slice. The shared Code struct gives
 initializers but does not expose a slot's owning arm.
+
+height_drag.rs imports web_view_up, web_view_binding, web_view_literal,
+web_view_handler and web_view_baked_arm. It needs scoped finite CSS
+values, active inclusion and length liveness, gesture facts, projected
+style names and easing text. These are outside the shared view. The
+adapter still constructs a ranged diagnostic using provenance.
+
+### Verification on the shared plan view
+
+At 03cc742837 with windows at ed6e3fbcc8, oracle.join.assemble accepted
+all 42 directories in GROUPS.tsv and added shared as a peer. The
+691-source unit verified with Lean on both targets, 43,842 approvals
+of 63,098 checks. This resolves the images import failure recorded
+above. The separate web/motion crate is outside that selection. The lead
+confirmed at aa4e82d684 that no group remains held.
+The windows color and num vendor hold no longer applies.

@@ -1,0 +1,150 @@
+fn cp_styles_eq_ascii(a,b:Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		var x=a[i]
+		var y=b[i]
+		if x>=65 and x<=90: x+=32
+		if y>=65 and y<=90: y+=32
+		if x!=y: return false
+	return true
+
+fn cp_styles_generic(a:Slice[u8]) -> u32:
+	if cp_styles_eq_ascii(a:,b:b"system-ui") or cp_styles_eq_ascii(a:,b:b"-apple-system"): return 0
+	if cp_styles_eq_ascii(a:,b:b"ui-sans-serif"): return 1
+	if cp_styles_eq_ascii(a:,b:b"sans-serif"): return 2
+	if cp_styles_eq_ascii(a:,b:b"ui-serif"): return 3
+	if cp_styles_eq_ascii(a:,b:b"serif"): return 4
+	if cp_styles_eq_ascii(a:,b:b"ui-monospace"): return 5
+	if cp_styles_eq_ascii(a:,b:b"monospace"): return 6
+	if cp_styles_eq_ascii(a:,b:b"ui-rounded"): return 7
+	return 0xffffffff
+
+fn cp_styles_numeric_stack(word:Slice[u8]) -> u32:
+	var start:u32=0
+	if word.len!=0 and word[0]==35: start=1
+	if start<word.len and word[start]==43: start+=1
+	if start==word.len: return 0xffffffff
+	var index:u32=0
+	for i in start..<word.len:
+		let c=as_u32(word[i])
+		if c<48 or c>57: return 0xffffffff
+		index=index*10+(c-48)
+		if index>65535: return 0xffffffff
+	return index
+
+// 0..7 are built-ins. A larger member indexes the family table at id-8.
+fn cp_styles_member(pool:Slice[u8], families:Slice[u32], id:u32, word:Slice[u8]) -> bool:
+	if id<8 or id-8>=families.len/2: return false
+	let i=(id-8)*2
+	let head=pool.take(families[i+1])
+	return cp_styles_eq_ascii(a:head.tail(families[i]),b:word)
+
+fn cp_styles_fallback(pool:Slice[u8], families,ends,members:Slice[u32], word:Slice[u8]) -> u32:
+	var id:u32=0xffffffff
+	for i in 0..<families.len/2:
+		if cp_styles_member(pool:,families:,id:i+8,word:):
+			id=i+8
+			break
+	if id==0xffffffff: return id
+	var first:u32=0xffffffff
+	var at:u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		for j in at..<end:
+			if members[j]==id:
+				if j==at: return i
+				if first==0xffffffff: first=i
+		at=end
+	return first
+
+fn cp_styles_part_end(s:Slice[u8], start:u32) -> u32:
+	var quote:u8=0
+	for i in start..<s.len:
+		let c=s[i]
+		if quote!=0:
+			if quote==c: quote=0
+		else if c==34 or c==39: quote=c
+		else if c==44: return i
+	return s.len
+
+// Re-scan the list against each stack to avoid retaining a variable
+// number of parts. Fallback is computed on the first pass alone.
+fn cp_styles_stack_pass(s,pool:Slice[u8], families,ends,members:Slice[u32], stack:u32, edit fallback:u32) -> bool:
+	facets no_gc, fuel
+	var cursor:u32=0
+	if stack!=0: cursor=ends[stack-1]
+	let base=cursor
+	let limit=ends[stack]
+	var start:u32=0
+	var same=true
+	while start<s.len:
+		let end=cp_styles_part_end(s:,start:)
+		let head=s.take(end)
+		let trim=cp_styles_trim(head.tail(start))
+		var lo=start+as_u32(trim)
+		var hi=start+as_u32(trim>>32)
+		start=end
+		if start<s.len: start+=1
+		if lo==hi: continue
+		let quoted=hi-lo>=2 and (s[lo]==34 or s[lo]==39) and s[hi-1]==s[lo]
+		if quoted:
+			let text=s.take(hi-1)
+			let part=cp_styles_trim(text.tail(lo+1))
+			hi=lo+1+as_u32(part>>32)
+			lo=lo+1+as_u32(part)
+			if lo==hi: continue
+		let prefix=s.take(hi)
+		let word=prefix.tail(lo)
+		var generic:u32=0xffffffff
+		if not quoted: generic=cp_styles_generic(word)
+		if stack==0 and fallback==0xffffffff:
+			if generic!=0xffffffff: fallback=generic
+			else: fallback=cp_styles_fallback(pool:,families:,ends:,members:,word:)
+		if cursor==limit: same=false
+		else:
+			if generic!=0xffffffff:
+				if members[cursor]!=generic: same=false
+			else if not cp_styles_member(pool:,families:,id:members[cursor],word:): same=false
+			cursor+=1
+		if not same and stack!=0: return false
+	return same and cursor==limit and cursor!=base
+
+@export_abi
+pub fn cp_styles_stack(text,pool:Slice[u8], families,ends,members:Slice[u32]) -> u32:
+	if ends.len==0 or families.len%2!=0: return 0xffffffff
+	let trim=cp_styles_trim(text)
+	if trim==CP_STYLES_MISS: return 0xffffffff
+	let head=text.take(as_u32(trim>>32))
+	let s=head.tail(as_u32(trim))
+	let index=cp_styles_numeric_stack(s)
+	if index!=0xffffffff:
+		if index<ends.len: return index
+		return 0xffffffff
+	for i in 0..<families.len/2:
+		let lo=families[i*2]
+		let hi=families[i*2+1]
+		if lo>hi or hi>pool.len: return 0xffffffff
+		let part=pool.take(hi)
+		if base_validate(part.tail(lo))!=as_u64(hi-lo): return 0xffffffff
+	var prev:u32=0
+	for i in 0..<ends.len:
+		if ends[i]<prev or ends[i]>members.len: return 0xffffffff
+		prev=ends[i]
+	if prev!=members.len: return 0xffffffff
+	for i in 0..<members.len:
+		if members[i]>=8+families.len/2: return 0xffffffff
+	var fallback:u32=0xffffffff
+	for i in 0..<ends.len:
+		if cp_styles_stack_pass(s:,pool:,families:,ends:,members:,stack:i,edit fallback:): return i&65535
+	if fallback<ends.len: return fallback&65535
+	return 0xffffffff
+
+@export_abi
+pub fn cp_family(pool:Slice[u8], rows:Slice[u32], name:Slice[u8], families,ends,members:Slice[u32]) -> u64:
+	let k=cp_styles_find(pool:,rows:,name:)
+	if k==0xffffffff or rows[k+6]!=6 or rows[k+7]!=0 or rows[k+4]!=rows[k+5]: return CP_STYLES_MISS
+	let lo=rows[k+2]
+	let hi=rows[k+3]
+	let head=pool.take(hi)
+	if cp_styles_stack(text:head.tail(lo),pool:,families:,ends:,members:)==0xffffffff: return CP_STYLES_MISS
+	return cp_styles_span(lo:,hi:)

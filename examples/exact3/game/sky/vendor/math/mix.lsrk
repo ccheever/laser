@@ -1,0 +1,18 @@
+// The gm_exact_* functions are generated in K from shaders/*.def.
+pub fn gm_lerp(a, b, t: f32) -> f32:
+	return gm_exact_lerp(a:, b:, t:)
+
+pub fn gm_weight(t: f32) -> u32:
+	return gm_exact_colour_weight(t)
+
+pub fn gm_colour_channel(a, b, w: u32) -> u32:
+	return gm_exact_colour_channel(a:, b:, w:)
+
+pub fn gm_channel(a, b: u8, t: f32) -> u8:
+	return as_u8(gm_colour_channel(a: as_u32(a), b: as_u32(b), w: gm_weight(t)))
+
+pub fn gm_colour(a, b: u32, t: f32) -> u32:
+	return gm_exact_colour(a:, b:, t:)
+
+pub fn gm_pose_mix(a, b, t: f32) -> f32:
+	return gm_exact_pose_mix(a:, b:, t:)

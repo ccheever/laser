@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+pictures.lsrk	27	1	true	false	refused	77	d.overflow=true
+pictures.lsrk	31	1	true	false	refused	66	d.valid=true
+pictures.lsrk	47	1	<	<=	SURVIVED	86	if x<d.left: d.left=x
+pictures.lsrk	50	1	<	<=	refused	14	for j in 0..<4:
+pictures.lsrk	63	1	==	!=	refused	94	if attach and during==1 and losses==1 and not interleaved: return 6
+pictures.lsrk	63	1	and	or	refused	114	if attach and during==1 and losses==1 and not interleaved: return 6
+pictures.lsrk	66	1	site==0	false	refused	85	if site==0: return 1
+pictures.lsrk	72	1	==	!=	refused	112	if (site==4 and not shown) or (site==6 and shown): return 5

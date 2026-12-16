@@ -42,7 +42,7 @@ is recorded as a skip. New evidence stays under CARGO_TARGET_DIR.
 The measured run was on macOS arm64. Linux was not rerun here.
 
 [Evidence](evidence.json) records 22 tests on all three K arms,
-26 refused mutations, 46 integration passes and 0 ignored.
+27 refused mutations, 46 integration passes and 0 ignored.
 Both targets passed Lean verification and both Wasm traces ran.
 
 ## Round 2
@@ -58,8 +58,8 @@ use `gdur_`, `Gdur` and `GDUR_` to avoid gpu/device.
 The extra K tests cover the upper-case alphabet edge, full-length
 and short output buffers, failed clone, reset on reopen, invalid codes,
 list preflight and the packed adapter fields. The owner smoke test
-includes an allocation failure and retry in each arena. Under N7 the
-adapter still uses a store-sized output buffer for reads. A value of
+includes an allocation failure and retry in each arena. At round 2 the
+adapter used a store-sized output buffer for reads. Round 3 removes it. A value of
 4 GiB or more can produce Quota before Name for an invalid short name.
 This size lies outside the u32 loan model.
 
@@ -91,3 +91,40 @@ branches overwrite it. The survivor list now names the current location.
 Four additional seeded checks cover request ordering, stale tickets,
 releasing a failed request and the length returned for a short buffer.
 The full run also passed the archive consumer test in all three arms.
+
+## Round 3
+
+**C2 and N3.** The check regenerates the hashes and counts from the
+joined source under K_PIN, checks every requested test entry for
+completion and compares the new report to the committed evidence.
+Stale pins, joins, proof totals or required counts cause a nonzero exit
+after all stages. The fresh report stays in the build directory.
+The host and optional suites are recorded separately.
+
+**C4.** The [adapter probes](oracle/adapter/generated.rs) link the
+staged adapter beside the original crate. A separate instrumented build
+counts calls inside the emitted K entries. Each probe first supplies
+the correct Rust answer without calling K and requires rejection.
+It then requires equal results and a call to the named entry during
+the operation. The test also checks that every declared K entry was
+probed. The normal Cargo tests and native and Wasm replays use the
+unmodified build. The seeded generator prints the first differing
+case and input. See rungs.3.adapter in [evidence](evidence.json).
+
+**C3.** At 03cc742837, joining store.lsrk before store_test.lsrk
+reproduces 8ab9fc0b. Reversing the pair reproduces the audit's 6bc28766.
+Forward calls change the Lean counts. The same commit gave both hashes.
+The join now sets LC_ALL=C before expanding the filenames.
+
+**C5 and N7.** The old Debug derive exposed the backing address and
+metadata words. gdur_inspect walks the occupied K rows. The adapter
+lends their names and values and the decoded schedule to Rust's standard
+formatter. The side-by-side test covers the reported put, empty and
+multi-row stores, each stop and seed, targeted indices, clone, reopen,
+pretty and hex output. The inspect-value mutation must fail. A get or
+names request now uses K's short-loan reply to size its output exactly.
+
+The generated tests compare a million names and a million quota messages.
+The 3214567e sweep rejected all 40 sampled edits of the changed ABI.
+The 335a4d45 session sweep and the unchanged implementation results
+from 378c10b8 above stand.

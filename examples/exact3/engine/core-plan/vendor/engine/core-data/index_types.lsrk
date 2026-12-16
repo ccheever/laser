@@ -1,0 +1,35 @@
+// A Plan index and live capability have separate lifetimes from the
+// outbox. No row holds a Rust address.
+pub record CdBinding:
+	key: u64
+	ordinal: u32
+
+pub record CdIssuer:
+	ticket: u64
+	session: u64
+	slot: u32
+	generation: u32
+	owner_kind: u32
+	scope_kind: u32
+	lineage: u64
+	operation: u64
+	category: u32
+	sequential: u32
+	sequence: u64
+
+pub record CdDestination:
+	kind: u32
+	index: u64
+	member_or_source: u64
+	has_fetch: u32
+	fetch: u64
+
+pub record CdLive:
+	identity: CdIssuer
+	target: CdDestination
+
+pub record CdMemberKey:
+	start: u32
+	size: u32
+	id: u32
+	seen: bool

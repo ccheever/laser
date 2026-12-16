@@ -67,7 +67,7 @@ def pointer(code,read,swapped,capture):
                 let len=k::web_viewport_style(f,text.as_bytes()).unwrap();
                 Some(text[..usize::try_from(len).ok()?].to_owned())
 """+code[b:]
-        a=code.index('    for (id, value) in baked')
+        a=code.index('    fn references(plan:')
         b=code.index('\n}',a)+2
         code=code[:a]+read('bake.rs')+code[b:]
         data+=read('choices.rs')

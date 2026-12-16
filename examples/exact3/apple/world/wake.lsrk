@@ -1,0 +1,26 @@
+from "types.lsrk" import AwWakeRequest, AwResize
+
+// The driver lends two opaque C targets. Context zero is a valid payload.
+// Only the final Arc drop may request the second slot.
+@export_abi
+pub fn aw_wake(context: u64, signal, release, closing: bool) -> AwWakeRequest:
+	if closing:
+		if release: return AwWakeRequest(context:, slot: 2)
+	else if signal:
+		return AwWakeRequest(context:, slot: 1)
+	return AwWakeRequest(context: 0, slot: 0)
+
+// 1 set the drawable size on the main thread, 2 forward the notice,
+// 0 leave the session alone. Preserve the scale supplied by the caller.
+@export_abi
+pub fn aw_resize_request(edit resize: AwResize, has_layer, main_thread, sized: bool) -> u32:
+	if resize.stage==0:
+		if resize.width==0 or resize.height==0: return 0
+		if has_layer:
+			if not main_thread: return 0
+			resize.stage=1
+			return 1
+	else if resize.stage!=1 or not sized:
+		return 0
+	resize.stage=2
+	return 2

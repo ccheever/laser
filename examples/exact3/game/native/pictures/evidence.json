@@ -1,0 +1,323 @@
+{
+  "crate": "game/native/pictures",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    [
+      "$LASER --version",
+      0
+    ],
+    [
+      "rustc --version",
+      0
+    ],
+    [
+      "$LASER build $WORK/pictures.lsrk --release --lean --emit-abi $WORK/abi",
+      0
+    ],
+    [
+      "llvm-ar rcs $WORK/libtinypictures.a $WORK/port.o",
+      0
+    ],
+    [
+      "$LASER build $WORK/pictures.lsrk --release --lean --target=wasm32 -o $WORK/pictures.wasm",
+      0
+    ],
+    [
+      "cargo build --locked --offline --manifest-path $RUST_TREE/game/Cargo.toml -p exact-game-native-pictures --lib --message-format=json",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/oracle -L dependency=$CARGO_TARGET_DIR/debug --extern exact_game_native_pictures=$CARGO_TARGET_DIR/debug/libexact_game_native_pictures.rlib",
+      0
+    ],
+    [
+      "$WORK/oracle",
+      0
+    ],
+    [
+      "$LASER build $WORK/vectors.lsrk --release --lean --target=wasm32 -o $WORK/vectors.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/vectors.wasm",
+      0
+    ],
+    [
+      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000 --native-timeout-ms 3600000",
+      0
+    ],
+    [
+      "$LASER build $WORK/fault0.lsrk --release --lean --target=wasm32 -o $WORK/fault0.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault0.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault1.lsrk --release --lean --target=wasm32 -o $WORK/fault1.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault1.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault2.lsrk --release --lean --target=wasm32 -o $WORK/fault2.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault2.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault3.lsrk --release --lean --target=wasm32 -o $WORK/fault3.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault3.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault4.lsrk --release --lean --target=wasm32 -o $WORK/fault4.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault4.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault5.lsrk --release --lean --target=wasm32 -o $WORK/fault5.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault5.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault6.lsrk --release --lean --target=wasm32 -o $WORK/fault6.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault6.wasm",
+      1
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/generated.rs -o $WORK/generated -O -C debug-assertions=no -C overflow-checks=yes -L native=$WORK -l static=tinypictures",
+      0
+    ],
+    [
+      "$WORK/generated yes",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/generated.rs -o $WORK/generated -O -C debug-assertions=yes -C overflow-checks=no -L native=$WORK -l static=tinypictures",
+      0
+    ],
+    [
+      "$WORK/generated no",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/adapter/probe.rs -o $WORK/probe -L native=$WORK -l static=tinypictures",
+      0
+    ],
+    [
+      "$WORK/probe",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/adapter/renew.rs -o $WORK/renew -L native=$WORK -l static=tinypictures",
+      0
+    ],
+    [
+      "$WORK/renew",
+      0
+    ],
+    [
+      "xcrun --sdk macosx metal --version",
+      1
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/isolation.rs -o $WORK/isolation --test",
+      0
+    ],
+    [
+      "$WORK/isolation",
+      0
+    ],
+    [
+      "cargo build --locked --offline --manifest-path $RUST_TREE/game/Cargo.toml -p exact-game-native-pictures --lib --message-format=json",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/controls/probe.rs -o $WORK/controls/probe -L native=$WORK -l static=tinypictures",
+      0
+    ],
+    [
+      "TINY_SITE= $WORK/controls/probe",
+      0
+    ],
+    [
+      "TINY_SITE=gnp_diff_0 $WORK/controls/probe",
+      0
+    ],
+    [
+      "TINY_SITE=gnp_diff_0 TINY_RESTORE=1 $WORK/controls/probe",
+      0
+    ],
+    [
+      "TINY_SITE=gnp_fault_1 $WORK/controls/probe",
+      0
+    ],
+    [
+      "TINY_SITE=gnp_fault_1 TINY_RESTORE=1 $WORK/controls/probe",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/controls/renew.rs -o $WORK/controls/renew -L native=$WORK -l static=tinypictures",
+      0
+    ],
+    [
+      "TINY_SITE= $WORK/controls/renew",
+      0
+    ],
+    [
+      "TINY_SITE=gn_vulkan_due_0 $WORK/controls/renew",
+      101
+    ],
+    [
+      "TINY_SITE=gn_vulkan_due_0 TINY_RESTORE=1 $WORK/controls/renew",
+      0
+    ]
+  ],
+  "counts": {
+    "lean_approved": 16,
+    "sites": 46,
+    "residual": 30,
+    "vector_bytes": 50616,
+    "wasm": 22,
+    "laser_test": 22,
+    "refused_mutations": 7,
+    "support_comparison": 1,
+    "renewal_comparisons": 120,
+    "adapter_entries": 3,
+    "correct_answer_bypasses_refused": 3,
+    "rust_passed": 2,
+    "rust_ignored": 0
+  },
+  "tests": {
+    "directory tests extracted from both.rs": {
+      "passed": 2,
+      "ignored": 0
+    }
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "laser_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "vector_sha256": "cc35d3db9123c808d4e483636687815c77e94488a86b193259ccbc6b3a94e636",
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "rgba_by_overflow_checks": {
+    "yes": {
+      "refused": 237908,
+      "valid": 759161,
+      "overflow": 2931
+    },
+    "no": {
+      "refused": 237908,
+      "valid": 762092,
+      "overflow": 0
+    }
+  },
+  "platform": "error: error: cannot execute tool 'metal' due to missing Metal Toolchain; use: xcodebuild -downloadComponent MetalToolchain",
+  "controlled_sites": [
+    "probe/gnp_diff_0",
+    "probe/gnp_fault_1",
+    "renew/gn_vulkan_due_0"
+  ],
+  "trace": {
+    "commands": [
+      [
+        "$LASER build $EXT/trace.lsrk --release --lean --emit-abi $EXT/abi --static-lib $EXT/libtrace.a",
+        0
+      ],
+      [
+        "rustc --edition=2021 -O -C overflow-checks=yes --cfg linked oracle/trace.rs -L native=$EXT -l static=trace -o $EXT/compare",
+        0
+      ],
+      [
+        "$EXT/compare",
+        0
+      ],
+      [
+        "$LASER build $EXT/cases.lsrk --release --lean --target=wasm32 -o $EXT/cases.wasm",
+        0
+      ],
+      [
+        "node ../../web/store/oracle/replay.mjs $EXT/cases.wasm",
+        0
+      ],
+      [
+        "$LASER test $EXT/cases.lsrk --json --native-timeout-ms 3600000",
+        0
+      ]
+    ],
+    "lean_approved": 15,
+    "sites": 24,
+    "residual": 9,
+    "generated": 1000000,
+    "laser_test": 3,
+    "wasm": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "sha256": "10ea37f218c4d947482007c6e932ec0743d96cdb5b66ec14260707e52ef8d972"
+  },
+  "window": {
+    "commands": [
+      [
+        "$LASER build $EXT/window.lsrk --release --lean --emit-abi $EXT/abi --static-lib $EXT/libwindow.a",
+        0
+      ],
+      [
+        "rustc --edition=2021 -O -C overflow-checks=yes --cfg linked oracle/window.rs -L native=$EXT -l static=window -o $EXT/compare",
+        0
+      ],
+      [
+        "$EXT/compare",
+        0
+      ],
+      [
+        "$LASER build $EXT/cases.lsrk --release --lean --target=wasm32 -o $EXT/cases.wasm",
+        0
+      ],
+      [
+        "node ../../web/store/oracle/replay.mjs $EXT/cases.wasm",
+        0
+      ],
+      [
+        "$LASER test $EXT/cases.lsrk --json --native-timeout-ms 3600000",
+        0
+      ]
+    ],
+    "lean_approved": 2,
+    "sites": 2,
+    "residual": 0,
+    "generated": 1000000,
+    "laser_test": 26,
+    "wasm": 26,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "sha256": "ba8f012048f42bc2e9c7de7b40f641201ea4a8c6f3f7f7c29291570c7741cb42"
+  }
+}

@@ -33,6 +33,8 @@ def replacements(m,changes):
     for marker,body in changes.items():t=sub(t,marker,body)
     return t
 write('lib',read('lib')+'\nmod bridge;\n')
+# A separate test binary, so the original suites keep their counts.
+shutil.copyfile(here/'reason_serde.rs',s/'overlay/location/tests/k_reason_serde.rs')
 shutil.copyfile(here/'bridge.rs',out/'bridge.rs')
 shutil.copyfile(here/'frames.rs',out/'frames.rs')
 # Refusal::fix is &'static str. Intern only constants present in the K source.
@@ -61,6 +63,9 @@ t=replacements('model',{
         let r=crate::bridge::call(57,&crate::bridge::tree(&v),self.config())?;Ok(r.tree(r.1))''',
  '    pub fn validate(':'crate::bridge::call(63,&crate::bridge::tree(value),self.config()).map(|_|())',
 })
+derive='#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]\npub enum Reason'
+assert t.count(derive)==1
+t=t.replace(derive,'#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum Reason')
 t=t.replace("struct RouteIndex<'a> {","struct RouteIndex<'a> {\n    config:String,").replace('pub struct StaticPages(Arc','pub struct StaticPages(pub(crate) Arc')
 t=t.replace("    pub fn rows(&self)",'''    pub(crate) fn config(&self)->&str {&self.index.config}
     pub(crate) fn record(&self,_r:&crate::bridge::Reply) {

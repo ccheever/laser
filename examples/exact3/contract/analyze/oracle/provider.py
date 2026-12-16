@@ -2,6 +2,7 @@
 import hashlib
 import json
 import shutil
+from native import native
 
 def consumer(root, d, laser, cases, literal, run):
     dest = d/'provider'
@@ -36,7 +37,6 @@ pub fn test_cli_{i}() -> bool:
   if r.status==0: return size==0xffffffff
   return size>0 and size<r.bytes
 """)
-    msg = run(2, laser, 'test', 'use.lsrk', '--target=native64', cwd=dest, log='provider-test.log')
-    assert '3/3 passed' in msg
+    native(run,laser,dest,'use.lsrk','provider-test.log',len(cli))
     results.update(native=len(cli), api_sha256=hashlib.sha256(api).hexdigest())
     return results

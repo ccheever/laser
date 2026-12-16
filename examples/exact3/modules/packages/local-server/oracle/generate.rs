@@ -72,6 +72,52 @@ fn reverse_query() -> usize {
     map.len()
 }
 
+// A separate stream keeps the parser corpus stable. Bind refusals use
+// out-of-range inputs or an unknown host, so the handle stays empty.
+fn ffi_cases() -> usize {
+    use ls::ffi::*;
+    use std::ptr::null_mut;
+    let mut rng = Rng(0xaa554433);
+    let mut h = exact_local_server_session_create();
+    let mut done = 0;
+    for i in 0..1_000_000 {
+        let live = i % 5 != 0;
+        let handle = if live {h as i64} else {0};
+        let raw = rng.draw();
+        let host = match i % 8 {
+            0 => -1, 1 => 256, 2 => 255, 3 => 3, 4 | 5 => 0,
+            6 => i32::MIN, _ => 3 + (raw % 253) as i32,
+        };
+        let port = match i % 8 {
+            4 => -1, 5 => 65536, _ => i32::from(raw as u16),
+        };
+        let id = rng.draw() as i64;
+        let valid = k::ls_id_ok(id).unwrap();
+        let bind = k::ls_ffi(1, live, true, host, port, true).unwrap();
+        let lookup = k::ls_ffi(2, live, true, 0, 0, valid).unwrap();
+        let close = k::ls_ffi(3, live, true, 0, 0, valid).unwrap();
+        let missing = k::ls_status(false, false, false).unwrap();
+        let status = if lookup == -3 { missing } else { lookup };
+        // SAFETY: the reference ignores the environment and class pointers.
+        // handle is null or our live session. No operation escapes this loop.
+        unsafe {
+            assert_eq!(k::ls_jni(bind, 0).unwrap(),
+                Java_exact_modules_exact_1local_1server_JniLocalServerBridge_nativeBindLoopback(
+                    null_mut(), null_mut(), handle, host, port), "{live} {host} {port}");
+            assert_eq!(k::ls_jni(status, 0).unwrap() as i32,
+                Java_exact_modules_exact_1local_1server_JniLocalServerBridge_nativeListenerPort(
+                    null_mut(), null_mut(), handle, id), "{live} {id}");
+            assert_eq!(if close == -4 { missing } else { close },
+                Java_exact_modules_exact_1local_1server_JniLocalServerBridge_nativeCloseListener(
+                    null_mut(), null_mut(), handle, id), "{live} {id}");
+        }
+        assert_eq!(valid, u64::try_from(id).is_ok());
+        done += 1;
+    }
+    unsafe { exact_local_server_session_destroy(&mut h) };
+    done
+}
+
 fn main() {
     assert_eq!(k::ls_table(&mut [], 1, 9).unwrap(), 0);
     let mut rng = Rng(0xcafec0ffee);
@@ -95,6 +141,10 @@ fn main() {
             );
         }
         let port = rng.draw() as u16;
+        let listener = port & 1 != 0;
+        let wake = port & 2 != 0;
+        assert_eq!(k::ls_poll(false, false, i % 2 == 0, listener, wake).unwrap(),
+                   reference::readiness(listener, wake));
         let digit = rng.pick(&[
             "", "0", "000", "+", ":", "-", "١", "\r", "\0", "65536", "\u{2000}",
         ]);
@@ -317,6 +367,18 @@ fn main() {
                 }
             }
         }
+        let mut rule = [0; 2];
+        let mut payload = [0; 4];
+        assert!(k::ls_rule(8123, b"/cb", b"n", &mut rule, &mut payload).unwrap());
+        assert_eq!(&payload, b"/cbn");
+        let mut summary = [0; 2];
+        let packed_count = k::ls_callback_params(&head, &rule, &payload, captured, &mut summary,
+                                          &mut tmp, &mut buf, &mut rows).unwrap();
+        assert_eq!(summary[1], 3);
+        let combined = if summary[0] == 0 {
+            k::ls_evaluate(&buf, &rows, packed_count, &payload[3..], &mut fields).unwrap()
+        } else { summary[0] };
+        assert_eq!(combined, status, "{head:?}");
         let code = k::ls_outcome(3, status, true).unwrap();
         let end = k::ls_reply(code, &mut buf).unwrap() as usize;
         assert_eq!(
@@ -326,7 +388,7 @@ fn main() {
         );
         count += 1;
     }
-    println!("{count} {}", reverse_query());
+    println!("{count} {} {}", reverse_query(), ffi_cases());
 }
 
 include!("common.inc");

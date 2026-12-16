@@ -1,0 +1,123 @@
+// The generation is field 1 of split("generation "), bounded by the
+// next semicolon. Bind the original reducer bytes, including shape.rs.
+fn lc_reduce_hash(s: Slice[u8], edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	var hash: FixedArray[u8, 32]=fixed_new()
+	if not lc_captures_hex(bytes: s, edit dst: hash.as_mut_slice()): return false
+	return lcl_add(s: hash.as_slice(), edit dst:, edit pos:)
+
+@export_abi
+pub fn lc_reduce_binding(ledger, reducer, rules, captures: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let end=as_u32(lcl_line(s: captures, offset: 0))
+	let head=captures.take(end)
+	let key=b"generation "
+	let at=base_find(s: head, needle: key, start: 0)
+	if at<0: return -2
+	let begin=as_u32(at)+key.len
+	let repeated=base_find(s: head, needle: key, start: begin)
+	var stop=begin
+	while stop<end and head[stop]!=59 and as_i64(stop)!=repeated: stop+=1
+	var pos: FixedArray[u32, 2]=fixed_new()
+	let _=lcl_add(s: b"ledger ", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lc_reduce_hash(s: ledger, edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: b"; reducer ", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lc_reduce_hash(s: reducer, edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: b"; rules ", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lc_reduce_hash(s: rules, edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: b"; generation ", edit dst:, edit pos: pos.as_mut_slice())
+	if not lcl_add(s: head.tail(begin).take(stop-begin), edit dst:, edit pos: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])
+
+fn lc_reduce_differs(row: Slice[u8], edit seed: Slice[u64]) -> bool:
+	facets fuel
+	let one=lcl_tab(s: row, start: 0)
+	if one==row.len: return false
+	let two=lcl_tab(s: row, start: one+1)
+	if two==row.len: return false
+	let end=lcl_tab(s: row, start: two+1)
+	if end-two!=8 or not row.eq_at(two+1,b"differs"): return false
+	return base_integer(s: row.take(one), is_signed: false, edit dst: seed)==0
+
+fn lc_reduce_bad_row(prefix, row: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: FixedArray[u32, 2]=fixed_new()
+	let _=lcl_add(s: prefix, edit dst:, edit pos: pos.as_mut_slice())
+	if not lcl_add(s: row, edit dst:, edit pos: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])
+
+@export_abi
+pub fn lc_reduce_cluster_rows(ledger, body: Slice[u8], edit slots: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(ledger)!=as_u64(ledger.len) or base_validate(body)!=as_u64(body.len): return -2
+	for i in 0..<slots.len: slots[i]=0
+	var differing: u64=0
+	var seed: FixedArray[u64, 1]=fixed_new()
+	var i: u32=0
+	while i<ledger.len:
+		let line=lcl_line(s: ledger, offset: i)
+		let row=ledger.tail(i).take(as_u32(line)-i)
+		if lc_reduce_differs(row:, edit seed: seed.as_mut_slice()):
+			let status=base_map64(edit slots:, key: seed[0], op: 1, value: 0)>>32
+			if status==2: differing+=1
+			if status>=3: return -1
+		i=as_u32(line>>32)
+	var pos: FixedArray[u32, 2]=fixed_new()
+	var total: u64=0
+	var tabs: FixedArray[u32, 5]=fixed_new()
+	i=as_u32(lcl_line(s: body, offset: 0)>>32)
+	while i<body.len:
+		let line=lcl_line(s: body, offset: i)
+		let row=body.tail(i).take(as_u32(line)-i)
+		var start: u32=0
+		for j in 0..<5:
+			let tab=lcl_tab(s: row, start:)
+			tabs[j]=tab
+			if j<4:
+				if tab==row.len: return lc_reduce_bad_row(prefix: b"a cluster row has too few fields: ", row:, edit dst:)
+				start=tab+1
+		if base_integer(s: row.take(tabs[0]), is_signed: false, edit dst: seed.as_mut_slice())!=0: return lc_reduce_bad_row(prefix: b"bad count: ", row:, edit dst:)
+		total=total+%seed[0]
+		let at=tabs[1]+1
+		if base_integer(s: row.tail(at).take(tabs[2]-at), is_signed: false, edit dst: seed.as_mut_slice())!=0: return lc_reduce_bad_row(prefix: b"bad seed: ", row:, edit dst:)
+		let found=base_map64(edit slots:, key: seed[0], op: 0, value: 0)>>32
+		if found!=1:
+			let _=lcl_add(s: b"representative seed ", edit dst:, edit pos: pos.as_mut_slice())
+			let _=lcl_uint(value: seed[0], edit dst:, edit pos: pos.as_mut_slice())
+			if not lcl_add(s: b" does not differ in the ledger", edit dst:, edit pos: pos.as_mut_slice()): return -1
+			return as_i64(pos[0])
+		if tabs[4]==start:
+			let _=lcl_add(s: b"cluster of seed ", edit dst:, edit pos: pos.as_mut_slice())
+			let _=lcl_uint(value: seed[0], edit dst:, edit pos: pos.as_mut_slice())
+			if not lcl_add(s: b" has no rule or `unattributed`", edit dst:, edit pos: pos.as_mut_slice()): return -1
+			return as_i64(pos[0])
+		i=as_u32(line>>32)
+	if total==differing: return 0
+	let _=lcl_add(s: b"the clusters hold ", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_uint(value: total, edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: b" cases; the ledger has ", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_uint(value: differing, edit dst:, edit pos: pos.as_mut_slice())
+	if not lcl_add(s: b" differing", edit dst:, edit pos: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])
+
+@export_abi
+pub fn lc_reduce_verify_clusters(file, ledger, binding: Slice[u8], edit slots: Slice[u64], edit work: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(file)!=as_u64(file.len) or base_validate(binding)!=as_u64(binding.len): return -2
+	let at=base_find(s: file, needle: b"\n", start: 0)
+	if at<0: return lc_ranges_copy(s: b"the cluster file has no header", edit dst:)
+	let header=file.take(as_u32(at))
+	let body=file.tail(as_u32(at)+1)
+	var pos: FixedArray[u32, 2]=fixed_new()
+	let _=lcl_add(s: b"# layout corpus clusters; ", edit dst: work, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: binding, edit dst: work, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: b"; body ", edit dst: work, edit pos: pos.as_mut_slice())
+	if not lc_reduce_hash(s: body, edit dst: work, edit pos: pos.as_mut_slice()): return -1
+	let wanted=work.take(pos[0])
+	if base_compare(a: header, b: wanted)==0: return lc_reduce_cluster_rows(ledger:, body:, edit slots:, edit dst:)
+	pos[0]=0
+	let _=lcl_add(s: b"the cluster file is not bound to the current ledger, reducer, rules and captures, or was edited; run `cluster`\n  ", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: header, edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: b"\n  ", edit dst:, edit pos: pos.as_mut_slice())
+	if not lcl_add(s: wanted, edit dst:, edit pos: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])

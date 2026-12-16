@@ -43,6 +43,7 @@ impl Random {
 
 fn main() {
     let (rosters,roster_errors)=generated_rosters();
+    let (composed, composed_errors) = composed_rosters();
     let (mut p, ..) = include!("at_inputs.in");
     let svg_limits=generated_svg(p.clone());
     let (role_cases, role_hits) = generated_access(p.clone());
@@ -248,5 +249,5 @@ fn main() {
         compare!(fields::growing_textarea(&p), k::at_selection_growing_textarea(bindings, d, code, s, t));
         compare!(fields::field_policy(&p), k::at_selection_field_policy(nodes, bindings, events, d, code, s, t));
     }
-    println!("{}", serde_json::json!({"svg_limits":svg_limits,"rosters":rosters,"roster_errors":roster_errors,"plans": 1_000_000, "link_plans":1_000_000, "role_cases":role_cases,"role_hits":role_hits,"row_sets":row_sets, "registries":registries, "registry_errors":registry_errors, "account_queries":consultations, "canvas_errors":canvas_errors, "drawers":drawer_matches, "literals": literals, "absent": 1_000_000-literals}));
+    println!("{}", serde_json::json!({"composed_rosters":composed,"composed_errors":composed_errors,"svg_limits":svg_limits,"rosters":rosters,"roster_errors":roster_errors,"plans": 1_000_000, "link_plans":1_000_000, "role_cases":role_cases,"role_hits":role_hits,"row_sets":row_sets, "registries":registries, "registry_errors":registry_errors, "account_queries":consultations, "canvas_errors":canvas_errors, "drawers":drawer_matches, "literals": literals, "absent": 1_000_000-literals}));
 }

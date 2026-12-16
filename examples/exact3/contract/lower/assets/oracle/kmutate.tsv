@@ -113,3 +113,39 @@ image_page.lsrk	29	1	!=	==	refused	4	if count!=0 or n>=expr.len: return CL_ASSET
 image_page.lsrk	39	1	e.tag==14 or e.tag==15 or e.tag==22	false	refused	3	if e.tag==14 or e.tag==15 or e.tag==22:	3214567e49a7c269f30b969994aa3e2fde1541a2
 image_page.lsrk	42	1	==	!=	refused	3	if e.tag==14: op=1	3214567e49a7c269f30b969994aa3e2fde1541a2
 image_page.lsrk	44	1	e.tag==22	false	refused	4	if e.tag==22: op=4	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_fonts.lsrk	11	1	==	!=	refused	5	if merged[at+8]==0: continue	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_fonts.lsrk	14	1	false	true	refused	4	if start>end or end>data.len or merged[at+2]>1: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_fonts.lsrk	18	1	!=	==	refused	5	let face=PlanFace(source:,weight: merged[at+3],weight_max: merged[at+4],stretch_min: merged[at+5],stretch_max: merged[at+6],italic: merged[at+2]!=0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_fonts.lsrk	26	1	>=	>	SURVIVED	5	if id>=stacks.rows: return CL_ASSETS_ABSENT	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_fonts.lsrk	30	1	==	!=	refused	5	if item.kind.wire>8 or (item.kind.wire==0)==(item.family==CL_NONE): return CL_ASSETS_ABSENT	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_fonts.lsrk	47	1	or	and	refused	4	if row.name.index>=spans.len or part.start>faces.rows or part.len>faces.rows-part.start or part.len>(result.len-4)/8: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_font_builder.lsrk	10	1	not cl_assets_plan_faces(data:,merged:,edit faces:)	true	refused	4	if not cl_assets_plan_faces(data:,merged:,edit faces:): return CL_ASSETS_ABSENT	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_font_builder.lsrk	49	1	ends.len<2 or ends.len>64 or ends.len>result.len	false	refused	4	if ends.len<2 or ends.len>64 or ends.len>result.len: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_font_builder.lsrk	49	1	or	and	refused	3	if ends.len<2 or ends.len>64 or ends.len>result.len: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_font_builder.lsrk	56	1	<	<=	refused	0	for i in 0..<ends.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_font_builder.lsrk	64	1	first!=members.len	true	refused	4	if first!=members.len: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_font_builder.lsrk	64	1	!=	==	refused	4	if first!=members.len: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sounds.lsrk	8	1	result.len<7 or id>=sounds.rows	false	refused	3	if result.len<7 or id>=sounds.rows: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sounds.lsrk	10	1	row.src.index>=spans.len or row.digest.index>=spans.len	true	refused	3	if row.src.index>=spans.len or row.digest.index>=spans.len: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sounds.lsrk	10	1	row.src.index>=spans.len or row.digest.index>=spans.len	false	refused	3	if row.src.index>=spans.len or row.digest.index>=spans.len: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sounds.lsrk	10	1	or	and	refused	3	if row.src.index>=spans.len or row.digest.index>=spans.len: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sounds.lsrk	13	1	!=	==	refused	3	if digest.len!=64: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sounds.lsrk	21	1	true	false	refused	3	return true	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sound_builder.lsrk	10	1	<	<=	refused	3	if ordinal>=ends.len or wav.len<3 or hash.len<64: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sound_builder.lsrk	10	1	ordinal>=ends.len or wav.len<3 or hash.len<64	false	refused	3	if ordinal>=ends.len or wav.len<3 or hash.len<64: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sound_builder.lsrk	14	1	start>end or end>paths.len or wav[2]<1 or wav[2]>2	false	refused	3	if start>end or end>paths.len or wav[2]<1 or wav[2]>2: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sound_builder.lsrk	29	1	false	true	refused	3	if not cl_assets_plan_begin(edit tables:,edit cells:,edit capacity:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sound_builder.lsrk	29	1	not	(removed)	refused	3	if not cl_assets_plan_begin(edit tables:,edit cells:,edit capacity:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_sound_builder.lsrk	36	1	==	!=	refused	3	if id==CL_NONE or not cl_assets_plan_text(text:,edit dst:): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profiles.lsrk	9	1	state.len!=3 or state[0]>state[2] or state[1]>state[2]	true	refused	3	if state.len!=3 or state[0]>state[2] or state[1]>state[2]: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profiles.lsrk	22	1	not	(removed)	refused	3	"if not plan_profiles_append(edit t:,edit cells:,data: b"""",value: row,limit: 3): return CL_NONE"	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profiles.lsrk	38	1	==	!=	refused	4	var b=part.len==src.len	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profiles.lsrk	41	1	<	<=	refused	0	for i in 0..<part.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profiles.lsrk	43	1	and	or	refused	4	if a and name[i]!=x: a=false	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profiles.lsrk	47	1	a	false	refused	2	if a: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profile_builder.lsrk	9	1	==	!=	refused	3	if src.len==0: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profile_builder.lsrk	17	1	intent==0	false	refused	3	if intent==0: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profile_builder.lsrk	18	1	wide	false	refused	3	if wide: return cl_assets_wide_profile(intent:,edit handles:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profile_builder.lsrk	29	1	==	!=	refused	2	if intent==3:	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profile_builder.lsrk	29	1	intent==3	true	refused	2	if intent==3:	3214567e49a7c269f30b969994aa3e2fde1541a2
+plan_profile_builder.lsrk	34	1	id>=t.rows	false	refused	3	if id>=t.rows: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2

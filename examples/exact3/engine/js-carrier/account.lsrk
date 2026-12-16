@@ -1,0 +1,120 @@
+// One slot for the current scope, a high-water key and a packed list of
+// outstanding keys. Capabilities remain opaque door resources, never sent
+// on the worker channel. Keys always increase even across retirement.
+@export_abi
+pub fn jc_scope(hi, lo, generation, login: u64, edit dst: Slice[u64]) -> bool:
+	if dst.len!=4: return false
+	dst[0]=hi
+	dst[1]=lo
+	dst[2]=generation
+	dst[3]=login
+	return true
+
+@export_abi
+pub fn jc_same(a, b: Slice[u64]) -> bool:
+	if a.len!=4 or b.len!=4: return false
+	for i in 0..<4:
+		if a[i]!=b[i]: return false
+	return true
+
+// State is active, next key, owed count and the four scope words.
+// Events query scope (0), settled (1), follow (2), admit an ask (3),
+// install (4), retire (5) or take a new key (6). For admission,
+// 0 drops, 1 starts and 2 reuses. Retirement returns the drop charge.
+@export_abi
+pub fn jc_account(edit state: Slice[u64], event: u32, scope, cap: Slice[u64]) -> u64:
+	requires state.len==7
+	if event==0: return state[0]
+	if event==1:
+		if state[2]==0: return 1
+		return 0
+	if event==2:
+		if state[0]==0 or jc_same(a: state.tail(3), b: scope): return 0
+		return 1
+	if event==3:
+		if not jc_same(a: scope, b: cap): return 0
+		if state[0]==0: return 1
+		if not jc_same(a: state.tail(3), b: scope): return 0
+		return 2
+	if event==4:
+		if state[0]!=0 or scope.len!=4: return 0
+		for i in 0..<4:
+			state[3+i]=scope[i]
+		state[0]=1
+		return 1
+	if event==5:
+		let dropped=state[2]
+		state[0]=0
+		state[2]=0
+		return dropped
+	if state[0]==0 or state[1]==18446744073709551615: return 0
+	state[1]+=1
+	return state[1]
+
+// Append after a send, even on failure. Loss drains the same sequence.
+// Return a one-based capability slot or zero on miss or short loan.
+@export_abi
+pub fn jc_owed(edit state: Slice[u64], edit keys: Slice[u64], append: bool, key: u64) -> u32:
+	requires state.len==7
+	if state[0]==0 or state[2]>as_u64(keys.len): return 0
+	let n=as_u32(state[2])
+	if append:
+		if n==keys.len or key==0 or key!=state[1]: return 0
+		if n!=0 and keys[n-1]>=key: return 0
+		keys[n]=key
+		state[2]+=1
+		return n+1
+	for i in 0..<n:
+		if keys[i]!=key: continue
+		for j in i+1..<n:
+			keys[j-1]=keys[j]
+		state[2]-=1
+		return i+1
+	return 0
+
+// 1 pump, 2 follow, 3 poll answers, 4 deliver, 5 lose, 6 follow,
+// 7 take calls, 8 follow again, 9 next call, 10 dispatch, 11 reap,
+// 12 dispatch a single owner-held call. Only a received answer or a
+// released call moves the pump, including an answer with an unknown key.
+@export_abi
+pub fn jc_pump(edit moved: Slice[u32], op, completion: u32, single: bool) -> u32:
+	requires moved.len==1
+	if op==0:
+		moved[0]=0
+		return 1
+	if op==1 and single: return 12
+	if op==3:
+		if completion==0: return 7
+		moved[0]=1
+		if completion==1: return 4
+		return 5
+	if op==4 or op==5: return 6
+	if op==6: return 3
+	if op==9:
+		if completion==0: return 11
+		moved[0]=1
+		return 10
+	if op==10: return 9
+	if op==11 or op==12: return 0
+	return op+1
+
+// An absent answer receiver must never cause a callback.
+@export_abi
+pub fn jc_wake(sent: bool) -> bool:
+	return sent
+
+// Mark retired handles before joining any. Waiting skips is_finished.
+@export_abi
+pub fn jc_reap(wait, finished: bool) -> u32:
+	if wait: return 2
+	if finished: return 1
+	return 0
+
+// Losing the worker detaches all owed capabilities before retirement.
+// No detached call is charged as a scope drop.
+@export_abi
+pub fn jc_lose(edit state: Slice[u64]) -> u64:
+	requires state.len==7
+	let owed=state[2]
+	state[2]=0
+	return owed

@@ -18,3 +18,8 @@ for(const mode of [0,1,2,3,4,5,6,7,8,9]) {
   assert.equal(new Uint32Array(api.memory.buffer,ptr,1)[0],42)
 }
 console.log("10 Wasm file leases matched")
+for(let mode=0;mode<9;mode++) {
+  assert.equal(api.laser_cs_probe_rows(mode,ptr),0)
+  assert.equal(new Uint32Array(api.memory.buffer,ptr,1)[0],42,"expansion and write mode "+mode)
+}
+console.log("9 Wasm expansion and write leases matched")

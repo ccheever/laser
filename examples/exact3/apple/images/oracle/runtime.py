@@ -116,3 +116,35 @@ def queue_cases():
     for i,_,queued,held in trace:
         lines.append(f'if (aim_enqueue(edit slots: q,edit head:,edit count:)=={i})!={queued} or count!={held}: return false')
     return '\n\t'.join(lines+['return true'])+'\n'
+
+def floats(run,work,tree,n):
+    from adapter.install import install
+    import shutil
+    run('rustc','--edition=2021','-O','-Awarnings','oracle/scroll_floats.rs','-L',work,
+        '-lstatic=images','-o',work/'scroll_floats')
+    rows,steps=map(int,run(work/'scroll_floats').split())
+    assert rows and steps
+    _,flags,libs=it.artifacts(run,tree,False)
+    os.environ['CARGO_MANIFEST_DIR']=str(tree/'apple/images')
+    os.environ['AIM_ROWS']=str(n)
+    for arm in ['stock','adapter']:
+        folder=work/('float_'+arm)
+        site=it.stage(tree,folder)
+        link=[]
+        if arm=='adapter':
+            shutil.copytree(work/'adapter_out',folder/'adapter_out')
+            install(site)
+            link=['-L',work,'-lstatic=images','-lstatic=store']
+        os.environ['OUT_DIR']=str((folder if arm=='adapter' else work)/(arm+'_out'))
+        os.environ['AIM_BITS']=str(folder/'bits')
+        with (site/'src/scene_bridge.rs').open('a') as f:
+            f.write('\n'+Path('oracle/float.rs').read_text())
+        run(*flags,'--test',*link,*it.extern(libs,it.deps+' '+it.devdeps),site/'src/lib.rs','-o',folder/'float')
+        log=run(folder/'float','--exact','scene_bridge::aim_project_floats',cwd=tree/'apple/images')
+        assert '1 passed' in log,log
+    stock=(work/'float_stock/bits').read_bytes().splitlines()
+    mixed=(work/'float_adapter/bits').read_bytes().splitlines()
+    assert len(stock)==len(mixed)==n
+    for i,(a,b) in enumerate(zip(stock,mixed)):
+        assert a==b,(i,a,b)
+    return dict(projections=len(stock),refused=sum(b'invalid type' in a for a in stock),scroll_rows=rows,scroll_steps=steps)
