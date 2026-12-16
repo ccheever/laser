@@ -1,0 +1,80 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "commands": [
+      "$LASER verify $BUILD/commands.lsrk --lean --target=native64 --json",
+      "$LASER verify $BUILD/commands.lsrk --lean --target=wasm32 --json",
+      "$LASER build $BUILD/commands.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libcommands.a",
+      "$LASER build $BUILD/commands.lsrk --lean --release --target=wasm32 -o $BUILD/commands.wasm"
+    ],
+    "native64": {
+      "approved": 62,
+      "residual": 22
+    },
+    "wasm32": {
+      "approved": 62,
+      "residual": 22
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-session --example ses_commands",
+      "$CARGO_TARGET_DIR/release/examples/ses_commands",
+      "cargo rustc --offline --locked --release -p exact-session --example ses_commands_linked -- -L $BUILD -l static=commands",
+      "$CARGO_TARGET_DIR/release/examples/ses_commands_linked",
+      "$LASER test $BUILD/replay.lsrk --json",
+      "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/replay.wasm",
+      "node ../checks/oracle/wasm.js $BUILD/replay.wasm"
+    ],
+    "adapter_vectors": 39,
+    "adapter_faults": [
+      "skip:ses_cli_not_saved",
+      "replace:ses_cli_not_saved",
+      "skip:ses_cli_edits_not_saved",
+      "replace:ses_cli_edits_not_saved"
+    ],
+    "passed": 42,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 42,
+    "vectors": 39,
+    "sha256": "1fe9421768905679880e7e761cab9bfeaa970f6120577050b456f03608772058",
+    "rejected": [
+      "refused>unsaved\trefused>=unsaved",
+      "unconfirmed>unsaved-refused\tunconfirmed>=unsaved-refused",
+      "why.len!=0\twhy.len==0",
+      "base_validate(why)!=\tbase_validate(why)==",
+      "counts[0]=refused\tcounts[0]=unconfirmed",
+      "counts[1]=unconfirmed\tcounts[1]=refused",
+      "counts[2]=unsaved-refused-unconfirmed\tcounts[2]=unsaved-refused",
+      "counts[3]=replies\tcounts[3]=0",
+      "if closed: counts[4]=1\tif not closed: counts[4]=1",
+      "if count==0: continue\tif count==1: continue",
+      "if at!=0: at=\tif at==0: at=",
+      "s: b\" edit the app took \"\ts: b\" edits the app took \"",
+      "s: b\"were \"\ts: b\"was \"",
+      "wait%1000==0\twait%1000!=0",
+      "count: wait/1000\tcount: wait/100",
+      "s: b\" ms\"\ts: b\" s\"",
+      "reply of the collection\treply from the collection",
+      "replies of the collection\treplies from the collection",
+      "s: b\"session.refused\"\ts: b\"session.failed\"",
+      "Read the rule for session.refused\tRead the rule for session.failed",
+      "\\x07\\x00\\x00\\x00explain\t\\x06\\x00\\x00\\x00explain",
+      "row.severity=2\trow.severity=1",
+      "if kind<3:\tif kind<2:",
+      "loss=ses_cli_sentence(kind:,\tloss=ses_cli_sentence(kind: 0,",
+      "doc=ses_cli_loss(kind:,\tdoc=ses_cli_loss(kind: 0,",
+      "rows.len<used*9+9\trows.len<=used*9+9",
+      "if end<=as_u64(dst.len)\tif end<as_u64(dst.len)",
+      "if at>as_u64(dst.len): return -1\tif at>=as_u64(dst.len): return -1",
+      "if end<0: return as_u64(dst.len)+1\tif end<0: return 0"
+    ]
+  }
+}

@@ -2,15 +2,15 @@
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
 Editing is done at rung 2. Commands is the only lead group. The other 16 groups are open and ready.
-The merge through 31a620780c contains seventeen K implementations.
-Commands starts with the close findings requested by origin.
+The build through 31a620780c now includes K from all 18 groups.
+Commands publishes the close findings requested by origin.
 The adjacent api, host, ios, verify and web crates are separate assignments.
 
 | Rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 30 | 16,251 | 26 untouched, three partial tests and one test listed as replayed at rung zero |
+| 0 | 29 | 14,798 | 25 untouched, three partial tests and one test listed as replayed at rung zero |
 | 1 | 21 | 6,695 | Three partial sources and 18 tests listed as replayed |
-| 2 | 58 | 23,630 | 29 partial sources, five complete sources and 24 replayed tests |
+| 2 | 59 | 25,083 | 30 partial sources, five complete sources and 24 replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
 These counts summarize the published coverage.csv files and charge absent rows at rung zero. Independent reruns of newly merged groups are still pending. GROUPS.tsv is the writer inventory.
@@ -89,6 +89,24 @@ individual rerun was interrupted during archive after the six-adapter
 comparison completed. No file reached rung 3.
 
 ## Results
+
+* The first eighteen-group library builds on both widths. Lean
+  approved 8,949 sites and retained 5,452 checks per target. The
+  initial run passed 4,580 tests on native O3, ASan/UBSan, Pilot
+  and wasm32. Its suite digest predates two additional assertions
+  in the command buffer tests. Those passed in the group replay.
+* The command close replay matched 39 Rust answers and passed 42
+  tests on native O3, ASan/UBSan, Pilot and wasm32. The library
+  has 62 approved and 22 residual sites on each width. It rejected
+  all 29 targeted changes, two omitted calls and two substitutions.
+  The initial binding harness failed with `AssertionError:
+  ('skip:ses_cli_not_saved', ... assertion left == right failed)`.
+  The release profile aborted on the intended Rust mismatch. The
+  harness now requires SIGABRT at the expected comparison site.
+  The first 40 sampled changes left three survivors. Two exposed
+  missing end-of-buffer and unpublished-row checks. One is equivalent
+  because a successful decimal write always advances by at least one.
+  The repeat rejected 39 of 40 and left only that equivalent change.
 
 * The seventeen-group library has 8,885 Lean approvals and 5,430
   residual checks on each width. All 4,538 tests passed on native

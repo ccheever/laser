@@ -1,0 +1,2 @@
+file	line	was	became	reason
+close.lsrk	17	<	<=	base_padded writes at least one decimal digit even for zero. Its only failure is -1. No input returns offset zero.

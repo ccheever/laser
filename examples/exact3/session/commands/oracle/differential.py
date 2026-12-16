@@ -1,0 +1,44 @@
+"""A skipped call returns the default scalar. A substitute returns a different size."""
+import os
+from pathlib import Path
+import re
+import shutil
+import signal
+import subprocess
+
+
+def compare(run,dest,target,count):
+    tree=target/"session_commands_reference"
+    examples=tree/"session/examples"
+    private=examples/"private"
+    shutil.copyfile("oracle/adapter/close.rs",private/"adapter.rs")
+    shutil.copyfile("oracle/vectors.jsonl",private/"vectors.jsonl")
+    shutil.copyfile("oracle/compare.rs",examples/"ses_commands_linked.rs")
+    code=(dest/"commands.rs").read_text()
+    entries=[]
+    def inject(match):
+        entry=match[1]
+        entries.append(entry)
+        body=match[0]
+        assert body.count("    Ok(out_ret)")==1
+        body=body.replace("    let mut out_ret",f'    if crate::fault("skip:{entry}") {{ return Ok(0); }}\n    let mut out_ret')
+        return body.replace("    Ok(out_ret)",f'    if crate::fault("replace:{entry}") {{ return Ok(out_ret ^ 1); }}\n    Ok(out_ret)')
+    bindings=re.sub(r"^pub fn (ses_cli_\w+)\(.*?^}",inject,code,flags=re.M|re.S)
+    assert len(entries)==code.count("pub fn ses_cli_")>0
+    (private/"bindings.rs").write_text(bindings)
+    with (examples/"ses_commands_linked.rs").open("a") as out:
+        out.write('\nfn fault(name:&str)->bool { std::env::args().nth(1).as_deref()==Some(name) }\n')
+    run("cargo","rustc","--offline","--locked","--release","-p","exact-session",
+        "--example","ses_commands_linked","--","-L",dest,"-l","static=commands",cwd=tree)
+    binary=target/"release/examples/ses_commands_linked"
+    assert run(binary).strip()==f"{count} matched"
+    rejected=[]
+    for name in entries:
+        for kind in ("skip","replace"):
+            fault=f"{kind}:{name}"
+            p=subprocess.run([binary,fault],text=True,capture_output=True)
+            site="private/adapter.rs" if fault=="replace:ses_cli_not_saved" else "ses_commands_linked.rs"
+            assert (p.returncode==-signal.SIGABRT and f"panicked at session/examples/{site}:" in p.stderr
+                    and "assertion `left == right` failed" in p.stderr),(fault,p.stderr)
+            rejected.append(fault)
+    return dict(adapter_vectors=count,adapter_faults=rejected)

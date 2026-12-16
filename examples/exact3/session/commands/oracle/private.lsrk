@@ -1,0 +1,34 @@
+fn ses_cli_words(rows: Slice[u32], raw: Slice[u8]) -> bool:
+	if raw.len!=rows.len*4: return false
+	for i in 0..<rows.len:
+		if rows[i]!=raw.read_u32_le(i*4): return false
+	return true
+
+pub fn test_ses_cli_invalid_ended() -> bool:
+	var words: FixedArray[u32,45]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	if ses_cli_edits_not_saved(unsaved: 1, refused: 2, unconfirmed: 0, wait: 0, edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_edits_not_saved(unsaved: 1, refused: 1, unconfirmed: 1, wait: 0, edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_not_saved(unsaved: 0, refused: 0, unconfirmed: 0, wait: 0, replies: 0, closed: true, why: b"\xc0", edit rows: words.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_not_saved(unsaved: 0, refused: 0, unconfirmed: 0, wait: 0, replies: 0, closed: false, why: b"x", edit rows: words.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	return words[0]==0 and dst[0]==0
+
+pub fn test_ses_cli_short_close() -> bool:
+	var words: FixedArray[u32,45]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	// The message fits, but the edit fix does not. Leave its row uncommitted.
+	words[0]=77
+	if ses_cli_not_saved(unsaved: 1, refused: 1, unconfirmed: 0, wait: 0, replies: 0, closed: false, why: b"", edit rows: words.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(160))!= -1: return false
+	if words[0]!=77: return false
+	for i in 0..<64:
+		if ses_cli_not_saved(unsaved: 1, refused: 0, unconfirmed: 0, wait: 1000, replies: 1, closed: true, why: b"x", edit rows: words.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
+		if ses_cli_edits_not_saved(unsaved: 1, refused: 0, unconfirmed: 0, wait: 1000, edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
+	return true
+
+pub fn test_ses_cli_short_number() -> bool:
+	var dst: FixedArray[u8,20]=fixed_new()
+	if ses_cli_count(at: 20, count: 0, edit dst: dst.as_mut_slice())!=21: return false
+	if ses_cli_count(at: 21, count: 0, edit dst: dst.as_mut_slice())!=21: return false
+	if ses_cli_count(at: 19, count: 10, edit dst: dst.as_mut_slice())!=21: return false
+	if ses_cli_count(at: 19, count: 9, edit dst: dst.as_mut_slice())!=20: return false
+	return dst[19]==57

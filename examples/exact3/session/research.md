@@ -1032,3 +1032,21 @@ scan. Three independent namespaces allow the same numeric handle for
 a file and a use. A second projection after graph resolution preserves
 the first two path ranks. The oracle compares all eight ordinals with
 the old projection independently of the final diagnostic or caller.
+
+### Command close findings
+
+The reference example links exact-session and includes the two private
+definitions verbatim from cli.rs. It scans every said call in the
+original closed.rs test. The additional rows cover all five outcomes
+at once, maximum integer widths, an empty store refusal, a NUL and
+Unicode. Each vector stores a complete serialized Diagnostic list.
+The Rust comparison reconstructs the list solely from the generated
+bindings and compares the typed fields. The K replay independently
+checks the cumulative text and word ends, exact capacity and one short.
+
+The summary shares the same cause ordering and sentence writer. It
+provides the newline-separated edit messages that origin's temporary
+test function emits. The shared Diagnostic record from exact-diag
+and snapshot 007 decimal writer and validator are vendored unchanged.
+The private adapter borrows the loan for one call. No result rows or
+temporary text are retained across commands.

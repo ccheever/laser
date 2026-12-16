@@ -83,7 +83,7 @@ def cases(group):
                     os.chdir(root)
         os.chdir(group)
         if group in ("checks","sources","carriers","jobs","editing","selection","history","resident",
-                     "host_edits","hosting","origin","launch","driver","inspect"):
+                     "host_edits","hosting","origin","launch","driver","inspect","commands"):
             tests=runpy.run_path("oracle/render.py")["replay"]()
             if group=="resident":
                 tests+="\n"+Path("../oracle/registry_replay.lsrk").read_text()

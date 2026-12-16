@@ -3,7 +3,7 @@
 ## All groups
 
 Use compiler 3214567e and the original 49 records in [types.lsrk](types.lsrk).
-The lead owns editing and [shared](shared). Checks, sources and jobs
+The lead owns commands and [shared](shared). Checks, sources and jobs
 are open for staffing. Each has a working K slice, replay vectors,
 adapter and coverage table. Continue in the original group directory.
 Use the named sections below for the pending replacements. The lead
@@ -13,20 +13,31 @@ module paths. [NEEDS.md](NEEDS.md) lists the APIs for other crate owners.
 Each published module has a separate consumer in shared/tests. Retain
 the exact import name. For nested fields, import the inner records too.
 
-[SEAMS.tsv](SEAMS.tsv) lists 44 interfaces by affected Rust lines.
+[SEAMS.tsv](SEAMS.tsv) lists 47 interfaces by affected Rust lines.
 An adopted interface has a caller. Change coverage only after a real
 caller passes the file's tests and both bypass checks. The group notes
 below identify those callers or describe what to replace. Run the group
 check, then the joined and k-only targets when adopting an import.
 Record requests under For the lead in the group's NOTES.md.
 
+## Commands and origin
+
+Replace the oracle-only ses_origin_sentence with ses_cli_edits_not_saved
+from commands/close.lsrk. The argument names and signed result are
+identical. See [the command interface](commands/README.md) for staging
+and the additional reply and close warnings. The five original inputs
+in origin_tests/closed.rs run directly through the command replay.
+Use base snapshot 007 and the exact-diag shared diagnostic record.
+Only the caller in origin can retire its local test helper.
+
 ## editing
 
 The 133 lines of session/src/edit_stage.rs now have complete rung 2
 coverage. The caller in editing/storage.lsrk stores the image and
 supplies the writer and lease names. The staging state machine in
-editing/stage.lsrk owns requests and cleanup. The remaining 1,959
-lines in edit.rs and edit_component.rs are partial.
+editing/stage.lsrk owns requests and cleanup. The other 1,959
+lines in edit.rs and edit_component.rs also reached rung 2. Compare
+the linked return records in editing/evidence.json.
 
 Import SesSourcePath from shared/source_path.lsrk and SesStaged from
 shared/staged.lsrk. ses_staged_new, ses_staged_size and ses_staged_store
@@ -632,8 +643,8 @@ core-plan owner still supplies the layout turn.
 ## Joining the December 16 group imports
 
 The joined library now includes selection, history, resident, host_edits,
-hosting, origin, driver and inspect. Launch has an interface and no
-implementation in this merge. The root tests include both history
+hosting, origin, launch, driver, inspect and commands. All 18 groups have a
+K implementation. The root tests include both history
 cross-group probes. The history reader must use the committed prefix of
 resident's turn and call tables, borrowing mount, release and held rows
 until it returns its action. Resident retains publication and retirement.

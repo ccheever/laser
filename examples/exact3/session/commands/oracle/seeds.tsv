@@ -1,0 +1,29 @@
+refused>unsaved	refused>=unsaved
+unconfirmed>unsaved-refused	unconfirmed>=unsaved-refused
+why.len!=0	why.len==0
+base_validate(why)!=	base_validate(why)==
+counts[0]=refused	counts[0]=unconfirmed
+counts[1]=unconfirmed	counts[1]=refused
+counts[2]=unsaved-refused-unconfirmed	counts[2]=unsaved-refused
+counts[3]=replies	counts[3]=0
+if closed: counts[4]=1	if not closed: counts[4]=1
+if count==0: continue	if count==1: continue
+if at!=0: at=	if at==0: at=
+s: b" edit the app took "	s: b" edits the app took "
+s: b"were "	s: b"was "
+wait%1000==0	wait%1000!=0
+count: wait/1000	count: wait/100
+s: b" ms"	s: b" s"
+reply of the collection	reply from the collection
+replies of the collection	replies from the collection
+s: b"session.refused"	s: b"session.failed"
+Read the rule for session.refused	Read the rule for session.failed
+\x07\x00\x00\x00explain	\x06\x00\x00\x00explain
+row.severity=2	row.severity=1
+if kind<3:	if kind<2:
+loss=ses_cli_sentence(kind:,	loss=ses_cli_sentence(kind: 0,
+doc=ses_cli_loss(kind:,	doc=ses_cli_loss(kind: 0,
+rows.len<used*9+9	rows.len<=used*9+9
+if end<=as_u64(dst.len)	if end<as_u64(dst.len)
+if at>as_u64(dst.len): return -1	if at>=as_u64(dst.len): return -1
+if end<0: return as_u64(dst.len)+1	if end<0: return 0

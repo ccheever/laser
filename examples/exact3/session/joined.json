@@ -16,7 +16,8 @@
     "origin",
     "launch",
     "driver",
-    "inspect"
+    "inspect",
+    "commands"
   ],
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "commands": [
@@ -933,6 +934,10 @@
       "ses_inspect_sites",
       "ses_inspect_mount",
       "ses_inspect_property"
+    ],
+    "commands": [
+      "ses_cli_not_saved",
+      "ses_cli_edits_not_saved"
     ]
   },
   "inputs": {
@@ -947,6 +952,7 @@
     "compile_request.lsrk": "b39637ae1d3db611dbc0578efdd5babc2a2188bc18951cece638f920a4439f0b",
     "compiled.lsrk": "e15e16bd7fd305aa766777d1e19c9b5b238807f8f9e9e3af188efefc9be11f4a",
     "cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+    "diagnostic.lsrk": "a9695b9c6e21dc25a52f2de2a3806a88b009fcd4d1ab168d68c8df451e112037",
     "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "engine_registry.lsrk": "f91d69c566d3e80b740625b64f00f4f75c86a425face7bf848afe9c4b4cf3014",
     "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
@@ -981,17 +987,17 @@
     "verdict.lsrk": "a8bbea549132e6afaa5a6cf122a0226cd826c1ebf0d16a0d7f376675249181a5",
     "visit.lsrk": "4588f557f5c3dc29b0cf38d265a354443ba303a457fb59384c5f3707f77fc97d"
   },
-  "sha256": "7f1f4750bd20f6fb2438b58851cef88ba2cdead3aac234aef05eaa1b3df338d5",
+  "sha256": "a9d38465f389e7b219bc37bdb760163dd8dd053355c8dc3d86cbc6fe3ff6fa80",
   "native64": {
-    "approved": 8885,
-    "residual": 5430
+    "approved": 8949,
+    "residual": 5452
   },
   "wasm32": {
-    "approved": 8885,
-    "residual": 5430
+    "approved": 8949,
+    "residual": 5452
   },
   "artifacts": {
-    "libsession.a": 1857720,
-    "session.wasm": 1531923
+    "libsession.a": 1896302,
+    "session.wasm": 1556706
   }
 }

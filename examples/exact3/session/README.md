@@ -143,7 +143,8 @@ The [checks interface](checks/README.md) describes the assertion packets
 and fault tables. The [sources interface](sources/README.md) describes
 the snapshot index, storage retries and selection movement. The
 [jobs interface](jobs/README.md) covers worker lifetimes and paint ingress. The
-[editing interface](editing/README.md) covers the candidate and writer.
+[editing interface](editing/README.md) covers the candidate and writer. The
+[commands interface](commands/README.md) covers CLI outcomes.
 
 ## Physical lines
 
@@ -154,12 +155,13 @@ excluded.
 
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| lead | 322 | 0 | 0 | 1573 | 140 | 0 |
+| lead | 322 | 0 | 0 | 1574 | 140 | 0 |
 | shared | 1800 | 36 | 0 | 114 | 1358 | 13 |
 | checks | 766 | 996 | 522 | 633 | 261 | 15 |
 | sources | 453 | 858 | 498 | 431 | 222 | 0 |
 | jobs | 289 | 441 | 406 | 320 | 111 | 0 |
 | editing | 2671 | 4310 | 3488 | 2061 | 2009 | 0 |
+| commands | 124 | 78 | 98 | 241 | 34 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.
 

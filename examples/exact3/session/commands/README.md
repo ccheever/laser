@@ -31,3 +31,29 @@ notes_cli.rs and support/{interfaces,mod,walk-fixtures,walk}.rs stay
 Rust. Their fixture, command proxy, deliberate failures and walk
 assertions are the reference for integration. The five numeric inputs
 from origin_tests/closed.rs also exercise the close formatter.
+
+## Close findings
+
+`ses_cli_edits_not_saved(unsaved, refused, unconfirmed, wait, edit dst)`
+takes four u64 counts including the wait in milliseconds. It writes the
+ordered error messages, separated by one newline, with no trailing
+newline. The return is the number of bytes, or zero for no loss.
+
+`ses_cli_not_saved(unsaved, refused, unconfirmed, wait, replies, closed,
+why, edit rows, edit dst)` also accepts the u64 number of unstored
+replies, a presence bit for the close error and its UTF-8 bytes.
+A present empty error still emits a warning. A successful result packs
+the number of findings above the low 32 bits of text length. The
+request lends space for up to five findings of nine u32 words each.
+The first three words are exact-diag class, severity and applicability.
+The other six are successive exclusive ends in dst for ID, message,
+loss, documentation, title and command arguments. Arguments have
+individual little-endian u32 byte counts. An empty title and no
+arguments indicate no fix. Other diagnostic fields are absent.
+
+Both functions return -1 for short storage and -2 for inconsistent
+counts or a malformed error loan. Discard the unpublished prefix on
+failure. The adapter lends the complete error length plus 2,048 bytes
+for bounded text and decimal numbers. Each individual loan must fit
+in a u32. The decimal and UTF-8 helpers are from base snapshot 007.
+The diagnostic builder is the shared record from exact-diag.
