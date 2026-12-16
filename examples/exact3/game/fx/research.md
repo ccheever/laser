@@ -457,3 +457,22 @@ only call to fx_prepare_row. Across 15 files the 520 edits comprise
 510 refusals without timeout, the retained admission hang and nine
 equivalent edits. No outer timeout occurred. The owner hang from
 Update 4 is absent from the new sample.
+
+## Archive verification on 3214567e
+
+The Linux x86-64 check ran on the implementation in d18766c583
+with the lane variables removed. All 132 archived FX files retained
+their hashes and modification times. The three native owner probes
+passed. The 40 portable groups passed on all four targets, and all
+129 targeted Wasm edits returned false. The 102 FX verdicts matched
+the original crate, and Lantern Field passed 27 tests with none ignored.
+The standalone reading build also matched with RUST_TREE unset.
+
+The control recorded 180 native calls and 180 matching motion results.
+The Rust substitution matched every answer and failed the counter check
+with zero native calls. Bypassing 161 scalar and eight owner bindings
+caused 82 failures across 102 tests. The old baseline had five owner
+bindings and 81 failures. In a separate scratch probe I replaced each
+of the eight owner methods individually with Ok(Default::default()).
+The unedited owner test passed and every single-method replacement
+failed an assertion in owner_test.rs. macOS arm64 remains untested.

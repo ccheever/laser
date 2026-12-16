@@ -29,6 +29,10 @@
       "$LASER build limited.lsrk --lean --dev --force-all-checks --owner FxStore --emit-abi limited",
       "clang -O0 -ffp-contract=off -std=c11 -c limited/limited.c -o limited_probe.o",
       "rustc --edition=2021 limited_test.rs -C link-arg=limited_probe.o -o limited_test",
+      "./limited_test limited",
+      "$LASER build row_limit.lsrk --lean --dev --force-all-checks --owner FxStore --emit-abi row_limit",
+      "clang -O0 -ffp-contract=off -std=c11 -c row_limit/row_limit.c -o limited_probe.o",
+      "rustc --edition=2021 limited_test.rs -C link-arg=limited_probe.o -o limited_test",
       "./limited_test limited"
     ],
     "owner_build": "built store owner FxStore in store",
@@ -36,7 +40,8 @@
     "residual": 605,
     "source_sha256": "3cd4e4f3ee5431828cb98165d4e3bf1a685a7a2643132fda2ae1f57a527a6ae5",
     "limited_build": "built limited owner FxStore in limited",
-    "owner_probes": 2
+    "row_limit_build": "built row_limit owner FxStore in row_limit",
+    "owner_probes": 3
   },
   "rung2": {
     "commands": [
@@ -45,6 +50,8 @@
       "rustc --edition=2021 -O -C overflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/c18be537ecff3a02/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/a45c4be633d7c05f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_fx=$CARGO_TARGET_DIR/release/libexact_game_fx.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib $FX/oracle/vectors.rs -o $TMPDIR/vectors",
       "./vectors",
       "clang -std=c11 -ffp-contract=off -O3 -c native/fx.c -o fx.o",
+      "rustc --edition=2021 -O -C overflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/c18be537ecff3a02/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/a45c4be633d7c05f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_fx=$CARGO_TARGET_DIR/release/libexact_game_fx.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib $FX/oracle/float_edges.rs -C link-arg=$TMPDIR/fx.o -C link-arg=$TMPDIR/owner_probe.o -o $TMPDIR/float_edges",
+      "./float_edges",
       "rustc --edition=2021 -O -C overflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/c18be537ecff3a02/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/a45c4be633d7c05f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_fx=$CARGO_TARGET_DIR/release/libexact_game_fx.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib $FX/oracle/declarations.rs -C link-arg=$TMPDIR/fx.o -o $TMPDIR/declarations",
       "./declarations",
       "rustc --edition=2021 -O -C overflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/c18be537ecff3a02/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/a45c4be633d7c05f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_fx=$CARGO_TARGET_DIR/release/libexact_game_fx.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib $FX/oracle/sort.rs -C link-arg=$TMPDIR/fx.o -o $TMPDIR/sort",
@@ -107,6 +114,12 @@
     "local_bytes": 6826,
     "vertex_bytes": 912,
     "picture_bytes": 253,
+    "float_edges": {
+      "accepted": 2705,
+      "refused": 2101,
+      "reach_axes": 801,
+      "looks": 801
+    },
     "constant_declarations": {
       "metadata_words": 7,
       "payload_bytes": 192,
@@ -126,6 +139,48 @@
       "native-o3",
       "native-asan-ubsan",
       "pilot"
+    ],
+    "native_tests": [
+      "test_fx_div",
+      "test_fx_density",
+      "test_fx_motion",
+      "test_fx_draw",
+      "test_fx_compact",
+      "test_fx_content",
+      "test_fx_history",
+      "test_fx_particle",
+      "test_fx_builders",
+      "test_fx_records",
+      "test_fx_admission",
+      "test_fx_limits",
+      "test_fx_reading",
+      "test_fx_shaders",
+      "test_fx_rounding",
+      "test_fx_mixed_ties",
+      "test_fx_sort_paths",
+      "test_fx_streaming_shader",
+      "test_fx_pivot_tree",
+      "test_fx_stream_limits",
+      "test_fx_order_ties",
+      "test_fx_word_endpoints",
+      "test_fx_fractional_period",
+      "test_fx_birth_transform",
+      "test_fx_raw_history_commands",
+      "test_fx_shader_limits",
+      "test_fx_shader_short",
+      "test_fx_shader_missing",
+      "test_fx_history_edges",
+      "test_fx_history_sources",
+      "test_fx_generation_edits",
+      "test_fx_look_buffers",
+      "test_fx_style_edits",
+      "test_fx_cache",
+      "test_fx_sort_edges",
+      "test_fx_motion_switches",
+      "test_fx_region_protocol",
+      "test_fx_region_limits",
+      "test_fx_region_span",
+      "test_fx_wide_trails"
     ],
     "wasm": [
       "test_fx_div",
@@ -328,6 +383,7 @@
       "seed": "5eed2026d15ca11e",
       "per_entry": 1000000,
       "const_adapter_per_entry": 1000000,
+      "runtime_adapter_per_entry": 1000000,
       "short_buffers": 3210,
       "invalid_prefixes": 15268,
       "invalid_compact": 50000
@@ -444,8 +500,8 @@
     "examples": {
       "reading": [
         "digest 89cfa4cc9ce34682",
-        "native 2880 5269.673 us/frame 184320 bytes/frame",
-        "native 16384 27767.159 us/frame 1048576 bytes/frame"
+        "native 2880 5853.504 us/frame 184320 bytes/frame",
+        "native 16384 39515.472 us/frame 1048576 bytes/frame"
       ],
       "reading_wasm_host": [
         "89cfa4cc9ce34682",
@@ -472,7 +528,7 @@
     "bypass": {
       "bindings": {
         "abi": 161,
-        "store": 5
+        "store": 8
       },
       "failed": [
         "a_deep_restore_uses_the_same_birth_base_as_a_load",
@@ -539,6 +595,7 @@
         "seeded_fallback_dropped_at_next_sample_is_refused - should panic",
         "seeded_fraction_admission_is_refused",
         "seeded_implicit_sixty_is_refused - should panic",
+        "seeded_missing_rates_are_refused - should panic",
         "seeded_models_refuse_lost_samples_breaks_loads_and_trail_restores",
         "seeded_rest_writes_are_refused_at_both_sizes",
         "seeded_scope_tick_seed_is_refused",
