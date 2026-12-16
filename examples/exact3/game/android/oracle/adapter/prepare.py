@@ -106,10 +106,28 @@ def surface():
 def carrier():
     path=src/'host.rs'
     code=swap(path.read_text(),'saves.last_written().seq.saturating_add(1)','crate::k::ga_sequence(saves.last_written().seq,true).unwrap()')
-    code=swap(code,'self.next_seq += 1;', 'self.next_seq=crate::k::ga_sequence(self.next_seq,false).unwrap();')
-    code=swap(code,'if self.outputs.len() == OUTPUTS {','''let drops=crate::k::ga_output(self.outputs.len() as u32,self.dropped).unwrap();
-        if drops!=self.dropped {''')
-    code=swap(code,'self.dropped += 1;', 'self.dropped=drops;')
+    code=swap(code,'self.next_seq += 1;', '''
+        if self.next_seq==u64::MAX { self.next_seq+=1; }
+        else {self.next_seq=crate::k::ga_sequence(self.next_seq,false).unwrap();}''')
+    code=swap(code,'use std::collections::VecDeque;','')
+    code=swap(code,'outputs: VecDeque<Output>,','outputs: [Option<Output>; OUTPUTS],')
+    code=swap(code,'dropped: u64,','order: crate::k::GaOutputs,')
+    code=swap(code,'outputs: VecDeque::with_capacity(OUTPUTS),','outputs: std::array::from_fn(|_|None),')
+    code=swap(code,'dropped: 0,','order: Default::default(),')
+    code=body(code,'outputs(','''
+        (0..self.order.count).map(|i|{
+            self.outputs[crate::k::ga_slot(self.order,i).unwrap() as usize].as_ref().unwrap()
+        })''')
+    code=body(code,'take_outputs(','''
+        let old=crate::k::ga_drain(&mut self.order).unwrap();
+        (0..old.count).map(|i|{
+            self.outputs[crate::k::ga_slot(old,i).unwrap() as usize].take().unwrap()
+        }).collect()''')
+    code=body(code,'dropped_outputs(', 'self.order.dropped')
+    a=code.index('        if self.outputs.len() == OUTPUTS {')
+    b=code.index('self.outputs.push_back(value);',a)+len('self.outputs.push_back(value);')
+    code=code[:a]+'''        let slot=crate::k::ga_keep(&mut self.order).unwrap();
+        self.outputs[slot as usize]=Some(value);'''+code[b:]
     path.write_text(code)
     path=src/'pump.rs'
     code=swap(path.read_text(),'if self.overflow == 0 {','if !crate::k::ga_overflow(self.overflow as u64).unwrap() {')

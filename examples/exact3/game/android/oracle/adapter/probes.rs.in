@@ -113,6 +113,14 @@ fn main() {
     assert!(ga_drive(false, false, true).unwrap());
     assert_eq!(ga_wait(true, 20, 10, false, 0, false).unwrap(), 10);
     assert_eq!(ga_sequence(1, true).unwrap(), 2);
+    let mut order = GaOutputs {
+        start: 1,
+        count: 2,
+        dropped: 0,
+    };
+    assert_eq!(ga_slot(order, 1).unwrap(), 2);
+    assert_eq!(ga_keep(&mut order).unwrap(), 3);
+    assert_eq!(ga_drain(&mut order).unwrap().count, 3);
     assert_eq!(ga_output(reference::OUTPUTS as u32, 0).unwrap(), 1);
     assert_eq!(ga_density(1., 2.).unwrap(), 2.);
     let mut s = ga_input(2.).unwrap();
