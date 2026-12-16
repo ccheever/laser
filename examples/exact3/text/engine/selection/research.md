@@ -30,3 +30,10 @@ stock Rust after running the unmodified suites. The original witness
 manifest failed with `missing native K return: te_following` because
 the new K scan now calls it directly. The manifest tracks the scan
 open and step instead. The same classifier vectors remain.
+
+The balanced driver compares the complete pending/ready sequence, line
+geometry and remaining credit under alternating zero, one and two units.
+The supplemental search measures each greedy pair, then crosses a forced
+break. Rust owns the provider and the typed queues across calls. The K
+cursor owns the choice of queue, positions, chunk end, outstanding pair
+and publication. The two backends agreed on the private trace.

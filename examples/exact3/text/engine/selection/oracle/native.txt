@@ -9,3 +9,7 @@ te_offer
 te_shows
 te_tab_advance
 te_line_direction
+te_balanced_lines_next
+te_selection_lookup
+te_selection_indent
+te_selection_pair

@@ -3,7 +3,7 @@ import struct
 folder=Path(__file__).parent
 support=["shared.lsrk","shared/flow.lsrk","vendor/base/007/text.lsrk","flow/whitespace.lsrk","vendor/base/007/libm/integral.lsrk","vendor/base/007/libm/remainder.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
 probes={"offers":"lines.rs","choices":"lines/balance.rs","hyphens":"lines/hyphen.rs"}
-bypassed=["Paragraph direction, tab advance, candidate action, settled width with edge and discretionary contributions","Balance admission, forced prefixes and choice validation","Soft hyphen scan, visibility, hidden piece, selection extension and displacement"]
+bypassed=["Paragraph direction, tab advance, candidate action, settled width with edge and discretionary contributions","Greedy fallback, candidate scheduling, pair resume, forced prefixes, choice validation and output progression","Soft hyphen scan, visibility, hidden piece, selection extension and displacement"]
 mutations=[]
 def slots(engine):
     path=engine/"items.rs"
@@ -80,15 +80,7 @@ def stage(engine):
     edit("lines","        let at = unit(x,", "    }\n}", "        engine_k::te_tab_advance(x,self.interval,self.minimum).unwrap()\n","impl TabStop")
     edit("lines","    if !fits_line && has_any","}\n\nimpl Measure",(adapter/"candidate.rs").read_text())
     edit("lines","        let edges = edge_prefix","    }\n}",(adapter/"offer.rs").read_text())
-    edit("lines/balance","                    if p.allowed(&b)", "                }\n                self.breaks_read", """                    let greedy=b.kind==BreakKind::Emergency&&self.greedy.binary_search_by_key(&b.byte(),|line|line.bytes.end).is_ok();
-                    let code=engine_k::te_balance_kind(b.kind as u32,p.allowed(&b),greedy).unwrap();
-                    if code!=0 {
-                        self.candidates.push(b);
-                        self.forced.push(self.forced.last().unwrap()+(code-1)as usize);
-                    }
-""")
-    edit("lines/balance","                chosen.len() ==", '                "invalid balanced', """                engine_k::te_balanced(&chosen.iter().map(|&i|i as u64).collect::<Vec<_>>(),self.greedy.len()as u64,candidates.len()as u64).unwrap(),
-""")
+    edit("lines/balance","#[derive(Default)]", "impl Prepared {",(adapter/"balance.rs").read_text())
     edit("lines/hyphen","    let style = flow.style(cell);","\n}",(adapter/"following.rs").read_text())
     edit("lines/hyphen","    p.spaced_hyphen(start, end)", "\n}", """    let target=p.spaced_hyphen(start,end).map(|h|h.cell as u32);
     engine_k::te_hidden_piece(cell as u32, target.unwrap_or(u32::MAX),
@@ -118,6 +110,9 @@ mutations=[
  ("trailing","if trailing: return 2","if trailing: return 3"),
  ("hanging","not start and hanging","start and hanging"),
  ("visibility","kind==1 and not lu_fits","kind==1 and lu_fits"),
+ ("chunk","s.limit+=128","s.limit+=127"),
+ ("pending","left!=s.left","left==s.left"),
+ ("fallback","s.greedy<=maximum","s.greedy<maximum"),
  ("kept","blank and mode==5","blank and mode==4"),
  ("joined","s.level==level","s.level!=level"),
  ("outside","if te_slot_outside(row):","if not te_slot_outside(row):"),

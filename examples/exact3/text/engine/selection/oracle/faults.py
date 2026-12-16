@@ -12,7 +12,7 @@ def check(run,commands,staged,flags):
 fn selection_private() {
     let mut data=Vec::<u32>::new();
     let mut emit=|row:&[u32]|data.extend_from_slice(row);
-    for direction in '''+probe+'''
+    for direction in '''+probe+(folder/'driver.rs').read_text()+'''
     std::fs::write("selection.data",format!("{data:?}")).unwrap();
 }
 '''
@@ -30,4 +30,5 @@ fn selection_private() {
             file.write_bytes(before)
     assert answers[0]==answers[1] and len(answers[0])>2
     assert (scratch/"called/te_hidden_piece").is_file()
+    assert (scratch/"called/te_selection_pair").is_file()
     return dict(private_sha256=hashlib.sha256(answers[0]).hexdigest())

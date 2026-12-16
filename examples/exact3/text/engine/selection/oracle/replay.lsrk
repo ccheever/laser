@@ -87,3 +87,64 @@ fn test_te_selection_hyphen_protocol() -> bool:
 	var last=te_hyphen_open(0xfffffffe)
 	row.index=0xffffffff
 	return te_hyphen_step(edit s: last, row:, terminal: false, mode: 0, same: true, opens: false, level: 0)==6
+
+fn te_selection_test_state() -> TeSelectionBalance:
+	return TeSelectionBalance(phase: 0, greedy: 0, read: 0, limit: 0, output: 0, start: 0, block: 0, left: 0, right: 0, pending: 0)
+
+fn te_selection_event(edit s: TeSelectionBalance, event: u32) -> u32:
+	return te_balanced_lines_next(edit s:, event:, maximum: 2, breaks: 129, end: 2, height: 64)
+
+@export_abi
+fn test_te_selection_balance() -> bool:
+	var s=te_selection_test_state()
+	if te_selection_event(edit s:, event: 0)!=1: return false
+	if te_selection_event(edit s:, event: 3)!=0: return false
+	if te_selection_event(edit s:, event: 1)!=1: return false
+	if te_selection_event(edit s:, event: 1)!=1: return false
+	if te_selection_event(edit s:, event: 2)!=4: return false
+	if te_selection_event(edit s:, event: 0)!=4: return false
+	if te_selection_event(edit s:, event: 3)!=5 or s.read!=0 or s.limit!=128: return false
+	if te_selection_event(edit s:, event: 3)!=5 or s.read!=128 or s.limit!=129: return false
+	if te_selection_event(edit s:, event: 3)!=0: return false
+	if te_selection_event(edit s:, event: 0)!=6: return false
+	if te_selection_event(edit s:, event: 0)!=6: return false
+	if te_selection_pair(edit s:, left: 0, right: 3, before: 1, after: 2, ready: false)!=2: return false
+	if te_selection_pair(edit s:, left: 1, right: 1, before: 1, after: 1, ready: false)!=0: return false
+	if te_selection_pair(edit s:, left: 1, right: 3, before: 1, after: 1, ready: true)!=0: return false
+	if te_selection_pair(edit s:, left: 1, right: 3, before: 1, after: 1, ready: false)!=1: return false
+	if te_selection_event(edit s:, event: 4)!=0: return false
+	if te_selection_pair(edit s:, left: 0, right: 3, before: 1, after: 1, ready: true)!=0: return false
+	if te_selection_pair(edit s:, left: 1, right: 4, before: 1, after: 1, ready: false)!=0: return false
+	if te_selection_pair(edit s:, left: 1, right: 3, before: 1, after: 2, ready: true)!=0: return false
+	if te_selection_pair(edit s:, left: 1, right: 3, before: 1, after: 1, ready: true)!=1: return false
+	if te_selection_event(edit s:, event: 4)!=7: return false
+	if te_selection_event(edit s:, event: 0)!=7: return false
+	if te_selection_event(edit s:, event: 5)!=9 or s.start!=2 or s.block!=64: return false
+	if te_selection_event(edit s:, event: 5)!=0: return false
+	if te_balanced_lines_next(edit s:, event: 5, maximum: 2, breaks: 129, end: 3, height: 30)!=9: return false
+	if te_selection_event(edit s:, event: 0)!=8 or s.block!=94: return false
+	return te_selection_event(edit s:, event: 5)==0
+
+@export_abi
+fn test_te_selection_fallback() -> bool:
+	facets no_gc, fuel
+	var s=te_selection_test_state()
+	if te_selection_event(edit s:, event: 2)!=2: return false
+	if te_selection_event(edit s:, event: 0)!=3: return false
+	if te_selection_event(edit s:, event: 1)!=0: return false
+	s=te_selection_test_state()
+	for i in 0..<2:
+		if te_selection_event(edit s:, event: 1)!=1: return false
+	if te_selection_event(edit s:, event: 1)!=2: return false
+	for i in 0..<3:
+		if te_selection_event(edit s:, event: 0)!=11: return false
+	if te_selection_event(edit s:, event: 0)!=3: return false
+	if te_selection_event(edit s:, event: 6)!=10: return false
+	if te_selection_event(edit s:, event: 0)!=0: return false
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=1
+	ends[1]=4
+	ends[2]=9
+	if te_selection_lookup(ends: ends.as_slice(), byte: 2)!=0 or te_selection_lookup(ends: ends.as_slice(), byte: 10)!=0: return false
+	if te_selection_lookup(ends: ends.as_slice(), byte: 1)!=1 or te_selection_lookup(ends: ends.as_slice(), byte: 9)!=3: return false
+	return te_selection_indent(start: 0, indent: 32)==0.5 and te_selection_indent(start: 1, indent: 32)==0.0
