@@ -371,3 +371,22 @@ The pinned Table reader also distinguishes a missing span at exactly
 81 dotted keys from a zero-width span at offset zero. Its neighbors
 at 80 and 82 keys give 0..1 and 162..163. Code 107 now returns both
 all-ones fields. The generated check compares the actual Rust spans.
+
+## Verified record consumers
+
+At 288e928219 the repeated sample refused all four faults on the two
+edited K files. In particular, the check now rejects returning false
+in place of base_accept on the valid refused schema. The directed
+check also refused all 55 variants, including the EOF span, table path
+and status, and schema label. Both reports have the same input digest.
+The fresh K run passed 494 cases on all three arms and 2,399 Wasm
+calls. Native Lean reported 3,892 approved and 2,229 residual sites.
+Wasm reported 3,908 approved and 2,231 residual sites. The difference
+from the previous native image is the missing span branch in
+xcli_build_table. It adds a reader code test and splits the arithmetic
+for the start and end offsets. The tests cover both branches.
+
+The repository gate timed out in all four subprocesses at 60.79 s
+on the shared machine. Each command passed alone. The budgets inspected
+seven categories, the cap tests passed 22 of 22, the issue format
+passed, and ref-check resolved 2,475 references without errors.
