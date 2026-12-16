@@ -112,6 +112,8 @@ fn run<'a>(
     };
     let unit = HostUnit::new(name, source, target)?;
     if !build {
+        // Check the same parameter lowering without staging any outputs.
+        unit.emit()?;
         return Ok((file, unit));
     }
     if !seen.contains("host") {

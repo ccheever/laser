@@ -1,0 +1,31 @@
+// @ref LLP 0043.037.001#extent — only these paired entry points
+// can lend a descriptor to a hook. No Rust reference crosses the ABI.
+#[repr(C)]
+struct View<T> {
+    ptr: *const T,
+    len: u32,
+}
+
+impl<T> View<T> {
+    fn new(slice: &[T]) -> Option<Self> {
+        let len = u32::try_from(slice.len()).ok()?;
+        Option::Some(Self { ptr: slice.as_ptr(), len })
+    }
+
+    // SAFETY: for nonempty input the paired K caller supplies a single
+    // live, initialized allocation with no writes or relocation until
+    // the method returns. Only u8 and u32 are admitted. No raw address
+    // can be supplied as an argument through the public binding.
+    unsafe fn borrow(&self) -> Option<&[T]> {
+        if self.len == 0 {
+            return Option::Some(&[]);
+        }
+        let len = self.len as usize;
+        if self.ptr.is_null() || !self.ptr.is_aligned()
+            || len > isize::MAX as usize / std::mem::size_of::<T>()
+        {
+            return Option::None;
+        }
+        Option::Some(unsafe { std::slice::from_raw_parts(self.ptr, len) })
+    }
+}

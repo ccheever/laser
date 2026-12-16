@@ -24,10 +24,36 @@ pub(super) struct HostCode {
 struct Wire {
     tag: &'static str,
     c: &'static str,
+    view: Option<&'static str>,
 }
 
 impl Wire {
-    fn new(ty: Ty, small: bool) -> Result<Self, String> {
+    // @ref LLP 0043.037.000#revision — check both input directions
+    // here, before the check/build split. Results remain scalar.
+    fn input(ty: Ty, wasm: bool) -> Result<Self, String> {
+        let Ty::Slice {
+            elem,
+            writable: false,
+        } = ty
+        else {
+            return Self::scalar(ty, false);
+        };
+        if wasm {
+            return Err("borrowed host inputs require a native target".into());
+        }
+        let (tag, c, elem) = match elem {
+            ScalarTy::U8 => ("Slice[u8]", "LaserSliceU8", "u8"),
+            ScalarTy::U32 => ("Slice[u32]", "LaserSliceU32", "u32"),
+            _ => return Err("expected Slice[u8] or Slice[u32] host input".into()),
+        };
+        Ok(Self {
+            tag,
+            c,
+            view: Some(elem),
+        })
+    }
+
+    fn scalar(ty: Ty, small: bool) -> Result<Self, String> {
         let (tag, c) = match ty {
             Ty::Scalar(ScalarTy::Bool) => ("bool", "bool"),
             Ty::Scalar(ScalarTy::U8) => ("u8", "uint8_t"),
@@ -44,7 +70,7 @@ impl Wire {
                 );
             }
         };
-        Ok(Self { tag, c })
+        Ok(Self { tag, c, view: None })
     }
 }
 
@@ -71,14 +97,14 @@ impl Sig {
         let mut args = vec![];
         for (label, mode, ty) in params {
             if !is_valid_symbol_prefix(label) || mode != ParamMode::In {
-                return Err(format!("host entry {name} requires named inputs by value"));
+                return Err(format!("host entry {name} requires named read-only inputs"));
             }
-            args.push((label.to_owned(), Wire::new(ty, false)?))
+            args.push((label.to_owned(), Wire::input(ty, wasm)?))
         }
         Ok(Self {
             name: name.into(),
             args,
-            result: Wire::new(result, wasm)?,
+            result: Wire::scalar(result, wasm)?,
         })
     }
 
@@ -169,15 +195,25 @@ impl HostUnit {
         } else {
             format!("native{}", usize::BITS)
         };
+        let version = unit.version();
         let material = format!(
-            "host-v1\n{}\n{abi}\n{ir}\n{}",
+            "host-v{version}\n{}\n{abi}\n{ir}\n{}",
             laser_sunfish::COMPILER_SRC_FINGERPRINT,
             unit.schema()
         );
         let key = laser_sunfish::blake3_hex(material.as_bytes());
-        unit.prefix = format!("laserk_host_v1_{key}_");
+        unit.prefix = format!("laserk_host_v{version}_{key}_");
         Ok(unit)
     }
+    fn version(&self) -> u8 {
+        let mut signatures = self.imports.iter().chain(&self.entries);
+        if signatures.any(|s| s.args.iter().any(|(_, t)| t.view.is_some())) {
+            2
+        } else {
+            1
+        }
+    }
+
     pub(super) fn schema(&self) -> String {
         let list = |s: &[Sig]| {
             s.iter()
@@ -186,7 +222,8 @@ impl HostUnit {
                 .join(",")
         };
         format!(
-            r#"{{"version":1,"module":"{}","prefix":"{}","imports":[{}],"entries":[{}]}}"#,
+            r#"{{"version":{},"module":"{}","prefix":"{}","imports":[{}],"entries":[{}]}}"#,
+            self.version(),
             self.module.name,
             self.prefix,
             list(&self.imports),

@@ -1,13 +1,56 @@
 //! @ref LLP 0043.034.001#cost-of-constructing-a-table — specialize
 //! the methods by type. Only the borrowed frame changes at runtime.
-use super::{HostCode, HostUnit, after};
+use super::{HostCode, HostUnit, Sig, Wire, after};
 use std::fmt::Write as _;
+
+fn raw(t: Wire) -> String {
+    match t.view {
+        Some(elem) => format!("View<{elem}>"),
+        None => t.tag.into(),
+    }
+}
+
+impl Sig {
+    fn rust_parameters(&self, public: bool) -> String {
+        after(&self.parameters(|i, t| {
+            let ty = match t.view {
+                Some(elem) if public => format!("&[{elem}]"),
+                _ => raw(t),
+            };
+            format!("a{i}: {ty}")
+        }))
+    }
+
+    // @ref LLP 0043.037.001#revision — validate all arguments before
+    // dispatch. The borrowed descriptor stays on this stack frame.
+    fn views(&self, entry: bool) -> String {
+        let mut checks = String::new();
+        for (i, (_, t)) in self.args.iter().enumerate() {
+            if t.view.is_none() {
+                continue;
+            }
+            if entry {
+                writeln!(checks, "    let Option::Some(a{i}) = View::new(a{i}) else {{ return Result::Err(Error::Trap(2)) }};").unwrap();
+            } else {
+                writeln!(
+                    checks,
+                    "    let Option::Some(a{i}) = (unsafe {{ a{i}.borrow() }}) else {{ return 2 }};"
+                )
+                .unwrap();
+            }
+        }
+        checks
+    }
+}
 
 pub(super) fn emit(unit: &HostUnit, code: &mut HostCode) {
     let c = &mut code.c;
     let r = &mut code.rust;
     r.push_str("#[allow(dead_code, non_snake_case, clippy::too_many_arguments)]\npub mod host {\n");
     r.push_str(include_str!("frame.rs.in"));
+    if unit.version() == 2 {
+        r.push_str(include_str!("view.rs.in"));
+    }
     r.push_str("pub trait Host {\n    type Error;\n");
     let mut table = String::from(
         "#[repr(C)]\nstruct Table {\n    data: *const c_void,\n    ops: *const Methods,\n}\n#[repr(C)]\nstruct Methods {\n",
@@ -18,7 +61,9 @@ pub(super) fn emit(unit: &HostUnit, code: &mut HostCode) {
     for (i, s) in unit.imports.iter().enumerate() {
         let name = format!("r#{}", s.name);
         let ty = s.result.tag;
-        let decl = after(&s.parameters(|i, t| format!("a{i}: {}", t.tag)));
+        let decl = s.rust_parameters(true);
+        let raw_decl = s.rust_parameters(false);
+        let views = s.views(false);
         let args = after(&s.values());
         let ct = s.result.c;
         writeln!(
@@ -29,12 +74,12 @@ pub(super) fn emit(unit: &HostUnit, code: &mut HostCode) {
         writeln!(
             table,
             "    f{i}: unsafe extern \"C\" fn(*const c_void{}, *mut {ty})->u32,",
-            after(&s.parameters(|_, t| t.tag.into()))
+            after(&s.parameters(|_, t| raw(t)))
         )
         .unwrap();
         write!(init, " f{i}: __k_hook{i}::<H>,").unwrap();
-        writeln!(hooks,r#"unsafe extern "C" fn __k_hook{i}<H:Host>(data:*const c_void{decl}, out:*mut {ty}) -> u32 {{
-    unsafe {{ Frame::invoke(data,out,|h| <H as Host>::{name}(h{args})) }}
+        writeln!(hooks,r#"unsafe extern "C" fn __k_hook{i}<H:Host>(data:*const c_void{raw_decl}, out:*mut {ty}) -> u32 {{
+{views}    unsafe {{ Frame::invoke(data,out,|h| <H as Host>::{name}(h{args})) }}
 }}"#).unwrap();
         writeln!(
             c,
@@ -77,15 +122,17 @@ pub(super) fn emit(unit: &HostUnit, code: &mut HostCode) {
         .unwrap();
         let name = format!("r#{}", s.name);
         let ty = s.result.tag;
-        let decl = after(&s.parameters(|i, t| format!("a{i}: {}", t.tag)));
+        let decl = s.rust_parameters(true);
+        let raw_decl = s.rust_parameters(false);
+        let views = s.views(true);
         writeln!(
             r,
             r#"pub fn {name}<H:Host>(implementation:&mut H{decl}) -> Result<{ty},Error<H::Error>> {{
     unsafe extern "C" {{
         #[link_name="{symbol}"]
-        fn __k_enter(table:*const Table{decl},out:*mut {ty})->u32;
+        fn __k_enter(table:*const Table{raw_decl},out:*mut {ty})->u32;
     }}
-    let frame=Frame::new(implementation);
+{views}    let frame=Frame::new(implementation);
     let table=Table{{
         data: (&frame as *const Frame<'_,H>).cast(),
         ops: &Methods{{{init} }},

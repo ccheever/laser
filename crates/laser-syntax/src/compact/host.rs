@@ -37,16 +37,21 @@ fn operation(t: &[&str]) -> Result<HostOperation> {
     }
     let mut fields = vec![];
     for p in ex::parameters(args)? {
-        let [ty] = p.ty else {
-            return Err("host inputs must be integer or bool copies".into());
+        // @ref LLP 0043.037.000#calls — preserve the complete input
+        // shape for ordinary argument checking and target selection.
+        let ty = match p.ty {
+            [ty] => *ty,
+            ["Slice", "[", "u8", "]"] => "Slice[u8]",
+            ["Slice", "[", "u32", "]"] => "Slice[u32]",
+            _ => return Err("expected a scalar, Slice[u8] or Slice[u32] host input".into()),
         };
         if p.edit || !identifier(p.name) || fields.iter().any(|(n, _)| n == p.name) {
             return Err(format!(
-                "expected a distinct input by value, found {}",
+                "expected a distinct read-only input, found {}",
                 p.name
             ));
         }
-        fields.push((p.name.to_owned(), (*ty).to_owned()));
+        fields.push((p.name.to_owned(), ty.to_owned()));
     }
     Ok(HostOperation {
         name: (*name).into(),

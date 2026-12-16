@@ -21,6 +21,18 @@ fn scalar(name: &str) -> Result<Ty, String> {
     }))
 }
 
+fn input(name: &str) -> Result<Ty, String> {
+    let elem = match name {
+        "Slice[u8]" => ScalarTy::U8,
+        "Slice[u32]" => ScalarTy::U32,
+        _ => return scalar(name),
+    };
+    Ok(Ty::Slice {
+        elem,
+        writable: false,
+    })
+}
+
 fn reserved(name: &str) -> bool {
     lookup_pure_builtin(name).is_some()
         || matches!(
@@ -59,7 +71,7 @@ pub(super) fn resolve(name: &str, source: &str, target: Target) -> Result<IrModu
         let params = op
             .args
             .into_iter()
-            .map(|(n, t)| Ok((n, ParamMode::In, scalar(&t)?, false)))
+            .map(|(n, t)| Ok((n, ParamMode::In, input(&t)?, false)))
             .collect::<Result<Vec<_>, String>>()?;
         let f = ExportedFn {
             name: op.name.clone(),
