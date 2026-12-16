@@ -797,3 +797,14 @@ depend on one edited filename would otherwise see only the final edit.
 The product recorder stands in for compile_app_from at the request
 boundary until products lands. The original compile-only test is run
 separately. No simulator status is attributed to the recorder.
+
+### Forms input boundaries
+
+The recorder copies each overwritten Swift variant at command creation.
+A late read of the final file would lose earlier seeds. Product build and
+publication functions have no landed sibling in this checkout. The
+forms recorder substitutes named handles and captures contract digests.
+K owns product requests, anchor replacement, ordered installation,
+profile names and serialization, reply and observer argv. Rust supplies
+the original fixture constructors. All device operations end at the
+command comparison. A refused seed has no subsequent device events.

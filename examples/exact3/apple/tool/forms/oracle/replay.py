@@ -25,8 +25,10 @@ def providers():
         return selected((root/"devices"/path).read_text(),names)
     return "\n".join([
         take("vendor/base/text.lsrk","base_find base_scalar base_validate"),
-        take("common.lsrk","at_devices_bad at_devices_put"),
-        take("commands.lsrk","at_devices_args at_devices_arg at_simulator_launch at_simulator_install at_simulator_free_first"),
+        take("vendor/base/json.lsrk","BASE_JSON_HEX base_escape base_quote"),
+        take("vendor/base/number.lsrk","base_digits"),
+        take("common.lsrk","at_devices_bad at_devices_put at_devices_decimal"),
+        take("commands.lsrk","at_devices_args at_devices_arg at_simulator_launch at_simulator_install at_simulator_documents at_simulator_free_first"),
         take("tree.lsrk","at_simulator_tree")])+"\n"
 
 
@@ -49,10 +51,13 @@ def test(index,name,args,want):
     decl=[f"pub fn test_at_forms_{name}_{index}() -> bool:","\tfacets fuel"]
     fields=[k+": "+literal(v) for k,v in args.items()]
     size=len(want) if want is not None else 1024
+    if isinstance(want,tuple):size,want=want
     decl.append(f"\tvar dst: FixedArray[u8,{size+1}]=fixed_new()")
     call="at_"+name+"("+", ".join(fields)+", edit d: dst.as_mut_slice().take_mut("
     if want is None:
         decl.append(f"\treturn {call}{size}))==at_devices_bad")
+    elif size==0:
+        decl.append(f"\treturn {call}0))==0")
     else:
         decl.extend([f"\tdst[{size}]=222",f"\tif {call}{size-1}))!=at_devices_bad: return false",
                      f"\tif {call}{size}))!={size}: return false",

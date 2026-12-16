@@ -1923,3 +1923,19 @@ faults. The two unchanged outcomes match symbols/mutation-survivors.tsv.
 The decimal buffer covers every u64. The reserved group name is outside
 the classifier's output set. Its first insertion is independent of the
 replace flag. The fresh integration receipt is still outstanding.
+
+## Forms inputs
+
+The original identifier fixture compiled in development and release in
+92.54 seconds. The other three cases supplied 17 distinct Swift inputs,
+all compiled from K requests. The 36 command and product comparisons
+and 37 controls passed on all three native modes and Wasm.
+
+All seven navigation forms cases reached the request recorder. Six
+produced a total of 87 profiles and twelve XCTest commands. The image
+dialog case stopped before creating products. Its seed still expects
+a bare view line where the current fixture has a colon. Three separate
+helper calls on the stock source also failed to find their anchors.
+K reproduced the refusals. The latest run passed 180 comparisons and
+83 boundary checks per arm. It did not run a reply server, lease a
+device or check UIKit observations.
