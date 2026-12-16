@@ -26,3 +26,17 @@ faults.extend([
     ("page_ascii","if j.ascii!=0: part=te_bidi_part","if false: part=te_bidi_part"),
     ("page_emit","if j.emit!=0: pages.charges","if true: pages.charges"),
 ])
+faults.extend([
+    ("non_sa","cp>=128 and tt_line_break_class(cp)==TT_LB_SA","cp>=128 or tt_line_break_class(cp)==TT_LB_SA"),
+    ("look_end","distance>=tokens.len-i","distance>tokens.len-i"),
+    ("missing_left","at==0 or at>visible.len","at==0 and at>visible.len"),
+    ("missing_map","at>visible.len or map.at(at).visible","at>visible.len and map.at(at).visible"),
+    ("invalid_cluster","if kind==5: return -1","if false: return -1"),
+    ("invalid_map","visible: byte, original: byte, mode:): return false","visible: byte, original: byte, mode:): return true"),
+    ("end_overwrites","if prev.byte>=size: return true","if false: return true"),
+])
+
+phases=[
+    ("repeat_w4","if phase==2:\n\t\t\tif i>=n or n-i<=1:","if true:\n\t\t\tif i>=n or n-i<=1:"),
+    ("repeat_w5","if phase==3:\n\t\t\tif i>=n:\n\t\t\t\tq[0]=5","if true:\n\t\t\tif i>=n:\n\t\t\t\tq[0]=5"),
+]

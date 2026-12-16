@@ -1,5 +1,8 @@
 # Directional analysis
 
+These notes describe successive experiments. The current results are in
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and [REPORT.md](REPORT.md).
+
 The first replay moved the visual cursor initializer into K.
 The private visual recorder captured 144 Rust traces, including seeks,
 hyphen levels and exact step counts. The three native/Pilot arms and
@@ -72,8 +75,8 @@ builds had 820 and 491 for direction, 840 and 491 for CSS. These builds
 share code, so their site counts overlap.
 
 The native audit observed 37 distinct returns after generated binding
-status checks. Deleting each witness separately caused the audit to
-fail. This tests the call ledger. Behavioral differences are checked by
+status checks. The former missing-return list was set
+subtraction and supplied no experimental evidence. It has been removed. Behavioral differences are checked by
 the stock tests and vector replay. The native probes compared 1,427
 directional results and 189 CSS results. A supplemental scratch test
 also invoked the public css_breaks adapter with empty, Latin, Thai,
@@ -164,7 +167,7 @@ sequence work is in the Rust adapter.
 The final five sampled edits in each of sequence and paragraph failed.
 Of the ten implementation files, six changed in this audit. Those six
 have fresh samples. The four retained samples use the same compiler pin
-and their original vectors and tests. See mutation-provenance.json for
+and their original vectors and tests. The previous sample listed
 the revisions, source and test hashes and vendor trees. These are sampled
 faults. The targeted mutations run independently in every full check.
 

@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import runpy
 import sys
 
@@ -30,14 +31,16 @@ def main(mode):
     if mode=="bench":
         from timing import bench
         return bench(source,plan)
-    if mode in ("mutations","test"):
+    if mode not in ("full","record"):
         import gzip
         for tag in plan["probes"]:
             (scratch/(tag+".bin")).write_bytes(gzip.decompress((folder/"vectors"/(tag+".bin.gz")).read_bytes()))
     body,counts,digests=section.replay(plan)
     body+="\n"+(folder/"guards.lsrk").read_text()
-    from guard_faults import faults
-    plan['mutations'].extend(faults)
+    ending=(folder/"termination.lsrk").read_text()
+    body+="\n"+ending
+    from guard_faults import faults,phases
+    plan['mutations'].extend([*phases,*faults])
     print(counts,flush=True)
     for name,old,new in plan["mutations"]:
         assert source.count(old)==1,(name,source.count(old))
@@ -67,7 +70,13 @@ def main(mode):
     refused={}
     if mode=="full":
         refused=mutants(source,body,plan["mutations"])
-    differential=dict(commands=records+commands,passed_per_arm=passed,mutations_refused=refused,
+        guard="while size>1:\n\t\tlet half=size/2"
+        assert source.count(guard)==1
+        stuck=source.replace(guard,guard.replace(">1",">=1"))
+        (scratch/"stuck.lsrk").write_text(stuck+"\n"+ending)
+        run(laser,"build","stuck.lsrk","--target=wasm32","--lean","--release","-o","stuck.wasm")
+        assert run("node",folder/"termination.mjs").strip()=="single_word_nontermination"
+    differential=dict(commands=records+commands,word_nontermination_detected=mode=="full",passed_per_arm=passed,mutations_refused=refused,
                       vectors=counts,sha256=digests)
     commands.clear()
     tests=section.integrate(plan)
@@ -87,11 +96,13 @@ def main(mode):
         integration.setdefault("owner_replay",{})[cfg]=dict(cases=sum(expected),cancellations=result[-1])
         run("rustc","--edition=2021","--cfg",cfg,"--test","-O","-L","native=.","-l","static=te_"+cfg,
             folder/"owner_guards.rs","-o","guards_"+cfg)
-        import re
         log=run("./guards_"+cfg)
         done,=re.findall(r"test result: ok. (\d+) passed",log)
         assert int(done)>0
         integration["owner_replay"][cfg]["extra_tests"]=int(done)
+    from owner_recheck import probe
+    probe("scarce",[],False)
+    integration["low_memory_order"]=True
     from generate import check
     integration["generated_per_entry"]=check()
     from adapter_faults import check as negatives

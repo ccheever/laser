@@ -134,3 +134,49 @@ fn test_te_guards_visited_mate() -> bool:
 		if status!=1 or polls>=3: return false
 		polls+=1
 	return w.steps==164 and rows.len==69 and rows.at(68).level==125
+
+@export_abi
+fn test_te_guards_css_bounds() -> bool:
+	facets no_gc, fuel
+	var visible: Arena[TeCssCell]=arena_new(0)
+	var map: Arena[TeProjectedByte]=arena_new(0)
+	var j=te_css_new()
+	var w=te_schedule(false)
+	var m=te_css_map(0)
+	m.ascii=0
+	var request: FixedArray[u32,4]=fixed_new()
+	let config=te_css_policy(white: 0, line: 0, word: 0, overflow: 0, lang: 92)
+	if not te_css_text(text: b"\xc3\xa9", config:, edit visible:, edit map:): return false
+	if te_for_flow(edit j:, edit w:, m:, visible:, map:, edit request: request.as_mut_slice())!=0: return false
+	var clusters: Arena[u32]=arena_new(0)
+	if not clusters.push(1): return false
+	var tokens: Arena[TeToken]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var states: Arena[TeBreakState]=arena_new(0)
+	var state=te_break_new()
+	var look=state
+	var found: Arena[TeBreakEntry]=arena_new(0)
+	if te_css_at(visible:, map:, words:, tokens:, byte: 0, i: 0, state:, edit look:)!=5: return false
+	if te_css_at(visible:, map:, words:, tokens:, byte: 1, i: 0, state:, edit look:)!=5: return false
+	if te_tailored(edit j:, edit w:, visible:, map:, clusters:, words:, edit tokens:, edit state:, edit states:, edit found:, charges: 1)!=-1: return false
+	if te_css_token(tokens:, i: 0, distance: 1).cls!=TE_ABSENT: return false
+	if te_css_token(tokens:, i: 1, distance: 0).cls!=TE_ABSENT: return false
+	if te_css_text(text: b"b", config:, edit visible:, edit map:): return false
+	if not te_break_store(edit rows: found, byte: 2, kind: 1, lookahead: 1, restart: 0): return false
+	if not te_css_end(edit dst: found, size: 2): return false
+	if not te_css_end(edit dst: found, size: 1): return false
+	return found.len==1 and found.at(0).kind==1 and found.at(0).restart==0
+
+// A single W6 visit distinguishes either repeated W4 or repeated W5
+// without waiting for a nonterminating mutant to finish the sequence.
+@export_abi
+fn test_te_phase_single() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[TeSeqRow]=arena_new(0)
+	var q: FixedArray[u32,16]=fixed_new()
+	for i in 0..<3:
+		if not cells.push(TeSeqRow(index: i, cls: TT_BC_ES, original: TT_BC_ES, cp: 43, outer: 0, close: 0)): return false
+	q[0]=5
+	q[1]=1
+	if te_seq_run(edit q: q.as_mut_slice(), edit t: cells, count: 3, budget: 1)!=1: return false
+	return q[1]==2 and cells.at(1).cls==TT_BC_ON

@@ -44,6 +44,9 @@ fn repeated_pages(){
     let mut info=[0;3];
     assert!(job.summary(0,&mut info).unwrap());
     assert_eq!(info,[0,2,1]);
+    let mut current=[0;6];
+    assert!(job.checkpoint(0,0,&mut current).unwrap());
+    assert_eq!(current[0],1);
     assert_eq!(job.poll(0,b"b)ab").unwrap(),0);
     assert!(job.summary(0,&mut info).unwrap());
     assert_eq!(info,[0,4,2]);
@@ -61,4 +64,75 @@ fn repeated_pages(){
     }
     assert!(job.summary(0,&mut info).unwrap());
     assert_eq!(info,[0,4,0]);
+}
+
+#[test]
+#[cfg(direction)]
+fn invalid_line_loans(){
+    let mut job=host::Session::new(1).unwrap();
+    for (cls,level,hyphen,status) in [(22,0,1,1),(23,0,1,4),(23,255,1,1),(23,255,0,4),
+                                        (0,256,1,1),(0,257,1,4)]{
+        job.create(0).unwrap();
+        assert!(job.line_begin(0,0,1,0,hyphen,2).unwrap());
+        assert_eq!(job.index(0,false).unwrap(),0);
+        assert_eq!(job.step(0,cls,level).unwrap(),status);
+        job.destroy(0).unwrap();
+    }
+    job.create(0).unwrap();
+    assert!(job.line_begin(0,0,1,0,u32::MAX,0).unwrap());
+    assert!(!job.copy_line(0,&mut [0],&mut []).unwrap());
+    assert_eq!(job.step(0,9,0).unwrap(),1);
+    while job.step(0,0,0).unwrap()!=0 {}
+    assert!(!job.copy_line(0,&mut [0;2],&mut [0]).unwrap());
+    assert!(!job.copy_line(0,&mut [0],&mut [0;2]).unwrap());
+    assert!(job.copy_line(0,&mut [0],&mut [0]).unwrap());
+}
+
+#[test]
+#[cfg(scarce)]
+fn refused_order(){
+    let mut job=host::Session::new(1).unwrap();
+    job.create(0).unwrap();
+    assert!(job.line_begin(0,0,2,0,u32::MAX,0).unwrap());
+    for _ in 0..4 {assert_eq!(job.step(0,9,0).unwrap(),1);}
+    // The second emitted index would exceed the four-byte order budget.
+    assert_eq!(job.step(0,9,0).unwrap(),4);
+    assert!(!job.policy(0,0,1).unwrap());
+    assert!(!job.copy_line(0,&mut [0;2],&mut [0]).unwrap());
+}
+
+#[test]
+#[cfg(css)]
+fn projection_terminal_offsets(){
+    let mut job=host::Session::new(1).unwrap();
+    job.create(0).unwrap();
+    let seed=[u32::MAX,u32::MAX,63];
+    assert!(job.begin(0,1,6,1,false,0,&seed).unwrap());
+    assert_eq!(job.add(0,&[0,3,0xe01,0,0,0,0,0,0,9,0,3,0]).unwrap(),1);
+    assert!(!job.seal(0).unwrap());
+    assert_eq!(job.add(0,&[3,6,(8<<24)|0xfffc,0,0,0,0,0,0,9,3,6,0]).unwrap(),0);
+    assert!(job.seal(0).unwrap());
+    assert!(job.sync(0,35).unwrap());
+    assert_eq!(job.steps(0).unwrap(),35);
+    let mut req=[0;4];
+    assert_eq!(job.language(0,&mut req).unwrap(),2);
+    assert_eq!(job.word(0,req[3],3).unwrap(),0);
+    assert!(job.reply(0,req[3],true).unwrap());
+    assert_eq!(job.language(0,&mut req).unwrap(),0);
+    assert!(job.cluster(0,3).unwrap());
+    assert_eq!(job.poll(0).unwrap(),0);
+    let mut offsets=[0];
+    assert!(job.segment(0,0,&mut offsets).unwrap());
+    assert_eq!(offsets,[6]);
+    job.destroy(0).unwrap();
+    job.create(0).unwrap();
+    assert!(job.begin(0,1,1,1,false,0,&seed).unwrap());
+    assert_eq!(job.add(0,&[0,1,97,0,0,0,0,0,0,9,0,1,0]).unwrap(),1);
+    assert!(job.seal(0).unwrap());
+    assert!(!job.inject(0,1,4).unwrap());
+    assert!(!job.inject(0,2,3).unwrap());
+    assert!(job.inject(0,1,3).unwrap());
+    assert_eq!(job.restore(0).unwrap(),0);
+    assert_eq!(job.count(0).unwrap(),1);
+    assert_eq!(job.restore(0).unwrap(),-3);
 }

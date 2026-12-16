@@ -1,7 +1,6 @@
 # Bidi group
 
-No open implementation blocker within the pinned binding limits. No
-shared type changes requested. Four optional full Unicode tests remain
+One large-table limit remains on this pin. See NOTES.md for the lead request. Four optional full Unicode tests remain
 unrun because EXACT_UCD_DIR was unavailable. The checked-in fixtures ran.
 
 ## Friction
@@ -38,10 +37,52 @@ The generated owner binding for a text slice such as
 if arg_text.len() > i32::MAX as usize { return Err(Error::Bounds); }
 ```
 
-The original API borrows a Rust str. The generated ABI cannot address
-the entire u32 range of a single slice. The adapter unwraps failures,
-so larger slices are outside this claim. No large allocation was attempted.
-A full u32 slice length in the binding would extend the range.
+Direction, level compaction, direct CSS and projected UTF-8 now cross
+the adapter in parts. The 4 GiB compact ASCII probe lends the same
+1 MiB page 4,096 times. Mixed-direction input still allocates a cell
+per scalar, even if every individual page is small.
+
+### Global arena indexing
+
+Rust's resolver builds `Vec<C>`, level runs and isolate mates indexed
+by usize. Its visual planner holds `Vec<usize>`. The emitted native
+`laser_arena_push_slow` returns NULL when a->len reaches INT32_MAX.
+This also bounds segmentation word tables and the projected Flow tables.
+To retain K ownership of arbitrary-size tables I need indexable pages
+in a K owner and wider shared row IDs. Running
+`laser build wide.lsrk --owner Direction --lean --release --emit-abi wide`
+on this file
+
+```text
+owner Direction:
+    pages: Arena[Arena[u32]]=arena_new(0)
+
+    fn count() -> u32:
+        return pages.len
+```
+
+produced
+
+```text
+native K build: LSR0102 Arena requires a record, scalar or handle element type
+LSR0102 Arena requires a record, scalar or handle element type
+LSR0102 Arena requires a record, scalar or handle element type
+LSR0105 arena_new needs an Arena[T] destination
+LSR1005 allocator requires a matching Arena or Pool type
+```
+
+K streams compact and pure LTR paragraphs, retains cross-page bracket
+history and streams direct CSS with two independent loans. Mixed runs
+and visual reordering need random access. A single mixed paragraph or
+visual line over 2,147,483,647 cells still exceeds the owner's storage.
+Splitting such a paragraph into independent bidi resolutions would change
+the answer. No Rust implementation handles it behind the adapter.
+
+The private streaming helper initially used `out` as a parameter name
+and got LSR0002, expected parameter name. A CSS method
+parameter named size hid owner state and got
+`native K build: K line 3808: duplicate method or parameter hides owner state`.
+The parameters are now result and total.
 
 ## Corrected harness failures
 

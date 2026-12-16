@@ -6,6 +6,7 @@ from run import run,laser,scratch
 
 from guard_faults import faults as extra
 families={
+    "phase":"repeat_w4 repeat_w5",
     "guards":" ".join(tag for tag,_,_ in extra),
     "classes":"removed isolate direction canonical implicit controls checkpoint",
     "seq":"nsm arabic comma currency depth preceding neutral budget capacity",
