@@ -84,8 +84,10 @@ under CARGO_TARGET_DIR/lower_content. Use a fresh target directory when
 changing the Rust checkout. Cargo runs offline and locked. The driver
 checks the actual compiler commit and rustc version against the environment.
 It writes evidence to `$CARGO_TARGET_DIR/lower_content/evidence.json`.
-Keep the tracked snapshot for review. A successful run leaves the checkout
-alone. Record mode puts canonical.tsv and vectors.tsv in scratch as well. Only the
+A successful run preserves an existing tracked snapshot. When
+the parent removes that snapshot in its private stage, the check
+also puts a fresh copy there. The stage checks the pinned schema digest.
+A full checkout also checks both upstream schema copies. Record mode puts canonical.tsv and vectors.tsv in scratch as well. Only the
 disposable copy receives interception functions or replacement bodies.
 Each recorded call contains a complete request and its ordered reply.
 Sorting and deduplicating whole calls removes parallel test scheduling
@@ -113,8 +115,8 @@ dependencies are listed in sources.txt. The lead joins one copy of each
 dependency and imports the records from ../types.lsrk. No production K
 source or table is generated from the Rust checkout.
 
-The adapter directory contains 774 lines. Other harness sources directly
-in oracle contain 2,239 lines, including the installer, constructed
+The adapter directory contains 799 lines. Other harness sources directly
+in oracle contain 2,545 lines, including the installer, constructed
 fixtures and replay driver. These counts exclude TSV data, generated
 bindings and the top-level check script. Scaffolding earns no coverage.
 

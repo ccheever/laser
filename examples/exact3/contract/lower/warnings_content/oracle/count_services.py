@@ -73,8 +73,12 @@ pub fn test_cl_wc_direct_holes() -> bool:
   t[54]=1
 """
     text+=array('events',[1,0,NONE,0,0,54,0,NONE,0,0,0,0,NONE,0,0])
-    for tag,length,reply in [(56,8,1),(20,0,2),(29,0,2),(41,0,0),(70,0,0),(56,0,0)]:
+    # A named request still requires provider validation even if the
+    # corresponding projection would otherwise look like a literal.
+    for tag,length,reply,name in [(56,8,1,NONE),(20,0,2,NONE),(29,0,2,NONE),
+                                  (41,0,0,NONE),(70,0,0,NONE),(56,0,0,NONE),(56,8,0,11)]:
         text+=f"""
+  events[7]={name}
   t[0]={59+length}
   t[38]={59+length}
   t[50]={length}

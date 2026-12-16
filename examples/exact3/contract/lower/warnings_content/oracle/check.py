@@ -113,6 +113,25 @@ def coverage(tree):
         group['lines']+=lines
     return totals
 
+def schema_copy():
+    schema="kernel/schema/common.lsrk"
+    local=root/"vendor/kernel/style/vendor"/schema
+    # The parent stages contract/lower, base snapshots and num. Keep the
+    # upstream digest as an independent check in that reduced layout.
+    assert hashlib.sha256(local.read_bytes()).hexdigest()=="3393da470d36ebe872a14c305374b7acc26028eaa5f92e9250c6ca15ac843024"
+    if (root.parents[2]/"kernel").is_dir():
+        for upstream in [root.parents[2]/schema,root.parents[2]/"kernel/style/vendor"/schema]:
+            assert local.read_bytes()==upstream.read_bytes(),upstream
+    return local
+
+def publish(evidence):
+    report=json.dumps(evidence,indent=2)+"\n"
+    (work/"evidence.json").write_text(report)
+    # The aggregate runner removes the tracked report in its private
+    # stage before launching this script and requires a fresh one there.
+    if not (root/"evidence.json").exists():
+        (root/"evidence.json").write_text(report)
+
 def main():
     vectors=oracle/"vectors.tsv"
     visitors=oracle/"visitors.tsv"
@@ -138,10 +157,7 @@ def main():
     for path in vendored:
         assert path.read_bytes()==(snapshot/path.relative_to(base)).read_bytes(),path
     print(f"Base {snapshot.name}: {len(vendored)} files matched",file=sys.stderr,flush=True)
-    schema="kernel/schema/common.lsrk"
-    local=root/"vendor/kernel/style/vendor"/schema
-    for upstream in [root.parents[2]/schema,root.parents[2]/"kernel/style/vendor"/schema]:
-        assert local.read_bytes()==upstream.read_bytes(),upstream
+    local=schema_copy()
     if mode in ("record","check"):
         tree=Path(env["RUST_TREE"]).resolve()
         inventory=coverage(tree)
@@ -213,7 +229,7 @@ def main():
                    bypasses_refused=probes,contrast=random,counts=scoped,styles=styles,text=text,channels_sha256=digest(oracle/"channels.tsv"),
                    scope_traces=len((oracle/"scopes.tsv").read_text().splitlines()),scope_vectors_sha256=digest(oracle/"scopes.tsv")),
         rung3=integrated,commands=commands)
-    (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    publish(evidence)
 
     print("Evidence written to",work/"evidence.json",flush=True)
 
