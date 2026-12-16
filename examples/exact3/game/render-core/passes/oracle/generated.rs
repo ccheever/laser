@@ -25,6 +25,7 @@ fn main() {
     let mut partitions = 0;
     let mut indices = 0;
     let mut depth = 0;
+    let mut admissions = 0;
     let mut clears = 0;
     let keys = [((0, 1, false), 0), ((0, 4, true), 1), ((1, 2, false), 2)];
     let convert = |key: (u32, u32, bool)| k::RcClearKey {
@@ -40,6 +41,52 @@ fn main() {
             flags: 0,
         };
         let mask = (i as u32).wrapping_mul(2654435761);
+        let elements = [0, 3, u32::MAX, mask][i % 4];
+        let first = [0, 1, mask, u32::MAX][(i / 4) % 4];
+        let count = [0, 2, mask, u32::MAX][(i / 16) % 4];
+        let base = [i32::MIN, -1, 0, 1, i32::MAX, mask as i32][(i / 64) % 6];
+        let mut batch = Batch::new(PipelineId(0), GeometryId(0, 0, 9));
+        if i & 512 != 0 {
+            batch = batch.range(first, count);
+        }
+        let row = k::RcBatch {
+            has_range: batch.range.is_some() as u8,
+            first,
+            count,
+            ..Default::default()
+        };
+        let (start, len) = batch.range.unwrap_or((0, elements));
+        assert_eq!(
+            k::rc_batch_bounds(&row, elements).unwrap(),
+            (u64::from(start) << 32) | u64::from(len)
+        );
+        let (low, high) = if len != 0 && start.checked_add(len).is_some_and(|x| x <= elements) {
+            (mask >> 1, mask)
+        } else {
+            (0, 0)
+        };
+        let reach = k::RcReach {
+            first: start,
+            count: len,
+            low,
+            high,
+        };
+        let vertices = mask.rotate_left(3);
+        let expected = fits(
+            start,
+            len,
+            elements,
+            low,
+            high,
+            base.into(),
+            vertices.into(),
+        );
+        assert_eq!(
+            k::rc_batch_validate(reach, elements, base as u32, vertices).unwrap(),
+            expected.1,
+            "reach {i}"
+        );
+        admissions += 1;
         let flags: [bool; 32] = std::array::from_fn(|j| mask & (1 << j) != 0);
         let rows = flags.map(|v| k::RcCheckedBatch {
             deferred: v as u8,
@@ -166,6 +213,6 @@ fn main() {
         indices += 1;
     }
     println!(
-        r#"{{"partitions":{partitions},"indices":{indices},"depth":{depth},"clears":{clears}}}"#
+        r#"{{"partitions":{partitions},"indices":{indices},"depth":{depth},"admissions":{admissions},"clears":{clears}}}"#
     );
 }

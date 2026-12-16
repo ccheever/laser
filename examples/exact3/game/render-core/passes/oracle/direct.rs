@@ -20,6 +20,12 @@ fn main() {
         1
     );
     assert_eq!(ids, [1, 0]);
+    assert_eq!(
+        k::rc_batch_source(false, 1, 2, true, true, 1, 1).unwrap(),
+        1
+    );
+    assert_eq!(k::rc_batch_shape(true, false).unwrap(), 2);
+    assert!(k::rc_batch_reach(true, 0, 3, 0, 4).unwrap());
     let a = k::rc_batch_new(7, 9).unwrap();
     assert!(k::rc_batch_equal(&a, &a, 3, 3, 1, 1).unwrap());
     assert!(!k::rc_batch_equal(&a, &a, 3, 3, 1, 2).unwrap());

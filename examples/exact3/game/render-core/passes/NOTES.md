@@ -47,6 +47,21 @@ still needs a producer-owned request and completion carrying ViewMath
 and its byte run. The shared writer supplies no encoder or typed
 Command and Handle representation.
 
+### batch.rs
+
+Add contracts/reach.lsrk to shared/sources.order. admission.lsrk
+resolves the real Registered header and GeometryId before a target
+filter, selects the range and consumes RcReach. The cache belongs
+with Geometry. Please expose its live RcReachTable and rows including
+invalidation on every index write to use rc_reach_find and rc_reach_add.
+RcPipelineBook does not expose the registrar's live pipelines or a
+shared layout interner with Geometry. The adapter currently lends
+both format runs. RcPayloadLease supplies neither the scoped order
+by key nor clip split runs. Please lend those with their Store and
+the typed seam checks. RcProducerCalls needs counted, ordinary and
+filtered draw requests and checked plan completions. Without them
+the callbacks and borrowed spans still depend on Rust.
+
 ### Registration and inventory
 
 The aggregate manifest currently fails with

@@ -200,3 +200,15 @@ sample accepted an overstrict byte-limit check. A command after the last
 byte now separates equality from overflow. The only remaining stream
 survivor changes an initializer overwritten on both branches. The clear
 sample accepts a redundant subtraction at equal limits.
+
+### Registration, geometry and admission
+
+The registration issuer and geometry id now cross together. Resolve
+the pipeline and geometry bounds before filtering. After the filter,
+compare the role and format runs and default the optional range in K.
+For nonempty in-bounds ranges ask the original geometry for its reach
+and lend RcReach to K. Empty ranges still validate the base vertex.
+The adapter packs both layouts per ordinary draw. These temporary
+vectors and the owner's live reach cache are outside the depth timing.
+The generated run checks default and explicit ranges, u32 endpoint
+overflow and signed bases against the pinned batch expressions.

@@ -37,6 +37,21 @@ fn main() {
         keys_end: u64::MAX,
         ..Default::default()
     };
+    let id = k::RcGeometryId {
+        index: 1,
+        owner: 0,
+        renderer: 7,
+    };
+    check!(rc_batch_admit(header, id, 2, 3, 2, false), 0);
+    check!(rc_batch_formats(1, 1, &[1, 2], &[1, 3]), 2);
+    check!(rc_batch_bounds(&batch, 8), 8);
+    let reach = k::RcReach {
+        first: 1,
+        count: 2,
+        low: 1,
+        high: 3,
+    };
+    check!(rc_batch_validate(reach, 3, u32::MAX, 3), true);
     check!(rc_batch_new(4, 7), batch);
     check!(rc_batch_equal(&batch, &batch, 1, 1, 2, 2), true);
     check!(rc_batch_edit(&mut batch, 2, 0, 0, -1), true);

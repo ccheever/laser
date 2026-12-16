@@ -22,21 +22,23 @@ def batch(s):
             draws+=k::rc_batch_draws(phased,self.deferred,&packed[..2*chunk.len()]).unwrap();
         }
         draws''')
-    s=splice(s,'        if !self.unchecked && batch.geometry.2','        if let Some(filter) = self.filter', '''        match k::rc_batch_source(self.unchecked,batch.geometry.2,self.registered.renderer,
-            self.registered.pipelines.get(batch.pipeline.0 as usize).is_some(),
-            self.registered.geometry.get(batch.geometry.0 as usize).is_some(),
-            batch.geometry.1,self.registered.owner).unwrap(){
+    s=splice(s,'        if !self.unchecked && batch.geometry.2','        if let Some(filter) = self.filter', '''        let id=k::RcGeometryId {index:batch.geometry.0,owner:batch.geometry.1,renderer:batch.geometry.2};
+        match k::rc_batch_admit(self.registered.header,id,batch.pipeline.0,
+            self.registered.pipelines.len() as u64,self.registered.geometry.len() as u64,self.unchecked).unwrap(){
             0=>(),1=>crate::refusal::batch_renderer(name,pass),2=>crate::refusal::batch_unregistered(name,pass),_=>unreachable!()
         }
         let geometry=&self.registered.geometry[batch.geometry.0 as usize];
 ''')
-    s=s.replace('if pipeline.role != self.pass.role {','''let shape=k::rc_batch_shape(pipeline.role==self.pass.role,pipeline.layout==geometry.layout).unwrap();
+    s=s.replace('if pipeline.role != self.pass.role {','''let formats=|run:&[exact_gpu_device::VertexFormat]|run.iter().map(|&v|v as u32).collect::<Vec<_>>();
+        let shape=k::rc_batch_formats(pipeline.role as u32,self.pass.role as u32,&formats(&pipeline.layout),&formats(&geometry.layout)).unwrap();
         if shape==1 {''').replace('if pipeline.layout != geometry.layout {','if shape==2 {')
+    s=s.replace('let (first, count) = batch.range.unwrap_or((0, elements));','''let bounds=k::rc_batch_bounds(&batch.row(),elements).unwrap();
+        let (first,count)=((bounds>>32) as u32,bounds as u32);''')
     s=splice(s,'        let end = first.checked_add(count);','            true => geometry.reach','''        let extent=k::rc_batch_extent(first,count,elements).unwrap();
         let (lowest,highest)=match extent==2{
 ''')
     return s.replace('!(inside && lowest as i64 + base >= 0 && (highest as i64 + base) < vertices)',
-                     '!k::rc_batch_reach(extent!=0,lowest,highest,batch.base_vertex as u32,vertices as u32).unwrap()')
+                     '!k::rc_batch_validate(k::RcReach{first,count,low:lowest,high:highest},elements,batch.base_vertex as u32,vertices as u32).unwrap()')
 
 def pixel(s):
     s=s.replace('pipelines: Vec<(ClearKey, Handle<RenderPipeline>)>,','keys: Vec<k::RcClearKey>,\n    pipelines: Vec<Handle<RenderPipeline>>,')
