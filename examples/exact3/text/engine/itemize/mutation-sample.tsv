@@ -1,49 +1,49 @@
 file	line	class	was	became	result	seconds	source
 buffer.lsrk	24	1	sealed!=1 or i>=retained.len or dst.len<5	false	refused	1	if sealed!=1 or i>=retained.len or dst.len<5: return false
-buffer.lsrk	24	1	<	<=	refused	1	if sealed!=1 or i>=retained.len or dst.len<5: return false
+buffer.lsrk	24	1	<	<=	refused	2	if sealed!=1 or i>=retained.len or dst.len<5: return false
 buffer.lsrk	24	1	false	true	refused	1	if sealed!=1 or i>=retained.len or dst.len<5: return false
 buffer.lsrk	45	1	==	!=	refused	1	if tag==1: return 1
 buffer.lsrk	45	1	tag==1	false	refused	1	if tag==1: return 1
 buffer.lsrk	46	1	==	!=	refused	1	if tag==0 or index>0xffffffff or (tag==2 and index>=64): return 0
 storage.lsrk	15	1	!=	==	refused	5	if spans.len!=0 or values.len!=0 or index.len!=0 or inline_rows.len!=0 or decorations.len!=0 or paired.len!=0 or owners.len!=0: return false
-storage.lsrk	23	1	ok	false	refused	5	if ok:
-storage.lsrk	26	1	b.edge_start>=parts.len or b.edge_end>=parts.len or (b.parent!=0xffffffff and b.parent>=i)	false	refused	6	if b.edge_start>=parts.len or b.edge_end>=parts.len or (b.parent!=0xffffffff and b.parent>=i):
+storage.lsrk	23	1	ok	false	refused	6	if ok:
+storage.lsrk	26	1	b.edge_start>=parts.len or b.edge_end>=parts.len or (b.parent!=0xffffffff and b.parent>=i)	false	refused	5	if b.edge_start>=parts.len or b.edge_end>=parts.len or (b.parent!=0xffffffff and b.parent>=i):
 storage.lsrk	69	1	or	and	refused	5	if tag>3 or (tag==2 and packed.len!=1) or (tag==3 and packed.len<2): return false
 storage.lsrk	69	1	tag>3 or (tag==2 and packed.len!=1) or (tag==3 and packed.len<2)	true	refused	5	if tag>3 or (tag==2 and packed.len!=1) or (tag==3 and packed.len<2): return false
-storage.lsrk	87	1	not	(removed)	refused	6	if not te_wait_reply(edit job: next, ticket:, reply: reply.payload): return false
-scripts.lsrk	47	1	top!=q[5]	false	refused	9	if top!=q[5]: return 0
-scripts.lsrk	52	1	te_specific(raw)	false	refused	9	if te_specific(raw): q[2]=end_byte
-scripts.lsrk	74	1	joint>0	true	refused	9	if joint>0:
-scripts.lsrk	78	1	!=	==	refused	8	if old!=0:
+storage.lsrk	87	1	not	(removed)	refused	5	if not te_wait_reply(edit job: next, ticket:, reply: reply.payload): return false
+scripts.lsrk	47	1	top!=q[5]	false	refused	15	if top!=q[5]: return 0
+scripts.lsrk	52	1	te_specific(raw)	false	refused	12	if te_specific(raw): q[2]=end_byte
+scripts.lsrk	74	1	joint>0	true	refused	10	if joint>0:
+scripts.lsrk	78	1	!=	==	refused	17	if old!=0:
 scripts.lsrk	93	1	q[7]>0	false	refused	9	if q[7]>0: s=q[8]
-scripts.lsrk	116	1	stop>at	false	refused	10	if stop>at: return as_u64(stop)|(as_u64(stop)<<32)
+scripts.lsrk	116	1	stop>at	false	refused	13	if stop>at: return as_u64(stop)|(as_u64(stop)<<32)
 shaping.lsrk	3	1	or	and	refused	9	return s==TT_SC_Arabic or s==TT_SC_Syriac or s==TT_SC_Mongolian or s==TT_SC_Nko or s==TT_SC_Mandaic or s==TT_SC_PhagsPa or s==TT_SC_Manichaean or s==TT_SC_PsalterPahlavi or s==TT_SC_Adlam or s==TT_SC_HanifiRohingya or s==TT_SC_Sogdian or s==TT_SC_OldUyghur
-shaping.lsrk	3	1	==	!=	refused	9	return s==TT_SC_Arabic or s==TT_SC_Syriac or s==TT_SC_Mongolian or s==TT_SC_Nko or s==TT_SC_Mandaic or s==TT_SC_PhagsPa or s==TT_SC_Manichaean or s==TT_SC_PsalterPahlavi or s==TT_SC_Adlam or s==TT_SC_HanifiRohingya or s==TT_SC_Sogdian or s==TT_SC_OldUyghur
 shaping.lsrk	3	1	==	!=	refused	10	return s==TT_SC_Arabic or s==TT_SC_Syriac or s==TT_SC_Mongolian or s==TT_SC_Nko or s==TT_SC_Mandaic or s==TT_SC_PhagsPa or s==TT_SC_Manichaean or s==TT_SC_PsalterPahlavi or s==TT_SC_Adlam or s==TT_SC_HanifiRohingya or s==TT_SC_Sogdian or s==TT_SC_OldUyghur
+shaping.lsrk	3	1	==	!=	refused	9	return s==TT_SC_Arabic or s==TT_SC_Syriac or s==TT_SC_Mongolian or s==TT_SC_Nko or s==TT_SC_Mandaic or s==TT_SC_PhagsPa or s==TT_SC_Manichaean or s==TT_SC_PsalterPahlavi or s==TT_SC_Adlam or s==TT_SC_HanifiRohingya or s==TT_SC_Sogdian or s==TT_SC_OldUyghur
 shaping.lsrk	3	1	or	and	refused	9	return s==TT_SC_Arabic or s==TT_SC_Syriac or s==TT_SC_Mongolian or s==TT_SC_Nko or s==TT_SC_Mandaic or s==TT_SC_PhagsPa or s==TT_SC_Manichaean or s==TT_SC_PsalterPahlavi or s==TT_SC_Adlam or s==TT_SC_HanifiRohingya or s==TT_SC_Sogdian or s==TT_SC_OldUyghur
-shaping.lsrk	13	1	n>flags.len or n>clusters or (n>0 and (n-1)/64>=words.len)	false	refused	9	if n>flags.len or n>clusters or (n>0 and (n-1)/64>=words.len): return 4
+shaping.lsrk	13	1	n>flags.len or n>clusters or (n>0 and (n-1)/64>=words.len)	false	refused	10	if n>flags.len or n>clusters or (n>0 and (n-1)/64>=words.len): return 4
 shaping.lsrk	27	1	false	true	refused	9	if idx/64>=words.len: return false
-itemize.lsrk	86	1	true	false	refused	16	return true
-itemize.lsrk	107	1	false	true	refused	14	if end<=job.seg: return false
-itemize.lsrk	141	1	not te_itemize_boundary(text:, i: job.origin+end)	true	refused	17	if not te_itemize_boundary(text:, i: job.origin+end): return 2
-itemize.lsrk	142	1	or	and	refused	16	if end==job.length or (end==job.target and end!=job.next): return 0
-itemize.lsrk	144	1	not te_itemize_contains(points:, byte: origin+end)	true	refused	16	if not te_itemize_contains(points:, byte: origin+end): return 3
-itemize.lsrk	165	1	>	>=	refused	16	if row.level>126: return te_itemize_fail(edit job:, reason: 5)
-cache.lsrk	26	1	or	and	refused	15	if job.index>=job.n or job.stage>1: return false
-cache.lsrk	51	1	<	<=	refused	17	while i<n/2:
-cache.lsrk	53	1	>	>=	refused	14	if j+1<n and dst[j+1]>dst[j]: j+=1
-cache.lsrk	81	1	size>1	false	refused	15	while size>1:
-cache.lsrk	133	1	==	!=	refused	16	if byte==as_u64(start) or byte==as_u64(end): return true
-cache.lsrk	134	1	false	true	refused	13	if job.found==0 or job.lo==0: return false
-isolated.lsrk	42	1	font_a!=font_b or size_a!=size_b or n!=m or n>a.len or m>b.len	false	refused	12	if font_a!=font_b or size_a!=size_b or n!=m or n>a.len or m>b.len: return false
-isolated.lsrk	72	1	!=	==	refused	10	return (bits&0x7f800000)!=0x7f800000
-isolated.lsrk	100	1	!=	==	refused	12	if (job.edges&2)!=0:
-isolated.lsrk	133	1	byte<job.target or byte>=job.limit or not te_itemize_boundary(text: paragraph, i: byte)	true	refused	9	if byte<job.target or byte>=job.limit or not te_itemize_boundary(text: paragraph, i: byte): return false
-isolated.lsrk	134	1	>	>=	refused	10	if job.cursor>0:
-isolated.lsrk	144	1	job.attempt==0 and (job.reply_font!=job.font or job.reply_size!=job.size)	true	refused	14	else if job.attempt==0 and (job.reply_font!=job.font or job.reply_size!=job.size):
-boxes.lsrk	54	1	j>=edges.len	true	refused	10	if j>=edges.len: return false
+itemize.lsrk	86	1	true	false	refused	9	return true
+itemize.lsrk	107	1	false	true	refused	9	if end<=job.seg: return false
+itemize.lsrk	141	1	not te_itemize_boundary(text:, i: job.origin+end)	true	refused	9	if not te_itemize_boundary(text:, i: job.origin+end): return 2
+itemize.lsrk	142	1	or	and	refused	9	if end==job.length or (end==job.target and end!=job.next): return 0
+itemize.lsrk	144	1	not te_itemize_contains(points:, byte: origin+end)	true	refused	9	if not te_itemize_contains(points:, byte: origin+end): return 3
+itemize.lsrk	165	1	>	>=	refused	9	if row.level>126: return te_itemize_fail(edit job:, reason: 5)
+cache.lsrk	26	1	or	and	refused	9	if job.index>=job.n or job.stage>1: return false
+cache.lsrk	51	1	<	<=	refused	9	while i<n/2:
+cache.lsrk	53	1	>	>=	refused	9	if j+1<n and dst[j+1]>dst[j]: j+=1
+cache.lsrk	81	1	size>1	false	refused	9	while size>1:
+cache.lsrk	133	1	==	!=	refused	9	if byte==as_u64(start) or byte==as_u64(end): return true
+cache.lsrk	134	1	false	true	refused	9	if job.found==0 or job.lo==0: return false
+isolated.lsrk	42	1	font_a!=font_b or size_a!=size_b or n!=m or n>a.len or m>b.len	false	refused	8	if font_a!=font_b or size_a!=size_b or n!=m or n>a.len or m>b.len: return false
+isolated.lsrk	72	1	!=	==	refused	8	return (bits&0x7f800000)!=0x7f800000
+isolated.lsrk	100	1	!=	==	refused	8	if (job.edges&2)!=0:
+isolated.lsrk	133	1	byte<job.target or byte>=job.limit or not te_itemize_boundary(text: paragraph, i: byte)	true	refused	8	if byte<job.target or byte>=job.limit or not te_itemize_boundary(text: paragraph, i: byte): return false
+isolated.lsrk	134	1	>	>=	refused	8	if job.cursor>0:
+isolated.lsrk	144	1	job.attempt==0 and (job.reply_font!=job.font or job.reply_size!=job.size)	true	refused	8	else if job.attempt==0 and (job.reply_font!=job.font or job.reply_size!=job.size):
+boxes.lsrk	54	1	j>=edges.len	true	refused	8	if j>=edges.len: return false
 boxes.lsrk	99	1	job.index==markers.len	true	refused	9	if job.index==markers.len:
-boxes.lsrk	99	1	==	!=	refused	11	if job.index==markers.len:
-boxes.lsrk	102	1	==	!=	refused	10	if job.boxes==0: job.contexts=0
-boxes.lsrk	121	1	job.target<job.contexts	true	refused	9	if job.target<job.contexts: return bad
-boxes.lsrk	126	1	n>256	true	refused	10	if n>256: n=256
+boxes.lsrk	99	1	==	!=	refused	9	if job.index==markers.len:
+boxes.lsrk	102	1	==	!=	refused	8	if job.boxes==0: job.contexts=0
+boxes.lsrk	121	1	job.target<job.contexts	true	refused	8	if job.target<job.contexts: return bad
+boxes.lsrk	126	1	n>256	true	refused	9	if n>256: n=256

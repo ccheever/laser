@@ -216,9 +216,9 @@
       "kmutate": {
         "refused": 48,
         "hashes": {
-          "arena": "d3a327dc768e09e1fb6a0e8c2af6a0d33aea4708a94f39b2bed2e6c51783c327",
-          "replay": "d40369f223dcc7906e7754f94106b37c211a26b86779afc2f0320e9492fecea1",
-          "owner": "3d9f64907257e70cd805b958c6a0e634f49f2f477429eddcc2f30276fbd2be77"
+          "arena": "bb5552ba1e4fd7156c9304b8595dba448bc86278d7b5b6ad6394c473d417eec3",
+          "replay": "c0f2fed5917f6534131479643c1cca5c35f77a736e968814ff442e567ba8e113",
+          "owner": "cedb75310769a2bf2a7048baf07ce6ca4de5beb350a634fe97b3e97d47487ad9"
         },
         "command": "./check.sh sweep"
       }
@@ -228,6 +228,7 @@
         "values": 292,
         "sha256": "85dc38e6b97e59b4bc8ef4e26ee3ca658d1e3cf4250c78a555691881c770f5c1",
         "supplement": {
+          "passed": 2,
           "public": "\"\u2026\" 0..3 0..3 FontInstance(17, 1095237632) FeatureSetId(8) Lang(9) Script(177) BidiLevel(0) 18446744073709551615 [false, false, true, true, false]",
           "required": [
             "te_block_ellipsis",
