@@ -116,29 +116,135 @@ def Rel.test (op : Rel) (a b : Word) : Bool :=
   | .gt => decide (a > b)
   | .ge => decide (a ≥ b)
 
+-- @ref LLP 0046.026#revision — an iteration is data until evaluation.
+-- Slots start with the input tuple followed by the ordered bindings.
+inductive Binding where
+  | lit (n : Nat)
+  | binary (op : Op) (a b : Nat)
+  | left (a n : Nat)
+  | right (a n : Nat)
+
+def Binding.valid (slots : Nat) : Binding → Bool
+  | .lit n => decide (n < 2^64)
+  | .binary _ a b => a < slots && b < slots
+  | .left a i | .right a i => a < slots && i < 64
+
+structure Update where
+  body : List Binding
+  next : List Nat
+
+def Update.valid (u : Update) (n : Nat) : Bool :=
+  1 ≤ n && n ≤ 6 && u.next.length == n &&
+  u.body.zipIdx.all (fun (e, i) => e.valid (n+i)) &&
+  u.next.all (· < n + u.body.length)
+
+def Binding.run (env : List Word) : Binding → Word
+  | .lit n => BitVec.ofNat 64 n
+  | .binary op a b => op.apply (env.getD a 0) (env.getD b 0)
+  | .left a i => env.getD a 0 <<< i
+  | .right a i => env.getD a 0 >>> i
+
+def advance (u : Update) (state : List Word) : List Word :=
+  let slots := u.body.foldl (fun vs e => vs ++ [e.run vs]) state
+  u.next.map fun i => slots.getD i 0
+
+def runSteps (u : Update) : Nat → List Word → List Word
+  | 0, s => s
+  | n+1, s => runSteps u n (advance u s)
+
+def project (u : Update) (n : Nat) (s : List Word) (i : Nat) :=
+  (runSteps u n s).getD i 0
+
+-- Count the low n bits. The first eight depend only on the low byte.
+def ones : Nat → Word → Nat
+  | 0, _ => 0
+  | n+1, x => (x &&& 1).toNat + ones n (x >>> 1)
+
+def laneCount (x : Word) : Byte := BitVec.ofNat 8 (ones 8 x)
+
+-- @ref LLP 0046.027#revision — model each half of a vector.
+-- All byte operations are modular. No range hypothesis is built into
+-- the decoder. In particular a horizontal byte sum can return zero.
+inductive Lanes where
+  | word (i : Nat)
+  | bor (x y : Lanes)
+  | count (x : Lanes)
+  | add (x y : Lanes)
+
+def Lanes.read (w : Nat → Word) (i : Nat) : Lanes → Byte
+  | .word j => lane (w j) i
+  | .bor x y => x.read w i ||| y.read w i
+  | .count x => laneCount ((x.read w i).setWidth 64)
+  | .add x y => x.read w i + y.read w i
+
+def sumLanes (w : Nat → Word) (x : Lanes) : Nat → Nat
+  | 0 => 0
+  | n+1 => sumLanes w x n + (x.read w n).toNat
+
+def maxLanes (w : Nat → Word) (x : Lanes) : Nat → Byte
+  | 0 => 0
+  | n+1 => larger (maxLanes w x n) (x.read w n)
+
+def horizontal (w : Nat → Word) (width : Nat) (x y : Lanes) : Word :=
+  (BitVec.ofNat width (sumLanes w x 8 + sumLanes w y 8)).setWidth 64
+
+def reverseLanes (x : Word) : Nat → Word
+  | 0 => 0
+  | n+1 => (reverseLanes x n <<< 8) ||| (lane x n).setWidth 64
+
 -- A common language for symbolic values, never read from source text.
 inductive Value where
   | input (i : Nat)
   | num (n : Nat)
   | binary (op : Op) (a b : Value)
+  | alu (op : Op) (a b : Value)
+  | maxBytes (x y : Lanes)
   | left (a : Value) (n : Nat)
   | right (a : Value) (n : Nat)
   | rotate (a : Value) (n : Nat)
   | select (op : Rel) (a b yes no : Value)
   | byte (a : Value) (i : Nat)
   | maximum (a b : Value)
+  | reverse (x : Value)
+  | iter (u : Update) (n : Nat) (state : List Value) (i : Nat)
+  | reduce (width : Nat) (x y : Lanes)
+  | readLane (x : Lanes) (i : Nat)
+  | halfLane (x : Lanes)
 
-def eval (w : Nat → Word) : Value → Word
-  | .input i => w i
-  | .num n => BitVec.ofNat 64 n
-  | .binary op a b => op.apply (eval w a) (eval w b)
-  | .left a n => eval w a <<< n
-  | .right a n => eval w a >>> n
-  | .rotate a n => (eval w a).rotateRight n
-  | .select op a b yes no =>
-    if op.test (eval w a) (eval w b) then eval w yes else eval w no
-  | .byte a i => (lane (eval w a) i).setWidth 64
-  | .maximum a b => (larger (peak (eval w a) 8) (peak (eval w b) 8)).setWidth 64
+def Lanes.scalar? : Lanes → Option Value
+  | .word j => some (.input j)
+  | .bor a b => do return .alu .bor (← a.scalar?) (← b.scalar?)
+  | _ => none
+
+mutual
+  def eval (w : Nat → Word) : Value → Word
+    | .input i => w i
+    | .num n => BitVec.ofNat 64 n
+    | .binary op a b => op.apply (eval w a) (eval w b)
+    -- The numeric decoder must not inherit an edit to portable Op.apply.
+    | .alu .add a b => eval w a + eval w b
+    | .alu .sub a b => eval w a - eval w b
+    | .alu .mul a b => eval w a * eval w b
+    | .alu .bor a b => eval w a ||| eval w b
+    | .alu .band a b => eval w a &&& eval w b
+    | .alu .xor a b => eval w a ^^^ eval w b
+    | .maxBytes x y => (larger (maxLanes w x 8) (maxLanes w y 8)).setWidth 64
+    | .left a n => eval w a <<< n
+    | .right a n => eval w a >>> n
+    | .rotate a n => (eval w a).rotateRight n
+    | .select op a b yes no =>
+      if op.test (eval w a) (eval w b) then eval w yes else eval w no
+    | .byte a i => (lane (eval w a) i).setWidth 64
+    | .maximum a b => (larger (peak (eval w a) 8) (peak (eval w b) 8)).setWidth 64
+    | .reverse x => reverseLanes (eval w x) 8
+    | .iter u n state i => project u n (evalState w state) i
+    | .reduce width x y => horizontal w width x y
+    | .readLane x i => (x.read w i).setWidth 64
+    | .halfLane x => (x.read w 0).setWidth 64 ||| ((x.read w 1).setWidth 64 <<< 8)
+  def evalState (w : Nat → Word) : List Value → List Word
+    | [] => []
+    | v::vs => eval w v :: evalState w vs
+end
 
 -- Serialized u64 definitions. Each index refers to an earlier computation.
 inductive Node where
@@ -149,6 +255,8 @@ inductive Node where
   | left (a n : Nat)
   | right (a n : Nat)
   | select (op : Rel) (a b yes no : Nat)
+  | loop (n : Nat) (initial : List Nat) (u : Update)
+  | slot (base i : Nat)
 
 structure Program where
   registers : List Nat
@@ -166,9 +274,14 @@ structure Program where
 
 def portable (p : Program) : Option (List Value) := do
   guard (1 ≤ p.arity && p.arity ≤ 6 && p.results.length == p.arity)
+  guard (p.body.length ≤ 256)
   let mut env : Array Value := #[]
   let mut used := 0
+  let mut seenLoop := false
   for node in p.body do
+    if let .loop .. := node then
+      guard (!seenLoop)
+      seenLoop := true
     let v ← match node with
       | .arg i => do
         guard (p.bytes == 0 && i < p.registers.length)
@@ -184,13 +297,23 @@ def portable (p : Program) : Option (List Value) := do
       | .right a i => do guard (i < 64); pure (.right (← env[a]?) i)
       | .select op a b yes no => do
         pure (.select op (← env[a]?) (← env[b]?) (← env[yes]?) (← env[no]?))
+      | .loop n initial u => do
+        guard (p.body.length + initial.length + u.body.length + u.next.length ≤ 256)
+        guard (1 ≤ n && n ≤ 64 && u.valid initial.length)
+        let state ← initial.mapM fun i => env[i]?
+        pure (.iter u n state 0)
+      | .slot base i => do
+        let .iter u n state 0 ← env[base]? | none
+        guard (0 < i && i < state.length)
+        pure (.iter u n state i)
     if let .read _ := node then used := used + 8
     env := env.push v
   guard (used == p.bytes)
   p.results.mapM fun i => env[i]?
 
 inductive VectorValue where
-  | full (lo hi : Value)
+  | full (lo hi : Lanes)
+  | half (halfword : Value)
   | low (byte : Value)
 
 structure File where
@@ -221,26 +344,43 @@ def vectorStep (s : File) (w d n m : Nat) : Option File := do
     let chunk := (w >>> 10) % 4096
     guard (chunk < 4 && s.loads &&& (1 <<< chunk) == 0)
     let lo := chunk * 2
-    return {(s.putV d (.full (.input lo) (.input (lo+1)))) with
+    return {(s.putV d (.full (.word lo) (.word (lo+1)))) with
       loads := s.loads ||| (1 <<< chunk)}
-  if w &&& 0xffe0fc00 == 0x4ea01c00 then
-    guard (d < 8)
-    let .full a b ← s.v n | none
-    let .full c e ← s.v m | none
-    return s.putV d (.full (.binary .bor a c) (.binary .bor b e))
-  if w &&& 0xfffffc00 == 0x6e30a800 then
-    guard (d < 8)
-    let .full a b ← s.v n | none
-    return s.putV d (.low (.maximum a b))
+  let v ← s.v n
+  if w &&& 0xfffffc00 == 0x0e023c00 then
+    match v with
+    | .half h => return s.put d h
+    | .full x _ => return s.put d (.halfLane x)
+    | .low _ => none
   if w &&& 0xffe1fc00 == 0x0e013c00 then
     let i := m / 2
-    match ← s.v n with
+    match v with
     | .low a =>
       guard (i == 0)
       return s.put d a
+    | .half a =>
+      guard (i < 2)
+      return s.put d (.byte a i)
     | .full a b =>
-      return s.put d (.byte (if i < 8 then a else b) (i % 8))
-  none
+      let x := if i < 8 then a else b
+      if let some y := x.scalar? then return s.put d (.byte y (i % 8))
+      return s.put d (.readLane x (i % 8))
+  guard (d < 8)
+  let .full a b := v | none
+  let op := w &&& 0xffe0fc00
+  if op == 0x4ea01c00 || op == 0x4e208400 then
+    let .full c e ← s.v m | none
+    let f := if op == 0x4ea01c00 then Lanes.bor else Lanes.add
+    return s.putV d (.full (f a c) (f b e))
+  match w &&& 0xfffffc00 with
+  | 0x4e205800 => return s.putV d (.full (.count a) (.count b))
+  | 0x4e31b800 => return s.putV d (.low (.reduce 8 a b))
+  | 0x6e303800 => return s.putV d (.half (.reduce 16 a b))
+  | 0x6e30a800 =>
+    match a.scalar?, b.scalar? with
+    | some x, some y => return s.putV d (.low (.maximum x y))
+    | _, _ => return s.putV d (.low (.maxBytes a b))
+  | _ => none
 
 def select (s : File) (cc : Nat) (yes no : Value) : Option Value := do
   let (add, a, b, r) ← s.flags
@@ -259,8 +399,10 @@ def step (s : File) (w : Nat) : Option File := do
   let n := (w >>> 5) % 32
   let m := (w >>> 16) % 32
   guard (w < 2^32 && d < 16)
-  if let some t := vectorStep s w d n m then return t
+  if [0x3d,0x4e,0x6e,0x0e].contains (w >>> 24) then
+    return ← vectorStep s w d n m
   let a ← s.x n
+  if w &&& 0xfffffc00 == 0xdac00c00 then return s.put d (.reverse a)
   let k := (w >>> 10) % 64
   if w &&& 0xffc00000 == 0xd3400000 then
     let r := (w >>> 16) % 64
@@ -268,7 +410,7 @@ def step (s : File) (w : Nat) : Option File := do
     if r == k+1 then return s.put d (.left a (64-r))
     guard (r ≤ k)
     let v := if r == 0 then a else Value.right a r
-    return s.put d (.binary .band v (.num (2^(k+1-r)-1)))
+    return s.put d (.alu .band v (.num (2^(k+1-r)-1)))
   if w &&& 0xffe00000 == 0x93c00000 && n == m then
     return s.put d (.rotate a k)
   let b ← s.x m
@@ -277,7 +419,7 @@ def step (s : File) (w : Nat) : Option File := do
   let op := w &&& 0xffe0fc00
   if op == 0xab000000 || op == 0xeb000000 then
     let add := op == 0xab000000
-    let r := Value.binary (if add then .add else .sub) a b
+    let r := Value.alu (if add then .add else .sub) a b
     return {(s.put d r) with flags := some (add, a, b, r)}
   let kind ← match op with
     | 0x8b000000 => some Op.add
@@ -287,7 +429,7 @@ def step (s : File) (w : Nat) : Option File := do
     | 0xca000000 => some Op.xor
     | 0x9b007c00 => some Op.mul
     | _ => none
-  return s.put d (.binary kind a b)
+  return s.put d (.alu kind a b)
 
 -- @ref LLP 0046.020#revision — all results come from the same final
 -- register state. Preserve the full declaration order, including aliases.
@@ -349,5 +491,152 @@ elab "decode_closed" : tactic => liftMetaTactic1 fun g => do
   let rhs := mkApp2 (mkConst ``agree) a b
   unless ← Meta.isDefEq goal rhs do throwError "could not normalize proof input"
   g.replaceTargetDefEq rhs
+
+end Laser.Machine
+
+-- Recurrence lemmas. For selected loops and population counts.
+namespace Laser.Machine
+
+theorem ones_le (n : Nat) (x : Word) : ones n x ≤ n := by
+  induction n generalizing x with
+  | zero => exact Nat.le_refl _
+  | succ n ih =>
+    rw [ones, BitVec.toNat_and]
+    have h : x.toNat &&& 1 ≤ 1 := Nat.and_le_right
+    exact Nat.add_comm n 1 ▸ (Nat.add_le_add h (ih (x >>> 1)))
+
+theorem shifts (x : Word) (a b : Nat) : (x >>> a) >>> b = x >>> (a+b) := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_ushiftRight, Nat.shiftRight_add]
+
+theorem ones_split (m n : Nat) (x : Word) :
+    ones (m+n) x = ones m x + ones n (x >>> m) := by
+  induction m generalizing x with
+  | zero => simp [ones]
+  | succ m ih =>
+    rw [Nat.succ_add, ones, ih, ones, shifts, Nat.add_comm 1, Nat.add_assoc]
+
+theorem count_exact (x : Word) : (laneCount x).toNat = ones 8 x := by
+  rw [laneCount, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
+  exact Nat.lt_of_le_of_lt (ones_le 8 x) (by decide)
+
+theorem widen_exact (k n : Nat) (h : n < 2^k) :
+    (BitVec.ofNat k n).setWidth 64 = BitVec.ofNat 64 n := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h, BitVec.toNat_ofNat]
+
+theorem ones_low (n : Nat) (x y : Word)
+    (h : ∀ i, i < n → x.getLsbD i = y.getLsbD i) : ones n x = ones n y := by
+  induction n generalizing x y with
+  | zero => rfl
+  | succ n ih =>
+    have lo : x &&& 1 = y &&& 1 := by
+      ext i hi
+      cases i with
+      | zero =>
+        simp only [BitVec.getLsbD_and, ← BitVec.getLsbD_eq_getElem, h 0 (Nat.zero_lt_succ _)]
+      | succ i => simp [BitVec.getElem_and]
+    have rest : ones n (x >>> 1) = ones n (y >>> 1) := by
+      apply ih
+      intro i hi
+      simp only [BitVec.getLsbD_ushiftRight]
+      apply h
+      omega
+    rw [ones, ones, lo, rest]
+
+theorem sum_exact (w : Nat → Word) (j n : Nat) :
+    sumLanes w (.count (.word j)) n = ones (8*n) (w j) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [sumLanes, ih, Lanes.read, Lanes.read, count_exact, Nat.mul_succ, ones_split (8*n)]
+    congr 1
+    apply ones_low
+    intro i hi
+    simp [lane, hi, show i < 64 by omega]
+
+theorem pairs_exact (w : Nat → Word) (x y : Lanes) (n : Nat) :
+    sumLanes w (.add (.count x) (.count y)) n =
+      sumLanes w (.count x) n + sumLanes w (.count y) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [sumLanes, ih, Lanes.read, BitVec.toNat_add, count_exact]
+    have hx := ones_le 8 ((x.read w n).setWidth 64)
+    have hy := ones_le 8 ((y.read w n).setWidth 64)
+    rw [Nat.mod_eq_of_lt (by omega : ones 8 ((x.read w n).setWidth 64) +
+      ones 8 ((y.read w n).setWidth 64) < 2^8)]
+    omega
+
+theorem pair_exact (w : Nat → Word) (a b : Nat) :
+    horizontal w 8 (.count (.word a)) (.count (.word b)) =
+    BitVec.ofNat 64 (ones 64 (w a) + ones 64 (w b)) := by
+  rw [horizontal, sum_exact, sum_exact, widen_exact]
+  have ha := ones_le 64 (w a)
+  have hb := ones_le 64 (w b)
+  change ones 64 (w a) + ones 64 (w b) < 256
+  omega
+
+theorem wide_exact (w : Nat → Word) (a b c d : Nat) :
+    horizontal w 16 (.add (.count (.word a)) (.count (.word c)))
+      (.add (.count (.word b)) (.count (.word d))) =
+    BitVec.ofNat 64 (ones 64 (w a) + ones 64 (w b) + (ones 64 (w c) + ones 64 (w d))) := by
+  simp only [horizontal, pairs_exact, sum_exact, show 8*8 = 64 from rfl]
+  have ha := ones_le 64 (w a)
+  have hb := ones_le 64 (w b)
+  have hc := ones_le 64 (w c)
+  have hd := ones_le 64 (w d)
+  rw [widen_exact 16 _ (by omega)]
+  rw [show ∀ a b c d : Nat, a + c + (b + d) = a + b + (c + d) by intros; omega]
+
+theorem swapMiddle (a b c : Word) : a + (b + c) = b + (a + c) := by
+  rw [← BitVec.add_assoc, BitVec.add_comm a b, BitVec.add_assoc]
+
+-- Prove one step for *any* serialized update satisfying the equations.
+-- Changes in temp names, reassociation or order can use the same induction.
+theorem count_loop (u : Update) (n : Nat) (a b total : Word)
+    (h : ∀ a b t : Word, advance u [a,b,t] =
+      [a >>> 1, b >>> 1, t + (a &&& 1) + (b &&& 1)]) :
+    project u n [a,b,total] 2 = total + BitVec.ofNat 64 (ones n a + ones n b) := by
+  induction n generalizing a b total with
+  | zero => exact (BitVec.add_zero _).symm
+  | succ n ih =>
+    unfold project
+    rw [runSteps, h, ← project, ih, ones, ones]
+    rw [show ∀ a b c d : Nat, a + b + (c + d) = a + c + (b + d) by intros; omega]
+    simp only [BitVec.ofNat_add, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_assoc]
+
+theorem rev_loop (u : Update) (x : Word) (n : Nat)
+    (h : ∀ a t : Word, advance u [a,t] = [a >>> 8, (t <<< 8) ||| (a &&& 255)]) :
+    runSteps u n [x,0] = [x >>> (8*n), reverseLanes x n] := by
+  have last (k : Nat) (s : List Word) :
+      runSteps u (k+1) s = advance u (runSteps u k s) := by
+    induction k generalizing s with
+    | zero => rfl
+    | succ k ih => rw [runSteps, ih]; rfl
+  induction n with
+  | zero => simp [runSteps, reverseLanes]
+  | succ n ih =>
+    rw [last, ih, h, reverseLanes, lane_mask, Nat.mul_succ, ← shifts]
+
+theorem rev_exact (u : Update) (x : Word)
+    (h : ∀ a t : Word, advance u [a,t] = [a >>> 8, (t <<< 8) ||| (a &&& 255)]) :
+    project u 8 [x,0] 1 = reverseLanes x 8 := by
+  rw [project, rev_loop u x 8 h]
+  rfl
+
+theorem four_loop (u : Update) (n : Nat) (a b c d t : Word)
+    (h : ∀ a b c d t : Word, advance u [a,b,c,d,t] = [a >>> 1,b >>> 1,c >>> 1,d >>> 1,
+        t + (a &&& 1) + (b &&& 1) + (c &&& 1) + (d &&& 1)]) :
+    project u n [a,b,c,d,t] 4 =
+      t + BitVec.ofNat 64 ((ones n a + ones n b) + (ones n c + ones n d)) := by
+  induction n generalizing a b c d t with
+  | zero => exact (BitVec.add_zero _).symm
+  | succ n ih =>
+    unfold project
+    rw [runSteps, h, ← project, ih, ones, ones, ones, ones]
+    rw [show ∀ a b c d e f g h : Nat, a + b + (c + d) + (e + f + (g + h)) =
+      (a + c + (e + g)) + (b + d + (f + h)) by intros; omega]
+    simp only [BitVec.ofNat_add, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_assoc]
 
 end Laser.Machine

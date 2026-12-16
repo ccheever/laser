@@ -462,7 +462,7 @@ const _: () = {
 /// On error the original elements and length are unchanged. Spare bytes may be dirty.
 #[inline]
 pub fn {name}_append{suffix}({arg}out: &mut __laser_prefix_alloc::vec::Vec<{ty}>, limit: usize)
-    -> Result<usize, ffi::LaserError> {{
+    -> ::core::result::Result<usize, ffi::LaserError> {{
     use ffi::LaserError;
     {len}
     let cap = u32::try_from(limit).map_err(|_| LaserError::OverflowTrap)?;

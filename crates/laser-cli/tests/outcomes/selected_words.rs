@@ -127,11 +127,11 @@ fn publication_requires_every_field_and_current_portable_verdict() {
         &t,
         &PROGRAM.replace(
             "  return Fields",
-            "  for i in 0..<2:\n    let x=n\n  return Fields",
+            "  for i in 0..<2:\n    let x=n\n  for j in 0..<1:\n    let y=n\n  return Fields",
         ),
         &[],
     );
-    assert!(err.contains("straight-line"), "{err}");
+    assert!(err.contains("at most one counted loop"), "{err}");
     let err = reject(&t, PROGRAM, &["--inline-record", "parts"]);
     assert!(err.contains("cannot apply --inline-record"), "{err}");
     let err = reject(
@@ -272,4 +272,26 @@ esac
         );
         assert!(!t.0.join("out").exists());
     }
+}
+
+#[test]
+fn wrong_trip_counts_and_byte_overflow_cannot_publish() {
+    let t = Trial::new("ordered-loop-selection");
+    const LIVE: &str = include_str!("../../../../examples/ibex3/bytecode/live.lsrk");
+    for src in [
+        LIVE.replace("0..<64", "0..<63"),
+        LIVE.replace("uaddlv h0", "addv b0")
+            .replace("v0.h[0]", "v0.b[0]"),
+        LIVE.replace("(d&1)", "(c&1)"),
+    ] {
+        let log = reject(&t, &src, &[]);
+        assert!(log.contains("Lean did not prove"), "{log}");
+    }
+    t.write("entry.lsrk", LIVE);
+    let report = t.run(LASER, &args("ok", "ok/lib.a"), true);
+    assert!(report.contains(r#""guarded_sites":[0, 1, 2, 3]"#));
+    assert!(report.contains(r#""prefix_guards":1"#));
+    assert!(report.contains(r#""checks_emitted":0"#));
+    assert!(report.contains("0x6e303800"));
+    assert!(report.contains("0x0e023c0a"));
 }

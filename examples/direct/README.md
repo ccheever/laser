@@ -89,9 +89,12 @@ Use at most 64 instructions. `query machine` shows the expected words.
   at the next offset. The portable body must first read each little-endian
   u64 in order starting at zero. On short input the bridge returns the
   bounds status without publishing a result.
-- Use v0 through v7 for `cnt` and `orr` on full vectors of sixteen bytes.
-  `addv` and `umaxv` reduce them to a low byte. Only that byte is then
-  available. `umov` extracts a defined byte to a zero-extended w register.
+- Use v0 through v7 for `cnt`, `orr` and wrapping `add` on sixteen bytes.
+  `addv` and `umaxv` leave one byte. `uaddlv h0, v0.16b` adds unsigned
+  bytes into a halfword. `umov w10, v0.h[0]` extracts that halfword
+  or the first halfword of a full register. `umov w10, v0.b[1]`
+  extracts the second byte of either. Both transfers zero-extend.
+  See the [live register count](../ibex3/bytecode/live.lsrk).
   Arithmetic equivalence remains the author's responsibility. Compare
   the [exact scanner](windows.lsrk) with the [portable version](ascii.lsrk)
   using the [Ibex driver](../ibex3/bytecode/README.md#ascii-scanners).
@@ -143,17 +146,31 @@ python3 -B examples/direct/proof_cases.py
 ```
 
 `--proof-input` adds a typed expression and signature to source JSON.
-Use it for straight-line u64 bindings, constant shifts and a final
-unsigned selection. A byte view needs ordered little-endian u64 reads.
-A program can be valid K and still be outside this proof fragment.
-Loops, `rev`, `rbit`, `clz`, `cnt` and `addv` remain outside it.
+Use it for u64 bindings, constant shifts and a final unsigned
+selection. A byte view needs ordered little-endian u64 reads.
+One loop over `0..<N` can carry up to six outer words for 1 to
+64 iterations. Keep the index unused and the body to total u64
+bindings. A `loop` node stores the initial tuple, a single step and
+the indices for every next value. It denotes the first final state
+slot. `slot` nodes select other results. Each binding sees prior
+updates. The 256-node budget includes the initial indices, body
+operations, next indices and projections.
+
+The [proof experiment](../../llp/0046.026-loop-specifications.rfc.md)
+covers `rev`, `cnt`, `addv` and the widening reduction, including
+the loops in [bits](bits.lsrk). It can use induction when a step
+implements one of the supported recurrences. Other recurrences may
+fail to prove. `rbit` and `clz` remain outside the model. The source
+query checks eligibility for ordinary `--asm` and `--check-asm` and
+rejects modules with certification requests. Use the checked build
+for modules containing `certify no_alloc`.
 
 `prove.py` asks Lean to prove that both computations succeed and
 agree on every valid input under the [model](../../lean/LaserCheck/LaserCheck/MachineResult.lean).
 `--emit-lean` prints the proposed proof without checking it. A failed
 proof gives no verdict. To confirm a suspected difference, use
 `--witness` followed by all input words, in argument or little-endian
-memory order. The [test cases](proof_cases.py) include four examples.
+memory order. The [test cases](proof_cases.py) include concrete witnesses.
 
 Add `--exe FILE` to check for the same contiguous words in the linked
 Arm64 Mach-O image. For an inline block, add `--symbol _caller_name`.
@@ -283,7 +300,7 @@ checks the entire portable module and validates all declarations,
 then proves and emits only the requested alternatives. Here `reverse`
 and `population` keep their K loops. Neither alternative is proved.
 Omit `--asm-only` to require a machine proof for **every** alternative.
-That fails for these loops. The compiler never retries with a subset.
+All nine now prove. The compiler never retries with a subset.
 
 `--portable-blocks` uses the same portable checker, target restrictions
 and record hint policy. It emits no selected bodies and no machine
@@ -292,4 +309,4 @@ portable. Compare `source_blake3`, `ir_blake3`, `witness_blake3` and
 `mask_blake3` across choices. Instruction selection applies to an
 entire function and does not establish its survival in the executable.
 The Darwin Arm64 [example](choose.py) checks the fixed symbols, linked
-words and both builds' results against Rust. See [LLP 0046.025](../../llp/0046.025-select-exact-functions.rfc.md).
+words and all three builds against Rust. See [LLP 0046.025](../../llp/0046.025-select-exact-functions.rfc.md).

@@ -22,19 +22,29 @@ theorem asClaim (p : Program) : Equivalent p ↔ claim p := by
   cases portable p <;> cases machine p <;> rfl
 "#;
 
+const LOOP_PROOF: &str = r#"  all_goals try simp (disch := simp [advance, Binding.run, List.getD, Op.apply,
+    BitVec.add_assoc, BitVec.add_comm, swapMiddle, BitVec.or_comm, BitVec.and_comm])
+    only [rev_exact, count_loop, four_loop, wide_exact, pair_exact,
+    show BitVec.ofNat 64 0 = 0 from rfl, BitVec.zero_add, BitVec.ofNat_add]
+  all_goals try simp only [forall_const, show ∀ x : Word, 0 + x = x from BitVec.zero_add]
+"#;
+
 const PROOF: &str = r#"
 set_option maxRecDepth 4096 in
 set_option linter.unusedSimpArgs false in
 theorem result@INDEX@_@TAG@ : claim packet@INDEX@ := by
   apply (asClaim _).mp
   decode_closed
-  simp only [agree, List.map_cons, List.map_nil, List.cons.injEq, and_true, eval, Rel.test, Op.apply, top, larger_lt, peak_lt]
-  all_goals try (intros; rfl)
+  simp only [agree, List.map_cons, List.map_nil, List.cons.injEq, and_true, eval, evalState, Op.apply, top, larger_lt, peak_lt]
+@LOOP@  all_goals try (intros; rfl)
+  all_goals try (intros; repeat' apply And.intro; all_goals rfl)
+  all_goals try simp only [Rel.test]
   all_goals try simp only [lastLane, clearHigh, BitVec.rotateRight_def]
   all_goals simp [highMask, lane_mask, BitVec.and_or_distrib_right, BitVec.and_or_distrib_left,
     BitVec.and_comm, BitVec.or_eq_zero_iff, and_assoc, and_comm, and_left_comm,
     BitVec.add_comm, BitVec.mul_comm]
-  all_goals intros; rfl
+  all_goals intros; repeat' apply And.intro
+  all_goals rfl
 #print axioms result@INDEX@_@TAG@
 "#;
 
@@ -164,8 +174,36 @@ impl<'a> Proved<'a> {
             .trim()
             .strip_prefix("leanprover/lean4:v")
             .ok_or("unknown Lean pin")?;
+        // @ref LLP 0046.026#second-review — avoid loading the induction
+        // proofs for a build without loops or CNT. The interpreter and
+        // the claim are the same in both cases.
+        let loops = all.iter().any(|block| {
+            (only.is_none() || requested.contains(block.function.name.as_str()))
+                && (block
+                    .function
+                    .body
+                    .iter()
+                    .any(|s| matches!(s, IrStmt::ForCounted { .. }))
+                    || block
+                        .leaf
+                        .code()
+                        .iter()
+                        .any(|(_, word)| word & 0xfffffc00 == 0x4e205800))
+        });
+        let (model, loop_proof) = if loops {
+            (MODEL, LOOP_PROOF)
+        } else {
+            (
+                MODEL
+                    .split_once("-- Recurrence lemmas.")
+                    .ok_or("missing model boundary")?
+                    .0,
+                "",
+            )
+        };
+        let proof = PROOF.replace("@LOOP@", loop_proof);
         let mut script = format!(
-            "{MODEL}\n-- Source BLAKE3 {source_digest}\n#guard Lean.versionString == \"{version}\"\n{CLAIM}"
+            "{model}\n-- Source BLAKE3 {source_digest}\n#guard Lean.versionString == \"{version}\"\n{CLAIM}"
         );
         let mut selections = Vec::new();
         let mut variants = Vec::new();
@@ -238,7 +276,7 @@ impl<'a> Proved<'a> {
             script.push_str(&format!(
                 "\ndef packet{i} : Program := ⟨{inputs:?}, {}, {outputs:?}, {bytes}, {x}, {v}, {}, {}, {}, {words:?}, {}, {:?}⟩\n",
                 k.results.len(),leaf.reads_flags(),leaf.writes_flags(),!leaf.block(),k.lean(),k.results));
-            script.push_str(&PROOF.replace("@INDEX@", &i.to_string()));
+            script.push_str(&proof.replace("@INDEX@", &i.to_string()));
             selections.push(Selection {
                 function: name.into(),
                 words,

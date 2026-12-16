@@ -493,11 +493,22 @@ pub(crate) fn rust_bindings(
     if has_tags {
         rs.push_str("InvalidTag(u32),\n");
     }
+    // @ref LLP 0046.026#binding-regression — a K record or sum may be
+    // named Result. Keep the shorter spelling in unaffected bindings.
+    let shadows = |name: &str| {
+        module.records.iter().any(|r| r.name == name) || module.sums.iter().any(|s| s.name == name)
+    };
+    let result_ty = if shadows("Result") { "::core::result::Result" } else { "Result" };
+    let option_ty = if shadows("Option") { "::core::option::Option" } else { "Option" };
     rs.push_str(
         "}\n\n\
          impl LaserError {\n\
              #[inline]\n\
-             pub fn from_status(st: u32) -> Result<(), Self> {\n\
+             pub fn from_status(st: u32) -> ",
+    );
+    rs.push_str(result_ty);
+    rs.push_str(
+        "<(), Self> {\n\
                  match st {\n\
                      0 => Ok(()),\n\
                      1 => Err(Self::BoundsTrap),\n\
@@ -587,14 +598,14 @@ pub(crate) fn rust_bindings(
             }
             rs.push_str("}\n\n");
             // Compiler-enforced exhaustive tag decoder (`LLP 0025.000 Step 10.1/10.2`)!
-            let _ = writeln!(rs, "impl {} {{\n    #[inline]\n    pub const fn from_tag(tag: u32) -> Option<Self> {{\n        match tag {{", s.name);
+            let _ = writeln!(rs, "impl {} {{\n    #[inline]\n    pub const fn from_tag(tag: u32) -> {option_ty}<Self> {{\n        match tag {{", s.name);
             for v in &s.variants {
                 let _ = writeln!(rs, "            {} => Some(Self::{}),", v.tag, v.name);
             }
             rs.push_str("            _ => None,\n        }\n    }\n}\n\n");
             let _ = writeln!(
                 rs,
-                "impl core::convert::TryFrom<u32> for {} {{\n    type Error = u32;\n    #[inline]\n    fn try_from(tag: u32) -> Result<Self, u32> {{\n        Self::from_tag(tag).ok_or(tag)\n    }}\n}}\n",
+                "impl core::convert::TryFrom<u32> for {} {{\n    type Error = u32;\n    #[inline]\n    fn try_from(tag: u32) -> {result_ty}<Self, u32> {{\n        Self::from_tag(tag).ok_or(tag)\n    }}\n}}\n",
                 s.name
             );
         }
@@ -690,7 +701,7 @@ pub(crate) fn rust_bindings(
         } else {
             rust_abi_ty(f.ret_ty, module)
         };
-        let _ = writeln!(rs, ") -> Result<{ret_rust}, LaserError> {{");
+        let _ = writeln!(rs, ") -> {result_ty}<{ret_rust}, LaserError> {{");
 
         let mut call_args = Vec::new();
         for (&pid, name) in f.params.iter().zip(&names) {

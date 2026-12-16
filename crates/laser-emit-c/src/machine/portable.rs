@@ -10,7 +10,14 @@ type Result<T> = std::result::Result<T, &'static str>;
 
 // Closed operation tags are chosen by the extractor, never by source text.
 // One set of indices feeds both the public query and the model.
+struct Iteration {
+    inputs: Vec<usize>,
+    body: Vec<Node>,
+    next: Vec<usize>,
+}
+
 struct Node {
+    iteration: Option<Box<Iteration>>,
     tag: &'static str,
     op: Option<&'static str>,
     args: Vec<u64>,
@@ -19,6 +26,7 @@ struct Node {
 impl Node {
     fn new(tag: &'static str, args: &[u64]) -> Self {
         Self {
+            iteration: None,
             tag,
             op: None,
             args: args.to_vec(),
@@ -26,12 +34,20 @@ impl Node {
     }
     fn operation(tag: &'static str, op: &'static str, args: &[usize]) -> Self {
         Self {
+            iteration: None,
             tag,
             op: Some(op),
             args: args.iter().map(|&i| i as u64).collect(),
         }
     }
     fn json(&self) -> String {
+        if let Some(it) = &self.iteration {
+            let body = it.body.iter().map(Node::json).collect::<Vec<_>>().join(",");
+            return format!(
+                r#"["loop",{},{:?},[{}],{:?}]"#,
+                self.args[0], it.inputs, body, it.next
+            );
+        }
         let mut fields = vec![format!("{:?}", self.tag)];
         if let Some(op) = self.op {
             fields.push(format!("{op:?}"));
@@ -40,6 +56,13 @@ impl Node {
         format!("[{}]", fields.join(","))
     }
     fn lean(&self) -> String {
+        if let Some(it) = &self.iteration {
+            let body = it.body.iter().map(Node::lean).collect::<Vec<_>>().join(",");
+            return format!(
+                ".loop {} {:?} ⟨[{}],{:?}⟩",
+                self.args[0], it.inputs, body, it.next
+            );
+        }
         let mut fields = vec![format!(".{}", self.tag)];
         if let Some(op) = self.op {
             fields.push(format!(".{op}"));
@@ -68,14 +91,124 @@ impl Computation {
 }
 
 struct Body {
+    base: usize,
+    extra: usize,
     nodes: Vec<Node>,
     locals: Vec<Option<usize>>,
 }
 
 impl Body {
+    fn new(f: &IrFunction) -> Self {
+        Self {
+            nodes: Vec::new(),
+            locals: vec![None; f.locals.len()],
+            base: 0,
+            extra: 0,
+        }
+    }
+
+    // @ref LLP 0046.026#revision — preserve distinct binding identities,
+    // even if several inputs initially refer to the same outer node.
+    fn counted(&mut self, f: &IrFunction, iv: LocalId, count: u64, stmts: &[IrStmt]) -> Result<()> {
+        fn visit(expr: &PureExpr, seen: &mut [bool]) -> Result<()> {
+            match expr {
+                PureExpr::Local(id, ..) => {
+                    *seen.get_mut(id.0 as usize).ok_or("unknown local")? = true
+                }
+                PureExpr::Binary { lhs, rhs, .. } => {
+                    visit(lhs, seen)?;
+                    visit(rhs, seen)?;
+                }
+                _ => {}
+            }
+            Ok(())
+        }
+        if self.extra != 0 {
+            return Err("expected at most one counted loop in machine proof");
+        }
+        let mut seen = vec![false; self.locals.len()];
+        let mut writes = vec![false; self.locals.len()];
+        for stmt in stmts {
+            let (dst, value) = match stmt {
+                IrStmt::Let { dst, value, .. } => {
+                    if self
+                        .locals
+                        .get(dst.0 as usize)
+                        .ok_or("unknown local")?
+                        .is_some()
+                    {
+                        return Err("unexpected redefinition in machine proof loop");
+                    }
+                    (dst, value)
+                }
+                IrStmt::Assign { dst, value, .. } => {
+                    *writes.get_mut(dst.0 as usize).ok_or("unknown local")? = true;
+                    (dst, value)
+                }
+                _ => return Err("machine proof loop needs total u64 bindings"),
+            };
+            seen[dst.0 as usize] = true;
+            visit(value, &mut seen)?;
+            if *seen.get(iv.0 as usize).ok_or("unknown loop counter")? {
+                return Err("machine proof loop needs an unused counter");
+            }
+            if f.locals[dst.0 as usize].ty != WORD {
+                return Err("machine proof loop expects u64 locals");
+            }
+        }
+        let mut inputs = Vec::new();
+        let mut captured = Vec::new();
+        let mut inner = Self::new(f);
+        for (i, slot) in self.locals.iter().enumerate() {
+            if let Some(id) = *slot
+                && seen[i]
+            {
+                inner.locals[i] = Some(inputs.len());
+                inputs.push(id);
+                captured.push(i);
+            }
+        }
+        if !(1..=6).contains(&inputs.len()) {
+            return Err("machine proof loop expects one to six captured words");
+        }
+        inner.base = inputs.len();
+        for s in stmts {
+            let (IrStmt::Let { dst, value, .. } | IrStmt::Assign { dst, value, .. }) = s else {
+                return Err("unsupported machine proof loop statement");
+            };
+            if matches!(s, IrStmt::Assign { .. }) && inner.locals[dst.0 as usize].is_none() {
+                return Err("uninitialized machine proof loop local");
+            }
+            let id = inner.expr(value)?;
+            inner.bind(*dst, id)?;
+        }
+        let next = captured
+            .iter()
+            .map(|&i| inner.locals[i].ok_or("missing machine proof update"))
+            .collect::<Result<Vec<_>>>()?;
+        self.extra = inputs.len() + next.len() + inner.nodes.len();
+        let mut node = Node::new("loop", &[count]);
+        node.iteration = Some(Box::new(Iteration {
+            inputs,
+            body: inner.nodes,
+            next,
+        }));
+        let base = self.push(node)?;
+        for (slot, i) in captured.into_iter().enumerate() {
+            if writes[i] {
+                self.locals[i] = Some(if slot == 0 {
+                    base
+                } else {
+                    self.push(Node::new("slot", &[base as u64, slot as u64]))?
+                });
+            }
+        }
+        Ok(())
+    }
+
     fn push(&mut self, node: Node) -> Result<usize> {
-        let id = self.nodes.len();
-        if id >= LIMIT {
+        let id = self.nodes.len() + self.base;
+        if id + self.extra >= LIMIT {
             return Err("machine proof input exceeds 256 nodes");
         }
         self.nodes.push(node);
@@ -189,10 +322,7 @@ pub(super) fn extract(
     {
         return Err("unexpected machine proof signature");
     }
-    let mut body = Body {
-        nodes: Vec::new(),
-        locals: vec![None; f.locals.len()],
-    };
+    let mut body = Body::new(f);
     if bytes == 0 {
         for (n, &id) in f.params.iter().enumerate() {
             let arg = body.push(Node::new("arg", &[n as u64]))?;
@@ -205,6 +335,17 @@ pub(super) fn extract(
         let (dst, id) = match stmt {
             IrStmt::Let { dst, value, .. } | IrStmt::Assign { dst, value, .. } => {
                 (*dst, body.expr(value)?)
+            }
+            IrStmt::ForCounted {
+                iv,
+                start: PureExpr::Int(0, ..),
+                end: PureExpr::Int(n @ 1..=64, ..),
+                invariants,
+                body: step,
+                span: _
+            } if invariants.is_empty() => {
+                body.counted(f, *iv, *n as u64, step)?;
+                continue;
             }
             IrStmt::SliceReadLe {
                 dst,
@@ -222,7 +363,7 @@ pub(super) fn extract(
                 (*dst, body.push(Node::new("read", &[*i as u64]))?)
             }
             _ => {
-                return Err("machine proof requires straight-line u64 bindings and a final result");
+                return Err("machine proof requires total u64 bindings and a final result");
             }
         };
         if f.locals.get(dst.0 as usize).map(|v| v.ty) != Some(WORD) {

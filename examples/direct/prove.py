@@ -44,9 +44,20 @@ def reg(s, kind):
     return int(nat(int(match[1]), 8 if kind == "v" else 16))
 
 
-def node(data):
+def node(data, inner=False):
     # Only closed tags and checked decimal integers enter the theorem.
     tag, *args = data
+    if inner:
+        require(tag in ("lit", "left", "right", "binary"), "invalid loop binding")
+    if tag == "loop" and len(args) == 4:
+        n, initial, body, update = args
+        require(1 <= len(initial) <= 6 and len(update) == len(initial) and len(body) <= 256 and n > 0,
+                "invalid loop state")
+        slots = lambda ids: "[" + ",".join(nat(i, 256) for i in ids) + "]"
+        ops = ",".join(node(e, True) for e in body)
+        return f".loop {nat(n, 65)} {slots(initial)} ⟨[{ops}],{slots(update)}⟩"
+    if tag == "slot" and len(args) == 2:
+        return f".slot {nat(args[0], 256)} {nat(args[1], 6)}"
     if tag in ("arg", "read", "lit") and len(args) == 1:
         return f".{tag} {nat(args[0])}"
     if tag in ("left", "right") and len(args) == 2:
@@ -90,6 +101,9 @@ def literal(p):
     require(ref["version"] in (1, 2) and p["target"] == "arm64" and p["scope"] in ("leaf", "block")
             and p["write_bytes"] == p["stack_bytes"] == 0 and 1 <= len(ref["nodes"]) <= 256,
             "unsupported proof input")
+    loops = [row for row in ref["nodes"] if row[0] == "loop"]
+    require(len(loops) <= 1 and len(ref["nodes"]) +
+            sum(len(arg) for row in loops for arg in row[2:]) <= 256, "unsupported proof size")
     size = nat(p["read_bytes"], 65)
     registers = [reg(s, "x") for s in (arg.split(":")[0] for arg in p["inputs"])]
     suffix = "base" if p["read_bytes"] else "u64"
@@ -99,6 +113,7 @@ def literal(p):
     outputs, ids = results(p, ref)
     masks = {"x": 0, "v": 0}
     for name in p["register_writes"]:
+        require(type(name) is str and name[:1] in masks, "invalid register write")
         masks[name[0]] |= 1 << reg(name, name[0])
     require(all(type(p[k]) is bool for k in ["reads_nzcv", "writes_nzcv"]), "missing flag effects")
     arity = 1 if ref["version"] == 1 else len(p["declaration"]["fields"])
@@ -117,12 +132,20 @@ set_option linter.unusedSimpArgs false in
 theorem result{index} : claim packet{index} := by
   apply (asClaim _).mp
   decode_closed
-  simp only [agree, List.map_cons, List.map_nil, List.cons.injEq, and_true, eval, Rel.test, Op.apply, top, larger_lt, peak_lt]
+  simp only [agree, List.map_cons, List.map_nil, List.cons.injEq, and_true, eval, evalState, Op.apply, top, larger_lt, peak_lt]
+  all_goals try simp (disch := simp [advance, Binding.run, List.getD, Op.apply,
+    BitVec.add_assoc, BitVec.add_comm, swapMiddle, BitVec.or_comm, BitVec.and_comm])
+    only [rev_exact, count_loop, four_loop, wide_exact, pair_exact,
+    show BitVec.ofNat 64 0 = 0 from rfl, BitVec.zero_add, BitVec.ofNat_add]
+  all_goals try simp only [forall_const, show ∀ x : Word, 0 + x = x from BitVec.zero_add]
   all_goals try (intros; rfl)
+  all_goals try (intros; repeat' apply And.intro; all_goals rfl)
+  all_goals try simp only [Rel.test]
   all_goals try simp only [lastLane, clearHigh, BitVec.rotateRight_def]
   all_goals simp [highMask, lane_mask, BitVec.and_or_distrib_right, BitVec.and_or_distrib_left,
-    BitVec.and_comm, BitVec.or_eq_zero_iff, and_assoc, and_comm, and_left_comm]
-  all_goals intros; rfl
+    BitVec.and_comm, BitVec.or_eq_zero_iff, and_assoc, and_comm, and_left_comm, BitVec.add_comm, BitVec.mul_comm]
+  all_goals intros; repeat' apply And.intro
+  all_goals rfl
 #print axioms result{index}
 """
 

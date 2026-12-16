@@ -518,3 +518,47 @@ fn result_claims_are_bound_to_the_checked_writer() {
     assert!(err.contains("require Lean verification"), "{err}");
     fs::remove_dir_all(dir).unwrap();
 }
+
+// @ref LLP 0046.026#binding-regression — the same Rust name is visible in
+// the tag conversion, the FFI wrapper and the outer prefix helper.
+#[test]
+fn result_sum_does_not_shadow_the_rust_return_type() {
+    let dir = std::env::temp_dir().join(format!("laser-result-prefix-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("probe.lsrk"),
+        format!("pub sum Result:\n  First\n  Second\n\npub sum Option:\n  Left\n  Right\n\n{SOURCE}"),
+    )
+    .unwrap();
+    build(
+        &dir,
+        &[
+            "build",
+            "probe.lsrk",
+            "--release",
+            "--json",
+            "--emit-abi",
+            "abi",
+            "--prefix-output",
+            "encode",
+            "--static-lib",
+            "abi/libprobe.a",
+        ],
+        true,
+    );
+    link_driver(
+        &dir,
+        "abi",
+        "abi",
+        r#"
+fn main() {
+    assert!(Result::try_from(0).is_ok());
+    assert!(Option::from_tag(0).is_some());
+    let mut dst = Vec::with_capacity(2);
+    assert_eq!(encode_append(&[8,9], &mut dst, 2), Ok(2));
+    assert_eq!(dst, [8,9]);
+}
+"#,
+    );
+    fs::remove_dir_all(dir).unwrap();
+}

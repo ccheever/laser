@@ -23,6 +23,7 @@ enum Vector {
     Empty,
     Bytes,
     Low,
+    Half,
 }
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -177,14 +178,15 @@ impl State {
             }
             // @ref LLP 0046.018#proposal — OR reads both full vectors
             // before updating the destination, including tied operands.
-            ("orr", [d, n, m]) if d.starts_with('v') => {
+            ("orr" | "add", [d, n, m]) if d.starts_with('v') => {
                 let d = reg(d, 'v', ".16b")?;
                 let n = self.bytes(n)?;
                 let m = self.bytes(m)?;
                 self.vector(d, Vector::Bytes);
+                let base = if op == "orr" { 0x4ea01c00 } else { 0x4e208400 };
                 Ok((
-                    format!("orr v{d}.16b, v{n}.16b, v{m}.16b"),
-                    word(0x4ea01c00, d, n, m),
+                    format!("{op} v{d}.16b, v{n}.16b, v{m}.16b"),
+                    word(base, d, n, m),
                 ))
             }
             ("add" | "sub" | "adds" | "subs" | "mul" | "and" | "orr" | "eor", [d, n, m]) => {
@@ -255,6 +257,23 @@ impl State {
                     Ok((format!("{op} b{d}, v{n}.16b"), word(base, d, n, 0)))
                 }
             }
+            // @ref LLP 0046.027#revision — distinguish both defined bytes
+            // from a single low byte or a complete vector.
+            ("uaddlv", [dst, src]) => {
+                let n = self.bytes(src)?;
+                let d = reg(dst, 'h', "")?;
+                self.vector(d, Vector::Half);
+                Ok((format!("uaddlv h{d}, v{n}.16b"), word(0x6e303800, d, n, 0)))
+            }
+            ("umov", [dst, src]) if src.ends_with(".h[0]") => {
+                let d = reg(dst, 'w', "")?;
+                let n = reg(src, 'v', ".h[0]")?;
+                if !matches!(self.vector[n], Vector::Bytes | Vector::Half) {
+                    return Err("undefined halfword lane".into());
+                }
+                self.write(d);
+                Ok((format!("umov w{d}, v{n}.h[0]"), word(0x0e023c00, d, n, 0)))
+            }
             ("umov", [dst, src]) => {
                 let d = reg(dst, 'w', "")?;
                 let (src, i) = src
@@ -263,7 +282,10 @@ impl State {
                     .ok_or("expected vN.b[lane]")?;
                 let n = reg(src, 'v', "")?;
                 let lane = number(i, 16)?;
-                if self.vector[n] == Vector::Empty || self.vector[n] == Vector::Low && lane != 0 {
+                if self.vector[n] == Vector::Empty
+                    || self.vector[n] == Vector::Low && lane != 0
+                    || self.vector[n] == Vector::Half && lane > 1
+                {
                     return Err("undefined byte lane".into());
                 }
                 self.write(d);

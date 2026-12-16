@@ -42,11 +42,12 @@ fn scalar(s: &IrStmt) -> bool {
     match s {
         IrStmt::Let { value, .. } | IrStmt::Assign { value, .. } => total(value),
         IrStmt::ForCounted {
+            iv: _,
+            span: _,
             start: PureExpr::Int(0, ..),
             end: PureExpr::Int(1..=64, ..),
             invariants,
             body,
-            ..
         } => {
             invariants.is_empty()
                 && body

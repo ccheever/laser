@@ -3,13 +3,14 @@ use super::{LASER, Trial};
 use laser_syntax::compact::{self, Layout};
 
 const BITS: &str = include_str!("../../../../examples/direct/bits.lsrk");
+const LIVE: &str = include_str!("../../../../examples/ibex3/bytecode/live.lsrk");
 const WINDOWS: &str = include_str!("../../../../examples/direct/windows.lsrk");
 const PLACEMENT: &str = include_str!("../../../../examples/direct/placement.lsrk");
 const DECODE: &str = include_str!("../../../../examples/ibex3/bytecode/decode.lsrk");
 
 #[test]
 fn formatting_preserves_requested_layout_words_and_operands() {
-    for src in [BITS, DECODE, PLACEMENT, WINDOWS] {
+    for src in [BITS, DECODE, PLACEMENT, WINDOWS, LIVE] {
         let before = compact::lower_with_asm(src).unwrap();
         for layout in [Layout::Compact, Layout::Readable, Layout::Spaces] {
             let pretty = compact::format(src, layout).unwrap();
@@ -92,13 +93,18 @@ fn proof_inputs_track_portable_edits_and_never_claim_a_proof() {
             r#""proof_input":{{"version":1,"params":["u64"],"returns":"u64","nodes":[["arg",0],["right",0,4],["lit",{mask}],["binary","band",1,2]],"result":3}}"#
         )), "{log}");
     }
-    for f in ["reverse", "population"] {
+    for (name, count, next) in [("reverse", 8, "[6, 5]"), ("population", 64, "[9, 10, 8]")] {
         let msg = t.run(
             LASER,
-            &["query", "machine", "bits.lsrk", f, "--proof-input"],
-            false,
+            &["query", "machine", "bits.lsrk", name, "--proof-input"],
+            true,
         );
-        assert!(msg.contains("straight-line"), "{msg}");
+        assert_eq!(msg.matches(r#"["loop","#).count(), 1);
+        assert!(
+            msg.contains(&format!(r#"["loop",{count},"#)) && msg.contains(next),
+            "{msg}"
+        );
+        assert!(msg.contains(r#""equivalence":"unverified""#));
     }
     t.write("bits.lsrk", WINDOWS);
     let log = t.run(
@@ -797,5 +803,88 @@ int main(void) {
             );
             t.run("./witness", &[], true);
         }
+    }
+}
+
+#[test]
+fn machine_loop_captures_local_identities_and_updates_in_order() {
+    let t = Trial::new("loop-captures");
+    let src = r#"fn f(x:u64) -> u64:
+  unsafe asm arm64 block "add x0, x0, x0"
+  facets no_gc, fuel
+  var a=x
+  var b=x
+  var c:u64=12
+  for i in 0..<1:
+    let prev=a
+    a=b+%a
+    b=prev
+    c=b
+    a=a-%b
+  return a+%c
+"#;
+    let query = ["query", "machine", "entry.lsrk", "f", "--proof-input"];
+    t.write("entry.lsrk", src);
+    let msg = t.run(LASER, &query, true);
+    for piece in [
+        r#"["loop",1,[0, 0, 1],[["binary","add",1,0],["binary","sub",3,0]],[4, 0, 0]]"#,
+        r#"["slot",2,1],["slot",2,2],["binary","add",2,4]"#,
+    ] {
+        assert!(msg.contains(piece), "{msg}");
+    }
+    for (edit, why) in [
+        ("    let extra:u32=1\n".into(), "u64"),
+        ("    let j=i\n".into(), "counter"),
+        ("    a=a+%b\n".repeat(243), "256 nodes"),
+    ] {
+        t.write(
+            "entry.lsrk",
+            &src.replace("    let prev", &(edit + "    let prev")),
+        );
+        let log = t.run(LASER, &query, false);
+        assert!(log.contains(why), "{log}");
+    }
+    t.write(
+        "entry.lsrk",
+        &src.replace(
+            "    let prev",
+            &("    a=a+%b\n".repeat(242) + "    let prev"),
+        ),
+    );
+    t.run(LASER, &query, true);
+}
+
+#[test]
+fn machine_halfword_has_two_defined_bytes_and_invalidates_stale_state() {
+    let src = LIVE.replace("  certify no_alloc\n", "");
+    let t = Trial::new("halfword");
+    let q = ["query", "machine", "live.lsrk", "count", "--proof-input"];
+    for (src, word) in [
+        (src.clone(), "0x0e023c0a"),
+        (src.replace("v0.h[0]", "v0.b[0]"), "0x0e013c0a"),
+        (src.replace("v0.h[0]", "v0.b[1]"), "0x0e033c0a"),
+        (src.replace("v0.h[0]", "v1.h[0]"), "0x0e023c2a"),
+    ] {
+        t.write("live.lsrk", &src);
+        let log = t.run(LASER, &q, true);
+        assert!(
+            log.contains(word) && log.contains("0x6e303800") && log.contains("0x4e218400"),
+            "{log}"
+        );
+    }
+    for (old, new) in [
+        ("v0.h[0]", "v0.b[2]"),
+        ("v0.h[0]", "v0.h[1]"),
+        ("uaddlv h0", "addv b0"),
+        ("uaddlv h0", "saddlv h0"),
+        ("v0.h[0]", "v2.h[0]"),
+        ("add v0.16b", "add v0.8b"),
+        ("add v0.16b", "add v8.16b"),
+        ("uaddlv h0", "uaddlv h8"),
+        ("umov w10", r#"cnt v1.16b, v0.16b" "umov w10"#),
+        ("ldr q1", r#"umov w9, v0.h[0]" "ldr q1"#),
+    ] {
+        t.write("live.lsrk", &src.replace(old, new));
+        t.run(LASER, &q, false);
     }
 }

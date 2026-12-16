@@ -102,9 +102,141 @@ def negative(p, high):
     print("weakened claims, invalid computations, effects, signature and axiom failures refused")
 
 
+# @ref LLP 0046.026#second-review — test interpreter, ordered updates,
+# direct word mutations and counterexamples independently of proof search.
+def loop_cases(work):
+    src = work / "step.lsrk"
+    src.write_text("""record Result:
+  first:u64
+  second:u64
+
+fn calc(x,inc:u64)->Result:
+  unsafe asm arm64 block inputs x0 x1 outputs first x2 second x3 "add x2, x0, x0" "add x3, x2, x1" "add x2, x2, x3" "add x3, x2, x1"
+  facets no_gc, fuel
+  var a=x
+  var b=x
+  for i in 0..<2:
+    let temp=a+%b
+    a=temp
+    b=a+%inc
+  return Result(first:a,second:b)
+
+@export_abi
+pub fn pair(x,inc:u64)->Result:
+  facets no_gc, fuel
+  return calc(x:,inc:)
+
+pub fn test_order()->bool:
+  let p=pair(x:3,inc:1)
+  return p.first==13 and p.second==14
+""")
+    subprocess.run([LASER, "test", src], check=True)
+    trial = query(src, "calc")
+    for flag in ("--portable-blocks", "--prove-asm"):
+        d = work / flag[2:]
+        subprocess.run([LASER, "build", src, "--release", flag, "--emit-abi", d,
+                        "--static-lib", d/"libstep.a", "--json"], check=True, stdout=subprocess.PIPE)
+        (d/"run.rs").write_text("""#![allow(dead_code)]
+mod step;
+fn main() {
+    for v in 0..=65535 {
+        let p=step::pair(v,1).unwrap();
+        assert_eq!((p.first,p.second),(4*v+1,4*v+2));
+    }
+}""")
+        subprocess.run(["rustc", "--edition=2024", "-O", "run.rs", "-L", ".", "-l", "static=step"],
+                       cwd=d, check=True)
+        subprocess.run([d/"run"], check=True)
+    live = (HERE.parent/"ibex3/bytecode/live.lsrk").read_text().replace("  certify no_alloc\n","")
+    src.write_text(live)
+    full = query(src, "count")
+    shuffled = live.replace("    t=(((t+%(a&1))+%(b&1))+%(c&1))+%(d&1)",
+                            "    let part=(d&1)+%(b&1)\n    t=(part+%t)+%((a&1)+%(c&1))")
+    require(live != shuffled, "review reassociation")
+    src.write_text(shuffled)
+    proof([query(src, "count")])
+    population = query(HERE/"bits.lsrk", "population")
+    reverse = query(HERE/"bits.lsrk", "reverse")
+    rejects("invalid register write", literal, dict(reverse, register_writes=[""]))
+    program = MODEL.read_text() + """
+namespace Laser.Machine
+def answers (side : Program → Option (List Value)) (p : Program) (ws : List Word) :=
+  (side p).map (List.map (eval (fun i => ws[i]?.getD 0)))
+"""
+    checks = []
+
+    def add(expr):
+        i = len(checks)
+        checks.append(f"theorem result{i} : {expr} := by decide +kernel\n#print axioms result{i}\n")
+
+    def changed(p, index, word):
+        q = copy.deepcopy(p)
+        q["code"][index]["expected_word"] = word
+        return q
+
+    def diff(p, ws):
+        add(f"disagrees {literal(p)} {ws} = true")
+
+    for side in ("portable", "machine"):
+        add(f"answers {side} {literal(trial)} [3,1] = some [13,14]")
+    for p, i, w in [(full, -1, "0x0e063c0a"), (full, -2, "0x4e303800"),
+                    (full, -3, "0x0e218400"), (full, -4, "0x0e205821"),
+                    (reverse, 0, "0x5ac00800"), (reverse, 0, "0xdac00800")]:
+        add(f"(machine {literal(changed(p, i, w))}).isNone = true")
+
+    for bad in ([1, 2, 3, 4, 99], [99, 18, 19, 20, 16]):
+        q = copy.deepcopy(full)
+        q["proof_input"]["nodes"][5][-1] = bad
+        add(f"(portable {literal(q)}).isNone = true")
+    q = copy.deepcopy(full)
+    q["proof_input"]["nodes"][5][3][0] = ["right",5,1]  # self reference
+    add(f"(portable {literal(q)}).isNone = true")
+    add(f"(portable {{ ({literal(reverse)} : Program) with body := List.replicate 257 (.lit 0) }}).isNone = true")
+    for k, expected in ((252, "false"), (253, "true")):
+        add(f"(portable {{ ({literal(reverse)} : Program) with results := [1], "
+            f"body := [.arg 0, .loop 1 [0] ⟨List.replicate {k} (.lit 0),[0]⟩] }}).isNone = {expected}")
+    q = copy.deepcopy(population)
+    q["proof_input"]["nodes"][3][1] = 63
+    diff(q, [1 << 63, 0])
+    q = copy.deepcopy(reverse)
+    q["proof_input"]["nodes"][2][3][1] = ["lit",254]
+    diff(q, [1])
+    diff(changed(full, -3, "0x4e208400"), [0,0,1,0])  # duplicate one half
+    all_bits = [(1 << 64)-1]*4
+    low = changed(full,-1,"0x0e013c0a")
+    diff(changed(low,-2,"0x4e31b800"), all_bits)       # byte reduction wraps
+    diff(low, all_bits)                                # byte transfer truncates
+    for p, value in [(full, 256), (low, 0), (changed(full, -1, "0x0e033c0a"), 1)]:
+        add(f"answers machine {literal(p)} {all_bits} = some [{value}]")
+    data = [0x8080808080808080]*2
+    q = copy.deepcopy(population)
+    q["code"][1:4] = [{"expected_word":w} for w in ("0x6e3038e5","0x0e023ca0")]
+    q["register_writes"].remove("v6")
+    add(f"answers machine {literal(q)} {data} = some [2048]")
+    # Extract halfword zero from a fully defined vector, with byte order visible.
+    half = copy.deepcopy(full)
+    half["code"] = half["code"][:2] + [half["code"][-1]]
+    add(f"answers machine {literal(half)} [305419896,0,0,0] = some [22136]")
+    q = changed(population,2,"0x6e30a8c5")              # max after CNT
+    add(f"answers machine {literal(q)} {data} = some [1]")
+    # Mutate portable subtraction only. Ordered's first result differs by two.
+    ordered = query(HERE/"bits.lsrk", "ordered")
+    mutated = program.replace("| .sub => a - b", "| .sub => a + b")
+    require(program != mutated, "expected portable subtraction")
+    test = f"disagrees {literal(ordered)} [3,1,1,0,0,0] = true"
+    for body, n in ((program+"".join(checks), len(checks)),
+                    (mutated+f"theorem result0 : {test} := by decide +kernel\n#print axioms result0\n", 1)):
+        out = subprocess.run(["lean","-M","2048","-DwarningAsError=true","--stdin"],text=True,
+                             input=body+"end Laser.Machine\n", cwd=LEAN, timeout=60, capture_output=True)
+        require(out.returncode == 0, (out.stdout+out.stderr)[:2000])
+        check_axioms(out.stdout,n)
+    print("loop projections, register aliases, rejected words and concrete witnesses", len(checks)+1)
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="laser-proof-") as wd:
-        leaves = suite("bits", "mix ordered shape rotate_mask last minimum add_if_fits")
+        loop_cases(Path(wd))
+        leaves = suite("bits", "reverse population mix ordered shape rotate_mask last minimum add_if_fits")
         linked(Path(wd), leaves)
         suite("placement", "difference lower last_byte first_byte unchanged select")
         windows = suite("windows", "high16 high64")

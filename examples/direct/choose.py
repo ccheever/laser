@@ -17,7 +17,9 @@ def build(d, functions):
     # @ref LLP 0046.025#revision — preserve the loop implementations.
     args = [prove.LASER, "build", HERE/"bits.lsrk", "--release", "--emit-abi", d,
             "--static-lib", d/"libbits.a", "--json"]
-    if functions:
+    if functions == ALL:
+        args.append("--prove-asm")
+    elif functions:
         args += ["--prove-asm", "--asm-only", ",".join(reversed(functions))]
     else:
         args.append("--portable-blocks")
@@ -50,5 +52,7 @@ def build(d, functions):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        if build(root/"control", []) != build(root/"mixed", EXACT):
-            raise ValueError("portable evidence changed")
+        control = build(root/"control", [])
+        for label, selection in (("mixed", EXACT), ("all", ALL)):
+            if build(root/label, selection) != control:
+                raise ValueError("portable evidence changed")

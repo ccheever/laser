@@ -241,7 +241,7 @@ int main(void) {
     );
     t.write("entry.lsrk", &looped);
     build(&t, "looped", &flags);
-    assert!(fail(&t, &["--prove-asm"]).contains("straight-line"));
+    build(&t, "one_trip", &["--prove-asm"]);
 }
 
 #[test]

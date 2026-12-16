@@ -1021,6 +1021,59 @@ cost. Next test whether verified properties of an immutable descriptor
 table can eliminate the shape checks and whether a validation-only
 loop after a duplicate closes the repeat gap.
 
+## Loops as specifications
+
+[observed] At 222cbfbc1, [bits](../examples/direct/bits.lsrk)
+can choose seven of nine fixed Arm64 leaves for a proved build.
+The two omissions express byte reversal as eight successive
+shifts and population count as 64 paired additions. The fixed
+validator already enforces constant trip counts, no invariants,
+total scalar updates and unconditional bounded loads. The proof
+extractor rejects both loops. The separate Lean decoder has no
+semantics for `rev`, `cnt` or `addv`.
+
+[observed] In Ibex3 3b2d0647, `crates/ibex-aot/src/analyze.rs`
+defines `RegSet::len` as the sum of the population counts of four
+64-bit words. A set can contain 256 registers. A single byte sum
+across both halves could report zero for a full set. A 128-bit
+reduction can count at most 128. The existing split version zero-extends
+each byte with `umov` before the scalar addition. Summing the
+lanes first requires a wider final reduction.
+
+[inferred] This is a test of whether K can keep an obvious scalar
+loop as its contract when an author chooses the vector registers
+and instructions. Unrolling generates hundreds of intermediate
+results and can make replay cost depend on the trip count. A popcount
+intrinsic alone would leave verification of the loop unresolved.
+Prefer [one typed iteration](0046.026-loop-specifications.rfc.md)
+and explicit machine semantics. Require the theorem to survive
+a register change and fail on a wrong step, byte order or trip
+count. Distinguish a failed proof from a counterexample. Compare
+two halves against actual live register sets. No claim that counting
+them dominates AOT time.
+
+[observed] [Loop specifications](0046.026-loop-specifications.rfc.md#cost-and-decision)
+now let both original leaves pass together with the other seven.
+The replay checks one-step equations before induction. Adding a
+temporary and reassociating the additions still worked. The
+same seven proofs took 22% longer. The ordinary check rose by
+38 microseconds on the live-set example.
+
+[observed] [Widening reduction](0046.027-widening-reductions.rfc.md#results)
+gives an all-input result theorem for a 32-byte set and a
+concrete counterexample to a byte reduction. Both application
+corpora omit the upper half entirely. The full set wraps to zero
+if we choose the wrong instruction. Timed borrowed traversal
+took about 56% of the existing method's time. Even a word copy
+before the call erased that win. Handwritten Rust NEON was faster
+than either K choice.
+
+[inferred] Preserve a clear scalar loop as a specification, even
+when its execution cost makes it unsuitable for deployment.
+Measure the borrow and any representation conversion at the real
+caller. Keep proof latency and saved artifact sizes visible in
+the same experiment.
+
 ## Remaining work
 
 [inferred] The performance ceiling is still open. The next string decision

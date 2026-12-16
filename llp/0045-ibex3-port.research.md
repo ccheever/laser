@@ -202,3 +202,30 @@ the combined copy as an experimental control. Carry forward
 [direct field membership](0045.001.000-field-membership.rfc.md)
 and the improved private record diagnostic. Keep the initializer in
 Rust. Measure its integrated work separately if its design changes.
+
+## Register set population
+
+[observed] [The live-set experiment](0046.027-widening-reductions.rfc.md#results)
+checks 13,882 sets from the two freshly compiled applications.
+Writing a four-word loop in K exposed a limit in proof extraction.
+[Counted loops](0046.026-loop-specifications.rfc.md) now support
+a scalar reference and two checked instruction sequences without
+expanding the source into 64 iterations. No new loop syntax.
+Neither app exercises a register above 127. Directed full sets
+caught a narrowing error that could have passed both workloads.
+
+[observed] The new traversal can borrow the native representation
+under the experiment's layout assumptions. It took 0.559–0.569×
+the original Rust method traversal time. A word copy into
+preallocated storage followed by K took 1.292–1.399×. On
+identical packed input, the widening K loop took 1.093–1.120×
+an explicit NEON implementation in Rust. The bit-by-bit portable
+K specification took about 45× the matched ordinary Rust time.
+
+[inferred] Keep the experiment and the production Rust path.
+Look for a caller whose natural input is a borrowed group of
+words. The engine currently owns the data and its layout.
+An explicit representation agreement would let the caller
+share storage without the experiment's private layout assumption.
+Measure single-set calls and the integrated analyzer before
+proposing a switch.

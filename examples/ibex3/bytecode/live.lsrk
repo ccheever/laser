@@ -1,0 +1,37 @@
+// @ref LLP 0046.027#revision — two 128-bit halves of one live register set.
+fn count(data: Slice[u8]) -> u64:
+  unsafe asm arm64 block inline inputs x9 output x10 "ldr q0, [x9]" "ldr q1, [x9, #16]" "cnt v0.16b, v0.16b" "cnt v1.16b, v1.16b" "add v0.16b, v0.16b, v1.16b" "uaddlv h0, v0.16b" "umov w10, v0.h[0]"
+  facets no_gc, fuel
+  certify no_alloc
+  var a=data.read_u64_le(0)
+  var b=data.read_u64_le(8)
+  var c=data.read_u64_le(16)
+  var d=data.read_u64_le(24)
+  var t:u64=0
+  for i in 0..<64:
+    t=(((t+%(a&1))+%(b&1))+%(c&1))+%(d&1)
+    a=a>>1
+    b=b>>1
+    c=c>>1
+    d=d>>1
+  return t
+
+@export_abi
+pub fn length(data: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return count(data:)
+
+@export_abi
+pub fn total(data: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  var sum:u64=0
+  if data.len>=32:
+    var i:u32=0
+    let limit=data.len-32
+    while i<=limit:
+      invariant i<=data.len
+      sum=sum+%count(data:data.tail(i))
+      i=i+%32
+  return sum

@@ -23,7 +23,7 @@ def engine(root):
     result = {}
     for entry in map(json.loads, raw.splitlines()):
         name = entry.get("target", {}).get("name")
-        if name in ("ibex_vm", "ibex_bc", "ibex3c") and entry["profile"]["opt_level"] == "3":
+        if name in ("ibex_vm", "ibex_bc", "ibex_aot", "ibex3c") and entry["profile"]["opt_level"] == "3":
             if name == "ibex_vm":
                 result["hybrid"] = "laser-vm-simd" in entry["features"]
             if name in result:

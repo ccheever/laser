@@ -356,3 +356,45 @@ with the engine Rust scanner. Paired names compare the indicated
 builds. `portable` remains the separate vector K implementation.
 [LLP 0046.025](../../../llp/0046.025-select-exact-functions.rfc.md#workloads)
 records the measurement limitations and decision.
+
+## Counting live registers
+
+On Darwin Arm64 with LLVM tools, the release compiler, Lean and
+a local Ibex3 checkout at `3b2d0647`, run
+
+```sh
+python3 -B examples/ibex3/bytecode/live.py /path/to/ibex3 --csv /tmp/live-pairs.csv
+```
+
+Choose a new CSV path. Omit `--csv` to skip timing. The driver
+builds the engine tools offline, regenerates both applications and
+uses `ibex_aot::analyze::analyze_function` to get the native
+`live_in` and `live_after` sets. The test also sweeps every prefix
+cardinality, every value in each byte, unaligned views and short
+inputs. It checks allocations separately, compares compiler and
+LLVM encodings and locates the sequences in both linked functions.
+
+[The K source](live.lsrk) takes a borrowed view of four little-endian
+words. `length` requires 32 bytes. `total` counts complete sets
+and ignores an incomplete final chunk. The latter is an experimental
+consumer for measuring a traversal. The driver does not replace any
+part of Ibex3 analysis.
+
+[Paired observations](live.csv) give nanoseconds per traversal.
+Each process contributes 12 paired comparisons with balanced order.
+For `wide`, `split` and `portable` the reference sums four Rust
+`count_ones` results per set on the same slice ABI. `noise` repeats
+that reference. `neon` compares wide K to Rust with the same
+vector algorithm. `engine` compares prepacked wide K against
+the original by-value `RegSet::len` over native sets. `borrow`
+takes a read-only view of exactly that native array in the timed
+operation. `words` copies four little-endian words from the Rust
+accessor to an existing buffer before calling K. `iteration`
+instead reconstructs those bytes through the live-register iterator. The layout
+test pins the Rust declaration and checks every byte against the
+iterator before accepting the borrowed view. It makes no claim
+of a stable Rust representation.
+
+See [the assessment](../../../llp/0046.027-widening-reductions.rfc.md#results)
+for the measurement limits and the difference between a proved
+instruction result and a checked consumer.
