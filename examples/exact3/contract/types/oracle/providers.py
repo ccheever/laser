@@ -8,8 +8,8 @@ ROOT = Path("inputs")
 ROUTE = Path("vendor/route/shared/route_table.lsrk")
 PLAN = Path("vendor/plan/shared/stdlib.lsrk")
 RECORDS = PLAN.with_name("records.lsrk")
-FILES = [ROUTE, PLAN, RECORDS, ROOT/"roster.lsrk", ROOT/"route_loan.lsrk"]
-BINDINGS = {"ct_plan_call", "ct_plan_arity", "ct_plan_spec", "ct_route_input_fields"}
+FILES = [ROUTE, PLAN, RECORDS, ROOT/"roster.lsrk", ROOT/"route_loan.lsrk", ROOT/"branches.lsrk"]
+BINDINGS = {"ct_branch_step", "ct_plan_call", "ct_plan_arity", "ct_plan_spec", "ct_route_input_fields"}
 
 def replace(s,a,b,n=1):
     assert s.count(a)==n,(a,s.count(a),n)
@@ -33,6 +33,10 @@ def install(ctx,src):
     shutil.copy(ctx.root/"oracle/plan_provider.rs",src)
     p=src/"lib.rs"
     body=replace(p.read_text(),"pub struct Shapes {","pub struct Shapes {\n    ct_route_input: Option<Arc<Vec<u32>>>,")
+    first=body.index("pub fn infer_recording_ternaries(")
+    last=body.index("/// The two arms of a ternary",first)
+    shutil.copy(ctx.root/"oracle/branch_services.rs",src)
+    body=body[:first]+'include!("branch_services.rs");\n\n'+body[last:]
     p.write_text(body+"\nmod plan_provider;\n")
     p=src/"ca_input.rs"
     s=p.read_text()
@@ -77,7 +81,8 @@ def prepare(ctx):
     ctx.providers=True
     ctx.report["provider_inputs"]={str(p):ctx.sha(p) for p in
         [*FILES, Path("oracle/providers.py"),Path("oracle/plan_provider.rs"),
-         Path("oracle/provider_exercise.rs"),Path("oracle/combined.py"),Path("oracle/assembly.py")]}
+         Path("oracle/provider_exercise.rs"),Path("oracle/branch_exercise.rs"),
+         Path("oracle/branch_services.rs"),Path("oracle/combined.py"),Path("oracle/assembly.py")]}
     ctx.assembly.join(ctx)
     ctx.assembly.replay_joined(ctx)
     ctx.build_reference()

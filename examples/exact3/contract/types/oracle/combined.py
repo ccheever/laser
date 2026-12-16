@@ -185,9 +185,10 @@ def compare(ctx,tree,info):
         extra=[] if name=="stock" else extern(lib)
         if getattr(ctx,"providers",False):
             shutil.copy(ctx.root/"oracle/provider_exercise.rs",target)
-            with (target/"lib.rs").open("a") as f:f.write("\nmod provider_exercise;\n")
+            shutil.copy(ctx.root/"oracle/branch_exercise.rs",target)
+            with (target/"lib.rs").open("a") as f:f.write("\nmod provider_exercise; mod branch_exercise;\n")
             p=target/"exercise.rs"
-            p.write_text(p.read_text().replace("pub fn run() {","pub fn run() { crate::provider_exercise::observe();"))
+            p.write_text(p.read_text().replace("pub fn run() {","pub fn run() { crate::provider_exercise::observe(); crate::branch_exercise::observe();"))
             if name=="candidate":extra.extend(["--cfg","ct_candidate"])
         ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",target/"lib.rs",*ctx.dependencies(),
                 *flags,*extra,"-o",work/(name+".bin"),cwd=ctx.rust)
