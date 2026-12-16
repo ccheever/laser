@@ -262,6 +262,9 @@ if __name__=='__main__':
     ])
     for before,after in [
         ('result[i]=site\n', 'result[i]=0\n'),
+        ('return cl_file_token_kinds(attr:,', 'return cl_file_token_kinds(attr: b"font",'),
+        ('ids[i]=cl_file_literal_find(', 'ids[i]=1+cl_file_literal_find('),
+        ('bodies[i]=attr.value', 'bodies[i]=attr.body'),
         ('marks[key]=1\n        owner=CL_NONE', 'marks[key]=0\n        owner=CL_NONE'),
         ('return cl_params_resolver_resolve(data:, slots:, name:, edit meta:, edit dst:)', 'return 1'),
         (' and cl_params_resolver_names_a_param(data:, slots:, name:)', ' and false'),

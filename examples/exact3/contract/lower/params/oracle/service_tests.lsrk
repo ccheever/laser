@@ -19,3 +19,59 @@ pub fn test_cl_params_override_sites() -> bool:
   if not cl_params_sites(names: b"aba", overrides: rows.as_slice(), params: ids.as_slice(), written: 7, edit spans: spans.as_mut_slice(), edit result: result.as_mut_slice()): return false
   if result[0]!=0x100000007 or result[1]!=result[0]: return false
   return not cl_params_sites(names: b"aba", overrides: rows.as_slice().take(5), params: ids.as_slice(), written: 7, edit spans: spans.as_mut_slice(), edit result: result.as_mut_slice())
+
+pub fn test_cl_params_saved_names() -> bool:
+  facets fuel
+  let names=b"\x01\x00\x00\x00\x00\x00\x00\x00a\x07\x00\x00\x00\x00\x00\x00\x00param.x"
+  var rows: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  var scratch: FixedArray[u8,48]=fixed_new()
+  var nodes: FixedArray[u32,3]=fixed_new()
+  nodes[0]=6
+  let n=cl_var_tokens_names(declarations: names, tags: b"\x00\x02", reused: true, edit selected: rows.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if n!=14 or not dst.as_slice().eq_at(8,b"acolor"): return false
+  let m=cl_var_tokens_names(declarations: names, tags: b"\x00", reused: false, edit selected: rows.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if m!=9: return false
+  if cl_var_tokens_candidates(attr: b"font", text: b"", nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())!=12: return false
+  return cl_var_tokens_candidates(attr: b"color", text: b"", nodes: nodes.as_slice(), edit dst: dst.as_mut_slice())==13
+
+pub fn test_cl_params_literal_writes() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,84]=fixed_new()
+  var cells: FixedArray[u64,148]=fixed_new()
+  var ranges: FixedArray[u32,22]=fixed_new()
+  var kinds: FixedArray[u8,11]=fixed_new()
+  var edges: FixedArray[u32,9]=fixed_new()
+  if not cl_params_fixture(edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  for i in 0..<4: rows[80+i]=rows[76+i]
+  rows[76]=55
+  rows[79]=119
+  rows[82]=119
+  rows[83]=148
+  for i in 0..<29: cells[147-i]=cells[143-i]
+  cells[115]=3
+  cells[116]=3
+  cells[117]=0
+  cells[118]=1
+  let text=b"VaR(--a)colorease.in"
+  var ids: FixedArray[u32,1]=fixed_new()
+  var slots: FixedArray[u32,2]=fixed_new()
+  var hits: FixedArray[u32,3]=fixed_new()
+  hits[1]=1
+  hits[2]=1
+  if not cl_var_tokens_own(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, hits: hits.as_slice(), edit slots: slots.as_mut_slice(), edit ids: ids.as_mut_slice()): return false
+  if ids[0]!=1: return false
+  var changes: FixedArray[u32,8]=fixed_new()
+  var bodies: FixedArray[u32,2]=fixed_new()
+  ids[0]=7
+  changes[0]=7
+  changes[2]=19
+  changes[3]=1
+  changes[4]=7
+  changes[5]=1
+  changes[6]=19
+  changes[7]=3
+  if not cl_var_tokens_elements(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, roots: ids.as_slice(), changes: changes.as_slice(), edit bodies: bodies.as_mut_slice()): return false
+  if bodies[0]!=3 or bodies[1]!=CL_NONE: return false
+  changes[1]=1
+  return not cl_var_tokens_elements(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, roots: ids.as_slice(), changes: changes.as_slice(), edit bodies: bodies.as_mut_slice())

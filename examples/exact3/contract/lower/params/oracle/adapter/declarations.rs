@@ -29,13 +29,41 @@ fn variable_projection(
     let tags = [
         Color, Length, Number, BoxShadow, TextShadow, Duration, Easing, Type, Family,
     ];
-    rows.chunks_exact(2)
-        .zip(kinds)
-        .map(|(row, k)| {
-            (
-                names[row[0] as usize].clone(),
-                tags.get(k as usize).copied(),
-            )
+    let tags_in: Vec<_> = folding
+        .into_iter()
+        .flat_map(|f| &f.tokens)
+        .map(|t| t.kind as u8)
+        .collect();
+    let mut cache = vec![0; data.len() + 16 * names.len()];
+    let mut selected = vec![0; 2 * names.len()];
+    let size = cl_ffi::cl_var_tokens_names(
+        &data,
+        &tags_in,
+        reused,
+        &mut selected,
+        &mut vec![0; cache.len()],
+        &mut cache,
+    )
+    .unwrap() as usize;
+    assert_eq!(&selected[..rows.len()], rows);
+    let mut pos = 0;
+    let result = kinds
+        .into_iter()
+        .map(|k| {
+            let len = cl_ffi::FormaInput::word_at(&cache, pos) as usize;
+            let kind = cl_ffi::FormaInput::word_at(&cache, pos + 4) as usize;
+            pos += 8;
+            let name = String::from_utf8(cache[pos..pos + len].to_vec()).unwrap();
+            pos += len;
+            let value = tags.get(k as usize).copied();
+            assert_eq!(
+                value.map_or("", forma::Kind::name).as_bytes(),
+                &cache[pos..pos + kind]
+            );
+            pos += kind;
+            (name, value)
         })
-        .collect()
+        .collect();
+    assert_eq!(pos, size);
+    result
 }

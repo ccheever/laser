@@ -126,6 +126,18 @@ mod timing {
 mod theme {
     include!("role.rs");
 }
+mod candidates {
+    use crate::cl_ffi;
+    use contract_syntax::Attr;
+    use exact_forma as forma;
+    include!(concat!(env!("CL_ADAPTER"), "/candidates.rs"));
+    pub fn check(mut a: Attr){
+        for (name,kind) in [("color","color"),("padding","length"),(":hover font","type"),("font-family","family")]{
+            a.name=name.into();
+            assert_eq!(kinds(&a).iter().map(|k|k.name()).collect::<Vec<_>>(),[kind]);
+        }
+    }
+}
 mod vars {
     include!("ref.rs");
     // Controlled row vocabulary, shared by the original and the forwarding body.
@@ -642,16 +654,18 @@ fn witnesses() {
         assert_eq!(live::parts(&add),[2]);
         let node=Node::Element{tag:"box".into(),attrs:vec![attr(word),attr(binding)],positional:vec![],children:vec![],span,instance:0};
         let Node::Element{attrs,..}=&node else{unreachable!()};
+        candidates::check(attrs[0].clone());
         let mut motion=attrs.clone();
         for a in &mut motion {a.name="animation".into();}
         assert_eq!(live::motion_rows(&motion),[0,1]);
         motion[0].name="unknown".into();
         assert_eq!(live::motion_rows(&motion),[1]);
-        let mut batch=live::Batch::new();
+        for mut batch in [live::Batch::new(),live::Batch::elements()] {
         batch.group(attrs,|a|Some((Expr::Str("changed".into(),span),matches!(a.value,Expr::Let{..}))));
         let mut written=batch.commit();
         assert_eq!(written.next(),Some(Some(Expr::Str("changed".into(),span))));
         assert_eq!(written.next(),Some(None));
+        }
         let mut doc=live::View::new();
         let root=doc.project(std::iter::once(std::slice::from_ref(&node)),|_|true);
         assert_eq!(doc.scan(true,&[]).len(),3);

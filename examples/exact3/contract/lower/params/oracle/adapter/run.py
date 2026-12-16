@@ -158,6 +158,7 @@ def install(lower,tree,overlay,log=None):
     replace('motion','motion')
     replace('var_tokens','vars')
     replace('var_tokens','refusal')
+    replace('var_tokens','candidates')
     replace('scale','scale')
     with (lower/'scale.rs').open('a') as f:
         f.write((adapter/'columns.rs').read_text())
@@ -268,7 +269,7 @@ def install(lower,tree,overlay,log=None):
             fresh='if refused.is_none(){\n'+s[s.index('            let extra=',a):s.index('            fallbacks.extend(fresh);',a)]+'            fallbacks.extend(fresh);\n            }'
             attach='carried_rows.push(a.clone());'
         s=s[:a]+f"""
-    let mut batch=live::Batch::new();
+    let mut batch=live::Batch::elements();
     rewrite_element_attrs({view}, &mut |attrs| {{
         batch.group(attrs,|a| {{
             let current=ordinal;

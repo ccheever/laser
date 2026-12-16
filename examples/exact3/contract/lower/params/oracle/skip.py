@@ -26,6 +26,10 @@ def required(adapter):
 
 
 altered={
+    "cl_var_tokens_names":"out_ret = 0;",
+    "cl_var_tokens_candidates":"out_ret = 0;",
+    "cl_var_tokens_own":"out_ret = false;",
+    "cl_var_tokens_elements":"out_ret = false;",
     "cl_params_sites":"out_ret = false;",
     "cl_params_metadata":"out_ret = 0;",
     "cl_params_written":"out_ret = 0;",

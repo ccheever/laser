@@ -9,6 +9,22 @@ Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
+### File tokens and element attributes at 2eb275736a
+
+Shared publication produces serialized token names. K resolves
+authored hits to the first equal span, derives candidate kinds using
+the tags and inherit operations and stages whole replacement Attr
+bodies for the element pass. The AST wire creates private element
+roots for each callback group. To remove the remaining host cache
+and two Rust walks, pass a persistent CsAstLease with root lists,
+the actual seven-word checked file and types loan and a byte arena
+that survives the separate get, carry and carry_view entry points.
+The replacement expression producer and role resolver must retain
+the original fallback span and name handles across that lifetime.
+The callback still computes value edits and filters fallbacks in
+Rust before handing over a candidate. The new writer owns refusal
+and edit publication. Rust still holds OnceCell and the File owner.
+
 ### Folded parameter checks at 2eb275736a
 
 The shared Folded tuple and icon index and first-override span map

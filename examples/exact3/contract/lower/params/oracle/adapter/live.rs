@@ -143,6 +143,26 @@ impl View {
         )
         .unwrap() as usize;
         assert!(n <= contexts.len());
+        if own {
+            let mut ids = vec![0; n];
+            assert!(
+                cl_ffi::cl_var_tokens_own(
+                    &d.rows,
+                    &d.cells,
+                    &d.ranges,
+                    &d.kinds,
+                    &d.edges,
+                    &d.text,
+                    &found[..3 * n],
+                    &mut vec![0; 2 * n],
+                    &mut ids
+                )
+                .unwrap()
+            );
+            for (hit, id) in found.chunks_exact_mut(3).zip(ids) {
+                hit[1] = id;
+            }
+        }
         found[..3 * n]
             .chunks_exact(3)
             .map(|v| (v[0], self.spans[&v[1]], v[2]))
@@ -153,14 +173,22 @@ impl View {
 // A batch owns candidate payloads until K has validated both revisions.
 // Preserve parent-local ordinals, including refused or unchanged rows.
 pub(crate) struct Batch {
+    elements: bool,
     view: View,
     parents: Vec<u32>,
     changes: Vec<u32>,
     values: std::collections::BTreeMap<u32, Expr>,
 }
 impl Batch {
+    pub fn elements() -> Self {
+        Self {
+            elements: true,
+            ..Self::new()
+        }
+    }
     pub fn new() -> Self {
         Self {
+            elements: false,
             view: View::new(),
             parents: vec![],
             changes: vec![],
@@ -181,7 +209,16 @@ impl Batch {
                 let status = (candidate != a.value) as u32 | ((refused as u32) << 1);
                 let id = self.view.expr(&candidate);
                 self.values.insert(id, candidate);
-                (id, status)
+                let replacement = if self.elements {
+                    let d = &mut self.view.doc;
+                    let start = d.rows[4 * ids[i] as usize + 2] as usize;
+                    let name = d.cells[start] as u32;
+                    let span = d.cells[start + 2] as u32;
+                    d.row(55, 0, &[name, id, span, a.written as u32])
+                } else {
+                    id
+                };
+                (replacement, status)
             } else {
                 (u32::MAX, 0)
             };
@@ -196,20 +233,37 @@ impl Batch {
         let c = d.component(1, params, nodes, 0);
         d.file(&[c], u32::MAX, &[], &[]);
         let mut bodies = vec![u32::MAX; self.changes.len() / 4];
-        assert_eq!(
-            cl_ffi::cl_params_publish(
-                &d.rows,
-                &d.cells,
-                &d.ranges,
-                &d.kinds,
-                &d.edges,
-                &d.text,
-                &self.changes,
-                &mut bodies
-            )
-            .unwrap(),
-            1
-        );
+        if self.elements {
+            assert!(
+                cl_ffi::cl_var_tokens_elements(
+                    &d.rows,
+                    &d.cells,
+                    &d.ranges,
+                    &d.kinds,
+                    &d.edges,
+                    &d.text,
+                    &self.parents,
+                    &self.changes,
+                    &mut bodies
+                )
+                .unwrap()
+            );
+        } else {
+            assert_eq!(
+                cl_ffi::cl_params_publish(
+                    &d.rows,
+                    &d.cells,
+                    &d.ranges,
+                    &d.kinds,
+                    &d.edges,
+                    &d.text,
+                    &self.changes,
+                    &mut bodies
+                )
+                .unwrap(),
+                1
+            );
+        }
         bodies
             .into_iter()
             .map(|id| {
