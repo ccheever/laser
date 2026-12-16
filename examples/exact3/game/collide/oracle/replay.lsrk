@@ -836,3 +836,20 @@ pub fn test_transition_rows() -> bool:
 	if co_transitions(edit events: rows.as_mut_slice(),sort: true,by_phase: false)!=2: return false
 	rows[0]=CoTransition(low: 1,high: 1,phase: 0)
 	return co_transitions(edit events: rows.as_mut_slice(),sort: false,by_phase: false)==1
+
+pub fn test_heap_children() -> bool:
+	var hits: FixedArray[CoHitRow,1]=fixed_new()
+	if not co_sink(edit rows: hits.as_mut_slice(),start: 0,n: 1): return false
+	var events: FixedArray[CoTransition,3]=fixed_new()
+	events[0]=CoTransition(low: 0,high: 1,phase: 1)
+	events[1]=CoTransition(low: 1,high: 2,phase: 0)
+	events[2]=CoTransition(low: 1,high: 2,phase: 1)
+	if not co_sift_rows(edit events: events.as_mut_slice(),start: 0,size: 3): return false
+	if events[0].low!=1 or events[0].phase!=1 or events[2].low!=0: return false
+	return co_transitions(edit events: events.as_mut_slice(),sort: true,by_phase: true)==0 and events[1].phase==0 and events[2].phase==1
+
+pub fn test_unknown_display_kind() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var ends: FixedArray[u32,10]=fixed_new()
+	for i in 0..<10: ends[i]=i+1
+	return co_debug_value(kind: 5,args: b"1234567890",ends: ends.as_slice(),edit dst: dst.as_mut_slice())==GD_NONE
