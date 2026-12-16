@@ -199,3 +199,29 @@ in scratch. The real call must react and the substituted answer must
 fail the challenge. The numeric operation set is checked against the
 adapter sources. These controls operate at the binding and loan
 boundary. They cannot certify the remaining Rust orchestration.
+
+## Base dependency and shadow changes
+
+The old bridge selected each tuple's read and converted edges to
+names in Rust. That copy now exists only to check historical projection
+vectors. The server passes the original index bytes, lists of reads,
+token ordinals and bare bases once per query. A K record arena indexes
+the loan. K selects the reading, walks cycles with an explicit stack,
+deduplicates names, and writes modes and both sides of each result.
+The oracle keeps the unchanged bases_by_tuple body. Seed 531 varies
+tuple counts, missing choices, cycles, duplicate paths and bare names.
+
+An infinite pixel produced invalid JSON in the first directed test.
+The K writer now emits null in numeric arrays for nonfinite values
+and uses the original bits to write CSS. The old pixel spelling in
+the historical packets is ignored. The eleven inputs include both
+zeros, infinities, two NaNs, a subnormal and finite extremes. The
+test checks the entire response plus the returned length bits when
+present. Rust and K both normalize zero in this API. It does not
+use Rust's f32 min or max.
+
+The old sample fingerprints include the exact former shadow source
+for the two whole-root samples. The current shadow, tuple index and
+traversal samples use Wasm first and stop at the first failure.
+The original samples remain on disk. Only the new shadow sample
+contributes to the current shadow total.

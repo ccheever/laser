@@ -37,7 +37,7 @@ return cli_fv_write(op: {op},arg: 0,s: {literal(fields)},edit dst: dst.as_mut_sl
     for name,op,fields,want in [
             ('owner',7,['f','q',0],'null'),('unknown_row',14,['miss','f'],'null'),
             ('single_pair',24,['x',0],'{}'),('zero_pairs',24,['param.',1,'p',None,None],'{}'),
-            ('shadow_skip',23,[0,None,1,'bad',None,None],'null'),
+            ('empty_shadow',23,[0,None,0],'null'),('shadow_skip',23,[0,None,1,'bad',None,None],'null'),
             ('zero_meta',19,[0,'x',0],'{"dials":{},"tokens":{"x":[]}}')]:
         yield name,f'''var dst: FixedArray[u8,128]=fixed_new()
 let n=cli_fv_write(op: {op},arg: 0,s: {literal(fields)},edit dst: dst.as_mut_slice())

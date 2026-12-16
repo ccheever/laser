@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shadow.lsrk	8	1	not expr.push(head[j])	true	refused	1	if not expr.push(head[j]): return KsScaleResult(status: 6,column: col,at: 0,bits: 0)
+shadow.lsrk	9	1	<	<=	refused	0	for j in 0..<text.len:
+shadow.lsrk	10	1	not	(removed)	refused	1	if not expr.push(text[j]): return KsScaleResult(status: 6,column: col,at: 0,bits: 0)
+shadow.lsrk	10	1	not expr.push(text[j])	true	refused	1	if not expr.push(text[j]): return KsScaleResult(status: 6,column: col,at: 0,bits: 0)
+shadow.lsrk	16	1	not single and (bits&0x7ff0000000000000)==0x7ff0000000000000	false	refused	1	if not single and (bits&0x7ff0000000000000)==0x7ff0000000000000:
+shadow.lsrk	16	1	and	or	refused	1	if not single and (bits&0x7ff0000000000000)==0x7ff0000000000000:
+shadow.lsrk	19	1	true	false	refused	1	let n=base_display(bits:,single:,json: true,edit dst: dst.tail_mut(as_u32(p)))
+shadow.lsrk	35	1	<	<=	SURVIVED	10	if n-k<3: return -2
+shadow.lsrk	37	1	count>(n-k-3)/3	false	refused	1	if count>(n-k-3)/3: return -2
+shadow.lsrk	38	1	not rows.push(k)	false	refused	1	if not rows.push(k): return -3
+shadow.lsrk	38	1	not	(removed)	refused	1	if not rows.push(k): return -3
+shadow.lsrk	41	1	<	<=	SURVIVED	10	if cli_fv_start(s:,i: k)<2: return -2
+shadow.lsrk	41	1	cli_fv_start(s:,i: k)<2	false	refused	1	if cli_fv_start(s:,i: k)<2: return -2
+shadow.lsrk	42	1	cli_fv_start(s:,i: k+1)==1	true	refused	1	if cli_fv_start(s:,i: k+1)==1: over=true
+shadow.lsrk	44	1	!=	==	refused	1	if one and rows.len!=1: return -2
+shadow.lsrk	44	1	one and rows.len!=1	true	refused	1	if one and rows.len!=1: return -2
+shadow.lsrk	44	1	one and rows.len!=1	false	refused	1	if one and rows.len!=1: return -2
+shadow.lsrk	44	1	and	or	refused	1	if one and rows.len!=1: return -2
+shadow.lsrk	49	1	<	<=	refused	0	for index in 0..<4:
+shadow.lsrk	53	1	<	<=	refused	0	for j in 0..<rows.len:
+shadow.lsrk	55	1	<	<=	refused	0	for t in 0..<cli_fv_word(s:,i: a+2):
+shadow.lsrk	57	1	!=	==	refused	1	if cli_fv_start(s:,i: i+1)!=1: continue
+shadow.lsrk	57	1	cli_fv_start(s:,i: i+1)!=1	false	refused	1	if cli_fv_start(s:,i: i+1)!=1: continue
+shadow.lsrk	64	1	f32_from_bits(bits)==0.0	false	SURVIVED	11	if f32_from_bits(bits)==0.0: bits=0
+shadow.lsrk	66	1	not ok	false	refused	1	if not ok: continue
+shadow.lsrk	66	1	not ok	true	refused	1	if not ok: continue
+shadow.lsrk	66	1	not	(removed)	refused	1	if not ok: continue
+shadow.lsrk	67	1	any	true	refused	1	if any:
+shadow.lsrk	67	1	any	false	refused	1	if any:
+shadow.lsrk	75	1	one	false	refused	1	if one:
+shadow.lsrk	75	1	one	true	refused	1	if one:
+shadow.lsrk	79	1	t!=0	false	refused	1	if t!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+shadow.lsrk	80	1	==	!=	refused	1	if cli_fv_start(s:,i:)==1:
+shadow.lsrk	81	1	true	false	refused	1	cli_fv_length_number(bits: as_u64(folded.at(at)),single: true,edit dst:,edit p:)
+shadow.lsrk	85	1	==	!=	refused	1	if f64_from_bits(bits)==0.0: bits=0
+shadow.lsrk	92	1	j!=0	true	refused	1	if j!=0: cli_fv_put(edit dst:,edit p:,v: b", ")
+shadow.lsrk	93	1	!=	==	refused	1	if cli_fv_word(s:,i: a)!=0: cli_fv_put(edit dst:,edit p:,v: b"inset ")
+shadow.lsrk	96	1	cli_fv_start(s:,i: i+1)==1	true	refused	1	if cli_fv_start(s:,i: i+1)==1:
+shadow.lsrk	102	1	f64_from_bits(px)==0.0	true	refused	1	if f64_from_bits(px)==0.0: px=0
+shadow.lsrk	111	1	any	false	refused	1	if any:

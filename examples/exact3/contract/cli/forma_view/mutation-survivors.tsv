@@ -21,10 +21,6 @@ pairs.lsrk	22	>=	>	The zero_pairs edge uses the exact six-byte prefix.
 pairs.lsrk	31	<	<=	The first possible text offset exceeds two.
 reach.lsrk	92	<	<=	Only zero and one are reserved offsets. Two is inside the header.
 server.lsrk	133	<	<=	The zero_meta edge includes a two-slot token. Text offset two is invalid.
-shadow.lsrk	17	<	<=	A successful number has at least one digit. The formatter never returns length zero.
-shadow.lsrk	38	<	<=	A checked text loan starts after its directory, never at two.
-shadow.lsrk	56	v.status==6	false	Status six is internal arena exhaustion. Normal scale evaluation produces statuses zero through four. A direct injection check covers allocation refusal.
-shadow.lsrk	63	not ok	false	The shadow_skip edge has a length with no valid fold in any column.
 watch.lsrk	55	<	<=	The immediately enclosing test requires different bytes.
 watch.lsrk	56	<	<=	Reordering entries with identical paths, lengths and all body bytes leaves the digest byte stream identical.
 watch.lsrk	64	n-k<2 or cli_fv_start(s:,i: k)<2	false	The asset_name and asset_shape edges use a null path and a truncated header.
@@ -38,3 +34,11 @@ writer.lsrk	69	<	<=	Quoted text includes both delimiters even for an empty strin
 writer.lsrk	88	p<0	false	The escape edge checks both an initial zero and an existing error. Later field writing and the following guard also preserve errors.
 writer.lsrk	88	<	<=	The escape edge checks both an initial zero and an existing error. Later field writing and the following guard also preserve errors.
 writer.lsrk	91	<	<=	After quoting, a successful cursor has advanced by at least two.
+shadow.lsrk	35	<	<=	The new empty_shadow guard supplies exactly the three header slots. Empty lengths never come from a folded shadow.
+shadow.lsrk	41	<	<=	A validated text offset starts beyond the directory. Offset two is impossible.
+shadow.lsrk	64	f32_from_bits(bits)==0.0	false	The style evaluator adds positive zero before f32_to_bits (scale.lsrk line 888). Its zero already has a clear sign bit.
+tuple_index.lsrk	5	<	<=	The sole caller checks id strictly below the row count before the call.
+tuples.lsrk	20	>=	>	Start and every edge are checked before push. No valid stack element equals rows.len.
+tuples.lsrk	63	<	<=	A text slot begins after the directory and cannot start at offset two. The two fixtures ending with an empty token also check exactly three slots remaining.
+tuples.lsrk	92	<	<=	A successful walk always publishes at least the two brackets.
+tuples.lsrk	95	>	>=	If the light array exactly fits, the following modes key cannot fit. Both paths return short and publish nothing.

@@ -14,7 +14,7 @@ binary. No exported library item is added to Contract.
 | | modes_of | cli_fv_modes_of | View decodes a mixed-radix tuple and publishes axis values |
 | forma_base | Server::describe | cli_describe | K writes metadata, pairs, base rows and diagnostic fields. Server owns IR, targets and collection |
 | | Server::resolve | cli_fv_resolve | K checks shape, count and byte credit and evaluates columns. Rust owns answer order and tuple assembly |
-| | Server::explain | cli_explain | View owns branch selection and transitive base discovery |
+| | Server::explain | cli_explain | View owns branch selection, transitive base discovery and per-tuple base arrays |
 | forma_explain | draws | cli_fv_draws | Lowerer delivers target choices, view owns map |
 | | icon | cli_fv_icon | View selects declared, written and folded sources |
 | | param | cli_fv_param | View selects source span, component and setting |
@@ -41,7 +41,12 @@ and graph providers join. This is a partial implementation.
 
 ## Calling the views
 
-Join the files in [source order](sources.txt). Use the temporary-name
+Join the files in [source order](sources.txt). For the additional
+`cli_fv_tuples` entry follow [the tuple join](oracle/tuple_test.py).
+The trace starts with the query name, tuple count and token count.
+Each token has its name, choice count, read count, choice indices
+and reads. Each read has the edge count, base count, token indices
+and bare names. A separate axes packet uses the modes format. Use the temporary-name
 predicate for a UTF-8 name. For a writer call
 `cli_fv_write(op, arg, s, edit dst)`. This entry checks the directory
 and validates UTF-8. The other functions take already typed loans.
@@ -102,8 +107,8 @@ The two full logs and their follow-up logs live in
   saved samples test Wasm against the assigned packet subset. See
   [the ledger](mutation-survivors.tsv) for follow-up tests and gaps.
 
-The 1,531 local K lines exclude vendor code. The differential and
-integration harness has 1,839 lines including the mutation runner,
-probes and Node driver. The adapter has 790 lines including its
+The 1,660 local K lines exclude vendor code. The differential and
+integration harness has 2,165 lines including the mutation runner,
+probes and Node driver. The adapter has 817 lines including its
 scratch installer. These counts exclude generated bindings, test
 data and check.sh. No harness lines count toward coverage.

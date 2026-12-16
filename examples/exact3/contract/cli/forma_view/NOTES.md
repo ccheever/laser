@@ -35,3 +35,9 @@ The remaining provider needs are relocation and shown names, graph
 and site leases, the typed fold and dual-scheme values, lookup and
 presentation on the server snapshot, and directory and confined
 file effects. No permission to change other groups was assumed.
+
+For tuple queries, stage tuple_rows.lsrk and tuple_index.lsrk beside
+the root, lift the two imports of tuples.lsrk and append its body
+after the sources.txt join. The group owns CliFvTrace. No other
+group needs this private index. The two loans to cli_fv_tuples are
+the original by_tuple arrays and axes. An edge is a token ordinal.

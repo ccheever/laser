@@ -64,3 +64,12 @@ diagnostic. The compiler and export cases now run the K design parser
 or the K scale lookup. They do not establish that the CLI server
 produced the result. The dependent exact-agent-mcp consumes the
 library and cannot establish coverage for a binary-private module.
+
+### Lending the initialized trace rows
+
+The compiler rejects [the arena loan](repro/arena_view.lsrk) with
+`[LSR0107] unknown Arena method as_slice`. Run
+`laser test repro/arena_view.lsrk --json`. I wanted to pass a local
+record arena's initialized prefix to a reader taking Slice[ViewRow].
+A borrowed Arena[CliFvTrace] and an index precondition work across
+the two modules. This issue holds back zero rows.

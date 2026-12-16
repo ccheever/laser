@@ -1,0 +1,10 @@
+from "tuple_rows.lsrk" import CliFvTrace
+
+// A missing tuple or read is a leaf. A read offset can never be zero.
+pub fn cli_fv_read(rows: Arena[CliFvTrace], offsets: Arena[u32], id,tuple: u32, s: Slice[u8]) -> u32:
+	requires id<rows.len
+	let r=rows.at(id)
+	if tuple>=r.choices: return 0
+	let pick=s.read_u32_le(8+8*(r.first+tuple))
+	if pick>=r.count: return 0
+	return offsets.at(r.reads+pick)

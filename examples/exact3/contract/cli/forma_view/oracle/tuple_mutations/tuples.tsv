@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+tuples.lsrk	11	1	<	<=	refused	0	for i in 0..<rows.len:
+tuples.lsrk	15	1	not	(removed)	refused	1	if not stack.push(start): return -3
+tuples.lsrk	20	1	>=	>	SURVIVED	9	if id>=rows.len: return -2
+tuples.lsrk	30	1	not result.push(name)	true	refused	1	if not result.push(name): return -3
+tuples.lsrk	31	1	<	<=	refused	0	for j in 0..<edges:
+tuples.lsrk	35	1	cli_fv_scale_name(s.tail(a).take(cli_fv_word(s:,i: name)))	false	refused	1	if cli_fv_scale_name(s.tail(a).take(cli_fv_word(s:,i: name))):
+tuples.lsrk	36	1	not cli_fv_seen(s:,ids: result,name:)	false	refused	1	if not cli_fv_seen(s:,ids: result,name:):
+tuples.lsrk	37	1	not result.push(name)	true	refused	1	if not result.push(name): return -3
+tuples.lsrk	39	1	<	<=	refused	1	if top<stack.len:
+tuples.lsrk	41	1	not stack.push(next)	false	refused	1	else if not stack.push(next): return -3
+tuples.lsrk	41	1	not stack.push(next)	true	refused	1	else if not stack.push(next): return -3
+tuples.lsrk	45	1	<	<=	refused	0	for i in 0..<result.len:
+tuples.lsrk	46	1	i>0	false	refused	1	if i>0: cli_fv_put(edit dst:,edit p:,v: b",")
+tuples.lsrk	53	1	not cli_fv_valid(s) or not cli_fv_valid(axes)	true	refused	1	if not cli_fv_valid(s) or not cli_fv_valid(axes): return -2
+tuples.lsrk	53	1	not	(removed)	refused	2	if not cli_fv_valid(s) or not cli_fv_valid(axes): return -2
+tuples.lsrk	55	1	or	and	refused	1	if n<3 or cli_fv_start(s:,i: 0)<2: return -2
+tuples.lsrk	55	1	n<3 or cli_fv_start(s:,i: 0)<2	true	refused	1	if n<3 or cli_fv_start(s:,i: 0)<2: return -2
+tuples.lsrk	62	1	<	<=	refused	0	for i in 0..<count:
+tuples.lsrk	63	1	or	and	refused	1	if n-k<3 or cli_fv_start(s:,i: k)<2: return -2
+tuples.lsrk	63	1	<	<=	SURVIVED	8	if n-k<3 or cli_fv_start(s:,i: k)<2: return -2
+tuples.lsrk	67	1	start==count and cli_fv_same(s:,i: k,j: 0)	true	refused	1	if start==count and cli_fv_same(s:,i: k,j: 0): start=i
+tuples.lsrk	67	1	and	or	refused	1	if start==count and cli_fv_same(s:,i: k,j: 0): start=i
+tuples.lsrk	68	1	not rows.push(CliFvTrace(name: k,first: k+3,choices:,reads: offsets.len,count: reads))	false	refused	1	if not rows.push(CliFvTrace(name: k,first: k+3,choices:,reads: offsets.len,count: reads)): return -3
+tuples.lsrk	68	1	not rows.push(CliFvTrace(name: k,first: k+3,choices:,reads: offsets.len,count: reads))	true	refused	1	if not rows.push(CliFvTrace(name: k,first: k+3,choices:,reads: offsets.len,count: reads)): return -3
+tuples.lsrk	71	1	n-k<2	true	refused	1	if n-k<2: return -2
+tuples.lsrk	71	1	n-k<2	false	refused	1	if n-k<2: return -2
+tuples.lsrk	74	1	>	>=	refused	1	if edges>n-k-2 or bases>n-k-2-edges: return -2
+tuples.lsrk	75	1	not	(removed)	refused	1	if not offsets.push(k): return -3
+tuples.lsrk	75	1	not offsets.push(k)	true	refused	1	if not offsets.push(k): return -3
+tuples.lsrk	78	1	>=	>	refused	1	if cli_fv_word(s:,i: k+t)>=count: return -2
+tuples.lsrk	80	1	<	<=	refused	0	for t in 0..<bases:
+tuples.lsrk	81	1	cli_fv_start(s:,i: k+t)<2	false	refused	1	if cli_fv_start(s:,i: k+t)<2: return -2
+tuples.lsrk	86	1	<	<=	refused	0	for tuple in 0..<tuples:
+tuples.lsrk	92	1	<	<=	SURVIVED	8	if size<0: return size
+tuples.lsrk	92	1	size<0	true	refused	1	if size<0: return size
+tuples.lsrk	95	1	or	and	refused	1	if p<0 or size>as_i64(dst.len)-p: return -1
+tuples.lsrk	95	1	p<0 or size>as_i64(dst.len)-p	true	refused	1	if p<0 or size>as_i64(dst.len)-p: return -1
+tuples.lsrk	95	1	>	>=	SURVIVED	8	if p<0 or size>as_i64(dst.len)-p: return -1
+tuples.lsrk	100	1	p<0	true	refused	1	if p<0: return p
+tuples.lsrk	102	1	modes<0	false	refused	1	if modes<0: return modes

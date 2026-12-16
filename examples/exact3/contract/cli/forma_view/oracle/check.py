@@ -1,7 +1,7 @@
 import os,sys,platform,shutil,subprocess,tempfile,json,resource,hashlib
 from pathlib import Path as P
 from refusals import refusals
-import edges,design
+import edges,design,tuple_test
 env=os.environ
 laser=env["LASER"]
 work=P(env["CARGO_TARGET_DIR"]).resolve()/"forma_view"
@@ -45,15 +45,18 @@ def stage(d):
     stage_vendor(d)
     code='\n'.join(P(x).read_text() for x in P("sources.txt").read_text().splitlines())
     prefix,parser=design.join(d)
-    code=prefix+code+'\n'+parser
+    code=tuple_test.join(d,prefix+code+'\n'+parser)
     (d/'view.lsrk').write_text(code)
     return code
+float_file=P('oracle/floats.jsonl')
+tuple_file=P('oracle/tuples.jsonl')
+def tuple_rows():return [json.loads(line) for line in tuple_file.read_text().splitlines()]+list(tuple_test.invalid())
 def test(d,code,lines):
-    lines=lines+refusals()
-    (d/'cases.lsrk').write_text(code+'\n'+'\n'.join(replay(lines)))
+    lines=lines+float_file.read_text().splitlines()+refusals()
+    (d/'cases.lsrk').write_text(code+'\n'+'\n'.join(replay(lines))+'\n'+'\n'.join(tuple_test.tests(tuple_rows())))
     args=[laser,'test','cases.lsrk','--json']
     r=json.loads(run(args,d))
-    assert r['ok'] and r['passed']==len(lines)>0 and [(e['path'],e['status']) for e in r['entries']]==[('cases.lsrk','complete')]
+    assert r['ok'] and r['passed']==len(lines)+len(tuple_rows())>0 and [(e['path'],e['status']) for e in r['entries']]==[('cases.lsrk','complete')]
     return dict(command='laser test cases.lsrk --json',passed=r['passed'],failed=r['failed'])
 if mode=='fast':
     with tempfile.TemporaryDirectory() as tmp:
@@ -69,8 +72,9 @@ def build(extra):
 native=build(['--static-lib','libview.a','--emit-abi','abi'])
 wasm=build(['--target=wasm32','-o','view.wasm'])
 def run_wasm(raw):
-    (work/'rows.jsonl').write_text(raw+'\n'.join(refusals())+'\n')
-    return int(run(['node',P('oracle/wasm.mjs').resolve()]))
+    (work/'rows.jsonl').write_text(raw+float_file.read_text()+'\n'.join(refusals())+'\n')
+    tuple_test.wasm(work,tuple_rows())
+    return len(tuple_rows())+int(run(['node',P('oracle/wasm.mjs').resolve()]))
 if mode=='--k-only':
     raw=vectors.read_text()
     result=test(work,code,raw.splitlines())
@@ -130,13 +134,23 @@ def compile_oracle():
     header+='fn original_aliases(design:&str,app:&contract::forma_params::AppParams,snap:&[(String,String,String)],name:&str)->Value { use contract_lower::params::ParamToken;\n'
     header+=icon[icon.index('    let parsed =',icon.index('fn icon_uses(')):icon.index('    let (plan, map)')]
     header+=icon[icon.index('    let aliases: Vec<&str>'):icon.index('    Ok(',icon.index('    let aliases: Vec<&str>'))]+'json!([reads,params,aliases,token])}\n'
+    header+=f'#[path="{P("oracle/adapter/tuple_adapter.rs").resolve()}"] mod tuple_adapter;\n#[path="{P("oracle/legacy_reads.rs").resolve()}"] mod legacy_reads;\n'
+    header+=P('oracle/tuple_vectors.rs').read_text()+P('oracle/float_vectors.rs').read_text()
     header+=design.oracle()+P('oracle/generate.rs').read_text()
     (work/'main.rs').write_text(header+P('oracle/main.rs').read_text())
     run(args)
 compile_oracle()
+if mode!='bench':
+    float_raw=run([oracle,'floats'])
+    tuple_raw=run([oracle,'tuple-vectors'])
+    if mode=='record':
+        tuple_file.write_text(tuple_raw)
+        float_file.write_text(float_raw)
+    assert float_raw==float_file.read_text()
+    assert tuple_raw==tuple_file.read_text()
 if mode=='design':
     assert run([oracle])==vectors.read_text()
-    for action in ['designs','scales','packets']:print(run([oracle,action,sys.argv[2]]))
+    for action in ['designs','scales','packets','tuples']:print(run([oracle,action,sys.argv[2]]))
     sys.exit()
 if mode=='bench':
     samples=[]
@@ -169,14 +183,14 @@ report=dict(host=platform.platform(),compiler=version,exact3_pin=env['EXACT3_PIN
             source_sha256=hashlib.sha256(code.encode()).hexdigest(),rung1=[native,wasm],
             rung2=dict(cargo=' '.join(cargo),oracle='rustc --edition=2021 -O -Cpanic=abort main.rs -o oracle -L . -l static=view -Awarnings plus Cargo artifact paths, then ./oracle and ./oracle stress',replay=result,
                        generated_temp_names=int(run([oracle,'stress']))),rung3=None)
-for action in ['designs','scales','packets']:
+for action in ['designs','scales','packets','tuples']:
     generated=json.loads(run([oracle,action,'1000000']))
     assert sum(generated.get(k,0) for k in ['accepted','refused','found','missing'])==1000000
     report['rung2']['generated_'+action]=generated
     print(action,generated,flush=True)
 wasm_count=run_wasm(raw)
 assert wasm_count==result['passed']
-report['rung2'].update(edges=edges.run(work,code),wasm_command='node oracle/wasm.mjs',wasm_replays=wasm_count,refusals=len(refusals()),reference_vectors=len(raw.splitlines()))
+report['rung2'].update(edges=edges.run(work,code),wasm_command='node oracle/wasm.mjs',wasm_replays=wasm_count,float_bits=len(float_raw.splitlines()),tuple_graphs=len(tuple_raw.splitlines()),refusals=len(refusals())+len(list(tuple_test.invalid())),reference_vectors=len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines()))
 bad=code.replace('if c==45: continue','if c==46: continue')
 assert bad!=code
 rows=[v for v in raw.splitlines() if json.loads(v)[0]=='temp']
@@ -190,9 +204,9 @@ adapter=''.join(p.read_text() for p in P('oracle/adapter').glob('*') if p.is_fil
 entries={int(n) for n in re.findall(r'\.write\((\d+),',adapter)}
 assert entries=={json.loads(row)[0] for row in raw.splitlines()}-{'temp'}
 assert [(e['path'],e['status']) for e in result['entries']]==[('bad.lsrk','complete')]
-report['rung2'].update(dash_mutation_failures=result['failed'],bypass_controls=len(raw.splitlines())+2,
-                       adapter_entries=sorted(entries)+['temp','parse','scale_index'],refused_discard=len(entries)+3,refused_bypass=len(entries)+3,
-                       replacement_controls=len(raw.splitlines())+2,operations=len({json.loads(v)[0] for v in raw.splitlines()}))
+report['rung2'].update(dash_mutation_failures=result['failed'],bypass_controls=len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines())+2,
+                       adapter_entries=sorted(entries)+['temp','parse','scale_index','tuples'],refused_discard=len(entries)+4,refused_bypass=len(entries)+4,
+                       replacement_controls=len(raw.splitlines())+len(float_raw.splitlines())+len(tuple_raw.splitlines())+2,operations=len({json.loads(v)[0] for v in raw.splitlines()}))
 print(report['rung2'])
 if mode!='check':sys.exit()
 from compare import compare

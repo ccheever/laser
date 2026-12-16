@@ -13,6 +13,9 @@ fn cli_fv_shadow_eval(s: Slice[u8], i,col: u32) -> KsScaleResult:
 
 fn cli_fv_length_number(bits: u64, single: bool, edit dst: Slice[u8], edit p: i64) -> unit:
 	if p<0: return
+	if not single and (bits&0x7ff0000000000000)==0x7ff0000000000000:
+		cli_fv_put(edit dst:,edit p:,v: b"null")
+		return
 	let n=base_display(bits:,single:,json: true,edit dst: dst.tail_mut(as_u32(p)))
 	if n<0:
 		p=n
@@ -95,7 +98,10 @@ pub fn cli_fv_shadows(s: Slice[u8], one: bool, edit dst: Slice[u8]) -> i64:
 						at+=1
 						cli_fv_put(edit dst:,edit p:,v: b"px")
 					else:
-						cli_fv_escape(edit dst:,edit p:,s:,i: i)
+						var px=as_u64(cli_fv_word(s:,i: i+1))|(as_u64(cli_fv_word(s:,i: i+2))<<32)
+						if f64_from_bits(px)==0.0: px=0
+						cli_fv_float(bits: px,single: false,edit dst:,edit p:)
+						cli_fv_put(edit dst:,edit p:,v: b"px")
 					cli_fv_put(edit dst:,edit p:,v: b" ")
 				if cli_fv_start(s:,i: a+1)==1:
 					cli_fv_put(edit dst:,edit p:,v: b"currentcolor")

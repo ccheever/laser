@@ -1,0 +1,106 @@
+from "tuple_rows.lsrk" import CliFvTrace
+from "tuple_index.lsrk" import cli_fv_read
+
+// Borrow a complete graph for this query. Walk it once per tuple with
+// an explicit stack so a cycle does not consume the process stack.
+fn cli_fv_trace_walk(rows: Arena[CliFvTrace], offsets: Arena[u32], start,tuple: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var seen: Arena[u8]=arena_new(0)
+	var stack: Arena[u32]=arena_new(0)
+	var result: Arena[u32]=arena_new(0)
+	for i in 0..<rows.len:
+		if not seen.push(0): return -3
+	var top: u32=0
+	if start<rows.len:
+		if not stack.push(start): return -3
+		top=1
+	while top>0:
+		top-=1
+		let id=stack.at(top)
+		if id>=rows.len: return -2
+		if seen.at(id)!=0: continue
+		seen[id]=1
+		let k=cli_fv_read(rows:,offsets:,id:,tuple:,s:)
+		if k==0: continue
+		let edges=cli_fv_word(s:,i: k)
+		let bases=cli_fv_word(s:,i: k+1)
+		for j in 0..<bases:
+			let name=k+2+edges+j
+			if not cli_fv_seen(s:,ids: result,name:):
+				if not result.push(name): return -3
+		for j in 0..<edges:
+			let child=cli_fv_word(s:,i: k+2+j)
+			let name=rows.at(child).name
+			let a=cli_fv_start(s:,i: name)
+			if cli_fv_scale_name(s.tail(a).take(cli_fv_word(s:,i: name))):
+				if not cli_fv_seen(s:,ids: result,name:):
+					if not result.push(name): return -3
+			let next=cli_fv_word(s:,i: k+1+edges-j)
+			if top<stack.len:
+				stack[top]=next
+			else if not stack.push(next): return -3
+			top+=1
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"[")
+	for i in 0..<result.len:
+		if i>0: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_field(edit dst:,edit p:,s:,i: result.at(i))
+	cli_fv_put(edit dst:,edit p:,v: b"]")
+	return p
+
+@export_abi
+pub fn cli_fv_tuples(s,axes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not cli_fv_valid(s) or not cli_fv_valid(axes): return -2
+	let n=cli_fv_size(s)
+	if n<3 or cli_fv_start(s:,i: 0)<2: return -2
+	let tuples=cli_fv_word(s:,i: 1)
+	let count=cli_fv_word(s:,i: 2)
+	var rows: Arena[CliFvTrace]=arena_new(0)
+	var offsets: Arena[u32]=arena_new(0)
+	var k: u32=3
+	var start=count
+	for i in 0..<count:
+		if n-k<3 or cli_fv_start(s:,i: k)<2: return -2
+		let choices=cli_fv_word(s:,i: k+1)
+		let reads=cli_fv_word(s:,i: k+2)
+		if choices>n-k-3: return -2
+		if start==count and cli_fv_same(s:,i: k,j: 0): start=i
+		if not rows.push(CliFvTrace(name: k,first: k+3,choices:,reads: offsets.len,count: reads)): return -3
+		k+=3+choices
+		for j in 0..<reads:
+			if n-k<2: return -2
+			let edges=cli_fv_word(s:,i: k)
+			let bases=cli_fv_word(s:,i: k+1)
+			if edges>n-k-2 or bases>n-k-2-edges: return -2
+			if not offsets.push(k): return -3
+			k+=2
+			for t in 0..<edges:
+				if cli_fv_word(s:,i: k+t)>=count: return -2
+			k+=edges
+			for t in 0..<bases:
+				if cli_fv_start(s:,i: k+t)<2: return -2
+			k+=bases
+	if k!=n: return -2
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"[")
+	for tuple in 0..<tuples:
+		if tuple>0: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_put(edit dst:,edit p:,v: b"{\"dark\":")
+		if p<0: return p
+		let first=as_u32(p)
+		let size=cli_fv_trace_walk(rows:,offsets:,start:,tuple:,s:,edit dst: dst.tail_mut(first))
+		if size<0: return size
+		p+=size
+		cli_fv_put(edit dst:,edit p:,v: b",\"light\":")
+		if p<0 or size>as_i64(dst.len)-p: return -1
+		for j in 0..<as_u32(size):
+			dst[as_u32(p)+j]=dst[first+j]
+		p+=size
+		cli_fv_put(edit dst:,edit p:,v: b",\"modes\":")
+		if p<0: return p
+		let modes=cli_fv_modes_of(s: axes,tuple: as_u64(tuple),edit dst: dst.tail_mut(as_u32(p)))
+		if modes<0: return modes
+		p+=modes
+		cli_fv_put(edit dst:,edit p:,v: b"}")
+	cli_fv_put(edit dst:,edit p:,v: b"]")
+	return p

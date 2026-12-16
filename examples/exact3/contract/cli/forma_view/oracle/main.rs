@@ -57,6 +57,9 @@ fn main() {
         }
         Some("replay") => replay_designs(false),
         Some("replay-scale") => replay_designs(true),
+        Some("floats") => float_vectors(),
+        Some("tuple-vectors") => tuple_vectors(),
+        Some("tuples") => generate_tuples(env::args().nth(2).unwrap().parse().unwrap()),
         Some("packets") => generate_packets(env::args().nth(2).unwrap().parse().unwrap()),
         Some("scales") => generate_scales(env::args().nth(2).unwrap().parse().unwrap()),
         Some("designs") => generate_designs(env::args().nth(2).unwrap().parse().unwrap()),
@@ -389,7 +392,7 @@ fn reach_vectors() {
     vector(
         16,
         0,
-        fv::base_reads(&cyclic, &own, None),
+        fv::base_reads(&cyclic, &own),
         json!(bases_of(&cyclic, &own)),
     );
     let t = &cyclic.design.tokens[1];
@@ -411,14 +414,14 @@ fn reach_vectors() {
             vector(
                 16,
                 0,
-                fv::base_reads(&f, name, None),
+                fv::base_reads(&f, name),
                 json!(bases_of(&f, name)),
             );
             for (i, entry) in bases_by_tuple(&f, name).iter().enumerate() {
                 vector(
                     16,
                     0,
-                    fv::base_reads(&f, name, Some(i)),
+                    legacy_reads::base_reads(&f, name, Some(i)),
                     entry["light"].clone(),
                 );
             }
@@ -772,9 +775,9 @@ fn shadow_vectors() {
         for token in f.tokens{
             for v in token.values{
                 if let exact_forma::Value::Shadow(s)=v{
-                    vector(23,0,fv::shadow_loan(&s.list),json!(shadow_columns_of(&s)));
+                    vector(23,0,legacy_reads::shadow_loan(&s.list),json!(shadow_columns_of(&s)));
                     for r in &s.list{
-                        vector(23,1,fv::shadow_loan(std::slice::from_ref(r)),json!(one_shadow_columns(s.text,r)));
+                        vector(23,1,legacy_reads::shadow_loan(std::slice::from_ref(r)),json!(one_shadow_columns(s.text,r)));
                     }
                 }
             }
