@@ -58,13 +58,28 @@ fn gv_admission_pair(a: Slice[u64], vertex, fragment: u32, edit info: Slice[u64]
 			if not found:
 				info[0]=a[input]
 				return 73
-		if ni!=0 and as_u64((as_u32(a[fi+3*ni-2])+%1)*%4)>a[11]: return 74
+	// Rust evaluates the vertex bound before the fragment bound.
+	// Word 6 requests an overflow notification before any result is written.
+	if nv!=0:
+		let loc=as_u32(a[vo+3*nv-2])
+		if a[6]==1 and loc>=1073741823:
+			if loc==4294967295: return 256
+			return 257
+		if as_u64((loc+%1)*%4)>a[10]: return 74
+	if fragment!=0:
+		let fi=as_u32(a[fragment+5])
+		let ni=as_u32(a[fi])
+		if ni!=0:
+			let loc=as_u32(a[fi+3*ni-2])
+			if a[6]==1 and loc>=1073741823:
+				if loc==4294967295: return 256
+				return 257
+			if as_u64((loc+%1)*%4)>a[11]: return 74
 		let fo=as_u32(a[fragment+6])
 		let no=as_u32(a[fo])
 		for i in 0..<no:
 			let at=fo+1+i*3
 			if a[at]>=a[12] or (a[at]<a[17] and a[at+1]!=0): return 74
-	if nv!=0 and as_u64((as_u32(a[vo+3*nv-2])+%1)*%4)>a[10]: return 74
 	return 0
 
 // Feed a field in the manifest's canonical little-endian order. The
@@ -212,3 +227,17 @@ fn gv_admission_decide(a: Slice[u64], edit info: Slice[u64]) -> u32:
 	info[0]=as_u64(vertex)
 	info[1]=as_u64(fragment)
 	return gv_admission_locations(a:, start:, vertex:)
+
+// Compare one window of two names. Tokens 0, 1 and 2 mean null byte
+// in the requested name, exact match so far, or mismatch. Keep scanning
+// after a mismatch because a later null byte takes precedence.
+@export_abi
+pub fn gv_admission_name(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<3 or q.len%2==0: return 3
+	var token=as_u32(q[2])
+	if q[0]!=q[1] and token!=0: token=2
+	for i in 0..<((q.len-3)/2):
+		if q[3+i*2]==0: return 0
+		if q[3+i*2]!=q[4+i*2] and token!=0: token=2
+	return token

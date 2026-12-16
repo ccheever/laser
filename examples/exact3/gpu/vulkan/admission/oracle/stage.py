@@ -18,7 +18,7 @@ def stage(crate):
     dep='exact-gpu-manifest = { path = "../manifest" }'
     if dep not in content.split("[dev-dependencies]")[1]:
         manifest.write_text(content.replace("[dev-dependencies]", "[dev-dependencies]\n"+dep))
-    text=initial(crate)
+    text="extern crate bridge;\n"+initial(crate)
     fixture=(crate/"tests/support/preflight_tests.rs").read_text()
     fixture=fixture[fixture.index("fn limits()"):fixture.index("#[test]")]
     inline=(crate/"src/preflight/limits.rs").read_text()

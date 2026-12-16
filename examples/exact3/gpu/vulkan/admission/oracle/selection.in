@@ -76,3 +76,19 @@ fn format_refusals() {
     });
     assert!(r.is_ok());
 }
+
+#[test]
+fn name_windows(){
+    for wanted in [b"cs".as_slice(),b"",b"cs\x00",b"\x00s",b"x",b"\xff"] {
+        for other in [b"cs".as_slice(),b"",b"x",b"ce",b"\xff"] {
+            let mut token=1;
+            for len in 0..=wanted.len(){
+                let mut q=vec![wanted.len() as u64,other.len() as u64,token as u64];
+                if len!=0 {q.extend([wanted[len-1] as u64,other.get(len-1).copied().unwrap_or(0) as u64]);}
+                token=if wanted[..len].contains(&0){0}else if wanted.len()==other.len() &&
+                    wanted[..len]==other[..len]{1}else{2};
+                compare!(gv_admission_name,q.clone(),q,token);
+            }
+        }
+    }
+}

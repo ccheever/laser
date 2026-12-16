@@ -2,6 +2,17 @@ use crate::{bridge as k,*};
 #[cfg(test)] use crate::convert as cv;
 use ash::vk;
 
+// Only K detects overflow. On notification, let rustc enforce the
+// caller's overflow-checks setting before requesting the wrapping answer.
+pub(super) fn overflow(code:u32)->bool {
+    match code {
+        256=>{let _=std::hint::black_box(u32::MAX)+1;}
+        257=>{let _=std::hint::black_box(u32::MAX)*4;}
+        _=>return false,
+    }
+    true
+}
+
 pub(crate) struct Formats(std::cell::RefCell<Vec<u64>>);
 impl Default for Formats {
     fn default()->Self { Self(std::cell::RefCell::new(vec![0;14+12*(22+16*34)])) }
@@ -135,9 +146,10 @@ pub(crate) fn layout_pages(sets:&[&[BindingLayout]],l:&vk::PhysicalDeviceLimits,
         }else{
             paged=true;
             q.resize(34,0);
-            q[33]=done as u64;
+            q[33]=2+done as u64;
             q.extend(page);
-            k::gv_admission_counts(&mut q).unwrap()
+            let code=k::gv_admission_counts(&mut q).unwrap();
+            if overflow(code){q[33]-=2;k::gv_admission_counts(&mut q).unwrap()}else{code}
         };
         if code!=0{return Err(explain(4+code,&[]));}
         if done{return Ok(());}

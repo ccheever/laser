@@ -1,6 +1,11 @@
 impl ffi::Context { fn admission_physical(&self)->u64{19} }
 
 fn main(){
+    let mut large=vec![65;70001];
+    assert_eq!(active::name_part(&large,&large),1);
+    assert_eq!(active::name_part(&large,b"a"),2);
+    large[70000]=0;
+    assert_eq!(active::name_part(&large,b"b"),0);
     let cx=ffi::Context{accept:true,flags:u32::MAX,max_buffer_size:1024,..Default::default()};
     let raw=limits::formats(&cx);
     let trace=cx.probes.take();

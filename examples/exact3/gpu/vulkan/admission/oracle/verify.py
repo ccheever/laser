@@ -1,12 +1,15 @@
 """Only record mode writes evidence. Check computed outcomes before returning."""
-import json,re
+import json,hashlib
 from pathlib import Path
 
 def evidence(data,mode):
     path=Path("evidence.json")
+    stamp=Path("oracle/evidence.sha256")
     if mode=="record":
         path.write_text(json.dumps(data,indent=2)+"\n")
+        stamp.write_text(hashlib.sha256(path.read_bytes()).hexdigest()+"\n")
         return
+    assert stamp.read_text().strip()==hashlib.sha256(path.read_bytes()).hexdigest(),"evidence.json changed"
     saved=json.loads(path.read_text())
     assert data.keys()==saved.keys()
     for key,actual in data.items():

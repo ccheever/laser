@@ -55,6 +55,8 @@ if mode in ("check","record"):
     assert passed==report["passed"]
     data["wasm"]=dict(approved=approved,total=total,residual=total-approved,passed=passed)
     data["generated"]=program.generated(g,1000000)
+    from overflow import overflow
+    data["overflow"]=overflow(g)
     import live
     data["adapter_changes_refused"]=live.check(g)
     from integrated import integrated
@@ -87,3 +89,6 @@ if mode=="bench":
     import resource
     # Measure just the paired process, independently of previous build children.
     print(g.run(["python3","-c","import subprocess,resource,sys;subprocess.run([sys.argv[1]],check=True);print('maxrss',resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)",g.S/"bench"],"timing"))
+    unit.write_text(Path("oracle/growth.in").read_text())
+    g.run(args,"growth-build")
+    print(g.run([g.S/"bench"],"growth"))

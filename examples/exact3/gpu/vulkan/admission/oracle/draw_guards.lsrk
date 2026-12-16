@@ -93,3 +93,34 @@ pub fn test_gv_admission_paths() -> bool:
 		if k!=i or rows.at(k).second!=id or rows.at(k).first!=3: return false
 		if gv_admission_find(rows:, space: 3, slot: as_u64(i))!=32+i: return false
 	return gv_admission_find(rows:, space: 3, slot: 32)==64
+
+pub fn test_gv_admission_before_draw() -> bool:
+	facets fuel
+	var rows: Arena[GvAdmissionEntry]=arena_new(0)
+	var slots: Arena[GvAdmissionEntry]=arena_new(0)
+	var pass=GvAdmissionPass(width: 4, height: 7, samples: 1, pipeline: 0, index: 2, index_bytes: 8, compute: 0, vertices: 0, instances: 0, partial: 0, checked: 0, compute_checked: 1)
+	var a: FixedArray[u64,13]=fixed_new()
+	a[0]=1
+	a[1]=2
+	if gv_preflight_command(op: 6, a: a.as_slice().take(8), edit pass:, edit rows:, edit slots:)!=33: return false
+	a[3]=1
+	if gv_preflight_command(op: 6, a: a.as_slice().take(8), edit pass:, edit rows:, edit slots:)!=0: return false
+	a[2]=4
+	if gv_preflight_command(op: 6, a: a.as_slice().take(8), edit pass:, edit rows:, edit slots:)!=33: return false
+	a[1]=0
+	if gv_preflight_command(op: 7, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=30: return false
+	a[0]=0
+	a[1]=2
+	if gv_preflight_command(op: 7, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=0: return false
+	if gv_preflight_command(op: 25, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=26: return false
+	a[3]=0
+	for op in 11..<28:
+		if op==11 or op==24 or op==27:
+			if gv_preflight_command(op:, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=5: return false
+	for op in 32..<38:
+		if op==32 or op==37:
+			pass.compute=1
+			pass.compute_checked=1
+			if gv_preflight_command(op:, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=0: return false
+			if pass.compute!=4294967296 or pass.compute_checked!=0: return false
+	return true

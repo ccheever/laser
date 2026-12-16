@@ -6,7 +6,7 @@ def check(g):
     s=g.S
     adapter=Path("oracle/adapter/limits.in").read_text()+Path("oracle/adapter/scan.in").read_text()
     methods=Path("oracle/adapter/image.in").read_text()+Path("oracle/adapter/select.in").read_text()
-    entries=sorted(set(re.findall(r"(?:k|bridge)::(gv_\w+)\(",adapter+methods)))
+    entries=sorted(set(re.findall(r"(?:k|bridge)::(gv_\w+)\(",adapter+methods+Path("oracle/adapter/pipeline.in").read_text())))
     code=Path("oracle/extended.in").read_text().split("use limits::*;")[0].replace("../src/","gpu/vulkan/src/")
     host=Path("oracle/host.in").read_text()
     code+=host[host.index("mod trace"):host.index("mod present")]
