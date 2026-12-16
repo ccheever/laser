@@ -2617,3 +2617,14 @@ equality of two independently allocated equivalent values.
 For tests/poison.rs retain live and detached roots separately.
 An interrupted comparison or proof drops the detached claims only.
 The committed live presentation remains readable on retry.
+
+### game/render-core · LookChange
+
+In producer.rs and rows.rs store GcChangeLoan for a changed row,
+read the key via gc_change_notice and project the matching declared
+type with gc_change_value. The SearchChangedLook control takes
+gc_change_search with the same owner. Keep Known rows as keys only.
+In renderer/world.rs and renderer/sync.rs pin the two ordered logs
+through the producer jobs. In producer/sync.rs forward batch.restart
+and tick, with the world's restart taking precedence for the overlay.
+Keep an owner clone for any key retained past gc_simread_finish.

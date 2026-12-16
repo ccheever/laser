@@ -502,3 +502,36 @@ pool. Snapshot the physical rows through the slot count, including
 holes. Never pass inline values in the two token fields. A previous
 token at offset 8 is owned when the word at offset 9 is nonzero.
 A zero birth at offset 4 means both tokens in that slot are dead.
+
+## LookChange and Looks row for game/render-core
+
+Vendor [change.lsrk](shared/change.lsrk) with simread.lsrk, owner.lsrk,
+instance.lsrk, payload.lsrk, look_buffer.lsrk, boxes.lsrk and typed.lsrk.
+See [change_test.lsrk](shared/change_test.lsrk) for the import list.
+
+| Record | Fixed fields |
+|---|---|
+| `GcRenderLookRow` | GcRenderOwner, born and changed serials (u64), current and previous GcLookBox. Zero birth marks a hole. |
+| `GcLookNotice` | Borrowed GcRenderOwner, look ID (u64), kind (u32). Kinds 1, 2 and 3 are Added, Changed and Removed. |
+| `GcChangeEntry` | Notice, physical slot (u32), original birth (u64). Private to the publisher. |
+| `GcChangeBatch` | GcSimLoan, view flag, serial (u64), whole flag, restart tag (u32), tick (u64), count (u32), sealed flag. |
+| `GcChangeLoan` | GcSimLoan, view flag and event ordinal (u32). Pass to jobs by value. |
+
+Keep a separate publication arena for each stream and scope. Pin owners
+and boxes, including owners of removed rows, until all readers finish.
+Open one batch per ticket and scope with gc_change_begin. Pass the
+producer's restart tag (0 none, 1 restore and tick, 2 another history).
+Tag 3 refuses the batch. A full read takes the current rows in key
+order as Added. Otherwise push the events since the committed cursor
+in publication order. gc_change_push takes the recorded row, slot and
+kind. gc_change_seal ends staging. Readers never edit the slots or log.
+
+gc_change_at identifies an event. gc_change_notice returns a zero kind
+for a refused loan. gc_change_value checks owner, slot, birth and look
+without searching. gc_change_search is the independent Looks::row
+control by owner and type. Both return GcTypedLook with status 0 absent,
+1 present, 2 invalid box, 3 expired or unsealed. The predecessor is
+visible only for the current serial. Use a lossless closed payload or a
+retained game-specific typed handle as the value word. The caller must
+keep its actual typed storage alive. Finishing the Sim loan expires all
+events, including events of a failed attempt.

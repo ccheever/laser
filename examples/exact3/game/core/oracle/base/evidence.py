@@ -194,6 +194,7 @@ def shared_checks():
     verify_trace('camera', 4, 'words', 96, 'camera observations')
     verify_trace('boundary', 3, 'words', 112, 'boundary observations')
     verify_trace('proof', 5, 'words', 120, 'proof observations')
+    verify_trace('change', 3, 'words', 54, 'look change observations')
     verify_trace('arguments', 4, 'words', 192, 'argument observations')
     verify_trace('equality', 3, 'cases', 378, 'comparison and retry cases', 'compare/', 'compare')
     verify_trace('boxes', 4, 'cases', 29, 'clone and cleanup histories', 'compare/box-')

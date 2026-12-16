@@ -2438,3 +2438,14 @@ breaks with independent retains and unwind. Five tests and 120 Rust
 observations matched on both targets. Both bypasses failed. After
 strengthening the failure and cleanup cases, the second mutation run
 rejected all 143 edits, including the 14 missed in the first run.
+
+### Scoped look changes
+
+The Rust oracle runs the Hinted game in tests/hints.rs. It first
+retains a cursor across two presents and reads an added row after
+its removal. A third present reuses the physical slot. The next
+read starts over, then an entity changes with a visible predecessor.
+The K comparison uses the retained owner and value pools with real
+Sim loan expiry. All 54 observations matched both targets. Both
+bypass controls failed. The direct path checks a slot and birth.
+The independent search takes no slot or event.
