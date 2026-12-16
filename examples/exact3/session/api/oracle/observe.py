@@ -8,6 +8,9 @@ import subprocess
 # The successful binding is the only thing changed. Each challenge has a
 # separate process and a precise public answer, including the Option tag.
 CHALLENGES = {
+    "record_order": ("sa_struct", {
+        "record_fields": ("if event==0 && (1..=2).contains(&out_ret) {out_ret=3-out_ret;}", '{"presented":2,"engine":1}'),
+    }),
     "visit_order": ("sa_visit", {
         "reorder": ("if event==0 && (1..=2).contains(&out_ret) {out_ret=3-out_ret;}", '{"text":"OK","result":1,"findings":[]}'),
     }),

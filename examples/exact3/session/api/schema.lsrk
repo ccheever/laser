@@ -1,3 +1,11 @@
+const SA_ROW_78: Slice[u8]=b"subject=01 declarations=82"
+const SA_ROW_76: Slice[u8]=b"path=01 written?80 launched?01 earlier=81 declared?01"
+const SA_ROW_73: Slice[u8]=b"ticket=02 issued=70 handler=56 from?01 settled?71"
+const SA_ROW_71: Slice[u8]=b"how=72 by=70 because=01"
+const SA_ROW_70: Slice[u8]=b"turn=02 checkpoint=01 input=55"
+const SA_ROW_69: Slice[u8]=b"ticket=02 method=01 url=01 target=01"
+const SA_ROW_59: Slice[u8]=b"path=01 old?01 new=01 at?01"
+const SA_ROW_58: Slice[u8]=b"engine=02 presented=02"
 // Record field modes: = required, ? nullable, - omit None, ! omit default.
 // A positional ? field still requires a slot. ~ defaults to null even
 // when that slot is absent. + defaults to false. Both emit their default.
@@ -99,9 +107,9 @@ fn sa_schema(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> 
 	// Commit
 	if id==57: return sa_member(s:, p:, row: b"|accepted=05 refused=97 reply_refused=97 door=98", edit v:, edit dst:)
 	// Revisions
-	if id==58: return sa_member(s:, p:, row: b"engine=02 presented=02", edit v:, edit dst:)
+	if id==58: return sa_member(s:, p:, row: SA_ROW_58, edit v:, edit dst:)
 	// Written
-	if id==59: return sa_member(s:, p:, row: b"path=01 old?01 new=01 at?01", edit v:, edit dst:)
+	if id==59: return sa_member(s:, p:, row: SA_ROW_59, edit v:, edit dst:)
 	// ForeignList
 	if id==60: return sa_member(s:, p:, row: b"*00", edit v:, edit dst:)
 	// Tickets
@@ -121,25 +129,25 @@ fn sa_schema(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> 
 	// Requests
 	if id==68: return sa_member(s:, p:, row: b"*69", edit v:, edit dst:)
 	// Issued
-	if id==69: return sa_member(s:, p:, row: b"ticket=02 method=01 url=01 target=01", edit v:, edit dst:)
+	if id==69: return sa_member(s:, p:, row: SA_ROW_69, edit v:, edit dst:)
 	// Cited
-	if id==70: return sa_member(s:, p:, row: b"turn=02 checkpoint=01 input=55", edit v:, edit dst:)
+	if id==70: return sa_member(s:, p:, row: SA_ROW_70, edit v:, edit dst:)
 	// Settled
-	if id==71: return sa_member(s:, p:, row: b"how=72 by=70 because=01", edit v:, edit dst:)
+	if id==71: return sa_member(s:, p:, row: SA_ROW_71, edit v:, edit dst:)
 	// How
 	if id==72: return sa_member(s:, p:, row: b"|completed=05 cancelled=05 refused_at_door=05", edit v:, edit dst:)
 	// Requested
-	if id==73: return sa_member(s:, p:, row: b"ticket=02 issued=70 handler=56 from?01 settled?71", edit v:, edit dst:)
+	if id==73: return sa_member(s:, p:, row: SA_ROW_73, edit v:, edit dst:)
 	// Why
 	if id==74: return sa_member(s:, p:, row: b"|build=A5 request=73 provenance_expired=75 state=76 node=77 absent=78", edit v:, edit dst:)
 	// ProvenanceExpired
 	if id==75: return sa_member(s:, p:, row: b"ticket=02 generation-02 cap_bytes=02 uncertain!03", edit v:, edit dst:)
 	// Stated
-	if id==76: return sa_member(s:, p:, row: b"path=01 written?80 launched?01 earlier=81 declared?01", edit v:, edit dst:)
+	if id==76: return sa_member(s:, p:, row: SA_ROW_76, edit v:, edit dst:)
 	// Noded
 	if id==77: return sa_member(s:, p:, row: b"subject=01 node=02 mount=A0 declared?01 mounted?70 handler?56 abandoned_request-01", edit v:, edit dst:)
 	// Absent
-	if id==78: return sa_member(s:, p:, row: b"subject=01 declarations=82", edit v:, edit dst:)
+	if id==78: return sa_member(s:, p:, row: SA_ROW_78, edit v:, edit dst:)
 	// Excluded
 	if id==79: return sa_member(s:, p:, row: b"declared?01 use_id-04 caller-A2 kind?01 at?01 now?01 reads=83", edit v:, edit dst:)
 	if id==80: return sa_pair(s:, p:, edit v:, edit dst:)
@@ -195,3 +203,19 @@ fn sa_schema(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> 
 		return sa_member(s:, p:, row: b"*04", edit v:, edit dst:)
 	if id>=200: return sa_studio(s:, p:, t: id-200, edit v:, edit dst:)
 	return 2
+
+// Ordinary public records use the same schema during direct Serde
+// access and wire normalization. Nullable fields still use a slot
+// when a deserializer presents a positional sequence.
+@export_abi
+pub fn sa_struct(tag, event: u32, key: Slice[u8], index: u64, edit fields: SaFields) -> u32:
+	facets no_gc, fuel
+	if tag==58: return sa_select(row: SA_ROW_58, event:, key:, index:, edit fields:)
+	if tag==59: return sa_select(row: SA_ROW_59, event:, key:, index:, edit fields:)
+	if tag==69: return sa_select(row: SA_ROW_69, event:, key:, index:, edit fields:)
+	if tag==70: return sa_select(row: SA_ROW_70, event:, key:, index:, edit fields:)
+	if tag==71: return sa_select(row: SA_ROW_71, event:, key:, index:, edit fields:)
+	if tag==73: return sa_select(row: SA_ROW_73, event:, key:, index:, edit fields:)
+	if tag==76: return sa_select(row: SA_ROW_76, event:, key:, index:, edit fields:)
+	if tag==78: return sa_select(row: SA_ROW_78, event:, key:, index:, edit fields:)
+	return SA_FAIL

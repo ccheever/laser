@@ -84,6 +84,13 @@ fn unknown_field() {
 // satisfy this one's native call requirements.
 fn entry(op: &str) {
     match op {
+        "record_order" => {
+            let item = Revisions {
+                engine: 1,
+                presented: 2,
+            };
+            println!("{}", serde_json::to_string(&item).unwrap());
+        }
         "visit_order" => {
             let item = OpenVerdict {
                 result: 1.into(),

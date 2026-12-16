@@ -5,3 +5,9 @@ format.lsrk	14	1	previous==0	true	refused	38	if previous==0:
 format.lsrk	15	1	length>4294967263	true	refused	29	if length>4294967263: return 0
 format.lsrk	30	1	not	(removed)	refused	39	if not canonical.push(0): return -4
 format.lsrk	38	1	used == -3	true	refused	30	if used == -3: return -4
+routing.lsrk	14	1	base_compare(a: key, b: b"Request")==0	false	refused	63	if base_compare(a: key, b: b"Request")==0: return 10
+routing.lsrk	18	1	base_compare(a: key, b: b"Range")==0	true	refused	52	if base_compare(a: key, b: b"Range")==0: return 34
+routing.lsrk	38	1	==	!=	refused	44	if base_compare(a: key, b: b"Settled")==0: return 71
+routing.lsrk	42	1	base_compare(a: key, b: b"ProvenanceExpired")==0	true	refused	58	if base_compare(a: key, b: b"ProvenanceExpired")==0: return 75
+routing.lsrk	46	1	==	!=	refused	71	if base_compare(a: key, b: b"Excluded")==0: return 79
+routing.lsrk	54	1	outbound	true	refused	38	if outbound: plan.kind=plan.kind|SA_OUTBOUND

@@ -81,3 +81,4 @@ if old<256: old=256	if old<256: old=255
 if used: return 100+slot	if used: return slot
 if event==3 and not used and row[end-3]!=63	if event==3 and not used
 if event==4: return slot	if event==4: return slot+1
+if tag==59: return sa_select	if false: return sa_select

@@ -12,3 +12,4 @@ sa_send
 sa_write
 sa_plan
 sa_visit
+sa_struct
