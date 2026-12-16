@@ -33,3 +33,13 @@ The 711 comparisons also include the selected product, Swift registry,
 mark, plist and framework lists. The tier fixtures use shop, hello and
 notes. They borrow promotion facts from selection. Byte comparison of
 the actual emitted Swift still needs the linked tests.
+
+The linked overlay replaces the two production modules in a disposable
+tree. It preserves the original structs, test constants and test-only
+recipe fixture constructors. The complete module test files are unchanged.
+The initial probe passed 41 core and Tier-2 tests, with one ignored. Loader
+history uses the published loaded.lsrk and adapter against the stock
+loader's exchange identity and Apple session types. The six counted
+loader tests passed, including their two expected panics. The initial
+stock integration also exposed two pre-existing failures, the Caltrain
+diagnostic and Swift size limit. The stock dependent passed 128 cases.

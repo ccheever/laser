@@ -1,0 +1,92 @@
+// Protocol checks have no Rust counterpart. Every failed effect keeps the
+// first failure and an acquired command gets exactly one release request.
+fn at_core_trace(mode: u32, links, loan: bool, fault: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32,4]=fixed_new()
+	var action: u32=0
+	for i in 0..<expected.len:
+		let old=action
+		action=at_build_target_core_archive(mode:, links:, command_only: loan, action:, ok: old!=fault, edit job: job.as_mut_slice())
+		if action!=as_u32(expected[i]-48): return false
+		if job[0]!=action: return false
+	if job[3]!=0 or job[2]!=fault: return false
+	return at_build_target_core_archive(mode:, links:, command_only: loan, action:, ok: true, edit job: job.as_mut_slice())==11
+
+pub fn test_core_job() -> bool:
+	facets no_gc, fuel
+	if not at_core_trace(mode: 0, links: true, loan: false, fault: 0, expected: b"123456789"): return false
+	if not at_core_trace(mode: 1, links: false, loan: false, fault: 0, expected: b"13456789"): return false
+	if not at_core_trace(mode: 2, links: false, loan: false, fault: 0, expected: b"3456789"): return false
+	if not at_core_trace(mode: 3, links: false, loan: false, fault: 0, expected: b"13456789"): return false
+	if not at_core_trace(mode: 0, links: true, loan: true, fault: 0, expected: b"23459"): return false
+	if not at_core_trace(mode: 0, links: true, loan: false, fault: 1, expected: b"1:"): return false
+	if not at_core_trace(mode: 0, links: true, loan: false, fault: 2, expected: b"12:"): return false
+	if not at_core_trace(mode: 0, links: true, loan: false, fault: 3, expected: b"123:"): return false
+	if not at_core_trace(mode: 0, links: true, loan: false, fault: 4, expected: b"1234:"): return false
+	if not at_core_trace(mode: 0, links: true, loan: false, fault: 5, expected: b"123458:"): return false
+	if not at_core_trace(mode: 0, links: true, loan: false, fault: 6, expected: b"1234568:"): return false
+	if not at_core_trace(mode: 0, links: true, loan: false, fault: 7, expected: b"12345678:"): return false
+	return at_core_trace(mode: 0, links: true, loan: false, fault: 8, expected: b"12345678:")
+
+pub fn test_core_wrong_completion() -> bool:
+	var job: FixedArray[u32,4]=fixed_new()
+	if at_build_target_core_archive(mode: 0, links: true, command_only: false, action: 0, ok: true, edit job: job.as_mut_slice())!=1: return false
+	if at_build_target_core_archive(mode: 0, links: true, command_only: false, action: 2, ok: true, edit job: job.as_mut_slice())!=11: return false
+	if at_build_target_core_archive(mode: 1, links: true, command_only: false, action: 1, ok: true, edit job: job.as_mut_slice())!=11: return false
+	return job[0]==1 and job[2]==0
+
+pub fn test_core_short() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,5]=fixed_new()
+	if at_core_archive_recipe(directory: b"", target: b"", catalogue: b"x", piece: b"session", bits: 0, present: false, links: b"", edit dst: b.as_mut_slice())!=0: return false
+	if at_core_archive_recipe(directory: b"\xff", target: b"", catalogue: b"rust", piece: b"session", bits: 0, present: false, links: b"", edit dst: b.as_mut_slice())!=0: return false
+	if at_core_archive_recipe(directory: b"", target: b"\xff", catalogue: b"rust", piece: b"session", bits: 0, present: false, links: b"", edit dst: b.as_mut_slice())!=0: return false
+	if at_core_archive_recipe(directory: b"", target: b"", catalogue: b"rust", piece: b"session", bits: 0, present: true, links: b"\xff", edit dst: b.as_mut_slice())!=0: return false
+	let n=at_core_archive_recipe(directory: b"", target: b"", catalogue: b"rust", piece: b"session", bits: 0, present: false, links: b"\xff", edit dst: b.as_mut_slice())
+	if n>= -5: return false
+	var retry: FixedArray[u8,512]=fixed_new()
+	if at_core_archive_recipe(directory: b"", target: b"", catalogue: b"rust", piece: b"session", bits: 0, present: false, links: b"", edit dst: retry.as_mut_slice())!= -n: return false
+	if at_core_suffix(state: 0, edit dst: b.as_mut_slice())!=5: return false
+	if at_core_suffix(state: 1, edit dst: b.as_mut_slice())!= -10: return false
+	return at_core_suffix(state: 0, edit dst: b.as_mut_slice().take_mut(4))== -5
+
+pub fn test_core_loans() -> bool:
+	var w: FixedArray[u8,128]=fixed_new()
+	var cuts: FixedArray[u32,3]=fixed_new()
+	cuts[0]=1
+	cuts[1]=1
+	cuts[2]=2
+	let n=at_core_environment(has_store: true, store: b"M", sources: b"ab", ends: cuts.as_slice(), has_deploy: true, deploy: b"15", edit dst: w.as_mut_slice())
+	if n<=0 or not w.as_slice().eq_at(4,b"EXACT_MAC_STORE"): return false
+	if base_find(s: w.as_slice(), needle: b"a\n\nb", start: 0)<0: return false
+	cuts[1]=0
+	if at_core_environment(has_store: true, store: b"M", sources: b"ab", ends: cuts.as_slice(), has_deploy: false, deploy: b"", edit dst: w.as_mut_slice())!=0: return false
+	if at_core_dynamic_recipe(directory: b"", target: b"", catalogue: b"rust", piece: b"session", names: b"ab", ends: cuts.as_slice(), edit dst: w.as_mut_slice())!=0: return false
+	if not at_core_update_links(read_ok: false, current: b"", source: b""): return false
+	if at_core_update_links(read_ok: true, current: b"first", source: b"first"): return false
+	return at_core_update_links(read_ok: true, current: b"first", source: b"other")
+
+pub fn test_core_tier_request() -> bool:
+	if at_core_tier2_check(promotions: true, typography: true, native_hints: true, head: false, landmarks: false, scopes: true)!=0x10302: return false
+	if at_core_tier2_check(promotions: false, typography: true, native_hints: true, head: false, landmarks: false, scopes: false)!=0x200: return false
+	if at_core_tier2_check(promotions: true, typography: true, native_hints: false, head: false, landmarks: false, scopes: false)!=0x102: return false
+	if at_core_tier2_check(promotions: true, typography: false, native_hints: false, head: true, landmarks: false, scopes: false)!=0x10302: return false
+	if at_core_tier2_check(promotions: false, typography: false, native_hints: false, head: false, landmarks: true, scopes: false)!=0x10300: return false
+	if not at_core_tier2_headers(state: 2, vectors: true, h: b"h", swift: b"s", expected_h: b"h", expected_swift: b"s"): return false
+	if at_core_tier2_headers(state: 0, vectors: true, h: b"h", swift: b"s", expected_h: b"h", expected_swift: b"s"): return false
+	if at_core_tier2_headers(state: 2, vectors: false, h: b"h", swift: b"s", expected_h: b"h", expected_swift: b"s"): return false
+	if at_core_tier2_headers(state: 2, vectors: true, h: b"H", swift: b"s", expected_h: b"h", expected_swift: b"s"): return false
+	return not at_core_tier2_headers(state: 2, vectors: true, h: b"h", swift: b"S", expected_h: b"h", expected_swift: b"s")
+
+pub fn test_core_providers() -> bool:
+	if at_core_providers(state: 4, local: true, standalone: false, clipboard: 2)!=4294967300: return false
+	if at_core_providers(state: 4, local: false, standalone: false, clipboard: 2)!=8589934596: return false
+	if at_core_providers(state: 4, local: true, standalone: true, clipboard: 3)!=12884901892: return false
+	if at_core_providers(state: 4, local: false, standalone: true, clipboard: 1)!=2048: return false
+	if at_core_providers(state: 3, local: false, standalone: true, clipboard: 1)!=17179871235: return false
+	if at_core_providers(state: 1, local: true, standalone: true, clipboard: 0)!=17179869185: return false
+	if at_core_providers(state: 2, local: true, standalone: true, clipboard: 0)!=2: return false
+	if at_core_haptics(state: 3, required: false, resident: false, delivered: false, worker: true)!=4294968323: return false
+	if at_core_haptics(state: 1024, required: false, resident: false, delivered: false, worker: true)!=0: return false
+	if at_core_register(state: 32, images: true, select_control: true, reusable: true)!=8589951072: return false
+	return at_core_register(state: 3, images: true, select_control: true, reusable: true)==12884901891

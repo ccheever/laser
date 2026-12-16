@@ -136,7 +136,8 @@ def tests():
     body=""
     for i,row in enumerate(rows):
         body+=f"pub fn test_core_{i}() -> bool:\n\t"+case(row).replace("\n","\n\t")+"\n"
-    return body,len(rows)
+    private=Path("oracle/private.lsrk").read_text()
+    return body+private,len(rows)+private.count("pub fn test_")
 
 def bench():
     source=(Path(env["RUST_TREE"])/module).read_text()

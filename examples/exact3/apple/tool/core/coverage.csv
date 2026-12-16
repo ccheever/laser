@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/core_product.rs,1014,src,partial,1,plan.lsrk writer.lsrk admission.lsrk quote.lsrk recipe.lsrk selection.lsrk product.lsrk registry.lsrk artifact.lsrk,Selection and recipe and Cargo stream logic. Archive driver pending
+apple/tool/src/build/core_product.rs,1014,src,partial,1,plan.lsrk writer.lsrk admission.lsrk quote.lsrk recipe.lsrk selection.lsrk product.lsrk registry.lsrk artifact.lsrk archive.lsrk,Archive jobs and core decisions. Rust host and package and link providers remain
 apple/tool/src/build/core_product_tests.rs,910,test,partial,1,oracle/harvest.rs,Recipe and selection and artifact inputs. External providers pending
 apple/tool/src/build/tier2_plan_check.rs,55,src,partial,1,tier2.lsrk selection.lsrk product.lsrk,Provider decisions and source paths. Linked hooks pending
-apple/tool/tests/compile_products.rs,359,test,untouched,0,,core pending
-apple/tool/tests/counted_loader.rs,154,test,untouched,0,,core pending
+apple/tool/tests/compile_products.rs,359,test,partial,0,selection.lsrk,Caltrain fails on stock and linked diagnostic. 55 SDK cases ignored
+apple/tool/tests/counted_loader.rs,154,test,replayed,1,vendor/loader/loaded.lsrk,All six ran on the K history adapter including both allocation controls
