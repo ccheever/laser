@@ -7,7 +7,7 @@ def check(run,work,stage):
         names.append(name)
         return m[0]+'\n    if std::env::var("BYPASS").as_deref()==Ok("'+name+'") {return Ok(Default::default())}'
     code=(work/'windows.rs').read_text()
-    changed=re.sub(r'(?m)^pub fn (web_(?:window|grouped|margin|height|transition|list_window|reach)\w*|motion_transitions_parse)\(.*\) -> Result<.*\{',stop,code)
+    changed=re.sub(r'(?m)^pub fn (web_(?:resource_navigation_shell|window|grouped|margin|height|transition|list_window|reach)\w*|motion_transitions_parse)\(.*\) -> Result<.*\{',stop,code)
     assert names and len(names)==len(set(names))
     observer=work/'checked.rs'
     observer.write_text(changed)

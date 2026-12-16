@@ -1,7 +1,6 @@
 """Re-run the typed group oracles against one uninstrumented production archive."""
 import csv, hashlib, json, os, platform, re, runpy, shutil, subprocess
 from pathlib import Path
-import fixture_deps
 
 root=Path.cwd()
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
@@ -30,7 +29,6 @@ def test(name,bridge):
     if ws.exists():shutil.rmtree(ws)
     shutil.copytree(rust/"gpu",ws,ignore=shutil.ignore_patterns(".git","target"))
     crate=ws/"vulkan"
-    fixture_deps.enable(crate,name)
     os.chdir(directory)
     try:
         script="oracle/expanded.py" if name=="access" else "oracle/stage.py"
@@ -60,6 +58,46 @@ def test(name,bridge):
     return dict(tests_reaching_k=len(set(cases)),rust_controls=passed-len(set(cases)),
                 native_calls=len(cases),replayed_rows=len(vectors))
 
+def extended_archive(source):
+    # These writers use the same one-slice ABI. Run their fixed Rust
+    # answers on the actual production graph, independently of any local
+    # graph a group's standalone checker constructs.
+    # Six object fixtures replace their production exports with test
+    # drivers. Their trace rows belong to the per-unit replay only.
+    object_units = Path("objects/join.txt").read_text().splitlines()[1:]
+    files = {"commands": ["extended-vectors"], "windows": ["extended.vectors"],
+             "objects": [Path(name).stem+".vectors" for name in object_units
+                         if not (Path("objects/oracle")/(Path(name).stem+"_driver.lsrk")).exists()]}
+    exports = set(re.findall(r"@export_abi\npub fn (gv_\w+)", source))
+    calls = set()
+    counts = {}
+    rows = scratch/"expanded.rows"
+    with rows.open("w") as f:
+        for group, paths in files.items():
+            counts[group] = 0
+            for name in paths:
+                vectors = (root/group/"oracle"/name).read_text().splitlines()
+                assert vectors, name
+                for row in vectors:
+                    entry, before, after, status = json.loads(row)
+                    assert entry in exports and len(before) == len(after), (group, entry)
+                    calls.add(entry)
+                    print(entry, status, len(before), *before, *after, file=f)
+                counts[group] += len(vectors)
+    match = scratch/"expanded.rs"
+    match.write_text("match name {\n" + "".join(
+        f'    "{name}" => k::{name}(&mut q),\n' for name in sorted(calls)) + "    _=>panic!()\n}\n")
+    exe = scratch/"expanded-native"
+    run(["rustc", "--edition=2024", "-O", "commands/oracle/linked.rs",
+         "-L", f"native={archive}", "-lstatic=vulkan", "-o", exe], "expanded-build",
+        {"GV_INTERFACE": str(archive/"abi/vulkan.rs"), "GV_CALLS": str(match)})
+    for target, args in [("native64", [exe]), ("wasm32", ["node", "commands/oracle/linked.cjs",
+                                                         archive/"vulkan.wasm"])]:
+        assert int(run([*args, rows], "expanded-"+target)) == sum(counts.values())
+    return dict(rows_per_target=counts, entries=sorted(calls),
+                rows_sha256=hashlib.sha256(rows.read_bytes()).hexdigest())
+
+
 def main():
     source=(archive/"vulkan.lsrk").read_text()
     assert (archive/"libvulkan.a").stat().st_size>0
@@ -81,6 +119,7 @@ def main():
         expected[name]=len(rows) if name=="native" else sum(row.startswith(b"step ") for row in rows)
     assert len(counts)==len(expected) and observed==expected
     data["adapter_replay"]=observed
+    data["expanded_replay"]=extended_archive(source)
     with open("GROUPS.tsv") as f:
         for row in csv.DictReader(f,delimiter="\t"):
             group=row["group"]

@@ -38,3 +38,53 @@ pub fn rc_batch_draws(phased,deferred: bool, spans: Slice[u32]) -> u64:
 		if b<a: return 0xffffffffffffffff
 		n+=as_u64(b-a)
 	return n
+
+from "types.lsrk" import RcBatch, RcCheckedBatch, RcPlan
+from "passes.lsrk" import rc_plan_push
+
+@export_abi
+pub fn rc_batch_new(pipeline,geometry: u32) -> RcBatch:
+	return RcBatch(pipeline:,has_counted: 0,counted: 0,repetitions: 0,geometry:,has_range: 0,first: 0,count: 0,base_vertex: 0,keys_start: 0,keys_end: 0xffffffffffffffff)
+
+// A builder may replace an earlier choice. Range validity depends on
+// the eventual geometry, so even reversed keys and empty ranges survive.
+@export_abi
+pub fn rc_batch_edit(edit row: RcBatch, op: u32, a,b: u64, base: i32) -> bool:
+	if op==3:
+		row.keys_start=a
+		row.keys_end=b
+		return true
+	if op==2:
+		row.base_vertex=base
+		return true
+	if op>1 or a>0xffffffff or b>0xffffffff: return false
+	if op==0:
+		row.has_counted=1
+		row.counted=as_u32(a)
+		row.repetitions=as_u32(b)
+	else:
+		row.has_range=1
+		row.first=as_u32(a)
+		row.count=as_u32(b)
+	return true
+
+@export_abi
+pub fn rc_batch_equal(a,b: RcBatch, owner_a,owner_b: u32, renderer_a,renderer_b: u64) -> bool:
+	if a.geometry!=b.geometry or owner_a!=owner_b or renderer_a!=renderer_b: return false
+	if a.pipeline!=b.pipeline or a.base_vertex!=b.base_vertex: return false
+	if a.keys_start!=b.keys_start or a.keys_end!=b.keys_end: return false
+	if a.has_range!=b.has_range or a.has_counted!=b.has_counted: return false
+	if a.has_range==1 and (a.first!=b.first or a.count!=b.count): return false
+	if a.has_counted==1 and (a.counted!=b.counted or a.repetitions!=b.repetitions): return false
+	return a.has_counted<=1 and a.has_range<=1
+
+@export_abi
+pub fn rc_pass_reads(declared,requested: Slice[u8]) -> bool:
+	return declared.len==requested.len and declared.eq_at(0,requested)
+
+// Only the frame lends these rows. Check the issuer, flags and both
+// borrowed runs before advancing its committed plan prefix.
+@export_abi
+pub fn rc_pass_draw(edit plan: RcPlan, edit rows: Slice[RcCheckedBatch], producer: u32, value: RcCheckedBatch, spans,clips: u32) -> bool:
+	if producer!=plan.producer or value.indexed>1 or value.deferred>1: return false
+	return rc_plan_push(edit plan:,edit rows:,value:,spans:,clips:)

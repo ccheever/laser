@@ -8,7 +8,8 @@ mod agent_transport;
 mod manifest_inputs;
 mod original;
 extern crate self as cli_k;
-include!("link.rs");
+mod witness;
+include!("manifest_link.rs");
 mod adapted {
     use super::{AgentManifest, RouteEntry, ShapeEntry, ToolAnnotations, ToolEntry, Value};
     include!("project.rs");
@@ -26,7 +27,7 @@ fn words(v: &[u32]) -> String {
 }
 fn compare(p: &Plan) -> Result<AgentManifest, String> {
     let want = reference::agent_manifest(p);
-    let got = adapted::agent_manifest(p);
+    let got = witness::call(p);
     if want != got {
         eprintln!(
             "input {:?} {:?}",
@@ -93,6 +94,7 @@ fn main() {
         let plan = contract::compile(manifest_inputs::APP_SOURCE).unwrap();
         if mode == "sweep" {
             sweep(&plan);
+            witness::report();
             return;
         }
         let want = reference::agent_manifest(&plan).unwrap();
@@ -107,6 +109,17 @@ fn main() {
     manifest_inputs::run();
     let mut p = contract::compile(manifest_inputs::APP_SOURCE).unwrap();
     let orig = p.clone();
+    // The second tool must reject both container tags, even after one
+    // successful append. Keep the Rust text in the replay transcript.
+    assert_eq!(p.str(p.tools[1].name), "addNote");
+    for raw in [r#"{"digest":{}}"#, r#"{"digest":[]}"#] {
+        let mut q = orig.clone();
+        q.set_tool_face(1, raw);
+        assert_eq!(
+            inspect(&q).unwrap_err(),
+            "tool `addNote` face `digest` must be a string"
+        );
+    }
     p.tools.clear();
     inspect(&p).unwrap();
     p = orig.clone();
@@ -222,6 +235,7 @@ fn main() {
     q.tools[0].returns = Some(DerivesId(0));
     q.derives[0].ty = TypesId(t + 4);
     inspect(&q).unwrap();
+    witness::report();
 }
 
 // Exercise the entire public entry. Generate valid Plan layout, with
@@ -339,7 +353,7 @@ fn sweep(sample: &Plan) {
             2 => "null".into(),
             3 => r#"{"doors":[],"title":"α"}"#.into(),
             4 => r#"{"parameters":{"a":{"type":"integer","description":"value","entity":"A","title":"key"}}}"#.into(),
-            5 => r#"{"digest":"wrong"}"#.into(),
+            5 => [r#"{"digest":"wrong"}"#, r#"{"digest":{}}"#, r#"{"digest":[]}"#][i % 3].into(),
             6 => r#"{"title":"t","doors":["a","a",0,false],"parameters":false}"#.into(),
             7 => r#"{"title":"two","title":"","doors":null}"#.into(),
             _ => serde_json::json!({"title":pattern,"parameters":{"a":{"title":parts[next(parts.len())],"entity":""}}}).to_string(),

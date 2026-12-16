@@ -32,10 +32,10 @@ A handle belongs to its publisher until commit or explicit retirement.
 |---|---|---|
 | Error, code, refusal, into_fragment, Display, std::error::Error | GrDeclaration, GrReceipt, GrCause, declaration, receipt, refusal, cause | K selects the code, typed payload, child and message. Rust transports game/data Fragment and formats external errors. |
 | Frame::Arguments, Messages, Player, tick, ordinal, events | GrFrameView, GrEventRow, frame_view, pack_event, frame_bytes, frame_validate, category | K computes tags, spans and validation. Rust retains typed InputEvent slices. |
-| Header fields identity, schema, input_shapes, tick_rate, seed, chance, initial_arguments, start_tick, end_tick, hash_every, checkpoint_every, chain_version | GrCapsule, schema, header_at, scalar_read, scalar_write, emit_next, replay_contract, shape_match | K selects fields and compares the contract. The adapter holds the original typed header and core description. |
+| Header fields identity, schema, input_shapes, tick_rate, seed, chance, initial_arguments, start_tick, end_tick, hash_every, checkpoint_every, chain_version | GrCapsule, GrHeaderSpan, schema, header_at, scalar_read, scalar_write, emit_next, replay_contract, shape_match | K selects fields and compares the contract. The adapter holds the original typed header and core description. |
 | Record fields tick, frames, hash, emitted, chain | GrRecordView, chain, record_order, interval_facts | K computes the chain and checks boundary facts. Rust retains the record graph. |
 | Capsule, header, records, end_tick, pending, crashed | GrCapsule, lookup, lookup_answer, pending_gate, input_gate, inspect_slot, saved, validation, validate_record, validate_end, folded | K checks reserved topics, inspects saves in order and checks sparse lookup and folds. Rust owns the graph, original bytes and typed descriptions. |
-| Capsule::encode, decode, decode_trusting_counts in debug | GrParts, GrEmit, next, count, part, frame_open, GrBatch, GrEventRow, payload, pack_event, block, scalar_read, scalar_write, saved, checkpoints, write_part, emit_start, emit_next, encode | K selects parsing and emission actions, validates spans, sorts saves and seals the output. K reads event variants, scalars and spans. Rust constructs typed events and records and holds the owned header payloads. |
+| Capsule::encode, decode, decode_trusting_counts in debug | GrParts, GrEmit, GrPartWindow, next, part_rows, count, part, frame_open, GrBatch, GrEventRow, payload, pack_event, block, scalar_read, scalar_write, saved, checkpoints, write_part, emit_start, emit_next, encode | K selects parsing and emission actions, validates spans, sorts saves and seals the output. K fills part rows and indexes the header spans into the original input. Rust constructs typed events, records and the public header. |
 | Capsule::to_text, from_text | GrLine, GrTextCursor, GrTextPart, write_line, finish_line, line, text_update, text_header, text_span, text_frame, part_size, hex_size, event_offset, identity, escape, unescape | K owns text syntax, escaping, line state, offsets, sizes and emission. The bridge lends buffers, invokes the events and codec operations requested by K and converts output to String. |
 | HASH_INTERVAL_CEILING, MAX_CAPSULE_BYTES, MAX_CAPSULE_TEXT | GR_HASH_INTERVAL_CEILING, GR_MAX_CAPSULE_BYTES, GR_MAX_CAPSULE_TEXT | Immutable protocol limits. |
 | Recorder::start, under, hash_work, checkpoints_every, seed_unaccounted in debug | GrGrowth, record_period, record_length, total, measure, policy, grow | K decides period and charges. The core guard and debug counters remain in the Rust owner. |
@@ -139,9 +139,14 @@ For the independent mutation sample, run from this directory. For example,
 after sourcing the lane environment, run the following for history.
 
 ```sh
-kmutate history.lsrk --root . --timeout 120 --run '. "$LANE_ROOT/lane-env.sh" && python3 oracle/probe.py history.lsrk --run'
+kmutate history.lsrk --root . --timeout 600 --seed 1 --max 40 --jobs 2 \
+  --fast '. "$LANE_ROOT/lane-env.sh" && python3 oracle/probe.py history.lsrk --run' \
+  --run '. "$LANE_ROOT/lane-env.sh" && python3 oracle/probe.py history.lsrk'
 ```
 
+For codec the full command also runs `python3 oracle/codec_probe.py`
+after `python3 oracle/probe.py codec.lsrk`. This checks the size bound
+and invalid slice contracts through the actual generated ABI.
 The probe joins the copy under test and runs the reachable committed
 vector batches using the native entry point. The [results](oracle/independent.tsv)
 cover 40 mutations per implementation file, including partial files.
@@ -151,8 +156,13 @@ Only changed modules and modules with new vector tests are resampled.
 [New sweep inputs](oracle/sweep-inputs.tsv) bind the compiler, module,
 generated test probe including vector bytes, and vendor tree by SHA-256.
 The 640 retained results are historical samples from the recorded pins.
-The separate 177 targeted controls in check.sh
-require a failed assertion in the named three-arm batch.
+The [current manifest](oracle/sweep-manifest.json) covers text and codec.
+The check recomputes hashes of every joined file, the tests, vectors,
+probe scripts and result ledgers. Each survivor needs an explanation.
+The 184 targeted controls require a failure in the named three-arm batch.
+For the two audit mutations the check runs all 83 batches. It also rebuilds
+the generated comparison with leading plus disabled, checks two capsule
+inputs and requires the normal generator to fail at the plus-sign edge.
 
 ## Portability and scope
 
@@ -166,9 +176,9 @@ platform math. Parsed NaNs compare by class. All other parsed float
 bits must agree, including signed zeros. Emitted wire bytes and rendered
 text must match exactly. Cargo supplies its own artifact paths as JSON.
 
-The differential harness has 5,278 lines (2,847 Rust, 1,650 K tests,
-581 Python, 12 C, 11 JavaScript and 177 mutation specifications). The
-adapter has 3,322 lines (2,299 Rust and 1,023 Python). check.sh adds 32
-lines. The 1,977 vector rows, manifests, mutation outcomes, generated
+The differential harness has 5,474 lines (2,905 Rust, 1,685 K tests,
+677 Python, 12 C, 11 JavaScript and 184 mutation specifications). The
+adapter has 3,453 lines (2,410 Rust and 1,043 Python). check.sh adds 32
+lines. The 1,996 vector rows, manifests, mutation outcomes, generated
 bindings, overlay and harness are excluded from the port count. Replay
-has 3,636 lines of its own K. The 28 provider files are shared.
+has 3,664 lines of its own K. The 28 provider files are shared.

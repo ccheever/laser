@@ -1,1 +1,3 @@
 walk.lsrk
+scan.lsrk
+resolve.lsrk

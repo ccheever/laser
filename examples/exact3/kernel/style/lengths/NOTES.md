@@ -1,6 +1,6 @@
 # Lengths interface
 
-## For the lead
+## Shared interface
 
 The lengths group selects schema metric and ramp declarations
 through oracle/provider.py. It reuses the cell policy, viewport
@@ -75,3 +75,87 @@ base names or shadow substitution. The caller supplies the
 current lookup depth. Decisions are valid for that invocation
 only. TLS scope guards, recording and callback lifetimes remain
 with the host.
+
+## For the lead
+
+The joined ledger check fails at shared.waiting() with
+`KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
+Refresh the paths and totals in SEAMS.tsv from the partial rows of
+the group ledgers. In particular cells.rs now has status complete.
+Lengths uses the brief's physical line counts, 3,224 in total.
+The focused check reuses the lead's workspace and binding tools.
+
+The schema terminal column stores every radius as Cells(0). The
+shared expression lookup returns the pixel tag for these zeroes.
+Keep that normalization inside arithmetic. ks_len_scale restores
+Cells on the terminal column for authored values, including radius.full.
+Use ks_len_fold for CSS text after substitution. The calculation
+provider handles the full grammar and its refusal boundaries.
+
+At integration 2eb275736a the named module command fails before
+selection with `AssertionError: storage` in oracle/groups.py:25.
+Reconcile the storage paths in GROUPS.tsv with the root ledger.
+The focused recipe resolves the same shared declarations once from
+the listed files with the lead's flat import rule.
+
+For relative.rs the shared relative module now selects the copy plan,
+pixel form and resolved row transfer. The insets and calculation entries
+supply the initial unit conversion and the keyed comparison view.
+A prepared font uses a per-call pool. The published pool lacks a
+snapshot-owned hold tying the u64 comparison key to the u32
+KsRelativeEntry.argument after the call. Please provide that mapping
+with retain and release on replacement, plus conversion of the three
+live row blocks to KsPropertySnapshot. A projection of one borrowed
+row cannot replace the lifetime of those owners. The focused bridge
+continues to use the calc interner for live Comparison handles.
+
+For scale.rs the variables entry handles authored substitution
+except for terminal radius cells. Please let ks_scale_substitute
+preserve 0ch there. The scale evaluator rejects a bare 4px at
+depth zero, which scale::fold accepts. The overlay therefore uses
+ks_calc_parse_dimension for the complete grammar after substitution.
+Static references to caller-supplied ScaleRow and ScaleCell remain
+with the schema owner. Add a public indexed ScaleSource borrow to
+its published table to retire the two argument strings.
+
+For theme.rs, KsThemeEntry, KsThemeTable and the shared scope,
+measurement and recording calls now participate in live lookups.
+The predicate is an arbitrary Fn and may count calls. Supplying
+all fourteen answers up front changes behavior. We use the selected
+single declaration after the callback. A resumable measurement
+that requests the next predicate and consumes its answer would
+let the provider own recursion too. ks_color_parse_light_dark
+returns a packed color. The public resolved<T> instead invokes a
+caller-supplied FnOnce on the original text and returns any T.
+Its parser and unwind lifetime cannot be replaced by a color parser.
+
+For metrics.rs the role name is resolved in K and the exact tagged
+ColorValue returned by roles::overridden is passed as a KsPaintRow
+to ks_metrics_override. Expose a thread-owned Roles snapshot handle
+for that read, with a coherent reported-generation lifetime. The
+control provider accepts only four sentinel requests with equal em
+and rem. It cannot answer arbitrary metric indices, return borrowed
+MetricValue text or implement the process atomic. The general
+schema queries still use sc_value, sc_length_in and sc_number_in.
+
+For typeface.rs the shared stack table supports canonical keys and
+we test its lookup and entry paths. The actual entry API takes an
+arbitrary Fn(&str) -> Option<u16>. It can distinguish two spellings
+with the same key. Retain the single raw-span request for that case.
+ks_typeface_key implements the whole public key_of operation. The
+binding converts component spans and returned StyleValue words.
+
+For relative/wire.rs the decoder registers each validated font
+tree with its original key before acknowledging the pending row.
+KsReader and KsWriter own prefix counts. The caller still supplies
+the typed Reader and Writer, the shared font codec and the live
+style snapshot. Provide a persistent key-to-slot mapping shared by
+that snapshot and the comparison interner as requested above.
+
+The aggregate storage ledger at 2eb275736a has a header only. Its
+twelve assigned paths are still present in the aggregate coverage.csv.
+The group check now runs the unchanged shared/vendor.py module builder
+on the production paths selected from GROUPS.tsv and the published
+manifests. It verifies every explicit import and checks both the API
+and the flat library with Laser. This checks linkage independently
+of the lead's aggregate ownership audit.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gradients/reader.lsrk	8	1	reason!=0	false	refused	5	if reason!=0: return reason
+gradients/reader.lsrk	8	1	!=	==	refused	4	if reason!=0: return reason
+gradients/reader.lsrk	19	1	!=	==	refused	4	let next=ks_grad_color_request(length: as_u32(req[0]),stage: v[16],accepted: tag!=7)
+gradients/reader.lsrk	20	1	next!=0	false	refused	4	if next!=0:
+gradients/reader.lsrk	20	1	!=	==	refused	4	if next!=0:
+gradients/reader.lsrk	24	1	tag==7	false	refused	5	if tag==7: status=0
+gradients/reader.lsrk	24	1	tag==7	true	refused	4	if tag==7: status=0
+gradients/reader.lsrk	25	1	tag==6	true	refused	4	if tag==6: status=2
+gradients/reader.lsrk	30	1	v[15]<=64	false	refused	4	if v[15]<=64:
+gradients/reader.lsrk	32	1	count==0xffffffff	false	refused	5	if count==0xffffffff: return 0
+gradients/reader.lsrk	40	1	args.len<=s.len or words.len<=s.len or text.len<s.len	true	refused	4	if args.len<=s.len or words.len<=s.len or text.len<s.len: return 0
+gradients/reader.lsrk	40	1	or	and	refused	5	if args.len<=s.len or words.len<=s.len or text.len<s.len: return 0
+gradients/reader.lsrk	40	1	<=	<	refused	5	if args.len<=s.len or words.len<=s.len or text.len<s.len: return 0
+gradients/reader.lsrk	40	1	or	and	refused	5	if args.len<=s.len or words.len<=s.len or text.len<s.len: return 0
+gradients/reader.lsrk	40	1	args.len<=s.len or words.len<=s.len or text.len<s.len	false	refused	5	if args.len<=s.len or words.len<=s.len or text.len<s.len: return 0
+gradients/reader.lsrk	41	1	or	and	refused	5	if points.len!=66 or tags.len!=66 or payloads.len!=66: return 0
+gradients/reader.lsrk	41	1	or	and	refused	5	if points.len!=66 or tags.len!=66 or payloads.len!=66: return 0
+gradients/reader.lsrk	41	1	!=	==	refused	4	if points.len!=66 or tags.len!=66 or payloads.len!=66: return 0
+gradients/reader.lsrk	42	1	==	!=	refused	4	if v[16]==0:
+gradients/reader.lsrk	42	1	v[16]==0	false	refused	4	if v[16]==0:
+gradients/reader.lsrk	44	1	!=	==	refused	5	if err!=0: return 256+err
+gradients/reader.lsrk	44	1	err!=0	false	refused	4	if err!=0: return 256+err
+gradients/reader.lsrk	46	1	>=	>	refused	5	if v[16]>3 or v[14]>=v[13] or v[15]>66 or v[17]>29: return 0
+gradients/reader.lsrk	46	1	or	and	refused	5	if v[16]>3 or v[14]>=v[13] or v[15]>66 or v[17]>29: return 0
+gradients/reader.lsrk	46	1	>	>=	refused	5	if v[16]>3 or v[14]>=v[13] or v[15]>66 or v[17]>29: return 0
+gradients/reader.lsrk	48	1	!=	==	refused	4	if action!=4: return action
+gradients/reader.lsrk	48	1	action!=4	false	refused	4	if action!=4: return action
+gradients/reader.lsrk	50	1	==	!=	refused	4	if v[14]==v[13]:
+gradients/reader.lsrk	50	1	v[14]==v[13]	true	refused	5	if v[14]==v[13]:
+gradients/reader.lsrk	51	1	==	!=	refused	5	let reason=ks_grad_finish(radial: v[0]==3,edit stops: points.take_mut(v[15]))
+gradients/reader.lsrk	52	1	reason!=0	true	refused	4	if reason!=0: return 256+reason
+gradients/reader.lsrk	52	1	!=	==	refused	4	if reason!=0: return 256+reason
+gradients/reader.lsrk	54	1	v[14]>=args.len or v[10]>s.len	true	refused	4	if v[14]>=args.len or v[10]>s.len: return 0
+gradients/reader.lsrk	54	1	v[14]>=args.len or v[10]>s.len	false	refused	5	if v[14]>=args.len or v[10]>s.len: return 0
+gradients/reader.lsrk	58	1	or	and	refused	5	if offset>s.len-v[10] or length>s.len-v[10]-offset: return 0
+gradients/reader.lsrk	58	1	offset>s.len-v[10] or length>s.len-v[10]-offset	false	refused	5	if offset>s.len-v[10] or length>s.len-v[10]-offset: return 0
+gradients/reader.lsrk	58	1	offset>s.len-v[10] or length>s.len-v[10]-offset	true	refused	4	if offset>s.len-v[10] or length>s.len-v[10]-offset: return 0
+gradients/reader.lsrk	61	1	==	!=	refused	5	v[17]=ks_grad_stop(s: arg,conic: v[0]==2,edit words:,edit text:,edit request: req)
+gradients/reader.lsrk	62	1	v[17]==21	false	refused	5	if v[17]==21: return 277
+gradients/reader.lsrk	62	1	v[17]==21	true	refused	4	if v[17]==21: return 277

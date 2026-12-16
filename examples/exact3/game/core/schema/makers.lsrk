@@ -12,19 +12,36 @@ record GcSchemaSession:
 	retired: bool
 
 @export_abi
-pub fn gc_schema_session(bodies, lengths: Slice[u32], src: Slice[u8], ticks: Slice[u64], mode: u32, edit dst: Slice[u8], edit seen: Slice[u64]) -> GcSchemaSession:
+pub fn gc_schema_session(bodies, lengths: Slice[u32], src, names: Slice[u8], ticks: Slice[u64], mode: u32, edit dst: Slice[u8], edit seen: Slice[u64]) -> GcSchemaSession:
 	facets no_gc, fuel
 	let bad=GcSchemaSession(status: 3, slot: 0, pos: 0, at: 0, first: 0, written: 0, hook: 0, count: 0, retired: false)
 	if bodies.len!=lengths.len or seen.len<ticks.len or mode>2: return bad
 	var live: Arena[GcCapability]=arena_new(0)
 	var next: Arena[GcCapability]=arena_new(0)
+	// Tickets never escape this call. The original and candidate worlds
+	// have disjoint gates. These six registrations carry no list.
+	var gates: Arena[GcFactoryGate]=arena_new(0)
+	var readers: Arena[GcFactoryGate]=arena_new(0)
+	var at: u32=0
 	var order: FixedArray[u32, 6]=fixed_new()
 	for i in 0..<bodies.len:
 		let body=bodies[i]
 		if gc_capability_make(edit rows: live, body:)!=i: return bad
 		if gc_capability_make(edit rows: next, body:)!=i: return bad
-		if body==0 or body>6: return bad
+		let key=GcFactoryKey(registration: as_u64(i)+1, body:, listed: 0, list: 0)
+		if names.len!=0:
+			if at>=names.len: return bad
+			let n=as_u32(names[at])
+			at+=1
+			if n>names.len-at: return bad
+			if not gc_factory_name(key:, name: names.tail(at).take(n)): return bad
+			at+=n
+		let gate=gc_factory_bind(key:, world: 1, slot: i, edit rows: live)
+		let reader=gc_factory_bind(key:, world: 2, slot: i, edit rows: next)
+		if not gates.push(gate): return bad
+		if not readers.push(reader): return bad
 		order[body-1]=i+1
+	if at!=names.len: return bad
 	var result=bad
 	result.status=0
 	var start: u32=0
@@ -32,7 +49,16 @@ pub fn gc_schema_session(bodies, lengths: Slice[u32], src: Slice[u8], ticks: Sli
 		let size=lengths[i]
 		if start>src.len or size>src.len-start: return bad
 		if result.status==0:
-			let read=gc_capability_load(edit rows: next, slot: i, src: src.tail(start).take(size))
+			var gate=readers.at(i)
+			let key=gate.key
+			var loan=gc_factory_open(edit gate:, key:, edit rows: next)
+			var image: Arena[GcCapability]=arena_new(0)
+			if not image.push(GcCapability(body: loan.key.body, value: loan.word)): return bad
+			let read=gc_capability_load(edit rows: image, slot: 0, src: src.tail(start).take(size))
+			loan.word=image.at(0).value
+			let closed=gc_factory_close(edit gate:, loan:, edit rows: next, commit: read.status==0)
+			readers[i]=gate
+			if closed==0 or closed==3: return bad
 			result.status=read.status
 			result.pos=read.pos
 			result.at=read.at
@@ -42,8 +68,15 @@ pub fn gc_schema_session(bodies, lengths: Slice[u32], src: Slice[u8], ticks: Sli
 	if result.status==0:
 		for i in 0..<next.len:
 			live[i]=next.at(i)
+			gates[i]=readers.at(i)
 	let first=gc_capability_find(edit rows: live, kind: 1)
-	if first<live.len: result.first=live.at(first).value
+	if first<live.len:
+		var gate=gates.at(first)
+		let key=gate.key
+		let loan=gc_factory_open(edit gate:, key:, edit rows: live)
+		result.first=loan.word
+		if gc_factory_close(edit gate:, loan:, edit rows: live, commit: false)!=2: return bad
+		gates[first]=gate
 	let hook=gc_capability_find(edit rows: live, kind: 4)
 	if hook<live.len:
 		var state=gc_probe_new()
@@ -52,14 +85,27 @@ pub fn gc_schema_session(bodies, lengths: Slice[u32], src: Slice[u8], ticks: Sli
 			state.write=mode==1 and i+1==ticks.len
 			state.panic=mode==2 and i+1==ticks.len
 			if state.count>log.len: return bad
+			var gate=gates.at(hook)
+			let key=gate.key
+			let loan=gc_factory_open(edit gate:, key:, edit rows: live)
 			result.hook=gc_boundary_call(edit rows: live, slot: hook, frozen: true, tick: ticks[i], edit probe: state, edit ticks: log)
+			let closed=gc_factory_close(edit gate:, loan:, edit rows: live, commit: result.hook==0)
+			gates[hook]=gate
+			if closed==0 or closed==3: return bad
 			if i>=log.len: return bad
 			seen[i]=log.at(i)
 		result.count=state.count
 	for i in 0..<6:
 		let index=order[i]
 		if index>0:
-			result.written=gc_capability_save(edit rows: live, slot: index-1, edit dst:, at: result.written)
+			var gate=gates.at(index-1)
+			let key=gate.key
+			let loan=gc_factory_open(edit gate:, key:, edit rows: live)
+			var image: Arena[GcCapability]=arena_new(0)
+			if not image.push(GcCapability(body: loan.key.body, value: loan.word)): return bad
+			result.written=gc_capability_save(edit rows: image, slot: 0, edit dst:, at: result.written)
+			if gc_factory_close(edit gate:, loan:, edit rows: live, commit: false)!=2: return bad
+			gates[index-1]=gate
 			if result.written==4294967295: return bad
 	let dropper=gc_capability_find(edit rows: live, kind: 3)
 	result.retired=gc_boundary_retire(edit rows: live, slot: dropper)

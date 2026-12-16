@@ -108,7 +108,7 @@ linked tables for the boundary of each file.
 | Group | K ownership |
 |---|---|
 | [Core](core/coverage.csv) | Request measurement, admission, worker charges, individual file effects and fault replay |
-| [Identity](identity/coverage.csv) | Header slot reads and filtering, marker and byte checks, ancestor publication and rollback |
+| [Identity](identity/coverage.csv) | Header slot reads and filtering, staged directory iteration and failures, marker checks, ancestor publication and rollback |
 | [Disk](disk/coverage.csv) | Numbered directory parser, lock order and accounting |
 | [Handles](handles/coverage.csv) | Reopen identity, eviction, gathered reads and retirement |
 | [Log](log/coverage.csv) | Header fields, physical growth, repair cutoff and close barriers |
@@ -116,7 +116,7 @@ linked tables for the boundary of each file.
 | [Recovery](recovery/coverage.csv) | Head slots, write and barrier order, resolution retry, certified ends and reopen choices |
 | [Fill](fill/coverage.csv) | Written-room bounds, witness windows and deadlines |
 | [Volume](volume/coverage.csv) | Slot read size, layout refusal, epoch selection, log and run names, reservations, admission and failure precedence |
-| [Native](native/coverage.csv) | fh_partition_segment for collection_partition and account_collection_partition, stage and resume checks |
+| [Native](native/coverage.csv) | fh_partition_segment for collection_partition and account_collection_partition, missing and reserved partition names, stage and resume checks |
 | [Store](store/coverage.csv) | fh_debt_held and fh_bulk_held for commit_held, replay room, post-slice fill and idle control, web-host debt transitions, batch share and held slice bound |
 | [Probes](probes/coverage.csv) | Power-cut edit parsing, ordered recovery findings and reader verdicts |
 

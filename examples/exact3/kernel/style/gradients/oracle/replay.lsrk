@@ -201,6 +201,9 @@ fn ks_gt_place(meta: u32,s,t,trace: Slice[u8],typed: bool) -> bool:
 	return ks_gt_output(typed:,result:,t:,points: points.as_slice(),tags: tags.as_slice(),payloads: payloads.as_slice())
 
 fn ks_gt_record(mode,meta: u32,s,t,trace: Slice[u8]) -> bool:
+	if mode==9: return ks_gt_print(h: meta,s:,t:,trace:)
+	if mode==10: return ks_gt_color(tag: meta,s:,t:,trace:)
+	if mode==11: return ks_gt_samples(meta:,s:,t:)
 	if mode==0: return ks_gt_split(sep: meta,s:,t:)
 	if mode==1: return ks_gt_reason(code: ks_grad_refused(s:,only: false),t:)
 	if mode==2 or mode==3: return ks_gt_image(s:,t:,trace:,mask: mode==3,failed: meta!=0)

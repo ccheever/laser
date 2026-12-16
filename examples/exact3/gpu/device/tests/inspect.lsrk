@@ -60,6 +60,17 @@ pub fn test_gd_inspect() -> bool:
 		else if gd_inspect(edit w: w.as_mut_slice(), op: i, key: 8, generation: 1)!=113: return false
 	w[24]=1
 	if gd_inspect(edit w: w.as_mut_slice(), op: 6, key: 7, generation: 1)!=0 or w[60]!=t+32: return false
+	// In a compute pass after the render pass (the second audit's D2):
+	// word 26 is the compute pass's own map, still empty, and word 39
+	// keeps the render groups. Rust's group (op 5) still answers from the
+	// render groups and compute_group (op 6) from the empty compute map.
+	w[23]=0
+	w[26]=gd_map(edit w: w.as_mut_slice(), buckets: 4)
+	if w[26]==0 or w[26]==w[39]: return false
+	if gd_inspect(edit w: w.as_mut_slice(), op: 5, key: 7, generation: 1)!=0 or w[60]!=t+32: return false
+	if gd_inspect(edit w: w.as_mut_slice(), op: 6, key: 7, generation: 1)!=113: return false
+	w[23]=t+35
+	w[26]=m
 	w[24]=0
 	if gd_inspect(edit w: w.as_mut_slice(), op: 7, key: 7, generation: 2)!=38: return false
 	if gd_inspect(edit w: w.as_mut_slice(), op: 7, key: 7, generation: 1)!=113: return false
@@ -97,6 +108,11 @@ pub fn test_gd_preflight() -> bool:
 			let msg=b"unknown Buffer handle 42; x"
 			let want=b"use before creation: unknown Buffer handle 42; x"
 			if gd_preflight_error(edit w: w.as_mut_slice(), msg: msg, edit dst: tiny.as_mut_slice())!=want.len: return false
+			if w[45]!=1 or w[16]!=1: return false
+			// A message that is exactly the prefix also gets it, as Rust's
+			// starts_with gives (sweep seed 9, view.lsrk:78).
+			let exact=b"unknown Buffer handle 42;"
+			if gd_preflight_error(edit w: w.as_mut_slice(), msg: exact, edit dst: tiny.as_mut_slice())!=21+exact.len: return false
 			if w[45]!=1 or w[16]!=1: return false
 			let n=gd_preflight_error(edit w: w.as_mut_slice(), msg: msg, edit dst: dst.as_mut_slice())
 			if not gd_equal(a: dst.as_slice(), b: want, n: n): return false

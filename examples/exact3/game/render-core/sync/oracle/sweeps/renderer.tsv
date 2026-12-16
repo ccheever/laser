@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mutant.lsrk	4	1	same	true	refused	1	if same: return 0
+mutant.lsrk	4	1	same	false	refused	1	if same: return 0
+mutant.lsrk	5	1	not supported	true	refused	1	if not supported: return 1
+mutant.lsrk	5	1	not supported	false	refused	1	if not supported: return 1
+mutant.lsrk	5	1	not	(removed)	refused	1	if not supported: return 1
+mutant.lsrk	5	3	1	0	refused	1	if not supported: return 1
+mutant.lsrk	5	3	1	2	refused	1	if not supported: return 1
+mutant.lsrk	6	1	fixed or used	true	refused	1	if fixed or used: return 2
+mutant.lsrk	6	1	or	and	refused	1	if fixed or used: return 2
+mutant.lsrk	6	1	fixed or used	false	refused	1	if fixed or used: return 2
+mutant.lsrk	6	3	2	1	refused	1	if fixed or used: return 2
+mutant.lsrk	7	3	3	4	refused	1	return 3
+mutant.lsrk	7	3	3	2	refused	1	return 3
+mutant.lsrk	11	1	same	true	refused	1	if same: return 0
+mutant.lsrk	11	1	same	false	refused	1	if same: return 0
+mutant.lsrk	11	3	0	1	refused	1	if same: return 0
+mutant.lsrk	12	1	used	true	refused	1	if used: return 1
+mutant.lsrk	12	1	used	false	refused	1	if used: return 1
+mutant.lsrk	12	3	1	0	refused	1	if used: return 1
+mutant.lsrk	12	3	1	2	refused	1	if used: return 1
+mutant.lsrk	13	3	2	1	refused	1	return 2
+mutant.lsrk	17	1	not named	false	refused	1	if not named: return 1
+mutant.lsrk	17	1	not named	true	refused	1	if not named: return 1
+mutant.lsrk	17	1	not	(removed)	refused	1	if not named: return 1
+mutant.lsrk	17	3	1	0	refused	1	if not named: return 1
+mutant.lsrk	17	3	1	2	refused	1	if not named: return 1
+mutant.lsrk	18	1	not pipeline	true	refused	1	if not pipeline: return 2
+mutant.lsrk	18	1	not pipeline	false	refused	1	if not pipeline: return 2
+mutant.lsrk	18	1	not	(removed)	refused	1	if not pipeline: return 2
+mutant.lsrk	18	3	2	1	refused	1	if not pipeline: return 2
+mutant.lsrk	18	3	2	3	refused	1	if not pipeline: return 2
+mutant.lsrk	19	1	payload%4!=0	false	refused	1	if payload%4!=0: return 3
+mutant.lsrk	19	1	payload%4!=0	true	refused	1	if payload%4!=0: return 3
+mutant.lsrk	19	1	!=	==	refused	1	if payload%4!=0: return 3
+mutant.lsrk	19	3	4	5	refused	1	if payload%4!=0: return 3
+mutant.lsrk	19	3	3	2	refused	1	if payload%4!=0: return 3
+mutant.lsrk	19	3	4	3	refused	1	if payload%4!=0: return 3
+mutant.lsrk	20	3	0	1	refused	1	return 0
+mutant.lsrk	24	1	shared	false	refused	1	if shared: return 0
+mutant.lsrk	24	1	shared	true	refused	1	if shared: return 0

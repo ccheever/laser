@@ -19,7 +19,7 @@ record WireTracker:
 	strings: u64
 	depth: u64
 
-record WireSpan:
+pub record WireSpan:
 	lo: u32
 	hi: u32
 

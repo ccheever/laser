@@ -53,7 +53,9 @@ def build(work):
     seams=seams.replace('/*DONE*/',span(css,'!dropped.contains',' {'))
     seams=seams.replace('/*RETAIN*/',span(css,'let mut k = 0;', '\n    };\n    let say_refused'))
     text.extend([span(stage.source/'forma_import.rs','fn read_source(path:', 'fn import_json').replace('fn read_source','fn reference_source'),
+        (stage.adapter/'parts.rs').read_text(),
         (stage.adapter/'walk.rs').read_text().replace('crate::fe::',''),
+        (stage.root/'parts.rs').read_text(),
         (stage.root/'walk.rs').read_text()])
     text.append(seams)
     # Benchmark up to the native result, before the oracle serializes it.
@@ -61,7 +63,7 @@ def build(work):
     adapted=(stage.adapter/'admission.rs').read_text()
     retry=retry.replace('fn turn_answer(', 'fn retry_original(').replace(' -> String {',' -> Retry {')
     text.extend([retry,'(!done,tokens,outside,refused) }',
-        span(stage.adapter/'call.rs','pub fn call(', 'pub fn text('),
+        span(stage.adapter/'call.rs','pub fn call(', 'pub fn text(').replace('crate::fe::',''),
         adapted[adapted.index('fn next_css('):].replace('crate::fe::',''),
         (stage.root/'retry_bench.rs').read_text()])
     (work/'original.rs').write_text('\n'.join(text))

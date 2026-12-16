@@ -1,0 +1,153 @@
+{
+  "aerial.rs": {
+    "sha256": "bb52c10245a78089ad1e07e06134538a80a24fec68ee9379951a6185d4508579",
+    "entries": [
+      "aerial.rs:default:1",
+      "aerial.rs:parameters:1"
+    ]
+  },
+  "agx.rs": {
+    "sha256": "5971a8b13d9e1acee8fe94224c1cbc9faf014fde4d9f6ef2952d006be15f8909",
+    "entries": [
+      "agx.rs:default:1",
+      "agx.rs:punchy:1",
+      "agx.rs:map_rgb:1",
+      "agx.rs:parameters:1"
+    ]
+  },
+  "ao.rs": {
+    "sha256": "1054b9e0a392673529cfbcd27a0b4a30268b3384916170c4793318882db35e38",
+    "entries": [
+      "ao.rs:low:1",
+      "ao.rs:medium:1",
+      "ao.rs:high:1",
+      "ao.rs:default:1",
+      "ao.rs:parameters:1"
+    ]
+  },
+  "bloom.rs": {
+    "sha256": "c86a0d399bc6a1a06df2ab8d011e82823bc53bb1c271c2e2a524d76ed983433c",
+    "entries": [
+      "bloom.rs:default:1",
+      "bloom.rs:parameters:1"
+    ]
+  },
+  "builtins.rs": {
+    "sha256": "a1b1ee934f50b691756d0754fc708065f7198b38fc49d591a904c364357ee436",
+    "entries": [
+      "builtins.rs:default:1",
+      "builtins.rs:default:2",
+      "builtins.rs:map:1",
+      "builtins.rs:default:3",
+      "builtins.rs:parameters:1",
+      "builtins.rs:parameters:2",
+      "builtins.rs:parameters:3",
+      "builtins.rs:parameters:4"
+    ]
+  },
+  "contact_shadows.rs": {
+    "sha256": "a61f2ecb6ee7e279f33b82cda2dd6fc22d62eafe97f5349d767414bb48dc6e98",
+    "entries": [
+      "contact_shadows.rs:sun:1",
+      "contact_shadows.rs:max_distance:1",
+      "contact_shadows.rs:thickness:1",
+      "contact_shadows.rs:strength:1",
+      "contact_shadows.rs:fade:1",
+      "contact_shadows.rs:steps:1",
+      "contact_shadows.rs:default:1",
+      "contact_shadows.rs:parameters:1"
+    ]
+  },
+  "lib.rs": {
+    "sha256": "b8d6f2474a7cb0e375a0f3b92e75bd485b8f3bba8136f21f297d0fe387c67823",
+    "entries": [
+      "lib.rs:push:1",
+      "lib.rs:f32:1",
+      "lib.rs:vec3:1",
+      "lib.rs:colour:1",
+      "lib.rs:step:1",
+      "lib.rs:vec4:1",
+      "lib.rs:new:1",
+      "lib.rs:encoded:1",
+      "lib.rs:register:1",
+      "lib.rs:report:1",
+      "lib.rs:effect_pipelines:1",
+      "lib.rs:shader_stage:1",
+      "lib.rs:numbered:1",
+      "lib.rs:sync_with:1",
+      "lib.rs:new:2",
+      "lib.rs:lit:1",
+      "lib.rs:enable_lit:1",
+      "lib.rs:effect:1",
+      "lib.rs:declare:1",
+      "lib.rs:registered:1",
+      "lib.rs:register_with:1",
+      "lib.rs:schedule_with:1",
+      "lib.rs:draw_with:1",
+      "lib.rs:selection_kind:1"
+    ]
+  },
+  "presets.rs": {
+    "sha256": "4a905fc0da41add30e5e8ea86ee30f16b92919309cf12b0af1d6e7e7d7cf7fa0",
+    "entries": [
+      "presets.rs:exposed:1",
+      "presets.rs:daylight:1",
+      "presets.rs:golden_hour:1",
+      "presets.rs:twilight:1",
+      "presets.rs:night:1",
+      "presets.rs:filmic:1",
+      "presets.rs:reinhard:1",
+      "presets.rs:subtle:1",
+      "presets.rs:lanterns:1",
+      "presets.rs:subtle:2",
+      "presets.rs:cinematic:1",
+      "presets.rs:daylight:2",
+      "presets.rs:golden_hour:2",
+      "presets.rs:twilight:2",
+      "presets.rs:night:2",
+      "presets.rs:ao:1",
+      "presets.rs:without_ao:1",
+      "presets.rs:contact_shadows:1",
+      "presets.rs:without_contact_shadows:1",
+      "presets.rs:bloom:1",
+      "presets.rs:without_bloom:1",
+      "presets.rs:without_vignette:1",
+      "presets.rs:apply_builtins:1",
+      "presets.rs:apply:1"
+    ]
+  },
+  "scale.rs": {
+    "sha256": "f9d183c5f3902ffe5f2824927b48fac836e66886685c16e4a26b275f6022c971",
+    "entries": [
+      "scale.rs:scene_scale:1",
+      "scale.rs:sync:1",
+      "scale.rs:forget_view:1",
+      "scale.rs:schedule:1"
+    ]
+  },
+  "schedule.rs": {
+    "sha256": "c85e2ff0e981535bfcc2fd46df6a5858dad8e491f55ecccc6f1650b0bd6ca811",
+    "entries": [
+      "schedule.rs:until:1",
+      "schedule.rs:into_boxed:1",
+      "schedule.rs:register:2",
+      "schedule.rs:schedule:2",
+      "schedule.rs:scene:2",
+      "schedule.rs:view_moving:2",
+      "schedule.rs:until:2",
+      "schedule.rs:forget_view:2",
+      "schedule.rs:post_schedule:1"
+    ]
+  },
+  "steps.rs": {
+    "sha256": "4e135b434f77b6397de518244ee35d062309cfbfc0b2c92352410bfd9d47b37a",
+    "entries": [
+      "steps.rs:validate_declaration:1",
+      "steps.rs:minimum_output_level:1",
+      "steps.rs:register:1",
+      "steps.rs:variants:1",
+      "steps.rs:expand:1",
+      "steps.rs:fits:1"
+    ]
+  }
+}

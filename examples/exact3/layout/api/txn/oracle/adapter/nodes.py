@@ -37,7 +37,7 @@ impl Ordinal {
     marker="    pub(crate) fn remove_one_capturing("
     s=path.read_text().split(marker)[0]+stock[stock.index(marker):stock.index("pub(crate) struct NodeFieldsSnapshot {")]
     s=s.replace("        self.free.push(k.index);\n","")
-    s=s.replace("fn snapshot_fields(&mut self, k: NodeKey)", "fn snapshot_fields(&mut self, k: NodeKey, transaction:u64, ordinal:u64)")
+    s=s.replace("fn snapshot_fields(&mut self, k: NodeKey, ordinal:u64)", "fn snapshot_fields(&mut self, k: NodeKey, transaction:u64, ordinal:u64)")
     s=method(s,"snapshot_fields",body="""
         self.journal_leaves();
         let member=self.leaves.as_ref().is_some_and(|t|t.get(k).is_some());
@@ -158,7 +158,7 @@ impl Ordinal {
     s=path.read_text().replace("removed.index)", "removed.index())").replace("let key = removed.key;","let key = removed.key();")
     s=s.replace("pub(crate) struct TxnState {","pub(crate) struct TxnState { txn_token: Option<Box<u8>>,")
     s=s.replace("self.state.txn.active = true;", "self.state.txn.txn_token=Some(Box::new(0)); self.state.txn.active = true;")
-    s=s.replace("self.tree.snapshot_fields(key)", "self.tree.snapshot_fields(key,core::ptr::from_ref(self.state.txn.txn_token.as_deref().unwrap()).addr() as u64,self.state.txn.undo.len() as u64)")
+    s=s.replace("self.tree.snapshot_fields(key,self.state.txn.undo.len() as u64)", "self.tree.snapshot_fields(key,core::ptr::from_ref(self.state.txn.txn_token.as_deref().unwrap()).addr() as u64,self.state.txn.undo.len() as u64)")
     start=s.index("            self.state.caches.remove(&key);",s.index("fn txn_remove_step"))
     path.write_text(s[:start]+"            removed.txn_discard();\n"+s[start:])
     path=src/"incremental/state.rs"

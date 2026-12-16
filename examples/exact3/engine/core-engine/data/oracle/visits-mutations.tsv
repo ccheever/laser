@@ -29,7 +29,7 @@ visits.lsrk	82	1	==	!=	refused	1	if (f[2]&4)==0: return CE_DATA_PEEK
 visits.lsrk	85	1	==	!=	refused	1	if a==0: return CE_DATA_PEEK
 visits.lsrk	87	1	>	>=	refused	1	if f[4]+4>as_u64(rows.len): return CE_DATA_BAD_VISIT
 visits.lsrk	87	1	f[4]+4>as_u64(rows.len)	true	refused	1	if f[4]+4>as_u64(rows.len): return CE_DATA_BAD_VISIT
-visits.lsrk	89	1	<	<=	refused	0	for j in 0..<4:
+visits.lsrk	89	1	<	<=	refused	1	for j in 0..<4:
 visits.lsrk	96	1	f.len<13 or op==0 or op>7 or f[12]!=as_u64(op)	true	refused	1	if f.len<13 or op==0 or op>7 or f[12]!=as_u64(op): return CE_DATA_BAD_VISIT
 visits.lsrk	96	1	>	>=	refused	1	if f.len<13 or op==0 or op>7 or f[12]!=as_u64(op): return CE_DATA_BAD_VISIT
 visits.lsrk	96	1	or	and	refused	1	if f.len<13 or op==0 or op>7 or f[12]!=as_u64(op): return CE_DATA_BAD_VISIT

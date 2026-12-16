@@ -1,0 +1,7 @@
+["resolve(temp,'cold-region','release','index.html');",[48,0],[]]
+["resolve(temp,'release','tool');",[28,0],["resolve(temp,'release','tool"]]
+["expect(failures('release/mobile_lab', moves)).toEqual([]);",[68719476755,0],[]]
+["spawnSync('release/tool');",[42949672973,0],["'release/tool"]]
+["for (const made of ['app/target/debug/build.rs', 'other/file']) {\nmkdirSync(dirname(join(fixture, made)), { recursive: true });\nwriteFileSync(join(fixture, made), 'made\\n');\n}",[107374182421,1],[]]
+["for (const made of ['app/target/debug/build.rs', 'other/file']) {\nmkdirSync(dirname(join(fixture, made)), { recursive: true });\nreadFileSync(join(fixture, made));\n}",[107374182421,0],["target/debug/build.rs"]]
+["Command::new(env!(\"CARGO_BIN_EXE_tool\"));",[],[]]

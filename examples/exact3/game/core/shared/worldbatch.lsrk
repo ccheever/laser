@@ -1,0 +1,67 @@
+from "records.lsrk" import GdsGraph, GdsEvent, GdsCursor
+from "kind.lsrk" import GsRegistration
+from "columnkind.lsrk" import GcColumnKind
+from "versions.lsrk" import GsColumnPage, GsColumnValue
+from "detached.lsrk" import GsStagedRow, GsDetached
+from "rowread.lsrk" import GcRowBuffer, GcReadRow
+from "stagebatch_ops.lsrk" import gc_staging_column
+from "stagebatch.lsrk" import GcStageBatch, GcStageTarget, GcStageResult, gc_batch_begin, gc_batch_add, gc_batch_commit, gc_batch_cancel
+from "worldbatch_ops.lsrk" import GcEntity, gc_world_staging, gc_staging_entity, gc_staging_commit, gc_staging_cancel
+
+// The World lends the allocator, row bank, journal and page directory
+// together. The identity belongs to this loan. Empty batches still open
+// a loan. An already open World must not cancel the first reservation.
+pub fn gc_worldbatch_begin(edit store: Slice[u32], owner: u64, count: u32, state: GcRowBuffer, edit rows: Arena[GcReadRow], edit journal: Arena[GsStagedRow]) -> GcStageBatch:
+	facets fuel
+	var batch=gc_batch_begin(owner:, count:, state:, edit rows:)
+	if journal.len!=0 or not gc_world_staging(edit store:, n: count):
+		batch.pending.open=0
+	return batch
+
+fn gc_worldbatch_active(store: Slice[u32], batch: GcStageBatch, owner: u64) -> bool:
+	return batch.pending.open==1 and owner==batch.pending.owner and store[3]==1 and store[2]==batch.pending.count
+
+// The page directory is grouped by physical column. first gives
+// each column's first page. Missing or inconsistent entries yield
+// a sentinel rejected by the detached writer before any decode.
+pub fn gc_worldbatch_place(store: Slice[u32], ordinal, column: u32, first: Slice[u32], edit kinds: Arena[GcColumnKind], edit pages: Arena[GsColumnPage]) -> GcStageTarget:
+	let bad=GcStageTarget(ordinal:, page: 4294967295, row: 0, generation: 0)
+	if column>=first.len or column>=kinds.len: return bad
+	let entity=gc_staging_entity(store:, k: ordinal)
+	if entity.index==4294967295: return bad
+	let n=kinds.at(column).item.rows
+	if n==0: return bad
+	let part=entity.index/n
+	let start=first[column]
+	if start>=pages.len or part>=pages.len-start: return bad
+	let slot=start+part
+	let page=pages.at(slot)
+	if page.column!=column or page.page!=part or page.rows!=n: return bad
+	return GcStageTarget(ordinal:, page: slot, row: entity.index%n, generation: entity.generation)
+
+pub fn gc_worldbatch_stage(store: Slice[u32], batch: GcStageBatch, owner: u64, saved: Slice[u64], id: u64, ordinal: u32, first: Slice[u32], edit kinds: Arena[GcColumnKind], edit pages: Arena[GsColumnPage], edit journal: Arena[GsStagedRow], graph: GdsGraph, words: Slice[u64], src: Slice[u8], edit stack: Slice[u32], edit state: GcRowBuffer, edit events: Arena[GdsEvent], edit heap: Slice[u8], edit rows: Arena[GcReadRow], limit: u32) -> GcStageResult:
+	facets fuel
+	if not gc_worldbatch_active(store:, batch:, owner:):
+		return GcStageResult(code: 9, at: 0, why: 0, ty: 0, tag: 0)
+	let column=gc_staging_column(saved:, id:)
+	let target=gc_worldbatch_place(store:, ordinal:, column:, first:, edit kinds:, edit pages:)
+	return gc_batch_add(batch:, owner:, saved:, id:, target:, edit kinds:, edit pages:, edit journal:, graph:, words:, src:, edit stack:, edit state:, edit events:, edit heap:, edit rows:, limit:)
+
+pub fn gc_worldbatch_cancel(edit store: Slice[u32], edit batch: GcStageBatch, owner: u64, edit journal: Arena[GsStagedRow], edit state: GcRowBuffer, edit rows: Arena[GcReadRow]) -> bool:
+	facets fuel
+	if not gc_worldbatch_active(store:, batch:, owner:): return false
+	if not gc_batch_cancel(edit batch:, owner:, edit journal:, edit state:, edit rows:): return false
+	return gc_staging_cancel(edit store:)
+
+// Check the addresses again before Store performs its all-pages
+// preflight. If it refuses, the reservation and journal stay open.
+// After it accepts, publishing the entities and breaks cannot allocate.
+pub fn gc_worldbatch_commit(edit store: Slice[u32], edit batch: GcStageBatch, owner: u64, first: Slice[u32], edit kinds: Arena[GcColumnKind], edit journal: Arena[GsStagedRow], edit rows: Arena[GcReadRow], edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue]) -> bool:
+	facets fuel
+	if not gc_worldbatch_active(store:, batch:, owner:): return false
+	for i in 0..<journal.len:
+		let item=journal.at(i)
+		let target=gc_worldbatch_place(store:, ordinal: item.ordinal, column: item.column, first:, edit kinds:, edit pages:)
+		if target.page!=item.id or target.row!=item.row or target.generation!=item.value.generation: return false
+	if not gc_batch_commit(edit batch:, owner:, edit journal:, edit rows:, edit pages:, edit values:): return false
+	return gc_staging_commit(edit store:)

@@ -1,3 +1,0 @@
-// The grant cases in tests/it/midi.rs need path compilation and warnings.
-pub fn cli_repro_path(path: u32) -> u32:
-	return cli_compile_path_all_warned(path, false)

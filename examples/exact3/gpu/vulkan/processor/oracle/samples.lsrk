@@ -1,0 +1,26 @@
+from "shared.lsrk" import GvSample
+from "observations.lsrk" import gv_processor_exact
+
+// One process, four workload keys in first-seen order. The input rows
+// use the field widths and order of the public Vulkan sample schema.
+fn gv_processor_trace_word(data: Slice[u8], p: u32) -> u64:
+	return as_u64(data.read_u32_le(p)) | (as_u64(data.read_u32_le(p+4))<<32)
+
+fn gv_processor_trace_row(data: Slice[u8], i: u32) -> GvSample:
+	let p=i*32
+	return GvSample(workload: data.read_u32_le(p), block: data.read_u32_le(p+4), elapsed: gv_processor_trace_word(data:, p: p+8), count: gv_processor_trace_word(data:, p: p+16), bytes: gv_processor_trace_word(data:, p: p+24))
+
+fn gv_processor_trace_column(data: Slice[u8], expected: Slice[u8], workload: u32) -> bool:
+	facets fuel
+	var counts: FixedArray[u64,100]=fixed_new()
+	for i in 0..<24:
+		let item=gv_processor_trace_row(data:, i:)
+		if item.workload!=workload or item.block!=i+1 or item.bytes!=0: return false
+		counts[4+i*4]=1
+		counts[5+i*4]=item.count
+		counts[6+i*4]=item.elapsed
+		counts[7+i*4]=item.elapsed
+	if gv_processor_exact(edit q: counts.as_mut_slice())!=1: return false
+	for i in 0..<4:
+		if counts[i]!=gv_processor_trace_word(data: expected, p: 8*i): return false
+	return true

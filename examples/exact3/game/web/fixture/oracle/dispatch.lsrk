@@ -1,0 +1,26 @@
+pub fn test_setup_faults() -> bool:
+	if gwf_setup_fault(103)!=0 or gwf_setup_fault(104)!=1: return false
+	if gwf_setup_fault(105)!=2 or gwf_setup_fault(106)!=0: return false
+	return gwf_setup_fault(4294967400)==0 and gwf_setup_fault(4294967401)==0
+
+pub fn test_look_choices() -> bool:
+	if gwf_look(99)!=0 or gwf_look(100)!=1 or gwf_look(101)!=2: return false
+	if gwf_look(102)!=0 or gwf_look(103)!=3 or gwf_look(104)!=0: return false
+	return gwf_look(4294967396)==0 and gwf_look(18446744073709551615)==0
+
+pub fn test_overflow_receipt() -> bool:
+	var dst: FixedArray[u8, 1109]=fixed_new()
+	dst[0]=17
+	dst[1108]=55
+	if gwf_probe_tick(mode: 101,edit dst: dst.as_mut_slice())!=0: return false
+	if gwf_probe_tick(mode: 103,edit dst: dst.as_mut_slice())!=0: return false
+	if gwf_probe_tick(mode: 102,edit dst: dst.as_mut_slice().take_mut(1107))!=4294967295: return false
+	if dst[0]!=17: return false
+	if gwf_probe_tick(mode: 102,edit dst: dst.as_mut_slice().take_mut(1108))!=1108: return false
+	for i in 0..<1100:
+		if i%2==0 and dst[i]!=206: return false
+		if i%2==1 and dst[i]!=187: return false
+	let tail=b"tail-fix"
+	for i in 0..<8:
+		if dst[i+1100]!=tail[i]: return false
+	return dst[1108]==55

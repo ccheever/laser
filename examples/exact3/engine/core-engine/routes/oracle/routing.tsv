@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-routing.lsrk	10	1	or	and	refused	1	if row.len<5 or presentation>3: return false
+routing.lsrk	10	1	or	and	refused	2	if row.len<5 or presentation>3: return false
 routing.lsrk	13	1	presentation==3	false	refused	2	if presentation==3: row[1]=1
-routing.lsrk	18	1	not native	false	refused	1	if not native: return true
-routing.lsrk	18	1	true	false	refused	1	if not native: return true
+routing.lsrk	18	1	not native	false	refused	2	if not native: return true
+routing.lsrk	18	1	true	false	refused	2	if not native: return true
 routing.lsrk	19	1	tab	true	refused	2	if tab:
 routing.lsrk	22	1	stack!=0	true	refused	2	if stack!=0: row[0]=local
 routing.lsrk	22	1	stack!=0	false	refused	2	if stack!=0: row[0]=local
 routing.lsrk	24	1	>	>=	refused	2	if (tab and local>0) or (not tab and ordinal>0): row[4]=1
-routing.lsrk	24	1	and	or	refused	1	if (tab and local>0) or (not tab and ordinal>0): row[4]=1
-routing.lsrk	27	1	prior[i]==row[2]	false	refused	1	if prior[i]==row[2]:
-routing.lsrk	27	1	==	!=	refused	1	if prior[i]==row[2]:
+routing.lsrk	24	1	and	or	refused	2	if (tab and local>0) or (not tab and ordinal>0): row[4]=1
+routing.lsrk	27	1	prior[i]==row[2]	false	refused	2	if prior[i]==row[2]:
+routing.lsrk	27	1	==	!=	refused	2	if prior[i]==row[2]:
 routing.lsrk	39	1	group!=0 or column==0 or route==0	true	refused	2	if group!=0 or column==0 or route==0: return false
-routing.lsrk	56	1	and	or	refused	1	return visit==top and mounted and node==presented and attached!=same
-routing.lsrk	56	1	==	!=	refused	1	return visit==top and mounted and node==presented and attached!=same
+routing.lsrk	56	1	and	or	refused	2	return visit==top and mounted and node==presented and attached!=same
+routing.lsrk	56	1	==	!=	refused	2	return visit==top and mounted and node==presented and attached!=same
 routing.lsrk	56	1	and	or	refused	2	return visit==top and mounted and node==presented and attached!=same
 routing.lsrk	65	1	not	(removed)	refused	2	return held and opened and not live
-routing.lsrk	65	1	and	or	refused	1	return held and opened and not live
+routing.lsrk	65	1	and	or	refused	2	return held and opened and not live
 routing.lsrk	69	1	==	!=	refused	2	return live and visit==top
-routing.lsrk	74	1	not	(removed)	refused	1	if not spelled: return 1
-routing.lsrk	81	1	!=	==	refused	2	if names.len!=tabs.len: return false
-routing.lsrk	84	1	!=	==	refused	1	if tabs[i]!=0: explicit=true
+routing.lsrk	74	1	not	(removed)	refused	2	if not spelled: return 1
+routing.lsrk	81	1	!=	==	refused	3	if names.len!=tabs.len: return false
+routing.lsrk	84	1	!=	==	refused	2	if tabs[i]!=0: explicit=true
 routing.lsrk	85	1	<	<=	refused	0	for i in 0..<active.len:
-routing.lsrk	86	1	false	true	refused	1	var found=false
+routing.lsrk	86	1	false	true	refused	2	var found=false
 routing.lsrk	88	1	names[j]==active[i] and ((explicit and tabs[j]!=0) or (not explicit and j==0))	false	refused	2	if names[j]==active[i] and ((explicit and tabs[j]!=0) or (not explicit and j==0)):
-routing.lsrk	88	1	names[j]==active[i] and ((explicit and tabs[j]!=0) or (not explicit and j==0))	true	refused	1	if names[j]==active[i] and ((explicit and tabs[j]!=0) or (not explicit and j==0)):
-routing.lsrk	88	1	not	(removed)	refused	1	if names[j]==active[i] and ((explicit and tabs[j]!=0) or (not explicit and j==0)):
-routing.lsrk	91	1	not found	true	refused	1	if not found: return false
-routing.lsrk	91	1	not found	false	refused	1	if not found: return false
-routing.lsrk	91	1	false	true	refused	1	if not found: return false
-routing.lsrk	102	1	not declared or counts.len!=matches.len	true	refused	1	if not declared or counts.len!=matches.len: return 0
-routing.lsrk	105	1	counts[i]>4294967295-before	true	refused	1	if counts[i]>4294967295-before: return 0
-routing.lsrk	105	1	counts[i]>4294967295-before	false	refused	1	if counts[i]>4294967295-before: return 0
-routing.lsrk	107	1	matches[i]!=0	false	refused	1	if matches[i]!=0: return (as_u64(before)<<32)|as_u64(end)
-routing.lsrk	107	1	!=	==	refused	1	if matches[i]!=0: return (as_u64(before)<<32)|as_u64(end)
-routing.lsrk	112	1	units<=0	true	refused	1	if units<=0: return 0
-routing.lsrk	127	1	>=	>	refused	1	if (ce_routes_px(old)>=thresholds[i])!=(ce_routes_px(next)>=thresholds[i]): return true
+routing.lsrk	88	1	names[j]==active[i] and ((explicit and tabs[j]!=0) or (not explicit and j==0))	true	refused	2	if names[j]==active[i] and ((explicit and tabs[j]!=0) or (not explicit and j==0)):
+routing.lsrk	88	1	not	(removed)	refused	2	if names[j]==active[i] and ((explicit and tabs[j]!=0) or (not explicit and j==0)):
+routing.lsrk	91	1	not found	true	refused	2	if not found: return false
+routing.lsrk	91	1	not found	false	refused	2	if not found: return false
+routing.lsrk	91	1	false	true	refused	2	if not found: return false
+routing.lsrk	102	1	not declared or counts.len!=matches.len	true	refused	2	if not declared or counts.len!=matches.len: return 0
+routing.lsrk	105	1	counts[i]>4294967295-before	true	refused	2	if counts[i]>4294967295-before: return 0
+routing.lsrk	105	1	counts[i]>4294967295-before	false	refused	3	if counts[i]>4294967295-before: return 0
+routing.lsrk	107	1	matches[i]!=0	false	refused	2	if matches[i]!=0: return (as_u64(before)<<32)|as_u64(end)
+routing.lsrk	107	1	!=	==	refused	2	if matches[i]!=0: return (as_u64(before)<<32)|as_u64(end)
+routing.lsrk	112	1	units<=0	true	refused	2	if units<=0: return 0
+routing.lsrk	127	1	>=	>	refused	2	if (ce_routes_px(old)>=thresholds[i])!=(ce_routes_px(next)>=thresholds[i]): return true
 routing.lsrk	135	1	placeholder	false	refused	2	if placeholder: geom[3]=1
-routing.lsrk	136	1	geom[4]==0 and back and layout	false	refused	1	if geom[4]==0 and back and layout:
+routing.lsrk	136	1	geom[4]==0 and back and layout	false	refused	2	if geom[4]==0 and back and layout:
 routing.lsrk	137	1	ce_routes_px(width)>0	false	refused	2	if ce_routes_px(width)>0:
-routing.lsrk	143	1	true	false	refused	1	return true
+routing.lsrk	143	1	true	false	refused	2	return true

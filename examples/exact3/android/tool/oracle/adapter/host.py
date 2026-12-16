@@ -149,6 +149,18 @@ def adapt(src):
         text=text.replace('exact_module_schema::android::assemble_android_manifest(', 'crate::at_manifest(')
         text=text.replace('assemble_android_manifest(&base, modules)','crate::at_manifest(&base, modules)')
         p.write_text(text)
+    # The hybrid entry walk is K (at_hybrid_walk); the rest of the
+    # verifier keeps the original text.
+    patch('hybrid_verify','    // Stage 2: staged signed APK ZIP/ELF/DEX/shader/manifest/signature verification.',
+          '    let mut dex_classes = HashSet::new();',Path('oracle/adapter/hybrid_walk.rs').read_text())
+    patch('hybrid_verify','    let mut dex_classes = HashSet::new();','    let accounted = sizes.android_library',Path('oracle/adapter/hybrid_after.rs').read_text())
+    patch('hybrid_verify','    let accounted = sizes.android_library','    Ok(sizes)',
+          '''    match crate::ffi::at_hybrid_overhead(&mut state, &mut text).unwrap() {
+        0 => sizes.zip_overhead = state[14],
+        1 => return Err(said(&text, &state)),
+        _ => panic!("at_hybrid_overhead refused the adapter's buffers"),
+    }
+''')
     body('world_table','parse_worlds_value','    at_read_worlds(&value.to_string(),Path::new("app.json"))')
     patch('world_table','    let value: serde_json::Value =','\n}', '    at_read_worlds(&text,&app_json)')
     with (src/'world_table.rs').open('a') as f:

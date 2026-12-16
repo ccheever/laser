@@ -28,5 +28,5 @@ def compare(run,work,stage):
     run('rustc','--edition=2021','-O','-Cpanic=abort','oracle/motion.rs','--extern','exact_motion='+str(motion),*deps,
         '-L',work,'-lstatic=windows','-o',exe)
     answers=run(exe).split()
-    stage['transition_accepted'],stage['curves'],stage['spring_scripts']=map(int,answers)
-    stage['transition_inputs']=1_000_000
+    stage['transition_accepted'],stage['curves'],stage['spring_scripts'],stage['transition_inputs']=map(int,answers)
+    assert stage['transition_inputs']>=1_000_000

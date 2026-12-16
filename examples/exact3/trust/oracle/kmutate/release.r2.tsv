@@ -1,0 +1,35 @@
+file	line	class	was	became	result	seconds	source
+release.lsrk	6	3	9	10	SURVIVED	95	var floor=r[9]
+release.lsrk	6	3	9	8	SURVIVED	96	var floor=r[9]
+release.lsrk	9	3	32	33	SURVIVED	97	var ts_hash: FixedArray[u8,32]=fixed_new()
+release.lsrk	10	1	false	true	SURVIVED	95	var reset=false
+release.lsrk	12	3	18	17	SURVIVED	96	let key_count=as_u32(root[18])
+release.lsrk	14	3	120	119	SURVIVED	95	if data.read_u64_le(120)==0: return 54
+release.lsrk	18	1	mismatch!=0	false	SURVIVED	95	if mismatch!=0: return mismatch
+release.lsrk	19	1	trust_future(issued: ts[8],now:)	false	SURVIVED	95	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	8	9	refused	91	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	8	7	refused	96	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	47	48	SURVIVED	96	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	47	46	SURVIVED	101	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	3	4	SURVIVED	104	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	3	2	SURVIVED	103	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	0	1	SURVIVED	97	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	22	3	2	3	refused	75	let signed=trust_threshold(role: 3,group: 2,m: root,keys:,data:,env: tb.as_slice(),msg: stamp.take(as_u32(ts[1])),count: as_u32(ts[2]),answers:,edit r:,edit dst:)
+release.lsrk	22	3	2	1	refused	78	let signed=trust_threshold(role: 3,group: 2,m: root,keys:,data:,env: tb.as_slice(),msg: stamp.take(as_u32(ts[1])),count: as_u32(ts[2]),answers:,edit r:,edit dst:)
+release.lsrk	25	1	>	>=	SURVIVED	88	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	1	>	>=	SURVIVED	88	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	3	7	6	SURVIVED	88	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	3	0	1	SURVIVED	87	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	28	3	7	8	refused	85	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	3	32	31	SURVIVED	74	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	36	1	identity!=0	false	SURVIVED	94	if identity!=0: return identity
+release.lsrk	38	3	2	3	refused	77	let checked=trust_threshold(role: 2,group: 1,m: root,keys:,data:,env: gb.as_slice(),msg: targets.take(as_u32(tg[1])),count: as_u32(tg[2]),answers:,edit r:,edit dst:)
+release.lsrk	38	3	2	1	refused	77	let checked=trust_threshold(role: 2,group: 1,m: root,keys:,data:,env: gb.as_slice(),msg: targets.take(as_u32(tg[1])),count: as_u32(tg[2]),answers:,edit r:,edit dst:)
+release.lsrk	42	1	<	<=	SURVIVED	88	if not automated and root[11]<max_span: max_span=root[11]
+release.lsrk	42	3	11	10	SURVIVED	79	if not automated and root[11]<max_span: max_span=root[11]
+release.lsrk	48	3	32	31	SURVIVED	81	if not trust_equal(a: hash.as_slice(),x: 0,b: tb.as_slice(),y: 0,n: 32): return 44
+release.lsrk	49	3	8	7	refused	82	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	51	3	64	63	SURVIVED	91	for i in 32..<64:
+release.lsrk	53	3	8	7	SURVIVED	98	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	3	8	7	SURVIVED	102	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	54	3	32	31	refused	94	if zero or not trust_equal(a: hash.as_slice(),x: 0,b: epoch.as_slice(),y: 32,n: 32):

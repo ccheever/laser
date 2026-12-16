@@ -1,0 +1,20 @@
+// The region owner is a full generation and slot pair. Keep presence
+// separate so neither zero nor the all-ones pair needs a sentinel.
+// Capture before checking the cut, including on the parent itself.
+// Requests 1, 2 and 3 attach, reconcile and place a pending window.
+pub fn cp_session_attach_step(selection: u32, finish, linked, pending, kept: bool, ordinal, cut: u64, node, parent: u32, site: u64, edit owner: Slice[u64]) -> u32:
+	facets no_gc
+	if owner.len!=2 or owner[0]>1: return 9
+	if finish:
+		if owner[0]==0 or not linked: return 8
+		if (selection&CP_LINKS_WINDOWS)!=0 and pending:
+			if not kept: return 8
+			return 3
+		return 2
+	if ordinal>=0xffffffff: return 9
+	if node==parent:
+		owner[0]=1
+		owner[1]=site
+	if ordinal+1!=cut: return 0
+	if not linked or owner[0]==0: return 8
+	return 1

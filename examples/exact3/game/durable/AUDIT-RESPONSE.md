@@ -128,3 +128,31 @@ The generated tests compare a million names and a million quota messages.
 The 3214567e sweep rejected all 40 sampled edits of the changed ABI.
 The 335a4d45 session sweep and the unchanged implementation results
 from 378c10b8 above stand.
+
+## Round 4
+
+F1 exposed a blind spot in the entry counters. Calling K and returning
+a separately computed answer advanced the counter. The full check now
+runs 20 clean probes over 8 entries, then replays each probe in a fresh
+process against a separately instrumented archive. It changes one
+logical status or output after the K function succeeds. Each invocation
+must observe the injected reply and produce a different public answer.
+A crash, a missing call or the original answer fails this control.
+A scratch valid_name that called K and ignored its answer failed with
+`adapter ignored laser_gdur_valid_name`.
+
+The proposed inspect equivalence holds on shorter valid buffers. At
+the terminal cursor of a UINT32_MAX-byte loan, pos + 1 overflows.
+oracle/adapter/edge.c reserves a zero-filled virtual buffer, writes one
+header and a one-byte name, and checks both the live and terminal
+cursors. The shipped guard passed. A scratch build changing only the
+guard to pos+1>=data.len exited 4 on the terminal check. This mutant
+is refused and is absent from the survivor table. The test does not
+allocate and populate a whole store. Its packed arena still has u32
+offsets and can refuse a reservation with Quota.
+
+The joined K, tests and vectors are unchanged. The earlier per-file
+kmutate sweeps retain their recorded pins. The separate seeded checks
+on 3214567e rejected 16 edits in the frozen replay and 11 in the three-arm
+suite. The full check verifies their input hashes and compiler pin in
+evidence.json. A change invalidates reuse and reruns the seeds.

@@ -1,0 +1,69 @@
+from "types.lsrk" import CeSpan, CeKeptStore
+from "conditional.lsrk" import CeConditionalMap, CeConditional
+
+// Caller-owned sorted prefix. Insertion never needs a temporary map.
+// A full grant can still replace an existing ticket.
+fn ce_loan_lower(edit rows: Slice[CeConditional], count: u32, ticket: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let item=rows[mid]
+		if item.ticket<ticket: lo=mid+1
+		else: hi=mid
+	return lo
+
+pub fn ce_conditional_bind(edit map: CeConditionalMap, edit rows: Slice[CeConditional], item: CeConditional) -> u32:
+	facets fuel
+	if map.count>rows.len or map.store.conditional==0: return 0
+	let pos=ce_loan_lower(edit rows:,count:map.count,ticket:item.ticket)
+	if pos<map.count:
+		let prev=rows[pos]
+		if prev.ticket==item.ticket:
+			rows[pos]=item
+			return 1
+	if map.count==rows.len: return 2
+	var end=map.count
+	while end>pos:
+		let prior=rows[end-1]
+		rows[end]=prior
+		end-=1
+	rows[pos]=item
+	map.count+=1
+	return 1
+
+pub fn ce_conditional_consume(edit map: CeConditionalMap, edit rows: Slice[CeConditional], ticket: u64, edit old: CeConditional) -> u32:
+	facets fuel
+	if map.count>rows.len or map.store.conditional==0: return 2
+	var pos=ce_loan_lower(edit rows:,count:map.count,ticket:)
+	if pos==map.count: return 0
+	let row=rows[pos]
+	if row.ticket!=ticket: return 0
+	old=row
+	map.count-=1
+	while pos<map.count:
+		let next=rows[pos+1]
+		rows[pos]=next
+		pos+=1
+	rows[pos]=CeConditional(ticket:0,resource:0,a:0,b:0,c:0,d:0)
+	return 1
+
+// The caller lends the same retained text and ordered spans used at
+// registration. Byte offsets must still refer to that immutable pool.
+pub fn ce_drawer_retained(names: Arena[CeSpan], text: Arena[u8], key: Slice[u8]) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=names.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let span=names.at(mid)
+		if span.first>text.len or span.count>text.len-span.first: return 0
+		var i: u32=0
+		while i<span.count and i<key.len:
+			if text.at(span.first+i)!=key[i]: break
+			i+=1
+		if i==span.count and i==key.len: return mid+1
+		if i==span.count or (i<key.len and text.at(span.first+i)<key[i]): lo=mid+1
+		else: hi=mid
+	return 0

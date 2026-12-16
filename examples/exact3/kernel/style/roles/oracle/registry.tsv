@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+registry.lsrk	10	1	==	!=	refused	0	requires rows.len==lengths.len and rows.len==tags.len and tags.len==bits.len
+registry.lsrk	10	1	and	or	SURVIVED	1	requires rows.len==lengths.len and rows.len==tags.len and tags.len==bits.len
+registry.lsrk	10	1	and	or	SURVIVED	1	requires rows.len==lengths.len and rows.len==tags.len and tags.len==bits.len
+registry.lsrk	10	1	==	!=	refused	0	requires rows.len==lengths.len and rows.len==tags.len and tags.len==bits.len
+registry.lsrk	11	1	or	and	refused	0	if count>rows.len or count>1024 or cursor>count: return ks_role_absent()
+registry.lsrk	11	1	or	and	refused	0	if count>rows.len or count>1024 or cursor>count: return ks_role_absent()
+registry.lsrk	11	1	>	>=	SURVIVED	1	if count>rows.len or count>1024 or cursor>count: return ks_role_absent()
+registry.lsrk	11	1	count>rows.len or count>1024 or cursor>count	false	refused	0	if count>rows.len or count>1024 or cursor>count: return ks_role_absent()
+registry.lsrk	11	1	count>rows.len or count>1024 or cursor>count	true	refused	0	if count>rows.len or count>1024 or cursor>count: return ks_role_absent()
+registry.lsrk	11	1	>	>=	refused	0	if count>rows.len or count>1024 or cursor>count: return ks_role_absent()
+registry.lsrk	12	1	>	>=	refused	0	if fields.len!=9 or fields[6]>1 or not num_utf8(candidate): return ks_role_absent()
+registry.lsrk	12	1	or	and	refused	0	if fields.len!=9 or fields[6]>1 or not num_utf8(candidate): return ks_role_absent()
+registry.lsrk	12	1	fields.len!=9 or fields[6]>1 or not num_utf8(candidate)	false	refused	0	if fields.len!=9 or fields[6]>1 or not num_utf8(candidate): return ks_role_absent()
+registry.lsrk	12	1	fields.len!=9 or fields[6]>1 or not num_utf8(candidate)	true	refused	0	if fields.len!=9 or fields[6]>1 or not num_utf8(candidate): return ks_role_absent()
+registry.lsrk	15	1	==	!=	refused	0	if slot==0xffffffff: return c
+registry.lsrk	15	1	slot==0xffffffff	false	SURVIVED	1	if slot==0xffffffff: return c
+registry.lsrk	16	1	>=	>	refused	0	if slot>=0x80000000: return KsPackedColor(tag: 8,bits: as_u64(slot&0x7fffffff))
+registry.lsrk	16	1	slot>=0x80000000	false	refused	0	if slot>=0x80000000: return KsPackedColor(tag: 8,bits: as_u64(slot&0x7fffffff))
+registry.lsrk	16	1	slot>=0x80000000	true	refused	0	if slot>=0x80000000: return KsPackedColor(tag: 8,bits: as_u64(slot&0x7fffffff))
+registry.lsrk	17	1	slot==count	true	refused	0	if slot==count:
+registry.lsrk	19	1	not ks_color_set(edit table:,edit tags:,edit payloads: bits,at: count,value: c)	false	refused	0	if not ks_color_set(edit table:,edit tags:,edit payloads: bits,at: count,value: c): return ks_role_absent()
+registry.lsrk	19	1	not ks_color_set(edit table:,edit tags:,edit payloads: bits,at: count,value: c)	true	refused	0	if not ks_color_set(edit table:,edit tags:,edit payloads: bits,at: count,value: c): return ks_role_absent()
+registry.lsrk	28	1	or	and	SURVIVED	1	if rows.len>1024 or cursor>=1280: return 0xffffffff
+registry.lsrk	28	1	>	>=	SURVIVED	1	if rows.len>1024 or cursor>=1280: return 0xffffffff
+registry.lsrk	28	1	>=	>	SURVIVED	1	if rows.len>1024 or cursor>=1280: return 0xffffffff
+registry.lsrk	28	1	rows.len>1024 or cursor>=1280	false	SURVIVED	2	if rows.len>1024 or cursor>=1280: return 0xffffffff
+registry.lsrk	28	1	rows.len>1024 or cursor>=1280	true	refused	0	if rows.len>1024 or cursor>=1280: return 0xffffffff
+registry.lsrk	31	1	macos	false	SURVIVED	1	if macos: column=3
+registry.lsrk	33	1	sc_len(sc_child(p: sc_child(p: roles,i:),i: column))!=0	false	refused	0	if sc_len(sc_child(p: sc_child(p: roles,i:),i: column))!=0: return i
+registry.lsrk	35	1	>=	>	SURVIVED	1	if cursor>=256: at=cursor-256
+registry.lsrk	35	1	cursor>=256	true	SURVIVED	1	if cursor>=256: at=cursor-256
+registry.lsrk	36	1	<	<=	refused	0	for i in at..<rows.len:
+registry.lsrk	39	1	macos	true	refused	0	if macos: size=row.macos
+registry.lsrk	39	1	macos	false	refused	0	if macos: size=row.macos
+registry.lsrk	48	1	==	!=	refused	0	if word==0xffffffffffffffff: return true
+registry.lsrk	48	1	word==0xffffffffffffffff	false	refused	0	if word==0xffffffffffffffff: return true
+registry.lsrk	48	1	true	false	refused	0	if word==0xffffffffffffffff: return true
+registry.lsrk	50	1	at>=changes.len	false	refused	0	if at>=changes.len: return false
+registry.lsrk	50	1	>=	>	refused	0	if at>=changes.len: return false
+registry.lsrk	50	1	at>=changes.len	true	refused	0	if at>=changes.len: return false

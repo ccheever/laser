@@ -1,0 +1,38 @@
+// The low two bits select the original, image or list shape.
+// Bit 2 requests cell specialization, bit 3 the authored window.
+// Request 16 borrows node types only for a list-enabled product.
+pub fn cp_session_regboot_shape(selection, mask: u32, present, ready: bool, nodes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not present: return 0xffffffff
+	var flags: u32=0
+	if (selection&mask&CP_LINKS_LISTS)!=0:
+		if not ready: return 16
+		flags=4
+	if (selection&CP_LINKS_WINDOWS)!=0: flags+=8
+	let has_list=cp_links_selects_list(selection:, mask:, nodes:)
+	return flags+cp_links_selected_regions(present:, selection:, mask:, has_list:)
+
+// Request 8 needs the eager fallback decision. The direct list
+// specialization and the window table are mutually exclusive.
+// Keyed rows remain eligible outside a window or for a direct list.
+pub fn cp_session_regboot_step(shape: u32, parent, contextual, ready, eager, authored: bool) -> u32:
+	facets no_gc
+	if shape>14 or (shape&3)==3: return 9
+	if parent and contextual and not ready: return 8
+	let windowed=parent and not (contextual and eager)
+	if windowed and not authored: return 3
+	var requests: u32=0
+	if not windowed: requests=2
+	if (shape&8)!=0: requests+=4
+	return requests
+
+// Preserve the rows callback before applying the keyed filter.
+// Borrow index use only for a retained program or a nonempty window.
+pub fn cp_session_regboot_rows(requests: u32, kept, index, regions: bool) -> u32:
+	facets no_gc
+	if requests>6 or ((requests&1)!=0 and requests!=3): return 9
+	var result: u32=0
+	if (requests&2)!=0 and index and kept: result=1
+	if (requests&4)!=0 and regions: result+=2
+	if result!=0 and kept: result+=4
+	return result

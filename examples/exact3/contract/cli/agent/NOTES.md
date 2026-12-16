@@ -20,7 +20,11 @@ without changing stack sizes. The depth case to isolate on this host is
 stack_depth::deep_whens_fit_a_small_stack. The three agent cases execute
 before the abort. The unsaved cases follow it.
 
-For values outside the v1 range, the needed change is a segmented
+The five record-to-JSON writers now accept text in pages. Their K
+operation only copies key and string bytes by ordinal. Calling K on
+each page preserves that mapping. No decision depends on a partial
+key. Readers, hash functions and projections that inspect text do
+need its contents. For those operations the needed change is a segmented
 transport. Keep the u32 row handles and add a segment directory with
 a u64 logical base and u32 loan length per segment. A text span or
 subtree crossing a segment needs a u64 logical start and count and an

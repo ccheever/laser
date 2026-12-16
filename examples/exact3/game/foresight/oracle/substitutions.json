@@ -1,6 +1,6 @@
 {
-  "targets": 36,
-  "refused": 50,
+  "targets": 37,
+  "refused": 51,
   "cases": [
     [
       "src/carry.rs",
@@ -120,42 +120,42 @@
     [
       "src/lib.rs",
       6,
-      "fs_quota"
+      "fs_next_job"
     ],
     [
       "src/lib.rs",
       7,
-      "fs_schedule"
+      "fs_quota"
     ],
     [
       "src/lib.rs",
       8,
-      "fs_resume"
-    ],
-    [
-      "src/lib.rs",
-      9,
-      "fs_charge"
-    ],
-    [
-      "src/lib.rs",
-      10,
-      "fs_collect"
-    ],
-    [
-      "src/lib.rs",
-      11,
       "fs_schedule"
     ],
     [
       "src/lib.rs",
+      9,
+      "fs_resume"
+    ],
+    [
+      "src/lib.rs",
+      10,
+      "fs_charge"
+    ],
+    [
+      "src/lib.rs",
+      11,
+      "fs_collect"
+    ],
+    [
+      "src/lib.rs",
       12,
-      "fs_due"
+      "fs_schedule"
     ],
     [
       "src/lib.rs",
       13,
-      "fs_diverges"
+      "fs_due"
     ],
     [
       "src/lib.rs",
@@ -165,21 +165,26 @@
     [
       "src/lib.rs",
       15,
-      "fs_index"
+      "fs_diverges"
     ],
     [
       "src/lib.rs",
       16,
-      "fs_probe"
+      "fs_index"
     ],
     [
       "src/lib.rs",
       17,
-      "fs_remember"
+      "fs_probe"
     ],
     [
       "src/lib.rs",
       18,
+      "fs_remember"
+    ],
+    [
+      "src/lib.rs",
+      19,
       "fs_remaining"
     ],
     [

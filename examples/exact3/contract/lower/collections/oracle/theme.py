@@ -43,11 +43,11 @@ def compare(work, tree, bypass=False):
             if f.endswith('.rlib'):
                 deps[row['target']['name']] = f
     source = (tree/'contract/lower/src/collection.rs').read_text()
-    original = source[source.index('fn measure_length_in('):source.index('/// A fixed nonnegative margin')]
+    original = source[source.index('fn point_margin('):source.index('/// Refuse publication')]
+    window = source[source.index('#[derive(Clone, Copy, PartialEq)]'):source.index('/// Normalize a')]
     bridge = (oracle/'adapter/theme.rs').read_text()
-    bridge = bridge[bridge.index('fn measure_length_in('):]
     harness = (oracle/'theme.rs').read_text()
-    for slot, code in [('ORIGINAL', original), ('BRIDGE', bridge)]:
+    for slot, code in [('WINDOW', window), ('ORIGINAL', original), ('BRIDGE', bridge)]:
         harness = harness.replace('// '+slot, code)
     (work/'theme.rs').write_text(harness)
     cmd = ['rustc','--edition=2021','-O','theme.rs','-o','theme','--extern','cl_ffi=libcl_ffi.rlib']
@@ -60,7 +60,7 @@ def compare(work, tree, bypass=False):
     stats = subprocess.check_output(['./theme'],cwd=work,env=env,text=True)
     print(stats,flush=True)
     data = dict(item.split('=') for item in stats.split())
-    for key in ['theme','alias','normalize','scale','style']:
+    for key in ['theme','alias','normalize','scale','style','margin']:
         data[key] = int(data[key])
         assert data[key] >= 1_000_000
     data['source_sha256'] = hashlib.sha256((work/'joined.lsrk').read_bytes()).hexdigest()

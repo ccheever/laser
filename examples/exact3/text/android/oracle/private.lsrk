@@ -22,12 +22,12 @@ fn ta_protocol() -> bool:
 	var v: FixedArray[u32, 10]=fixed_new()
 	if a.step(v: v.as_slice(), text: b"", keys: b"")!=1: return false
 	if a.read(edit dst: dst.as_mut_slice()): return false
-	let n=a.catalogue()
-	if n!=16: return false
+	let n=a.catalogue(runs: false)
+	if n!=33: return false
 	if not a.read(edit dst: dst.as_mut_slice().take_mut(n)): return false
-	if b.attach(data: dst.as_slice().take(1)) or b.attach(data: dst.as_slice().take(n-1)): return false
-	if not b.attach(data: dst.as_slice().take(n)): return false
-	if b.catalogue()!=n: return false
+	if b.attach(runs: false, data: dst.as_slice().take(1)) or b.attach(runs: false, data: dst.as_slice().take(n-1)): return false
+	if not b.attach(runs: false, data: dst.as_slice().take(n)): return false
+	if b.catalogue(runs: false)!=n: return false
 	v[0]=11
 	if a.step(v: v.as_slice(), text: b"", keys: b"")!=0: return false
 	v[0]=16
@@ -149,18 +149,71 @@ fn ta_transfers() -> bool:
 	v[1]=8
 	v[2]=3
 	if a.step(v: v.as_slice().take(3), text: b"abc", keys: b"")!=1: return false
-	let n=a.catalogue()
-	if n!=22 or not a.read(edit dst: dst.as_mut_slice().take_mut(n)): return false
-	if not b.attach(data: dst.as_slice().take(n)): return false
-	if b.catalogue()!=n: return false
+	let n=a.catalogue(runs: false)
+	if n!=39 or not a.read(edit dst: dst.as_mut_slice().take_mut(n)): return false
+	if not b.attach(runs: false, data: dst.as_slice().take(n)): return false
+	if b.catalogue(runs: false)!=n: return false
 	var tiny: TaLimited=TaLimited()
-	if tiny.attach(data: dst.as_slice().take(n)): return false
+	if tiny.attach(runs: false, data: dst.as_slice().take(n)): return false
 	dst[1]=1
-	if tiny.attach(data: dst.as_slice().take(n)): return false
+	if tiny.attach(runs: false, data: dst.as_slice().take(n)): return false
 	dst[0]=99
-	return not b.attach(data: dst.as_slice().take(n))
+	return not b.attach(runs: false, data: dst.as_slice().take(n))
 
 pub fn test_ta_transfers() -> bool:
 	return ta_transfers()
 pub fn test_ta_private_text() -> bool:
 	return ta_private_text()
+
+// Equal low hash bits force probing, including across the table end.
+// Growth must preserve indices, weights and the first spelling.
+fn ta_dictionary() -> bool:
+	facets fuel
+	var names: Arena[u32]=arena_new(0)
+	var key: FixedArray[u8, 1]=fixed_new()
+	for i in 0..<12:
+		key[0]=as_u8(34+8*i)
+		if ta_intern(edit names:, key: key.as_slice(), weight: i)!=i: return false
+	for i in 0..<12:
+		key[0]=as_u8(34+8*i)
+		if ta_intern(edit names:, key: key.as_slice(), weight: 999)!=i: return false
+		let pos=ta_face(names:, id: i)
+		if names[pos]!=1 or names[pos+1]!=i or names[pos+2]!=34+8*i: return false
+	if ta_intern(edit names:, key: b"\xff", weight: 1)!=TA_NONE: return false
+	return ta_face(names:, id: 12)==ta_face(names:, id: 0)
+
+pub fn test_ta_dictionary() -> bool:
+	return ta_dictionary()
+
+fn ta_move_runs() -> bool:
+	facets fuel
+	var a: TaSession=TaSession()
+	var b: TaSession=TaSession()
+	var dst: FixedArray[u32, 64]=fixed_new()
+	var v: FixedArray[u32, 10]=fixed_new()
+	for i in 0..<3:
+		dst[i]=i+1
+	for i in 3..<9: dst[i]=31+i
+	if a.attach(runs: true, data: dst.as_slice().take(8)): return false
+	if a.attach(runs: true, data: dst.as_slice().take(10)): return false
+	if not a.attach(runs: true, data: dst.as_slice().take(9)): return false
+	if a.catalogue(runs: true)!=9: return false
+	if not a.read(edit dst: dst.as_mut_slice().take_mut(9)): return false
+	for i in 0..<3:
+		if dst[i]!=i+1: return false
+	for i in 3..<9:
+		if dst[i]!=31+i: return false
+	v[0]=14
+	if b.step(v: v.as_slice(), text: b"", keys: b"")==0: return false
+	v[0]=15
+	v[3]=42
+	if b.step(v: v.as_slice(), text: b"", keys: b"")!=8: return false
+	let n=b.catalogue(runs: false)
+	if n!=42 or not b.read(edit dst: dst.as_mut_slice().take_mut(n)): return false
+	if not a.attach(runs: false, data: dst.as_slice().take(n)): return false
+	v[0]=14
+	if a.step(v: v.as_slice(), text: b"", keys: b"")!=8: return false
+	return a.read(edit dst: dst.as_mut_slice().take_mut(8)) and dst[0]==0 and dst[1]==42
+
+pub fn test_ta_move_runs() -> bool:
+	return ta_move_runs()

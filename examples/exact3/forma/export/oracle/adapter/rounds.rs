@@ -23,14 +23,16 @@ pub(crate) fn rounds(names:&[String],planned:&mut [Planned],cur:&Folding,current
     select(&plans,true)
 }
 pub(crate) fn settle_alone(i:usize,names:&[String],planned:&mut [Planned],cur:&Folding,current:&str,vocab:&Vocab,mut again:impl FnMut(&String,Taken)->Planned){
-    if crate::budget::spend(current.len() as u64).is_ok(){
+    if crate::budget::import_loan(|state|laser_forma::forma_spend(state,current.len() as u64).unwrap())==0{
         settle(&[i],names,planned,cur,current,vocab,&mut again);
     }
 }
 fn settle(set:&[usize],names:&[String],planned:&mut [Planned],cur:&Folding,current:&str,vocab:&Vocab,again:&mut impl FnMut(&String,Taken)->Planned){
     let mut states=vec![[0;3];set.len()];
-    let lines:Vec<_>=current.split('\n').collect();
-    while crate::budget::spent().is_none(){
+    let lines=split(current);
+    let mut first=true;
+    while laser_forma::forma_export_iteration(first,crate::budget::spent().is_some(),states.as_flattened_mut()).unwrap(){
+        first=false;
         let plans:Vec<_>=set.iter().enumerate().map(|(k,&i)|pending(&planned[i],false,states[k][1])).collect();
         let members=select(&plans,false);
         if members.is_empty(){return}
@@ -39,24 +41,24 @@ fn settle(set:&[usize],names:&[String],planned:&mut [Planned],cur:&Folding,curre
         }).collect();
         let at=judged_on(current,cur.clone(),&ops,vocab);
         if crate::budget::spent().is_some(){return}
-        let made:Vec<_>=at.text.split('\n').collect();
+        let made=split(&at.text);
         let mut refused=at.refused.into_iter().peekable();
-        let mut moved=0;
         for (slot,&k) in members.iter().enumerate(){
             let i=set[k];
             let p=&mut planned[i];
             let index=match p{Planned::Kind(index,_)|Planned::Colour{index,..}=>*index,_=>unreachable!()};
             let answer=if let Some((_,all))=refused.next_if(|(m,_)|*m==slot){
-                let first=all.first().map_or(String::new(),|d|format!("{}: {}",d.id,d.message));
-                Planned::Report(String::new(),format!("the design would refuse it ({first})"))
+                let (id,msg)=all.first().map_or(("",""),|d|(d.id,d.message.as_str()));
+                let why=crate::export::refs::receive(|dst|laser_forma::forma_export_refused(id.as_bytes(),msg.as_bytes(),dst).unwrap());
+                Planned::Report(String::new(),String::from_utf8(why).unwrap())
             }else{
-                let unchanged=block(&lines,&cur.design.tokens[index])==block(&made,&at.folding.design.tokens[index]);
+                let (a,b)=bounds(&cur.design.tokens[index]);
+                let (x,y)=bounds(&at.folding.design.tokens[index]);
+                let unchanged=laser_forma::forma_export_unchanged(current.as_bytes(),at.text.as_bytes(),&lines,&made,a,b,x,y).unwrap();
                 again(&names[i],Taken{folding:&at.folding,unchanged,rounds:states[k][0]})
             };
-            let equal=matches!((&*p,&answer),(Planned::Kind(_,a),Planned::Kind(_,b)) if a==b);
-            states[k][2]=0;
+            let equal=matches!((&*p,&answer),(Planned::Kind(_,a),Planned::Kind(_,b)) if matching(a,b));
             let action=laser_forma::forma_export_settle(tag(p),tag(&answer),equal,&mut states[k]).unwrap();
-            moved|=states[k][2];
             match (action,p,answer){
                 (0,_,_)=>{},
                 (1,p,v)=>*p=v,
@@ -66,6 +68,26 @@ fn settle(set:&[usize],names:&[String],planned:&mut [Planned],cur:&Folding,curre
                 _=>unreachable!()
             }
         }
-        if moved==0{return}
     }
+}
+fn split(src:&str)->Vec<u32>{
+    let mut lines=vec![0;256];
+    loop{
+        let n=laser_forma::forma_export_lines(src.as_bytes(),&mut lines).unwrap();
+        if n!=u32::MAX{lines.truncate(n as usize);return lines}
+        lines.resize(lines.len()*2,0)
+    }
+}
+fn bounds(t:&crate::syntax::Token)->(u32,u32){
+    (t.name.line,t.whens.last().map_or(t.name.line,|w|w.line))
+}
+
+// Kind plans contain only SetToken requests, with the insertion slot
+// and comment unset. Keep every field so an added annotation counts too.
+fn matching(a:&[Op],b:&[Op])->bool{
+    let packet=|ops:&[Op]|serde_json::Value::Array(ops.iter().map(|op|{
+        let Op::SetToken{name,when,value,at,comment}=op else{unreachable!()};
+        serde_json::json!([name,when,value,at,comment])
+    }).collect());
+    crate::export_kinds::alike(&packet(a),&packet(b))
 }

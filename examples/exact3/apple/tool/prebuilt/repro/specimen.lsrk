@@ -1,0 +1,4 @@
+// Both release and development products must be built for the byte pair.
+pub fn prebuilt_bytes_probe(release, development: u32) -> u64:
+	facets fuel
+	return at_resident_product_bytes(release:,development:)

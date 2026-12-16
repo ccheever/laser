@@ -76,6 +76,9 @@ pub fn run() {
     if mode.starts_with("dag") || mode == "chunked" {
         return dag(&mode);
     }
+    if mode == "ids" {
+        return ids();
+    }
     let a = FragmentArena::default();
     let key = (node(1), 0);
     if mode == "bad-canonical" {
@@ -298,6 +301,36 @@ fn branch(a: &FragmentArena, key: u32, ids: impl IntoIterator<Item = FragmentId>
     })
 }
 
+// A diff costs what its trees cost. Many other live fragments in the
+// arena, with node indices in the widest page class, change neither the
+// answer nor the bound of a two-node diff.
+fn ids() {
+    let var = |k: &str| std::env::var(k).unwrap().parse::<u32>().unwrap();
+    let (key, count) = (var("SCENE_IDS_KEY"), var("SCENE_IDS"));
+    let a = FragmentArena::default();
+    for _ in 0..count {
+        a.insert(leaf(key));
+    }
+    let x = a.insert(leaf(2));
+    let r = branch(&a, 1, [x]);
+    for base in [None, Some(r)] {
+        let mut job = ReceiptDiffJob::new(&a, base, r);
+        let receipt = loop {
+            if let Some(receipt) = job.step(&mut Budget::new(64)) {
+                break receipt;
+            }
+        };
+        println!("ops={} len={}", receipt.ops.len(), receipt.to_bytes().len());
+    }
+    // Canonical bytes and both walks of the same tree cost what it costs.
+    let canonical = canonicalize_fragment_tree(&a, r);
+    let fresh = fresh_walk(&a, r);
+    let boxes = absolute_boxes(&a, r, [LayoutPos::from_raw(3), LayoutPos::from_raw(-4)]);
+    let mut keys: Vec<_> = boxes.keys().copied().collect();
+    keys.sort();
+    println!("canonical={} fresh={} boxes={:?}", canonical.to_bytes().len(), fresh.records.len(), keys);
+}
+
 fn dag(mode: &str) {
     use std::io::Write;
     let a = FragmentArena::default();
@@ -390,6 +423,49 @@ fn unwind_edits() {
         scene.records.get(&a),
         scene.records.get(&b)
     );
+    // Third audit, X5: an Insert of a new key before the failing edit
+    // stays in the scene the panic leaves, whether the failing edit names
+    // an absent key or one this receipt removed.
+    let keys = [(node(1), 0), (node(2), 0), (node(8), 0), (node(9), 9)];
+    let geometry = Geometry {
+        size: LayoutSize { width: LayoutUnit::from_raw(5), ..Default::default() },
+        ..Default::default()
+    };
+    let insert = ReceiptOp::Insert {
+        key: keys[2],
+        record: SceneRecord {
+            geometry: geometry.clone(),
+            placement: Placement { parent: Some(keys[0]), offset: LayoutPoint::default(), ordinal: 3 },
+        },
+    };
+    let cases = [
+        vec![
+            ReceiptOp::Update { key: keys[1], geometry: geometry.clone() },
+            insert.clone(),
+            ReceiptOp::Reorder { key: keys[3], ordinal: 9 },
+        ],
+        vec![
+            ReceiptOp::Remove { key: keys[0] },
+            insert,
+            ReceiptOp::Update { key: keys[0], geometry },
+        ],
+    ];
+    for ops in cases {
+        let mut scene = SceneModel::default();
+        scene.root = Some(FragmentId(3));
+        for key in &keys[..2] {
+            scene.records.insert(*key, SceneRecord { geometry: Geometry::default(), placement: Placement::default() });
+        }
+        let receipt = LayoutReceipt { base_root: scene.root, new_root: FragmentId(4), ops };
+        let error = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            apply_receipt(&mut scene, &receipt)
+        }))
+        .unwrap_err();
+        println!("{:?} {:?} {}", error.downcast_ref::<&str>(), scene.root, scene.records.len());
+        for key in keys {
+            println!("{:?} {:?}", key, scene.records.get(&key));
+        }
+    }
 }
 
 // Seeded differential over generated arenas: trees, DAGs reached through

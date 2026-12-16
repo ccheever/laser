@@ -1,0 +1,77 @@
+pub fn test_web_windows_boundary_drag_links() -> bool:
+	facets fuel
+	let x: u32=0xffffffff
+	var n: FixedArray[u32,16]=fixed_new()
+	var r: FixedArray[u32,10]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	var active: FixedArray[u32,2]=fixed_new()
+	let empty=a.as_slice().take(0)
+	n[1]=x
+	n[2]=0
+	n[9]=0
+	n[10]=x
+	r[1]=x
+	r[2]=x
+	r[9]=1
+	if web_height_scan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: empty,handlers: empty,inputs: empty,baked: empty,drag: 1,edit live: active.as_mut_slice())!= -1: return false
+	if web_height_scan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: empty,handlers: empty,inputs: empty,baked: a.as_slice(),drag: 1,edit live: active.as_mut_slice().tail_mut(1))!= -1: return false
+	for i in 0..<5:
+		if i==1: n[9]=2
+		if i==2: n[9]=1
+		if i==3:
+			n[9]=0
+			n[2]=1
+		if i==4: n[2]=x
+		let mask=web_height_scan(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: empty,handlers: empty,inputs: empty,baked: a.as_slice(),drag: 1,edit live: active.as_mut_slice())
+		if mask!=0 or (active[1]==1)!=(i==0 or i==4) or (active[0]==1)!=(i!=3): return false
+	return true
+
+pub fn test_web_windows_boundary_drag_table() -> bool:
+	facets fuel
+	var n: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var rank: FixedArray[u32,1]=fixed_new()
+	var words: FixedArray[WebWindowsWord,1]=fixed_new()
+	var facts: FixedArray[u32,1]=fixed_new()
+	var table: FixedArray[u32,2]=fixed_new()
+	var requests: FixedArray[u32,1]=fixed_new()
+	var size: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	n[1]=0xffffffff
+	n[2]=0xffffffff
+	n[5]=1
+	b[3]=6
+	ids[1]=1
+	facts[0]=15
+	let empty=a.as_slice().take(0)
+	let code=b"\x02\x00\x00\x00\x00\x28\x02\x01\x00\x00\x00\x28"
+	for i in 0..<11:
+		var status: i64= -1
+		if i==5: status=0
+		if i==6:
+			b[2]=6
+			status= -2
+		if i==7:
+			words[0].size=2
+			status= -2
+		if i==9:
+			b[1]=1
+			b[3]=0
+			words[0].size=0
+			size[0]=11
+			status=0
+		if i==10:
+			size[0]=11
+		let result=web_height_view(nodes: n.as_slice(),regions: empty,arms: empty,bindings: b.as_slice(),code:,live: a.as_slice().take(web_windows_test_bit(i!=1)),facts: facts.as_slice().take(web_windows_test_bit(i!=2)),keys: ids.as_slice().take(1+web_windows_test_bit(i!=3)),words: words.as_slice(),text: b"a",edit order: order.as_mut_slice(),edit ranks: rank.as_mut_slice(),edit rows: rows.as_mut_slice().tail_mut(web_windows_test_bit(i==4)),edit table: table.as_mut_slice().tail_mut(web_windows_test_bit(i==10)),edit requests: requests.as_mut_slice(),edit size: size.as_mut_slice().tail_mut(web_windows_test_bit(i==0 or i==8)))
+		if result!=status: return false
+		if i==9 and (size[0]!=0 or rows[2]!=0xffffffff): return false
+		if i==10 and size[0]!=11: return false
+		if i==5 and (rows[0]!=0 or rows[1]!=1 or rows[2]!=0 or rows[3]!=16 or size[0]!=0): return false
+	return true
+
+fn web_windows_test_bit(b: bool) -> u32:
+	if b: return 1
+	return 0

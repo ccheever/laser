@@ -11,3 +11,12 @@ fn ah_node_set_owner() {
     live.clear();
     assert!(!live.contains(u32::MAX));
 }
+
+#[test]
+fn ah_window_prefix() {
+    let mut data = vec![0u8; 65537];
+    data[..4].copy_from_slice(&crate::vectors::VECTOR_TAIL_MAGIC.to_le_bytes());
+    data[4] = 1;
+    let tail = crate::vectors::decode_vector_tail(&data).expect("prefix with following bytes");
+    assert!(tail.whole && tail.removals.is_empty() && tail.upserts.is_empty());
+}

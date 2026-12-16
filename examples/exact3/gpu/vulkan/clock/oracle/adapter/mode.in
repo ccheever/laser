@@ -1,0 +1,7 @@
+    fn change(counter: &AtomicUsize, event: u64, order: Ordering) {
+        let _ = counter.fetch_update(order, Ordering::Relaxed, |n| {
+            let mut q = [1, 1, n as u64, event, 0, usize::BITS as u64];
+            assert_eq!(crate::clock_bridge::gv_clock_mode(&mut q).unwrap(), 0);
+            Some(q[2] as usize)
+        });
+    }

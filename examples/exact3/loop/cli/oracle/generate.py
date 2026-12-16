@@ -34,7 +34,20 @@ def generate(run,overlay,folder):
     src.mkdir(exist_ok=True)
     main=(dest/'loop/src/main.rs').read_text()
     import diagnostics
-    (src/'generate.rs').write_text(project(main)+Path('oracle/generate.rs').read_text()+measurements(dest)+Path('oracle/render.rs').read_text()+diagnostics.source(main))
+    from wasm import test_source
+    # The priority code is confined to the test module, as in Rust.
+    module=dest/'loop/src/hourly.rs'
+    fixture=(dest/'loop/src/tests/hourly_measure.rs').read_text()
+    helper=fixture[fixture.index('fn previous_seconds('):fixture.index('#[test]',fixture.index('fn previous_seconds('))]
+    module.write_text(module.read_text()+'\npub mod cli_prior;\n')
+    (dest/'loop/src/hourly/cli_prior.rs').write_text(Path('oracle/history_driver.rs').read_text()+helper)
+    probe=folder/'with-history'
+    probe.mkdir()
+    for name in ('base.lsrk','types.lsrk','unit_catalog.lsrk'): shutil.copy(folder/name,probe)
+    (probe/'cli.lsrk').write_text(test_source((folder/'cli.lsrk').read_text())+Path('oracle/historical.lsrk').read_text())
+    run([os.environ['LASER'],'build','cli.lsrk','--release','--lean','--static-lib','libcli.a','--emit-abi','abi'],probe)
+    folder=probe
+    (src/'generate.rs').write_text(project(main)+Path('oracle/adapter/paths.rs').read_text()+Path('oracle/generate.rs').read_text()+measurements(dest)+Path('oracle/render.rs').read_text()+diagnostics.source(main)+Path('oracle/history_cases.rs').read_text())
     shutil.copy(folder/'abi/cli.rs',src)
     cmd=['cargo','rustc','--release','--offline','--locked','-p','exact-loop','--example','generate','--message-format=json','--','-L',str(folder),'-lstatic=cli']
     log=run(cmd,dest,CARGO_TARGET_DIR=str(dest.parent/'release-build'))

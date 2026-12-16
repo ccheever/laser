@@ -5,6 +5,7 @@ def stage(crate):
         return s[s.index(first):s.index(last) if last else None]
     (src/"pool_body.rs").write_text(take("ffi/commands.rs","pub struct SharedPool","impl Context {"))
     (src/"state.rs").write_text(take("render.rs","fn rect("))
+    (src/"mip_size.rs").write_text("impl View {"+take("resources.rs","    pub fn mip_size(","pub(super) struct Sampler"))
     (src/"pass_body.rs").write_text(take("render.rs","pub(super) fn pass(","/// What a draw reads")+take("../tests/support/tests.rs","pub(super) fn clear(","fn check_clear"))
     (src/"scope_flags.rs").write_text(take("hazards.rs","pub(super) const SHADER_STAGES:","pub(super) const SAMPLED:")+take("hazards.rs","pub(super) const COLOR:","pub(super) const DEPTH:")+take("hazards.rs","pub(super) const DEPTH:").split(");",1)[0]+");")
     (src/"draw_body.rs").write_text("impl Encoder {\n"+take("ffi/copies.rs","    pub fn draw(","fn region2("))
@@ -21,7 +22,10 @@ def stage(crate):
     (src/"native_calls.rs").write_text(take("ffi/encode.rs","impl Encoder {","    pub fn viewport")+
         take("ffi/encode.rs","    pub fn bind_vertex")+
         take("ffi/copies.rs","impl Encoder {","    pub fn draw(")+"}\n"+take("ffi/copies.rs","fn region2"))
+    (src/"graphics_calls.rs").write_text(take("ffi/encode.rs","impl Encoder {"))
+    (src/"transfer_calls.rs").write_text(take("ffi/copies.rs","impl Encoder {","    pub fn draw(")+"}\n"+take("ffi/copies.rs","fn region2"))
     (src/"encoder_body.rs").write_text(take("ffi/commands.rs","pub struct SharedPool","#[test]"))
+    (src/"reap.rs").write_text("impl Queue {\n"+take("lib.rs","    fn reap(","    fn complete_front(")+"}\n")
     (src/"target_body.rs").write_text(take("ffi/borrowed.rs","pub(crate) struct Target","impl VulkanDevice {")+take("ffi/borrowed.rs","impl Target {","#[cfg(test)]"))
     (src/"range.rs").write_text(take("resources.rs","impl Texture {","    pub fn new(cx: &Rc<ffi::Context>, desc: &TextureDesc")+"}\n")
     extent=take("resources.rs","pub(super) fn extent(","pub(super) struct View")

@@ -74,7 +74,7 @@ pub fn test_ce_snapshot_steps_retry() -> bool:
 	return ce_snapshot_steps(data: raw, offset: 1, length: 1, edit directory: directory.as_mut_slice(), edit steps: steps.as_mut_slice(), edit cursor: cursor.as_mut_slice())==1 and cursor[1]==1
 
 fn ce_snapshot_replay_uncached(raw, expected, error: Slice[u8]) -> bool:
-	var words: FixedArray[u64,32]=fixed_new()
+	var words: FixedArray[u64,2048]=fixed_new()
 	var msg: FixedArray[u8,64]=fixed_new()
 	let n=ce_snapshot_uncached(raw:, edit words: words.as_mut_slice(), edit message: msg.as_mut_slice())
 	if error.len==0:
@@ -269,3 +269,12 @@ pub fn test_ce_snapshot_short_scratch_diagnostic() -> bool:
 	let n=ce_snapshot_uncached(raw: b"\xff", edit words: words.as_mut_slice(), edit message: msg.as_mut_slice())
 	let text=b"Malformed { pc: 0 }"
 	return n==0-as_i64(text.len) and ce_snapshot_same(bytes: msg.as_slice(), at: 0, key: text)
+
+pub fn test_ce_snapshot_lookup_bad_link() -> bool:
+	var keys: FixedArray[u32,1]=fixed_new()
+	var table: FixedArray[u32,2]=fixed_new()
+	keys[0]=3
+	table[1]=1
+	if ce_snapshot_try_pk_lookup(keys: keys.as_slice(), table: table.as_slice(), key: 3)!=1: return false
+	table[1]=2
+	return ce_snapshot_try_pk_lookup(keys: keys.as_slice(), table: table.as_slice(), key: 3)==0

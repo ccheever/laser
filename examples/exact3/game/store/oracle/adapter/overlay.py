@@ -134,7 +134,7 @@ impl std::hash::Hash for Entity {
         for (slot, (id, base)) in words.chunks_exact_mut(2).zip(batch) {
             slot.copy_from_slice(&[id.0, u64::from(*base)]);
         }
-        match crate::k::gs_listed_slot(words, list.0, index).unwrap() {
+        match crate::k::gs_listed_slot_mode(words, list.0, index, cfg!(store_wrapping)).unwrap() {
             4294967296 => continue,
             4294967297 => panic!("attempt to add with overflow"),
             slot => return slot as usize,
@@ -299,6 +299,12 @@ fn main() {
         if patch == Path('holds/oracle/adapter.py'):
             refusal = src/'refusal.rs'
             refusal.write_text(adapter['locate'](refusal.read_text(), replace))
+    # The independent holds probe uses the stock Column field. In the
+    # combined store, fetch its slot from the retained schema instead.
+    roots = src/'holds.rs'
+    text = roots.read_text().replace('col.fallback.unwrap()', 'col.fallback().unwrap()')
+    assert 'store.add(col.fallback().unwrap())' in text
+    roots.write_text(text)
     from .registration import install as register_kinds
     register_kinds(src, stock, replace, body)
     for crate in ('store', 'core'):

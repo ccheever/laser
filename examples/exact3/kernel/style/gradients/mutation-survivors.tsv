@@ -5,3 +5,5 @@ ramp.lsrk	14	>= becomes >	Rounding the exactly representable 255.0 and convertin
 ramp.lsrk	76	false becomes true	ks_grad_gap always returns true after the traversal. The false return at the call site is unreachable.
 geometry.lsrk	77	> becomes >=	The explicit radius path returns before this comparison whenever the extent is exactly four.
 publish.lsrk	8	> becomes >=	The only new value is mode 2. Line 7 already returns the panic request for that mode before any capacity or phase check.
+image.lsrk	34	at>tags.len becomes at>=tags.len	A request contains one or two positions. With no remaining slots the later capacity check always rejects. A zero count is independently invalid.
+image.lsrk	37	not ks_color_valid(value) becomes false	The first ks_color_set rejects that same invalid packed word before any write. Every admitted request has at least one entry.

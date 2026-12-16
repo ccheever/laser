@@ -26,7 +26,11 @@ A private named operation works for closed local actions. A provider
 that suspends and resumes on each event could also avoid this callback.
 There is no such host integration here. Runtime providers also include
 Contract compilation and policy, web publication, Android SDK detection,
-macOS admission, Delivery and module-schema decoding and OS effects.
+macOS packaging, Delivery and module-schema decoding and OS effects.
+The K admission mapper now uses the actual macOS plan, map and sites.
+Contract exposes the shared CliCompileSession record but lacks the
+migration callback returning edited bytes or ordered diagnostics.
+See NOTES.md for the requested operation.
 
 ## cli/src/ops/update.rs, 130 lines
 

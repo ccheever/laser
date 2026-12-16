@@ -2,9 +2,13 @@
   "cli/selection::describe": {
     "calls": [
       "ses_inspect_absent",
-      "ses_inspect_describe"
+      "ses_inspect_chunk",
+      "ses_inspect_describe",
+      "ses_inspect_next",
+      "ses_inspect_pretty_page",
+      "ses_inspect_ref"
     ],
-    "sha256": "34d841c2e7f2e18f675401689adcdcd034d810a67b1b0d9146227470afb8b777"
+    "sha256": "d9ef079dcdcd6e0813ba0ad5a908e564c0425a346a43a59a19a8081f669e60d6"
   },
   "cli/selection::target_query": {
     "calls": [
@@ -34,18 +38,26 @@
   "cli/selection::subject": {
     "calls": [
       "ses_inspect_absent",
+      "ses_inspect_chunk",
+      "ses_inspect_next",
       "ses_inspect_present",
       "ses_inspect_present_error",
+      "ses_inspect_pretty_page",
+      "ses_inspect_ref",
       "ses_inspect_subject"
     ],
-    "sha256": "e5c7307a64e8847c1b1550fa904d6af69ef1b396e4fd6d93db5882062c7287a0"
+    "sha256": "39033165ddf9cdd9869238c6663cedf410a16a633c753442dcbbdffdf3e9e719"
   },
   "cli/selection::select": {
     "calls": [
       "ses_inspect_absent",
-      "ses_inspect_answer"
+      "ses_inspect_answer",
+      "ses_inspect_chunk",
+      "ses_inspect_next",
+      "ses_inspect_pretty_page",
+      "ses_inspect_ref"
     ],
-    "sha256": "1bf58c77bd299c09f5600486efd2ea755eafcfa3d4e80863e18efe3f7b89860c"
+    "sha256": "4390d0ca157c40f19fb70db37f0aba1cdcccfed45cb7746e7ab50de9e4955371"
   },
   "cli/selection::deselect": {
     "calls": [
@@ -55,9 +67,13 @@
   },
   "cli/selection::answer": {
     "calls": [
-      "ses_inspect_line_text"
+      "ses_inspect_chunk",
+      "ses_inspect_line_text",
+      "ses_inspect_next",
+      "ses_inspect_pretty_page",
+      "ses_inspect_ref"
     ],
-    "sha256": "5b0124c107b5d7d3c4fdb1d51eccafbc6ec0fb4e235f2abbf10175f754a864b4"
+    "sha256": "a3c67fa411b732edc4d84d0c463929c02ecf40a14558581615dd0de85a6a94f7"
   },
   "lookup::ios": {
     "calls": [
@@ -73,11 +89,14 @@
   },
   "lookup::provenance": {
     "calls": [
+      "ses_inspect_chunk",
       "ses_inspect_failure",
-      "ses_inspect_pretty",
+      "ses_inspect_next",
+      "ses_inspect_pretty_page",
+      "ses_inspect_ref",
       "ses_provenance"
     ],
-    "sha256": "411866a6e356bd1461419a5f9a1f1ed7794881600eb82cd149a52395889c66f7"
+    "sha256": "2a172f9ffcd41f32463ce525534fbc05e680a0ae9bda88eacfba4ed443844b34"
   },
   "lookup::development": {
     "calls": [
@@ -100,35 +119,52 @@
   },
   "lookup::lookup": {
     "calls": [
+      "ses_inspect_chunk",
+      "ses_inspect_debug_page",
       "ses_inspect_failure",
       "ses_inspect_located",
+      "ses_inspect_next",
+      "ses_inspect_pretty_page",
+      "ses_inspect_ref",
       "ses_inspect_route"
     ],
-    "sha256": "0746963ee60b2a9f93bea0b5ed53949fc71e8349b3d4b6fc5254688dbde60feb"
+    "sha256": "b42bf305902a13d8c703ee45c8448fc0ca5740277fa3094bd6369177f4fd13b0"
   },
   "lookup::mounted_declaration": {
     "calls": [
       "cli_loc_error",
+      "ses_inspect_chunk",
       "ses_inspect_failure",
-      "ses_inspect_mount"
+      "ses_inspect_mount",
+      "ses_inspect_next",
+      "ses_inspect_pretty_page",
+      "ses_inspect_ref"
     ],
-    "sha256": "824d92a1174476509df022247a0825ac5a76a7ba41679a20ed49dc9b0b8e3cad"
+    "sha256": "3540f683eb726c9964b4c762ad8b50022b172d9c612976173c806bb995097625"
   },
   "lookup::inspection": {
     "calls": [
       "ses_inspect_binding",
-      "ses_inspect_failure"
+      "ses_inspect_chunk",
+      "ses_inspect_failure",
+      "ses_inspect_next",
+      "ses_inspect_pretty_page",
+      "ses_inspect_ref"
     ],
-    "sha256": "78d957dbf4ff3a26bf2a07bea65af3d7985f74fdb7a5f505168c5cb68b8d95f9"
+    "sha256": "88377eb71e08f2a92443827b63a20bf568a5e71c39270d03327b7b05f6c2dab0"
   },
   "style::text": {
     "calls": [
-      "ses_inspect_link_status",
+      "ses_inspect_chunk",
+      "ses_inspect_link_plan",
+      "ses_inspect_next",
+      "ses_inspect_pretty_page",
+      "ses_inspect_ref",
       "ses_inspect_trace_error",
       "ses_inspect_visit",
       "ses_style_read"
     ],
-    "sha256": "e253d1bf8b191bf3e72c9cc8c5c13a2ef94f28d090cd55e88a5961b8eb14fa3d"
+    "sha256": "3782ec1b25d991e0291130acfbb56edd1c74f8c88275e34730ec72b6e12c1e4a"
   },
   "style::read_trace": {
     "calls": [
@@ -148,16 +184,23 @@
     "calls": [
       "ses_inspect_board_error",
       "ses_inspect_board_id",
-      "ses_inspect_pretty",
+      "ses_inspect_chunk",
+      "ses_inspect_next",
+      "ses_inspect_pretty_page",
+      "ses_inspect_ref",
       "ses_inspect_start",
       "ses_inspect_studio"
     ],
-    "sha256": "d9fc79da45d35db085486fd584d64bad152ad427ac056d92830fa86b6d280ffe"
+    "sha256": "a92c57f48ac89537dda384f345fe787c9d2bfff6030798ae77b64b0af4a28545"
   },
   "studio_cli::checkpoint": {
     "calls": [
-      "ses_inspect_checkpoint"
+      "ses_inspect_checkpoint",
+      "ses_inspect_chunk",
+      "ses_inspect_next",
+      "ses_inspect_pretty_page",
+      "ses_inspect_ref"
     ],
-    "sha256": "5afcf7e0782cbbe2fc3ea40c8f76c63c68326d0185e25de25ceba6737ad19e8d"
+    "sha256": "bb4ac6ccfb2b6c4ab7671c9b58ac437a4e9ed44818a5035b0a0043d866197bf5"
   }
 }

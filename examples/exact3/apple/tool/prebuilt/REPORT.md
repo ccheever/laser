@@ -11,52 +11,77 @@ production file qualifies for replacement. Shipping Rust stays in place.
 | 3 and 4 | 0 | 0 | No integrated or independent acceptance |
 | Total | 8 | 3,183 | See coverage.csv for the eight paths |
 
+## Changes after Update 7
+
+No row moved up a rung. The full source files still need live providers
+and the complete original test paths. See BLOCKERS.md for the affected
+line counts and repro/ for the six probes.
+
+* prebuilt.rs now gives K the raw Cargo output. K owns the graph
+  traversal, visited set, sorted root and identity rows, membership
+  encoding, environment key selection and ordering. The adapter streams
+  oversized hash inputs. Rust retains discovery of configuration paths,
+  build orchestration, selection map assembly and live publication.
+* prebuilt_local.rs now uses the K holder visitor, encoder and final
+  verification sequence. Rust retains the real file, deadline, lock,
+  ps and catalogue operations. The unmodified test still reads the
+  published bytes through serde. Some invalid typed values can still
+  differ in diagnostic spelling.
+* dev_host.rs now uses K to escape and format invalid commits. The
+  pinned Rust toolchain regenerates the Unicode transition table in
+  the check. Product creation and recursive copying remain in Rust.
+* The test files stayed in Rust. The direct missing-parent seed,
+  recursive copy and two interactive session paths still prevent
+  full replay. The release and development builders are Rust.
+
 ## Checks
 
-The recorded checks ran in stages. The full default script assembles
-the same checks from scratch. A clean uninterrupted run of the full
-script has not been verified. It preserves the failing reference and
-linked suite outputs in evidence.json and exits nonzero on failure.
+The pre-change run on 3214567e is in oracle/baseline.json. It exited
+1 on the existing Swift ceiling failure. The subsequent uninterrupted
+./check.sh exited 0. The comparison requires the same failing test names
+and counts in stock Rust and the linked suite. An incomplete or aborted
+suite fails. Both outputs are preserved in evidence.json.
 
-* Native archive Lean approved 800 of 1,105 sites. The 513-source join
-  approved 17,102 of 26,743 on both native and Wasm. All 340 probes
-  passed on native O3, forced checks with ASan and UBSan, Pilot and
-  Wasm. The joined plan and registry probes passed 404 comparisons
-  each on native and Wasm. These are repeated executions of the same
-  cases. Twenty-four native pack traces matched the original Rust
-  paths, remaining filesystem contents and service calls.
-* The seed 17 sample refused 33 of 36 faults across 12 production
-  files and the stage fixture. The three equivalent changes are
-  explained in mutation-survivors.tsv. Two earlier hook survivors in
-  oracle/hooks-before.tsv were caught by new observations and retested.
-  This sample does not establish full mutation coverage.
-* Original Rust prebuilt tests passed 31 with 4 ignored, including
-  ten device-input tests outside this group. The final linked focused
-  run passed 21 with 4 ignored. The separate SDK run passed all 3
-  key, selector and module-cache cases. The dependent exact-macos
-  library passed 13 with 1 ignored. The resident integration targets
-  passed 3 with 4 ignored in their ordinary run. Counts overlap.
-* All four ignored prebuilt cases passed separately. Three are the SDK
-  checks above. The fourth rebuilt after a scratch Swift change,
-  restored the original host and caught executable corruption. The
-  separate bundle-sharing test passed after stamping the app plans.
-* The separate resident_development_bytes case passed after the
-  simulator catalogue staged all 50 archives. Its resident preparation
-  calls K through the linked overlay. Rust owns the release and
-  development product builders. The two live launches remain ignored.
-* The linked tool library passed 423, failed 1, ignored 43 and
-  filtered 1. The filtered case signals PID 1. The Swift ceiling
-  failure reproduced with the original Rust bodies. The failing
-  output is “Swift has 23066 lines, ceiling 23000; reduce its source”.
-  The full tool, dependent and resident results precede the final
-  ledger change. The pack comparisons, focused and SDK runs use
-  the final overlay.
-* Four repository runs passed the seven budget categories,
-  22 regression tests and issue validation, then printed
-  “LLP references and metadata: spawnSync python3 ETIMEDOUT” and
-  “Gate exceeded its 60-second budget.” Running python3 -B ref-check
-  separately passed 337 documents and 2,475 references with no errors
-  or unchecked references.
+* Lean approved 1,288 of 1,850 sites in the native archive, 3,556 of
+  4,172 in the Wasm replay and 17,377 of 27,161 in both 518-source
+  joined builds. All 541 fixed probes passed on optimized native,
+  ASan plus UBSan, Pilot and Wasm. The joined plan and registry
+  probes passed 404 comparisons on each of native and Wasm. All 24
+  native pack traces matched the reference calls and filesystem.
+* Seed 17 generated 21 million comparisons across 19 entries. Each
+  entry had at least one million. Commit validation, SDK version,
+  observation and link-map processing each ran 1.5 million. The
+  plan generator had 71,278 accepted plans. Counts include related
+  operations on shared inputs. The tests contain no float parameters.
+* Build controls rejected 41 skipped calls and 41 result substitutions
+  across 29 enclosing functions. These source checks run before Rust
+  type checking. An audited digest cannot establish runtime coverage.
+* Of 68 sampled faults, 64 were refused. The four equivalent changes
+  are in mutation-survivors.tsv. The 36 prior samples retain the pin
+  and results of their original run. Each new file received eight
+  faults with two jobs and a fixed Wasm stage first. The sample is
+  bounded. All 11 vendored base files used here match snapshot 007.
+* Stock prebuilt passed 31 with four ignored. The focused linked run
+  passed 21 with four ignored after excluding the ten device-input
+  tests from that subset. All four ignored cases ran separately and
+  passed, including corruption and rebuild. The edited Swift input
+  matched the pin after restoration.
+* The dependent exact-macos library passed 13 with one ignored.
+  Resident targets passed three with four ignored. Separate bundle
+  sharing and byte specimen runs each passed one. Two interactive
+  launches remain ignored. These counts overlap.
+* Stock and linked tool libraries each passed 423, failed one, ignored
+  43 and filtered the single PID 1 signal test. Both failed
+  ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result.
+  The diagnostic was “Swift has 23066 lines, ceiling 23000; reduce its source”.
+  Both suites returned 101. The ceiling and Swift sources remain intact.
+
+## Repository checks
+
+npm run check passed in 54.48 seconds with all seven budget categories,
+22 regression tests, issue validation, 337 LLP documents and 2,475
+references checked. Four earlier runs timed out during reference
+checking. The direct reference check also passed.
 
 ## Earlier failures and corrections
 
@@ -71,7 +96,12 @@ The first pack harness reported “can't find crate for exact_apple_stamp”
 pinned Cargo build. The initial mutation setup reported “the command
 does not pass on the unchanged copy” and seeded nothing. It now uses
 the parent providers in the original checkout and writes to scratch.
-The narrow K join and arena syntax errors are in BLOCKERS.md.
+The narrow K join, nested traversal and arena syntax errors are in
+BLOCKERS.md. During the update the test-only cargo_home entry first
+failed E0061. The adapter now converts that original two-argument
+signature. An ignored array with a trailing comma returned a different
+diagnostic. The new vector in holder.jsonl checks the corrected text.
+See research.md for the interrupted path mutation and clean rerun.
 
 ## Handoff
 
@@ -81,5 +111,7 @@ cases. The next integration step is to supply the resident compile
 and verification handles, then replace the remaining discovery,
 preparation, product and publication paths. The commit-40 benchmark
 has paired samples and memory costs in bench.json and research.md.
-Control noise and missing integrated measurements leave parity open.
+The new costs.json pairs show a holder decode regression of 198.88 ns
+at the median. The graph delta ranged from −68.92 to +10.07 µs.
+The graph comparison and integrated costs remain unresolved.
 The lane forbids reviewers. All three design seats remain open.

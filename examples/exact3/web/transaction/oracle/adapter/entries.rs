@@ -113,12 +113,12 @@
         }).unwrap();
     });
 // tx_lazy wrap_document
-    let mut size=html.len()+4096;
+    let mut size=crate::tx_patch::tx_size(html.len()).ok()?;
     loop {
         let (mut dst,mut tmp,mut path,mut sizes)=(vec![0;size],vec![0;size],vec![0;54],[0;2]);
         match transaction_k::web_transaction_single(html.as_bytes(),!plan.resources.is_empty(),
             plan.router.is_some(),&mut dst,&mut tmp,&mut path,&mut sizes).unwrap(){
-            -1=>{size=size.checked_mul(2).unwrap();continue},
+            -1=>{size=crate::tx_patch::tx_grow(size).ok()?;continue},
             0=>return None,
             1=>{
                 dst.truncate(sizes[0] as usize);
@@ -354,12 +354,12 @@
             u32::try_from(ends.len()/2).unwrap()]);
     }
     let mut sizes=vec![0;plan.derives.len()];
-    let mut cap=4096+text.len();
+    let mut cap=crate::tx_patch::tx_size(text.len()).unwrap();
     loop{
         let mut dst=vec![0;cap];
         let n=transaction_k::web_transaction_prune(&plan.code,&roots,&view.derives,&records,
             &words,&text,&ends,&mut sizes,&mut vec![0;cap],&mut dst).unwrap();
-        if n == -1 {cap=cap.checked_mul(2).unwrap();continue}
+        if n == -1 {cap=crate::tx_patch::tx_grow(cap).unwrap();continue}
         if n==0{return}
         let mut cursor=0usize;
         for (i,len) in sizes.into_iter().enumerate(){
@@ -386,3 +386,14 @@
     let stored=SLOTS[slot].get_or_init(||js.to_owned());
     assert_eq!(stored,js);
     stored.as_str()
+// tx_opt has_virtualized_list
+    let (mut nodes,mut kinds,mut ids)=(Vec::new(),Vec::new(),Vec::new());
+    for node in plan.nodes.iter(){
+        for id in node.bindings.iter(){
+            let binding=plan.binding(id);
+            nodes.push(node.node_type);
+            kinds.push(binding.kind as u8);
+            ids.push(u32::from(binding.id));
+        }
+    }
+    transaction_k::web_transaction_virtualized(&nodes,&kinds,&ids).unwrap()

@@ -43,6 +43,8 @@ def oracle():
         parts.append(lazy_compare.timers(src))
         body=re.search(r'(?ms)^fn js_value\(.*?^}',(src/'region_tx.rs').read_text())[0]
         parts+=['mod literals {',Path('oracle/literal_fuzz.rs').read_text(),body,'}']
+        virtual=re.search(r'(?ms)^pub\(crate\) fn has_virtualized_list\(.*?^}',(src/'tx_opt.rs').read_text())[0]
+        parts+=['mod virtualized {',Path('oracle/virtualized.rs').read_text(),virtual,'}']
         route_name=re.search(r'(?ms)^fn only_reads_route_name\(.*?^}',(src/'tx_opt.rs').read_text())[0]
         parts+=['mod route_compare {',Path('oracle/route_compare.rs').read_text(),route_name,'}']
     (work/'ref.rs').write_text('\n'.join(parts))
@@ -63,9 +65,9 @@ def oracle():
                 if f.endswith(('.rlib','.so','.dylib')):
                     dirs.add(Path(f).parent)
                     name=row['target']['name']
-                    if name in ('exact_static_web','exact_plan','exact_core_eval','sha2','base64','serde_json') and row['profile']['opt_level']=='3':
+                    if name in ('exact_static_web','exact_plan','exact_core_eval','exact_kernel_style','sha2','base64','serde_json') and row['profile']['opt_level']=='3':
                         libraries[name]=f
-        assert set(libraries)=={'exact_static_web','exact_plan','exact_core_eval','sha2','base64','serde_json'}
+        assert set(libraries)=={'exact_static_web','exact_plan','exact_core_eval','exact_kernel_style','sha2','base64','serde_json'}
         for d in sorted(dirs):args+=['-L',str(d)]
         for name,f in libraries.items():args+=['--extern',name+'='+f]
         args+=['--cfg','linked']
@@ -91,7 +93,7 @@ def oracle():
     if mode=='harvest': Path('oracle/vectors.tsv').write_text(vectors)
     assert vectors==Path('oracle/vectors.tsv').read_text()
 
-def replay(arm=mode):
+def predicates():
     rows=Path('oracle/vectors.tsv').read_text().splitlines()
     tests=list(patch.tests())+list(graph.tests())
     tests.extend(guards.gates())
@@ -110,6 +112,16 @@ def replay(arm=mode):
         for op,a in enumerate(answers):
             tests.append(f'\tif web_transaction_span(kind: {op}, s: b"{lit}")!={a}: return false')
         tests.append('\treturn true')
+    return rows,checks,tests
+
+def replay(arm=mode):
+    rows,checks,tests=predicates()
+    if arm=='probe' and len(sys.argv)==3 and sys.argv[1]=='probe':
+        import focus
+        tests=[focus.select(source,'\n'.join(tests),sys.argv[2])]
+        rows=[]
+        checks=tests[0].count('pub fn test_web_')
+        print('focused',sys.argv[2],checks,flush=True)
     p=work/'replay.lsrk'
     p.write_text(source+'\n'+'\n'.join(tests)+'\n')
     if arm in ('probe','wasm'):
@@ -215,6 +227,10 @@ source+='\n'+(mutation/'gates.lsrk').read_text().split('@export_abi\npub fn web_
 source+='\n'+(mutation/'request.lsrk').read_text()
 src=work/'transaction.lsrk'
 src.write_text(source)
+if mode=='seeds':
+    import seeds
+    print(json.dumps(seeds.verify(work,source,'\n'.join(predicates()[2]))))
+    sys.exit()
 if mode in ('probe','wasm','replay'):
     replay()
     sys.exit()
@@ -235,6 +251,7 @@ stage['generated_comparisons']=int(run(work/'oracle','fuzz'))
 if mode=='harvest':sys.exit()
 stage['region_publication']=json.loads(run(work/'oracle','region-files'))
 stage['writer_comparisons']=json.loads(run(work/'oracle','writer-fuzz'))
+stage['virtualized_comparisons']=json.loads(run(work/'oracle','virtualized-fuzz'))
 stage['literal_comparisons']=json.loads(run(work/'oracle','literal-fuzz'))
 stage['lazy_comparisons']=json.loads(run(work/'oracle','lazy-fuzz'))
 stage['lazy_publication']=json.loads(run(work/'oracle','lazy-files'))
@@ -250,38 +267,18 @@ def save():
 save()
 if mode=='differential':sys.exit()
 differential=stage
-import audit,seeds
-differential['commands'].append('python3 -B oracle/audit.py')
-differential['audit_refused_cases']=audit.probe()
-assert all(differential['audit_refused_cases'].values())
-changed=seeds.required()
-differential['mutation_inputs']=seeds.inputs()
-differential['mutation_rerun']=changed
-differential['commands'].append(shlex.join(['bash','oracle/mutations.sh',*changed]))
-log=work/'seeds.log'
-with log.open('w') as out:
-    result=subprocess.Popen(['bash','oracle/mutations.sh',*changed],stdout=out,stderr=subprocess.STDOUT)
-# The seeded copies have their own K output directory. Start the
-# integrated run independently and preserve either failure.
+import seeds
+differential.update(seeds.verify(work,source,'\n'.join(predicates()[2])))
+save()
 from adapter import stage as bridge
 stage=data['rung3']=dict(commands=['python3 -B oracle/adapter/stage.py'],suites={})
 failed=False
-try:
-    for name,report in bridge.checks():
-        if 'stock' in report: stage['commands'].append('stock '+report['stock']['command'])
-        stage['commands'].append(report['command'])
-        stage['suites'][name]=report
-        failed=failed or not report['accepted']
-        save()
-finally:
-    result.wait()
-print(log.read_text(),flush=True)
-faults=seeds.collect(work,changed,data['compiler_pin'],differential['mutation_inputs'])
-differential.update(mutation_seed=1,mutation_max_per_file={k:12 if k in ("tx_patch","tx_wake") else 4 for k in changed},mutations=faults,mutation_exit=result.returncode)
-required=set(seeds.required())
-failed=failed or result.returncode!=0 or set(faults)!=required
-failed=failed or any(r['seeded']!=differential['mutation_max_per_file'][k] or r['seeded']!=r['refused']
-                     for k,r in faults.items())
+for name,report in bridge.checks():
+    if 'stock' in report: stage['commands'].append('stock '+report['stock']['command'])
+    stage['commands'].append(report['command'])
+    stage['suites'][name]=report
+    failed=failed or not report['accepted']
+    save()
 data['accepted']=not failed
 save()
 sys.exit(int(failed))

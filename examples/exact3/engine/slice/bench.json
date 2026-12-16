@@ -12,7 +12,7 @@
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "base": "5 files match 007, copied 0",
-  "sha256": "e25ef40dc45ef0408afa3e2a73b3298f79eb5a4c27ff3b7f4305fe6ae891dea7",
+  "sha256": "e5d0c4bd897e3d9f0f95a77ca536e8c51fdeb196efe742ca7eeac8bc9a5a6696",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --target=native64 --json",
@@ -22,11 +22,11 @@
       "$CARGO_TARGET_DIR/exact3-proofs/slice/unicode"
     ],
     "native64": {
-      "approved": 955,
+      "approved": 962,
       "residual": 680
     },
     "wasm32": {
-      "approved": 955,
+      "approved": 962,
       "residual": 680
     }
   },
@@ -41,27 +41,27 @@
     "rust": {
       "max_rss_bytes": 1966080,
       "samples": [
-        "356417"
+        "417708"
       ]
     },
     "k": {
       "max_rss_bytes": 1982464,
       "samples": [
-        "11263125"
+        "2789041"
       ]
     },
     "paired": {
       "max_rss_bytes": 1982464,
       "samples": [
-        "322792 2680917",
-        "395833 3938250",
-        "321541 5349500",
-        "346500 2798209",
-        "346500 2664333",
-        "346208 2694708",
-        "352875 2669125",
-        "346209 2759125",
-        "346208 2667917"
+        "362500 2794458",
+        "361542 2790083",
+        "361209 2804250",
+        "486417 2661250",
+        "486166 2595125",
+        "383459 2595542",
+        "383292 2682667",
+        "368792 2771083",
+        "361250 2845834"
       ]
     }
   }

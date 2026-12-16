@@ -32,7 +32,7 @@
                 5=>std::thread::sleep(Duration::from_nanos(j[5])),
                 6=>return Ok(host.exists() as u32),
                 7=>match fs::read(&holder){
-                    Ok(raw)=>owner=Some(serde_json::from_slice(&raw).map_err(|e|
+                    Ok(raw)=>owner=Some(k_owner(&raw).map_err(|e|
                         format!("prebuilt host {key} has an unreadable builder identity: {e}; check its .{HOST_BUILD_MARKER} entry"))?),
                     Err(e) if e.kind()==std::io::ErrorKind::NotFound=>return Ok(1),
                     Err(e)=>return Err(unavailable(e)),
@@ -41,9 +41,7 @@
                 9=>{
                     let pid=std::process::id();
                     let process=process_identity(pid)?.ok_or("cannot identify the host builder; check ps")?;
-                    record.resize(64+6*process.len(),0);
-                    let n=k::at_prebuilt_holder(pid,process.as_bytes(),&mut record).unwrap();
-                    record.truncate(n.try_into().unwrap());
+                    record=k_record(pid,&process)?;
                     owner=Some(BuilderIdentity{pid,process});
                 }
                 10=>match fs::remove_dir_all(&pending){

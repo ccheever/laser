@@ -18,7 +18,11 @@ target=Path(os.environ["CARGO_TARGET_DIR"])
 groups=json.loads(Path("joined.json").read_text())["groups"]
 if "host_edits" not in groups:
     groups.insert(groups.index("editing")+1,"host_edits")
-report=dict(groups=groups,compiler=os.environ["K_PIN"])
+# A group that does not import host_edits can be left out while its own
+# assembly conflict is open. The exclusion is recorded in the report.
+excluded=[g for g in os.environ.get("JOIN_EXCLUDE","").split(",") if g]
+groups=[g for g in groups if g not in excluded]
+report=dict(groups=groups,excluded=excluded,compiler=os.environ["K_PIN"])
 with tempfile.TemporaryDirectory(dir=target) as tmp:
     root,report["scratch_providers"]=workspace(here,tmp)
     os.chdir(root)

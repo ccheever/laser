@@ -325,7 +325,7 @@ pub fn test_doc_field_bounds() -> bool:
 @export_abi
 pub fn test_doc_serde_keys() -> bool:
   facets no_gc, fuel
-  if doc_arity(5)!=0 or doc_arity(6)!=4 or doc_arity(7)!=4: return false
+  if doc_arity(4)!=0 or doc_arity(5)!=4 or doc_arity(6)!=4 or doc_arity(7)!=4: return false
   if doc_arity(11)!=1 or doc_arity(12)!=2 or doc_arity(13)!=4 or doc_arity(14)!=0: return false
   if doc_variant(kind: 7,index: 3)!=3 or doc_variant(kind: 13,index: 0)!=0: return false
   if doc_variant(kind: 7,index: 4)!=DOC_BAD or doc_variant(kind: 6,index: 0)!=DOC_BAD: return false
@@ -344,7 +344,7 @@ pub fn test_doc_serde_steps() -> bool:
   var cell: FixedArray[u32,1]=fixed_new()
   let seen=cell.as_mut_slice()
   if doc_fields(kind: 6,event: 0,index: 0,edit seen: seen.take_mut(0))!=DOC_BAD: return false
-  if doc_fields(kind: 5,event: 0,index: 0,edit seen:)!=DOC_BAD: return false
+  if doc_fields(kind: 4,event: 0,index: 0,edit seen:)!=DOC_BAD: return false
   if doc_fields(kind: 7,event: 0,index: 0,edit seen:)!=DOC_BAD: return false
   if doc_fields(kind: 13,event: 0,index: 0,edit seen:)!=DOC_BAD: return false
   if doc_fields(kind: 6,event: 3,index: 0,edit seen:)!=DOC_BAD: return false
@@ -364,7 +364,7 @@ pub fn test_doc_serde_expected() -> bool:
   facets no_gc, fuel
   var bytes: FixedArray[u8,96]=fixed_new()
   let dst=bytes.as_mut_slice()
-  if doc_serde_expect(kind: 5,sequence: false,edit dst:)!=DOC_BAD: return false
+  if doc_serde_expect(kind: 4,sequence: false,edit dst:)!=DOC_BAD: return false
   if doc_serde_expect(kind: 13,sequence: false,edit dst:)!=24 or not dst.eq_at(0,b"enum FileProtectionClass"): return false
   if doc_serde_expect(kind: 6,sequence: false,edit dst:)!=24 or not dst.eq_at(0,b"struct KeptDocumentEntry"): return false
   let expected: Slice[u8]=b"struct FileStoragePolicy with 2 elements"
@@ -406,3 +406,132 @@ pub fn test_doc_frame_selection() -> bool:
   s[0]=0
   s[2]=2
   return doc_frame(state: s,kinds:,room: 1)==2
+
+@export_abi
+pub fn test_doc_parts_schema() -> bool:
+  facets no_gc, fuel
+  var cell: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,32]=fixed_new()
+  if doc_key(kind: 5,key: b"version")!=0 or doc_key(kind: 5,key: b"next_number")!=1: return false
+  if doc_key(kind: 5,key: b"entries")!=2 or doc_key(kind: 5,key: b"sha256")!=3: return false
+  if doc_key(kind: 5,key: b"entry")!=DOC_BAD: return false
+  if doc_fields(kind: 5,event: 0,index: 2,edit seen: cell.as_mut_slice())!=2: return false
+  if doc_fields(kind: 5,event: 0,index: 2,edit seen: cell.as_mut_slice())!=7: return false
+  let n=doc_serde_expect(kind: 5,sequence: false,edit dst: dst.as_mut_slice())
+  return n==24 and dst.as_slice().eq_at(0,b"struct PersistedManifest")
+
+@export_abi
+pub fn test_doc_parts_space() -> bool:
+  facets no_gc, fuel
+  var cell: FixedArray[u32,1]=fixed_new()
+  var buf: FixedArray[u8,32]=fixed_new()
+  let state=cell.as_mut_slice()
+  let dst=buf.as_mut_slice()
+  if doc_manifest_part(edit state: state.take_mut(0),s: b"",edit dst:)!=DOC_BAD: return false
+  if doc_manifest_part(edit state:,s: b" ",edit dst: dst.take_mut(0))!=DOC_BAD: return false
+  if doc_manifest_part(edit state:,s: b" ",edit dst: dst.take_mut(1))!=1 or state[0]!=3: return false
+  if doc_manifest_part(edit state:,s: b" \t\n\r",edit dst:)!=0 or state[0]!=3: return false
+  let input: Slice[u8]=b"1  2\t \r3\n \t4\r 5"
+  if doc_manifest_part(edit state:,s: input,edit dst:)!=9 or state[0]!=0: return false
+  if not dst.eq_at(0,b"1 2\t3\n4\r5"): return false
+  if doc_manifest_part(edit state:,s: b"\"  \\",edit dst:)!=4 or state[0]!=2: return false
+  if not dst.eq_at(0,b"\"  \\"): return false
+  if doc_manifest_part(edit state:,s: b"\"  ",edit dst:)!=3 or state[0]!=1: return false
+  if doc_manifest_part(edit state:,s: b"\\\\\"  ]",edit dst:)!=5 or state[0]!=0: return false
+  return dst.eq_at(0,b"\\\\\" ]")
+
+@export_abi
+pub fn test_doc_parts_hash() -> bool:
+  facets no_gc, fuel
+  var hash: FixedArray[u32,26]=fixed_new()
+  var bytes: FixedArray[u8,64]=fixed_new()
+  let h=hash.as_mut_slice()
+  let hex=bytes.as_mut_slice()
+  let expected: Slice[u8]=b"3d254466b3f938eb2185fab67095d82ea10c0c6d8c538490c97c156ef03e90c9"
+  if doc_hash_begin(next: 1,edit h: h.take_mut(25)): return false
+  if doc_hash_part(edit h: h.take_mut(25),s: b"[]"): return false
+  if doc_hash_end(edit h: h.take_mut(25),version: 1,supplied: expected,edit hex:): return false
+  for i in 0..<6:
+    if not doc_hash_begin(next: 1,edit h:): return false
+    if not doc_hash_part(edit h:,s: b"[") or not doc_hash_part(edit h:,s: b"]"): return false
+    if i==0:
+      if not doc_hash_end(edit h:,version: 1,supplied: expected,edit hex:): return false
+    else if i==1:
+      if doc_hash_end(edit h:,version: 1,supplied: expected,edit hex: hex.take_mut(63)): return false
+    else if i==2:
+      if doc_hash_end(edit h:,version: 1,supplied: expected.take(63),edit hex:): return false
+    else if i==3:
+      if doc_hash_end(edit h:,version: 2,supplied: expected,edit hex:): return false
+    else if i==4:
+      if doc_hash_end(edit h:,version: 0,supplied: expected,edit hex:): return false
+    else:
+      if doc_hash_end(edit h:,version: 1,supplied: b"4d254466b3f938eb2185fab67095d82ea10c0c6d8c538490c97c156ef03e90c9",edit hex:): return false
+  return base_compare(a: hex,b: expected)==0
+
+@export_abi
+pub fn test_doc_parts_pages() -> bool:
+  facets no_gc, fuel
+  var table: FixedArray[u64,9]=fixed_new()
+  var raw: FixedArray[u64,3]=fixed_new()
+  raw[0]=7
+  raw[1]=3
+  raw[2]=7
+  let index=table.as_mut_slice()
+  let keys=raw.as_slice()
+  if doc_pages(next: 1,keys: keys.take(0),edit index: index.take_mut(2)): return false
+  if not doc_pages(next: 1,keys: keys.take(0),edit index: index.take_mut(3)): return false
+  if index[0]!=1 or index[1]!=0 or index[2]!=0: return false
+  if doc_pages(next: 9,keys:,edit index: index.take_mut(8)): return false
+  if not doc_pages(next: 9,keys:,edit index:): return false
+  if index[0]!=9 or index[1]!=2 or index[2]!=0: return false
+  if index[3]!=3 or index[4]!=2 or index[5]!=7 or index[6]!=3: return false
+  return doc_get(index:,number: 7)==3 and doc_get(index:,number: 0)==0
+
+@export_abi
+pub fn test_doc_parts_literal() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,8]=fixed_new()
+  let n=doc_manifest_part(edit state: state.as_mut_slice(),s: b"\"x\"  0",edit dst: dst.as_mut_slice())
+  return state[0]==0 and n==5 and dst.as_slice().eq_at(0,b"\"x\" 0")
+
+@export_abi
+pub fn test_doc_rollover() -> bool:
+  facets no_gc, fuel
+  var table: FixedArray[u64,7]=fixed_new()
+  var data: FixedArray[u8,256]=fixed_new()
+  var text: FixedArray[u8,64]=fixed_new()
+  let index=table.as_mut_slice()
+  let blob=data.as_mut_slice()
+  let url=text.as_mut_slice()
+  index[0]=0xffffffffffffffff
+  index[2]=256
+  if doc_keep_mode(edit index:,edit blob:,name: b"x",rw: true,kind: 0,a: 1,b: 2,id: b"",edit url:,wrap: false,paged: true)!=0x500000000: return false
+  if index[0]!=0xffffffffffffffff or index[1]!=0 or index[2]!=256: return false
+  if doc_keep_mode(edit index:,edit blob:,name: b"x",rw: true,kind: 0,a: 1,b: 2,id: b"",edit url:,wrap: true,paged: false)!=0x400000000: return false
+  if doc_keep_mode(edit index:,edit blob:,name: b"x",rw: true,kind: 0,a: 1,b: 2,id: b"",edit url:,wrap: true,paged: true)!=27: return false
+  if index[0]!=0 or not url.eq_at(0,b"doc:/18446744073709551615/x"): return false
+  if doc_view_change(index:,previous: 0)!=0x100000000: return false
+  if doc_keep_mode(edit index:,edit blob:,name: b"z",rw: false,kind: 0,a: 2,b: 3,id: b"",edit url:,wrap: false,paged: true)!=8: return false
+  if index[0]!=1 or not url.eq_at(0,b"doc:/0/z"): return false
+  return doc_view_change(index:,previous: 1)==0x100000000 and doc_count(index)==2
+
+@export_abi
+pub fn test_doc_open_complete() -> bool:
+  facets no_gc, fuel
+  var table: FixedArray[u64,5]=fixed_new()
+  var data: FixedArray[u8,96]=fixed_new()
+  var scratch: FixedArray[u8,128]=fixed_new()
+  let index=table.as_mut_slice()
+  let blob=data.as_mut_slice()
+  let text=scratch.as_mut_slice()
+  let good: Slice[u8]=b"[1,1,[],\"3d254466b3f938eb2185fab67095d82ea10c0c6d8c538490c97c156ef03e90c9\"]\n "
+  if doc_open(exists: true,s: good,edit index:,edit blob:,edit text:)!=0: return false
+  if doc_open(exists: true,s: b"[1,1,[],\"\"]",edit index:,edit blob:,edit text:)!=2: return false
+  if doc_open(exists: true,s: b"[2,1,[],\"3d254466b3f938eb2185fab67095d82ea10c0c6d8c538490c97c156ef03e90c9\"]",edit index:,edit blob:,edit text:)!=2: return false
+  if doc_open(exists: true,s: b"[1,1,[],\"4d254466b3f938eb2185fab67095d82ea10c0c6d8c538490c97c156ef03e90c9\"]",edit index:,edit blob:,edit text:)!=2: return false
+  if doc_open(exists: true,s: b"[1,1,[],\"\"]x",edit index:,edit blob:,edit text:)!=1: return false
+  if doc_open(exists: true,s: b"{\"version\":1,\"next_number\":1,\"entries\":[],\"sha256\":\"\",\"unknown\":?}",edit index:,edit blob:,edit text:)!=1: return false
+  if doc_open(exists: true,s: b"{\"version\":1,\"next_number\":1,\"entries\":[],\"sha256\":\"\",\"unknown\":\"\xff\"}",edit index:,edit blob:,edit text:)!=1: return false
+  if not doc_insert(edit index:,number: 3,p: 4,n: 2): return false
+  return doc_at(index:,i: 0)==0x400000002 and doc_at(index:,i: 1)==0

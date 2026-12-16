@@ -1374,7 +1374,8 @@
       "witnesses_sha256": "4061a5ab13832ee7dfd27ef552b0e3c815c8b6246d648edd7deb2c871ddf685b",
       "targeted_assertions": 63,
       "mutation_inputs_sha256": "ee370466f2d873f2b38e8b1ce930b2232f957b241ac9178e48e2523e0b236b17",
-      "mutation_commands_sha256": "2de3a403c0beba64b7d38fef7d2a77f43833428a1f3b35929ad45246f941f05a"
+      "mutation_commands_sha256": "2de3a403c0beba64b7d38fef7d2a77f43833428a1f3b35929ad45246f941f05a",
+      "cached_mutations": 107
     },
     "3": {
       "commands": [],

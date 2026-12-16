@@ -1,0 +1,76 @@
+pub fn test_ses_driver_big() -> bool:
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=8
+	var dst: FixedArray[u8,8]=fixed_new()
+	let names=SesDriverNames(used: 8,count: 1,loaded: 1)
+	return ses_driver_suggest(names:,target: b"abcdefgh",bytes: b"Abcdefgh",ends: ends.as_slice(),edit dst: dst.as_mut_slice())==8
+
+pub fn test_ses_driver_order() -> bool:
+	if ses_driver_order(a: b"A",b: b"a",fold: true)!=0: return false
+	if ses_driver_order(a: b"A",b: b"a",fold: false)!= -1: return false
+	if ses_driver_order(a: b"za",b: b"Yz",fold: true)!=1: return false
+	if ses_driver_order(a: b"z",b: b"za",fold: false)!= -1: return false
+	if ses_driver_order(a: b"za",b: b"z",fold: true)!=1: return false
+	if ses_driver_scalars(s: b"\xc3\xa9a")!=2: return false
+	if ses_driver_scalars(s: b"\xff")!=0xffffffffffffffff: return false
+	return ses_driver_scalars(s: b"")==0
+
+pub fn test_ses_driver_rows() -> bool:
+	var r=SesDriverRow(rows: 0,diag: 0,left: 0,column: 0,next: 0)
+	var a: FixedArray[u64,2]=fixed_new()
+	var b: FixedArray[u64,1]=fixed_new()
+	let x=b"\xc3\xa9A"
+	if ses_driver_row(edit r:,a: x,at: 3,first: true,b: b"a",edit costs: b.as_mut_slice())!=0: return false
+	if ses_driver_row(edit r:,a: x,at: 0,first: true,b: x,edit costs: b.as_mut_slice())!=0: return false
+	if ses_driver_row(edit r:,a: b"\xff",at: 0,first: true,b: x.take(2),edit costs: a.as_mut_slice())!=0: return false
+	if ses_driver_row(edit r:,a: x,at: 0,first: true,b: x.take(2),edit costs: a.as_mut_slice())!=2: return false
+	if r.left!=0 or r.rows!=1 or r.column!=1 or a[0]!=0: return false
+	if ses_driver_row(edit r:,a: x,at: 0,first: false,b: b"a",edit costs: b.as_mut_slice())!=2: return false
+	if r.left!=1 or r.column!=2 or b[0]!=1: return false
+	if ses_driver_row(edit r:,a: x,at: 2,first: true,b: x.take(2),edit costs: a.as_mut_slice())!=3: return false
+	if a[0]!=1 or r.left!=1 or r.diag!=0: return false
+	if ses_driver_row(edit r:,a: x,at: 2,first: false,b: b"a",edit costs: b.as_mut_slice())!=3: return false
+	if r.left!=0 or r.rows!=2 or r.column!=2 or b[0]!=0: return false
+	r.rows=4294967295
+	if ses_driver_row(edit r:,a: x,at: 0,first: true,b: b"",edit costs: b.as_mut_slice())!=2 or r.left!=4294967296: return false
+	return ses_driver_row(edit r:,a: x,at: 0,first: true,b: b"\xff",edit costs: b.as_mut_slice())==0
+
+pub fn test_ses_driver_picking() -> bool:
+	var rank=SesDriverRank(found: 0,special: 0,distance: 0)
+	if ses_driver_pick(edit rank:,chars: 1,columns: 1073741823,same: false,folded: false,earlier: true,ready: false,distance: 0)!=0: return false
+	if ses_driver_pick(edit rank:,chars: 4294967296,columns: 1,same: false,folded: false,earlier: true,ready: false,distance: 0)!=0: return false
+	if ses_driver_pick(edit rank:,chars: 1,columns: 3,same: false,folded: false,earlier: true,ready: false,distance: 0)!=2: return false
+	if ses_driver_pick(edit rank:,chars: 3,columns: 1,same: false,folded: false,earlier: true,ready: true,distance: 3)!=0: return false
+	if ses_driver_pick(edit rank:,chars: 3,columns: 1,same: false,folded: false,earlier: true,ready: true,distance: 2)!=1: return false
+	if rank.distance!=2 or rank.found!=1 or rank.special!=0: return false
+	if ses_driver_pick(edit rank:,chars: 3,columns: 1,same: false,folded: false,earlier: false,ready: true,distance: 2)!=0: return false
+	if ses_driver_pick(edit rank:,chars: 3,columns: 1,same: false,folded: false,earlier: true,ready: true,distance: 2)!=1: return false
+	if ses_driver_pick(edit rank:,chars: 3,columns: 3,same: true,folded: true,earlier: false,ready: false,distance: 4)!=1: return false
+	if rank.distance!=0 or rank.special!=0: return false
+	if ses_driver_pick(edit rank:,chars: 3,columns: 3,same: false,folded: true,earlier: false,ready: false,distance: 4)!=1: return false
+	if rank.special!=1: return false
+	if ses_driver_pick(edit rank:,chars: 3,columns: 3,same: true,folded: true,earlier: true,ready: false,distance: 0)!=0: return false
+	rank.found=0
+	rank.special=0
+	return ses_driver_pick(edit rank:,chars: 9,columns: 12,same: false,folded: false,earlier: true,ready: true,distance: 3)==1
+
+pub fn test_ses_driver_edits() -> bool:
+	if ses_driver_distance(a: b"ax",b: b"a")!=1: return false
+	if ses_driver_distance(a: b"a",b: b"ax")!=1: return false
+	if ses_driver_distance(a: b"abc",b: b"xyz")!=3: return false
+	if ses_driver_distance(a: b"abc",b: b"ABC")!=0: return false
+	var r=SesDriverRow(rows: 0,diag: 0,left: 0,column: 0,next: 0)
+	var costs: FixedArray[u64,2]=fixed_new()
+	if ses_driver_row(edit r:,a: b"x",at: 0,first: true,b: b"a",edit costs: costs.as_mut_slice())!=1 or r.left!=1: return false
+	return costs[0]==1
+
+pub fn test_ses_driver_zero_words() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	if ses_driver_hint(target: b"\xff",ids: b"",ends: ends.as_slice().take(0))!=0xffffffff: return false
+	if ses_driver_hint(target: b"",ids: b"",ends: ends.as_slice().take(0))!=0: return false
+	if ses_driver_join(data: b"",ends: ends.as_slice(),sep: b",",quote: b"",suffix: b"!",edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b",!"): return false
+	ends[0]=1
+	if ses_driver_join(data: b"a",ends: ends.as_slice(),sep: b",",quote: b"",suffix: b"!",edit dst: dst.as_mut_slice())!= -2: return false
+	return ses_driver_join(data: b"",ends: ends.as_slice(),sep: b",",quote: b"",suffix: b"!",edit dst: dst.as_mut_slice())== -2

@@ -596,8 +596,10 @@ so no integrated path or timing exists. The scope path has no Rust
 counterpart and only the K clients test it. Render and
 first_difference are not wrapped. Declarations come from the wire
 form, so they are bounded by its nesting limit of 64 and its
-refusal of repeated tags. The word request is an upper bound (eight
-words per wire byte), not an exact size.
+refusal of repeated tags. The word request was an upper bound (eight
+words per wire byte). After the audit (F3, E27) it is a header plus
+eight words per node the decode reaches, counted by a pass that
+stores nothing.
 
 ## Shared interfaces for game/render-core (STEER, 2026-12-15)
 

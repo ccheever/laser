@@ -9,7 +9,7 @@ from pathlib import Path
 @lru_cache(maxsize=1)
 def snapshot():
     raw = gzip.decompress(Path('oracle/sizing-sample-42c0827ad8.json.gz').read_bytes())
-    assert hashlib.sha256(raw).hexdigest() == 'b73be7e6ff0cb9d829a0f442e7130bc549d53334bd42d72d001bf161134162d3'
+    assert hashlib.sha256(raw).hexdigest() == 'ca2ed6b6eeac97cc9b6a34710bc0b01337716e68dc60bd105c03438bdbb3c9b0'
     return json.loads(raw)
 
 

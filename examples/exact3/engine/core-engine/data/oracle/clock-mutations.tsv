@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-clock.lsrk	3	1	!=	==	refused	2	return data or (selection&262145)!=0
+clock.lsrk	3	1	!=	==	refused	1	return data or (selection&262145)!=0
+clock.lsrk	8	1	!=	==	refused	1	if a>b or b!=b: return a
+clock.lsrk	9	1	ordered and a==b	true	refused	1	if ordered and a==b: return f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
 clock.lsrk	13	1	<	<=	refused	1	if a<b or b!=b: return a
-clock.lsrk	14	1	and	or	refused	2	if ordered and a==b: return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
-clock.lsrk	14	1	ordered and a==b	true	refused	2	if ordered and a==b: return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
-clock.lsrk	20	1	not by and live	true	refused	2	if not by and live: return -1.0
-clock.lsrk	22	1	by	false	refused	2	if by: end=now+delta
-clock.lsrk	22	1	by	true	refused	2	if by: end=now+delta
-clock.lsrk	23	1	(f64_to_bits(end)&0x7fffffffffffffff)>=0x7ff0000000000000	false	refused	1	if (f64_to_bits(end)&0x7fffffffffffffff)>=0x7ff0000000000000: return -1.0
-clock.lsrk	23	1	>=	>	refused	2	if (f64_to_bits(end)&0x7fffffffffffffff)>=0x7ff0000000000000: return -1.0
-clock.lsrk	24	1	end<now or end>CE_STATE_MAX_CLOCK	true	refused	2	if end<now or end>CE_STATE_MAX_CLOCK: return -1.0
-clock.lsrk	35	1	uncaptured and not selected and due>=2	true	refused	2	if uncaptured and not selected and due>=2: return false
-clock.lsrk	35	1	and	or	refused	2	if uncaptured and not selected and due>=2: return false
-clock.lsrk	35	1	false	true	refused	2	if uncaptured and not selected and due>=2: return false
-clock.lsrk	59	1	sampled	true	refused	2	if sampled: return sample
-clock.lsrk	66	1	batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED	false	refused	2	if batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED: return 2
-clock.lsrk	66	1	or	and	refused	2	if batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED: return 2
-clock.lsrk	66	1	<	<=	refused	2	if batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED: return 2
-clock.lsrk	66	1	>	>=	refused	1	if batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED: return 2
-clock.lsrk	66	1	>	>=	refused	2	if batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED: return 2
-clock.lsrk	67	1	verdict!=EA_ACCEPTED	true	refused	2	if verdict!=EA_ACCEPTED:
-clock.lsrk	67	1	verdict!=EA_ACCEPTED	false	refused	2	if verdict!=EA_ACCEPTED:
-clock.lsrk	68	1	due==2	false	refused	2	if due==2: batch[1]=1
-clock.lsrk	68	1	due==2	true	refused	1	if due==2: batch[1]=1
-clock.lsrk	69	1	batch[0]==EA_ACCEPTED	true	refused	1	if batch[0]==EA_ACCEPTED: batch[0]=verdict
-clock.lsrk	71	1	routed	true	refused	2	if routed: batch[2]=1
-clock.lsrk	77	1	batch.len<4	false	refused	2	if batch.len<4: return 0xffffffff
-clock.lsrk	77	1	<	<=	refused	2	if batch.len<4: return 0xffffffff
-clock.lsrk	79	1	==	!=	refused	2	if not completed and result==EA_ACCEPTED: result=EA_COMMIT_REFUSED
-clock.lsrk	79	1	and	or	refused	2	if not completed and result==EA_ACCEPTED: result=EA_COMMIT_REFUSED
-clock.lsrk	80	1	!=	==	refused	1	if not completed or batch[1]!=0: result=result|256
-clock.lsrk	80	1	not completed or batch[1]!=0	false	refused	2	if not completed or batch[1]!=0: result=result|256
-clock.lsrk	87	1	times.len<3 or (live and samples<2)	false	refused	1	if times.len<3 or (live and samples<2): return EA_STALE_GENERATION
-clock.lsrk	87	1	or	and	refused	1	if times.len<3 or (live and samples<2): return EA_STALE_GENERATION
-clock.lsrk	87	1	<	<=	refused	2	if times.len<3 or (live and samples<2): return EA_STALE_GENERATION
-clock.lsrk	87	1	and	or	refused	2	if times.len<3 or (live and samples<2): return EA_STALE_GENERATION
-clock.lsrk	87	1	<	<=	refused	2	if times.len<3 or (live and samples<2): return EA_STALE_GENERATION
-clock.lsrk	101	1	!=	==	refused	2	if present!=scheduled or (present and expected!=at_ms): return EA_STALE_GENERATION
-clock.lsrk	101	1	present!=scheduled or (present and expected!=at_ms)	false	refused	2	if present!=scheduled or (present and expected!=at_ms): return EA_STALE_GENERATION
-clock.lsrk	106	1	and	or	refused	2	return at_ms<=cutoff and due>=2 and due<=4
-clock.lsrk	106	1	<=	<	refused	2	return at_ms<=cutoff and due>=2 and due<=4
+clock.lsrk	14	1	and	or	refused	1	if ordered and a==b: return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
+clock.lsrk	21	1	not by and live	true	refused	1	if not by and live: return false
+clock.lsrk	21	1	false	true	refused	1	if not by and live: return false
+clock.lsrk	24	1	(f64_to_bits(end)&0x7fffffffffffffff)>=0x7ff0000000000000	true	refused	1	if (f64_to_bits(end)&0x7fffffffffffffff)>=0x7ff0000000000000: return false
+clock.lsrk	24	1	>=	>	refused	1	if (f64_to_bits(end)&0x7fffffffffffffff)>=0x7ff0000000000000: return false
+clock.lsrk	25	1	end<now or end>CE_STATE_MAX_CLOCK	false	refused	1	if end<now or end>CE_STATE_MAX_CLOCK: return false
+clock.lsrk	25	1	end<now or end>CE_STATE_MAX_CLOCK	true	refused	1	if end<now or end>CE_STATE_MAX_CLOCK: return false
+clock.lsrk	27	1	true	false	refused	1	return true
+clock.lsrk	32	1	at_ms>through	true	refused	1	if at_ms>through: return false
+clock.lsrk	38	1	and	or	refused	1	if uncaptured and not selected and due>=2: return false
+clock.lsrk	38	1	and	or	refused	1	if uncaptured and not selected and due>=2: return false
+clock.lsrk	48	1	live	false	refused	1	if live: return ce_data_min(a: end,b: sample,ordered:)
+clock.lsrk	62	1	sampled	false	refused	1	if sampled: return sample
+clock.lsrk	62	1	sampled	true	refused	1	if sampled: return sample
+clock.lsrk	69	1	<	<=	refused	1	if batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED: return 2
+clock.lsrk	69	1	batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED	false	refused	1	if batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED: return 2
+clock.lsrk	69	1	>	>=	refused	1	if batch.len<4 or due>4 or verdict>EA_REPLY_REFUSED: return 2
+clock.lsrk	70	1	verdict!=EA_ACCEPTED	true	refused	1	if verdict!=EA_ACCEPTED:
+clock.lsrk	71	1	due==2	true	refused	1	if due==2: batch[1]=1
+clock.lsrk	72	1	batch[0]==EA_ACCEPTED	true	refused	1	if batch[0]==EA_ACCEPTED: batch[0]=verdict
+clock.lsrk	74	1	routed	false	refused	1	if routed: batch[2]=1
+clock.lsrk	80	1	<	<=	refused	1	if batch.len<4: return 0xffffffff
+clock.lsrk	82	1	==	!=	refused	1	if not completed and result==EA_ACCEPTED: result=EA_COMMIT_REFUSED
+clock.lsrk	82	1	and	or	refused	1	if not completed and result==EA_ACCEPTED: result=EA_COMMIT_REFUSED
+clock.lsrk	83	1	or	and	refused	1	if not completed or batch[1]!=0: result=result|256
+clock.lsrk	83	1	!=	==	refused	1	if not completed or batch[1]!=0: result=result|256
+clock.lsrk	90	1	and	or	refused	1	if times.len<3 or (live and samples<2): return EA_STALE_GENERATION
+clock.lsrk	90	1	times.len<3 or (live and samples<2)	true	refused	1	if times.len<3 or (live and samples<2): return EA_STALE_GENERATION
+clock.lsrk	90	1	<	<=	refused	1	if times.len<3 or (live and samples<2): return EA_STALE_GENERATION
+clock.lsrk	91	1	live	false	refused	1	if live:
+clock.lsrk	104	1	present!=scheduled or (present and expected!=at_ms)	false	refused	1	if present!=scheduled or (present and expected!=at_ms): return EA_STALE_GENERATION
+clock.lsrk	104	1	!=	==	refused	1	if present!=scheduled or (present and expected!=at_ms): return EA_STALE_GENERATION
+clock.lsrk	104	1	present!=scheduled or (present and expected!=at_ms)	true	refused	1	if present!=scheduled or (present and expected!=at_ms): return EA_STALE_GENERATION
+clock.lsrk	104	1	and	or	refused	1	if present!=scheduled or (present and expected!=at_ms): return EA_STALE_GENERATION
+clock.lsrk	109	1	<=	<	refused	1	return at_ms<=cutoff and due>=2 and due<=4
+clock.lsrk	109	1	and	or	refused	1	return at_ms<=cutoff and due>=2 and due<=4

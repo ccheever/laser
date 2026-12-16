@@ -1,0 +1,9 @@
+from "apple.lsrk" import AppleTarget, AppleSpan
+
+// Outer, displayed target, private event body, and nested shown layers.
+pub record AimEnvelope:
+	shown: bool
+	session: u64
+	generation: u64
+	target: AppleTarget
+	layers: AppleSpan

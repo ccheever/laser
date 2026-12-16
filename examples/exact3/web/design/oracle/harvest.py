@@ -9,7 +9,7 @@ def harvest():
     (work/'private.rs').write_text(tokens[tokens.index('pub(crate) fn retained'):tokens.index('type StoredScripts')])
     (work/'methods.rs').write_text(tokens[:tokens.index('#[derive(Clone)]\nstruct Shape')]+tokens[tokens.index('fn with_dial_range('):tokens.index('#[cfg(test)]\n#[test]')])
     shutil.copyfile(root/'oracle/adapter/verdict.rs',work/'verdict.rs')
-    for src in ['check_owned.rs','adapter/storage.rs']:
+    for src in ['check_owned.rs','adapter/storage.rs','adapter/pages.rs']:
         shutil.copyfile(root/'oracle'/src,work/Path(src).name)
     shutil.copyfile(root/'oracle/streams.rs',work/'streams.rs')
     shutil.copyfile(root/'oracle/adapter/messages.rs',work/'messages.rs')

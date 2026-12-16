@@ -1,15 +1,12 @@
 file	line	was	became	reason
 captures/browser.lsrk	27	or	and	The only public caller has already run base_index on the entire input. In lcc_units the skip loop runs only inside an already validated nested value. The same base_pull cannot report an error or end of input before that value closes. Neither side of the disjunction can hold.
-computed/decimal.lsrk	48	>	>=	The coefficient 2^63-1 never rounds back. For places 0 through 17 and exponent <= -2 the scaled binary candidate near 2^63 is an even integer, at least one away from this odd coefficient. For positive trailing zero count z the exact integer would require the odd significand (2^63-1)*5^z to fit 53 bits. Both programs return -7. The max coefficient is an oracle vector.
-computed/declarations_index.lsrk	41	<	<=	Only new keys enter the ordered insertion path. Equal byte sequences replace an existing entry in lc_declaration_set, so base_compare against a prior key cannot return zero in that branch.
+computed/decimal.lsrk	57	false	true	Line 48 rejects c above 2^63-1. Thus bit 63 of this unsigned magnitude is always zero. In base_digits the flag only affects neg when bit 63 is set. Both variants write the same digits and the original sign is handled separately on line 59.
 frames/geometry.lsrk	110	true	false	The only caller of lc_geometry_first ignores its Boolean. Both branches return immediately after lc_geometry_rects writes the difference and increments work. The published LcComparison is identical.
 frames/ranges.lsrk	60	>=	>	Changing index>=9500 to index>9500 has no effect. Only index 9500 can differ. The alternative computes i=6500 and asks for corpus 14. That invalid corpus returns u64::MAX and the added remainder is zero, preserving the end sentinel.
 generator/legacy.lsrk	161	false	true	The only caller of lcg_template discards this Boolean. On this branch the allocator has set w[1] and lcg_publish returns -1 independently of that Boolean. No output can be published.
 grid/grid_static_rtl.lsrk	90	<	<=	At exactly zero free space both free and free/2 are zero. Assigning zero again cannot change child geometry.
 ledger/floor.lsrk	49	<	<=	Both headers are nonempty. lcl_begin returns -1 or a nonnegative position plus a positive length. Zero cannot occur.
-ledger/ledger_batch.lsrk	30	false	true	Only shape mode 2 reads both when it writes a difference suffix. Observations use modes 1 and 0.
-ledger/ledger_batch.lsrk	133	as_u32(scalar)==0xffffffff or end<=at	false	Both callers validate every UTF-8 byte before quoting. At a scalar boundary before the end base_scalar always yields a scalar and advances.
-ledger/ledger_batch.lsrk	133	false	true	The same prevalidated scalar paths cannot enter this branch. The error return is unreachable.
+ledger/ledger_batch.lsrk	133	or	and	Both callers validate UTF-8 before quoting. At a scalar boundary before the end the scalar is valid and the cursor advances. Both conditions are false.
 ledger/reduce.lsrk	32	at==0xffffffff	false	The failed emit already returned the sentinel. Every later emit refuses it without a store. The final check still returns -1 for that unpublished draft.
 ledger/representative_html.lsrk	180	<	<=	The style parser executes at least once. Unknown names return a negative error. A successful first lc_document_set inserts a row into an empty prefix and later replacements never decrease its length. Zero cannot occur.
 ledger/representative_rows.lsrk	35	<	<=	For zero rendered bytes the tab replacement loop has no iterations. Both versions return zero with the same destination.

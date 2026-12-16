@@ -1,0 +1,43 @@
+@export_abi
+pub fn test_ah_ax_events() -> bool:
+	facets fuel
+	let e=b"EventType: TYPE_WINDOW_CONTENT_CHANGED; PackageName: org.exact.axprobe; Text: Status synced."
+	if ah_flight_events(log:e,api:29)!=67 or ah_flight_events(log:e,api:30)!=3: return false
+	let all=b"EventType: TYPE_WINDOW_CONTENT_CHANGED; PackageName: org.exact.axprobe; Text: Status synced. CONTENT_CHANGE_TYPE_STATE_DESCRIPTION CONTENT_CHANGE_TYPE_EXPANDED CONTENT_CHANGE_TYPE_CONTENT_INVALID"
+	if ah_flight_events(log:all,api:36)!=123: return false
+	let state=b"EventType: TYPE_WINDOW_CONTENT_CHANGED; PackageName: org.exact.axprobe; Status synced. CONTENT_CHANGE_TYPE_STATE_DESCRIPTION"
+	if ah_flight_events(log:state,api:33)!=99 or ah_flight_events(log:state,api:34)!=35: return false
+	let inv=b"EventType: TYPE_WINDOW_CONTENT_CHANGED; PackageName: org.exact.axprobe; Status synced. CONTENT_CHANGE_TYPE_STATE_DESCRIPTION CONTENT_CHANGE_TYPE_CONTENT_INVALID"
+	if ah_flight_events(log:inv,api:35)!=115 or ah_flight_events(log:inv,api:36)!=51: return false
+	if ah_flight_events(log:b"EventType: TYPE_WINDOW_CONTENT_CHANGED; PackageName: org.exact.axprobe; Status synced. Muted note",api:0)!=7: return false
+	if ah_flight_events(log:b"EventType: TYPE_WINDOW_CONTENT_CHANGED; PackageName: org.exact.axprobe; Status synced.\x0aEventType: TYPE_WINDOW_CONTENT_CHANGED; PackageName: org.exact.axprobe; Status synced.",api:1)!=3: return false
+	if ah_flight_events(log:b"EventType: PackageName: other; Text: PackageName: org.exact.axprobe;",api:0)!=0: return false
+	if ah_flight_events(log:b"EventType: ContentDescription: PackageName: org.exact.axprobe;",api:0)!=0: return false
+	if ah_flight_events(log:b"PackageName: org.exact.axprobe;",api:0)!=0: return false
+	return ah_flight_events(log:b"EventType: PackageName:\xc2\x85\xe2\x80\x87org.exact.axprobe\xe3\x80\x80;",api:0)==1
+
+@export_abi
+pub fn test_ah_ax_tree() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u32,28]=fixed_new()
+	var stack: FixedArray[u32,2]=fixed_new()
+	let xml=b"<node package=\x22org.exact.axprobe\x22 resource-id=\x22P\x22><node package=\x22org.exact.axprobe\x22 resource-id=\x22org.exact.axprobe:id/chk-agree\x22 checked=\x22true\x22 enabled=\x22true\x22 bounds=\x22[-1,0][2,3]\x22 text=\x22&amp;lt;&gt;&quot;&apos;>\x22/></node>"
+	if ah_flight_tree(xml:,stage:1,edit dst:bytes.as_mut_slice(),edit rows:rows.as_mut_slice(),edit stack:stack.as_mut_slice())!=5: return false
+	if rows[27]!=1 or rows[22]!=14 or rows[23]!=0xffffffff or rows[24]!=0 or rows[25]!=2 or rows[26]!=3: return false
+	if rows[19]!=5 or not bytes.as_slice().eq_at(rows[18],b"<>\x22'>"): return false
+	if ah_flight_tree(xml:,stage:1,edit dst:bytes.as_mut_slice().take_mut(0),edit rows:rows.as_mut_slice(),edit stack:stack.as_mut_slice())!=0xffffffff: return false
+	if ah_flight_tree(xml:,stage:1,edit dst:bytes.as_mut_slice(),edit rows:rows.as_mut_slice().take_mut(27),edit stack:stack.as_mut_slice())!=0xffffffff: return false
+	if ah_flight_tree(xml:,stage:1,edit dst:bytes.as_mut_slice(),edit rows:rows.as_mut_slice(),edit stack:stack.as_mut_slice().take_mut(0))!=0xffffffff: return false
+	let drop=b"<node package=\x22other\x22><node package=\x22org.exact.axprobe\x22 text=\x22Status synced.\x22/></node>"
+	return ah_flight_tree(xml:drop,stage:3,edit dst:bytes.as_mut_slice(),edit rows:rows.as_mut_slice(),edit stack:stack.as_mut_slice())==3 and rows[13]==0
+
+@export_abi
+pub fn test_ah_ax_covered() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8,128]=fixed_new()
+	var rows: FixedArray[u32,14]=fixed_new()
+	var stack: FixedArray[u32,1]=fixed_new()
+	let xml=b"<node resource-id=\x22org.exact.paintprobe:id/home-beacon\x22/>"
+	if ah_flight_tree(xml:,stage:5,edit dst:bytes.as_mut_slice(),edit rows:rows.as_mut_slice(),edit stack:stack.as_mut_slice())!=2: return false
+	return ah_flight_tree(xml:b"<node text=\x22INACTIVE HOME BEACON\x22/>",stage:5,edit dst:bytes.as_mut_slice(),edit rows:rows.as_mut_slice(),edit stack:stack.as_mut_slice())==2

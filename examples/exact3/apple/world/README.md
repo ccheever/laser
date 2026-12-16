@@ -12,7 +12,7 @@ native drivers for clocks, storage, the frame host and rendered worlds.
 The FFI, session and hosted game modules are partial. Their unresolved
 interfaces and affected line ranges are in BLOCKERS.md. The integration
 overlays a disposable copy and calls a generated K archive at run time.
-The pinned Rust tree and all test bodies stay unchanged. See
+The pinned Rust tree and default suite test bodies stay unchanged. See
 [coverage](coverage.csv), [evidence](evidence.json), [two-contact
 evidence](oracle/contacts.json), [research](research.md), [blockers](BLOCKERS.md)
 and the [status report](REPORT.md).
@@ -21,10 +21,10 @@ and the [status report](REPORT.md).
 |---|---|
 | clocks.lsrk stores the epoch and mark, computes elapsed time and exact timestamp rounding, and requests fallback | Wall, continuous and monotonic clock reads |
 | store.lsrk selects paths, slot search, lock and IO order, comparison, inhibition, failure and diagnostic bytes | Path conversion, file lifetime, IO buffers, atomic operations and temporary chunk loans |
-| ffi.lsrk, wake.lsrk and session.lsrk select callback slots, order drawable resizing and mount text loans and validate HID, UTF-8, pressure, pointer phases, contact inputs, plane separation, registry match, window and destination guards | C pointer loans, main-queue release, wake context, handle lookup, ObjC objects, audio execution and snapshots |
+| ffi.lsrk, wake.lsrk, assembly.lsrk, retry.lsrk and session.lsrk assemble mount diagnostics, select callback slots, order drawable resizing and mount text loans and validate HID, UTF-8, pressure, pointer phases, contact inputs, plane separation, registry match, window and destination guards | C pointer loans, main-queue release, wake context, handle lookup, ObjC objects, audio execution and snapshots |
 | host.lsrk and session.lsrk own deadlines, park decisions, output flags, refusal ring order, capability masks, save actions and wakes | Thread parks, atomics, locks, layer, executor, reply payloads and retained saves |
-| lib.lsrk, controls.lsrk, retry.lsrk and session.lsrk own view and safe-area state, newest-record retry and byte windows, gamepad and message admission, readiness publication before gamepad demand, suspension, panic selection, public messages and shutdown | World table expansion, session and guest handles, payload downcasts, synchronization, buffer loans, Fragment formatting, audio and thread lifetime |
-| hosted.lsrk, envelope.lsrk, controls.lsrk, fixture.lsrk, history.lsrk, keys.lsrk and scene.lsrk own anchor history, touch and focus state, fixture observations, release order, frame debt, absence, input gates, key retention, origin, EXAW, restoration route, scene state and texture lifecycle | Sim, registration, typed queue, application logic, ECS queries, buffer loans and GPU command payloads |
+| lib.lsrk, assembly.lsrk, controls.lsrk, retry.lsrk and session.lsrk own view and safe-area state, newest-record retry and byte windows, gamepad and message admission, readiness publication before gamepad demand, suspension, panic selection, public messages and shutdown | World table expansion, session and guest handles, payload downcasts, synchronization, buffer loans, Fragment formatting, audio and thread lifetime |
+| hosted.lsrk, envelope.lsrk, assembly.lsrk, retry.lsrk, controls.lsrk, fixture.lsrk, history.lsrk, keys.lsrk and scene.lsrk own anchor history, touch and focus state, fixture observations, release order, frame debt, absence, input gates, key retention, origin, EXAW, restoration route, scene state and texture lifecycle | Sim, registration, typed queue, application logic, ECS queries, buffer loans and GPU command payloads |
 | rendered.lsrk owns callback order, anchor comparison, publication, refusal, sequence, device admission, side limits and wake policy | Rust game-hosted rendering, guest dispatch, locks and payloads |
 
 Only the operations named above are implemented. The following design
@@ -106,8 +106,10 @@ The full command prints the report directory,
 answers byte for byte. The committed reports are reviewed snapshots.
 All builds, overlays, mutation tables and repeat logs go under the
 target directory. The full command clears old reports before starting
-and only repeats binaries from a completed core run. A failed
-assertion remains in the evidence and causes a nonzero exit.
+and only repeats binaries from a completed core run. Every failed
+assertion remains in the evidence. The exit status tests parity with
+stock, required observations, probes and repeats. See strict_pass for
+the all-green result, including the stock suites.
 
 `./check.sh k` runs replay on three arms, Lean verification and the
 archive build without Rust sources. It also runs the four imported
@@ -130,25 +132,29 @@ threads. A separate executable calls every binding, then checks that
 early returns prevent observations. It also changes one field or scalar
 below each generated return, then checks that replaying the ordinary
 answer after a successful call is detectable. To check result use in
-handwritten code, [eleven additional probes](oracle/influence.py) run through the actual
-adapters with ordinary and deliberately changed K answers. Each
-source file has at least one such probe. Unprobed results can still be ignored
-without these controls noticing.
+handwritten code, [runtime probes](oracle/influence.py) compare ordinary
+and deliberately changed K archives. A second check changes each
+applicable [call site](oracle/consumer-sites.tsv) independently in
+optimized Rust, including four edited values. A discarded change must
+vanish while the consumed change must remain. See the
+[audit response](AUDIT-RESPONSE.md) for the seeded bypass and limits.
 
 The mutation survey runs seed 17 with up to 40 faults per implementation
-in private copies. Unchanged files keep their original compiler pin.
+in private copies. Reuse requires the active compiler pin.
 The survey hashes the implementation, transitively selected K tests,
 raw vectors, fault runner and matching survivor notes. A second digest
-binds those inputs to the recorded pin and all vendored file digests.
-The current full run checks the inventory before reuse. Each mutant runs the committed tests that transitively
-call the affected function, with a CPU limit for nontermination. To
+binds those inputs to the active pin and all vendored file digests.
+The current full run checks the inventory before reuse. Each new sweep first runs the tests that transitively call the
+affected function and then runs the whole replay on survivors, with a
+CPU limit for nontermination. To
 repeat just the independent reviewer's 14 faults, run
 `source oracle/sdk.sh` and `python3 -B oracle/audit_mutations.py` with
 the target directory set. See [the recorded failures](oracle/audit-mutations.json).
 
 On macOS the full run alternates three pairs of isolated M4 trials and
 runs the anchor case 20 times each on stock, integrated and traced
-integrated binaries. A separate build enables two contacts and, on
+integrated binaries. Only the isolated anchor copies wait for the
+second Picture before the unchanged frame-count assertion. A separate build enables two contacts and, on
 macOS, offscreen snapshot readback. The final summary rejects missing
 or stale results. See [the report](REPORT.md) for the observed failures.
 
@@ -158,6 +164,13 @@ The probe logs the mount scheduler and the executor result. It never
 changes the test. It is excluded from the verification counts.
 
 ## Protocol
+
+aw_piece returns a source slot, offset and byte count for each part
+of a message or EXAW envelope. A zero slot finishes the stream. An
+empty part with a nonzero slot still advances the cursor. The caller
+lends the three inputs and allocates the output. K chooses the order
+and the windows and writes them with aw_loan and aw_stash. This also
+works when the sum of the section lengths exceeds a u32.
 
 A zeroed AwFifo or AwInbox starts empty. AwFifo returns a one-based
 slot while its caller holds the queue lock. Zero means no transfer.
@@ -189,13 +202,13 @@ inline Rust fragments.
 
 | Component | Lines |
 |---|---:|
-| Local K implementation and shared declarations | 1,497 |
+| Local K implementation and shared declarations | 1,521 |
 | Unchanged dependency K | 31,689 |
-| Rust adapter files and include fragments | 783 |
-| Python overlay and native linker | 640 |
-| Rust probes, differential and benchmark | 570 |
-| K replay and private checks | 933 |
-| Other Python harness | 1,039 |
+| Rust adapter files and include fragments | 810 |
+| Python overlay and native linker | 639 |
+| Rust probes, differential and benchmark | 640 |
+| K replay and private checks | 956 |
+| Other Python harness | 1,348 |
 | Node runner | 15 |
 | Shell entry and SDK selection | 46 |
 | Rejected K interface examples | 10 |

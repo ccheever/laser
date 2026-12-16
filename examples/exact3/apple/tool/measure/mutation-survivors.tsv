@@ -1,3 +1,6 @@
 file	line	was	became	reason
 recording.lsrk	76	>=	>	Two bytes could match only the line [] with an empty key. The sorted TOML reader rejects [] as a table header. A quoted empty key has four bytes.
 limits.lsrk	42	exe==0 or bundle==0	false	Missing fields have node zero. at_measure_value maps zero to the invalid ceiling sentinel which at_measure_limit_put rejects before publication. Both paths return -4294967298.
+launch_rows.lsrk	7	<	<=	Only at_measure_series calls this private filler. Its two arrays have equal lengths of 22 and the caller rejects the 23rd row. The other strict comparison remains in force.
+lines.lsrk	53	false	true	base_display renders into 350 local bytes and only returns negative when its caller supplies fewer bytes than the result. This call lends all 350 bytes.
+lines.lsrk	53	n<0	false	The caller lends exactly the 350-byte maximum used internally by base_display. Its only negative status is for a short destination.

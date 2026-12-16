@@ -1,5 +1,11 @@
 use laser_style as k;
 
+pub(crate) fn register() {
+    let mut state = crate::corner::SESSION.lock().unwrap();
+    *state = k::ks_clip_register(*state).unwrap();
+    assert_ne!(state.flags, 0);
+}
+
 type Commands = Vec<(char, Vec<f32>)>;
 #[derive(Clone)]
 pub struct ClipPath {
@@ -33,17 +39,22 @@ impl PartialEq for ClipPath {
 
 impl ClipPath {
     pub fn parse(css: &str) -> Option<Self> {
-        crate::style::effects::parse(css, |e| e.clip_path)
+        Self::dispatch(css, cfg!(target_arch = "wasm32"))
     }
     pub(crate) fn grammar(css: &str) -> Option<Self> {
+        Self::dispatch(css, false)
+    }
+    fn dispatch(css: &str, web: bool) -> Option<Self> {
         u32::try_from(css.len()).ok()?;
+        let state = *crate::corner::SESSION.lock().unwrap();
         let mut shape = [0; 130];
         let mut rows = Vec::new();
         let mut commands = Vec::new();
         let mut id = Vec::new();
         loop {
-            let v = k::ks_clip_path_parse(
-                true,
+            let v = k::ks_clip_dispatch(
+                state,
+                web,
                 css.as_bytes(),
                 &mut shape,
                 &mut rows,
@@ -63,7 +74,7 @@ impl ClipPath {
                 }
                 6 => id.resize(v.commands as usize, 0),
                 _ => {
-                    rows.truncate(k::ks_clip_path_commands(&v, &rows).unwrap() as usize * 7);
+                    rows.truncate(k::ks_clip_word_span(&v, &rows).unwrap().count as usize);
                     return Some(Self {
                         header: v,
                         id: id.into_boxed_slice(),
@@ -98,13 +109,12 @@ impl ClipPath {
         })
     }
     pub fn commands(&self) -> &[(char, Vec<f32>)] {
-        let n = k::ks_clip_path_commands(&self.header, &self.rows).unwrap() as usize;
+        let n = k::ks_clip_path_commands(&self.header, &self.rows).unwrap();
         self.projection.get_or_init(|| {
-            self.rows[..n * 7]
-                .chunks_exact(7)
-                .map(|r| {
-                    let spec = k::ks_clip_command(r[0]).unwrap();
-                    let args = &r[spec.first as usize..][..spec.count as usize];
+            (0..n)
+                .map(|i| {
+                    let spec = k::ks_clip_command_at(&self.header, &self.rows, i).unwrap();
+                    let args = &self.rows[spec.first as usize..][..spec.count as usize];
                     (
                         char::from_u32(spec.letter).unwrap(),
                         args.iter().copied().map(f32::from_bits).collect(),

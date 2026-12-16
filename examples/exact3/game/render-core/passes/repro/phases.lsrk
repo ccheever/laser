@@ -1,0 +1,2 @@
+pub fn rc_fit(slot: u32, fit: fn(u32) -> u32) -> u32:
+	return fit(slot)

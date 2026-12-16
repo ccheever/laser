@@ -20,7 +20,24 @@ does not cancel a kernel operation already in progress.
 
 ## For the lead
 
-Regenerate the native bindings before linking. The export set is unchanged.
+Extend the independent binding contract with xtc_place_chain,
+xtc_cache_pack and xtc_cache_payload as requested by storage/NOTES.md.
+The joined adapter here adds those three required calls for the
+current graph. No previous entry was removed.
+
+The aggregate at 31a620780c also omits storage/imports.lsrk. Include
+its three import lines and stage shared/{parent,complete,index}/xtc_*.lsrk
+as in storage/oracle/graph.py. Without them the joined verify reports
+unknown XtcStampNanos, XtcComplete and twelve operations. The group
+uses the published modules and storage import lines in scratch only.
+
+Regenerate the native bindings before linking. In this audit pass,
+xtc_http_error gained the boolean queried after linux. When it returns
+22, read the two keys in reason and remedy, then call again with
+queried set. The driver and replay use this protocol. No other group
+calls this entry. The Rust adapter still supplies the actual OS values.
+
+The export set is unchanged.
 xtc_pem_certificates takes an extra editable XtcSpan slice declared in
 types.lsrk. xtc_release_archives_step takes two more byte slices for
 the expected and observed part names. xtc_transport_route takes a
@@ -35,7 +52,9 @@ and shared/paths/paths.lsrk next to xtc.lsrk. The group check already
 does this. The aggregate graph has all three. Refresh all rows listed in transport/oracle/sweep-pins.tsv in the
 lead's oracle/sweep-pins.tsv. The group mutation results are in
 transport/oracle/mutation-sweep.tsv.
-The top-level survivor explanation for transport/head.lsrk still applies.
+Remove the duplicate transport/head.lsrk:28 explanation from the
+parent mutation-survivors.tsv when merging. The group now records
+the explanation next to the head sample as requested by the audit.
 
 The group runs the joined Cargo audit as its final check. A failed
 dependent keeps the group below rung 3. Inspect the individual entries
@@ -84,13 +103,9 @@ and kernel operations, Rust Arc and URL backing, and the public Instant
 representation used by callers and unmodified tests.
 
 The stock toolchain suite requires a Git index for pack_test.py:616.
-For an exported RUST_TREE use a scratch copy with git init and
-git add -f . before the stock run. The group check does this now.
-
-Preserving the original mtimes on the indexed copy caused Cargo to
-reuse an old CARGO_MANIFEST_DIR in the archive executable. Use fresh
-mtimes for the scratch copy and check the embedded manifest before
-testing. See transport/oracle/integration.py.
+The lead's adapter now indexes both scratch workspaces and gives
+stock a fresh Cargo target to avoid a stale CARGO_MANIFEST_DIR in
+the archive test. The group uses that driver directly.
 
 The original Unix crate suite hit 29 of 32 transport host entries.
 xtc_release_decode, xtc_release_read_reason and xtc_roots_text remain

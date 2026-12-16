@@ -41,3 +41,62 @@ pub fn rc_record_order(requested,enabled,was: bool) -> u32:
 	if ordered: flags=1
 	if ordered!=was: flags=flags|2
 	return flags
+
+// The row owns pending and watched bits. Replacement always clears them,
+// even if an old work queue still carries the same physical slot.
+pub record RcRowState:
+	born: u64
+	ordered: u8
+	told: u8
+	pending: u8
+	watched: u8
+
+@export_abi
+pub fn rc_store_set(edit state: RcRowState, draw: RcDraw, pose: u32, serial: u64, ordered: bool) -> RcRecord:
+	requires draw.flags<=63
+	var active: u8=0
+	if ordered: active=1
+	state=RcRowState(born: serial,ordered: active,told: as_u8((draw.flags>>5)&1),pending: 0,watched: 0)
+	return RcRecord(pose:,flags: draw.flags&7,payload: draw.payload,words0: draw.words0,words1: draw.words1,poses: draw.poses,sort: draw.sort,clip: draw.clip,count: draw.count)
+
+// Emit Sync first, then Order. Seam removals are requested before both.
+@export_abi
+pub fn rc_store_remove(state: RcRowState, tracked: bool) -> u32:
+	var actions: u32=0
+	if tracked: actions=1
+	if state.ordered==1: actions=actions|2
+	return actions
+
+@export_abi
+pub fn rc_store_watch(edit state: RcRowState) -> bool:
+	if state.ordered!=1: return false
+	state.watched=1
+	return true
+
+@export_abi
+pub fn rc_store_queue(edit state: RcRowState, overlay: bool) -> u32:
+	if not overlay: return 1
+	if state.pending!=0: return 0
+	state.pending=1
+	return 2
+
+// A stale view queue entry cannot charge a replacement. A live watched
+// row charges a revision even when the callback will return the same key.
+@export_abi
+pub fn rc_store_reorder(edit state: RcRowState, overlay: bool, serial: u64) -> u32:
+	if overlay and state.pending!=1: return 0
+	if overlay: state.pending=0
+	var actions=as_u32(state.watched)
+	if state.born!=serial and state.ordered==1: actions=actions|2
+	return actions
+
+@export_abi
+pub fn rc_store_sort(old,answer: u64) -> u32:
+	if answer==0xffffffffffffffff: return 221
+	if old==answer: return 0
+	return 1
+
+@export_abi
+pub fn rc_store_revision(revision,writes: u64, suppress: bool) -> u64:
+	if suppress: return revision
+	return revision+%writes

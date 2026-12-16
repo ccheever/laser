@@ -23,7 +23,8 @@ impl Rows {
         &self.table[range[0] as usize..range[1] as usize]
     }
     fn find(&self, name: &str) -> Option<&Publish> {
-        let key = self.names.get(name)?;
+        self.names.get(name)?;
+        let key = self.registration.get(name)?;
         let at = self
             .session
             .borrow_mut()
@@ -35,20 +36,20 @@ impl Rows {
     pub(crate) fn publish(&mut self, looks: &crate::Looks, serial: u64) {
         let session = self.session.get_mut();
         let mut names = self.names.clone();
-        let mut registration = self.registration.clone();
+        let mut registration = self.registration.candidate(&self.strings);
         let mut strings = self.strings.clone();
         loop {
             let mut slot = [0];
             let (id, value) = match session.next(0, &mut slot).unwrap() {
                 1 => {
                     let any = looks.projected_value(slot[0] as usize);
-                    let value = &any.downcast_ref::<Published>().unwrap().0;
-                    let id = registration.get(value.name()).unwrap_or_else(|| {
-                        let id = strings.len();
-                        registration.insert(value.name(), id);
+                    let mut value = any.downcast_ref::<Published>().unwrap().0.clone();
+                    value.declaration =
+                        registration.bind(value.name(), &value.input, value.decoder);
+                    let id = registration.rows[value.declaration as usize].name as usize;
+                    if id == strings.len() {
                         strings.push(value.name());
-                        id
-                    });
+                    }
                     (id, Some(value))
                 }
                 2 => (slot[0] as usize, None),
@@ -74,8 +75,7 @@ impl Rows {
             }
             let key = self.table.len() + self.additions.len();
             if let Some(value) = value {
-                self.additions
-                    .push(PublicationChange::stated(value.clone()));
+                self.additions.push(PublicationChange::stated(value));
             }
             assert!(session.apply(0, slot[0], ordinal, key as u64).unwrap());
         }
@@ -102,6 +102,7 @@ impl Rows {
             };
             table.push(change);
         }
+        registration.freeze();
         assert!(session.seal(0).unwrap());
         self.names = names;
         self.registration = registration;

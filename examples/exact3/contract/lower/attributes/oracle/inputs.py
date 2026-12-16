@@ -21,12 +21,10 @@ def snapshots(root):
         for path in sorted(folder.rglob('*.lsrk')):
             name = path.relative_to(folder)
             data = path.read_bytes()
-            latest = next((v.name for v in reversed(versions)
-                           if (v/name).is_file() and (v/name).read_bytes() == data), None)
             rel = path.relative_to(root).as_posix()
-            if not latest:
-                raise SystemExit(f'{rel} does not match any published base snapshot')
-            matched[rel] = latest
+            if not versions or not (versions[-1]/name).is_file() or (versions[-1]/name).read_bytes()!=data:
+                raise SystemExit(f'{rel} does not match the newest published base snapshot')
+            matched[rel] = versions[-1].name
     if not matched:
         raise SystemExit('missing base modules')
     for version in sorted(set(matched.values())):

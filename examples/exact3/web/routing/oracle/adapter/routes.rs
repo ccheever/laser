@@ -1,10 +1,12 @@
 pub(crate) fn select_template(rest: &str, choice: &str, selected: bool) -> String {
+    if rest.len()>k::WINDOW {return k::cut_chunks(rest,choice,selected,None,k::WINDOW).unwrap()}
     k::write("select",rest.len(),|dst| k::web_routing_select(rest.as_bytes(),choice.as_bytes(),selected as u8,dst)).unwrap()
 }
 
 fn checked_route_hooks(script: String, hooks: &[(&str,&str)]) -> Result<String,String> {
     hooks.iter().try_fold(script, |s,&(key,value)|
-        k::write("hook",s.len()+value.len(),|dst| k::web_routing_hook(s.as_bytes(),key.as_bytes(),value.as_bytes(),dst))
+        (if s.len()+value.len()>k::WINDOW {k::cut_chunks(&s,key,false,Some(value),k::WINDOW)}
+        else {k::write("hook",s.len()+value.len(),|dst| k::web_routing_hook(s.as_bytes(),key.as_bytes(),value.as_bytes(),dst))})
             .map_err(|_|format!("event attachment needs exactly one {key:?} hook; restore the DOM attachment seam")))
 }
 
@@ -18,7 +20,7 @@ pub(crate) fn development(plan:&Plan)->String {
 
 pub(crate) fn pane_attr(plan:&Plan,site:usize,covered:&str)->String {
     let inert=crate::projection::props::has_prop(plan,site,exact_kernel_style::PropId::Inert);
-    k::write("pane",covered.len()+64,|dst| k::web_routing_pane(inert as u8,covered.as_bytes(),dst)).unwrap()
+    k::pair("pane",covered,"",64,|text,_,dst| k::web_routing_pane(inert as u8,text,dst)).unwrap()
 }
 
 pub(crate) fn call(plan:&Plan,f:exact_plan::Stdlib,stack:&mut Vec<String>)->Result<String,String>{
@@ -32,7 +34,7 @@ pub(crate) fn call(plan:&Plan,f:exact_plan::Stdlib,stack:&mut Vec<String>)->Resu
     let mut pop=||stack.pop().ok_or_else(||"route argument".to_owned());
     let last=pop()?;
     let (a,b)=if matches!(op,1|5..=10){(pop()?,last)}else{(last,String::new())};
-    Ok(k::write("call",a.len()+b.len()+512,|dst|k::web_routing_call(op,a.as_bytes(),b.as_bytes(),dst)).unwrap())
+    Ok(k::pair("call",&a,&b,512,|a,b,dst|k::web_routing_call(op,a,b,dst)).unwrap())
 }
 
 fn parameter_prelude(plan:&Plan,#[cfg(test)] comparisons:&std::cell::Cell<usize>)->String {
@@ -54,16 +56,24 @@ fn parameter_prelude(plan:&Plan,#[cfg(test)] comparisons:&std::cell::Cell<usize>
 }
 
 pub(crate) fn is_path_href(raw:&str)->bool {
+    if raw.len()>k::WINDOW {return k::link_chunks(raw,false,false,k::WINDOW).is_ok_and(|row|row.3)}
     k::web_routing_path(raw.as_bytes()).unwrap()==1
 }
 pub(crate) fn href(plan:&Plan,raw:&str)->Result<String,String>{
+    let (base,mode,fragment)=if raw.len()>k::WINDOW {
+        let (base,mode,fragment,_)=k::link_chunks(raw,plan.router.is_some(),true,k::WINDOW)
+            .map_err(|_|"Unsafe href".to_owned())?;
+        (base,mode,fragment)
+    }else{
     let mut meta=[0;2];
     let base=k::write("href",raw.len(),|dst| k::web_routing_href(raw.as_bytes(),plan.router.is_some() as u8,&mut meta,dst))
         .map_err(|_| "Unsafe href".to_owned())?;
-    let mut result=match meta[0] {
+        (base,meta[0] as usize,meta[1] as usize)
+    };
+    let mut result=match mode {
         0=>base,1=>exact_location::url::canonical(&base),2=>address(plan,&base)?,_=>unreachable!()
     };
-    result.push_str(&raw[meta[1] as usize..]);
+    result.push_str(&raw[fragment..]);
     Ok(result)
 }
 

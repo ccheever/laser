@@ -1,0 +1,134 @@
+fn gc_history_directory(id, key, a, b: u64, v1, s1, v4, s4: u8, first, next: Slice[u8]) -> bool:
+	facets fuel
+	var pins: FixedArray[u64,4]=fixed_new()
+	var roots=gc_roots_new(5)
+	var slots: Arena[GcRootSlot]=arena_new(0)
+	var base=gc_history_empty()
+	base.history=GcLifetime(stamp: 1)
+	base.resources=gc_history_allocate(edit pins: pins.as_mut_slice())
+	base.pending=gc_history_allocate(edit pins: pins.as_mut_slice())
+	let owner=base.resources
+	var sim=gc_history_over(state: base, presentation: GcLifetime(stamp: 2))
+	sim.trace=GcSpan(first: 0, count: 2)
+	var events: FixedArray[GcPendingRow,1]=fixed_new()
+	var spare: FixedArray[GcPendingRow,1]=fixed_new()
+	var queue=gc_pending_new(1)
+	var dest=gc_pending_new(1)
+	let row=GcPendingRow(tick: 0, player: 0, tag: 6, view: 0, contact: 0, payload: 1)
+	if not gc_pending_edit_slice(edit state: queue, edit rows: events.as_mut_slice(), index: 0, insert: true, row:): return false
+	var batch: FixedArray[u64,2]=fixed_new()
+	batch[0]=id
+	batch[1]=b
+	for i in 0..<4:
+		var bad=base
+		if i==0: bad.pending=gc_history_nil()
+		if i==1: bad.history=GcLifetime(stamp: 0)
+		var src=gc_history_over(state: bad, presentation: sim.presentation)
+		if i==2: dest.limit=0
+		if i==3:
+			dest.limit=1
+			dest.count=1
+		let denied=gc_history_hold_inputs(edit state: roots, edit slots:, edit pins: pins.as_mut_slice(), source: src, queue:, rows: events.as_slice(), edit dest:, edit spare: spare.as_mut_slice())
+		if denied.generation!=0 or dest.count!=as_u32(i==3) or roots.count!=0: return false
+	dest.count=0
+	let ticket=gc_history_hold_inputs(edit state: roots, edit slots:, edit pins: pins.as_mut_slice(), source: sim, queue:, rows: events.as_slice(), edit dest:, edit spare: spare.as_mut_slice())
+	if not gc_roots_live(state: roots, edit slots:, id: ticket) or dest.count!=1 or queue.count!=1: return false
+	if not gc_pending_remove_slice(edit state: queue, edit rows: events.as_mut_slice(), index: 0): return false
+	var edits: FixedArray[u64,3]=fixed_new()
+	if gc_history_pending_edits(state: dest, rows: spare.as_slice(), batch: batch.as_slice(), edit edits: edits.as_mut_slice())!=3: return false
+	if edits[1]!=id or edits[2]!=b: return false
+	if gc_history_trim_inputs(state: roots, edit slots:, id: ticket, rows: b"", through: GC_HISTORY_NONE): return false
+	if not gc_history_trim_inputs(state: roots, edit slots:, id: ticket, rows: b"xx", through: GC_HISTORY_NONE): return false
+	if slots.at(ticket.slot).value.trace.count!=0 or sim.trace.count!=2: return false
+	var serial: u64=2
+	var fork=gc_history_vacant()
+	if gc_roots_open(state: roots, edit slots:, id: ticket, edit pins: pins.as_mut_slice(), edit serial:, edit child: fork)!=0: return false
+	if fork.state.history.stamp==1 or gc_history_refs(pins: pins.as_slice(), h: owner)!=3: return false
+	var pool=gc_payload_pool(128)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var live: Arena[GcCaptureRow]=arena_new(0)
+	var saved: Arena[GcCaptureRow]=arena_new(0)
+	var moves: Arena[GcCaptureMove]=arena_new(0)
+	var capture=gc_captured_empty()
+	var held=gc_captured_empty()
+	for i in 0..<2:
+		var blob=gc_captured_slot(kind: id, content: true)
+		var seen=gc_captured_slot(kind: key, content: false)
+		var x=blob.item.root
+		var y=seen.item.root
+		var value: FixedArray[u8,1]=fixed_new()
+		if i==0:
+			if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: x, value: first): return false
+			value[0]=s4
+		else:
+			if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: x, value: next): return false
+			value[0]=s1
+		if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: y, value: value.as_slice()): return false
+		var digest=gc_content_hash(bytes: first)
+		if i!=0: digest=gc_content_hash(bytes: next)
+		blob.item=GcHistoryResource(root: x, revision: 1, digest:)
+		blob.hashed=true
+		seen.item=GcHistoryResource(root: y, revision: 1, digest: 23)
+		seen.hashed=true
+		if i==0:
+			if not live.push(blob) or not live.push(seen): return false
+			if not gc_captured_hold(edit pool:, edit cells:, edit bytes:, schema: 12, edit live:, edit capture:, edit saved:): return false
+			if not saved.at(0).hashed or saved.at(0).item.digest!=a or saved.at(1).hashed or saved.at(1).item.digest!=0: return false
+			for k in 0..<2:
+				var prior=live.at(k).item.root
+				if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: prior): return false
+		else:
+			live[0]=blob
+			live[1]=seen
+	if live.at(0).item.digest!=b or bytes.at(gc_payload_find(edit cells:, root: live.at(0).item.root).start+4)!=v1: return false
+	for i in 0..<5:
+		var handle=owner
+		var check=ticket
+		if i==0: handle.slot+=1
+		if i==1: handle.generation+=1
+		if i==2: check.session+=1
+		if i==3: handle.generation=0
+		let ok=gc_history_restore_set(state: roots, edit slots:, id: check, edit pool:, edit cells:, edit bytes:, owner: handle, schema: 12, edit live:, capture:, edit saved:, edit moves:, edit held:, revision: 3)
+		if ok!=(i==4) or held.ready!=ok: return false
+	if live.at(0).item.revision!=3 or live.at(0).item.digest!=a: return false
+	if bytes.at(gc_payload_find(edit cells:, root: live.at(0).item.root).start+4)!=v4: return false
+	if bytes.at(gc_payload_find(edit cells:, root: live.at(1).item.root).start)!=s4: return false
+	if not gc_captured_finish(edit pool:, edit cells:, edit bytes:, edit held:, edit moves:): return false
+	for i in 0..<2:
+		var root=live.at(i).item.root
+		if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:): return false
+	var left=gc_history_close(edit s: fork)
+	var right=gc_history_close(edit s: sim)
+	if gc_history_next_release(edit pins: pins.as_mut_slice(), edit job: left).generation!=0: return false
+	if gc_history_next_release(edit pins: pins.as_mut_slice(), edit job: right).generation!=0: return false
+	if not gc_roots_drop(edit state: roots, edit slots:, id: ticket): return false
+	if gc_history_trim_inputs(state: roots, edit slots:, id: ticket, rows: b"", through: GC_HISTORY_NONE): return false
+	for i in 0..<2:
+		let h=gc_roots_next(edit state: roots, edit pins: pins.as_mut_slice())
+		if h.slot!=i or h.generation==0: return false
+		if i==0:
+			if not gc_captured_drop(edit pool:, edit cells:, edit bytes:, edit capture:, edit saved:): return false
+		else:
+			if edits[2]!=b: return false
+			dest.count=0
+		if not gc_roots_ack(edit state: roots, edit pins: pins.as_mut_slice(), h:, ok: true): return false
+	if gc_roots_next(edit state: roots, edit pins: pins.as_mut_slice()).generation!=0: return false
+	return gc_roots_finish(edit state: roots, edit slots:) and pool.used==0
+
+
+pub fn test_gc_history_factory_key() -> bool:
+	facets fuel
+	var rows: Arena[GcCapability]=arena_new(0)
+	if gc_capability_make(edit rows:, body: 1)!=0: return false
+	let key=GcFactoryKey(registration: 9, body: 1, listed: 1, list: 55)
+	var gate=gc_factory_bind(key:, world: 1, slot: 0, edit rows:)
+	for i in 0..<4:
+		var candidate=key
+		var saved=GcCapabilityState(body: 1, word: 98)
+		if i==0: saved.body=2
+		if i==1: candidate.list=56
+		if i==2: candidate.registration=10
+		let status=gc_history_install_cap(edit gate:, key: candidate, edit rows:, name: b"a", saved:, complete: true)
+		if status!=as_u32(i==3) or gate.active!=0: return false
+	return rows.at(0).value==98 and gate.issued==1

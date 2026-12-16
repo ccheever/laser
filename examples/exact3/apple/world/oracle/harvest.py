@@ -44,8 +44,9 @@ def generated(dst,work,run):
     original=host.read_text()
     assert original.count('mod fixture {')==1
     host.write_text(original.replace('mod fixture {','mod fixture {\n'+P('oracle/fixture_reference.rs').read_text()))
-    copy=P('oracle/adapter/controls.inc').read_text().split('fn aw_stash_bytes',1)[1].split('impl WorldSession',1)[0]
-    with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)]\nfn aw_stash_bytes'+copy)
+    copy=P('oracle/adapter/assembly.inc').read_text()
+    with (src/'lib.rs').open('a') as f:
+        f.write('\n'+copy.replace('fn aw_', '#[cfg(test)]\nfn aw_'))
     with (src/'hosted_tests.rs').open('a') as f:
         f.write('\n'+P('oracle/adapter/keys.inc').read_text())
         f.write('\n'+P('oracle/key_cases.rs').read_text())
@@ -61,4 +62,4 @@ def generated(dst,work,run):
     actions=int(re.search(r'ACTIONS (\d+)',log)[1])
     assert actions==4096
     return dict(actions=actions,numeric=numeric,iterations=int(m[1]),unicode_scalars=scalars,
-        entries="stash history wake write read head tail metadata valid origin stem event utf8_part post object open cut prefix mount_match keep_key equal fixture_message stem_chunk".split(),envelope_outcomes=[int(i) for i in m[2].split(',')])
+        entries="stash piece history wake write read head tail metadata valid origin stem event utf8_part post object open cut prefix mount_match keep_key equal fixture_message stem_chunk".split(),envelope_outcomes=[int(i) for i in m[2].split(',')])

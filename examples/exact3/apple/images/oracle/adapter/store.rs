@@ -45,6 +45,32 @@ impl Queue {
             edited: None,
         }
     }
+    // The engine transfers its Vec at the boundary. Consume it completely
+    // before running the captured callback. An empty transfer needs no owner.
+    pub fn park(events: impl Iterator<Item = Event>) -> Option<Self> {
+        let mut queue = None;
+        for e in events {
+            queue
+                .get_or_insert_with(Self::new)
+                .push_back(Pending::Engine(e));
+        }
+        queue
+    }
+
+    pub fn restore(parked: Option<Self>, posted: Vec<Event>) -> Vec<Event> {
+        let Some(mut queue) = parked else {
+            return posted;
+        };
+        queue.extend(posted.into_iter().map(Pending::Engine));
+        queue
+            .iter()
+            .map(|p| match p {
+                Pending::Engine(event) => event,
+                Pending::Shown(..) => unreachable!("only engine events are parked"),
+            })
+            .collect()
+    }
+
     pub fn remember(&mut self, shown: ShownIdentity) {
         let c = shown.construction;
         assert!(self

@@ -1,0 +1,254 @@
+// The operation table starts after its count. IDs in a loan are byte
+// offsets. Lists store a count and pointers to strings or compound rows.
+// The four zero bytes after the table stand for an empty string or list.
+fn forma_edit_op(p: Slice[u8], i: u32) -> FormaOp:
+	facets no_gc, fuel
+	let r=p.tail(4+i*68)
+	return FormaOp(tag: r.read_u32_le(0), name: r.read_u32_le(4), when: r.read_u32_le(8), value: r.read_u32_le(12), at: r.read_u32_le(16), comment: r.read_u32_le(20), kind: r.read_u32_le(24), meta: r.read_u32_le(28), whens: r.read_u32_le(32), before: r.read_u32_le(36), respell: r.read_u32_le(40), values: r.read_u32_le(44), under_dark: r.read_u32_le(48), line: r.read_u32_le(52), remove: r.read_u32_le(56), lines: r.read_u32_le(60), newline: r.read_u32_le(64))
+
+fn forma_edit_item(p: Slice[u8], list, i: u32) -> u32:
+	facets no_gc, fuel
+	return p.read_u32_le(list+4+i*4)
+
+fn forma_edit_next(t: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	return i+4+t.read_u32_le(i)
+
+fn forma_edit_hash(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var h: u32=2166136261
+	for i in 0..<s.len:
+		h=(h^as_u32(s[i]))*%16777619
+	return h
+
+fn forma_edit_number(edit dst: Slice[u8], pos: u32, value: u64) -> u32:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,20]=fixed_new()
+	let n=as_u32(base_digits(bits: value, is_signed: false, edit dst: digits.as_mut_slice()))
+	return forma_add(edit dst:, pos:, s: digits.as_slice().take(n))
+
+// Share grammar's bounded diagnostic envelope. Tags 106..108 extend
+// the parser's 100..105 with edit, value size and value depth.
+fn forma_edit_error(edit err: Slice[u8], line: u32, a, b, c: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let head=forma_open(edit dst: err, pos: 0, tag: 106, line:, col: 1)
+	if head==FORMA_SHORT: return head
+	let n=forma_issue(edit dst: err, pos: 0, tag: 106, a:, b:, c:, d: b"", e: b"")
+	let end=forma_write(edit dst: err, pos: 0, v: n)
+	return n
+
+fn forma_edit_fail(edit err: Slice[u8], message: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return forma_edit_error(edit err:, line: 1, a: message, b: b"", c: b"")
+
+fn forma_edit_bound(edit err: Slice[u8], tag: u32, what: Slice[u8], size: u32) -> u32:
+	facets no_gc, fuel
+	var n=forma_open(edit dst: err, pos: 0, tag:, line: 1, col: 1)
+	n=forma_add(edit dst: err, pos: n, s: what)
+	if tag==107:
+		n=forma_add(edit dst: err, pos: n, s: b" is at most 4096 bytes; this one is ")
+	else:
+		n=forma_add(edit dst: err, pos: n, s: b" nests at most 32 functions deep; this one nests ")
+	n=forma_edit_number(edit dst: err, pos: n, value: as_u64(size))
+	let end=forma_write(edit dst: err, pos: 0, v: n)
+	return n
+
+fn forma_edit_one(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		if s[i]==10 or s[i]==13: return false
+	return true
+
+fn forma_edit_field(s: Slice[u8], kind: u32, edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len>4096:
+		if kind==3: return forma_edit_bound(edit err:, tag: 107, what: b"a kind", size: s.len)
+		return forma_edit_bound(edit err:, tag: 107, what: b"a name", size: s.len)
+	if kind==1:
+		if forma_is_name(s) or forma_role_spelling(s): return 0
+		return forma_edit_error(edit err:, line: 1, a: b"`", b: s, c: b"`: a token's name is identifiers joined by `.`, or a role's")
+	if kind==2:
+		if forma_param_name(s): return 0
+		return forma_edit_error(edit err:, line: 1, a: b"`", b: s, c: b"`: a param is named `Component.param`, or in full, `file.contract#Component.param`")
+	if forma_is_ident(s): return 0
+	return forma_edit_error(edit err:, line: 1, a: b"`", b: s, c: b"`: an axis and its values are identifiers")
+
+fn forma_edit_value(s: Slice[u8], edit words: Slice[u32], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let a=forma_skip(s:, start: 0, stop: s.len)
+	let b=forma_trim(s:, start: a, end: s.len)
+	let v=s.tail(a).take(b-a)
+	if v.len>4096: return forma_edit_bound(edit err:, tag: 107, what: b"a value", size: v.len)
+	var depth: u32=0
+	var peak: u32=0
+	var quote: u8=0
+	for i in 0..<v.len:
+		let ch=v[i]
+		if quote!=0:
+			if ch==quote: quote=0
+		else if ch==34 or ch==39: quote=ch
+		else if ch==40:
+			depth+=1
+			if depth>peak: peak=depth
+		else if ch==41 and depth>0: depth-=1
+	if peak>32: return forma_edit_bound(edit err:, tag: 108, what: b"a value", size: peak)
+	if not forma_edit_one(s): return forma_edit_fail(edit err:, message: b"`value` is one line")
+	let count=as_u32(forma_words(s: v, edit rows: words))
+	if count>words.len/2: return FORMA_SHORT
+	var clause=false
+	for j in 0..<count:
+		let first=words[2*j]
+		let w=v.tail(first).take(words[2*j+1]-first)
+		if (j+1==count and forma_meta_key(w)!=0) or forma_equal(a: w, b: b"in"): clause=true
+	if clause or v.len==0 or as_u32(forma_split_comment(s))!=s.len:
+		return forma_edit_error(edit err:, line: 1, a: b"`", b: v, c: b"`: a value alone, with no comment, metadata or range after it")
+	return 0
+
+fn forma_edit_comment(p: Slice[u8], id: u32, edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==FORMA_SHORT: return 0
+	let s=p.tail(id+4).take(p.read_u32_le(id))
+	if s.len>=2 and s.eq_at(0,b"//") and forma_edit_one(s): return 0
+	return forma_edit_fail(edit err:, message: b"a comment is one line starting `//`")
+
+// Both an axis list and the keys of a condition list must be distinct.
+// Finish the duplicate pass before diagnosing malformed identifiers.
+fn forma_edit_unique(p: Slice[u8], list: u32, pairs: bool) -> u32:
+	facets no_gc, fuel
+	let n=p.read_u32_le(list)
+	if n==0: return 1
+	var slots: Arena[u32]=arena_new(0)
+	let cap=n*2+1
+	for i in 0..<cap:
+		if not slots.push(FORMA_SHORT): return FORMA_SHORT
+	for i in 0..<n:
+		var key=forma_edit_item(p:, list:, i:)
+		if pairs: key=p.read_u32_le(key)
+		let name=p.tail(key+4).take(p.read_u32_le(key))
+		var slot=forma_edit_hash(name)%cap
+		while slots.at(slot)!=FORMA_SHORT:
+			let prev=slots.at(slot)
+			if forma_equal(a: name, b: p.tail(prev+4).take(p.read_u32_le(prev))): return 0
+			slot=(slot+1)%cap
+		slots[slot]=key
+	return 1
+
+fn forma_edit_conds(p: Slice[u8], list: u32, edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let unique=forma_edit_unique(p:, list:, pairs: true)
+	if unique==FORMA_SHORT: return unique
+	if unique==0: return forma_edit_fail(edit err:, message: b"a `when` names each axis once")
+	let count=p.read_u32_le(list)
+	for i in 0..<count:
+		let pair=forma_edit_item(p:, list:, i:)
+		for j in 0..<2:
+			let key=p.read_u32_le(pair+4*j)
+			let error=forma_edit_field(s: p.tail(key+4).take(p.read_u32_le(key)), kind: 0, edit err:)
+			if error!=0: return error
+	return 0
+
+fn forma_edit_metadata(s: Slice[u8], edit words: Slice[u32], edit tmp: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let eq=forma_find(s:, start: 0, byte: 61)
+	var size=eq+1
+	var quoted=true
+	if eq<s.len:
+		let x=s.tail(eq+1)
+		let result=forma_unquote(s: x, edit dst: tmp)
+		if (result>>32)==2: return FORMA_SHORT
+		if (result>>32)==0: size+=as_u32(result)
+		else:
+			size+=x.len
+			quoted=false
+	if size>4096: return forma_edit_bound(edit err:, tag: 107, what: b"a metadata word", size:)
+	if not forma_edit_one(s): return forma_edit_fail(edit err:, message: b"`meta` is one line")
+	if not quoted or forma_meta_key(s)==0 or forma_words(s:, edit rows: words)!=1 or as_u32(forma_split_comment(s))!=s.len:
+		return forma_edit_error(edit err:, line: 1, a: b"`", b: s, c: b"`: metadata is one `name=value`")
+	return 0
+
+fn forma_edit_validate(p: Slice[u8], op: FormaOp, edit words: Slice[u32], edit tmp: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let tag=op.tag
+	if tag==11: return forma_edit_check_restore(p:, op:, edit err:)
+	if tag>11: return forma_edit_fail(edit err:, message: b"unknown operation")
+	var kind: u32=0
+	if tag>=1 and tag<=5: kind=1
+	if tag==6 or tag==7: kind=2
+	let name=p.tail(op.name+4).take(p.read_u32_le(op.name))
+	var e=forma_edit_field(s: name, kind:, edit err:)
+	if e!=0: return e
+	if tag==10: return forma_edit_check_axis(p:, op:, name:, edit err:)
+	if tag==5: return 0
+	if tag==4: return forma_edit_field(s: p.tail(op.value+4).take(p.read_u32_le(op.value)), kind: 1, edit err:)
+	if tag==8 or tag==9:
+		e=forma_edit_field(s: p.tail(op.value+4).take(p.read_u32_le(op.value)), kind: 0, edit err:)
+		if e!=0 or tag==9 or op.before==FORMA_SHORT: return e
+		return forma_edit_field(s: p.tail(op.before+4).take(p.read_u32_le(op.before)), kind: 0, edit err:)
+	if tag==3 and op.kind!=FORMA_SHORT:
+		e=forma_edit_field(s: p.tail(op.kind+4).take(p.read_u32_le(op.kind)), kind: 3, edit err:)
+		if e!=0: return e
+	if (tag==6 or tag==7) and op.respell!=FORMA_SHORT:
+		e=forma_edit_field(s: p.tail(op.respell+4).take(p.read_u32_le(op.respell)), kind: 2, edit err:)
+		if e!=0: return e
+	if tag==1 or tag==2 or tag==6 or tag==7:
+		e=forma_edit_conds(p:, list: op.when, edit err:)
+		if e!=0 or tag==2 or tag==7: return e
+	if tag==1:
+		e=forma_edit_comment(p:, id: op.comment, edit err:)
+		if e!=0: return e
+	e=forma_edit_value(s: p.tail(op.value+4).take(p.read_u32_le(op.value)), edit words:, edit err:)
+	if e!=0 or tag!=3: return e
+	return forma_edit_check_add(p:, op:, edit words:, edit tmp:, edit err:)
+
+fn forma_edit_check_restore(p: Slice[u8], op: FormaOp, edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let total=p.read_u32_le(op.lines)
+	for i in 0..<total:
+		let id=forma_edit_item(p:, list: op.lines, i:)
+		let raw=p.tail(id+4).take(p.read_u32_le(id))
+		var len=raw.len
+		if len>0 and raw[len-1]==13: len-=1
+		if not forma_edit_one(raw.take(len)): return forma_edit_fail(edit err:, message: b"`lines` is one line")
+	return 0
+
+fn forma_edit_check_axis(p: Slice[u8], op: FormaOp, name: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var e: u32=0
+	let unique=forma_edit_unique(p:, list: op.values, pairs: false)
+	if unique==FORMA_SHORT: return unique
+	let count=p.read_u32_le(op.values)
+	if count==0 or unique==0: return forma_edit_error(edit err:, line: 1, a: b"`", b: name, c: b"`: an axis has values, each once")
+	for i in 0..<count:
+		let id=forma_edit_item(p:, list: op.values, i:)
+		e=forma_edit_field(s: p.tail(id+4).take(p.read_u32_le(id)), kind: 0, edit err:)
+		if e!=0: return e
+	return 0
+
+fn forma_edit_check_add(p: Slice[u8], op: FormaOp, edit words: Slice[u32], edit tmp: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var e: u32=0
+	e=forma_edit_comment(p:, id: op.comment, edit err:)
+	if e!=0: return e
+	let metas=p.read_u32_le(op.meta)
+	for i in 0..<metas:
+		let id=forma_edit_item(p:, list: op.meta, i:)
+		e=forma_edit_metadata(s: p.tail(id+4).take(p.read_u32_le(id)), edit words:, edit tmp:, edit err:)
+		if e!=0: return e
+	let whens=p.read_u32_le(op.whens)
+	for i in 0..<whens:
+		let w=forma_edit_item(p:, list: op.whens, i:)
+		e=forma_edit_conds(p:, list: p.read_u32_le(w), edit err:)
+		if e!=0: return e
+		let id=p.read_u32_le(w+4)
+		e=forma_edit_value(s: p.tail(id+4).take(p.read_u32_le(id)), edit words:, edit err:)
+		if e!=0: return e
+		e=forma_edit_comment(p:, id: p.read_u32_le(w+8), edit err:)
+		if e!=0: return e
+	if op.before!=FORMA_SHORT: return forma_edit_field(s: p.tail(op.before+4).take(p.read_u32_le(op.before)), kind: 1, edit err:)
+	return 0
+
+@export_abi
+pub fn forma_edit_valid(p: Slice[u8], i: u32, edit words: Slice[u32], edit tmp: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not forma_edit_packet_ok(p) or i>=p.read_u32_le(0): return FORMA_SHORT
+	return forma_edit_validate(p:, op: forma_edit_op(p:, i:), edit words:, edit tmp:, edit err:)

@@ -51,20 +51,32 @@ extern "C" {
 }
 impl PartialEq for Refusal {
     fn eq(&self, other: &Self) -> bool {
-        let parts = |e: &Self| {
+        fn parts(e: &Refusal) -> (u32, &str) {
             let (tag, bytes) = match e {
-                Self::NotFound => (1, ""),
-                Self::ShortRead => (2, ""),
-                Self::NoSpace => (3, ""),
-                Self::Host(s) => (4, s.as_str()),
-                Self::AccessDenied(s) => (5, s.as_str()),
+                Refusal::NotFound => (1, ""),
+                Refusal::ShortRead => (2, ""),
+                Refusal::NoSpace => (3, ""),
+                Refusal::Host(s) => (4, s.as_str()),
+                Refusal::AccessDenied(s) => (5, s.as_str()),
             };
-            (tag, Reason(bytes.as_ptr(), bytes.len().try_into().unwrap()))
-        };
-        let (a, x) = parts(self);
-        let (b, y) = parts(other);
-        let mut ok = false;
-        assert_eq!(unsafe { laser_sfl_equal(a, b, x, y, &mut ok) }, 0);
-        ok
+            (tag, bytes)
+        }
+        fn take(s: &mut &str) -> Reason {
+            let (part, rest) = s.split_at(s.floor_char_boundary(65536));
+            *s = rest;
+            Reason(part.as_ptr(), part.len() as u32)
+        }
+        let (a, mut x) = parts(self);
+        let (b, mut y) = parts(other);
+        loop {
+            let mut ok = false;
+            assert_eq!(
+                unsafe { laser_sfl_equal(a, b, take(&mut x), take(&mut y), &mut ok) },
+                0
+            );
+            if !ok || (x.is_empty() && y.is_empty()) {
+                return ok;
+            }
+        }
     }
 }

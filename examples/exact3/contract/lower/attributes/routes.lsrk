@@ -1,3 +1,5 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_ast_open, cs_file_publish
+from "guard_names.lsrk" import cl_guard_names
 from "route_lower.lsrk" import ClRoutePiece, ClRouteGuards, cl_route_path, cl_route_encoding, cl_guard_begin, cl_guard_code, cl_guard_resources, cl_guard_committed
 from "records.lsrk" import PlanAsm, PlanCode
 from "asm.lsrk" import plan_asm_new, plan_asm_str, plan_asm_call, plan_asm_simple
@@ -620,3 +622,17 @@ pub fn cl_routes_fragment(pieces: Slice[u32],index,carrier,text: u32,edit dst: S
   for i in 0..<bytes.len:
     dst[i]=bytes.at(i)
   return bytes.len
+
+// Borrow one original document for this guard request. No name stream
+// escapes on a refused lease or an exhausted normalization buffer.
+@export_abi
+pub fn cl_routes_guard_names(generation,cond: u32, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit work: Slice[u64], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if generation==0 or cond==CL_NONE: return CL_NONE
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var lease=cs_ast_open(generation:,edit entries:,edit links:,rows:,cells:,ranges:,kinds:,edges:,text:)
+  if lease.rows==0: return CL_NONE
+  let root=lease.rows-1
+  if not cs_file_publish(edit lease:,edit entries:,edit links:,cells:,root:,diagnostics:edges.take(0)): return CL_NONE
+  return cl_guard_names(lease:,generation:,revision:lease.revision,cond:,rows:,cells:,ranges:,kinds:,edges:,text:,edit work:,edit dst:)

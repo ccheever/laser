@@ -14,7 +14,7 @@ if parent.first>children.len	if parent.first>=children.len
 or parent.count>children.len-parent.first	or parent.count>=children.len-parent.first
 rows[slot-1].due<rows[best-1].due	rows[slot-1].due<=rows[best-1].due
 queue.free=slot	queue.free=0
-row.due<=now	row.due<now
+expired:row.due<=now	expired:row.due<now
 if slot==0 or slot>queue.used	if slot==0 and slot>queue.used
 slot>queue.used or queue.used>rows.len	slot>queue.used and queue.used>rows.len
 if rows[mid].id<id:	if rows[mid].id<=id:
@@ -26,3 +26,9 @@ if next==18446744073709551615:	if next==18446744073709551614:
 if q.op==2 and saved.plan!=0:	if q.op==2 and saved.plan==0:
 if saved.tag!=0 or (saved.plan==0)	if saved.tag==0 or (saved.plan==0)
 action=3	action=4
+if offset>total or as_u64(src.len)>total-offset	if offset>total or as_u64(src.len)>=total-offset
+let row=rows[rows.len-1-i]	let row=rows[i]
+if parent.low==link: child=parent.high	if parent.low!=link: child=parent.high
+if op==2 and id>=as_u64(n):	if op==2 and id>as_u64(n):
+if row.due<=now: return SesLaunchPoll	if row.due<now: return SesLaunchPoll
+if decision==2: return SesLaunchPoll	if decision==0: return SesLaunchPoll

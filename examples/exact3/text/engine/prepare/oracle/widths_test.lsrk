@@ -1,0 +1,121 @@
+fn te_check_widths(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=row.read_u32_le(0)
+	let count=row.read_u32_le(4)
+	if n>16: return false
+	var batch: FixedArray[TePrepareMeasure,1]=fixed_new()
+	var dst: FixedArray[TePrepareOutput,1]=fixed_new()
+	var state: FixedArray[TePrepareScan,1]=fixed_new()
+	var scan=state[0]
+	var flags: FixedArray[u32,16]=fixed_new()
+	var items: u32=0
+	for i in 0..<n:
+		let pos=8+count*8+i*40
+		let f=row.read_u32_le(pos)
+		var c=batch[0]
+		c.text=as_u8(f&1)
+		c.preserve=as_u8((f>>1)&1)
+		c.forced=as_u8((f>>2)&1)
+		c.same_item=as_u8((f>>3)&1)
+		c.empty=as_u8((f>>4)&1)
+		c.bare=as_u8((f>>5)&1)
+		c.source=as_u8((f>>6)&1)
+		c.undecorated=as_u8((f>>7)&1)
+		c.collapses=as_u8((f>>8)&1)
+		c.place=as_u8((f>>9)&1)
+		c.cp=row.read_u32_le(pos+4)
+		c.level=row.read_u32_le(pos+8)
+		c.trailing=row.read_u32_le(pos+12)
+		c.advance=f64_from_bits(row.read_u64_le(pos+24))
+		batch[0]=c
+		if not te_prepare_forward(edit scan:, rows: batch.as_slice(), edit dst: dst.as_mut_slice(), leading: true): return false
+		let x=dst[0]
+		if f64_to_bits(x.prefix)!=row.read_u64_le(pos+32) or x.last!=row.read_u32_le(pos+20): return false
+		flags[i]=x.first
+		if x.limit!=0:
+			if items>=count or x.begin!=row.read_u32_le(8+items*8) or x.limit!=row.read_u32_le(12+items*8): return false
+			items+=1
+	if scan.limit!=0:
+		if items>=count or scan.begin!=row.read_u32_le(8+items*8) or scan.limit!=row.read_u32_le(12+items*8): return false
+		items+=1
+	if items!=count or scan.first!=n: return false
+	if not te_prepare_backward(edit scan:, edit flags: flags.as_mut_slice().take_mut(n)): return false
+	for i in 0..<n:
+		if flags[i]!=row.read_u32_le(8+count*8+i*40+16): return false
+	return scan.count==0
+
+@export_abi
+fn test_te_prepare_batch_edges() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[TePrepareScan,1]=fixed_new()
+	var scan=state[0]
+	var rows: FixedArray[TePrepareMeasure,2]=fixed_new()
+	var dst: FixedArray[TePrepareOutput,2]=fixed_new()
+	var short: FixedArray[TePrepareOutput,1]=fixed_new()
+	var back: FixedArray[u32,1]=fixed_new()
+	if te_prepare_forward(edit scan:, rows: rows.as_slice(), edit dst: short.as_mut_slice(), leading: true): return false
+	if scan.count!=0 or te_prepare_backward(edit scan:, edit flags: back.as_mut_slice()): return false
+	scan.count=0xfffffffe
+	if te_prepare_forward(edit scan:, rows: rows.as_slice(), edit dst: dst.as_mut_slice(), leading: true): return false
+	if scan.count!=0xfffffffe: return false
+	scan.count=0xfffffffd
+	var c=rows[0]
+	c.text=1
+	c.cp=32
+	c.preserve=1
+	c.collapses=1
+	c.advance=2.0
+	c.left=0.5
+	c.right=1.25
+	c.word=3.0
+	c.letter=4.0
+	rows[0]=c
+	c.style=1
+	c.left=0.0
+	c.right=0.0
+	rows[1]=c
+	if not te_prepare_forward(edit scan:, rows: rows.as_slice(), edit dst: dst.as_mut_slice(), leading: true): return false
+	if scan.count!=0xffffffff or scan.limit!=0xffffffff or scan.begin!=0xfffffffe: return false
+	if scan.trim_front!=1 or scan.trim_back!=1 or scan.complex!=0: return false
+	if dst[0].first!=0 or dst[1].first!=1 or dst[1].begin!=0xfffffffd or dst[1].limit!=0xfffffffe: return false
+	if dst[0].prefix!=10.75 or dst[1].prefix!=19.75 or dst[1].edges!=1.75 or dst[1].removed!=1.75: return false
+	back[0]=1
+	if not te_prepare_backward(edit scan:, edit flags: back.as_mut_slice()) or back[0]!=0xffffffff: return false
+	back[0]=0
+	return te_prepare_backward(edit scan:, edit flags: back.as_mut_slice()) and back[0]==0xfffffffd
+
+@export_abi
+fn test_te_prepare_batch_identity() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[TePrepareScan,1]=fixed_new()
+	var scan=state[0]
+	var rows: FixedArray[TePrepareMeasure,1]=fixed_new()
+	var dst: FixedArray[TePrepareOutput,1]=fixed_new()
+	var c=rows[0]
+	c.cp=32
+	c.left=1.0
+	c.collapses=1
+	c.trailing=2
+	c.text=1
+	rows[0]=c
+	if not te_prepare_forward(edit scan:, rows: rows.as_slice(), edit dst: dst.as_mut_slice(), leading: true): return false
+	if scan.trim_front!=0 or scan.trim_back!=0 or scan.removed!=0.0 or dst[0].first!=0 or dst[0].last!=1: return false
+	c.cp=10
+	c.left=0.0
+	c.text=0
+	c.forced=1
+	rows[0]=c
+	if not te_prepare_forward(edit scan:, rows: rows.as_slice(), edit dst: dst.as_mut_slice(), leading: true): return false
+	if scan.trim_front!=0 or scan.trim_back!=1 or scan.complex!=1 or dst[0].last!=1: return false
+	c.forced=0
+	c.empty=1
+	c.bare=1
+	rows[0]=c
+	if not te_prepare_forward(edit scan:, rows: rows.as_slice(), edit dst: dst.as_mut_slice(), leading: true): return false
+	if dst[0].last!=1: return false
+	c.bare=0
+	c.source=1
+	c.undecorated=1
+	rows[0]=c
+	if not te_prepare_forward(edit scan:, rows: rows.as_slice(), edit dst: dst.as_mut_slice(), leading: true): return false
+	return dst[0].last==1

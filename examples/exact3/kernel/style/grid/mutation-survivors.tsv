@@ -1,3 +1,8 @@
 file	line	change	reason
 tracks.lsrk	58	> becomes >=	At exactly 65535 the count returned by the ordinary branch equals the saturated count.
 tracks.lsrk	110	< becomes <=	With exactly three tokens only the repeat opener and count and comma fit. Even a correct prefix then ends inside an unfinished repeat and returns zero.
+rows.lsrk	20	>= becomes >	At after=6 the range 6..<6 is empty. Both paths return zero.
+rows.lsrk	20	after>=6 becomes false	Every start at or above the exclusive upper bound produces no iterations. The return after the loop is also zero.
+scan.lsrk	78	closes==0 becomes false	The earlier EOF exit implies an actual closing byte. Both 41 and 93 differ from the empty stack's low byte zero, so the following mismatch check rejects.
+scan.lsrk	132	> becomes >=	The rem dimension contains a numeric byte before its unit. Trimming whitespace cannot consume that byte or reach the left edge.
+scan.lsrk	167	false becomes true	The link bit enables env operands. Grid mode rejects env before building that operand, in both limit modes.

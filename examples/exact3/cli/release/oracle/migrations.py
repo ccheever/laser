@@ -27,7 +27,7 @@ def controls(run,oracle,w):
     (w/'file_checks.rs').write_text(src)
     s=(oracle/'adapter/migrate.rs').read_text()
     start=s.index('                let span = k::xcli_files_select')
-    end=s.index('                let p = policy',start)
+    end=s.index('                let p = session',start)
     results={}
     for name,pos in [('skip',start),('replace',end)]:
         (w/'migrate.rs').write_text(s[:pos]+'                file = "different.contract";\n'+s[end:])

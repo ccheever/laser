@@ -942,3 +942,44 @@ the change and three emitted different output. The 32 runtime controls
 reported 2,701 public Rust returns in total. The five separately
 compiled Apple and update controls suppressed changes on 75 selected
 rows across their trials. The check detected all 37 bypasses.
+
+## Shared admission and migration sessions
+
+[ownership] The macOS presentation path now projects the original
+typed plan and map through admission/context.lsrk. The same K owner
+handles the compiled-source index, span ordering, site fallback and
+callback matching. The consumer passes the provider's site triples
+with listed true and missing false. It supplies the actual target host.
+No release-specific clipboard predicate or authored index is needed.
+The adapter still converts typed plan fields and range ordinals.
+
+[observed] Five real plans from authored bindings, root drawings,
+commands, locale and module fixtures produced 261 refusal inputs.
+The harness combines the platform's actual refusals with key and
+site variants. It runs the unmodified macos_build_refusal on both
+implementations of the admission interface. All diagnostics and
+lines matched, including 234 findings carrying a primary range.
+Five imported calls and the new migration binding have independent
+skip, replacement and public Rust-answer controls.
+
+[ownership] XcliMigrationFiles feeds the count and truncation status
+to xcli_migration_open. K calls cli_compile_session_new with the
+Contract owner's schema and selects the policy slot. Rust moves the
+original policy into the compiler and borrows it back. There is no
+second policy or separate Rust list after publication. A missing
+provider callback for migrate_path_source still prevents replacement
+of the compiler itself. The 48 original migration calls agreed. All
+25 available mutations of the new session function failed in the
+fast stage. The Wasm driver covers empty, singleton and maximum counts
+with both truncation values.
+
+[method] The catalog owner combined the three TOML inputs. The check
+verifies that concatenation and each component against base. The
+earlier eight controller fault records retain their original hashes.
+I reproduced all eight hashes in scratch using the original joined
+program. I compared the declarations reachable from each controller
+and its tests before and after the merge. They were identical. The
+new manifest also pins the reached declarations, imports, all vendor
+inputs, scripts, vectors and recorded results. A changed dependency
+invalidates reuse. The macOS packaging sweep still selects its
+original dependency subset independently of the new admission tests.

@@ -1,0 +1,265 @@
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+from "text.lsrk" import base_whitespace, base_scalar, base_compare
+from "radix.lsrk" import base_padded
+
+// Adapted from the ordering group's launch fixture. The input is a
+// serialized Value (unique keys). A node owns its following descendants
+// up to stop. Decode into private storage before publishing anything.
+fn at_publication_put(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	for i in 0..<s.len:
+		if not buf.push(s[i]): return false
+	return true
+
+fn at_publication_blank(s: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<s.len:
+		let c=base_scalar(s:, at: i)
+		if not base_whitespace(as_u32(c)): return false
+		i=as_u32(c>>32)
+	return true
+
+record AtPublicationNode:
+	tag: u32
+	start: u32
+	end: u32
+	stop: u32
+
+fn at_publication_document(s: Slice[u8], edit scratch: Slice[u8], edit rows: Arena[AtPublicationNode], edit pool: Arena[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var open: FixedArray[u32,128]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	while rows.len<=s.len:
+		let tag=base_pull(s:, edit state: state.as_mut_slice())
+		if tag==0: return rows.len>0
+		if tag>=16: return false
+		if tag==2 or tag==4:
+			let k=open[state[1]]
+			var container=rows.at(k)
+			container.stop=rows.len
+			rows[k]=container
+			continue
+		if tag==1 or tag==3: open[state[1]-1]=rows.len
+		let start=pool.len
+		if tag==5 or tag==6:
+			let n=base_unquote(s:, start: state[3], edit next: next.as_mut_slice(), edit dst: scratch)
+			if n<0 or not at_publication_put(edit buf: pool, s: scratch.take(as_u32(n))): return false
+		let node=AtPublicationNode(tag:, start:, end: pool.len, stop: rows.len+1)
+		if not rows.push(node): return false
+	return false
+
+fn at_publication_member(rows: Arena[AtPublicationNode], pool: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	if obj>=rows.len or rows.at(obj).tag!=3: return rows.len
+	var i=obj+1
+	while i<rows.at(obj).stop:
+		let k=rows.at(i)
+		if at_publication_eq(s: pool.take(k.end).tail(k.start), word: key): return i+1
+		i=rows.at(i+1).stop
+	return rows.len
+
+fn at_publication_launch_value(rows: Arena[AtPublicationNode], pool: Slice[u8]) -> u32:
+	facets fuel
+	let apple=at_publication_member(rows:, pool:, obj: 0, key: b"apple")
+	if apple==rows.len: return 1
+	if rows.at(apple).tag!=3: return 2
+	let link=at_publication_member(rows:, pool:, obj: apple, key: b"launchLink")
+	if link==rows.len: return 1
+	let tag=rows.at(link).tag
+	if tag==8: return 1
+	if tag==12: return 0
+	return 3
+
+fn at_publication_word(edit buf: Arena[u8], n: u32) -> bool:
+	for i in 0..<4:
+		if not buf.push(as_u8(n>>(8*i))): return false
+	return true
+
+fn at_publication_field(edit buf: Arena[u8], tag: u8, text: Slice[u8]) -> bool:
+	return buf.push(tag) and at_publication_word(edit buf:, n: text.len) and at_publication_put(edit buf:, s: text)
+
+// Select by decoded key. Input maps are serde_json values serialized by
+// the oracle. World rows carry both names, sorted as Rust's BTreeMap.
+fn at_publication_world_map(rows: Arena[AtPublicationNode], pool: Slice[u8], edit result_buf: Arena[u8], edit error: Arena[u8]) -> i32:
+	facets fuel
+	let worlds=at_publication_member(rows:, pool:, obj: 0, key: b"worlds")
+	if worlds==rows.len: return 0
+	if rows.at(worlds).tag!=3:
+		if not at_publication_put(edit buf: error, s: b"worlds must be an object mapping canvas surface names to world package names"): return -2
+		return -1
+	var keys: Arena[u32]=arena_new(0)
+	var i=worlds+1
+	while i<rows.at(worlds).stop:
+		let k=rows.at(i)
+		let name=pool.take(k.end).tail(k.start)
+		var index=keys.len
+		if not keys.push(i): return -2
+		while index>0:
+			let prev=keys.at(index-1)
+			let p=rows.at(prev)
+			if base_compare(a: pool.take(p.end).tail(p.start), b: name)<=0: break
+			keys[index]=prev
+			index-=1
+		keys[index]=i
+		i=rows.at(i+1).stop
+	var count: i32=0
+	for pos in 0..<keys.len:
+		let j=keys.at(pos)
+		let k=rows.at(j)
+		let v=rows.at(j+1)
+		let name=pool.take(k.end).tail(k.start)
+		let value=pool.take(v.end).tail(v.start)
+		if at_publication_blank(name):
+			if not at_publication_put(edit buf: error, s: b"worlds surface name must not be empty"): return -2
+			return -1
+		if v.tag!=6 or at_publication_blank(value):
+			if not at_publication_put(edit buf: error, s: b"worlds.") or not at_publication_put(edit buf: error, s: name): return -2
+			if not at_publication_put(edit buf: error, s: b" must be a non-empty world package name"): return -2
+			return -1
+		if not at_publication_field(edit buf: result_buf, tag: 1, text: name) or not at_publication_field(edit buf: result_buf, tag: 2, text: value): return -2
+		count+=1
+	return count
+
+fn at_publication_lower(b: u8) -> u8:
+	if b>=65 and b<=90: return b+32
+	return b
+
+fn at_publication_has_scheme(data: Arena[u8], name: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let tag=data.at(i)
+		var size: u32=0
+		for k in 0..<4: size=size|(as_u32(data.at(i+1+k))<<(8*k))
+		i+=5
+		if tag==12 and size==name.len:
+			var equal=true
+			for j in 0..<size:
+				if at_publication_lower(data.at(i+j))!=at_publication_lower(name[j]): equal=false
+			if equal: return true
+		i+=size
+	return false
+
+fn at_publication_schemes(rows: Arena[AtPublicationNode], pool: Slice[u8], list: u32, tag: u8, edit data: Arena[u8]) -> bool:
+	facets fuel
+	if list>=rows.len or rows.at(list).tag!=1: return true
+	var i=list+1
+	while i<rows.at(list).stop:
+		let v=rows.at(i)
+		if v.tag==6:
+			let name=pool.take(v.end).tail(v.start)
+			if tag!=12 or not at_publication_has_scheme(data:, name:):
+				if not at_publication_field(edit buf: data, tag:, text: name): return false
+		i=v.stop
+	return true
+
+fn at_publication_options(id, name, scheme: Slice[u8], rows: Arena[AtPublicationNode], pool: Slice[u8], edit data: Arena[u8]) -> bool:
+	facets fuel
+	if not at_publication_field(edit buf: data, tag: 1, text: id): return false
+	if not at_publication_field(edit buf: data, tag: 2, text: b"Hello"): return false
+	if not at_publication_field(edit buf: data, tag: 3, text: name): return false
+	if not at_publication_field(edit buf: data, tag: 5, text: b"1"): return false
+	if not at_publication_field(edit buf: data, tag: 6, text: b"1.0"): return false
+	if not at_publication_field(edit buf: data, tag: 9, text: b"16.0"): return false
+	if not at_publication_field(edit buf: data, tag: 12, text: scheme): return false
+	if not at_publication_field(edit buf: data, tag: 12, text: b"exact3"): return false
+	let host=at_publication_member(rows:, pool:, obj: 0, key: b"host")
+	let ios=at_publication_member(rows:, pool:, obj: host, key: b"ios")
+	let declared=at_publication_member(rows:, pool:, obj: ios, key: b"urlSchemes")
+	if not at_publication_schemes(rows:, pool:, list: declared, tag: 12, edit data:): return false
+	let open=at_publication_member(rows:, pool:, obj: 0, key: b"open_url")
+	let queries=at_publication_member(rows:, pool:, obj: open, key: b"schemes")
+	return at_publication_schemes(rows:, pool:, list: queries, tag: 22, edit data:)
+
+fn at_publication_extra(rows: Arena[AtPublicationNode], pool: Slice[u8], edit data: Arena[u8]) -> i32:
+	facets fuel
+	let host=at_publication_member(rows:, pool:, obj: 0, key: b"host")
+	let ios=at_publication_member(rows:, pool:, obj: host, key: b"ios")
+	let hidden=at_publication_member(rows:, pool:, obj: ios, key: b"statusBarHidden")
+	let names=at_publication_member(rows:, pool:, obj: ios, key: b"alternativeNames")
+	if names<rows.len and rows.at(names).tag==1:
+		var i=names+1
+		while i<rows.at(names).stop:
+			let name=at_publication_member(rows:, pool:, obj: i, key: b"name")
+			if name<rows.len and rows.at(name).tag==6:
+				let n=rows.at(name)
+				if not at_publication_field(edit buf: data, tag: 7, text: pool.take(n.end).tail(n.start)): return -1
+				let hint=at_publication_member(rows:, pool:, obj: i, key: b"pronunciationHint")
+				if hint<rows.len and rows.at(hint).tag==6:
+					let h=rows.at(hint)
+					if not at_publication_field(edit buf: data, tag: 8, text: pool.take(h.end).tail(h.start)): return -1
+			i=rows.at(i).stop
+	let orientation=at_publication_member(rows:, pool:, obj: 0, key: b"orientation")
+	if orientation<rows.len:
+		let v=rows.at(orientation)
+		let mask=ast_preferences(pool.take(v.end).tail(v.start))
+		if (mask&1)!=0 and not at_publication_field(edit buf: data, tag: 19, text: b"UIInterfaceOrientationPortrait"): return -1
+		if (mask&2)!=0 and not at_publication_field(edit buf: data, tag: 19, text: b"UIInterfaceOrientationPortraitUpsideDown"): return -1
+		if (mask&4)!=0 and not at_publication_field(edit buf: data, tag: 19, text: b"UIInterfaceOrientationLandscapeLeft"): return -1
+		if (mask&8)!=0 and not at_publication_field(edit buf: data, tag: 19, text: b"UIInterfaceOrientationLandscapeRight"): return -1
+	if hidden<rows.len and rows.at(hidden).tag==8: return 1
+	return 0
+
+@export_abi
+pub fn at_publication_launch_link(s: Slice[u8], edit scratch: Slice[u8]) -> u32:
+	facets fuel
+	var rows: Arena[AtPublicationNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	if not at_publication_document(s:, edit scratch:, edit rows:, edit pool:): return 4
+	return at_publication_launch_value(rows:, pool: pool.as_slice())
+
+// Return the ordered pair count or -1 for a diagnostic. The first
+// word gives the byte requirement even on short credit (-2).
+@export_abi
+pub fn at_publication_worlds(s: Slice[u8], edit scratch: Slice[u8], edit size: Slice[u32], edit dst: Slice[u8]) -> i32:
+	facets fuel
+	if size.len==0: return -3
+	var rows: Arena[AtPublicationNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var error: Arena[u8]=arena_new(0)
+	if not at_publication_document(s:, edit scratch:, edit rows:, edit pool:): return -3
+	let n=at_publication_world_map(rows:, pool: pool.as_slice(), edit result_buf: data, edit error:)
+	if n== -2: return -3
+	if n<0:
+		size[0]=error.len
+		if error.len>dst.len: return -2
+		for i in 0..<error.len: dst[i]=error.at(i)
+	else:
+		size[0]=data.len
+		if data.len>dst.len: return -2
+		for i in 0..<data.len: dst[i]=data.at(i)
+	return n
+
+// Scratch can be reused for the scheme once the document is decoded.
+// Font names are framed by u32 little-endian lengths.
+@export_abi
+pub fn at_publication_plist(id, name, manifest, fonts: Slice[u8], images, refresh, multiple: bool, edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var rows: Arena[AtPublicationNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	if not at_publication_document(s: manifest, edit scratch:, edit rows:, edit pool:): return 0
+	let n=at_publication_scheme(id:, edit dst: scratch)
+	if n<=0: return 0
+	if not at_publication_options(id:, name:, scheme: scratch.take(as_u32(n)), rows:, pool: pool.as_slice(), edit data:): return 0
+	let hidden=at_publication_extra(rows:, pool: pool.as_slice(), edit data:)
+	if hidden<0: return 0
+	var flags=as_u32(hidden)
+	if images: flags=flags|4
+	if refresh: flags=flags|16
+	if multiple: flags=flags|2
+	var i: u32=0
+	while i<fonts.len:
+		if fonts.len-i<4: return 0
+		let size=fonts.read_u32_le(i)
+		i+=4
+		if size>fonts.len-i: return 0
+		if not at_publication_field(edit buf: data, tag: 24, text: fonts.tail(i).take(size)): return 0
+		i+=size
+	let length=ast_info(data: data.as_slice(), family: b"\x01\x02", flags:, edit dst:)
+	if length<0: return 0
+	if length>as_i64(dst.len): return -length
+	return length

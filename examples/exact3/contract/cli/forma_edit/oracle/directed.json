@@ -1,0 +1,136 @@
+{
+  "common": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "dependencies": "35049cd45c05275ff59beec1b77704f184838558e541184453f48fe2d80e07ed",
+    "checks": {
+      "oracle/check.py": "f8b418ca6f00281069d8921a37e8ce1d9f2923023f12b82350855f9f9a410cff",
+      "oracle/directed.py": "1bf446faeb88521e5182f20d57e177c0b1317c43490ef298d09cdfdd0b36137f"
+    }
+  },
+  "pairs": {
+    "fault_missing_restore.lsrk": {
+      "original": "4a5a22b1937b0e66b12df7a0f0dd4cc4d66a5690d4f0ee9db6500cb58f4ea681",
+      "mutated": "ccd928c6b69600a55439042285cd624db8568a2e802a8789ac2f361ff00fd6da"
+    },
+    "fault_first_missing.lsrk": {
+      "original": "4a5a22b1937b0e66b12df7a0f0dd4cc4d66a5690d4f0ee9db6500cb58f4ea681",
+      "mutated": "1fd90280f11c9c8351f93ed8c1d0182066911dea0ce43368bb13677ec460a882"
+    },
+    "fault_component.lsrk": {
+      "original": "49148eaa32a146a551944ef232cba35ec7fbfbd2006ef114c1798d87c9e3f7e2",
+      "mutated": "f3cf9d5072cd6baab94984aa9218b283060472199cfbf94e0d088851b1d72873"
+    },
+    "fault_colon.lsrk": {
+      "original": "49148eaa32a146a551944ef232cba35ec7fbfbd2006ef114c1798d87c9e3f7e2",
+      "mutated": "5fac6c67603678b8478bda1ca6ab1207b1e3064d2bea8023f9a6f3338d12a627"
+    },
+    "fault_plan.lsrk": {
+      "original": "4a5a22b1937b0e66b12df7a0f0dd4cc4d66a5690d4f0ee9db6500cb58f4ea681",
+      "mutated": "f75434f845ffeba84b4c3f774a3c2fe46b9990b101fbe423eade12884b25f8cb"
+    },
+    "fault_m2.lsrk": {
+      "original": "49148eaa32a146a551944ef232cba35ec7fbfbd2006ef114c1798d87c9e3f7e2",
+      "mutated": "5840d2054ad43b0e431d039e77ff0efb8c23c92ee42c53bee90ea8379e0e2273"
+    },
+    "fault_m4.lsrk": {
+      "original": "251db7a15f75f944503665d106dc94fcf60720c8534e3b0366f94969559a28f4",
+      "mutated": "cdfbdfd9ed99e913c2e82974b62439996df6a16fbf95b58160f1398cdae6fe4c"
+    },
+    "fault_m11.lsrk": {
+      "original": "f59b13efbaeed0d1eba9440ed8d41b8f88a70b6f514c2c528572a1579473c058",
+      "mutated": "c40a15ee6db596020f917f230f3eba1d2277eed9298ceb1f58ecc6ff84530300"
+    },
+    "fault_m12.lsrk": {
+      "original": "f59b13efbaeed0d1eba9440ed8d41b8f88a70b6f514c2c528572a1579473c058",
+      "mutated": "f201092d8704ae3c03d4b1a346dfaac255f5f353b6f0b3b65d1a3fd8d266fd4a"
+    },
+    "fault_m13.lsrk": {
+      "original": "f59b13efbaeed0d1eba9440ed8d41b8f88a70b6f514c2c528572a1579473c058",
+      "mutated": "c280b825ee80f9b9845e545c9322a7b38a09dd96ab448ff663b96ed77de9fb12"
+    },
+    "fault_clamp.lsrk": {
+      "original": "251db7a15f75f944503665d106dc94fcf60720c8534e3b0366f94969559a28f4",
+      "mutated": "9e9b7f4ab463c44d1b6f95eb04eddf633892ba1eee76c14e36954e623f1cf68b"
+    },
+    "fault_quote.lsrk": {
+      "original": "ac1fb7ae747800ffea246797edd1e740ba51d20de635b5c08df1d8eeada41ad1",
+      "mutated": "ee9b8f645f8ede6e189d8de06ec0d9f20ca1a16bc00aa9637abaaa4d8f369178"
+    },
+    "fault_tag.lsrk": {
+      "original": "864e21069add77174d5a09917eb91e857f2f13043347bc1f75a44c647a857797",
+      "mutated": "b0bc385ceacb4e090271e92106ff253519e12509046311a2ed87e383f8fb2f63"
+    },
+    "fault_packet.lsrk": {
+      "original": "864e21069add77174d5a09917eb91e857f2f13043347bc1f75a44c647a857797",
+      "mutated": "5e91bf1f523e0b64474c74c7bf460f20aec676ecbf1f6bc6b36f4c3ceb793178"
+    },
+    "fault_inverse.lsrk": {
+      "original": "251db7a15f75f944503665d106dc94fcf60720c8534e3b0366f94969559a28f4",
+      "mutated": "dbb424a7926ca012ef78cb5189de65aba38a20f26231ecf9451c9d1200ff22c6"
+    },
+    "fault_restore.lsrk": {
+      "original": "251db7a15f75f944503665d106dc94fcf60720c8534e3b0366f94969559a28f4",
+      "mutated": "09dcd22e4d7937c1809cce28e793b069859cf525cc13a994131c52f6fd1c1a89"
+    },
+    "fault_comment.lsrk": {
+      "original": "251db7a15f75f944503665d106dc94fcf60720c8534e3b0366f94969559a28f4",
+      "mutated": "ab03b6e77af99c8f7a219be3968e59be241b61acaee63d5658894b207dbe13c4"
+    },
+    "fault_overlap.lsrk": {
+      "original": "251db7a15f75f944503665d106dc94fcf60720c8534e3b0366f94969559a28f4",
+      "mutated": "27518e4c3156f878a426f8cb945eb359114a57d027e12f730e4e583fce4d0692"
+    },
+    "fault_range.lsrk": {
+      "original": "251db7a15f75f944503665d106dc94fcf60720c8534e3b0366f94969559a28f4",
+      "mutated": "e4da4047a26115ee11f89a959d1042197d0e6523d159358c8336b4498ae737ed"
+    },
+    "fault_param.lsrk": {
+      "original": "49148eaa32a146a551944ef232cba35ec7fbfbd2006ef114c1798d87c9e3f7e2",
+      "mutated": "68ec5f3109e7e7a727ca9d001ae3b70637604f095319526e44f30049754a2d66"
+    },
+    "fault_word.lsrk": {
+      "original": "49148eaa32a146a551944ef232cba35ec7fbfbd2006ef114c1798d87c9e3f7e2",
+      "mutated": "f757b7297f26b44dd045833ce3381a351eefd3e0d9f0082909db4d41b305ee87"
+    },
+    "fault_split.lsrk": {
+      "original": "f6beaa4123aed193625e861e3b49bb34ea3d3a6425996012aacd7dd53aae5485",
+      "mutated": "7a3708b01e8b3956e5665af0be4ecd74aed32afa486392779900a0fb182cb35f"
+    },
+    "fault_state.lsrk": {
+      "original": "f59b13efbaeed0d1eba9440ed8d41b8f88a70b6f514c2c528572a1579473c058",
+      "mutated": "67c84e5f1a3668870a573791647d980a9a72a0c5b18c910f2491497bc709dece"
+    },
+    "fault_order.lsrk": {
+      "original": "480004a6954c3ef52887ed6c58c97077d24274c9842839d27b1baa0780e210c9",
+      "mutated": "c6c1366c65fe73f46ba3c983f3a343769fe2199fbc6069c4620bfbff7fb821cc"
+    },
+    "fault_compare.lsrk": {
+      "original": "7c179807b0c39b6d24b9c97a76cf4c303eaf0a60f98fb0d83090a114082d25ef",
+      "mutated": "f985beb228ff7b3d3e700de88bcc978f02b0bdaed7ec210947f00dc38a1d0133"
+    },
+    "fault_row.lsrk": {
+      "original": "480004a6954c3ef52887ed6c58c97077d24274c9842839d27b1baa0780e210c9",
+      "mutated": "9a9e7dac3839426fbd7514728c89d26901db80e7e7c5b19db4deb60282999d05"
+    },
+    "fault_diff.lsrk": {
+      "original": "251db7a15f75f944503665d106dc94fcf60720c8534e3b0366f94969559a28f4",
+      "mutated": "5fb93f81d9aedd599b211b720a0e461eaf2e1bf8f551cec343aaecea5c16e7c7"
+    },
+    "fault_file_map.lsrk": {
+      "original": "76ad6f7a1a63dde38fd9daf281c48514a3002c77b26b6820d83aa03dcfcac774",
+      "mutated": "93b07eed1cc4e4242928d431d1f89e350a3aea5a04ca009bfa59ca82382de8b9"
+    },
+    "fault_pair.lsrk": {
+      "original": "76ad6f7a1a63dde38fd9daf281c48514a3002c77b26b6820d83aa03dcfcac774",
+      "mutated": "607193515b8f62d56ca1755850686c72a36219897f69dd00062e68aedb453911"
+    },
+    "fault_selection.lsrk": {
+      "original": "6adafe399a31c6dec5c92fb7e9ceca5f3763ad022a2c8e5947fc5b424e2b5bee",
+      "mutated": "30acb4a77dd1dba56ef0ad234e78ce47799a7612c8a9b700a7d811077fc8360f"
+    },
+    "fault_comments.lsrk": {
+      "original": "1c8f06667f6c8e7f0448ca6bc478a9779f0d1c58ecdf851314793af7010ed908",
+      "mutated": "428c5406f0c7130b3ef8c1e79baf5ff0f3dd58cee9af5b980a83de8d901b6eeb"
+    }
+  }
+}

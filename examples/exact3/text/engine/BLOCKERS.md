@@ -882,10 +882,11 @@ field error. These affect fallback_window on dyn Shaper and the
 suspended IsolatedShape request. The Rust host still owns the glyph
 reply and typed ranges across waits. Reproduce the lifetime requirement
 with the unchanged test an_edit_that_cannot_fit_a_scalar_keeps_the_accepted_paragraph
-in itemize/check.sh. Neither partial row covers transferring the
-paragraph's style, box, context and cache owners to K. The scratch
-adapter projects the script and safety arrays and restricts offsets
-to u32. The Rust surface uses usize.
+in itemize/check.sh. The new [Itemize owner](itemize/README.md)
+holds retained glyphs and releases them on drop. K decides the
+request, cancellation, fallback, cache and publication steps.
+The public adapter still polls the host and converts typed loans.
+The loan uses u32 offsets. The Rust surface uses usize.
 
 ## Preparation
 
@@ -971,3 +972,108 @@ like the diagnostic to name the failing loop edge and its obligations.
 The first edit run also reported six failing batches. Native trace
 comparison isolated 100 wrong expectations for window growth in the
 replay. It now first requests the initial three lines of lookahead.
+
+## Lead branch verification at f76ba96023
+
+The guarded build passed in 21.15 seconds and reproduced the clean
+clone results. The final report-only change had three wrapper runs
+reach the reference deadline. The cap and issue checks passed.
+Standalone reference validation passed in 53.69 seconds with 2,475
+references and zero errors or unchecked references.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.00s.
+```
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.01s.
+```
+
+The third run repeated the 60.01-second result above.
+
+## Joined build at 2eb275736a
+
+A clean integration clone reached the independent source inventory in
+0.34 seconds and stopped with this diagnostic.
+
+```text
+ValueError: production sources missing from joined program: ['itemize/buffer.lsrk']
+```
+
+The [join](oracle/groups.py) now registers TeItemizeBuffer. The native
+and wasm32 builds with Lean passed in 16.35 seconds on the lane and
+17.46 seconds in the clean clone after applying 64126cc3b3. The source,
+native object and Wasm bytes matched. The guard allowed only verify
+and build for the joined program and denied Cargo and rustc.
+
+## Repository check after the glyph owner merge
+
+At 1074c4c89b the seven budget categories, 22 cap tests and issue
+format passed. The wrapper ended with this output.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.01s.
+```
+
+The same reference check run separately took 82.72 seconds.
+
+```text
+ref-check: ok — 337 LLP docs, 2549 refs in 82983 files, 0 errors, 0 unchecked
+```
+
+## Integration at 6af607bf61
+
+The clean clone at 6af607bf61 still failed after 0.58 seconds.
+
+```text
+ValueError: production sources missing from joined program: ['itemize/buffer.lsrk']
+```
+
+That merge changed no engine files. The clone fast-forwarded to the
+lead merge db5f8a5bdb built both targets with Lean in 19.76 seconds.
+All three artifacts matched the earlier guarded build. The joined
+check on the lane matched them too.
+
+The first full run with the seventh owner passed all eight group
+checks and 99 Rust tests per implementation. After 1,078.58 seconds
+it stopped at the return audit.
+
+```text
+RuntimeError: missing native K return: te_parts_index, te_parts_last_index
+```
+
+The original suites no longer called both indexing methods after
+the Itemize changes. The [page test](oracle/call_probe.rs) checks
+an empty list, edits the final and preceding pages, empties the tail
+and then pops from the earlier page. A direct rerun on the stock and
+linked workspaces observed all 162 required entries, preserved all
+325 compared values and passed both additional Itemize tests.
+
+## Cancellation in Drop
+
+The separate negative run first reported this output.
+
+```text
+te_itemize_cancel 0
+test itemize::fallback_tests::a_one_byte_fallback_window_accepts_ascii ... ok
+RuntimeError: undetected early return at te_itemize_cancel in itemize::fallback_tests::a_one_byte_fallback_window_accepts_ascii
+```
+
+The two [session](itemize/oracle/adapter/runs.rs) and
+[shape](itemize/oracle/adapter/isolated.rs) destructors intentionally
+ignore the cancellation result. Neither may panic during unwinding.
+The negative harness now verifies the skip marker and normal return
+from the corresponding Rust case. Independently, [two state tests](oracle/cancel_probe.rs)
+require a stage change, cleared output and rejection of a second
+cancellation without further changes. Both tests passed with the
+native bindings and failed individually on a skipped call. These
+state tests are separate from the unmodified Rust suites.

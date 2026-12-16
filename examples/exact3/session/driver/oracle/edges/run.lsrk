@@ -1,0 +1,21 @@
+pub fn test_ses_driver_wide_counts() -> bool:
+	let result=ses_driver_publish(assertions: 4294967297,unmet: 4294967295,errors: 1,hits: 4294967296,refused: true,asks: 4294967298)
+	if result.assertions!=4294967297 or result.failures!=4294967297 or result.hits!=4294967296 or result.carrier_asks!=4294967298: return false
+	if ses_driver_failure(index: 4294967295,unmet: 4294967295,errors: 1)!=1: return false
+	if ses_driver_failure(index: 4294967296,unmet: 4294967295,errors: 1)!=2: return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=4
+	if not ses_driver_declared(name: b"abc",names: b"dabc",ends: ends.as_slice()): return false
+	if ses_driver_declared(name: b"abd",names: b"dabc",ends: ends.as_slice()): return false
+	if ses_driver_declared(name: b"",names: b"dabc",ends: ends.as_slice()): return false
+	ends[1]=0
+	if ses_driver_declared(name: b"",names: b"dabc",ends: ends.as_slice()): return false
+	ends[0]=5
+	return not ses_driver_declared(name: b"x",names: b"dabc",ends: ends.as_slice())
+
+pub fn test_ses_driver_source_utf8() -> bool:
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=1
+	if not ses_driver_declared(name: b"a",names: b"a",ends: ends.as_slice()): return false
+	return not ses_driver_declared(name: b"\xff",names: b"\xff",ends: ends.as_slice())

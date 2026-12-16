@@ -1,0 +1,6 @@
+from "types.lsrk" import AtPrepared
+
+// Return the complete published host, including its selected steps.
+pub fn prebuilt_prepare_probe(kind: u32) -> AtPrepared:
+	facets fuel
+	return at_resident_prepared_host(kind:)

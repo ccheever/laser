@@ -584,3 +584,39 @@ pub fn test_cc_normal_weights() -> bool:
 	let rhs=cc_w(h: h.as_slice(), a: h[r])
 	let w=cc_w(h: h.as_slice(), a: h[h[r+2]+1])
 	return rhs.hi==~as_u64(0) and rhs.lo==~as_u64(0) and w.hi==(as_u64(1)<<61) and w.lo==0 and h[h[r+2]+2]==0
+
+// debug.lsrk on a hand-built PropertyDecl tape: span, kind Always, name
+// "n" and no lines. Exact loans answer and one byte or frame less refuses;
+// each malformed tape (a trailing byte, a variant, flag or bool out of
+// range, a short or invalid string, a missing element) is cc_BAD_TAPE.
+fn cc_debug_try(tape: Slice[u8],stack,size: u32) -> u32:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 64]=fixed_new()
+	var d: FixedArray[u8, 256]=fixed_new()
+	return cc_debug(root: cc_DEBUG_PROPERTYDECL, tape:, edit stack: s.as_mut_slice().take_mut(stack), edit dst: d.as_mut_slice().take_mut(size))
+
+pub fn test_cc_debug_tape() -> bool:
+	facets no_gc, fuel
+	let good=b"\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00n\x00\x00\x00\x00"
+	let want=b"PropertyDecl { span: Span { line: 1, col: 2, end_col: 3, source_id: 4 }, kind: Always, name: \x22n\x22, lines: [] }"
+	var s: FixedArray[u32, 8]=fixed_new()
+	var d: FixedArray[u8, 256]=fixed_new()
+	let n=cc_debug(root: cc_DEBUG_PROPERTYDECL, tape: good, edit stack: s.as_mut_slice(), edit dst: d.as_mut_slice())
+	if n!=want.len: return false
+	for i in 0..<n:
+		if d[i]!=want[i]: return false
+	if cc_debug_try(tape: good, stack: 8, size: want.len)!=want.len: return false
+	if cc_debug_try(tape: good, stack: 8, size: want.len-1)!=CS_NONE: return false
+	if cc_debug_try(tape: good, stack: 7, size: 256)!=CS_NONE: return false
+	if cc_debug_try(tape: good, stack: 3, size: 256)!=CS_NONE: return false
+	if cc_debug_try(tape: b"\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00n\x00\x00\x00\x00\x00", stack: 64, size: 256)!=cc_BAD_TAPE: return false
+	if cc_debug_try(tape: b"\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00n\x00\x00\x00\x00", stack: 64, size: 256)!=cc_BAD_TAPE: return false
+	if cc_debug_try(tape: b"\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00n\x00\x00\x00\x00", stack: 64, size: 256)!=cc_BAD_TAPE: return false
+	if cc_debug_try(tape: b"\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\xff\x00\x00\x00\x00", stack: 64, size: 256)!=cc_BAD_TAPE: return false
+	if cc_debug_try(tape: b"\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00n\x01\x00\x00\x00", stack: 64, size: 256)!=cc_BAD_TAPE: return false
+	if cc_debug_try(tape: b"\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00n\x00\x00\x00", stack: 64, size: 256)!=cc_BAD_TAPE: return false
+	if cc_debug_try(tape: b"", stack: 64, size: 256)!=cc_BAD_TAPE: return false
+	// One line, Hold { name: "x", test: Equal(Bool(b)) }: b=2 is malformed
+	// and b=1 renders the whole nested text.
+	if cc_debug_try(tape: b"\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00n\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00x\x00\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00", stack: 64, size: 256)!=cc_BAD_TAPE: return false
+	return cc_debug_try(tape: b"\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00n\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00x\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00", stack: 64, size: 256)==233

@@ -11,6 +11,14 @@ def geometry(s):
 }
 
 ''')
+    adapter=Path(__file__).parent/'adapter'
+    s=splice(s,'/// The views whose','/// Which views',(adapter/'reaches.rs').read_text())
+    s=s.replace('Option<&[(u32, u32)]>', 'Option<&[u64]>')
+    s=splice(s,'/// [`GeometryViews`]', '/// Wakes the views', (adapter/'views.rs').read_text())
+    s=splice(s,'        if self.tracks_view_geometry()', '        self.world_views = Some(Box::new(views));', (adapter/'track.rs').read_text())
+    s=s.replace('shared.insert(ScopeKey(None));','WorldViews::default().wake(producer, geometry, shared);')
+    s=s.replace('if self.world_views.is_none() {','if self.world_views.is_none() && k::rc_assets_tracking(0,false,false,false).unwrap()==1 {')
+    s=s.replace('use exact_game_core::data::{KeyMap, KeySet};','use exact_game_core::data::KeySet;')
     s=splice(s,'        if stride == 0','        Geometry {','''        let count=k::rc_vertex_count(stride as u64,vertices.len() as u64).unwrap();
         if count==0 {crate::refusal::geometry_vertices(producer,vertices.len(),stride);}
         let count=count as u32;
@@ -28,11 +36,9 @@ def geometry(s):
             Mirror::of(width as usize,bytes)
         });
 ''')
-    s=s.replace('return (first, (first + count).saturating_sub(1));','''let pair=k::rc_geometry_reach(&[],first,count,0).unwrap();
-            return ((pair>>32) as u32,pair as u32);''')
-    s=splice(s,'        let mut reach = (u32::MAX','        reaches.set','''        let pair=k::rc_geometry_reach(bytes,first,count,indices.stride() as u32).unwrap();
-        let reach=((pair>>32) as u32,pair as u32);
-''')
+    s=s.replace('RefCell<KeyMap<(u32, u32), (u32, u32)>>','RefCell<Reaches>')
+    s=s.replace('reaches: RefCell::new(KeyMap::new())','reaches: RefCell::new(Reaches::default())')
+    s=splice(s,'    pub fn remember(', '    pub fn write_indices(', (Path(__file__).parent/'adapter/cache.rs').read_text())
     return s[:s.index('        let Some(m) = &mut self.indices')]+'''        let width=self.indices.as_ref().map_or(0,|i|i.stride() as u32);
         let plan=k::rc_index_plan(values,self.vertices.len(),width,first,self.elements).unwrap();
         let next=match plan as u32{
@@ -44,7 +50,7 @@ def geometry(s):
             _=>unreachable!(),
         };
         let m=self.indices.as_mut().unwrap();
-        self.reaches.get_mut().clear();
+        self.reaches.get_mut().clear(next);
         if width!=next{
             let size=k::rc_index_size(self.elements,next).unwrap();
             let mut bytes=vec![0;size as usize];
@@ -64,37 +70,43 @@ use crate::rc_native as k;
 '''
 
 def layers(s):
-    s=splice(s,'            let (bw, _) =','            for mip in','''            let widest=k::rc_layer_widest(a.format as u32,gpu.bound,whole).unwrap();
+    adapter=Path(__file__).parent/'adapter'
+    s=splice(s,'#[derive(Clone, Copy)]','/// The bytes a frame', '''pub(crate) use crate::rc_native::RcLayerWrite as LayerWrite;
+use crate::rc_native as k;
+
 ''')
-    s=splice(s,'        let (bw, bh) = array.format','        if rows == 0','''        let mut plan=[0;8];
-        let head=write.raw();
-        assert!(k::rc_layer_plan(&head,array.format as u32,room,whole,&mut plan).unwrap());
-        let [rows,pitch,length,top,high,remaining,next,finished]=plan;
+    s=s.replace('b.name == a.name','same_name(b.name,a.name)')
+    s=s.replace('a.name == name','same_name(a.name,name)')
+    s=splice(s,'    if MIPS || gpu.layer_write.is_none()', '    for array in', '''    match k::rc_assets_hooks(gpu.layer_write.is_some(), MIPS).unwrap() {
+        0 => (),
+        1 => gpu.layer_write = Some(write_layers::<false>),
+        2 => gpu.layer_write = Some(write_layers::<true>),
+        _ => unreachable!(),
+    }
 ''')
-    s=splice(s,'        let stride_bytes =','        let bytes = ByteRange','''        let pixels=slot.producer.layer(array.binding,write.layer);
-        let offset=u32::try_from(w.bytes.len()).expect("a frame's bytes fit 4 GiB");
-        let start=w.bytes.len();
-        w.bytes.resize(start+length as usize,0);
-        assert!(k::rc_layers_write(&head,array.format as u32,size[0],mip_offset as u64,rows,true,first,pixels,&mut w.bytes[start..]).unwrap());
-        let region=Rect{x,y:top,width,height:high};
+    s=splice(s,'            let (bw, _) =','/// Writes rows of', (adapter/'rebuild.rs').read_text())
+    s=splice(s,'    let mut wrote = false;', '    if gpu.fault(RenderFault::LayerQueueShrinks)', (adapter/'frame.rs').read_text())
+    s=s.replace('renderer.epoch += u64::from(wrote);','publish_epoch(&mut renderer.epoch, finish.epoch);')
+    s+=(adapter/'transfer.rs').read_text()
+    s=s.replace('pixels.len() != (a.length)(a)','pixels.len() != a.mip(a.levels).1')
+    s=s.replace('a.format.row_bytes(w.rect[2]) > u64::from(bytes)','!k::rc_layer_bound(a.format as u32,w.width,bytes).unwrap()')
+    s=s.replace('let [x, y, width, height] = w.rect;', 'let LayerWrite{x,y,width,height,..}=*w;')
+    s=splice(s,'            .map(|a| a.format.bytes_per_block())','        if bytes < min_bound', '''            .fold(4, |n, a| k::rc_assets_minimum(n, a.format as u32).unwrap());
 ''')
-    s=s.replace('room.saturating_sub(length)','remaining').replace('gpu.writes[done].row += rows;', 'gpu.writes[done].row=next;').replace('usize::from(write.row + rows == total_blk_rows)','finished as usize')
-    s=s.replace('a.format.row_bytes(w.rect[2]) > u64::from(bytes)','!k::rc_layer_bound(a.format as u32,w.rect[2],bytes).unwrap()')
     s=splice(s,'        let inside = |at:', '        let pixels = s.producer.layer','''        let head=k::RcLayerWrite{slot:slot as u32,array:array as u32,layer,mip,x,y,width,height,row:0};
         if !k::rc_layer_accept(&head,a.format as u32,size[0],size[1],a.layers,a.levels,self.gpu.bound,rgba.len() as u64).unwrap(){refuse();}
         let binding=a.binding;
 ''')
-    s=splice(s,'        for (row, from) in rgba.chunks_exact','        let (slot, array) = (slot as u32','''        assert!(k::rc_layers_write(&head,a.format as u32,size[0],mip_offset as u64,a.format.block_rows(height),false,false,rgba,pixels).unwrap());
+    s=splice(s,'        for (row, from) in rgba.chunks_exact','        #[cfg(debug_assertions)]', '''        transfer(&head,a.format,size[0],mip_offset,a.format.block_rows(height),false,false,rgba,pixels);
+        let slot=head.slot;
 ''')
-    return s+'''
-use crate::rc_native as k;
-impl LayerWrite{
-    fn raw(self)->k::RcLayerWrite{
-        let Self{slot,array,layer,mip,rect:[x,y,width,height],row}=self;
-        k::RcLayerWrite{slot,array,layer,mip,x,y,width,height,row}
-    }
-}
-'''
+    s=s.replace('self.gpu.writes.push(write);\n        self.epoch += 1;', '''let queue = &mut self.gpu.writes;
+        let used = queue.len().try_into().unwrap();
+        queue.push(LayerWrite::default());
+        let stored = k::rc_assets_store(queue,used,&head,self.epoch).unwrap();
+        assert_eq!(stored.count as usize,queue.len());
+        publish_epoch(&mut self.epoch, stored.epoch);''')
+    return s.replace('self.gpu.external || !self.gpu.writes.is_empty()', 'k::rc_assets_pending(self.gpu.external,self.gpu.writes.len().try_into().unwrap()).unwrap()')
 
 def install(src):
     shutil.copyfile(Path(__file__).with_name('samplers.rs'),src/'registrar_samplers.rs')

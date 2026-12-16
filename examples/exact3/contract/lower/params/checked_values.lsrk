@@ -1,3 +1,5 @@
+from "param_folded.lsrk" import ClParamFolded, cl_folded_index, cl_folded_find, cl_folded_overrides, cl_folded_site
+from "types.lsrk" import ClFolded
 from "forma_types.lsrk" import FormaDesign, FormaFolding
 from "forma_inputs.lsrk" import FormaDesignRows, FormaFoldings, forma_design_create, forma_design_merge, forma_materialize, forma_folds_create, forma_folds_begin, forma_folds_value, forma_folds_icon, forma_probe_fold
 
@@ -38,26 +40,51 @@ pub fn cl_params_checked(wire, fields: Slice[u8], meta: Slice[u32], tuples: u32,
       if not forma_folds_value(edit book: values, name:, css: text, kind:, tuple: meta[i*5+1], variant:, bits:, edit dst: answers): return 0
   if pos!=fields.len: return 0
   if forma_probe_fold(designs:, design: 0, probe: 0, warnings: 0, fallbacks: 0, dials: 0, edit book: values, edit dst: answers, edit folds:)!=h: return 0
-  for j in 0..<slots.len: slots[j]=0
-  for j in 0..<offsets.len:
-    let at=offsets[j]
-    var domain: u32=1
-    var posn=at+24
-    if answers.read_u32_le(at+4)==9:
-      domain=2
-      posn=at+12
-    else if answers.read_u32_le(at+8)!=0: continue
-    let start=posn+4
-    if cl_params_insert(data: answers, start:, end: start+answers.read_u32_le(posn), domain:, id: j, edit slots:)==CL_NONE: return 0
+  // Reserve the split and extent before the two bucket tables. The
+  // suffix maps an ordered byte offset back to its caller's row.
+  if slots.len<2 or offsets.len>(slots.len-2)/3: return 0
+  let index=cl_folded_index(book: values, data: answers, generation: 1, design: 0, probe: 0, edit slots: slots.tail_mut(2))
+  if index.header!=h: return 0
+  slots[0]=index.maps.icons
+  slots[1]=index.limit
+  for j in 0..<offsets.len: slots[2+index.limit+j]=offsets[j]
   return folds.at(0).tokens
 
-// Loan only the sealed output and offset table from cl_params_checked.
-// Return the first declaration even when a later one has the same name.
+// Look up tuple zero or an icon, keeping the original value bits.
 @export_abi
 pub fn cl_params_pick(answers: Slice[u8], h: u32, slots: Slice[u32], name: Slice[u8], icon: bool) -> u32:
   facets fuel
   if h==0 or h>answers.len or answers.len-h<20: return CL_NONE
-  if answers.read_u32_le(h)>answers.len: return CL_NONE
-  let at=cl_params_bucket(data: answers, key: name, domain: 1+as_u32(icon), slots:)
-  if at==CL_NONE or slots[at]==0: return CL_NONE
-  return slots[at+3]
+  let end=answers.read_u32_le(h)
+  if end>answers.len or slots.len<2: return CL_NONE
+  let limit=slots[1]
+  if slots[0]>limit or limit>(slots.len-2)/3*2: return CL_NONE
+  let index=ClParamFolded(generation: 1, header: h, end:, maps: ClFolded(tokens: 0, icons: slots[0]), limit:)
+  var tuple: u32=0
+  if icon: tuple=CL_NONE
+  let found=cl_folded_find(index:, generation: 1, data: answers, slots: slots.tail(2), name:, tuple:)
+  if found==0: return CL_NONE
+  let rows=slots.tail(2+limit)
+  var lo: u32=0
+  var hi=limit/2
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    if rows[mid]==found: return mid
+    if rows[mid]<found: lo=mid+1
+    else: hi=mid
+  return CL_NONE
+
+// All names borrow one pool. The last span ordinal denotes a supplied
+// written site. Each result packs range eligibility over the span ID.
+@export_abi
+pub fn cl_params_sites(names: Slice[u8], overrides, params: Slice[u32], written: u32, edit spans: Slice[u64], edit result: Slice[u64]) -> bool:
+  facets fuel
+  if params.len%3!=0 or result.len!=params.len/3: return false
+  if not cl_folded_overrides(names:, rows: overrides, edit spans:): return false
+  for i in 0..<result.len:
+    let j=i*3
+    if params[j+2]==CL_NONE: return false
+    let site=cl_folded_site(names:, edit spans:, at: params[j], length: params[j+1], fallback: params[j+2], written:)
+    if site==0xffffffffffffffff: return false
+    result[i]=site
+  return true

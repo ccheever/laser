@@ -385,3 +385,66 @@ pub fn la_jobs_deterministic(em: u32, inputs: Slice[u32], store: Slice[u8], edit
 	var state: FixedArray[u64, 1]=fixed_new()
 	state[0]=as_u64(em)
 	return la_job_shape_provider(edit state: state.as_mut_slice(), id: 0, inputs:, store:, edit words:, edit flags:, edit replies:)
+
+pub fn la_jobs_patch_fragment(live, accepted: u64) -> u64:
+	return la_job_prev_word(la_cold_context_patched_fragment(live: la_job_previous(live), accepted: la_job_previous(accepted)))
+
+pub fn la_jobs_prev_serial(present: bool, serial: u64) -> bool:
+	return la_cold_context_prev_serial(present:, serial:).present
+
+// Bit zero is the consumed flag. Bit one is the new flag.
+pub fn la_jobs_transient(current, mark: bool) -> u32:
+	var c=la_cold_context_new(leaf_memos: 0, prev: la_job_none(), recording: false, serial: 0)
+	c.transient=current
+	var taken=false
+	if mark:
+		let _=la_cold_context_mark_transient_decline(edit c:)
+	else:
+		taken=la_cold_context_take_transient_decline(edit c:)
+	if c.transient: return 2
+	if taken: return 1
+	return 0
+
+// Transport float bits unchanged at the boundary. Arithmetic quiets
+// signalling NaNs while retaining their original sign and payload.
+fn la_job_font_product(bits: u32, value: f32) -> u64:
+	if (bits&0x7fffffff)>0x7f800000: return as_u64(bits|0x00400000)
+	return as_u64(f32_to_bits(value))
+
+pub fn la_jobs_font_metrics(em, index, size: u32, edit row: Slice[u64]) -> void:
+	requires row.len==7
+	let shaper=LaDeterministicShaper(em: f32_from_bits(em))
+	let font=LaFontInstance(index:, size_bits: size)
+	let m=la_deterministic_shaper_shaper_metrics(shaper:, font:)
+	row[0]=la_job_font_product(bits: em, value: m.ascent)
+	row[1]=la_job_font_product(bits: em, value: m.descent)
+	row[2]=as_u64(f32_to_bits(m.line_gap))
+	row[3]=la_job_font_product(bits: em, value: m.x_height)
+	row[4]=as_u64(f32_to_bits(m.alphabetic_baseline))
+	row[5]=la_job_font_product(bits: em, value: m.ideographic_baseline)
+	row[6]=la_job_font_product(bits: em, value: m.hanging_baseline)
+
+pub fn la_jobs_font_fallback(bytes: u64, index, original, size, weight, features, lang: u32, edit row: Slice[u64]) -> void:
+	requires row.len==5
+	let font=LaFontInstance(index:, size_bits: original)
+	let style=LaFontStyle(font:, size: f32_from_bits(size), weight:, features:)
+	// The deterministic provider covers the whole nonempty string. Carry
+	// the unaddressed high bytes separately from the portable span.
+	var n=as_u32(bytes)
+	if bytes>0xffffffff: n=0xffffffff
+	let r=la_deterministic_shaper_shaper_fallback(n:, style:, lang:)
+	row[0]=0
+	if r.present:
+		row[0]=1
+		row[1]=as_u64(r.target.start)
+		row[2]=bytes-as_u64(n)+as_u64(r.target.end)
+		row[3]=as_u64(r.font.index)
+		row[4]=as_u64(la_font_instance_at_size_bits(font: r.font, bits: size).size_bits)
+
+pub fn la_jobs_font_capabilities() -> u32:
+	let c=la_deterministic_shaper_shaper_capabilities()
+	var flags: u32=0
+	if c.range_in_context: flags=flags|1
+	if c.unsafe_to_break: flags=flags|2
+	if c.unsafe_to_concat: flags=flags|4
+	return flags

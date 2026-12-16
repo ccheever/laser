@@ -1,0 +1,11 @@
+pub record FixtureHull:
+	armor: u32
+	plating: u32
+
+pub record FixturePulse:
+	tick: u64
+	speed: u32
+
+pub record FixtureBell:
+	taps: u32
+	gusts: u32

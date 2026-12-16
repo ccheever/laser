@@ -1,2 +1,2 @@
-kmutate: main.lsrk: 64 possible faults, trying 64; unchanged copy passed in 0 s
+kmutate: main.lsrk: 64 possible faults, trying 64; unchanged copy passed in 1 s
 kmutate: main.lsrk: 64 seeded, 64 refused, 0 timed out, 0 SURVIVED

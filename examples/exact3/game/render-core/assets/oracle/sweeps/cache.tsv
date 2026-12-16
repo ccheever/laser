@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+cache.lsrk	10	1	>	>=	refused	1	if used>rows.len or first>elements or count>elements-first: return 0xffffffff
+cache.lsrk	10	1	or	and	refused	3	if used>rows.len or first>elements or count>elements-first: return 0xffffffff
+cache.lsrk	10	1	used>rows.len or first>elements or count>elements-first	true	refused	1	if used>rows.len or first>elements or count>elements-first: return 0xffffffff
+cache.lsrk	10	1	>	>=	refused	2	if used>rows.len or first>elements or count>elements-first: return 0xffffffff
+cache.lsrk	10	1	or	and	refused	1	if used>rows.len or first>elements or count>elements-first: return 0xffffffff
+cache.lsrk	10	1	>	>=	refused	1	if used>rows.len or first>elements or count>elements-first: return 0xffffffff
+cache.lsrk	10	1	used>rows.len or first>elements or count>elements-first	false	refused	1	if used>rows.len or first>elements or count>elements-first: return 0xffffffff
+cache.lsrk	14	1	<	<=	refused	0	for step in 0..<32:
+cache.lsrk	15	1	lo>=hi	true	refused	1	if lo>=hi: break
+cache.lsrk	15	1	>=	>	refused	1	if lo>=hi: break
+cache.lsrk	15	1	lo>=hi	false	refused	1	if lo>=hi: break
+cache.lsrk	17	1	rows[mid].key<key	true	refused	1	if rows[mid].key<key: lo=mid+1
+cache.lsrk	17	1	rows[mid].key<key	false	refused	2	if rows[mid].key<key: lo=mid+1
+cache.lsrk	17	1	<	<=	refused	2	if rows[mid].key<key: lo=mid+1
+cache.lsrk	19	1	lo<used and rows[lo].key==key	true	refused	1	if lo<used and rows[lo].key==key:
+cache.lsrk	19	1	and	or	refused	1	if lo<used and rows[lo].key==key:
+cache.lsrk	19	1	==	!=	refused	1	if lo<used and rows[lo].key==key:
+cache.lsrk	19	1	lo<used and rows[lo].key==key	false	refused	2	if lo<used and rows[lo].key==key:
+cache.lsrk	20	1	publish and rows[lo].value!=value	false	refused	2	if publish and rows[lo].value!=value: return 0xffffffff
+cache.lsrk	20	1	publish and rows[lo].value!=value	true	refused	2	if publish and rows[lo].value!=value: return 0xffffffff
+cache.lsrk	20	1	and	or	refused	2	if publish and rows[lo].value!=value: return 0xffffffff
+cache.lsrk	22	1	not	(removed)	refused	1	if not publish: return used
+cache.lsrk	22	1	not publish	false	refused	1	if not publish: return used
+cache.lsrk	22	1	not publish	true	refused	1	if not publish: return used
+cache.lsrk	23	1	==	!=	refused	1	if used==rows.len: return 0xffffffff
+cache.lsrk	23	1	used==rows.len	true	refused	1	if used==rows.len: return 0xffffffff
+cache.lsrk	25	1	<	<=	refused	0	for i in 0..<moves:
+cache.lsrk	35	1	==	!=	refused	1	if status==2 or status==4: return 0
+cache.lsrk	35	1	==	!=	refused	2	if status==2 or status==4: return 0
+cache.lsrk	35	1	status==2 or status==4	false	refused	1	if status==2 or status==4: return 0
+cache.lsrk	35	1	or	and	refused	1	if status==2 or status==4: return 0
+cache.lsrk	35	1	status==2 or status==4	true	refused	1	if status==2 or status==4: return 0
+cache.lsrk	40	1	not enabled	false	refused	1	if not enabled: return 0
+cache.lsrk	40	1	not enabled	true	refused	1	if not enabled: return 0
+cache.lsrk	40	1	not	(removed)	refused	1	if not enabled: return 0
+cache.lsrk	41	1	or	and	refused	1	if which>1 or count>0xffffffff-first: return 0xffffffffffffffff
+cache.lsrk	41	1	which>1 or count>0xffffffff-first	false	refused	1	if which>1 or count>0xffffffff-first: return 0xffffffffffffffff
+cache.lsrk	41	1	>	>=	refused	1	if which>1 or count>0xffffffff-first: return 0xffffffffffffffff
+cache.lsrk	41	1	which>1 or count>0xffffffff-first	true	refused	1	if which>1 or count>0xffffffff-first: return 0xffffffffffffffff
+cache.lsrk	41	1	>	>=	refused	1	if which>1 or count>0xffffffff-first: return 0xffffffffffffffff

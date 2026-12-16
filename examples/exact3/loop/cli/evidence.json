@@ -6,18 +6,18 @@
   "rung1": {
     "native": {
       "command": "laser build cli.lsrk --release --lean --static-lib libcli.a --emit-abi abi --json",
-      "approved": 1300,
-      "residual": 937
+      "approved": 1777,
+      "residual": 1218
     },
     "wasm": {
       "command": "laser build cli.lsrk --release --lean --target=wasm32 -o cli.wasm --json",
-      "approved": 1300,
-      "residual": 937
+      "approved": 1777,
+      "residual": 1218
     },
     "wasm_with_tests": {
       "command": "laser build fault.lsrk --release --lean --target=wasm32 -o check.wasm --json",
-      "approved": 4428,
-      "residual": 1081
+      "approved": 5333,
+      "residual": 1444
     }
   },
   "inventory": {
@@ -45,22 +45,25 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 190,
+    "passed": 209,
     "generated": {
       "argv": 1000000,
       "diagnostics": {
         "finish": 146,
         "hourly": 9,
-        "queue": 4096
+        "queue": 4096,
+        "timings": 210
       },
       "document": 1000000,
       "drift": 1000000,
+      "historical": 1000000,
       "quote": 1000000,
       "refusals": 606559,
       "seed": 48291273
     },
     "generate": "cargo rustc --release --offline --locked -p exact-loop --example generate --message-format=json -- -L $BUILD -lstatic=cli && generate",
-    "wasm": 190,
+    "wasm": 209,
+    "test_library": "laser build cli.lsrk --release --lean --static-lib libcli.a --emit-abi abi (including test-only historical.lsrk)",
     "vectors_by_source": {
       "responses": 4,
       "ranking": 19,
@@ -130,8 +133,8 @@
       },
       "document": {
         "seeded": 40,
-        "refused": 40,
-        "survivors": 0,
+        "refused": 38,
+        "survivors": 2,
         "record": "oracle/sweeps/document.json"
       },
       "render": {
@@ -139,11 +142,54 @@
         "refused": 40,
         "survivors": 0,
         "record": "oracle/sweeps/render.json"
+      },
+      "paths": {
+        "seeded": 40,
+        "refused": 39,
+        "survivors": 1,
+        "record": "oracle/sweeps/paths.json"
+      },
+      "verdict": {
+        "seeded": 40,
+        "refused": 37,
+        "survivors": 3,
+        "record": "oracle/sweeps/verdict.json"
+      },
+      "pending": {
+        "seeded": 40,
+        "refused": 37,
+        "survivors": 3,
+        "record": "oracle/sweeps/pending.json"
+      },
+      "batch": {
+        "seeded": 40,
+        "refused": 40,
+        "survivors": 0,
+        "record": "oracle/sweeps/batch.json"
+      },
+      "selections": {
+        "seeded": 40,
+        "refused": 39,
+        "survivors": 1,
+        "record": "oracle/sweeps/selections.json"
+      },
+      "catalog": {
+        "seeded": 40,
+        "refused": 40,
+        "survivors": 0,
+        "record": "oracle/sweeps/catalog.json"
+      },
+      "historical": {
+        "seeded": 40,
+        "refused": 40,
+        "survivors": 0,
+        "record": "oracle/sweeps/historical.json"
       }
     },
     "controls": {
       "command": "rustc --edition=2021 -O contract.rs -L . -lstatic=cli && ./contract ENTRY MODE EXPECTED ROW",
       "entries": [
+        "batch",
         "cost",
         "document",
         "drift",
@@ -155,21 +201,84 @@
         "millis",
         "miss",
         "part",
+        "paths",
+        "pending",
         "problem",
+        "project",
+        "queue",
         "rank",
         "reading",
         "reason",
         "record",
         "report",
         "selection",
+        "selections",
         "sort",
         "step"
       ],
+      "adapter": [
+        "batch",
+        "drift",
+        "empty",
+        "failure",
+        "finish",
+        "part",
+        "paths",
+        "pending",
+        "problem",
+        "project",
+        "queue",
+        "rank",
+        "reading",
+        "reason",
+        "record",
+        "selections",
+        "step"
+      ],
       "counts": {
-        "call": 20,
-        "default": 20,
-        "reference": 20
+        "call": 26,
+        "default": 26,
+        "reference": 26,
+        "discard": 26
       }
+    },
+    "overflow": [
+      {
+        "command": "rustc --edition=2021 -O -C overflow-checks=yes -C debug-assertions=no --cfg cli_checked overflow.rs -L . -lstatic=cli && ./overflow",
+        "cases": 9
+      },
+      {
+        "command": "rustc --edition=2021 -O -C overflow-checks=no -C debug-assertions=yes overflow.rs -L . -lstatic=cli && ./overflow",
+        "cases": 9
+      }
+    ],
+    "operation": {
+      "mode": "projected Platform::Linux on macOS",
+      "case": "hourly_with_no_linux_rows_exits_successfully_without_a_record",
+      "command": "cargo test --offline --locked -p exact-loop --test cli_linux -- --exact hourly_with_no_linux_rows_exits_successfully_without_a_record --test-threads=1",
+      "results": {
+        "stock": [
+          "hourly_with_no_linux_rows_exits_successfully_without_a_record"
+        ],
+        "adapter": [
+          "hourly_with_no_linux_rows_exits_successfully_without_a_record"
+        ]
+      },
+      "calls": {
+        "empty": 2,
+        "failure": 1,
+        "finish": 3,
+        "paths": 3,
+        "step": 14
+      },
+      "covered": [
+        "check_json_has_no_selection_counters",
+        "hourly_only_refusals_name_the_missing_value_and_unknown_unit",
+        "hourly_with_no_linux_rows_exits_successfully_without_a_record",
+        "measure_writes_five_readings_and_only_budget_values_and_failed_checks_write_nothing",
+        "operation_errors_start_with_their_kind",
+        "the_unavailable_integrate_operation_returns_usage"
+      ]
     }
   },
   "rung3": {
@@ -237,22 +346,21 @@
         }
       ],
       "binding_calls": {
-        "document": 16,
+        "batch": 150,
         "drift": 5,
         "failure": 10,
         "finish": 5,
-        "measurement": 16,
         "part": 10,
-        "problem": 10,
+        "paths": 3,
+        "pending": 38,
+        "project": 6,
         "rank": 4,
         "reading": 243,
         "reason": 7,
-        "report": 16,
-        "selection": 6,
-        "sort": 2,
+        "selections": 6,
         "step": 120
       }
     },
-    "full_run": "Separate run in oracle/full.json. Use bash check.sh full to repeat."
+    "full_run": "See oracle/full.json and research.md for the separate indexed package comparison. Use bash check.sh full to repeat."
   }
 }

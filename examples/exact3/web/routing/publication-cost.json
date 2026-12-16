@@ -29,14 +29,14 @@
         "providers"
       ],
       "stock": {
-        "elapsed_ns": 27251003292,
-        "cpu_s": 10.283686000000001,
-        "peak_rss_bytes": 212221952
+        "elapsed_ns": 11095043792,
+        "cpu_s": 9.698395,
+        "peak_rss_bytes": 208371712
       },
       "providers": {
-        "elapsed_ns": 17539530250,
-        "cpu_s": 11.791872,
-        "peak_rss_bytes": 212287488
+        "elapsed_ns": 12332718959,
+        "cpu_s": 11.763562,
+        "peak_rss_bytes": 210518016
       }
     },
     {
@@ -45,14 +45,14 @@
         "stock"
       ],
       "providers": {
-        "elapsed_ns": 13651970125,
-        "cpu_s": 11.650568,
-        "peak_rss_bytes": 211795968
+        "elapsed_ns": 12404668583,
+        "cpu_s": 12.014885,
+        "peak_rss_bytes": 215416832
       },
       "stock": {
-        "elapsed_ns": 11852008541,
-        "cpu_s": 9.567028,
-        "peak_rss_bytes": 220348416
+        "elapsed_ns": 9043751708,
+        "cpu_s": 9.872157999999999,
+        "peak_rss_bytes": 213893120
       }
     },
     {
@@ -61,14 +61,14 @@
         "providers"
       ],
       "stock": {
-        "elapsed_ns": 10533145625,
-        "cpu_s": 9.493870000000001,
-        "peak_rss_bytes": 224509952
+        "elapsed_ns": 8195603167,
+        "cpu_s": 9.699996,
+        "peak_rss_bytes": 218185728
       },
       "providers": {
-        "elapsed_ns": 14825730875,
-        "cpu_s": 11.719854,
-        "peak_rss_bytes": 216858624
+        "elapsed_ns": 11750307291,
+        "cpu_s": 11.934711,
+        "peak_rss_bytes": 212189184
       }
     },
     {
@@ -77,30 +77,30 @@
         "stock"
       ],
       "providers": {
-        "elapsed_ns": 14600879667,
-        "cpu_s": 11.668759999999999,
-        "peak_rss_bytes": 218906624
+        "elapsed_ns": 9955048250,
+        "cpu_s": 11.726144000000001,
+        "peak_rss_bytes": 215613440
       },
       "stock": {
-        "elapsed_ns": 12166788625,
-        "cpu_s": 9.61466,
-        "peak_rss_bytes": 228081664
+        "elapsed_ns": 7092532625,
+        "cpu_s": 9.58937,
+        "peak_rss_bytes": 207896576
       }
     }
   ],
   "elapsed_ns_ratio": {
-    "minimum": 0.6436287890783468,
-    "median": 1.1759650114298126,
-    "maximum": 1.4075311785124969
+    "minimum": 1.1115520758820634,
+    "median": 1.3876121517796742,
+    "maximum": 1.433733070228826
   },
   "cpu_s_ratio": {
-    "minimum": 1.146658114609878,
-    "median": 1.2157129560212059,
-    "maximum": 1.234465397145737
+    "minimum": 1.212939048162093,
+    "median": 1.2199374191258578,
+    "maximum": 1.2303830846940556
   },
   "peak_rss_bytes_ratio": {
-    "minimum": 0.9597730048128726,
-    "median": 0.9635532884461118,
-    "maximum": 1.000308808770169
+    "minimum": 0.9725163325073215,
+    "median": 1.0087120345419471,
+    "maximum": 1.0371187642840256
   }
 }

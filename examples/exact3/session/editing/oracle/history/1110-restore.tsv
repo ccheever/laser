@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/restore.lsrk	7	1	<	<=	refused	0	for i in 0..<sc_len(colors):
+editing/restore.lsrk	11	1	<	<=	SURVIVED	36	if roles.len-n<5 or name.len>roles.len-n-5: return FORMA_SHORT
+editing/restore.lsrk	13	1	ks_role_css(name)	false	SURVIVED	33	if ks_role_css(name): roles[n]=1
+editing/restore.lsrk	24	1	not num_utf8(name)	true	refused	6	if not num_utf8(name): return 0
+editing/restore.lsrk	24	1	not	(removed)	refused	5	if not num_utf8(name): return 0
+editing/restore.lsrk	27	1	<	<=	SURVIVED	40	if count>as_u64(lines.len/6) or words.len<=design.len or tmp.len<design.len or tmp.len<48: return 1
+editing/restore.lsrk	27	1	<	<=	SURVIVED	35	if count>as_u64(lines.len/6) or words.len<=design.len or tmp.len<design.len or tmp.len<48: return 1
+editing/restore.lsrk	27	1	or	and	refused	6	if count>as_u64(lines.len/6) or words.len<=design.len or tmp.len<design.len or tmp.len<48: return 1
+editing/restore.lsrk	29	1	(result>>32)==2	false	refused	5	if (result>>32)==2: return 2
+editing/restore.lsrk	30	1	!=	==	refused	5	if (result>>32)!=0: return 0
+editing/restore.lsrk	30	1	(result>>32)!=0	false	SURVIVED	35	if (result>>32)!=0: return 0
+editing/restore.lsrk	30	1	(result>>32)!=0	true	refused	6	if (result>>32)!=0: return 0
+editing/restore.lsrk	32	1	==	!=	refused	6	if n==FORMA_SHORT: return 3
+editing/restore.lsrk	36	1	size==FORMA_SHORT	false	refused	5	if size==FORMA_SHORT: return 4
+editing/restore.lsrk	36	1	size==FORMA_SHORT	true	refused	5	if size==FORMA_SHORT: return 4
+editing/restore.lsrk	39	1	index>=as_u64(size)	false	refused	6	if index>=as_u64(size): return 0
+editing/restore.lsrk	39	1	index>=as_u64(size)	true	refused	5	if index>=as_u64(size): return 0
+editing/restore.lsrk	43	1	and	or	refused	5	if not forma_edit_is_dial(kind: rows[at+3]) and data.read_u32_le(kind)!=FORMA_SHORT:
+editing/restore.lsrk	43	1	not forma_edit_is_dial(kind: rows[at+3]) and data.read_u32_le(kind)!=FORMA_SHORT	true	refused	5	if not forma_edit_is_dial(kind: rows[at+3]) and data.read_u32_le(kind)!=FORMA_SHORT:
+editing/restore.lsrk	43	1	not	(removed)	refused	5	if not forma_edit_is_dial(kind: rows[at+3]) and data.read_u32_le(kind)!=FORMA_SHORT:

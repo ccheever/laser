@@ -24,7 +24,10 @@ record WebRoutespecOp:
 	b: u32
 	c: u32
 
-const WEB_ROUTESPEC_ARITY: Slice[u8]=b"031111222221222111221121132223311222331222221111322411131113211"
+// Stdlib::arity() for each wire value: its parameters plus the locale
+// argument the compiler adds to formatTime, formatDate, formatNumber and
+// formatDay. The check derives it from plan/tables/format.json.
+const WEB_ROUTESPEC_ARITY: Slice[u8]=b"041111222221222111221121132224411222331222221111322511131113211"
 
 fn web_routespec_ops(code: Slice[u8], edit ops: Arena[WebRoutespecOp]) -> i64:
 	facets no_gc, fuel

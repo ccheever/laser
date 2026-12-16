@@ -1,0 +1,10 @@
+owner Bounds:
+	ids: Arena[u32]=arena_new(0)
+	fn add(id: u32) -> bool:
+		facets no_gc, fuel
+		return ids.push(id)
+
+@export_abi
+pub fn append(edit table: Bounds, id: u32) -> bool:
+	facets no_gc, fuel
+	return table.add(id)

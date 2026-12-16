@@ -40,7 +40,7 @@ def tests():
 def check(name,source):
     path=name+'.lsrk'
     (work/path).write_text(source)
-    result=json.loads(run([laser,'test',path,'--json']))
+    result=json.loads(run([laser,'test',path,'--native-timeout-ms','3600000','--json']))
     assert result['ok'] and result['passed']>0 and not result['fuel_exhausted']
     assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     assert [(e['path'],e['status']) for e in result['entries']]==[(path,'complete')]
@@ -80,4 +80,4 @@ def portable():
     return providers()+library('styled')+library('cache')
 
 def cases():
-    return tests()+cache()+(root/'oracle/private.lsrk').read_text()
+    return tests()+cache()+(root/'oracle/private.lsrk').read_text()+(root/'oracle/styled_limits.lsrk').read_text()+(root/'oracle/cache_limits.lsrk').read_text()

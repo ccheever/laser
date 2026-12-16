@@ -1,6 +1,7 @@
 // Link both the original library and the scratch adapter against the same
 // dependency graph. Compare individual results, including public diagnostics.
 extern crate ast;
+mod indices;
 #[allow(dead_code)]
 #[path = "adapter/wire.rs"]
 mod wire;
@@ -16,6 +17,9 @@ include!("build_errors.rs");
 include!("audit.rs");
 fn main() {
     sparse::check();
+    for n in [128usize, 256, (1 << 31) - 1, 1 << 31, u32::MAX as usize - 1] {
+        assert_eq!(wire::next_capacity(n), (2 * n).min(u32::MAX as usize));
+    }
     let panics = build_errors();
     let host = rust::host_manifest::HostPackManifest::default_for(rust::SdkTarget::Device);
     let other = adapted::host_manifest::HostPackManifest::default_for(adapted::SdkTarget::Device);
@@ -305,6 +309,19 @@ fn main() {
             let at = rand(bytes.len() + 1);
             bytes.insert(at, (i / 10) as u8);
         }
+        let index = match i % 16 {
+            0..=7 => (i % 16) as u64,
+            8 => u32::MAX as u64,
+            9 => 1 << 32,
+            10 => u64::MAX,
+            _ => (i as u64).wrapping_mul(SEED),
+        };
+        compare!(
+            "impact_index",
+            index,
+            format!("{:?}", indices::decode::<impact::ManifestImpact>(index)),
+            format!("{:?}", indices::decode::<actual::ManifestImpact>(index))
+        );
         let a = serde_json::from_slice::<impact::ManifestImpact>(&bytes);
         let b = serde_json::from_slice::<actual::ManifestImpact>(&bytes);
         compare!(

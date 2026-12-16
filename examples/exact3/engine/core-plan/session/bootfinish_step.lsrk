@@ -1,0 +1,19 @@
+// Final mount callbacks inside the turn use the live and resource
+// providers. After acceptance the same two bits denote returned
+// candidates. A refused turn never enters the installation phase.
+pub fn cp_session_bootfinish_step(selection: u32, data, install, columns, splits, live, book: bool, phase: u32, failed: bool) -> u32:
+	facets no_gc
+	if phase>7 or (phase!=0 and (phase>=5)!=install): return 9
+	if failed:
+		if phase<2 or phase>4: return 9
+		return 8
+	if install:
+		if phase<5 and live: return 5
+		if phase<6 and data and book: return 6
+		if phase<7 and data and (selection&CP_DATA_DELIVERED)!=0: return 7
+		return 0
+	if phase==0 and columns: return 1
+	if phase<2 and splits: return 2
+	if phase<3 and live: return 3
+	if phase<4 and data and book: return 4
+	return 0

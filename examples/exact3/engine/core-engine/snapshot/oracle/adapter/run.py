@@ -23,6 +23,7 @@ def runner(rust,work,tree,report):
         counts=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',data)
         result=dict(exit=proc.returncode,passed=sum(int(c[0]) for c in counts),
                     failed=sum(int(c[1]) for c in counts),ignored=sum(int(c[2]) for c in counts))
+        result['failed_tests']=sorted(re.findall(r'(?m)^test (.*?) \.\.\. FAILED$',data))
         report['suites'][name]=result
         if proc.returncode:
             print(data[-1800:])
@@ -44,8 +45,33 @@ def supplemental(rust,suite):
                    if p.stem!='contract')
     other=suite('engine_other_tests','exact-core-engine','--features','development',
                 '--no-fail-fast',*(arg for t in targets for arg in ('--test',t)))
-    if 'lake build:' in other.get('error',''):
+    if other['failed'] and all(t.startswith('oracle::') for t in other['failed_tests']):
         suite('stock_oracle','exact-core-engine','--features','development','--test','oracle',stock=True)
+
+
+def matches_stock(suites):
+    # The pinned contract target cannot compile. Only accept the same
+    # diagnostic at the same source location, then check every other test.
+    if all(r['exit']==0 for r in suites.values()):
+        return True
+    if not {'engine','stock_contract','engine_lib','dependent','engine_other_tests'} <= suites.keys():
+        return False
+    if suites['dependent']['exit'] or suites['engine_lib']['exit']:
+        return False
+    full,stock = suites['engine'],suites['stock_contract']
+    if (full['exit'] != stock['exit'] or full['failed'] or full.get('error') != stock.get('error')
+            or 'missing field `clipboard`' not in full.get('error','')):
+        return False
+    other=suites['engine_other_tests']
+    if not other['exit']:
+        return True
+    reference=suites.get('stock_oracle')
+    if not reference or other['exit'] != reference['exit']:
+        return False
+    names=other['failed_tests']
+    return (0 < len(names) == other['failed'] == reference['failed']
+            and names == reference['failed_tests']
+            and sorted(other['error'].splitlines()) == sorted(reference['error'].splitlines()))
 
 
 def integrated(rust,work,abi,parts):
@@ -70,4 +96,5 @@ def integrated(rust,work,abi,parts):
             assert 'missing field `clipboard`' in stock.get('error','')
             supplemental(rust,suite)
     report['passed']=all(r['exit']==0 for r in report['suites'].values())
+    report['comparison_passed']=matches_stock(report['suites'])
     return report

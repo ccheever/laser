@@ -22,7 +22,7 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "80e58407b3be8c96e72e99851aaecf6c649278331b2e5c07734c1e35e17063e5",
+  "source_sha256": "be93eff97a150cfb07780208e66cde08cb3c7e93e0db7c32c8c2e13d5cb8aab2",
   "rungs": {
     "1": {
       "commands": [
@@ -39,7 +39,7 @@
           "exit": 0
         }
       ],
-      "approved": 2749,
+      "approved": 2753,
       "residual": 1354
     },
     "2": {
@@ -49,7 +49,7 @@
           "exit": 0
         },
         {
-          "command": "cargo rustc --lib --offline --locked --release",
+          "command": "cargo rustc --lib --offline --locked --release --message-format=json",
           "exit": 0
         }
       ],

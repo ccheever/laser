@@ -1,0 +1,3 @@
+@export_abi
+pub fn advance(sim: u32, step: fn(u32) -> bool) -> bool:
+	return step(sim)

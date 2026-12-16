@@ -1,0 +1,66 @@
+// One staging owner per active Run. The value in born here is a cookie
+// for the host's resolved hint. A rekey by gc_run_declare clears it.
+owner GcFrameRun:
+	links: Arena[GcRunLink]=arena_new(0)
+	rows: Arena[GcRunRow]=arena_new(0)
+	cells: Arena[GcPayloadCell]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	index: Arena[GcRunIndex]=arena_new(0)
+	used: u32=0
+
+	fn prepare(published: bool, edit prefix: Slice[u64]) -> bool:
+		if prefix.len!=3: return false
+		var state=gc_run_empty()
+		if index.len!=0: state=index.at(0)
+		if not gc_run_prepare(edit state:, edit nodes: links, published:): return false
+		prefix[0]=as_u64(state.used)
+		prefix[1]=as_u64(state.declared)
+		prefix[2]=0
+		if state.same: prefix[2]=1
+		if index.len==0: return index.push(state)
+		index[0]=state
+		return true
+
+	fn declare(instance: bool, high, low: u32, key: Slice[u8], look: u64, edit result: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if index.len==0 or result.len!=7: return false
+		var state=index.at(0)
+		let steps=state.steps
+		let builds=state.builds
+		var pool=gc_payload_pool(4294967295)
+		pool.used=used
+		var item=gc_owner_entity(index: high, generation: low)
+		if instance:
+			item=gc_owner_empty()
+			if pool.used>pool.limit or pool.used>bytes.len: return false
+			if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: item, namespace: high, index: low, value: key): return false
+		if state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+		let slot=gc_run_declare(edit state:, edit nodes: links, edit rows:, edit pool:, edit cells:, edit bytes:, owner: item, look:)
+		if pool.used>bytes.len: return false
+		if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: item): return false
+		used=pool.used
+		index[0]=state
+		if slot>=rows.len: return false
+		var row=rows.at(slot)
+		result[0]=as_u64(slot)
+		result[1]=as_u64(state.used)
+		result[2]=0
+		if state.same: result[2]=1
+		result[3]=row.born
+		result[4]=state.steps-steps
+		result[5]=state.builds-builds
+		result[6]=as_u64(links.len)
+		row.born=1
+		rows[slot]=row
+		return true
+
+	fn retire() -> bool:
+		if index.len==0: return true
+		var state=index.at(0)
+		var pool=gc_payload_pool(4294967295)
+		pool.used=used
+		if pool.used>bytes.len: return false
+		if not gc_run_drop(edit state:, edit nodes: links, edit rows:, edit pool:, edit cells:, edit bytes:): return false
+		index.clear()
+		used=pool.used
+		return used==0

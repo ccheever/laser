@@ -1,0 +1,7 @@
+pub fn test_web_windows_boundary_cursors() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,10]=fixed_new()
+	if web_windows_number(edit dst: dst.as_mut_slice(),p: 0,bits: f64_to_bits(0.5))!=3: return false
+	if not dst.as_slice().eq_at(0,b"0.5"): return false
+	if web_windows_index(edit dst: dst.as_mut_slice(),p: 0,site: 0xffffffff)!=10: return false
+	return dst.as_slice().eq_at(0,b"4294967295")

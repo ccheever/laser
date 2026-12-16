@@ -1,7 +1,41 @@
 file	line	class	was	became	result	seconds	source
-studio.lsrk	82	1	<	<=	refused	0	for i in 0..<src.len:
-studio.lsrk	87	1	depth==0	false	refused	1	if depth==0: return -2
-studio.lsrk	97	1	c==34 and not escape	true	refused	1	if c==34 and not escape: quoted=false
-studio.lsrk	106	1	>=	>	SURVIVED	1	if depth>=2147483647: return -1
-studio.lsrk	112	1	or	and	refused	1	if depth!=0 or quoted: return -2
-studio.lsrk	113	1	newline	false	refused	2	if newline:
+studio.lsrk	15	1	base_compare(a: verb, b: b"studio declare")==0	false	refused	1	if base_compare(a: verb, b: b"studio declare")==0: return 0
+studio.lsrk	18	1	base_compare(a: verb, b: b"studio input")==0	false	refused	2	if base_compare(a: verb, b: b"studio input")==0: return 3
+studio.lsrk	28	1	and	or	refused	3	if op==0 and (has_live or has_refreshes):
+studio.lsrk	28	1	op==0 and (has_live or has_refreshes)	true	refused	1	if op==0 and (has_live or has_refreshes):
+studio.lsrk	32	1	not has_live	true	refused	2	if not has_live: request.live=st_declared(true)
+studio.lsrk	33	1	not	(removed)	refused	2	if not has_refreshes: request.refreshes=st_declared(false)
+studio.lsrk	35	1	==	!=	refused	2	if id and not text and base_compare(a: action, b: b"press")==0: return request
+studio.lsrk	35	1	and	or	refused	2	if id and not text and base_compare(a: action, b: b"press")==0: return request
+studio.lsrk	36	1	==	!=	refused	3	if id and text and base_compare(a: action, b: b"type")==0:
+studio.lsrk	43	1	==	!=	refused	2	if op==5: request.wait_ms=wait_ms
+studio.lsrk	64	1	code==0	true	refused	1	if code==0: return host_copy(s: b"studio.unknown", edit dst:)
+studio.lsrk	64	1	==	!=	refused	2	if code==0: return host_copy(s: b"studio.unknown", edit dst:)
+studio.lsrk	65	1	code==1	false	refused	2	if code==1: return host_copy(s: b"studio.declared", edit dst:)
+studio.lsrk	66	1	code==2	true	refused	1	if code==2: return host_copy(s: b"studio.no-host", edit dst:)
+studio.lsrk	67	1	code==3	false	refused	3	if code==3: return host_copy(s: b"studio.live-bound", edit dst:)
+studio.lsrk	68	1	==	!=	refused	1	if code==4: return host_copy(s: b"studio.not-reproduced", edit dst:)
+studio.lsrk	69	1	==	!=	refused	2	if code==5: return host_copy(s: b"studio.edit", edit dst:)
+studio.lsrk	90	1	src.len==0 or base_validate(src)!=as_u64(src.len)	false	refused	2	if src.len==0 or base_validate(src)!=as_u64(src.len): return -2
+studio.lsrk	94	1	depth>2147483647	false	refused	1	if depth>2147483647: return -2
+studio.lsrk	97	1	<	<=	refused	0	for i in 0..<src.len:
+studio.lsrk	100	1	not	(removed)	refused	2	let close=not quoted and (c==93 or c==125)
+studio.lsrk	101	1	close	true	refused	2	if close:
+studio.lsrk	102	1	depth==0	false	refused	2	if depth==0: return -2
+studio.lsrk	104	1	and	or	refused	2	if previous!=91 and previous!=123:
+studio.lsrk	106	1	next<0	true	refused	1	if next<0: return -1
+studio.lsrk	108	1	n>=dst.len	true	refused	1	if n>=dst.len: return -1
+studio.lsrk	108	1	n>=dst.len	false	refused	2	if n>=dst.len: return -1
+studio.lsrk	112	1	quoted	true	refused	2	if quoted:
+studio.lsrk	113	1	c==34 and not escape	true	refused	2	if c==34 and not escape: quoted=false
+studio.lsrk	113	1	not	(removed)	refused	1	if c==34 and not escape: quoted=false
+studio.lsrk	114	1	not	(removed)	refused	1	escape=c==92 and not escape
+studio.lsrk	115	1	==	!=	refused	2	else if c==34: quoted=true
+studio.lsrk	116	1	c==58	true	refused	1	else if c==58:
+studio.lsrk	117	1	n>=dst.len	false	refused	2	if n>=dst.len: return -1
+studio.lsrk	120	1	or	and	refused	2	else if open or c==44:
+studio.lsrk	122	1	>=	>	refused	1	if depth>=2147483647: return -1
+studio.lsrk	122	1	depth>=2147483647	true	refused	1	if depth>=2147483647: return -1
+studio.lsrk	131	1	last and newline	false	refused	2	if last and newline:
+studio.lsrk	132	1	>=	>	refused	2	if n>=dst.len: return -1
+studio.lsrk	132	1	n>=dst.len	false	refused	2	if n>=dst.len: return -1

@@ -1,0 +1,65 @@
+pub fn test_cli_fe_key_lexical() -> bool:
+	let input=b"a//b/./c/..//.///"
+	var bytes: FixedArray[u8,64]=fixed_new()
+	for i in 0..<input.len: bytes[i+1]=input[i]
+	bytes[0]=90
+	bytes[input.len+1]=91
+	if cli_fe_path_key(edit data: bytes.as_mut_slice(),start: 1,end: input.len+1)!=8: return false
+	if not bytes.as_slice().eq_at(0,b"Za/b/c/..") or bytes[input.len+1]!=91: return false
+	let second=b"//a/..././/b/\xff/"
+	for i in 0..<second.len: bytes[i]=second[i]
+	if cli_fe_path_key(edit data: bytes.as_mut_slice(),start: 0,end: second.len)!=10: return false
+	if not bytes.as_slice().eq_at(0,b"/a/.../b/\xff"): return false
+	let third=b"././x"
+	for i in 0..<third.len: bytes[i]=third[i]
+	if cli_fe_path_key(edit data: bytes.as_mut_slice(),start: 0,end: third.len)!=3: return false
+	return bytes.as_slice().eq_at(0,b"./x")
+
+pub fn test_cli_fe_key_modes() -> bool:
+	var bytes: FixedArray[u8,10]=fixed_new()
+	var rows: FixedArray[u32,18]=fixed_new()
+	var slots: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	let input=b"a/a/.ba/xx"
+	for i in 0..<6:
+		rows[i*3+2]=10+i
+	rows[1]=2
+	rows[3]=2
+	rows[4]=5
+	rows[6]=5
+	rows[7]=6
+	rows[9]=6
+	rows[10]=8
+	rows[12]=8
+	rows[13]=9
+	rows[15]=9
+	rows[16]=10
+	for j in 0..<4:
+		for i in 0..<6: slots[i]=4294967296
+		for i in 0..<10: bytes[i]=input[i]
+		if cli_fe_keys(edit data: bytes.as_mut_slice(),rows: rows.as_slice(),insert: 3,paths: j!=0,last: j==2,edit slots: slots.as_mut_slice(),edit dst: dst.as_mut_slice())!=7: return false
+		if dst[0]!=10 or dst[2]!=12 or dst[4]!=4294967295 or dst[5]!=4294967295: return false
+		if j==0 and (dst[1]!=11 or dst[3]!=10): return false
+		if j==2 and (dst[1]!=11 or dst[3]!=11): return false
+		if (j==1 or j==3) and (dst[1]!=10 or dst[3]!=10): return false
+	return true
+
+pub fn test_cli_fe_key_limits() -> bool:
+	var bytes: FixedArray[u8,1]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	var slots: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	if cli_fe_keys(edit data: bytes.as_mut_slice(),rows: rows.as_slice().take(0),insert: 0,paths: true,last: false,edit slots: slots.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	if cli_fe_keys(edit data: bytes.as_mut_slice(),rows: rows.as_slice().take(5),insert: 0,paths: true,last: false,edit slots: slots.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_fe_keys(edit data: bytes.as_mut_slice(),rows: rows.as_slice(),insert: 3,paths: false,last: true,edit slots: slots.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	for i in 0..<4:
+		if cli_fe_keys(edit data: bytes.as_mut_slice(),rows: rows.as_slice(),insert: 2,paths: false,last: true,edit slots: slots.as_mut_slice().take_mut(i),edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_fe_keys(edit data: bytes.as_mut_slice(),rows: rows.as_slice(),insert: 1,paths: false,last: true,edit slots: slots.as_mut_slice().take_mut(3),edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_fe_keys(edit data: bytes.as_mut_slice(),rows: rows.as_slice(),insert: 2,paths: false,last: true,edit slots: slots.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if cli_fe_keys(edit data: bytes.as_mut_slice(),rows: rows.as_slice(),insert: 2,paths: true,last: false,edit slots: slots.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
+	rows[1]=1
+	if cli_fe_keys(edit data: bytes.as_mut_slice(),rows: rows.as_slice(),insert: 2,paths: true,last: false,edit slots: slots.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	rows[3]=1
+	if cli_fe_keys(edit data: bytes.as_mut_slice(),rows: rows.as_slice(),insert: 2,paths: true,last: false,edit slots: slots.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	rows[4]=2
+	return cli_fe_keys(edit data: bytes.as_mut_slice(),rows: rows.as_slice(),insert: 2,paths: true,last: false,edit slots: slots.as_mut_slice(),edit dst: dst.as_mut_slice())==-2

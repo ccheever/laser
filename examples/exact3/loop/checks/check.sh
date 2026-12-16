@@ -14,6 +14,7 @@ if command -v wasm-ld >/dev/null && ! command -v "wasm-ld-$major" >/dev/null; th
     ln -sfn "$(command -v wasm-ld)" "$TMPDIR/wasm-ld-$major"
     export PATH="$TMPDIR:$PATH"
 fi
+if [[ ${1:-} == joined ]]; then cd ..; exec python3 -B checks/oracle/joined_probe.py; fi
 if [[ ${1:-} == sweep ]]; then exec python3 -B oracle/sweep.py; fi
 if [[ ${1:-} == fault ]]; then exec python3 -B oracle/fault.py; fi
 python3 -B oracle/check.py "$@"

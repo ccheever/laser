@@ -9,9 +9,9 @@ clock bits before and after. No host arithmetic predicts an answer. The
 replay borrows a single word and the production clock function edits it.
 The real stateful graph and publication still require the integration run.
 
-The portable suite ran three traces, 46 calls, with four refused edits.
-A fourth test rejects incorrect prior, result and final values.
-Lean approved 59 of 61 sites. The benchmark extracts the exact advance
+The portable suite ran four traces and 51 calls, including seven refusals.
+A fifth test rejects incorrect prior, result and final values.
+Lean approved 65 of 67 sites. The benchmark extracts the exact advance
 method, with state absent, and links the release K scalar ABI. Nine paired
 runs agree on the status and time checksum. Peak process memory includes
 the driver and shared libraries. Large scheduling variation precludes a
@@ -31,14 +31,34 @@ and transactional context. The tests retain their end-to-end assertions.
 A matching projected trace alone cannot prove those other operations.
 
 The settings fixture also drives eleven messages from the lead's store
-projection with the original assertions. The separate route test calls the
+projection with the original assertions. The separate forged route test calls the
 copied engine/core-route port. It compares full positional encodings before
 checking router acceptance, duplicate identity, undeclared URL and unit.
-The two existing dependency tests run with it. vendor/engine/core-route
-is an unchanged snapshot of the files selected by its order, with the
-packing and comparison routines from its oracle. Source assembly follows
-its check, including the three loop guards. The plan wire encoder comes
-from the lead's copy. No production implementation or local stand-in.
+The two existing dependency tests run with it. The 40 files in
+vendor/engine/core-route match the provider at 31a620780c. The wire
+encoder comes from the lead's copy. The refreshed provider includes
+the location inputs, hooks, index and base text.
+
+The route-font replay checks all four variants in the original test.
+Rust supplies the linked parser's scalar and guarded declarations,
+including named-font flags for individual alternatives. K compares
+the guard mask, classifies the binding and its gap, and decides
+whether a text style is named. The test also checks the missing-link
+count and ensures that the Rust map contains no other key. This is
+test coverage at the boundary of the published selectors. Rust still
+parses expressions and provides the style alternatives.
+
+## Selection boundaries
+
+The stock observer binds and reuses the original Rust page and member
+callback conditions. The mounted observer records the full K request.
+Two dictionary answers now retain the question bit. Additional inputs
+in edges.tsv exercise all four region results on 256 rows. Another
+142 inputs cover ten mount selections, 32 preparations, eight effects,
+16 render combinations, 72 samples and four parent spans. They use
+the reference fixture generator from session and the original sampled
+method. Malformed K parent calls have a separate ABI test. See
+AUDIT-RESPONSE.md for the individual witnesses and mutation names.
 
 ## Limits and results
 
@@ -49,11 +69,12 @@ to provider bodies for which a completed test run failed.
 
 | Graph | Tests passed | Lean approved / total | Edits rejected |
 |---|---:|---:|---:|
-| Clock | 4 | 59 / 61 | 4 |
-| Boot and action bounds | 1 | 150 / 150 | 8 |
-| Store | 1 | 124 / 134 | 3 |
-| Forged router and two dependency tests | 3 | 3,850 / 4,514 | 2 |
-| Session traces and two controls | 85 | 575 / 764 | 12 |
+| Clock | 5 | 65 / 67 | 6 |
+| Boot and action bounds | 1 | 150 / 150 | 9 |
+| Store | 1 | 124 / 134 | 4 |
+| Route-font variants | 4 | 52 / 56 | 4 |
+| Forged router and two dependency tests | 3 | 4,241 / 5,033 | 2 |
+| Session traces, boundary cases and controls | 93 | 993 / 1,233 | 23 |
 
 The native primitive write library reported 99 of 165 sites. The
 regions library reported 71 of 96. The timer, live and session owner
@@ -102,19 +123,21 @@ The full driver requires native returns from 15 projected session
 entries. It omits each entry in a separate test process and checks
 that the affected case is missing those returns. Some default replies
 still satisfy the Rust assertion, so the completed-call counts matter.
+It also changes a returned decision after the native call in each of
+the 15 entries, requiring a failing test or a different trace.
 Three further adapter faults skip launch, settings save and image
 reads. The original budget, store and guard-switch assertions detect
 them. Bypassing the direct primitive write check also fails at the
-oversized boundary. These 19 controls are independent of the 29
+oversized boundary. These 34 controls are independent of the 48
 deliberate source edits above.
 
 There are no local production K files. The three K helper templates
 were swept with kmutate in copies of core-plan. Early survivors prompted
 negative cases for clock state, mount and dispatch, tentative and final
 time, individual router outcomes and oversized writes. The recorded
-sweeps cover the final templates. The merged session provider produces
-the same selected test code. Of 98 changes, 75 commands returned
-nonzero and 23 survived. None timed out. A nonzero kmutate result
+sweeps used a limit of 40 faults per file and two jobs. The fast
+Wasm probe refused 68 of 89 changes. The remaining 21 also passed
+the native and Pilot comparison. None timed out. A nonzero kmutate result
 can include a compiler rejection. The separate deliberate edits count
 only test failures. See mutation-manifest.json for pins, hashes and
 commands, mutation-results.tsv for every outcome and
@@ -132,27 +155,25 @@ debug artifacts on Darwin. A failed clone falls back to a fresh build.
 An early shared-target trial reused stale artifacts. See BLOCKERS.md.
 
 The optimized stateless clock baseline uses nine alternating pairs
-of 700,000 calls. The median paired K/Rust time ratio was 1.648 and
+of 700,000 calls. The median paired K/Rust time ratio was 1.164 and
 both median peak resident sizes were 1,654,784 bytes. Each pair agreed
 on its checksum. The large timing variation limits interpretation.
 This measures the clock in isolation. The serial cost test separately
 measures the first retained revision.
 
 The initial Wasm router frame exceeded 65,536 bytes. The router now
-uses 8,192 heap words. All 36 copied files compare byte for byte with
-engine/core-route. Two unchanged location sources end in an empty line,
-reported by git diff --check at codec.lsrk line 227 and model.lsrk
-line 325. The snapshot preserves those bytes.
+uses 8,192 heap words. The refreshed provider has one new trailing
+blank line diagnostic in vendor/location/input.lsrk at line 35.
+The snapshot preserves the provider's exact bytes.
 
 ## Integration
 
-The final archive at 5b648fc692 used the new session hooks, state
-loans and write dispatch from the aa4e82d684 integration. The harness
-checked all eleven Rust test files against the pin after applying each
-overlay. All 86 assigned cases passed with and without the probes. Six
-omissions still allowed their Rust test to pass. These were candidate,
-effects, preflight, prepare, render and spend. The return-count check
-detected every omission.
+The archive at 0e41744e03 contains the new invoke and numeric write
+observers. The harness checks all eleven Rust files against the pin
+after applying each overlay. The completed-call controls catch five
+omissions for which the original tests pass, in candidate, effects,
+prepare, render and spend. The trace comparison catches altered
+results in effects, prepare and render even when the assertions pass.
 
 All 458 exact-core-plan verdicts matched. Each Cargo run exited 101
 with 457 passed and only app_and_declared_fixture_plans failing at
@@ -160,14 +181,13 @@ tests/census.rs line 344. The original diagnostic is
 "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger".
 The candidate bytes match exactly across the two runs. The comparison
 accepts this known failure only on equal results and equal bytes. It
-records rung_3_passed as false. The two cases with no K counterpart
-are the closed route-font inspection and the private Rust layout check.
-See NOTES.md for their required providers.
+records rung_3_passed as false. The only case without a K counterpart
+is the private layout check on the host's MountedRegion and Prepared.
 
 Both exact-core-cost packages passed 35 and ignored 17. Before the
 regions adapter was included the one-row test failed at 155,024 bytes.
 See heap-regression.json for the original diagnostic and repeated
 measurements. Serial runs on the merged archive measured 149,552
-bytes stock and 154,936 bytes mounted. At 10,000 rows the readings
-were 81,677,636 and 81,683,020 bytes. Both reported 8,153 bytes per
-additional row. The one-row margin is 64 bytes on this host.
+bytes stock and 154,800 bytes mounted. At 10,000 rows the readings
+were 81,677,636 and 81,682,884 bytes. Both reported 8,153 bytes per
+additional row. The one-row margin is 200 bytes on this host.

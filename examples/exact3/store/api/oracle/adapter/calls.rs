@@ -1,4 +1,6 @@
 extern "C" {
+    fn audit_arm(name: *const u8);
+    fn audit_fired() -> std::ffi::c_int;
     fn audit_hits(name: *const u8) -> u64;
 }
 
@@ -17,10 +19,34 @@ fn observed<T: std::fmt::Debug + PartialEq>(
     count() > before
 }
 
+fn probe_number() -> usize {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static NEXT: AtomicUsize = AtomicUsize::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
 macro_rules! probe {
     ($entry:ident, $reference:expr, $adapter:expr) => {{
         let symbol = concat!(stringify!($entry), "\0");
         let answer = $reference;
+        let index = probe_number();
+        if std::env::args()
+            .nth(1)
+            .map(|arg| arg.parse::<usize>().unwrap())
+            == Some(index)
+        {
+            unsafe { audit_arm(symbol.as_ptr()) };
+            let changed = $adapter;
+            assert_eq!(
+                unsafe { audit_fired() },
+                1,
+                "no fault injected at {}",
+                stringify!($entry)
+            );
+            assert_ne!(changed, answer, "adapter ignored {}", stringify!($entry));
+            println!("changed {index} {}", stringify!($entry));
+            std::process::exit(0);
+        }
         assert!(!observed(symbol, &answer, || answer.clone()));
         assert!(
             observed(symbol, &answer, || $adapter),

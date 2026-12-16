@@ -109,6 +109,13 @@ Rust marshals inputs and copies public results. Wasm uses disjoint loans.
 sapi_plan caps the native batch at 4 MiB. The K tags for AccessDenied,
 DifferentStoreKind and DifferentPartition remain available on Wasm.
 
+The native adapter lends at most 256 keys per request, so even a
+reply containing a maximum-size value per key fits a u32 loan.
+It forwards overlong keys to K with a bounded prefix and reports
+their original byte count. `check.sh bench` compares 4,180,000
+references to one 1,024-byte key against Rust, then repeats with a
+bad final key. Packing the first list at once takes 4,297,040,000 bytes.
+
 ## Reproduce
 
 Run `./check.sh` here or invoke it by path. Set LASER, LASER_LEAN_CHECK,
@@ -120,8 +127,12 @@ wasm-ld records the skipped link and replay explicitly. Set SDKROOT on
 macOS if the default SDK is incompatible with lld.
 
 `./check.sh k` tests and builds the committed K with no Rust tree.
-Each seeded mutation has a 60-second deadline. A timeout fails the
-check. Direct Laser calls have 180 seconds and each reference or integration
+Each seeded mutation command has a 60-second deadline. A timeout fails
+the check. The full run verifies the recorded seeds against the compiler
+pin and hashes of joined tests, vectors, mutation table, owner where used
+and scripts. On a miss it runs the fixed-vector comparison first and
+requires a failing three-arm test for each remaining edit.
+Direct Laser calls have 180 seconds and each reference or integration
 stage has 600 seconds, including its child processes.
 The full check also reharvests Rust, compares both frozen vectors and
 their K encoding, rejects mutations, compares native and Wasm outputs
@@ -137,15 +148,17 @@ build reserves a 4 MiB stack so the two large-copy arrays and frame fit.
 
 The full check also compiles the staged adapter beside the original
 crate. Each probe requires the expected K entry counter to advance
-and the answer to match Rust. The generated comparisons and negative
-controls run in this separate binary. The join uses C locale ordering.
+and the answer to match Rust. In a second pass the audit archive changes
+one K reply per process. The public answer must change without a trap.
+The generated comparisons and negative controls use this separate binary.
+The join uses C locale ordering.
 After all stages run, a stale compiler or Rust pin, source hash, Lean
 total or required comparison count fails the check. Inspect the new
 report in the build directory before updating the committed copy.
 
-The differential harness has 501 local lines and 596 shared lines
+The differential harness has 538 local lines and 749 shared lines
 in store/api/oracle. These include the generated-input tests and call
-counter harness. The adapter has 328 local lines and 211
+counter harness. The adapter has 317 local lines and 250
 shared lines. Counts exclude the entry script, mutation data, generated
 vectors and bindings, and original Rust declarations and tests copied
 during the run. None count as ported source.

@@ -367,3 +367,50 @@ through audit.rs for the adapter. macOS arm64 was not run.
 The rerun used three confirmation jobs. While it ran, nine hand-seeded
 mutants were tested at the same time, so seven heavy processes ran at
 once for a few minutes, above the lane's limit of four.
+
+## Third audit repair (2026-12-16, compiler 3214567e)
+
+[The response](AUDIT-RESPONSE.md) maps each finding to its change. This
+section records the costs and the evidence on Linux x86-64, rustc 1.100.1
+and Exact3 fa6a2bcc, after merging origin/port/exact3 at 31a620780c.
+
+Projection. A diff, a walk and canonicalization used to copy every live
+arena fragment into K's loans, 26 or 7 words per ID up to the highest
+live ID. With 8.4 million other leaves of node index 255 next to a
+two-node tree, the adapted crate refused the diff after 7.7 s at 3.8 GB.
+Stock answered in 4.6 s at 2.1 GB, most of it building the arena (the
+`ids` mode of audit.rs, `/usr/bin/time`, loaded host). Now the adapter
+lends only the fragments the call reaches. The same run takes 2.7–2.8 s
+at 2.1 GB for both builds, with canonical bytes and both walks added. The
+projection costs a hash set and a sort over the reached IDs. That is
+O(t log t) for a tree of t fragments, where Rust does O(t) work for the
+diff itself. The renumbering keeps arena order, so K's priority by ID,
+and with it the order of operations, is unchanged.
+
+Elastic pages. The page directory's meta and pool were sized up front by
+a bound of 2·capacity+1 pool words per row: 513 words for a node index of
+128 or more. They now grow on request like the other loans, with K
+reserving the most one visit can need: two page records and 1,024 pool
+words above the top. A cold diff lends neither. A warm diff grows them
+from empty by doubling, as Rust's Pages grows.
+
+Operations in parts. The window cap is a state word, so tests can force
+the drain at a few operations; the adapter passes u32::MAX. The adapter
+appends each drained block to a spill vector, and the receipt decodes
+the spill and then the window. The extra copy is 22 words per operation,
+paid only past the cap.
+
+Pending visits. A free list in the pending slots bounds the loan by the
+live waiting visits, as Rust's map bounds its entries. Before, a DAG
+reached through many paths took a slot per unmatched visit.
+
+Remaining limits. Rows, heap, stack and consumed nodes are single
+slices; see AUDIT-RESPONSE.md and BLOCKERS.md.
+
+Checks added: the `ids` mode; two unwind cases with an Insert before the
+failing edit (X5); a guard on each of the 23 adapter entries that fails
+the audit on a call without K, a per-entry trial withholding K's
+answers, and the compiled F2 control; `test_la_scene_drain`,
+`test_la_scene_slot_reuse`, `test_la_scene_unwind_insert` and the exact
+page-reserve requests in `test_la_scene_request_sizes`; nine more seeds
+(84). The sweep and the seeded-fault results are below.

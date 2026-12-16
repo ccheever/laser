@@ -21,17 +21,22 @@ python3 "$g/oracle/join_sources.py" > "$w/pages.lsrk"
 cd "$w"
 python3 "$g/oracle/audit.py" pages.lsrk | tee audit.log
 python3 -c 'import hashlib,os,pathlib; print(hashlib.sha256(pathlib.Path(os.environ["LASER"]).read_bytes()).hexdigest())' > compiler.sha256
+python3 "$g/oracle/adapter/shared.py"
 for target in native64 wasm32; do
-    "$LASER" verify pages.lsrk --lean --target="$target" --json > "$target.json"
+    "$LASER" verify "$target/pages.lsrk" --lean --target="$target" --json > "$target.json"
 done
-"$LASER" build pages.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libpages.a > build.log
-"$LASER" build pages.lsrk --release --lean --target=wasm32 -o pages.wasm
+"$LASER" build native64/pages.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libpages.a > build.log
+"$LASER" build wasm32/pages.lsrk --release --lean --target=wasm32 -o pages.wasm
+python3 "$g/oracle/adapter/arena.py"
+cc -std=c11 -O2 -c abi/bridge.c -o bridge.o
+ar rcs libpages.a bridge.o
 cp "$g/cells.lsrk" "$g/oracle/cell_graph.lsrk" .
 "$LASER" verify cell_graph.lsrk --lean --target=native64 --json > graph-native64.json
 "$LASER" verify cell_graph.lsrk --lean --target=wasm32 --json > graph-wasm32.json
 "$LASER" build cell_graph.lsrk --target=native64 --release --lean --emit-abi graph --static-lib libgraph.a > graph-build.log
 "$LASER" build cell_graph.lsrk --target=wasm32 --release --lean -o graph.wasm | tee graph-wasm-build.log
 if [[ ${1:-check} == build ]]; then exit 0; fi
+python3 "$g/oracle/adapter/seams.py" | tee seams.log
 rustc --version | tee rustc.log
 printf '%s\n' "${K_PIN:-${LASER_PIN:-${COMPILER_PIN:?provide the compiler commit}}}" > compiler.log
 cd "$RUST_TREE/game"

@@ -1,0 +1,11 @@
+// Fixture storage for the undrawn Drift acceptance runs in slice.rs.
+pub record SlicePoint:
+	x: f32
+	y: f32
+
+pub record SliceMover:
+	position: SlicePoint
+	velocity: SlicePoint
+	reach: f32
+	phase: f32
+	drifts: u32

@@ -1,0 +1,22 @@
+pub fn test_web_windows_boundary_scope() -> bool:
+	facets fuel
+	var words: FixedArray[u64,24]=fixed_new()
+	var stack: FixedArray[u64,4]=fixed_new()
+	var code: FixedArray[u64,1]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	code[0]=(as_u64(5)<<32)|4
+	ends[0]=1
+	let empty=code.as_slice().take(0)
+	let none=ends.as_slice().take(0)
+	let index=b"\x2f\x01\x00\x28"
+	if web_window_scope(data: index,root: 4,depth: 0,bodies: empty,resources: empty,ends: none,edit stack: stack.as_mut_slice(),edit instructions: words.as_mut_slice())!=0: return false
+	if web_window_scope(data: index,root: 4,depth: 1,bodies: empty,resources: empty,ends: none,edit stack: stack.as_mut_slice(),edit instructions: words.as_mut_slice())!=2: return false
+	if web_window_scope(data: index,root: 5,depth: 0,bodies: empty,resources: empty,ends: none,edit stack: stack.as_mut_slice(),edit instructions: words.as_mut_slice())!= -3: return false
+	if web_window_scope(data: index,root: 4,depth: 0,bodies: empty,resources: empty,ends: none,edit stack: stack.as_mut_slice(),edit instructions: words.as_mut_slice().tail_mut(13))!= -1: return false
+	let derived=b"\x07\x00\x00\x00\x00\x0a\x00\x00\x28"
+	if web_window_scope(data: derived,root: 5,depth: 0,bodies: code.as_slice(),resources: empty,ends: none,edit stack: stack.as_mut_slice(),edit instructions: words.as_mut_slice())!=3: return false
+	let resource=b"\x08\x00\x00\x00\x00\x0a\x00\x00\x28"
+	if web_window_scope(data: resource,root: 5,depth: 0,bodies: empty,resources: code.as_slice(),ends: ends.as_slice(),edit stack: stack.as_mut_slice(),edit instructions: words.as_mut_slice())!=3: return false
+	let slot=b"\x06\x00\x00\x00\x00"
+	if web_window_scope(data: slot,root: 5,depth: 0,bodies: empty,resources: empty,ends: none,edit stack: stack.as_mut_slice(),edit instructions: words.as_mut_slice())!=1: return false
+	return web_window_scope(data: b"\x0b\x00\x00",root: 3,depth: 0,bodies: empty,resources: empty,ends: none,edit stack: stack.as_mut_slice(),edit instructions: words.as_mut_slice())==1

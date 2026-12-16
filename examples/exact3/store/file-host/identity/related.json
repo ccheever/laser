@@ -1,0 +1,21 @@
+{
+  "groups": {
+    "identity": "3c7a7c2665e28ad9b8a380b287170af76f9a5110ee907d35ea583661badf12e6",
+    "native": "3b37226c507456b80a8ffac40c88a953cff332ccf76e8c158fdabcfea1a52932",
+    "volume": "a2b3803abbacb634cd60f1cef8a570fb6f81b51cae34b78238469c69892920b6"
+  },
+  "inputs": {
+    "native::account_tests::account_collection_partition_numbers_are_stable": [
+      "fh_partition_segment true true true 2 x6162 0 0 false 11678298418740673721"
+    ],
+    "native::account_tests::missing_ancestors_refuse_staging_names_before_publication": [
+      "fh_partition_forbidden true x4f726967696e 0"
+    ],
+    "native::opens_tests::next_tests::next_writer_refuses_an_unnamed_partition_before_waiting_on_its_parent": [
+      "fh_partition_forbidden false x 1"
+    ],
+    "native::opens_tests::next_tests::successor_head_reader_child": [
+      "fh_own_name x70 false"
+    ]
+  }
+}

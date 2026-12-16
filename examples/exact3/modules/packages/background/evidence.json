@@ -2,7 +2,7 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
-  "source_sha256": "61b8d6a91acb7b45e5fb20de21ccf2a4aaa9fd395c3b055f5f432cfe8448c212",
+  "source_sha256": "c1e9c6c85c79cecb95c1b71a360c0eb9319deaf31b8ff77f1b9b644f1893aac7",
   "lean_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
@@ -20,9 +20,9 @@
         "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
       }
     },
-    "functions": 138,
-    "approved": 1080,
-    "residual": 383
+    "functions": 139,
+    "approved": 1089,
+    "residual": 390
   },
   "rung2": {
     "commands": [
@@ -41,12 +41,12 @@
       "$LASER test seed64.lsrk --json --native-timeout-ms 3600000",
       "$LASER test seed128.lsrk --json --native-timeout-ms 3600000"
     ],
-    "vectors": 170,
-    "vector_sha256": "42e5136b9da9fd7c5559dbbd93e9706f4a68b060e5c3ee004aafa6a800f096ff",
-    "host_commands": 346,
-    "private": 28,
+    "vectors": 178,
+    "vector_sha256": "28ba59e6d8aa6e766d2fed463b3eedcd602071c215784953f6df0436caa6c3c8",
+    "host_commands": 362,
+    "private": 33,
     "source_searches": 288,
-    "passed_per_arm": 486,
+    "passed_per_arm": 499,
     "generated": {
       "bg_codec": 5560320,
       "bg_door": 1112064,
@@ -54,18 +54,32 @@
       "bg_ids": 1112064,
       "bg_native": 1112064,
       "bg_redirect": 1112064,
+      "bg_segment": 1112064,
       "bg_settled_reply": 1112064,
       "bg_step": 1112064,
       "bg_validate": 1112064
     },
     "debug_table_sha256": "7538088e0e36a9958611bf17842b51b241c1834d4f83ee227310826b6876fc98",
-    "wasm_vectors": 170,
-    "refused_mutations": 165
+    "wasm_vectors": 178,
+    "refused_mutations": 189,
+    "automatic": {
+      "manifest_sha256": "4b44d57b7e3b18f7f27d064ad0ae5235f6bb248e9f461adf5efef3a262418f20",
+      "fresh": {
+        "refused": 118,
+        "equivalent": 1,
+        "regression test": 1
+      },
+      "historical_by_pin": {
+        "9d7587d8ff26367b49c573e7b913cfbdd79e2d64": 150,
+        "3214567e49a7c269f30b969994aa3e2fde1541a2": 106
+      }
+    }
   },
   "rung3": {
     "commands": [
       "rustc --edition=2021 --test limits_tests.rs -o limits_tests",
       "./limits_tests",
+      "cargo rustc --offline --locked --release --example bg_entries -- '-Lnative=$WORK' -lstatic=bg",
       "cargo test --offline --locked -p exact-pkg-background -p exact-module-registry",
       "cargo run --offline --locked -q -p exact-pkg-background --example bg_scale",
       "cc -O0 -std=c11 -ffp-contract=off -Iabi -c trace/trace.c -o trace/trace.o",
@@ -84,7 +98,14 @@
       }
     },
     "limit_tests": 5,
-    "adapter_vectors": 170,
+    "adapter_vectors": 178,
+    "swift_probes": {
+      "requires": "macOS and Xcode",
+      "skipped": [
+        "ios_background_store_and_wake_run_on_macos",
+        "ios_background_swift_seeds_are_refused"
+      ]
+    },
     "codec_roundtrips": 7,
     "skipped_shapes_refused": [
       1,
@@ -159,6 +180,7 @@
       "bg_schedule",
       "bg_schema",
       "bg_scoped",
+      "bg_segment",
       "bg_settled",
       "bg_settled_reply",
       "bg_step",
@@ -181,6 +203,7 @@
       "bg_native",
       "bg_redirect",
       "bg_schema",
+      "bg_segment",
       "bg_settled_reply",
       "bg_step",
       "bg_validate"
@@ -195,6 +218,7 @@
       "bg_native",
       "bg_redirect",
       "bg_schema",
+      "bg_segment",
       "bg_settled_reply",
       "bg_step",
       "bg_validate"
@@ -209,6 +233,7 @@
       "bg_native",
       "bg_redirect",
       "bg_schema",
+      "bg_segment",
       "bg_settled_reply",
       "bg_step",
       "bg_validate"
@@ -219,7 +244,90 @@
     "growing_host": {
       "registrations": 1500,
       "native_calls": 1502,
-      "retries": 0
-    }
+      "retries": 0,
+      "history_calls": 0
+    },
+    "public_entries": 34,
+    "entry_probe": {
+      "command": "../release/examples/bg_entries <entry> <mode>",
+      "modes": [
+        "stock",
+        "adapter",
+        "skip"
+      ],
+      "runs": 102
+    },
+    "stock_substitutions_refused": [
+      "validate_sync_registration",
+      "validate_redirect_chain",
+      "schema",
+      "registered_sync_ids",
+      "initial_state",
+      "step",
+      "default",
+      "new",
+      "session_id",
+      "generation",
+      "is_destroyed",
+      "scoped_task_id",
+      "register_sync",
+      "unregister_sync",
+      "cancel_account_schedules",
+      "active_task_ids",
+      "wake_history",
+      "run_headless_wake",
+      "destroy",
+      "take_resumed",
+      "call_through_door",
+      "drain_woken",
+      "cancel_queued",
+      "destroy_through_door",
+      "read_TaskConstraints",
+      "write_TaskConstraints",
+      "read_SyncRegistration",
+      "write_SyncRegistration",
+      "read_HeadlessWakeBudget",
+      "write_HeadlessWakeBudget",
+      "read_AccountSchedule",
+      "write_AccountSchedule",
+      "read_WakeOutcome",
+      "write_WakeOutcome"
+    ],
+    "scoped_skips_refused": [
+      "validate_sync_registration",
+      "validate_redirect_chain",
+      "schema",
+      "registered_sync_ids",
+      "initial_state",
+      "step",
+      "default",
+      "new",
+      "session_id",
+      "generation",
+      "is_destroyed",
+      "scoped_task_id",
+      "register_sync",
+      "unregister_sync",
+      "cancel_account_schedules",
+      "active_task_ids",
+      "wake_history",
+      "run_headless_wake",
+      "destroy",
+      "take_resumed",
+      "call_through_door",
+      "drain_woken",
+      "cancel_queued",
+      "destroy_through_door",
+      "read_TaskConstraints",
+      "write_TaskConstraints",
+      "read_SyncRegistration",
+      "write_SyncRegistration",
+      "read_HeadlessWakeBudget",
+      "write_HeadlessWakeBudget",
+      "read_AccountSchedule",
+      "write_AccountSchedule",
+      "read_WakeOutcome",
+      "write_WakeOutcome"
+    ]
   }
 }

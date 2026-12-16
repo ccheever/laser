@@ -1,0 +1,112 @@
+    Blocking waiting for file lock on package cache
+   Compiling exact-static-web v0.1.0 ($TMPDIR/stock/web)
+    Finished `test` profile [unoptimized] target(s) in 23.20s
+     Running tests/list_decl.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/9538ba3ba18f93cc/out/list_decl-9538ba3ba18f93cc)
+
+running 11 tests
+test control_publication_matches_main_bytes ... FAILED
+test export_publications_for_browser_suite ... ignored, run by web/tests/list-decl-browser.test.mjs
+test long_list_fixture_writes_both_declarations_and_zero_extra_script_logic ... FAILED
+test static_long_list_emits_declarations_and_zero_script ... FAILED
+
+failures:
+
+---- control_publication_matches_main_bytes stdout ----
+
+thread 'control_publication_matches_main_bytes' (1073147294) panicked at web/tests/list_decl.rs:521:5:
+assertion `left == right` failed: control variant release publication differs from main's recorded SHA-256 digests
+  left: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n16c230f61c42b6422fa01e58d6b7c398bdaeb58eba15c4c18b0e486e57ecaa0b  27184  index.html\n"
+ right: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n0cac56ac1788c8846e6a4fef8dd573558a9c5d518ba46776a4c4b5dd740e8933  29720  index.html\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- long_list_fixture_writes_both_declarations_and_zero_extra_script_logic stdout ----
+
+thread 'long_list_fixture_writes_both_declarations_and_zero_extra_script_logic' (1073147324) panicked at web/tests/list_decl.rs:112:73:
+called `Result::unwrap()` on an `Err` value: "expected 1 occurrence of style:\"color:unset;\"+\"height:36px;\", got 0"
+
+---- static_long_list_emits_declarations_and_zero_script stdout ----
+
+thread 'static_long_list_emits_declarations_and_zero_script' (1073147481) panicked at web/tests/list_decl.rs:159:5:
+assertion `left == right` failed
+  left: 1
+ right: 250
+
+
+failures:
+    control_publication_matches_main_bytes
+    long_list_fixture_writes_both_declarations_and_zero_extra_script_logic
+    static_long_list_emits_declarations_and_zero_script
+
+test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+error: test failed, to rerun pass `-p exact-static-web --test list_decl`
+     Running tests/llp1184_regressions.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/212eee9526dcc05e/out/llp1184_regressions-212eee9526dcc05e)
+
+running 16 tests
+test r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors ... FAILED
+
+failures:
+
+---- r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors stdout ----
+
+thread 'r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors' (1073150584) panicked at web/tests/llp1184_regressions.rs:25:5:
+110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
+                                                                                                                        ^
+error: Expected ";" but found "{"
+    at $TMPDIR/stock/web/[eval]:110:115
+
+110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
+                                                                                                                                             ^
+error: Expected ";" but found ":"
+    at $TMPDIR/stock/web/[eval]:110:136
+
+110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
+                                                                                                                                                                            ^
+error: Expected "}" but found ";"
+    at $TMPDIR/stock/web/[eval]:110:167
+
+111 |   },
+        ^
+error: Unexpected }
+    at $TMPDIR/stock/web/[eval]:111:3
+
+Bun v1.4.2 (macOS arm64)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors
+
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s
+
+error: test failed, to rerun pass `-p exact-static-web --test llp1184_regressions`
+     Running tests/llp1184_web_p1.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/b0d1fd1fb0f22d67/out/llp1184_web_p1-b0d1fd1fb0f22d67)
+
+running 7 tests
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.79s
+
+     Running tests/llp1184_web_p2.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/d3b030dd4919253c/out/llp1184_web_p2-d3b030dd4919253c)
+
+running 9 tests
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running tests/mechanism_matrix.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3)
+
+running 10 tests
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 126.90s
+
+     Running tests/modal_derive.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/d63216f303712cf5/out/modal_derive-d63216f303712cf5)
+
+running 2 tests
+test modal_and_root_numeric_derive_publish ... ignored, hourly: modal and root numeric derive publish
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+error: 2 targets failed:
+    `-p exact-static-web --test list_decl`
+    `-p exact-static-web --test llp1184_regressions`

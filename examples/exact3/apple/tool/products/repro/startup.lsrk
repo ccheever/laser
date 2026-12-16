@@ -1,0 +1,4 @@
+// The first-window run consumes the release and all the staged probes.
+pub fn at_products_startup_wait(case_body: Slice[u8]) -> bool:
+	facets fuel
+	return base_find(s: case_body, needle: b"build_origin_product(RELEASE)", start: 0)>=0 and base_find(s: case_body, needle: b"fixtures::stage(case)", start: 0)>=0

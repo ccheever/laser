@@ -1,4 +1,4 @@
-kmutate: world_table.lsrk: 267 possible faults, trying 267; unchanged copy passed in 1 s
+kmutate: world_table.lsrk: 267 possible faults, trying 267; unchanged copy passed in 5 s
 kmutate: world_table.lsrk: 267 seeded, 254 refused, 0 timed out, 13 SURVIVED
   SURVIVED world_table.lsrk:40  `6` -> `7`   var text: FixedArray[u8,6]=fixed_new()
   SURVIVED world_table.lsrk:41  `1` -> `2`   var next: FixedArray[u32,1]=fixed_new()

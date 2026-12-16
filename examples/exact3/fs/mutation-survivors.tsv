@@ -6,3 +6,4 @@ fs_more.lsrk	213	n<0	false	base_digits returns only -1 on failure. Narrowing tha
 fs_more.lsrk	96	or	and	base_integer rejects an empty destination before writing and only accepts ASCII digits with optional plus. Trimming consumes only complete whitespace scalars so invalid UTF-8 cannot become a number.
 fs_more.lsrk	205	false	true	efs_trim_span already stripped both ends. The guard requires a digit immediately after minus so the unsigned magnitude has no outer whitespace to trim.
 fs_more.lsrk	207	false	true	efs_trim_span already removed exactly the same leading and trailing whitespace using gr_skip and gr_trim.
+windows/windows_fs.lsrk	34	>=	>	At index equal to count the next disjunct sees count-index of 0 and refuses. The first comparison only prevents underflow when index exceeds count, which both spellings refuse.

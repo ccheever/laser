@@ -1,0 +1,132 @@
+from "json.lsrk" import base_quote
+from "text.lsrk" import base_scalar
+
+// Rust's from_utf8_lossy replaces one malformed subsequence at a
+// time. A truncated final scalar consumes the entire remaining tail.
+fn ses_cli_lossy(body: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var i: u32=0
+	var n: u64=0
+	for step in 0..<body.len:
+		if i==body.len: break
+		let next=base_scalar(s: body,at: i)
+		let high=as_u32(next>>32)
+		if as_u32(next)==0xffffffff:
+			n=ses_cli_put(at: n,s: b"\xef\xbf\xbd",edit dst:)
+			if high==0: break
+			i+=high
+		else:
+			n=ses_cli_put(at: n,s: body.tail(i).take(high-i),edit dst:)
+			i=high
+	if n>as_u64(dst.len): return -1
+	return as_i64(n)
+
+fn ses_cli_quoted(at: u64, s: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if at>as_u64(dst.len): return at
+	let n=base_quote(s:,edit dst: dst.tail_mut(as_u32(at)))
+	if n<0: return as_u64(dst.len)+1
+	return at+as_u64(n)
+
+@export_abi
+pub fn ses_cli_released(ticket: u64, target, method, url: Slice[u8], forced: bool, body: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(target)!=as_u64(target.len) or base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len): return -2
+	let size=ses_cli_lossy(body:,edit dst: scratch)
+	if size<0: return -1
+	var n=ses_cli_put(at: 0,s: b"{\"body\":",edit dst:)
+	n=ses_cli_quoted(at: n,s: scratch.take(as_u32(size)),edit dst:)
+	if forced: n=ses_cli_put(at: n,s: b",\"forced\":true",edit dst:)
+	else: n=ses_cli_put(at: n,s: b",\"forced\":false",edit dst:)
+	n=ses_cli_put(at: n,s: b",\"method\":",edit dst:)
+	n=ses_cli_quoted(at: n,s: method,edit dst:)
+	n=ses_cli_put(at: n,s: b",\"target\":",edit dst:)
+	n=ses_cli_quoted(at: n,s: target,edit dst:)
+	n=ses_cli_put(at: n,s: b",\"ticket\":",edit dst:)
+	n=ses_cli_count(at: n,count: ticket,edit dst:)
+	n=ses_cli_put(at: n,s: b",\"url\":",edit dst:)
+	n=ses_cli_quoted(at: n,s: url,edit dst:)
+	n=ses_cli_put(at: n,s: b"}",edit dst:)
+	if n>as_u64(dst.len): return -1
+	return as_i64(n)
+
+fn ses_cli_cancelled(at: u64, tickets: Slice[u64], display: bool, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var n=ses_cli_put(at:,s: b"[",edit dst:)
+	for i in 0..<tickets.len:
+		if i>0:
+			if display: n=ses_cli_put(at: n,s: b", ",edit dst:)
+			else: n=ses_cli_put(at: n,s: b",",edit dst:)
+		n=ses_cli_count(at: n,count: tickets[i],edit dst:)
+	return ses_cli_put(at: n,s: b"]",edit dst:)
+
+// The model's authoritative list is in wire order, ending in '|'.
+fn ses_cli_verdict_name(at: u64, verdict: u32, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var start: u32=0
+	var k: u32=0
+	for i in 0..<MODEL_VERDICTS.len:
+		if MODEL_VERDICTS[i]!=124: continue
+		if k==verdict: return ses_cli_quoted(at:,s: MODEL_VERDICTS.tail(start).take(i-start),edit dst:)
+		k+=1
+		start=i+1
+	return as_u64(dst.len)+1
+
+fn ses_cli_report_reply_refusal(at: u64, verdict: u32, named: bool, cause: Slice[u8], edit text: Slice[u8]) -> u64:
+	var n=at
+	if verdict==21: n=ses_cli_put(at: n,s: b"Reply refused",edit dst: text)
+	else: n=ses_cli_put(at: n,s: b"Commit refused",edit dst: text)
+	if named:
+		n=ses_cli_put(at: n,s: b". ",edit dst: text)
+		n=ses_cli_put(at: n,s: cause,edit dst: text)
+	return ses_cli_put(at: n,s: b"\n",edit dst: text)
+
+// Each end marks one trusted Value returned by ses_cli_released.
+// No reply refusal uses tag 22. All smaller tags name a model verdict.
+// Publish result length and display length together after both fit.
+@export_abi
+pub fn ses_cli_settled_at(checkpoint, url, work: Slice[u8], ends: Slice[u32], cancelled: Slice[u64], verdict: u32, named: bool, cause: Slice[u8], edit dst: Slice[u8], edit text: Slice[u8], edit sizes: Slice[u32]) -> i64:
+	facets fuel
+	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+	if base_validate(checkpoint)!=as_u64(checkpoint.len) or base_validate(url)!=as_u64(url.len) or base_validate(cause)!=as_u64(cause.len): return -2
+	var n=ses_cli_put(at: 0,s: b"{\"cancelled\":",edit dst:)
+	n=ses_cli_cancelled(at: n,tickets: cancelled,display: false,edit dst:)
+	n=ses_cli_put(at: n,s: b",\"checkpoint\":",edit dst:)
+	n=ses_cli_quoted(at: n,s: checkpoint,edit dst:)
+	if verdict!=22:
+		n=ses_cli_put(at: n,s: b",\"commit\":{",edit dst:)
+		if named:
+			n=ses_cli_put(at: n,s: b"\"cause\":",edit dst:)
+			n=ses_cli_quoted(at: n,s: cause,edit dst:)
+			n=ses_cli_put(at: n,s: b",",edit dst:)
+		n=ses_cli_put(at: n,s: b"\"verdict\":",edit dst:)
+		n=ses_cli_verdict_name(at: n,verdict:,edit dst:)
+		n=ses_cli_put(at: n,s: b"}",edit dst:)
+	n=ses_cli_put(at: n,s: b",\"released\":[",edit dst:)
+	var prev: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<=prev or end>work.len: return -2
+		let item=work.tail(prev).take(end-prev)
+		if base_validate(item)!=as_u64(item.len): return -2
+		if i!=0: n=ses_cli_put(at: n,s: b",",edit dst:)
+		n=ses_cli_put(at: n,s: item,edit dst:)
+		prev=end
+	if prev!=work.len: return -2
+	n=ses_cli_put(at: n,s: b"],\"url\":",edit dst:)
+	n=ses_cli_quoted(at: n,s: url,edit dst:)
+	n=ses_cli_put(at: n,s: b"}",edit dst:)
+	if n>as_u64(dst.len): return -1
+	var m=ses_cli_put(at: 0,s: url,edit dst: text)
+	m=ses_cli_put(at: m,s: b" at ",edit dst: text)
+	m=ses_cli_put(at: m,s: checkpoint,edit dst: text)
+	m=ses_cli_put(at: m,s: b": ",edit dst: text)
+	m=ses_cli_count(at: m,count: as_u64(ends.len),edit dst: text)
+	m=ses_cli_put(at: m,s: b" released, cancelled ",edit dst: text)
+	m=ses_cli_cancelled(at: m,tickets: cancelled,display: true,edit dst: text)
+	m=ses_cli_put(at: m,s: b"\n",edit dst: text)
+	if verdict!=22: m=ses_cli_report_reply_refusal(at: m,verdict:,named:,cause:,edit text:)
+	if m>as_u64(text.len): return -1
+	sizes[0]=as_u32(n)
+	sizes[1]=as_u32(m)
+	return 0

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+driver.lsrk	7	1	or	and	refused	1	if rejected or index>count: return 3
+driver.lsrk	9	1	index==0	false	refused	1	if index==0: return 1
+driver.lsrk	11	1	properties and custom	false	refused	1	if properties and custom: return 4
+driver.lsrk	16	1	!=	==	refused	1	return rule!=omitted
+driver.lsrk	20	1	has_height	false	refused	1	if has_height: return lu_pixels(height)
+driver.lsrk	25	1	<	<=	SURVIVED	4	if end<start or trimmed>=end: return end
+driver.lsrk	34	1	<	<=	refused	1	if at<m.settled or m.next_tab==0xffffffff: return 3
+driver.lsrk	37	1	!=	==	refused	1	if advance!=advance:
+driver.lsrk	47	1	<	<=	refused	1	if end<start or end-start<3 or not applies: return false
+driver.lsrk	48	1	or	and	refused	1	if not forced or not kept or not opens or not blank or not item or not prior_kept or prev==level: return false
+driver.lsrk	53	1	or	and	refused	1	if end<2 or trim!=end-1 or not atomic: return false
+driver.lsrk	53	1	false	true	refused	1	if end<2 or trim!=end-1 or not atomic: return false
+driver.lsrk	54	1	or	and	refused	1	if edge<=0.0 or not blank or not remove or prev==level: return false
+driver.lsrk	61	1	not allowed	true	refused	1	if not allowed: return 0
+driver.lsrk	62	1	kind==0 or kind==2	false	refused	1	if kind==0 or kind==2:
+driver.lsrk	62	1	or	and	refused	1	if kind==0 or kind==2:
+driver.lsrk	63	1	end<=leading	false	refused	1	if end<=leading: return 0
+driver.lsrk	63	1	<=	<	refused	1	if end<=leading: return 0
+driver.lsrk	93	1	rounded.diagnostic!=0	false	refused	1	if rounded.diagnostic!=0: return 0
+driver.lsrk	93	1	rounded.diagnostic!=0	true	refused	1	if rounded.diagnostic!=0: return 0
+driver.lsrk	95	1	result<1	true	refused	1	if result<1: result=1
+driver.lsrk	96	1	result<previous	true	refused	1	if result<previous: result=previous
+driver.lsrk	108	1	job.scan!=0xffffffff	true	refused	1	if job.scan!=0xffffffff: return 2
+driver.lsrk	108	1	!=	==	refused	1	if job.scan!=0xffffffff: return 2
+driver.lsrk	110	1	event==2 and bands and job.probe_height>0	true	refused	1	if event==2 and bands and job.probe_height>0:
+driver.lsrk	113	1	!=	==	refused	1	if event!=1 or end<=job.start or end>cells: return 6
+driver.lsrk	152	1	>=	>	refused	1	if s.phase>2 or s.low>=s.high or s.index>=s.high: return 0
+driver.lsrk	152	1	s.phase>2 or s.low>=s.high or s.index>=s.high	true	refused	1	if s.phase>2 or s.low>=s.high or s.index>=s.high: return 0
+driver.lsrk	152	1	or	and	refused	1	if s.phase>2 or s.low>=s.high or s.index>=s.high: return 0
+driver.lsrk	152	1	>=	>	refused	1	if s.phase>2 or s.low>=s.high or s.index>=s.high: return 0
+driver.lsrk	154	1	==	!=	refused	1	if s.phase==0 and not fits and s.high>1:
+driver.lsrk	154	1	and	or	refused	1	if s.phase==0 and not fits and s.high>1:
+driver.lsrk	158	1	==	!=	refused	1	if s.phase==1:
+driver.lsrk	160	1	fits	true	refused	1	if fits:
+driver.lsrk	167	1	!=	==	refused	1	if not fits and earlier!=0:
+driver.lsrk	178	1	==	!=	refused	1	return s.phase==2 and s.cached==s.index
+driver.lsrk	199	1	>=	>	refused	1	if hint>=count: index=count/2
+driver.lsrk	204	1	false	true	refused	1	if s.index<s.low or s.index>=s.high: return false
+driver.lsrk	205	1	current<=byte	false	refused	1	if current<=byte: s.low=s.index+1
+driver.lsrk	214	1	or	and	refused	1	return not (tabs or edges or hyphens or places or boxes)

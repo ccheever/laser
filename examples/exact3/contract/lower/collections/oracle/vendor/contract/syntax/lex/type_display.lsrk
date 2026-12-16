@@ -1,0 +1,139 @@
+// Display borrows a document in postorder. Each row is a packed CsRow.
+// A range ID selects a pair of offsets into bytes or edges, by field type.
+fn cs_debug_unicode(cp: u32) -> bool:
+  facets no_gc, fuel
+  var lo: u32=0
+  var hi=CS_DEBUG_RANGES.len/4
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    if CS_DEBUG_RANGES.read_u32_le(mid*4)<=cp:
+      lo=mid+1
+    else:
+      hi=mid
+  return lo%2!=0
+
+fn cs_debug_char(cp: u32, at: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cp==0: return cs_bytes(edit dst:, pos: at, src: b"\\0")
+  if cp==9: return cs_bytes(edit dst:, pos: at, src: b"\\t")
+  if cp==10: return cs_bytes(edit dst:, pos: at, src: b"\\n")
+  if cp==13: return cs_bytes(edit dst:, pos: at, src: b"\\r")
+  if cp==34: return cs_bytes(edit dst:, pos: at, src: b"\x5c\x22")
+  if cp==92: return cs_bytes(edit dst:, pos: at, src: b"\x5c\x5c")
+  if not cs_debug_unicode(cp):
+    let end=base_encode_scalar(x: cp, at:, edit dst:)
+    if end<0: return CS_NONE
+    return as_u32(end)
+  var pos=cs_bytes(edit dst:, pos: at, src: b"\x5cu{")
+  let digits=b"0123456789abcdef"
+  var divisor: u32=1
+  while divisor<=cp/16:
+    divisor=divisor*16
+  while divisor!=0:
+    if pos>=dst.len: return CS_NONE
+    dst[pos]=digits[(cp/divisor)%16]
+    pos+=1
+    divisor=divisor/16
+  return cs_bytes(edit dst:, pos:, src: b"}")
+
+fn cs_type_word(id: u32, ranges: Slice[u32], text: Slice[u8], quote: bool, at: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if id>=ranges.len/2 or at>dst.len: return CS_NONE
+  let start=ranges[id*2]
+  let end=ranges[id*2+1]
+  if start>end or end>text.len: return CS_NONE
+  let rest=text.tail(start)
+  let word=rest.take(end-start)
+  if not quote:
+    if cs_invalid_utf8(word)!=CS_NONE: return CS_NONE
+    return cs_bytes(edit dst:, pos: at, src: word)
+  var pos=cs_bytes(edit dst:, pos: at, src: b"\x22")
+  var i: u32=0
+  while i<word.len:
+    let ch=cs_decode(text: word, i:)
+    if ch.size==0 or pos==CS_NONE: return CS_NONE
+    pos=cs_debug_char(cp: ch.code, at: pos, edit dst:)
+    i+=ch.size
+  return cs_bytes(edit dst:, pos:, src: b"\x22")
+
+// A frame has a row ID and the next child index. A fixed-size loan
+// bounds nesting without trusting the tree or consuming the C stack.
+@export_abi
+pub fn cs_type_expr_fmt(root: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if stack.len<2: return CS_NONE
+  var pos: u32=0
+  var depth: u32=1
+  stack[0]=root
+  stack[1]=0
+  while depth>0:
+    if pos==CS_NONE: return CS_NONE
+    let frame=(depth-1)*2
+    let node=stack[frame]
+    let next=stack[frame+1]
+    if node>=rows.len/4 or rows[node*4]!=38: return CS_NONE
+    let tag=rows[node*4+1]
+    let lo=rows[node*4+2]
+    let hi=rows[node*4+3]
+    var expected: u32=2
+    if tag==1 or tag==5: expected=3
+    if tag==7: expected=1
+    if hi>cells.len or lo>hi or hi-lo!=expected or tag>7: return CS_NONE
+    if cells[lo]>as_u64(CS_NONE): return CS_NONE
+    let first=as_u32(cells[lo])
+    var child=CS_NONE
+    if tag==7:
+      pos=cs_bytes(edit dst:, pos:, src: b"_")
+    else if tag==1 or tag==2:
+      if tag==1: pos=cs_bytes(edit dst:, pos:, src: b"Id<")
+      pos=cs_type_word(id: first, ranges:, text:, quote: false, at: pos, edit dst:)
+      if tag==1:
+        if cells[lo+1]>1: return CS_NONE
+        if cells[lo+1]==1: pos=cs_bytes(edit dst:, pos:, src: b", number")
+        pos=cs_bytes(edit dst:, pos:, src: b">")
+    else if tag>=3 and tag<=5:
+      if next==0:
+        if tag==3: pos=cs_bytes(edit dst:, pos:, src: b"option<")
+        child=first
+        if child==CS_NONE: return CS_NONE
+      else if tag==3:
+        pos=cs_bytes(edit dst:, pos:, src: b">")
+      else if tag==4:
+        pos=cs_bytes(edit dst:, pos:, src: b"[]")
+      else:
+        let limit=cells[lo+1]
+        if limit==0 or limit>as_u64(CS_NONE): return CS_NONE
+        pos=cs_bytes(edit dst:, pos:, src: b"[")
+        pos=cs_append_number(edit dst:, pos:, num: as_u32(limit))
+        pos=cs_bytes(edit dst:, pos:, src: b"]")
+    else if tag==6 and first==CS_NONE:
+      pos=cs_bytes(edit dst:, pos:, src: b"action")
+    else:
+      if first>=ranges.len/2: return CS_NONE
+      let start=ranges[first*2]
+      let end=ranges[first*2+1]
+      if start>end or end>edges.len: return CS_NONE
+      if tag==0:
+        pos=cs_bytes(edit dst:, pos:, src: b"enum<")
+        for i in start..<end:
+          if i>start: pos=cs_bytes(edit dst:, pos:, src: b", ")
+          pos=cs_type_word(id: edges[i], ranges:, text:, quote: true, at: pos, edit dst:)
+          if pos==CS_NONE: return CS_NONE
+        pos=cs_bytes(edit dst:, pos:, src: b">")
+      else:
+        if next==0: pos=cs_bytes(edit dst:, pos:, src: b"action(")
+        if next<end-start:
+          if next!=0: pos=cs_bytes(edit dst:, pos:, src: b", ")
+          child=edges[start+next]
+          if child==CS_NONE: return CS_NONE
+        else:
+          pos=cs_bytes(edit dst:, pos:, src: b")")
+    if child==CS_NONE:
+      depth-=1
+    else:
+      if child>=node or depth>=stack.len/2: return CS_NONE
+      stack[frame+1]=next+1
+      stack[depth*2]=child
+      stack[depth*2+1]=0
+      depth+=1
+  return pos

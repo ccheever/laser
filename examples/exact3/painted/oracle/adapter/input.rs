@@ -21,7 +21,10 @@ fn string(pool: &mut Vec<u8>, value: Option<&str>) -> [u32; 2] {
 // zeros. The x86-64 reference keeps the second operand on equal inputs.
 // Portable fixed fixtures exercise both policies separately.
 pub fn input(s: &Snapshot) -> (Vec<u8>, Vec<u8>) {
-    let (mut rows, pool) = fixture(s);
+    input_with(s, str::to_owned)
+}
+pub fn input_with<'a>(s: &'a Snapshot, lend: impl FnMut(&'a str) -> String) -> (Vec<u8>, Vec<u8>) {
+    let (mut rows, pool) = fixture_with(s, lend);
     if cfg!(target_arch = "aarch64") && !rows.is_empty() {
         rows[16] |= 2;
     }
@@ -29,6 +32,12 @@ pub fn input(s: &Snapshot) -> (Vec<u8>, Vec<u8>) {
 }
 
 pub fn fixture(s: &Snapshot) -> (Vec<u8>, Vec<u8>) {
+    fixture_with(s, str::to_owned)
+}
+fn fixture_with<'a>(
+    s: &'a Snapshot,
+    mut lend: impl FnMut(&'a str) -> String,
+) -> (Vec<u8>, Vec<u8>) {
     let ids: Vec<_> = s.tables().items.iter().map(|v| v.node.node).collect();
     let slots: HashMap<_, _> = ids
         .iter()
@@ -49,8 +58,20 @@ pub fn fixture(s: &Snapshot) -> (Vec<u8>, Vec<u8>) {
         let rank = s
             .row::<exact_scene::PaintOrder>(id)
             .map_or(0, |(r, _)| r.rank as u64);
-        let text = string(&mut pool, s.row::<Text>(id).map(|(_, v)| v.as_str()));
-        let label = string(&mut pool, s.row::<Label>(id).map(|(_, v)| v.as_str()));
+        let text = string(
+            &mut pool,
+            s.row::<Text>(id)
+                .map(|(_, v)| v.as_str())
+                .map(&mut lend)
+                .as_deref(),
+        );
+        let label = string(
+            &mut pool,
+            s.row::<Label>(id)
+                .map(|(_, v)| v.as_str())
+                .map(&mut lend)
+                .as_deref(),
+        );
         let heading = s.row::<Heading>(id);
         let font = s.row::<Font>(id);
         let clip = s.row::<ClipRect>(id);

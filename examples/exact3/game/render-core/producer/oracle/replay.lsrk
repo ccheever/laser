@@ -26,9 +26,10 @@ fn rc_case_adding(v: Slice[u8]) -> bool:
 	let lease=rc_adding_new(next: v.read_u32_le(0),renderer: 88)
 	if rc_adding_capabilities(lease:,renderer: 88,bits: v.read_u32_le(0))!=as_u64(v.read_u32_le(4)): return false
 	if rc_adding_capabilities(lease:,renderer: 89,bits: 0)!=0x100000000: return false
-	if rc_adding_add(lease:,renderer: 89,synced: false)!=0x100000000: return false
-	if rc_adding_add(lease:,renderer: 88,synced: true)!=0x100000000: return false
-	return rc_adding_add(lease:,renderer: 88,synced: false)==as_u64(v.read_u32_le(0))
+	if rc_adding_add(lease:,renderer: 88,next: as_u64(lease.session)+1,synced: false)!=0x100000000: return false
+	if rc_adding_add(lease:,renderer: 89,next: as_u64(lease.session),synced: false)!=0x100000000: return false
+	if rc_adding_add(lease:,renderer: 88,next: as_u64(lease.session),synced: true)!=0x100000000: return false
+	return rc_adding_add(lease:,renderer: 88,next: as_u64(lease.session),synced: false)==as_u64(v.read_u32_le(0))
 
 fn rc_case_time(v: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -130,3 +131,349 @@ pub fn test_rc_plain_globals() -> bool:
 	if dst[0]!=0: return false
 	if not rc_displayed_tick(state: plain,tick: 8,phase: 0,base: b"abcd",edit dst: dst.as_mut_slice()): return false
 	return dst.as_slice().eq_at(0,b"abcd")
+
+fn rc_case_leases(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var table=rc_slots_new(88)
+	var lease=rc_adding_new(next: 0,renderer: table.renderer)
+	let n=v.read_u32_le(0)
+	for i in 0..<n:
+		let slot=rc_adding_add(lease:,renderer: table.renderer,next: table.slots,synced: false)
+		if slot!=as_u64(i): return false
+		let h=rc_registration_new(renderer: 88,owner: as_u32(slot))
+		if not rc_slot_commit(edit table:,header: h): return false
+		if rc_adding_add(lease:,renderer: 88,next: table.slots,synced: false)!=0x100000000: return false
+		lease=rc_adding_new(next: as_u32(table.slots),renderer: 88)
+	return table.slots==as_u64(v.read_u32_le(8)) and rc_adding_capabilities(lease:,renderer: 88,bits: 7)==as_u64(v.read_u32_le(4))
+
+fn rc_case_buckets(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var routes: FixedArray[u64,32]=fixed_new()
+	var order: FixedArray[u32,32]=fixed_new()
+	var spans: FixedArray[RcSpan,8]=fixed_new()
+	let n=v.read_u32_le(0)
+	var extent: u64=0
+	for i in 0..<n:
+		let p=v.read_u32_le(4+4*i)
+		routes[i]=as_u64(p)
+		let held=rc_row_extent(mapped: p!=8,producer: p,held: extent)
+		if held==0:
+			routes[i]=0x100000000
+		else:
+			extent=held
+	var at=4+4*n
+	let size=v.read_u32_le(at)
+	if extent!=as_u64(size): return false
+	let mapped=rc_rows_push(routes: routes.as_slice().take(n),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice().take_mut(n))
+	at+=4
+	var cursor: u32=0
+	for p in 0..<size:
+		let group=spans[p]
+		if group.first!=cursor or group.count!=v.read_u32_le(at): return false
+		at+=4
+		for j in 0..<group.count:
+			if order[cursor]!=v.read_u32_le(at): return false
+			cursor+=1
+			at+=4
+	if mapped!=as_u64(cursor) or n-cursor!=v.read_u32_le(at): return false
+	at+=4
+	for i in cursor..<n:
+		if order[i]!=v.read_u32_le(at): return false
+		at+=4
+	return at==v.len
+
+pub fn test_rc_rows_refuse_before_publication() -> bool:
+	facets no_gc, fuel
+	var routes: FixedArray[u64,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[RcSpan,1]=fixed_new()
+	spans[0]=RcSpan(first: 7,count: 8)
+	order[0]=19
+	if rc_rows_push(routes: routes.as_slice(),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice().take_mut(1))!=0x100000000: return false
+	for i in 0..<2:
+		routes[1]=1+(as_u64(i)<<32)
+		if rc_rows_push(routes: routes.as_slice(),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice())!=0x100000000: return false
+		if spans[0].first!=7 or spans[0].count!=8 or order[0]!=19: return false
+	routes[1]=0x100000000
+	return rc_rows_push(routes: routes.as_slice(),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice())==1 and order[0]==0 and order[1]==1
+
+fn rc_case_descriptor(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	var p=rc_pipeline_new(role: i&1,vertex: 1,layout: 2,samples: 0)
+	for field in 0..<5:
+		if ((i>>field)&2)!=0:
+			if not rc_producer_option(edit p:,field:,value: 13): return false
+	if not rc_producer_option(edit p:,field: 5,value: i%3): return false
+	if not rc_producer_option(edit p:,field: 6,value: 1-(i>>6)): return false
+	if not rc_pipeline_faces(edit p:,front: (i&4)!=0): return false
+	if not rc_pipeline_faces(edit p:,front: (i&4)==0): return false
+	if not rc_pipeline_bias(edit p:,constant: -1,slope: v.read_u32_le(4)): return false
+	if p.role!=v.read_u32_le(8) or as_u32(p.procedural)!=v.read_u32_le(12): return false
+	if as_u32(p.back_to_front)!=v.read_u32_le(16) or as_u32(p.lazy)!=v.read_u32_le(20): return false
+	if as_u32(p.linear)!=v.read_u32_le(24) or as_u32(p.has_fragment)!=v.read_u32_le(28): return false
+	if p.has_fragment!=0 and p.fragment!=13: return false
+	if p.blend!=v.read_u32_le(32) or as_u32(p.depth_write)!=v.read_u32_le(36): return false
+	if p.bias_constant!= -1 or p.bias_slope!=v.read_u32_le(44): return false
+	if as_u32(p.cull_back)!=v.read_u32_le(48) or as_u32(p.cull_front)!=v.read_u32_le(52): return false
+	var samples: FixedArray[RcSample,2]=fixed_new()
+	if not rc_pipeline_sample(edit p:,edit rows: samples.as_mut_slice(),sample: RcSample(binding: i,texture: 8,kind: 1)): return false
+	if not rc_pipeline_sample(edit p:,edit rows: samples.as_mut_slice(),sample: RcSample(binding: 2,texture: 9,kind: 0)): return false
+	if p.sample_count!=v.read_u32_le(56): return false
+	if samples[0].binding!=v.read_u32_le(60) or samples[0].kind!=v.read_u32_le(64): return false
+	if samples[1].binding!=v.read_u32_le(68) or samples[1].kind!=v.read_u32_le(72): return false
+	var book=rc_pipeline_book(producer: 8,epoch: 4)
+	let issuer=book.owner
+	var rows: FixedArray[RcPipeline,1]=fixed_new()
+	let id=rc_pipeline_register(edit book:,edit rows: rows.as_mut_slice(),issuer:,p:,targeted: true,linear: true)
+	if p.role==0 and p.linear==0: return id==4294967297 and book.used==0
+	if p.role==0 and p.has_fragment==0: return id==4294967298 and book.used==0
+	if id!=0 or book.used!=1: return false
+	if not rc_producer_role(rows: rows.as_slice(),role: p.role): return false
+	return not rc_producer_role(rows: rows.as_slice(),role: 1-p.role)
+
+fn rc_case_hooks(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	var hooks=rc_pass_hooks()
+	for j in 0..<3:
+		let tag=(i>>(2*j))&3
+		var answer: u32=0
+		if tag==2:
+			answer=rc_post_multi(edit hooks:)
+		else:
+			answer=rc_post_install(edit hooks:,lit: tag==1,multi: tag==3)
+		if answer!=v.read_u32_le(4+4*j) or hooks.post!=answer: return false
+	return true
+
+fn rc_case_steps(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	var rows: FixedArray[RcStepPipeline,7]=fixed_new()
+	var table=RcStepPipelines(first: 1,count: 0)
+	var at: u32=4
+	for j in 0..<4:
+		var id=i%6
+		if j==1: id=2
+		if j==2: id=5
+		var binding: u32=0
+		if (i&2)!=0: binding=i+id
+		let value=RcStepPipeline(color_only: as_u8(i&1),has_filter: as_u8((i>>1)&1),filter_binding: binding)
+		if rc_step_pipelines_insert(edit table:,edit rows: rows.as_mut_slice(),id:,value:)!=0: return false
+		for k in 0..<7:
+			let row=rc_step_pipelines_get(table:,rows: rows.as_slice(),id: k)
+			if as_u32(row.color_only)!=v.read_u32_le(at) or as_u32(row.has_filter)!=v.read_u32_le(at+4): return false
+			if row.filter_binding!=v.read_u32_le(at+8): return false
+			at+=12
+	return true
+
+pub fn test_rc_step_credit() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcStepPipeline,2]=fixed_new()
+	let value=RcStepPipeline(color_only: 1,has_filter: 1,filter_binding: 7)
+	rows[0]=value
+	rows[1]=value
+	var table=RcStepPipelines(first: 0,count: 0)
+	if rc_step_pipelines_insert(edit table:,edit rows: rows.as_mut_slice(),id: 2,value:)!=3: return false
+	if rc_step_pipelines_insert(edit table:,edit rows: rows.as_mut_slice(),id: 0xffffffff,value:)!=4294967296: return false
+	if table.count!=0 or rows[0].color_only!=1: return false
+	if rc_step_pipelines_get(table:,rows: rows.as_slice(),id: 0).has_filter!=0: return false
+	if rc_step_pipelines_insert(edit table:,edit rows: rows.as_mut_slice(),id: 1,value:)!=0: return false
+	if table.count!=2 or rows[0].has_filter!=0 or rows[1].filter_binding!=7: return false
+	var bad=value
+	bad.color_only=2
+	if rc_step_pipelines_insert(edit table:,edit rows: rows.as_mut_slice(),id: 0,value: bad)!=0xffffffffffffffff: return false
+	bad=value
+	bad.has_filter=2
+	if rc_step_pipelines_insert(edit table:,edit rows: rows.as_mut_slice(),id: 0,value: bad)!=0xffffffffffffffff: return false
+	table.count=3
+	if rc_step_pipelines_insert(edit table:,edit rows: rows.as_mut_slice(),id: 0,value:)!=0xffffffffffffffff: return false
+	if rc_step_pipelines_get(table:,rows: rows.as_slice(),id: 2).color_only!=0: return false
+	var p=rc_pipeline_new(role: 1,vertex: 1,layout: 2,samples: 0)
+	if rc_producer_option(edit p:,field: 5,value: 3): return false
+	if rc_producer_option(edit p:,field: 6,value: 2): return false
+	if rc_producer_option(edit p:,field: 7,value: 0): return false
+	return p.blend==0 and p.depth_write==1 and RC_PRODUCER_GROUP==1 and RC_INPUT_GROUP==2
+
+fn rc_case_changes(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	let gone=(i&8)!=0
+	var log: u32=0
+	var result: u32=5
+	for j in 0..<3:
+		let action=rc_changes_restart(gone:,own_read: log!=0,world: (i&4)!=0,world_read: log==12,restored: log==12 and (i&2)!=0)
+		if action==2 or action==3:
+			log=log*10+action-1
+			continue
+		if action==1: result=1
+		if action==4: result=3
+		if action==0: result=2*(i&1)
+		break
+	if result!=v.read_u32_le(4) or log!=v.read_u32_le(8): return false
+	let len=v.read_u32_le(12)
+	if rc_records_payloads(len:,stride: v.read_u64_le(16))!=(v.read_u32_le(24)!=0): return false
+	if rc_records_poses(len:)!=(v.read_u32_le(28)!=0): return false
+	let held=(i&4)!=0
+	let freeing=(i&2)!=0
+	let status=rc_records_release(held:,users: len,freeing:)
+	if not held and status!=1: return false
+	if held and freeing and len!=0 and status!=2: return false
+	if held and (not freeing or len==0) and status!=0: return false
+	if rc_changes_of(look: 7,wanted: 0x100000007,gone:)!=0: return false
+	if rc_changes_of(look: 7,wanted: 7,gone:)!=1+((i>>3)&1): return false
+	return rc_ordered_change_pair(gone:,known: held)==((i&12)==0)
+
+// Additional producer traces
+fn rc_case_access(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	let id=RcPayloadId(index: 1,len: v.read_u32_le(8),owner: 3,renderer: 7,generation: v.read_u32_le(4))
+	let lease=RcPayloadLease(generation: v.read_u32_le(12),length: v.read_u32_le(16))
+	if rc_sync_payload(id:,lease:)!=(v.read_u32_le(20)!=0): return false
+	var counts: FixedArray[u32,3]=fixed_new()
+	counts[0]=i
+	counts[1]=i*5
+	counts[2]=i*13
+	if rc_sync_users(counts.as_slice())!=as_u64(v.read_u32_le(24)): return false
+	if rc_sync_users(counts.as_slice().take(0))!=0: return false
+	let geo=RcGeometryId(index: 0xffffffff,owner: i&8,renderer: as_u64(i&16))
+	let got=rc_sync_geometry(id: geo,renderer: 0,owner: 0,bypass: (i&32)!=0)
+	let status=v.read_u32_le(28)
+	if status==0: return got==0xffffffff
+	return got==0x100000000+as_u64(status)
+
+fn rc_case_loans(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=v.read_u32_le(0)
+	var cursor=RcLoanCursor(used: 0,buckets: 0)
+	var routes: FixedArray[u64,32]=fixed_new()
+	var spans: FixedArray[RcSpan,6]=fixed_new()
+	var order: FixedArray[u32,32]=fixed_new()
+	var at: u32=4
+	var placed: u32=0
+	for i in 0..<n:
+		let id=v.read_u32_le(at)
+		let extent=rc_row_extent(mapped: id<6,producer: id,held: cursor.buckets)
+		if not rc_loan_push(edit cursor:,edit routes: routes.as_mut_slice(),extent:,producer: id): return false
+		if cursor.used!=i+1 or cursor.buckets!=as_u64(v.read_u32_le(at+4)): return false
+		if routes[i]==0x100000000: placed+=1
+		if placed!=v.read_u32_le(at+8): return false
+		at+=12
+	let split=rc_rows_push(routes: routes.as_slice().take(n),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice())
+	let groups=v.read_u32_le(at)
+	at+=4
+	var pos: u32=0
+	for id in 0..<groups:
+		let span=rc_loan_group(spans: spans.as_slice(),producer: id)
+		if span.first!=pos or span.count!=v.read_u32_le(at): return false
+		at+=4
+		for j in 0..<span.count:
+			if order[pos]!=v.read_u32_le(at): return false
+			pos+=1
+			at+=4
+	if as_u64(pos)!=split or placed!=v.read_u32_le(at): return false
+	for j in 0..<placed:
+		if order[pos+j]!=v.read_u32_le(at+4+j*4): return false
+	let empty=rc_loan_group(spans: spans.as_slice(),producer: 6)
+	return empty.count==0 and empty.first==0 and pos+placed==n
+
+pub fn test_rc_loan_limits() -> bool:
+	var routes: FixedArray[u64,2]=fixed_new()
+	var cursor=RcLoanCursor(used: 0,buckets: 5)
+	if rc_loan_push(edit cursor:,edit routes: routes.as_mut_slice(),extent: 4,producer: 0): return false
+	if rc_loan_push(edit cursor:,edit routes: routes.as_mut_slice(),extent: 5,producer: 5): return false
+	if cursor.used!=0 or cursor.buckets!=5 or routes[0]!=0: return false
+	if not rc_loan_push(edit cursor:,edit routes: routes.as_mut_slice(),extent: 5,producer: 4): return false
+	if not rc_loan_push(edit cursor:,edit routes: routes.as_mut_slice(),extent: 0,producer: 0): return false
+	if rc_loan_push(edit cursor:,edit routes: routes.as_mut_slice(),extent: 8,producer: 7): return false
+	if cursor.used!=2 or cursor.buckets!=5 or routes[0]!=4 or routes[1]!=0x100000000: return false
+	var span=RcSpan(first: 7,count: 4)
+	if rc_loan_shrink(edit span:,kept: 5) or span.count!=4: return false
+	if not rc_loan_shrink(edit span:,kept: 4): return false
+	if not rc_loan_shrink(edit span:,kept: 1): return false
+	return span.first==7 and span.count==1
+
+fn rc_case_uploads(v: Slice[u8]) -> bool:
+	let i=v.read_u32_le(0)
+	let w=v.read_u32_le(4)
+	let h=v.read_u32_le(8)
+	let levels=v.read_u32_le(12)
+	var binding: u32=0
+	var bytes: u64=0
+	if (i&8)!=0:
+		binding=i
+		bytes=0xffffffffffffffff
+	var p=RcPixelDeclaration(integer_scale: 8,snapping: 9,binding: 10,bytes: 11)
+	let ok=rc_producer_pixel(edit row: p,width: w,height: h,integer: (i&16)!=0,snap: (i&32)!=0,binding:,bytes:)
+	if ok!=(v.read_u32_le(16)!=0): return false
+	if ok:
+		if p.integer_scale!=v.read_u32_le(20) or p.snapping!=v.read_u32_le(24): return false
+		if p.binding!=v.read_u32_le(28) or p.bytes!=v.read_u64_le(32): return false
+	else:
+		if p.integer_scale!=8 or p.snapping!=9 or p.binding!=10 or p.bytes!=11: return false
+	let mip=(i&4)!=0
+	let upload=rc_producer_upload(binding: i,width: w,height: h,levels:,mip:)
+	let img=upload.image
+	if img.binding!=v.read_u32_le(40) or img.rgba!=0: return false
+	if img.width!=v.read_u32_le(44) or img.height!=v.read_u32_le(48): return false
+	if img.levels!=v.read_u32_le(52) or upload.mips!=v.read_u32_le(56): return false
+	let rule=rc_array_measure(width: w,height: h,levels:,mip:)
+	if mip: return rule.end_level==levels and rule.stride==0 and rule.pixels==0
+	return rule.end_level==0 and rule.stride==4 and rule.pixels*as_u64(rule.stride)==as_u64(v.read_u32_le(60))
+
+fn rc_case_subscriptions(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var row=RcDrawSubscription(told: 0,counted: 0,install: 0,count: 0)
+	for i in 0..<3:
+		let tag=(v.read_u32_le(0)>>(2*i))&3
+		var n: u32=0
+		if tag==2: n=0xffffffff
+		if tag==3: n=37
+		let before=row
+		if not rc_draw_subscribe(edit row:,counted: tag!=0,n:): return false
+		let at=4+i*20
+		if as_u32(row.told)!=v.read_u32_le(at) or as_u32(row.counted)!=v.read_u32_le(at+4): return false
+		if row.count!=v.read_u32_le(at+8) or as_u32(row.install)!=v.read_u32_le(at+12): return false
+		let same=row.told==before.told and row.counted==before.counted and row.count==before.count
+		if same!=(v.read_u32_le(at+16)!=0): return false
+	return true
+
+fn rc_case_variants(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcScenePair,6]=fixed_new()
+	var book=RcSceneBook(used: 0)
+	for j in 0..<6:
+		if (v.read_u32_le(0)&(1<<j))!=0:
+			if not rc_scene_append(edit book:,edit rows: rows.as_mut_slice(),encoded: j*2,linear: j*2+1): return false
+	for id in 0..<13:
+		let actual=rc_scene_linear(book:,rows: rows.as_slice(),id:)
+		let want=v.read_u32_le(4+4*id)
+		if want==0xffffffff:
+			if actual!=0x100000000: return false
+		else:
+			if actual!=as_u64(want): return false
+	return rc_next_mip(v.read_u32_le(56))==v.read_u32_le(60)
+
+pub fn test_rc_variant_limits() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcScenePair,2]=fixed_new()
+	var book=RcSceneBook(used: 0)
+	if not rc_scene_append(edit book:,edit rows: rows.as_mut_slice(),encoded: 2,linear: 3): return false
+	if rc_scene_append(edit book:,edit rows: rows.as_mut_slice(),encoded: 2,linear: 7): return false
+	if rc_scene_append(edit book:,edit rows: rows.as_mut_slice(),encoded: 1,linear: 9): return false
+	if book.used!=1 or rows[1].linear!=0: return false
+	if not rc_scene_append(edit book:,edit rows: rows.as_mut_slice(),encoded: 0xfffffffe,linear: 0xffffffff): return false
+	if rc_scene_append(edit book:,edit rows: rows.as_mut_slice(),encoded: 0xffffffff,linear: 1): return false
+	return book.used==2 and rc_scene_linear(book:,rows: rows.as_slice(),id: 0xfffffffe)==0xffffffff
+
+fn rc_case_issue(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	let issuer=RcRegistrar(producer: 17+i,epoch: 0x10000000000+as_u64(i))
+	var shape=rc_geometry_shape(vertices: i+7,indexed: (i&1)!=0,indices: 3*(i+1))
+	if shape.layout!=0 or shape.vertices!=0 or shape.indices!=0 or shape.arrival!=0 or shape.reaches!=0: return false
+	let id=rc_geometry_issue(edit shape:,issuer:,next: i)
+	if shape.elements!=v.read_u32_le(4) or id.index!=v.read_u32_le(8): return false
+	if shape.layout!=i or shape.vertices!=i or shape.indices!=i or shape.arrival!=i or shape.reaches!=i: return false
+	return id.owner==v.read_u32_le(12) and id.renderer==v.read_u64_le(16)

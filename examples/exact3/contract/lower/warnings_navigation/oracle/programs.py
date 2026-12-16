@@ -31,4 +31,29 @@ def programs(tree):
         [('page == "A"',''),('step == "one"','One'),('step == "two"','Two'),('page == "B"',''),('page == "C"','C'),('!(page == "C")','D')],
     ]:
         values.add(app+''.join(arm(*test) for test in tests))
+    # Do not rediscover a swap inside an already consumed sibling.
+    first=arm('page == "A"','A')
+    second=arm('page == "B"','B')
+    nested=('      if first\n        column\n          text "C" role="heading"\n'
+            '          button "Go" press=flip\n          input\n      else\n'
+            '        column\n          text "D" role="heading"\n          button "Go" press=flip\n          input\n')
+    values.add(app+first+second+nested)
+    values.add(app+second+nested)
+    # A literal tag name inside a text expression is still just text.
+    for title in ["button","plain"]:
+        for count in [1,2]:
+            def page(n):
+                return (f'      column\n        text "{title}" role="heading"\n'
+                        '        button "Go" press=flip\n'+('        input\n' if n==2 else ''))
+            values.add(app+'    if first\n'+page(count)+'    else\n'+page(2))
+    # The control moves first through two derives.
+    derived=app.replace('  action flip','  derive flag = first\n  derive active = flag\n  action flip')
+    values.add(derived+'    if active\n'+page(2)+'    else\n'+page(2))
+    # A final else after a resource-dependent arm remains data-dependent.
+    clock='type Time = {\n  epochAtZero: number,\n  seed: number,\n  utcOffset: number,\n}\n'
+    timed=clock+app.replace('  action flip','  resource time = exactTime() as shape Time\n  action flip')
+    for condition in ['time.seed > 0','second']:
+        values.add(timed+'    if first\n'+page(2)+'    else\n      if '+condition+
+                   '\n        text "loading"\n      else\n'+
+                   ''.join('  '+line for line in page(2).splitlines(True)))
     return sorted(values)

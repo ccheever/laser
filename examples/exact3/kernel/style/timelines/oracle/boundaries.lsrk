@@ -1,0 +1,97 @@
+// Test the private parser before the CSS writer independently rejects
+// invalid packed offsets. No adapter can observe this intermediate state.
+@export_abi
+fn test_ks_time_offset_refusal() -> bool:
+	facets fuel
+	var v: FixedArray[u64,5]=fixed_new()
+	if ks_animation_range_parse(s: b"px",edit v: v.as_mut_slice()): return false
+	return not ks_animation_range_parse(s: b"exit invalid",edit v: v.as_mut_slice())
+
+fn ks_test_time_short(v: Slice[u64]) -> bool:
+	if ks_time_text(v)!=KS_TIME_NONE: return false
+	if ks_drag_timeline(v).name!=KS_TIME_NONE: return false
+	if ks_animation_timeline(v).text!=KS_TIME_NONE: return false
+	if ks_timeline_name(v).text!=KS_TIME_NONE: return false
+	if ks_timeline_scope(v).tag!=KS_TIME_NONE: return false
+	if ks_anonymous(v).tag!=KS_TIME_NONE: return false
+	if ks_time_side(v:,i: 0).tag!=KS_TIME_NONE: return false
+	if ks_view_timeline_inset(v).start!=KS_TIME_NONE: return false
+	if ks_animation_range(v).start!=KS_TIME_NONE: return false
+	return ks_range_edge(v:,i: 0).offset==KS_TIME_NONE
+
+@export_abi
+fn test_ks_time_record_boundaries() -> bool:
+	var w: FixedArray[u64,5]=fixed_new()
+	w[0]=1
+	w[1]=1
+	if not ks_test_time_short(w.as_slice().take(4)): return false
+	if not ks_test_time_short(w.as_slice().take(0)): return false
+	if ks_drag_timeline(w.as_slice()).name!=0 or ks_drag_timeline(w.as_slice()).axis!=1: return false
+	if ks_timeline_name(w.as_slice()).text!=0: return false
+	if ks_timeline_scope(w.as_slice()).tag!=1 or ks_timeline_scope(w.as_slice()).names!=KS_TIME_NONE: return false
+	if ks_view_timeline_inset(w.as_slice()).start!=0: return false
+	if ks_time_side(v: w.as_slice(),i: 2).tag!=KS_TIME_NONE: return false
+	w[1]=2
+	if ks_drag_timeline(w.as_slice()).name!=KS_TIME_NONE: return false
+	w[1]=0
+	w[0]=2
+	if ks_drag_timeline(w.as_slice()).name!=KS_TIME_NONE: return false
+	if ks_timeline_name(w.as_slice()).text!=KS_TIME_NONE: return false
+	w[0]=3
+	if ks_timeline_scope(w.as_slice()).tag!=KS_TIME_NONE: return false
+	w[1]=3
+	w[2]=2
+	if ks_anonymous(w.as_slice()).tag!=0: return false
+	w[2]=3
+	if ks_anonymous(w.as_slice()).tag!=KS_TIME_NONE: return false
+	w[0]=4
+	w[3]=KS_TIME_AUTO
+	w[4]=KS_TIME_AUTO
+	if ks_anonymous(w.as_slice()).tag!=1: return false
+	if ks_time_side(v: w.as_slice(),i: 0).tag!=KS_TIME_NONE: return false
+	if ks_view_timeline_inset(w.as_slice()).end!=KS_TIME_NONE: return false
+	w[4]+=1
+	if ks_anonymous(w.as_slice()).tag!=KS_TIME_NONE: return false
+	w[4]=0
+	w[3]+=1
+	if ks_anonymous(w.as_slice()).tag!=KS_TIME_NONE: return false
+	w[3]=0
+	w[1]=4
+	if ks_anonymous(w.as_slice()).tag!=KS_TIME_NONE: return false
+	w[0]=5
+	if ks_animation_timeline(w.as_slice()).text!=KS_TIME_NONE: return false
+	w[0]=1
+	w[1]=6
+	w[2]=6
+	if ks_range_edge(v: w.as_slice(),i: 1).name!=5: return false
+	w[2]=7
+	if ks_animation_range(w.as_slice()).start!=KS_TIME_NONE: return false
+	w[2]=6
+	w[4]=KS_TIME_AUTO
+	if ks_animation_range(w.as_slice()).start!=KS_TIME_NONE: return false
+	w[4]=0
+	w[3]=KS_TIME_AUTO
+	return ks_animation_range(w.as_slice()).start==KS_TIME_NONE
+
+// Grammar refusal takes precedence over a short output, even when
+// complete names have already been scanned. Only valid input may retry.
+@export_abi
+fn test_ks_time_refusal_order() -> bool:
+	facets fuel
+	var v: FixedArray[u64,5]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	if ks_timeline_parse(mode: 2,s: b"--a,--b",linked: false,edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(0))!= -1: return false
+	if ks_timeline_parse(mode: 2,s: b"--a,--b,",linked: true,edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(0))!= -1: return false
+	if ks_timeline_parse(mode: 2,s: b"--a,--b",linked: true,edit v: v.as_mut_slice().take_mut(4),edit dst: dst.as_mut_slice().take_mut(0))!= -1: return false
+	if ks_timeline_parse(mode: 2,s: b"--a,--b",linked: true,edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(0))!= -10: return false
+	if ks_timeline_parse(mode: 2,s: b"--a,--b",linked: true,edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice())!=8: return false
+	if not dst.as_slice().eq_at(0,b"--a, --b"): return false
+	if ks_timeline_css(mode: 2,v: v.as_slice(),text: b"--a, \xff",edit dst: dst.as_mut_slice().take_mut(0))!= -1: return false
+	if ks_timeline_parse(mode: 6,s: b"view()",linked: false,edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(0))!= -8: return false
+	return ks_timeline_parse(mode: 6,s: b"view(1 x 2)",linked: false,edit v: v.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(0))== -1
+
+@export_abi
+fn test_ks_time_size_boundary() -> bool:
+	if ks_shape_size(p: 4294967295,cap: 4294967295)!=4294967295: return false
+	if ks_shape_size(p: 4294967295,cap: 4294967294)!= -4294967297: return false
+	return ks_shape_size(p: 4294967296,cap: 4294967295)== -4294967298

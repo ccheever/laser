@@ -6,6 +6,7 @@ json_types.lsrk	66	false	true	The unconditional loop exits only through its own 
 json_types.lsrk	76	>=	>	Neither an empty type nor the two-byte [] is JSON.
 json_types.lsrk	78	>=	>	A bare option opener and its empty payload both fail.
 json_types.lsrk	83	false	true	The unconditional loop exits only through its own return.
+store.lsrk	10	1	0	The payload cursor starts at 8 and every non-root JSON row has a parent slot. Scanning to that cursor covers all rows. cli_m_kind returns NONE beyond the directory and cli_m_order skips failed reservations.
 store.lsrk	26	id==CLI_M_NONE	false	The absent row has length zero and offset zero. Publishing its empty range returns zero.
 values.lsrk	17	d[3]!=0	false	Only delays the capacity exit. The store never clears a failed reservation during decoding and project checks d[3] before reading a result. The failed loan is discarded.
 schema_steps.lsrk	13	d[3]!=0	false	After the header reservation fails the next guard still sees the sticky capacity flag. Project always retries before publishing any result.

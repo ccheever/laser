@@ -1,2 +1,8 @@
 prepared.lsrk
 prepare.lsrk
+poll.lsrk
+analysis.lsrk
+query.lsrk
+glyphs.lsrk
+widths.lsrk
+readers.lsrk

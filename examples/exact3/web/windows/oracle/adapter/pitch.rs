@@ -42,7 +42,7 @@
         row[1]=depth;
         if id>0 {
             let b=plan.binding(exact_plan::BindingsId(id as u32-1));
-            row[2]=[Opcode::LoadItem,Opcode::LoadIndex].into_iter().any(|op|crate::active::access(plan,b.expr,op).contains(&depth)) as u32;
+            row[2]=index.scope(plan,b.expr,depth)>>1;
         }
         nodes.extend(row);
     };
