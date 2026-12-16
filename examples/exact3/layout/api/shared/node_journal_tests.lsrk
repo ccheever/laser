@@ -25,6 +25,9 @@ pub fn test_la_node_journal_depth() -> bool:
 	let none=la_source_empty()
 	let posted=LaLeafValue(state: 2, source: 1)
 	let mark: u64=0x100000004
+	var short: Arena[LaNodeJournalRow]=arena_new(1)
+	if la_node_journal_push(edit owner:, edit rows: short, ordinal: mark, m: m.as_slice(), edit h: h.as_mut_slice(), key:, depth: 4, leaf: none, edit refs: refs.as_mut_slice(), edit ticket:): return false
+	if short.len!=0 or owner.count!=0 or owner.serial!=0 or ticket.serial!=0 or h[3]!=1: return false
 	if la_node_journal_push(edit owner:, edit rows:, ordinal: mark, m: m.as_slice(), edit h: h.as_mut_slice(), key:, depth: 4, leaf: posted, edit refs: refs.as_mut_slice(), edit ticket:): return false
 	if h[3]!=1 or owner.count!=0 or owner.serial!=0 or ticket.serial!=0: return false
 	if not la_node_journal_push(edit owner:, edit rows:, ordinal: mark, m: m.as_slice(), edit h: h.as_mut_slice(), key:, depth: 4, leaf: none, edit refs: refs.as_mut_slice(), edit ticket:): return false
@@ -49,6 +52,12 @@ pub fn test_la_node_journal_depth() -> bool:
 	if la_node_journal_take(edit owner:, edit rows:, ticket: first, key:, depth: 4, retire: true, edit saved:): return false
 	if la_node_journal_action(owner:, rows:, ticket:, key:, depth: 4, retire: false)!=0: return false
 	if la_node_journal_action(owner:, rows:, ticket:, key:, depth: 5, retire: false)!=4: return false
+	var occupied=saved.fields
+	occupied.live=1
+	saved.fields=occupied
+	if la_node_journal_take(edit owner:, edit rows:, ticket:, key:, depth: 5, retire: true, edit saved:): return false
+	if owner.count!=2 or refs[1]!=2 or h[3]!=3: return false
+	saved=la_txn_blank_node()
 	if not la_node_journal_take(edit owner:, edit rows:, ticket:, key:, depth: 5, retire: true, edit saved:): return false
 	if la_node_journal_take(edit owner:, edit rows:, ticket: first, key:, depth: 4, retire: false, edit saved:): return false
 	var leaf=saved.leaf

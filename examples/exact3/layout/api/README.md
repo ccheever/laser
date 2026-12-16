@@ -1574,7 +1574,7 @@ each row and the complete batch. See [research](research.md).
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
 | oracle/storage sources | 3135 |
 | oracle/seam-sweep.sh | 136 |
-| shared/*_tests.lsrk | 3973 |
+| shared/*_tests.lsrk | 3982 |
 | core/tests.lsrk | 638 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
