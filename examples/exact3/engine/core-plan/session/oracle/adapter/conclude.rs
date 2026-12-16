@@ -21,7 +21,6 @@
             }
         }
         let mut font = font;
-        let mut guards = Some(next_settled_guard_resources);
         let mut outcome = Some(result);
         let mut written: Option<Vec<SlotsId>> = None;
         for &op in &requests[..count as usize] {
@@ -43,7 +42,7 @@
                     state.data.as_mut().unwrap().note_account_answer(*resource, value);
                 }
                 9 | 10 => state.session_port.as_ref().unwrap().set_effect(45, op == 10),
-                11 => state.settled_guard_resources = guards.take().unwrap(),
+                11 => guard_turn.commit(),
                 12 => {
                     let Ok((prepared, changed)) = outcome.take().unwrap() else { unreachable!() };
                     let commit = || install::<DATA, SELECT>(

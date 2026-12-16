@@ -1240,3 +1240,14 @@ order, then append the initial event payload. For each output
 position use cp_session_curry_loan with the original payload
 size. Results are one-based. Zero refuses an invalid selection.
 Oracle op 159 checks the failure, output order and provider calls.
+
+## Guard bank lifetime
+
+The sorted settled-resource set belongs to CpSession. Boot uses
+op 160. Immediately before staging the mutations, begin a turn
+with op 161. Add both owed and delivered resource ids through
+op 162. GuardView resolves live or candidate membership using
+op 163. A redirect reset clears the candidate through op 165.
+Conclusion request 11 publishes via op 164. The Rust turn loan
+also sends op 164 on abandonment, including failures between
+the last guard evaluation and installation. See EXPORTS.md.

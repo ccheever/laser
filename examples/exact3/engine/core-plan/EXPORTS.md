@@ -831,3 +831,23 @@ gives the exact loan length. No page exceeds 65,536 bytes.
   exact width. A page may end inside a UTF-8 scalar.
 
 The standalone clock tests can continue to use ops 0 through 4.
+
+## Settled guard resources in CpSession
+
+The mounted owner now backs both sets. The guard evaluator can
+request membership directly. Each operation takes a ten-word
+session message. Unused words can be zero. Status 6 signals a
+capacity refusal and 8 rejects an invalid transition.
+
+| Op | Input words | Effect |
+|---|---|---|
+| 160 | resource | Insert into the boot set when no candidate is open |
+| 161 | reset, plan has guards | Begin a candidate with the prefix selected by cp_guard_carry |
+| 162 | resource | Settle an owed or delivered resource in the candidate |
+| 163 | resource, candidate | Return membership in word zero |
+| 164 | accepted | Publish or abandon the candidate via cp_guard_finish |
+| 165 | none | Clear the candidate after a redirect reset |
+
+A live membership query stays valid while a candidate is open.
+Only boot insertion, copying the live prefix and insertion of a
+new candidate id can allocate. Close each successful begin once.

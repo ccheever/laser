@@ -176,6 +176,7 @@ include!("answers.rs");
 include!("door.rs");
 include!("data_reads.rs");
 include!("curry.rs");
+include!("guard_sets.rs");
 include!("effects.rs");
 include!("agenda.rs");
 include!("region_work.rs");
@@ -225,6 +226,7 @@ fn main() {
         "/state.contract"
     )))
     .unwrap();
+    guard_sets::cases(&stateful);
     canonical_cases(&empty, &stateful);
     journal_turns(&stateful);
     callback_drains(&stateful);

@@ -1,0 +1,82 @@
+// The same sorted keys as cp_guard_settle, retained in the session
+// across messages. Borrowed u64 arenas cannot lend a slice.
+fn cp_session_guard_at(keys: Arena[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=keys.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if keys.at(mid)<id: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn cp_session_guard_add(edit keys: Arena[u64], id: u64) -> bool:
+	facets no_gc, fuel
+	let at=cp_session_guard_at(keys:, id:)
+	if at<keys.len and keys.at(at)==id: return true
+	var i=keys.len
+	if not keys.push(id): return false
+	while i>at:
+		keys[i]=keys.at(i-1)
+		i-=1
+	keys[at]=id
+	return true
+
+fn cp_session_guard_has(keys: Arena[u64], id: u64) -> bool:
+	facets no_gc, fuel
+	let pos=cp_session_guard_at(keys:, id:)
+	return pos<keys.len and keys.at(pos)==id
+
+// The caller passes the accepted bank first. Never invalidate that
+// bank during staging. Publication and rejection cannot allocate.
+fn cp_session_guard_set(edit settled: CpGuardSet, edit live: Arena[u64], edit work: Arena[u64], op: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<2 or settled.current.size!=live.len: return 8
+	if op==160:
+		if settled.staging: return 8
+		if not cp_session_guard_add(edit keys: live, id: msg[0]): return 6
+		settled.current=cp_image_reads(size: live.len)
+		return 0
+	if op==161:
+		if settled.staging or msg[0]>1 or msg[1]>1: return 8
+		let count=cp_guard_carry(state: settled, reset: msg[0]!=0, guarded: msg[1]!=0)
+		while work.len!=0: work.pop()
+		for i in 0..<count:
+			if not work.push(live.at(i)):
+				while work.len!=0: work.pop()
+				return 6
+		settled.next=cp_image_reads(size: count)
+		settled.staging=true
+		return 0
+	if op==163:
+		if msg[1]>1: return 8
+		if msg[1]==0: msg[0]=as_u64(cp_session_guard_has(keys: live, id: msg[0]))
+		else:
+			if not settled.staging: return 8
+			msg[0]=as_u64(cp_session_guard_has(keys: work, id: msg[0]))
+		return 0
+	if not settled.staging or settled.next.size!=work.len: return 8
+	if op==162:
+		if not cp_session_guard_add(edit keys: work, id: msg[0]): return 6
+		settled.next=cp_image_reads(size: work.len)
+		return 0
+	if op==165:
+		while work.len!=0: work.pop()
+		settled.next=cp_image_reads(size: 0)
+		return 0
+	if op==164 and msg[0]<=1:
+		if cp_guard_finish(edit state: settled, accepted: msg[0]!=0, redirect_reset: false): return 0
+	return 8
+
+// A nested record can be local to a call. Its only persistent
+// scalars are the accepted bank and whether there is an open turn.
+fn cp_session_guard_bank(edit guard_flags: u32, edit live: Arena[u64], edit work: Arena[u64], op: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var settled=cp_guard_empty()
+	settled.right=(guard_flags&1)!=0
+	settled.staging=(guard_flags&2)!=0
+	settled.current=cp_image_reads(size: live.len)
+	if settled.staging: settled.next=cp_image_reads(size: work.len)
+	let status=cp_session_guard_set(edit settled:, edit live:, edit work:, op:, edit msg:)
+	guard_flags=as_u32(settled.right)+2*as_u32(settled.staging)
+	return status

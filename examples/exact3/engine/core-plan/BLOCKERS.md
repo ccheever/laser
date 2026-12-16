@@ -626,3 +626,32 @@ The compiler issued `[LSR1003] edit argument `reads` of
 field directly. The implementation now binds the record to a local,
 performs the insertion and writes it back on success. A pre-sized
 writable prefix can use take_mut, since take returns a read loan.
+
+### Nested records retained by native owners on 3214567e
+
+The two sets in state/settlement.rs use the published CpGuardSet
+with nested CpImageReads. Keeping that record directly in CpSession
+reported `native K build: unsupported persistent local __ko9_CpSession_state_settled`.
+The reduced bank.lsrk file follows.
+
+```lsrk
+pub record Size:
+	size: u32
+
+pub record Banks:
+	next: Size
+
+owner Book:
+	held: Banks=Banks(next: Size(size: 0))
+
+	fn send(n: u32) -> u32:
+		facets no_gc
+		held=Banks(next: Size(size: n))
+		return held.next.size
+```
+
+Running `laser build bank.lsrk --release --lean --owner Book --emit-abi abi --static-lib abi/libbank.a`
+reported `native K build: unsupported persistent local __ko4_Book_state_held`.
+I wanted the same record in storage and the per-message helpers.
+The K owner keeps the two arenas and two flags. Each message can
+reconstruct CpGuardSet locally from those flags and arena lengths.

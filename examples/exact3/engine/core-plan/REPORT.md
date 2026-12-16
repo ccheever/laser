@@ -11,9 +11,9 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,175 production K lines. The index handoff preserves 1,770
+with 4,263 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
-group is ready. Shared modules contain 2,574 production lines.
+group is ready. Shared modules contain 2,578 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
 lead answered their notes without changing the shared layout. All
 515 vendored K files and three bridge files match upstream. All
@@ -1858,3 +1858,25 @@ joined-evidence.json predates the clock bank and curried calls.
 The repeatable live probe also matched 29/29 observations with
 the stock dependency paths. The curried calls suite passed
 465/465 native three-arm checks.
+
+## Settled guard resources
+
+Curried calls passed 465/465 on wasm32, with 8,208/11,201
+sites LEAN certified. The standalone clocks adapter builds and
+type-checks with the new session helpers. Its first scratch
+metadata build lacked the sibling modules directory required by
+clipboard_identity. Providing the same pinned modules fixed it.
+The repository gate passed 22/22 tests, issue formatting and
+2,371 references in 337 LLP documents across 66,380 files.
+
+The guard set adds 1,576 reference operations across sixteen
+three-turn traces. Stock Rust supplied 25,021 default observations
+and 90 AppKit observations. A persistent nested CpGuardSet
+failed native owner compilation. BLOCKERS.md records the reduced
+case. Persisting two flags and two arenas in K passes the native
+owner build and adapter metadata check. The first focused check
+passed 4/5 and native parity 481/482. test_cp_guard_arena_refusal
+provided counts of elements to a byte capacity. Its first u64
+could not fit. The corrected capacities are 16 and 8 bytes.
+The diagnostic and five focused checks then passed. The full
+rerun is pending. No row promoted.

@@ -23,6 +23,17 @@ def fixtures(rust, work):
     # Keep both pending-failure filters and the live position in their
     # original order. Integer tokens stand in for the borrowed payloads.
     original = (Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/settlement.rs").read_text()
+    first = original.index("            let mut settled_view = state.settled_guard_resources.clone();")
+    last = original.index("            if let (true, Some(mutations))", first)
+    (work / "guard_begin.rs").write_text(original[first:last].strip().replace(
+        "let mut settled_view =", "{ let mut settled_view =") + "\nsettled_view }\n")
+    first = original.index("                                if is_reset {")
+    last = original.index("\n                                }", first)
+    (work / "guard_redirect.rs").write_text(original[first:last] + "\n}\n")
+    for name, line in [("insert", "settled_view.insert(resource);"),
+                       ("publish", "state.settled_guard_resources = next_settled_guard_resources;")]:
+        assert original.count(line) == 1
+        (work / f"guard_{name}.rs").write_text("{" + line + "}")
     # Preserve the pin's control flow and error construction. The
     # providers in door.rs return controlled observations and track calls.
     def span(start, end):
@@ -737,7 +748,7 @@ fn validate<const DATA: bool>(scope: &SendProbe) -> Result<(), exact_core_plan::
     state_inputs.fixtures(pin, work)
     maximum, = re.findall(r"^pub const MAX_CLOCK: .*?;", state, re.M)
     (work / "max_clock.rs").write_text(maximum + "\n")
-    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "door.rs", "data_reads.rs", "curry.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
+    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "door.rs", "data_reads.rs", "curry.rs", "guard_sets.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)

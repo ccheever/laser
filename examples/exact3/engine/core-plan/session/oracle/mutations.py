@@ -974,3 +974,12 @@ EDITS.update({
     'curry_payload': ('if index-seq[3]>=payload:', 'if index-seq[3]>payload:'),
     'curry_answer': ('op>2 or seq[1]!=arg', 'op>2 or seq[1]==arg'),
 })
+
+EDITS.update({
+    'settled_duplicate': ('keys.at(at)==id: return true', 'keys.at(at)==id: return false'),
+    'settled_copy': ('work.push(live.at(i))', 'work.push(0)'),
+    'settled_reset': ('reset: msg[0]!=0, guarded: msg[1]!=0', 'reset: msg[0]==0, guarded: msg[1]!=0'),
+    'settled_current': ('guard_has(keys: live, id: msg[0])', 'guard_has(keys: work, id: msg[0])'),
+    'settled_abort': ('accepted: msg[0]!=0, redirect_reset: false', 'accepted: msg[0]==0, redirect_reset: false'),
+    'settled_bank': ('if (guard_flags&1)!=0: return cp_session_guard_bank', 'if (guard_flags&4)!=0: return cp_session_guard_bank'),
+})

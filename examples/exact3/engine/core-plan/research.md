@@ -2064,3 +2064,24 @@ once into the final result. The pin's combination loop runs with
 instrumented lower and eval providers for 27 arrangements of
 three ranges, three payload widths and thirteen failure choices.
 The mounted forward_bound case checks the actual evaluator.
+
+## Guard settlement across messages
+
+The fixed shared guard interface operates on slices. The native
+session retains both sets in u64 arenas. The compiler only lends
+bytes from a local arena, so the owner uses binary search and a
+backward move for insertion into the borrowed arena. Duplicate
+insertion precedes growth. A full destination during copy rolls
+back the partial prefix. Only the flag selecting the live bank
+changes on publication. CpGuardSet is reconstructed locally since
+the native owner cannot retain nested records on this compiler.
+
+The reference extracts the set copy, optional reset, insertion,
+redirect and publication statements from pinned settlement.rs.
+Each of sixteen runs starts with an actual mounted plan, then
+uses controlled membership requests and three staged turns.
+The first turn crosses the reset, guard-presence, redirect and
+acceptance bits. An accepted turn and an abandoned turn follow
+each case. The sorted sets include repeated ids and usize::MAX.
+The external provider still evaluates route expressions and
+traverses the router.

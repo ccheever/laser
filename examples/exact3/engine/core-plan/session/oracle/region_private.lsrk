@@ -40,6 +40,9 @@ pub fn test_cp_mounted_protocol() -> bool:
 pub fn test_cp_mounted_gate() -> bool:
 	facets no_gc, fuel
 	var s=cp_session_empty()
+	var guard_flags: u32=0
+	var first_set: Arena[u64]=arena_new(0)
+	var second_set: Arena[u64]=arena_new(0)
 	var region=cp_mounted_empty()
 	var settings=cp_session_no_settings()
 	var rows: Arena[u64]=arena_new(0)
@@ -55,7 +58,7 @@ pub fn test_cp_mounted_gate() -> bool:
 		if i==2: op=137
 		if i==4: op=141
 		s.mounted=i>0
-		let status=cp_session_send_regions(edit region:, edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())
+		let status=cp_session_send_regions(edit guard_flags:, edit first_set:, edit second_set:, edit region:, edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())
 		if i==1:
 			if status!=137: return false
 		else if i<3:
@@ -74,3 +77,38 @@ pub fn test_cp_region_product() -> bool:
 	if cp_session_edge(selection: 16, id: 8, linked: true, width: true, style: false, edges: b"\x00\x08")!=1: return false
 	if cp_session_edge(selection: 16, id: 8, linked: true, width: false, style: true, edges: b"\x08\x00")!=0: return false
 	return cp_session_edge(selection: 0, id: 8, linked: true, width: true, style: true, edges: b"") == 0
+
+pub fn test_cp_guard_arena_refusal() -> bool:
+	facets no_gc, fuel
+	var live: Arena[u64]=arena_new(16)
+	var work: Arena[u64]=arena_new(8)
+	var flags: u32=0
+	var msg: FixedArray[u64,2]=fixed_new()
+	for i in 0..<4:
+		msg[0]=4
+		if i==1: msg[0]=1
+		if i==3: msg[0]=2
+		let status=cp_session_guard_bank(edit guard_flags: flags, edit live:, edit work:, op: 160, edit msg: msg.as_mut_slice())
+		if i==3:
+			if status!=6: return false
+		else if status!=0: return false
+	if live.len!=2 or live.at(0)!=1 or live.at(1)!=4: return false
+	msg[0]=0
+	if cp_session_guard_bank(edit guard_flags: flags, edit live:, edit work:, op: 161, edit msg: msg.as_mut_slice())!=6: return false
+	if flags!=0 or live.len!=2 or work.len!=0: return false
+	msg[0]=1
+	msg[1]=1
+	for op in 162..<166:
+		if cp_session_guard_bank(edit guard_flags: flags, edit live:, edit work:, op:, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_guard_bank(edit guard_flags: flags, edit live:, edit work:, op: 161, edit msg: msg.as_mut_slice())!=0: return false
+	if flags!=2 or work.len!=0: return false
+	for op in 160..<162:
+		if cp_session_guard_bank(edit guard_flags: flags, edit live:, edit work:, op:, edit msg: msg.as_mut_slice())!=8: return false
+	for i in 0..<3:
+		if i==2: msg[0]=0
+		let status=cp_session_guard_bank(edit guard_flags: flags, edit live:, edit work:, op: 162, edit msg: msg.as_mut_slice())
+		if i==2:
+			if status!=6: return false
+		else if status!=0: return false
+	if cp_session_guard_bank(edit guard_flags: flags, edit live:, edit work:, op: 164, edit msg: msg.as_mut_slice())!=0: return false
+	return flags==0 and live.len==2 and live.at(0)==1 and live.at(1)==4

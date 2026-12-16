@@ -30,10 +30,13 @@ fn cp_session_region_loan(edit region: CpMountedRegion, op: u32, edit msg: Slice
 		return 0
 	return 8
 
-fn cp_session_send_regions(edit region: CpMountedRegion, edit s: CpSessionMeta, edit settings: CpRootSettings, edit rows: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], edit value_slots: Arena[PlanValuesSlot], edit value_cells: Arena[PlanValue], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+fn cp_session_send_regions(edit guard_flags: u32, edit first_set: Arena[u64], edit second_set: Arena[u64], edit region: CpMountedRegion, edit s: CpSessionMeta, edit settings: CpRootSettings, edit rows: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], edit value_slots: Arena[PlanValuesSlot], edit value_cells: Arena[PlanValue], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if op>=138:
 		if not s.mounted: return 8
+		if op>=160 and op<=165:
+			if (guard_flags&1)!=0: return cp_session_guard_bank(edit guard_flags:, edit live: second_set, edit work: first_set, op:, edit msg:)
+			return cp_session_guard_bank(edit guard_flags:, edit live: first_set, edit work: second_set, op:, edit msg:)
 		return cp_session_region_loan(edit region:, op:, edit msg:)
 	return cp_session_send_tables(edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key:, args:, edit msg:)
 
