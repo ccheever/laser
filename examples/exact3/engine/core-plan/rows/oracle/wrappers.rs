@@ -18,6 +18,22 @@ mod adapted {
     struct Recurring<'a>(&'a Rows,std::cell::Cell<u64>);
     impl Recurring<'_>{fn visit(&self){self.1.set(self.1.get()+1);}}
 
+    pub(super) fn wide(){
+        let edge=1usize<<32;
+        let old=super::runs::RunPatch{runs:vec![(3,0,1)],len:1,inserted:vec![]};
+        let got=runs::RunPatch::new(1,&runs::triples(&old.runs),&[],&[]);
+        for i in [3,edge-1,edge,edge+3] {
+            assert_eq!(got.map_old(i),old.map_old(i),"map_old({i})");
+        }
+        for i in [3,edge-1,edge,edge+3] {
+            let mut at=index::PositionMap::default();
+            let mut original=super::index::PositionMap::default();
+            at.insert("k",i);
+            original.insert("k",i);
+            assert_eq!(got.index_of("k",&at),old.index_of("k",&original));
+        }
+    }
+
     pub(super) fn compare(old:&super::Rows, inputs:&[(usize,usize,usize)],keyed:&[(usize,Keyed)],
                           original:&super::Patch,want:&[usize],visits:u64){
         let mut at=index::PositionMap::default();

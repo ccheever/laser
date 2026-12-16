@@ -27,7 +27,7 @@ pub(super) fn triples(runs:&[(usize,usize,usize)])->Vec<u32>{
     runs.iter().flat_map(|&(a,b,c)|[a as u32,b as u32,c as u32]).collect()
 }
 impl RunPatch{
-    fn new(len:usize,spans:&[u32],added:&[u32],keyed:&[(usize,Keyed)])->Self {
+    pub(super) fn new(len:usize,spans:&[u32],added:&[u32],keyed:&[(usize,Keyed)])->Self {
         let mut ends=Vec::new();
         let mut text=Vec::new();
         for a in added.chunks_exact(2) {

@@ -141,6 +141,7 @@ fn scan(p:&Plan,code:&[u8],deriving:u32,n:usize,print:bool){
 fn main(){
     if std::env::args().nth(1).as_deref()==Some("transfers"){
         check_recurring();
+        adapted::wide();
         let mut state=12345u32;
         let mut next=||{state=state.wrapping_mul(1664525).wrapping_add(1013904223);(state>>9) as usize};
         let all=["","b","é","a/b","d","f","g","h","i","j","x","y"];
