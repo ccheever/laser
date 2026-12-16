@@ -4386,3 +4386,13 @@ these against the registered operations, including defaults.
 Narrow sets 64 rows per page. The remaining games use 512.
 Keep the permutation binding with the order trial. No setup
 or tick result is implied by a successful lookup.
+
+### Physics 3D and World
+
+Use shared/spatial.lsrk with shared/spatial_ops.lsrk for the
+generation-checked component, parent and resource loans. Keep one
+spare image per World. Propagate on the candidate and call
+gc_spatial_finish on every outcome. The accepted image carries the
+new revision. A rejected candidate cannot advance it. The full
+[World contract](EXPORTS.md#world-entity-and-transform-for-gamephysics3d)
+includes the ordinary and sealed resource digest conventions.

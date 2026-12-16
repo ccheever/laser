@@ -1,0 +1,28 @@
+file	declaration
+spatial.lsrk	record GcSpatialWorld owner: u64, issued: u64, current: u64, revision: u64, open: bool
+spatial.lsrk	record GcSpatialImage owner: u64, ticket: u64, nodes: u32, count: u32, used: u32, ready: bool
+spatial.lsrk	record GcSpatialNode entity: GcEntity, live: bool, parent: GcEntity, linked: bool, local: GcTransform, posed: bool, frame: GcPoseFrame, visit: u32
+spatial.lsrk	record GcSpatialCell entity: GcEntity, id: u64, kind: u32, start: u32, size: u32, digest: u64, present: bool
+spatial.lsrk	fn gc_spatial_new(owner, revision: u64) -> GcSpatialWorld
+spatial.lsrk	fn gc_spatial_empty(owner: u64) -> GcSpatialImage
+spatial.lsrk	fn gc_spatial_live(w: GcSpatialWorld, image: GcSpatialImage) -> bool
+spatial.lsrk	fn gc_spatial_begin(edit w: GcSpatialWorld, src: GcSpatialImage, nodes: Arena[GcSpatialNode], cells: Arena[GcSpatialCell], data: Arena[u8], edit dst: GcSpatialImage, edit rows: Arena[GcSpatialNode], edit slots: Arena[GcSpatialCell], edit bytes: Arena[u8]) -> bool
+spatial.lsrk	fn gc_spatial_entity(w: GcSpatialWorld, edit image: GcSpatialImage, edit rows: Arena[GcSpatialNode], e: GcEntity, alive: bool) -> bool
+spatial.lsrk	fn gc_spatial_set(w: GcSpatialWorld, edit image: GcSpatialImage, edit rows: Arena[GcSpatialNode], e: GcEntity, local: GcTransform, posed: bool) -> bool
+spatial.lsrk	fn gc_spatial_parent(w: GcSpatialWorld, edit image: GcSpatialImage, edit rows: Arena[GcSpatialNode], e, parent: GcEntity, linked: bool) -> bool
+spatial.lsrk	fn gc_spatial_propagate(w: GcSpatialWorld, edit image: GcSpatialImage, edit rows: Arena[GcSpatialNode], edit stack: Arena[u32]) -> bool
+spatial.lsrk	fn gc_spatial_node(w: GcSpatialWorld, image: GcSpatialImage, rows: Arena[GcSpatialNode], e: GcEntity, edit dst: GcSpatialNode) -> bool
+spatial.lsrk	fn gc_spatial_write(w: GcSpatialWorld, edit image: GcSpatialImage, rows: Arena[GcSpatialNode], edit slots: Arena[GcSpatialCell], edit bytes: Arena[u8], e: GcEntity, id: u64, kind: u32, present: bool, wire: Slice[u8], digest: u64) -> bool
+spatial.lsrk	fn gc_spatial_borrow(w: GcSpatialWorld, image: GcSpatialImage, rows: Arena[GcSpatialNode], slots: Arena[GcSpatialCell], e: GcEntity, id: u64, resource: bool) -> GcSpatialCell
+spatial.lsrk	fn gc_spatial_finish(edit w: GcSpatialWorld, image: GcSpatialImage, revision: u64, accept: bool) -> bool
+spatial_ops.lsrk	record GcEntity index: u32, generation: u32
+spatial_ops.lsrk	record GcVec3 x: f32, y: f32, z: f32
+spatial_ops.lsrk	record GcQuat x: f32, y: f32, z: f32, w: f32
+spatial_ops.lsrk	record GcPose translation: GcVec3, rotation: GcQuat, scale: GcVec3
+spatial_ops.lsrk	record GcTransform pose: GcPose
+spatial_ops.lsrk	record GcPoseMathV3 x: f32, y: f32, z: f32
+spatial_ops.lsrk	record GcPoseAffine x: GcPoseMathV3, y: GcPoseMathV3, z: GcPoseMathV3, t: GcPoseMathV3
+spatial_ops.lsrk	record GcPoseFrame pose: GcPose, has_matrix: bool, matrix: GcPoseAffine
+spatial_ops.lsrk	fn gc_pose_frame_identity() -> GcPoseFrame
+spatial_ops.lsrk	fn gc_pose_frame_child(parent: GcPoseFrame, local: GcPose, present, root: bool, faults: u32) -> GcPoseFrame
+spatial_ops.lsrk	fn gc_resource_digest(bytes: Slice[u8]) -> u64

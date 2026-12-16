@@ -36,6 +36,7 @@ group ledger for actual use in the runtime and remaining Rust work.
 | `game_core::LookChange` | render-core | [`gc_change_begin`](shared/change.lsrk) |
 | `game_core::Owner` | render-core | [`gc_owner_empty`](shared/owner.lsrk) |
 | `game_core::Sim` | render-core | [`gc_simread_new`](shared/simread.lsrk) |
+| `game_core::World, Entity, Transform` | physics/3d | [`gc_spatial_begin`](shared/spatial.lsrk) [`gc_spatial_node`](shared/spatial.lsrk) [`gc_spatial_borrow`](shared/spatial.lsrk) [`gc_spatial_write`](shared/spatial.lsrk) [`gc_spatial_propagate`](shared/spatial.lsrk) [`gc_spatial_finish`](shared/spatial.lsrk) |
 | `input::Input held and edge vectors` | events, history | [`gc_actions_register`](shared/actions.lsrk) |
 | `input::Pending / InputEvent` | events, history, saves | [`gc_pending_edit`](shared/pending.lsrk) |
 | `input::Pending borrowed directory` | events, history, saves, tools | [`gc_pending_at_slice`](shared/loanq.lsrk) |

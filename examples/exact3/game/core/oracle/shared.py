@@ -98,6 +98,8 @@ def internal(path):
                 assert (directory.parent/"world/access.lsrk").is_file()
             elif dependency == "resbind_ops.lsrk":
                 assert (directory.parent/"world/directory.lsrk").is_file()
+            elif dependency == "spatial_ops.lsrk":
+                assert (directory.parent/"pose/frame.lsrk").is_file()
             elif dependency == 'seal_hash.lsrk':
                 assert (directory.parent/'content/content.lsrk').is_file()
             elif dependency == 'load_routes.lsrk':
@@ -139,6 +141,8 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
     The root join reads the full manifest separately.
     """
     excluded = set()
+    # Standalone groups omit the Pose math and World digest prelude.
+    excluded.add("spatial.lsrk")
     if not content or not saves:
         excluded.add("loadcontent.lsrk")
         excluded.add("initialised.lsrk")

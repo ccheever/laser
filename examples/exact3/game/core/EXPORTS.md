@@ -1995,3 +1995,48 @@ or treat them as Data shape IDs.
 
 The setup, tick, present and view implementations remain
 separate. Order trial permutations stay with the order driver.
+
+## World, Entity and Transform for game/physics/3d
+
+Vendor [spatial.lsrk](shared/spatial.lsrk) and
+[spatial_ops.lsrk](shared/spatial_ops.lsrk) together. See
+[spatial_test.lsrk](shared/spatial_test.lsrk) for the transitive
+record imports. The latter sibling projects Core's actual Entity,
+Transform, pose composition, affine shear and resource digest code.
+GcEntity holds index and generation as two u32 fields in that order.
+GcTransform holds the local GcPose. A GcPoseFrame keeps the derived
+pose and, for shear, a separate affine matrix.
+
+1. Give gc_spatial_new a nonzero World identity and initial revision.
+   Create the first image with gc_spatial_empty. Each image owns a
+   separate node, cell and byte arena. Keep one published image and
+   one spare. Use gc_spatial_begin to copy the published rows and
+   compact the reachable bytes into the spare. The returned ticket
+   belongs to that World. Do not mix the arenas of the two images.
+2. Feed gc_spatial_entity the Store's actual allocation or removal
+   including its generation. On reuse, remove the old generation first.
+   Use gc_spatial_parent to change a link and gc_spatial_set to set
+   or remove a local transform. A refused cycle leaves the link alone.
+   Call gc_spatial_propagate with a separate stack before reading
+   derived poses or accepting a changed hierarchy. gc_spatial_node
+   validates both the ticket and generation before lending a row.
+   Read parent only when linked and local only when posed.
+3. gc_spatial_write copies a registered column's bytes with kind 0.
+   Use the same type ID and entity with gc_spatial_borrow. Its start
+   and size index the image's byte arena until the next edit. Borrow
+   with resource true for World resources. Kind 1 takes the canonical
+   presence byte and encoded value, and computes the engine digest.
+   Kind 2 takes sealed or paged bytes and their registered digest.
+   Kind u32::MAX is a miss. An unset ordinary resource still has a
+   digest. Keep the concrete component and resource codecs with their
+   registration.
+4. gc_spatial_finish with accept false discards the candidate ticket.
+   Acceptance checks propagation and the revision before switching
+   the live ticket. Exchange the owned images only on acceptance.
+   End all borrows before reusing a spare. gc_spatial_live tests the
+   current image. An old ticket cannot commit a second time.
+
+This is the World image for a spatial step. The game still supplies
+its registered column codecs and the allocator's keys. The physics
+consumer owns gathering solver rows and routing accepted writes back
+to its simulation.

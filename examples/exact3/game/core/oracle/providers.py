@@ -86,16 +86,17 @@ def declarations(source):
 
 # This list comes from the first publications. New declarations may be
 # added without changing the types already used by renderer jobs.
-contract = (g/'oracle/renderer.tsv').read_text().splitlines()
-assert contract[0] == 'file\tdeclaration'
-actual = {}
-for entry in contract[1:]:
-    filename, expected = entry.split('\t')
-    if filename not in actual:
-        actual[filename] = set(declarations((g/'shared'/filename).read_text()))
-    if expected not in actual[filename]:
-        sys.exit(f'{filename} changed the published renderer declaration {expected}')
-print(len(contract)-1, 'published renderer declarations match')
+for client in ('renderer', 'physics'):
+    contract = (g/f'oracle/{client}.tsv').read_text().splitlines()
+    assert contract[0] == 'file\tdeclaration'
+    actual = {}
+    for entry in contract[1:]:
+        filename, expected = entry.split('\t')
+        if filename not in actual:
+            actual[filename] = set(declarations((g/'shared'/filename).read_text()))
+        if expected not in actual[filename]:
+            sys.exit(f'{filename} changed the published {client} declaration {expected}')
+    print(len(contract)-1, 'published', client, 'declarations match')
 
 
 # Core carries the newer Data records. The derive-specific layouts,

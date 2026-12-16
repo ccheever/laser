@@ -1359,3 +1359,21 @@ if (name === 'gamecatalog') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 429)], values)
   console.log('Wasm matched', values.length, 'Rust gamecatalog observations')
 }
+
+if (name === 'spatial') {
+  const input = readFileSync(new URL('../oracle/base/spatial-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/spatial.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 185)
+  assert.equal(values.length, 205)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 185, true)
+  view.setUint32(ret + 16, ret + 16384, true)
+  view.setUint32(ret + 20, 205, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 185).set(input)
+  new Uint8Array(k.memory.buffer, ret + 16384, 205 * 8).fill(0xff)
+  assert.equal(k.laser_gc_spatial_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 205)], values)
+  console.log('Wasm matched', values.length, 'Rust spatial observations')
+}

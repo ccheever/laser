@@ -4110,3 +4110,24 @@ making the branches exclusive, the second sweep rejected 39 of
 40 faults with no timeouts. The sole survivor replaces the final
 version guard with true. The enclosing interval and prior branches
 already constrain the remaining version to nine.
+
+## Physics World image and propagation
+
+The game uses the original Door capability to call the real
+engine::resource_digest. It creates a three-entity chain and
+updates a component column, ordinary resource and root transform.
+The five rounds include a nonuniform scale with a rotated child,
+a refused candidate and a reparented leaf. The K implementation
+uses the same pose and affine math as Core. The oracle compares
+the index and generation, parent, component, ten admitted pose
+words and the resource value and digest on every round. A separate
+test covers a child stored before its parent, an absent local
+transform, slot reuse, cycle refusal and uncommitted writes.
+The imported pose sibling is checked against its source projection.
+
+All three native test modes and Wasm passed three tests. Both
+targets matched 205 Rust observations and Lean approved 467 of
+583 obligations per target. The two bypasses failed as intended.
+The first two sweeps rejected 28 then 39 faults. Added explicit
+bounds checks for a shorter arena, ticket validation, refusal
+and reuse tests. The final sweep rejected all 40 faults.
