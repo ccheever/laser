@@ -1,0 +1,80 @@
+from "types.lsrk" import FhLedger, FhAction, FhEdit
+from "book.lsrk" import Recording, recording_empty, record_action, record_ack
+@export_abi
+pub fn test_fh_book() -> bool:
+	facets fuel
+	var actions: Arena[FhAction]=arena_new(0)
+	var edits: Arena[FhEdit]=arena_new(0)
+	var s=recording_empty()
+	var a=FhAction(kind: 2,epoch: 0,mode: 0,first: 0,count: 0)
+	if s.book.actions!=0 or s.book.promised!=0 or s.book.strict!=0 or s.book.destroyed!=0 or s.book.epoch!=0 or s.pending!=0 or s.number!=0 or s.highest!=0: return false
+	if record_action(edit s:,edit actions:,edits:,a:) or record_ack(edit s:,actions:,kind: 0,value: 0): return false
+	a.kind=1
+	if record_action(edit s:,edit actions:,edits:,a:): return false
+	a.epoch=7
+	if not record_action(edit s:,edit actions:,edits:,a:) or record_action(edit s:,edit actions:,edits:,a:): return false
+	if record_ack(edit s:,actions:,kind: 1,value: 6) or record_ack(edit s:,actions:,kind: 2,value: 7): return false
+	if not record_ack(edit s:,actions:,kind: 1,value: 7) or s.book.epoch!=7 or s.book.promised!=1: return false
+	a.kind=2
+	a.mode=2
+	if record_action(edit s:,edit actions:,edits:,a:): return false
+	a.mode=1
+	a.count=1
+	if record_action(edit s:,edit actions:,edits:,a:): return false
+	if not edits.push(FhEdit(key: 1,present: 0,length: 0,value: 0)): return false
+	if not record_action(edit s:,edit actions:,edits:,a:) or record_ack(edit s:,actions:,kind: 2,value: 2): return false
+	if not record_ack(edit s:,actions:,kind: 2,value: 1) or s.book.promised!=1 or s.book.strict!=0: return false
+	a.mode=0
+	if not record_action(edit s:,edit actions:,edits:,a:) or not record_ack(edit s:,actions:,kind: 2,value: 2): return false
+	if s.book.promised!=3 or s.book.strict!=3 or s.book.actions!=3: return false
+	a.kind=3
+	if not record_action(edit s:,edit actions:,edits:,a:) or record_ack(edit s:,actions:,kind: 3,value: 1): return false
+	if not record_ack(edit s:,actions:,kind: 3,value: 0) or s.book.epoch!=0 or s.book.strict!=0 or s.book.destroyed!=4: return false
+	a.kind=1
+	return not record_action(edit s:,edit actions:,edits:,a:) and s.book.promised==4
+
+@export_abi
+pub fn refuse_fh_record_zero(i: u32) -> bool:
+	facets fuel
+	var actions: Arena[FhAction]=arena_new(0)
+	var edits: Arena[FhEdit]=arena_new(0)
+	var s=recording_empty()
+	var a=FhAction(kind: i,epoch: 0,mode: 0,first: 0,count: 0)
+	return record_action(edit s:,edit actions:,edits:,a:)
+
+@export_abi
+pub fn refuse_fh_record_high(i: u32) -> bool:
+	facets fuel
+	var actions: Arena[FhAction]=arena_new(0)
+	var edits: Arena[FhEdit]=arena_new(0)
+	var s=recording_empty()
+	var a=FhAction(kind: 4+i,epoch: 0,mode: 0,first: 0,count: 0)
+	return record_action(edit s:,edit actions:,edits:,a:)
+
+@export_abi
+pub fn test_fh_book_capacity() -> bool:
+	facets fuel
+	var actions: Arena[FhAction]=arena_new(1)
+	var edits: Arena[FhEdit]=arena_new(0)
+	var s=recording_empty()
+	let a=FhAction(kind: 1,epoch: 1,mode: 0,first: 0,count: 0)
+	return not record_action(edit s:,edit actions:,edits:,a:) and actions.len==0 and s.highest==0 and s.pending==0
+
+@export_abi
+pub fn test_fh_record_pending() -> bool:
+	facets fuel
+	var actions: Arena[FhAction]=arena_new(0)
+	var edits: Arena[FhEdit]=arena_new(0)
+	var s=recording_empty()
+	var a=FhAction(kind: 1,epoch: 7,mode: 0,first: 0,count: 0)
+	if not record_action(edit s:,edit actions:,edits:,a:): return false
+	a.epoch=8
+	if record_action(edit s:,edit actions:,edits:,a:) or actions.len!=1 or s.highest!=7: return false
+	if not record_ack(edit s:,actions:,kind: 1,value: 7): return false
+	a.kind=2
+	a.epoch=0
+	a.first=1
+	if record_action(edit s:,edit actions:,edits:,a:): return false
+	if not edits.push(FhEdit(key: 0,present: 0,length: 0,value: 0)): return false
+	if not record_action(edit s:,edit actions:,edits:,a:): return false
+	return s.highest==7 and s.pending==2 and s.number==1 and actions.len==2

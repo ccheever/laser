@@ -17,11 +17,33 @@ are private to this group's adapter interface. Each is declared once in
 its owning K module. Use at_catalogue_walk for the borrowed Cargo graph
 and at_catalogue_scope for the primary and optional parent source owner.
 
-The 355-source build on 3dfd1fda9d passes with all 12 groups. Both
+The 386-source build on 03cc742837 passes with all 12 groups. Both
 consumers now use the 16-word snapshot 007 reader. This group imports
 007/toml/reader.lsrk in cargo_config.lsrk so the join does not apply
 the old 13-word prefix. Please retire that exception when the old
 reader is gone everywhere.
+
+### Runner and publication
+
+Entry rows and directory components now come from shared/entry.lsrk.
+The scheduler reads directories only when grouping is necessary. The
+builder requests the argument index separately, after restoration
+decides to build. K dispatches op 19 and consumes a successful or
+failed payload once. Ordered receipts feed per-worker outcome arenas.
+The verification decision precedes commit. Totals are private until
+every entry appears once and the expected count matches.
+
+The execute provider needs a way to represent the Rust single-group
+zero-job case. In run(&[entry], 0, execute), Rust invokes execute once
+with zero. The same holds for multiple entries sharing a directory.
+at_recipe_execute_begin returns status 4 without op 19. We respect
+that refusal and keep a serial host compatibility branch for those
+original cases. Empty and multigroup zero-job cases run no callbacks.
+The generated differential covers these cases. Scoped callback and
+opaque result lifetimes remain Rust responsibilities. Entry byte
+storage still needs a persistent loan across the producer and runner.
+At present the carrier retains the Rust arguments, path and key and
+lends the K entry table for scheduling and generation substitution.
 
 ### Discovery jobs
 
@@ -43,24 +65,39 @@ A late bypass still selects the resolved digest and host directory.
 The K read continuation records the observation before issuing op 8.
 Only a tracked source may return absence on NotFound.
 
-To replace the remaining Rust payloads we need insert, lookup, ordered
-iteration and release for package digests and watches, covered paths,
-target digests and directories, common files, source roots and owners,
-shared watches, exempt paths and loader paths. We also need byte stores
-for wrapper, digest and host handles and the resolver's directory and
-manifest maps and listing. AtSnapshot.files now uses AtWatchedInput
-with a stable slot independent of sorted path position. The absence
-sentinel differs from an unknown path. The provider takes an Arena,
-which cannot survive an ABI return. Indexed Slice[AtWatchedInput]
-variants of find, present and first_change would remove the temporary
-one-row arena on each observation. No shared layout changes requested.
+### Cargo payloads and maps
 
-Metadata, Package, Target, Resolve, Node, Dependency, Kind, ArchiveInputs,
-FileState, Settings and Dispatcher still need complete payloads. Cargo
-resolution and file observations need host requests with failure and
-cleanup. The lockfile needs canonical Rust-compatible TOML output after
-projecting the package, dependency and unused-patch tables. The generic
-reader alone cannot supply the bytes fed to the digest.
+The sixteen providers published through 03cc742837 are connected in
+payload.lsrk. AtCargoMetadata and the resolve range back the graph
+projection. Full node order is retained for lock hashing. The last row
+for a repeated node ID selects traversal edges. Aliases remain distinct.
+Exact package IDs, including external dependencies, use the first
+matching package slot. Repeated IDs write their hashes to the same
+slot in Cargo order. A missing slot is an error only if used.
+The adapter converts the serde DTO and retains borrowed strings and
+paths. Archive and target lookups use the shared name table. Coverage
+keeps absent paths in the watch set and gates matching on presence.
+K sorts library filenames and compares their stable path IDs. The
+first settings refusal wins and dispatcher options are now K decisions.
+
+For the next step, provide a persistent job owner or slice variants of
+the arena-only find, publish and capture functions. A native ABI call
+cannot retain an arena on return. Name tables are currently rebuilt
+from borrowed keys. The host indexes directory loans by PathBuf and
+interns path components. K reborrows one path bucket for coverage and
+one candidate for capture. Snapshot capture publishes the state in a
+temporary arena and stores its serialized words in the stable watch
+loan. A direct indexed state tape would avoid the temporary arena.
+
+Remaining stores need ordered insertion, lookup and release for
+manifests, common files, source roots, owners, shared watches, exempt
+and loader paths, listing payloads and lock hashes. Cargo resolution
+and filesystem observations still need request and failure handling.
+JSON decoding needs an ordered Cargo projection with optional fields.
+The lockfile needs canonical TOML output after removing package and
+unused-patch tables and projecting each record without dependencies.
+The settings and dispatcher handles still need path storage and byte
+loans through library lookup. No shared layout was changed.
 
 stream.lsrk follows keys.lsrk in the join and uses the digest functions
 from the same source unit. at_catalogue_feed accepts raw or framed
@@ -69,15 +106,28 @@ Zero the count to start. at_catalogue_finish takes read-only windows
 and a 32-byte output. Both return false for invalid loan lengths.
 
 The dispatcher loader fixture needs current_exe under the workspace
-target directory. Keep the other two test rows at zero until catalogue.rs
-supplies root_manifest_input and host_artifacts over K.
+target directory. Keep the two direct test rows at zero under the
+lead's current instructions.
 
-### Host input reader
+### Host inputs and archive commands
 
-Please expose at_catalogue_host_artifacts over the three ordered Cargo
-streams in PLAN.md. AtHostInputs already has all three required
-fields. device_inputs_tests.rs cannot be credited until its direct
-host_artifacts calls reach that implementation.
+The private catalogue overlay calls at_catalogue_host_begin, row,
+finish and error. Each decoded object supplies its stream, reason,
+target name and all string paths in order. K chooses the first matching
+executable and the first archive in the last matching record per library.
+Rust materializes only the public PathBuf results from the stored paths.
+The lead still needs a raw line decoder that skips malformed JSON,
+distinguishes nonstrings, decodes escaped paths and retains all three
+streams through publication. No checkout target is consulted.
+
+at_catalogue_launch uses catalogue/arguments.lsrk and the shared
+archive command row. The world renderer supplies both --config values.
+A non-UTF-8 wrapper fails after the build directory insertion. K
+selects the launcher. The host still constructs Command, sets the
+environment and executes it. A command owner needs argv and environment
+storage, cwd and program path handles, and a launch completion carrying
+both captured streams and the OS error or exit status. Keep the three
+HostInputs handles alive until their final consumer releases the job.
 
 ### Root manifest reader
 

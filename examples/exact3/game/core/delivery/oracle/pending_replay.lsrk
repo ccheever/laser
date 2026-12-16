@@ -1,0 +1,75 @@
+// Replay the Rust operations against the owner, observing only its
+// public methods. At a snapshot detach the rows and cold-start the
+// cache as the real adapter does when creating a new session.
+fn gc_pending_replay(src: Slice[u8]) -> bool:
+	facets fuel
+	var q: GcPending=GcPending()
+	if not q.start(): return false
+	var m: FixedArray[u8,256]=fixed_new()
+	var c: FixedArray[u8,2048]=fixed_new()
+	var mr: FixedArray[u32,16]=fixed_new()
+	var cr: FixedArray[u32,48]=fixed_new()
+	var mo: FixedArray[u8,260]=fixed_new()
+	var co: FixedArray[u8,2052]=fixed_new()
+	var info: FixedArray[u64,5]=fixed_new()
+	var reply: FixedArray[u64,2]=fixed_new()
+	var s=gc_outbox_new()
+	var p: u32=0
+	while p<src.len:
+		let op=src[p]
+		p+=1
+		var steps: u64=0
+		if op<=3:
+			let size=src.read_u32_le(p)
+			p+=4
+			let row=src.tail(p).take(size)
+			let tick=row.read_u64_le(0)
+			if op==0:
+				let n=row.read_u32_le(8)
+				if not q.message(tick:, topic: row.tail(12).take(n), payload: row.tail(16+n)): return false
+				let end=s.message_end+size
+				if not q.read(cue: false, edit dst: m.as_mut_slice().take_mut(end), edit offsets: mr.as_mut_slice().take_mut(s.messages+1)): return false
+				if not gc_delivery_match(a: m.as_slice().tail(s.message_end), b: row, end: size): return false
+				s.message_end=end
+				s.messages+=1
+			else:
+				let key=gc_delivery_key(data: row, at: 0)
+				var prefix: u32=25
+				if key.has_source: prefix=33
+				if not q.cue(tick:, kind: key.kind, present: key.has_source, index: key.source.index, generation: key.source.generation, payload: row.tail(prefix), debug: true, scan: op==2, search: op==3, edit reply: reply.as_mut_slice()): return false
+				if reply[0]!=as_u64(key.n): return false
+				steps=reply[1]
+				let end=s.cue_end+size
+				if not q.read(cue: true, edit dst: c.as_mut_slice().take_mut(end), edit offsets: cr.as_mut_slice().take_mut(s.cues+1)): return false
+				if not gc_delivery_match(a: c.as_slice().tail(s.cue_end), b: row, end: size): return false
+				s.cue_end=end
+				s.cues+=1
+			p+=size
+		else:
+			if op==6:
+				if not q.install(cue: true, src: b"", rows: cr.as_slice().take(0), digest: s.digest): return false
+			else:
+				let confirmed=src.read_u64_le(p)
+				p+=8
+				if op==5:
+					s=gc_outbox_discard(state: s, edit messages: m.as_mut_slice(), edit cues: c.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice(), confirmed:)
+				else:
+					s=gc_outbox_take(state: s, edit messages: m.as_mut_slice(), edit cues: c.as_mut_slice(), edit mr: mr.as_mut_slice(), edit cr: cr.as_mut_slice(), confirmed:, edit mout: mo.as_mut_slice(), edit cout: co.as_mut_slice())
+					let ms=src.read_u32_le(p)
+					p+=4
+					if not gc_delivery_match(a: mo.as_slice(), b: src.tail(p), end: ms): return false
+					p+=ms
+					let cs=src.read_u32_le(p)
+					p+=4
+					if not gc_delivery_match(a: co.as_slice(), b: src.tail(p), end: cs): return false
+					p+=cs
+			if s.status!=0: return false
+			if not q.install(cue: true, src: c.as_slice().take(s.cue_end), rows: cr.as_slice().take(s.cues), digest: s.digest): return false
+			if not q.install(cue: false, src: m.as_slice().take(s.message_end), rows: mr.as_slice().take(s.messages), digest: s.digest): return false
+		if not q.describe(edit words: info.as_mut_slice()): return false
+		s.digest=q.digest()
+		if steps!=src.read_u64_le(p) or s.digest!=src.read_u64_le(p+8) or s.digest!=info[0]: return false
+		if info[1]!=as_u64(src.read_u32_le(p+16)) or info[2]!=as_u64(src.read_u32_le(p+20)): return false
+		if info[3]!=as_u64(s.message_end) or info[4]!=as_u64(s.cue_end): return false
+		p+=24
+	return p==src.len

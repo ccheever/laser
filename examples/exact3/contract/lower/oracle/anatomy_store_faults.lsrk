@@ -1,0 +1,48 @@
+from "types.lsrk" import ClControlPart, ClSlotChain
+from "anatomy_store.lsrk" import ClButtonDecision, cl_parts_register, cl_parts_decide, cl_chains_project
+
+@export_abi
+pub fn cl_parts_guard(op, value: u32) -> bool:
+  facets fuel
+  var parts: Arena[ClControlPart]=arena_new(0)
+  var args: FixedArray[u32,3]=fixed_new()
+  var empty: FixedArray[u32,3]=fixed_new()
+  var pending: FixedArray[u32,1]=fixed_new()
+  if op>=3: return false
+  args[op]=value
+  if not cl_parts_register(edit parts:, declared: empty.as_slice(), marks: empty.as_slice(), groups: empty.as_slice(), component: args[0], ordinal: 0, mark: args[1], button: false, flagged: false): return false
+  let d=cl_parts_decide(parts:, edit pending: pending.as_mut_slice(), node: args[2], native: false)
+  return d.remaining==4294967295
+
+@export_abi
+pub fn cl_parts_capacity() -> bool:
+  facets fuel
+  var parts: Arena[ClControlPart]=arena_new(0)
+  var marks: FixedArray[u32,3]=fixed_new()
+  var entries: FixedArray[u32,6]=fixed_new()
+  var candidates: FixedArray[u32,4]=fixed_new()
+  var ordinals: FixedArray[u32,2]=fixed_new()
+  var index: FixedArray[u32,2]=fixed_new()
+  var chains: Arena[ClSlotChain]=arena_new(0)
+  marks[0]=1
+  marks[2]=1
+  for i in 0..<3:
+    var n: u32=3
+    var ordinal: u32=0
+    if i==1: n=2
+    if i==2: ordinal=1
+    if cl_parts_register(edit parts:, declared: marks.as_slice(), marks: marks.as_slice().take(n), groups: marks.as_slice(), component: 2, ordinal:, mark: 42, button: true, flagged: false): return false
+    if parts.len!=0: return false
+  entries[0]=1
+  entries[2]=1
+  entries[3]=1
+  candidates[2]=42
+  for i in 0..<3:
+    var n: u32=4
+    if i==1: n=2
+    if i==2:
+      candidates[2]=0
+      entries[5]=1
+    if cl_chains_project(edit chains:, entries: entries.as_slice(), keys: marks.as_slice(), candidates: candidates.as_slice().take(n), edit ordinals: ordinals.as_mut_slice(), edit index: index.as_mut_slice())!=0xffffffffffffffff: return false
+    if chains.len!=0: return false
+  return true

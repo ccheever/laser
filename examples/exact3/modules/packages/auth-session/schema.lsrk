@@ -64,13 +64,20 @@ pub fn au_text(tag: u32, edit dst: Slice[u8]) -> u32:
 // Quote the untrusted value before publishing either field. Report zero
 // on insufficient capacity and leave the unpublished prefix disposable.
 @export_abi
-pub fn au_reply(input: Slice[u8], flag: bool, edit dst: Slice[u8]) -> u32:
+pub fn au_reply(input: Slice[u8], flag, begin, finish: bool, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if dst.len<48: return 0
-	var pos=au_copy(src: b"{\"callbackUrl\":",edit dst:)
+	var pos: u32=0
+	if begin: pos=au_copy(src: b"{\"callbackUrl\":",edit dst:)
 	let n=base_quote(s: input,edit dst: dst.tail_mut(pos))
 	if n<0: return 0
 	pos+=as_u32(n)
+	// Each scalar-aligned chunk is independently quoted by base.
+	// Only the two outer quotes belong to the published object.
+	if not begin:
+		for i in 1..<pos: dst[i-1]=dst[i]
+		pos-=1
+	if not finish: return pos-1
 	if dst.len-pos<28: return 0
 	pos+=au_copy(src: b",\"ephemeral\":",edit dst: dst.tail_mut(pos))
 	if flag: return pos+au_copy(src: b"true}",edit dst: dst.tail_mut(pos))

@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/image-reports/src/lib.rs,17,src,untouched,0,,The single C entry delegates to the image companion.

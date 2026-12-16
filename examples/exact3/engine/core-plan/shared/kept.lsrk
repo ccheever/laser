@@ -1,0 +1,88 @@
+from "types.lsrk" import CpKept
+from "records.lsrk" import PlanValue, PlanValuesSlot
+from "value_loan_types.lsrk" import CpValueLoan
+from "value_loans.lsrk" import cp_loan_write, cp_loan_get, cp_loans_clear
+from "kept_types.lsrk" import CpKeptBatch, CpKeptFrame
+from "values.lsrk" import plan_value_release
+
+pub fn cp_kept_begin(generation: u64) -> CpKeptBatch:
+	facets no_gc
+	return CpKeptBatch(generation:, holders: 1, ready: false)
+
+fn cp_kept_writable(batch: CpKeptBatch) -> bool:
+	facets no_gc
+	return batch.generation!=0 and batch.holders==1 and not batch.ready
+
+fn cp_kept_rewind(edit loans: Arena[CpValueLoan], edit slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], mark: u32) -> bool:
+	facets no_gc, fuel
+	while loans.len>mark:
+		let row=loans.at(loans.len-1)
+		if not plan_value_release(edit slots:, cells:, v: row.value): return false
+		loans.pop()
+	return true
+
+// Key and item in the input are unbound. Retain the exact plan
+// values before publishing either handle. Undo both on refusal.
+pub fn cp_kept_append(batch: CpKeptBatch, edit rows: Arena[CpKept], edit loans: Arena[CpValueLoan], edit slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], row: CpKept, key, item: PlanValue) -> bool:
+	facets no_gc, fuel
+	if not cp_kept_writable(batch) or row.key!=0 or row.item!=0 or row.own>1: return false
+	let mark=loans.len
+	if mark>0xfffffffd: return false
+	if not cp_loan_write(edit loans:, edit slots:, cells:, index: mark, slot: mark+1, present: true, value: key): return false
+	if cp_loan_write(edit loans:, edit slots:, cells:, index: mark+1, slot: mark+2, present: true, value: item):
+		var next=row
+		next.key=mark+1
+		next.item=mark+2
+		if rows.push(next): return true
+	let restored=cp_kept_rewind(edit loans:, edit slots:, cells:, mark:)
+	return false
+
+// Append outermost first. The nested renderer receives the final
+// frame id and follows outer links from the innermost. The context
+// and lazy call are immutable provider loans, never evaluated here.
+pub fn cp_kept_enclose(batch: CpKeptBatch, edit frames: Arena[CpKeptFrame], edit loans: Arena[CpValueLoan], edit slots: Arena[PlanValuesSlot], cells: Arena[PlanValue], frame: CpKeptFrame, present: bool, value: PlanValue) -> u32:
+	facets no_gc, fuel
+	if not cp_kept_writable(batch) or frame.outer>frames.len or frame.value!=0: return 0
+	var next=frame
+	let mark=loans.len
+	if present:
+		if mark==0xffffffff: return 0
+		if not cp_loan_write(edit loans:, edit slots:, cells:, index: mark, slot: mark+1, present: true, value:): return 0
+		next.value=mark+1
+	if frames.push(next): return frames.len
+	let restored=cp_kept_rewind(edit loans:, edit slots:, cells:, mark:)
+	return 0
+
+pub fn cp_kept_publish(edit batch: CpKeptBatch) -> bool:
+	facets no_gc
+	if not cp_kept_writable(batch): return false
+	batch.ready=true
+	return true
+
+pub fn cp_kept_live(batch: CpKeptBatch, generation: u64) -> bool:
+	facets no_gc
+	return batch.ready and batch.holders!=0 and batch.generation==generation
+
+pub fn cp_kept_retain(edit batch: CpKeptBatch, generation: u64) -> bool:
+	facets no_gc
+	if not cp_kept_live(batch:, generation:) or batch.holders==0xffffffff: return false
+	batch.holders+=1
+	return true
+
+pub fn cp_kept_value(batch: CpKeptBatch, loans: Arena[CpValueLoan], generation: u64, id: u32, edit value: PlanValue) -> bool:
+	facets no_gc
+	if not cp_kept_live(batch:, generation:) or id==0: return false
+	return cp_loan_get(loans:, index: id-1, slot: id, edit value:)
+
+pub fn cp_kept_release(edit batch: CpKeptBatch, generation: u64, edit rows: Arena[CpKept], edit frames: Arena[CpKeptFrame], edit loans: Arena[CpValueLoan], edit slots: Arena[PlanValuesSlot], cells: Arena[PlanValue]) -> bool:
+	facets no_gc, fuel
+	if batch.generation!=generation or batch.holders==0: return false
+	if batch.holders>1:
+		batch.holders-=1
+		return true
+	if not cp_loans_clear(edit loans:, edit slots:, cells:): return false
+	while frames.len>0: frames.pop()
+	while rows.len>0: rows.pop()
+	batch.holders=0
+	batch.ready=false
+	return true

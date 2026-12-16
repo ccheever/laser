@@ -1,0 +1,49 @@
+// Axis flags are temporary. The low 34 bits always hold a length.
+fn ks_svg_part(s: Slice[u8]) -> u64:
+	if ks_svg_word(s:,word: b"left"): return 0x1200000000
+	if ks_svg_word(s:,word: b"right"): return 0x1242c80000
+	if ks_svg_word(s:,word: b"top"): return 0x2200000000
+	if ks_svg_word(s:,word: b"bottom"): return 0x2242c80000
+	if ks_svg_word(s:,word: b"center"): return 0x3242480000
+	return ks_svg_dimension(s)
+
+@export_abi
+fn ks_svg_origin(s: Slice[u8],edit pair: Slice[u64]) -> bool:
+	if pair.len<2 or not num_utf8(s): return false
+	let first=svg_word(s:,i: 0,unicode: true)
+	let second=svg_word(s:,i: first.hi,unicode: true)
+	let a=ks_svg_part(s.take(first.hi).tail(first.lo))
+	if a==0: return false
+	var b: u64=0x3242480000
+	if second.lo<s.len:
+		b=ks_svg_part(s.take(second.hi).tail(second.lo))
+		if b==0: return false
+		let third=svg_word(s:,i: second.hi,unicode: true)
+		if third.lo<s.len:
+			let z=svg_parse_length(s.take(third.hi).tail(third.lo))
+			if not z.ok or z.value!=0.0: return false
+			let rest=svg_word(s:,i: third.hi,unicode: true)
+			if rest.lo<s.len: return false
+	let x=a>>36
+	let y=b>>36
+	if x==2 or y==1:
+		if x==0 or y==0 or x==1 or y==2: return false
+		pair[0]=b&0x3ffffffff
+		pair[1]=a&0x3ffffffff
+	else:
+		pair[0]=a&0x3ffffffff
+		pair[1]=b&0x3ffffffff
+	return true
+
+fn ks_svg_written(d,p: u64,edit dst: Slice[u8]) -> u64:
+	let tag=d>>32
+	if tag!=1 and tag!=2: return num_bytes(edit dst:,pos: p,s: b"0px")
+	let n=ks_svg_decimal(x: f32_from_bits(as_u32(d)),p:,edit dst:)
+	if tag==2: return num_byte(edit dst:,pos: n,c: 37)
+	return num_bytes(edit dst:,pos: n,s: b"px")
+
+@export_abi
+fn ks_svg_origin_css(a,b: u64,edit dst: Slice[u8]) -> u64:
+	let p=ks_svg_written(d: a,p: 0,edit dst:)
+	let n=num_byte(edit dst:,pos: p,c: 32)
+	return ks_svg_written(d: b,p: n,edit dst:)

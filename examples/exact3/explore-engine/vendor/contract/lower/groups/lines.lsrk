@@ -1,0 +1,107 @@
+record ClGroupsLines:
+  finish: u32
+  other: u32
+  node: u32
+  start: u32
+  yes: u32
+  known: u32
+
+fn cl_g_text_default(size, title: bool, edit dst: Slice[u8], pos: u32) -> u32:
+  if size:
+    if title: return cl_put(edit dst:, pos:, part: b"s-exact-body\x00")
+    return cl_put(edit dst:, pos:, part: b"s-exact-subheadline\x00")
+  if title: return cl_put(edit dst:, pos:, part: b"sinherit\x00")
+  return cl_put(edit dst:, pos:, part: b"s-exact-secondary-label\x00")
+
+fn cl_g_line(size: bool, cond, yes, no: u32, edit dst: Slice[u8], start: u32) -> u32:
+  var pos=start
+  if size:
+    pos=cl_put(edit dst:, pos:, part: b"ua:font-size\x00")
+  else:
+    pos=cl_put(edit dst:, pos:, part: b"ua:color\x00")
+  if cond!=CL_NONE:
+    pos=cl_put(edit dst:, pos:, part: b"t")
+    pos=cl_g_put(edit dst:, pos:, v: cond)
+    pos=cl_g_text_default(size:, title: yes==0, edit dst:, pos:)
+  return cl_g_text_default(size:, title: no==0, edit dst:, pos:)
+
+fn cl_g_low(a,b: u32) -> u32:
+  if a<b: return a
+  return b
+
+// Always close the innermost arm first, even when both are empty.
+pub fn cl_grouped_stack_lines(x: Slice[u8], node, start: u32, edit dst: Slice[u8]) -> u32:
+  let attrs=cl_g_first(x:, p: node)
+  let children=cl_g_at(x:, p: node, index: 2)
+  let own=cl_g_has(x:, attrs:, key: b"class") or cl_g_has(x:, attrs:, key: b"className") or cl_g_has(x:, attrs:, key: b"style")
+  let size=not own and not cl_g_has(x:, attrs:, key: b"font") and not cl_g_has(x:, attrs:, key: b"font-size")
+  let ink=not own and not cl_g_has(x:, attrs:, key: b"color")
+  if not size and not ink: return start
+  var frames:Arena[ClGroupsLines]=arena_new(0)
+  var pos=start
+  var yes:u32=0
+  var no:u32=0
+  var cond=CL_NONE
+  var i=cl_g_body(x:, p: children)
+  let end=cl_g_end(x:, p: children)
+  while i<end or frames.len>0:
+    if frames.len>0:
+      let top=frames.len-1
+      var f=frames.at(top)
+      if f.other==i:
+        f.other=CL_NONE
+        f.yes=cl_g_low(a: yes, b: no)
+        f.known=cl_g_yes(cond==CL_NONE)
+        frames[top]=f
+        yes=f.start
+        no=f.start
+        cond=CL_NONE
+        i=cl_g_body(x:, p: i)
+        continue
+      if f.finish==i:
+        if f.known==1 and cond==CL_NONE and cl_g_kind(x:, p: f.node)==2 and f.yes!=no:
+          cond=f.node
+          yes=f.yes
+        else:
+          yes=cl_g_low(a: f.yes, b: cl_g_low(a: yes, b: no))
+          no=yes
+          cond=CL_NONE
+        frames.pop()
+        continue
+    let k=cl_g_kind(x:, p: i)
+    if k==2 or k==3:
+      let left=cl_g_at(x:, p: i, index: cl_g_yes(k==2))
+      yes=cl_g_low(a: yes, b: no)
+      no=yes
+      cond=CL_NONE
+      let frame=ClGroupsLines(finish: cl_g_end(x:, p: i), other: cl_g_end(x:, p: left), node: i, start: yes, yes: 0, known: 0)
+      if not frames.push(frame): return CL_NONE-2
+      i=cl_g_body(x:, p: left)
+      continue
+    if cl_g_tag(x:, p: i, s: b"text") and not cl_grouped_hidden(x:, node: i):
+      if cond!=CL_NONE or yes>0:
+        pos=cl_g_put(edit dst:, pos:, v: i)
+        let mark=pos
+        pos=cl_g_put(edit dst:, pos:, v: 0)
+        if size: pos=cl_g_line(size: true, cond:, yes:, no:, edit dst:, start: pos)
+        if ink: pos=cl_g_line(size: false, cond:, yes:, no:, edit dst:, start: pos)
+        if pos==CL_NONE: return CL_NONE
+        let _=cl_g_put(edit dst:, pos: mark, v: pos-mark-4)
+      yes+=1
+      no+=1
+    i=cl_g_end(x:, p: i)
+  return pos
+
+pub fn cl_grouped_subtitle(x: Slice[u8], node: u32, padding: bool, edit dst: Slice[u8]) -> u32:
+  if cl_g_kind(x:, p: node)!=1: return 0
+  var pos=cl_put(edit dst:, pos: 0, part: b"ua:flex-grow\x00n1\x00ua:min-width\x00n0\x00")
+  if padding: pos=cl_put(edit dst:, pos:, part: b"ua:padding-top\x00e\x00ua:padding-bottom\x00e\x00")
+  pos=cl_put(edit dst:, pos:, part: b"ua:row-gap\x00s-exact-grouped-subtitle-gap\x00\x00")
+  if pos==CL_NONE: return CL_NONE
+  return cl_grouped_stack_lines(x:, node:, start: pos, edit dst:)
+
+pub fn cl_grouped_stack_of_lines(x: Slice[u8], node: u32, edit dst: Slice[u8]) -> u32:
+  if cl_g_kind(x:, p: node)!=1: return 0
+  let pos=cl_put(edit dst:, pos: 0, part: b"+")
+  if pos==CL_NONE: return CL_NONE
+  return cl_grouped_stack_lines(x:, node:, start: pos, edit dst:)

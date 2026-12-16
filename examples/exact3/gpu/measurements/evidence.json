@@ -1,0 +1,448 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "tools": {
+    "commands": [
+      "$LASER --version",
+      "rustc --version"
+    ]
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "ab7a0457e284a18750ef18bc8cc842899a8cd34aa014b488292dd7fcfaec2b03",
+  "rung1": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/gpu-measurements/measure.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/gpu-measurements/abi --static-lib $CARGO_TARGET_DIR/gpu-measurements/abi/libmeasure.a",
+      "python3 ../../base/refresh.py vendor/base",
+      "$LASER verify $CARGO_TARGET_DIR/gpu-measurements/measure.lsrk --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/gpu-measurements/fixture.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/gpu-measurements/fixture --static-lib $CARGO_TARGET_DIR/gpu-measurements/fixture/libfixture.a",
+      "$LASER verify $CARGO_TARGET_DIR/gpu-measurements/fixture.lsrk --lean --json"
+    ],
+    "approved": 910,
+    "residual": 504,
+    "fixture": {
+      "approved": 622,
+      "residual": 350,
+      "source_sha256": "35e444d9545dd5a27739cf26e6e3b0a63c6edf63bd2c7eb729746dc1eaa08933"
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --edition=2024 -O oracle/unicode.rs -o $CARGO_TARGET_DIR/gpu-measurements/unicode",
+      "$CARGO_TARGET_DIR/gpu-measurements/unicode",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/threshold.rs -o $CARGO_TARGET_DIR/gpu-measurements/threshold",
+      "$CARGO_TARGET_DIR/gpu-measurements/threshold",
+      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/test.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/mutant.lsrk --json",
+      "rustc -Awarnings --edition=2024 -O $CARGO_TARGET_DIR/gpu-measurements/wide.rs -o $CARGO_TARGET_DIR/gpu-measurements/wide",
+      "$CARGO_TARGET_DIR/gpu-measurements/wide",
+      "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml --message-format=json -pexact-gpu-device -pexact-gpu-manifest -pexact-gpu-web-fixture",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/device-workspace/samples.rs -o $CARGO_TARGET_DIR/gpu-measurements/samples",
+      "$CARGO_TARGET_DIR/gpu-measurements/samples",
+      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/traces.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/faults_judge.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/faults_fixture.lsrk --pilot-fuel 200000000 --json",
+      "rustc --edition=2024 -Awarnings -O $CARGO_TARGET_DIR/gpu-measurements/fuzz.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/fuzz",
+      "$CARGO_TARGET_DIR/gpu-measurements/fuzz",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug -O oracle/wire.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/wire",
+      "$CARGO_TARGET_DIR/gpu-measurements/wire",
+      "rustc --edition=2024 --test $CARGO_TARGET_DIR/gpu-measurements/capture/admission.rs -o $CARGO_TARGET_DIR/gpu-measurements/capture/tests",
+      "$CARGO_TARGET_DIR/gpu-measurements/capture/tests --test-threads=1",
+      "rustc --edition=2024 -Awarnings -O $CARGO_TARGET_DIR/gpu-measurements/records.rs -o $CARGO_TARGET_DIR/gpu-measurements/records",
+      "records < inputs"
+    ],
+    "tests": 74,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "threshold_equality_mutant_failures": 8,
+    "wide": {
+      "cache_key": "b8ed26b50804e10736e1f337a8d691176618bb8b2214bda4d5fe707dbdc95977",
+      "tests": 41,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "command": "$LASER test wide_test.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
+    },
+    "boundaries": {
+      "cache_key": "911a6d797766ef1a1ba5e9cebd39948ac4f837f63cefbc09320300616668b5f1",
+      "tests": 10,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "command": "$LASER test edges.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
+    },
+    "samples": {
+      "cache_key": "20f18abecd959baad2136c618e026a22064903cd10768aa50a533e1cb8bf7415",
+      "tests": 27,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "command": "$LASER test sample_tests.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
+    },
+    "sessions": {
+      "cache_key": "536eb72bf6bf65b07c1ef30f065def7fb65db55e92d7434fc6cb7dc66b34608e",
+      "tests": 7,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "command": "$LASER test sessions.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
+    },
+    "scripts": {
+      "cache_key": "25ee6ffaca43bdacdbea979f2c136a8e94d6ad5ed34b9ad00776218691d66e14",
+      "tests": 20,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "command": "$LASER test traces.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
+    },
+    "mutations": {
+      "judge": {
+        "test_fault_0_load_retry": [
+          "gm_report",
+          "n==GM_SHORT",
+          "false"
+        ],
+        "test_fault_1_invalid_numbers": [
+          "gm_number",
+          "x>=0.0 and",
+          "x>=0.0 or"
+        ],
+        "test_fault_2_verdict_buffer": [
+          "gm_verdict",
+          "j>=3",
+          "true"
+        ],
+        "test_fault_3_capacity_limit": [
+          "gm_capacities",
+          "i<keys.len",
+          "i<=keys.len"
+        ],
+        "test_fault_4_signed_slot": [
+          "gm_collect",
+          "plus: true",
+          "plus: false"
+        ],
+        "test_fault_5_short_median": [
+          "gm_medians",
+          "v.len<9",
+          "v.len<=9"
+        ],
+        "test_fault_6_reason_loan": [
+          "gm_describe",
+          "the record holds no held set",
+          "no held set"
+        ],
+        "test_fault_7_large_cycles": [
+          "gm_met",
+          "as_u32(a)<=as_u32(b)",
+          "as_u32(a)<as_u32(b)"
+        ],
+        "test_fault_8_debug_text": [
+          "gm_quote",
+          "x==13",
+          "x==14"
+        ],
+        "test_fault_9_wide_3": [
+          "gm_wide_met",
+          "return 1",
+          "return 0"
+        ],
+        "test_fault_10_wide_5": [
+          "gm_wide_said",
+          "a block of 100",
+          "a block of 99"
+        ],
+        "test_fault_11_wide_8": [
+          "gm_wide_ratio",
+          "gm_float128(lo: a",
+          "gm_float128(lo: c"
+        ],
+        "test_fault_12_short_reports": [
+          "gm_evidence",
+          "words.len<36",
+          "words.len<35"
+        ]
+      },
+      "fixture": {
+        "test_fault_0_canvas_2": [
+          "gm_canvas",
+          "c: 9",
+          "c: 8"
+        ],
+        "test_fault_1_read_1": [
+          "gm_read",
+          "into: 1",
+          "into: 0"
+        ],
+        "test_fault_2_quad": [
+          "gm_quad_frame",
+          "c: 23",
+          "c: 24"
+        ],
+        "test_fault_3_pipeline_4": [
+          "gm_pipelines",
+          "b\"vsfs\"",
+          "b\"fsvs\""
+        ],
+        "test_fault_4_variant_true_2": [
+          "gm_variant",
+          "GM_PAINTER_KEYS",
+          "GM_QUADS_KEYS"
+        ],
+        "test_fault_5_variant_false_1": [
+          "gm_variant",
+          "GM_QUADS_KEYS",
+          "GM_PAINTER_KEYS"
+        ],
+        "test_fault_6_spread_2": [
+          "gm_spread",
+          ")/2.0",
+          ")/3.0"
+        ],
+        "test_fault_7_block": [
+          "gm_average",
+          "job.wall-job.cpu",
+          "job.wall"
+        ],
+        "test_fault_8_drain": [
+          "gm_polled",
+          "wall>=10000000000",
+          "wall>10000000000"
+        ],
+        "test_fault_9_first": [
+          "gm_reply",
+          "generation!=1",
+          "generation==1"
+        ],
+        "test_fault_10_readback": [
+          "gm_run",
+          "count+=1",
+          "count+=2"
+        ],
+        "test_fault_11_readback": [
+          "gm_polled",
+          "wall>=30000000000",
+          "wall>30000000000"
+        ],
+        "test_fault_12_readback": [
+          "gm_yielded",
+          "j.action=5",
+          "j.action=2"
+        ],
+        "test_fault_13_pixels": [
+          "gm_check",
+          "green!=3200",
+          "green!=3201"
+        ],
+        "test_fault_14_quad_wire": [
+          "gm_decode_quad",
+          "job.left+=1",
+          "job.left+=2"
+        ]
+      }
+    },
+    "random_records": 1000000,
+    "random_frames": {
+      "accepted": 405270,
+      "rejected": 594730
+    },
+    "harvest_tests": 15,
+    "records": 134,
+    "records_sha256": "6ef9c1c57857277183a9687c93bb91f3f06ef38646cb0e6dbfad9b5792910ca7",
+    "frames": {
+      "cache_key": "6bb3cb309d3a27aec64aced1018c729b5598c563f100844db62b8f0202c2add1",
+      "tests": 134,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "command": "$LASER test frames.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
+    },
+    "reports": {
+      "cache_key": "98d8c2ae50ac6a562b94c99d6a89d3418df08da8cf41150dcf2e8e1fdc1d8c39",
+      "tests": 134,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "command": "$LASER test reports.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
+    },
+    "total_tests": 447,
+    "mutation_refusals": 29,
+    "sweep": {
+      "command": "./check.sh sweep",
+      "seed": 17,
+      "max_per_file": 3,
+      "initial_log": "oracle/kmutate.tsv",
+      "equivalent": "mutation-survivors.tsv"
+    }
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-metal --test bars -- --test-threads=1",
+      "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-metal --test no_translator -- --test-threads=1",
+      "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-painter --test memory_and_seeds -- --test-threads=1",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-painter --example bake_measurements --message-format=json",
+      "$CARGO_TARGET_DIR/debug/examples/bake_measurements $CARGO_TARGET_DIR/gpu-measurements/device-workspace/baked_stock",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-wgpu --example matched_wgpu --message-format=json",
+      "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $CARGO_TARGET_DIR/gpu-measurements/device-workspace/baked_stock",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-metal --example matched_metal --message-format=json",
+      "$CARGO_TARGET_DIR/debug/examples/matched_metal $CARGO_TARGET_DIR/gpu-measurements/device-workspace/baked_stock",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/device-workspace/device_oracle.rs -o $CARGO_TARGET_DIR/gpu-measurements/device_stock",
+      "$CARGO_TARGET_DIR/gpu-measurements/device_stock",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/device-workspace/device_oracle.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/device_k",
+      "$CARGO_TARGET_DIR/gpu-measurements/device_k",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/device-workspace/samples.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/adapted_samples",
+      "$CARGO_TARGET_DIR/gpu-measurements/adapted_samples",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-metal --test bars --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
+      "$CARGO_TARGET_DIR/debug/build/exact-gpu-metal/e50ade9e9bd81a6c/out/bars-e50ade9e9bd81a6c --test-threads=1",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-metal --test no_translator --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
+      "$CARGO_TARGET_DIR/debug/build/exact-gpu-metal/58376542c36c280d/out/no_translator-58376542c36c280d --test-threads=1",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-painter --test memory_and_seeds --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
+      "$CARGO_TARGET_DIR/debug/build/exact-gpu-painter/a480790ac1b3d4f3/out/memory_and_seeds-a480790ac1b3d4f3 --test-threads=1",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-painter --example bake_measurements --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
+      "$CARGO_TARGET_DIR/debug/examples/bake_measurements $CARGO_TARGET_DIR/gpu-measurements/device-workspace/baked_k",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-wgpu --example matched_wgpu --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
+      "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $CARGO_TARGET_DIR/gpu-measurements/device-workspace/baked_k",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-metal --example matched_metal --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
+      "$CARGO_TARGET_DIR/debug/examples/matched_metal $CARGO_TARGET_DIR/gpu-measurements/device-workspace/baked_k",
+      "rustc --edition=2024 --test $CARGO_TARGET_DIR/gpu-measurements/gpu/measurements/admission.rs -o $CARGO_TARGET_DIR/gpu-measurements/tests_stock",
+      "$CARGO_TARGET_DIR/gpu-measurements/tests_stock --test-threads=1",
+      "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/gpu/Cargo.toml -p exact-gpu-vulkan --test admission -- --test-threads=1",
+      "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/gpu/Cargo.toml -p exact-gpu-metal --test admission -- --test-threads=1",
+      "rustc --edition=2024 --test $CARGO_TARGET_DIR/gpu-measurements/gpu/measurements/admission.rs -o $CARGO_TARGET_DIR/gpu-measurements/tests_adapter -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure",
+      "$CARGO_TARGET_DIR/gpu-measurements/tests_adapter --test-threads=1",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/gpu/Cargo.toml -p exact-gpu-vulkan --test admission --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure",
+      "$CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/670bbc72a41957c6/out/admission-670bbc72a41957c6 --test-threads=1",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/gpu/Cargo.toml -p exact-gpu-metal --test admission --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure",
+      "$CARGO_TARGET_DIR/debug/build/exact-gpu-metal/4eab9d6b65fc46fa/out/admission-4eab9d6b65fc46fa --test-threads=1",
+      "rustc --edition=2024 --test $CARGO_TARGET_DIR/gpu-measurements/bypass/admission.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/bypass/tests",
+      "$CARGO_TARGET_DIR/gpu-measurements/bypass/tests --test-threads=1"
+    ],
+    "stock_consumers": {
+      "bars": {
+        "passed": 2,
+        "ignored": 4
+      },
+      "no_translator": {
+        "passed": 1,
+        "ignored": 0
+      },
+      "memory_and_seeds": {
+        "passed": 12,
+        "ignored": 0
+      }
+    },
+    "stock_examples": {
+      "bake_measurements": {
+        "exit": 101,
+        "error": "assertion `left == right` failed: painter fixture registration must match the bake",
+        "fixture": "Texture",
+        "bake": "TextureUnfilterable"
+      },
+      "matched_wgpu": {
+        "exit": 0
+      },
+      "matched_metal": {
+        "exit": 0
+      },
+      "wire_sha256": "aea455d02a562a0a6fe0cb9cc91fcbb293b6ca76de5c84e0db7b19bc5d2d7815"
+    },
+    "device_traces": 20,
+    "adapter_samples": 27,
+    "adapter_consumers": {
+      "bars": {
+        "passed": 2,
+        "ignored": 4
+      },
+      "no_translator": {
+        "passed": 1,
+        "ignored": 0
+      },
+      "memory_and_seeds": {
+        "passed": 12,
+        "ignored": 0
+      }
+    },
+    "adapter_examples": {
+      "bake_measurements": {
+        "exit": 101,
+        "error": "assertion `left == right` failed: painter fixture registration must match the bake",
+        "fixture": "Texture",
+        "bake": "TextureUnfilterable"
+      },
+      "matched_wgpu": {
+        "exit": 0
+      },
+      "matched_metal": {
+        "exit": 0
+      },
+      "wire_sha256": "aea455d02a562a0a6fe0cb9cc91fcbb293b6ca76de5c84e0db7b19bc5d2d7815"
+    },
+    "integration": {
+      "stock": {
+        "passed": 15,
+        "ignored": 0
+      },
+      "stock_vulkan": {
+        "passed": 46,
+        "ignored": 0
+      },
+      "stock_metal": {
+        "passed": 17,
+        "ignored": 0
+      },
+      "adapter": {
+        "passed": 15,
+        "ignored": 0
+      },
+      "adapter_vulkan": {
+        "passed": 46,
+        "ignored": 0
+      },
+      "adapter_metal": {
+        "passed": 17,
+        "ignored": 0
+      }
+    },
+    "adapter_bypass_failures": 2
+  },
+  "wasm32": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/gpu-measurements/test.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/gpu-measurements/measure.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/gpu-measurements/measure.wasm",
+      "$LASER build $CARGO_TARGET_DIR/gpu-measurements/sample_tests.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=4194304 -o $CARGO_TARGET_DIR/gpu-measurements/sample_tests.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/gpu-measurements/sample_tests.wasm",
+      "$LASER build $CARGO_TARGET_DIR/gpu-measurements/sessions.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=4194304 -o $CARGO_TARGET_DIR/gpu-measurements/sessions.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/gpu-measurements/sessions.wasm",
+      "$LASER build $CARGO_TARGET_DIR/gpu-measurements/wide_test.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=4194304 -o $CARGO_TARGET_DIR/gpu-measurements/wide_test.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/gpu-measurements/wide_test.wasm",
+      "$LASER build $CARGO_TARGET_DIR/gpu-measurements/edges.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=4194304 -o $CARGO_TARGET_DIR/gpu-measurements/edges.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/gpu-measurements/edges.wasm",
+      "$LASER build $CARGO_TARGET_DIR/gpu-measurements/traces.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=4194304 -o $CARGO_TARGET_DIR/gpu-measurements/traces.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/gpu-measurements/traces.wasm"
+    ],
+    "tests": 74,
+    "sample_tests": 27,
+    "sessions": 7,
+    "wide_test": 41,
+    "edges": 10,
+    "traces": 20
+  }
+}

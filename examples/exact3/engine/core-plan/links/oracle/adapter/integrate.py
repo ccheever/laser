@@ -28,7 +28,10 @@ def overlay(tree,rust,abi,bindings):
           regions + adapter("selection"))
     (src/"regions.rs").write_text(text)
     text=(original/"links.rs").read_text()
-    text=text[:text.index("impl IntoPlan for PlanRef")] + adapter("plan") + text[text.index("/// The source book"):]
+    holders=trace.instrument((here/"holders.rs").read_text(),trace.holders)
+    text=(text[:text.index("/// Shared plan reference")] + holders +
+          text[text.index("/// The plan a session"):text.index("impl IntoPlan for PlanRef")] +
+          adapter("plan") + text[text.index("/// The source book"):])
     text=text.replace("pub struct SourceLinks {","pub struct SourceLinks {\n    selector: u16,")
     text=text[:text.index("impl SourceLinks {")] + sources + adapter("sources") + text[text.index("/// Capabilities of generated entries"):]
     for start,end in [("pub fn needs_layout(","pub type LaunchRoute"),("impl RouteLinks {","/// Scroll ports"),
@@ -37,6 +40,13 @@ def overlay(tree,rust,abi,bindings):
         text=text[:i]+text[text.index(end,i):]
     i=text.index("        let forest: &exact_core_regions::template::Forest")
     text=text[:i]+"        let forest=forest(program)?;\n"+text[text.index("        forest.render(",i):]
+    for before,after in [
+        ("rows: |program| forest(program).ok()?.rows_region()", "rows: kept_rows"),
+        ("forest(program)?.occurrences(", "forest_request(program, 2)?.unwrap().occurrences("),
+        ("forest(program)?.occurrence(", "forest_request(program, 3)?.unwrap().occurrence("),
+    ]:
+        assert text.count(before)==1
+        text=text.replace(before,after)
     (src/"links.rs").write_text(text+adapter("links"))
     (src/"cp_port.rs").write_text(trace.bindings(abi))
     (src/"lib.rs").write_text((original/"lib.rs").read_text()+"\nmod cp_port;\n")
@@ -45,6 +55,8 @@ def overlay(tree,rust,abi,bindings):
     (tree/rel/"build.rs").write_text(build.replace("fn main() {",'''fn main() {
         println!("cargo:rustc-link-search=native={}",env!("CP_ABI"));
         println!("cargo:rustc-link-lib=static=links");
+        println!("cargo:rustc-link-lib=static=plans");
+        println!("cargo:rerun-if-changed={}/libplans.a",env!("CP_ABI"));
         println!("cargo:rerun-if-changed={}/liblinks.a",env!("CP_ABI"));'''))
     assert (src/"columns_tests.rs").read_bytes()==(original/"columns_tests.rs").read_bytes()
 
@@ -103,6 +115,8 @@ def integrate(c,tree):
                 if not passed: print(text[-1800:],flush=True)
             print(row,flush=True)
             c.rungs["3"].append(row)
+    for mode,cwd in [("stock",c.rust),("adapted",tree)]:
+        check_holders(c,mode,cwd,abi)
     reject_binding_bypass(c,tree,abi)
     if failed: raise SystemExit("integration failed, see rung 3 in evidence.json")
 
@@ -139,3 +153,42 @@ def reject_binding_bypass(c,tree,abi):
     print(row,flush=True)
     if not refused:
         raise RuntimeError("binding bypass did not trigger the guard\n"+output[-1200:])
+
+def check_holders(c,mode,tree,abi):
+    """Link a separate client without changing either package's tests."""
+    import json
+    audit=c.work/("holders-"+mode)
+    audit.mkdir()
+    env=dict(CP_AUDIT_DIR=str(audit))
+    args=["rustc","--edition=2024","--test"]
+    if mode=="adapted":
+        env.update(CARGO_TARGET_DIR=str(c.work/"adapted-target"),CP_ABI=str(abi))
+        args+=["--cfg","cp_adapted","-Lnative=abi","-lstatic=links","-lstatic=plans"]
+    build=c.run(3,"cargo","test",*c.cargo,"-p","exact-core-plan","--no-run",
+                "--message-format=json",cwd=tree,extra_env=env,holder_probe=mode)
+    libs=[Path(f) for line in build.splitlines() for f in json.loads(line).get("filenames",[])
+          if f.endswith((".rlib",".so",".dylib"))]
+    for name in ["exact_core_plan","exact_plan"]:
+        lib,=[f for f in libs if f.name.startswith(f"lib{name}-") or f.name==f"lib{name}.rlib"]
+        args+=["--extern",f"{name}={lib}"]
+    binary="plan_ref_"+mode
+    args+=sorted({f"-Ldependency={f.parent}" for f in libs})
+    c.run(3,*args,c.root/"repro/plan_ref.rs","-o",binary,holder_probe=mode)
+    output=c.run(3,"./"+binary,extra_env=env,holder_probe=mode)
+    cases=sorted(re.findall(r"^test (.+?) \.\.\. ok$",output,re.M))
+    assert cases and len(cases)==(c.root/"repro/plan_ref.rs").read_text().count("#[test]")
+    events=sorted(p.name for p in audit.iterdir())
+    c.rungs["3"][-1].update(cases=cases,early_returns_refused=events)
+    if mode=="adapted":
+        required={"acquire","kept_rows","forest_request",*trace.holders}
+        required.update(f"into_plan{i}" for i in range(1,7))
+        assert required.issubset(events),required-set(events)
+        for fault,reason in [("skip","adapter strong_count skipped K"),
+                             ("replace","shared count mismatch")]:
+            cmd=["./"+binary,"--exact","independent_holders_outlive_the_session_handle"]
+            result=subprocess.run(cmd,cwd=c.work,env=dict(os.environ,CP_HOLDER_FAULT=fault),
+                                  capture_output=True,text=True)
+            refused=result.returncode!=0 and reason in result.stdout+result.stderr
+            c.rungs["3"].append(dict(command=cmd,exit=result.returncode,holder_fault=fault,
+                                      refused=refused,diagnostic=reason if refused else result.stdout[-600:]))
+            assert refused,(fault,result.stdout,result.stderr)

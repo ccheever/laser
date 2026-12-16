@@ -1,0 +1,54 @@
+from "board.lsrk" import st_declared
+
+// Operation and input follow exact-studio-api declaration order.
+// An absent set of bounds leaves the running board unchanged.
+pub record SesInspectBoard:
+	op: u32
+	input: u32
+	bounded: u32
+	live: u64
+	refreshes: u64
+	wait_ms: u64
+
+fn ses_inspect_verb(verb: Slice[u8]) -> u32:
+	if base_compare(a: verb, b: b"studio declare")==0: return 0
+	if base_compare(a: verb, b: b"studio select")==0: return 1
+	if base_compare(a: verb, b: b"studio deselect")==0: return 2
+	if base_compare(a: verb, b: b"studio input")==0: return 3
+	if base_compare(a: verb, b: b"studio edit")==0: return 4
+	if base_compare(a: verb, b: b"studio tick")==0: return 5
+	if base_compare(a: verb, b: b"studio show")==0: return 6
+	return 7
+
+@export_abi
+pub fn ses_inspect_studio(verb, action: Slice[u8], id, text, has_live, has_refreshes: bool, live, refreshes, wait_ms: u64) -> SesInspectBoard:
+	let op=ses_inspect_verb(verb)
+	var request=SesInspectBoard(op:, input: 0, bounded: 0, live: 0, refreshes: 0, wait_ms: 0)
+	if op==0 and (has_live or has_refreshes):
+		request.bounded=1
+		request.live=live
+		request.refreshes=refreshes
+		if not has_live: request.live=st_declared(true)
+		if not has_refreshes: request.refreshes=st_declared(false)
+	if op==3:
+		if id and not text and base_compare(a: action, b: b"press")==0: return request
+		if id and text and base_compare(a: action, b: b"type")==0:
+			request.input=1
+			return request
+		if not id and not text and base_compare(a: action, b: b"back")==0:
+			request.input=2
+			return request
+		request.op=8
+	if op==5: request.wait_ms=wait_ms
+	return request
+
+@export_abi
+pub fn ses_inspect_board_error(edit dst: Slice[u8]) -> i64:
+	return host_copy(s: b"use press <id>, type <id> --text <text>, or back", edit dst:)
+
+@export_abi
+pub fn ses_inspect_checkpoint(checkpoint: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var w=HostWriter(at: 0, failed: false)
+	let ok=host_write(edit w:, edit dst:, s: checkpoint)
+	let newline=host_write(edit w:, edit dst:, s: b"\n")
+	return host_result(w)

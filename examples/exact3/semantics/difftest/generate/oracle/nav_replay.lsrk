@@ -1,0 +1,99 @@
+fn dt_nav_table_test(expected: Slice[u8]) -> u32:
+	var dst: FixedArray[u8,256]=fixed_new()
+	if dt_gen_nav_table(edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=0xffffffff: return 1
+	let n=dt_gen_nav_table(edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=expected.len or not dst.as_slice().eq_at(0,expected): return 2
+	return 0
+
+fn dt_nav_decl_test(seed, finish: u64, data: Slice[u8]) -> u32:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var row: FixedArray[u32,5]=fixed_new()
+	var rng=seed
+	var index: u32=0
+	var scan=DtStrings(start: 0, end: data.len)
+	while scan.start<scan.end:
+		let ty=data[scan.start]
+		scan.start+=1
+		let name=dt_strings_next(data:, edit rows: scan)
+		let expr=dt_strings_next(data:, edit rows: scan)
+		let decl=dt_strings_next(data:, edit rows: scan)
+		let n=decl.end-decl.start
+		let before=rng
+		let cursor=index
+		if dt_gen_nav_derive(edit state: rng, edit cursor: index, edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n-1))!=0xffffffff: return 1
+		if before!=rng or cursor!=index: return 2
+		if dt_gen_nav_derive(edit state: rng, edit cursor: index, edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n))!=n: return 3
+		if not dst.as_slice().eq_at(0,data.tail(decl.start).take(n)) or row[0]!=as_u32(ty): return 4
+		if row[2]-row[1]!=name.end-name.start or not dst.as_slice().eq_at(row[1],data.tail(name.start).take(name.end-name.start)): return 5
+		if row[4]-row[3]!=expr.end-expr.start or not dst.as_slice().eq_at(row[3],data.tail(expr.start).take(expr.end-expr.start)): return 6
+	if dt_gen_nav_derive(edit state: rng, edit cursor: index, edit row: row.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return 7
+	if rng!=finish or index!=9: return 8
+	return 0
+
+fn dt_nav_stmt_test(data: Slice[u8]) -> u32:
+	var rng=dt_gen_word(s: data, i: 0)
+	let finish=dt_gen_word(s: data, i: 8)
+	var scan=DtStrings(start: 16, end: data.len)
+	let prefix=dt_strings_next(data:, edit rows: scan)
+	let root=dt_strings_next(data:, edit rows: scan)
+	let line=dt_strings_next(data:, edit rows: scan)
+	var job: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	if dt_gen_nav_render(job: job.as_slice(), pad: b"", nav: b"", a: b"", b: b"", edit dst: dst.as_mut_slice())!=0xfffffffe: return 1
+	var arg0=dt_strings_new(0)
+	var arg1=dt_strings_new(0)
+	while scan.start<scan.end:
+		let request=dt_gen_nav_step(edit state: rng, edit job: job.as_mut_slice())
+		if request==0 or (request&255)!=as_u32(data[scan.start]): return 2
+		if dt_gen_word(s: data, i: scan.start+1)!=rng: return 3
+		rng=dt_gen_word(s: data, i: scan.start+9)
+		scan.start+=17
+		let arg=dt_strings_next(data:, edit rows: scan)
+		if (request>>8)==0: arg0=arg
+		else: arg1=arg
+	if dt_gen_nav_step(edit state: rng, edit job: job.as_mut_slice())!=0 or rng!=finish: return 4
+	if dt_gen_nav_step(edit state: rng, edit job: job.as_mut_slice())!=0 or rng!=finish: return 5
+	let pad=data.tail(prefix.start).take(prefix.end-prefix.start)
+	let nav=data.tail(root.start).take(root.end-root.start)
+	let a=data.tail(arg0.start).take(arg0.end-arg0.start)
+	let b=data.tail(arg1.start).take(arg1.end-arg1.start)
+	let n=line.end-line.start
+	if dt_gen_nav_render(job: job.as_slice(), pad:, nav:, a:, b:, edit dst: dst.as_mut_slice().take_mut(n-1))!=0xffffffff: return 6
+	if dt_gen_nav_render(job: job.as_slice(), pad:, nav:, a:, b:, edit dst: dst.as_mut_slice().take_mut(n))!=n: return 7
+	if not dst.as_slice().eq_at(0,data.tail(line.start).take(n)): return 8
+	return 0
+
+fn dt_nav_batch(data: Slice[u8]) -> u32:
+	var scan=DtStrings(start: 0, end: data.len)
+	while scan.start<scan.end:
+		let row=dt_strings_next(data:, edit rows: scan)
+		let code=dt_nav_stmt_test(data: data.tail(row.start).take(row.end-row.start))
+		if code!=0: return code
+	return 0
+
+// A quoted dot or pair of dots is a run-time refusal. Check both even
+// though the current expression generator rarely produces them.
+pub fn test_dt_nav_dots() -> u32:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var at: u32=0
+	if not dt_nav_arg(edit dst: dst.as_mut_slice(), edit at:, mode: 3, s: b"\".\""): return 1
+	if not dt_nav_arg(edit dst: dst.as_mut_slice(), edit at:, mode: 3, s: b"\"..\""): return 2
+	let expected=b"(\".\").trim()(\"..\").trim()"
+	if at!=expected.len or not dst.as_slice().eq_at(0,expected): return 3
+	return 0
+
+pub fn test_dt_nav_short_argument() -> u32:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let full=b"(((name).length > 40) ? \"long\" : name)"
+	for size in 0..<full.len:
+		var at: u32=0
+		if dt_nav_arg(edit dst: dst.as_mut_slice().take_mut(size), edit at:, mode: 3, s: b"name"): return 1
+	var at: u32=0
+	if not dt_nav_arg(edit dst: dst.as_mut_slice().take_mut(full.len), edit at:, mode: 3, s: b"name"): return 2
+	if at!=full.len or not dst.as_slice().eq_at(0,full): return 3
+	var job: FixedArray[u32,8]=fixed_new()
+	job[1]=3
+	if not dt_nav_params(edit dst: dst.as_mut_slice().take_mut(full.len), edit at:, job: job.as_slice(), a: b"", b: b""): return 4
+	job[1]=4
+	if dt_nav_params(edit dst: dst.as_mut_slice().take_mut(full.len), edit at:, job: job.as_slice(), a: b"", b: b""): return 5
+	return 0

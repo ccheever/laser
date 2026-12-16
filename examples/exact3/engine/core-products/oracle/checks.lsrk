@@ -1,0 +1,14 @@
+fn cp_case(s, f, r, expected: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,4096]=fixed_new()
+	let n=cp_variant(source:s,fragment:f,replacement:r,edit dst:buf.as_mut_slice().take_mut(expected.len))
+	return n==as_u64(expected.len) and buf.as_slice().eq_at(0,expected)
+
+pub fn test_cp_capacity() -> bool:
+	facets fuel
+	var b: FixedArray[u8,1]=fixed_new()
+	if cp_variant(source:b"a",fragment:b"a",replacement:b"ab",edit dst:b.as_mut_slice())!=2 or b[0]!=0: return false
+	if cp_variant(source:b"a",fragment:b"",replacement:b"b",edit dst:b.as_mut_slice())!=18446744073709551615: return false
+	if cp_variant(source:b"\xff",fragment:b"a",replacement:b"b",edit dst:b.as_mut_slice())!=18446744073709551615: return false
+	if cp_variant(source:b"a",fragment:b"\xff",replacement:b"b",edit dst:b.as_mut_slice())!=18446744073709551615: return false
+	return cp_variant(source:b"a",fragment:b"a",replacement:b"\xff",edit dst:b.as_mut_slice())==18446744073709551615 and b[0]==0

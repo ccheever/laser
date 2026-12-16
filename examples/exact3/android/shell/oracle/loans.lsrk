@@ -1,0 +1,28 @@
+pub fn test_ash_session() -> bool:
+	var s=AshFrame(resumed: false, window: false, loss_waits: false, save_suffix: 0, overflow: 0)
+	if ash_transition(edit s:, tag: 3, accepted: true)!=0: return false
+	if not s.resumed or s.window: return false
+	if ash_transition(edit s:, tag: 6, accepted: false)!=0: return false
+	if ash_transition(edit s:, tag: 6, accepted: true)!=2: return false
+	if ash_transition(edit s:, tag: 2, accepted: false)!=1: return false
+	if s.resumed or not s.window: return false
+	if ash_delivery(edit s:, tag: 2, accepted: false, effect: 6, applied: 64): return false
+	if not s.loss_waits or s.save_suffix!=0: return false
+	if not ash_delivery(edit s:, tag: 7, accepted: true, effect: 0, applied: 1): return false
+	if s.save_suffix!=0: return false
+	if not ash_delivery(edit s:, tag: 1, accepted: true, effect: 0, applied: 0): return false
+	if s.save_suffix!=1: return false
+	if not ash_delivery(edit s:, tag: 2, accepted: true, effect: 0, applied: 7): return false
+	if ash_prefix(edit s:, count: 8)!=0: return false
+	if ash_prefix(edit s:, count: 8)!=8: return false
+	if ash_overflow(edit s:, drain: false, added: 23)!=23: return false
+	if ash_overflow(edit s:, drain: true, added: 0)!=0: return false
+	if s.loss_waits or s.overflow!=23: return false
+	if ash_overflow(edit s:, drain: true, added: 0)!=23: return false
+	if s.overflow!=0: return false
+	if not ash_delivery(edit s:, tag: 4, accepted: true, effect: 6, applied: 3): return false
+	if ash_prefix(edit s:, count: 7)!=3: return false
+	if not ash_delivery(edit s:, tag: 5, accepted: true, effect: 2, applied: 1): return false
+	if s.loss_waits: return false
+	if ash_overflow(edit s:, drain: false, added: 0xffffffffffffffff)!=0xffffffffffffffff: return false
+	return ash_overflow(edit s:, drain: false, added: 1)==0xffffffffffffffff

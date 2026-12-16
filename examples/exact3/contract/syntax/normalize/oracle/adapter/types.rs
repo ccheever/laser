@@ -12,7 +12,7 @@ impl Wire for i32 {
         *self as u32 as u64
     }
     fn read(_: &Output, id: u64) -> Self {
-        id as u32 as i32
+        u32::try_from(id).unwrap() as i32
     }
 }
 impl Wire for [u16; 2] {
@@ -21,7 +21,7 @@ impl Wire for [u16; 2] {
     }
     fn read(d: &Output, id: u64) -> Self {
         let a = d.row(id, 178).1;
-        [a[0] as u16, a[1] as u16]
+        [a[0].try_into().unwrap(), a[1].try_into().unwrap()]
     }
 }
 macro_rules! string {
