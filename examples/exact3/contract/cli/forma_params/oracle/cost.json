@@ -57,6 +57,35 @@
           "calls": []
         }
       ]
+    },
+    {
+      "phase": "after compiler refresh and graph policy",
+      "runs": [
+        {
+          "output": [
+            "seed=false apps/notes/app.contract: instructions=[33877991, 33831146, 33869270, 33833841, 33885801], wall_us=[3011, 2881, 2807, 2401, 2171], ceiling=33762858",
+            "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33831146 instructions exceed 33762858; reduce compile work\"",
+            "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.46s"
+          ],
+          "calls": []
+        },
+        {
+          "output": [
+            "seed=false apps/notes/app.contract: instructions=[33812659, 33800298, 33847704, 33821915, 33819876], wall_us=[2232, 2132, 2130, 2079, 2746], ceiling=33762858",
+            "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33800298 instructions exceed 33762858; reduce compile work\"",
+            "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.46s"
+          ],
+          "calls": []
+        },
+        {
+          "output": [
+            "seed=false apps/notes/app.contract: instructions=[34352924, 33813885, 34590686, 34045155, 34851440], wall_us=[2721, 2542, 3085, 2759, 2689], ceiling=33762858",
+            "called `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33813885 instructions exceed 33762858; reduce compile work\"",
+            "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.47s"
+          ],
+          "calls": []
+        }
+      ]
     }
   ]
 }

@@ -309,3 +309,20 @@ The group check joins ../graph/sources.lsrk intact and replays all 54
 path decisions in the graph owner's beside.tsv plus overlay and missing
 parent cases. The edit adapter supplies manifest and file completions to
 cli_design_path_in. Graph still needs live providers for a GraphBase.
+
+The final three cases use sixteen inputs. For the two formatter calls
+the supplemental runner saves the exact source argument to an isolated
+app.contract before calling the original formatter. It compares parameter
+groups and level answers for those sources. Formatting itself still
+comes from contract_syntax. The in-memory compilation case compares the
+resulting plan strings too. The refusal case uses the path snapshot hook.
+
+## Final comparison after the refresh
+
+Only the adapted build failed compile_cost in the final pair. The
+Notes fixture reported “apps/notes/app.contract: 33814419 instructions
+exceed 33762858; reduce compile work”. Three isolated runs of the same
+adapted binary had minima of 33,831,146, 33,800,298 and 33,813,885.
+None recorded a completed K binding. The cause is unresolved. See
+oracle/cost.json for the measurements and oracle/integration.json for
+both suites.

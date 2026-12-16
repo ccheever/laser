@@ -14,6 +14,9 @@ def compare(oracle,work,rust):
             s=s.replace('let took = cpu() - began;','let took = cpu() - began; crate::snapshot(&path, built.as_ref().err().map_or(&[],std::slice::from_ref));')
         if m=='forma_params_tools':
             s=s.replace('let out = Command::new(env!("CARGO_BIN_EXE_contract"))\n        .args(["forma", "check"])','crate::observe_design(&path); let out = Command::new(env!("CARGO_BIN_EXE_contract"))\n        .args(["forma", "check"])')
+        if m=='forma_params':
+            s+="\npub use ::contract::forma_params::AppParams;\n"
+            s=s.replace('contract_syntax::fmt::format(', 'crate::capture_format!(')
         (work/(m+'.rs')).write_text(s+'\nuse crate::hook as contract;\n')
         lines.append('mod '+m+';')
     (work/'snapshots_mod.rs').write_text('\n'.join(lines)+'\n')

@@ -84,20 +84,22 @@
     "3": [
       {
         "command": "python3 -Bu oracle/integrate.py",
-        "exit": 0,
+        "exit": 1,
         "detail": "oracle/integration.json",
-        "sha256": "d28150a9b7ef0d54e0e0c3398cf58bdc8f166386a7122e070539c3a83886909a",
+        "sha256": "0081652bde5d649060d1740e65904d2cb9180c784c48249e5e10967d3fd3aaf8",
         "rung3": false,
         "only_stock": [],
-        "only_adapted": [],
+        "only_adapted": [
+          "compile_cost"
+        ],
         "runs": [
           {
             "stage": "stock",
             "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
             "exit": 101,
             "contract": {
-              "passed": 2273,
-              "failed": 118,
+              "passed": 2274,
+              "failed": 117,
               "ignored": 2
             },
             "exact-agent-mcp": {
@@ -112,8 +114,7 @@
             ],
             "recovered": 516,
             "output": [
-              "error: test failed, to rerun pass `-p contract --test compile_cost`",
-              "thread '<unknown>' (7070859) has overflowed its stack",
+              "thread '<unknown>' (7113150) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: test failed, to rerun pass `-p contract --test it`",
               "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -121,9 +122,9 @@
               "error: test failed, to rerun pass `-p contract --test ported`",
               "error: test failed, to rerun pass `-p contract --test preflight`",
               "error: test failed, to rerun pass `-p contract --test vnext`",
-              "thread '<unknown>' (7072043) has overflowed its stack",
+              "thread '<unknown>' (7115922) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
-              "error: 7 targets failed:"
+              "error: 6 targets failed:"
             ]
           },
           {
@@ -148,7 +149,7 @@
             "recovered": 516,
             "output": [
               "error: test failed, to rerun pass `-p contract --test compile_cost`",
-              "thread '<unknown>' (7085089) has overflowed its stack",
+              "thread '<unknown>' (7139344) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: test failed, to rerun pass `-p contract --test it`",
               "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -156,7 +157,7 @@
               "error: test failed, to rerun pass `-p contract --test ported`",
               "error: test failed, to rerun pass `-p contract --test preflight`",
               "error: test failed, to rerun pass `-p contract --test vnext`",
-              "thread '<unknown>' (7088036) has overflowed its stack",
+              "thread '<unknown>' (7140779) has overflowed its stack",
               "fatal runtime error: stack overflow, aborting",
               "error: 7 targets failed:"
             ]
@@ -340,6 +341,108 @@
         [
           3,
           3,
+          false,
+          0
+        ]
+      ],
+      "forma_params::a_param_that_would_not_hold_is_refused_named_in_full": [
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          0,
+          1,
+          true,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          1,
+          false,
+          0
+        ],
+        [
+          1,
+          0,
+          false,
+          0
+        ]
+      ],
+      "forma_params::an_app_with_params_and_no_design_folds_them": [
+        [
+          3,
+          0,
+          false,
+          8
+        ]
+      ],
+      "forma_params::contract_fmt_keeps_a_params_section_as_written": [
+        [
+          5,
+          0,
+          false,
+          0
+        ],
+        [
+          5,
+          0,
           false,
           0
         ]
@@ -601,7 +704,7 @@
         ]
       ]
     },
-    "snapshots": 57,
+    "snapshots": 73,
     "columns": [
       "parameters",
       "diagnostics",

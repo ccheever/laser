@@ -1,4 +1,4 @@
-use contract::{forma_levels as level_api, forma_params};
+use contract::{forma_levels as level_api, forma_params as param_api};
 use std::io::Write;
 use std::path::Path;
 mod loans;
@@ -14,7 +14,7 @@ fn observe_design(path: &Path) {
     inspect(path, &[], &path.parent().unwrap().join("bad.forma"), 0)
 }
 fn inspect(path: &Path, errors: &[contract::CompileError], source: &Path, plan_strings: usize) {
-    let app = forma_params::params_of(path);
+    let app = param_api::params_of(path);
     let text = std::fs::read_to_string(source).ok();
     let vocab = contract_lower::forma_vocab();
     let d = level_api::Designs::read(
@@ -40,7 +40,7 @@ fn inspect(path: &Path, errors: &[contract::CompileError], source: &Path, plan_s
         assert_eq!(groups[i] as usize, g);
         if app.tokens.len() > 128 {
             let mut ir = serde_json::json!({"tokens":[{"name":q.token}]});
-            forma_params::hide(&mut ir);
+            param_api::hide(&mut ir);
             assert_eq!(
                 k::cli_hide(q.token.as_bytes()).unwrap(),
                 ir["tokens"].as_array().unwrap().is_empty()
@@ -69,7 +69,7 @@ fn inspect(path: &Path, errors: &[contract::CompileError], source: &Path, plan_s
             message: e.message.clone(),
         };
         let design = e.file.as_deref().unwrap_or(path);
-        let expected = forma_params::located(&original, &app, design);
+        let expected = param_api::located(&original, &app, design);
         let mut slots = vec![0; 10 * app.tokens.len()];
         let mut lengths = vec![0; app.tokens.len()];
         let pairs = loans::pairs(&app);
@@ -126,6 +126,15 @@ fn memory(src: &str, errors: &[contract::CompileError], strings: usize) {
     std::fs::write(&path, src).unwrap();
     inspect(&path, errors, &path.with_extension("forma"), strings);
 }
+#[macro_export]
+macro_rules! capture_format {
+    ($src:expr) => {{
+        let s = $src;
+        crate::memory(s, &[], 0);
+        contract_syntax::fmt::format(s)
+    }};
+}
+
 mod hook {
     pub use contract::*;
     use std::path::Path;
