@@ -554,4 +554,13 @@ m.writeUInt32LE(1,start(0)+4)
 assert.equal(k.laser_xcli_sent_step(2,0,1,0,view(0,2),base),0)
 assert.equal(m.readUInt32LE(base),0)
 calls++
+{
+    const g=Buffer.from('{"extra":"x","payload":null,"payloadSha256":"","secretMatches":0,"highEntropyHits":0}')
+    g[g.indexOf('"x"')+1]=255
+    for(const s of [g,'x','true','null','0','"x"','true{}','null[0,1,2,""]','1[0,1,2,""]']){
+        assert.equal(k.laser_xcli_incoming(0,put(0,s),view(1,256),view(2,4),base),0)
+        assert.equal(m.readBigInt64LE(base),-1n)
+        calls++
+    }
+}
 console.log(calls)

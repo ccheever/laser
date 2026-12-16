@@ -69,24 +69,3 @@ def mutations(run,batch,body,tests):
         ('wildcard','wild=rows[other+2]&3','wild=0','config_5'),
     ]
     return batch.refuse(run,body,tests,['config'],seeds,3,'feedback')
-
-def stage(s):
-    s=s.replace('cfg.allow_source_disclosure,','identity::config(0,&cfg,"","",false).1[0]!=0,')
-    a=s.index('    let mut cfg = load_config();',s.index('fn act_set_mode('))
-    b=s.index('    if let Err(e) = save_config(&cfg)',a)
-    s=s[:a]+'''    let raw=load_config();
-    let key=canonical_project_key(cwd);
-    let cfg=identity::config(4+feedback_gate(&mode),&raw,&key,"",include_surface).0;
-'''+s[b:]
-    a=s.index('    let mut cfg = load_config();',s.index('fn act_source_disclosure('))
-    b=s.index('    if let Err(e) = save_config(&cfg)',a)
-    s=s[:a]+'''    let cfg=identity::config(2,&load_config(),"","",allow).0;
-'''+s[b:]
-    a=s.index('    let mut cfg = load_config();',s.index('fn act_cohort('))
-    b=s.index('    if let Err(e) = save_config(&cfg)',a)
-    s=s[:a]+'''    let raw=load_config();
-    let key=canonical_project_key(cwd);
-    let cfg=identity::config(3,&raw,&key,label,false).0;
-'''+s[b:]
-    assert 'cfg.projects' not in s and 'cfg.allow_source_disclosure' not in s
-    return s

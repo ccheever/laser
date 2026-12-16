@@ -47,7 +47,7 @@ fn author(cwd: &Path, r: &Request, action: u32, label: &str) -> Outcome {
     let mut raw = vec![0; g.len() + 192];
     let n = k::xcli_note_plan(action, consent.mode == ConsentMode::Never, &g, &mut raw).unwrap();
     if n == -1 {
-        return Outcome::new(json!({"action":label,"ok":true,"data":{}}), "disabled");
+        return feedback_result(49, label, "", "");
     }
     if n < -1 {
         raw.truncate((-n - 2) as usize);
@@ -113,10 +113,7 @@ fn author(cwd: &Path, r: &Request, action: u32, label: &str) -> Outcome {
             high_entropy_hits,
         };
         return match append_ack(cwd, &meta.session_id, &ack) {
-            Ok(()) => Outcome::new(
-                json!({"action":label,"ok":true,"data":{"receiptId":receipt_id}}),
-                format!("Acknowledged receipt \x60{receipt_id}\x60."),
-            ),
+            Ok(()) => feedback_result(6, receipt_id, "", ""),
             Err(e) => malformed(e),
         };
     }
@@ -149,19 +146,7 @@ fn author(cwd: &Path, r: &Request, action: u32, label: &str) -> Outcome {
         high_entropy_hits,
     };
     match append_note(cwd, &meta.session_id, note) {
-        Ok(saved) => {
-            let mut data = json!({"id":saved.id});
-            if action != 5 {
-                data["sessionId"] = json!(meta.session_id)
-            }
-            Outcome::new(
-                json!({"action":label,"ok":true,"data":data}),
-                format!(
-                    "Recorded {} [{}] in session {}",
-                    saved.kind, saved.id, meta.session_id
-                ),
-            )
-        }
+        Ok(saved) => feedback_result(action, &saved.kind, &saved.id, &meta.session_id),
         Err(e) => malformed(e),
     }
 }

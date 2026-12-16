@@ -12,9 +12,16 @@ def stage(oracle,original,output,work=None):
         (work/'action.rs').write_text(s[a:b]+s[c:d])
         (work/'ad_action.rs').write_text(adapter)
     else:
-        notes=(oracle/'adapter/notes.rs').read_text()
-        import submit,collector,transport,sent,incoming,settings,policy,config,staging,local
-        output.write_text(settings.stage(oracle,incoming.stage(oracle,sent.stage(oracle,transport.stage(oracle,submit.stage(oracle,collector.stage(oracle,local.stage(oracle,staging.stage(oracle,config.stage(policy.stage(oracle,s[:a]+s[b:c]+adapter+'\n'+s[d:s.index('fn act_note(')]+notes+'\n'+s[s.index('fn act_audit('):])))))))))))
+        # Retain the public Rust types and the CLI diagnostic projection.
+        # No original handlers, staging, transport or receipt code survives.
+        header=s[:a].replace('const DEFAULT_ENDPOINT: &str = "https://diaries.snapback.dev";','')
+        parts=[header,s[b:c],adapter]
+        for name in ['settings','notes','stage','sent','collector','transport',
+                     'prompt','submit','policy','local','incoming','results']:
+            part=(oracle/'adapter'/(name+'.rs')).read_text()
+            if name=='policy':part=part[:part.index('fn policy(')]
+            parts.append(part)
+        output.write_text('\n'.join(parts))
 
 def compare(run,w,oracle,capture=False):
     stage(oracle,run.tree/'cli/src/ops/feedback/mod.rs',None,w)

@@ -171,52 +171,42 @@ fn local_action(action: u32, cwd: &Path, request: Option<&Request>) -> Outcome {
                 path.as_ref().unwrap().exists()
             }
             9 => fs::remove_dir_all(path.as_ref().unwrap())
-                .map_err(|e| error = format!("clear feedback dir: {e}"))
+                .map_err(|e| error = e.to_string())
                 .is_ok(),
             10 => {
-                return match action {
-                    2 | 7 => Outcome::new(
-                        json!({"action":if action==2{"begin"}else{"audit"},"ok":true,"data":{"disabled":true}}),
-                        "feedback is disabled (\x60never\x60).",
-                    ),
-                    9 => Outcome::new(json!({"action":"stage","ok":true,"data":{}}), "disabled"),
-                    _ => panic!("unexpected disabled action"),
-                }
+                return feedback_result(
+                    match action {
+                        2 => 44,
+                        7 => 45,
+                        9 => 46,
+                        _ => unreachable!(),
+                    },
+                    "",
+                    "",
+                    "",
+                )
             }
             11 => break,
+            12 if action == 20 => return feedback_result(47, &error, "", ""),
             12 => return malformed(error),
             _ => panic!("unexpected local action"),
         };
     }
     match action {
-        2 => {
-            let id = meta.unwrap().session_id;
-            Outcome::new(
-                json!({"action":"begin","ok":true,"data":{"sessionId":id}}),
-                format!("Started feedback session {id}"),
-            )
-        }
+        2 => feedback_result(41, &meta.unwrap().session_id, "", ""),
         7 => audit_outcome(&evaluation.unwrap()),
         8 => {
             let payload = staged.unwrap().payload;
             let text = stage_pretty(&serde_json::to_vec(&payload).unwrap());
             Outcome::new(json!({"action":"preview","ok":true,"data":payload}), text)
         }
-        9 => {
-            let id = evaluation.unwrap().meta.session_id;
-            let name = path.unwrap().display().to_string();
-            Outcome::new(
-                json!({"action":"stage","ok":true,"data":{"sessionId":id,"path":name,"sha256":staged.unwrap().payload_sha256}}),
-                format!("Staged session {id} at {name}"),
-            )
-        }
-        20 => Outcome::new(
-            json!({"action":"clear","ok":true,"data":{"cleared":true}}),
-            format!(
-                "Cleared local feedback state under {}",
-                path.unwrap().display()
-            ),
+        9 => feedback_result(
+            42,
+            &evaluation.unwrap().meta.session_id,
+            &path.unwrap().display().to_string(),
+            &staged.unwrap().payload_sha256,
         ),
+        20 => feedback_result(43, &path.unwrap().display().to_string(), "", ""),
         _ => unreachable!(),
     }
 }

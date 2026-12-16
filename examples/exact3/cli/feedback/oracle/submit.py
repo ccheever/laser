@@ -1,12 +1,6 @@
 import json,shutil
 from replay import lit
 
-def stage(oracle,s):
-    a=s.index('fn act_send(')
-    b=s.index('fn feedback_gate(',a)
-    c=s.index('fn policy(',b)
-    d=s.index('fn local_label(',c)
-    return s[:a]+(oracle/'adapter/submit.rs').read_text()+'\n'+s[b:c]+s[d:]
 
 def compare(run,w,oracle,capture=False):
     src=run.tree/'cli/src/ops/feedback'
@@ -20,6 +14,8 @@ def compare(run,w,oracle,capture=False):
     text=(oracle/'adapter/local.rs').read_text()
     (w/'ad_name.rs').write_text(text[text.index('fn staged_name('):text.index('fn staged_file(')])
     shutil.copy(oracle/'submit_cases.rs',w)
+    path=w/'ad_submit.rs'
+    path.write_text(path.read_text()+'\n'+(oracle/'adapter/results.rs').read_text())
     run.link(w/'submit_cases.rs','submit_cases','-L','.','-lstatic=manual',crates=['serde','contract_syntax','sha2','getrandom'])
     out=run.run(w/'submit_cases')
     if capture and not (oracle/'submit.jsonl').exists():(oracle/'submit.jsonl').write_text(out)

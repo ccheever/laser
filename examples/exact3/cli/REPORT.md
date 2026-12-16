@@ -6,9 +6,9 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 21:25 Pacific
+## December 15, 21:34 Pacific
 
-Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
+Manual, parse, fix, launch, process and feedback have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
 admission and release can inherit their existing directories. Publication
 and adoption are tracked separately in SEAMS.tsv.
@@ -216,13 +216,28 @@ passed 1,604 cases, Wasm passed 5,576 calls and all 20 new directed
 changes failed. Both paths regressed. All 40 automatic receipt
 changes now fail. The local merge at 21:11 was current.
 
+All 53 authoring cases, 47 local requests and 54 send and delete
+requests matched after moving the remaining action text and JSON to
+K. The updated suite passed 1,653 cases on each backend with 2,428
+approved and 1,065 residual Lean sites. The Wasm run passed 5,634
+calls. All ten new directed changes failed. The full joined check
+through these results and the final automatic sweeps are pending.
+Fresh paired intervals on all three mixes overlap zero. Keep Rust.
+
+The feedback source milestone counts decisions and state machines.
+The Rust host still performs physical I/O, projects typed values,
+supplies Contract parser observations, and formats Serde diagnostic
+locations after K rejects a record. See feedback/research.md for
+the limits of the measurements and the two equivalent incoming
+reader changes. This is not a shipping replacement.
+
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
 | 0 | 12 | 6,008 | 4 source files and 8 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 51 | 12,708 | Twenty-five complete sources, ten partial sources and sixteen replayed test files |
+| 2 | 51 | 12,708 | Twenty-six complete sources, nine partial sources and sixteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |

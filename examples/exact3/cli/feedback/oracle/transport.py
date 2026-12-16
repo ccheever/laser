@@ -1,10 +1,6 @@
 import json,shutil
 from replay import lit
 
-def stage(oracle,s):
-    a=s.index('fn create_private_temp_body(')
-    b=s.index('fn prompt_dev_tty(',a)
-    return s[:a]+(oracle/'adapter/transport.rs').read_text()+'\n'+s[b:]
 
 def compare(run,w,oracle,capture=False):
     s=(run.tree/'cli/src/ops/feedback/mod.rs').read_text()

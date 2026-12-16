@@ -10,15 +10,6 @@ def split(s):
     f=s.index('    if let Some(reason) = stage_reason',e)
     return a,b,c,d,e,f
 
-def stage(oracle,s):
-    a,b,c,d,e,f=split(s)
-    return s[:a]+'''    let gate=k::xcli_feedback_gate(feedback_gate(&consent.mode)).unwrap();
-    if gate!=1 {return malformed(policy_message(gate))}
-'''+s[b:c]+'''    let auto=env::var("EXACT3_FEEDBACK_AUTO_SEND").unwrap_or_default();
-    let tty=std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
-    let (should_prompt,stage_reason)=policy(&consent.mode,&auto,token.is_some(),tty,is_agent_sandbox_env(),
-        consent.include_surface,staged.payload["tier"].as_u64().unwrap_or(1),staged.secret_matches,staged.high_entropy_hits);
-'''+s[f:]+'\n'+(oracle/'adapter/policy.rs').read_text()
 
 def compare(run,w,oracle,capture=False):
     s=(run.tree/'cli/src/ops/feedback/mod.rs').read_text()

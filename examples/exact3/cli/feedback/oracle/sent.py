@@ -1,10 +1,6 @@
 import json,shutil
 from replay import lit
 
-def stage(oracle,s):
-    a=s.index('fn read_sent_receipts(')
-    b=s.index('fn collector_word(',a)
-    return s[:a]+(oracle/'adapter/sent.rs').read_text()+'\n'+s[b:]
 
 def compare(run,w,oracle,capture=False):
     s=(run.tree/'cli/src/ops/feedback/mod.rs').read_text()

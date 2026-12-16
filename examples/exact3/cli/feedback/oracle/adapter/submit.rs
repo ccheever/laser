@@ -41,7 +41,7 @@ fn act_send(cwd: &Path, request: &Request) -> Outcome {
                     .join("staged")
                     .join(staged_name(Some(disk_id)).unwrap());
                 fs::read_to_string(p)
-                    .map_err(|e| format!("read staged \x60{disk_id}\x60: {e}"))
+                    .map_err(|e| feedback_parts(48, disk_id, &e.to_string(), "").1)
                     .and_then(|raw| incoming_stage(&raw))
                     .map(|s| {
                         let bad = s.payload["sessionId"]
@@ -150,54 +150,31 @@ fn act_send(cwd: &Path, request: &Request) -> Outcome {
                     Ok(0)
                 })
             }
-            20 => {
-                let id = body["id"].as_str().unwrap();
-                return Outcome::new(json!({"action":"send","ok":true,"data":{"id":id,"sent":true}}),format!("Sent feedback diary {id} (delete anytime: exact feedback delete --id {id})"));
-            }
-            21 => {
-                return Outcome::new(
-                    json!({"action":"send","ok":true,"data":{"staged":true,"path":name,"reason":reason}}),
-                    format!("{reason}.\nStaged at {name}"),
-                )
-            }
-            22 => {
-                return Outcome::new(
-                    json!({"action":"send","ok":true,"data":{"staged":true,"cancelled":true,"path":name}}),
-                    format!("Cancelled; staged at {name}"),
-                )
-            }
-            23 => {
-                return Outcome::new(
-                    json!({"action":"send","ok":true,"data":{"queued":true,"path":name}}),
-                    format!("Collector rate-limited/unavailable; queued in outbox at {name}"),
-                )
-            }
+            20 => return feedback_result(op, body["id"].as_str().unwrap(), "", ""),
+            21..=23 => return feedback_result(op, &name, &reason, ""),
             25 => return malformed(completion.unwrap_err()),
-            29 => {
-                return malformed(format!(
-                    "queue outbox after HTTP {status}: {}",
-                    completion.unwrap_err()
-                ))
-            }
-            30 => return malformed(format!("collector rejected (HTTP {status}): {response}")),
-            31 => return malformed("collector response missing id"),
-            32 => return malformed("collector response missing deleteToken"),
+            29 => return feedback_result(op, &status.to_string(), &completion.unwrap_err(), ""),
+            30 => return feedback_result(op, &status.to_string(), &response, ""),
+            31 | 32 => return feedback_result(op, "", "", ""),
             33 => {
-                return malformed(format!(
-                    "record sent receipt \x60{}\x60: {}",
+                return feedback_result(
+                    op,
                     body["id"].as_str().unwrap(),
-                    completion.unwrap_err()
-                ))
+                    &completion.unwrap_err(),
+                    "",
+                )
             }
             36 | 37 => return malformed(policy_message(op - 34)),
-            39 => return malformed(format!("invalid staged session id \x60{disk_id}\x60")),
+            39 => return feedback_result(op, disk_id, "", ""),
             40 => {
-                return malformed(format!(
-                    "invalid sessionId \x60{}\x60 in staged \x60{disk_id}\x60",
+                return feedback_result(
+                    op,
                     staged.as_ref().unwrap().payload["sessionId"]
                         .as_str()
-                        .unwrap()
-                ))
+                        .unwrap(),
+                    disk_id,
+                    "",
+                )
             }
             _ => unreachable!("unexpected send operation {op}"),
         };
@@ -286,25 +263,10 @@ fn act_delete(cwd: &Path, request: &Request) -> Outcome {
                 all.retain(|_| iter.next().unwrap() == 0);
                 Ok(0)
             }),
-            24 => {
-                return Outcome::new(
-                    json!({"action":"delete","ok":true,"data":{"deleted":true,"id":id}}),
-                    format!("Deleted feedback diary \x60{id}\x60."),
-                )
-            }
+            24 | 26 | 27 | 28 => return feedback_result(op, id, "", ""),
             25 => return malformed(completion.unwrap_err()),
-            26 => {
-                return malformed("\x60exact feedback delete\x60 requires \x60--id <diary-id>\x60")
-            }
-            27 => return malformed(format!("no stored receipt for \x60{id}\x60")),
-            28 => return malformed(format!("invalid diary id \x60{id}\x60")),
-            34 => {
-                return malformed(format!(
-                    "update sent receipts after deleting \x60{id}\x60: {}",
-                    completion.unwrap_err()
-                ))
-            }
-            35 => return malformed(format!("delete rejected (HTTP {status}): {response}")),
+            34 => return feedback_result(op, id, &completion.unwrap_err(), ""),
+            35 => return feedback_result(op, &status.to_string(), &response, ""),
             _ => unreachable!("unexpected delete operation {op}"),
         };
     }

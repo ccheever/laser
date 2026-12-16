@@ -1,11 +1,6 @@
 import shutil,json
 from replay import lit
 
-def stage(oracle,s):
-    a=s.index('fn detect_coexisting(')
-    b=s.index('fn act_preview(')
-    s=s[:a]+(oracle/'adapter/stage.rs').read_text()+'\n'+s[b:]
-    return s.replace('let text = serde_json::to_string_pretty(&staged.payload).unwrap_or_default();','let text=stage_pretty(&serde_json::to_vec(&staged.payload).unwrap());')
 
 def compare(run,w,oracle,capture=False):
     import ledger

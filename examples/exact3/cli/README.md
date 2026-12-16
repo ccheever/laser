@@ -51,7 +51,11 @@ scaffolding and receive no port credit.
 
 ## Implemented sections
 
-The [feedback group](feedback/README.md) owns redaction and URL filtering.
+The [feedback group](feedback/README.md) owns the session ledger, audit,
+configuration, redaction, payload construction, consent policy,
+submission, receipt updates and host operation order. The Rust host
+retains OS handles and projects typed values. See the group study
+for the Contract parser dependency and remaining conversion costs.
 
 The [launch group](launch/README.md) controls startup, sibling tools, static web
 and the resident session. Launch adapters live in the scratch binary. The
@@ -149,7 +153,7 @@ Rust in its adapter subdirectory, including probes.
 | release | 5,125 | 1,426 |
 | process | 1,710 | 710 |
 | launch | 1,329 | 543 |
-| feedback | 5,992 | 2,855 |
+| feedback | 6,004 | 2,853 |
 | Shared tests and driver | 1,190 | 0 |
 
 The module

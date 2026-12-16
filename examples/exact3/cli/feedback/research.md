@@ -198,7 +198,7 @@ with an area and no summary and two reprobes of note detail errors
 caught both surviving changes. The first directed mutation runner
 also selected a nonunique expression. Naming the full copy call
 keeps that mutation local to the summary. The [53-case
-rerun](oracle/note-cost.json) used 5,300 operations per process.
+rerun](oracle/note-before-results.json) used 5,300 operations per process.
 Median Rust and K times were 4.88 and 2.92 µs, a paired change of
 -39.8% [-44.0%, -29.9%]. Control was -3.7% [-7.1%, +10.9%].
 Maximum RSS in bytes was 3,588,096 Rust, 3,719,168 K and 3,571,712
@@ -364,7 +364,7 @@ and the adapter correctly refused that write. The trace now
 distinguishes the two events. All 954 tests passed on each backend,
 4,900 Wasm calls passed and the ten new directed changes failed.
 
-[Local measurements](oracle/local-cost.json) repeat five successful
+[Local measurements](oracle/local-before-results.json) repeat five successful
 and incomplete calls 500 times, including outcome projection and
 the synthetic observation log. They exclude filesystem latency.
 Median times were 3.852 µs Rust and 3.736 µs K. The paired median
@@ -405,7 +405,7 @@ cases passed per backend, 5,088 Wasm calls passed and all 16 directed
 faults failed. Five of six surviving collector mutations failed with
 additional probes. The last one is equivalent at the loop boundary.
 
-[Submit measurements](oracle/submit-cost.json) repeat five simulated
+[Submit measurements](oracle/submit-before-results.json) repeat five simulated
 outcomes 400 times per process. Tracing internal K commands is
 disabled. Both sides still record the same external observations.
 Medians were 3.723 µs Rust and 4.488 µs K. Across 15 triples the
@@ -486,3 +486,38 @@ The control moved +19.88% [-33.57%, +56.86%]. Peak RSS was
 3,211,264, 3,358,720 and 3,194,880 bytes respectively. Both paths
 regressed. The repeated construction of Rust Values for the outer
 adapter and the cost of typed host projections warrant profiling.
+
+## Combined response formatting
+
+The output formatter shares fixed patterns across authoring, local
+actions and submission. K chooses the diagnostic, text and JSON
+bytes. The adapter only converts to the public Outcome. The first
+scratch comparison used 52 note cases. Restoring the committed
+custom checkpoint gave the full 53. The new output matched those,
+47 local requests and 54 submission requests. The suite also tests
+the selected inputs directly from the Rust vectors. Invalid UTF-8
+in ignored fields caught one additional incoming-reader change.
+The other two are equivalent. See ../mutation-survivors.tsv.
+
+The three refreshed comparisons include the final result adapters.
+Each uses the same input mix, sample count, order alternation and
+bootstrap as its earlier measurement. Time is the median in µs per
+request. The change and control columns are paired percentages with
+95% intervals. Peak resident bytes follow Rust, K and control order.
+
+| Workload | Rust | K | Change | Control | Peak bytes |
+|---|---:|---:|---|---|---|
+| [Authoring](oracle/note-cost.json) | 10.415 | 6.558 | -59.4 [-68.9, +44.2] | -23.4 [-47.6, +105.0] | 3571712, 3702784, 3571712 |
+| [Local](oracle/local-cost.json) | 10.254 | 10.592 | +12.9 [-39.4, +133.7] | +2.2 [-62.6, +168.1] | 3604480, 3653632, 3555328 |
+| [Submission](oracle/submit-cost.json) | 13.884 | 15.391 | +79.7 [-41.1, +132.6] | -21.2 [-62.2, +103.2] | 3620864, 3555328, 3555328 |
+
+The control intervals are very wide. All three comparisons remain
+unresolved. Keep the original isolated runs separate from these
+samples. Neither set measures the shipping binary end to end.
+
+The final result tests passed on all three backends and rejected
+ten directed changes. The 1,653 tests include 49 distinct output
+projections. Wasm ran 5,634 calls. A direct adapter assembly replaces
+the former sequence of source rewrites. The generated modules differed
+only by blank lines and the unused default URL constant. All 20 action
+variants have K counterparts. There is no claim of integrated parity.

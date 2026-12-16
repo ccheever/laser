@@ -1,21 +1,6 @@
 import shutil,json
 from replay import lit
 
-def stage(oracle,s):
-    a=s.index('fn collector_endpoint(')
-    b=s.index('fn create_private_temp_body(',a)
-    c=s.index('fn escape_curl_config_value(',b)
-    d=s.index('fn curl_request(',c)
-    e=s.index('    if !out.status.success()',d)
-    f=s.index('fn prompt_dev_tty(',e)
-    g=s.index('        Ok(matches!(',f)
-    h=s.index('    }',g)
-    s=s[:a]+(oracle/'adapter/collector.rs').read_text()+'\n'+s[b:c]+s[d:e]+'''    let ok=out.status.success();
-    http_result(ok,if ok{&out.stdout}else{&out.stderr})
-}
-'''+s[f:g]+'''        Ok(confirmed(&line))
-'''+s[h:]
-    return s.replace('format!("{}/v2/diary", endpoint.trim_end_matches(\'/\'))','diary_url(&endpoint,None)').replace('format!("{}/v2/diary/{id}", ep.trim_end_matches(\'/\'))','diary_url(&ep,Some(id))').replace('prompt_dev_tty("Send this exact3 feedback payload to collector? [y/N] ")','prompt_dev_tty(&collector_word(7))')
 
 def compare(run,w,oracle,capture=False):
     s=(run.tree/'cli/src/ops/feedback/mod.rs').read_text()

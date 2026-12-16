@@ -1,16 +1,6 @@
 import json,shutil
 from replay import lit
 
-def stage(oracle,s):
-    a=s.index('    let Some(label) = request',s.index('fn act_cohort('))
-    b=s.index('    else {',a)
-    s=s[:a]+'''    let Some(label)=local_label(true,request.string("label"))
-'''+s[b:]
-    s=s.replace('identity::config(3,&raw,&key,label,false)','identity::config(3,&raw,&key,&label,false)')
-    s=s[:s.index('fn act_clear(')]+s[s.index('fn note_input('):]
-    s=s[:s.index('fn act_audit(')]+s[s.index('fn stage_word('):]
-    s=s[:s.index('fn act_preview(')]+s[s.index('fn read_sent_receipts('):]
-    return s[:s.index('fn act_stage(')]+s[s.index('fn collector_endpoint('):]+'\n'+(oracle/'adapter/local.rs').read_text()
 
 def compare(run,w,oracle,capture=False):
     src=run.tree/'cli/src/ops/feedback'
@@ -23,6 +13,8 @@ def compare(run,w,oracle,capture=False):
     for name in ['session.rs','identity.rs']:shutil.copy(src/name,w)
     shutil.copy(oracle/'adapter/local.rs',w/'ad_local.rs')
     shutil.copy(oracle/'local_cases.rs',w)
+    path=w/'ad_local.rs'
+    path.write_text(path.read_text()+'\n'+(oracle/'adapter/results.rs').read_text())
     run.link(w/'local_cases.rs','local_cases','-L','.','-lstatic=manual',crates=['serde','contract_syntax','sha2','getrandom'])
     out=run.run(w/'local_cases')
     if capture and not (oracle/'local.jsonl').exists():(oracle/'local.jsonl').write_text(out)

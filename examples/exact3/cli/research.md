@@ -805,7 +805,7 @@ does not export the full cs_parse entry. The end-to-end summary
 time regressed. Both isolated measurements include the adapter.
 
 The [workspace study](feedback/research.md) shows a digest regression
-against sha2. The configuration codec and map are still Rust.
+against sha2. K now owns the configuration codec and map.
 
 [Session measurements](feedback/research.md) show faster UTC
 formatting. The complete rolling log update is inconclusive and
@@ -815,3 +815,31 @@ The [audit and action study](feedback/research.md) includes the file
 and Git costs in the audit. The action microbenchmark isolates only
 selection. Its terminal stand-ins cannot evaluate handler speed.
 Actions and the command exit hook matched all isolated traces.
+
+## Feedback integration and language questions
+
+[The feedback study](feedback/research.md) covers the owned state,
+the synthetic host, individual regressions and the fresh paired
+comparisons after outcome formatting. A K effect loop using an
+outstanding request caught stale completions. Repeated string
+projection in the adapter still obscures the cost of command logic.
+A direct buffer comparison without those copies would answer a
+different question. Keep allocation and conversion on the primary
+path. A second pass should profile parsing, hashing and projection
+in the integrated executable and repeat the same inputs under
+shipping optimization. The branch does not establish parity.
+
+### Sub-RFC for typed effect results at the ABI
+
+Question for the compiler team. Can generated adapters expose a
+checked discriminant and its associated response fields together?
+The feedback controller currently asks Rust to keep the operation
+and payload loans synchronized across integer return codes. Local
+settings and submission each need a guard for a completion from a
+different action. Preserve those runtime guards across ABI calls.
+Try a generated enum view on the same buffer with no allocation,
+exhaustive handling and explicit short-output errors. Reject the
+change if a view can survive a second write to the loan or add a
+copy. Compare optimized command dispatch, binary size and retained
+memory before proposing adoption. This is a local draft. The lane
+excludes reviewers, so no panel has evaluated it.

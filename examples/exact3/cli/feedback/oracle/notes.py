@@ -38,6 +38,8 @@ def compare(run,w,oracle,capture=False):
     shutil.copy(src/'redact.rs',w)
     shutil.copy(oracle/'note_cases.rs',w)
     (w/'note-input.jsonl').write_text(''.join(json.dumps(c)+'\n' for c in cases()))
+    path=w/'adapted_notes.rs'
+    path.write_text(path.read_text()+'\n'+(oracle/'adapter/results.rs').read_text())
     run.link(w/'note_cases.rs','note_cases','-L','.','-lstatic=manual',crates=['serde','contract_syntax','sha2','getrandom'])
     out=run.run(w/'note_cases')
     if capture and not (oracle/'notes.jsonl').exists():(oracle/'notes.jsonl').write_text(out)

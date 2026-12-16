@@ -1,8 +1,6 @@
 import json,shutil
 from replay import lit
 
-def stage(oracle,s):
-    return s[:s.index('fn act_status(')]+(oracle/'adapter/settings.rs').read_text()+'\n'+s[s.index('fn note_input('):]
 
 def compare(run,w,oracle,capture=False):
     src=run.tree/'cli/src/ops/feedback'

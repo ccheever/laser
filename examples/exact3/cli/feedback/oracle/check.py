@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,re,shutil,sys
 sys.path[:0]=['feedback/oracle','oracle','fix/oracle']
-import submit,collector,transport,sent,incoming,settings,inputs,run,batch,surface,identity,ledger,audit,actions,notes,policy,config,changed,lifecycle,wire,store,staging,local
+import submit,collector,transport,sent,incoming,settings,results,inputs,run,batch,surface,identity,ledger,audit,actions,notes,policy,config,changed,lifecycle,wire,store,staging,local
 from replay import lit
 
 group=Path('feedback').resolve()
@@ -88,6 +88,7 @@ def main():
     tests+=sent.replay(oracle)
     tests+=incoming.replay(oracle)
     tests+=settings.replay(oracle)
+    tests+=results.replay(oracle)
     print(w,flush=True)
     if mode!='sample':
         run.build(body)
@@ -169,6 +170,7 @@ def main():
             +sent.mutations(run,batch,body,sent.replay(oracle))
             +incoming.mutations(run,batch,body,incoming.replay(oracle))
             +settings.mutations(run,batch,body,settings.replay(oracle))
+            +results.mutations(run,batch,body,results.replay(oracle))
             +local.mutations(run,batch,body,local.replay(oracle)))
         (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     shutil.rmtree(w)

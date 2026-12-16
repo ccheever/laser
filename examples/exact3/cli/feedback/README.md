@@ -159,3 +159,19 @@ payload into the CLI Value and asks Serde for parse diagnostics on
 rejection. xcli_settings_step sequences consent edits and both endpoint
 observations for status. xcli_settings_result writes the response JSON
 and human text into separate caller loans. They are published together.
+
+## Outcome projection
+
+xcli_feedback_result accepts three immutable byte slices and a
+terminal action. A fixed pattern chooses which bytes to display or
+quote. Only the pattern contains field indices. Replacement bytes
+are never interpreted. The JSON and text are private until the call
+succeeds. A zero JSON length selects a diagnostic.
+
+The Rust integration keeps the original public type declarations
+and the diagnostic constructor. It installs adapters directly in
+the isolated Cargo tree. Rust handles OS effects and conversions
+to the surrounding Request, Value, Outcome, Diagnostic and session
+types. The parser provider for Contract components, Serde parse
+error wording, and the typed JSON projections are still Rust
+dependencies. The feedback test double never contacts a collector.
