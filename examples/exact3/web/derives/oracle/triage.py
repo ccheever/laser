@@ -93,9 +93,21 @@ def check(name):
     import re
     out = w/'recheck'
     out.mkdir(exist_ok=True)
-    with (out/(name+'.tsv')).open('w') as f:
+    report=out/(name+'.tsv')
+    prior={}
+    if report.exists():
+        with report.open() as f:
+            prior={r['sha256']:r['result'] for r in csv.DictReader(f,delimiter='\t')}
+    with report.with_suffix('.new').open('w') as f:
         writer=None
         for row,content in survivors(name):
+            if writer is None:
+                writer=csv.DictWriter(f,fieldnames=list(row),delimiter='\t',lineterminator='\n')
+                writer.writeheader()
+            if prior.get(row['sha256'],'SURVIVED') not in ('SURVIVED','review-hang'):
+                row['result']=prior[row['sha256']]
+                writer.writerow(row)
+                continue
             directory=w/'saved'/name/row['sha256']
             wasm=directory/'trial.wasm'
             if not wasm.exists():
@@ -113,11 +125,9 @@ def check(name):
                     if injected(name,row,content):row['result']='refusal.mjs'
             except subprocess.TimeoutExpired:
                 row['result']='review-hang'
-            if writer is None:
-                writer=csv.DictWriter(f,fieldnames=list(row),delimiter='\t',lineterminator='\n')
-                writer.writeheader()
             writer.writerow(row)
             f.flush()
+    report.with_suffix('.new').replace(report)
     print(name,'rechecked',flush=True)
 
 

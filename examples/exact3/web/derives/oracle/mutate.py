@@ -12,6 +12,7 @@ scratch = Path(os.environ['TMPDIR'])
 
 def sweep(limit):
     rows = []
+    survivors=set()
     with tempfile.TemporaryDirectory(dir=scratch) as folder:
         log = Path(folder)
         for path in sorted(root.glob('*.lsrk')):
@@ -25,10 +26,20 @@ def sweep(limit):
                     raise SystemExit(result.returncode or 1)
                 lines = target.read_text().splitlines()
                 assert len(lines) == count+1
+                changes=list(log.glob('survivor-*'))
+                assert len(changes)==sum('\tSURVIVED\t' in line for line in lines)
+                survivors.update(path.read_text() for path in changes)
+                for change in changes:
+                    change.unlink()
                 if not rows:
                     rows.append('seed\t'+lines[0])
                 rows.extend(f'{seed}\t'+line for line in lines[1:])
     Path('mutation-results.tsv').write_text('\n'.join(rows)+'\n')
+    if survivors:
+        import csv
+        with Path('mutation-survivors.tsv').open() as f:
+            explained={row['sha256'] for row in csv.DictReader(f,delimiter='\t')}
+        assert survivors<=explained,sorted(survivors-explained)
 
 
 def trial():
@@ -51,8 +62,13 @@ def trial():
         check.build(root, native_only=True)
         check.replay(negative=False)
         check.harvest()
-    if unchanged and marker:
-        marker.write_text(digest)
+    if marker:
+        if unchanged:
+            marker.write_text(digest)
+        else:
+            changed, = [path for path in files if path.read_bytes() != (root/path.name).read_bytes()]
+            with tempfile.NamedTemporaryFile(dir=marker.parent,prefix='survivor-',delete=False,mode='w') as report:
+                report.write(hashlib.sha256(changed.read_bytes()).hexdigest())
 
 
 if __name__ == '__main__':

@@ -38,6 +38,14 @@ export function guards(call, assert) {
             }
         }
     }
+    // Vary every column past the first triple, including an early risk
+    // that a later literal must not clear.
+    for(const [head,tail] of [[[0,0,0],[]],[[1,0,0,0,0,0],[0,0,0]]]){
+        for(const [mode,flags,op,arg,check,expected] of [
+            [0,0,33,0,1,1],[0,16,33,0,2,1],[0,1,14,2,0,1],[1,32,28,0,0,1],
+            [2,0,33,57,0,1],[3,0,29,0,0,0],[4,0,33,42,0,1],[5,0,31,0,0,1]
+        ])scalar('checks',[mode,flags,w(...head,op,arg,check,...tail)],expected)
+    }
     for(const f of [0,16])for(const check of [0,1,2]){
         scalar('checks',[0,f,w(33,4,check)],check===1||check===2&&f===16)
     }
@@ -101,6 +109,7 @@ export function guards(call, assert) {
         [0,[],[],b(255),-2],[2,[0,4,0,0],[],b(),-3],[2,[1,3,2,0],[],str('a'),-3],
         [2,[1,3,1,1],[],str('a'),-3],[2,[1,3,0,1],[],str('é'),-2],
         [2,[0,3,1,1],[],str('é'),-2],[2,[0,3,0,0],[0,1],b(),-3],
+        [0,[0,2,0,0,1,2,0,0,2,3,0,0],[0,3],b(),-3],
         [2,[0,1,0,0],[0,0],b(),-3],[2,[0,2,0,0,1,3,0,0],[0,1,1,0],b(),-3],
         [0,[],[],b(),0],[2,[0,2,0,0],[],b(),0],
     ])status('validation',[mode,0,u(...rows),u(...edges),text],n,256)
@@ -144,7 +153,7 @@ export function guards(call, assert) {
         scalar('disjoint',[5,u(...read),u(...write)],read.every(x=>x!==5&&!write.includes(x)))
     }
     for(const [facts,mutations,start,n] of [
-        [[],[],0,0],[[],[],1,-3],[[0],[],0,-3],[[],[0],0,-3],
+        [[],[],0,0],[[],[],1,-3],[[0],[],0,-3],[[34,0],[],2,-3],[[],[0],0,-3],
         [[41,0],[],1,-3],[[34,3],[],1,-3],[[41,0],[0,2,0],1,-3],
         [[41,0],[0,1,1],1,-3],[[41,0],[3,0,0],1,-3],[[41,0],[0,1,0],1,1],
         [[33,1,34,1,34,1,40,2],[],4,1],
@@ -157,6 +166,38 @@ export function guards(call, assert) {
         [1,1,[0,0,0,0,0,0],0],[1,1,[1,0,0,0,0,0],-3],
         [1,1,[1,0,0,1,5,5,5,5],0],[1,1,[1,0,0,1,5,5,5,6],-3]
     ])assert.equal(invoke('pending',[op,buckets,1,2],4*initial.length,'words',words(initial)).n,n)
+    status('writes',[u(41,3),u(0,0,0,1,0,0),1],-3,4)
+    status('writes',[u(41,2),u(0,0,0,1,0,0),1],-3,4)
+    status('writes',[u(41,0,34,0),u(0,2,1),1],-3,4)
+    status('writes',[u(41,0,34,0),u(0,1,2),1],-3,4)
+    status('writes',[u(41,0,34,0),u(0,2,0),1],1,4)
+    status('writes',[u(41,0,34,1,34,2),u(0,2,1),1],2,4)
+    for(const [op,buckets,initial,n] of [
+        [0,1,[0,0,0],-3],[0,2,[0,0,0,0,0,0,0,0],-3],
+        [0,1,[0,0,0,0,0,0],-1],[0,1,[1,0,0,0,0,0,0],-3],
+        [0,1,[1,0,0,0,0,0,0,0],-1],[0,1,[2,0,0,0,0,0,0,0],-3],
+    ])assert.equal(invoke('pending',[op,buckets,1,2],4*initial.length,'words',words(initial)).n,n)
+    // Exact caller-owned table including hash placement, collision wrap,
+    // nonzero offset, duplicate draining and the last successful position.
+    const pending=(before,op,x,y,n,after)=>{
+        const r=invoke('pending',[op,3,x,y],4*before.length,'words',words(before))
+        assert.equal(r.n,n)
+        assert.deepEqual(r.data,words(after))
+    }
+    const empty=[0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    const one=[1,0,0,0,0,0,0,0,0,0,0,0,1,1]
+    pending(empty,0,1,1,0,one)
+    const pop=[0,1,1,0,0,0,0,0,0,1,1,1,1,1]
+    pending(one,1,0,0,1,pop)
+    pending([1,...pop.slice(1)],1,0,0,0,pop)
+    const two=[1,1,1,0,0,0,0,0,0,1,1,1,4,1]
+    // Multiplication wraps before the bucket reduction.
+    const next=((Math.imul(4,2654435761)+1)>>>0)%3
+    const answer=two.slice()
+    answer.splice(0,3,0,4,1)
+    answer.splice(3+3*(next===2?0:next),3,1,4,1)
+    pending(two,1,0,0,1,answer)
+    pending([1,1,1,0,0,0,0,0,0,1,1,1,1,4],1,0,0,1,[0,1,4,1,1,4,0,0,0,1,1,1,1,4])
     const stack=Buffer.alloc(4*(3+3*5+2*6))
     function step(op,x,y,expected){
         const result=invoke('pending',[op,5,x,y],stack.length,'words',stack)
