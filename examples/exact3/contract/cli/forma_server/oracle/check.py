@@ -92,6 +92,8 @@ if __name__=='__main__':
     run(1,laser,'build','server.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libserver.a')
     import history, direct
     direct.build(work,run)
+    import slots
+    slots.build(work,run)
     history_src=history.build(work,run)
     if sys.argv[1:]==['build']:
         sys.exit(0)
@@ -113,6 +115,7 @@ if __name__=='__main__':
     history.generated(work,rust,run,report,1000000 if sys.argv[1:] in ([],['collect']) else 1024)
     cli_generated.generated(work,rust,run,report,1000000 if sys.argv[1:] in ([],['collect']) else 4096)
     direct.replay(work,rust,run,report,1000000 if sys.argv[1:] in ([],['collect']) else 4096)
+    slots.replay(work,rust,run,report)
     if not sys.argv[1:]: save()
     import controls
     controls.verify(work,rust,run,report)

@@ -18,6 +18,12 @@
         "residual": 564
       },
       {
+        "command": "$LASER build chains.lsrk --release --lean --emit-abi chain_abi --static-lib libchains.a",
+        "exit": 0,
+        "approved": 61,
+        "residual": 30
+      },
+      {
         "command": "$LASER build history.lsrk --owner CliFsHistory --release --lean --emit-abi history_abi --static-lib libhistory.a --json",
         "exit": 0,
         "approved": 73,
@@ -105,7 +111,15 @@
         "exit": 0
       },
       {
-        "command": "rustc -Awarnings --edition=2021 control.rs -L . -lstatic=server -lstatic=history -lstatic=design -o control",
+        "command": "rustc --edition=2021 -O @link.rsp --extern exact_forma=$CARGO_TARGET_DIR/debug/build/exact-forma/853aab6f001ed07c/out/libexact_forma-853aab6f001ed07c.rlib --extern lower=$CARGO_TARGET_DIR/debug/build/contract-lower/6df9e05b04c9778a/out/libcontract_lower-6df9e05b04c9778a.rlib slots.rs -L . -lstatic=chains --test -o slot_tests",
+        "exit": 0
+      },
+      {
+        "command": "./slot_tests --test-threads=1 --show-output",
+        "exit": 0
+      },
+      {
+        "command": "rustc -Awarnings --edition=2021 control.rs -L . -lstatic=server -lstatic=history -lstatic=design -lstatic=chains -o control",
         "exit": 0
       },
       {
@@ -143,11 +157,11 @@
             "forma_serve::a_write_that_makes_a_role_vary_by_an_axis_is_refused_as_the_build_would",
             "forma_serve::compare_revert_plan_and_import_plan",
             "forma_serve::describe_and_resolve_read_an_icon",
-            "forma_serve::an_undo_holds_while_its_own_file_does_and_dies_with_its_server",
             "forma_serve::describe_names_each_tokens_pairs_and_the_contrast_warnings",
+            "forma_serve::an_undo_holds_while_its_own_file_does_and_dies_with_its_server",
             "forma_serve::export_gives_the_dtcg_text_and_keeps_its_baseline_for_import",
-            "forma_serve::propose_classes_by_the_plans_retained_shape",
             "forma_serve::history_plans_param_reverts_as_writable_operations",
+            "forma_serve::propose_classes_by_the_plans_retained_shape",
             "forma_serve::propose_judges_live_or_rebuild_by_the_closure",
             "forma_serve::reads_answer_on_the_clones_design",
             "forma_serve::reads_name_the_chain_the_checker_resolved_and_a_residuals_fallback",
@@ -161,13 +175,13 @@
             "forma_serve_base::a_lengths_when_under_scheme_dark_is_refused",
             "forma_serve_base::a_length_over_base_names_answers_each_column",
             "forma_serve_base::a_shadow_over_base_names_answers_its_lengths_as_written",
-            "forma_serve_base::base_names_are_rows_read_from_the_kernel_with_the_apps_override",
-            "forma_serve_base::bases_by_tuple_is_what_each_tuple_resolves"
+            "forma_serve_base::bases_by_tuple_is_what_each_tuple_resolves",
+            "forma_serve_base::base_names_are_rows_read_from_the_kernel_with_the_apps_override"
           ],
           "forma_serve_contract": [
             "forma_serve_contract::a_set_state_the_app_cannot_build_writes_nothing",
-            "forma_serve_contract::history_reads_state_rows_and_revert_plans_them",
             "forma_serve_contract::history_holds_its_edges",
+            "forma_serve_contract::history_reads_state_rows_and_revert_plans_them",
             "forma_serve_contract::set_state_refuses_what_it_cannot_splice_and_a_linked_package",
             "forma_serve_contract::set_state_holds_its_edges",
             "forma_serve_contract::set_state_round_three_edges",
@@ -176,8 +190,8 @@
           ],
           "forma_serve_rows": [
             "forma_serve_rows::a_class_row_is_edited_in_its_styles_own_file",
-            "forma_serve_rows::a_look_row_is_edited_at_the_part_its_map_gives",
             "forma_serve_rows::a_folded_rows_base_and_parts_are_edited_apart",
+            "forma_serve_rows::a_look_row_is_edited_at_the_part_its_map_gives",
             "forma_serve_rows::a_stale_digest_and_a_failing_candidate_write_nothing",
             "forma_serve_rows::a_named_row_is_edited_under_a_later_shorthand",
             "forma_serve_rows::a_styles_own_row_joins_history_and_revert",
@@ -185,8 +199,8 @@
             "forma_serve_rows::detach_refuses_a_param_the_app_sets",
             "forma_serve_rows::param_lines_find_their_own_component",
             "forma_serve_rows::promote_to_param_and_detach_are_each_one_transaction",
-            "forma_serve_rows::promote_to_token_writes_two_files_as_one",
             "forma_serve_rows::set_row_refuses_what_is_not_a_paint_row_it_can_splice",
+            "forma_serve_rows::promote_to_token_writes_two_files_as_one",
             "forma_serve_rows::set_row_round_one_edges",
             "forma_serve_rows::set_row_round_three_edges",
             "forma_serve_rows::set_row_round_two_edges",
@@ -202,17 +216,17 @@
           ],
           "forma_serve_slots": [
             "forma_serve_slots::a_base_name_reached_only_through_the_apps_own_aliases_is_checked",
-            "forma_serve_slots::a_propose_and_a_removed_override_are_checked_too",
             "forma_serve_slots::a_package_default_the_app_replaced_selects_no_chain",
-            "forma_serve_slots::a_scrub_whose_package_design_moved_since_it_opened_is_a_conflict_at_its_verify",
             "forma_serve_slots::a_removed_override_is_checked_when_the_design_it_replaces_did_not_fold",
+            "forma_serve_slots::a_propose_and_a_removed_override_are_checked_too",
+            "forma_serve_slots::a_scrub_whose_package_design_moved_since_it_opened_is_a_conflict_at_its_verify",
             "forma_serve_slots::a_write_or_a_resting_scrub_that_hides_a_library_slot_is_refused_as_the_compiler_refuses_it",
             "forma_serve_slots::a_set_param_that_hides_a_library_slot_is_refused_too",
             "forma_serve_slots::a_write_to_a_base_name_a_chain_reaches_through_an_alias_is_checked_one_reaching_none_is_not",
             "forma_serve_slots::a_write_to_a_token_a_rows_expression_names_is_checked",
             "forma_serve_slots::the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design",
-            "forma_serve_slots::removing_an_app_only_token_a_library_row_names_is_refused_as_the_build_refuses_it",
-            "forma_serve_slots::the_slot_check_is_cheap"
+            "forma_serve_slots::the_slot_check_is_cheap",
+            "forma_serve_slots::removing_an_app_only_token_a_library_row_names_is_refused_as_the_build_refuses_it"
           ]
         },
         "label": "stock"
@@ -232,47 +246,47 @@
             "forma_cli::a_refusal_names_its_line_and_a_mode_is_axis_equals_value",
             "forma_cli::an_icon_alias_reads_without_params",
             "forma_cli::family_stack_check_and_css_import_report_the_refused_value",
+            "forma_cli::fmt_writes_the_layout_and_check_writes_nothing",
             "forma_cli::check_eval_and_ir_read_the_apps_design",
-            "forma_cli::usage_lists_every_binding_language",
-            "forma_cli::fmt_writes_the_layout_and_check_writes_nothing"
+            "forma_cli::usage_lists_every_binding_language"
           ],
           "forma_serve": [
+            "forma_serve::a_commit_killed_between_its_renames_is_completed_on_restart",
             "forma_serve::a_journal_that_leaves_the_app_or_lost_its_text_is_kept_and_refused",
             "forma_serve::a_second_server_for_the_app_refuses_to_start",
-            "forma_serve::a_commit_killed_between_its_renames_is_completed_on_restart",
             "forma_serve::a_synthetic_token_that_comes_to_fold_is_rebuild_then_live",
             "forma_serve::a_write_that_makes_a_base_name_a_colour_is_refused",
             "forma_serve::a_transaction_writes_a_line_its_inverse_undoes_and_a_stale_digest_conflicts",
             "forma_serve::a_write_that_makes_a_role_vary_by_an_axis_is_refused_as_the_build_would",
             "forma_serve::compare_revert_plan_and_import_plan",
-            "forma_serve::an_undo_holds_while_its_own_file_does_and_dies_with_its_server",
             "forma_serve::describe_and_resolve_read_an_icon",
+            "forma_serve::an_undo_holds_while_its_own_file_does_and_dies_with_its_server",
             "forma_serve::describe_names_each_tokens_pairs_and_the_contrast_warnings",
             "forma_serve::export_gives_the_dtcg_text_and_keeps_its_baseline_for_import",
             "forma_serve::history_plans_param_reverts_as_writable_operations",
-            "forma_serve::propose_judges_live_or_rebuild_by_the_closure",
             "forma_serve::propose_classes_by_the_plans_retained_shape",
+            "forma_serve::propose_judges_live_or_rebuild_by_the_closure",
             "forma_serve::reads_answer_on_the_clones_design",
             "forma_serve::reads_name_the_chain_the_checker_resolved_and_a_residuals_fallback",
             "forma_serve::transaction_conflict_reports_stale_requires_in_sorted_order",
-            "forma_serve::uses_follows_locals_and_role_spellings",
             "forma_serve::requests_are_typed_bounded_and_attributed",
+            "forma_serve::uses_follows_locals_and_role_spellings",
             "forma_serve::uses_follows_stores_and_skips_comparisons_and_ids",
             "forma_serve::uses_names_every_site_through_aliases_and_synthetic_tokens"
           ],
           "forma_serve_base": [
             "forma_serve_base::a_lengths_when_under_scheme_dark_is_refused",
-            "forma_serve_base::a_length_over_base_names_answers_each_column",
             "forma_serve_base::a_shadow_over_base_names_answers_its_lengths_as_written",
+            "forma_serve_base::a_length_over_base_names_answers_each_column",
             "forma_serve_base::bases_by_tuple_is_what_each_tuple_resolves",
             "forma_serve_base::base_names_are_rows_read_from_the_kernel_with_the_apps_override"
           ],
           "forma_serve_contract": [
             "forma_serve_contract::a_set_state_the_app_cannot_build_writes_nothing",
-            "forma_serve_contract::history_holds_its_edges",
             "forma_serve_contract::history_reads_state_rows_and_revert_plans_them",
-            "forma_serve_contract::set_state_holds_its_edges",
+            "forma_serve_contract::history_holds_its_edges",
             "forma_serve_contract::set_state_refuses_what_it_cannot_splice_and_a_linked_package",
+            "forma_serve_contract::set_state_holds_its_edges",
             "forma_serve_contract::set_state_round_three_edges",
             "forma_serve_contract::set_state_writes_a_state_part_and_its_inverse_gives_the_bytes_back",
             "forma_serve_contract::unset_state_takes_the_row_and_its_emptied_block"
@@ -281,18 +295,18 @@
             "forma_serve_rows::a_class_row_is_edited_in_its_styles_own_file",
             "forma_serve_rows::a_folded_rows_base_and_parts_are_edited_apart",
             "forma_serve_rows::a_look_row_is_edited_at_the_part_its_map_gives",
-            "forma_serve_rows::a_named_row_is_edited_under_a_later_shorthand",
             "forma_serve_rows::a_stale_digest_and_a_failing_candidate_write_nothing",
+            "forma_serve_rows::a_named_row_is_edited_under_a_later_shorthand",
             "forma_serve_rows::a_styles_own_row_joins_history_and_revert",
             "forma_serve_rows::param_hint_names_its_own_param_whole",
             "forma_serve_rows::detach_refuses_a_param_the_app_sets",
             "forma_serve_rows::param_lines_find_their_own_component",
             "forma_serve_rows::promote_to_param_and_detach_are_each_one_transaction",
+            "forma_serve_rows::promote_to_token_writes_two_files_as_one",
             "forma_serve_rows::set_row_refuses_what_is_not_a_paint_row_it_can_splice",
             "forma_serve_rows::set_row_round_one_edges",
-            "forma_serve_rows::set_row_round_three_edges",
-            "forma_serve_rows::promote_to_token_writes_two_files_as_one",
             "forma_serve_rows::set_row_round_two_edges",
+            "forma_serve_rows::set_row_round_three_edges",
             "forma_serve_rows::set_row_writes_one_line_where_the_author_wrote_it_and_undo_gives_the_bytes_back"
           ],
           "forma_serve_shadow_columns": [
@@ -314,8 +328,8 @@
             "forma_serve_slots::a_write_to_a_base_name_a_chain_reaches_through_an_alias_is_checked_one_reaching_none_is_not",
             "forma_serve_slots::a_write_to_a_token_a_rows_expression_names_is_checked",
             "forma_serve_slots::the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design",
-            "forma_serve_slots::removing_an_app_only_token_a_library_row_names_is_refused_as_the_build_refuses_it",
-            "forma_serve_slots::the_slot_check_is_cheap"
+            "forma_serve_slots::the_slot_check_is_cheap",
+            "forma_serve_slots::removing_an_app_only_token_a_library_row_names_is_refused_as_the_build_refuses_it"
           ]
         },
         "label": "adapted"
@@ -453,7 +467,7 @@
           "forma_serve_shadow_columns": 6,
           "forma_serve_slots": 12
         },
-        "tail": "ge_walk ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s\n\n     Running tests/eval.rs (target/debug/build/exact-agent-mcp/4a9d79e1ad7ccbcf/out/eval-4a9d79e1ad7ccbcf)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.58s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/fd7a300081f0fe5b/out/hardening_and_reads-fd7a300081f0fe5b)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "tail": "ge_walk ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s\n\n     Running tests/eval.rs (target/debug/build/exact-agent-mcp/4a9d79e1ad7ccbcf/out/eval-4a9d79e1ad7ccbcf)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.19s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/fd7a300081f0fe5b/out/hardening_and_reads-fd7a300081f0fe5b)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "aborted": [
           "stack_depth::deep_whens_fit_a_small_stack"
         ],
@@ -606,7 +620,7 @@
           "forma_serve_shadow_columns": 6,
           "forma_serve_slots": 12
         },
-        "tail": "ge_walk ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\n\n     Running tests/eval.rs (target/debug/build/exact-agent-mcp/14408cf1a1ff8930/out/eval-14408cf1a1ff8930)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/22a3d72e2bcb161f/out/hardening_and_reads-22a3d72e2bcb161f)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/cba625f7ef9509bb/out/mcp-cba625f7ef9509bb)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "tail": "esponse ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\n\n     Running tests/eval.rs (target/debug/build/exact-agent-mcp/14408cf1a1ff8930/out/eval-14408cf1a1ff8930)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/22a3d72e2bcb161f/out/hardening_and_reads-22a3d72e2bcb161f)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/cba625f7ef9509bb/out/mcp-cba625f7ef9509bb)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "aborted": [
           "stack_depth::deep_whens_fit_a_small_stack"
         ],
@@ -683,8 +697,19 @@
     "designs": 3,
     "callers": "f1bf418afb556d054aa037f7746acbeeb2b156628fa904cc8a9c59a3e3ffe495"
   },
+  "slot_replay": {
+    "names": [
+      "selected_refusals",
+      "the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design",
+      "the_slot_check_is_cheap"
+    ],
+    "output": "\nrunning 3 tests\ntest selected_refusals ... ok\ntest the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design ... ok\ntest the_slot_check_is_cheap ... ok\n\nsuccesses:\n\n---- the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design stdout ----\ncheck_slots on the clone's design (71 tokens): one touched name 42.666\u00b5s, every chain 40.583\u00b5s (median of 5, warm)\n\n\nsuccesses:\n    selected_refusals\n    the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design\n    the_slot_check_is_cheap\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n",
+    "callers": "9172a4afed8745377f34cb24d0a5d818f9860f242ccedf1e27a20ac31c8c501f"
+  },
   "binding_bypasses_refused": [
     "append",
+    "cl_anatomy_slot_check_slots",
+    "cl_anatomy_slot_slot_chains_from_ir",
     "cli_digest",
     "cli_forma_admission",
     "cli_forma_admission_with_overlay",
@@ -722,10 +747,12 @@
     "writer"
   ],
   "rust_substitutions": {
-    "command": "rustc -Awarnings --edition=2021 control.rs -L . -lstatic=server -lstatic=history -lstatic=design -o control --cfg skip=\"<entry>\" && ./control <entry>",
+    "command": "rustc -Awarnings --edition=2021 control.rs -L . -lstatic=server -lstatic=history -lstatic=design -lstatic=chains -o control --cfg skip=\"<entry>\" && ./control <entry>",
     "callers": "fddac3926d2029440e3fd6846022dfb8a86f84faa1239cd1f4dc545b7d32a543",
     "refused": [
       "append",
+      "cl_anatomy_slot_check_slots",
+      "cl_anatomy_slot_slot_chains_from_ir",
       "cli_digest",
       "cli_forma_admission",
       "cli_forma_admission_with_overlay",
@@ -784,6 +811,25 @@
       "forma_serve_rows": 16,
       "forma_serve_shadow_columns": 6,
       "forma_serve_slots": 10
+    },
+    "separate_native_tests": [
+      "forma_serve_base::a_lengths_when_under_scheme_dark_is_refused",
+      "forma_serve_slots::the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design",
+      "forma_serve_slots::the_slot_check_is_cheap"
+    ],
+    "unreplayed": [
+      "forma_cli::a_design_role_a_shadcn_import_makes_vary_is_named_and_refused",
+      "forma_cli::a_shadcn_import_with_every_offer_accepted_compiles",
+      "forma_cli::an_astryx_import_with_every_offer_accepted_compiles"
+    ],
+    "total_by_module": {
+      "forma_cli": 7,
+      "forma_serve": 22,
+      "forma_serve_base": 5,
+      "forma_serve_contract": 8,
+      "forma_serve_rows": 16,
+      "forma_serve_shadow_columns": 6,
+      "forma_serve_slots": 12
     }
   },
   "mutations": [

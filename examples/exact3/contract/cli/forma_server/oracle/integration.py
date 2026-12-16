@@ -36,6 +36,19 @@ def compare(report,work):
     assert sum(map(len,entered.values()))==73
     report['assigned_replay']=dict(method='source inspection of each selected case and its subprocess helpers',
         direct_library_calls=direct,through_binary={m:len(v) for m,v in entered.items()})
+    auxiliary=set()
+    for key in ('library_replay','slot_replay'):
+        if key in report:
+            for name in report[key]['names']:
+                if name=='selected_refusals': continue
+                [path]=[case for case in direct if case.split('::',1)[1]==name]
+                assert path not in auxiliary and path in adapted['assigned'][path.split('::',1)[0]]
+                auxiliary.add(path)
+    replay=report['assigned_replay']
+    replay['separate_native_tests']=sorted(auxiliary)
+    replay['unreplayed']=sorted(set(direct)-auxiliary)
+    replay['total_by_module']={m:len(entered[m])+len(auxiliary.intersection(v)) for m,v in adapted['assigned'].items()}
+    assert sum(replay['total_by_module'].values())+len(replay['unreplayed'])==stock['passed']
     assert changed['dependent_passed']==reference['dependent_passed']>0
     assert not added and set(changed['aborted'])<=set(reference['aborted']),report['additional_failures']
     assert changed['passed']>=reference['passed']

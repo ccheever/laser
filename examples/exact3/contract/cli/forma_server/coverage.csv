@@ -7,4 +7,4 @@ contract/cli/tests/it/forma_serve_base.rs,521,test,replayed,1,framing.lsrk proto
 contract/cli/tests/it/forma_serve_contract.rs,503,test,replayed,1,framing.lsrk protocol.lsrk journal.lsrk revisions.lsrk,All 8 cases enter K through the adapter. Rust still supplies method results.
 contract/cli/tests/it/forma_serve_rows.rs,824,test,replayed,1,framing.lsrk protocol.lsrk journal.lsrk revisions.lsrk,All 16 cases enter K through the adapter. Rust still supplies method results.
 contract/cli/tests/it/forma_serve_shadow_columns.rs,282,test,replayed,1,framing.lsrk protocol.lsrk journal.lsrk revisions.lsrk,All 6 cases enter K through the adapter. Rust still supplies method results.
-contract/cli/tests/it/forma_serve_slots.rs,379,test,partial,0,framing.lsrk protocol.lsrk journal.lsrk,Ten server cases enter K. Two call the Rust slot checker directly.
+contract/cli/tests/it/forma_serve_slots.rs,379,test,replayed,1,framing.lsrk protocol.lsrk journal.lsrk vendor/anatomy/snapshot.lsrk vendor/anatomy/reach.lsrk,Ten server cases and two native timing cases. K indexes slot chains and selects reachable chains. Rust provides folded values and checks the selected rows.

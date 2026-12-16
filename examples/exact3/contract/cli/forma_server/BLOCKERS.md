@@ -115,8 +115,8 @@ during reference checking, which passed separately.
 
 Six cases call library APIs outside these binary modules. A separate
 replay now routes three designs through the K parser to the Rust
-checker. Three tests need the importer and compiler and two need
-the complete package slot chains. The adapted
+checker. Two timing cases use K to select chains from the supplied package
+graph. Three tests need the importer and compiler. The adapted
 binary still uses Rust for loader and compiler results, per-method
 JSON, snapshots, locks and pending journal validation.
 K now compares Unix path components, including redundant separators

@@ -5,8 +5,8 @@ have the same failures. The integrated replacement remains blocked.
 
 | Highest rung | Files | Assigned Rust lines |
 | --- | ---: | ---: |
-| 0 | 2 partial tests | 693 |
-| 1 | 5 replayed tests | 3,253 |
+| 0 | 1 partial test | 314 |
+| 1 | 6 replayed tests | 3,632 |
 | 2 | 2 partial sources | 1,949 |
 | 3 or 4 | 0 | 0 |
 | Total | 9 | 5,895 |
@@ -19,7 +19,8 @@ The neighboring README and NOTES describe ownership by file.
 
 - Compiler 3214567e and base snapshot 007. Release K and Lean approved
   1,048 of 1,617 sites in the server, 73 of 98 in the history owner and
-  643 of 1,207 in the parser and formatter. The two Wasm replays
+  643 of 1,207 in the parser and formatter. The slot selection
+  library approved 61 of 91. The two Wasm replays
   approved 2,360 of 2,935 and 208 of 233. Residual checks remain enabled.
 - All 230 checks passed on optimized native, ASan/UBSan, Pilot and
   Wasm. These include the original 173 Rust vectors and 43 private
@@ -27,7 +28,7 @@ The neighboring README and NOTES describe ownership by file.
   A separate last-ID test passed all three native test arms.
 - Each of eight server operations, twelve command operations and
   three syntax operations passed one million seeded comparisons.
-  All 36 binding bypasses and 36 right-answer replacements were
+  All 38 binding bypasses and 38 right-answer replacements were
   detected. The staged Rust callers and parser conversion are pinned.
 - Nine samples of 40 faults each gave 343 initial refusals. Follow-up
   tests caught 15 more. Two edits are equivalent. One initial value
@@ -42,8 +43,9 @@ The neighboring README and NOTES describe ownership by file.
   expanded adapter. Of those, 73 enter the adapted
   binary. A separate native replay of the original direct check
   passed three K-parsed designs to Rust check_design. The result
-  covers 74 unique cases and all 57 in five files. Three import
-  cases and two slot timing tests still call Rust libraries alone.
+  plus the two direct timing tests covers 76 cases and all 69 in
+  six files. An additional test matches Rust's selected refusals for
+  six touched-name sets. Three import cases still run only in Rust.
 - Both full Cargo runs exited 101. Contract passed 2,274, failed 117,
   ignored two and aborted one. The dependent exact-agent-mcp passed
   19 of 19 in each. Retrying all 517 unreported cases isolated the

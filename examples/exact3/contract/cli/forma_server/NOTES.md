@@ -47,7 +47,7 @@ projection at the editor boundary.
 | tests/it/forma_serve_contract.rs | Contract edit and state history require the joined editor and loaded files. |
 | tests/it/forma_serve_rows.rs | Paint, part, hint, shorthand and param edits require the row and lowering producers. |
 | tests/it/forma_serve_shadow_columns.rs | Host schema and view columns still supply platform and shadow values. |
-| tests/it/forma_serve_slots.rs | Two timing cases call the lowerer directly. The other ten need watcher and package slot chains. |
+| tests/it/forma_serve_slots.rs | Two timing cases now use the K chain index and selection. Rust checks the selected chains. Ten cases use the server. |
 
 For the CLI stage presentation.lsrk and diagnostics.lsrk after order,
 adding the base_digits import as in oracle/check.py. The vendored

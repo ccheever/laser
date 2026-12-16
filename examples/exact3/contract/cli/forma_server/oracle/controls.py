@@ -6,6 +6,8 @@ from adapter.install import command, server
 # Rust-side results of the fixed witnesses, including their observable
 # output loans. These faults deliberately pass the ordinary answer check.
 answers={
+    'cl_anatomy_slot_slot_chains_from_ir':'chains[0]=0;index[0]=7;index[1]=0;4294967297',
+    'cl_anatomy_slot_check_slots':'selected[0]=1;0',
     'cli_fs_profiled':'true','cli_fs_refusals':'ids[0]=0;1',
     'cli_fs_counted':'let v=b": 0 tokens, 0 axes (0 tuples): checked\\n"; dst[..v.len()].copy_from_slice(v);v.len() as i64',
     'forma_format':'dst[..8].copy_from_slice(b"forma t\\n");8',
@@ -48,9 +50,10 @@ def verify(work,rust,run,report):
     assert 'cli_fs_issued(' in Path('history.lsrk').read_text()
     ordinary.add('cli_fs_issued')
     grammar=set(re.findall(r'k::(forma_\w+)\(',(work/'convert.rs').read_text()))
-    names=sorted(ordinary|owner|grammar)
+    slots=set(re.findall(r'k::(cl_\w+)\(',(work/'slots.rs').read_text()))
+    names=sorted(ordinary|owner|grammar|slots)
     assert set(names)==set(answers),set(names)^set(answers)
-    for label,file,entries in [('controlled','abi/server.rs',ordinary),('owned','history_abi/history.rs',owner),('parser','design_abi/design.rs',grammar)]:
+    for label,file,entries in [('controlled','abi/server.rs',ordinary),('owned','history_abi/history.rs',owner),('selector','chain_abi/chains.rs',slots),('parser','design_abi/design.rs',grammar)]:
         abi=(work/file).read_text()
         for name in sorted(entries):
             pattern=r'(pub fn (?:r#)?'+name+r'\(.*?\)\s*->\s*Result<[^{}]*>\s*\{)'
@@ -61,7 +64,7 @@ def verify(work,rust,run,report):
         (work/(label+'.rs')).write_text(abi)
     (work/'bindings.txt').write_text('\n'.join(names))
     (work/'control.rs').write_text('thread_local! { static BYPASS:std::cell::Cell<&\'static str>=std::cell::Cell::new(""); }\n'+Path('oracle/control.rs').read_text())
-    cmd=['rustc','-Awarnings','--edition=2021','control.rs','-L','.','-lstatic=server','-lstatic=history','-lstatic=design','-o','control']
+    cmd=['rustc','-Awarnings','--edition=2021','control.rs','-L','.','-lstatic=server','-lstatic=history','-lstatic=design','-lstatic=chains','-o','control']
     run(2,*cmd)
     out=run(2,'./control')
     assert out.splitlines()==['refused '+n for n in names],out

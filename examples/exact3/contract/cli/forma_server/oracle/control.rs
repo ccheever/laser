@@ -1,4 +1,5 @@
 mod parser { include!("parser.rs"); }
+mod selector { include!("selector.rs"); }
 mod fs_ffi { include!("controlled.rs"); }
 use fs_ffi::*;
 mod owned { include!("owned.rs"); }
@@ -26,6 +27,10 @@ fn observes(entry: &str) -> bool {
         "forma_lines" => parser::forma_lines(b"forma t",&mut [])==Ok(1),
         "forma_parse" => parser::forma_parse(b"forma t",&mut [0;6],&mut [0;8],&mut [0;48],&mut dst)==Ok(21)
             && dst[20]==b't' && dst[4]==1,
+        "cl_anatomy_slot_slot_chains_from_ir" => selector::cl_anatomy_slot_slot_chains_from_ir(
+            &[1,0,1],&[7],&mut [0;1],&mut ids)==Ok(4294967297) && ids[0]==7,
+        "cl_anatomy_slot_check_slots" => selector::cl_anatomy_slot_check_slots(
+            &[],&[],&[7,0],&[7],&mut [0;1],&mut [0;1],&mut dst[..1])==Ok(0) && dst[0]==1,
         "cli_forma_run" => cli_forma_run(&packet(0,0,&["check","x"]),&mut ids)==Ok(11) && ids[0]==1,
         "cli_fs_modes" => cli_fs_modes(b"a=b",&mut ids)==Ok(1) && ids==[0,1,3],
         "cli_forma_design" => cli_forma_design(b"design.forma",false,true)==Ok(2),

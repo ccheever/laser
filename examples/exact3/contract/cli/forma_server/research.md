@@ -225,3 +225,17 @@ process RSS was 3,145,728 bytes for K and 2,736,128 for Rust.
 Retain Rust. Profile path-key allocation and the order of moves
 separately when the origin provider can join. No language change is
 proposed for this library work.
+
+## Direct slot timing cases
+
+[observed] The two original timing tests pass with the lower group's
+unchanged K snapshot and reachability code. Their relative include_str!
+resolves against an unchanged fixture copy. K builds the chain index
+and selects via the touched token closure. A separate differential
+checks ordered messages including base reachability, repeated names,
+all chains, both chains, one chain and an unrelated name. The input
+lease is the library JSON. The harness remaps strings to integer IDs
+for a single call and passes an opaque Rust payload for each selected
+chain to the scale and diagnostic provider. Rust still loads and folds
+the app. This native replay supports the test row only. The original
+time limits are correctness gates and establish no performance parity.
