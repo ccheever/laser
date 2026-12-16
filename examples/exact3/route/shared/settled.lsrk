@@ -1,0 +1,38 @@
+// Join after project.lsrk. Read the existing K rows, preserving the
+// provider's order even for RTL or a hidden zero-width leading column.
+fn rtColumnWords(rows: u32, h: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let count=rtLen(a: rows, h:)
+  if count>dst.len/4: return RT_NONE
+  for i in 0..<count:
+    let row=rtAt(a: rows, i:, h:)
+    let base=i*4
+    for j in 0..<3:
+      dst[base+j]=rtInt(a: rtAt(a: row, i: j, h:), h:)
+    dst[base+3]=rtBit(v: h[rtAt(a: row, i: 3, h:)]==RT_YES)
+  return count
+
+// For a typed engine builder with a live, unmodified rtLayout result.
+// The returned count is in rows. RT_NONE leaves the destination untouched.
+pub fn route_layout_columns(layout: u32, h: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if h.len<16 or h[5]!=0 or h[4]>h.len: return RT_NONE
+  if layout<16 or layout>=h[4] or h[4]-layout<4: return RT_NONE
+  if h[layout]!=RT_LIST or rtLen(a: layout, h:)!=5: return RT_NONE
+  return rtColumnWords(rows: rtAt(a: layout, i: 1, h:), h:, edit dst:)
+
+// For callers of the route wire interface, settle directly into the same
+// four-word loan without encoding and reparsing a JSON result.
+@export_abi
+pub fn route_project_columns(src: Slice[u8], edit dst: Slice[u32], edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not rtInit(edit h:): return RT_NONE
+  let req=rtParse(src:, edit h:)
+  if h[5]!=0 or h[req]!=RT_MAP: return RT_NONE
+  let op=rtGet(a: req, key: b"op", h:)
+  let rects=rtIs(a: op, s: b"rects", h:)
+  if not rects and not rtIs(a: op, s: b"project", h:) and not rtIs(a: op, s: b"layout", h:): return RT_NONE
+  let result=rtRequest(req:, edit h:)
+  if h[5]!=0: return RT_NONE
+  if rects: return rtColumnWords(rows: result, h:, edit dst:)
+  return route_layout_columns(layout: result, h:, edit dst:)

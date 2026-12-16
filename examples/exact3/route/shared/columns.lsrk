@@ -1,0 +1,63 @@
+// Exact-route's ColumnRect. Keep the provider order, including hidden panes.
+// The engine owns the lifetime of the current geometry and Back prediction.
+pub record ColumnRect:
+  column: u8
+  x_px: u32
+  width_px: u32
+  visible: bool
+
+// One retained scene owns the two occupied prefixes described here.
+// A missing range is distinct from a present, empty half-open range.
+pub record RouteScene:
+  columns: u32
+  ranged: bool
+  first: u32
+  end: u32
+  popped: u32
+
+// The engine and hybrid entry codec use four words per settled row.
+pub fn route_column_read(words: Slice[u32], index: u32, edit row: ColumnRect) -> bool:
+  facets no_gc, fuel
+  if index>=words.len/4: return false
+  let i=index*4
+  if words[i]>255 or words[i+3]>1: return false
+  row.column=as_u8(words[i])
+  row.x_px=words[i+1]
+  row.width_px=words[i+2]
+  row.visible=words[i+3]!=0
+  return true
+
+pub fn route_column_write(row: ColumnRect, index: u32, edit words: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if index>=words.len/4: return false
+  let i=index*4
+  words[i]=as_u32(row.column)
+  words[i+1]=row.x_px
+  words[i+2]=row.width_px
+  words[i+3]=0
+  if row.visible: words[i+3]=1
+  return true
+
+// Validate both destinations and every source row before changing a
+// previously retained scene. Back IDs retain all 64 bits and their order.
+pub fn route_scene_retain(words: Slice[u32], ranged: bool, first, end: u32, popped: Slice[u64], edit scene: RouteScene, edit columns: Slice[u32], edit visits: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  if words.len%4!=0 or words.len>columns.len or popped.len>visits.len: return false
+  var row=ColumnRect(column: 0, x_px: 0, width_px: 0, visible: false)
+  for i in 0..<words.len/4:
+    if not route_column_read(words:, index: i, edit row:): return false
+  for i in 0..<words.len:
+    columns[i]=words[i]
+  for i in 0..<popped.len:
+    visits[i]=popped[i]
+  scene.columns=words.len/4
+  scene.ranged=ranged
+  scene.first=first
+  scene.end=end
+  scene.popped=popped.len
+  return true
+
+pub fn route_scene_selected(scene: RouteScene, order: u32, fallback: bool) -> bool:
+  facets no_gc
+  if not scene.ranged: return fallback
+  return order>=scene.first and order<scene.end
