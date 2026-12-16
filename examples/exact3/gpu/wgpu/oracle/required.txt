@@ -51,6 +51,7 @@ wg_next
 wg_open
 wg_pending
 wg_picture
+wg_pipelines
 wg_pitch
 wg_position
 wg_pre_poll

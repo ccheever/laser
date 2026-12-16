@@ -305,6 +305,23 @@ fn generated_span(mut x: u64, i: u32) {
         want,
         "batch {tags:?} {at}"
     );
+    let mut jobs=[crate::k::WgPipeline::default();24];
+    let n=crate::k::wg_pipelines(tags,&mut jobs).unwrap();
+    assert!(jobs[..n as usize].iter().map(|row|row.command as usize)
+        .eq(tags.iter().enumerate().filter_map(|(i,&t)|(t==8).then_some(i))), "pipeline jobs {tags:?}");
+    let available=(x%10) as u32;
+    let workers=crate::k::wg_workers(n,available,false).unwrap();
+    if n>1 {
+        assert_eq!(workers,available.clamp(2,6).min(n));
+        let width=crate::k::wg_chunk(n,workers).unwrap();
+        let mut first=0;
+        for chunk in jobs[..n as usize].chunks(n.div_ceil(workers) as usize) {
+            let end=crate::k::wg_worker_end(n,first,width).unwrap();
+            assert_eq!(end-first,chunk.len() as u32,"worker partition {tags:?}");
+            first=end;
+        }
+        assert_eq!(first,n);
+    }
     let limit = (x % 12) as u32;
     let mut original=OriginalQueries {capacity:limit, passes:vec![], overflow:vec![]};
     let mut rows=[crate::k::WgPass::default();24];

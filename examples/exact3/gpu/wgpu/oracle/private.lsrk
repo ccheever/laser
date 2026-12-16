@@ -570,3 +570,13 @@ pub fn test_wg_frame_slots() -> bool:
 	if wg_next(edit session: s.as_mut_slice(), ids: rows.as_slice(), reverse: false)!=0 or s[10]!=2 or s[3]!=2: return false
 	if wg_next(edit session: s.as_mut_slice(), ids: rows.as_slice(), reverse: false)!=1 or s[10]!=1 or s[3]!=1: return false
 	return wg_next(edit session: s.as_mut_slice(), ids: rows.as_slice(), reverse: false)==2 and s[10]==0 and s[3]==99
+
+pub fn test_wg_pipeline_jobs() -> bool:
+	var rows: FixedArray[WgPipeline,5]=fixed_new()
+	if wg_pipelines(tags: b"\x07\x08\x09\x08\x08", edit rows: rows.as_mut_slice())!=3: return false
+	if rows[0].command!=1 or rows[1].command!=3 or rows[2].command!=4: return false
+	if wg_pipelines(tags: b"", edit rows: rows.as_mut_slice())!=0: return false
+	if wg_pipelines(tags: b"\x08\x08\x08\x08\x08", edit rows: rows.as_mut_slice())!=5: return false
+	if wg_worker_end(total: 7, first: 7, width: 1)!=7: return false
+	if wg_worker_end(total: 7, first: 3, width: 3)!=6 or wg_worker_end(total: 7, first: 6, width: 3)!=7: return false
+	return wg_worker_end(total: 4294967295, first: 4294967294, width: 2)==4294967295
