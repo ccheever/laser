@@ -1,0 +1,11 @@
+vendor/data/text.lsrk
+vendor/data/codec.lsrk
+ring.lsrk
+handoff.lsrk
+heard.lsrk
+device.lsrk
+system.lsrk
+private.lsrk
+launch.lsrk
+session.lsrk
+worker.lsrk

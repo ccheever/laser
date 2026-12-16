@@ -97,8 +97,8 @@ fn main() {
         }
         let want = reference::agent_manifest(&plan).unwrap();
         let got = adapted::agent_manifest(&plan);
-        if mode == "agent_manifest" && got != Ok(want.clone()) {
-            println!("mismatch agent_manifest");
+        if matches!(mode.as_str(), "agent_manifest" | "skip_commit" | "replace_commit" | "replace_tool") && got != Ok(want.clone()) {
+            println!("mismatch {mode}");
             std::process::exit(7);
         }
         assert_eq!(got.unwrap(), want);

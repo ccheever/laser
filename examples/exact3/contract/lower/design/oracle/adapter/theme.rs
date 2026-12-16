@@ -127,3 +127,14 @@ fn token_span_in(
         _ => unreachable!(),
     }
 }
+
+pub(crate) fn inline_design(theme: &contract_syntax::ThemeDecl) -> forma::Design {
+    let input=design_doc::Input::project(None,Some(theme));
+    let (rows,css)=input.read();
+    let tokens=rows[4..].chunks_exact(4).map(|r|{
+        let at=|value|forma::At{value,line:r[0],col:1};
+        let value=String::from_utf8(css[r[2] as usize..r[3] as usize].to_vec()).unwrap();
+        forma::Token{name:at(input.name(r[1])),kind:None,value:at(value),whens:vec![],meta:vec![]}
+    }).collect();
+    forma::Design{name:"app".into(),tokens,..Default::default()}
+}

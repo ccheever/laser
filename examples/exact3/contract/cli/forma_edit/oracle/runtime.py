@@ -53,7 +53,7 @@ fn fe_runtime() {
         status,changed,used=run(name)
         assert name not in used
         controls[name]='test failed' if status else 'answer changed' if answers!=changed else 'unchanged'
-        if name.startswith('cli_fe_'):
+        if name.startswith(('cli_fe_', 'cli_history_', 'cli_revert_', 'cli_param_')) or name in ('cli_line_of','cli_splice'):
             status,changed,used=run('',name)
             assert name in used
             controls['replace '+name]='test failed' if status else 'answer changed' if answers!=changed else 'unchanged'

@@ -1,0 +1,48 @@
+// The caller lends one packet. Each request batch runs synchronously
+// against one descriptor, before a pass can reach the encoder.
+// Clock sampling uses two independent, initialized output words.
+@export_abi
+pub fn gm_clock_request(edit packet: Slice[u64]) -> u32:
+	requires packet.len>=3
+	packet[0]=1
+	packet[1]=0
+	packet[2]=0
+	return 3
+
+// Pairs of selector and argument. Create the descriptor, bind this set,
+// select shared storage, set the sample count, then allocate.
+@export_abi
+pub fn gm_buffer_requests(edit packet: Slice[u64], samples: u64) -> u32:
+	requires packet.len>=10
+	packet[0]=2
+	packet[1]=0
+	packet[2]=3
+	packet[3]=1
+	packet[4]=4
+	packet[5]=0
+	packet[6]=5
+	packet[7]=samples
+	packet[8]=6
+	packet[9]=0
+	return 10
+
+// Slot zero samples the start of vertex and end of fragment only.
+// The SDK supplies the native no-sample value at the call boundary.
+@export_abi
+pub fn gm_pass_requests(edit packet: Slice[u64], start, end, disabled: u64) -> u32:
+	requires packet.len>=14
+	packet[0]=7
+	packet[1]=0
+	packet[2]=8
+	packet[3]=0
+	packet[4]=9
+	packet[5]=1
+	packet[6]=10
+	packet[7]=start
+	packet[8]=11
+	packet[9]=disabled
+	packet[10]=12
+	packet[11]=disabled
+	packet[12]=13
+	packet[13]=end
+	return 14

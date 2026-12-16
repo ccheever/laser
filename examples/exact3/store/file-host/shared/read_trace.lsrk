@@ -1,0 +1,34 @@
+from "types.lsrk" import FhExtent, FhCounters
+
+pub record AdviceCall:
+	count: u32
+	total: u64
+
+// Record the entire offered set even when individual holds fail.
+pub fn advice_record(edit calls: Arena[AdviceCall], offered: Slice[u64]) -> bool:
+	facets fuel
+	var total: u64=0
+	for i in 0..<offered.len:
+		total=total+%offered[i]
+	return calls.push(AdviceCall(count: offered.len,total:))
+
+pub fn trace_read(edit rows: Arena[FhExtent], edit counters: FhCounters, recording: bool, advisory: bool, file: u32, at: u64, bytes: u64) -> bool:
+	var tag: u32=0
+	if advisory: tag=1
+	if recording:
+		if not rows.push(FhExtent(values: tag,file:,at:,bytes:)): return false
+	if advisory:
+		counters.advised=counters.advised+%1
+	else:
+		counters.read_calls=counters.read_calls+%1
+		counters.read_bytes=counters.read_bytes+%bytes
+	return true
+
+pub fn io_empty(descriptors: u64) -> FhCounters:
+	return FhCounters(read_calls: 0,read_bytes: 0,advised: 0,write_calls: 0,write_bytes: 0,idle_log_bytes: 0,fill_log_bytes: 0,run_allocations: 0,run_allocated_bytes: 0,sync_calls: 0,renames: 0,directory_syncs: 0,unlinks: 0,maintenance_slices: 0,run_opens: 0,reopens: 0,closes: 0,call_closes: 0,most_call_files: 0,most_descriptors: descriptors)
+
+pub fn io_take(edit counters: FhCounters, descriptors: u64, slices: u64) -> FhCounters:
+	var snapshot=counters
+	counters=io_empty(descriptors:)
+	snapshot.maintenance_slices=slices
+	return snapshot

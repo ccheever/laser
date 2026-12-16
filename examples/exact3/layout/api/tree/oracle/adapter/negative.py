@@ -36,6 +36,23 @@ def check_calls(src):
     ffi=(out/"tree.rs").read_text()
     patched,n=re.subn(r"pub fn (la_\w+)\([^\n]*?\) -> Result<[^\n]+?\{",hook,ffi)
     assert n>0
+    # Keep successful calls intact and corrupt one returned journal field.
+    # This catches a host that ignores the answer and replays its own copy.
+    replacements={
+        "la_tree_capture_hold":"dst[10]^=8",
+        "la_tree_restore_ticket":"m[24+56*index as usize+11]^=1",
+        "la_tree_remove_save":"h[5]^=8",
+        "la_tree_remove_save.ordinal":"if parent!=0 {h[4]^=1}",
+        "la_tree_remove_child":"if restore {child[2]^=8}",
+        "la_tree_remove_finish":"if restore {m[24+56*(h[2] as u32 as usize)+12]^=1}",
+    }
+    for symbol,change in replacements.items():
+        end=patched.index("    Ok(out_ret)",patched.index("pub fn "+symbol.split(".")[0]+"("))
+        patched=patched[:end]+f'''    if out_ret && std::env::var("LA_TREE_REPLACE").as_deref()==Ok("{symbol}") {{
+        eprintln!("replaced {symbol}");
+        {change};
+    }}
+'''+patched[end:]
     patched+="\nstd::thread_local! {pub static WITNESS:std::cell::Cell<Option<(&'static str,&'static str)>>=std::cell::Cell::new(None); }\n"
     (probe/"hook.rs").write_text(patched)
     run("rustc","--edition=2024","--crate-type=rlib","--crate-name=tree_k",
@@ -106,6 +123,19 @@ def check_calls(src):
     assert contents(expected) and contents(actual)==contents(expected),(contents(actual),contents(expected))
     evidence["contents"]=contents(actual)
     assert actual==expected
+    journal=[s for s in actual.splitlines() if s.startswith("journal ")]
+    assert len(journal)==12
+    evidence["journal"]=journal
+    refused=[]
+    for symbol in replacements:
+        reply=subprocess.run(["./calls"],cwd=probe,env={**os.environ,"LA_TREE_REPLACE":symbol},
+                             capture_output=True,text=True,timeout=30)
+        evidence["commands"].append("LA_TREE_REPLACE="+symbol+" ./calls")
+        assert "replaced "+symbol in reply.stderr,symbol
+        assert reply.returncode!=0 or reply.stdout!=expected,("accepted corrupt K answer",symbol)
+        refused.append(symbol)
+    evidence["replaced_answers_refused"]=refused
+    print("Journal replacements refused",len(refused),flush=True)
     panics={}
     for case_name in ["stale-read","stale-write","anonymous-write","cycle","index","cycle-index","stale-index","local-cycle","local-index","index-wide"]:
         answers=[]

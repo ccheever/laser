@@ -13,7 +13,7 @@ def definitions(src, names):
 
 
 def closure(program):
-    files = [('types',['WebSpan','WebCensusEmission','WebRequest','WebCompletion','WebProgress']), ('text',['base_scalar','base_validate','base_compare','base_find']),
+    files = [('types',['WebSpan','WebDiagnostic','WebCensusEmission','WebRequest','WebCompletion','WebProgress']), ('text',['base_scalar','base_validate','base_compare','base_find']),
              ('number',['base_digits','base_integer'])]
     parts = []
     for stem,names in files:
@@ -23,8 +23,9 @@ def closure(program):
         from stage import facts_path
         parts.append(facts_path())
     if 'web_records_path(' in program:
-        parts.extend(definitions(Path('../records/vendor/diag/text.lsrk').read_text(),['dg_utf']))
-        parts.append(Path('../records/names.lsrk').read_text())
+        from stage import records_source, records_roots
+        parts.append(records_source(records_roots(program),False))
+    program = program.split('// Thin bridge for the Exact3 diagnostic crate.')[0]
     return '\n'.join(parts)+'\n'+re.sub(r'^from .+? import .+$','',program,flags=re.M)
 
 

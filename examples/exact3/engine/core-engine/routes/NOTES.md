@@ -2,30 +2,40 @@
 
 ## For the lead
 
-The aggregate at e8e8008207 stops on the input group's local_drag.rs.
-The fixed oracle/inventory.tsv gives it kind src and input/coverage.csv
-gives it kind test. Please reconcile those labels with input. The six
-routes rows pass inventory.aggregate in isolation. Each of the six
-fixed inventory counts includes one more line than the brief's newline
-count, which the lead's aggregate explicitly accepts.
+CeRoutesVisit, CeEntries, CeRouteFence and CeSpan now come from types.lsrk.
+The route owner imports shared/visit_store.lsrk. Remove any staging of
+routes/rows.lsrk. The scene now receives its Rows<Entry> at its own two
+construction sites. There is no pushed set. After installing all group
+transforms in the combined scratch engine, run the routes installer's
+route_consumers(src) once on the scratch src directory. It changes the
+consumer arguments and scene conversions for publication, structure,
+native and publish. State's joined entry loop uses
+self.entries.rows.iter() through that hook. The isolated state reader
+uses VisitRows::get.
 
-Please publish the CeRoutesVisit declaration in rows.lsrk verbatim for
-the publisher, state and routes groups. CeEntries.rows should address
-the occupied slice and CeEntries.inspector the seven control words
-documented in visits.lsrk. The origin field indexes the one-based URL
-loan in tab order. Publication needs to accept those rows and URL spans
-directly, including pushed, to retire Rows<Entry> and BTreeSet snapshots.
-For the shared back_fences queue please declare CeRouteFence with
-sequence: u64, present: u64 and visit: u64 in that order. The current
-local representation is a slice of triples. Keep the existing shared
-descriptors. Assemble join.list after state and windows. Strip import
-lines when joining. packet.lsrk and spelling.lsrk belong to the
-provider archive only.
-The standalone check extracts the same helpers from byte copies.
-Keep CeRoutesFlight and CeRoutesSlot private to this group. The adapter
-imports their generated bindings and public CeRoutesVisit. Group joins
-supply ce_state_geometry, ce_broadcast_auth_fence_if_attached and
-base_integer once.
+TurnLog.turns is accessed by lib.rs::record_with_arrival, never by
+routing.rs. The route calls record with a Cause, Verdict and writes.
+Please bind ce_turn_append there when the engine can lend an API Turn
+handle. CeTurnStore manages opaque u32 handles and has no constructor
+for a Turn from a routing cause. A separate routing log would duplicate
+the engine's turn and break its numbering. The shared fence queue is
+still passed by state and origin as (sequence, Option<visit>) pairs.
+The routing operation now uses ce_fence_store and ce_fence_read.
+
+DialogState uses a dedicated CeCommandFlight and keeps an active bit
+for a bound empty revision. The host supplies the presented node list
+through set_presented_dialogs. The only projected reads in dialogs.rs
+are visit and outlet observations from view.last.tables.sides.entries.
+The adapter owns no Projection.native table. shared/epochs.lsrk checks
+a CeProjectionLoan in the publication owner's arena. To consume that
+loan here please expose an active entry lookup by visit returning
+presence, node and outlet together with the generation-matched
+NodeNumbers loan. A native_tables handle alone cannot supply those
+three values. Keep the externally presented dialog list separate.
+
+The combined join at 03cc742837 reports CeProjection declared in
+types.lsrk and snapshot/mount.lsrk. Please coordinate a rename for
+the snapshot owner. The merged inventory now accepts local_drag.rs.
 
 ## Binding the group
 
@@ -38,7 +48,7 @@ and location.rs in distinct modules. The two providers are built by
 oracle/providers.py. The engine entry points do not require a separate
 copy of a shared record.
 
-The group installer resets three scratch files and the scratch manifest
+The group installer resets the scratch modules it adapts and the scratch manifest
 and lockfile. Use it only on a fresh isolated copy. For a combined
 engine call the individual covered, routing and dialogs transforms from
 oracle/adapter/install.py on their corresponding modules. Provide the

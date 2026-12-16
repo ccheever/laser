@@ -80,7 +80,7 @@ pub fn row(p:&Plan,r:&ResourcesRow,offset:usize)->Result<(Vec<u32>,String),Strin
     let (mut data,mut text)=admit(p,r);
     let bake=p.facts.viewport_bake.get(&r.name.0);
     if let Some((v,_))=bake {text.push_str(&crate::resource::sources::value(v)?);}
-    data.extend([offset.try_into().unwrap(),bake.is_some() as u32,bake.map_or(0,|v|v.1 as u32),len(&text),r.gate.len]);
+    data.extend([offset as u32,bake.is_some() as u32,bake.map_or(0,|v|v.1 as u32),len(&text),r.gate.len]);
     for id in r.gate.iter() {
         text.push_str(&crate::resource::expr(p,p.arg(id).expr)?);
         data.push(len(&text));

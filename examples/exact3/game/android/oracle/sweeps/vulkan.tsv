@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+vulkan.lsrk	2	3	1024	1025	refused	1	const ga_base_caps: u32=1024
+vulkan.lsrk	7	2	|	&	refused	1	return ga_base_caps|(supported&(1|8|ga_optional_caps|64|128))
+vulkan.lsrk	7	2	|	&	refused	1	return ga_base_caps|(supported&(1|8|ga_optional_caps|64|128))
+vulkan.lsrk	7	2	|	&	refused	1	return ga_base_caps|(supported&(1|8|ga_optional_caps|64|128))
+vulkan.lsrk	7	2	|	&	refused	1	return ga_base_caps|(supported&(1|8|ga_optional_caps|64|128))
+vulkan.lsrk	7	2	|	&	refused	1	return ga_base_caps|(supported&(1|8|ga_optional_caps|64|128))
+vulkan.lsrk	7	2	&	|	refused	1	return ga_base_caps|(supported&(1|8|ga_optional_caps|64|128))
+vulkan.lsrk	7	3	128	129	SURVIVED	1	return ga_base_caps|(supported&(1|8|ga_optional_caps|64|128))
+vulkan.lsrk	7	3	1	2	refused	2	return ga_base_caps|(supported&(1|8|ga_optional_caps|64|128))
+vulkan.lsrk	13	1	not attached	false	refused	1	if not attached: return 0
+vulkan.lsrk	13	1	not attached	true	refused	1	if not attached: return 0
+vulkan.lsrk	13	1	not	(removed)	refused	1	if not attached: return 0
+vulkan.lsrk	14	1	request==0	true	refused	1	if request==0: return 3
+vulkan.lsrk	14	1	==	!=	refused	1	if request==0: return 3
+vulkan.lsrk	14	1	request==0	false	refused	1	if request==0: return 3
+vulkan.lsrk	14	3	3	4	refused	2	if request==0: return 3
+vulkan.lsrk	15	1	request==4	true	refused	1	if request==4:
+vulkan.lsrk	15	1	==	!=	refused	1	if request==4:
+vulkan.lsrk	15	1	request==4	false	refused	1	if request==4:
+vulkan.lsrk	15	3	4	3	refused	1	if request==4:
+vulkan.lsrk	15	3	4	5	refused	1	if request==4:
+vulkan.lsrk	16	1	failed	false	refused	1	if failed: return 5
+vulkan.lsrk	16	1	failed	true	refused	1	if failed: return 5
+vulkan.lsrk	16	3	5	6	refused	1	if failed: return 5
+vulkan.lsrk	17	3	0	1	refused	1	return 0
+vulkan.lsrk	18	1	failed	true	refused	1	if failed: return 1
+vulkan.lsrk	18	1	failed	false	refused	1	if failed: return 1
+vulkan.lsrk	18	3	1	2	refused	1	if failed: return 1
+vulkan.lsrk	19	1	request==3	false	refused	1	if request==3: return 4
+vulkan.lsrk	19	1	request==3	true	refused	1	if request==3: return 4
+vulkan.lsrk	19	1	==	!=	refused	1	if request==3: return 4
+vulkan.lsrk	26	1	op==3	true	refused	1	if op==3: return false
+vulkan.lsrk	26	1	op==3	false	refused	1	if op==3: return false
+vulkan.lsrk	26	1	==	!=	refused	1	if op==3: return false
+vulkan.lsrk	26	1	false	true	refused	1	if op==3: return false
+vulkan.lsrk	27	1	op==0 and ok	false	refused	1	if op==0 and ok: return true
+vulkan.lsrk	27	1	op==0 and ok	true	refused	1	if op==0 and ok: return true
+vulkan.lsrk	27	1	and	or	refused	1	if op==0 and ok: return true
+vulkan.lsrk	27	1	true	false	refused	1	if op==0 and ok: return true
+vulkan.lsrk	27	1	==	!=	refused	1	if op==0 and ok: return true

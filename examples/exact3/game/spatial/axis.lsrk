@@ -1,0 +1,66 @@
+// Sorted coordinates for one axis of the occupied grid. The backing
+// loan can grow on request. All searches, counts and moves stay here.
+pub record SpaceBin:
+	key: i32
+	count: u32
+
+@export_abi
+pub fn game_space_axis(edit rows: Slice[SpaceBin], used: u32, key: i32, add: bool) -> u32:
+	facets no_gc
+	if used>rows.len: return 0xffffffff
+	var lo: u32=0
+	var hi=used
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[mid].key<key: lo=mid+1
+		else: hi=mid
+	if lo<used and rows[lo].key==key:
+		let old=rows[lo].count
+		if add:
+			if old==0xffffffff: return 0xffffffff
+			rows[lo]=SpaceBin(key:, count: old+1)
+			return used
+		if old>1:
+			rows[lo]=SpaceBin(key:, count: old-1)
+			return used
+		for j in lo+1..<used:
+			rows[j-1]=rows[j]
+		return used-1
+	if not add: return 0xffffffff
+	if used==rows.len: return 0xfffffffe
+	var i=used
+	while i>lo:
+		rows[i]=rows[i-1]
+		i-=1
+	rows[lo]=SpaceBin(key:, count: 1)
+	return used+1
+
+@export_abi
+pub fn game_space_same_axis(a: Slice[SpaceBin], b: Slice[SpaceBin]) -> bool:
+	facets no_gc
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i].key!=b[i].key or a[i].count!=b[i].count: return false
+	return true
+
+@export_abi
+pub fn game_space_axis_limits(x: Slice[SpaceBin], y: Slice[SpaceBin], z: Slice[SpaceBin]) -> SpaceCellSpan:
+	facets no_gc
+	let zero=SpaceGridKey(x: 0, y: 0, z: 0)
+	if x.len==0 or y.len==0 or z.len==0: return SpaceCellSpan(lo: zero, hi: zero, ok: 0)
+	let lo=SpaceGridKey(x: x[0].key, y: y[0].key, z: z[0].key)
+	let hi=SpaceGridKey(x: x[x.len-1].key, y: y[y.len-1].key, z: z[z.len-1].key)
+	return SpaceCellSpan(lo:, hi:, ok: 1)
+
+// A move in a run updates either the single slot or a spread slot.
+// Every admitted grid coordinate lies within +/-262144, so the ordinal
+// fits in u64. A stale span cannot select a different live slot.
+@export_abi
+pub fn game_space_relocate(edit spots: Slice[u32], key, lo, hi: SpaceGridKey, at, place: u32, spread, forget: bool) -> u64:
+	facets no_gc
+	if forget: return as_u64(at)
+	if not spread: return as_u64(place)
+	let pos=game_space_ordinal(key:, lo:, hi:)
+	if pos>=as_u64(spots.len): return 0x100000000
+	spots[as_u32(pos)]=place
+	return as_u64(at)

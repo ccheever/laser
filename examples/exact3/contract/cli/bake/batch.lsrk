@@ -1,7 +1,7 @@
 // Each projection builds a fresh tree with one creation per view.
 // Children and roots come from the committed graph. The typed payloads
-// remain in the caller's loan, keyed by operation ordinal.
-fn cli_batch_write(tree: KsTreeBatch, nodes: Slice[u64], edges, roots: Slice[u32], actions: Slice[u64], edit d: Slice[u8]) -> i64:
+// remain in the caller's loan, keyed by a dense payload ID.
+fn cli_batch_write(tree: KsTreeBatch, nodes: Slice[u64], edges, roots: Slice[u32], actions: Slice[u64], ops: Slice[u32], edit d: Slice[u8]) -> i64:
 	facets fuel
 	if tree.status!=0:
 		if tree.status!=6 and tree.status!=7: return -2
@@ -36,7 +36,9 @@ fn cli_batch_write(tree: KsTreeBatch, nodes: Slice[u64], edges, roots: Slice[u32
 		if code==3 or code==4:
 			let slot=as_u32(action)
 			if slot>=tree.nodes: return -2
-			p=pa_word(edit d:,p:,v: i)
+			if i>=ops.len/8: return -2
+			let handle=ops[8*i+code+1]
+			p=pa_word(edit d:,p:,v: handle)
 			p=pa_word(edit d:,p:,v: as_u32(nodes[2*slot]))
 	if p==PA_FULL: return -1
 	return as_i64(p)
@@ -52,11 +54,15 @@ pub fn cli_bake_batch(s: Slice[u8], edit d: Slice[u8], edit ops: Slice[u32], edi
 	if count>kids.len or n>actions.len: return -2
 	for i in 0..<count:
 		kids[i]=s.read_u32_le(start+4*i)
+	var items: Arena[KsStyleOp]=arena_new(0)
+	var batch: CliStyleBatch=cli_ops_begin(items:,children: count)
 	for i in 0..<n:
 		let p=4+32*i
 		let op=KsStyleOp(tag: s.read_u32_le(p),id: s.read_u32_le(p+4),kind: s.read_u32_le(p+8),prop: s.read_u32_le(p+12),value: s.read_u32_le(p+16),patch: s.read_u32_le(p+20),first: s.read_u32_le(p+24),count: s.read_u32_le(p+28))
-		if not ks_style_op_set(edit ops:,at: i,op:): return -2
+		if not cli_ops_push(edit items:,edit batch:,op:): return -2
+	let length=cli_ops_write(items:,batch:,edit dst: ops)
+	if length<0: return length
 	var empty: FixedArray[u32,1]=fixed_new()
 	var prior: FixedArray[u64,1]=fixed_new()
-	let tree=ks_style_tree_apply(before: ks_style_tree_new(),oldNodes: prior.as_slice(),oldEdges: empty.as_slice(),oldRoots: empty.as_slice(),ops: ops.take(8*n),children: kids.take(count),edit nodes:,edit index:,edit edges:,edit roots:,edit actions:)
-	return cli_batch_write(tree:,nodes:,edges:,roots:,actions: actions.take(n),edit d:)
+	let tree=ks_style_tree_apply(before: ks_style_tree_new(),oldNodes: prior.as_slice(),oldEdges: empty.as_slice(),oldRoots: empty.as_slice(),ops: ops.take(as_u32(length)),children: kids.take(count),edit nodes:,edit index:,edit edges:,edit roots:,edit actions:)
+	return cli_batch_write(tree:,nodes:,edges:,roots:,actions: actions.take(n),ops: ops.take(as_u32(length)),edit d:)
