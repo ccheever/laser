@@ -58,3 +58,8 @@ fn test_te_script_limits() -> bool:
 	if te_pack_safe(flags: flags.as_slice(), n: 64, clusters: 63, edit words: words.as_mut_slice())!=4: return false
 	if te_pack_safe(flags: flags.as_slice(), n: 64, clusters: 64, edit words: words.as_mut_slice())!=1: return false
 	return te_bit_safe(words: words.as_slice(), idx: 63) and not te_bit_safe(words: words.as_slice(), idx: 64)
+
+fn te_check_advance(row: Slice[u8]) -> bool:
+	let a=as_i32(row.read_u32_le(0))
+	let b=as_i32(row.read_u32_le(4))
+	return f64_to_bits(te_inline_advance(decoration: a, margin: b))==row.read_u64_le(8)

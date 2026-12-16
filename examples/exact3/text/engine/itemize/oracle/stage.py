@@ -2,8 +2,8 @@ from pathlib import Path
 import re
 folder=Path(__file__).parent
 support=["vendor/tables/"+p+".lsrk" for p in ("gen_bidi","gen_lb","gen_script","gen_grapheme","trie","bidi","lb","script")]
-probes={"scripts":"itemize.rs","safe":"shaping.rs"}
-bypassed=["Script set intersection, bracket stack, commitment and unwind", "Fallback window selection and oversized grapheme refusal", "Joining and hidden characters, safe bit storage and line cache decision"]
+probes={"advance":"itemize.rs","scripts":"itemize.rs","safe":"shaping.rs"}
+bypassed=["Inline edge advance","Script set intersection, bracket stack, commitment and unwind", "Fallback window selection and oversized grapheme refusal", "Joining and hidden characters, safe bit storage and line cache decision"]
 mutations=[]
 def observe(engine):
     # Extract the exact expression in fallback_runs for small boundary fixtures.
@@ -20,6 +20,7 @@ def stage(engine):
     adapter=folder/"adapter"
     p=engine/"itemize.rs"
     s=p.read_text()
+    s=s.replace("self.decoration.to_f64() + self.margin.to_f64()", "engine_k::te_inline_advance(self.decoration.raw(),self.margin.raw()).unwrap()")
     tags=re.findall(r'^const TT_SC_(\w+): u32=(\d+)',(folder.parents[1]/"vendor/tables/gen_script.lsrk").read_text(),re.M)
     assert [int(i) for _,i in tags]==list(range(179))
     values=", ".join("Script::"+name for name,i in tags)
@@ -43,6 +44,7 @@ pub fn hidden(c:char)->bool{engine_k::te_hidden(c as u32).unwrap()}
 """+s[s.index("            // Keep the ordinary edge",i):])
 
 mutations=[
+    ("advance","i32_to_f64(decoration)+","i32_to_f64(decoration)-"),
     ("commit","q[2]=end_byte","q[2]=i"),
     ("bracket","if k<q[1]: replacement","if k>q[1]: replacement"),
     ("joint","if allowed[b]==s:","if allowed[b]!=s:"),

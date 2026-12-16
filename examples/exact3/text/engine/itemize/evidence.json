@@ -1,10 +1,10 @@
 {
   "ok": true,
   "group": "itemize",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
       "lean": {
@@ -17,7 +17,7 @@
           "residual": 178
         }
       },
-      "wasm": 14,
+      "wasm": 15,
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
@@ -31,26 +31,28 @@
       "commands": [
         "rustc --version",
         "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
-        "$LASER test cases.lsrk --target=native64 --json",
-        "$LASER test commit.lsrk --target=native64 --json",
-        "$LASER test bracket.lsrk --target=native64 --json",
-        "$LASER test joint.lsrk --target=native64 --json",
-        "$LASER test unwind.lsrk --target=native64 --json",
-        "$LASER test page.lsrk --target=native64 --json",
-        "$LASER test cell_limit.lsrk --target=native64 --json",
-        "$LASER test scalar_limit.lsrk --target=native64 --json",
-        "$LASER test bound.lsrk --target=native64 --json",
-        "$LASER test next.lsrk --target=native64 --json",
-        "$LASER test join.lsrk --target=native64 --json",
-        "$LASER test hidden.lsrk --target=native64 --json",
-        "$LASER test safe.lsrk --target=native64 --json",
-        "$LASER test inline.lsrk --target=native64 --json",
-        "$LASER test capacity.lsrk --target=native64 --json",
-        "$LASER test cache.lsrk --target=native64 --json",
-        "$LASER test whole.lsrk --target=native64 --json"
+        "$LASER test cases.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test advance.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test commit.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test bracket.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test joint.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test unwind.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test page.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test cell_limit.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test scalar_limit.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test bound.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test next.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test join.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test hidden.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test safe.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test inline.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test capacity.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test cache.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test whole.lsrk --target=native64 --native-timeout-ms 3600000 --json"
       ],
-      "passed_per_arm": 14,
+      "passed_per_arm": 15,
       "mutations_refused": {
+        "advance": 1,
         "commit": 7,
         "bracket": 7,
         "joint": 7,
@@ -69,10 +71,12 @@
         "whole": 1
       },
       "vectors": {
+        "advance": 25,
         "scripts": 153,
         "safe": 248
       },
       "sha256": {
+        "advance": "a71a2975fe0106cd222be03c368d9255d4c159146b8ff964fb148671b109a966",
         "scripts": "c7a65a6bf121b4e418631160b19aa97c1db81a089b957ec1c91079afce3aa43c",
         "safe": "4b2ddd4f4ba05a4d40288df52df6d8842408cd10806d4b2e1e180ed0c7707743"
       }
@@ -86,6 +90,7 @@
         "successful": [
           "te_bit_safe",
           "te_hidden",
+          "te_inline_advance",
           "te_joining",
           "te_line_source",
           "te_pack_safe",
@@ -96,6 +101,7 @@
         "missing_return_refused": [
           "te_bit_safe",
           "te_hidden",
+          "te_inline_advance",
           "te_joining",
           "te_line_source",
           "te_pack_safe",
@@ -126,6 +132,7 @@
         }
       },
       "bypassed": [
+        "Inline edge advance",
         "Script set intersection, bracket stack, commitment and unwind",
         "Fallback window selection and oversized grapheme refusal",
         "Joining and hidden characters, safe bit storage and line cache decision"

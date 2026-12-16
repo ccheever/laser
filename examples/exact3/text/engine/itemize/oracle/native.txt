@@ -6,3 +6,4 @@ te_pack_safe
 te_script_finish
 te_script_step
 te_window
+te_inline_advance

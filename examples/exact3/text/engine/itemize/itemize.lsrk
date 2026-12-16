@@ -1,0 +1,4 @@
+// Both terms are exactly representable even when their sum exceeds i32.
+@export_abi
+pub fn te_inline_advance(decoration, margin: i32) -> f64:
+	return (i32_to_f64(decoration)+i32_to_f64(margin))*0.015625
