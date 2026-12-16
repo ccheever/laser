@@ -2640,3 +2640,23 @@ all three native arms and Wasm with 49/77 approvals per release build.
 A fresh sweep refused all 60 edits to columnkind.lsrk with no timeouts.
 The unmodified Store source retains its owner's mutation responsibility.
 The waiting paths remain partial until their consumers use the provider.
+
+### Group joins at b7a761e2b9 and 8217539344
+
+The 268-source production join at b7a761e2b9 passed both targets
+with 8,540/15,625 checks approved per target and 881 Wasm exports.
+Its 38 shared clients passed 123 tests on all three native arms and
+on Wasm. This check built without the Rust checkout.
+
+The isolated Views adapter at 8217539344 failed with LSR0102
+on GsPresentWork and gd_describe. Its standalone projection now
+omits the meter and argument wire providers that require additional
+dependencies. The original Views adapter then built with 3,663/6,798
+approvals on native64. World selects both explicitly and the generated
+World shared source is byte-identical to the one at b7a761e2b9.
+
+Content's isolated checkpoint replay still combines History's selected
+providers with a second copy of shared code. The resulting duplicate
+GcLookBuffer and missing Data helper failures are recorded in
+LEAD-NOTES.md. Removing the extra copy in scratch passes 3/3 tests
+on all three native arms. This result is diagnostic only.

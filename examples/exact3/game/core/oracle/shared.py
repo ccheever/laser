@@ -56,5 +56,16 @@ def with_meter(world_types):
     return world_types.replace(original, '\n' * original.count('\n'), 1)
 
 
-def joined():
-    return ''.join(internal(directory / name) for name in (directory / 'join').read_text().splitlines())
+def joined(*, meter=False, wire=False):
+    """Project shared sources into a standalone group with the given dependencies.
+
+    The default group has Store's original GsPresentWork and no History
+    diagnostic helpers. The root join reads the full manifest separately.
+    """
+    excluded = set()
+    if not meter:
+        excluded.add('meter.lsrk')
+    if not wire:
+        excluded.add('argwire.lsrk')
+    return ''.join(internal(directory / name) for name in (directory / 'join').read_text().splitlines()
+                   if name not in excluded)

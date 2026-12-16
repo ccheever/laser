@@ -2735,3 +2735,27 @@ incomplete run. At the pinned revision the observed release difference
 from a clean run is cow_paging_020::column_copy_stats_and_audit
 in the suite on both sides, with 0 observed and 16 expected. The
 debug execution must still check the copy counts.
+
+## Standalone checks after adding shared providers
+
+### Content
+
+I reproduced the checkpoint replay failure at 8217539344 with the
+checked-in vectors. content/oracle/history.py replay produces
+`open.lsrk: [LSR0102] duplicate type GcLookBuffer` and duplicate
+GcLookPool, followed by unresolved gd_fnv1a and gd_shape_encode.
+History's production() already selects the required shared declarations.
+Remove the extra joined() concatenation on the line appending roots.lsrk
+and oracle/origins.lsrk and its unused import. In a scratch copy that
+single change passes all three tests on all three native arms. Keep
+the three loaded cases and their originals in the check.
+
+### Views and World
+
+Views' combined provider contained two GsPresentWork declarations and
+a call to gd_describe without its History body. The lead's standalone
+joined() now includes the meter and argument wire operations only when
+the caller supplies their dependencies. Views can keep calling joined()
+with the original World type file. World already uses with_meter and
+wire_helpers and selects both explicitly. The root production build
+continues to include both providers and to require one definition each.
