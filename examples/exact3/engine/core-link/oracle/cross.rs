@@ -35,6 +35,11 @@ fn main() {
     };
     let empty = &exact_plan::Plan::default();
     pair!(
+        "easing",
+        probes::ease_test(5, [0; 4]),
+        k::ease_test(5, [0; 4])
+    );
+    pair!(
         "padding_step",
         probes::padding_test(6, &[2, 1, 0, 0, 0, 40], false),
         k::padding_test(6, &[2, 1, 0, 0, 0, 40], false)

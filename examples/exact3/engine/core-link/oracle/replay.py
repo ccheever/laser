@@ -341,13 +341,20 @@ def case(row):
                 reply=int(not refuse)
         assert not arms
         step(reply,0 if ok else 3)
+    elif op=='easing':
+        tag,points,answer=args
+        lines+=['var p: FixedArray[u64,4]=fixed_new()','var dst: FixedArray[u32,4]=fixed_new()']
+        for i,v in enumerate(points): lines.append(f'p[{i}]={v}')
+        check(f'cl_easing(tag: {tag},points: p.as_slice(),edit dst: dst.as_mut_slice())',answer[0] if answer else 4294967295)
+        if answer and answer[0]==5:
+            for i,v in enumerate(answer[1:]): check(f'dst[{i}]',v)
     else: raise ValueError(op)
     return lines+['return true']
 
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'padding.lsrk':['padding'],'fetch_link.lsrk':['fetch_link'],'template_store.lsrk':['tracks'],'dimensions.lsrk':['dimension','table','font_eval'],'terminal.lsrk':['terminal'],'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports','box_lower'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'easing.lsrk':['easing'],'padding.lsrk':['padding'],'fetch_link.lsrk':['fetch_link'],'template_store.lsrk':['tracks'],'dimensions.lsrk':['dimension','table','font_eval'],'terminal.lsrk':['terminal'],'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports','box_lower'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev','dev_catalogue'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard','manifest'],'commands.lsrk':['command'],'paint_values.lsrk':['layers','blur']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         row=json.loads(line)

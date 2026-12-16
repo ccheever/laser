@@ -71,3 +71,4 @@ vendor/engine/core/fonts/literal.lsrk
 vendor/engine/core/fonts/value.lsrk
 fetch_link.lsrk
 padding.lsrk
+easing.lsrk

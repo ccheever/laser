@@ -57,6 +57,7 @@ def prepare(root,rust,work):
     pred=pred[:pred.index('fn dataset_has_unconditional_gesture')]+pred[pred.index('/// Whether `p` declares any non-'): ]
     (src/'predicates.rs').write_text(pred)
     paint=(base/'paint_values.rs').read_text()
+    paint=body(paint,'convert_easing',(adapter/'easing.rs').read_text())
     paint=body(paint,'foreground_blur_radius',"""
     let first=match filters.0.first(){Some(FilterFn::Blur(n))=>Some(n.to_bits()),_=>None};
     let result=crate::bridge::ffi::cl_blur(crate::bridge::size(filters.0.len()),first.is_some(),first.unwrap_or(0)).unwrap();

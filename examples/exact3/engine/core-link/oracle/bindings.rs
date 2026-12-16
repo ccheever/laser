@@ -18,6 +18,7 @@ impl Random {
     }
 }
 fn main() {
+    easing_checks(&mut Random(0xaa3328));
     padding_checks(&mut Random(0x47113));
     fetch_checks(&mut Random(0x16826));
     let mut challenged = 0;
@@ -263,4 +264,44 @@ fn padding_checks(random: &mut Random) {
         runs += 1;
     }
     println!("padding_programs={runs}");
+}
+
+fn easing_checks(random: &mut Random) {
+    let mut runs = 0;
+    let special = [
+        0.,
+        -0.,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+        f32::from_bits(1) as f64,
+        -(f32::from_bits(1) as f64),
+        1.,
+        1.00000001,
+        1.0000001,
+        -1.,
+        f64::MAX,
+    ];
+    for i in 0..1_000_000 {
+        let mut points = [0.5f64.to_bits(); 4];
+        if i < special.len() * 4 {
+            points[i % 4] = special[i / 4].to_bits();
+        } else {
+            for p in &mut points {
+                *p = if random.n(3) == 0 {
+                    special[random.n(special.len())].to_bits()
+                } else {
+                    random.n(usize::MAX) as u64
+                };
+            }
+        }
+        assert_eq!(
+            probes::ease_test(5, points),
+            k::ease_test(5, points),
+            "{points:x?}"
+        );
+        runs += 1;
+    }
+    println!("easings={runs}");
 }

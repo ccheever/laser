@@ -1,4 +1,36 @@
 fn main() {
+    let ease = |tag, points| {
+        println!(
+            "{}",
+            serde_json::json!(["easing", tag, points, probes::ease_test(tag, points)])
+        )
+    };
+    for tag in 0..8 {
+        ease(tag, [0; 4]);
+    }
+    for i in 0..4 {
+        for v in [
+            0.,
+            -0.,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NAN,
+            f64::from_bits(1),
+            f32::from_bits(1) as f64,
+            -(f32::from_bits(1) as f64),
+            1.,
+            1.00000001,
+            1.0000001,
+            -1.,
+            2.,
+            f32::MAX as f64,
+            f64::MAX,
+        ] {
+            let mut p = [0.2f64, 1.5, 0.9, -1.0];
+            p[i] = v;
+            ease(5, p.map(f64::to_bits));
+        }
+    }
     let mut sequences: Vec<Vec<u8>> = vec![
         vec![],
         vec![40],

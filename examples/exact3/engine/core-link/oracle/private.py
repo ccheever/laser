@@ -58,7 +58,9 @@ pub fn blur(v:&[Option<f32>])->Option<f32>{style::paint_values::probe_blur(v)}
         with (copy/(name+'.rs')).open('a') as f: print(src,file=f)
     fetch_probe(copy,mixed)
     with (copy/'lib.rs').open('a') as f: print('pub use style::padding_test;',file=f)
+    with (copy/'lib.rs').open('a') as f: print('pub use style::paint_values::ease_test;',file=f)
     from pathlib import Path
+    with (copy/'paint_values.rs').open('a') as f: print(Path(__file__).with_name('easing_probe.rs').read_text(),file=f)
     with (copy/'style.rs').open('a') as f: print(Path(__file__).with_name('padding_probe.rs').read_text(),file=f)
     with (copy/'style.rs').open('a') as f: print(Path(__file__).with_name('box_probe.rs').read_text(),file=f)
 
