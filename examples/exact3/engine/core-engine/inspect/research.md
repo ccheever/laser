@@ -51,16 +51,34 @@ and UTF-8 cases complement the real app captures.
 
 ## Runtime loans
 
-The K detail index supports arbitrary 64-bit turns and first-match
-lookups of old names. Insertion and forgetting move a suffix or a prefix
-in linear time. Rust owns the typed Detail values and strings parallel
-to the index. The scene read pushes ordered child keys in reverse with
-an explicit ancestor presence bit. A shared use with no actual node
-preserves the previous ancestor. The K exclusion reader selects the
-region verdict, derive visit and lexical depth. The Rust session still
-supplies mapped code, live regions and resolved nodes. The adapter retains
-the work list and typed strings. K orders and deduplicates reads via a
-permutation of a UTF-8 loan.
+History uses a sorted prefix of u64 turns and CeInspectEntry rows.
+Insertion shifts the suffix and eviction compacts both prefixes. A
+reusable one-based grant keeps each payload in place. The first span
+stores the optional refusal, followed by target, handler and old values.
+K validates the requested patch and computes the required byte length
+before changing retained cells. It preserves empty strings, masks only
+matched old values and returns the grants to release. Rust provides
+backing capacity and materializes an owned Detail for the borrowed public
+API. The native ABI cannot return that reference from a variable-length
+record. See repro/borrow.lsrk and the lead notes.
+
+The path pool keeps raw spelling and component equality separate.
+An existing path still succeeds at exact capacity. std::fs::read is a
+host operation. K checks the complete file's UTF-8 before determining a
+byte column. The mount visitor accepts an ordered child loan per reader
+request. The K cursor tracks stale keys, filtering, ancestry and work.
+The portable test driver invokes the original generic visitor over a
+generated reader as well as running the three application captures.
+
+The exclusion operation borrows CeActiveRegion from shared/views and
+ce_instruction from the lead's plan provider. oracle/providers.py selects
+the same definitions for the isolated build. The first pass validates
+each bytecode body. A malformed tail discards all reads from that body.
+A second pass follows the explicit derive stack with a seen set and the
+owner or caller's lexical depth. Each live frame holds a sorted set of
+name ranks. Shared names across the three plan tables resolve to a
+single rank. The first inactive arm stops the traversal. Rust still
+lends resolved component arguments, plan strings and the snapshot rows.
 
 ## Integrated inputs and suppliers
 
@@ -89,7 +107,11 @@ contains the string parts of the same JSON source, snapshot's identical
 quote helper and two cursor helpers from Contract locations. The latter
 are cli_loc_copy and cli_loc_raw, selected from encode and declarations
 to avoid importing the unrelated encoder. A single ABI shim exposes
-the private node count. The original table and digest modules validate
+the private node count. The updated Contract table also uses the exact
+CliDevelopmentLocation and CliDevelopmentTable declarations and the
+supplier's shared/development operations. Only the arena helpers lose
+public visibility in the flattened source. The check regenerates this
+excerpt for comparison. The original table and digest modules validate
 XST, reject bad envelopes, retain offset order and resolve extents.
 The scratch Contract overlay uses the supplier's existing typed mirror.
 No supplier file in its own group is edited. Plan observation supplies
@@ -99,13 +121,13 @@ of JSON quoting in the production graph.
 
 ## Faults and weak evidence
 
-The seven [raw sweeps](oracle/mutations/) contain 277 seeded changes.
-267 were refused, including compiler refusals and an error-loop mutant
-terminated by the replay time limit. There are ten equivalent changes
-in [mutation-survivors.tsv](mutation-survivors.tsv). Each sweep builds
-a small affected WebAssembly suite. The targeted checks in check.sh
-separately require test failures under laser test. No negative result
-is credited for a parser or linker failure there.
+The seven earlier sweeps at 3214567e rejected 267 of 277 faults.
+[The pin ledger](oracle/mutation-pins.tsv) records the source digest,
+compiler and measured totals. Their K source and replay vectors did
+not change. [The raw reports](oracle/mutations/) distinguish these from
+the new files. Each sweep builds its affected tests on WebAssembly.
+The targeted checks in check.sh require failed K tests and reject a
+compiler or link error as evidence of detection.
 
 Initial survivors exposed short raw epoch buffers, inconsistent closed
 session data, the optional maximum node ID, unrelated declaration fields,
@@ -129,7 +151,7 @@ scratch directory with just the affected providers and tests showed
 38 refusals. The two additional survivors are recorded in the ledger.
 The last complete sweep supplies the counts above.
 
-## Replay results
+## Untouched baseline
 
 At compiler 3214567e and Exact3 fa6a2bcc the joined inspection source
 has 1,174 Lean approvals and 702 residual sites per target. The optimized
@@ -144,7 +166,7 @@ canonical projection. It does not show that every constructor and edit
 mode runs in a real app. The combined engine including all landed groups
 also passed laser check with zero diagnostics.
 
-The separate K-only invocation with a nonexistent RUST_TREE replayed
+The earlier separate K-only invocation with a nonexistent RUST_TREE replayed
 the same 405 tests per arm and rejected all 13 targeted mutants. It
 used the committed sources and vectors. The scratch mirror compiled
 with the state-schema feature. Cargo warned that the engine's original

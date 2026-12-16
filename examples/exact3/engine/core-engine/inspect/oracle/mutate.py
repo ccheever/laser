@@ -16,7 +16,7 @@ keys={'ledger':['ledger'],'catalog':['catalog'],'walk':['walk'],'subjects':['sub
 tests=[x for x in cases if any('fn test_ce_inspect_'+n in x for n in keys)]
 assert tests
 src.write_text(P(os.environ['CE_TYPES']).read_text()+'\n'+'\n'.join(re.sub(r'^from .*$','',P(p).read_text(),flags=re.M) for p in files)+'\n'+'\n'.join(tests))
-if 'runtime.lsrk' in files:
+if 'runtime.lsrk' in files and 'development.lsrk' not in files:
     src.write_text(src.read_text()+'\n'+P('development.lsrk').read_text().split('@export_abi')[0])
 if 'subjects.lsrk' in files:
     from providers import providers

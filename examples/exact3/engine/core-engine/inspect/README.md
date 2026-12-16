@@ -13,16 +13,16 @@ table distinguishes K decisions from live Rust services and retained values.
 | Compiled::mapped, plan | ce_compiled_mapped orders the table transaction, including caller capture. cli_loc_table validates and indexes XST. Rust retains the directory, manifest, plan, component locations and borrowed return values. |
 | CoreEngine::from_app, compiled, compiled_with_accounts, compiled_for_test | ce_compiled_new and ce_compiled. Rust supplies constructor flags, selected engine, clipboard writer and account links. K decides whether the test fallback applies. |
 | read_development, walk, screen, state, state_schema | ce_read_development, ce_walk, ce_screen, ce_state, obs_encode and obs_schema. K gates reads, selects the stamp and text rows, renders the missing state error and codes observation data. Session lookup, scene projection, typed values and read closure remain Rust. |
-| Detail, detail | CeDetail, ce_detail and ce_inspect_record/forget. K manages the sorted turn index, old-value matching, slot and handler selection, write positions and masking. Parallel Rust detail values live until eviction or engine drop. |
-| declared, source_place, located, enclosing_callers, development_locations, check_contract_revision | ce_declared, ce_source_place, ce_inspect_relative, ce_inspect_intern, cli_loc_rank and ce_check_contract_revision. K selects the file index and byte column. Rust holds the files and lends the typed tables and caller iterator. |
-| SelectionMount, take_development_visits, scene, selection_scene, mounted, mounted_at, plain_mounts | CeSelectionMount, ce_take_development_visits, ce_scene, ce_selection_scene, ce_mounted, cli_development_table_nodes_at and ce_plain_mounts. K fills the traversal stack, selects ancestry, filters sites and parses keys. Rust retains the session reader and assembles Mounted values. |
-| Exclusion, excluded | CeExclusion, ce_excluded and ce_inspect_read/depth/paths. K classifies inactive arms, follows lexical depth, marks derives and sorts unique reads. Rust supplies resolved code, frames, live regions and pending traversal. |
+| Detail, detail | CeInspectLedger, CeInspectEntry, CeDetail, ce_detail and ce_inspect_assign/patch/drop. K owns rank, grant reuse, UTF-8 bytes, optional cells, first-match old values and masking. The adapter retains the Rust representation required by the borrowed result. |
+| declared, source_place, located, enclosing_callers, development_locations, check_contract_revision | ce_declared, ce_source_place, CeInspectFiles, ce_inspect_file_add/get, ce_inspect_relative, cli_loc_rank, ce_check_contract_revision and ce_inspect_revision_error. K interns raw paths, selects the byte column and renders the revision error. Rust calls std::fs::read and lends public table and iterator objects. |
+| SelectionMount, take_development_visits, scene, selection_scene, mounted, mounted_at, plain_mounts | CeInspectWalk, ce_inspect_step, ce_take_development_visits, cli_development_table_nodes_at and ce_plain_mounts. K pushes and pops the stack, tracks generation, ancestry and visits and filters sites. Rust supplies reader loans and converts emitted Mounted values. |
+| Exclusion, excluded | CeInspectScope, CeInspectJob, CeActiveRegion and ce_inspect_exclusion. K selects the first inactive arm, validates each instruction stream, follows derives and resolves lexical frames to sorted unique reads. Rust supplies resolved plan and snapshot rows and maps the reason tag to public literals. |
 | replace_design_plan, replay_design_token | ce_replace_design_plan, ce_replay_design_token and ce_compiled_mapped. K sequences staging and commit. Rust owns plan decoding, admission, live edits and the replacement session. |
 | pending_more, failure_read, forget_input_stamp_for_test | ce_pending_more and ce_failure_read select from resource tails and decide projection retry. The session resolves slots and failures. The test stamp belongs to the Rust scene. |
 
 See [NOTES](NOTES.md) for missing provider transfers, lifetimes and join
 instructions. Values such as queued events, styles, plans, closures and
-old slot strings stay with their owning Rust objects. The adapter is
+public borrow targets stay with their owning Rust objects. The adapter is
 experimental. It does not replace the entire engine.
 
 ## Reproduction
@@ -41,15 +41,15 @@ The Rust fixture tree stays unchanged. Node runs the WebAssembly replay.
 * `./check.sh k` builds and replays committed inputs without the Rust tree.
 * `./check.sh bench` measures Place formatting with fresh result strings.
   See [baseline.txt](baseline.txt) for raw paired times and process RSS.
-* `oracle/mutate.sh place canonical development runtime publication selection compile`
-  runs the seven independent kmutate sweeps. It leaves reports under
-  ce-inspect in the target directory. See [survivors](mutation-survivors.tsv).
+* `oracle/mutate.sh ledger catalog walk subjects`
+  runs the four new sweeps. Earlier per-file results are pinned in
+  [mutation-pins](oracle/mutation-pins.tsv). The raw reports remain
+  under ce-inspect in the target directory. See [survivors](mutation-survivors.tsv).
 * `./check.sh record` regenerates vectors from the pin before the integrated
   comparison. Review changed vectors and rerun the ordinary check on any
   changed replay inputs.
 
-The seven original K files contain 706 lines. Scaffolding is excluded.
-There are 825 lines in oracle/adapter, 1,114 other non-vector lines in
-oracle and eight in check.sh. The counts include the copied observation
-and location mirrors. The generated ABI, archives, drivers and scratch
-sources are build outputs. Production sources follow [join.list](join.list).
+The eleven local production K files contain 1,090 lines, excluding
+suppliers and support excerpts. Production sources follow [join.list](join.list).
+The isolated driver also imports the shared active-region rows and
+the same plan instruction decoder as the lead assembly.
