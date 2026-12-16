@@ -16,10 +16,21 @@ def owners(rust,work,run):
     text+='mod reference {use super::*; impl Reference {\n'+methods+'}}\n'
     for name in ['ledger','paths']:
         text+=P('oracle/adapter',name+'.rs').read_text()
+    text+='mod walk {\n'+P('oracle/walk.rs').read_text()+'impl Engine {\n'
+    text+=part('    fn mounts<const','    /// For each plan node')+P('oracle/adapter/mounts.rs').read_text()+'}}\n'
     (work/'owners.rs').write_text(text+P('oracle/owners.rs').read_text())
+    image=P('oracle/boundary.rs').read_text().split('fn main(){')[0]
+    image+='#[allow(dead_code)] mod inspect_k {include!("abi/inspect.rs");}\n'
+    image+='impl CoreEngine {fn adapted(&self,options:CanonicalCoreOptions)->CanonicalCore {\n'
+    image+=P('oracle/adapter/canonical.rs').read_text()+'}}\n'+P('oracle/images.rs').read_text()
+    (work/'images.rs').write_text(image)
     counts={}
     for mode,flags in [('portable',[]),('native',['--cfg','exact_native'])]:
-        run('rustc','--edition=2021','-O','owners.rs','-L','abi','-lstatic=inspect',*flags,cwd=work)
-        counts[mode]=int(run(work/'owners',cwd=work))
+        run('rustc','--edition=2021','-O','-Cdebug-assertions=yes','owners.rs','-L','abi','-lstatic=inspect',*flags,cwd=work)
+        counts[mode],counts[mode+'_walks']=map(int,run(work/'owners',cwd=work).split())
+        assert counts[mode+'_walks']>=16000
         assert counts[mode]>=1000000
+        run('rustc','--edition=2021','-O','images.rs','-L','abi','-lstatic=inspect',*flags,cwd=work)
+        counts[mode+'_images']=int(run(work/'images',cwd=work))
+        assert counts[mode+'_images']>=1000000
     return counts

@@ -21,6 +21,7 @@ impl Reference {
     fn contract_revision(&self)->Option<&str>{None}
 }
 fn main(){
+    guards();
     let mut stock=Reference{inspect:Inspect{dev:Some(Dev::default())},log:Log::default(),plan:()};
     let mut history=History::default();
     let (mut files,mut paths)=(Vec::new(),InspectPaths::default());
@@ -28,8 +29,8 @@ fn main(){
     let mut rand=||{seed^=seed<<13;seed^=seed>>7;seed^=seed<<17;seed};
     let words=["","a","a\0","é","a.b","🚆","中","\"•••\"","\n"];
     let mut raw=Vec::new();
-    let total=1_000_000;
-    for iteration in 0..total {
+    let mut total=0;
+    for iteration in 0..1_000_000 {
         let n=rand();
         let base=match n%4 {0=>0,1=>u32::MAX as u64-2,2=>u64::MAX-7,_=>1<<48};
         let index=base+rand()%8;
@@ -83,7 +84,37 @@ fn main(){
         let expected=stock.check_contract_revision("x",&file).unwrap_err();
         let mut bytes=vec![0;expected.len()];
         assert_eq!(k::ce_inspect_revision_error(file.as_bytes(),&mut bytes).unwrap(),expected.len() as i64);
-        assert_eq!(bytes,expected.as_bytes());
+        assert_eq!(bytes,expected.as_bytes(),"{iteration} {n}");
+        total+=1;
     }
-    println!("{total}");
+    println!("{total} {}",walk::sweep());
+}
+
+// A passing K test must call under its requires. Check the other side
+// separately at the native entry so a normal refusal cannot mask a trap.
+fn guards(){
+    fn refused<T>(result:Result<T,k::LaserError>){
+        assert!(matches!(result,Err(k::LaserError::ContractViolation)));
+    }
+    for (count,used) in [(0,1),(1,0)]{
+        let mut files=k::CeInspectFiles{count,used};
+        refused(k::ce_inspect_file_add(&mut files,&mut [],&mut [],b""));
+    }
+    refused(k::ce_inspect_file_get(k::CeInspectFiles{count:1,used:0},&[],0));
+    let mut state=k::CeInspectLedger{live:1};
+    for (n,m) in [(1,0),(0,1)]{
+        let mut rows=vec![k::CeInspectEntry::default();m];
+        let mut turns=vec![0;n];
+        refused(k::ce_inspect_assign(&mut state,&mut turns,&mut rows,0,0,b"",b"",b"",0,&mut [],&mut []));
+        refused(k::ce_inspect_drop(&mut state,&mut turns,&mut rows,0,&mut [0]));
+    }
+    refused(k::ce_inspect_drop(&mut state,&mut [0],&mut [Default::default()],0,&mut []));
+    let mut walk=k::CeInspectWalk{count:1,..Default::default()};
+    refused(k::ce_inspect_step(&mut walk,&mut [0],0,0,&[],&[],&Default::default()));
+    for i in 0..6 {
+        let n=|slot|usize::from(slot!=i);
+        refused(k::ce_inspect_exclusion(&[],&[Default::default()],&[],&[Default::default()],0,0,b"",&[0],
+            &mut vec![0;n(0)],&mut vec![0;n(1)],&mut vec![0;n(2)],&mut vec![Default::default();1+n(3)],
+            &mut vec![0;n(4)],&mut vec![Default::default();n(5)],&mut []));
+    }
 }

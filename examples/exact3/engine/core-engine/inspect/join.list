@@ -23,6 +23,7 @@ selection.lsrk
 compile.lsrk
 vendor/locations/digest.lsrk
 support/location.lsrk
+support/entries.lsrk
 vendor/locations/table.lsrk
 ledger.lsrk
 catalog.lsrk
