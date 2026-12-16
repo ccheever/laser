@@ -153,3 +153,13 @@ inherited and active depth limits, 140 for the motion shape, 12 for
 bind action naming, 147 for gate reuse and 85 for child substitution.
 The unchanged control and the equivalent zero-sentinel edit agreed.
 The group check records each first mismatch and every sampled fault.
+
+All 21 laser test entries completed. Each arm passed 4,113 tests,
+including the capacity and publication test. The evidence was assembled
+from the check stages run in parallel scratch directories. The joined
+source, focused source, 21 test inputs and complete binary loans were
+checked for identity where shared. After the payload helper changed,
+the full Laser sweep and the document mutation sample ran again.
+The other 13 mutation reports used identical implementation text for
+their files and identical vectors and checks. The group run does not
+assign a review rung.
