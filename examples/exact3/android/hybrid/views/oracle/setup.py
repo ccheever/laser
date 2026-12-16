@@ -21,6 +21,18 @@ def prepare(pkg,oracle):
     module(pkg,"answers",oracle/"answers.rs")
     p=pkg/"src/native_views.rs"
     s=p.read_text()
+    # Keep a private, uninstrumented copy of the exact writer and walk.
+    # This avoids tracing millions of inner calls while collecting new
+    # state sequences. The public capture wrappers remain unchanged.
+    stock=s[:s.index("#[cfg(test)]")].replace("#[no_mangle]","")
+    tests=(pkg/"src/native_views_tests.rs").read_text()
+    for function in ["compile_map_plan","make_incremental_rev"]:
+        i=tests.index("fn "+function+"(")
+        stock+="\npub(crate) "+tests[i:tests.index("\n}",i)+2]+"\n"
+    stock+="use exact_scene::Header;\n"
+    (pkg/"src/ah_nv_stock.rs").write_text(stock)
+    with (pkg/"src/lib.rs").open("a") as out:
+        out.write("\n#[cfg(test)] mod ah_nv_stock;\n")
     for name,alias in NAMES.items():
         assert s.count("fn "+name)==1
         s=s.replace("fn "+name,"fn original_"+alias)

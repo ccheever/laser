@@ -20,8 +20,13 @@ regions. A snapshot row holds 12 words. These are node, presence,
 kind, parent, cover bit, authored state, inherited inert bit, remembered
 flags, child offset and count, payload start and length. Live IDs,
 changed native IDs, removed table and ID pairs, authored IDs, node and
-kind pairs, projected IDs and children follow. Previous membership and
-the sent flags come from the Rust delta owner.
+kind pairs, projected IDs and children follow. The session holds one opaque
+`AhNodeSet` backing store for live IDs and one `AhPathFlags` directory
+for the last reported state of each ancestor. The K merge operation
+combines live IDs, remembered paths and event keys in ascending order.
+The adapter supplies scene rows for those keys. Each replacement asks
+for any missing capacity before publishing a new directory. A missing
+row differs from a retained row with two false flags.
 
 The first bit of each scratch word is membership. The next two request
 publication or retirement. A path walk marks visited rows with bit
@@ -30,7 +35,7 @@ in visit order. Forced self updates precede the shared-ancestor check.
 The encoder reports the byte count below the membership change bit.
 All ones requests a new draft. On decoding a zero result means malformed
 input. An all-ones count requests more storage. The decoder uses base
-snapshot 006 to sort a permutation of all IDs. Duplicate detection
+snapshot 007 to sort a permutation of all IDs. Duplicate detection
 covers both halves and leaves the wire order unchanged.
 
 ## Comparison
@@ -41,14 +46,22 @@ of the mechanical changes. `./views/check.sh bench` prints nine pairs
 of Rust and K nanosecond samples for 200,000 payload splits. The K ABI
 validates UTF-8. The Rust signature already requires valid UTF-8.
 
-The adapter indexes the session's scene and commits membership and
-flag maps after successful calls. The Kotlin and JVM source checks and
+The adapter projects the scene and passes the resulting K marks to
+`ah_live_publish` and `ah_path_publish`. K releases the old membership
+and clears remembered flags on reset. The Kotlin and JVM source checks and
 the ignored handset journey do not supply a complete K replay. The
 additional parent-cover test runs against both implementations and
 checks the acknowledged and unacknowledged walks separately.
 
-The three implementation files have 300 K lines. The two Rust
-adapter files contain 229 lines. Test scaffolding uses 338 Rust
-lines, 254 K lines, 65 Python lines and ten shell lines. These counts
+The native harness also runs one million turns over live and retired
+versions of the same map snapshot. Each turn compares the original
+writer and walker to K on membership, dirty order, revision relevance
+and exact EXNV bytes. It compares all keys and flag bits after both
+reported and deferred changes.
+
+The three implementation files have 300 K lines. The three Rust
+adapter files contain 319 lines and reuse a 34-line shared loan.
+Test scaffolding uses 516 Rust lines, 254 K lines, 106 Python lines
+and ten shell lines. These counts
 exclude generated bindings, the unchanged base permutation provider,
 vectors and the parent check.

@@ -1815,3 +1815,27 @@ tests, 6,898 Wasm vectors, 34 million native cases, 251 rejected
 directed changes, 283 rejected bypasses and 2,401 of 2,434 mechanical
 edits rejected. The separate shared suite passed 117 tests and
 36 million cases. This run preceded the native-view storage change.
+
+## Native view membership and path flags
+
+The replacement now retains the K node set and path directory in
+each session. The K union of event, live and remembered keys supplies
+the IDs for the scene projection. The original implementation remains
+available to the reference harness. The first adapter attempt raised
+UnboundLocalError in the Python control generator when a local named
+module hid the helper. The renamed loop found 17 K call sites and
+all 17 bypass controls were refused.
+
+The native check seeded a million transitions between a real map
+snapshot and a copy with its payload retired. It compared revision
+relevance, dirty order, EXNV bytes, every live ID and every retained
+flag. It covered 62,367 whole frames, 437,809 membership change
+signals, 583,073 nonempty writes and 499,316 snapshots of the path
+flags. The split and decode streams each compared another million
+inputs. The 1,369 captured observations produced the same 236 distinct
+vectors. Nine three-arm tests and all Wasm vectors passed. Capture
+passed 56 tests and the replacement passed 55, each with two ignored.
+All twelve directed faults were refused. No K implementation changed
+in this group. Its mechanical evidence remains the original sample.
+The reader and writer, shared membership and flag operations approved
+304 sites and retained 452 checks per target.

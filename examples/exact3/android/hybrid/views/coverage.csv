@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/native_views.rs,339,src,partial,2,codec.lsrk paths.lsrk writer.lsrk,K owns readers and flags and live decisions. Rust retains scene access and session maps.
+android/hybrid/src/native_views.rs,339,src,complete,2,codec.lsrk paths.lsrk writer.lsrk ../shared/flags_api.lsrk ../shared/nodes_api.lsrk,K owns wire encoding and decoding and path updates and membership and retained flags. Scene supplies rows and inherited inertness.
 android/hybrid/src/native_views_tests.rs,341,test,replayed,2,oracle/replay.lsrk,Both cases replay the original revision and payload transitions through K.
 android/hybrid/tests/native_views.rs,1451,test,partial,0,,Mount and retirement and ancestor flags replay. JVM and source contract cases remain outside K.
 android/hybrid/tests/defect_control_writer_parity.rs,833,test,untouched,0,,The original ignored journey requires two APKs and an Android emulator.

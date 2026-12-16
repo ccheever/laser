@@ -1078,3 +1078,21 @@ The SDK and measurer-field lookups are still your operations. The
 new host fixture covers null handles, exception paths, fallback SDK,
 failed bridge setup and release of locals and globals. It uses a
 simulated table and leaves the device journeys outstanding.
+
+## Native view handoff
+
+### Delta and flight
+
+The text and native-view loans can coexist. Native view state now
+uses the shared node set and path directory. Request `ah_live_index`
+for the projection, publish writer marks with `ah_live_publish` and
+snapshot visited rows with `ah_path_publish`. On recovery, clear
+membership and the path directory. Existing session calls to clear
+and is_empty forward to K in the joined adapter.
+
+### Views
+
+The native-view group now owns its retained flags through
+`shared/flags_api.lsrk`. Missing rows return zero. A retained row
+with neither property set returns four. The scene remains responsible
+for parent and child links, inherited inertness and payload bytes.
