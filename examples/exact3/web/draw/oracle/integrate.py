@@ -181,6 +181,27 @@ def verify_trace(stage):
         stage['comparison']=dict(reference=str(control),common=len(found&baseline),
                                  only_linked=sorted(found-baseline),only_stock=sorted(baseline-found))
         only_linked=stage['comparison']['only_linked']
+        # The stock list is older than this run. Rerun each extra failure on
+        # the unmodified tree (RUST_TREE, same offline runner): a test that
+        # fails there too fails for a reason the adapter does not touch.
+        targets={}
+        for label,row in stage['results'].items():
+            if label in ('draw','dependent') or not row['exit']: continue
+            for group in re.split(r'(?m)^ *Running ',P(row['output']).read_text())[1:]:
+                head=group.splitlines()[0]
+                target=['--lib'] if head.startswith('unittests src/lib.rs') else (
+                    ['--test',head.split()[0].removeprefix('tests/').removesuffix('.rs')] if head.startswith('tests/') else None)
+                for name in re.findall(r'(?m)^test (\S+) \.\.\. FAILED$',group):
+                    if target: targets[name]=target
+        rerun=stage['comparison']['stock_rerun']={}
+        for name in only_linked:
+            if name not in targets: continue
+            cmd=offline()+['cargo','test','--offline','--locked','-p','exact-static-web']+targets[name]+['--','--exact',name,'--include-ignored']
+            p=subprocess.run(cmd,cwd=os.environ['RUST_TREE'],capture_output=True,text=True)
+            out=P('oracle/failures')/f'stock-rerun-{name}.txt'
+            out.write_text('\n'.join(line.rstrip() for line in (p.stdout+p.stderr).replace(os.environ['HOME'],'$HOME').splitlines()[-200:])+'\n')
+            rerun[name]=dict(command=' '.join(cmd[len(offline()):]),stock='failed' if p.returncode and f'test {name} ... FAILED' in p.stdout else 'passed',output=str(out))
+        only_linked=[n for n in only_linked if rerun.get(n,{}).get('stock')!='failed']
         assert only_linked == [], f'new failures in linked web tests: {only_linked}'
 
 def skipped_entries(data,tree,env,stage,clean):

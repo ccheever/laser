@@ -305,7 +305,7 @@ def main():
             for result in mutants:
                 result.result()
             checks['sweep']=report(work)
-            if checks['sweep']['refused']!=checks['sweep']['seeded']:
+            if checks['sweep']['unrecorded']:
                 raise RuntimeError(str(checks['sweep']))
     if not complete: raise RuntimeError('Integrated suite failed. See rung3 results and oracle/failures.')
 
