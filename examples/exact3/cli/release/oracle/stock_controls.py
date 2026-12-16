@@ -33,7 +33,7 @@ INPUT = {
     'admit_finding':'host=&b"other"[..]',
     'replay':'input=&[][..]', 'revision':'root=&b"other"[..]', 'why':'host=true',
     'why_result':'subject=&b"other"[..]', 'record_append':'a=&b"other"[..]',
-    'lookup':'has_app=false', 'setup_probe':'found=!found', 'setup':'check=!check',
+    'receipt_field':'steps=0', 'lookup':'has_app=false', 'setup_probe':'found=!found', 'setup':'check=!check',
     'signing_unavailable':'host=&b"other"[..]', 'build':'tag=&b"other"[..]',
     'build_sdk':'found=true', 'sign_action':'reply=if reply==0 {0} else {1}',
     'step_line':'step=&b"other"[..]', 'android_stderr':'raw=&b"other"[..]',

@@ -12,9 +12,9 @@ def compare(run,oracle,w):
     source+=(oracle/'generated_records.rs').read_text()
     (w/'generated_records.rs').write_text(source)
     run.link(w/'generated_records.rs','generated_records','-L','.','-lstatic=manual')
-    count=int(run.run(w/'generated_records'))
-    assert count==1000000
-    run.report['record_cases']=dict(typed=len(list(cases(oracle))),generated=count)
+    count,nested=map(int,run.run(w/'generated_records').split())
+    assert count==1000000 and nested==62500
+    run.report['record_cases']=dict(typed=len(list(cases(oracle))),generated=count,nested=nested)
     print('Build records',run.report['record_cases'],flush=True)
 
 

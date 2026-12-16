@@ -28,14 +28,15 @@ run is `./check.sh bench`. The base files matched snapshot 007.
 
 ## Checks
 
-* Lean approved 8,489 sites with 4,612 residuals on each of native and
-  Wasm. All 3,335 tests passed on native O3, native ASan/UBSan and
-  Pilot. The Wasm replay made 23,355 calls.
+* Lean approved 8,520 sites with 4,615 residuals on each of native and
+  Wasm. All 3,370 tests passed on native O3, native ASan/UBSan and
+  Pilot. The Wasm replay made 23,689 calls.
 * Nine generated comparisons used a million inputs apiece for
   verification commands, offline updates, revision paths, build
   options, builder stderr, push, symbols, verified catalogs and build
   records. The verifier also checked 32,259 documents. There were
-  34 typed build records and 152 build-why comparisons.
+  34 typed build records, 62,500 additional generated records with
+  varying nested collections and 152 build-why comparisons.
 * Rust and K agreed on 48 iOS scenarios with 234 steps and 65 macOS
   scenarios with 116 steps. These use controlled provider responses.
   The Update writer matched 21 Rust results. The 104 update handler
@@ -43,10 +44,10 @@ run is `./check.sh bench`. The base files matched snapshot 007.
 * Changing K replies affected exactly 15 iOS, 20 macOS, six update
   success, ten catalog, 16 publication and 24 update selection cases. Returning the
   Rust answer after calling K suppressed every change.
-* The controls discovered 45 distinct adapter bindings. All 45 skips
-  and all 45 wrong returns caused a comparison failure or changed
+* The controls discovered 46 distinct adapter bindings. All 46 skips
+  and all 46 wrong returns caused a comparison failure or changed
   output. Separate tests detected Rust-answer substitution for all
-  45 entries, including the 6 above. For each of the other 39,
+  46 entries, including the 6 above. For each of the other 40,
   the same altered operand or result was visible through the public
   operation until the driver substituted its stock Rust answer.
   These tests select one entry per process using private probe
@@ -54,7 +55,7 @@ run is `./check.sh bench`. The base files matched snapshot 007.
 * All 238 targeted K mutations were refused across eight groups.
   The harness verified the compiler, reachable declarations, scripts,
   imported files and test hashes before reusing their results.
-* The transfer sweeps refused 260 of 265 kmutate variants using
+* The transfer sweeps refused 300 of 305 kmutate variants using
   the fast stage. The three earlier sweeps are unchanged. All 40 iOS,
   39 macOS and 38 update publication changes were refused. The
   [8 survivors](mutation-survivors.tsv) have equivalent behavior
@@ -120,7 +121,7 @@ called `Option::unwrap()` on a `None` value
 
 | Rust source | K owns | Next dependency |
 |---|---|---|
-| build_why.rs | Unix revision choice and hashing, routing, lookup state, BuildRecord JSON, display and failure | Session why, build_record::why, OS paths and a streaming executable digest |
+| build_why.rs | Unix revision choice and hashing, routing, lookup state, nested field traversal, BuildRecord JSON, display and failure | Session why, build_record::why, OS paths and a streaming executable digest |
 | ops/verify.rs | Collection and field selection, positional validation, rollback and command publication for verify and wait | Session calls and pages for a single large group or collection. Rust borrows Value fields and constructs Next in the destination. |
 | ops/update.rs | Flags, anchor, provider choice, errors, age warnings and both Update and VerifiedCatalog publication | Toolchain calls and a paged result transfer for very large responses |
 | ops/release.rs | Setup, host and profile decisions, iOS and macOS workflows, signing requests, Android staging, web measurement, receipt choice, admission checks, fault and archive phases, key and location columns, symbolication, macOS admission ranges, migration ordering and session setup | SDK and build services, Apple classification and stamping, macOS packaging, typed Delivery and module-schema decoders and the Contract migration provider |
@@ -182,6 +183,15 @@ The full check after ops/verify.rs recorded 3,335 tests,
 23,355 Wasm calls and 45 adapter controls. Both targets reported
 8,489 approvals and 4,612 residual sites.
 
+A completed XcliReceiptLookup now drives the traversal of a typed
+build record in K. Rust provides the requested field on each call.
+The sweep refused all 40 seeded changes. The provider still owns
+the underlying web receipt and session call.
+
+The full check after build_why.rs recorded 3,370 tests,
+23,689 Wasm calls and 46 adapter controls. Both targets reported
+8,520 approvals and 4,615 residual sites.
+
 ## Timing and memory
 
 The initial 18 rotating triples measured the full conversion boundary.
@@ -203,6 +213,11 @@ in Rust and 0.952 ms through K per 1,680 claims. Peak RSS was
 5,226,496 bytes for both. The argv medians were 1.087 and 1.413 ms,
 with 5,095,424 and 5,128,192 bytes peak RSS. These comparisons
 include conversion. Both K paths were slower in this run.
+
+The [receipt run](oracle/seam-why-timing.json) measured 4,352 answers
+in 8.447 ms for Rust and 46.408 ms through K. Peak RSS was 5,439,488
+and 5,799,936 bytes respectively. This includes record conversion,
+display and returning the result to Rust. The cost is substantial.
 
 ## Earlier failures and fixes
 

@@ -65,7 +65,7 @@ if mode!='bench':
     (w/'manual.lsrk').write_text(body)
     data=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
-        '--wasm-export','laser_xcli_record_append','--wasm-export','laser_xcli_lookup',
+        '--wasm-export','laser_xcli_record_append','--wasm-export','laser_xcli_lookup','--wasm-export','laser_xcli_receipt_field',
         '--wasm-export','laser_xcli_catalog_append','--wasm-export','laser_xcli_session_next','--wasm-export','laser_xcli_session_step',
         '--wasm-export','laser_xcli_archive_advance','--wasm-export','laser_xcli_archive_site',
         '--wasm-export','laser_xcli_update_success','--wasm-export','laser_xcli_macos','--wasm-export','laser_xcli_ios','--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',

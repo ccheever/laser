@@ -81,6 +81,9 @@ The compiler supports checking an offset and narrowing it within one
 window. It cannot expose a single larger slice this way. The adapter
 calls current_exe, reads the executable and calls build_record::why or
 the session provider. The platform path logic has Unix coverage only.
+K now selects every step, input and publication field. The lookup
+record has no provider entry for opening a retained web receipt or
+paging its encoded result. Counts and byte spans still require u32.
 
 ## Friction
 

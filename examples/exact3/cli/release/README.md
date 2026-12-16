@@ -248,8 +248,8 @@ classification, resolved pack and product until the last call. Apple
 stamp owns its classification and publication. A retry on a short loan
 keeps the same completion. No signing or publication runs twice.
 
-The oracle has 7,189 lines of Rust, Python and JS outside adapter/,
-681 lines of K test helpers and 2,137 lines of Rust adapters. These
+The oracle has 7,291 lines of Rust, Python and JS outside adapter/,
+681 lines of K test helpers and 2,173 lines of Rust adapters. These
 are scaffolding. The ledger counts only the original Rust paths.
 Run from this directory with RUST_TREE set to the pinned workspace and
 the compiler and scratch variables described in PORTING.md.
@@ -333,9 +333,25 @@ optional app root is 8, the revision response is 12 and the web
 provider result is 16. Errors retain the failing slot. Return 1
 requests the lookup, 2 selects build projection, 3 selects refusal
 and 0 rejects an invalid or repeated completion. The request keeps
-the borrowed paths and record alive. xcli_record_append consumes
-the header, each step and input, optional publication and selection
-rows, replacement input and final revision. K writes the BuildRecord
+the borrowed paths and record alive. On a successful lookup,
+xcli_receipt_field borrows the same completed record. It asks for
+one of the following fields on each call.
+
+| Operation | Field |
+|---|---|
+| 0 | Header |
+| 1, 2, 3 | Step, input, end of step |
+| 4, 5, 6 | Publication, selection entry, publication details |
+| 7 | Replaced plan input |
+| 8 | End with optional live revision |
+| 99 | Missing lookup, failed lookup or invalid phase |
+
+The five cursor words hold phase, zero-based step, inputs consumed,
+selection entries consumed and final publication tag. The caller
+lends the current step's input count before each call. A step advance
+returns its header first. Rust borrows each requested value and
+xcli_record_append consumes it, retrying the same event after a
+buffer resize. K writes the BuildRecord
 JSON used by the unchanged host and session API display providers.
 
 ### Focused checks

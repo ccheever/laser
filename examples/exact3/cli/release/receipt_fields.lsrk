@@ -1,0 +1,48 @@
+from "cli_transfers.lsrk" import XcliReceiptLookup
+
+// Borrow one field of the looked-up record at a time. The cursor holds
+// phase, step index, inputs consumed, selection entries consumed and the
+// final publication tag. Only the step currently on loan supplies inputs.
+@export_abi
+pub fn xcli_receipt_field(loan: XcliReceiptLookup,steps,inputs,parts: u32,publication,replaced,live: bool,edit cursor: Slice[u32]) -> u32:
+	requires cursor.len==5
+	if loan.build==0 or loan.error!=0 or loan.revision==0 or loan.directory==0: return 99
+	if cursor[0]==0:
+		cursor[0]=1
+		return 0
+	if cursor[0]==3:
+		if cursor[1]>=steps: return 99
+		cursor[1]+=1
+		cursor[2]=0
+		cursor[0]=1
+	if cursor[0]==1:
+		if cursor[1]<steps:
+			cursor[0]=2
+			return 1
+		if publication:
+			cursor[0]=5
+			return 4
+		cursor[0]=9
+		cursor[4]=0
+		return 8
+	if cursor[0]==2:
+		if cursor[2]<inputs:
+			cursor[2]+=1
+			return 2
+		cursor[0]=3
+		return 3
+	if cursor[0]==5:
+		if cursor[3]<parts:
+			cursor[3]+=1
+			return 5
+		cursor[0]=6
+		return 6
+	if cursor[0]==6 and replaced:
+		cursor[0]=7
+		return 7
+	if cursor[0]==6 or cursor[0]==7:
+		cursor[0]=9
+		cursor[4]=1
+		if live: cursor[4]=2
+		return 8
+	return 99

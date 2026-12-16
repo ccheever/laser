@@ -36,7 +36,7 @@ Please mark these cli_transfers.lsrk consumers adopted in SEAMS.tsv.
 | XcliFaultAndArchive | xcli_archive_advance controls the two reads. xcli_archive_site stores a borrowed provider row without cloning. |
 | XcliProviderSuccess | xcli_update_success publishes steps 5 and 6. xcli_catalog_append publishes steps 7 through 12. |
 | XcliSessionReplays | xcli_session_step controls collection order, field selection, pending commands and rollback. xcli_session_next returns one command and releases a completed group. |
-| XcliReceiptLookup | xcli_lookup keeps the path, app, revision and exactly one completed build or error. xcli_record_append writes the typed build data. |
+| XcliReceiptLookup | xcli_lookup keeps the path, app, revision and exactly one completed build or error. xcli_receipt_field selects each nested loan and xcli_record_append writes the typed build data. |
 
 For the joint history entry, please provide owner references for the
 session outcome, the active compilation and admission context, the
@@ -64,3 +64,12 @@ or discard operation for the corresponding Next group. Total output
 already streams one claim at a time. A single oversized claim cannot
 be split safely until the provider and Next consumer agree on lifetime
 and rollback. Both verify and wait need this contract.
+
+For build_why.rs please expose a web receipt handle keyed by out,
+optional app directory and revision. We need success or the provider's
+error string, field loans retained through the last publication call
+and a separate session why request for the delegated route. Please
+also expose repeated current_exe reads with a u64 file position,
+a u32 byte count and EOF or the original I/O error. The toolchain
+digest currently takes one input slice. A paged consumer needs
+incremental digest state and a final digest operation.

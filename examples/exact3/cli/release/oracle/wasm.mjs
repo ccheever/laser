@@ -532,7 +532,15 @@ for (const [kind,raw,expected] of JSON.parse(fs.readFileSync('verify.json'))) {
 }
 for (const [doc,events] of JSON.parse(fs.readFileSync('records.json'))) {
     mem.fill(0,at(0),at(0)+16)
+    const {steps,publication:p}=JSON.parse(doc)
+    mem.fill(0,at(7),at(7)+20)
     for(const [op,fields,flags,v] of events) {
+        const step=steps[mem.readUInt32LE(at(7)+4)]
+        call(k.laser_xcli_receipt_field(base+176,steps.length,step?.inputs.length??0,
+             Object.keys(p?.selection??{}).length,!!p,!!p?.plan_replaced_in_place,
+             p?.live_plan_revision!==undefined,slice(7,5),base+128))
+        assert.equal(mem.readUInt32LE(base+128),op)
+        if(op===8) assert.equal(mem.readUInt32LE(at(7)+16),flags)
         v.forEach((word,i)=>mem.writeBigUInt64LE(BigInt(word),at(1)+i*8))
         call(k.laser_xcli_record_append(op,...fields.map((f,i)=>loan(i+2,f)),flags,
              slice(1,4),slice(0,4),slice(6,2048),base+128))

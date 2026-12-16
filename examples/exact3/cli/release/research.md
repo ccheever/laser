@@ -1028,3 +1028,27 @@ bootstrap interval of +19.5% to +41.1%. The second Rust run was
 5.0% faster than the first at the median. This noisy shared host
 does not isolate the cost of a single call. The small samples
 do not exercise the reduction in buffer size for large documents.
+
+## Nested build receipt loans
+
+[ownership] The successful XcliReceiptLookup feeds xcli_receipt_field.
+K checks the required lookup slots before requesting the header.
+It owns step, input and selection counts, optional plan replacement
+and the final live revision tag. Rust lends the selected field and
+advances the provider's sorted map iterator only on request 5.
+A resize repeats the write without consuming a second field.
+
+[observed] The focused driver matched all 152 operation examples.
+It also compared 5,000 generated BuildRecords and 313 additional
+records with independent step, input and selection sizes. The full
+driver retains the original million records and exercises the varied
+shape every sixteenth iteration. The expected bytes always come
+from serde_json on the original BuildRecord. Wasm checks the event
+sequence and publication tag before comparing the encoded document.
+The new field selector refused all 40 fast mutations.
+
+[measurement] In 18 rotating triples of 4,352 answers, the paired
+median increase was 442.7% with a bootstrap interval of 417.5% to
+472.9%. The Rust control interval included zero. This is a regression
+for the full conversion path. The samples do not separate K traversal,
+serialization, JSON decoding and the final display work.

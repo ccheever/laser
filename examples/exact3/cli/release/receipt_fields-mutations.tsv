@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+receipt_fields.lsrk	8	1	==	!=	refused	1	requires cursor.len==5
+receipt_fields.lsrk	9	1	==	!=	refused	1	if loan.build==0 or loan.error!=0 or loan.revision==0 or loan.directory==0: return 99
+receipt_fields.lsrk	9	1	or	and	refused	1	if loan.build==0 or loan.error!=0 or loan.revision==0 or loan.directory==0: return 99
+receipt_fields.lsrk	9	1	!=	==	refused	1	if loan.build==0 or loan.error!=0 or loan.revision==0 or loan.directory==0: return 99
+receipt_fields.lsrk	9	1	loan.build==0 or loan.error!=0 or loan.revision==0 or loan.directory==0	true	refused	1	if loan.build==0 or loan.error!=0 or loan.revision==0 or loan.directory==0: return 99
+receipt_fields.lsrk	9	1	or	and	refused	2	if loan.build==0 or loan.error!=0 or loan.revision==0 or loan.directory==0: return 99
+receipt_fields.lsrk	9	1	==	!=	refused	1	if loan.build==0 or loan.error!=0 or loan.revision==0 or loan.directory==0: return 99
+receipt_fields.lsrk	9	1	or	and	refused	1	if loan.build==0 or loan.error!=0 or loan.revision==0 or loan.directory==0: return 99
+receipt_fields.lsrk	9	1	loan.build==0 or loan.error!=0 or loan.revision==0 or loan.directory==0	false	refused	1	if loan.build==0 or loan.error!=0 or loan.revision==0 or loan.directory==0: return 99
+receipt_fields.lsrk	9	1	==	!=	refused	1	if loan.build==0 or loan.error!=0 or loan.revision==0 or loan.directory==0: return 99
+receipt_fields.lsrk	10	1	cursor[0]==0	false	refused	1	if cursor[0]==0:
+receipt_fields.lsrk	13	1	==	!=	refused	1	if cursor[0]==3:
+receipt_fields.lsrk	13	1	cursor[0]==3	true	refused	1	if cursor[0]==3:
+receipt_fields.lsrk	13	1	cursor[0]==3	false	refused	1	if cursor[0]==3:
+receipt_fields.lsrk	14	1	cursor[1]>=steps	false	refused	1	if cursor[1]>=steps: return 99
+receipt_fields.lsrk	14	1	>=	>	refused	1	if cursor[1]>=steps: return 99
+receipt_fields.lsrk	18	1	==	!=	refused	1	if cursor[0]==1:
+receipt_fields.lsrk	19	1	<	<=	refused	1	if cursor[1]<steps:
+receipt_fields.lsrk	19	1	cursor[1]<steps	true	refused	1	if cursor[1]<steps:
+receipt_fields.lsrk	19	1	cursor[1]<steps	false	refused	1	if cursor[1]<steps:
+receipt_fields.lsrk	22	1	publication	true	refused	2	if publication:
+receipt_fields.lsrk	22	1	publication	false	refused	2	if publication:
+receipt_fields.lsrk	28	1	cursor[0]==2	false	refused	2	if cursor[0]==2:
+receipt_fields.lsrk	29	1	<	<=	refused	1	if cursor[2]<inputs:
+receipt_fields.lsrk	29	1	cursor[2]<inputs	false	refused	1	if cursor[2]<inputs:
+receipt_fields.lsrk	29	1	cursor[2]<inputs	true	refused	1	if cursor[2]<inputs:
+receipt_fields.lsrk	34	1	cursor[0]==5	true	refused	1	if cursor[0]==5:
+receipt_fields.lsrk	35	1	cursor[3]<parts	true	refused	2	if cursor[3]<parts:
+receipt_fields.lsrk	35	1	cursor[3]<parts	false	refused	1	if cursor[3]<parts:
+receipt_fields.lsrk	40	1	==	!=	refused	1	if cursor[0]==6 and replaced:
+receipt_fields.lsrk	40	1	cursor[0]==6 and replaced	false	refused	1	if cursor[0]==6 and replaced:
+receipt_fields.lsrk	40	1	and	or	refused	1	if cursor[0]==6 and replaced:
+receipt_fields.lsrk	40	1	cursor[0]==6 and replaced	true	refused	1	if cursor[0]==6 and replaced:
+receipt_fields.lsrk	43	1	cursor[0]==6 or cursor[0]==7	false	refused	1	if cursor[0]==6 or cursor[0]==7:
+receipt_fields.lsrk	43	1	or	and	refused	1	if cursor[0]==6 or cursor[0]==7:
+receipt_fields.lsrk	43	1	cursor[0]==6 or cursor[0]==7	true	refused	1	if cursor[0]==6 or cursor[0]==7:
+receipt_fields.lsrk	43	1	==	!=	refused	1	if cursor[0]==6 or cursor[0]==7:
+receipt_fields.lsrk	43	1	==	!=	refused	1	if cursor[0]==6 or cursor[0]==7:
+receipt_fields.lsrk	46	1	live	true	refused	1	if live: cursor[4]=2
+receipt_fields.lsrk	46	1	live	false	refused	1	if live: cursor[4]=2
