@@ -29,8 +29,9 @@ O3, ASan/UBSan, Pilot and Node Wasm. That mode uses cached contracts
 only for the identical compiler, Rust pin, host and input hashes.
 The normal crate check also verifies those hashes. It always rebuilds
 the joined program and exercises the linked consumer. Each changed
-contract runs separately on all arms before its evidence is refreshed. ./check.sh rows mutate followed by module names
-renews only those modules' mutation samples.
+contract runs separately on all arms before its evidence is refreshed.
+Run `./check.sh rows mutate` followed by module names to renew just
+those modules' samples.
 
 The sample TSV files retain kmutate's first verdict. If changing a
 precondition from strict to inclusive survived the valid-input suite,

@@ -11,7 +11,10 @@ requests under “For the lead” in your group's NOTES.md.
 The lead took surface after checking origin for another writer. No group
 submitted a shared type request at the aa4e82d684 merge. The provider
 added NumAction in num/records.lsrk and the lead refreshed that file
-unchanged. No frozen declaration changed.
+unchanged. No frozen declaration changed. The 03:04 and 03:24 UTC
+checks on December 16 found the same integration tip and no open
+type requests. The joined check passed all seven groups with the
+surface and wire controllers. The surface row is done at rung 2.
 
 Worker can call the surface API with the existing terminal store and wake
 handle. Supply a borrowed batch to the delivery functions and let K

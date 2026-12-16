@@ -216,3 +216,27 @@ the re-encoded bytes. The harness also checks the VM root count on
 every iteration. The package and example use optimization level 3.
 Other crates retain Cargo's development settings. Both arms use the same
 VM, allocator and terminal dependencies. See bench.csv for all samples.
+
+The first 20,000-operation trial ran the measurement function in a
+separate scratch project. Median K times were 1.81 times Rust for
+resize and 1.55 times Rust for wire. That run reported 18,087,936
+bytes per child. The table below reports the subsequent end-to-end
+`./check.sh surface-bench` run. Both series agreed on all answers.
+The two stock runs also varied, especially on the wire workload.
+Input checksums were 20,000 for resize and 31,360,000 for wire.
+
+Surface used nine triples of 20,000 operations. Each child started a
+fresh VM. All checksums and retained root counts agreed. Times are
+medians in milliseconds. Each range compares paired samples against
+the first Rust run. RSS is median peak bytes in the same arm order.
+
+| Workload | Rust | Rust repeat | K | K/Rust medians | K/Rust range | Repeat/Rust range | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| resize | 26.527 | 29.013 | 46.039 | 1.74 | 0.83 to 5.65 | 0.49 to 2.20 | 22,806,528 / 22,806,528 / 22,806,528 |
+| wire | 127.816 | 172.043 | 165.002 | 1.29 | 0.30 to 2.02 | 0.73 to 1.57 | 22,806,528 / 22,806,528 / 22,806,528 |
+
+The measurements include VM work and API crossings. Shared-host
+scheduling produced wide ranges even between Rust runs. Treat the
+higher K medians as observations on this host. Process RSS includes
+initialization and cannot isolate per-call allocation. Raw samples are
+in bench.csv.

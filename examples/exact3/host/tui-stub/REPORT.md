@@ -1,25 +1,26 @@
 # exact-tui-stub lead report
 
-The port remains partial at rung 2. At compiler pin 3214567e and
-Exact3 pin fa6a2bcc the seven group tables account for 19 paths once.
-The lead completed reload. Six existing group directories are open for staffing.
-The original types.lsrk and the
-publication order of its fields are unchanged.
+The port remains partial at rung 2. The seven group tables cover all
+19 Rust files exactly once at compiler pin 3214567e and Exact3 pin
+fa6a2bcc.
+The lead finished reload and surface at rung 2. Serve, kernel,
+build, worker and driver remain open for staffing. The names and
+layout of every record in types.lsrk are unchanged.
 
 | Highest rung | Files | Rust lines | Status |
 | --- | ---: | ---: | --- |
 | 0 | 4 | 2,679 | Four integration test files untouched |
 | 1 only | 0 | 0 | |
-| 2 complete | 4 | 1,617 | lib.rs, reload.rs, wake.rs and serve_js/helpers.rs |
-| 2 partial | 11 | 9,793 | K decisions or state with remaining Rust work |
+| 2 complete | 6 | 2,659 | lib.rs, reload.rs, wake.rs, surface_js.rs, wire.rs and serve_js/helpers.rs |
+| 2 partial | 9 | 8,751 | K decisions or state with remaining Rust work |
 | 3 | 0 | 0 | No dependent crate |
 | 4 | 0 | 0 | |
 | Total | 19 | 14,089 | |
 
 ## Shared interfaces
 
-SEAMS.tsv lists 63 interfaces. Six have consumers in the integrated
-port. The other 57 are published and tested. No shared type is missing.
+SEAMS.tsv lists 63 interfaces. Ten have consumers in the integrated
+port. The other 53 are published and tested. No shared type is missing.
 The counts include 23 payloads, 13 maps, 10 storage owners, 10 objects
 and 7 callbacks. See EXPORTS.md for the stable API, LEAD-NOTES.md for
 each group's imports and NEEDS.md for other crates' types.
@@ -32,11 +33,14 @@ each group's imports and NEEDS.md for other crates' types.
 | ReloadDiagnostic | 6,765 | Delivered status retains UTF-8 bytes with K field ranges and optional values |
 | ReloadHook | 2,745 | Callback requests after generation detachment |
 | TimerHooks | 2,745 | Timer installation requests for an available VM target |
+| SurfaceJsContext | 2,221 | Session publication, generation and root indices |
+| SurfaceListener | 2,221 | Named callback request, captured event length and cursor |
+| SurfaceBytes | 766 | Typed or raw buffer loans copied before JS coercion |
+| ValueTraversal | 276 | Per-value schema and child cursor with failure cleanup |
 
 Waiting sets overlap. The original source lengths remain fixed in
-SEAMS.tsv. Each source file is counted once. All six
-open groups have directories, partial ports and independent checks.
-The directory rule leaves no further group eligible for the lead.
+SEAMS.tsv. Each source file is counted once. All five open groups
+have directories, partial ports and independent checks.
 
 ## Verification
 
@@ -56,42 +60,55 @@ with rustc projections of the original facade. Several operations use the same g
 | Driver | 10 | 352 | 4,000,000 | 6 |
 | Joined shared rows, helpers and received payloads | 78 | 0 | 3,000,000 | 0 |
 | Reload controllers and facade | 33 | 8 | 0 | 0 |
-| Total | 250 | 2,646 | 22,000,000 | 82 |
+| Surface and wire controllers | 22 | 0 | 0 | 0 |
+| Total | 272 | 2,646 | 22,000,000 | 82 |
 
 Tests passed on native O3, native ASan/UBSan, Pilot and wasm32 under
 Node. The linked helper probe also matched 88 VM observations. The
 new generated checks cover a million policies, a million bundles and
 a million kernel payloads. The net library compiled offline. No TCP
 test ran. Both the unmodified and adapted packages passed the same
-15 default Rust tests. They reached 49 of the 67 K exports in the
-adapted package. Combined probes reached all 67. The original harvest
+15 default Rust tests. They reached 61 of the 80 K exports in the
+adapted package. Combined probes reached all 80. The original harvest
 matched 689 assertions. Early-return controls were rejected for every
-export. Replacing a successful K answer was detected for 39 bindings,
-covering four complete files and the IPC payload path. For reload.rs
+export. Replacing a successful K answer was detected for 63 bindings,
+covering six complete files and the IPC payload path. For reload.rs
 the comparison covers all 28 exports, both before and after the call.
+All 24 surface and wire exports also rejected both changes. Live tests
+compare exact diagnostics, nested paths and root counts. The listener
+test retires one generation while retaining another for the same key.
 The module declaration probe runs at build time on constant feature
 sets. The live VM trace includes callback throws, detachment before
 reentry, duplicate settlement and listener removal.
 
 The compiler verified the two release archives with RUST_TREE unset.
-Reload and surface had 1,313 Lean approvals and 546 residual checks.
-The joined archive had 1,667 approvals and 661 residual checks. All
-24 vendor files matched the providers, including base snapshot 007.
-The root run rebuilt the sibling contracts after the incremental
-checks recorded for each publication. See evidence.json, the group
-evidence files, shared/contracts.json and the shared samples.
+The original replay archive had 1,313 approvals and 546 residual checks.
+The joined archive had 2,099 approvals and 850 residual checks. All
+30 vendor files matched the providers, including base snapshot 007.
+The joined build tests every sibling. Separate sibling runs verify
+the original contracts by compiler, host, input and sample hashes and
+repeat the individual checks when those inputs change. See
+evidence.json, the group evidence files, shared/contracts.json and
+the shared samples.
 
 All 62 cumulative import graphs passed on the three K arms and Wasm.
 The final graph had 70 tests. The policy uses the same text layout.
 Its six helper tests and the two received payload tests bring the
-shared count to 78. The 33 new cases bring the combined run to 111. Recomputing the source digests and case counts
+shared count to 78. The 33 reload and 22 surface cases bring the
+combined run to 133. Recomputing the source digests and case counts
 matched every entry in shared/prefixes.json.
 
 The repository check passed all 22 budget tests. Its LLP scan found
 zero errors and zero unchecked references. An independent tally of
-the seven new K implementations matched their mutation ledgers.
+15 controller implementations matched their mutation ledgers. Each
+manifest binds the K source, test, imported siblings, dependencies,
+runner and verdicts to the compiler pin. The 82 explicit faults have
+separate inputs and failed test commands in the root and group evidence.
+Changing the dependencies, tests, pin, shared source, exit status or
+trial count invalidated reuse in an independent serve probe.
 
-On update 7, 259 of 260 sampled changes were refused. At dispatch
+On update 7, 579 of 580 sampled changes were refused. This includes
+all 320 surface samples and 259 of 260 reload samples. At dispatch
 action 10 both possible continuations return zero for every input.
 See reload/mutation-survivors.tsv. No mutation timed out.
 
@@ -117,15 +134,29 @@ Every child reported 14,155,776 bytes peak RSS. The benchmark includes
 the adapter and byte copies. It excludes JSON and transport. See
 build/research.md for workloads and unresolved allocation costs.
 
+Surface used nine triples of 20,000 operations. Each child started a
+fresh VM. All checksums and retained root counts agreed. Times are
+medians in milliseconds. Each range compares paired samples against
+the first Rust run. RSS is median peak bytes in the same arm order.
+
+| Workload | Rust | Rust repeat | K | K/Rust medians | K/Rust range | Repeat/Rust range | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| resize | 26.527 | 29.013 | 46.039 | 1.74 | 0.83 to 5.65 | 0.49 to 2.20 | 22,806,528 / 22,806,528 / 22,806,528 |
+| wire | 127.816 | 172.043 | 165.002 | 1.29 | 0.30 to 2.02 | 0.73 to 1.57 | 22,806,528 / 22,806,528 / 22,806,528 |
+
+The measurements include VM work and API crossings. Shared-host
+scheduling produced wide ranges even between Rust runs. Treat the
+higher K medians as observations on this host. Process RSS includes
+initialization and cannot isolate per-call allocation. Raw samples are
+in surface/bench.csv.
+
 ## Blockers
 
 See BLOCKERS.md for the source operations, minimal probes and observed
-diagnostics. The next integration needs the following providers.
+diagnostics. Ibex, the terminal store and OS primitives remain host
+services. VM allocation exhaustion, arbitrary reentry and values larger
+than one u32 slice have no exhaustive differential coverage.
 
-* Surface and wire still depend on Ibex object lifetimes, exceptions,
-  recursive conversion, JS dispatch and terminal storage. The reload
-  controller can issue synchronous VM requests. The VM, OS and
-  synchronization primitives remain host services.
 * Serve needs the JS and Tokio/HTTP transport. Two net tests require
   TCP, which the lane prohibits. No network test ran.
 * The raster actor still needs a VM, rooted external buffers, deadlines
@@ -141,6 +172,16 @@ diagnostics. The next integration needs the following providers.
   also lacks full K implementations of the above operations.
 
 ## Failures and corrections
+
+After integration added NumAction, the first check stopped at
+`AssertionError: vendor/num/records.lsrk`. Copying the provider file
+unchanged restored equality. Three mutations survived the initial
+listener allocation check. The test now independently bounds the arena
+and retries with exact capacity. The initial Debug sample missed short
+output and malformed child ranges. The corrected sample rejected all
+40 changes. A private control pointed at a preceding binary and counted
+46 of 48 trials. Repeating against the new executable reached all 48.
+See surface/research.md for these probes and the earlier compile fixes.
 
 The first retention tests accepted a missing byte reservation failure
 and then a missing output length guard. Independent arena limits and
