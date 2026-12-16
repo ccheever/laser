@@ -53,6 +53,15 @@ def selection(s):
             _=>Err(explained(ids::SESSION_REFUSED,describe(&selected)))
         }
 ''')
+    s=replace(s,'            format!(\n                "{}; give a target','        )),', """
+            inspect_string(|dst| k::ses_inspect_absent(reason as u32,2,b"",dst)),
+""")
+    s=replace(s,'        let expected = self','        ask(', """
+        let expected = match k::ses_inspect_read(self.selected.is_some(),property.is_some(),true).unwrap() {
+            2 => self.selected.clone().unwrap(),
+            _ => return Err(internal("expected a selected node")),
+        };
+""")
     return s
 
 
@@ -101,6 +110,20 @@ fn ios(host:Option<&str>)->bool {
     let (file, site, revision) = match r.host {
         Some(host) if route==2=>{
 ''').replace('None if r.target.is_some() => {','None if route==0 => {')
+    s=replace(s,'                format!("`{}` produced no node', '        }', """
+                inspect_string(|dst| k::ses_inspect_failure(6,subject.label.as_bytes(),dst))));
+""")
+    s=replace(s,'            return Err(no(format!(', '        let route=k::ses_inspect_route', """
+            return Err(no(inspect_string(|dst| k::ses_inspect_failure(4,subject.as_bytes(),dst))));
+        };
+        let absent = || no(inspect_string(|dst| k::ses_inspect_failure(5,subject.as_bytes(),dst)));
+""")
+    s=replace(s,'                    failure(\n                        "the component use differs', '                })?;', """
+                    failure(inspect_string(|dst| k::ses_inspect_failure(1,b"",dst)))
+""")
+    s=replace(s,'                        failure(format!(\n                            "token ', '                    })?;', """
+                        failure(inspect_string(|dst| k::ses_inspect_failure(3,name.as_bytes(),dst)))
+""")
     return s
 
 
@@ -123,6 +146,10 @@ def prepare(tree,work,dest,run):
     # Keep every test body in the four assigned files byte-identical.
     support=session/"tests/support/mod.rs"
     support.write_text(support.read_text().replace('PathBuf::from(format!("/tmp/exs-', 'std::env::temp_dir().join(format!("exs-'))
+    # Unassigned fixture roots also use /tmp literally. Preserve test bodies
+    # and assertions, redirect only those path prefixes inside the overlay.
+    for fixture in (src/"state_tests.rs",session/"tests/leases.rs"):
+        fixture.write_text(fixture.read_text().replace('"/tmp/', '"'+os.environ["TMPDIR"].rstrip("/")+'/'))
     for name in ["interfaces_cli","hosts_cli","build_why","build_why_standalone"]:
         rel="session/tests/"+name+".rs"
         assert (tree/rel).read_bytes()==(work/rel).read_bytes()

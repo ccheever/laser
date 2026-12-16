@@ -30,7 +30,12 @@ def stage():
     shutil.copyfile(env.get("SES_TYPES","../types.lsrk"),dest/"types.lsrk")
     imports={}
     body=[]
-    for name in Path("sources.order").read_text().splitlines():
+    order=Path("sources.order").read_text().splitlines()
+    # The session root already supplies transport. Standalone replays include
+    # the same private delivery check before the client reader.
+    order[order.index("host/model.lsrk"):order.index("host/model.lsrk")]=[
+        "vendor/base/checksum.lsrk","vendor/transport/directories.lsrk","vendor/transport/client.lsrk"]
+    for name in order:
         f=Path(name)
         if name.startswith("vendor/studio/"):
             shutil.copyfile(f,dest/f.name)
@@ -45,6 +50,7 @@ def stage():
             body.extend(line for line in f.read_text().splitlines() if not line.startswith("from ") and line!="@export_abi")
             continue
         for line in f.read_text().splitlines():
+            if name.startswith("vendor/transport/") and line=="@export_abi": continue
             if line.startswith("from "):
                 file,names=line.split(" import ")
                 # Archive already inlines the Studio provider in the joined library.

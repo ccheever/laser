@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+studio.lsrk	18	1	base_compare(a: verb, b: b"studio deselect")==0	true	refused	5	if base_compare(a: verb, b: b"studio deselect")==0: return 2
+studio.lsrk	18	1	==	!=	refused	5	if base_compare(a: verb, b: b"studio deselect")==0: return 2
+studio.lsrk	21	1	==	!=	refused	4	if base_compare(a: verb, b: b"studio tick")==0: return 5
+studio.lsrk	34	1	not	(removed)	refused	5	if not has_refreshes: request.refreshes=st_declared(false)
+studio.lsrk	36	1	==	!=	refused	5	if id and not text and base_compare(a: action, b: b"press")==0: return request
+studio.lsrk	56	1	size<0 or as_u32(size)>=dst.len	false	refused	5	if size<0 or as_u32(size)>=dst.len: return -1

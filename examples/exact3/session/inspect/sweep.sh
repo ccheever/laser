@@ -11,5 +11,5 @@ work=$(mktemp -d "$CARGO_TARGET_DIR/source-XXXXXXXX")
 cp -R . "$work/"
 for name in position select studio style lookup; do
     kmutate "$work/$name.lsrk" --root "$work" --max "${1:-40}" --out "$CARGO_TARGET_DIR/$name.tsv" \
-        --run 'if test -n "$LANE_ROOT"; then source "$LANE_ROOT/lane-env.sh"; export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/inspect_sweep"; fi; python3 -B oracle/sweep.py'
+        --run 'if test -n "$LANE_ROOT"; then . "$LANE_ROOT/lane-env.sh"; export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/inspect_sweep"; fi; python3 -B oracle/sweep.py'
 done

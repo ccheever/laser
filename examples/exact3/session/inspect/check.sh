@@ -5,6 +5,8 @@ if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" ]]; then
     target="${CARGO_TARGET_DIR:-}"
     source "$LANE_ROOT/lane-env.sh"
     export CARGO_TARGET_DIR="${target:-$CARGO_TARGET_DIR}"
+    export TMPDIR="$LANE_ROOT/scratch/tmp"
+    mkdir -p "$TMPDIR"
     export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
 fi
 export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"

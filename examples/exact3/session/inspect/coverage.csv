@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/cli/selection.rs,288,src,untouched,0,,Pending
-session/src/lookup.rs,517,src,partial,2,position.lsrk,K position and provenance parser. Rust holds site matching and result rendering
-session/src/studio_cli.rs,107,src,untouched,0,,Pending
-session/src/style.rs,170,src,untouched,0,,Pending
-session/tests/build_why.rs,232,test,untouched,0,,Pending
-session/tests/build_why_standalone.rs,318,test,untouched,0,,Pending
-session/tests/hosts_cli.rs,1084,test,untouched,0,,Pending
-session/tests/interfaces_cli.rs,830,test,untouched,0,,Pending
+session/src/cli/selection.rs,288,src,partial,2,select.lsrk,K validates targets and resolves requests and descriptions. Rust holds node conversion and host replies and verification
+session/src/lookup.rs,517,src,partial,2,position.lsrk lookup.lsrk,K parses positions and routes requests and checks declarations and renders nodes. Rust holds compiler maps and source names and JSON
+session/src/studio_cli.rs,107,src,partial,2,studio.lsrk,K validates operations and limits and renders checkpoints. Rust holds scenario serde and transport and reply conversion
+session/src/style.rs,170,src,partial,2,style.lsrk,K checks link ranges and renders traces. Rust projects host traces and owns property lookup and JSON
+session/tests/build_why.rs,232,test,untouched,0,,Build record dispatch belongs to the CLI group
+session/tests/build_why_standalone.rs,318,test,untouched,0,,Standalone build dispatch outside inspect
+session/tests/hosts_cli.rs,1084,test,untouched,0,,Mixed host operations. Full replay not established
+session/tests/interfaces_cli.rs,830,test,untouched,0,,Mixed command and publication tests. Full replay not established
